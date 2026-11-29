@@ -70,8 +70,10 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
     // The same on white: white and light greys, black text, purple for the highlights and the fills that carry text
     // (Kees 2026-11-29).
     { "Khymera Light", "khymera-light",
-      { 0xe4e4e8, 0xf7f7f8, 0xededf0, 0xd8cbf6, 0x5b2fc0, 0x7c4dff, 0x6a3dd6, 0x0a0a0a, 0x4c4c55, KKE_ON_LIGHT },
-      0xffffff, 0xf2edfd, 0xe4d9fa, 0xffffff, 0xd8cbf6, 0xe4e4e8, 0xe4d9fa, 0xc9b5f2, 1.0f, 0.04f, false, true, false },
+      // White panels on a mid grey (the gaps and the panels' tab rows), so a panel reads as a sheet on the desk; an
+      // intense purple for the focus outline and the marks (Kees 2026-11-29: the panels were lost on the background).
+      { 0xc8c8d0, 0xffffff, 0xeeeef2, 0xb79cf5, 0x4a14d4, 0x6a2cff, 0x5a1fe6, 0x0a0a0a, 0x4c4c55, KKE_ON_LIGHT },
+      0xffffff, 0xf2edfd, 0xe4d9fa, 0xffffff, 0xb79cf5, 0xe2e2e8, 0xe4d9fa, 0xc4aef5, 1.0f, 0.04f, false, true, false },
     // The brand (kk palette: night, plum, violet, lilac, neon, orange,
     // mist). Text is mist on night and plum; violet is for fills with
     // text on them, lilac for small highlights (checks, grabs, the
