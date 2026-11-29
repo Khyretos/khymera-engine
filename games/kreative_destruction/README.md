@@ -79,6 +79,11 @@ by the force (full force: half of it), and a second pull finishes it. At `oneCli
 nail pops out and pays `pay`. When a plank's last nail is out the plank should come away whole: that waits on the
 engine's `breakable.release` (asked). Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
 
+**Crowbar lever** (`B.nails.lever`): alt fire with the crowbar puts its tip in a plank where you aim (within `snap` of
+one of its nails); hold, and it levers back while the same bar fills. On release every nail of that plank within
+`reach` of the tip comes out by its share of the force (the nearer the tip, the more); in the sweet spot they all come
+out and the plank peels off.
+
 **Site life** (`scripts/site_life.lua`, numbers in `B.life`): footprints where you walk on soft ground (they fade after
 `life` s), a little dust off every other step, darker mud patches on the dirt (seeded, the same each game; level
 `site_spot` entities named "mud" add more), and sound beds that follow the clock: the town and birds by day, crickets by

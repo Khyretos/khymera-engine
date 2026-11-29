@@ -28,7 +28,7 @@ B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0,
-    pullsNails = true, -- alt fire: the claw on a nail (nails.lua, B.nails)
+    pullsNails = "claw", -- alt fire: the claw on a nail (nails.lua, B.nails)
     low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
     holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 },
     -- The charged swing (Kees 2026-11-28, kke/ChargedStrike.h): hold fire to wind up further, let go to strike. force,
@@ -52,7 +52,7 @@ B.tools = {
   -- aim every `every` s (no swing); kind "c4": fire sticks a charge where you aim (up to `charges`), alt
   -- fire sets them all off after a beep. steel = true: it cuts steel (the grinder); a hammer only rings off it.
   -- The breakers' and the grinder's numbers are ESTIMATES tuned by feel, not measured.
-  { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1,
+  { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1, pullsNails = "lever", -- alt fire: the lever (nails.lua)
     headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.7, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.1, shake = 0.0, low = true, restTilt = 110,
     about = "One hand. Pries planks off: a wider bite than the claw hammer, and it throws them clear." },
@@ -171,6 +171,10 @@ B.nails = {
   snap = 0.12,        -- m from where the crosshair lands that the claw finds a nail
   reach = 1.7,        -- m from the chest
   pull = { max_s = 0.8, sweet = { 0.72, 0.9 }, offSweet = 0.5, tilt = 40 }, -- s to full force; the bar's sweet band; full force off it pulls this share; degrees the hammer tips back
+  -- The crowbar's lever: the tip on a plank within `snap` of one of its nails; the pull works on the plank's nails within
+  -- `reach` of the tip, the farthest with farShare of the force. Off the sweet spot a nail comes out by charge x share x
+  -- offSweet (the lever is about 3 times the claw: a crowbar's 60 cm over a claw's 20); in it, all of them come out.
+  lever = { max_s = 1.0, sweet = { 0.7, 0.88 }, offSweet = 1.5, tilt = 55, snap = 0.35, reach = 0.7, farShare = 0.4 },
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
   pay = 0.02,         -- $ a nail you pull (they go in the toolbelt)
   freeSpeed = 1.0,    -- m/s a plank comes away with when its last nail is out

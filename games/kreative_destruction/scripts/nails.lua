@@ -111,30 +111,56 @@ local function pop(nail)
   hook.Run("NailPulled", nail, free)
 end
 
--- One pull at `charge` (0..1) of the bar: the sweet band pulls it out at once, elsewhere by the force.
-local function pullNow(nail, charge)
-  local sw = N.pull.sweet
-  local sweet = charge >= sw[1] and charge <= sw[2]
-  local strong = (S.strength or 0) >= (N.oneClickStrength or math.huge)
-  local amount = (sweet or strong) and 1 or (N.pull.offSweet * charge)
+-- A nail comes out `amount` of its length more (1 = all of it).
+local function apply(nail, amount)
   nail.pulled = math.min(1, nail.pulled + amount)
   if nail.pulled >= 1 then pop(nail) else
     place(nail)
     audio.event("impact.wood", { pos = nail.pos, intensity = 0.25 })
   end
+end
+
+-- One pull at `charge` (0..1) of the bar, times `share` of the force (the lever's far nails get less).
+local function pullNow(nail, charge, how, share)
+  how = how or N.pull
+  local sw = how.sweet
+  local sweet = charge >= sw[1] and charge <= sw[2]
+  local strong = (S.strength or 0) >= (N.oneClickStrength or math.huge)
+  local amount = (sweet or strong) and 1 or (how.offSweet * charge * (share or 1))
+  apply(nail, amount)
   return sweet, amount
 end
 
 -- The claw on a nail: alt fire with the claw hammer (tools.lua calls start). While held, the hand stays on the nail,
 -- the hammer tips back with the charge and the bar fills; on release the pull.
 local pulling
+-- The crowbar's lever (Kees 2026-11-29: "anchor it at some point and you pull it out, like try to pull out a bigger
+-- piece"): its tip goes in where you aim on a plank, and the pull works on every nail of that plank within the lever's
+-- reach, the nearer the tip the more (B.nails.lever). In the sweet spot they all come out: the plank peels off.
+local function leverNails(nail, tip)
+  local R = N.lever
+  local hit = {}
+  for _, other in ipairs(byPlank[nail.plank] or {}) do
+    if not other.gone and other.pulled < 1 then
+      local d = (other.pos - tip):length()
+      if d <= R.reach then hit[#hit + 1] = { nail = other, share = 1 - d / R.reach * (1 - R.farShare) } end
+    end
+  end
+  return hit
+end
+
 local function start(t, aimHit)
   if pulling or not aimHit then return false end
   local chest = player.position() + Vec(0, 1.2, 0)
   if (aimHit.pos - chest):length() > N.reach then return false end
-  local nail = at(aimHit.pos)
+  local lever = t.pullsNails == "lever"
+  local nail = at(aimHit.pos, lever and N.lever.snap or nil)
   if not nail then return false end
-  pulling = { nail = nail, t = 0, tool = t }
+  pulling = { nail = nail, t = 0, tool = t, lever = lever, tip = aimHit.pos, how = lever and N.lever or N.pull }
+  if lever then
+    if player.reach then player.reach(aimHit.pos, { hand = "right", hold = N.lever.max_s + 0.4, weight = 1 }) end
+    return true
+  end
   if (S.strength or 0) >= (N.oneClickStrength or math.huge) then -- a click does it
     pullNow(nail, 1)
     pulling = nil
@@ -189,25 +215,41 @@ think = function(dt)
   if not p then return end
   local tools = shared.tools or {}
   local held = tools.held and tools.held("aim") or input.held("aim")
-  local charge = math.min(1, p.t / N.pull.max_s)
-  local sw = N.pull.sweet
+  local how = p.how
+  local charge = math.min(1, p.t / how.max_s)
+  local sw = how.sweet
   if held and not p.nail.gone then
     p.t = p.t + dt
-    charge = math.min(1, p.t / N.pull.max_s)
-    tilt(N.pull.tilt * charge)
+    charge = math.min(1, p.t / how.max_s)
+    tilt(how.tilt * charge)
     tools.pullMeter = { st = { charging = true, windBack = 1, charge = charge, sweet = charge >= sw[1] and charge <= sw[2] },
                         t = { charge = { sweet = sw } } }
-    if player.reach then player.reach(p.nail.pos + p.nail.out * 0.03, { hand = "right", hold = 0.3, weight = 1 }) end
+    local hand = p.lever and p.tip or (p.nail.pos + p.nail.out * 0.03)
+    if player.reach then player.reach(hand, { hand = "right", hold = 0.3, weight = 1 }) end
     return
   end
   pulling = nil
   tilt(nil)
   tools.pullMeter = nil
+  if p.lever then
+    -- every nail of the plank near the tip, by its share of the lever's force
+    local list2 = leverNails(p.nail, p.tip)
+    local sweet = charge >= sw[1] and charge <= sw[2]
+    local out = 0
+    for _, h in ipairs(list2) do
+      pullNow(h.nail, charge, how, h.share)
+      if h.nail.gone then out = out + 1 end
+    end
+    print(("nails.lua: lever at %.2f%s: %d of %d nails near the tip out"):format(charge, sweet and " (SWEET SPOT)" or "", out, #list2))
+    if sweet then audio.event("ui.toggle_on", { intensity = 0.8 }) end
+    return
+  end
   if not p.nail.gone then
-    local sweet = pullNow(p.nail, charge)
+    local sweet = pullNow(p.nail, charge, how)
     print(("nails.lua: pull at %.2f%s: %.0f%% out"):format(charge, sweet and " (SWEET SPOT)" or "", 100 * math.min(1, p.nail.pulled)))
     if sweet then audio.event("ui.toggle_on", { intensity = 0.8 }) end
   end
 end
 
-shared.nails = { list = list, at = at, pullNow = pullNow, start = start, pulling = function() return pulling end }
+shared.nails = { list = list, at = at, pullNow = pullNow, start = start, leverNails = leverNails,
+                 pulling = function() return pulling end }
