@@ -159,6 +159,13 @@ void DestructionDemoModule::init(khy::Application& app) {
     m_rigid = app.getModule<khy::RigidBodyModule>();
     m_input = app.getModule<khy::InputModule>();
     m_player = app.getModule<starter::PlayerModule>();
+    // The starter player, set up for tools: third person over the shoulder, aiming narrows the view, and in
+    // first person the demo draws the tools itself.
+    if (m_player) {
+        m_player->aimZoom = true;
+        m_player->hideBodyInFirstPerson = true;
+        m_player->cameraRig().pitch = -8.0f;
+    }
     for (khy::Magazine& mag : m_mags) mag.fill(mag.capacity); // the guns start loaded
     khy::RigidWorld& world = m_rigid->world();
     m_breakables = std::make_unique<khy::ScriptBreakables>(world);
