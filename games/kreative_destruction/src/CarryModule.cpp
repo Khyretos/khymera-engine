@@ -198,9 +198,9 @@ void CarryModule::update(const kke::UpdateContext& ctx) {
     glm::vec3 facing = player->facing();
     facing.y = 0.0f;
     facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : glm::vec3(0.0f, 0.0f, -1.0f);
-    if (!m_dirSet || m_pin >= 1.0f) {
-        // G163 (Kees 2026-11-28: "the hands lead the body"): on the hands, the piece is where the arms are comfortable, straight
-        // ahead of the body; the body turning is what turns it (the swing round the body was for a piece pulled by physics).
+    if (!m_dirSet) {
+        // Picked up: straight ahead. After that it swings round with the body at turnRate, on the hands too: snapped to
+        // the new facing, a turn round put the box 180 degrees off the palms in one frame and the hands lagged off it.
         m_dir = facing;
         m_dirSet = true;
     }

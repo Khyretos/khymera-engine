@@ -132,14 +132,25 @@ B.look = {
     -- a picture in the game's folder (e.g. a CC0 photo from ambientCG) repeated every `scale` m; without one the
     -- engine draws a ground pattern from the colour and the name.
     layers = {
-      { name = "grass", color = Vec(0.30, 0.42, 0.22), scale = 4 },
-      { name = "rock", color = Vec(0.45, 0.43, 0.40), scale = 6 },
-      { name = "dirt", color = Vec(0.45, 0.36, 0.27), scale = 4 },
-      { name = "asphalt", color = Vec(0.20, 0.20, 0.22), scale = 3, roughness = 0.85 },
+      -- The pictures: CC0 (Poly Haven), downloaded into assets/textures/ (docs/CREDITS.md); missing, the pattern.
+      { name = "grass", color = Vec(0.30, 0.42, 0.22), scale = 4, texture = "assets/textures/grass_ground/color.jpg" },
+      { name = "rock", color = Vec(0.45, 0.43, 0.40), scale = 8, texture = "assets/textures/cliff_side/color.jpg" },
+      { name = "dirt", color = Vec(0.45, 0.36, 0.27), scale = 4, texture = "assets/textures/dirt_aerial_02/color.jpg" },
+      { name = "asphalt", color = Vec(0.20, 0.20, 0.22), scale = 3, roughness = 0.85, texture = "assets/textures/tarred_gravel/color.jpg" },
     },
     -- Which of the level's ground boxes the terrain draws instead (painted with that layer; the box stays, unseen,
     -- for walking on and its sound). Others (paving, kerb) keep their colour.
     paint = { grass = 1, dirt = 3, asphalt = 4 },
+  },
+  -- The pictures on what you break (materials.define texture: the outer faces; broken faces show the colour), a
+  -- repeat every `size` m. CC0 (Poly Haven, ambientCG) in assets/textures/; a missing file keeps the plain colour.
+  materials = {
+    wood = { texture = "assets/textures/brown_planks_04/color.jpg", size = 1.2 },
+    steel = { texture = "assets/textures/metal_plate_02/color.jpg", size = 1.0 },
+    concrete = { texture = "assets/textures/gravel_concrete_03/color.jpg", size = 2.0 },
+    brick = { texture = "assets/textures/brick_wall_04/color.jpg", size = 1.5 },
+    stone = { texture = "assets/textures/cliff_side/color.jpg", size = 2.0 },
+    cardboard = { texture = "assets/textures/Cardboard001/color.png", size = 0.6 },
   },
   -- A light post's lamp, unless the entity says otherwise (props light_height, color "r g b", intensity, range).
   post = { model = "SM_Prop_Light_Portable_01", height = 4.2, color = Vec(1.0, 0.85, 0.62), intensity = 4, range = 16,
