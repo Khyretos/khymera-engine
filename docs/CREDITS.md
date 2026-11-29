@@ -4190,6 +4190,14 @@ Rml::Initialise(). Adapted from RmlUi's SDL backend (MIT).
 ## `engine/src/backends/sdl/Window.cpp`
 
 ```text
+The web: the game waits for the browser in one place only, pollEvents (kke_web_wait_frame above): SDL must not pause
+inside SDL_GL_SwapWindow or SDL_Delay too (SDL3's Emscripten_GLES_SwapWindow calls emscripten_sleep). Those
+calls come from functions Asyncify doesn't rewrite (web_asyncify.json), and a second one before the first has
+unwound aborts the page with "invalid state: 1", as games that draw loading frames while they start did.
+https://emscripten.org/docs/porting/asyncify.html (ASYNCIFY_ONLY)
+```
+
+```text
 Nothing pins the size: open at the game's size scaled to the screen
 (defaultWindowSize), not always at the size the game was written for.
 A size saved in settings.json is applied afterwards and wins.
