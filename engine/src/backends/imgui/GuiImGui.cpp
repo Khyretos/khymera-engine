@@ -534,6 +534,7 @@ bool selectable(const char* l, bool* s, int f, Vec2 sz) { return ImGui::Selectab
 ListClipper::ListClipper() : m_impl(new ImGuiListClipper) {}
 ListClipper::~ListClipper() { delete static_cast<ImGuiListClipper*>(m_impl); }
 void ListClipper::begin(int count, float h) { static_cast<ImGuiListClipper*>(m_impl)->Begin(count, h); }
+void ListClipper::includeItem(int index) { static_cast<ImGuiListClipper*>(m_impl)->IncludeItemByIndex(index); }
 bool ListClipper::step() {
     auto* c = static_cast<ImGuiListClipper*>(m_impl);
     const bool more = c->Step();

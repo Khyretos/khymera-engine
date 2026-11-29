@@ -432,14 +432,25 @@ bool EditorModule::fileInspector() {
         ui::explain("First lines", "The start of the file. Open it to read and change all of it.");
     }
     ui::gap();
+    // The file's actions on one row, side by side (E2, Kees's b68 review), wrapping when the panel is narrow.
     const std::string q = filePlaceable(path);
-    if (!q.empty() && ui::button(tb::Cube, "Place in Scene##fileInspect", "Puts a copy in the middle of the scene view.")) placeAtViewCentre(q);
-    if (kind == "sound" && ui::button(tb::PlayerPlay, "Play##fileInspect", "Plays the sound once, here in the editor.")) previewSound(path);
-    if (kind == "video" && lowerExt(path) == ".webm" && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
-    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" &&
-        ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
-    if ((kind == "model" || kind == "picture" || kind == "animation") && ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view on it."))
+    bool first = true;
+    auto next = [&first](const char* label) {
+        if (!first) {
+            const float w = gui::calcTextSize(label).x + gui::fontSize() * 3.0f;
+            if (gui::contentRegionAvail().x > w + gui::fontSize() * 8.0f) gui::sameLine();
+        }
+        first = false;
+        return true;
+    };
+    if (!q.empty() && next("Place in Scene") && ui::button(tb::Cube, "Place in Scene##fileInspect", "Puts a copy in the middle of the scene view.")) placeAtViewCentre(q);
+    if ((kind == "model" || kind == "picture" || kind == "animation") && next("Show in Assets") &&
+        ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view with this file picked and outlined."))
         openByKind(path);
+    if (kind == "sound" && next("Play") && ui::button(tb::PlayerPlay, "Play##fileInspect", "Plays the sound once, here in the editor.")) previewSound(path);
+    if (kind == "video" && lowerExt(path) == ".webm" && next("Play") && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
+    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" && next("Open") &&
+        ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
     return true;
 }
 

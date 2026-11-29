@@ -305,6 +305,24 @@ void EditorModule::surfaceAssets() {
         if (const ModelData* d = models->model(models->instanceModel(m_selected.id)))
             for (const std::string& f : textureFolders(*d))
                 if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
+    // Show in Assets on a picture (E2): open this section, then pick and outline the file in it (or say why it is not here).
+    if (!m_assetReveal.empty() && fileKind(m_assetReveal) == "picture") {
+        std::error_code ec;
+        const std::filesystem::path want = std::filesystem::weakly_canonical(m_assetReveal, ec);
+        bool here = false;
+        for (const std::string& folder : folders)
+            for (const std::string& img : imagesIn(folder))
+                if (std::filesystem::weakly_canonical(img, ec) == want) here = true;
+        if (here) {
+            m_texturePicked = m_assetReveal;
+            ui::reveal("Textures"); // opens the section; the row is outlined next
+            m_textureReveal = fileName(m_assetReveal);
+        } else {
+            m_builderNote = fileName(m_assetReveal) + " is not one of the textures here: this list holds the game's textures/ and models/ folders "
+                            "and the images beside the picked model's textures.";
+        }
+        m_assetReveal.clear();
+    }
     // A section like every other group (docs/editor-ui-guidelines.md rule 3), folded at first.
     if (!ui::section(tb::Palette, "Textures", false,
                      "Images in the game's textures/ and models/ folders and beside the picked model's own textures (a pack's recoloured "
@@ -318,7 +336,13 @@ void EditorModule::surfaceAssets() {
         for (const std::string& img : imagesIn(folder)) {
             const std::string n = fileName(img);
             if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
-            gui::selectable(("  " + n).c_str(), false);
+            gui::selectable(("  " + n).c_str(), img == m_texturePicked);
+            if (gui::isItemClicked()) m_texturePicked = img;
+            if (!m_textureReveal.empty() && n == m_textureReveal) {
+                ui::reveal(n.c_str()); // the section is open now: the row's turn (outlined from the next frame)
+                m_textureReveal.clear();
+            }
+            ui::revealItem(n.c_str());
             if (gui::beginDragDropSource()) {
                 gui::setDragDropPayload(kTexturePayload, img.data(), img.size());
                 gui::text("Texture %s", n.c_str());

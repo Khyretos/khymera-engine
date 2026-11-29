@@ -906,6 +906,9 @@ bool revealHere(const char* name, ImVec2 min, ImVec2 max) {
 }
 } // namespace
 
+void revealItem(const char* name) { revealHere(name, ImGui::GetItemRectMin(), ImGui::GetItemRectMax()); }
+
+
 
 // ---------------------------------------------------------------- the assistant's pointer (ui::point)
 namespace {

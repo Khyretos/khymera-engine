@@ -1794,6 +1794,15 @@ like Unreal's Persona or Unity's Animation window preview:
   and notes. They are saved by clip name in `editor_animation.json`, so a fix made on the copy (an arm turned over
   frames 3 to 7 of the slap's jab) is the game's too. **Motion Recorder** opens the recorder for what the game's code
   does to a pose.
+- **The fixes play here too**: the copy plays the clip with the project's fixes and trims laid on, as the game does, so
+  a fix made in the Clip Viewer shows in the Studio (and the clipping graph is measured with it).
+- **Bones**: every bone of the playing copy is drawn as a line with a square at its middle and a ring at its tip. Click
+  one and the Clip Viewer opens on the same copy, paused on the same frame, with that bone picked: its middle gives the
+  turning rings, its tip aims it. The same split as Unity's Animation window or Unreal's Persona: the Studio is where
+  you look, the Clip Viewer is where a clip is keyed.
+- **Fixes strip**: under the clipping graph, a row per fixed bone with its fixes as bars (solid: the whole fix; faded:
+  easing in and out) and the playhead. Click a bar to open that fix in the Clip Viewer; click elsewhere on the strip to
+  scrub.
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
   it with the same solve as `player.ride` (kke/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
   and `foot_l`/`foot_r`, elbows and knees bent toward the optional `elbow_*`/`knee_*` points. Each point says whether
