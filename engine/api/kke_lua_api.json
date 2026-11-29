@@ -19639,6 +19639,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 251
+      },
+      {
+       "path": "games/kreative_destruction/scripts/nails.lua",
+       "line": 180
       }
      ]
     },
@@ -25917,6 +25921,10 @@
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
        "line": 101
+      },
+      {
+       "path": "games/kreative_destruction/scripts/skills.lua",
+       "line": 176
       }
      ]
     },
@@ -25996,6 +26004,10 @@
      ],
      "stability": "experimental",
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/skills.lua",
+       "line": 67
+      },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 46
@@ -29454,7 +29466,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 181
+       "line": 188
       }
      ]
     },
@@ -29493,7 +29505,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 179
+       "line": 186
       }
      ]
     },

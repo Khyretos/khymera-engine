@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-73 examples call 266 of the engine's 994 Lua functions, from 60 of its 90 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+74 examples call 268 of the engine's 1041 Lua functions, from 61 of its 96 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -105,6 +105,7 @@ Taught in [Physics](cookbook/physics.md).
 
 | Example | What it shows | Level | Uses |
 |---|---|---|---|
+| [bullets.lua](cookbook/recipes/bullets.lua) | Bullets that go through what they hit by what it is made of (bullet.fire, docs/MATERIALS.md "bullet_limit") | intermediate | `Vec`, `bullet.fire`, `bullet.made`, `camera.forward`, `camera.position`, `hook.Add` ... |
 | [collapse.lua](cookbook/recipes/collapse.lua) | Buildings that carry their own weight | intermediate | `Vec`, `breakable.blast`, `breakable.pieces`, `breakable.stress`, `breakable.structure`, `breakable.sturdiness` ... |
 | [glass.lua](cookbook/recipes/glass.lua) | Things that really break (FEMFX) | intermediate | `Vec`, `breakable.ball`, `breakable.box`, `breakable.pieces`, `camera.forward`, `camera.position` ... |
 | [walls.lua](cookbook/recipes/walls.lua) | Invisible walls and glass | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `physics.box`, `physics.setVelocity` ... |
@@ -204,11 +205,14 @@ so the gaps are plain to see.
 | `blockout` | [level_play.lua](cookbook/recipes/level_play.lua) |
 | `breakable` | [collapse.lua](cookbook/recipes/collapse.lua), [glass.lua](cookbook/recipes/glass.lua) |
 | `bt` | [sentry.lua](cookbook/recipes/sentry.lua) |
+| `bullet` | [bullets.lua](cookbook/recipes/bullets.lua) |
 | `button` | none yet: see its functions in the Lua API reference |
 | `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [mist.lua](cookbook/recipes/mist.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) ... |
 | `carry` | none yet: see its functions in the Lua API reference |
 | `cb` | none yet: see its functions in the Lua API reference |
+| `cbnet` | none yet: see its functions in the Lua API reference |
 | `character` | none yet: see its functions in the Lua API reference |
+| `charge` | none yet: see its functions in the Lua API reference |
 | `city` | none yet: see its functions in the Lua API reference |
 | `clock` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `codeedit` | none yet: see its functions in the Lua API reference |
@@ -265,6 +269,7 @@ so the gaps are plain to see.
 | `shapes` | none yet: see its functions in the Lua API reference |
 | `sign` | none yet: see its functions in the Lua API reference |
 | `sky` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
+| `slots` | none yet: see its functions in the Lua API reference |
 | `store` | [round.lua](cookbook/recipes/round.lua) |
 | `subtitles` | [languages.lua](cookbook/recipes/languages.lua), [talking_head.lua](cookbook/recipes/talking_head.lua) |
 | `terrain` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
@@ -274,6 +279,8 @@ so the gaps are plain to see.
 | `tune` | none yet: see its functions in the Lua API reference |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |
 | `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [kids_goal_menu.lua](cookbook/recipes/kids_goal_menu.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
+| `vehicle` | none yet: see its functions in the Lua API reference |
+| `video` | none yet: see its functions in the Lua API reference |
 | `view` | none yet: see its functions in the Lua API reference |
 | `vkeyboard` | none yet: see its functions in the Lua API reference |
 | `voxel` | none yet: see its functions in the Lua API reference |

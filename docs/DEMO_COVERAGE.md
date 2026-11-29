@@ -92,7 +92,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls, AssetWarning |
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
-| chaos_buddies | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, AssetWarning, Thumbnails |
+| chaos_buddies | 21 of 40 | 0 | 0 | 19 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, Network, Online, AssetWarning, Thumbnails |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
@@ -178,7 +178,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Save game (`saves`) | 9 of 45 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
 | Lua scripts (`lua`) | 17 of 45 | game rules in Lua that reload while it runs (the Scripts module) |
 | Split screen and lobby (`local`) | 11 of 45 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
-| Online play (`online`) | 11 of 45 | play over the network (the Network module, rollback netcode) |
+| Online play (`online`) | 12 of 45 | play over the network (the Network module, rollback netcode) |
 
 ## Table: Characters
 
@@ -494,7 +494,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | yes | no | no | yes | no | no | no | no | no |
 | audio_demo | yes | yes | no | yes | no | no | no | no | no |
 | biomes | yes | yes | yes | yes | no | no | yes | no | no |
-| chaos_buddies | yes | yes | yes | yes | no | no | yes | yes | no |
+| chaos_buddies | yes | yes | yes | yes | no | no | yes | yes | yes |
 | character_creator | yes | no | no | yes | no | no | no | no | no |
 | climb_race | yes | yes | yes | yes | no | yes | no | yes | yes |
 | cloth_demo | yes | yes | no | yes | no | no | no | no | no |
@@ -557,7 +557,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### chaos_buddies
 
-- Missing: Volumetric clouds, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
+- Missing: Volumetric clouds, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game.
 
 ### character_creator
 

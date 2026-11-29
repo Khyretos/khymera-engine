@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 73,
-  "functions_shown": 266,
-  "functions": 994,
-  "tables_shown": 60,
-  "tables": 90
+  "examples": 74,
+  "functions_shown": 268,
+  "functions": 1041,
+  "tables_shown": 61,
+  "tables": 96
  },
  "chapters": [
   {
@@ -1399,6 +1399,40 @@
    "level": "intermediate"
   },
   {
+   "id": "example:cookbook/recipes/bullets",
+   "file": "docs/cookbook/recipes/bullets.lua",
+   "title": "Bullets that go through what they hit by what it is made of (bullet.fire, docs/MATERIALS.md \"bullet_limit\")",
+   "summary": "A shipping container of 2 mm steel (the roof left off so you can see in), a cardboard box behind it and a concrete block. The front wall is drawn as glass so you can see in; to a bullet it is steel. Shots cross it from the front: each dot is where the bullet was, brighter = faster; a dark square is a hole going in, an orange one coming out, a red ball where it stopped. A pistol gets through both walls and slows, a slanted shot loses more, a rifle hardly notices, an airsoft BB stops in the first wall, nothing gets through the concrete. Press F to shoot where you look.",
+   "chapter": "Physics",
+   "page": "docs/cookbook/physics.md",
+   "picture": "docs/cookbook/media/bullets.jpg",
+   "lines": 88,
+   "functions": [
+    "Vec",
+    "bullet.fire",
+    "bullet.made",
+    "camera.forward",
+    "camera.position",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "physics.box",
+    "physics.sphere"
+   ],
+   "tables": [
+    "Vec",
+    "bullet",
+    "camera",
+    "hook",
+    "input",
+    "physics"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
    "id": "example:cookbook/recipes/collapse",
    "file": "docs/cookbook/recipes/collapse.lua",
    "title": "Buildings that carry their own weight",
@@ -2547,6 +2581,7 @@
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -2598,6 +2633,9 @@
   "bt": [
    "example:cookbook/recipes/sentry"
   ],
+  "bullet": [
+   "example:cookbook/recipes/bullets"
+  ],
   "button": [],
   "camera": [
    "example:cookbook/recipes/throw",
@@ -2612,13 +2650,16 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/compass",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals"
   ],
   "carry": [],
   "cb": [],
+  "cbnet": [],
   "character": [],
+  "charge": [],
   "city": [],
   "clock": [
    "example:cookbook/recipes/instant_bounce",
@@ -2690,6 +2731,7 @@
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -2740,6 +2782,7 @@
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -2867,6 +2910,7 @@
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals",
@@ -2951,6 +2995,7 @@
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light"
   ],
+  "slots": [],
   "store": [
    "example:cookbook/recipes/round"
   ],
@@ -2999,6 +3044,8 @@
    "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/net_scores/scores"
   ],
+  "vehicle": [],
+  "video": [],
   "view": [],
   "vkeyboard": [],
   "voxel": [],
@@ -3066,6 +3113,7 @@
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -3211,6 +3259,12 @@
   "bt.tick": [
    "example:cookbook/recipes/sentry"
   ],
+  "bullet.fire": [
+   "example:cookbook/recipes/bullets"
+  ],
+  "bullet.made": [
+   "example:cookbook/recipes/bullets"
+  ],
   "camera.directing": [
    "example:cookbook/recipes/cutscene"
   ],
@@ -3220,6 +3274,7 @@
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/compass",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals"
@@ -3238,6 +3293,7 @@
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals"
@@ -3382,6 +3438,7 @@
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -3439,6 +3496,7 @@
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -3485,6 +3543,7 @@
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -3790,6 +3849,7 @@
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/endless_field",
@@ -3877,6 +3937,7 @@
    "example:cookbook/recipes/flocking",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/bullets",
    "example:cookbook/recipes/walls",
    "example:cookbook/recipes/endless_field"
   ],
@@ -4284,7 +4345,9 @@
   "button",
   "carry",
   "cb",
+  "cbnet",
   "character",
+  "charge",
   "city",
   "codeedit",
   "combat",
@@ -4304,7 +4367,10 @@
   "rulebook",
   "shapes",
   "sign",
+  "slots",
   "tune",
+  "vehicle",
+  "video",
   "view",
   "vkeyboard",
   "voxel",

@@ -485,7 +485,7 @@ class Book:
             page.title = r.title
         self.tidy_title(page)
         page.heads = r.heads
-        page.words = re.sub(r"\s+", " ", " ".join(r.words))[:60000]
+        page.words = re.sub(r"\s+", " ", " ".join(r.words))[:250000]  # whole page: EDITOR.md alone passed 200 000
         page.lead = (r.lead or "")[:300]
 
     def tidy_title(self, page):
