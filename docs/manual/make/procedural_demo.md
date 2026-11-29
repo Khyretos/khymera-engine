@@ -2,7 +2,7 @@
 
 # Make this: creatures and robots that walk on any ground with no animation clips
 
-*Procedural Animation* (`demos/procedural_demo/`). Skeletons built in code and moved each frame by blocks: gait, arm swing, tail, look-at, then physics on top.
+*Khymera Procedural Animation* (`demos/procedural_demo/`). Skeletons built in code and moved each frame by blocks: gait, arm swing, tail, look-at, then physics on top.
 
 Run it: `cd build/bin && ./khy demo procedural`. The page that describes the demo: [procedural_demo](../../demos/procedural_demo.md).
 

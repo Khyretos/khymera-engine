@@ -74,7 +74,6 @@ private:
     struct TownBuild;
     bool townStep(double budgetMs);
     void spawnTownPiece(size_t k);
-    bool townBuilding() const { return m_build != nullptr; }
     std::unique_ptr<TownBuild> m_build;
     bool m_streamTown = true;   // KHY_TOWN_STREAM=0: the whole town at once, as before
     double m_townBudgetMs = 6.0; // KHY_TOWN_BUDGET_MS: a fixed share of each frame while it builds

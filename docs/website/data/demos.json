@@ -1363,187 +1363,6 @@
   "web": ""
  },
  {
-  "id": "destruction-demo",
-  "folder": "destruction_demo",
-  "kind": "demo",
-  "title": "Destruction Demo",
-  "summary": "Throw a steel ball at walls of brick, concrete, wood and glass, or shoot them with bullets that really fly: holes, chips, dust, dents in steel, walls that carry their weight and come down.",
-  "intro": "Break things the way they really break. You walk round in third person (V: first person) with the tool in your hands; the bar at the bottom says what each button does with it. Scenes and settings: the panel (F3).",
-  "try": [],
-  "controls": {
-   "head": [
-    "What",
-    "Keyboard / mouse",
-    "Controller"
-   ],
-   "rows": [
-    [
-     "Walk",
-     "W A S D",
-     "left stick"
-    ],
-    [
-     "Camera",
-     "mouse",
-     "right stick"
-    ],
-    [
-     "Sprint",
-     "hold Shift",
-     "click the left stick"
-    ],
-    [
-     "Camera closer / further",
-     "wheel",
-     "d-pad up / down"
-    ],
-    [
-     "Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4, impact grenade, sledgehammer",
-     "X or Q / Z, keys 1-9",
-     "d-pad right / left"
-    ],
-    [
-     "Next / previous scene",
-     "Tab / ` (left of 1)",
-     "RB / LB"
-    ],
-    [
-     "Use the tool: one throw or one shot a press; hold for the jackhammer; stick a C4 charge",
-     "left click",
-     "R2"
-    ],
-    [
-     "Aim (closer, narrower view; the throw's arc for the ball and the grenade)",
-     "right mouse",
-     "L2"
-    ],
-    [
-     "Set the charges off (C4: the detonator beeps, then they go; implosion)",
-     "F",
-     "X"
-    ],
-    [
-     "Get in / out of the crane cab (crane scene); in the cab the left stick (WASD) moves the ball the way the camera looks, the mouse turns the camera round the crane, R2 / left click lowers, L2 / right mouse raises",
-     "E",
-     "Y (a quick press)"
-    ],
-    [
-     "Jump",
-     "Space",
-     "A"
-    ],
-    [
-     "Rebuild",
-     "R",
-     "hold Y"
-    ],
-    [
-     "Settings panel",
-     "F3",
-     "View"
-    ],
-    [
-     "Pause menu (Controls page: rebind, Reset)",
-     "Esc",
-     "Start"
-    ],
-    [
-     "Controls bar big / small",
-     "H",
-     "-"
-    ]
-   ]
-  },
-  "packs": [],
-  "program": "destruction_demo",
-  "web": ""
- },
- {
-  "id": "flying-demo",
-  "folder": "flying_demo",
-  "kind": "demo",
-  "title": "Flying",
-  "summary": "Stunt planes over a generated island. Race through the rings, score loops, rolls and low passes, or take off from the runway and fly anywhere. Up to four on one screen and more online, each with a gamepad, the keyboard and mouse, or a flight stick: change controller any time from the pause menu.",
-  "intro": "Stunt planes over a generated island, down a desert canyon or between the towers of a mega city. Race through a course of rings, score loops, rolls, inverted flight and low passes against the clock, shoot each other down over a town in a dogfight, or fly wherever you like. Every flight starts on the runway: open the throttle, roll, and the plane lifts off once it is fast enough. Up to four people play on one screen (split screen), more online, with up to five CPU pilots. Every player flies with the device they picked: a gamepad, the keyboard and mouse, or a flight stick, and can move to any other free one from the pause menu at any time.",
-  "try": [],
-  "controls": {
-   "head": [
-    "",
-    "Gamepad",
-    "Keyboard and mouse",
-    "Flight stick"
-   ],
-   "rows": [
-    [
-     "Pitch (pull back: nose up)",
-     "left stick up/down",
-     "S / W (or the arrows), or move the mouse",
-     "stick back/forward"
-    ],
-    [
-     "Roll",
-     "left stick left/right",
-     "A / D (or the arrows), or move the mouse",
-     "stick left/right"
-    ],
-    [
-     "Rudder",
-     "LB / RB",
-     "Q / E",
-     "twist the stick"
-    ],
-    [
-     "Throttle",
-     "RT up, LT down",
-     "Left Shift up, Left Ctrl down",
-     "the throttle lever"
-    ],
-    [
-     "Smoke on/off (Dogfight: fire)",
-     "A or B",
-     "Space or F, left mouse button",
-     "trigger (button 1)"
-    ],
-    [
-     "Camera: chase, cockpit, far",
-     "Y",
-     "C",
-     "button 2"
-    ],
-    [
-     "Wheel brakes (on the ground)",
-     "X",
-     "B",
-     "button 3"
-    ],
-    [
-     "Look around",
-     "right stick",
-     "hold the right mouse button and move",
-     "the hat"
-    ],
-    [
-     "Pause, change controller, settings",
-     "Start or Back",
-     "Esc",
-     "button 4"
-    ],
-    [
-     "After a flight: again / start menu",
-     "A / Back",
-     "Enter or R / M",
-     "trigger / -"
-    ]
-   ]
-  },
-  "packs": [
-   "POLYGON_StuntPlane",
-   "POLYGON_Town"
-  ],
-  "program": "flying_demo",
-  "web": ""
- },
- {
   "id": "two-d-demo",
   "folder": "two_d_demo",
   "kind": "demo",
@@ -1834,6 +1653,102 @@
   "web": ""
  },
  {
+  "id": "destruction-demo",
+  "folder": "destruction_demo",
+  "kind": "demo",
+  "title": "Khymera Destruction Demo",
+  "summary": "Throw a steel ball at walls of brick, concrete, wood and glass, or shoot them with bullets that really fly: holes, chips, dust, dents in steel, walls that carry their weight and come down.",
+  "intro": "Break things the way they really break. You walk round in third person (V: first person) with the tool in your hands; the bar at the bottom says what each button does with it. Scenes and settings: the panel (F3).",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Walk",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Camera",
+     "mouse",
+     "right stick"
+    ],
+    [
+     "Sprint",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4, impact grenade, sledgehammer",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Next / previous scene",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Use the tool: one throw or one shot a press; hold for the jackhammer; stick a C4 charge",
+     "left click",
+     "R2"
+    ],
+    [
+     "Aim (closer, narrower view; the throw's arc for the ball and the grenade)",
+     "right mouse",
+     "L2"
+    ],
+    [
+     "Set the charges off (C4: the detonator beeps, then they go; implosion)",
+     "F",
+     "X"
+    ],
+    [
+     "Get in / out of the crane cab (crane scene); in the cab the left stick (WASD) moves the ball the way the camera looks, the mouse turns the camera round the crane, R2 / left click lowers, L2 / right mouse raises",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Jump",
+     "Space",
+     "A"
+    ],
+    [
+     "Rebuild",
+     "R",
+     "hold Y"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "destruction_demo",
+  "web": ""
+ },
+ {
   "id": "dungeon-demo",
   "folder": "dungeon_demo",
   "kind": "demo",
@@ -1961,6 +1876,91 @@
    "POLYGON_Dogs"
   ],
   "program": "farm_demo",
+  "web": ""
+ },
+ {
+  "id": "flying-demo",
+  "folder": "flying_demo",
+  "kind": "demo",
+  "title": "Khymera Flying Demo",
+  "summary": "Stunt planes over a generated island. Race through the rings, score loops, rolls and low passes, or take off from the runway and fly anywhere. Up to four on one screen and more online, each with a gamepad, the keyboard and mouse, or a flight stick: change controller any time from the pause menu.",
+  "intro": "Stunt planes over a generated island, down a desert canyon or between the towers of a mega city. Race through a course of rings, score loops, rolls, inverted flight and low passes against the clock, shoot each other down over a town in a dogfight, or fly wherever you like. Every flight starts on the runway: open the throttle, roll, and the plane lifts off once it is fast enough. Up to four people play on one screen (split screen), more online, with up to five CPU pilots. Every player flies with the device they picked: a gamepad, the keyboard and mouse, or a flight stick, and can move to any other free one from the pause menu at any time.",
+  "try": [],
+  "controls": {
+   "head": [
+    "",
+    "Gamepad",
+    "Keyboard and mouse",
+    "Flight stick"
+   ],
+   "rows": [
+    [
+     "Pitch (pull back: nose up)",
+     "left stick up/down",
+     "S / W (or the arrows), or move the mouse",
+     "stick back/forward"
+    ],
+    [
+     "Roll",
+     "left stick left/right",
+     "A / D (or the arrows), or move the mouse",
+     "stick left/right"
+    ],
+    [
+     "Rudder",
+     "LB / RB",
+     "Q / E",
+     "twist the stick"
+    ],
+    [
+     "Throttle",
+     "RT up, LT down",
+     "Left Shift up, Left Ctrl down",
+     "the throttle lever"
+    ],
+    [
+     "Smoke on/off (Dogfight: fire)",
+     "A or B",
+     "Space or F, left mouse button",
+     "trigger (button 1)"
+    ],
+    [
+     "Camera: chase, cockpit, far",
+     "Y",
+     "C",
+     "button 2"
+    ],
+    [
+     "Wheel brakes (on the ground)",
+     "X",
+     "B",
+     "button 3"
+    ],
+    [
+     "Look around",
+     "right stick",
+     "hold the right mouse button and move",
+     "the hat"
+    ],
+    [
+     "Pause, change controller, settings",
+     "Start or Back",
+     "Esc",
+     "button 4"
+    ],
+    [
+     "After a flight: again / start menu",
+     "A / Back",
+     "Enter or R / M",
+     "trigger / -"
+    ]
+   ]
+  },
+  "packs": [
+   "POLYGON_StuntPlane",
+   "POLYGON_Town"
+  ],
+  "program": "flying_demo",
   "web": ""
  },
  {
@@ -2384,6 +2384,87 @@
   },
   "packs": [],
   "program": "physics_demo",
+  "web": ""
+ },
+ {
+  "id": "procedural-demo",
+  "folder": "procedural_demo",
+  "kind": "demo",
+  "title": "Khymera Procedural Animation",
+  "summary": "A spider, a beetle, a dog and a person with no animation clips: every step is planned on the ground under them. Call them over, watch them look at you, and give them a shove.",
+  "intro": "Four creatures with no animation clips at all: a spider (8 legs), a beetle (6), a dog and a person. Each is a skeleton generated in code and moved every frame by the procedural animation blocks (docs/PROCEDURAL_ANIMATION.md): `khy::ProceduralGait` places the feet on the hills and the steps, `khy::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail, and `khy::ActiveRagdoll` (Jolt joint motors) makes the dog and the person stagger when hit, fall when hit hard, and get up again. Creatures are drawn from their bones as capsules and ellipsoids, so no art packs are needed.",
+  "try": [],
+  "controls": {
+   "head": [
+    "What",
+    "Keyboard / mouse",
+    "Controller"
+   ],
+   "rows": [
+    [
+     "Move the view",
+     "W A S D",
+     "left stick"
+    ],
+    [
+     "Turn the camera",
+     "right-drag",
+     "right stick"
+    ],
+    [
+     "Move faster",
+     "hold Shift",
+     "click the left stick"
+    ],
+    [
+     "Camera closer / further",
+     "wheel",
+     "d-pad up / down"
+    ],
+    [
+     "Tour: next / back",
+     "Tab / ` (left of 1)",
+     "RB / LB"
+    ],
+    [
+     "Dog gait",
+     "X or Q / Z, keys 1-9",
+     "d-pad right / left"
+    ],
+    [
+     "Call to it, or hit what is there (at the mouse; on a controller at the middle of the screen)",
+     "left click",
+     "R2"
+    ],
+    [
+     "Hit it hard",
+     "F",
+     "X"
+    ],
+    [
+     "Call everyone there",
+     "E",
+     "Y (a quick press)"
+    ],
+    [
+     "Settings panel",
+     "F3",
+     "View"
+    ],
+    [
+     "Pause menu (Controls page: rebind, Reset)",
+     "Esc",
+     "Start"
+    ],
+    [
+     "Controls bar big / small",
+     "H",
+     "-"
+    ]
+   ]
+  },
+  "packs": [],
+  "program": "procedural_demo",
   "web": ""
  },
  {
@@ -2965,87 +3046,6 @@
   },
   "packs": [],
   "program": "wfc_demo",
-  "web": ""
- },
- {
-  "id": "procedural-demo",
-  "folder": "procedural_demo",
-  "kind": "demo",
-  "title": "Procedural Animation",
-  "summary": "A spider, a beetle, a dog and a person with no animation clips: every step is planned on the ground under them. Call them over, watch them look at you, and give them a shove.",
-  "intro": "Four creatures with no animation clips at all: a spider (8 legs), a beetle (6), a dog and a person. Each is a skeleton generated in code and moved every frame by the procedural animation blocks (docs/PROCEDURAL_ANIMATION.md): `khy::ProceduralGait` places the feet on the hills and the steps, `khy::LookAt` turns the heads toward the camera, FABRIK wags the dog's tail, and `khy::ActiveRagdoll` (Jolt joint motors) makes the dog and the person stagger when hit, fall when hit hard, and get up again. Creatures are drawn from their bones as capsules and ellipsoids, so no art packs are needed.",
-  "try": [],
-  "controls": {
-   "head": [
-    "What",
-    "Keyboard / mouse",
-    "Controller"
-   ],
-   "rows": [
-    [
-     "Move the view",
-     "W A S D",
-     "left stick"
-    ],
-    [
-     "Turn the camera",
-     "right-drag",
-     "right stick"
-    ],
-    [
-     "Move faster",
-     "hold Shift",
-     "click the left stick"
-    ],
-    [
-     "Camera closer / further",
-     "wheel",
-     "d-pad up / down"
-    ],
-    [
-     "Tour: next / back",
-     "Tab / ` (left of 1)",
-     "RB / LB"
-    ],
-    [
-     "Dog gait",
-     "X or Q / Z, keys 1-9",
-     "d-pad right / left"
-    ],
-    [
-     "Call to it, or hit what is there (at the mouse; on a controller at the middle of the screen)",
-     "left click",
-     "R2"
-    ],
-    [
-     "Hit it hard",
-     "F",
-     "X"
-    ],
-    [
-     "Call everyone there",
-     "E",
-     "Y (a quick press)"
-    ],
-    [
-     "Settings panel",
-     "F3",
-     "View"
-    ],
-    [
-     "Pause menu (Controls page: rebind, Reset)",
-     "Esc",
-     "Start"
-    ],
-    [
-     "Controls bar big / small",
-     "H",
-     "-"
-    ]
-   ]
-  },
-  "packs": [],
-  "program": "procedural_demo",
   "web": ""
  }
 ]

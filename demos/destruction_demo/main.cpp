@@ -31,7 +31,7 @@
 
 int main() {
     try {
-        khy::Application app("Destruction Demo", 1280, 720);
+        khy::Application app("Khymera Engine - Destruction Demo", 1280, 720);
         // The sky, sun, fog and colour look (assets/moods/playful.yaml): a bright
         // cartoon day. Try "golden_hour", "night" or any mood in assets/moods
         // (docs/MOODS.md), or run with KHY_MOOD=night to try one without editing.

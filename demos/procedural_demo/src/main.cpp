@@ -18,7 +18,7 @@
 
 int main() {
     try {
-        khy::Application app("Procedural Animation", 1280, 720);
+        khy::Application app("Khymera Engine - Procedural Animation", 1280, 720);
         // A fresh morning for the creatures to walk in (assets/moods/morning.yaml).
         app.setMood("morning");
 

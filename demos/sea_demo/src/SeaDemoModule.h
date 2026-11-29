@@ -208,7 +208,7 @@ private:
     std::unique_ptr<khy::SphereImpostorRenderer> m_spheres;
     std::unique_ptr<khy::ParticleEffects> m_fx;
     std::vector<std::unique_ptr<khy::DynamicMeshRenderer>> m_kindMeshes; // unit box per throwable kind
-    std::unique_ptr<khy::DynamicMeshRenderer> m_plankMesh, m_mastMesh;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_plankMesh;
     std::vector<khy::SphereImpostorRenderer::Sphere> m_sphereScratch;
 
     std::vector<Ship> m_ships;
@@ -275,8 +275,6 @@ private:
     float random01();
 
     // Online.
-    float m_netSendTimer = 0.0f;
-    std::vector<uint8_t> m_lastRoster;
 };
 
 } // namespace khy_sea

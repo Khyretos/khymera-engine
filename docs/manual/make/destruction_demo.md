@@ -2,7 +2,7 @@
 
 # Make this: a game where walls, glass and buildings break the way they really break
 
-*Destruction Demo* (`demos/destruction_demo/`). Every wall carries its own weight, so knock the bottom out and what stood on it comes down.
+*Khymera Destruction Demo* (`demos/destruction_demo/`). Every wall carries its own weight, so knock the bottom out and what stood on it comes down.
 
 Run it: `cd build/bin && ./khy demo destruction`. The page that describes the demo: [destruction_demo](../../demos/destruction_demo.md).
 

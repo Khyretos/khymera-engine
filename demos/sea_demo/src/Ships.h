@@ -99,7 +99,6 @@ public:
     // missing. Same scale rules as the ships.
     khy::ModelModule::ModelId prop(const std::string& asset);
     float propScale(khy::ModelModule::ModelId id) const;
-    bool packFound() const { return m_packFound; }
 
 private:
     void loadClass(int index, const ShipClass& c);
