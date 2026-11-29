@@ -116,6 +116,13 @@ uint32_t EditorModule::placeAtViewCentre(const std::string& asset) {
     if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
         const float t = rayPlaneY(ray, 0.0f);
         at = ray.at(t > 0.0f ? t : 8.0f);
+        // Pointing at the sky (no ground under the mouse): 8 m out, then straight down onto whatever is under it, or the
+        // ground plane (Kees 2026-11-29: the bike dropped from Assets hung in the air).
+        if (t <= 0.0f) {
+            glm::vec3 below;
+            if (surfaceHit(at + glm::vec3(0.0f, 50.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 0, below)) at = below;
+            else at.y = 0.0f;
+        }
     }
     if (m_prefs.snap) {
         at.x = snapTo(at.x, m_prefs.snapMove);

@@ -843,6 +843,14 @@ void Window::minimize() {
 
 void Window::toggleMaximize() {
     if (!m_window) return;
+    // A size pinned for the run (KHY_WINDOW, --size) made a window that cannot grow: the desktop maximized its frame while
+    // the picture stayed at the pinned size (Kees 2026-11-29, an ultrawide). Pressing Maximize asks for the whole screen,
+    // so the pin lets go for the rest of the run.
+    if (m_pin.pinned()) {
+        log::get("Window")->info("Maximize: the window was pinned at {} x {} (KHY_WINDOW); it can be resized from now on", m_pin.width, m_pin.height);
+        m_pin = WindowPin{};
+        SDL_SetWindowResizable(m_window, true);
+    }
     if (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(m_window);
     else SDL_MaximizeWindow(m_window);
 }

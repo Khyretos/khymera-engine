@@ -1465,6 +1465,12 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
         inspectorIcon(shown, tint, exact, false, m_selected.kind == Item::Kind::Model && sm ? sm->placedKey(m_selected.id) : std::string());
     }
     gui::sameLine();
+    // The name sits in the middle of the icon's height.
+    const float rowTop = gui::cursorPosY();
+    ui::pushFont(ui::font(ui::Font::Heading));
+    const float nameHeight = gui::frameHeight();
+    gui::popFont();
+    gui::setCursorPosY(rowTop + std::max(0.0f, std::round((inspectorIconSize() - nameHeight) * 0.5f)));
     if (m_inspRenaming) {
         if (m_inspRenameFocus) {
             gui::setKeyboardFocusHere();

@@ -94,3 +94,20 @@ TEST(InputEventMap, AKeyPressKeepsItsKeyAndRepeat) {
     EXPECT_EQ(in.key, khy::Key::Space);
     EXPECT_TRUE(in.repeat);
 }
+
+// Kees's Hyprland turns Num Lock on at login (numlock_by_default) and his keyboard has no key to turn it off:
+// W, E and the other plain tool keys must still work, so shortcuts look only at Shift, Ctrl, Alt and Super.
+TEST(InputEventMap, LockKeysAreNotHeldModifiers) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_KEY_DOWN;
+    e.key.scancode = SDL_SCANCODE_W;
+    e.key.mod = SDL_KMOD_NUM | SDL_KMOD_CAPS;
+    InputEvent in;
+    ASSERT_TRUE(khy::toInputEvent(e, in));
+    EXPECT_NE(in.mods, 0); // the lock state still reaches text input
+    EXPECT_EQ(khy::heldMods(in.mods), 0);
+    e.key.mod = SDL_KMOD_NUM | SDL_KMOD_LCTRL;
+    ASSERT_TRUE(khy::toInputEvent(e, in));
+    EXPECT_EQ(khy::heldMods(in.mods), static_cast<uint16_t>(Mod::Ctrl));
+}

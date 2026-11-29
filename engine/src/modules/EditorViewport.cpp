@@ -191,7 +191,7 @@ bool EditorModule::claimEvent(const InputEvent& e) {
     case EventType::KeyUp: {
         if (m_flying) return isMovementKey(e.key); // flying: W A S D Q E move the camera, not the player
         if (e.type != EventType::KeyDown || e.repeat || gui::wantTextInput()) return false;
-        if (e.mods != 0) return false; // Ctrl, Alt, Super or Shift
+        if (khy::heldMods(e.mods) != 0) return false; // Ctrl, Alt, Super or Shift (Caps Lock and Num Lock on are fine)
         // F frames the pick wherever the mouse is (just picked in the scene tree, the mouse is over the tree).
         if (e.key == khy::Key::F) {
             if (m_frameKeyClaimed >= gui::frameCount() - 1) return false; // a canvas under the mouse fits itself
@@ -404,11 +404,19 @@ bool EditorModule::pickAt(float x, float y) {
                 boxes.emplace_back(lo, hi);
             }
         };
-        add(Kind::Model); // before bodies: a crate's model and its body share a box, and the model is what was meant
-        add(Kind::Body);
-        add(Kind::Soft);
-        const int hit = editor::pickNearest(ray, boxes);
-        if (hit >= 0) best = owners[size_t(hit)];
+        // Models first, on their own (Kees 2026-11-29: a click on the bike picked the wall behind it): a level's walls and
+        // floors are physics bodies with big boxes (a turned wall's box covers the corridor), so a model the ray meets
+        // wins over any body; a body is picked only where no model is.
+        add(Kind::Model);
+        if (const int model = editor::pickNearest(ray, boxes); model >= 0) best = owners[size_t(model)];
+        if (!best) {
+            owners.clear();
+            boxes.clear();
+            add(Kind::Body);
+            add(Kind::Soft);
+            const int hit = editor::pickNearest(ray, boxes);
+            if (hit >= 0) best = owners[size_t(hit)];
+        }
         if (!best) { // then the meshes modules draw themselves (cloth, water...): their boxes are big, so only when nothing else is hit
             owners.clear();
             boxes.clear();

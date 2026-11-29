@@ -4534,7 +4534,9 @@ void EditorModule::groupInspector() {
     // The top: its icon, its name (double-click or Rename), the id small with a copy button, as a model's.
     inspectorIcon(own ? *own : tb::Folder, groupTint, groupExact, true, gp);
     gui::sameLine();
+    const float rowTop = gui::cursorPosY();
     ui::pushFont(ui::font(ui::Font::Heading));
+    gui::setCursorPosY(rowTop + std::max(0.0f, std::round((inspectorIconSize() - gui::frameHeight()) * 0.5f))); // centred on the icon
     gui::alignTextToFramePadding();
     gui::textUnformatted(shortName.c_str());
     gui::popFont();
