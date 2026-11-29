@@ -95,15 +95,10 @@ local function pop(nail)
   end
   if free then
     local broken = 0
-    if breakable.release then -- the engine frees the plank whole (its bonds to every other part let go)
-      local bodies = breakable.release(hut.id, nail.plank, nail.out * N.freeSpeed)
-      broken = bodies and #bodies or 0
-    else
-      -- Until then: a small break where each nail was. It frees no plank yet (measured: 9-14 bonds, the plank stays;
-      -- a bigger radius brings the wall down round it), so the plank comes away once the engine has release.
-      for _, other in ipairs(byPlank[nail.plank]) do
-        broken = broken + breakable.blast(other.pos - other.out * (N.free.depth or 0.04), N.free.radius, N.free.impulse, N.freeSpeed, other.out)
-      end
+    -- A small break where each nail was. It frees no plank yet (measured: 9-14 bonds, the plank stays; a bigger radius
+    -- brings the wall down round it): the plank comes away whole once the engine can let one plank go (asked of ENGINE).
+    for _, other in ipairs(byPlank[nail.plank]) do
+      broken = broken + breakable.blast(other.pos - other.out * (N.free.depth or 0.04), N.free.radius, N.free.impulse, N.freeSpeed, other.out)
     end
     nail.freedBonds = broken
   end
