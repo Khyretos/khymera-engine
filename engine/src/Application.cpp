@@ -2105,6 +2105,17 @@ void Application::drawGlFrame(float time) {
     m_glFrame->prepareSky(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
     m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time);
 
+    // As on Vulkan, before any pass of the scene: what a module builds for render() (a liquid's particles).
+    PrepassContext prepassCtx{};
+    prepassCtx.list = &m_glFrame->device().commandList();
+    prepassCtx.view = view;
+    prepassCtx.proj = proj;
+    prepassCtx.cameraPos = c.position;
+    prepassCtx.extent = { static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
+    prepassCtx.lightingGroup = m_glFrame->lightingGroup();
+    prepassCtx.sceneCovered = m_sceneCovered;
+    for (Module* m : m_initOrder) safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
+
     if (m_lighting.shadowsEnabled) {
         ShadowRenderContext shadowCtx{};
         for (uint32_t i = 0; i < ShadowMap::kCascades; ++i) {

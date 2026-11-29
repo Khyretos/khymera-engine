@@ -686,6 +686,9 @@ behind it, bent by its normal and dimmed and tinted by that much water
 (Beer-Lambert: red goes first), plus the sky's reflection (Fresnel),
 the sun's glint and white foam where the water is churned up.
 
+On the GL tier (OpenGL, WebGL2: no compute) the particles are drawn as
+lit spheres instead, from the same two calls.
+
 Cost: one small offscreen pass (two for clear water) + 2 blur dispatches per iteration at
 screen resolution (render at half resolution is the obvious knob for
 min-spec — see docs/OPTIMIZATION.md backlog). Targets are recreated when the
