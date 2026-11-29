@@ -386,3 +386,37 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Modular by design: the stack diagram and the systems */
+.stack { margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.stack-layer { border-radius: var(--radius); padding: 16px 20px; text-align: center; font-family: var(--head); font-weight: 700; font-size: 1.35rem; text-transform: uppercase; }
+.stack-layer small { display: block; font-family: "Saira", sans-serif; font-weight: 400; font-size: 0.9rem; text-transform: none; opacity: 0.85; }
+.stack-layer.game { background: var(--surface); border: 2px solid var(--accent-brand); }
+.stack-layer.api { background: var(--accent-brand); color: var(--on-accent); }
+.stack-arrow { text-align: center; color: var(--accent-brand); font-size: 1.4rem; line-height: 1; }
+.stack-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.stack-slot { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; color: var(--text); }
+.stack-slot:hover { text-decoration: none; border-color: var(--accent-brand); }
+.stack-slot strong { display: flex; gap: 8px; align-items: center; }
+.stack-slot strong i { color: var(--accent-brand); }
+.plug { display: inline-block; align-self: flex-start; font-size: 0.82rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent-brand); }
+.plug.on { background: var(--accent-brand); color: var(--on-accent); }
+.plug.planned { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.stack figcaption { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.slot-card { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--accent-brand); border-radius: var(--radius); padding: 20px 22px; }
+.slot-card h3 { margin: 0 0 4px; display: flex; gap: 8px; align-items: center; }
+.slot-card code { overflow-wrap: anywhere; }
+.slot-options { padding-left: 18px; }
+.slot-options li { margin: 6px 0; }
+.status { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; }
+.status.proven { color: var(--accent-brand); }
+.status.planned { color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+.matrix { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; }
+.matrix th, .matrix td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.matrix .yes { color: var(--accent-brand); font-weight: 700; }
+.matrix .no { color: var(--muted); }
+.signature { border-top: 4px solid var(--accent-brand); border-bottom: 4px solid var(--accent-brand); }
+.signature .gallery { margin-top: 32px; }
+.card.ours:hover { transform: none; }

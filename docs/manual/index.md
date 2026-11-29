@@ -49,7 +49,7 @@ and the shortcuts.
 
 ## The ten-line version
 
-1. A game is a folder with a `game.json`. The engine is a library; a game picks **modules** (lego pieces) in a small `main.cpp`.
+1. A game is a folder with a `game.json`. The engine is a library; a game picks the **modules** it needs in a small `main.cpp`.
 2. Most of a game is **Lua scripts** in `scripts/`. Save a file and the running game reloads it.
 3. Screens are **RML/RCSS** files (HTML and CSS look-alikes) in `ui/`, driven by a `kke::ui::Page`.
 4. A game includes only `kke/...` headers. SDL, Jolt, RmlUi, ImGui, miniaudio, ENet and Vulkan sit behind the engine, so they can change without breaking games.

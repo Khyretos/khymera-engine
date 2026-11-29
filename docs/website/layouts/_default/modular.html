@@ -1,0 +1,142 @@
+{{ define "main" }}
+{{ $slots := hugo.Data.modular.slots }}
+<section class="page-hero">
+  <div class="blobs" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
+    <div class="section-lead reveal">{{ .Content }}</div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <figure class="stack reveal" aria-label="How the parts plug together: your game uses the engine's interfaces; behind each interface sits a library that can be swapped.">
+      <div class="stack-layer game"><i class="ti ti-device-gamepad-2"></i> Your game <small>Lua scripts and C++ modules</small></div>
+      <div class="stack-arrow" aria-hidden="true"><i class="ti ti-arrow-down"></i></div>
+      <div class="stack-layer api"><i class="ti ti-puzzle"></i> The engine's interfaces <small>kke::: what a game calls</small></div>
+      <div class="stack-arrow" aria-hidden="true"><i class="ti ti-arrow-down"></i></div>
+      <div class="stack-slots">
+        {{ range $slots }}
+        <a class="stack-slot" href="#{{ .id }}">
+          <strong><i class="{{ .icon }}"></i> {{ .name }}</strong>
+          {{ range .options }}<span class="plug{{ if .default }} on{{ end }}{{ if eq .status "planned" }} planned{{ end }}">{{ .name }}</span>{{ end }}
+        </a>
+        {{ end }}
+      </div>
+      <figcaption><span class="plug on">used by default</span> <span class="plug">swap or add</span> <span class="plug planned">planned</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+{{ with hugo.Data.proof }}
+<section class="section alt">
+  <div class="wrap">
+    <h2 class="section-title reveal">Same scene, <span class="gradient-text">two renderers</span></h2>
+    <p class="section-lead reveal">{{ .text }}</p>
+    <div class="gallery">
+      {{ range .shots }}<figure class="shot reveal"><img class="zoom" src="{{ .src | relURL }}" alt="{{ .caption }}" loading="lazy" decoding="async"><figcaption>{{ .caption }}</figcaption></figure>{{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}
+
+{{ $d := hugo.Data.modular }}
+{{ with $d.renderers }}
+<section class="section">
+  <div class="wrap">
+    <h2 class="section-title reveal">What draws <span class="gradient-text">where</span></h2>
+    <p class="section-lead reveal">The renderers are not equal. This is where each one stands.</p>
+    <div class="table-wrap reveal">
+      <table class="matrix">
+        <thead><tr><th>Part of the picture</th><th>Vulkan <span class="status proven">[proven]</span></th><th>OpenGL / ES / WebGL2</th><th>Direct3D 12 <span class="status planned">[planned]</span></th></tr></thead>
+        <tbody>
+          {{ range .rows }}
+          <tr><td>{{ .what }}</td>
+            <td>{{ template "cell" .vulkan }}</td>
+            <td>{{ template "cell" .gl }}</td>
+            <td class="no">not yet</td></tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{{ end }}
+
+{{ with $d.femfx }}
+<section class="section alt signature" id="femfx">
+  <div class="wrap">
+    <h2 class="section-title reveal"><span class="gradient-text">{{ .title }}</span></h2>
+    <div class="feature-page">
+      <div class="reveal">
+        {{ range .text }}<p>{{ . }}</p>{{ end }}
+        <h3>What we changed in it</h3>
+        <ul class="points">{{ range .changes }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
+        <h3>What the engine builds on it</h3>
+        <ul class="points">{{ range .engine }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
+      </div>
+      <aside class="feature-aside reveal">
+        <h2><i class="ti ti-book"></i> Sources</h2>
+        <ul>{{ range .links }}<li><a href="{{ if hasPrefix .url "http" }}{{ .url }}{{ else }}{{ .url | relURL }}{{ end }}">{{ .name }}</a></li>{{ end }}</ul>
+      </aside>
+    </div>
+    <div class="gallery">
+      {{ range .media }}<figure class="shot reveal">
+        {{ if .video }}<video src="{{ .video | relURL }}" poster="{{ .src | relURL }}" controls muted loop playsinline preload="none" aria-label="{{ .caption }}"></video>
+        {{ else }}<img class="zoom" src="{{ .src | relURL }}" alt="{{ .caption }}" loading="lazy" decoding="async">{{ end }}
+        <figcaption>{{ .caption }}</figcaption></figure>{{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}
+
+{{ with $d.ours }}
+<section class="section" id="ours">
+  <div class="wrap">
+    <h2 class="section-title reveal">What we <span class="gradient-text">added ourselves</span></h2>
+    <p class="section-lead reveal">Parts of the engine written for it, each tested in its code.</p>
+    {{ $synty := false }}
+    <div class="card-grid">
+      {{ range . }}{{ if .synty }}{{ $synty = true }}{{ end }}
+      <article class="card ours reveal">
+        {{ if .media }}<div class="card-img"><video src="{{ .media | relURL }}" poster="{{ .poster | relURL }}" muted loop playsinline preload="none" controls></video></div>{{ end }}
+        <div class="card-body">
+          <h3><a href="{{ .link | relURL }}">{{ .title }}</a></h3>
+          <p>{{ .text }}</p>
+          <p class="muted"><span class="status proven">[proven]</span> {{ .proof }}{{ if .synty }} <span class="synty-badge inline">Synty art</span>{{ end }}</p>
+        </div>
+      </article>
+      {{ end }}
+    </div>
+    {{ if $synty }}{{ partial "synty-credit.html" . }}{{ end }}
+  </div>
+</section>
+{{ end }}
+
+<section class="section">
+  <div class="wrap">
+    <h2 class="section-title reveal">Each <span class="gradient-text">system</span></h2>
+    <div class="slot-grid">
+      {{ range $slots }}
+      <article class="slot-card reveal" id="{{ .id }}">
+        <h3><i class="{{ .icon }}"></i> {{ .name }}</h3>
+        <p class="muted">Interface: <code>{{ .interface }}</code></p>
+        <ul class="slot-options">
+          {{ range .options }}
+          <li><a href="{{ if hasPrefix .url "http" }}{{ .url }}{{ else }}{{ .url | relURL }}{{ end }}">{{ .name }}</a>
+            <span class="status {{ .status }}">[{{ .status }}]</span>
+            <span class="muted">{{ .licence }}{{ with .note }} · {{ . }}{{ end }}</span></li>
+          {{ end }}
+        </ul>
+        {{ with .swap }}<p><i class="ti ti-arrows-exchange"></i> {{ . }}</p>{{ end }}
+        {{ with .out }}<p><i class="ti ti-circle-off"></i> {{ . }}</p>{{ end }}
+      </article>
+      {{ end }}
+    </div>
+    <p class="muted center">[proven]: built and tested in the engine. [planned]: not usable yet. Every library keeps its own licence; the full list is in
+      <a href="{{ "docs/DEPENDENCIES.html" | relURL }}">Dependencies and licences</a>, and how to write a backend in
+      <a href="{{ "docs/BACKENDS.html" | relURL }}">Backends</a>.</p>
+  </div>
+</section>
+{{ end }}
+{{ define "cell" }}{{ if eq (printf "%v" .) "true" }}<span class="yes"><i class="ti ti-check"></i> yes</span>{{ else if eq (printf "%v" .) "false" }}<span class="no">no</span>{{ else }}{{ . }}{{ end }}{{ end }}

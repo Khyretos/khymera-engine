@@ -1,0 +1,145 @@
+# The Modular by design page (/modular/): the engine's swappable systems, as the code has them
+# (docs/BACKENDS.md, CMakeLists.txt). Mark each option proven (built and tested in the engine) or planned.
+slots:
+  - id: physics
+    name: Rigid physics
+    icon: ti ti-box-multiple
+    interface: kke/PhysicsBackend.h
+    options:
+      - { name: Jolt Physics, url: "https://github.com/jrouwe/JoltPhysics", licence: MIT, status: proven, default: true, note: "rigid bodies, characters, vehicles, cloth" }
+      - { name: Box3D, url: "https://github.com/erincatto/box3d", licence: MIT, status: planned, note: "the library can be fetched; the backend that uses it is not written yet" }
+    swap: "Pick one by name: RigidWorld::Settings::backend, the KKE_PHYSICS variable or the CMake option KKE_PHYSICS_BACKEND."
+    out: "KKE_ENABLE_JOLT=OFF leaves the rigid-body layer out."
+  - id: soft
+    name: Soft bodies and breaking
+    icon: ti ti-bomb
+    interface: kke/SoftScene.h
+    options:
+      - { name: AMD FEMFX, url: "https://github.com/GPUOpen-Effects/FEMFX", licence: MIT, status: proven, default: true, note: "bend, dent and fracture; runs on the processor" }
+    swap: "Works beside the rigid physics: shards knock crates about through a bridge between the two."
+    out: "KKE_ENABLE_FEMFX=OFF (the default in a browser build)."
+  - id: flat
+    name: 2D physics
+    icon: ti ti-square
+    interface: kke/RigidWorld2D.h
+    options:
+      - { name: Box2D, url: "https://box2d.org/", licence: MIT, status: proven, default: true }
+    swap: "Used by the 2D projects instead of the 3D world."
+  - id: render
+    name: Rendering
+    icon: ti ti-sunrise
+    interface: kke/rhi/ and kke/Renderer.h
+    options:
+      - { name: Vulkan, url: "https://www.vulkan.org/", licence: "headers Apache-2.0 / MIT", status: proven, default: true, note: "every feature" }
+      - { name: "OpenGL 3.3 / ES 3 / WebGL2", url: "https://www.khronos.org/opengles/", licence: "system driver", status: proven, note: "for older graphics and the browser; fewer features (table below)" }
+      - { name: Direct3D 12, url: "https://learn.microsoft.com/windows/win32/direct3d12/", licence: "Windows", status: planned, note: "planned after a cost study, late on the list; Xbox would need it" }
+    swap: "Chosen when the program starts: Vulkan if the driver is there, or KKE_RENDERER=gles."
+  - id: audio
+    name: Sound
+    icon: ti ti-wave-square
+    interface: kke/AudioBackend.h
+    options:
+      - { name: miniaudio, url: "https://miniaud.io/", licence: "public domain or MIT-0", status: proven, default: true }
+      - { name: Web Audio, url: "https://www.w3.org/TR/webaudio/", licence: "the browser's", status: proven, note: "the browser build" }
+      - { name: Steam Audio, url: "https://valvesoftware.github.io/steam-audio/", licence: "Apache-2.0 (with Intel IPP inside)", status: proven, note: "optional 3D headphone sound" }
+    swap: "Register your own by name and pick it with KKE_AUDIO_BACKEND."
+    out: "Steam Audio is off unless KKE_ENABLE_STEAM_AUDIO=ON."
+  - id: net
+    name: Networking
+    icon: ti ti-network
+    interface: kke/net/Transport.h
+    options:
+      - { name: ENet, url: "http://enet.bespin.org/", licence: MIT, status: proven, default: true }
+      - { name: WebSocket, url: "https://datatracker.ietf.org/doc/html/rfc6455", licence: "the engine's own", status: proven, note: "browser players join the same matches" }
+      - { name: Loopback, url: "docs/NETWORKING.html", licence: "the engine's own", status: proven, note: "tests and one machine" }
+    swap: "Register a transport by name; the encrypted one wraps any of them."
+    out: "KKE_ENABLE_NET=OFF builds an offline engine."
+  - id: ui
+    name: Game menus and HUD
+    icon: ti ti-app-window
+    interface: kke/ui/Element.h
+    options:
+      - { name: RmlUi, url: "https://github.com/mikke89/RmlUi", licence: MIT, status: proven, default: true }
+    swap: "Everything RmlUi lives in one folder behind the engine's own element types."
+  - id: tools
+    name: Editor and developer panels
+    icon: ti ti-layout-dashboard
+    interface: kke/Gui.h
+    options:
+      - { name: Dear ImGui, url: "https://github.com/ocornut/imgui", licence: MIT, status: proven, default: true }
+    swap: "One folder behind kke::gui."
+    out: "Shipping builds (KKE_SHIPPING=ON) leave the developer tools out."
+  - id: window
+    name: Window and input
+    icon: ti ti-device-gamepad
+    interface: kke/Window.h and the input headers
+    options:
+      - { name: SDL 3, url: "https://libsdl.org/", licence: zlib, status: proven, default: true }
+    swap: "One folder of files."
+  - id: store
+    name: Saved data on servers
+    icon: ti ti-database
+    interface: kke/storage
+    options:
+      - { name: SQLite, url: "https://sqlite.org/", licence: "public domain", status: proven, default: true }
+      - { name: Valkey, url: "https://valkey.io/", licence: "client hiredis, BSD-3-Clause", status: proven }
+      - { name: PostgreSQL, url: "https://www.postgresql.org/", licence: "PostgreSQL licence", status: proven, note: "needs the system's libpq" }
+    swap: "Pick the store a server uses."
+    out: "KKE_ENABLE_VALKEY=OFF; PostgreSQL is off unless KKE_ENABLE_POSTGRES=ON."
+  - id: extras
+    name: Optional extras
+    icon: ti ti-puzzle
+    interface: "one CMake option each"
+    options:
+      - { name: OpenXR headsets, url: "https://www.khronos.org/openxr/", licence: "Apache-2.0 or MIT", status: proven, note: "KKE_ENABLE_XR" }
+      - { name: FSR 2 and FSR 3 upscaling, url: "https://gpuopen.com/fidelityfx-superresolution-3/", licence: MIT, status: proven, note: "KKE_ENABLE_FSR2, KKE_ENABLE_FSR3" }
+      - { name: AV1 video, url: "https://code.videolan.org/videolan/dav1d", licence: BSD-2-Clause, status: proven, note: "KKE_ENABLE_VIDEO" }
+      - { name: Voice chat (Opus), url: "https://opus-codec.org/", licence: BSD-3-Clause, status: proven, note: "KKE_ENABLE_VOICE" }
+      - { name: Screen readers (AccessKit), url: "https://accesskit.dev/", licence: "MIT or Apache-2.0", status: proven, note: "KKE_ENABLE_ACCESSKIT" }
+    swap: "Each can be switched off when the engine is built."
+
+# What draws where (docs/plans/rhi.md R2, docs/WEB.md).
+renderers:
+  rows:
+    - { what: "Models, skinned characters, shadows, sky, tone map", vulkan: yes, gl: "yes (characters skinned on the processor)" }
+    - { what: "Menus and HUD, developer panels", vulkan: yes, gl: yes }
+    - { what: "Physics, soft bodies, Lua scripts", vulkan: yes, gl: yes }
+    - { what: "Terrain, lakes, the 2D layer, particle effects", vulkan: yes, gl: "newer; particles on the processor only. The web guide does not count them as there yet" }
+    - { what: "Ocean", vulkan: yes, gl: no }
+    - { what: "Volumetric clouds", vulkan: yes, gl: "no (a flat cloud layer)" }
+    - { what: "Screen-space reflections and bounce light, TAA, ray tracing", vulkan: yes, gl: no }
+    - { what: "Culling and streaming on the graphics card, GPU particles", vulkan: yes, gl: no }
+
+# Our signature: finite-element soft bodies.
+femfx:
+  title: "FEMFX: things that bend, dent and break for real"
+  text:
+    - "FEMFX is AMD's finite-element physics library (MIT licence): objects are made of small tetrahedra that carry stress, so they bend, dent and crack where the load is, instead of swapping to broken pieces made beforehand."
+    - "Khymera carries its own fork of it and builds on it. Every change to AMD's code is listed, with the reason for it, in third_party/FEMFX/KKE_FORK.md in the engine's source."
+  changes:
+    - "Builds for Arm processors and the browser, through portable vector code (SIMDe)"
+    - "Reads out each piece's stress, so a prop is armed to break only beyond its own weight"
+    - "Tighter collision boxes and still objects that sleep: on the tennis centre, 131 groups of work per step became 11"
+    - "Timing of every stage of a step, for the profiler"
+  engine:
+    - "Breaking tied to the material: wood splinters, stone crumbles, glass shatters from the hit, metal stays bent"
+    - "A bridge to the rigid physics, so shards knock crates about"
+    - "Drawn on both renderers"
+  links:
+    - { name: "AMD FEMFX (the original)", url: "https://github.com/GPUOpen-Effects/FEMFX" }
+    - { name: "Licence and sources", url: "docs/DEPENDENCIES.html" }
+    - { name: "Breakables in the manual", url: "docs/BREAKABLES.html" }
+  media:
+    - { src: media/clips/destruction-sledge.webp, video: media/clips/destruction-sledge.mp4, caption: "A sledgehammer on a wall: the same spot cracks deeper, then breaks out" }
+    - { src: media/jelly.webp, caption: "Soft jelly with balls bouncing off it" }
+
+# What we added ourselves: only what the engine's code and tests show.
+ours:
+  - { title: "Breaking by weight and material", text: "Columns and frames carry load and collapse when their support goes; a stress solver decides what lets go.", link: "docs/BREAKABLES.html", proof: "stress solver and fracture tests" }
+  - { title: "Movement that reads the level", text: "The same button jumps, vaults or climbs from the geometry in front of you; nothing is marked up.", link: "docs/MOVEMENT.html", proof: "locomotion and motion matching tests", media: media/clips/motion-matching.mp4, poster: media/clips/motion-matching.webp }
+  - { title: "Animation without clips", text: "Gaits worked out for any number of legs, and ragdolls that stagger and get up.", link: "docs/PROCEDURAL_ANIMATION.html", proof: "gait and ragdoll tests" }
+  - { title: "One AI core", text: "Senses, needs, decisions and steering shared by animals, companions and soldiers.", link: "docs/AI.html", proof: "behaviour tests" }
+  - { title: "An editor inside the game", text: "Edit the running game; an assistant on your own AI model reads the project, changes scripts and asks before big changes.", link: "docs/ASSISTANT.html", proof: "assistant tool tests" }
+  - { title: "Sound you can see", text: "A visualizer shows where sounds come from, for deaf and hard-of-hearing players.", link: "docs/AUDIO.html", proof: "sound library tests" }
+  - { title: "Recipes that cannot go stale", text: "Every cookbook script is run by the tests.", link: "docs/cookbook/index.html", proof: "cookbook tests" }
+  - { title: "Hidden things skipped on the graphics card", text: "Occlusion culling that draws exactly what the camera can see (Vulkan).", link: "docs/RENDERING_PRINCIPLES.html", proof: "occlusion tests", media: media/clips/occlusion.mp4, poster: media/clips/occlusion.webp, synty: true }

@@ -16,9 +16,9 @@
 #             media entries with synty: true carry the Synty credit
 
 - id: modules
-  title: Built from lego pieces
+  title: Built with modularity in mind
   icon: ti ti-box-multiple
-  tagline: A game is a list of modules.
+  tagline: Plug in what your game needs; leave the rest out.
   summary: >-
     Every system is a module you plug into an application: rendering,
     physics, audio, UI, networking, your own gameplay. Take only what your
@@ -41,12 +41,14 @@
     app.addModule<kke::ScriptModule>("scripts");
     app.addModule<PlayerModule>();
     app.run();
+  page: modular/
   how:
     - >-
       You start an application, add the modules your game needs, and run it. The starter game is a short main.cpp and one Lua file; copy it with tools/new_game and change it.
   links:
     - { name: "Getting started", url: tutorials/getting-started.html }
     - { name: "C++ modules", url: skills/cpp-module/index.html }
+    - { name: "Backends: swapping libraries", url: BACKENDS.html }
 
 - id: editor
   title: An editor inside the game
