@@ -182,3 +182,15 @@ town), `engine/include/khy/modules/BigCrowdModule.h`,
 `engine/src/modules/BigCrowdModule.cpp` (the GPU), `engine/shaders/crowd*.{vert,frag,comp,glsl}`,
 `tests/test_big_crowd.cpp`, `demos/crowd_demo/`. The town's life:
 [LIVING_TOWN.md](LIVING_TOWN.md).
+
+## In a browser (the GL tier)
+
+WebGL2 and GLES 3.0 have no compute and no storage buffers, so
+engine/src/BigCrowdGl.cpp does the culling pass's work on the processor
+and draws one instance a person, posed by engine/shaders/crowd_gl.glsl from
+the bodies' palettes in a 2048-wide RGBA16F texture (instanced palette
+skinning: Dudash, "Animated Crowd Rendering", GPU Gems 3, chapter 2). The
+limits there: the 1500 nearest people in view (150 with the finest mesh),
+the 300 nearest within 40 m in the sun's shadows, 2000 walkers on the
+stress plane; no cards, point-light shadows or motion vectors.
+

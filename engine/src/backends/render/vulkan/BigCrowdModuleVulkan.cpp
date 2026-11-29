@@ -1,5 +1,6 @@
 #include "khy/modules/BigCrowdModule.h"
 #include "../../../AssetImage.h"
+#include "../../../BigCrowdGl.h"
 
 // BigCrowdModule's GPU side on Vulkan: the shared body buffers and texture arrays, the culling and plane simulation
 // compute passes, the indirect draws and the motion vectors. The bodies, the people and the Lua-facing calls are in
@@ -284,6 +285,10 @@ BigCrowdModule::Layered BigCrowdModule::makeLayered(const std::vector<std::vecto
 }
 
 void BigCrowdModule::destroyBodies() {
+    if (m_gl) {
+        glClearBodies();
+        return;
+    }
     m_vertices.reset();
     m_indices.reset();
     m_palette.reset();
@@ -298,6 +303,10 @@ void BigCrowdModule::destroyBodies() {
 
 // The shared buffers and textures from every body: rare (load time), so it waits for the GPU.
 void BigCrowdModule::buildBodies() {
+    if (m_gl) {
+        glBuildBodies();
+        return;
+    }
     if (!m_supported) return;
     VulkanDevice& device = m_app->device();
     waitDeviceIdle(m_vk->m_device);
@@ -327,14 +336,8 @@ void BigCrowdModule::buildBodies() {
         g.cull = glm::vec4(k.radius, 0.0f, 0.0f, 0.0f);
         bodies.push_back(g);
         if (k.cardViews <= 1 || k.cardNormal.empty()) m_allCards = false;
-        // A clip the body lacks plays its idle (or walk, or whatever it has).
-        int fallback = -1;
-        for (int a : { int(CrowdAction::Idle), int(CrowdAction::Walk) })
-            if (fallback < 0 && k.clips[static_cast<size_t>(a)].frames > 0) fallback = a;
-        for (size_t a = 0; a < kCrowdActions && fallback < 0; ++a)
-            if (k.clips[a].frames > 0) fallback = static_cast<int>(a);
         for (size_t a = 0; a < kCrowdActions; ++a) {
-            const CrowdClipBake& c = k.clips[a].frames > 0 || fallback < 0 ? k.clips[a] : k.clips[static_cast<size_t>(fallback)];
+            const CrowdClipBake& c = crowdClipOrFallback(k, a); // a clip the body lacks plays its idle, walk or whatever it has
             GpuClip gc{};
             gc.frames = glm::uvec4(c.firstFrame, std::max(1u, c.frames), c.cardPose, c.cardPoses);
             gc.time = glm::vec4(c.fps, c.duration, c.speed, c.loop ? 1.0f : 0.0f);
@@ -448,8 +451,12 @@ void BigCrowdModule::buildBodies() {
 
 void BigCrowdModule::init(Application& app) {
     m_app = &app;
+    if (app.glTier()) { // BigCrowdGl.cpp
+        glInit();
+        return;
+    }
     m_vk->m_device = app.device().device();
-    if (app.glTier() || !app.device().drawIndirectFirstInstance()) {
+    if (!app.device().drawIndirectFirstInstance()) {
         log::get(name())->warn("big crowds need Vulkan with drawIndirectFirstInstance: off");
         return;
     }
@@ -582,6 +589,10 @@ void BigCrowdModule::createCompute() {
 }
 
 void BigCrowdModule::shutdown() {
+    if (m_gl) {
+        glShutdown();
+        return;
+    }
     if (!m_vk->m_device) return;
     waitDeviceIdle(m_vk->m_device);
     if (m_app && m_supported) m_app->renderer().setExtraObjectMotionWriter(this, {});
@@ -657,6 +668,10 @@ glm::vec2 outsideObstacles(const std::vector<glm::vec3>& obstacles, glm::vec2 p,
 
 void BigCrowdModule::startPlane(const Plane& plane) {
     if (!m_supported) return;
+    if (m_gl) {
+        glStartPlane(plane);
+        return;
+    }
     if (m_bodiesDirty) buildBodies();
     if (m_bodies.empty() || plane.count == 0) {
         stop();
@@ -960,7 +975,12 @@ void BigCrowdModule::recordCull(rhi::CommandList& list, uint32_t passes) {
     vkCmdDispatch(cmd, groups(drawCount), passes, 1);
 }
 
+void BigCrowdModule::prepass(const PrepassContext& ctx) {
+    if (m_gl) glPrepare(ctx);
+}
+
 void BigCrowdModule::computeEveryFrame(const ComputeContext& ctx) {
+    if (m_gl) return;
     rhi::CommandList& list = *ctx.list;
     const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     m_culled = false;
@@ -1079,6 +1099,10 @@ void BigCrowdModule::drawLevels(rhi::CommandList& list, uint32_t pass, int first
 }
 
 void BigCrowdModule::render(const RenderContext& ctx) {
+    if (m_gl) {
+        glRender(ctx);
+        return;
+    }
     if (!m_culled || !ctx.list) return;
     rhi::CommandList& list = *ctx.list;
     const uint32_t pass = ctx.viewIndex * (1 + ShadowMap::kCascades);
@@ -1103,6 +1127,10 @@ void BigCrowdModule::render(const RenderContext& ctx) {
 }
 
 void BigCrowdModule::renderShadow(const ShadowRenderContext& ctx) {
+    if (m_gl) {
+        glRenderShadow(ctx);
+        return;
+    }
     if (!m_culled || !ctx.list || m_settings.shadows <= 0 || ctx.cascade >= static_cast<uint32_t>(ShadowMap::kCascades)) return;
     const bool point = ctx.pointLight >= 0;
     if (point && !m_settings.pointShadows) return;
