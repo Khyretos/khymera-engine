@@ -339,7 +339,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .shot img.zoom { cursor: zoom-in; }
 .shot figcaption { padding: 12px 16px; color: var(--muted); font-size: 0.95rem; }
 .pager { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
-@media (max-width: 860px) { .feature-page { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .feature-page { grid-template-columns: minmax(0, 1fr); } }
 
 /* Art by others: the Synty credit */
 .card-img { position: relative; }

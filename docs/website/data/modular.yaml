@@ -106,6 +106,7 @@ renderers:
     - { what: "Physics, soft bodies, Lua scripts", vulkan: yes, gl: yes }
     - { what: "Terrain, lakes, the 2D layer, particle effects", vulkan: yes, gl: "newer; particles on the processor only. The web guide does not count them as there yet" }
     - { what: "Ocean", vulkan: yes, gl: no }
+    - { what: "The demos' own views of cloth, liquids, melting, jiggle bodies and crowds", vulkan: yes, gl: "not yet" }
     - { what: "Volumetric clouds", vulkan: yes, gl: "no (a flat cloud layer)" }
     - { what: "Screen-space reflections and bounce light, TAA, ray tracing", vulkan: yes, gl: no }
     - { what: "Culling and streaming on the graphics card, GPU particles", vulkan: yes, gl: no }

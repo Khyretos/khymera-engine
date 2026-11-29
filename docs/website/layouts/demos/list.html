@@ -4,7 +4,7 @@
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
     <div class="section-lead reveal">{{ .Content }}</div>
-    {{ if fileExists "demo/index.html" }}<div class="cta center reveal"><a class="btn btn-primary" href="{{ "play/" | relURL }}"><i class="ti ti-player-play"></i> Play the starter game in your browser</a></div>{{ end }}
+    {{ if fileExists "demo/index.html" }}<div class="cta center reveal"><a class="btn btn-primary" href="{{ "play/" | relURL }}"><i class="ti ti-player-play"></i> Play the playground in your browser</a></div>{{ end }}
   </div>
 </section>
 {{ $synty := false }}
@@ -20,7 +20,8 @@
         <div class="card-body">
           <h3>{{ .title }}</h3>
           <p>{{ .summary | truncate 130 }}</p>
-          <p class="where">{{ if .web }}<span class="tag play"><i class="ti ti-world"></i> Plays in your browser</span>{{ else }}<span class="tag"><i class="ti ti-device-desktop"></i> Desktop</span>{{ end }}</p>
+          {{ $w := index (hugo.Data.demo_web | default dict) .id }}
+          <p class="where">{{ if and $w $w.url }}<span class="tag play"><i class="ti ti-world"></i> Plays in your browser</span>{{ else }}<span class="tag"><i class="ti ti-device-desktop"></i> Desktop</span>{{ end }}</p>
         </div>
       </a>
       {{ end }}

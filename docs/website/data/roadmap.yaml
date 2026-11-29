@@ -17,7 +17,7 @@ steps:
   - title: "Next: more places to play"
     text: "Started, not finished."
     items:
-      - { name: Web browser, status: building, text: "The starter game plays in a browser; some graphics features are still missing.", link: "play/" }
+      - { name: Web browser, status: building, text: "A playground and a few demos play in a browser; many demos draw their own parts only on a PC for now.", link: "play/" }
       - { name: Android, status: building, text: "App packages build automatically, with touch controls." }
       - { name: macOS, status: building, text: "Builds and tests pass on a build machine; waiting for a run on a real Mac." }
       - { name: iPhone and iPad, status: building, text: "Builds as an app on a Mac; not run on a device yet." }
