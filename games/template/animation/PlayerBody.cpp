@@ -747,9 +747,9 @@ bool PlayerBody::load(khy::ModelModule& models) {
     for (int i = 0; i < 3; ++i) m_spine[i] = boneNamed(m_rig, ("spine_0" + std::to_string(i + 1)).c_str());
     for (int side = 0; side < 2; ++side) {
         const std::string s = side == 0 ? "_l" : "_r";
-        m_upperArm[side] = boneNamed(m_rig, ("upperarm" + s).c_str());
-        m_lowerArm[side] = boneNamed(m_rig, ("lowerarm" + s).c_str());
-        m_wrist[side] = boneNamed(m_rig, ("hand" + s).c_str());
+        m_toolShoulder[side] = boneNamed(m_rig, ("upperarm" + s).c_str());
+        m_toolElbow[side] = boneNamed(m_rig, ("lowerarm" + s).c_str());
+        m_toolWrist[side] = boneNamed(m_rig, ("hand" + s).c_str());
     }
 
     m_ik = khy::CharacterIk(m_rig, data);
@@ -989,13 +989,13 @@ glm::vec3 PlayerBody::bendPivot() const {
 }
 
 glm::vec3 PlayerBody::shoulder(int side) const {
-    const int b = m_upperArm[side & 1];
+    const int b = m_toolShoulder[side & 1];
     if (b < 0 || size_t(b) >= m_bones.size()) return glm::vec3(m_toWorld[3]) + glm::vec3(0.0f, 1.45f, 0.0f);
     return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(b)][3]);
 }
 
 float PlayerBody::armLength(int side) const {
-    const int u = m_upperArm[side & 1], l = m_lowerArm[side & 1], h = m_wrist[side & 1];
+    const int u = m_toolShoulder[side & 1], l = m_toolElbow[side & 1], h = m_toolWrist[side & 1];
     if (u < 0 || l < 0 || h < 0 || size_t(std::max({ u, l, h })) >= m_bones.size()) return 0.55f;
     const auto at = [this](int b) { return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(b)][3]); };
     return glm::length(at(l) - at(u)) + glm::length(at(h) - at(l));

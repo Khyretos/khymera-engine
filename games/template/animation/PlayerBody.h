@@ -411,7 +411,7 @@ private:
     khy::BoneMask m_upperMask;  // from the spine up
     std::vector<glm::mat4> m_bones;
     glm::mat4 m_toWorld{ 1.0f };
-    int m_spine[3] = { -1, -1, -1 }, m_upperArm[2] = { -1, -1 }, m_lowerArm[2] = { -1, -1 }, m_wrist[2] = { -1, -1 };
+    int m_spine[3] = { -1, -1, -1 }, m_toolShoulder[2] = { -1, -1 }, m_toolElbow[2] = { -1, -1 }, m_toolWrist[2] = { -1, -1 };
     float m_bend = 0.0f, m_bendDrawn = 0.0f;
     glm::vec3 m_bendRight{ 1.0f, 0.0f, 0.0f };
     std::optional<float> m_leanWas; // the IK's lean before setLean(false)
