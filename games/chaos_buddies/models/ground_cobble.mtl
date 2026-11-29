@@ -3,4 +3,4 @@ newmtl cobble
 Kd 1 1 1
 Ks 0.05 0.05 0.05
 Ns 8
-map_Kd ../../../assets/synty/POLYGON_NatureBiomes_MeadowForest/Textures/Terrain/Cobblestone_Texture_01.png
+map_Kd ../assets/synty/POLYGON_NatureBiomes_MeadowForest/Textures/Terrain/Cobblestone_Texture_01.png
