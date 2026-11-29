@@ -1,0 +1,33 @@
+{
+  "id": "engine.kke.web_playground",
+  "title": "Khymera Playground",
+  "description": "The website's browser demo: the starter player and every move that can ship, on one small level.",
+  "version": "0.1.0",
+  "tags": [
+    "demo",
+    "animation",
+    "web"
+  ],
+  "engine_version": "0.3",
+  "virtualInput": {
+    "keyboard": false,
+    "pad": false,
+    "autoShow": false,
+    "height": 0.4
+  },
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "Stats",
+    "GameShell",
+    "InGameCode",
+    "VirtualInput",
+    "AssetWarning"
+  ]
+}

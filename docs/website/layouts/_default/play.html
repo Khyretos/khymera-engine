@@ -4,7 +4,7 @@
   <div class="blobs" aria-hidden="true"></div>
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">Play the demo</span></h1>
-    <div class="section-lead reveal"><p>The engine's starter game, in your browser: walk, run, jump, vault the fence, climb the blocks and push the crates.</p></div>
+    <div class="section-lead reveal"><p>The engine's starter player on a small playground, in your browser: every move it has, with the free animation clips and the engine's procedural layers.</p></div>
   </div>
 </section>
 <section class="section">
@@ -18,16 +18,22 @@
       <div class="player-controls" data-help hidden>
         <h2>Controls</h2>
         <table>
-          <tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr>
-          <tr><td>Move</td><td>W A S D</td><td>Left stick</td></tr>
-          <tr><td>Look</td><td>Mouse (click the game first)</td><td>Right stick</td></tr>
-          <tr><td>Jump, vault, climb</td><td>Space</td><td>A</td></tr>
+          <tr><th>Move</th><th>Keyboard and mouse</th><th>Controller</th></tr>
+          <tr><td>Walk and jog</td><td>W A S D (Left Alt: walk)</td><td>Left stick</td></tr>
           <tr><td>Sprint</td><td>Left Shift (hold)</td><td>Press the left stick</td></tr>
-          <tr><td>Walk</td><td>Left Alt (hold)</td><td>Push the stick part of the way</td></tr>
+          <tr><td>Look</td><td>Mouse (click the game first)</td><td>Right stick</td></tr>
+          <tr><td>Jump: a tap skips, hold to jump higher; running, hold for a long jump</td><td>Space</td><td>A</td></tr>
+          <tr><td>Vault the fence, climb the blocks and walls</td><td>Space, facing it</td><td>A</td></tr>
+          <tr><td>Hang, shimmy, climb up</td><td>Space at a tall wall, then A or D, then Space</td><td>A, left stick</td></tr>
+          <tr><td>Crouch, or let go of a ledge</td><td>C</td><td>B</td></tr>
+          <tr><td>Pick up or put down the lantern</td><td>E</td><td>Y</td></tr>
+          <tr><td>Push the dummy: it falls and gets up</td><td>G, standing near it</td><td>X</td></tr>
           <tr><td>First or third person</td><td>V</td><td>Press the right stick</td></tr>
           <tr><td>Hide the guide card</td><td>H</td><td>D-pad down</td></tr>
           <tr><td>Free the mouse</td><td>Esc</td><td></td></tr>
         </table>
+        <p>By itself the body also crawls through the low tunnel, turns sideways through the narrow gap, holds its arms out on the beam and finds each stair with its feet.</p>
+        <p class="muted">What looks simpler than on a PC: the vault, the 2 m climb and the hang play stand-in poses (their clips are not free to ship). Getting up after a fall is shown by the dummy; the player itself does not fall over yet.</p>
         <button type="button" class="btn btn-outline" data-close><i class="ti ti-x"></i> Back to the game</button>
       </div>
       <div class="player-bar" data-bar hidden>
@@ -35,7 +41,7 @@
         <button type="button" class="chip" data-full><i class="ti ti-maximize"></i> Full screen</button>
       </div>
     </div>
-    <p class="muted center">The demo is built from the engine's open-source files only. It is a web build: some graphics features of the desktop engine are not in it yet.</p>
+    <p class="muted center">The demo is built from the engine's open-source files and free (CC0) animation clips only. It is a web build: some graphics features of the desktop engine are not in it yet. Its files are packed to be harder to copy, not impossible.</p>
     {{ else }}
     <div class="notice"><i class="ti ti-clock"></i><div><h3>Coming soon</h3><p>The browser demo is on its way. Meanwhile, see the <a href="{{ "showcase/" | relURL }}">showcase</a>.</p></div></div>
     {{ end }}

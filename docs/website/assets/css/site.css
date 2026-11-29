@@ -352,6 +352,8 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .player-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; }
 .player-start .muted { color: #c8c8d0; max-width: 520px; }
+.player-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
+.player-start > :not(.player-poster) { position: relative; }
 .player-controls { position: absolute; inset: 0; z-index: 3; overflow: auto; padding: 20px 28px; background: rgba(10, 10, 10, 0.92); }
 .player-controls[hidden], .player-bar[hidden] { display: none; }
 .player-controls table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 0.95rem; }
