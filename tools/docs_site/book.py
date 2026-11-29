@@ -1073,7 +1073,7 @@ class Book:
 <img class="hero-logo on-light" src="_static/logo-light.svg" alt="">
 <img class="hero-logo on-dark" src="_static/logo-dark.svg" alt="">
 <div><h1 id="top">Khymera Engine</h1>
-<p class="tagline">Fuse your ideas<small>A product of Kreative Kompas</small></p>
+<p class="tagline">Fuse your ideas<small><img class="kk-sig on-light" src="_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></small></p>
 <p class="lead">The manual. How to make games with the engine and its editor: step by step, with pictures and videos of every
 part working, every function explained, and the code to copy.</p>
 <form class="hero-search" action="search.html" role="search">{icon("search")}<input name="q" type="search" placeholder="Search the manual: a function, a panel, a question..." aria-label="Search the manual"></form>
@@ -1181,7 +1181,7 @@ part working, every function explained, and the code to copy.</p>
 <div class="content-wrap"><main id="content"><article class="doc">
 {p.body}
 </article>{pager}{back}
-<footer class="foot"><p>Khymera Engine manual · A product of Kreative Kompas · built {built} from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="{up}/_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="{up}/_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built {built} from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
 MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.txt">llms.txt</a></p></footer></main>
 {toc}</div></div></div>
 <script src="{up}/nav.js"></script><script src="{up}/_static/book.js"></script>
@@ -1224,7 +1224,9 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
         for src, name in ((brand / "generated/app-128.png", "logo.png"), (brand / "khymera/logo/vertical_positivo.svg", "logo-light.svg"),
                           (brand / "khymera/logo/vertical_negativo.svg", "logo-dark.svg"), (brand / "khymera/web/favicon.ico", "favicon.ico"),
                           (brand / "khymera/web/favicon.svg", "favicon.svg"), (brand / "khymera/web/apple-touch-icon.png", "apple-touch-icon.png"),
-                          (brand / "khymera/web/og-image-1200x630.png", "og-image.png")):
+                          (brand / "khymera/web/og-image-1200x630.png", "og-image.png"),
+                          (brand / "generated/kk-signature-light.png", "kk-signature-light.png"),
+                          (brand / "generated/kk-signature-dark.png", "kk-signature-dark.png")):
             shutil.copy2(src, st / name)
         fonts = st / "fonts"
         fonts.mkdir(exist_ok=True)

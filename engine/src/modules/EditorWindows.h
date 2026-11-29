@@ -58,6 +58,7 @@ namespace kke::editor {
 void engineLogo(float size);
 // The whole vertical logo, `width` wide (120 at least), at the cursor (EditorShellUi.cpp).
 void engineLogoFull(float width);
+void kompasSignature(float width);
 // The collision layers table, "Is on" / "Collides with" by the game's layer names (EditorAddUi.cpp, G43). True when changed.
 bool collisionLayersPicker(const std::vector<std::string>& names, std::vector<std::string>& layers, std::vector<std::string>& collidesWith);
 } // namespace kke::editor

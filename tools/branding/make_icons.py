@@ -27,6 +27,8 @@ SOURCE = BRAND / "app-icon.png"
 LOGOS = BRAND / "khymera/logo"
 VARIANTS = BRAND / "khymera/icon-variants"
 OUT = BRAND / "generated"
+MAKER = BRAND / "kreative-kompas"     # the company's own logo (its README says where it comes from)
+INTER = ROOT / "docs/website/static/fonts/inter-latin-wght.woff2"  # the maker's type, a variable font
 STAMP = OUT / "SOURCES.sha256"
 
 APP_SIZES = (16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 128, 160, 192, 256, 512, 1024)
@@ -43,7 +45,8 @@ IOS = (("AppIcon.png", 1024), ("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.pn
 def sources():
     return [SOURCE, LOGOS / "isotipo_reducido_negativo.png", LOGOS / "isotipo_reducido_positivo.png",
             LOGOS / "vertical_negativo.png", LOGOS / "vertical_positivo.png", LOGOS / "horizontal_negativo.png",
-            ROOT / "assets/fonts/SairaCondensed-BlackItalic.ttf", ROOT / "assets/fonts/Saira-Regular.ttf", pathlib.Path(__file__).resolve()]
+            ROOT / "assets/fonts/SairaCondensed-BlackItalic.ttf", ROOT / "assets/fonts/Saira-Regular.ttf", MAKER / "logo-512.png",
+            MAKER / "logo-on-dark-512.png", INTER, pathlib.Path(__file__).resolve()]
 
 
 def stamp_text():
@@ -113,9 +116,58 @@ def banner():
     draw = ImageDraw.Draw(out)
     fonts = ROOT / "assets/fonts"
     tracked(draw, (96, 80 + logo.height + 30), "FUSE YOUR IDEAS", ImageFont.truetype(str(fonts / "SairaCondensed-BlackItalic.ttf"), 60), (255, 255, 255), 6)
-    draw.text((96, 80 + logo.height + 108), "A product of Kreative Kompas", font=ImageFont.truetype(str(fonts / "Saira-Regular.ttf"), 28),
-              fill=(138, 138, 147))
+    maker = signature("A product of", True)
+    maker = resized(maker, round(maker.width * 64 / maker.height), 64)
+    out.alpha_composite(maker, (96, 80 + logo.height + 100))
     save(out.convert("RGB"), BRAND / "banner.png")
+
+
+def inter(size, weight):
+    from PIL import ImageFont
+    font = ImageFont.truetype(str(INTER), size)
+    font.set_variation_by_axes([weight])
+    return font
+
+
+def signature(prefix, dark):
+    """"prefix [logo] Kreative Kompas" as the company shows itself: its logo, its name in Inter ExtraBold with its
+    gradient. On light grounds the gradient uses the palette's text colours, so it stays readable."""
+    from PIL import Image, ImageDraw
+    height = 96
+    logo = Image.open(MAKER / ("logo-on-dark-512.png" if dark else "logo-512.png")).convert("RGBA")
+    logo = resized(logo, height, height)
+    stops = ((0xBF, 0x4E, 0xFF), (0xF1, 0x5B, 0xB5), (0xF3, 0x94, 0x1F)) if dark else ((0x7B, 0x2F, 0xB5), (0x9A, 0x44, 0x62), (0x8A, 0x5A, 0x00))
+    muted = (0xC8, 0xC4, 0xD8) if dark else (0x4A, 0x44, 0x60)
+    small, big = inter(36, 500), inter(54, 800)
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+    lead = round(probe.textlength(prefix, font=small)) + 22 if prefix else 0
+    name = "Kreative Kompas"
+    wide = round(probe.textlength(name, font=big)) + 4
+    out = Image.new("RGBA", (lead + height + 18 + wide, height + 8), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(out)
+    baseline = 4 + height // 2 + 20
+    if prefix:
+        draw.text((0, baseline), prefix, font=small, fill=muted + (255,), anchor="ls")
+    out.alpha_composite(logo, (lead, 4))
+    mask = Image.new("L", (wide, out.height), 0)
+    ImageDraw.Draw(mask).text((0, baseline), name, font=big, fill=255, anchor="ls")
+    ramp = Image.new("RGB", (wide, 1))
+    for x in range(wide):
+        t = x / max(1, wide - 1) * (len(stops) - 1)
+        i = min(int(t), len(stops) - 2)
+        ramp.putpixel((x, 0), tuple(round(a + (b - a) * (t - i)) for a, b in zip(stops[i], stops[i + 1])))
+    text = ramp.resize((wide, out.height)).convert("RGBA")
+    text.putalpha(mask)
+    out.alpha_composite(text, (lead + height + 18, 0))
+    return out
+
+
+def signatures():
+    """The maker's signature, for the loading screen, the editor's About, the website and the manual."""
+    for dark, kind in ((True, "dark"), (False, "light")):
+        image = signature("A product of", dark)
+        for folder in (OUT, ROOT / "docs/website/static/images"):
+            save(image, folder / f"kk-signature-{kind}.png")
 
 
 def badges():
@@ -124,9 +176,8 @@ def badges():
     from PIL import Image, ImageDraw, ImageFont
     fonts = ROOT / "assets/fonts"
     heading = ImageFont.truetype(str(fonts / "SairaCondensed-BlackItalic.ttf"), 40)
-    small = ImageFont.truetype(str(fonts / "Saira-Regular.ttf"), 24)
-    for kind, art, ground, ink, muted in (("dark", "horizontal_negativo", (10, 10, 10), (255, 255, 255), (138, 138, 147)),
-                                          ("light", "horizontal_positivo", (242, 240, 235), (10, 10, 10), (84, 84, 92))):
+    for kind, art, ground, ink in (("dark", "horizontal_negativo", (10, 10, 10), (255, 255, 255)),
+                                   ("light", "horizontal_positivo", (242, 240, 235), (10, 10, 10))):
         w, h = 640, 280
         badge = Image.new("RGBA", (w, h), ground + (255,))  # opaque: reads the same on any page
         draw = ImageDraw.Draw(badge)
@@ -136,7 +187,9 @@ def badges():
         if logo.height > 140:
             logo = resized(logo, round(logo.width * 140 / logo.height), 140)
         badge.alpha_composite(logo, ((w - logo.width) // 2, 80 + (140 - logo.height) // 2))
-        draw.text((w - 44, h - 22), "by Kreative Kompas", font=small, fill=muted, anchor="rs")
+        maker = signature("by", kind == "dark")
+        maker = resized(maker, round(maker.width * 56 / maker.height), 56)
+        badge.alpha_composite(maker, (w - 36 - maker.width, h - 18 - maker.height))
         for folder in (OUT, ROOT / "docs/website/static/images"):
             save(badge.convert("RGB"), folder / f"made-with-khymera-{kind}.png")
 
@@ -204,6 +257,7 @@ def make():
         save(resized(logo, 512, round(512 * logo.height / logo.width)), OUT / f"logo-{kind}.png")
     banner()
     badges()
+    signatures()
     # The loading screen's logo (built into the engine): a clear margin round it, so
     # filtering never reaches past an edge, and white under the clear pixels (no dark fringe).
     logo = Image.open(LOGOS / "vertical_negativo.png").convert("RGBA")

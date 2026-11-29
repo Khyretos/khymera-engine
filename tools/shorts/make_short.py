@@ -124,7 +124,9 @@ def end_card(path):
     logo = logo.resize((720, round(720 * logo.height / logo.width)), Image.LANCZOS)
     im.paste(logo, ((WIDTH - logo.width) // 2, 460), logo)
     centred(draw, 1338, "FUSE YOUR IDEAS", font("SairaCondensed-BlackItalic", 64), WHITE)
-    centred(draw, 1436, "A product of Kreative Kompas", font("Saira-Regular", 38), SMOKE)
+    maker = Image.open(ROOT / "assets/branding/generated/kk-signature-dark.png").convert("RGBA")
+    maker = maker.resize((620, round(620 * maker.height / maker.width)), Image.LANCZOS)
+    im.paste(maker, ((WIDTH - maker.width) // 2, 1436 - maker.height // 2), maker)
     im.save(path)
 
 

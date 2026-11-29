@@ -123,7 +123,8 @@ bool EditorModule::installerScreen() {
     ui::pushFont(ui::Font::Big);
     gui::textUnformatted(branding::kEngineName);
     gui::popFont();
-    gui::textDisabled("%s. %s.", branding::kTagline, branding::kProductLine);
+    gui::textDisabled("%s.", branding::kTagline);
+    editor::kompasSignature(16.0f * fs);
     gui::textDisabled("The engine and its editor: make games, with your own AI if you like.");
     gui::endGroup();
     gui::dummy(glm::vec2(0.0f, 1.2f * fs));

@@ -904,6 +904,8 @@ function(kke_embed_png FILE SYMBOL)
 endfunction()
 kke_embed_png(app-128.png EngineIcon)
 kke_embed_png(splash-logo.png SplashLogo)
+# Kreative Kompas's own signature (its logo and name), under the loading screen's motto.
+kke_embed_png(kk-signature-dark.png KompasSignature)
 # The engine's own UI pages (task 158-12): the menus every game gets
 # (GameShellModule) and the demo panel (DemoPanelModule) are .rml files in
 # engine/ui/, so the editor's UI tab and any text editor can show and change
@@ -971,6 +973,7 @@ endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/app-512.png assets/branding/app-512.png)
 foreach(theme dark light)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/logo-${theme}.png assets/branding/logo-${theme}.png)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/generated/kk-signature-${theme}.png assets/branding/kk-signature-${theme}.png)
 endforeach()
 foreach(size 16 20 24 28 32 40 48 56 64 72 80 96 128 160 192 256 512)
     foreach(theme dark light)

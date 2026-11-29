@@ -1888,6 +1888,20 @@ void engineLogoFull(float width) {
     if (const gui::TextureId id = gui::imageFile(brandImage("logo", ""))) gui::windowDrawList().addImage(id, at, at + glm::vec2(width, height));
 }
 
+// Who makes the engine, as the company shows itself: "A product of", its logo and name (kk-signature-<theme>.png,
+// tools/branding/make_icons.py), `width` wide at the cursor. Falls back to the words when the picture is missing.
+void kompasSignature(float width) {
+    const float height = std::round(width * 104.0f / 811.0f); // the picture's own shape
+    const glm::vec2 at = gui::cursorScreenPos();
+    if (const gui::TextureId id = gui::imageFile(brandImage("kk-signature", ""))) {
+        gui::dummy(glm::vec2(width, height));
+        gui::windowDrawList().addImage(id, at, at + glm::vec2(width, height));
+        gui::setItemTooltip("%s", branding::kProductLine);
+    } else {
+        gui::textDisabled("%s", branding::kProductLine);
+    }
+}
+
 } // namespace editor
 
 void EditorModule::menuBar() {
@@ -3872,7 +3886,9 @@ void EditorModule::aboutPopup() {
     line(branding::kEngineName, false);
     gui::popFont();
     line(branding::kTagline, false);
-    line(branding::kProductLine, true);
+    const float signature = std::min(fs * 17.0f, inner);
+    centre(signature);
+    editor::kompasSignature(signature);
     gui::separator();
     const std::string version = std::string("Version ") + KKE_VERSION_NAME + "  ·  build " + KKE_GIT_COMMIT;
     line(version.c_str(), false);

@@ -334,3 +334,9 @@ code.type{background:none;color:var(--t-ty)}
   .chapter-card ul{columns:1}
 }
 @media print{.sidebar,.topbar,.toc,.pager,.backlinks{display:none}.main{margin:0}}
+
+/* Kreative Kompas's signature, in the version made for the page's background. */
+img.kk-sig{height:30px;width:auto;max-width:100%;margin:6px 0}
+img.kk-sig.on-dark{display:none}
+:root[data-theme="dark"] img.kk-sig.on-dark{display:inline-block}:root[data-theme="dark"] img.kk-sig.on-light{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) img.kk-sig.on-dark{display:inline-block}:root:not([data-theme="light"]) img.kk-sig.on-light{display:none}}

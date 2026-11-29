@@ -4,6 +4,8 @@ description: Khymera Engine is a product of Kreative Kompas.
 ---
 **Khymera Engine** is a product of [Kreative Kompas](https://kreative-kompas.com/). *Fuse your ideas.*
 
+{{< kk >}}
+
 It is a modular, open-source game engine in C++ with Lua scripting and a live editor, built to run on modest
 hardware and to be approachable for people making their first game.
 
