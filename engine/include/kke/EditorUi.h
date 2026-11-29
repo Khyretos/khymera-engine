@@ -63,22 +63,24 @@ void setTextFace(TextFace face);
 // The panels' text face in use.
 TextFace textFace();
 
-// The editor's colours and shape. Kreative Kompas is the engine's own look
-// (the default); the others are for people who would rather have something
-// else: the same look on a light background, the neutral light and dark
-// greys most programs ship, and a square grey one like a 1990s desktop.
+// The editor's colours and shape. Khymera is the engine's own look (the
+// default), matching its website: black and greys with orange, or white and
+// light greys with purple. The others are for people who would rather have
+// something else: Kreative Kompas (the studio's violet, dark and light), the
+// neutral light and dark greys most programs ship, and Classic, one square
+// grey look like a 1990s desktop.
 // Every Colour below keeps its meaning in every theme, so code that asks for
 // ui::colour(...) follows the theme without knowing about it. setTheme
 // applies at once when the editor is running; the editor's settings keep the
 // choice (kke/EditorShell.h) and KKE_EDITOR_THEME=<id> overrides it for a run.
-enum class Theme : uint8_t { KreativeKompas, KreativeKompasLight, StandardLight, StandardDark, Retro, Count };
+enum class Theme : uint8_t { Khymera, KhymeraLight, KreativeKompas, KreativeKompasLight, StandardLight, StandardDark, Classic, Count };
 // Switches the editor's theme, at once when it is running.
 void setTheme(Theme which);
 // The theme in use.
 Theme theme();
 const char* themeName(Theme which); // "Standard Dark"
-const char* themeId(Theme which);   // "kk", "kk-light", "light", "dark", "retro"
-Theme themeFromId(std::string_view id); // an unknown id is Kreative Kompas
+const char* themeId(Theme which);   // "khymera", "khymera-light", "kk", "kk-light", "light", "dark", "classic"
+Theme themeFromId(std::string_view id); // an unknown id is Khymera; "retro" (its old id) is Classic
 // A theme's colour as sRGB hex (0xRRGGBB), whichever theme is in use.
 uint32_t themeHex(Theme which, Colour token);
 

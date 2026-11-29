@@ -27,7 +27,10 @@ int fuzzyScore(std::string_view query, std::string_view text);
 struct Prefs {
     enum class TextFace : uint8_t { Inter, FiraCode, NotoSans };
     TextFace textFace = TextFace::Inter; // the panels' text font (applies at the next start); code is always Fira Code
-    std::string theme = "kk"; // the look: a ui::themeId (kke/EditorUi.h); an unknown one shows as Kreative Kompas
+    std::string theme = "khymera"; // the look: a ui::themeId (kke/EditorUi.h); an unknown one shows as Khymera
+    // Settings saved before Khymera became the default (2026-11-29) say "kk" because it was the default then, not
+    // because it was picked: such a file is read as Khymera once. themeSet marks a theme picked since.
+    bool themeSet = false;
     std::string iconTheme = "mono"; // ui::iconThemeId: "mono" (every icon white, the default) or "colour"
     // Icon colours of your own, "#RRGGBB": "mono" is Monochrome's colour, a theme colour's name ("Orange", "Cyan",
     // ui::colourName) recolours those icons in Colourful. {"mono": "#E8E0FF", "Orange": "#FFB000"}
