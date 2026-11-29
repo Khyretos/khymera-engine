@@ -169,8 +169,13 @@ local function show(room)
     local d = Vec(exit.x - c.x, 0, exit.z - c.z)
     out = math.abs(d.x) > math.abs(d.z) and Vec(d.x > 0 and 1 or -1, 0, 0) or Vec(0, 0, d.z > 0 and 1 or -1)
   end
+  if exit and out then -- the light outside the door: what they walk into
+    local across = math.abs(out.x) > 0.5 and Vec(0.05, 2.3, 1.3) or Vec(1.3, 2.3, 0.05)
+    built[#built + 1] = physics.box { pos = exit + Vec(0, 1.15, 0) + out * 1.2, size = across, static = true,
+                                      color = Vec(1.0, 0.97, 0.85) }
+  end
   local toCam = eye - (start or ORIGIN)
-  here = { start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
+  here = { eye = eye, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
            table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line }
   dress()
   print(string.format("lobby_room.lua: %s (%s), %d blocks, the board %d pieces", room, name, #built - pieces, pieces))
@@ -183,6 +188,7 @@ local function done()
   clear()
   camera.release(0)
   if cblobby and cblobby.done then cblobby.done() end
+  hook.Run("CbLobbyWalkedOut")
 end
 
 local function walkOut()
@@ -197,6 +203,8 @@ local function walkOut()
     timeline.bind(walking, a.name, "position", function(_, p) a.pos = p; models.move(a.inst, p, a.yaw + FRONT) end)
     timeline.bind(walking, a.name, "yaw", function(_, y) a.yaw = y; models.move(a.inst, a.pos, y + FRONT) end)
   end
+  -- the camera turns to the door so the walk ends in the light
+  if here.eye then camera.hold(here.eye, here.exit + Vec(0, 1.0, 0), { blend = 1.5 }) end
   timeline.play(walking)
   print(string.format("lobby_room.lua: walking out of %s (%d players, %.1f s)", tostring(shown), #actors, timeline.duration(walking)))
 end

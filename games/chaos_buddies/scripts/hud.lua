@@ -72,10 +72,15 @@ if kke.option("view") and player.view then player.view(kke.option("view"), tonum
 -- The title or pause menu (engine hook "Menu") and the lobby (G153) cover the match: the HUD hides while
 -- either is up and comes back when both are gone.
 local menuOpen, lobbyOpen = false, false
-local function showHud() ui.show(hud, not menuOpen and not lobbyOpen) end
+-- The walk out of the lobby room (scripts/lobby_room.lua) is still the lobby: it ends with CbLobbyWalkedOut.
+local function showHud()
+  local on = not menuOpen and not lobbyOpen
+  ui.show(hud, on)
+  if ui.crosshair then ui.crosshair(on) end
+end
 hook.Add("Menu", "cb.hud", function(open) menuOpen = open and true or false; showHud() end)
 hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud() end)
-hook.Add("CbLobbyStart", "cb.hud", function() lobbyOpen = false; showHud() end)
+hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud() end)
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 
