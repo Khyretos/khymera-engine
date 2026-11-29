@@ -248,7 +248,7 @@ bool iconButton(Icon icon, const char* id, const char* what, const char* why, co
 // A row to pick, lit when `selected`; true when clicked.
 bool selectable(Icon icon, const char* label, bool selected, const char* tooltip);
 // Whether you are in a panel (docked or floating, or a popup it opened) rather than the middle view, and how thick a
-// panel's outline is: thicker round the one you are in.
+// panel's outline is: the same for every panel (the one you are in differs by colour only).
 bool panelFocused();
 float panelEdgeWidth(bool focused);
 // An edge round every docked panel (call after the panels of the frame): brighter round the one with the focus.

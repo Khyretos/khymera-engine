@@ -53,7 +53,7 @@ struct Look {
     bool line;            // a line around every field and button (a white field on a light panel needs one)
     bool bevel;           // and a light edge beside that line
     uint32_t tabRow = 0;  // the panels' tab rows (their headers); 0: Night, as the gaps and bars
-    uint32_t edge = 0;    // every panel's outline and ImGui's borders, solid; 0: Violet, a little see-through
+    uint32_t edge = 0;    // every panel's outline (focused or not: one look, the tab's top line marks focus) and ImGui's borders, solid; 0: Violet, a little see-through, orange round the panel you are in
 };
 
 // Status and kind colours for the two kinds of background.
@@ -1237,7 +1237,12 @@ bool focusIsIn(const ImGuiWindow* w) {
 }
 } // namespace
 
-float panelEdgeWidth(bool focused) { return std::max(1.0f, std::round(ImGui::GetFontSize() * (focused ? 0.15f : 0.11f))); } // 3 and 2 px at the 17 px text
+// One width for every panel (Kees 2026-11-29: a thick dark edge beside a thin light one read as a mistake): the panel
+// you are in differs by colour only. 3 px at the 17 px text, at most half the gap so two edges never overlap.
+float panelEdgeWidth(bool) {
+    const float gap = ImGui::GetStyle().DockingSeparatorSize;
+    return std::max(1.0f, std::min(std::round(ImGui::GetFontSize() * 0.15f), std::floor(gap * 0.5f)));
+}
 
 bool panelFocused() {
     ImGuiContext* g = ImGui::GetCurrentContext();
@@ -1275,9 +1280,25 @@ void panelEdges() {
         ImDrawList* dl = w->DrawList;
         const float h = t * 0.5f;
         dl->PushClipRect(ImVec2(lo.x - t, lo.y - t), ImVec2(hi.x + t, hi.y + t), false);
+        // A docked panel's own fill (its tab row, the window-menu button) is square, so its corners would poke out past
+        // the line's curve (Kees 2026-11-29, the grey tab corner): paint the gap's colour into each corner outside the
+        // curve, so every fill ends exactly on the line's inner edge.
+        const float r = g->Style.WindowRounding;
+        if (docked && r > 0.0f) {
+            const ImU32 gapFill = colour(Colour::Night);
+            const ImVec2 corners[4] = { lo, ImVec2(hi.x, lo.y), hi, ImVec2(lo.x, hi.y) };
+            const ImVec2 centres[4] = { ImVec2(lo.x + r, lo.y + r), ImVec2(hi.x - r, lo.y + r), ImVec2(hi.x - r, hi.y - r), ImVec2(lo.x + r, hi.y - r) };
+            const float pi = 3.14159265f;
+            for (int i = 0; i < 4; ++i) {
+                const float a0 = pi + i * pi * 0.5f; // top-left starts at 180 degrees, then clockwise on screen
+                dl->PathLineTo(corners[i]);
+                dl->PathArcTo(centres[i], r, a0, a0 + pi * 0.5f, 8);
+                dl->PathFillConcave(gapFill);
+            }
+        }
         dl->AddRect(ImVec2(lo.x - h, lo.y - h), ImVec2(hi.x + h, hi.y + h),
-                    focused ? colour(Colour::Orange) : look().edge ? hexColour(look().edge) : colour(Colour::Violet, 0.8f),
-                    g->Style.WindowRounding > 0.0f ? g->Style.WindowRounding + h : 0.0f, t);
+                    look().edge ? hexColour(look().edge) : focused ? colour(Colour::Orange) : colour(Colour::Violet, 0.8f),
+                    r > 0.0f ? r + h : 0.0f, t);
         dl->PopClipRect();
     }
 }
