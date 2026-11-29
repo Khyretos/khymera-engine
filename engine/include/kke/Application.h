@@ -225,6 +225,17 @@ struct Lighting {
         uint32_t layers = ~0u;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
+    // Toon light (Kees 2026-11-29, Kreative Destruction: "a little bit cel-shaded or cartoony, a little bit flatter"):
+    // each light's direct light on a surface (its angle to the light times its shadow) in `bands` flat steps instead
+    // of a smooth ramp, as cel shading does; the sky's light stays soft. Per kind of draw: terrain, boxes and
+    // breakables (cube.frag), models and the rest. bands under 2: off (the default). Lua shading.toon.
+    struct Toon {
+        int bands = 0;            // 2..16 steps of light; 0 = off
+        float softness = 0.15f;   // 0 = hard band edges .. 1 = blended
+        uint32_t kinds = 7u;      // 1 terrain, 2 boxes and breakables, 4 models and everything else
+        float strength = 1.0f;    // 0 = the smooth light .. 1 = fully banded
+    };
+    Toon toon;
     // Which collision layers the see-through may hide (Kees 2026-11-26: "the wall is on layer 5, so everything that is in
     // between the camera and the character and is layer 5 could have the mask applied"): bits as physics.layer gives
     // them (game.json "collisionLayers"). 0: nothing is hidden. A draw on one of these layers is marked

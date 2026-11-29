@@ -192,7 +192,11 @@ void Projectiles::step(float dt) {
 
 ProjectileMaterial Projectiles::fromMaterial(const std::string& id) {
     const MaterialInfo* m = MaterialLibrary::shared().find(id);
-    if (!m) return brick();
+    return m ? fromMaterial(*m) : brick();
+}
+
+ProjectileMaterial Projectiles::fromMaterial(const MaterialInfo& material) {
+    const MaterialInfo* m = &material;
     ProjectileMaterial p;
     p.resistance = m->bulletResistance;
     p.ricochetBelow = m->ricochet;

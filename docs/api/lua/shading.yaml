@@ -29,3 +29,25 @@ functions:
   example: |
     local r = shading.rate{mode = "adaptive", strength = 0.5, stats = true}
     if r.available and r.shaded then print("shading work left:", r.shaded) end
+- name: toon
+  tip: Cel shading - direct light in a few flat bands - for terrain, boxes and models.
+  doc: |
+    kke::Lighting::Toon: a light's share on a surface (its angle times its shadow) drawn as `bands` flat steps
+    with soft edges instead of a smooth ramp, on the kinds of draw it is on for (terrain; boxes and breakables;
+    models and the rest). The sky's light stays soft. false turns it off. Pairs with materials.stylize for a
+    cartoony look.
+  params:
+  - name: opts
+    type: "table|boolean"
+    optional: true
+    doc: "The bands, or false for off; nothing just reads it"
+    fields:
+    - {name: bands, type: integer, optional: true, default: "3", doc: "2..16 steps"}
+    - {name: softness, type: number, optional: true, default: "0.15", doc: "0 hard edges .. 1 blended"}
+    - {name: strength, type: number, optional: true, default: "1", doc: "0 smooth .. 1 fully banded"}
+    - {name: terrain, type: boolean, optional: true, default: "true", doc: "On terrain"}
+    - {name: boxes, type: boolean, optional: true, default: "true", doc: "On boxes and breakables"}
+    - {name: models, type: boolean, optional: true, default: "true", doc: "On models and everything else"}
+  returns:
+  - {name: toon, type: table, doc: "{bands, softness, strength, terrain, boxes, models} as set now"}
+  example: shading.toon({ bands = 3, softness = 0.2, models = false })

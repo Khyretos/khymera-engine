@@ -1708,6 +1708,61 @@ size_t RigidBreakables::applyBrokenBorders(uint32_t id, const std::vector<std::p
     return broke;
 }
 
+std::vector<RigidBreakables::BodyId> RigidBreakables::releasePart(ObjectId id, uint32_t part, const glm::vec3& push) {
+    std::vector<BodyId> out;
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || it->second.fracture.partOfChunk.empty()) return out;
+    Object& o = it->second;
+    RigidFracture& f = o.fracture;
+    std::vector<uint8_t> mine(f.chunks.size(), 0);
+    bool any = false;
+    for (uint32_t c = 0; c < f.chunks.size(); ++c)
+        if (f.partOf(c) == part) {
+            mine[c] = 1;
+            any = true;
+            f.chunks[c].anchor = false; // no longer held by the world
+        }
+    if (!any) return out;
+    std::vector<std::pair<uint32_t, uint32_t>> borders;
+    for (const RigidFracture::Bond& b : f.bonds)
+        if (!b.broken() && mine[b.a] != mine[b.b]) borders.emplace_back(b.a, b.b);
+    if (!borders.empty()) {
+        applyBrokenBorders(id, borders);
+        o.stressDirty = true;
+    }
+    // Its bodies: a part that was held (and had nothing to split from) is let go here.
+    for (Piece& p : o.bodies) {
+        if (p.chunks.empty() || !mine[p.chunks.front()]) continue;
+        if (p.fixed && !isFixed(o, p.chunks)) {
+            m_world.setMotion(p.body, RigidWorld::Motion::Dynamic);
+            p.fixed = false;
+        }
+        if (glm::dot(push, push) > 0.0f) m_world.addVelocity(p.body, push);
+        out.push_back(p.body);
+    }
+    return out;
+}
+
+uint32_t RigidBreakables::partOfBody(ObjectId id, BodyId body, const glm::vec3& point) const {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return UINT32_MAX;
+    const Object& o = it->second;
+    uint32_t best = UINT32_MAX;
+    float bd = std::numeric_limits<float>::max();
+    for (const Piece& p : o.bodies) {
+        if (p.body != body) continue;
+        for (uint32_t c : p.chunks) {
+            const glm::vec3 at = glm::vec3(chunkTransform(id, c) * glm::vec4(o.fracture.chunks[c].centre, 1.0f));
+            const float d = glm::dot(at - point, at - point);
+            if (d < bd) {
+                bd = d;
+                best = c;
+            }
+        }
+    }
+    return best == UINT32_MAX ? UINT32_MAX : o.fracture.partOf(best);
+}
+
 bool RigidBreakables::anchored(ObjectId id, uint32_t chunk) const {
     auto it = m_objects.find(id);
     if (it == m_objects.end() || chunk >= it->second.bodyOfChunk.size()) return false;

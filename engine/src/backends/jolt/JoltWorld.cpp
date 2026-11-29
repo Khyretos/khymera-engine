@@ -391,7 +391,7 @@ JPH::ShapeRefC meshFromDesc(const RigidWorld::BodyDesc& d) {
 }
 // The cache key: the kind is part of it, so a moving body's hull and a static body's mesh never mix.
 std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
-    const bool hull = d.shape == RigidWorld::Shape::ConvexHull || d.motion == RigidWorld::Motion::Dynamic;
+    const bool hull = d.shape == RigidWorld::Shape::ConvexHull || (d.motion == RigidWorld::Motion::Dynamic && !d.exactMoving);
     return d.shareKey + (hull ? "#hull" : "#mesh");
 }
 } // namespace
@@ -438,7 +438,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         break;
     }
     case Shape::Mesh:
-        if (!dynamic) {
+        if (!dynamic || d.exactMoving) {
             shape = meshFromDesc(d);
             break;
         }
@@ -524,7 +524,14 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         bcs.mCollisionGroup = JPH::CollisionGroup(m->layerFilter, static_cast<JPH::CollisionGroup::GroupID>(d.layers),
                                                   static_cast<JPH::CollisionGroup::SubGroupID>(d.collidesWith));
     if (bodyMotion == JPH::EMotionType::Dynamic) bcs.mMotionQuality = JPH::EMotionQuality::LinearCast; // no tunnelling for fast rocks
-    if (d.mass > 0.0f && dynamic && !d.clothOnly) {
+    if (dynamic && d.exactMoving && d.shape == Shape::Mesh) {
+        // A moving mesh has no volume of its own to Jolt: mass and inertia from its hull.
+        const JPH::ShapeRefC hull = hullOf(d.points);
+        if (!hull) return kNoBody;
+        bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
+        bcs.mMassPropertiesOverride = hull->GetMassProperties();
+        if (d.mass > 0.0f) bcs.mMassPropertiesOverride.ScaleToMass(d.mass);
+    } else if (d.mass > 0.0f && dynamic && !d.clothOnly) {
         bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         bcs.mMassPropertiesOverride.mMass = d.mass;
     }
@@ -542,7 +549,7 @@ bool JoltWorld::hasSharedShape(const BodyDesc& d) const {
 
 std::shared_ptr<const void> JoltWorld::buildShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull) || d.points.empty()) return nullptr;
-    const bool hull = d.shape == Shape::ConvexHull || d.motion == Motion::Dynamic;
+    const bool hull = d.shape == Shape::ConvexHull || (d.motion == Motion::Dynamic && !d.exactMoving);
     JPH::ShapeRefC shape = hull ? hullFromPoints(d, d.points) : meshFromDesc(d);
     if (!shape) return nullptr;
     return std::make_shared<JPH::ShapeRefC>(std::move(shape)); // a shared_ptr<const void> to the reference: the Jolt shape counts its own users
@@ -1295,6 +1302,29 @@ float JoltWorld::jointValue(JointId id) const {
     }
     default: return 0.0f;
     }
+}
+
+glm::vec3 JoltWorld::jointForce(JointId id) const {
+    auto it = m->joints.find(id);
+    if (it == m->joints.end()) return glm::vec3(0.0f);
+    const Impl::Joint& j = it->second;
+    // Jolt keeps each constraint's impulse over the last step (its lambda, applied to body 2: a); over that step's
+    // time it is the force.
+    const float perSecond = 1.0f / std::max(m->lastDt, 1e-4f);
+    switch (j.type) {
+    case JointType::Fixed: return toG(static_cast<const JPH::FixedConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition()) * perSecond;
+    case JointType::Ball: return toG(static_cast<const JPH::PointConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition()) * perSecond;
+    case JointType::Hinge: return toG(static_cast<const JPH::HingeConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition()) * perSecond;
+    case JointType::Spring: {
+        auto world = [&](BodyId body, const glm::vec3& p) { return body == kNoBody ? p : glm::vec3(transform(body) * glm::vec4(p, 1.0f)); };
+        const glm::vec3 d = world(j.a, j.localA) - world(j.b, j.localB);
+        const float len = glm::length(d);
+        const float lambda = static_cast<const JPH::DistanceConstraint*>(j.c.GetPtr())->GetTotalLambdaPosition();
+        return len > 1e-6f ? d / len * (lambda * perSecond) : glm::vec3(0.0f);
+    }
+    case JointType::Slider: break;
+    }
+    return glm::vec3(0.0f);
 }
 
 bool JoltWorld::hasJoint(JointId id) const { return m->joints.count(id) != 0; }

@@ -68,23 +68,64 @@ void PropMaterials::set(const std::string& asset, const std::string& material) {
 }
 
 bool PropMaterials::add(const nlohmann::json& choices, std::string* error) {
-    auto fail = [error] {
-        if (error) *error = "prop materials must be a map of asset name -> material id";
+    auto fail = [error](const std::string& why) {
+        if (error) *error = why;
         return false;
     };
-    if (!choices.is_object()) return fail();
-    for (auto it = choices.begin(); it != choices.end(); ++it)
-        if (!it->is_string()) return fail();
-    for (auto it = choices.begin(); it != choices.end(); ++it) set(it.key(), it->get<std::string>());
+    constexpr const char* kShape = "prop materials must be a map of asset name -> material id, or -> { material, toughness, pierce, ... }";
+    if (!choices.is_object()) return fail(kShape);
+    // Checked whole first: a file with one wrong entry changes nothing.
+    std::vector<std::pair<std::string, std::pair<std::string, MaterialTuning>>> read;
+    for (auto it = choices.begin(); it != choices.end(); ++it) {
+        if (it->is_string()) {
+            read.push_back({ it.key(), { it->get<std::string>(), MaterialTuning{} } });
+            continue;
+        }
+        if (!it->is_object()) return fail(kShape);
+        nlohmann::json rest = *it;
+        std::string material;
+        if (auto m = rest.find("material"); m != rest.end()) {
+            if (!m->is_string()) return fail(it.key() + ": material must be a material id");
+            material = m->get<std::string>();
+            rest.erase(m);
+        }
+        MaterialTuning t;
+        std::string why;
+        if (!MaterialTuning::fromJson(rest, t, &why)) return fail(it.key() + ": " + why);
+        read.push_back({ it.key(), { material, t } });
+    }
+    for (const auto& [asset, v] : read) {
+        set(asset, v.first);
+        setTuning(asset, v.second);
+    }
     return true;
 }
 
 nlohmann::json PropMaterials::toJson() const {
     nlohmann::json out = nlohmann::json::object();
     for (const auto& [asset, material] : m_chosen) out[asset] = material;
+    for (const auto& [asset, tuning] : m_tuning) {
+        nlohmann::json t = tuning.toJson();
+        if (const auto it = m_chosen.find(asset); it != m_chosen.end()) t["material"] = it->second;
+        out[asset] = t;
+    }
     return out;
 }
 
-void PropMaterials::clear() { m_chosen.clear(); }
+void PropMaterials::clear() {
+    m_chosen.clear();
+    m_tuning.clear();
+}
+
+MaterialTuning PropMaterials::tuning(const std::string& asset) const {
+    const auto it = m_tuning.find(asset);
+    return it == m_tuning.end() ? MaterialTuning{} : it->second;
+}
+
+void PropMaterials::setTuning(const std::string& asset, const MaterialTuning& tuning) {
+    if (asset.empty()) return;
+    if (tuning.isDefault()) m_tuning.erase(asset);
+    else m_tuning[asset] = tuning;
+}
 
 } // namespace kke

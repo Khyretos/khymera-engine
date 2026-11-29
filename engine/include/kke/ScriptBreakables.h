@@ -3,6 +3,7 @@
 // ScriptBreakables: Lua's breakable.* on Jolt, for builds without FEMFX (ENG-F34).
 #include "kke/Dents.h"
 #include "kke/MaterialLibrary.h"
+#include "kke/MaterialTuning.h"
 #include "kke/Mesh.h"
 #include "kke/RigidBreakables.h"
 #include "kke/net/ScriptSpawns.h"
@@ -20,6 +21,8 @@
 #include <vector>
 
 namespace kke {
+
+class Fasteners;
 
 class ScriptVM;
 
@@ -70,8 +73,13 @@ public:
     // material: a shared material id (kke/MaterialLibrary.h, "cardboard") for its density, strength, pattern and colour,
     // and a hollow one's walls only (MaterialInfo::shell); "" = what the model's asset is made of (kke/PropMaterials.h),
     // else desc.look's. Local: other players get desc.look.
+    // `tuning`: this copy's own physics on top of its material (and its asset's, PropMaterials::tuning).
     uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source, bool standing = false,
-                  const std::shared_ptr<const BreakableLook>& model = nullptr, const std::string& material = {});
+                  const std::shared_ptr<const BreakableLook>& model = nullptr, const std::string& material = {},
+                  const MaterialTuning& tuning = {});
+    // The material an object breaks, dents and stops bullets by: its own tuned copy, or the library's; nullptr when
+    // it has none.
+    const MaterialInfo* materialOfObject(uint32_t id) const;
     // breakable.structure: boxes bonded where they touch, carrying their
     // weight (kke::makeStructure, RigidBreakables::Options::structural).
     // Local only for now: not offered to the network. 0 when the world is full.
@@ -168,6 +176,8 @@ public:
     size_t count() const { return m_items.size(); }
     std::vector<uint32_t> ids() const; // every breakable it draws (crumbs too)
     RigidBreakables& rigid() { return m_rigid; }
+    // The nails, screws, bolts, straps and glue on its pieces (fastener.*, kke/Fasteners.h).
+    Fasteners& fasteners() { return *m_fasteners; }
     // What a breakable.box (or its crumbs) is made of ("glass", "stone",
     // "wood", "ice", "iron"); "" for a structure (its pieces say) or an unknown id.
     std::string materialOf(uint32_t id) const;
@@ -216,6 +226,7 @@ private:
         // folded where it is hit while it is whole (kke::Dents keeps the triangles in order, so its picture stays on).
         std::shared_ptr<Dents> dents;
         uint64_t dentStamp = 0;                    // counts its dents (the drawn model is made again)
+        std::shared_ptr<const MaterialInfo> tuned; // its material with its own tuning (kke::MaterialTuning), when it has one
         std::unordered_map<RigidWorld::BodyId, float> lastBlow; // plateHitEvery, per body that hit it
     };
     // A blow on a whole model with dents (Item::dents): a dent, and past the material's crease a fold through the
@@ -223,6 +234,7 @@ private:
     bool dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
     void offer(Item& item);
     RigidBreakables m_rigid;
+    std::unique_ptr<Fasteners> m_fasteners;
     std::vector<Item> m_items;
     // appendMeshes' / meshLists' last world-space triangles, per piece (see there).
     static constexpr uint8_t kHeldList = 0, kLooseList = 1, kGlassList = 2, kRestList = 3, kLists = 4, kNoList = 255;

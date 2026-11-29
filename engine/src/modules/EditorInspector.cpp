@@ -19,6 +19,7 @@
 #include "kke/Log.h"
 #include "kke/LightProbes.h"
 #include "kke/MaterialLibrary.h"
+#include "kke/MaterialTuning.h"
 #include "kke/PropMaterials.h"
 #include "kke/Mood.h"
 #include "kke/Picking.h"
@@ -841,6 +842,36 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                 made.choices.push_back("From its name (" + (guess.empty() ? std::string("unknown") : guess) + ")");
                 made.choices.insert(made.choices.end(), names.begin(), names.end());
                 out.push_back(std::move(made));
+                // Its own physics on top of the material (Kees 2026-11-29: "a multiplier per type of item"), for every
+                // copy of the asset: kke::MaterialTuning, saved with the material choice.
+                auto tuned = [s, asset](auto change) {
+                    return [s, asset, change](const PropValue& v) {
+                        MaterialTuning t = PropMaterials::shared().tuning(asset);
+                        change(t, v);
+                        std::string why;
+                        if (!s->setPropTuning(asset, t, &why)) log::get("Editor")->warn("prop tuning not saved: {}", why);
+                    };
+                };
+                auto scaleProp = [&](const char* name, const char* tip, float MaterialTuning::*field) {
+                    out.push_back(prop("Model", name, tip, PropKind::Float,
+                                       [asset, field] { return PropValue(PropMaterials::shared().tuning(asset).*field); },
+                                       tuned([field](MaterialTuning& t, const PropValue& v) { t.*field = std::clamp(asFloat(v), 0.01f, 100.0f); }),
+                                       "Saved to prop_materials.json; breakables made after it take it.", "x", 0.1f, 10.0f, 0.05f));
+                };
+                scaleProp("Toughness", "Every strength of its material together: 2 = twice as hard to break, 0.5 half.", &MaterialTuning::toughness);
+                scaleProp("Pierce resistance", "How hard it is to shoot through: 2 = a round needs more speed to go through.", &MaterialTuning::pierce);
+                scaleProp("Shatter resistance", "How hard it is to crack or shatter: 0.5 = a bottle bursts at half the blow.", &MaterialTuning::shatter);
+                scaleProp("Bend resistance", "How hard it is to dent, fold and tear (steel, cardboard, plastic).", &MaterialTuning::bend);
+                out.push_back(prop("Model", "Wall thickness", "Its wall or sheet, for hollow things and bullets: 0 = its material's own.",
+                                   PropKind::Float, [asset] { return PropValue(PropMaterials::shared().tuning(asset).thickness); },
+                                   tuned([](MaterialTuning& t, const PropValue& v) { t.thickness = std::clamp(asFloat(v), 0.0f, 0.5f); }),
+                                   "Saved to prop_materials.json; breakables made after it take it.", "m", 0.0f, 0.1f, 0.001f));
+                Prop hollow = prop("Model", "Hollow", "Hollow (a box, a barrel: only its walls) or solid; As its material keeps the material's choice.",
+                                   PropKind::Choice, [asset] { return PropValue(int(PropMaterials::shared().tuning(asset).hollow)); },
+                                   tuned([](MaterialTuning& t, const PropValue& v) { t.hollow = MaterialTuning::Hollow(std::clamp(asInt(v), 0, 2)); }),
+                                   "Saved to prop_materials.json; breakables made after it take it.");
+                hollow.choices = { "As its material", "Solid", "Hollow" };
+                out.push_back(std::move(hollow));
             }
         const ModelModule::ModelId mid = models->instanceModel(id);
         auto data = [models, mid] { return models->model(mid); };

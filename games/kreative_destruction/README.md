@@ -76,8 +76,8 @@ old solid walls), `plank_width` and `plank_thick` change it.
 it when the wall breaks. With the claw hammer, alt fire on a nail puts the claw on it; hold, and the hammer tips back
 while the bar under the crosshair fills. Let go in the green band and the nail comes out at once; elsewhere it comes out
 by the force (full force: half of it), and a second pull finishes it. At `oneClickStrength` a click pulls it. A pulled
-nail pops out and pays `pay`. When a plank's last nail is out the plank should come away whole: that waits on the
-engine's `breakable.release` (asked). Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
+nail pops out and pays `pay`. When a plank's last nail is out the plank comes away whole with the
+engine's `breakable.release`. Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
 
 **Crowbar lever** (`B.nails.lever`): alt fire with the crowbar puts its tip in a plank where you aim (within `snap` of
 one of its nails); hold, and it levers back while the same bar fills. On release every nail of that plank within

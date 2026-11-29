@@ -88,6 +88,11 @@ struct RigidFracture {
     std::vector<Material> materials;
     std::vector<Chunk> chunks;
     std::vector<Bond> bonds;
+    // Structures (makeStructure): which of the parts it was given each piece came from (index into that list); empty
+    // for other objects. A piece cut later out of one (Chunk::parent) belongs to its parent's part (partOf).
+    std::vector<uint32_t> partOfChunk;
+    // The part piece `chunk` came from, UINT32_MAX when it isn't a structure's.
+    uint32_t partOf(uint32_t chunk) const;
     std::vector<std::vector<uint32_t>> bondsOfChunk; // bond indices per chunk
     // Damage is spread over at least this much area (m^2): a quarter of
     // the median bond, so pieces touching by a sliver aren't paper thin.

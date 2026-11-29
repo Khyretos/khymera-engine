@@ -428,6 +428,14 @@ public:
     // Breaks those bonds and splits every body that came apart, its parts
     // moving as they moved. Pairs that aren't bonds are skipped.
     size_t applyBrokenBorders(uint32_t object, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
+    // A structure's part comes off whole (Kreative Destruction: the last nail out frees the plank): every bond between
+    // the pieces of part `part` (its index in the parts makeStructure was given) and the other parts breaks, its own
+    // pieces stay bonded to each other, it is no longer held by the world, and its bodies get `push` (m/s). Returns
+    // the bodies it is now (none for an unknown object or part).
+    std::vector<BodyId> releasePart(ObjectId object, uint32_t part, const glm::vec3& push = glm::vec3(0.0f));
+    // The part (index into the parts given) a body's piece nearest `point` came from; UINT32_MAX when it isn't a
+    // structure's piece.
+    uint32_t partOfBody(ObjectId object, BodyId body, const glm::vec3& point) const;
 
     // blast() with a push, a charge within blastContact m of a piece (stuck on, or lying against it):
     // what it throws goes out of the object away from it, in a cone: as if from blastCone m behind the

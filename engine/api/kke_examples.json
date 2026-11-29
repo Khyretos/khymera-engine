@@ -4,9 +4,9 @@
  "counts": {
   "examples": 74,
   "functions_shown": 268,
-  "functions": 1044,
+  "functions": 1055,
   "tables_shown": 61,
-  "tables": 96
+  "tables": 97
  },
  "chapters": [
   {
@@ -2688,6 +2688,7 @@
   "face": [
    "example:cookbook/recipes/talking_head"
   ],
+  "fastener": [],
   "fsm": [
    "example:cookbook/recipes/guard_states"
   ],
@@ -4355,6 +4356,7 @@
   "coop",
   "dep",
   "door",
+  "fastener",
   "gen",
   "graph",
   "hearing",

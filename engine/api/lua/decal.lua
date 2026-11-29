@@ -14,7 +14,7 @@ function decal.clear() end
 function decal.count() end
 
 --- Projects a decal onto the surfaces around pos, along normal. With life > 0 it fades out by itself.
----@param texture string scorch, splat, crack, hole, puddle, footprint, or assets/decals/<name>.png
+---@param texture string scorch, splat, crack, hole, puddle, footprint, or a name for assets/decals/<name>.png in the game's folder (then the packs)
 ---@param pos Vec Where on the surface
 ---@param opts? {normal?: Vec, size?: number, depth?: number, angle?: number, color?: Color, opacity?: number, roughness?: number, life?: number, fade?: number} How it looks
 ---@return integer|nil id For decal.remove

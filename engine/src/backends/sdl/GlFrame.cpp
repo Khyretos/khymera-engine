@@ -7,6 +7,7 @@
 #include "kke/LightingBlock.h"
 #include "kke/Pipeline.h"
 #include "kke/TextureMips.h"
+#include "kke/TextureStyle.h"
 #include "kke/rhi/GlDevice.h"
 
 #include <SDL3/SDL.h>
@@ -104,6 +105,8 @@ std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::
     int w = 0, h = 0, n = 0;
     stbi_uc* pixels = stbi_load_from_memory(file.data(), static_cast<int>(file.size()), &w, &h, &n, 4);
     if (!pixels) return nullptr;
+    if (srgb)
+        if (const TextureStyle* style = TextureStyles::shared().find(path)) stylizeImage(pixels, uint32_t(w), uint32_t(h), *style);
     std::unique_ptr<rhi::Texture> t = makeDeviceTexture(device, pixels, static_cast<uint32_t>(w), static_cast<uint32_t>(h), srgb, wrap, nearest);
     stbi_image_free(pixels);
     return t;

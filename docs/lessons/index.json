@@ -24,15 +24,15 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 29
+   "count": 30
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
-   "count": 17
+   "count": 18
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 9
+   "count": 10
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 429,
+ "count": 432,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -871,9 +871,12 @@
    "assets/missing-synty-texture-gets-its-atlas",
    "camera/first-person-eyes-sit-over-the-chest-front",
    "destruction/a-barrel-is-what-its-site-uses",
+   "destruction/anchors-need-structural",
    "destruction/cut-faces-show-the-material",
    "destruction/hammer-cracks-for-real",
-   "destruction/sledge-hole-stays-crack-size"
+   "destruction/sledge-hole-stays-crack-size",
+   "effects/decals-found-like-textures",
+   "lighting/posterise-after-smoothing"
   ],
   "225": [
    "camera/chase-camera-fans-its-ray",
@@ -5447,6 +5450,29 @@
    "words": 95
   },
   {
+   "id": "destruction/anchors-need-structural",
+   "title": "A part marked anchor is only held in a structural breakable",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "224"
+   ],
+   "tags": [
+    "breakable",
+    "anchor",
+    "structure",
+    "fastener"
+   ],
+   "what": "StructurePart::anchor does nothing unless RigidBreakables::Options::structural is on; the post falls over.",
+   "why": "Anchors are the supports of the weight solver, which runs only for structural objects.",
+   "how": "Set o.structural = true for anything with an anchored part (breakable.structure always does).",
+   "source": "tests/test_fasteners.cpp",
+   "path": "destruction/anchors-need-structural.md",
+   "words": 47
+  },
+  {
    "id": "destruction/blast-throws-pieces-out-not-along",
    "title": "A charge on a wall throws its pieces out through the wall, not along it",
    "area": "destruction",
@@ -7897,6 +7923,30 @@
    "words": 56
   },
   {
+   "id": "effects/decals-found-like-textures",
+   "title": "A game's own decal textures are looked for in its folder, then the packs",
+   "area": "effects",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "224"
+   ],
+   "tags": [
+    "decal",
+    "texture",
+    "assets",
+    "path"
+   ],
+   "what": "decal.place(\"mud\") only found assets/decals/mud.png under the run folder, never under games/<game>/assets/decals.",
+   "why": "DecalTextures built the path itself instead of resolving it like model textures.",
+   "how": "ScriptModule::decalTexturePath resolves the name with resolveTexture (game folder, then packs) and hands the renderer the path.",
+   "purpose": "A game ships its own decals (mud, paint) in its folder like its other art.",
+   "source": "engine/src/modules/ScriptSurfaces.cpp",
+   "path": "effects/decals-found-like-textures.md",
+   "words": 24
+  },
+  {
    "id": "effects/fire-is-tongues-not-dots",
    "title": "Fire is a few soft tongues with a hot core, not many dots",
    "area": "effects",
@@ -9720,6 +9770,30 @@
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
    "words": 514
+  },
+  {
+   "id": "lighting/posterise-after-smoothing",
+   "title": "Smooth a texture before its brightness is cut into steps",
+   "area": "lighting",
+   "kind": "technique",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "224"
+   ],
+   "tags": [
+    "toon",
+    "cel",
+    "posterise",
+    "kuwahara",
+    "texture style"
+   ],
+   "what": "Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks.",
+   "why": "The step edge amplifies small brightness changes (a soft step of width w multiplies noise by about 1/w).",
+   "how": "kke::stylizeImage smooths first (Kuwahara, radius = soften x size / 64), then steps; keep soften high enough for the picture's size.",
+   "source": "tests/test_texture_style.cpp",
+   "path": "lighting/posterise-after-smoothing.md",
+   "words": 66
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",

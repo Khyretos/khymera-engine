@@ -138,6 +138,31 @@ functions:
   params: [{name: id, type: Handle, doc: "From breakable.box or ball"}]
   returns: []
   errors: ["not a breakable made by a script"]
+- name: release
+  tip: Frees one part of a structure whole (a plank whose last nail let go); returns its bodies.
+  doc: |
+    Breaks every bond between the part's pieces and the other parts, keeps the part's own bonds, and
+    makes it move (it stops being held by the world). push is a speed in m/s given to it. Use it when
+    a fastener lets go (the FastenerLetGo hook) or a script decides a board comes off. Rigid kind only.
+  params:
+  - {name: id, type: Handle, doc: "A breakable.structure"}
+  - {name: part, type: integer, doc: "The part's index in its parts list, from 1"}
+  - {name: push, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Speed given to the freed part, m/s"}
+  returns: [{name: bodies, type: table, doc: "The freed part's bodies (one when it holds together); empty when there is no such part"}]
+  example: |
+    hook.add("FastenerLetGo", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)
+- name: partOf
+  tip: Which part of a structure a body (a piece someone hit or holds) belongs to, from 1.
+  doc: |
+    The index in the structure's parts list of the part a body came from. A body holding pieces of
+    several parts (a whole wall) gives the part nearest pos. Rigid kind only.
+  params:
+  - {name: id, type: Handle, doc: "A breakable.structure"}
+  - {name: body, type: Handle, doc: "One of its bodies (a ray hit, a grabbed piece)"}
+  - {name: pos, type: Vec, optional: true, doc: "Where on the body, for a body made of several parts"}
+  returns: [{name: part, type: integer|nil, doc: "The part's index from 1, nil when the body isn't one of its"}]
+  example: |
+    local part = breakable.partOf(hut, hit.body, hit.pos)
 - name: structure
   tip: Boxes that carry their own weight; knock out a column and what it held comes down.
   doc: |

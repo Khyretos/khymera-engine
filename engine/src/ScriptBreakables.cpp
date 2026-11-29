@@ -9,7 +9,10 @@
 #include "kke/EditorWatch.h"
 #include "kke/FracturePattern.h"
 #include "kke/MaterialLibrary.h"
+#include "kke/Fasteners.h"
 #include "kke/PropMaterials.h"
+#include "kke/ScriptFasteners.h"
+#include "kke/TextureStyle.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptVM.h"
@@ -338,17 +341,19 @@ bool moved(const glm::mat4& now, const glm::mat4& drawn) {
 
 } // namespace
 
-ScriptBreakables::ScriptBreakables(RigidWorld& world) : m_rigid(world) {
+ScriptBreakables::ScriptBreakables(RigidWorld& world) : m_rigid(world), m_fasteners(std::make_unique<Fasteners>(m_rigid)) {
     if constexpr (dev::kEnabled) editor::watch::addBreakables(this); // the editor's "Soft and breakable"
 }
 
 ScriptBreakables::~ScriptBreakables() {
+    m_fasteners.reset(); // its joints, before the pieces they hold
     if constexpr (dev::kEnabled) editor::watch::removeBreakables(this);
 }
 
 void ScriptBreakables::bind(ScriptVM& vm) {
     bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (kke/BreakablePin.h)
     bindBullets(vm, *this);         // bullet.fire / made (kke/ScriptBullets.h)
+    bindFasteners(vm, *m_fasteners); // fastener.* (kke/ScriptFasteners.h)
     // The shared materials (kke/MaterialLibrary.h, task 220, docs/MATERIALS.md).
     // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
     // crush_energy, breaks, cell_spread, piece, grain, dent, color, metallic, roughness, sound, particles, indestructible} or nil
@@ -359,6 +364,53 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             return 1;
         }
         pushMaterial(L, *m);
+        return 1;
+    });
+    // materials.stylize(pattern, {strength, soften, levels, step_softness, saturation, tint = Vec or {r, g, b}, tint_amount})
+    // or nil: colour pictures whose path matches `pattern` (* = any run of characters, "*" every one) load stylised
+    // (kke/TextureStyle.h): flatter and more cartoony. A material id instead of a pattern styles that material's texture.
+    // Set it before the pictures load (the top of a script); materials.styles() -> {pattern = style, ...}.
+    vm.registerFunction("materials", "stylize", [](lua_State* L) {
+        std::string pattern = luaL_checkstring(L, 1);
+        if (const MaterialInfo* m = MaterialLibrary::shared().find(pattern); m && !m->texture.empty()) pattern = m->texture;
+        if (lua_isnoneornil(L, 2)) {
+            TextureStyles::shared().remove(pattern);
+            return 0;
+        }
+        luaL_checktype(L, 2, LUA_TTABLE);
+        TextureStyle st;
+        st.strength = std::clamp(ScriptVM::fieldNumber(L, 2, "strength", st.strength), 0.0f, 1.0f);
+        st.soften = std::clamp(ScriptVM::fieldNumber(L, 2, "soften", st.soften), 0.0f, 1.0f);
+        st.levels = std::clamp(int(ScriptVM::fieldNumber(L, 2, "levels", float(st.levels))), 0, 32);
+        st.stepSoftness = std::clamp(ScriptVM::fieldNumber(L, 2, "step_softness", st.stepSoftness), 0.0f, 1.0f);
+        st.saturation = std::clamp(ScriptVM::fieldNumber(L, 2, "saturation", st.saturation), 0.0f, 3.0f);
+        st.tint = glm::clamp(ScriptVM::fieldVec3(L, 2, "tint", st.tint), glm::vec3(0.0f), glm::vec3(1.0f));
+        st.tintAmount = std::clamp(ScriptVM::fieldNumber(L, 2, "tint_amount", st.tintAmount), 0.0f, 1.0f);
+        TextureStyles::shared().set(pattern, st);
+        return 0;
+    });
+    vm.registerFunction("materials", "styles", [](lua_State* L) {
+        const auto& rules = TextureStyles::shared().rules();
+        lua_createtable(L, 0, int(rules.size()));
+        for (const TextureStyles::Rule& r : rules) {
+            const TextureStyle& st = r.style;
+            lua_createtable(L, 0, 7);
+            lua_pushnumber(L, st.strength);
+            lua_setfield(L, -2, "strength");
+            lua_pushnumber(L, st.soften);
+            lua_setfield(L, -2, "soften");
+            lua_pushinteger(L, st.levels);
+            lua_setfield(L, -2, "levels");
+            lua_pushnumber(L, st.stepSoftness);
+            lua_setfield(L, -2, "step_softness");
+            lua_pushnumber(L, st.saturation);
+            lua_setfield(L, -2, "saturation");
+            ScriptVM::pushVec3(L, st.tint);
+            lua_setfield(L, -2, "tint");
+            lua_pushnumber(L, st.tintAmount);
+            lua_setfield(L, -2, "tint_amount");
+            lua_setfield(L, -2, r.pattern.c_str());
+        }
         return 1;
     });
     // materials.of("Pack/SM_Prop_...") -> what that prop is made of (PropMaterials), or nil
@@ -461,7 +513,24 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             if (!model) return luaL_error(L, "breakable.box: model %d is not a loaded model", int(lua_tointeger(L, -1)));
         }
         lua_pop(L, 1);
-        const uint32_t id = make(d, src, false, model, materialId);
+        // tune = {toughness, pierce, shatter, bend, thickness, hollow = "auto"|"solid"|"hollow"}: this one's own physics.
+        MaterialTuning tuning;
+        lua_getfield(L, 1, "tune");
+        if (lua_istable(L, -1)) {
+            const int t = lua_gettop(L);
+            tuning.toughness = ScriptVM::fieldNumber(L, t, "toughness", 1.0f);
+            tuning.pierce = ScriptVM::fieldNumber(L, t, "pierce", 1.0f);
+            tuning.shatter = ScriptVM::fieldNumber(L, t, "shatter", 1.0f);
+            tuning.bend = ScriptVM::fieldNumber(L, t, "bend", 1.0f);
+            tuning.thickness = std::max(ScriptVM::fieldNumber(L, t, "thickness", 0.0f), 0.0f);
+            const std::string hollow = ScriptVM::fieldString(L, t, "hollow", "auto");
+            if (!MaterialTuning::hollowFromName(hollow, tuning.hollow)) return luaL_error(L, "breakable.box: tune.hollow '%s' is not auto, solid or hollow", hollow.c_str());
+            // Through the data form, so Lua and files clamp the same way.
+            std::string why;
+            if (!MaterialTuning::fromJson(tuning.toJson(), tuning, &why)) return luaL_error(L, "breakable.box: tune: %s", why.c_str());
+        }
+        lua_pop(L, 1);
+        const uint32_t id = make(d, src, false, model, materialId, tuning);
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, "the physics world is full");
@@ -517,6 +586,33 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
     vm.registerFunction("breakable", "count", [this](lua_State* L) {
         lua_pushinteger(L, lua_Integer(m_items.size()));
+        return 1;
+    });
+    // breakable.release(id, part [, push]) -> {body, ...}: part `part` (1 = the first of breakable.structure's parts)
+    // comes off whole: every bond to the other parts breaks, its own stay, the world no longer holds it, and its
+    // bodies get `push` (Vec, m/s). The last nail out frees the plank (RigidBreakables::releasePart).
+    vm.registerFunction("breakable", "release", [this](lua_State* L) {
+        const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
+        const lua_Integer part = luaL_checkinteger(L, 2);
+        const glm::vec3 push = lua_isnoneornil(L, 3) ? glm::vec3(0.0f) : ScriptVM::toVec3(L, 3);
+        std::vector<RigidWorld::BodyId> bodies;
+        if (part >= 1) bodies = m_rigid.releasePart(id, uint32_t(part - 1), push);
+        lua_createtable(L, int(bodies.size()), 0);
+        for (size_t i = 0; i < bodies.size(); ++i) {
+            lua_pushinteger(L, lua_Integer(bodies[i]));
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
+    // breakable.partOf(id, body [, pos]) -> part (1-based, as breakable.structure's list), or nil: the part the piece
+    // of `body` nearest `pos` (its middle without one) came from.
+    vm.registerFunction("breakable", "partOf", [this](lua_State* L) {
+        const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
+        const RigidWorld::BodyId body = RigidWorld::BodyId(luaL_checkinteger(L, 2));
+        const glm::vec3 at = lua_isnoneornil(L, 3) ? m_rigid.world().position(body) : ScriptVM::toVec3(L, 3);
+        const uint32_t part = m_rigid.partOfBody(id, body, at);
+        if (part == UINT32_MAX) lua_pushnil(L);
+        else lua_pushinteger(L, lua_Integer(part) + 1);
         return 1;
     });
     // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5,
@@ -789,11 +885,19 @@ void ScriptBreakables::bind(ScriptVM& vm) {
 }
 
 uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source, bool standing, const std::shared_ptr<const BreakableLook>& model,
-                                const std::string& material) {
+                                const std::string& material, const MaterialTuning& ownTuning) {
     Look look = kLooks[std::min<size_t>(d.look, std::size(kLooks) - 1)];
     // No material given: what the model is made of (its asset's name, or the project's choice in the Inspector).
     const std::string made = !material.empty() || !model || model->asset.empty() ? material : PropMaterials::shared().of(model->asset);
     const MaterialInfo* info = made.empty() ? nullptr : MaterialLibrary::shared().find(made);
+    // Its own physics (Kees 2026-11-29: "a multiplier per type of item"): the asset's tuning (Inspector), then this
+    // copy's (Lua tune = {...}), on a copy of the material that everything below reads.
+    const MaterialTuning tuning = (model && !model->asset.empty() ? PropMaterials::shared().tuning(model->asset) : MaterialTuning{}).then(ownTuning);
+    std::shared_ptr<const MaterialInfo> tuned;
+    if (info && !tuning.isDefault()) {
+        tuned = std::make_shared<const MaterialInfo>(tuning.apply(*info));
+        info = tuned.get();
+    }
     if (info && std::none_of(std::begin(kLooks), std::end(kLooks), [&](const Look& l) { return made == l.name; })) {
         uint8_t net = 0;
         look = lookOf(*info, net);
@@ -880,6 +984,7 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     fresh.glass = look.glass;
     if (!standing) fresh.netDesc = script_net::encode(d);
     fresh.material = lookName;
+    fresh.tuned = tuned;
     m_items.push_back(std::move(fresh));
     // Cardboard and other creasing shells dent and fold where they are hit while whole (Kees 2026-11-28: "the box is
     // paper and should ... bend like cardboard").
@@ -1157,6 +1262,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
 
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     m_rigid.step(dt, contacts);
+    m_fasteners->update(dt);
     m_time += dt;
     if (!m_plates.empty()) platesFromContacts(contacts);
     // Whole creasing models (cardboard) dent and fold where something lands on them or they land.
@@ -1673,7 +1779,7 @@ void ScriptBreakables::clear() {
 }
 
 bool ScriptBreakables::dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius) {
-    const MaterialInfo* m = MaterialLibrary::shared().find(item.material);
+    const MaterialInfo* m = item.tuned ? item.tuned.get() : MaterialLibrary::shared().find(item.material);
     if (!item.dents || !m) return false;
     const float speed = glm::length(velocity);
     if (speed <= 1e-4f) return false;
@@ -1699,6 +1805,12 @@ bool ScriptBreakables::dentItem(Item& item, const glm::vec3& point, const glm::v
     if (movedBy <= 0.0f) return false;
     ++item.dentStamp;
     return true;
+}
+
+const MaterialInfo* ScriptBreakables::materialOfObject(uint32_t id) const {
+    for (const Item& item : m_items)
+        if (item.id == id) return item.tuned ? item.tuned.get() : MaterialLibrary::shared().find(item.material);
+    return nullptr;
 }
 
 bool ScriptBreakables::dentBreakable(uint32_t id, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius) {

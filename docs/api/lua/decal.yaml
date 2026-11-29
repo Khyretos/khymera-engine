@@ -18,7 +18,7 @@ functions:
   tip: Lays a decal at pos; returns its id, or nil and why (an unknown texture).
   doc: Projects a decal onto the surfaces around pos, along normal. With life > 0 it fades out by itself.
   params:
-  - {name: texture, type: string, doc: "scorch, splat, crack, hole, puddle, footprint, or assets/decals/<name>.png"}
+  - {name: texture, type: string, doc: "scorch, splat, crack, hole, puddle, footprint, or a name for assets/decals/<name>.png in the game's folder (then the packs)"}
   - {name: pos, type: Vec, doc: "Where on the surface"}
   - name: opts
     type: table

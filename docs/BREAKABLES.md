@@ -694,6 +694,34 @@ Lua: `breakable.pin(pos [, normal [, reach = 0.3]])` -> pin or nil,
 Test: tests/test_breakable_pin.cpp (a Chaos Buddies wall, a charge on the
 far side: the pin goes with its piece).
 
+## Fasteners: nails, screws, bolts, straps and glue (kke/Fasteners.h)
+
+A plank nailed to a post should swing on its last nail and drop when that
+one is pulled. `kke::Fasteners` holds a breakable piece to the piece its
+shank reaches (of any breakable) or to the world. While the object is whole
+its bonds hold it and the fastener does nothing; once the piece is a body of
+its own, the fastener becomes a joint: a nail or screw a pivot (Ball), a
+strap a short band (a rope), a bolt or glue fixed. Each step the joint's
+force (`RigidWorld::jointForce`) is split along and across the axis: along
+it, past its strength, a nail or screw creeps out (`pull` grows); across it,
+past its shear, it lets go at once, as bolts, straps and glue do. Defaults
+come from timber design tables (a nail 600 N out, 900 N across; a bolt
+12 kN). The `FastenerLetGo` hook says when one goes.
+
+`breakable.release(id, part [, push])` frees one part of a
+`breakable.structure` whole: the bonds to the other parts break, its own
+stay, and it moves. Pair it with `FastenerLetGo` for "the last nail out
+frees the plank". `breakable.partOf(id, body [, pos])` says which part a
+piece came from. Tests: tests/test_fasteners.cpp.
+
+Per copy, `breakable.box{tune = {toughness, pierce, shatter, bend,
+thickness, hollow}}` and the Inspector's Model rows scale what its material
+gives (kke/MaterialTuning.h; the way Unreal's material instances,
+<https://dev.epicgames.com/documentation/en-us/unreal-engine/instanced-materials-in-unreal-engine>,
+and Unity's MaterialPropertyBlock,
+<https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html>, change
+one object without a new material).
+
 ## Where it's used
 
 - `games/sandbox`: X makes the selected prop breakable; in Play mode,

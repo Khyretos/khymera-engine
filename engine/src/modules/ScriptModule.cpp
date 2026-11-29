@@ -1261,7 +1261,7 @@ void ScriptModule::bindAll() {
     // decal.*: marks laid onto surfaces (ENG-F12, kke/Decals.h, docs/DECALS.md)
     vm.registerFunction("decal", "place", [this](lua_State* L) {
         Decal d;
-        d.texture = luaL_checkstring(L, 1);
+        d.texture = decalTexturePath(luaL_checkstring(L, 1));
         d.position = ScriptVM::toVec3(L, 2);
         d.normal = ScriptVM::fieldVec3(L, 3, "normal", d.normal);
         d.size = ScriptVM::fieldNumber(L, 3, "size", d.size);
@@ -1276,7 +1276,7 @@ void ScriptModule::bindAll() {
         if (!id) {
             lua_pushnil(L);
             if (m_app->glTier()) lua_pushstring(L, "decals need the Vulkan renderer (this one is OpenGL)");
-            else lua_pushfstring(L, "no decal texture '%s' (a built-in or assets/decals/%s.png)", d.texture.c_str(), d.texture.c_str());
+            else lua_pushfstring(L, "no decal texture '%s' (a built-in, or assets/decals/<name>.png in the game's folder or the packs)", luaL_checkstring(L, 1));
             return 2;
         }
         lua_pushinteger(L, static_cast<lua_Integer>(id));
@@ -1291,7 +1291,7 @@ void ScriptModule::bindAll() {
         int ready = 0;
         for (int i = 1, n = lua_gettop(L); i <= n; ++i) {
             Decal d;
-            d.texture = luaL_checkstring(L, i);
+            d.texture = decalTexturePath(luaL_checkstring(L, i));
             d.position = glm::vec3(0.0f, -1.0e6f, 0.0f);
             d.opacity = 0.0f;
             if (m_app->decalCount() >= DecalSet::kMax) break; // a full set would drop its oldest real decal for this

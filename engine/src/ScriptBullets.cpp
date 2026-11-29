@@ -102,7 +102,10 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
         std::string last;
         shots.materialAt = [&](const RigidWorld::RayHit& h) {
             last = materialAt(h);
-            ProjectileMaterial m = Projectiles::fromMaterial(last);
+            // A breakable's own tuned material (breakable.box{tune = ...}, the Inspector's per-asset numbers) when it has one.
+            uint32_t object = 0, chunk = 0;
+            const MaterialInfo* own = breakablePieceAt(sb.rigid(), h.body, h.point, object, chunk) ? sb.materialOfObject(object) : nullptr;
+            ProjectileMaterial m = own && own->id == last ? Projectiles::fromMaterial(*own) : Projectiles::fromMaterial(last);
             if (last == "concrete" && !made->count(h.body) && h.material == AudioMaterialTable::Dirt) m.ricochetBelow = 0.0f;
             return m;
         };

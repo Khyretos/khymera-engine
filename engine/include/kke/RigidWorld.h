@@ -61,7 +61,12 @@ public:
         float radius = 0.5f;                 // Sphere, Capsule
         float halfHeight = 0.5f;             // Capsule: half the cylinder part (along Y)
         std::vector<glm::vec3> points;       // ConvexHull points / Mesh vertices (body space)
-        std::vector<uint32_t> indices;       // Mesh triangles (Static/Kinematic only)
+        std::vector<uint32_t> indices;       // Mesh triangles (Static/Kinematic; Dynamic only with exactMoving)
+        // Mesh + Dynamic: keep the exact triangles while it moves (mass and inertia from its hull) instead of the hull.
+        // Measured in tests/test_collision_shapes.cpp: it costs more per contact, and two moving meshes never touch each
+        // other (Jolt has no mesh-against-mesh test), so keep it for experiments; Compound pieces are the way to move a
+        // hollow thing (docs/PHYSICS.md, "Why collision shapes aren't the render mesh").
+        bool exactMoving = false;
         // Compound: one convex hull per part (body space), glued into one
         // body: a breakable's pieces while they still hold together
         // (kke::RigidBreakables). Mass and inertia from all of them. At most 4096.
@@ -412,6 +417,9 @@ public:
     // Hinge: its angle in degrees; Slider: metres moved along the axis;
     // Spring: its length now; Fixed/Ball: 0. Measured from where it started.
     float jointValue(JointId id) const;
+    // The force (N, world) the joint put on body `a` over the last step to hold it: what a fastener, a hinge pin or a
+    // rope carries (kke::Fasteners reads it to know when a nail pulls out). Zero for an unknown id or a slider.
+    glm::vec3 jointForce(JointId id) const;
     // True while the joint is in the world.
     bool hasJoint(JointId id) const;
     // How many joints addJoint made are in the world.
