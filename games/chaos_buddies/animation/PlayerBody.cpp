@@ -2821,8 +2821,8 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
                 for (int i = 0; i < 2; ++i) m_palmOffWorst[i] = std::max(m_palmOffWorst[i], off[static_cast<size_t>(i)]);
                 m_palmOffClock += m_dt;
                 if (m_palmOffClock >= 2.0f) {
-                    kke::log::get("Player")->info("sledge palms: left {:.0f} mm, right {:.0f} mm from the handle at worst over the last 2 s",
-                                                  m_palmOffWorst[0] * 1000.0f, m_palmOffWorst[1] * 1000.0f);
+                    kke::log::get("Player")->info("sledge palms: left {:.0f} mm, right {:.0f} mm from the handle at worst over the last 2 s (top hand {}, lower hand {:.0f} mm along the handle from its grip)",
+                                                  m_palmOffWorst[0] * 1000.0f, m_palmOffWorst[1] * 1000.0f, m_holdSide == 0 ? "left" : "right", fit.slide * 1000.0f);
                     m_palmOffClock = 0.0f;
                     m_palmOffWorst[0] = m_palmOffWorst[1] = 0.0f;
                 }
