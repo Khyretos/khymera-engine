@@ -28,7 +28,10 @@ struct Commit {
 
 // What the panel and the status bar show.
 struct State {
-    bool repo = false;     // the folder is a Git repository
+    bool repo = false;     // the folder is a Git repository, or a folder inside one
+    std::string root;      // the repository's own folder
+    std::string prefix;    // this folder inside it, with a / at the end ("games/duel/"); "" when the folder is the repository
+    bool merging = false;  // a merge is under way (it stopped on a conflict): Commit all finishes it
     std::string why;       // what went wrong (no git program, not a repository...)
     std::string branch;    // "" on a detached head
     int ahead = 0, behind = 0; // against its upstream, when it has one
@@ -50,12 +53,25 @@ Run run(const std::filesystem::path& folder, const std::vector<std::string>& arg
 bool available();
 // Does the folder (or one above it) hold a Git repository?
 bool isRepo(const std::filesystem::path& folder);
-// Reads everything the panel shows (status, line counts, the newest `logCount` commits, branches).
+// Where the folder sits in its repository: "games/duel/" for a game inside the engine's repository, "" at its top.
+std::string prefixOf(const std::filesystem::path& folder);
+// Reads everything the panel shows (status, line counts, the newest `logCount` commits, branches). A folder inside a
+// bigger repository (a game or demo in the engine's own) gets its own part only: its changes, with paths relative to
+// it, and the commits that touched it; branches are the repository's.
 State read(const std::filesystem::path& folder, int logCount = 50);
 // git init, a .gitignore for an engine project when there is none, and a first commit of everything.
 bool init(const std::filesystem::path& folder, std::string* why = nullptr);
-// Adds every change (git add -A) and commits it with `message`.
+// Adds every change in the folder (git add -A -- .) and commits it with `message`; nothing outside the folder goes in.
+// During a merge it finishes the merge (Git commits a merge whole).
 bool commitAll(const std::filesystem::path& folder, const std::string& message, std::string* why = nullptr);
+// What changed in one file since the last commit, as `git diff` shows it (`path` relative to the folder). A file new to
+// Git shows all its lines added.
+std::string diff(const std::filesystem::path& folder, const std::string& path);
+// Merges `branch` into the current branch. False on a conflict too: the files both sides changed are then marked U, and
+// Commit all finishes the merge once they are fixed (or abortMerge goes back).
+bool merge(const std::filesystem::path& folder, const std::string& branch, std::string* why = nullptr);
+// Stops a merge that stopped on a conflict: everything as it was before it.
+bool abortMerge(const std::filesystem::path& folder, std::string* why = nullptr);
 // Makes a branch here and switches to it.
 bool newBranch(const std::filesystem::path& folder, const std::string& name, std::string* why = nullptr);
 // Switches branch; git refuses while changes would be lost (the reason comes back in *why).
@@ -65,7 +81,8 @@ std::string defaultIgnore();
 
 // Parsers (pure).
 // `git status --porcelain=v1 -b` lines: the branch line ("## main...origin/main [ahead 1]") and one per file.
-void parseStatus(const std::string& out, State& state);
+// `prefix`: the folder's place in the repository (prefixOf); paths come back relative to the folder.
+void parseStatus(const std::string& out, State& state, const std::string& prefix = {});
 // `git diff --numstat HEAD` lines ("12\t3\tpath", "-\t-\tpicture.png"): line counts onto the changes.
 void parseNumstat(const std::string& out, State& state);
 // `git log --format=%H%x1f%an%x1f%ad%x1f%s --date=format:%Y-%m-%d %H:%M` lines.

@@ -93,7 +93,13 @@ std::string porcelainPath(std::string part) {
 
 } // namespace
 
-void parseStatus(const std::string& out, State& state) {
+std::string prefixOf(const fs::path& folder) {
+    std::string p = run(folder, { "rev-parse", "--show-prefix" }).out;
+    while (!p.empty() && (p.back() == '\n' || p.back() == '\r')) p.pop_back();
+    return p;
+}
+
+void parseStatus(const std::string& out, State& state, const std::string& prefix) {
     for (const std::string& line : lines(out)) {
         if (line.rfind("## ", 0) == 0) {
             std::string b = line.substr(3);
@@ -116,6 +122,11 @@ void parseStatus(const std::string& out, State& state) {
         Change c;
         const char x = line[0], y = line[1];
         c.path = porcelainPath(line.substr(3));
+        // Porcelain paths are from the repository's top: the folder's own part, relative to it.
+        if (!prefix.empty()) {
+            if (c.path.rfind(prefix, 0) != 0) continue;
+            c.path = c.path.substr(prefix.size());
+        }
         if (x == '?' && y == '?') c.kind = '?';
         else if (x == 'U' || y == 'U' || (x == 'A' && y == 'A') || (x == 'D' && y == 'D')) c.kind = 'U';
         else if (x == 'R' || y == 'R') c.kind = 'R';
@@ -173,15 +184,20 @@ State read(const fs::path& folder, int logCount) {
         s.why = "Git is not installed on this computer (git-scm.com).";
         return s;
     }
-    const Run st = run(folder, { "status", "--porcelain=v1", "-b", "-uall" });
+    // "-- ." keeps every look to this folder: a game inside the engine's repository sees its own files only.
+    const Run st = run(folder, { "status", "--porcelain=v1", "-b", "-uall", "--", "." });
     if (st.code != 0) {
         s.why = firstLine(st.out);
         return s;
     }
     s.repo = true;
-    parseStatus(st.out, s);
+    s.root = firstLine(run(folder, { "rev-parse", "--show-toplevel" }).out);
+    s.prefix = prefixOf(folder);
+    s.merging = run(folder, { "rev-parse", "-q", "--verify", "MERGE_HEAD" }).code == 0;
+    parseStatus(st.out, s, s.prefix);
     // Line counts against the last commit (none yet: nothing to count against). New files count all their lines.
-    if (run(folder, { "rev-parse", "--verify", "-q", "HEAD" }).code == 0) parseNumstat(run(folder, { "diff", "--numstat", "-M", "HEAD" }).out, s);
+    if (run(folder, { "rev-parse", "--verify", "-q", "HEAD" }).code == 0)
+        parseNumstat(run(folder, { "diff", "--numstat", "-M", "--relative", "HEAD", "--", "." }).out, s);
     for (Change& c : s.changes) {
         if (c.kind != '?') continue;
         std::ifstream in(folder / c.path, std::ios::binary);
@@ -193,7 +209,7 @@ State read(const fs::path& folder, int logCount) {
         c.added = int(std::count(text.begin(), text.end(), '\n')) + (!text.empty() && text.back() != '\n' ? 1 : 0);
         s.added += c.added;
     }
-    s.log = parseLog(run(folder, { "log", "-n", std::to_string(logCount), "--format=%H%x1f%an%x1f%ad%x1f%s", "--date=format:%Y-%m-%d %H:%M" }).out);
+    s.log = parseLog(run(folder, { "log", "-n", std::to_string(logCount), "--format=%H%x1f%an%x1f%ad%x1f%s", "--date=format:%Y-%m-%d %H:%M", "--", "." }).out);
     for (const std::string& b : lines(run(folder, { "branch", "--format=%(refname:short)" }).out))
         if (!b.empty()) s.branches.push_back(b);
     return s;
@@ -241,13 +257,51 @@ bool init(const fs::path& folder, std::string* why) {
 }
 
 bool commitAll(const fs::path& folder, const std::string& message, std::string* why) {
-    if (const Run r = run(folder, { "add", "-A" }); r.code != 0) {
+    if (const Run r = run(folder, { "add", "-A", "--", "." }); r.code != 0) {
         fail(why, r, "git add failed");
         return false;
     }
     ensureIdentity(folder);
-    if (const Run r = run(folder, { "commit", "-q", "-m", message.empty() ? std::string("Changes") : message }); r.code != 0) {
+    std::vector<std::string> args = { "commit", "-q", "-m", message.empty() ? std::string("Changes") : message };
+    // Only this folder's changes; a merge is committed whole (Git allows no part of one).
+    if (run(folder, { "rev-parse", "-q", "--verify", "MERGE_HEAD" }).code != 0) {
+        args.push_back("--");
+        args.push_back(".");
+    }
+    if (const Run r = run(folder, args); r.code != 0) {
         fail(why, r, "git commit failed");
+        return false;
+    }
+    return true;
+}
+
+std::string diff(const fs::path& folder, const std::string& path) {
+    const bool tracked = run(folder, { "ls-files", "--error-unmatch", "--", path }).code == 0;
+    if (tracked) {
+        const bool head = run(folder, { "rev-parse", "--verify", "-q", "HEAD" }).code == 0;
+        Run r = run(folder, head ? std::vector<std::string>{ "diff", "--relative", "HEAD", "--", path } : std::vector<std::string>{ "diff", "--cached", "--relative", "--", path });
+        return r.out;
+    }
+    std::ifstream in(folder / path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (text.find('\0') != std::string::npos) return "(a new picture, model or other binary file)\n";
+    std::string out = "new file " + path + "\n";
+    for (const std::string& l : lines(text)) out += "+" + l + "\n";
+    return out;
+}
+
+bool merge(const fs::path& folder, const std::string& branch, std::string* why) {
+    ensureIdentity(folder);
+    if (const Run r = run(folder, { "merge", "--no-edit", branch }); r.code != 0) {
+        fail(why, r, "the merge stopped");
+        return false;
+    }
+    return true;
+}
+
+bool abortMerge(const fs::path& folder, std::string* why) {
+    if (const Run r = run(folder, { "merge", "--abort" }); r.code != 0) {
+        fail(why, r, "could not stop the merge");
         return false;
     }
     return true;
