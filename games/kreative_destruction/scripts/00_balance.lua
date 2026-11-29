@@ -199,4 +199,32 @@ B.life = {
                always = { { event = "ambience.wind_soft", volume = 0.3 } }, fadeIn = 3 },
 }
 
+-- Kees 2026-11-29 (the skill tree: "skills to make things easier but more fun at the same time"; scripts/skills.lua):
+-- a skill point each level, spent on K (pad Y). Three branches; `needs` = the skill before it in its branch. Each skill
+-- changes how you play, not only a number. `cost` in points.
+B.skillPointsPerLevel = 1
+B.skillStart = 1 -- points a new game starts with, so the tree is there from the start
+B.skills = {
+  { id = "quick_hands", branch = "Strength", name = "Quick hands", cost = 1,
+    about = "The pull and lever bars fill a third faster." },
+  { id = "strong_pull", branch = "Strength", name = "Strong pull", cost = 2, needs = "quick_hands",
+    about = "A click pulls a nail straight out. No bar." },
+  { id = "pack_mule", branch = "Strength", name = "Pack mule", cost = 2, needs = "strong_pull",
+    about = "Carry half as much again." },
+  { id = "wide_sweet", branch = "Craft", name = "Steady hands", cost = 1,
+    about = "Every sweet spot is wider: swings, nails and the lever." },
+  { id = "lever_master", branch = "Craft", name = "Lever master", cost = 2, needs = "wide_sweet",
+    about = "The crowbar reaches the whole plank and pulls every nail as hard." },
+  { id = "salvage_eye", branch = "Craft", name = "Salvage eye", cost = 1, needs = "wide_sweet",
+    about = "Nail heads shine gold, so you see every one." },
+  { id = "careful_hands", branch = "Craft", name = "Careful hands", cost = 2, needs = "lever_master",
+    about = "Wood longer than a metre pays half again: whole planks pay." },
+  { id = "nail_collector", branch = "Business", name = "Nail collector", cost = 1,
+    about = "Pulled nails pay 5 times as much." },
+  { id = "haggler", branch = "Business", name = "Haggler", cost = 2, needs = "nail_collector",
+    about = "Everything you sell pays 15% more." },
+}
+B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful = { longest = 1.0, times = 1.5 },
+                   nailPay = 5, haggler = 1.15, salvageTint = Vec(1.0, 0.8, 0.2) }
+
 shared.balance = B

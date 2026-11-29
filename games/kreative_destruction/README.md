@@ -84,6 +84,13 @@ one of its nails); hold, and it levers back while the same bar fills. On release
 `reach` of the tip comes out by its share of the force (the nearer the tip, the more); in the sweet spot they all come
 out and the plank peels off.
 
+**Skill tree** (`scripts/skills.lua`, the tree in `B.skills`, how much each does in `B.skillNumbers`): a skill point
+each level (and one to start), spent on K (pad Y). Strength: Quick hands (the pull and lever bars fill faster), Strong
+pull (a click pulls a nail), Pack mule (carry half as much again). Craft: Steady hands (wider sweet spots: swings,
+nails, lever), Lever master (the crowbar takes the whole plank), Salvage eye (gold nail heads), Careful hands (long wood
+pays more). Business: Nail collector (nails pay 5x), Haggler (+15% on everything). Hook `SkillLearned` (id);
+`shared.hasSkill(id)`.
+
 **Site life** (`scripts/site_life.lua`, numbers in `B.life`): footprints where you walk on soft ground (they fade after
 `life` s), a little dust off every other step, darker mud patches on the dirt (seeded, the same each game; level
 `site_spot` entities named "mud" add more), and sound beds that follow the clock: the town and birds by day, crickets by
