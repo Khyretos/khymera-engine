@@ -55,8 +55,13 @@ bool isImage(const std::filesystem::path& p) {
 }
 
 // The images in a folder, sorted, read once per folder (a pack's Textures folder holds hundreds).
-const std::vector<std::string>& imagesIn(const std::string& folder) {
+std::map<std::string, std::vector<std::string>>& imageCache() {
     static std::map<std::string, std::vector<std::string>> cache;
+    return cache;
+}
+
+const std::vector<std::string>& imagesIn(const std::string& folder) {
+    auto& cache = imageCache();
     auto [it, added] = cache.try_emplace(folder);
     if (added) {
         std::error_code ec;
@@ -301,6 +306,8 @@ void EditorModule::surfaceAssets() {
             const std::filesystem::path f = std::filesystem::path(game) / sub;
             if (std::filesystem::is_directory(f, ec)) folders.push_back(f.string());
         }
+    for (const std::string& f : m_textureShownFolders) // folders Show in Assets brought a picture from
+        if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
     if (m_hasSelection && m_selected.kind == Kind::Model)
         if (const ModelData* d = models->model(models->instanceModel(m_selected.id)))
             for (const std::string& f : textureFolders(*d))
@@ -309,6 +316,13 @@ void EditorModule::surfaceAssets() {
     if (!m_assetReveal.empty() && fileKind(m_assetReveal) == "picture") {
         std::error_code ec;
         const std::filesystem::path want = std::filesystem::weakly_canonical(m_assetReveal, ec);
+        // Any picture of the game: its folder joins the list (read again, so a file added since shows).
+        const std::string parent = std::filesystem::path(m_assetReveal).parent_path().string();
+        imageCache().erase(parent);
+        if (std::find(folders.begin(), folders.end(), parent) == folders.end()) {
+            folders.push_back(parent);
+            m_textureShownFolders.push_back(parent);
+        }
         bool here = false;
         for (const std::string& folder : folders)
             for (const std::string& img : imagesIn(folder))

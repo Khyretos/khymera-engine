@@ -117,6 +117,7 @@ struct StudioState {
     bool isolate = false;
     std::vector<ModelModule::InstanceId> hidden;
     bool handedOff = false;  // the Clip Viewer drives the copy now
+    bool tabShown = false;   // the Studio's tab was in front last frame
     // The player.
     int clip = -1;
     float time = 0.0f;
@@ -555,6 +556,15 @@ void EditorModule::studioTick() {
         s.instance = 0;
         studioClear();
         return;
+    }
+    // Isolate holds every frame: a game that shows its own character each frame (the starter game's player) would
+    // otherwise undo it at once (mouse pass 2026-11-29). What appears later (a spawned crate) is hidden too.
+    if (s.isolate && models) {
+        for (const ModelModule::InstanceId id : models->instanceIds())
+            if (id != s.instance && models->instanceVisible(id)) {
+                models->setVisible(id, false);
+                if (std::find(s.hidden.begin(), s.hidden.end(), id) == s.hidden.end()) s.hidden.push_back(id);
+            }
     }
     if (s.handedOff) return;
     if (s.poseOn && studioPoseTick()) return;
@@ -1119,7 +1129,9 @@ void EditorModule::studioPoseBody() {
         gui::popStyleColor();
         gui::popId();
     }
-    gui::textDisabled("Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
+    gui::pushStyleColor(gui::StyleColor::Text, gui::colorU32(gui::StyleColor::TextDisabled));
+    gui::textWrapped("%s", "Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
+    gui::popStyleColor();
     // The game's own UI (a HUD, a guide card) draws over the scene view and can cover the body: one press hides it, as
     // the scene toolbar's eye does (the editor never hides it by itself).
     if (gameUiShown()) {
@@ -1146,9 +1158,14 @@ void EditorModule::studioPanel() {
     }
     const std::string title = std::string(ui::utf8(tb::Movie).s) + "  Animation Studio" + kStudio;
     if (!gui::begin(title.c_str(), &m_showStudio) || !models) {
+        s.tabShown = false;
         gui::end();
         return;
     }
+    // Coming back to the Studio's tab takes the copy back from the Clip Viewer, on the frame the Clip Viewer left it
+    // (the pass of 2026-11-29 found the copy standing in its rest pose until Play was pressed).
+    if (!s.tabShown && s.handedOff) s.handedOff = false;
+    s.tabShown = true;
     const float em = gui::fontSize();
     if (!s.scanned) {
         s.scanned = true;
@@ -1194,7 +1211,7 @@ void EditorModule::studioPanel() {
     gui::sameLine();
     gui::beginDisabled(!s.instance);
     bool iso = s.isolate;
-    if (ui::toggle(tb::Focus2, "Isolate", &iso, "Hide everything else in the scene while you look (Done or closing the Studio shows it again)."))
+    if (ui::toggle(tb::Focus2, "Isolate", &iso, "Hide every other model, the game's characters too, while you look (the level's blocks stay). Press it again, Clear or closing the Studio shows them again."))
         studioIsolate(iso);
     gui::sameLine();
     if (ui::button(tb::Focus, "Frame", "Fly the free camera to the copy so it fills the view.")) studioFrame();
@@ -1376,9 +1393,9 @@ void EditorModule::studioPanel() {
             if (ui::iconButton(s.playing ? tb::PlayerPause : tb::PlayerPlay, "studioplay", s.playing ? "Pause (Space in the Clip Viewer too)." : "Play."))
                 s.playing = !s.playing, s.handedOff = false;
             gui::sameLine();
-            if (ui::iconButton(tb::PlayerTrackPrev, "studioprev", "One frame back.")) s.playing = false, s.time = std::max(0.0f, std::round(s.time * rate - 1.0f) / rate);
+            if (ui::iconButton(tb::PlayerTrackPrev, "studioprev", "One frame back.")) s.playing = false, s.handedOff = false, s.time = std::max(0.0f, std::round(s.time * rate - 1.0f) / rate);
             gui::sameLine();
-            if (ui::iconButton(tb::PlayerTrackNext, "studionext", "One frame on.")) s.playing = false, s.time = std::min(length, std::round(s.time * rate + 1.0f) / rate);
+            if (ui::iconButton(tb::PlayerTrackNext, "studionext", "One frame on.")) s.playing = false, s.handedOff = false, s.time = std::min(length, std::round(s.time * rate + 1.0f) / rate);
             gui::sameLine();
             ui::toggle(tb::Repeat, "Loop", &s.loop, "Play the clip round and round.");
             gui::sameLine();
@@ -1392,6 +1409,7 @@ void EditorModule::studioPanel() {
             std::snprintf(fmt, sizeof fmt, "frame %%d of %d   %.2f s", last, double(s.time));
             if (gui::sliderInt("##studioframe", &frame, 0, last, fmt)) {
                 s.playing = false;
+                s.handedOff = false;
                 s.time = float(frame) / rate;
             }
             // Clipping: the clip's frames as a graph, the parts that meet now as words, drawn in the scene.
@@ -1469,7 +1487,7 @@ void EditorModule::studioPanel() {
             }
             if (s.handedOff) {
                 gui::sameLine();
-                gui::textDisabled("The Clip Viewer has it now: press Play here to take it back");
+                gui::textDisabled("The Clip Viewer has it now: press Play, step or scrub here to take it back");
             }
         }
     }

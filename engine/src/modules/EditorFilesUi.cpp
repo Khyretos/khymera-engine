@@ -376,6 +376,7 @@ void EditorModule::inspectFile(const std::string& path) {
     m_inspectFile = path;
     m_hasSelection = false; // the Inspector shows the file now (like picking a file in Unity's Project window)
     m_inspectGroup.clear();
+    m_inspectorFor = InspectorFor::Scene; // a bone, state or fix picked in a panel before gives way to the file (pass 2026-11-29)
     if (!m_showInspector) m_showInspector = true;
     focusWindow(editor_windows::kInspector);
 }
@@ -415,12 +416,25 @@ bool EditorModule::fileInspector() {
     gui::popTextWrapPos();
     ui::gap();
     if (kind == "picture" || kind == "model") {
-        const float side = std::min(gui::contentRegionAvail().x, fs * 18.0f);
-        const glm::vec2 at = gui::cursorScreenPos();
-        gui::dummy(glm::vec2(side, side));
-        ui::explain("Preview", kind == "picture" ? "The picture as it is in the file." : "The model as the Assets view draws it.");
-        filePicture(path, at, at + glm::vec2(side), tb::File, gui::colorU32(gui::StyleColor::Text));
-        if (int w = 0, h = 0; kind == "picture" && editorImageSize(path, w, h)) gui::textDisabled("%d x %d pixels", w, h);
+        // As wide as the panel, centred, in a frame that shows the area it takes (E1, Kees's b68 review): a picture keeps
+        // its shape (its width to height), a model gets a square; neither grows taller than about half a 1080p panel.
+        int w = 0, h = 0;
+        const bool sized = kind == "picture" && editorImageSize(path, w, h) && w > 0 && h > 0;
+        const float avail = std::max(fs * 4.0f, gui::contentRegionAvail().x);
+        const float maxH = fs * 24.0f;
+        glm::vec2 box(avail, sized ? avail * float(h) / float(w) : avail);
+        if (box.y > maxH) box = glm::vec2(box.x * maxH / box.y, maxH);
+        const glm::vec2 frameAt = gui::cursorScreenPos();
+        const glm::vec2 frameEnd = frameAt + glm::vec2(avail, box.y);
+        gui::dummy(glm::vec2(avail, box.y));
+        ui::explain("Preview", kind == "picture" ? "The picture as it is in the file, fitted to the panel." : "The model as the Assets view draws it.");
+        gui::DrawList dl = gui::windowDrawList();
+        const float round = fs * 0.3f;
+        dl.addRectFilled(frameAt, frameEnd, ui::colour(ui::Colour::Night, 0.6f), round);
+        const glm::vec2 at = frameAt + glm::vec2((avail - box.x) * 0.5f, 0.0f);
+        filePicture(path, at, at + box, tb::File, gui::colorU32(gui::StyleColor::Text));
+        dl.addRect(frameAt, frameEnd, ui::colour(ui::Colour::Slate), round, 1.0f);
+        if (sized) gui::textDisabled("%d x %d pixels", w, h);
     } else if (kind == "video") {
         videoDetails(path);
     } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {

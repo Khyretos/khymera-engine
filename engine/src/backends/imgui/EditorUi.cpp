@@ -304,7 +304,9 @@ void applyTheme() {
     // never reads as text beside it (R6, Kees 2026-11-25: "clickables look clickable"; rule book 4).
     s.FrameBorderSize = 1;
     s.TabBorderSize = 0;
-    s.TabMinWidthShrink = 28.0f; // tabs shrink to their icon before the bar grows scroll arrows
+    // Tabs shrink only while their name stays readable (icon plus about six letters), then the bar grows scroll arrows and the
+    // list button, as Godot's and Unity's docks keep names whole (mouse and keyboard pass 2026-11-29: at 28 every bottom tab read "...").
+    s.TabMinWidthShrink = 96.0f;
     s.WindowRounding = 6;
     s.ChildRounding = 4;
     s.FrameRounding = 4;
@@ -1594,6 +1596,14 @@ void tabBadges(int errors, int warnings) {
         dl = ImGui::GetForegroundDrawList(w->Viewport);
     }
     if (!dl || r.GetWidth() <= 0.0f) return;
+    // A tab scrolled out of its bar (the bar grows arrows when the tabs don't fit) keeps its old place: no badge for
+    // it then, and a half-shown tab's badge is cut at the bar's edge (pass of 2026-11-29: a badge floated over the Scene panel).
+    ImRect clip = r;
+    if (w->DockIsActive && w->DockNode && w->DockNode->TabBar) {
+        clip = w->DockNode->TabBar->BarRect;
+        if (r.Max.x <= clip.Min.x || r.Min.x >= clip.Max.x) return;
+    }
+    dl->PushClipRect(clip.Min, clip.Max, true);
     const float fs = ImGui::GetFontSize();
     const float h = std::min(r.GetHeight() - 4.0f, std::round(fs * 1.15f));
     const float size = h * 0.72f;
@@ -1610,6 +1620,7 @@ void tabBadges(int errors, int warnings) {
         x -= countBadgeWidth(icons::tb::CircleX, errors, size);
         countBadge(dl, ImVec2(x, y), h, icons::tb::CircleX, errors, Colour::Bad, IM_COL32_WHITE);
     }
+    dl->PopClipRect();
 }
 
 float badgeWidth(Icon ic, const char* text) {

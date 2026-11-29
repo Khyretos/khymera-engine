@@ -27,6 +27,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -802,7 +803,13 @@ bool EditorModule::saveInteractions(std::string* message) {
     } else if (scripts->interactions().save(&error)) {
         ok = true;
         m_interactDirty = false;
-        msg = "Saved interactions (" + std::to_string(scripts->interactions().all().size()) + " asset(s)) to " + scripts->interactions().file().string();
+        // Named inside the game folder, as the Project panel shows it (the full path is the machine's business, and long).
+        std::error_code ec;
+        const std::filesystem::path file = scripts->interactions().file();
+        const std::filesystem::path rel = std::filesystem::relative(file, scripts->projectFolder(), ec);
+        const bool inside = !ec && !rel.empty() && *rel.begin() != "..";
+        msg = "Saved interactions (" + std::to_string(scripts->interactions().all().size()) + " asset(s)) to " +
+              (inside ? rel.generic_string() : file.string());
     } else {
         msg = "Interactions not saved: " + error;
     }

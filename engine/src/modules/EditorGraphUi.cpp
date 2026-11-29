@@ -1183,6 +1183,7 @@ void EditorModule::graphCanvas() {
     }
 
     // ---- keys (the mouse is over the canvas or it has focus, nothing is being typed)
+    if (focused || hovered) claimFrameKey();
     if ((focused || hovered) && !gui::wantTextInput() && !gui::isPopupOpen("", gui::PopupFlags::AnyPopupId)) {
         if ((gui::isKeyPressed(kke::Key::Delete) || (gui::isKeyPressed(kke::Key::Backspace) && !g.selected.empty())) && !g.selected.empty()) {
             const std::string before = graph.toJson();
