@@ -22,7 +22,7 @@ endforeach()
 # subfolders): models.load, scene.load and mood.set find them by name, and
 # the F4 scene editor and the live editor (F2) save into them here while
 # you develop. Copied next to the executable like the scripts.
-file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/* ${CMAKE_CURRENT_SOURCE_DIR}/levels/* ${CMAKE_CURRENT_SOURCE_DIR}/interactions.json)
+file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/* ${CMAKE_CURRENT_SOURCE_DIR}/levels/* ${CMAKE_CURRENT_SOURCE_DIR}/ui/* ${CMAKE_CURRENT_SOURCE_DIR}/interactions.json)
 foreach(f ${GAME_DATA_FILES})
     file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${f})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})
