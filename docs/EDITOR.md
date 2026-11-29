@@ -966,9 +966,9 @@ packs (`tools/editor/asset_proof/scripts/weapons.lua`).
 
 ## Import, and the asset browser's pictures (task 66)
 
-The Assets view's side bar shows the models as **pictures** (each one
-rendered once and kept in the cache folder, `kke/Thumbnails.h`); **List**
-switches to names. The pictures come when the editor opens at start
+The Assets view's side bar says what it holds at its top (the game's prefabs, surfaces and models, from its own assets
+folder and its packs; E3 of Kees's b68 review) and shows the models either way, by **Show as: List | Pictures**, the one
+in use lit: **Pictures** (each model rendered once and kept in the cache folder, `kke/Thumbnails.h`) or **List** (names). The pictures come when the editor opens at start
 (`KKE_EDITOR=1`, `./kke editor`, `./kke open`), which adds the
 thumbnail module; a game run alone pays nothing for them. Click to pick,
 double-click to place, drag one into the scene.
@@ -2843,8 +2843,21 @@ the text fonts, Apache 2.0 for Material Icons.
 
 
 ## Sounds, videos, tables and live data files (task 222 coverage)
-- **Files list, double-click**: a sound (.wav, .ogg, .opus, .mp3, .flac) plays at once in a small Sound window (Play, Stop, length) and the Assets
-  view is filtered to it; a video opens the **Video** window (its picture, Play/Pause, Stop, Loop, a time bar to drag, its
+- **A file's facts in the Inspector** (E4, E5, E8 of Kees's b68 review; like Unity's and Godot's import inspectors): pick a
+  file in Project and the Inspector shows a table under its preview, read from the file's header (`kke/MediaInfo.h`; a model
+  is read on a worker, "Reading the model..." meanwhile):
+  - a **sound**: codec, sample rate, channels, bits, bit rate, length, file type, and its **player** right there (Play or
+    Pause, Stop, Loop, a time bar to click or drag, Speed with a 1x button). No window of its own: the sound plays while you
+    look at its facts.
+  - a **picture** or texture: format, size, how a pixel is stored, bit depth, alpha, mip levels (in the file for KTX2 and
+    DDS; the engine makes the rest for the others).
+  - a **model** or animation file: meshes, vertices, triangles, materials, bones, animations (and the longest one's length),
+    blend shapes, size in metres.
+  - a **.mtl**: each material on the Material Editor's preview ball, with its colour, roughness (from Pr, or from Ns for older
+    files), metallic, glow, opacity and its maps; a drop-down picks the material when the file has several.
+- **Panel edges**: every gap between two docked panels has a grip of three dots in its middle, bright while the mouse is on
+  it (E6); drag the gap to resize.
+- **Files list, double-click**: a sound (.wav, .ogg, .opus, .mp3, .flac) plays at once and the Assets view is filtered to it; a video opens the **Video** window (its picture, Play/Pause, Stop, Loop, a time bar to drag, its
   sound; an AV1 .webm plays, any other video says why not and points at Encode to AV1 in the Inspector; right-click > Play and the
   Inspector's Play open it too); a model or image opens the Assets view; a .csv or .tsv opens the **Table** window (cells editable, Row and Column
   add, Save writes the file back with the same separator; kke/Csv.h); everything else opens as text in the Code tab.

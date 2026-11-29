@@ -1,14 +1,17 @@
 // Sound and video preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list
-// plays it and opens a small player (Play, Stop, length); double-clicking a .webm video opens the video player (its pictures,
+// plays it, and the Inspector shows its player (Play/Pause, Stop, Loop, a time bar, speed: soundPlayer); double-clicking a .webm video opens the video player (its pictures,
 // Play/Pause, a time bar, its sound; kke/Video.h); double-clicking a .csv opens it as a table of cells you can edit, add rows
 // and columns to, and save (kke/Csv.h).
+//
+// The sound player learned from (ideas only, no code copied): Unity's AudioClip preview in the Inspector
+// (https://docs.unity3d.com/Manual/class-AudioClip.html) and Godot's AudioStream player in the Inspector
+// (https://docs.godotengine.org/en/stable/classes/class_audiostream.html): play, pause and a time bar beside the file's facts.
 #include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
 #include "kke/Csv.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/Video.h"
@@ -17,6 +20,8 @@
 #include "kke/Gui.h"
 
 #include <algorithm>
+#include <cfloat>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -25,7 +30,6 @@
 namespace kke {
 
 namespace tb = ui::icons::tb;
-namespace nf = ui::icons::nf;
 namespace fs = std::filesystem;
 
 struct MediaState {
@@ -33,7 +37,9 @@ struct MediaState {
     std::string soundPath;
     uint32_t voice = 0;
     float speed = 1.0f; // the player's playback speed (0.05 to 10 by dragging, more or less by typing: the mixer keeps 0.05..16)
-    bool soundOpen = false;
+    double pausedAt = -1.0;  // seconds into the sound while paused; -1 when not paused
+    double length = 0.0;     // the sound's length in seconds (known once it has played)
+    bool loop = false;
     // table
     std::string tablePath;
     csv::Table table;
@@ -60,11 +66,15 @@ MediaState& EditorModule::media() const {
     return *m_media;
 }
 
-bool EditorModule::previewSound(const std::string& path, std::string* error) {
+bool EditorModule::previewSound(const std::string& path, std::string* error) { return playSoundFrom(path, 0.0, error); }
+
+// Plays `path` from `seconds` in (the Inspector's player: Play, a seek on the time bar, the end of a pause).
+bool EditorModule::playSoundFrom(const std::string& path, double seconds, std::string* error) {
     MediaState& m = media();
     auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
+    if (m.soundPath != path) m.length = 0.0;
     m.soundPath = path;
-    m.soundOpen = true;
+    m.pausedAt = -1.0;
     if (!audio) {
         if (error) *error = "this game has no audio module";
         return false;
@@ -77,11 +87,79 @@ bool EditorModule::previewSound(const std::string& path, std::string* error) {
         m.voice = 0;
         return false;
     }
+    m.length = d.sound->seconds();
     d.spatial = false;
     d.pitch = m.speed;
+    d.loop = m.loop;
+    d.startSeconds = float(std::clamp(seconds, 0.0, std::max(0.0, m.length - 0.001)));
     d.category = SoundCategory::Ui;
     m.voice = audio->mixer().play(d);
     return true;
+}
+
+// The Inspector's sound player (E5, Kees's b68 review): Play or Pause, Stop, Loop, a time bar to see and move where it
+// is, and the speed; no window of its own. Like Unity's AudioClip preview and Godot's AudioStream player in the Inspector.
+void EditorModule::soundPlayer(const std::string& path) {
+    MediaState& m = media();
+    auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
+    const float fs = gui::fontSize();
+    const bool mine = m.soundPath == path;
+    const bool playing = mine && audio && m.voice && audio->mixer().isPlaying(m.voice);
+    const bool paused = mine && m.pausedAt >= 0.0;
+    double at = playing ? audio->mixer().voiceSeconds(m.voice) : paused ? m.pausedAt : 0.0;
+    double length = mine ? m.length : 0.0;
+    if (length <= 0.0 && audio) // not played yet: its length from the decoded sound (decoded once, kept in the cache)
+        if (SoundHandle s = audio->cachedSound(path)) length = s->seconds();
+    if (playing) {
+        if (ui::button(tb::PlayerPause, "Pause##soundInspect", "Stops it where it is; Play goes on from there.")) {
+            m.pausedAt = at;
+            audio->mixer().stop(m.voice);
+            m.voice = 0;
+        }
+    } else if (ui::button(tb::PlayerPlay, "Play##soundInspect", paused ? "Goes on from where it was paused." : "Plays it from the start, here in the editor.")) {
+        std::string why;
+        if (!playSoundFrom(path, paused ? m.pausedAt : 0.0, &why)) {
+            m_status = "Can't play it: " + why;
+            m_statusUntil = float(gui::time()) + 6.0f;
+        }
+    }
+    gui::sameLine();
+    gui::beginDisabled(!playing && !paused);
+    if (ui::button(tb::PlayerStop, "Stop##soundInspect", "Stops it and goes back to the start.")) {
+        if (audio && m.voice) audio->mixer().stop(m.voice);
+        m.voice = 0;
+        m.pausedAt = -1.0;
+        at = 0.0;
+    }
+    gui::endDisabled();
+    gui::sameLine();
+    if (ui::toggle(tb::Repeat, "Loop##soundInspect", &m.loop, "Loop", "Plays it again and again until Stop; how a music loop or an ambience sounds.") && playing)
+        playSoundFrom(path, at);
+    // The time bar: where it is, minutes:seconds; drag or click to move there.
+    float pos = float(at);
+    char label[64];
+    std::snprintf(label, sizeof label, "%d:%05.2f / %d:%05.2f", int(at) / 60, std::fmod(at, 60.0), int(length) / 60, std::fmod(length, 60.0));
+    gui::setNextItemWidth(-FLT_MIN);
+    if (gui::sliderFloat("##soundTime", &pos, 0.0f, float(std::max(length, 0.001)), label)) {
+        if (playing) playSoundFrom(path, pos);
+        else {
+            m.soundPath = path;
+            m.pausedAt = pos;
+        }
+    }
+    gui::setItemTooltip("Where it is (minutes:seconds) and how long it is. Click or drag to move there.");
+    ui::inlineLabel("Speed");
+    gui::setNextItemWidth(fs * 6.0f);
+    if (gui::dragFloat("##Speed##soundInspect", &m.speed, 0.02f, 0.05f, 10.0f, "%.2fx")) {
+        m.speed = std::clamp(m.speed, kMinPitch, kMaxPitch);
+        if (playing) playSoundFrom(path, at); // the new speed from where it is
+    }
+    gui::setItemTooltip("How fast it plays: 1 is as recorded (a higher speed sounds higher). Drag from 0.05 to 10, or Ctrl+click to type any value up to 16.");
+    gui::sameLine();
+    if (ui::button(tb::Refresh, "1x##soundInspect", "Back to the speed it was recorded at.")) {
+        m.speed = 1.0f;
+        if (playing) playSoundFrom(path, at);
+    }
 }
 
 bool EditorModule::previewVideo(const std::string& path, std::string* error) {
@@ -141,30 +219,7 @@ bool EditorModule::openTable(const std::string& path, std::string* error) {
 
 void EditorModule::mediaWindows() {
     MediaState& m = media();
-    auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
     const float fs = gui::fontSize();
-    if (m.soundOpen) {
-        static const std::string title = ui::title(nf::SetiAudio, "Sound");
-        gui::setNextWindowSize(glm::vec2(fs * 24.0f, fs * 6.0f), gui::Cond::Appearing);
-        if (gui::begin(title.c_str(), &m.soundOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
-            gui::textUnformatted(fs::path(m.soundPath).filename().string().c_str());
-            const bool playing = audio && m.voice && audio->mixer().isPlaying(m.voice);
-            if (audio && m.voice) gui::textDisabled("%.2f s%s", audio->mixer().voiceLength(m.voice), playing ? ", playing" : "");
-            if (ui::button(tb::PlayerPlay, "Play##sound", "Play it from the start.")) previewSound(m.soundPath);
-            gui::sameLine();
-            if (ui::button(tb::PlayerStop, "Stop##sound", "Stop it.") && audio && m.voice) audio->mixer().stop(m.voice);
-            gui::sameLine();
-            ui::inlineLabel("Speed");
-            gui::setNextItemWidth(fs * 6.0f);
-            if (gui::dragFloat("##Speed##sound", &m.speed, 0.02f, 0.05f, 10.0f, "%.2fx")) {
-                m.speed = std::clamp(m.speed, kMinPitch, kMaxPitch);
-                if (playing) previewSound(m.soundPath); // the new speed from the start
-            }
-            gui::setItemTooltip("How fast it plays: 1 is as recorded. Drag from 0.05 to 10, or Ctrl+click to type any value up to 16.");
-        }
-        gui::end();
-        if (!m.soundOpen && audio && m.voice) audio->mixer().stop(m.voice);
-    }
     if (m.videoOpen) videoWindow();
     if (!m.tableOpen) return;
     static const std::string title = ui::title(tb::Table, "Table");

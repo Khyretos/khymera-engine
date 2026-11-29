@@ -1250,6 +1250,14 @@ private:
     bool m_ownCopyAsked = false, m_askOwnCopy = false;
     // Sound preview and the .csv table (EditorMediaUi.cpp): the Files list opens them by what a file is.
     bool previewSound(const std::string& path, std::string* error = nullptr);
+    bool playSoundFrom(const std::string& path, double seconds, std::string* error = nullptr);
+    // The Inspector's sound player (E5): Play/Pause, Stop, Loop, a time bar, speed; and the facts tables (E4) for a sound,
+    // a picture and a model file (EditorFileDetailsUi.cpp, read from the file's header; a model is read on a worker).
+    void soundPlayer(const std::string& path);
+    void soundDetails(const std::string& path);
+    void pictureDetails(const std::string& path);
+    void modelDetails(const std::string& path);
+    void mtlDetails(const std::string& path); // a .mtl: each material on a preview ball with its values (E8; EditorMaterialUi.cpp)
     // Opens the video player on a .webm (AV1): its first picture, Play/Pause, Stop, Loop, a time bar, its sound. False with
     // why when it can't play (another kind of video: importing it again makes it AV1 WebM).
     bool previewVideo(const std::string& path, std::string* error = nullptr);

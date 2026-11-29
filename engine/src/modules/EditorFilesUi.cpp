@@ -185,6 +185,8 @@ void EditorModule::fileHoverPreview(const std::string& path) {
             int w = 0, h = 0;
             if (editorImageSize(path, w, h)) gui::textDisabled("%d x %d pixels", w, h);
         }
+    } else if (lowerExt(path) == ".mtl") {
+        gui::textDisabled("Materials for .obj models. Click it to see each one on a ball, with its values, in the Inspector.");
     } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
         ui::pushFont(ui::font(ui::Font::Code));
         for (const std::string& line : fileHead(path)) gui::textUnformatted(line.empty() ? " " : line.c_str());
@@ -411,12 +413,13 @@ bool EditorModule::fileInspector() {
                        : kind == "texture" ? "A texture for models, in a GPU format."
                        : kind == "model"   ? "A 3D model. Drag it onto the scene view, or press Place in Scene."
                        : kind == "animation" ? "An animation file: moves for a character's bones. Give it to a character in the Animation view."
-                       : kind == "sound"   ? "A sound. Play hears it; a Sound component or audio.play in a script plays it in the game."
+                       : kind == "sound"   ? "A sound. Play hears it here; a Sound component or audio.play in a script plays it in the game."
                        : kind == "video"   ? (lowerExt(path) == ".webm" ? "A video. Play opens the video player; AV1 WebM is what the engine plays."
                                                                         : "A video. The game plays AV1 WebM; Encode to AV1 below makes a copy that it plays.")
                        : kind == "script"  ? "A Lua script: it runs when the game starts, and again each time you save it."
                        : kind == "scene"   ? "A scene: a level's placed models, lights and spawn point."
                        : kind == "prefab"  ? "A prefab: a model with its parts (collider, sound, script) to place many times."
+                       : lowerExt(path) == ".mtl" ? "A material library: the looks an .obj model names (mtllib). Each is shown on a ball below."
                                            : "A file of the game.";
     gui::pushTextWrapPos(0.0f);
     gui::textUnformatted(what);
@@ -442,8 +445,21 @@ bool EditorModule::fileInspector() {
         filePicture(path, at, at + box, tb::File, gui::colorU32(gui::StyleColor::Text));
         dl.addRect(frameAt, frameEnd, ui::colour(ui::Colour::Slate), round, 1.0f);
         if (sized) gui::textDisabled("%d x %d pixels", w, h);
+        ui::gap();
+        if (kind == "picture") pictureDetails(path);
+        else modelDetails(path);
+    } else if (kind == "sound") {
+        soundPlayer(path);
+        ui::gap();
+        soundDetails(path);
+    } else if (kind == "texture") {
+        pictureDetails(path);
+    } else if (kind == "animation") {
+        modelDetails(path);
     } else if (kind == "video") {
         videoDetails(path);
+    } else if (lowerExt(path) == ".mtl") {
+        mtlDetails(path);
     } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
         gui::beginChild("##fileHead", glm::vec2(0.0f, fs * 16.0f), gui::ChildFlags::Borders);
         ui::pushFont(ui::font(ui::Font::Code));
@@ -468,7 +484,6 @@ bool EditorModule::fileInspector() {
     if ((kind == "model" || kind == "picture" || kind == "animation") && next("Show in Assets") &&
         ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view with this file picked and outlined."))
         openByKind(path);
-    if (kind == "sound" && next("Play") && ui::button(tb::PlayerPlay, "Play##fileInspect", "Plays the sound once, here in the editor.")) previewSound(path);
     if (kind == "video" && lowerExt(path) == ".webm" && next("Play") && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
     if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" && next("Open") &&
         ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
