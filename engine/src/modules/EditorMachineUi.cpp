@@ -584,7 +584,9 @@ void EditorModule::machineCanvas(float) {
             const float textScale = std::min(z, 1.6f);
             gui::Font* font = gui::font();
             const uint32_t iconCol = ui::colour(on ? ui::Colour::Good : leaf ? ui::Colour::Slate : ui::Colour::Lilac);
-            dl.addText(font, fs * textScale, iv(at), ui::iconColour(iconCol), ui::utf8(icon).s);
+            // The icon in its own set's font: a filled icon is not in the text font (it drew as "?").
+            gui::Font* iconFont = ui::fontFor(icon.set);
+            dl.addText(iconFont ? iconFont : font, fs * textScale, iv(at), ui::iconColour(iconCol), ui::utf8(icon).s);
             dl.addText(font, fs * textScale, iv(at + glm::vec2(fs * 1.25f * textScale, 0.0f)), ui::colour(on ? ui::Colour::Mist : ui::Colour::Lilac), st.name.c_str());
             // History: H (shallow) or H* (deep) on the band's right.
             if (st.history != fsm::History::None) {
