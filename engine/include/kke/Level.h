@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include <map>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -77,6 +78,15 @@ struct Level {
     // Writes a .level.json file; false (and `error`) when it fails.
     [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
 };
+
+// Level instances (Hammer's func_instance, Godot's scene instancing): an entity of class "func_instance" places another
+// level file (prop "file": a level name or a path, as blockout.read takes) at its position, turned by its yaw. Props whose
+// key starts with '$' are fix-ups: "$team" = "red" turns "$team wall" into "red wall" in every brush and entity name and
+// entity prop of that copy (Hammer's replace fix-ups). Instances inside instances expand too, up to 8 deep; a file that
+// places itself is an error. `load` reads a level by its "file" value. The instance entities are taken out; their
+// copies' brushes and entities are added at the end, in order. False (and `error`) when a file can't be read.
+[[nodiscard]] bool expandLevelInstances(Level& level, const std::function<bool(const std::string& file, Level& out, std::string* error)>& load,
+                                        std::string* error = nullptr);
 
 // A value snapped to the grid (a grid of 0 or less leaves it alone).
 float snapToGrid(float value, float grid);

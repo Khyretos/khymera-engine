@@ -43,12 +43,20 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         if (read) read(file);
         return file;
     };
+    // A level with its instances (func_instance) expanded; each placed file is watched too.
+    auto loadLevel = [gameFolder, fileOf](const std::string& file, Level& level, std::string* why) {
+        if (!level.load(file, why)) return false;
+        const std::string folder = gameFolder();
+        return expandLevelInstances(level, [&](const std::string& name, Level& inner, std::string* e) {
+            return inner.load(fileOf(folder, name), e);
+        }, why);
+    };
     // blockout.read(name) -> { grid, brushes = { {name, shape, pos, size, yaw, material} }, entities = { {class, pos, yaw, props} } }
-    vm.registerFunction("blockout", "read", [gameFolder, fileOf](lua_State* L) {
+    vm.registerFunction("blockout", "read", [gameFolder, fileOf, loadLevel](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!level.load(file, &why)) kke::luaError(L, "blockout.read: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.read: %s", why.c_str());
         lua_createtable(L, 0, 3);
         lua_pushnumber(L, double(level.grid));
         lua_setfield(L, -2, "grid");
@@ -92,11 +100,11 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         return 1;
     });
     // blockout.problems(name) -> { {kind = "error"|"warning"|"info", text, brush}, ... }
-    vm.registerFunction("blockout", "problems", [gameFolder, fileOf](lua_State* L) {
+    vm.registerFunction("blockout", "problems", [gameFolder, fileOf, loadLevel](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!level.load(file, &why)) kke::luaError(L, "blockout.problems: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.problems: %s", why.c_str());
         const auto problems = levelProblems(level);
         lua_createtable(L, int(problems.size()), 0);
         for (size_t i = 0; i < problems.size(); ++i) {
@@ -115,11 +123,11 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         return 1;
     });
     // blockout.boxes(name) -> {{pos, size, yaw, brush, material, shape, points, layers, collidesWith}, ...}: boxes for physics.box, with the cuts taken out
-    vm.registerFunction("blockout", "boxes", [gameFolder, fileOf](lua_State* L) {
+    vm.registerFunction("blockout", "boxes", [gameFolder, fileOf, loadLevel](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!level.load(file, &why)) kke::luaError(L, "blockout.boxes: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.boxes: %s", why.c_str());
         const std::vector<LevelBox> boxes = levelCollisionBoxes(level);
         lua_createtable(L, int(boxes.size()), 0);
         for (size_t i = 0; i < boxes.size(); ++i) {
@@ -160,11 +168,11 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         return 1;
     });
     // blockout.bake(name) -> objFile, triangles: the level joined and cut (kke::bakeLevel) written as <game>/levels/<name>.obj
-    vm.registerFunction("blockout", "bake", [gameFolder, fileOf](lua_State* L) {
+    vm.registerFunction("blockout", "bake", [gameFolder, fileOf, loadLevel](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
-        if (!level.load(file, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());
+        if (!loadLevel(file, level, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());
         const ModelData model = bakeLevel(level);
         std::filesystem::path obj = file;
         obj.replace_extension();

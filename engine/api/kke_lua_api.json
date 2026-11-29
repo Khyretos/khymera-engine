@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1044,
-  "documented": 1042,
+  "documented": 1044,
   "draft": 0,
-  "missing": 2
+  "missing": 0
  },
  "tables": [
   {
@@ -3944,7 +3944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:163"
+      "engine/src/ScriptLevel.cpp:171"
      ],
      "stability": "stable",
      "example": "local file = blockout.bake(\"arena\")\nmodels.spawn(models.load(file))\n",
@@ -3977,7 +3977,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:118"
+      "engine/src/ScriptLevel.cpp:126"
      ],
      "stability": "stable",
      "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do\n  if b.points then physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true, layers = b.layers, collidesWith = b.collidesWith}\n  else physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true, layers = b.layers, collidesWith = b.collidesWith} end\nend\n",
@@ -4036,7 +4036,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:181"
+      "engine/src/ScriptLevel.cpp:189"
      ],
      "stability": "stable",
      "errors": [
@@ -4066,7 +4066,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:95"
+      "engine/src/ScriptLevel.cpp:103"
      ],
      "stability": "stable",
      "errors": [
@@ -4085,7 +4085,7 @@
      "qualified": "blockout.read",
      "signature": "blockout.read(name) -> level",
      "tip": "Reads a level file into a table of brushes and entities.",
-     "doc": "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}.",
+     "doc": "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (kke::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names (\"$team\" = \"red\": \"$team wall\" becomes \"red wall\"). blockout.boxes, problems and bake see the same expanded level.",
      "params": [
       {
        "name": "name",
@@ -4102,7 +4102,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:47"
+      "engine/src/ScriptLevel.cpp:55"
      ],
      "stability": "stable",
      "example": "local lv = blockout.read(\"arena\")\nfor _, b in ipairs(lv.brushes) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
@@ -7072,52 +7072,56 @@
    "id": "lua-table:cblobby",
    "name": "cblobby",
    "module": "",
-   "tip": "",
-   "doc": "",
+   "tip": "The Chaos Buddies lobby's players and its walk-out",
+   "doc": "Chaos Buddies' lobby (games/chaos_buddies/src/Versus.cpp, scripts/lobby_room.lua): the colours each joined player picked, and the end of the walk out of the lobby room. A game table, not the engine.",
    "functions": [
     {
      "id": "lua:cblobby.done",
      "name": "done",
      "qualified": "cblobby.done",
      "signature": "cblobby.done()",
-     "tip": "",
-     "doc": "",
+     "tip": "Ends the walk out of the lobby room; the match's own view and split screen come back.",
+     "doc": "scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).\n",
      "params": [],
      "returns": [],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:271"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 193
+       "line": 204
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:cblobby.seats",
      "name": "seats",
      "qualified": "cblobby.seats",
-     "signature": "cblobby.seats()",
-     "tip": "",
-     "doc": "",
+     "signature": "cblobby.seats() -> seats",
+     "tip": "Each joined player's lobby colours, in seat order.",
+     "doc": "A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "seats",
+       "type": "table",
+       "doc": "{{main = Vec, trim = Vec}, ...}"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:255"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
        "line": 110
       }
-     ],
-     "review": "missing"
+     ]
     }
    ]
   },
@@ -16549,7 +16553,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 225
+       "line": 236
       }
      ]
     },
@@ -33352,7 +33356,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 223
+       "line": 234
       }
      ]
     }
@@ -35474,7 +35478,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 206
+       "line": 217
       }
      ]
     },
@@ -35651,7 +35655,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 212
+       "line": 223
       }
      ]
     },
@@ -35904,7 +35908,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 211
+       "line": 222
       }
      ]
     },
@@ -36189,7 +36193,7 @@
      "name": "walkOut",
      "qualified": "timeline.walkOut",
      "signature": "timeline.walkOut(spec) -> tl",
-     "tip": "Builds the walk out of a lobby (get up, stretch, cheer, walk out of the door) as an ordinary timeline; returns its id.",
+     "tip": "Builds a lobby walk-out (get up, stretch, cheer, out of the door) as a timeline.",
      "doc": "kke/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks \"<name>\" \"position\" (vec3) and \"yaw\" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger seconds later. Events: \"line\" (data = the line) after the first stretch, \"light\" as the first one reaches the door, \"out\" at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.",
      "params": [
       {
@@ -36214,7 +36218,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 204
+       "line": 215
       }
      ]
     }

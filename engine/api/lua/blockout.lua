@@ -34,7 +34,7 @@ function blockout.importMap(map, name, scale) end
 ---@return table problems A list of {kind, text, brush}
 function blockout.problems(name) end
 
---- A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}.
+--- A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (kke::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names ("$team" = "red": "$team wall" becomes "red wall"). blockout.boxes, problems and bake see the same expanded level.
 ---@param name string The level's name or path
 ---@return table level grid, brushes and entities
 function blockout.read(name) end

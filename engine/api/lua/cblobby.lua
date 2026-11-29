@@ -3,12 +3,13 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- Chaos Buddies' lobby (games/chaos_buddies/src/Versus.cpp, scripts/lobby_room.lua): the colours each joined player picked, and the end of the walk out of the lobby room. A game table, not the engine.
 cblobby = {}
 
----
+--- scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).
 function cblobby.done() end
 
----
+--- A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.
+---@return table seats {{main = Vec, trim = Vec}, ...}
 function cblobby.seats() end
 
