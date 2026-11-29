@@ -4658,7 +4658,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 187
+       "line": 300
       }
      ]
     },
@@ -5102,7 +5102,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 83
+       "line": 95
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
@@ -8092,7 +8092,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 81
+       "line": 94
       }
      ]
     },
@@ -8240,7 +8240,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 84
+       "line": 97
       }
      ]
     },
@@ -8308,7 +8308,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 83
+       "line": 96
       }
      ]
     },
@@ -8489,7 +8489,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 88
+       "line": 101
       }
      ]
     }
@@ -17199,7 +17199,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 45
+       "line": 58
       }
      ]
     },
@@ -34136,7 +34136,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 32
+       "line": 45
       }
      ]
     },
