@@ -29,7 +29,10 @@ RUN python3 tools/docs_site/book.py /out/docs --strict --public --site-url "${SI
 # --- Serve (unprivileged nginx on port 8080) ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY docs/website/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docs/website/nginx/ /etc/nginx/kk/
 COPY --from=site /out /usr/share/nginx/html
 COPY --from=docs /out/docs /usr/share/nginx/html/docs
+# Fail the build if the configuration is wrong, not the deployment.
+RUN nginx -t
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO /dev/null http://127.0.0.1:8080/ || exit 1
