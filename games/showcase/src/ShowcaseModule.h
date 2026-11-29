@@ -75,6 +75,7 @@ enum SpawnRowId : uint8_t {
 class ShowcaseModule : public kke::Module {
 public:
     const char* name() const override { return "Showcase"; }
+    bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;

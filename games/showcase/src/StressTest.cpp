@@ -51,12 +51,12 @@ void ShowcaseModule::startStressTest() {
     m_stressLastTick = nowSeconds();
     // Uncapped: this measures the machine, not the player's cap.
     m_stressSavedBudget = m_app->resourceBudget();
-    m_stressSavedVsync = m_app->renderer().vsync();
+    m_stressSavedVsync = m_app->glTier() || m_app->renderer().vsync(); // a browser paces its frames to the screen
     kke::ResourceBudget b = m_stressSavedBudget;
     b.frameRateLimit = 0.0f;
     b.backgroundFrameRate = 0.0f;
     m_app->setResourceBudget(b);
-    m_app->renderer().setVSync(false);
+    if (!m_app->glTier()) m_app->renderer().setVSync(false);
     // Walk phase: the parkour lane (or the scene you're in) by autopilot.
     m_autopilot = true;
     m_autopilotTime = 0.0f;
@@ -104,7 +104,7 @@ void ShowcaseModule::updateStressTest(float dt) {
     kke::RigidWorld& w = m_rigid->world();
     kke::FrameStats::Frame f;
     f.frameMs = frameMs;
-    f.gpuMs = static_cast<double>(m_app->renderer().lastGpuFrameTimeMs());
+    f.gpuMs = m_app->glTier() ? -1.0 : static_cast<double>(m_app->renderer().lastGpuFrameTimeMs()); // no GPU timing on the GL tier
     f.physicsMs = w.lastStepMs();
     f.bodies = static_cast<int>(w.bodyCount());
 #if KKE_ENABLE_FEMFX
@@ -182,13 +182,13 @@ void ShowcaseModule::finishStressTest() {
     for (size_t i = m_stressFirstCrate; i < m_crates.size(); ++i) w.remove(m_crates[i].body);
     m_crates.resize(m_stressFirstCrate);
     m_app->setResourceBudget(m_stressSavedBudget);
-    m_app->renderer().setVSync(m_stressSavedVsync);
+    if (!m_app->glTier()) m_app->renderer().setVSync(m_stressSavedVsync);
 
     kke::BenchmarkReport r;
     r.name = "stress";
     r.system = m_app->systemInfo();
-    const glm::uvec2 e = m_app->renderer().size();
-    const glm::uvec2 re = m_app->renderer().renderSize();
+    const glm::uvec2 e = m_app->frameSize();
+    const glm::uvec2 re = m_app->glTier() ? e : m_app->renderer().renderSize();
     r.config = {
         { "script", m_femfx ? "showcase stress test: walk (autopilot, animation + IK, shadows), crates (300 Jolt boxes rain), impacts (FEMFX iron balls breaking glass/wood/stone)"
                             : "showcase stress test: walk (autopilot, animation + IK, shadows), crates (300 Jolt boxes rain), impacts (Jolt iron blocks fired into the pile; FEMFX not in this build)" },
