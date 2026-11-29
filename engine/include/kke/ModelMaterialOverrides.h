@@ -39,7 +39,7 @@ struct ModelMaterialOverride {
     std::optional<bool> alphaTest;      // the albedo's alpha cuts holes
     std::optional<bool> opaque;         // the albedo's alpha is not coverage
 
-    bool empty() const;
+    bool empty() const;                 // nothing set: the material is as the file has it
     // `m` with this laid over it. `resolve` turns a stored map path into a file on this machine ("" when not found);
     // without one the path is used as it is.
     void applyTo(ModelMaterial& m, const std::function<std::string(const std::string&)>& resolve = {}) const;

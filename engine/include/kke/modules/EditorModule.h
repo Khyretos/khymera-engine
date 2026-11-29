@@ -961,10 +961,9 @@ private:
     void materialLibraryProps(const std::string& made, std::vector<editor::Prop>& out);
     bool m_showMaterials = false;
 public:
-    // Opens the Material Editor on a model's material (a ModelModule::ModelId), on a library material, or on a model file.
-    void editMaterialsOf(uint32_t model, int material = 0);
-    void editLibraryMaterial(const std::string& id);
-    bool editMaterialsOfFile(const std::string& path);
+    void editMaterialsOf(uint32_t model, int material = 0); // the Material Editor on a loaded model's material (ModelModule::ModelId)
+    void editLibraryMaterial(const std::string& id);   // the Material Editor on a library material (kke/MaterialLibrary.h)
+    bool editMaterialsOfFile(const std::string& path); // loads the model file and opens its first material; false when it won't load
     // Writes the Material Editor's changes (model_materials.json, materials.json); false with `why`.
     bool saveMaterials(std::string* why = nullptr);
     bool materialsUnsaved() const;
