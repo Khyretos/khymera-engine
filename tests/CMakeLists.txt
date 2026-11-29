@@ -364,6 +364,7 @@ add_executable(khy_tests
     test_wav_file.cpp
     test_spatializer.cpp
     test_thumbnails.cpp
+    test_log.cpp
     test_logo_mesh.cpp
     test_texture_cache.cpp
     test_model_cache.cpp

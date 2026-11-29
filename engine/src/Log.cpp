@@ -183,6 +183,15 @@ std::shared_ptr<spdlog::logger> get(const std::string& moduleName) {
         return existing;
     }
 
+    // Two loading threads can ask for a new name at once: one makes it, the other waits and takes it. Without this the
+    // second register_logger threw "logger with name 'Assets' already exists" and the model being loaded was reported
+    // missing. Never destroyed: static destructors may still log.
+    static std::mutex& creating = *new std::mutex;
+    const std::lock_guard<std::mutex> lock(creating);
+    if (auto existing = spdlog::get(moduleName)) {
+        return existing;
+    }
+
     // After the exit-time shutdown (a static destructor logging), no new
     // worker thread and no sinks that may already be gone: plain stdout.
     if (g_exited) {
