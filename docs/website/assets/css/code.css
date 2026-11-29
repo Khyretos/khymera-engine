@@ -1,0 +1,25 @@
+/* Code samples in the Kreative Kompas theme: the dark colours of Kees's
+   "Kreative Kompas" editor theme (kreative-kompas-vscode-theme, MIT), on plum,
+   in both the light and the dark page. Chroma's classes (hugo.toml). */
+.chroma, .terminal, .snippet { background: #1c1329; color: #e9e1f7; }
+.highlight { margin: 1.2em 0; }
+.highlight .chroma, .snippet { border: 1px solid #3a2856; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 0.85rem; line-height: 1.65; }
+.highlight pre { margin: 0; }
+.chroma code, .highlight code { font-family: var(--mono); color: inherit; }
+.chroma .line { display: flex; }
+.chroma .c, .chroma .c1, .chroma .cm, .chroma .cs, .chroma .ch, .chroma .cpf, .terminal .c { color: #b3a5d0; font-style: italic; }
+.chroma .cp { color: #ffcb6b; }
+.chroma .k, .chroma .kc, .chroma .kd, .chroma .kn, .chroma .kp, .chroma .kr, .chroma .kt { color: #f3941f; }
+.chroma .o, .chroma .se, .chroma .sr, .chroma .si { color: #89ddff; }
+.chroma .ow { color: #f3941f; }
+.chroma .s, .chroma .sa, .chroma .sb, .chroma .sc, .chroma .dl, .chroma .sd, .chroma .s1, .chroma .s2, .chroma .sh, .chroma .sx, .chroma .ss { color: #b5e48c; }
+.chroma .m, .chroma .mb, .chroma .mf, .chroma .mh, .chroma .mi, .chroma .il, .chroma .mo, .chroma .no { color: #e0a3ff; }
+.chroma .nf, .chroma .fm { color: #82aaff; }
+.chroma .nc, .chroma .nn, .chroma .nb, .chroma .bp, .chroma .ne { color: #cca9ff; }
+.chroma .n, .chroma .nx, .chroma .nv, .chroma .vc, .chroma .vg, .chroma .vi { color: #e9e1f7; }
+.chroma .py, .chroma .na { color: #f7a8d0; }
+.chroma .nd { color: #ffcb6b; }
+.chroma .nt { color: #ff8a8a; }
+.chroma .p { color: #c3b6de; }
+.chroma .err { color: #ff8a8a; }
+.chroma .gp, .chroma .go { color: #b3a5d0; }

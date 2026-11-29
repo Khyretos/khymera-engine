@@ -231,14 +231,14 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .steps li strong { color: var(--text); display: block; }
 .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center; font-weight: 800; color: var(--on-accent); background: var(--accent-brand); }
-.terminal { background: #0a0a0a; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--kh-acero); overflow: hidden; }
-.terminal-bar { display: flex; gap: 7px; align-items: center; padding: 12px 14px; background: var(--kh-carbon); }
+.terminal { border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid #3a2856; overflow: hidden; }
+.terminal .highlight { margin: 0; }
+.terminal .highlight .chroma { border: 0; border-radius: 0; padding: 20px 22px; font-size: 0.92rem; }
+.terminal-bar { display: flex; gap: 7px; align-items: center; padding: 12px 14px; background: #2a1d3e; }
 .terminal-bar span { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
 .terminal-bar span:nth-child(2) { background: #febc2e; }
 .terminal-bar span:nth-child(3) { background: #28c840; }
 .terminal-bar em { margin-left: auto; color: var(--kh-humo); font-style: normal; font-size: 0.8rem; }
-.terminal pre { margin: 0; padding: 20px 22px; color: var(--kh-hueso); font-size: 0.92rem; line-height: 1.7; overflow-x: auto; }
-.terminal .c { color: var(--kh-humo); }
 
 /* Notice */
 .notice { display: flex; gap: 22px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border);
@@ -282,7 +282,6 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .points { list-style: none; padding: 0; margin: 18px 0; }
 .points li { padding: 5px 0; }
 .points i { color: var(--accent); margin-right: 8px; }
-.snippet { background: #0a0a0a; color: var(--kh-hueso); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 0.85rem; border-left: 3px solid var(--accent); }
 .meta { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.92rem; }
 .meta code { color: var(--text); }
 .media-stack { position: relative; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--border); background: #000; }

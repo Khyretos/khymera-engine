@@ -17,7 +17,7 @@
       <p>{{ $f.summary }}</p>
       {{ range $f.how }}<p>{{ . }}</p>{{ end }}
       <ul class="points">{{ range $f.points }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
-      {{ with $f.code }}<pre class="snippet"><code>{{ . }}</code></pre>{{ end }}
+      {{ with $f.code }}{{ transform.Highlight . ($f.lang | default "cpp") }}{{ end }}
     </div>
     <aside class="feature-aside reveal">
       {{ with $f.demo }}<h2><i class="ti ti-player-play"></i> Try it</h2><p>Demo: <code>{{ . }}</code></p>

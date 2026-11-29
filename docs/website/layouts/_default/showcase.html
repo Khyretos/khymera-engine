@@ -18,7 +18,7 @@
       <p class="tagline">{{ $f.tagline }}</p>
       <p>{{ $f.summary }}</p>
       <ul class="points">{{ range $f.points }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
-      {{ with $f.code }}<pre class="snippet"><code>{{ . }}</code></pre>{{ end }}
+      {{ with $f.code }}{{ transform.Highlight . ($f.lang | default "cpp") }}{{ end }}
       <p class="meta">
         {{ with $f.demo }}<span><i class="ti ti-player-play"></i> Try it: <code>{{ . }}</code></span>{{ end }}
         <a href="{{ printf "features/%s/" $f.id | relURL }}"><i class="ti ti-arrow-right"></i> More about it</a>

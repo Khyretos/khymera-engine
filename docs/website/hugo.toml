@@ -25,9 +25,10 @@ disableKinds = ["taxonomy", "term"]
 [markup.goldmark.renderer]
   unsafe = true
 
+# Code samples: classes styled by assets/css/code.css (the Kreative Kompas theme); no inline styles, which the
+# content security policy would refuse.
 [markup.highlight]
-  style = "dracula"
-  noClasses = true
+  noClasses = false
 
 [menus]
   [[menus.main]]

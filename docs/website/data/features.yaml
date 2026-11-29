@@ -34,6 +34,7 @@
     - { src: media/basics.webp, caption: "The building blocks: marketplace, lighting and debug panels as independent modules" }
   demo: starter_game
   docs: tutorials/getting-started/
+  lang: cpp
   code: |
     kke::Application app("My Game", 1280, 720);
     app.addModule<kke::RigidBodyModule>();
@@ -92,6 +93,7 @@
     - { src: media/lua-bodies.webp, caption: "Bodies spawned from a script, drawn as one batched mesh" }
   demo: kke_demo (press T)
   docs: SCRIPTING/
+  lang: lua
   code: |
     hook.Add("Think", "coins", function()
       local middle = player.position() + Vec(0, 0.9, 0)
@@ -698,6 +700,7 @@
     - { src: media/cookbook-terrain.webp, caption: "terrain.lua: hills from fractal noise, coloured by height" }
   demo: cookbook
   docs: cookbook/
+  lang: lua
   code: |
     -- The idea of pet.lua: follow the player
     hook.Add("Think", "pet.follow", function(dt)
