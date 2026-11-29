@@ -130,6 +130,29 @@ TEST(AnimRig, FeetFindUnevenGround) {
     EXPECT_NEAR(pos(m, p, l.end).y, 0.0f, 0.01f);
 }
 
+// The hips go down by `weight` of the drop: CharacterIk hands the placer 1 - the stair gait's
+// weight on stairs, which only nears 0, and the full drop left a body standing on stairs squatting
+// 29 cm low (Kees 2026-11-29).
+TEST(AnimRig, FeetWeightScalesTheHipsDrop) {
+    ModelData m = legs();
+    const khy::TwoBoneChain l = khy::findChain(m, "thigh_l", "calf_l", "foot_l");
+    const khy::TwoBoneChain r = khy::findChain(m, "thigh_r", "calf_r", "foot_r");
+    auto ground = [](const glm::vec3& from, glm::vec3& hit) {
+        hit = glm::vec3(from.x, from.x < 0.0f ? 0.2f : -0.15f, from.z);
+        return true;
+    };
+    for (float weight : { 1.0f, 0.5f, 1e-5f }) {
+        khy::FootPlacer placer(m, l, r, 1);
+        Pose p;
+        for (int i = 0; i < 120; ++i) {
+            p = restPose(m);
+            placer.apply(m, p, ground, 1.0f / 60.0f, weight);
+        }
+        const float hipsDown = pos(m, restPose(m), l.upper).y - pos(m, p, l.upper).y;
+        EXPECT_NEAR(hipsDown, 0.15f * weight, 0.01f) << "weight " << weight;
+    }
+}
+
 // On a 20 degree slope the feet turn with it (model space: the rotation
 // from the animated foot to the placed one takes up onto the normal);
 // a 50 degree one is clamped to maxTilt.

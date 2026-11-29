@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 59
+   "count": 60
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 438,
+ "count": 439,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -238,6 +238,7 @@
   "122": [
    "animation/a-fast-turn-steadies-the-swinging-arms",
    "animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs",
+   "animation/standing-on-stairs-the-flat-ground-hips-drop-is-off",
    "animation/steep-stairs-step-one-tread-at-a-time"
   ],
   "122b": [
@@ -3509,6 +3510,33 @@
    ],
    "path": "animation/stance-leg-carries-the-weight.md",
    "words": 63
+  },
+  {
+   "id": "animation/standing-on-stairs-the-flat-ground-hips-drop-is-off",
+   "title": "Standing on stairs, the flat-ground foot placer no longer squats the hips",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "122"
+   ],
+   "tags": [
+    "stairs",
+    "stair-gait",
+    "foot-placer",
+    "hips",
+    "squat",
+    "kneel",
+    "walk_demo"
+   ],
+   "what": "Kees on the renamed build (walk_demo): stopped on the stone stairs, the body sat in a deep kneel, one knee nearly on the lower tread. In the cloud the hips stood 15 cm under a flat-ground stand, the stair raise maxed out at its 15 cm.",
+   "why": "CharacterIk hands the FootPlacer 1 minus the stair gait's weight, which only nears 0 (1e-5) and never reaches it. FootPlacer worked out its hips drop for flat ground (the floors under both feet, from a model origin between two treads, 29 cm) and applied it in full at any weight above 0. The stair gait's raise (stairMaxRaise 0.15) could only win back half of it.",
+   "how": "FootPlacer::apply lowers the pelvis by weight times its drop (m_pelvisOffset * weight), so on stairs the stair gait alone puts the hips. Test AnimRig.FeetWeightScalesTheHipsDrop.",
+   "purpose": "A body that stops on a flight of stairs stands at its flat-ground height over the higher foot, not in a deep squat with a knee near the tread.",
+   "source": "walk_demo cloud shots, tour from the stairs with T (autoplay off) pressed on the third tread, KHY_STAIR_TRACE=1 and a per-layer pelvis probe",
+   "path": "animation/standing-on-stairs-the-flat-ground-hips-drop-is-off.md",
+   "words": 100
   },
   {
    "id": "animation/state-machines-from-data",
