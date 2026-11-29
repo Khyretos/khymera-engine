@@ -4738,7 +4738,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 342
+       "line": 302
       },
       {
        "path": "games/kreative_destruction/tests/shed_model.lua",
@@ -5262,7 +5262,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 107
+       "line": 103
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
@@ -6925,7 +6925,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 280
+       "line": 279
       },
       {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
@@ -7002,7 +7002,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 288
+       "line": 287
       }
      ]
     },
@@ -39735,7 +39735,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 271
+       "line": 270
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
