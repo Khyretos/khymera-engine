@@ -1,0 +1,226 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
+-- lobby_room.lua: the room behind the lobby card (G153, Kees 2026-11-29 03:32: "make it like a possible
+-- choice in the menu for you to be in"). Each room is a level made in the editor's Level panel
+-- (Scene view, bottom tab "Level"): lobby_site_office, lobby_garage, lobby_treehouse. data/lobby_rooms.json
+-- says which level is which room, where the rooms stand (far from the field) and each Material word's colour.
+-- In the level:
+--   a brush named "table"     the board-game table: the camera looks at its middle
+--   an entity of Kind camera  where the camera stands (Kind is the entity's class in the side panel)
+--   anything else             a plain solid block in its Material's colour
+-- On the table stands the board (G153 step 3): the match's map in miniature, its walls, houses, pads and
+-- drop zones, with a peg in the team colour where each team starts (data/lobby_rooms.json "board").
+--   an entity info_player_start  where the players stand, in their lobby colours (cblobby.seats)
+--   a cut named "door" (or "roller door", "exit", a brush "ladder")  the way out
+-- The room shows while the lobby is up (hook CbLobbyOpen) and changes with the room picked (CbLobbyRoom).
+-- Start (CbLobbyStart, Kees 2026-11-29 06:37: "they would just walk out the door like into the light and be like
+-- 'Yeah, let's go'"): the players stretch, one says the room's line, they walk out of the door into a flash of
+-- light, then the room goes, the camera comes back and the match's split screen starts (cblobby.done). The walk
+-- is an engine timeline (timeline.walkOut, kke/WalkOut.h), so Kreative Destruction uses the same one.
+
+local data = cb.data("lobby_rooms") or {}
+local ROOMS = data.rooms or {}
+local o = data.origin or { 0, 0, -400 }
+local ORIGIN = Vec(o[1], o[2], o[3])
+local COLOUR = {}
+for word, c in pairs(data.colours or {}) do COLOUR[word] = Vec(c[1], c[2], c[3]) end
+local GREY = Vec(0.55, 0.55, 0.55)
+
+local built, shown = {}, nil
+local actors, walking = {}, nil -- the players' bodies in the room; the walk-out timeline
+local here = {} -- the room on show: start (players), exit, out, table
+local CLIPS = data.clips or {}
+local body = models.load(data.body or "assets/animations/UAL1_Standard.fbx")
+local FRONT = body and models.front(body) or 0
+local clipOf = {}
+if body then for _, full in ipairs(models.clips(body)) do clipOf[full:match("[^|]+$")] = full end end
+-- a clip by its name, or the first whose name has one of the words in it (packs name them differently); nil if none
+local function findClip(name, words)
+  if name and clipOf[name] then return clipOf[name] end
+  for short, full in pairs(clipOf) do
+    for _, w in ipairs(words or {}) do if short:lower():find(w) then return full end end
+  end
+  return nil
+end
+local BOARD = data.board or {}
+local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
+
+-- The board on the table: every block of the map scaled down to fit the table top, and a peg per team start.
+local function board(top, tableSize)
+  local map = kke.option("level") or BOARD.level or "arena"
+  local okL, lv = pcall(blockout.read, map)
+  local okB, boxes = pcall(blockout.boxes, map)
+  if not okL or not okB then return 0 end
+  local lo, hi = Vec(1e9, 1e9, 1e9), Vec(-1e9, -1e9, -1e9)
+  for _, b in ipairs(boxes) do
+    local h = b.size * 0.5
+    lo = Vec(math.min(lo.x, b.pos.x - h.x), math.min(lo.y, b.pos.y - h.y), math.min(lo.z, b.pos.z - h.z))
+    hi = Vec(math.max(hi.x, b.pos.x + h.x), math.max(hi.y, b.pos.y + h.y), math.max(hi.z, b.pos.z + h.z))
+  end
+  local fill = BOARD.fill or 0.9
+  local s = math.min(tableSize.x / math.max(0.01, hi.x - lo.x), tableSize.z / math.max(0.01, hi.z - lo.z)) * fill
+  local mid = Vec((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
+  local n = 0
+  for _, b in ipairs(boxes) do
+    local src = lv.brushes[b.brush] or {}
+    local word = (src.name or ""):lower():match("^(%a+)")
+    local col = COLOUR[(src.material or ""):lower()] or GREY
+    if TEAM[word] and (src.name or ""):lower():find("pad") then col = TEAM[word] end
+    local size = Vec(math.max(0.004, b.size.x * s), math.max(0.004, b.size.y * s), math.max(0.004, b.size.z * s))
+    built[#built + 1] = physics.box { pos = top + (b.pos - mid) * s + Vec(0, 0.002, 0), size = size, yaw = b.yaw or 0,
+                                      static = true, color = col }
+    n = n + 1
+  end
+  -- a peg in the team colour on each start: the team whose wall is nearest
+  for _, e in ipairs(lv.entities) do
+    if e.class == "info_player_start" then
+      local best, team = 1e9, nil
+      for _, b in ipairs(lv.brushes) do
+        local w = (b.name or ""):lower():match("^(%a+) wall")
+        if w and TEAM[w] then
+          local d = (b.pos - e.pos):length()
+          if d < best then best, team = d, w end
+        end
+      end
+      local peg = BOARD.peg or 0.05
+      built[#built + 1] = physics.box { pos = top + (e.pos - mid) * s + Vec(0, peg * 0.5 + 0.002, 0), size = Vec(peg * 0.5, peg, peg * 0.5),
+                                        static = true, color = TEAM[team] or GREY }
+      n = n + 1
+    end
+  end
+  return n
+end
+
+local function clearActors()
+  for _, a in ipairs(actors) do pcall(models.remove, a.inst) end
+  actors = {}
+end
+
+local function clear()
+  for _, id in ipairs(built) do pcall(physics.remove, id) end
+  built, shown, here = {}, nil, {}
+  clearActors()
+end
+
+-- the players standing in the room, side by side at its player start, in their lobby colours, facing the camera
+local function dress()
+  clearActors()
+  if not body or not here.start then return end
+  local seats = cblobby and cblobby.seats() or { {} }
+  local n = math.max(1, #seats)
+  local face = here.face or 0
+  local r = math.rad(face + 90)
+  local side = Vec(math.sin(r), 0, math.cos(r))
+  local idle = findClip(CLIPS.idle or "Idle_Loop", { "idle" })
+  for i = 1, n do
+    local p = here.start + side * ((i - (n + 1) * 0.5) * 0.9)
+    local inst = models.spawn(body, { pos = p, yaw = face + FRONT })
+    if inst then
+      local c = seats[i] or {}
+      if c.main then
+        if not pcall(models.color, inst, "M_Main", c.main) then pcall(models.color, inst, nil, c.main) end
+        pcall(models.color, inst, "M_Joints", c.trim or Vec(0.22, 0.22, 0.24))
+      end
+      if idle then models.play(inst, idle, true, 1) end
+      actors[#actors + 1] = { inst = inst, name = "p" .. i, pos = p, yaw = face }
+    end
+  end
+end
+
+local function show(room)
+  if room == shown then return end
+  clear()
+  local name = ROOMS[room or ""]
+  if not name then return end
+  local okL, lv = pcall(blockout.read, name)
+  local okB, boxes = pcall(blockout.boxes, name)
+  if not okL or not okB then
+    print("lobby_room.lua: no level '" .. name .. "' for " .. tostring(room) .. "; make it in the editor's Level panel")
+    camera.release(0)
+    return
+  end
+  local table_, tableSize, eye, exit
+  for _, b in ipairs(boxes) do
+    local src = lv.brushes[b.brush] or {}
+    built[#built + 1] = physics.box { pos = ORIGIN + b.pos, size = b.size, yaw = b.yaw or 0, static = true,
+                                      color = COLOUR[(src.material or ""):lower()] or GREY }
+  end
+  for _, b in ipairs(lv.brushes) do
+    local nm = (b.name or ""):lower()
+    if nm == "table" and not b.cut then table_, tableSize = ORIGIN + b.pos, b.size end
+    if (b.cut and (nm == "door" or nm == "roller door" or nm == "exit")) or (nm == "ladder" and not exit) then
+      exit = ORIGIN + Vec(b.pos.x, 0, b.pos.z)
+    end
+  end
+  local yaw, start = 0, nil
+  for _, e in ipairs(lv.entities) do
+    if e.class == "camera" then eye, yaw = ORIGIN + e.pos, e.yaw or 0 end
+    if e.class == "info_player_start" then start = ORIGIN + e.pos end
+  end
+  if not eye then eye = ORIGIN + Vec(0, 2.2, 5) end
+  local pieces = table_ and board(table_ + Vec(0, tableSize.y * 0.5, 0), tableSize) or 0
+  local r = math.rad(yaw)
+  local look = table_ or (eye + Vec(-math.sin(r), -0.3, -math.cos(r)))
+  camera.hold(eye, look, { blend = 0 })
+  shown = room
+  -- out of the door: away from the middle of the room, along the wall's axis it is in
+  local out
+  if exit then
+    local c = table_ or ORIGIN
+    local d = Vec(exit.x - c.x, 0, exit.z - c.z)
+    out = math.abs(d.x) > math.abs(d.z) and Vec(d.x > 0 and 1 or -1, 0, 0) or Vec(0, 0, d.z > 0 and 1 or -1)
+  end
+  local toCam = eye - (start or ORIGIN)
+  here = { start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
+           table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line }
+  dress()
+  print(string.format("lobby_room.lua: %s (%s), %d blocks, the board %d pieces", room, name, #built - pieces, pieces))
+end
+
+-- the end of the walk (or no room to walk out of): the room goes, the camera and the split screen come back
+local function done()
+  if walking then pcall(timeline.destroy, walking) end
+  walking = nil
+  clear()
+  camera.release(0)
+  if cblobby and cblobby.done then cblobby.done() end
+end
+
+local function walkOut()
+  if not here.exit or #actors == 0 or not timeline.walkOut then return done() end
+  local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = 3,
+                 clips = { stretch = findClip(CLIPS.stretch, { "stretch", "yawn" }), cheer = findClip(CLIPS.cheer, { "cheer", "celebrat", "victory", "fist" }),
+                           walk = findClip(CLIPS.walk or "Walk_Loop", { "walk" }) },
+                 seconds = { stretch = CLIPS.stretch_seconds or 1.4, cheer = CLIPS.cheer_seconds or 1.0 }, actors = {} }
+  for _, a in ipairs(actors) do spec.actors[#spec.actors + 1] = { name = a.name, from = a.pos, yaw = a.yaw } end
+  walking = timeline.walkOut(spec)
+  for _, a in ipairs(actors) do
+    timeline.bind(walking, a.name, "position", function(_, p) a.pos = p; models.move(a.inst, p, a.yaw + FRONT) end)
+    timeline.bind(walking, a.name, "yaw", function(_, y) a.yaw = y; models.move(a.inst, a.pos, y + FRONT) end)
+  end
+  timeline.play(walking)
+  print(string.format("lobby_room.lua: walking out of %s (%d players, %.1f s)", tostring(shown), #actors, timeline.duration(walking)))
+end
+
+hook.Add("TimelineClip", "cb.lobbyroom", function(e)
+  if e.timeline ~= walking or e.kind == "stop" then return end
+  for _, a in ipairs(actors) do
+    if a.name == e.target then models.play(a.inst, e.clip, e.loop, e.speed or 1) end
+  end
+end)
+hook.Add("TimelineEvent", "cb.lobbyroom", function(e)
+  if e.timeline ~= walking then return end
+  if e.name == "line" and subtitles then subtitles.say(e.data, { speaker = "Buddies", duration = 2.5 }) end
+  if e.name == "light" and light and light.flash and here.exit then
+    light.flash { pos = here.exit + Vec(0, 1.4, 0) + (here.out or Vec(0, 0, 1)) * 1.0, color = Vec(1, 0.95, 0.8), intensity = 40, range = 12, seconds = 1.6 }
+  end
+end)
+hook.Add("TimelineDone", "cb.lobbyroom", function(e) if e.timeline == walking then done() end end)
+
+hook.Add("CbLobbyOpen", "cb.lobbyroom", function(room) show(room) end)
+hook.Add("CbLobbyRoom", "cb.lobbyroom", function(room) show(room) end)
+hook.Add("CbLobbyJoined", "cb.lobbyroom", function() if shown then dress() end end)
+hook.Add("CbLobbyStart", "cb.lobbyroom", function()
+  if not shown then return done() end
+  dress() -- the colours as picked at the moment of Start
+  walkOut()
+end)

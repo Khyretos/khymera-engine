@@ -71,7 +71,10 @@ void VersusModule::init(kke::Application& app) {
     l.addOption({ "mode", "Game", { "Quick game" }, 0, true, {}, {} });
     m_lobby->load();
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
-    l.onJoin = [this](int) { m_joinPending = true; };
+    l.onJoin = [this](int) {
+        m_joinPending = true;
+        if (auto* sm = m_app->getModule<kke::ScriptModule>()) sm->vm().callHook("CbLobbyJoined"); // the room shows them
+    };
     registerLua();
 }
 
@@ -119,7 +122,9 @@ void VersusModule::update(const kke::UpdateContext&) {
     }
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
     if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
-    if (m_joinPending && !in()) {
+    // while the lobby is up everyone shares its one view of the room; the split comes with Start
+    if (m_walkingOut > 0 && --m_walkingOut == 0) kke::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
+    if (m_joinPending && !in() && !inLobbyView()) {
         m_joinPending = false;
         bringIn();
     }
@@ -139,6 +144,8 @@ void VersusModule::update(const kke::UpdateContext&) {
 }
 
 // G153 (Kees 2026-11-29 03:33, "each room brings its own"): the rooms' faces and data/lobby.rcss, the card's look per room.
+bool VersusModule::inLobbyView() const { return m_lobby->isOpen() || m_walkingOut > 0; }
+
 void VersusModule::loadLobbyLook() {
     auto* ui = m_app->getModule<kke::UiModule>();
     auto* scripts = m_app->getModule<kke::ScriptModule>();
@@ -169,7 +176,10 @@ void VersusModule::openLobby() {
     }
     m_lobby->open();
     // the match HUD steps aside while the lobby card is up (hud.lua listens)
-    if (auto* sm = m_app->getModule<kke::ScriptModule>()) sm->vm().callHook("CbLobbyOpen");
+    if (auto* sm = m_app->getModule<kke::ScriptModule>()) {
+        const kke::Lobby::Option* room = l.option("room");
+        sm->vm().callHook("CbLobbyOpen", room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : std::string());
+    }
     kke::log::get(name())->info("lobby: open (Quick game)");
 }
 
@@ -178,6 +188,7 @@ void VersusModule::startFromLobby() {
     m_lobby->close();
     m_lobby->save();
     m_fromLobby = true;
+    m_walkingOut = 20 * 60; // the room's walk-out (scripts/lobby_room.lua) ends it with cblobby.done(); 20 s at most
     if (l.joinedSeats().size() >= 2 && !in()) m_joinPending = true;
     const kke::Lobby::Option* room = l.option("room");
     const kke::Lobby::Option* mode = l.option("mode");
@@ -223,7 +234,7 @@ void VersusModule::bringIn() {
 
 void VersusModule::updateViews() {
     std::vector<kke::Application::View>& views = m_app->views();
-    if (!in()) {
+    if (!in() || inLobbyView()) {
         if (!views.empty()) views.clear();
         return;
     }
@@ -239,6 +250,28 @@ void VersusModule::registerLua() {
     auto* scripts = m_app->getModule<kke::ScriptModule>();
     if (!scripts) return;
     kke::ScriptVM& vm = scripts->vm();
+    // cblobby.seats() -> {{main = Vec, trim = Vec}, ...}: each joined player's colours in the lobby, in seat order
+    // (scripts/lobby_room.lua dresses the mannequins in the room with them)
+    vm.registerFunction("cblobby", "seats", [this](lua_State* L) {
+        kke::Lobby& l = m_lobby->lobby();
+        const std::vector<int> seats = l.joinedSeats();
+        lua_createtable(L, static_cast<int>(seats.size()), 0);
+        for (size_t i = 0; i < seats.size(); ++i) {
+            const std::vector<int>& look = l.seat(seats[i]).look;
+            lua_createtable(L, 0, 2);
+            kke::ScriptVM::pushVec3(L, paintAt(look.size() > 0 ? look[0] : 0));
+            lua_setfield(L, -2, "main");
+            kke::ScriptVM::pushVec3(L, paintAt(look.size() > 1 ? look[1] : 9));
+            lua_setfield(L, -2, "trim");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        return 1;
+    });
+    // cblobby.done(): the walk out of the lobby room is over: the match's own view (and split screen) from now
+    vm.registerFunction("cblobby", "done", [this](lua_State*) {
+        m_walkingOut = 0;
+        return 0;
+    });
     vm.registerFunction("p2", "joined", [this](lua_State* L) {
         lua_pushboolean(L, in());
         return 1;

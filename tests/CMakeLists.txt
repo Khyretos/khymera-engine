@@ -299,6 +299,7 @@ add_executable(kke_tests
     test_anim_compress.cpp
     test_mocap.cpp
     test_timeline.cpp
+    test_walk_out.cpp
     test_script_timeline.cpp
     test_script_zones.cpp
     test_script_wires.cpp

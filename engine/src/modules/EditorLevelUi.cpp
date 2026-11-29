@@ -46,6 +46,7 @@ struct LevelViewState {
     bool cut = false;        // the next shape placed is a cut (subtract)
     bool solid = true;       // the 3D view shows the baked solid, not only edges
     bool big = false;        // picture step "big": the panel floats over most of the window
+    bool bigFocused = false; // "big" brought it to the front once (every frame took the focus from its own combo lists)
     ModelData baked;         // the level baked (joins and cuts), redone when it changes
     bool bakedStale = true;
     std::string bakeReport;
@@ -503,7 +504,8 @@ void EditorModule::levelPanel() {
         gui::setNextWindowDockId(0);
         gui::setNextWindowPos(vp->workPos + vp->workSize * 0.03f);
         gui::setNextWindowSize(vp->workSize * 0.94f);
-        gui::setNextWindowFocus();
+        if (!v.bigFocused) gui::setNextWindowFocus();
+        v.bigFocused = true;
     }
     v.visible = gui::begin(title.c_str(), &m_showLevel);
     if (!v.visible) {

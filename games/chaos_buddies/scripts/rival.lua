@@ -64,7 +64,7 @@ local DOOR_PULL = 0.2   -- metres the leaves' obstacles stop short of a person d
 -- cell 0.15 (was the engine's 0.25): the mesh is cut back from every obstacle by the radius in whole cells, 4 x 0.15 =
 -- 0.6 m here; at 0.25 it was 3 x 0.25 = 0.75 m a side and no lane was left through the 1.56 m person door (2026-11-28:
 -- every path out of its base ended at its own door; 0.2 still shut it). Builds in about 175 ms on the cloud's CPU.
-local NAV_CELL = 0.15
+local NAV_CELL = tonumber(kke.option("nav_cell") or "") or 0.15 -- KKE_OPTION_NAV_CELL: a test switch (Scripts time vs cell size)
 local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true, cell = NAV_CELL }
 if not navOk then
   print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")

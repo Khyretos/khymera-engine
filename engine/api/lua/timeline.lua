@@ -113,3 +113,8 @@ function timeline.time(tl) end
 ---@param property? string The property
 function timeline.unbind(tl, target, property) end
 
+--- kke/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks "<name>" "position" (vec3) and "yaw" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger seconds later. Events: "line" (data = the line) after the first stretch, "light" as the first one reaches the door, "out" at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.
+---@param spec table {actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, line = "Yeah, let's go!"}
+---@return integer tl The timeline
+function timeline.walkOut(spec) end
+

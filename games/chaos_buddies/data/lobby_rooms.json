@@ -1,0 +1,146 @@
+{
+  "_doc": "G153 lobby rooms (scripts/lobby_room.lua). rooms: the lobby's room choice -> the level made in the editor's Level panel (levels/<level>.level.json). origin: where the room stands in the world, far from the field. colours: a brush's Material word -> its colour (0-1 RGB); a word not here is grey. board: the map shown in miniature on the table (level, how much of the table it fills, the team pegs' height in metres). body: the mannequin the players stand in the room as. clips: idle, stretch, cheer and walk clip names (empty: the first clip whose name says stretch/cheer), walk speed m/s, seconds. line/lines: what they say on Start (per room).",
+  "origin": [
+    0,
+    0,
+    -400
+  ],
+  "rooms": {
+    "Site office": "lobby_site_office",
+    "Garage clubhouse": "lobby_garage",
+    "Treehouse": "lobby_treehouse"
+  },
+  "colours": {
+    "concrete": [
+      0.62,
+      0.62,
+      0.6
+    ],
+    "steel": [
+      0.36,
+      0.4,
+      0.45
+    ],
+    "brick": [
+      0.62,
+      0.32,
+      0.25
+    ],
+    "wood": [
+      0.55,
+      0.4,
+      0.25
+    ],
+    "plank": [
+      0.66,
+      0.5,
+      0.32
+    ],
+    "bark": [
+      0.35,
+      0.25,
+      0.16
+    ],
+    "leaves": [
+      0.3,
+      0.55,
+      0.25
+    ],
+    "grass": [
+      0.34,
+      0.5,
+      0.3
+    ],
+    "cardboard": [
+      0.79,
+      0.61,
+      0.37
+    ],
+    "carpet": [
+      0.3,
+      0.33,
+      0.4
+    ],
+    "laminate": [
+      0.85,
+      0.83,
+      0.78
+    ],
+    "whiteboard": [
+      0.95,
+      0.95,
+      0.95
+    ],
+    "hazard": [
+      0.96,
+      0.77,
+      0.19
+    ],
+    "black": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "red": [
+      0.85,
+      0.22,
+      0.2
+    ],
+    "blue": [
+      0.2,
+      0.4,
+      0.9
+    ],
+    "green": [
+      0.3,
+      0.7,
+      0.35
+    ],
+    "yellow": [
+      1.0,
+      0.82,
+      0.25
+    ],
+    "cream": [
+      1.0,
+      0.98,
+      0.94
+    ],
+    "purple": [
+      0.45,
+      0.3,
+      0.65
+    ],
+    "orange": [
+      0.95,
+      0.55,
+      0.2
+    ],
+    "glass": [
+      0.6,
+      0.8,
+      0.9
+    ]
+  },
+  "board": {
+    "level": "arena",
+    "fill": 0.9,
+    "peg": 0.05
+  },
+  "body": "assets/animations/UAL1_Standard.fbx",
+  "clips": {
+    "idle": "Idle_Loop",
+    "stretch": "",
+    "cheer": "",
+    "walk": "Walk_Loop",
+    "speed": 1.5,
+    "stretch_seconds": 1.4,
+    "cheer_seconds": 1.0
+  },
+  "line": "Yeah, let's go!",
+  "lines": {
+    "Site office": "Hard hats on. Let's go!",
+    "Garage clubhouse": "Yeah, let's go!",
+    "Treehouse": "Last one down is a rotten egg!"
+  }
+}
