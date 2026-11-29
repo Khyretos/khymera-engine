@@ -26995,7 +26995,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1684",
       "games/kreative_destruction/src/PlayerModule.cpp:1667",
-      "games/template/src/PlayerModule.cpp:1088"
+      "games/template/src/PlayerModule.cpp:1093"
      ],
      "stability": "experimental",
      "examples": [
@@ -27107,7 +27107,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1733",
       "games/kreative_destruction/src/PlayerModule.cpp:1715",
-      "games/template/src/PlayerModule.cpp:1136"
+      "games/template/src/PlayerModule.cpp:1141"
      ],
      "stability": "experimental",
      "examples": [
@@ -27140,7 +27140,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1704",
       "games/kreative_destruction/src/PlayerModule.cpp:1687",
-      "games/template/src/PlayerModule.cpp:1108"
+      "games/template/src/PlayerModule.cpp:1113"
      ],
      "stability": "experimental",
      "examples": [
@@ -27262,7 +27262,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1457",
       "games/kreative_destruction/src/PlayerModule.cpp:1514",
-      "games/template/src/PlayerModule.cpp:918"
+      "games/template/src/PlayerModule.cpp:923"
      ],
      "stability": "experimental",
      "examples": [
@@ -27544,7 +27544,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1696",
       "games/kreative_destruction/src/PlayerModule.cpp:1679",
-      "games/template/src/PlayerModule.cpp:1100"
+      "games/template/src/PlayerModule.cpp:1105"
      ],
      "stability": "experimental",
      "examples": [
@@ -27573,7 +27573,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1504",
       "games/kreative_destruction/src/PlayerModule.cpp:1538",
-      "games/template/src/PlayerModule.cpp:958"
+      "games/template/src/PlayerModule.cpp:963"
      ],
      "stability": "experimental",
      "examples": [
@@ -27726,7 +27726,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1530",
       "games/kreative_destruction/src/PlayerModule.cpp:1560",
-      "games/template/src/PlayerModule.cpp:980"
+      "games/template/src/PlayerModule.cpp:985"
      ],
      "stability": "experimental",
      "examples": [
@@ -27912,7 +27912,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1511",
       "games/kreative_destruction/src/PlayerModule.cpp:1543",
-      "games/template/src/PlayerModule.cpp:963"
+      "games/template/src/PlayerModule.cpp:968"
      ],
      "stability": "experimental",
      "examples": [
@@ -28060,7 +28060,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1472",
-      "games/template/src/PlayerModule.cpp:933"
+      "games/template/src/PlayerModule.cpp:938"
      ],
      "stability": "experimental",
      "examples": [
@@ -28095,7 +28095,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1765",
       "games/kreative_destruction/src/PlayerModule.cpp:1747",
-      "games/template/src/PlayerModule.cpp:1168"
+      "games/template/src/PlayerModule.cpp:1173"
      ],
      "stability": "experimental",
      "examples": [
@@ -28429,7 +28429,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1601",
       "games/kreative_destruction/src/PlayerModule.cpp:1631",
-      "games/template/src/PlayerModule.cpp:1052"
+      "games/template/src/PlayerModule.cpp:1057"
      ],
      "stability": "experimental",
      "examples": [
@@ -28472,7 +28472,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1689",
       "games/kreative_destruction/src/PlayerModule.cpp:1672",
-      "games/template/src/PlayerModule.cpp:1093"
+      "games/template/src/PlayerModule.cpp:1098"
      ],
      "stability": "experimental"
     },
@@ -28694,7 +28694,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1487",
       "games/kreative_destruction/src/PlayerModule.cpp:1527",
-      "games/template/src/PlayerModule.cpp:947"
+      "games/template/src/PlayerModule.cpp:952"
      ],
      "stability": "experimental",
      "examples": [

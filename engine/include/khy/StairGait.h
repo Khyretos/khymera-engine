@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
+
 #include <functional>
 #include <vector>
 
@@ -67,6 +69,15 @@ public:
         bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
         float maxCadence = 3.4f;  // the most steps a second a person takes on stairs (speedLimit)
         float maxCadenceSingle = 4.4f; // up a flight one tread a step (maxStepRise), the most steps a second: short quick steps (speedLimit)
+        // The body ahead of its feet (Kees 2026-11-29, the stairs proof: off the foot of the flight at a run the body sped up to
+        // the run's 2.8 m/s while both feet were still 0.9 m back on the last treads, the hips 44 cm down to reach them): while the
+        // front foot too is more than catchUpLag of the leg's length behind the body, speedLimit() is at most catchUpSpeed.
+        float catchUpLag = 0.5f;
+        // The body leads the steps (Kees 2026-11-29: "the body shift and weight determine the step, not the legs"): a step is
+        // due once the body's capture point (where it would have to stand to stop: speed x sqrt(hip height / g), Pratt et al.
+        // 2006) reaches captureMargin m short of the standing foot.
+        float captureMargin = 0.05f;
+        float catchUpSpeed = 0.8f; // m/s
         float maxCadenceDown = 2.5f; // the most steps a second the gait follows down stairs, a tread a step; faster is a jog (the clip's legs). At 3.4 the feet fell 0.5 m behind the body (walk16 film: the trailing foot flicked to hip height)
         // m a step may rise at most going up: two treads a step only where two risers are no higher (2026-11-29, Kees on
         // the starter's 25 cm risers: two at a time was a 50 cm lunge, the hips low behind the front foot, "it doesn't look
@@ -139,12 +150,15 @@ public:
     void update(const glm::vec3& body, const glm::vec3& velocity, const glm::vec3& facing, const glm::vec3 ankles[2], bool grounded,
                 const Ground& ground, float dt);
     void reset();
+    // Where the player means to go this frame (world velocity: the stick's direction times the pace asked for), before
+    // update(). The steps are planned for it (the legs lead, the body follows); zero = from the body's own velocity.
+    void setIntent(const glm::vec3& velocity) { m_intent = velocity; }
 
     // 0 = the walk clip's feet, 1 = the stair gait's (eased in and out).
     float weight() const { return m_weight; }
     // The quickest body speed (m/s) the legs can follow on these stairs (steps a second x the treads a step x the tread's depth); 0 when
     // not known. A game's controller keeps the body under it: faster than the feet can step, the legs stretch past their range.
-    float speedLimit() const { return m_speedLimit; }
+    float speedLimit() const { return m_lagging ? (m_speedLimit > 0.0f ? std::min(m_speedLimit, m_s.catchUpSpeed) : m_s.catchUpSpeed) : m_speedLimit; }
     // Treads a step going up a flight with risers this high: 2 where two risers stay within maxStepRise, else 1.
     int treadsUp(float riser) const { return riser > 0.0f && 2.0f * riser > m_s.maxStepRise + 1e-3f ? 1 : 2; }
     // True while a jog down has the stair gait stand aside (the clip's legs and the foot probes carry it).
@@ -195,6 +209,7 @@ private:
     Settings m_s;
     Foot m_foot[2];
     float m_speedLimit = 0.0f;
+    bool m_lagging = false; // the feet behind the body by more than catchUpLag (speedLimit)
     float m_flightDepth = 0.3f;        // m: the tread depth of the flight ahead
     bool m_jog = false; // a jog down: the clip's legs carry the flight
     float m_weight = 0.0f;
@@ -204,7 +219,8 @@ private:
     float m_hold = 0.0f, m_stillFor = 0.0f;
     glm::vec3 m_dir{0.0f, 0.0f, -1.0f}; // the walk's direction (horizontal unit)
     glm::vec3 m_origin{0.0f};           // where along-the-walk distances are measured from
-    float m_speed = 0.0f;               // the body's speed along the walk, smoothed
+    float m_speed = 0.0f;               // the pace along the walk the steps are planned for (body or intent), smoothed
+    glm::vec3 m_intent{0.0f};           // setIntent
     float m_sinceLanding = 1.0f;        // s since a foot last landed
     unsigned m_landings = 0;
     int m_lastStepper = -1;

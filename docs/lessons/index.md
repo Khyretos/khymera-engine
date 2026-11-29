@@ -122,7 +122,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (60)
+### animation (62)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -176,6 +176,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The stance leg carries the weight and stays planted](animation/stance-leg-carries-the-weight.md) | fix | 122b, 121 | Feet dragged over the ground on the walking tour. The stance leg must carry the weight and stay planted while the body is pushed from it. |
 | [Standing on stairs, the flat-ground foot placer no longer squats the hips](animation/standing-on-stairs-the-flat-ground-hips-drop-is-off.md) | fix | 122 | Kees on the renamed build (walk_demo): stopped on the stone stairs, the body sat in a deep kneel, one knee nearly on the lower tread. In the cloud the hips stood 15 cm under a flat-ground stand, the stair raise maxed out at its 15 cm. |
 | [Every flight gets the stair gait, steep risers one tread a step, never the clip going up](animation/steep-stairs-step-one-tread-at-a-time.md) | fix | 122 | Kees on the web demo (starter, 25 cm risers): the feet clip through the steps, he struggles up them sprinting, the body sits back between two treads. Traced: the stair gait never came on there; the clip feet went 18-24 cm into the steps. |
+| [Off the foot of a flight at a run, the feet catch up and come together, no split](animation/stopping-at-the-foot-of-the-stairs-the-feet-come-together.md) | fix | 122 | The stairs proof (tools/anim_weight/stairs_proof.sh) caught it: after the run down the body stood at the foot of the stairs in a split, both feet 0.9 m back, the hips 45 cm down, then walked up the stairs on its knees. The old build did the same. |
 | [The racket face meets the ball, on the ball's own frame](animation/the-racket-meets-the-ball.md) | fix | 199 | The racket swung past the ball: the stroke was timed to the swing's own clock and posed in body space, so the face was centimetres to half a metre away when the ball left it. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | fix | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |
@@ -185,6 +186,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
 | [Look at the frames, not only the numbers: a better score hid a leg thrown back](animation/look-at-the-frames-not-only-the-numbers.md) | method | 218 | A stair gait change lowered the verifier's twitch count (304 to 180 frames going down) and evened the steps (76% to 82%), yet the trailing leg was held straight back at hip height for several frames: no check covered it, the thigh's 155 degree cone let it pass. |
+| [On stairs the body's momentum calls the step, and the landing is chosen once at lift-off](animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot.md) | method | 122 | Kees 2026-11-29: the stair gait held the feet planted and dragged them after the body. The body's weight shift and momentum should lead and call each step; the swing leg lifts first, then finds its tread within reach and plants; at least one leg can always hold the body straight. |
 | [Verify procedural motion frame by frame: which body part broke which rule](animation/verify-procedural-motion-frame-by-frame.md) | method | 218 | Bad poses (a sledge hand off the handle, an arm through the body, both feet ahead) were found by eye, one video at a time, and nothing said which setting caused them. |
 
 ### camera (11)

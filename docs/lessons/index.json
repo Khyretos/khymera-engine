@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 60
+   "count": 62
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 439,
+ "count": 441,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -238,8 +238,10 @@
   "122": [
    "animation/a-fast-turn-steadies-the-swinging-arms",
    "animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs",
+   "animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot",
    "animation/standing-on-stairs-the-flat-ground-hips-drop-is-off",
-   "animation/steep-stairs-step-one-tread-at-a-time"
+   "animation/steep-stairs-step-one-tread-at-a-time",
+   "animation/stopping-at-the-foot-of-the-stairs-the-feet-come-together"
   ],
   "122b": [
    "animation/hands-stop-at-surfaces",
@@ -3007,6 +3009,31 @@
    "words": 36
   },
   {
+   "id": "animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot",
+   "title": "On stairs the body's momentum calls the step, and the landing is chosen once at lift-off",
+   "area": "animation",
+   "kind": "method",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "122"
+   ],
+   "tags": [
+    "stairs",
+    "stair-gait",
+    "capture-point",
+    "intent",
+    "legs-lead",
+    "stairs-proof"
+   ],
+   "what": "Kees 2026-11-29: the stair gait held the feet planted and dragged them after the body. The body's weight shift and momentum should lead and call each step; the swing leg lifts first, then finds its tread within reach and plants; at least one leg can always hold the body straight.",
+   "why": "A step timed only to the body's planned stride came late when the body sped up, so the body passed its standing foot and the hips sat down to reach back.",
+   "how": "StairGait::planStep: a step is also due once the capture point (speed x sqrt(hip height / g), Pratt et al. 2006) reaches captureMargin (0.05 m) short of the standing foot. The swing lifts before it travels (the foot goes up first, then along). The player's intent (stick x pace, PlayerBody::setIntent) sets the walk direction and keeps the pace from falling under it. Tried and dropped, measured on the stairs proof: choosing the landing again every frame until the foot was up at stepping height (squat frames 541 without, 877 with: the front foot landed two treads ahead walking up); taking the pace from the intent alone instead of the larger of intent and the capsule (1854).",
+   "source": "Pratt, Carff, Drakunov, Goswami, Capture Point: A Step toward Humanoid Push Recovery (Humanoids 2006); stairs proof runs 2026-11-29 (tools/anim_weight/stairs_proof.sh)",
+   "path": "animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot.md",
+   "words": 28
+  },
+  {
    "id": "animation/plan-each-step-onto-one-tread",
    "title": "Stairs: plan each step as the foot lifts, so the whole sole lands on one tread",
    "area": "animation",
@@ -3587,6 +3614,33 @@
    "source": "tests/test_stair_gait.cpp TheStarterStairsAreWalkedTreadByTreadAtEveryPace; the starter game traced with KHY_STAIR_TRACE=1 + tools/anim_weight/stair_trace.py --z0 -1.8 --depth 0.4 --rise 0.25 --count 8",
    "path": "animation/steep-stairs-step-one-tread-at-a-time.md",
    "words": 68
+  },
+  {
+   "id": "animation/stopping-at-the-foot-of-the-stairs-the-feet-come-together",
+   "title": "Off the foot of a flight at a run, the feet catch up and come together, no split",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "122"
+   ],
+   "tags": [
+    "stairs",
+    "stair-gait",
+    "run",
+    "stop",
+    "split",
+    "walk_demo",
+    "stairs-proof"
+   ],
+   "what": "The stairs proof (tools/anim_weight/stairs_proof.sh) caught it: after the run down the body stood at the foot of the stairs in a split, both feet 0.9 m back, the hips 45 cm down, then walked up the stairs on its knees. The old build did the same.",
+   "why": "(1) Standing, the stair gait never stepped: a step was only due with the body moving (speed over 0.05 m/s), so a foot left far behind stayed planted. (2) Off the last tread the controller's pace limit rose to the run's 2.8 m/s while both feet were still on the treads 0.9 m back.",
+   "how": "StairGait: standing with the feet more than 0.3 m apart along the walk, the foot further from the body steps beside the other. With both feet down behind the body by more than catchUpLag (0.5) of the leg, speedLimit() is at most catchUpSpeed (0.8 m/s) until a step lands ahead again.",
+   "purpose": "Running down a flight and stopping at its foot, the body stands with its feet together under it, not in a split with one foot left on the last tread.",
+   "source": "stairs proof runs before and after (walk_demo START=stairsproof), report.md per part",
+   "path": "animation/stopping-at-the-foot-of-the-stairs-the-feet-come-together.md",
+   "words": 15
   },
   {
    "id": "animation/the-racket-meets-the-ball",

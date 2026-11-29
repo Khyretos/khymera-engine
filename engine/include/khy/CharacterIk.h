@@ -385,6 +385,9 @@ public:
         m_stairWalking = walking;
         m_stairGround = std::move(ground);
     }
+    // Where the player means to go this frame (world velocity), before apply(): the stair gait plans its steps for it
+    // (StairGait::setIntent). Not given, the body's own velocity.
+    void setIntent(const glm::vec3& velocity) { m_stair.setIntent(velocity); }
     // The stair gait.
     const StairGait& stairGait() const { return m_stair; }
     float stairDrop() const { return m_stairDrop; } // m the stair gait lowered the hips this frame

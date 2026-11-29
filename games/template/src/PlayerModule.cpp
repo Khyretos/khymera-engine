@@ -696,7 +696,12 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     khy::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
-    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, !m_ride.riding(), dt); // seated: the copy shows
+    if (m_mannequin) {
+        // Where the player means to go (the stick times the pace asked for): the stair gait's steps lead with it.
+        const khy::Locomotion::Settings& ls = m_loco->settings();
+        m_mannequin->setIntent(li.move * (li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed));
+        m_mannequin->update(*m_loco, world, m_player, drawFeet, !m_ride.riding(), dt);
+    } // seated: the copy shows
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {

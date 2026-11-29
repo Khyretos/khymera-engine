@@ -23,6 +23,7 @@ float along(const glm::vec3& p, const glm::vec3& origin, const glm::vec3& dir) {
 void StairGait::reset() {
     m_weight = 0.0f;
     m_active = false;
+    m_lagging = false;
     m_treads.clear();
     m_lastStepper = -1;
     m_sinceLanding = 1.0f;
@@ -284,7 +285,10 @@ bool StairGait::planStep(int i, float speed, bool force) {
         // (two treads a step only: one tread a step at a run, a foot landing with the body 0.7 of it behind sat the hips down
         // 9 cm to reach it, the starter stairs 2026-11-29)
         const float behind = speed > m_s.runBody && !m_down && ti - frontTread >= 2 ? 0.7f : 0.5f;
-        if (!force && speed * D < s - behind * b - 0.02f) return false;
+        // Due when the swing timed to the body says so, or sooner when the body's capture point has reached the standing
+        // foot (the body would fall past it: the leg goes before the body, Settings::captureMargin).
+        const float capture = speed * std::sqrt(std::max(0.3f, m_s.hipHeight) / 9.81f);
+        if (!force && speed * D < s - behind * b - 0.02f && capture < frontS - m_s.captureMargin) return false;
         // The sole lands on the ground under it (the highest sample heel to toe), not on the
         // tread's height: a long "tread" (the floor at the foot of the stairs) may be a slope that
         // goes on rising (the dunes past walk_demo's stairs: its far end 1 m over the landing).
@@ -365,21 +369,28 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // A jump, a fall or a climb: the clip's legs at once. Switched off: eased back.
         m_weight = !grounded ? 0.0f : m_weight * (1.0f - fade(dt, m_s.blendOut));
         m_fadingOut = true;
+        m_lagging = false;
         if (m_weight < 1e-3f) {
             m_weight = 0.0f;
             m_active = false;
         }
         return;
     }
-    // The walk's direction: where the body goes (facing when it stands), held while a foot flies.
+    // The walk's direction: where the player means to go (setIntent), else where the body goes (facing when it stands),
+    // held while a foot flies. Intention leads (Kees 2026-11-29: "move the legs first and the body follows"): turning about
+    // at the head of a flight, the steps go down it from the first one, not after the body has turned and set off.
     glm::vec3 v(velocity.x, 0.0f, velocity.z);
     const float vlen = glm::length(v);
-    glm::vec3 want = vlen > 0.25f ? v / vlen : glm::vec3(facing.x, 0.0f, facing.z);
+    const glm::vec3 intent(m_intent.x, 0.0f, m_intent.z);
+    const float ilen = glm::length(intent);
+    glm::vec3 want = ilen > 0.25f ? intent / ilen : vlen > 0.25f ? v / vlen : glm::vec3(facing.x, 0.0f, facing.z);
     if (glm::length(want) < 1e-3f) want = m_dir;
     want = glm::normalize(want);
     if (swinging() < 0 || !m_active) m_dir = glm::normalize(m_dir + (want - m_dir) * (m_active ? fade(dt, 10.0f) : 1.0f));
     m_origin = body;
-    m_speed += (std::max(0.0f, glm::dot(v, m_dir)) - m_speed) * fade(dt, 8.0f);
+    // The pace the steps are planned for: the body's or the player's wish, whichever is more (starting, the legs go first;
+    // stopping, they still catch the body).
+    m_speed += (std::max({ 0.0f, glm::dot(v, m_dir), glm::dot(intent, m_dir) }) - m_speed) * fade(dt, 8.0f);
     profile(m_origin, m_dir, ground);
 
     // Stairs here: a riser near the body or between the feet.
@@ -509,6 +520,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     if (!m_active) {
         m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight);
         m_fadingOut = true;
+        m_lagging = false;
         return;
     }
 
@@ -521,13 +533,17 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // fell 0.18 m behind it (218-36 stairs-5). The swing runs faster as the pace passes the planned one.
         const float quicken = std::clamp(m_speed / f.planSpeed, 1.0f, 3.0f);
         f.t = std::min(1.0f, f.t + quicken * dt / std::max(0.05f, f.duration));
+        // (Its landing is chosen once, at lift-off. Choosing it again every frame until the foot was up at stepping height, from
+        // where the body would be then, put it two treads ahead walking up and sat the hips down to reach it: the stairs proof
+        // 2026-11-29, 927 squat frames to 877 with it, 541 without.)
         // A step over two treads or more (running): along and up together, over the steps: the sole is kept `clearance` over every edge
         // under it and, ahead of the toe, over a cone that rises kRiseAhead m per m nearer to it, so
         // the foot lifts as it comes to a riser, clear of it in time (Kees: "lift up your feet
         // enough for you to be able to reach the next step"). (The first flight rose to its peak
         // first: on a run's two-tread steps that put the foot at the hip's height while still
         // under the body, the knee folded flat and the leg turned over in one frame.)
-        const float p = smooth((f.t - 0.08f) / 0.84f);
+        // (a step to the next tread lifts first and travels after: the leg goes up before it goes along)
+        const float p = f.overSteps ? smooth((f.t - 0.08f) / 0.84f) : smooth((f.t - 0.15f) / 0.77f);
         glm::vec3 at = f.from + (f.to - f.from) * p;
         float envNeed = -1e9f; // the over-the-steps cone's height, eased in below with the toe probe's
         if (!f.overSteps) {
@@ -643,6 +659,21 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // A body that has gone on so far that no step is in reach any more (pushed, a stall): the
         // foot behind steps anyway, the nearest tread, rather than staying behind.
         if (!planStep(back, m_speed) && -along(m_foot[back].at, m_origin, m_dir) > 0.8f * m_s.legLength) planStep(back, m_speed, true);
+    }
+    // Both feet behind the body (the front one too) by more than catchUpLag: the body is held back until a step lands
+    // ahead again (decided with both feet down, kept through the swing).
+    if (flying < 0) {
+        const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
+        m_lagging = -std::max(s0, s1) > m_s.catchUpLag * m_s.legLength;
+    }
+    if (flying < 0 && m_sinceLanding > pause && m_speed <= 0.05f) {
+        // Standing: feet left far apart come together. (Kees 2026-11-29, the stairs proof: stopped at the foot of the
+        // stairs after a run down, the foot behind stayed planted 0.9 m back, no step being due with the body still, and the
+        // hips went down 45 cm to reach it: a split, then a walk up on the knees.) The foot further from the body steps
+        // beside the other, as a person who stops brings the back foot up.
+        constexpr float kSettleApart = 0.3f; // m along the walk between the feet that a standing body closes
+        const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
+        if (std::abs(s0 - s1) > kSettleApart) planStep(std::abs(s0) > std::abs(s1) ? 0 : 1, 0.0f, true);
     }
     if (!stairs && !keep) {
         // Off the stairs, both feet on one floor: back to the walk clip's feet (eased, and done
