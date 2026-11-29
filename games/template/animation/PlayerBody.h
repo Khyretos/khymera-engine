@@ -182,7 +182,7 @@ public:
     };
     void setWeight(const Weight& w);
     // Task 122i: the stair gait has the legs (stairs here): PlayerModule walks at a stair's pace.
-    bool onStairs() const { return m_weight.stairGait && m_ik.stairGait().active(); }
+    bool onStairs() const { return m_weight.stairGait && (m_ik.stairGait().active() || (m_ik.stairGait().jogging() && m_ik.stairGait().goingDown())); }
     bool stairsDown() const { return m_ik.stairGait().goingDown(); }
     // The quickest body speed the stair gait's legs can follow on this flight (m/s), 0 off the stairs: a safety net for the controller,
     // not a pace (the walk and the jog go at their own speed up to it, skipping treads).

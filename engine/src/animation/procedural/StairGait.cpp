@@ -1,5 +1,4 @@
 // Credit: see kke/StairGait.h.
-#include <cstdlib>
 #include "kke/StairGait.h"
 #include "kke/Index.h"
 
@@ -414,8 +413,10 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         if (run >= std::max(1, m_s.minRisers)) stairs = true;
     }
     // Up or down: the first riser ahead of the body.
+    size_t first = 0;
     for (size_t t = 1; t < m_treads.size(); ++t)
         if (m_treads[t].s0 > -0.2f && std::abs(m_treads[t].y - m_treads[t - 1].y) >= m_s.riserMin) {
+            first = t;
             m_down = m_treads[t].y < m_treads[t - 1].y;
             // The flight's tread depth from whole treads only: the last tread the samples reach is cut off at lookAhead
             // (2026-11-29, the starter game's stairs: a 0.18 m stub read as the flight's depth set the pace limit to
@@ -430,18 +431,43 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             if (depth > 0.0f) m_flightDepth = std::clamp(depth, 0.2f, 0.6f);
             break;
         }
-    // A jog down (faster than the legs can follow a tread a step, speedLimit): not this gait. Two-tread steps down measured past
-    // the hip's range (121 hard frames at 1.9 m/s) and quick one-tread steps left the feet 0.5 m behind the body (walk16 PC
-    // film: the trailing foot flicked to hip height); the clip's legs with the foot floor probe did better at full speed.
-    // Decided as the flight comes (not mid-flight: a hand-over through the speed ramp measured worse than either) and kept until
-    // the flight is behind.
+    // A jog (faster than the legs can follow, speedLimit): not this gait, the clip's legs carry it.
+    // Down: two-tread steps measured past the hip's range (121 hard frames at 1.9 m/s) and quick one-tread steps left the feet
+    // 0.5 m behind the body (walk16 PC film: the trailing foot flicked to hip height); the clip's legs with the foot floor probe
+    // did better at full speed.
+    // Up: only a short rise (at most maxJogRisers risers, then a floor): a run onto a two-step platform with the gait's steps went
+    // down on its knees and slid (b12 PC film, walk_demo TOUR run, 2026-11-29); the 27 Nov build ran it with the clip's legs and
+    // was clean. A whole flight up still steps (the clip's legs ran through the treads: toes 18-24 cm in the steps at a run, the
+    // web demo, 2026-11-29), and the controller holds the pace to what its steps follow (speedLimit).
+    // Decided as the flight comes, or standing at its head with both feet on the top floor (b12 PC film, walk_demo stairsdown
+    // sprint: started standing at the top, the gait was already on, never handed the jog over and stepped 1.8 m/s down a
+    // 1.0 m/s flight: the legs folded under), not mid-flight: a hand-over through the speed ramp measured worse than either.
+    // Kept until the flight is behind.
     {
-        const float limit = m_flightDepth * m_s.maxCadenceDown; // (the pace the gait's steps can follow down)
-        if (!stairs || !m_down) m_jog = false;
-        // Down only. Up, a jog was carried by the clip's legs too (2026-11-25), and those legs ran through the treads (2026-11-29,
-        // the web demo: toes 18-24 cm in the steps at a run and a sprint, "he struggles a lot trying to get up the stairs"): up the
-        // gait always steps, and the controller holds the pace to what its steps follow (speedLimit).
-        else if (!m_active && !m_jog) m_jog = limit > 0.0f && m_speed > limit * 1.05f;
+        int risers = 0;
+        bool shortRise = false;
+        if (first > 0 && !m_down) {
+            const float end = -m_s.lookBehind + float(m_h.size() - 1) * m_s.sample;
+            for (size_t u = first; u < m_treads.size(); ++u) {
+                if (m_treads[u].y - m_treads[u - 1].y >= m_s.riserMin) ++risers;
+                else if (std::abs(m_treads[u].y - m_treads[u - 1].y) >= m_s.riserMin) break; // down again
+                const bool top = m_treads[u].s1 - m_treads[u].s0 >= m_s.jogTopFloor || m_treads[u].s1 >= end - 0.5f * m_s.sample;
+                if (top && (u + 1 >= m_treads.size() || m_treads[u + 1].y - m_treads[u].y < m_s.riserMin)) {
+                    shortRise = risers <= m_s.maxJogRisers;
+                    break;
+                }
+                if (risers > m_s.maxJogRisers) break;
+            }
+        }
+        const float limit = m_down ? m_flightDepth * m_s.maxCadenceDown : 2.0f * m_flightDepth * m_s.maxCadence;
+        const bool standingTop = m_active && first > 0 &&
+                                 std::abs(m_foot[0].floor - m_treads[first - 1].y) < 0.5f * m_s.riserMin &&
+                                 std::abs(m_foot[1].floor - m_treads[first - 1].y) < 0.5f * m_s.riserMin;
+        if (!stairs || (!m_down && !shortRise && !m_jog)) m_jog = false;
+        else if (!m_jog && (!m_active || standingTop)) {
+            m_jog = limit > 0.0f && m_speed > limit * 1.05f;
+            if (m_jog) m_active = false; // (at the head of the flight: both feet go back to the clip, eased out, as if it had never come on)
+        }
         if (m_jog) stairs = false;
     }
     const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;

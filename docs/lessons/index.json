@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 58
+   "count": 59
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 436,
+ "count": 437,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -237,6 +237,7 @@
   ],
   "122": [
    "animation/a-fast-turn-steadies-the-swinging-arms",
+   "animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs",
    "animation/steep-stairs-step-one-tread-at-a-time"
   ],
   "122b": [
@@ -1583,6 +1584,33 @@
    ],
    "path": "animation/a-riser-is-climbed-eased-never-in-one-frame.md",
    "words": 143
+  },
+  {
+   "id": "animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs",
+   "title": "A run onto a short rise and a sprint down go to the clip legs, not the stair gait",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-29",
+   "tasks": [
+    "122"
+   ],
+   "tags": [
+    "stairs",
+    "stair-gait",
+    "sprint",
+    "run",
+    "jog",
+    "regression",
+    "walk_demo"
+   ],
+   "what": "b12 on the PC (walk_demo): running onto a two-step platform the knees went down and slid for 0.8 s; sprinting down from a standing start the legs folded under near the bottom. The 27 Nov build was clean.",
+   "why": "(1) b12 made every rise up a stepped flight (no jog hand-over going up); a run onto a two-riser platform then stepped two treads at a pace the gait times for a flight, and the body ran on past the feet. (2) The jog hand-over going down was only decided while the gait was off; a standing start at the head of the flight had the gait on already, so 1.8 m/s was stepped down a flight its steps follow at 1.0 m/s and the feet fell behind.",
+   "how": "StairGait: up, a jog onto a rise of at most maxJogRisers (2) risers ending on a floor (a tread of jogTopFloor 0.6 m or more) goes to the clip's legs again; a longer flight is still stepped. Down, the hand-over is also decided standing at the head of the flight (both feet on the top floor), and turns the gait off there. The starter's controller keeps a stair's pace while a jog goes down (PlayerBody::onStairs counts jogging down).",
+   "purpose": "Running onto a two-step platform keeps the run (no knees down and slide), and sprinting down a flight from a standing start keeps the legs under the body (no fold at the bottom).",
+   "source": "walk_demo cloud shots, TOUR=1 START=run and START=stairsdown SPRINT=1, before and after, against the 27 Nov build (bac40b1d0)",
+   "path": "animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs.md",
+   "words": 100
   },
   {
    "id": "animation/a-standing-step-starts-where-the-foot-is",
