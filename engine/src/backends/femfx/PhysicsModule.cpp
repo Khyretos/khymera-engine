@@ -282,10 +282,10 @@ void WaitForSyncEvent(AMD::FmSyncEvent* event) {
 
 void TriggerSyncEvent(AMD::FmSyncEvent* event) {
     auto* e = reinterpret_cast<SyncEvent*>(event);
-    {
-        std::lock_guard<std::mutex> lock(e->mutex);
-        e->triggered.store(true, std::memory_order_release);
-    }
+    // Notify under the lock: the waiter destroys the event as soon as it has the lock and sees it triggered
+    // (it needn't have slept), so nothing of the event may be touched after the unlock.
+    std::lock_guard<std::mutex> lock(e->mutex);
+    e->triggered.store(true, std::memory_order_release);
     e->cv.notify_all();
 }
 
