@@ -36,7 +36,7 @@ each program large before debug info.
 ## How to check it
 
 Build, then `ls -l build/bin/demos/*`: programs are about half the size they
-were. The Windows download: `unzip -l dist/kk-engine-*-windows-x86_64.zip`
+were. The Windows download: `unzip -l dist/khymera-engine-*-windows-x86_64.zip`
 shows small .exe files.
 
 ## Lesson

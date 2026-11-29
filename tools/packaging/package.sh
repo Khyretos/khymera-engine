@@ -22,7 +22,7 @@
 # runtime/assets/ (DIR/synty -> runtime/assets/synty, ...). Such a package is private: only
 # the builds of the same bake (the same .khy-art.key and .khy-art.build) can read it.
 #
-# Output: <out>/kk-engine-<version>-<platform>-<arch>.{tar.gz|zip} plus a
+# Output: <out>/khymera-engine-<version>-<platform>-<arch>.{tar.gz|zip} plus a
 # .sha256 next to it. The archive holds one folder laid out like the build's
 # bin/ (docs/WHERE_IS_WHAT.md): editor/, games/, demos/, benchmark/, tools/,
 # runtime/ (the shared shaders, fonts, manifests...), lib/ (Linux, macOS),
@@ -106,7 +106,7 @@ case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$a
 [ "$platform" != macos ] || python="" # the macOS app carries no Python
 [ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens khy_demo)"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
-name="kk-engine-$version-$platform-$arch"
+name="khymera-engine-$version-$platform-$arch"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 stage="$out/$name"

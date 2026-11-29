@@ -17,6 +17,8 @@ disableKinds = ["taxonomy", "term"]
   makerSite = "https://kreative-kompas.com/"
   github = "https://github.com/Khyretos/kk-engine"
   releases = "https://github.com/Khyretos/kk-engine/releases"
+  # What is true about the public copy today, shown next to the clone commands. Empty it once the newest code is pushed.
+  githubNote = "The public copy on GitHub is from 12 November 2026, before the engine's new name; newer work is not published there yet."
   kofi = "https://ko-fi.com/khyretos"
   docs = "/docs/"
   author = "Kees Rodriguez"

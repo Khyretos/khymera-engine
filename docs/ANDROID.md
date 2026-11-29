@@ -12,8 +12,8 @@ developer account and isn't done by any script here.
 ## Getting the APK
 
 - **From a release** (for friends): the Releases page has
-  `kk-engine-<version>-android-arm64.apk` (the demos) and
-  `kk-engine-benchmark-<version>-android-arm64.apk` (the benchmark).
+  `khymera-engine-<version>-android-arm64.apk` (the demos) and
+  `khymera-engine-benchmark-<version>-android-arm64.apk` (the benchmark).
 - **From the latest build** (needs a GitHub login): on the repository's
   **Actions** tab, open **CI**, click the newest run with a green tick,
   and under **Artifacts** at the bottom download **khy-android-arm64**. It
@@ -37,8 +37,8 @@ the new APK was signed with a different key: uninstall the old one first.
 
 | APK | What it holds |
 |---|---|
-| `kk-engine-<version>-android-arm64.apk` (Releases) | Every demo, with a list to pick one from |
-| `kk-engine-benchmark-<version>-android-arm64.apk` (Releases) | **Khymera Benchmark**: plays every demo and sends back the results (below) |
+| `khymera-engine-<version>-android-arm64.apk` (Releases) | Every demo, with a list to pick one from |
+| `khymera-engine-benchmark-<version>-android-arm64.apk` (Releases) | **Khymera Benchmark**: plays every demo and sends back the results (below) |
 | a single-game APK (`--game NAME`) | One game that starts straight away |
 
 Each game in an APK is its own library (`lib<game>.so`) with the engine
@@ -164,8 +164,8 @@ The same bake that makes a private PC download with the demos' Synty art
 
 ```
 tools/bake --assets ~/Synty --only android      # or no --only: every platform at once
-# -> dist/kk-engine-demos-friends-<date>-with-art-android-arm64.apk
-#    dist/kk-engine-benchmark-friends-<date>-with-art-android-arm64.apk
+# -> dist/khymera-engine-demos-friends-<date>-with-art-android-arm64.apk
+#    dist/khymera-engine-benchmark-friends-<date>-with-art-android-arm64.apk
 ```
 
 The art goes in cooked for that bake's key, like the PC download. Send

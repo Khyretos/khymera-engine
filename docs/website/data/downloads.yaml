@@ -1,13 +1,19 @@
 # The Download page (/download/). A platform shows "Coming soon" until it has a url: put the release file's address,
-# its version, date and SHA-256 here once a build is approved for release (docs/RELEASES.md).
+# its version, date and SHA-256 here once a build is approved for release (docs/RELEASES.md). A platform with `play`
+# links to something usable today instead.
 version: ""
 date: ""
 changelog: /devlog/
+# An earlier public build, mentioned until the first Khymera release (remove it then).
+older:
+  version: v0.1.0-alpha
+  date: September 2026
+  note: "an early alpha under the engine's old name, Kreative Kompas Engine, far behind today's engine"
 platforms:
   - id: windows
     name: Windows
     icon: ti ti-brand-windows
-    file: "kk-engine-<version>-windows-x86_64.zip"
+    file: "khymera-engine-<version>-windows-x86_64.zip"
     url: ""
     sha256: ""
     requirements:
@@ -18,7 +24,7 @@ platforms:
   - id: linux
     name: Linux
     icon: ti ti-brand-debian
-    file: "kk-engine-<version>-linux-x86_64.tar.gz"
+    file: "khymera-engine-<version>-linux-x86_64.tar.gz"
     url: ""
     sha256: ""
     requirements:
@@ -41,6 +47,9 @@ platforms:
     file: "browser export"
     url: ""
     sha256: ""
+    play: demos/
+    playLabel: Play the browser demos
+    playNote: Browser demos to play now
     requirements:
       - A current browser
     note: Games can be exported to the browser; some graphics features are still missing there.

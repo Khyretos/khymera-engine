@@ -90,6 +90,7 @@
         <a class="btn btn-outline" href="{{ "docs/tutorials/" | relURL }}"><i class="ti ti-school"></i> Tutorials</a>
         <a class="btn btn-outline" href="{{ "docs/cookbook/" | relURL }}"><i class="ti ti-book"></i> Cookbook</a>
       </div>
+      {{ with site.Params.githubNote }}<p class="muted">{{ . }} The commands here are for the newest code; the public copy uses the old name (<code>./kke</code>).</p>{{ end }}
     </div>
     <div class="terminal reveal">
       <div class="terminal-bar"><span></span><span></span><span></span><em>bash</em></div>
