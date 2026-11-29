@@ -765,8 +765,6 @@ private:
     bool saveWires(std::string* message = nullptr);
     void levelPanel();
     void healthPanel();
-    // The offer for a project from before the rename (kke.* in its scripts): "Convert to Khymera (khy)", nothing until pressed.
-    void oldNamePopup();
     // KHY_EDITOR_RUN steps of the two panels: health.open=H030, history.file=, history.restore=.
     bool projectStep(const std::string& id);
     void historyPanel();
@@ -1630,7 +1628,6 @@ private:
     mutable std::shared_ptr<MediaState> m_media;
     bool m_showLevel = false; // the Level panel (EditorLevelUi.cpp)
     bool m_showHealth = false;  // Project Health (EditorProjectUi.cpp)
-    bool m_oldNameAsked = false; // File > Convert to Khymera (khy): look again and show the offer (oldNamePopup)
     bool m_showHistory = false; // History (EditorProjectUi.cpp)
     mutable std::shared_ptr<WiresViewState> m_wiresView;
     bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
