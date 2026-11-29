@@ -97,6 +97,11 @@ pays more). Business: Nail collector (nails pay 5x), Haggler (+15% on everything
 night, the wind always (sound library events; silent without the library). A real sand and mud layer that dents and
 piles up is asked of ENGINE.
 
+**Saving** (`scripts/save.lua`, what is kept in `B.save`): your money, level, stats, tools, skills and the tutorial's
+step go into the save slot "progress" (`saves.*`, docs/SAVING.md) when you get paid, level up, buy a tool, learn a skill
+or finish a job, and every 60 s; `scripts/01_state.lua` loads it when the game starts. Play > **New game** in the main
+menu clears it and starts over at the hut. `KKE_OPTION_SAVE=off` saves nothing and always starts fresh (tests).
+
 ## Read first
 
 | File | What |

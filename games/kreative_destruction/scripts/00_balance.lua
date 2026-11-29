@@ -227,4 +227,10 @@ B.skills = {
 B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful = { longest = 1.0, times = 1.5 },
                    nailPay = 5, haggler = 1.15, salvageTint = Vec(1.0, 0.8, 0.2) }
 
+-- M10 (scripts/save.lua): your progress is kept in a save slot, written when something changes (a pay-out, a level, a
+-- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
+B.save = { slot = "progress", every = 60,
+           keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
+                    "skillPoints", "tutorial", "delivered" } }
+
 shared.balance = B

@@ -1,15 +1,36 @@
--- 01_state.lua: the player's progress: money, level, stats, tools (docs/SPEC.md M10 saves it).
+-- 01_state.lua: the player's progress: money, level, stats, tools, skills (docs/SPEC.md M10: save.lua saves it).
 -- Every script reads and changes shared.state; nothing else keeps a copy.
 -- Kept across a script reload (shared survives it), made fresh on a new game.
 
 local B = shared.balance
-if not shared.state then
-  local s = {}
+-- A fresh start's progress (also what "New game" goes back to: save.lua).
+local function fresh(s)
+  -- (keys other scripts keep for themselves, like the hot bar's, stay)
   for k, v in pairs(B.start) do s[k] = v end
   s.tools = { claw = true } -- what you own; the shop (M7) adds to it
   s.tool = "claw"           -- what is in your hands
   s.energy = B.staminaMax(s.stamina) -- the stamina bar now
   s.points = 0              -- level-up points not spent yet (hud.lua)
+  s.skills = {}             -- skills.lua
+  s.skillPoints = B.skillStart or 0
+  s.tutorial = 1            -- foreman.lua
+  return s
+end
+shared.freshState = fresh
+if not shared.state then
+  local s = fresh({})
+  -- M10: what was saved (save.lua) on top; KKE_OPTION_SAVE=off starts fresh and saves nothing (tests).
+  local S = B.save or {}
+  if kke.option("save") ~= "off" and saves and saves.exists and saves.exists(S.slot or "progress") then
+    local data, info = saves.read(S.slot or "progress")
+    if type(data) == "table" then
+      for _, k in ipairs(S.keys or {}) do if data[k] ~= nil then s[k] = data[k] end end
+      s.energy = B.staminaMax(s.stamina)
+      print(("01_state.lua: progress loaded: level %d, $%.2f"):format(s.level or 1, s.money or 0))
+    else
+      print("01_state.lua: the saved progress can't be read (" .. tostring(info) .. "): a fresh start")
+    end
+  end
   shared.state = s
 end
 
