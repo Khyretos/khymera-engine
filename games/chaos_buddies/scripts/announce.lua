@@ -1,0 +1,76 @@
+-- announce.lua: a big banner across the top for everyone (2026-11-30). The first use: a legendary crate
+-- dropping (crates.lua, data/crates.json tiers "announce").
+--   shared.cb.announce(title, line, colour)   colour: a Vec (0..2 per channel, as the crate tints)
+-- It pops in, stays SHOW seconds, fades out over FADE; a new one replaces the old. A chime plays with it
+-- (the engine's own synthesized metal ring: the game has no fanfare sound yet).
+-- KHY_OPTION_ANNOUNCE_TEST=1 shows one 2 s in (for pictures).
+
+shared.cb = shared.cb or {}
+
+local SHOW, FADE = 3.5, 1.0
+
+local banner = ui.open([[
+<rml>
+<head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; }
+  div { display: block; }
+  #box { display: none; position: absolute; top: 210dp; left: 50%; margin-left: -330dp; width: 660dp; padding: 14dp 20dp 16dp 20dp;
+         text-align: center; background-color: #140e1ee6; border-radius: 16dp; border-width: 4dp; border-color: #ffb020; }
+  #title { font-size: 44dp; font-weight: bold; color: #ffc640; font-effect: outline(4dp #1c1424); }
+  #line { font-size: 20dp; color: #f2eee6; margin-top: 4dp; }
+</style></head>
+<body><div id="box"><div id="title"></div><div id="line"></div></div></body>
+</rml>]])
+
+local shownAt = nil
+
+local function hex(c)
+  local function ch(x) return math.max(0, math.min(255, math.floor(math.min(1, x) * 255 + 0.5))) end
+  return string.format("#%02x%02x%02x", ch(c.x), ch(c.y), ch(c.z))
+end
+
+-- (only this script may change its page: other scripts call shared.cb.announce, which queues it for Think)
+local queued = nil
+local function show(title, line, colour)
+  colour = colour or Vec(1, 0.8, 0.2)
+  -- the tint can go past 1 (it brightens the model): scale it back into a colour for the words
+  local top = math.max(colour.x, colour.y, colour.z, 0.001)
+  local c = Vec(colour.x / top, colour.y / top, colour.z / top)
+  ui.text(banner, "title", title or "")
+  ui.text(banner, "line", line or "")
+  ui.property(banner, "title", "color", hex(c))
+  ui.property(banner, "box", "border-color", hex(c))
+  ui.property(banner, "box", "display", "block")
+  ui.property(banner, "box", "opacity", "1")
+  shownAt = khy.time()
+  if shared.cb.feed then shared.cb.feed(title) end
+  if audio and audio.impact then
+    local at = camera and camera.position and camera.position() or Vec(0, 2, 0)
+    audio.impact(at, "Metal", 1)
+    timer.Simple(0.18, function() audio.impact(at, "Metal", 0.8) end)
+  end
+  print("announce: " .. tostring(title) .. " - " .. tostring(line))
+end
+shared.cb.announce = function(title, line, colour) queued = { title, line, colour } end
+
+hook.Add("Think", "cb.announce", function()
+  if queued then
+    local q = queued
+    queued = nil
+    show(q[1], q[2], q[3])
+  end
+  if not shownAt then return end
+  local age = khy.time() - shownAt
+  -- a little pop: bigger for the first 0.25 s
+  local pop = age < 0.25 and (1.25 - age) or 1
+  ui.property(banner, "title", "font-size", string.format("%ddp", math.floor(44 * pop)))
+  if age > SHOW then
+    local a = math.max(0, 1 - (age - SHOW) / FADE)
+    ui.property(banner, "box", "opacity", string.format("%.2f", a))
+    if a <= 0 then ui.property(banner, "box", "display", "none"); shownAt = nil end
+  end
+end)
+
+if khy.option and khy.option("announce_test") == "1" then
+  timer.Simple(2, function() shared.cb.announce("LEGENDARY CRATE INCOMING!", "Worth 5 crates. It lands in the middle.", Vec(2.0, 0.8, 0.15)) end)
+end

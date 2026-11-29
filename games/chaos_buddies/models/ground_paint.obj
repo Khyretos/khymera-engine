@@ -1,0 +1,13 @@
+# Chaos Buddies road paint: a 1 x 1 m white quad (scale it to a line; tint gives it a colour)
+mtllib ground_paint.mtl
+v -0.5 0 -0.5
+v 0.5 0 -0.5
+v 0.5 0 0.5
+v -0.5 0 0.5
+vt 0 0
+vt 1 0
+vt 1 1
+vt 0 1
+vn 0 1 0
+usemtl paint
+f 1/1/1 4/4/1 3/3/1 2/2/1

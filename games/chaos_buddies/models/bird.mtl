@@ -1,0 +1,5 @@
+# bird: dark grey feathers
+newmtl feathers
+Kd 0.12 0.12 0.13
+Ks 0 0 0
+Ns 1

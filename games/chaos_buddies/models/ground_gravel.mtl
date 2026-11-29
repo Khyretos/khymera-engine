@@ -1,0 +1,6 @@
+# gravel yard (Synty POLYGON_NatureBiomes_MeadowForest Gravel_Texture_01)
+newmtl gravel
+Kd 1 1 1
+Ks 0.03 0.03 0.03
+Ns 6
+map_Kd ../assets/synty/POLYGON_NatureBiomes_MeadowForest/Textures/Terrain/Gravel_Texture_01.png

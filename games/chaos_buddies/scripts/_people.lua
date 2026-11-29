@@ -33,16 +33,35 @@ local p1 = {
   hold = function(m, o) if player.hold then return player.hold(m, o) end end,
   holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
   speed = function(x) if player.speedScale then player.speedScale(x) end end,
-  carry = function(...) if player.carry then return player.carry(...) end end,
+  -- Carrying a crate keeps the arms still round it, as with the sledgehammer (Kees 2026-11-27: the arms still
+  -- flailed while walking with a box). The balance arm-waving, the free hand reaching out and the hand touching
+  -- walls are off while it is held, and back on when it is let go. Measured walking 3 s: the hands moved up to
+  -- 0.55 m against the crate with them on, about 0.1 m with them off.
+  carry = function(...)
+    if not player.carry then return end
+    if select("#", ...) > 0 and player.gestures then
+      local holding = (...) ~= nil
+      player.gestures({ balance = not holding, reach = not holding, wallTouch = not holding })
+    end
+    return player.carry(...)
+  end,
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
   windup = function(c, w, o) if player.windup then player.windup(c, w, o) end end,
+  -- a hand out to a point (call each frame with a new point: it follows the path)
+  reach = function(at, o) if player.reach then return player.reach(at, o) end end,
+  -- the head keeps the walk's look instead of turning to the reaching hand (slap.lua)
+  headStill = function(on) if player.gestures then player.gestures({ look = not on }) end end,
   -- the shared two-handed tool (khy/TwoHandTool.h, from Kreative Destruction):
   -- nil until the engine's module is in this game (items.lua then keeps the old swing)
   swing = player and player.swing and function(o) return player.swing(o) end or nil,
   swinging = function() if player.swinging then return player.swinging() end end,
-  stow = player.stow and function(on) player.stow(on) end or nil, -- a two-handed tool on the back (TASKS 1.21)
-  stowed = player.stowed and function() return player.stowed() end or nil,
+  -- a two-handed tool on the back (TASKS 1.21); nil when this build has no player.stow
+  -- (items.lua then hides the item instead)
+  stow = player and player.stow and function(on) player.stow(on) end or nil,
+  stowed = player and player.stowed and function() return player.stowed() end or nil,
   eye = function() return camera.position(), camera.forward() end,
+  -- where the drawn hand is (the slap's touch, hurtboxes.lua); player 2 has none in the engine
+  hand = function(side) if player.hand then return player.hand(side or "right") end end,
   aim = function(on) if player.aim then player.aim(on) end end,
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
   grip = function() if player.grip then return player.grip() end end,
@@ -66,6 +85,9 @@ local q = {
   carry = function(...) if p2.carry then return p2.carry(...) end end,
   strike = function(c, o) p2.strike(c, o) end,
   windup = function(c, w, o) if p2.windup then p2.windup(c, w, o) end end,
+  reach = function(at, o) if p2.reach then return p2.reach(at, o) end end,
+  -- player 2 has no gestures switch in the engine yet: only when it does
+  headStill = function(on) if p2.gestures then p2.gestures({ look = not on }) end end,
   eye = function() return p2.camera() end,
   aim = function(on) if p2.aim then p2.aim(on) end end,
   teleport = function(at, face) p2.teleport(at, face) end,
@@ -89,3 +111,4 @@ shared.cb.count = function()
   shared.cb.each(function() n = n + 1 end)
   return n
 end
+

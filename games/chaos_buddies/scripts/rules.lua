@@ -14,9 +14,10 @@
 -- Hook "MatchOver" (winner, loser) when a base passes win_demolish_pct.
 
 local match = assert(cb.data("match"))
+local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's choices (setup.lua), over match.json
 -- KHY_OPTION_WIN_PCT=<n> for a run (tests): a base that is n% down loses
-local WIN = (tonumber(khy.option and khy.option("win_pct")) or match.win_demolish_pct or 90) / 100
-local TIME_LIMIT = (match.time_limit_min or 0) * 60
+local WIN = (tonumber(khy.option and khy.option("win_pct")) or setup.win_pct or match.win_demolish_pct or 90) / 100
+local TIME_LIMIT = (setup.time_limit_min or match.time_limit_min or 0) * 60
 
 shared.cb = shared.cb or {}
 shared.cb.over = false

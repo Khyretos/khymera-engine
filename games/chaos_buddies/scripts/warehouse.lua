@@ -1,0 +1,134 @@
+-- warehouse.lua: the house in each base as a two-floor warehouse (Kees 2026-11-28: "fill the base with
+-- more stuff, make it look like a real warehouse, and make it have 2 floors so you can watch over the level").
+--
+-- The building itself is the level's (levels/arena.level.json, arena.lua builds it breakable):
+--   walls 8 m high, "red house roof upper floor" + "red house roof stair landing" at 4.2 m,
+--   "red house stair wall" closing the stair lane off the ground floor room, upper windows
+--   ("red house window ..." cuts) toward the field and the yard, a concrete roof on top.
+-- This script adds what is not part of the breakable house:
+--   * steel stairs in the lane along the right wall (x -31.2 at the bottom to -36.8 at the top)
+--   * a yellow railing on the upper floor along the stairwell
+--   * a lamp on each floor
+--   * warehouse props: tall racks along the outer front wall, shelves, pallets, boxes, barrels,
+--     planks, a generator; inside on both floors and in the yard
+-- Things on the upper floor fall when the floor under them is blown away (checked twice a second).
+-- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+
+local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
+local FLOOR2 = 4.2 -- the upper floor's top (the level's "red house roof upper floor")
+local GROUP = { red = "Red base", blue = "Blue base" }
+local M = audio and audio.materials() or {}
+local STEEL_SOUND = M.Steel or M.Metal or 0
+local STEEL, YELLOW = Vec(0.34, 0.37, 0.4), Vec(0.95, 0.75, 0.12)
+
+local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
+local function turn(team, yaw) return team == "red" and yaw or yaw + 180 end
+
+local cache = {}
+local function load(name)
+  if cache[name] == nil then
+    cache[name] = models.load(name) or false
+    if not cache[name] then print("warehouse: no " .. name .. ", left out") end
+  end
+  return cache[name] or nil
+end
+
+local upstairs = {} -- {body, inst, size, x, z, yaw, scale, lift, color}: they fall with the floor
+local count = 0
+
+-- A model standing at height y (red's coordinates), with an invisible box to bump into.
+local function prop(team, name, x, z, yaw, y, scale)
+  local m = load(name)
+  if not m then return end
+  y, scale = y or 0, scale or 1
+  local lo, hi = models.bounds(m)
+  local X, Z = at(team, x, z)
+  local Y = turn(team, yaw or 0)
+  local inst = models.spawn(m, { pos = Vec(X, y - lo.y * scale, Z), yaw = Y, scale = scale, group = GROUP[team] .. "/Warehouse" })
+  local s = (hi - lo) * scale
+  local size = (math.floor(Y / 90 + 0.5) % 2 == 1) and Vec(s.z, s.y, s.x) or s
+  local body = physics.box { pos = Vec(X, y + s.y / 2, Z), size = size, static = true, visible = false }
+  count = count + 1
+  if y > 1 then
+    upstairs[#upstairs + 1] = { body = body, inst = inst, size = size, x = X, z = Z, yaw = Y, scale = scale,
+                                lift = -lo.y * scale - s.y / 2 }
+  end
+end
+
+-- A plain steel block (red's coordinates; a half turn keeps its size).
+local function block(team, x, y, z, size, color, up)
+  local X, Z = at(team, x, z)
+  local body = physics.box { pos = Vec(X, y, Z), size = size, color = color, static = true, material = STEEL_SOUND }
+  if up then upstairs[#upstairs + 1] = { body = body, size = size, x = X, z = Z, color = color } end
+end
+
+for _, team in ipairs({ "red", "blue" }) do
+  -- the stairs: 16 steps of 26 cm up to the landing, each with a yellow nosing on its front edge
+  local STEPS, RUN, LANE_Z = 16, 5.6, -9.35
+  local rise, tread = FLOOR2 / STEPS, RUN / STEPS
+  for k = 1, STEPS do
+    local top = k * rise
+    local x = -31.2 - (k - 0.5) * tread
+    local h = math.min(top, 0.45)
+    block(team, x, top - h / 2, LANE_Z, Vec(tread + 0.01, h, 0.98), STEEL)
+    block(team, x + tread / 2 - 0.03, top + 0.006, LANE_Z, Vec(0.05, 0.012, 0.98), YELLOW)
+  end
+
+  -- the railing along the stairwell on the upper floor (the hole is z -9.85..-8.85, x -36.8..-30.15)
+  for i = 0, 4 do
+    block(team, -36.75 + i * 6.55 / 4, FLOOR2 + 0.5, -8.8, Vec(0.06, 1.0, 0.06), YELLOW, true)
+  end
+  block(team, -33.475, FLOOR2 + 1.0, -8.8, Vec(6.6, 0.06, 0.06), YELLOW, true)
+  block(team, -33.475, FLOOR2 + 0.5, -8.8, Vec(6.6, 0.05, 0.05), YELLOW, true)
+
+  -- a lamp under each ceiling
+  if light and light.point then
+    for _, y in ipairs({ 3.7, 7.7 }) do
+      local X, Z = at(team, -34, -5.5)
+      block(team, -34, y + 0.12, -5.5, Vec(0.9, 0.08, 0.25), Vec(0.95, 0.95, 0.9))
+      light.point { pos = Vec(X, y - 0.2, Z), color = Vec(1, 0.92, 0.78), intensity = 3, range = 9 }
+    end
+  end
+
+  -- the shelves, boxes, barrels, pallets and planks are props.lua's now: one real prop each, loose or breakable
+end
+local _ = prop -- (kept for things that stand still upstairs; props.lua has the rest)
+
+-- The upper floor gone under a thing: it falls (a loose body, the model following it).
+local function supported(u)
+  -- from just under the floor slab up into it (the thing's own box starts above the floor, out of
+  -- reach), at its middle and four points round it: the floor's strips have 2 cm gaps between them
+  local dx, dz = math.min(0.3, u.size.x * 0.4), math.min(0.3, u.size.z * 0.4)
+  for _, o in ipairs({ { 0, 0 }, { dx, dz }, { -dx, dz }, { dx, -dz }, { -dx, -dz } }) do
+    if physics.raycast(Vec(u.x + o[1], FLOOR2 - 0.3, u.z + o[2]), Vec(0, 1, 0), 0.25) then return true end
+  end
+  return false
+end
+local function fall(u)
+  local p = physics.position(u.body)
+  physics.remove(u.body)
+  u.body = physics.box { pos = p, size = u.size, yaw = 0, density = 400, static = false,
+    visible = u.inst == nil, color = u.color, material = STEEL_SOUND }
+  u.falling = true
+  print(string.format("warehouse: no floor under the thing at %.1f %.1f any more: it falls", u.x, u.z))
+end
+
+local nextCheck = khy.time() + 2 -- the house's pieces settled in the world first
+hook.Add("Think", "cb.warehouse", function()
+  local now = khy.time()
+  if now >= nextCheck then
+    nextCheck = now + 0.5
+    for _, u in ipairs(upstairs) do
+      if not u.falling and not supported(u) then fall(u) end
+    end
+  end
+  for _, u in ipairs(upstairs) do
+    if u.falling and u.inst and physics.valid(u.body) then
+      local r = physics.rotation(u.body)
+      models.move(u.inst, physics.position(u.body) + Vec(0, u.lift, 0), u.yaw + r.y, u.scale)
+    end
+  end
+end)
+
+print(string.format("warehouse: stairs, railing, lamps and %d props in both bases (%d things on the upper floors)",
+  count, #upstairs))

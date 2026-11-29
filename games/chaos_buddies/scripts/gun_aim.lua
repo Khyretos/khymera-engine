@@ -1,0 +1,52 @@
+-- gun_aim.lua: aiming a gun raises it (2026-11-28).
+-- Hold aim (right mouse / pad left trigger) with a pistol, SMG, shotgun or bazooka in
+-- your hand and the right arm comes up: the hand goes out in front of the eyes, a
+-- little right of and below the crosshair, so the gun points where you shoot and you
+-- can see it in first person. Let go and the arm goes back down (the gun at your side).
+-- items.lua still zooms the camera in (person.aim) and fires along the crosshair.
+-- Not while you carry a crate, are knocked out, or have the item put away.
+
+shared.cb = shared.cb or {}
+
+local GUNS = { pistol = true, smg = true, shotgun = true, bazooka = true }
+-- where the hand goes, from the eyes (m): out along the look, to the right, down
+local OUT, SIDE, DOWN = 0.6, 0.13, 0.15
+-- third person: from the right shoulder, out along the look
+local SHOULDER_UP, SHOULDER_SIDE, ARM = 1.42, 0.18, 0.55
+
+local function aimingGun(person)
+  if not person.reach or not shared.cb.held then return false end
+  if shared.cb.isDown and shared.cb.isDown(person.id) then return false end
+  if shared.cb.carriedBy and shared.cb.carriedBy(person.id) then return false end
+  local h = shared.cb.held(person.id)
+  if not h or h.stowed or not GUNS[h.key] then return false end
+  return person.held("aim") or shared.cb.aimTest == person.id -- aimTest: checks without a mouse
+end
+
+hook.Add("Think", "cb.gunaim", function()
+  if shared.cb.over then return end
+  shared.cb.each(function(person)
+    if not aimingGun(person) then return end
+    local eye, dir = person.eye()
+    if not eye or not dir then return end
+    local right = dir:cross(Vec(0, 1, 0))
+    if right:length() < 0.05 then return end -- looking straight up or down
+    right = right:normalized()
+    local up = right:cross(dir):normalized()
+    local feet = person.pos()
+    local head = feet + Vec(0, 1.6, 0)
+    local at
+    if (eye - head):length() < 0.8 then
+      -- first person: the eyes are the head
+      at = eye + dir * OUT + right * SIDE - up * DOWN
+    else
+      -- third person: the camera is behind you; the arm reaches out from the shoulder
+      local f = person.facing()
+      if Vec(dir.x, 0, dir.z):normalized():dot(f) < 0.2 then return end -- the body faces away from the aim
+      at = feet + Vec(0, SHOULDER_UP, 0) + right * SHOULDER_SIDE + dir * ARM
+    end
+    person.reach(at, { hand = "right", hold = 0.2 })
+  end)
+end)
+
+print("gun_aim: hold aim with a gun and it comes up to the eye")

@@ -1,0 +1,5 @@
+# road paint: plain white, a little shiny
+newmtl paint
+Kd 0.92 0.92 0.88
+Ks 0.1 0.1 0.1
+Ns 20

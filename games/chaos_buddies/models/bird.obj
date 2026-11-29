@@ -1,0 +1,17 @@
+# Chaos Buddies bird: a dark V seen from below, 0.9 m wingspan, nose along +Z.
+# Both sides drawn (each wing twice, once each way). life.lua flaps it by scaling y.
+mtllib bird.mtl
+v 0 0 0.22
+v 0 0 -0.2
+v -0.45 0.12 -0.08
+v 0.45 0.12 -0.08
+v 0 0.03 -0.32
+usemtl feathers
+f 1 2 3
+f 1 3 2
+f 1 4 2
+f 1 2 4
+f 2 5 3
+f 2 3 5
+f 2 4 5
+f 2 5 4

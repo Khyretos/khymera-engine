@@ -1,0 +1,519 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
+-- ally.lua: a buddy you build at the computer for 2 crates (items.json "ally") that comes down by parachute
+-- onto your pad, then works for your team (2026-12):
+--   guard   an enemy near your pad, near the ally, or running off with a crate: it chases and slaps them
+--   fetch   else it brings loose crates home to your pad (and now and then steals the top one off theirs)
+--   idle    nothing to do: it stands by your pad and tells you about it
+-- Hits (slaps, shots, blasts, hammers) knock it back; health_hits of them send it home for good. One ally a team.
+--
+-- For the other scripts, in shared.cb:
+--   airDrop{model, scale, tint, at, height, speed, yaw, clip, chute, onLand(pos, inst)}  anything that comes by
+--                     parachute (allies now, vehicles later): falls from `height` above `at`, chute on top
+--   summon(team, kind, at) / canSummon(team, kind)   items.lua, when the yellow crates of an order are broken
+--   allies()          -> list of {id, team, pos} of the allies standing now (the rival slaps them too)
+--   allyHit(id, push, from, big)
+
+local items = assert(cb.data("items"))
+shared.cb = shared.cb or {}
+-- (this file loads before arena.lua, "al" < "ar": the bases are looked up when used, not at load)
+local bases = setmetatable({}, { __index = function(_, team) return shared.cb.bases and shared.cb.bases[team] end })
+
+local A = items.ally or {}
+local SPEED = A.speed or 3.2
+local CARRY = ((cb.data("crates") or {}).carry_speed or {})[2] or 0.75
+local SLAP_EVERY = A.slap_every_s or 1.4
+local SLAP_PUSH = A.slap_push or 6
+local SLAP_DAMAGE = A.slap_damage or 4
+local SLAP_REACH = 1.5
+local HITS = A.health_hits or 5
+local GUARD_PAD_M = 14   -- an enemy this close to our pad gets chased
+local GUARD_SELF_M = 6   -- or this close to the ally
+local GUARD_CARRY_M = 18 -- or carrying a crate this close
+local GIVE_UP_S = 10     -- a chase that long without a slap: back to work
+local STEAL_EVERY = 30
+
+local TEAM_NAME = { red = "Red", blue = "Blue" }
+local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not the rival's blue (0.35 0.5 1.0)
+
+-- ---------------------------------------------------------------- what it says
+local LINES = {
+  land = { "Reporting for duty!", "Who ordered the muscle?", "I'm here. Nobody panic.", "Did someone say crates?" },
+  fetch = { "On it, boss.", "Crates! My one true love.", "Fetching. Again.", "Cardboard? No, wood. Even better." },
+  home = { "Delivery!", "Another one for the pile.", "You're welcome." },
+  steal = { "Borrowing this. Forever.", "Finders keepers!", "They won't miss it." },
+  guard = { "Hey! Off our lawn!", "You picked the wrong base, pal.", "Intruder! Slap mode on!", "Put that down!" },
+  slap = { "BAM!", "Learn some manners!", "And stay out!", "Slap delivered." },
+  hit = { "Ow! Rude.", "Hey, I'm on a break!", "That's going in my report.", "Not the face!" },
+  idle = { "All quiet. Suspiciously quiet.", "Guarding. Very hard.", "I could use a crate to carry, you know." },
+  out = { "I'm out! Tell my crates I loved them.", "Calling it a day...", "Ow. OK. Bye." },
+}
+local function line(kind) local l = LINES[kind]; return l[math.random(#l)] end
+
+-- ---------------------------------------------------------------- models
+local body = models.load(A.model or "assets/animations/UAL1_Standard.fbx")
+local clips = {}
+if body then
+  for _, full in ipairs(models.clips(body)) do clips[full:match("[^|]+$")] = full end
+end
+local FRONT = body and models.front(body) or 0
+local chute = models.load((cb.data("crates") or {}).parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(3.4, 3.0, 3.4), "ally parachute") or 1
+
+local function playOn(inst, name, loop, speed)
+  local c = clips[name] or clips.Idle_Loop
+  if inst and c then models.play(inst, c, loop ~= false, speed or 1) end
+end
+
+local function groundUnder(p)
+  local hit = physics.raycast(Vec(p.x, 40, p.z), Vec(0, -1, 0), 80)
+  return hit and hit.pos.y or 0
+end
+
+-- ---------------------------------------------------------------- parachute drops
+local drops = {}
+local queued = {} -- drops asked for by other scripts: made in this script's own hook (it owns the models then)
+local function startDrop(o)
+  if not o.model then return nil end
+  local at = o.at or Vec(0, 0, 0)
+  local floor = groundUnder(at)
+  local d = {
+    pos = Vec(at.x, floor + (o.height or 28), at.z), floor = floor, speed = o.speed or 3.2, yaw = o.yaw or 0,
+    onLand = o.onLand, sway = math.random() * 6,
+  }
+  d.inst = models.spawn(o.model, { pos = d.pos, yaw = d.yaw, scale = o.scale or 1, tint = o.tint })
+  if o.chute ~= false and chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 2.0, 0), scale = CHUTE_SCALE }) end
+  if o.clip then playOn(d.inst, o.clip, true) end
+  drops[#drops + 1] = d
+  return d
+end
+shared.cb.airDrop = function(o) queued[#queued + 1] = o end
+hook.Add("Think", "cb.ally.drops", function(dt)
+  while #queued > 0 do
+    local o = table.remove(queued, 1)
+    if o.start then o.start() else startDrop(o) end
+  end
+  for i = #drops, 1, -1 do
+    local d = drops[i]
+    d.pos = d.pos - Vec(0, d.speed * (dt or 0), 0)
+    local sway = math.sin(khy.time() * 1.3 + d.sway) * 6
+    if d.inst then models.move(d.inst, d.pos, d.yaw + sway) end
+    if d.chute then models.move(d.chute, d.pos + Vec(0, 2.0, 0), sway) end
+    if d.pos.y <= d.floor then
+      table.remove(drops, i)
+      if d.chute then models.remove(d.chute) end
+      if fx and fx.play then fx.play("confetti", d.pos + Vec(0, 0.6, 0)) end
+      if d.onLand then d.onLand(Vec(d.pos.x, d.floor, d.pos.z), d.inst) end
+    end
+  end
+end)
+
+-- ---------------------------------------------------------------- allies
+local allies = {}  -- team -> ally record
+local pending = {} -- team -> true while one is coming down
+
+local function enemyTeam(team) return team == "red" and "blue" or "red" end
+
+local function say(a, text)
+  if not sign then return end
+  local title = TEAM_NAME[a.team] .. " ally"
+  if not a.sign then a.sign = sign.add { pos = a.pos + Vec(0, 2.3, 0), title = title, text = text, reach = 25 }
+  else sign.text(a.sign, title, text) end
+  a.saidAt = khy.time()
+end
+
+local function play(a, name, speed)
+  if a.playing == name then return end
+  a.playing = name
+  playOn(a.inst, name, true, speed)
+end
+
+local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
+-- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
+-- into the base stops short. Then it walks to the door first and opens it (the walk hook below), as you do.
+local function doorPoint(a)
+  local door, base = shared.cb.door, bases[a.team]
+  if not (door and base.door and base.gate) then return nil end
+  local dp = door.pos(a.team)
+  local inside = flatDist(a.pos, base.centre) < flatDist(dp, base.centre)
+  local p = Vec(dp.x, a.pos.y, dp.z) + base.gate.out * (inside and -1.2 or 1.2)
+  return nav.nearest(p) or p, door.isOpen(a.team)
+end
+local function goTo(a, p)
+  if not p then return end
+  a.goal, a.pathAt = p, khy.time()
+  local path, partial = nav.path(a.pos, p)
+  if partial then
+    local dp, open = doorPoint(a)
+    if dp and not open and flatDist(a.pos, dp) > 0.6 then
+      local viaDoor, short = nav.path(a.pos, dp)
+      if viaDoor and not short then path = viaDoor end
+    end
+  end
+  a.path, a.corner = path, 2
+end
+local function stop(a) a.path, a.goal = nil, nil end
+local function facing(a) local r = math.rad(a.yaw); return Vec(math.sin(r), 0, math.cos(r)) end
+
+local function holdAt(a)
+  local w = shared.cb.crateSize()
+  return a.pos + facing(a) * (w * 0.5 + 0.25) + Vec(0, 1.0, 0)
+end
+local function dropCrate(a, push)
+  if not a.held then return end
+  local c = a.held
+  a.held = nil
+  shared.cb.release(c, holdAt(a), a.yaw, push)
+end
+
+local function onPad(team, p)
+  local b = bases[team].pad
+  return p.x >= b.min.x and p.x <= b.max.x and p.z >= b.min.z and p.z <= b.max.z
+end
+
+-- Everyone it may slap: the other team's people, the rival (blue), the other team's ally.
+local function enemies(a)
+  local list = {}
+  local foe = enemyTeam(a.team)
+  if shared.cb.each then
+    shared.cb.each(function(person)
+      if person.team == foe then
+        list[#list + 1] = { id = person.id, pos = person.pos(), carrying = shared.cb.carriedBy and shared.cb.carriedBy(person.id) and true, kind = "person" }
+      end
+    end)
+  end
+  local r = foe == "blue" and shared.cb.rival and shared.cb.rival()
+  if r and r.pos and r.pos.y > -50 then list[#list + 1] = { id = "rival", pos = r.pos, carrying = r.carrying, kind = "rival" } end
+  local other = allies[foe]
+  if other and not other.out then list[#list + 1] = { id = other.id, pos = other.pos, carrying = other.held ~= nil, kind = "ally" } end
+  return list
+end
+
+local function threat(a)
+  local home = bases[a.team].pad.centre
+  local best, bestScore
+  for _, e in ipairs(enemies(a)) do
+    local protected = shared.cb.protectedFor and e.kind ~= "ally" and shared.cb.protectedFor(e.id) > 0
+    if not protected and not (shared.cb.outOfBounds and shared.cb.outOfBounds(e.pos)) then
+      local dPad, dMe = flatDist(e.pos, home), flatDist(e.pos, a.pos)
+      local score = nil
+      if dPad < GUARD_PAD_M then score = dPad end
+      -- whoever hit it, for a few seconds (not just anyone near: it kept slapping the rival it had knocked
+      -- down, every 1.4 s for 25 s, a stun-lock)
+      if a.grudge == e.id and khy.time() < (a.grudgeUntil or 0) and dMe < GUARD_SELF_M then score = math.min(score or 99, dMe) end
+      if e.carrying and dMe < GUARD_CARRY_M then score = math.min(score or 99, dMe * 0.5) end -- crate thieves first
+      if score and (not bestScore or score < bestScore) then best, bestScore = e, score end
+    end
+  end
+  return best
+end
+
+local function pickCrate(a)
+  local best, bestD, steal, stealD
+  local foe = enemyTeam(a.team)
+  for c in pairs(shared.cb.crates or {}) do
+    if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(a.team, c.pos)
+      and not (c.claimedBy and c.claimedBy ~= a.id) then
+      local d = flatDist(c.pos, a.pos)
+      if onPad(foe, c.pos) then
+        if not stealD or d < stealD then steal, stealD = c, d end
+      elseif not bestD or d < bestD then
+        best, bestD = c, d
+      end
+    end
+  end
+  if best then return best, false end
+  if steal and khy.time() >= (a.nextSteal or 0) then return steal, true end
+  return nil
+end
+
+local function slap(a, e)
+  local dir = Vec(e.pos.x - a.pos.x, 0, e.pos.z - a.pos.z)
+  dir = dir:length() > 0.01 and dir:normalized() or facing(a)
+  a.yaw = math.deg(math.atan(dir.x, dir.z))
+  local from = a.pos + Vec(0, 1.1, 0)
+  local c = clips.Punch_Jab or clips.Punch_Cross or clips.Melee_Hook
+  if c then models.play(a.inst, c, false, 1.4); a.playing = "slap"; a.busyUntil = khy.time() + 0.45 end
+  -- through the slap hook, naming its one target (hits): each script then reacts in its own hook (a script
+  -- may only change its own signs and bodies, so calling the rival's functions from here failed)
+  hook.Run("CbSlap", from, dir, SLAP_PUSH, SLAP_DAMAGE, SLAP_REACH, a.id, { hits = { [e.id] = true } })
+  if math.random() < 0.6 then say(a, line("slap")) end
+end
+
+local function knockOut(a, from, push)
+  if a.out then return end
+  a.out = true
+  dropCrate(a)
+  stop(a)
+  if a.capsule and character.valid(a.capsule) then character.remove(a.capsule) end
+  a.capsule = nil
+  say(a, line("out"))
+  if shared.cb.feed then shared.cb.feed(TEAM_NAME[a.team] .. "'s ally got sent packing!") end
+  print(string.format("ally: the %s ally is out", a.team))
+  local ok = false
+  if ragdoll and a.inst then
+    ok = ragdoll.add(a.inst, { mass = 75, tuning = "knockout" })
+    if ok then
+      local dir = Vec(a.pos.x - from.x, 0, a.pos.z - from.z)
+      dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
+      ragdoll.hit(a.inst, a.pos + Vec(0, 1.5, 0), dir * math.max(push, 5) + Vec(0, 3, 0), { fall = true, from = from })
+    end
+  end
+  timer.Simple(ok and 4 or 1, function()
+    if fx and fx.play then fx.play("confetti", a.pos + Vec(0, 0.8, 0)) end
+    if a.inst then models.remove(a.inst); a.inst = nil end
+    if a.sign then sign.remove(a.sign); a.sign = nil end
+    if allies[a.team] == a then allies[a.team] = nil end
+  end)
+end
+
+local function hit(a, push, from, big, who)
+  if a.out or not from then return end
+  if who and who ~= a.id then a.grudge, a.grudgeUntil = who, khy.time() + 5 end
+  a.hp = a.hp - (big and 2 or 1)
+  local dir = Vec(a.pos.x - from.x, 0, a.pos.z - from.z)
+  dir = dir:length() > 0.01 and dir:normalized() or facing(a) * -1
+  dropCrate(a, dir * push * 0.6 + Vec(0, 2, 0))
+  if a.hp <= 0 then return knockOut(a, from, push) end
+  a.knock = dir * math.min(push, 8)
+  a.stunUntil = khy.time() + (big and 1.4 or 0.6)
+  stop(a)
+  local c = clips.Hit_Head or clips.Hit_Chest
+  if c and a.inst then models.play(a.inst, c, false, 1.3); a.playing = "flinch" end
+  say(a, line("hit"))
+end
+shared.cb.allyHit = function(id, push, from, big)
+  for _, a in pairs(allies) do if a.id == id then hit(a, push, from, big) end end
+end
+shared.cb.allies = function()
+  local list = {}
+  for _, a in pairs(allies) do
+    if not a.out then list[#list + 1] = { id = a.id, team = a.team, pos = a.pos, carrying = a.held ~= nil } end
+  end
+  return list
+end
+
+local function spawnAlly(team, at)
+  local a = {
+    id = "ally_" .. team, team = team, pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
+    knock = Vec(0, 0, 0), stunUntil = 0, busyUntil = 0, nextSlap = 0, nextSteal = 0, saidAt = 0,
+  }
+  local out = bases[team].gate and bases[team].gate.out
+  if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
+  a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT, tint = TINT[team] }) or nil
+  if character then a.capsule = character.spawn { pos = a.pos, radius = 0.3, height = 1.8, solid = true } end
+  allies[team] = a
+  say(a, line("land"))
+  if shared.cb.feed then shared.cb.feed(TEAM_NAME[team] .. "'s ally has landed!") end
+  print(string.format("ally: the %s ally landed at %.1f %.1f %.1f", team, a.pos.x, a.pos.y, a.pos.z))
+  return a
+end
+
+shared.cb.canSummon = function(team, kind)
+  if kind ~= "ally" then return true end
+  return not allies[team] and not pending[team]
+end
+shared.cb.summon = function(team, kind, at)
+  if kind ~= "ally" or not shared.cb.canSummon(team, kind) then return false end
+  if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true } end -- (as rival.lua: a door fits)
+  local pad = bases[team].pad
+  local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
+  pending[team] = true
+  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team] .. " ALLY INCOMING!", "A buddy is parachuting onto the " .. team .. " base.", TINT[team]) end
+  -- (summon is called from other scripts, crates.lua when the order's crates break: the drop is queued and made
+  -- in this script's own hook, so its models are this script's)
+  shared.cb.airDrop {
+    model = body, tint = TINT[team], at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
+    onLand = function(p, inst)
+      if inst then models.remove(inst) end
+      pending[team] = nil
+      if not shared.cb.over then spawnAlly(team, p) end
+    end,
+  }
+  print(string.format("ally: %s ordered an ally, coming down at %.1f %.1f", team, land.x, land.z))
+  return true
+end
+
+-- ---------------------------------------------------------------- the plan, 4 times a second
+local function setState(a, s, text)
+  if a.state == s then return end
+  a.state = s
+  if text then say(a, text) end
+end
+
+local function decide(a)
+  if a.out or shared.cb.over then return stop(a) end
+  local now = khy.time()
+  if now < a.stunUntil then return end
+  local home = bases[a.team].pad
+
+  -- guard first
+  local e = threat(a)
+  if e and not a.held then
+    if a.state ~= "guard" then a.chaseSince = now; setState(a, "guard", line("guard")) end
+    a.target = e
+    if flatDist(e.pos, a.pos) < SLAP_REACH and now >= a.nextSlap then
+      a.nextSlap = now + SLAP_EVERY
+      a.chaseSince = now
+      stop(a)
+      return slap(a, e)
+    end
+    if now - a.chaseSince > GIVE_UP_S then
+      a.chaseSince = now + 5 -- a breather before it tries again
+    elseif not a.goal or flatDist(a.goal, e.pos) > 1 then
+      goTo(a, nav.nearest(e.pos) or e.pos)
+    end
+    return
+  end
+  if a.state == "guard" then setState(a, "idle") end
+
+  -- carrying: bring it home
+  if a.held then
+    if flatDist(a.pos, home.centre) < 2.9 then
+      dropCrate(a, Vec(0, 0, 0)) -- next to the pad: it snaps into the stack (crates.lua)
+      say(a, line("home"))
+      return setState(a, "idle")
+    end
+    if not a.goal then goTo(a, nav.nearest(home.stand) or home.centre) end
+    return
+  end
+
+  -- fetch
+  if not (a.crate and shared.cb.crates[a.crate] and (a.crate.state == "rest" or a.crate.state == "stack") and not a.crate.build) then
+    if a.crate then a.crate.claimedBy = nil end
+    local c, stolen = pickCrate(a)
+    a.crate, a.stealing = c, stolen
+    if c then c.claimedBy = a.id end
+  end
+  local c = a.crate
+  if c then
+    if a.state ~= "fetch" then setState(a, "fetch", a.stealing and line("steal") or line("fetch")) end
+    if flatDist(c.pos, a.pos) < 1.1 then
+      if a.stealing then a.nextSteal = now + STEAL_EVERY end
+      c.claimedBy = nil
+      a.crate = nil
+      shared.cb.grab(c, a.id)
+      a.held = c
+      return goTo(a, nav.nearest(home.stand) or home.centre)
+    end
+    if not a.goal or flatDist(a.goal, c.pos) > 1 then goTo(a, nav.nearest(c.pos) or c.pos) end
+    return
+  end
+
+  -- nothing to do: wait by the pad
+  if a.state ~= "idle" then setState(a, "idle") end
+  if flatDist(a.pos, home.centre) > 5 and not a.goal then goTo(a, nav.nearest(home.stand) or home.centre) end
+  if now - a.saidAt > 20 and math.random() < 0.3 then say(a, line("idle")) end
+end
+timer.Create("cb.ally.think", 0.25, 0, function()
+  for _, a in pairs(allies) do decide(a) end
+end)
+
+-- ---------------------------------------------------------------- every frame: walk, body, held crate
+local function walk(a, dt)
+  if a.knock:length() > 0.05 then
+    a.pos = nav.move(a.pos, a.pos + a.knock * dt) or a.pos
+    a.knock = a.knock * math.max(0, 1 - 4 * dt)
+  end
+  local now = khy.time()
+  if now < a.stunUntil or now < a.busyUntil then return end
+  if a.goal and now - a.pathAt > 1.0 then goTo(a, a.goal) end
+  local c = a.path and a.path[a.corner]
+  if not c then
+    if a.goal and flatDist(a.goal, a.pos) < 1 then a.goal = nil end -- there; else (at its door) the next repath goes on
+    return play(a, "Idle_Loop")
+  end
+  local to = Vec(c.x - a.pos.x, 0, c.z - a.pos.z)
+  local last = a.corner >= #a.path
+  if to:length() < (last and 0.25 or 0.05) then
+    a.corner = a.corner + 1
+    if last then
+      a.path = nil
+      if a.goal and flatDist(a.goal, a.pos) < 1 then a.goal = nil end
+    end
+    return
+  end
+  local dir = to:normalized()
+  local speed = SPEED * (a.held and CARRY or 1)
+  local was = a.pos
+  a.pos = nav.move(a.pos, a.pos + dir * math.min(speed * dt, to:length())) or a.pos
+  if not last and to:length() < 0.3 and (a.pos - was):length() < 0.002 then a.corner = a.corner + 1 end
+  local want = math.deg(math.atan(dir.x, dir.z))
+  local turn = ((want - a.yaw + 540) % 360) - 180
+  a.yaw = a.yaw + turn * math.min(1, 10 * dt)
+  play(a, a.held and "Walk_Loop" or "Jog_Fwd_Loop")
+end
+
+local function doors(a)
+  local door = shared.cb.door
+  if not door or not bases[a.team].door then return end
+  local dist = flatDist(door.pos(a.team), a.pos)
+  if dist < 2.4 and not door.isOpen(a.team) then
+    door.set(a.team, true)
+    a.openedDoor = true
+    a.pathAt = 0 -- a new path through it at once (the navmesh lets it through a moment later)
+  elseif a.openedDoor and dist > 4 then
+    if door.isOpen(a.team) then door.set(a.team, false) end -- shuts it behind itself
+    a.openedDoor = false
+  end
+end
+
+hook.Add("Think", "cb.ally.walk", function(dt)
+  dt = dt or 1 / 60
+  for _, a in pairs(allies) do
+    if not a.out then
+      doors(a)
+      walk(a, dt)
+      if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
+      if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos) end
+      if a.held and a.held.inst and shared.cb.showCarried then shared.cb.showCarried(a.held, holdAt(a), a.yaw) end
+    end
+    if a.sign and sign.move then sign.move(a.sign, a.pos + Vec(0, 2.3, 0)) end
+  end
+end)
+
+-- ---------------------------------------------------------------- getting hit
+local function inCone(a, from, dir, reach, cone)
+  local off = a.pos + Vec(0, 1.1, 0) - from
+  local flat = Vec(off.x, 0, off.z)
+  return flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > cone
+end
+hook.Add("CbSlap", "cb.ally", function(from, dir, push, _, reach, who, how)
+  if not (from and dir and reach) then return end
+  local aiSlap = who == "rival" or (type(who) == "string" and who:sub(1, 5) == "ally_")
+  for _, a in pairs(allies) do
+    if who ~= a.id and not (who == "rival" and a.team == "blue") then
+      local struck
+      if aiSlap and how and how.hits then struck = how.hits[a.id] -- an AI slap names its one target
+      else struck = (how and how.hits and how.hits[a.id]) or inCone(a, from, dir, reach, 0.4) end
+      if struck then hit(a, push or 4, from, (push or 0) >= 7 or (how and (how.sweet or how.air or how.slide)), who) end
+    end
+  end
+end)
+hook.Add("CbMelee", "cb.ally", function(from, dir, reach, _, push)
+  for _, a in pairs(allies) do
+    if from and dir and reach and inCone(a, from, dir, reach, 0.4) then hit(a, (push or 4) + 3, from, true) end
+  end
+end)
+hook.Add("CbBlast", "cb.ally", function(at, radius, push)
+  for _, a in pairs(allies) do
+    local d = (a.pos + Vec(0, 1, 0) - at):length()
+    if d < radius then hit(a, (push or 6) * (1 - d / radius), at, true) end
+  end
+end)
+hook.Add("CbShot", "cb.ally", function(at, dir, _, who, from, knock)
+  for _, a in pairs(allies) do
+    if who ~= a.id then
+      local chest = a.pos + Vec(0, 1.2, 0)
+      local t = (chest - at):dot(dir)
+      if not (t > 0 or (from and t < (from - at):dot(dir))) and (chest - (at + dir * t)):length() < 0.45 then
+        hit(a, knock or 3, at - dir * 2, (knock or 0) >= 8, who)
+      end
+    end
+  end
+end)
+
+hook.Add("MatchOver", "cb.ally", function()
+  for _, a in pairs(allies) do dropCrate(a); stop(a) end
+end)
+
+print(string.format("ally: ready (costs %d crates, %d hits to send it home, comes by parachute)", A.cost or 2, HITS))

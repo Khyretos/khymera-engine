@@ -1,0 +1,431 @@
+-- props.lua: the things lying around in each base, one real prop each (2026-11-29: "make the props be
+-- their actual individual prop instead of the setpiece ... boxes just floating ... colisionboxes defined
+-- instead of just squares ... the material so players can see them bending or breaking").
+--
+--   * LOOSE  boxes, pallets, barrels, paint cans, cones, planks: the textured Synty model on a body in its own
+--            shape (a box for a box, a cylinder for a barrel, a cone for a cone, a long board for a plank).
+--            The model turns with the body every frame. Slaps, swings, shots and blasts push them; walking
+--            into them nudges them. Everything starts just above where it rests and settles: nothing floats.
+--   * BREAKS cardboard boxes and pallets have a few hit points. A blast, a hammer swing, shots, a charged
+--            slap or a hard crash takes them; at 0 the prop turns into a breakable copy of itself
+--            (breakable.box with its model, wood) right where it is, and that bursts into pieces of the box.
+--   * STATIC shelves and racks are their posts and boards (things lie ON them, you see through them); the
+--            generator, container, barriers and the like get a shape fitted to the mesh (shapes.fit), a plain
+--            box only when the mesh can't be fitted.
+-- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+
+local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
+local FLOOR2 = 4.2 -- the warehouse's upper floor (warehouse.lua)
+local GROUP = { red = "Red base", blue = "Blue base" }
+local M = audio and audio.materials() or {}
+local SND = { metal = M.Metal or M.Steel or 0, wood = M.Wood or 0, plastic = M.Plastic or M.Rubber or M.Wood or 0 }
+models.limit(4000)
+
+local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
+local function turn(team, yaw) return team == "red" and (yaw or 0) or (yaw or 0) + 180 end
+-- a model-space offset turned by yaw degrees (the engine's turn, as items.lua's itemBox)
+local function yawed(v, yaw)
+  local r = math.rad(yaw)
+  local cs, sn = math.cos(r), math.sin(r)
+  return Vec(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs)
+end
+-- v turned by the quaternion q {x, y, z, w}
+local function qrot(q, v)
+  local tx = 2 * (q.y * v.z - q.z * v.y)
+  local ty = 2 * (q.z * v.x - q.x * v.z)
+  local tz = 2 * (q.x * v.y - q.y * v.x)
+  return Vec(v.x + q.w * tx + (q.y * tz - q.z * ty), v.y + q.w * ty + (q.z * tx - q.x * tz),
+    v.z + q.w * tz + (q.x * ty - q.y * tx))
+end
+
+local cache = {}
+local function load(name)
+  if cache[name] == nil then
+    cache[name] = models.load(name) or false
+    if not cache[name] then print("props: no " .. name .. ", left out") end
+  end
+  return cache[name] or nil
+end
+
+local loose = {}  -- {body, inst, model, size, c (model centre), r, h, hp, brk}
+local byBody = {} -- body -> its prop (for Contact)
+local counts = { loose = 0, breaks = 0, static = 0, broken = 0 }
+
+-- ------------------------------------------------------------------ shapes
+local function cylinder(r, h, n)
+  local pts = {}
+  for k = 0, (n or 12) - 1 do
+    local a = k / (n or 12) * math.pi * 2
+    pts[#pts + 1] = Vec(math.cos(a) * r, -h / 2, math.sin(a) * r)
+    pts[#pts + 1] = Vec(math.cos(a) * r, h / 2, math.sin(a) * r)
+  end
+  return pts
+end
+local function cone(r, h, foot)
+  local pts = { Vec(-foot, -h / 2, -foot), Vec(foot, -h / 2, -foot), Vec(-foot, -h / 2, foot), Vec(foot, -h / 2, foot),
+    Vec(-foot, -h / 2 + 0.05, -foot), Vec(foot, -h / 2 + 0.05, -foot), Vec(-foot, -h / 2 + 0.05, foot), Vec(foot, -h / 2 + 0.05, foot) }
+  for k = 0, 5 do
+    local a = k / 6 * math.pi * 2
+    pts[#pts + 1] = Vec(math.cos(a) * r, h / 2, math.sin(a) * r)
+  end
+  return pts
+end
+
+-- ------------------------------------------------------------------ LOOSE
+-- A loose prop, its bottom at y (red's coordinates). shape: "box", "cyl" or "cone".
+-- brk: {hp, strength, chunk} for the ones that break. Returns its height.
+local function loosen(team, name, x, z, y, yaw, shape, density, sound, brk)
+  local m = load(name:find("/") and name or C .. name)
+  if not m then return 0 end
+  local lo, hi = models.bounds(m)
+  local s, c = hi - lo, (lo + hi) * 0.5
+  local X, Z = at(team, x, z)
+  local Y = turn(team, yaw)
+  local pos = Vec(X, y + s.y / 2 + 0.01, Z)
+  local o = { pos = pos, yaw = Y, density = density, material = sound, friction = 0.7, bounce = 0.1, visible = false }
+  local body
+  if shape == "box" then
+    o.size = s
+    body = physics.box(o)
+  else
+    o.points = shape == "cone" and cone(math.max(0.03, s.x * 0.08), s.y, s.x / 2) or cylinder(math.min(s.x, s.z) / 2, s.y)
+    body = physics.hull(o)
+  end
+  local inst = models.spawn(m, { pos = pos - yawed(c, Y), yaw = Y, group = GROUP[team] .. "/Props" })
+  local p = { body = body, inst = inst, model = m, size = s, c = c, r = math.max(s.x, s.z) / 2, h = s.y,
+              brk = brk, hp = brk and brk.hp or nil }
+  loose[#loose + 1] = p
+  byBody[body] = p
+  counts.loose = counts.loose + 1
+  if brk then counts.breaks = counts.breaks + 1 end
+  return s.y
+end
+
+local CARDBOARD = { hp = 1, strength = 120, chunk = 0.12 }
+local PALLET = { hp = 3, chunk = 0.22 }
+local function box(team, name, x, z, y, yaw) return loosen(team, name, x, z, y or 0, yaw or 0, "box", 60, SND.wood, CARDBOARD) end
+local function pallet(team, x, z, y) return loosen(team, "SM_Prop_Pallet_01", x, z, y or 0, 0, "box", 300, SND.wood, PALLET) end
+local function barrel(team, name, x, z, y, yaw) loosen(team, name, x, z, y or 0, yaw or 0, "cyl", 70, SND.metal) end
+
+-- ------------------------------------------------------------------ breaking
+-- The prop becomes a breakable copy of itself where it is (breakable boxes don't turn: it squares up
+-- as it bursts) and is blown apart; the pieces lie about for a while.
+local live = {} -- breakable ids, oldest first (a script may own 64)
+local function breakIt(p, from, push)
+  if p.broken or not p.brk then return end
+  p.broken = true
+  local pos = physics.position(p.body)
+  local v = physics.velocity(p.body)
+  byBody[p.body] = nil
+  physics.remove(p.body)
+  models.remove(p.inst)
+  while #live >= 40 do pcall(breakable.remove, table.remove(live, 1)) end
+  local id = breakable.box { pos = pos, size = p.size, model = p.model, material = "wood", strength = p.brk.strength,
+    chunk = p.brk.chunk, arm = 0, velocity = v, seed = counts.broken + 7 }
+  if not id then return end
+  counts.broken = counts.broken + 1
+  live[#live + 1] = id
+  local dir = from and (pos - from) or nil
+  timer.Simple(0.05, function()
+    breakable.blast(pos, math.max(p.size.x, p.size.y, p.size.z) * 0.9, 5e4, push or 3, dir)
+  end)
+  if audio then audio.impact(pos, SND.wood, 0.9) end
+  timer.Simple(30, function()
+    for i, x in ipairs(live) do if x == id then table.remove(live, i); pcall(breakable.remove, id) break end end
+  end)
+end
+local function damage(p, n, from, push)
+  if not p.brk or p.broken then return end
+  p.hp = p.hp - n
+  if p.hp <= 0 then breakIt(p, from, push) end
+end
+
+-- ------------------------------------------------------------------ STATIC
+local function staticBox(pos, size, yaw)
+  physics.box { pos = pos, size = size, yaw = yaw, static = true, visible = false }
+end
+
+-- A shelf: four posts and the boards at the given heights (fractions of its height).
+local function frame(X, y, Z, Y, s, c, boards)
+  local post = 0.07
+  for _, sx in ipairs({ -1, 1 }) do
+    for _, sz in ipairs({ -1, 1 }) do
+      local o = yawed(Vec(c.x + sx * (s.x / 2 - post / 2), 0, c.z + sz * (s.z / 2 - post / 2)), Y)
+      staticBox(Vec(X + o.x, y + s.y / 2, Z + o.z), Vec(post, s.y, post), Y)
+    end
+  end
+  local o = yawed(Vec(c.x, 0, c.z), Y)
+  for _, f in ipairs(boards) do
+    local by = math.max(0.03, math.min(s.y - 0.03, f * s.y))
+    staticBox(Vec(X + o.x, y + by - 0.025, Z + o.z), Vec(s.x, 0.05, s.z), Y)
+  end
+end
+
+-- A standing model with a shape that fits it: posts and boards for shelves (boards = {...}),
+-- hulls from shapes.fit when that covers the mesh well, else its box.
+local fitted = {}
+local function solid(team, name, x, z, yaw, y, boards)
+  local m = load(name)
+  if not m then return end
+  y = y or 0
+  local lo, hi = models.bounds(m)
+  local s, c = hi - lo, (lo + hi) * 0.5
+  local X, Z = at(team, x, z)
+  local Y = turn(team, yaw)
+  models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = Y, group = GROUP[team] .. "/Props" })
+  counts.static = counts.static + 1
+  if boards then return frame(X, y, Z, Y, s, c, boards) end
+  if fitted[name] == nil then
+    local ok, r = pcall(shapes.fit, m, { parts = 6 })
+    fitted[name] = (ok and r and #r.parts > 0 and r.coverage >= 0.6) and r.parts or false
+  end
+  if fitted[name] then
+    for _, part in ipairs(fitted[name]) do
+      if part.points and #part.points >= 4 then
+        physics.hull { points = part.points, pos = Vec(X, y - lo.y, Z), yaw = Y, static = true, visible = false }
+      end
+    end
+  else
+    local o = yawed(Vec(c.x, 0, c.z), Y)
+    staticBox(Vec(X + o.x, y + s.y / 2, Z + o.z), s, Y)
+  end
+end
+
+-- ------------------------------------------------------------------ the bases
+local SHELF_TOP = 1.32
+for _, team in ipairs({ "red", "blue" }) do
+  -- the warehouse, ground floor: a shelf with two boxes on it, pallets with boxes, a little pile of boxes
+  solid(team, C .. "SM_Prop_StorageShelf_01", -36.8, -7.1, 90, 0, { 0.06, 0.5, 1.0 })
+  box(team, "SM_Prop_CardboardBox_02", -36.8, -7.8, SHELF_TOP)
+  box(team, "SM_Prop_CardboardBox_01", -36.8, -6.5, SHELF_TOP)
+  local h = pallet(team, -32.5, -3.2, 0)
+  pallet(team, -32.5, -3.2, h + 0.01)
+  box(team, "SM_Prop_CardboardBox_05", -32.85, -3.2, 2 * h + 0.02)
+  box(team, "SM_Prop_CardboardBox_05", -32.15, -3.2, 2 * h + 0.02)
+  box(team, "SM_Prop_CardboardBox_01", -37.5, -3.0)
+  box(team, "SM_Prop_CardboardBox_03", -36.95, -3.0)
+  box(team, "SM_Prop_CardboardBox_04", -37.2, -3.0, 0.5)
+
+  -- upper floor: a shelf (falls with the floor: one heavy loose body), barrels, boxes
+  loosen(team, C .. "SM_Prop_StorageShelf_01", -36.8, -5.0, FLOOR2, 90, "box", 400, SND.metal)
+  box(team, "SM_Prop_CardboardBox_02", -36.8, -5.4, FLOOR2 + SHELF_TOP + 0.01)
+  barrel(team, "SM_Prop_Barrel_01", -34.4, -2.75, FLOOR2)
+  barrel(team, "SM_Prop_Barrel_02", -33.6, -2.75, FLOOR2, 40)
+  barrel(team, "SM_Prop_Barrel_Oil_01", -34.0, -3.5, FLOOR2, 70)
+  box(team, "SM_Prop_CardboardBox_01", -30.95, -5.7, FLOOR2)
+  box(team, "SM_Prop_CardboardBox_01", -30.95, -6.45, FLOOR2)
+  box(team, "SM_Prop_CardboardBox_05", -30.95, -6.05, FLOOR2 + 0.5)
+  box(team, "SM_Prop_CardboardBox_03", -33.0, -7.9, FLOOR2, 30)
+
+  -- the yard: tall racks along the outer front wall (boxes on them), stock round the building
+  for _, z in ipairs({ -1.6, -4.4, -7.2 }) do
+    solid(team, C .. "SM_Prop_StorageShelf_Large_01", -21.25, z, 90, 0, { 0.02, 0.33, 0.66, 1.0 })
+  end
+  box(team, "SM_Prop_CardboardBox_05", -21.25, -1.2, 0.1)
+  box(team, "SM_Prop_CardboardBox_01", -21.25, -4.0, 0.1)
+  box(team, "SM_Prop_CardboardBox_03", -21.25, -4.8, 0.1)
+  box(team, "SM_Prop_CardboardBox_02", -23.2, -6.8)
+  box(team, "SM_Prop_CardboardBox_01", -23.2, -6.8, 0.49)
+  box(team, "SM_Prop_CardboardBox_03", -23.1, -2.0, 0, 15)
+  solid(team, C .. "SM_Prop_Generator_Large_01", -33.5, -11.6, 0)
+  for k = 0, 2 do loosen(team, "SM_Prop_Plank_01", -39.1 + (k - 1) * 0.36, -6.0, 0, 90, "box", 500, SND.wood) end
+  loosen(team, "SM_Prop_Plank_02", -39.1, -6.0, 0.11, 90, "box", 500, SND.wood)
+  barrel(team, "SM_Prop_Barrel_Oil_01", -39.2, -9.0)
+  barrel(team, "SM_Prop_Barrel_Coloured_01", -39.2, -9.8, 0, 30)
+  barrel(team, "SM_Prop_Barrel_01", -38.45, -9.4, 0, 60)
+  barrel(team, "SM_Prop_Barrel_02", -29.4, 11.9)
+  barrel(team, "SM_Prop_Barrel_Coloured_01", -28.6, 11.9, 0, 20)
+  loosen(team, "SM_Prop_Paint_Can_Closed_White_01", -28.95, 11.2, 0, 0, "cyl", 300, SND.metal)
+  box(team, "SM_Prop_CardboardBox_02", -31.4, 11.9)
+  box(team, "SM_Prop_CardboardBox_04", -31.6, 11.9, 0.49)
+  box(team, "SM_Prop_CardboardBox_05", -30.5, 11.9)
+  loosen(team, "SM_Prop_Cone_01", -24.2, 4.6, 0, 0, "cone", 120, SND.plastic)
+  loosen(team, "SM_Prop_Cone_01", -24.2, -0.4, 0, 0, "cone", 120, SND.plastic)
+
+  -- round the yard (was bases_dressing.lua): a pallet pile, barrels by the cable spool
+  for k = 0, 2 do pallet(team, -24.5, -11.7, k * 0.24) end
+  barrel(team, "SM_Prop_Barrel_01", -29.2, -11.9)
+  barrel(team, "SM_Prop_Barrel_02", -30.0, -12.0, 0, 30)
+  barrel(team, "SM_Prop_Barrel_01", -29.6, -11.2, 0, 60)
+  barrel(team, "SM_Prop_Barrel_02", -21.0, -9.5)
+
+  -- the big things that stand where they are, each with a fitted shape
+  solid(team, BR .. "SM_Prop_RadioTower_01", -38.4, 11.6, 0)
+  solid(team, BR .. "SM_Prop_Container_Small_01", -23.5, 11.2, 90)
+  solid(team, BR .. "SM_Prop_Barrier_01", -21.0, 3.4, 0)
+  solid(team, BR .. "SM_Prop_Barrier_01", -21.0, 10.6, 0)
+  solid(team, BR .. "SM_Prop_Wirespool_01", -27.2, -11.9, 0)
+  -- the floodlights: no collision (thin poles in the corners)
+  for _, p in ipairs({ { -39.2, -12.3, 45 }, { -21.0, -12.3, -45 } }) do
+    local m = load(BR .. "SM_Prop_Spotlight_01")
+    if m then
+      local lo = models.bounds(m)
+      local X, Z = at(team, p[1], p[2])
+      models.spawn(m, { pos = Vec(X, -lo.y, Z), yaw = turn(team, p[3]), group = GROUP[team] .. "/Props" })
+    end
+  end
+end
+
+-- ------------------------------------------------------------------ things on the walls
+-- Textured Synty pieces on the outside of the team-coloured warehouse and the outer wall: air
+-- conditioners, caution signs. Each is put where a ray from outside meets the wall, facing out; when
+-- the wall behind it is blown away it comes off and falls (a loose body, as above).
+local atan2 = math.atan2 or math.atan
+local onWalls = {} -- {inst, m, scale, pos (origin), n (out of the wall), yaw, probe}
+local function onWall(team, name, x, y, z, dx, dz, opts)
+  opts = opts or {}
+  local m = load(name)
+  if not m then return end
+  local X, Z = at(team, x, z)
+  local DX, DZ = at(team, dx, dz)
+  local hit = physics.raycast(Vec(X, y, Z), Vec(DX, 0, DZ), 6)
+  if not hit or math.abs(hit.normal.y) > 0.3 then return end -- a window or a gap: nothing to hang it on
+  local n = Vec(hit.normal.x, 0, hit.normal.z):normalized()
+  local scale = opts.scale or 1
+  local lo, hi = models.bounds(m)
+  local yaw = math.deg(atan2(n.x, n.z)) -- the model's +z out of the wall
+  local depth = (opts.centred and (hi.z - lo.z) / 2 or 0) * scale + 0.015
+  local origin = Vec(hit.pos.x, opts.ground and -lo.y * scale or hit.pos.y, hit.pos.z) + n * depth
+  local inst = models.spawn(m, { pos = origin, yaw = yaw, scale = scale, group = GROUP[team] .. "/Wall things" })
+  onWalls[#onWalls + 1] = { inst = inst, m = m, scale = scale, pos = origin, n = n, yaw = yaw,
+                            probe = Vec(hit.pos.x, hit.pos.y, hit.pos.z) }
+  counts.static = counts.static + 1
+end
+-- It comes off the wall: a loose body in its own box, the model following.
+local function comeOff(w)
+  w.off = true
+  local lo, hi = models.bounds(w.m)
+  local s, c = (hi - lo) * w.scale, (lo + hi) * (0.5 * w.scale)
+  local centre = w.pos + yawed(c, w.yaw)
+  local body = physics.box { pos = centre + w.n * 0.03, size = Vec(math.max(s.x, 0.04), math.max(s.y, 0.04), math.max(s.z, 0.04)),
+    yaw = w.yaw, density = 200, material = SND.metal, visible = false, velocity = w.n * 1.5 }
+  local p = { body = body, inst = w.inst, model = w.m, size = s, c = c, r = math.max(s.x, s.z) / 2, h = s.y, scale = w.scale }
+  loose[#loose + 1] = p
+  byBody[body] = p
+end
+
+-- The air conditioner: POLYGON_Shops' FBX (2026-11-30: the SciFi City one is an OBJ with no material, so it was
+-- plain white; the Shops FBX finds its atlas in Shops/Textures). Scaled to AC_WIDTH m wide from its own bounds.
+local AC, SIGN = "POLYGON_Shops/SM_Prop_Airconditioner_01", "POLYGON_Construction/SM_Prop_Sign_"
+local AC_WIDTH = 1.0
+local acScale = 1
+do
+  local m = load(AC)
+  if m then
+    local lo, hi = models.bounds(m)
+    local wide = math.max(hi.x - lo.x, hi.z - lo.z)
+    if wide > 0.001 then acScale = AC_WIDTH / wide end
+  end
+end
+for _, team in ipairs({ "red", "blue" }) do
+  -- the warehouse's yard side (x -29.85; the door is at z -6)
+  onWall(team, AC, -27, 0.4, -3.2, -1, 0, { scale = acScale, ground = true })
+  onWall(team, SIGN .. "01", -27, 1.3, -8.4, -1, 0, { centred = true })
+  onWall(team, SIGN .. "04", -27, 2.4, -4.3, -1, 0, { centred = true })
+  -- the gate side (z -1.85): an air conditioner up on the wall, a sign
+  onWall(team, AC, -33.2, 2.5, 1, 0, -1, { scale = acScale })
+  onWall(team, SIGN .. "02", -36.4, 1.1, 1, 0, -1, { centred = true })
+  -- the back (z -10.15): one standing on the ground
+  onWall(team, AC, -36.5, 0.4, -12.5, 0, 1, { scale = acScale, ground = true })
+  -- the outer wall's face to the field, either side of the gate
+  onWall(team, SIGN .. "02", -14, 1.2, -3.0, -1, 0, { centred = true })
+  onWall(team, SIGN .. "01", -14, 1.3, 11.5, -1, 0, { centred = true })
+end
+-- twice a second: the wall behind each thing still there? If not, it falls
+timer.Create("cb.props.walls", 0.5, 0, function()
+  for _, w in ipairs(onWalls) do
+    if not w.off and not physics.raycast(w.probe + w.n * 0.25, w.n * -1, 0.5) then comeOff(w) end
+  end
+end)
+
+-- ------------------------------------------------------------------ loose props follow their bodies
+local function each(fn)
+  for _, p in ipairs(loose) do
+    if not p.broken and physics.valid(p.body) then fn(p, physics.position(p.body)) end
+  end
+end
+hook.Add("Think", "cb.props.follow", function()
+  each(function(p, pos)
+    local _, q = physics.rotation(p.body)
+    local l = p.last
+    if not l or (pos - l.pos):length() > 0.002 or math.abs(q.w - l.w) + math.abs(q.x - l.x) + math.abs(q.y - l.y) + math.abs(q.z - l.z) > 0.001 then
+      p.last = { pos = pos, w = q.w, x = q.x, y = q.y, z = q.z }
+      models.aim(p.inst, pos - qrot(q, p.c), qrot(q, Vec(0, 0, 1)), qrot(q, Vec(0, 1, 0)), p.scale or 1)
+    end
+  end)
+end)
+
+-- ------------------------------------------------------------------ hits push and break them
+local function shove(p, v) pcall(physics.setVelocity, p.body, physics.velocity(p.body) + v) end
+
+-- explosions: away from the blast, harder near it; the breakable ones inside it break
+hook.Add("CbBlast", "cb.props.blast", function(pos, radius, push)
+  radius, push = radius or 3, push or 6
+  each(function(p, at)
+    local d = at - pos
+    local dist = d:length()
+    if dist < radius + p.r then
+      local k = 1 - math.min(1, dist / (radius + p.r))
+      local dir = dist > 0.01 and d * (1 / dist) or Vec(0, 1, 0)
+      if p.brk and k > 0.25 then return breakIt(p, pos, push) end
+      shove(p, (dir + Vec(0, 0.5, 0)) * (push * (0.4 + k)))
+    end
+  end)
+end)
+-- slaps and swings: what is in front of you within reach flies along the swing (and takes hits)
+local function swing(from, dir, reach, push, hits)
+  local flat = Vec(dir.x, 0, dir.z)
+  if flat:length() < 0.01 then return end
+  flat = flat:normalized()
+  each(function(p, at)
+    local d = at - from
+    local along = d:dot(flat)
+    local side = d - flat * along
+    if along > -0.2 and along < (reach or 1.5) + p.r and Vec(side.x, 0, side.z):length() < 0.6 + p.r and math.abs(d.y) < 1.6 then
+      shove(p, flat * (push or 5) + Vec(0, 1.5, 0))
+      if hits > 0 then damage(p, hits, from, push) end
+    end
+  end)
+end
+hook.Add("CbSlap", "cb.props.slap", function(from, dir, push, dmg, reach)
+  swing(from, dir, reach, (push or 5) * 0.8, (dmg or 0) >= 8 and 1 or 0) -- a charged slap breaks cardboard
+end)
+hook.Add("CbMelee", "cb.props.melee", function(from, dir, reach, _, push) swing(from, dir, reach, push or 6, 2) end)
+-- shots: what the shot hit is knocked along it and takes a hit
+hook.Add("CbShot", "cb.props.shot", function(pos, dir, _, _, _, knock)
+  if not (pos and dir) then return end
+  each(function(p, at)
+    if (at - pos):length() < p.r + 0.35 then
+      shove(p, dir:normalized() * (knock or 3) + Vec(0, 0.8, 0))
+      damage(p, 1, pos - dir, 2)
+    end
+  end)
+end)
+-- a hard crash (thrown by a blast, hit by flying rubble, a fall from upstairs) cracks it
+hook.Add("Contact", "cb.props.crash", function(c)
+  if (c.speed or 0) < 7 then return end
+  local p = byBody[c.a] or byBody[c.b]
+  if p then damage(p, c.speed > 12 and 3 or 1, nil, 2) end
+end)
+
+-- walking into a loose prop nudges it out of the way (people are not physics bodies)
+hook.Add("Tick", "cb.props.bump", function()
+  if not (shared.cb and shared.cb.each) then return end
+  shared.cb.each(function(person)
+    local me = person.pos()
+    each(function(p, at)
+      local d = Vec(at.x - me.x, 0, at.z - me.z)
+      local dist = d:length()
+      if dist < p.r + 0.35 and at.y - me.y < 1.6 and at.y - me.y > -0.6 and dist > 0.01 then
+        local out = d * (1 / dist)
+        if physics.velocity(p.body):dot(out) < 1.5 then shove(p, out * 0.6) end
+      end
+    end)
+  end)
+end)
+
+shared.cb = shared.cb or {}
+shared.cb.looseProps = loose -- (for checks from the editor)
+shared.cb.breakProp = breakIt
+print(string.format("props: %d loose props (%d of them break), %d standing props with fitted shapes",
+  counts.loose, counts.breaks, counts.static))

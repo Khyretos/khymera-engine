@@ -25,6 +25,9 @@ local guard = {}   -- who -> time until they can't be knocked down again
 local function ragdollFor(person)
   local body = person.body and person.body()
   if not body or not ragdoll then return nil end
+  -- the body can lose its ragdoll while we still remember it (Kees 2026-11-27: then ragdoll.hit failed
+  -- after the player was already set down, and they lay there for good): ask, and add it again
+  if bodies[person.id] == body and not pcall(ragdoll.info, body) then bodies[person.id] = nil end
   if bodies[person.id] ~= body then
     local ok, why = ragdoll.add(body, { mass = 75, tuning = "knockout" }) -- ragdoll/knockout.ragdoll.json: up again in about a second
     if not ok then
@@ -91,13 +94,19 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or person.facing() * -1
+  -- From high on the chest and a little up (CB 2026-11-26): the body tips back over its feet as it flies, the
+  -- limbs a beat behind the struck part (the push is that part's velocity change), instead of sliding flat.
+  -- The hit first: if it fails, the player is never left down with nothing to stand them up again.
+  local ok, why2 = pcall(ragdoll.hit, body, me + Vec(0, K.hit_height or 1.55, 0),
+    dir * math.max((push or 6) * (K.launch_share or 0.75), 4) + Vec(0, lift or K.slap_lift or 2.2, 0), { fall = true, from = from })
+  if not ok then
+    print("knockout.lua: could not knock " .. who .. " down (" .. tostring(why2) .. ")")
+    bodies[who] = nil
+    return false
+  end
   if shared.cb.dropCarried then shared.cb.dropCarried(who, dir * 2 + Vec(0, 2, 0)) end
   if person.loseGrip then person.loseGrip() end
   person.down(true)
-  -- From high on the chest and a little up (CB 2026-11-26): the body tips back over its feet as it flies, the
-  -- limbs a beat behind the struck part (the push is that part's velocity change), instead of sliding flat.
-  ragdoll.hit(body, me + Vec(0, K.hit_height or 1.55, 0), dir * math.max((push or 6) * (K.launch_share or 0.75), 4) + Vec(0, lift or K.slap_lift or 2.2, 0),
-    { fall = true, from = from })
   downs[who] = { at = khy.time(), body = body, why = why }
   shared.cb.hitStop((K.hitstop_frames or {})[2] or 6)
   -- The camera stays yours (Kees 2026-11-25 23:21: it never moves on its own): it follows the body, which
@@ -119,6 +128,12 @@ local function getUp(who, d)
   hook.Run("CbGotUp", who)
 end
 
+-- nil when the body has no ragdoll any more (ragdoll.info is an error then): they stand up below
+local function infoOf(body)
+  local ok, info = pcall(ragdoll.info, body)
+  return ok and info or nil
+end
+
 hook.Add("Think", "cb.knockout", function()
   if stopFrames > 0 then
     stopFrames = stopFrames - 1
@@ -126,7 +141,7 @@ hook.Add("Think", "cb.knockout", function()
   end
   for who, s in pairs(staggers) do
     local person = shared.cb.people[who]
-    local info = ragdoll.info(s.body)
+    local info = infoOf(s.body)
     if info and info.physical and khy.time() - s.at < K.max_s then
       -- the steps carry you: the feet (and the camera) stay under the body (the capsule is placed, not
       -- simulated, while down: PlayerModule::setDown, so it doesn't shove its own ragdoll's legs)
@@ -141,7 +156,7 @@ hook.Add("Think", "cb.knockout", function()
   end
   for who, d in pairs(downs) do
     local person = shared.cb.people[who]
-    local info = ragdoll.info(d.body)
+    local info = infoOf(d.body)
     if info and info.physical then
       -- the feet (and the camera) stay with the body: they get up where it lies
       if person then person.teleport(info.feet) end
@@ -166,7 +181,10 @@ hook.Add("CbSlap", "cb.knockout.slap", function(from, dir, push, _, reach, who, 
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
     local flat = Vec(off.x, 0, off.z)
-    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then
+    local struck
+    if how.hits then struck = how.hits[person.id] -- the hand touched them (hurtboxes.lua)
+    else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 end
+    if struck then
       local what = how.slide == "slide" and "a slide slap" or how.slide == "slidejump" and "a slide-jump slap"
         or how.sweet and "a sweet-spot slap" or "an air slap"
       shared.cb.knockOut(person.id, from, push, what)

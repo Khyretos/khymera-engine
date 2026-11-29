@@ -46,7 +46,7 @@ local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Ve
 
 -- The board on the table: every block of the map scaled down to fit the table top, and a peg per team start.
 local function board(top, tableSize)
-  local map = khy.option("level") or BOARD.level or "arena"
+  local map = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or BOARD.level or "arena"
   local okL, lv = pcall(blockout.read, map)
   local okB, boxes = pcall(blockout.boxes, map)
   if not okL or not okB then return 0 end
