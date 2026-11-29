@@ -305,6 +305,7 @@ end
 
 shared.cb = shared.cb or {}
 shared.cb.bases = {}
+shared.cb.teams = order -- the teams this level has, in level order (hud.lua, rules.lua)
 shared.cb.drops = drops
 local signs = {}
 

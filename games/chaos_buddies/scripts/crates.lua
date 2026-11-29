@@ -126,11 +126,10 @@ for _, d in ipairs(shared.cb.drops or {}) do
 end
 if #zones == 0 then
   print("crates.lua: the level has no \"drop ...\" shapes; using a centre zone and one outside each gate")
-  zones = {
-    { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre, centre = true },
-    { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 5, radius = 2.5, cap = preset.cap.side },
-    { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 5, radius = 2.5, cap = preset.cap.side },
-  }
+  zones = { { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre, centre = true } }
+  for team, b in pairs(bases) do
+    zones[#zones + 1] = { name = team .. "_side", pos = b.gate.pos + b.gate.out * 5, radius = 2.5, cap = preset.cap.side }
+  end
 end
 
 local function inZone(zone)

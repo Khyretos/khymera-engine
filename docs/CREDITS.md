@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**249 files cited, 0 still to trace** (the list is in
+**250 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1009,6 +1009,19 @@ a .ldtk project with its levels inside it or in .ldtkl files beside it
 This is the file reader only: what the project holds in LDtk's own units
 (pixels, y down, from each level's top-left). kke::ScriptTwoD turns it
 into tilemaps, atlases and objects (`twod.ldtk`).
+```
+
+## `engine/include/kke/Level.h`
+
+```text
+Level instances (Hammer's func_instance, Godot's scene instancing): an entity of class "func_instance" places another
+level file (prop "file": a level name or a path, as blockout.read takes) at its position, turned by its yaw. Props whose
+key starts with '$' are fix-ups: "$team" = "red" turns "$team wall" into "red wall" in every brush and entity name and
+entity prop of that copy (Hammer's replace fix-ups). Instances inside instances expand too, up to 8 deep; a file that
+places itself is an error. `load` reads a level by its "file" value. The instance entities are taken out; their
+copies' brushes and entities are added at the end, in order. False (and `error`) when a file can't be read.
+Credit: idea only (no code taken): Valve's Hammer func_instance with $ replace fix-ups
+(https://developer.valvesoftware.com/wiki/Func_instance) and Godot's scene instancing (https://godotengine.org, MIT).
 ```
 
 ## `engine/include/kke/LightProbes.h`

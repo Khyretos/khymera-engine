@@ -65,7 +65,7 @@ functions:
   example: local door = timeline.create{duration = 6, tracks = {{target = "door", property = "height", keys = {{t
     = 0, v = 0, ease = "smooth"}, {t = 2, v = 3}}}}}
 - name: walkOut
-  tip: Builds a walk out of a lobby (get up, stretch, cheer, leave) as a timeline.
+  tip: Builds a lobby walk-out (get up, stretch, cheer, out of the door) as a timeline.
   doc: 'kke/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks "<name>" "position" (vec3)
     and "yaw" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger
     seconds later. Events: "line" (data = the line) after the first stretch, "light" as the first one reaches the door, "out"

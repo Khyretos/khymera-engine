@@ -224,3 +224,54 @@ TEST(Level, AMapWithASlopeSaysItKeptTheBox) {
     EXPECT_NE(report[0].find("not plain boxes"), std::string::npos);
     EXPECT_FALSE(importMap("{ \"classname\" ", l, &why));
 }
+
+TEST(Level, InstancesPlaceAnotherLevelTurnedWithFixUps) {
+    Level base;
+    LevelBrush wall;
+    wall.name = "$team wall back";
+    wall.position = glm::vec3(1.0f, 2.0f, 0.0f);
+    wall.size = glm::vec3(0.3f, 4.0f, 10.0f);
+    base.brushes.push_back(wall);
+    LevelEntity start;
+    start.classname = "info_player_start";
+    start.position = glm::vec3(0.0f, 0.0f, 2.0f);
+    start.props["team"] = "$team";
+    base.entities.push_back(start);
+
+    Level map;
+    LevelEntity inst;
+    inst.classname = "func_instance";
+    inst.position = glm::vec3(10.0f, 0.0f, 0.0f);
+    inst.yaw = 90.0f;
+    inst.props["file"] = "base";
+    inst.props["$team"] = "green";
+    map.entities.push_back(inst);
+    auto load = [&](const std::string& file, Level& out, std::string* error) {
+        if (file != "base") {
+            if (error) *error = "no " + file;
+            return false;
+        }
+        out = base;
+        return true;
+    };
+    std::string why;
+    ASSERT_TRUE(expandLevelInstances(map, load, &why)) << why;
+    ASSERT_EQ(map.brushes.size(), 1u);
+    ASSERT_EQ(map.entities.size(), 1u); // the instance entity is gone, its copy's start is in
+    EXPECT_EQ(map.brushes[0].name, "green wall back");
+    // turned 90 degrees: local +x goes to world -z, local +z to world +x
+    EXPECT_NEAR(map.brushes[0].position.x, 10.0f, 1e-4f);
+    EXPECT_NEAR(map.brushes[0].position.y, 2.0f, 1e-4f);
+    EXPECT_NEAR(map.brushes[0].position.z, -1.0f, 1e-4f);
+    EXPECT_NEAR(map.brushes[0].yaw, 90.0f, 1e-4f);
+    EXPECT_NEAR(map.entities[0].position.x, 12.0f, 1e-4f);
+    EXPECT_EQ(map.entities[0].props["team"], "green");
+
+    // a level that places itself is an error, not a hang
+    LevelEntity self = inst;
+    self.props["file"] = "base";
+    base.entities.push_back(self);
+    Level again;
+    again.entities.push_back(inst);
+    EXPECT_FALSE(expandLevelInstances(again, load, &why));
+}

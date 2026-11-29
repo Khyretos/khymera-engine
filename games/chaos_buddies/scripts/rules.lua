@@ -19,13 +19,16 @@ local WIN = (tonumber(kke.option and kke.option("win_pct")) or match.win_demolis
 local TIME_LIMIT = (match.time_limit_min or 0) * 60
 
 shared.cb = shared.cb or {}
-shared.cb.demolished = { red = 0, blue = 0 }
 shared.cb.over = false
 local bases = shared.cb.bases
 if not bases then
   print("rules.lua: no bases yet (arena.lua failed?)")
   return
 end
+-- G154: every base the level has is a team (2 to 4); a base demolished past WIN is out, the last one standing wins
+shared.cb.demolished = {}
+for team in pairs(bases) do shared.cb.demolished[team] = 0 end
+local out = {}
 
 -- Each base has two structures (arena.lua, D30): the HOUSE, what has to
 -- come down (95% of the meter), and the outer WALL, a protective ring that
@@ -145,10 +148,23 @@ local function measure(team)
 end
 
 local started = kke.time()
+local function standing()
+  local left = {}
+  for team in pairs(bases) do if not out[team] then left[#left + 1] = team end end
+  table.sort(left)
+  return left
+end
 local function finish(loser)
-  if shared.cb.over then return end
+  if shared.cb.over or out[loser] then return end
+  out[loser] = true
+  local left = standing()
+  if #left > 1 then
+    print(string.format("%s base %.0f%% demolished: %s is out, %d teams left", loser, shared.cb.demolished[loser] * 100, loser, #left))
+    hook.Run("TeamOut", loser)
+    return
+  end
   shared.cb.over = true
-  local winner = loser == "red" and "blue" or "red"
+  local winner = left[1] or loser
   print(string.format("match over: %s base %.0f%% demolished, %s wins", loser, shared.cb.demolished[loser] * 100, winner))
   hook.Run("MatchOver", winner, loser)
 end
@@ -172,12 +188,14 @@ hook.Add("Tick", "cb.rules", function()
   end
   for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
   for team, d in pairs(shared.cb.demolished) do
-    if d >= WIN then return finish(team) end
+    if d >= WIN and not out[team] then return finish(team) end
   end
   if TIME_LIMIT > 0 and kke.time() - started >= TIME_LIMIT then
     -- time up: the base with more demolished loses (time_up_rule)
-    local r, b = shared.cb.demolished.red, shared.cb.demolished.blue
-    if r ~= b then finish(r > b and "red" or "blue") end
+    -- time up: the most demolished base still standing goes out, until one is left (a tie plays on)
+    local left = standing()
+    table.sort(left, function(a, b) return shared.cb.demolished[a] > shared.cb.demolished[b] end)
+    if #left > 1 and shared.cb.demolished[left[1]] ~= shared.cb.demolished[left[2]] then finish(left[1]) end
   end
 end)
 

@@ -58,6 +58,73 @@ bool resizeBrushFace(LevelBrush& b, int axis, float sign, float reach, float gri
 glm::vec3 snapToGrid(const glm::vec3& v, float grid) { return { snapToGrid(v.x, grid), snapToGrid(v.y, grid), snapToGrid(v.z, grid) }; }
 
 namespace {
+
+std::string fixUp(std::string text, const std::map<std::string, std::string>& fix) {
+    for (const auto& [key, value] : fix) {
+        for (size_t at = text.find(key); at != std::string::npos; at = text.find(key, at + value.size())) text.replace(at, key.size(), value);
+    }
+    return text;
+}
+
+bool expandInto(Level& level, const std::function<bool(const std::string&, Level&, std::string*)>& load, std::vector<std::string>& stack,
+                std::string* error) {
+    std::vector<LevelEntity> kept;
+    std::vector<LevelBrush> addBrushes;
+    std::vector<LevelEntity> addEntities;
+    for (const LevelEntity& e : level.entities) {
+        if (e.classname != "func_instance") {
+            kept.push_back(e);
+            continue;
+        }
+        const auto f = e.props.find("file");
+        if (f == e.props.end() || f->second.empty()) {
+            if (error) *error = "a func_instance has no file";
+            return false;
+        }
+        if (std::find(stack.begin(), stack.end(), f->second) != stack.end() || stack.size() >= 8) {
+            if (error) *error = "instance " + f->second + " places itself (or more than 8 deep)";
+            return false;
+        }
+        Level inner;
+        if (!load(f->second, inner, error)) return false;
+        stack.push_back(f->second);
+        const bool ok = expandInto(inner, load, stack, error);
+        stack.pop_back();
+        if (!ok) return false;
+        std::map<std::string, std::string> fix;
+        for (const auto& [k, v] : e.props)
+            if (!k.empty() && k[0] == '$') fix[k] = v;
+        const float rad = e.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+        auto place = [&](const glm::vec3& p) { return e.position + glm::vec3(p.x * cs + p.z * sn, p.y, -p.x * sn + p.z * cs); };
+        for (LevelBrush b : inner.brushes) {
+            b.id.clear();
+            b.name = fixUp(b.name, fix);
+            b.position = place(b.position);
+            b.yaw += e.yaw;
+            addBrushes.push_back(std::move(b));
+        }
+        for (LevelEntity ie : inner.entities) {
+            ie.id.clear();
+            ie.position = place(ie.position);
+            ie.yaw += e.yaw;
+            for (auto& [k, v] : ie.props) v = fixUp(v, fix);
+            addEntities.push_back(std::move(ie));
+        }
+    }
+    level.entities = std::move(kept);
+    level.brushes.insert(level.brushes.end(), addBrushes.begin(), addBrushes.end());
+    level.entities.insert(level.entities.end(), addEntities.begin(), addEntities.end());
+    return true;
+}
+
+} // namespace
+
+bool expandLevelInstances(Level& level, const std::function<bool(const std::string&, Level&, std::string*)>& load, std::string* error) {
+    std::vector<std::string> stack;
+    return expandInto(level, load, stack, error);
+}
+
+namespace {
 json vec(const glm::vec3& v) { return json::array({ std::round(v.x * 1000.0f) / 1000.0f, std::round(v.y * 1000.0f) / 1000.0f, std::round(v.z * 1000.0f) / 1000.0f }); }
 bool readVec(const json& o, const char* key, glm::vec3& out) {
     const auto it = o.find(key);

@@ -10,7 +10,7 @@ page: docs/LEVEL.md
 functions:
 - name: read
   tip: Reads a level file into a table of brushes and entities.
-  doc: "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}."
+  doc: "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (kke::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names (\"$team\" = \"red\": \"$team wall\" becomes \"red wall\"). blockout.boxes, problems and bake see the same expanded level."
   params: [{name: name, type: string, doc: "The level's name or path"}]
   returns: [{name: level, type: table, doc: "grid, brushes and entities"}]
   errors: ["the file is missing or not a level"]

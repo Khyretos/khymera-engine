@@ -93,6 +93,38 @@ void EditorModule::showLevel() {
 
 namespace {
 
+// What a level's func_instance entities place (kke::expandLevelInstances), read again only when a placed file changes, so
+// the views can draw a base placed four times without reading its file every frame.
+std::vector<LevelBrush> instanceBrushes(const Level& level, const std::string& game) {
+    struct Cached { std::filesystem::file_time_type when; Level level; };
+    static std::map<std::string, Cached> cache;
+    std::vector<LevelBrush> out;
+    Level only;
+    for (const LevelEntity& e : level.entities)
+        if (e.classname == "func_instance") only.entities.push_back(e);
+    if (only.entities.empty()) return out;
+    auto load = [&](const std::string& name, Level& inner, std::string* error) {
+        const std::string file = levelFile(game, name);
+        std::error_code ec;
+        const auto when = std::filesystem::last_write_time(file, ec);
+        if (ec) {
+            if (error) *error = file + ": missing";
+            return false;
+        }
+        auto it = cache.find(file);
+        if (it == cache.end() || it->second.when != when) {
+            Cached c{ when, {} };
+            if (!c.level.load(file, error)) return false;
+            it = cache.insert_or_assign(file, std::move(c)).first;
+        }
+        inner = it->second.level;
+        return true;
+    };
+    std::string why;
+    if (expandLevelInstances(only, load, &why)) out = std::move(only.brushes);
+    return out;
+}
+
 std::string gameFolderOf(const EditorModule& e, Application* app) {
     (void)e;
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
@@ -686,6 +718,7 @@ void EditorModule::levelPanel() {
         }
     };
     lookShapes();
+    const std::vector<LevelBrush> placed = instanceBrushes(level, levelGame);
     for (int vi = 0; vi < 4; ++vi) {
         if (shapeOf.size() != level.entities.size()) lookShapes();
         Canvas c;
@@ -794,6 +827,15 @@ void EditorModule::levelPanel() {
             for (int a = 0; a < 8; ++a)
                 for (int bit : { 1, 2, 4 })
                     if (!(a & bit)) dl.addLine(c.toScreen(k[a]), c.toScreen(k[a | bit]), col, w);
+        }
+        // what instances place (a base level placed per team): thin and dim, picked and moved by their entity
+        for (const LevelBrush& b : placed) {
+            const uint32_t col = ui::colour(b.subtract ? ui::Colour::Info : ui::Colour::Mist, 0.55f);
+            glm::vec3 k[8];
+            corners(b, k);
+            for (int a = 0; a < 8; ++a)
+                for (int bit : { 1, 2, 4 })
+                    if (!(a & bit)) dl.addLine(c.toScreen(k[a]), c.toScreen(k[a | bit]), col, 1.0f);
         }
         if (vi < 3 && v.sel >= 0 && size_t(v.sel) < level.brushes.size()) { // the picked brush's face handles
             int axes[2];

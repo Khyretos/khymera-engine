@@ -661,6 +661,14 @@ end
 --                       pistol; hold the left trigger / right mouse (the
 --                       pad script does) and the camera comes in over the
 --                       shoulder and the view narrows; let go and it goes back.
+-- PROOF=overview: the whole map from high up (a picture of the level's layout, G154 map 1)
+if mode == "overview" then
+  local h = tonumber(kke.option("overview_height") or "") or 75
+  camera.hold(Vec(0, h, h * 0.75), Vec(0, 0, 0), { blend = 0 })
+  if ui.crosshair then ui.crosshair(false) end
+  print("proof overview: camera at height " .. h)
+end
+
 if mode == "aim" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip) then print("zz_proof.lua: aim proof needs items.lua"); return end

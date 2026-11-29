@@ -447,7 +447,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 70
+       "line": 74
       }
      ]
     },
@@ -567,7 +567,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1272
+       "line": 1280
       }
      ]
     }
@@ -3284,7 +3284,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 457
+       "line": 456
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -3944,7 +3944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:163"
+      "engine/src/ScriptLevel.cpp:171"
      ],
      "stability": "stable",
      "example": "local file = blockout.bake(\"arena\")\nmodels.spawn(models.load(file))\n",
@@ -3977,7 +3977,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:118"
+      "engine/src/ScriptLevel.cpp:126"
      ],
      "stability": "stable",
      "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do\n  if b.points then physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true, layers = b.layers, collidesWith = b.collidesWith}\n  else physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true, layers = b.layers, collidesWith = b.collidesWith} end\nend\n",
@@ -4036,7 +4036,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:181"
+      "engine/src/ScriptLevel.cpp:189"
      ],
      "stability": "stable",
      "errors": [
@@ -4066,7 +4066,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:95"
+      "engine/src/ScriptLevel.cpp:103"
      ],
      "stability": "stable",
      "errors": [
@@ -4085,7 +4085,7 @@
      "qualified": "blockout.read",
      "signature": "blockout.read(name) -> level",
      "tip": "Reads a level file into a table of brushes and entities.",
-     "doc": "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}.",
+     "doc": "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}. Level instances are expanded (kke::expandLevelInstances, as Hammer's func_instance): an entity of class func_instance with prop file places that level at its spot, turned by its yaw, and its $ props replace text in the copy's names (\"$team\" = \"red\": \"$team wall\" becomes \"red wall\"). blockout.boxes, problems and bake see the same expanded level.",
      "params": [
       {
        "name": "name",
@@ -4102,7 +4102,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:47"
+      "engine/src/ScriptLevel.cpp:55"
      ],
      "stability": "stable",
      "example": "local lv = blockout.read(\"arena\")\nfor _, b in ipairs(lv.brushes) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
@@ -5047,11 +5047,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 136
+       "line": 139
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1380
+       "line": 1388
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -6079,7 +6079,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 399
+       "line": 398
       }
      ]
     },
@@ -7261,11 +7261,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 235
+       "line": 248
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1184
+       "line": 1192
       }
      ]
     }
@@ -7275,16 +7275,16 @@
    "id": "lua-table:cblobby",
    "name": "cblobby",
    "module": "",
-   "tip": "The lobby room of Chaos Buddies",
-   "doc": "What the lobby room (games/chaos_buddies/scripts/lobby_room.lua) needs from the match (games/chaos_buddies/src/Versus.cpp): the joined players' colours, and telling it the walk out is over. A game table, not the engine.",
+   "tip": "The Chaos Buddies lobby's players and its walk-out",
+   "doc": "Chaos Buddies' lobby (games/chaos_buddies/src/Versus.cpp, scripts/lobby_room.lua): the colours each joined player picked, and the end of the walk out of the lobby room. A game table, not the engine.",
    "functions": [
     {
      "id": "lua:cblobby.done",
      "name": "done",
      "qualified": "cblobby.done",
      "signature": "cblobby.done()",
-     "tip": "Ends the walk out of the lobby room.",
-     "doc": "The match's own view (and split screen) starts from now. It also ends by itself after 20 seconds.\n",
+     "tip": "Ends the walk out of the lobby room; the match's own view and split screen come back.",
+     "doc": "scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).\n",
      "params": [],
      "returns": [],
      "side": "client",
@@ -7295,7 +7295,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 204
+       "line": 216
       }
      ]
     },
@@ -7305,13 +7305,13 @@
      "qualified": "cblobby.seats",
      "signature": "cblobby.seats() -> seats",
      "tip": "Each joined player's lobby colours, in seat order.",
-     "doc": "{{main = Vec, trim = Vec}, ...}; the lobby room dresses the mannequins in them.\n",
+     "doc": "A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.\n",
      "params": [],
      "returns": [
       {
        "name": "seats",
        "type": "table",
-       "doc": "One {main, trim} per joined player"
+       "doc": "{{main = Vec, trim = Vec}, ...}"
       }
      ],
      "side": "client",
@@ -7322,7 +7322,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 110
+       "line": 113
       }
      ]
     }
@@ -7477,7 +7477,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1392
+       "line": 1400
       }
      ]
     },
@@ -7590,7 +7590,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1391
+       "line": 1399
       }
      ]
     },
@@ -16998,7 +16998,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 236
+       "line": 249
       }
      ]
     },
@@ -19351,7 +19351,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 129
+       "line": 142
       },
       {
        "path": "games/kreative_destruction/scripts/tools_bar.lua",
@@ -19933,7 +19933,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 125
+       "line": 128
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -21495,7 +21495,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1207
+       "line": 1215
       }
      ]
     },
@@ -21634,7 +21634,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1034
+       "line": 1042
       }
      ]
     },
@@ -23948,7 +23948,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 697
+       "line": 705
       }
      ]
     },
@@ -25036,11 +25036,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 480
+       "line": 481
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 191
+       "line": 190
       }
      ]
     },
@@ -26678,7 +26678,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1260
+       "line": 1268
       }
      ]
     },
@@ -27123,7 +27123,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1360
+       "line": 1368
       }
      ]
     },
@@ -27915,7 +27915,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 922
+       "line": 930
       }
      ]
     },
@@ -28007,7 +28007,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 538
+       "line": 539
       }
      ]
     },
@@ -28073,7 +28073,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 863
+       "line": 871
       }
      ]
     },
@@ -28112,7 +28112,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 830
+       "line": 838
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -28641,7 +28641,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 70
+       "line": 74
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -30703,7 +30703,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1261
+       "line": 1269
       }
      ]
     },
@@ -33198,11 +33198,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 419
+       "line": 420
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 506
+       "line": 505
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -33337,7 +33337,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 516
+       "line": 515
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -34316,7 +34316,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 234
+       "line": 246
       }
      ]
     }
@@ -36438,7 +36438,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 217
+       "line": 229
       }
      ]
     },
@@ -36615,7 +36615,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 223
+       "line": 235
       }
      ]
     },
@@ -36868,7 +36868,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 222
+       "line": 234
       }
      ]
     },
@@ -37153,7 +37153,7 @@
      "name": "walkOut",
      "qualified": "timeline.walkOut",
      "signature": "timeline.walkOut(spec) -> tl",
-     "tip": "Builds a walk out of a lobby (get up, stretch, cheer, leave) as a timeline.",
+     "tip": "Builds a lobby walk-out (get up, stretch, cheer, out of the door) as a timeline.",
      "doc": "kke/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks \"<name>\" \"position\" (vec3) and \"yaw\" (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger seconds later. Events: \"line\" (data = the line) after the first stretch, \"light\" as the first one reaches the door, \"out\" at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.",
      "params": [
       {
@@ -37178,7 +37178,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 215
+       "line": 227
       }
      ]
     }
@@ -37238,7 +37238,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 531
+       "line": 532
       }
      ]
     },
@@ -39743,7 +39743,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 68
+       "line": 72
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -39962,7 +39962,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 235
+       "line": 248
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40145,7 +40145,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 96
+       "line": 97
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40215,7 +40215,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 208
+       "line": 221
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -40311,7 +40311,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 78
+       "line": 82
       },
       {
        "path": "games/cookbook/scripts/guide.lua",
@@ -40453,7 +40453,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 924
+       "line": 932
       }
      ]
     },
@@ -40604,7 +40604,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 911
+       "line": 919
       }
      ]
     }

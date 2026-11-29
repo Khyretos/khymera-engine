@@ -20,6 +20,8 @@ local hud = ui.open([[
   .fill { height: 14dp; border-radius: 7dp; width: 0%; }
   #redfill { background-color: #e0463c; }
   #bluefill { background-color: #3f6fe0; }
+  #greenfill { background-color: #3fb04c; }
+  #yellowfill { background-color: #e6cc33; }
   #clock { clear: both; text-align: center; font-size: 16dp; color: #d8d4cc; padding-top: 6dp; }
   #win { display: none; position: absolute; top: 30%; left: 50%; margin-left: -260dp; width: 520dp; padding: 26dp;
          background-color: #141a24ee; border-radius: 16dp; text-align: center; }
@@ -55,6 +57,8 @@ local hud = ui.open([[
   <div id="top">
     <div class="team"><div id="redtext">Red base 0%</div><div class="bar"><div class="fill" id="redfill"></div></div></div>
     <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
+    <div class="team" id="greenteam" style="display: none;"><div id="greentext">Green base 0%</div><div class="bar"><div class="fill" id="greenfill"></div></div></div>
+    <div class="team" id="yellowteam" style="display: none;"><div id="yellowtext">Yellow base 0%</div><div class="bar"><div class="fill" id="yellowfill"></div></div></div>
     <div id="clock"></div>
   </div>
   <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="pic" id="weappic1"></div><div class="slotname">WEAPON</div><div class="count" id="weapcount1"></div></div><div class="slot" id="tool1"><div class="pic" id="toolpic1"></div><div class="slotname">TOOL</div><div class="count" id="toolcount1"></div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="sweet" id="sweet1"></div><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
@@ -84,15 +88,23 @@ hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud() e
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 
-local shown, shownSec = { red = -1, blue = -1 }, nil
+-- One meter per base the level has (G154: up to four teams, red, blue, green, yellow).
+local function title(team) return team:sub(1, 1):upper() .. team:sub(2) end
+local TEAMS = (shared.cb and shared.cb.teams) or { "red", "blue" }
+for _, team in ipairs({ "green", "yellow" }) do
+  local here = false
+  for _, t in ipairs(TEAMS) do here = here or t == team end
+  ui.property(hud, team .. "team", "display", here and "block" or "none")
+end
+local shown, shownSec = {}, nil
 hook.Add("Think", "cb.hud", function()
   local d = shared.cb and shared.cb.demolished
   if not d then return end
-  for _, team in ipairs({ "red", "blue" }) do
+  for _, team in ipairs(TEAMS) do
     local p = pct(d[team] or 0)
     if p ~= shown[team] then
       shown[team] = p
-      ui.text(hud, team .. "text", string.format("%s base %d%% demolished", team == "red" and "Red" or "Blue", p))
+      ui.text(hud, team .. "text", string.format("%s base %d%% demolished", title(team), p))
       ui.property(hud, team .. "fill", "width", string.format("%d%%", math.min(100, math.floor(p * 100 / WIN))))
     end
   end
@@ -102,7 +114,8 @@ hook.Add("Think", "cb.hud", function()
   if sec ~= shownSec then
     shownSec = sec
     ui.text(hud, "clock", left and string.format("%d:%02d left, %d%% wins", math.floor(left / 60), math.floor(left % 60), WIN)
-      or string.format("No time limit: first base to %d%% demolished loses", WIN))
+      or (#TEAMS > 2 and string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN)
+          or string.format("No time limit: first base to %d%% demolished loses", WIN)))
   end
 end)
 
@@ -228,7 +241,7 @@ input.define("cb_again", "Play again (win screen)", "Return", "a")
 local over = false
 hook.Add("MatchOver", "cb.hud.win", function(winner, loser)
   over = true
-  ui.text(hud, "wintitle", (winner == "red" and "Red" or "Blue") .. " wins!")
+  ui.text(hud, "wintitle", title(winner) .. " wins!")
   ui.text(hud, "winline", string.format("The %s base is %d%% demolished.", loser, pct(shared.cb.demolished[loser])))
   ui.property(hud, "win", "display", "block")
 end)
