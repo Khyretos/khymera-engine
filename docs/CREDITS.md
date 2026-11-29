@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**235 files cited, 0 still to trace** (the list is in
+**237 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1250,6 +1250,28 @@ pragma once
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 ```
 
+## `engine/include/kke/ModelMaterialOverrides.h`
+
+```text
+pragma once
+A game's own changes to the materials inside its model files (the Material Editor, docs/EDITOR.md "The Material
+Editor"): colour, metallic, roughness, glow, the texture maps, alpha test and opaque, per model and material name,
+kept in model_materials.json in the game's folder. The model file itself is never written: the change is laid over
+the file's material when the model loads, and over a model already loaded at once (ModelModule::setModelMaterial).
+
+  kke::ModelMaterialOverride o;
+  o.color = glm::vec3(0.8f, 0.1f, 0.1f);
+  o.roughness = 0.3f;
+  overrides.set("models/crate.glb", "Wood", o);
+  overrides.apply("models/crate.glb", data.materials); // the file's materials, changed
+
+Learned from (ideas only, no code copied): Godot's external materials for an imported scene (the Import dock's
+"Use External", https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.html)
+and Unity's material remapping on a model importer (https://docs.unity3d.com/Manual/FBXImporter-Materials.html):
+the source file stays as it came, the game keeps what it changed beside it, by material name.
+include "kke/ModelAsset.h"
+```
+
 ## `engine/include/kke/MotionBlur.h`
 
 ```text
@@ -1941,6 +1963,27 @@ include "kke/PoweredRagdoll.h"
 include "kke/Ragdoll.h"
 ```
 
+## `engine/include/kke/ShaderInfo.h`
+
+```text
+pragma once
+What a GLSL shader takes, read from its source (the Material Editor's Shaders tab, docs/EDITOR.md): its stage, the
+files it includes, and every parameter with its set and binding: push constants and uniform blocks with their
+fields, storage buffers, samplers and images, inputs and outputs by location, and specialisation constants. Each
+one's trailing comment is kept as what it is for. Plain text work, no compiler: a declaration inside an #if branch
+is listed once per branch.
+
+  const kke::ShaderInfo info = kke::readShader(source, "model.frag");
+  for (const kke::ShaderParam& p : info.params) std::printf("%s %s set %d binding %d\n", p.kind.c_str(), p.name.c_str(), p.set, p.binding);
+
+Learned from (ideas only): Godot's shader editor, which lists a shader's uniforms as editable parameters
+(https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shading_language.html#uniforms), and
+Unity's shader Inspector, which shows a shader's properties (https://docs.unity3d.com/Manual/class-Shader.html).
+include <string>
+include <utility>
+include <vector>
+```
+
 ## `engine/include/kke/ShadowMap.h`
 
 ```text
@@ -2320,7 +2363,7 @@ ignored, and Jolt's motorcycle controller keeps it upright and leans it into tur
 
 ```text
 A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the
-seat in the model's "Driving_Loop" clip (else "Sitting_Idle_Loop"), its hands and feet reaching for the vehicle's
+seat in the seat's own clip (its "clip", else "Driving_Loop", else "Sitting_Idle_Loop"), its hands and feet reaching for the vehicle's
 "hand_l"/"hand_r"/"foot_l"/"foot_r" points (two-bone IK; the editor's Interactions shapes move them live), while the
 player module hides the walking body and keeps its capsule there. Learned from (idea only): Godot games seat the
 character on the vehicle themselves the same way (move it to a seat, play a sitting clip, switch the walking
@@ -4323,6 +4366,7 @@ What changes on the way:
 - `engine/src/MissionGrammar.cpp`: see `kke/MissionGrammar.h`
 - `engine/src/MissionSpace.cpp`: see `kke/MissionSpace.h`
 - `engine/src/Mocap.cpp`: see `kke/Mocap.h`
+- `engine/src/ModelMaterialOverrides.cpp`: see `kke/ModelMaterialOverrides.h`
 - `engine/src/MotionBlur.cpp`: see `kke/MotionBlur.h`
 - `engine/src/MotionMatching.cpp`: see `kke/MotionMatching.h`
 - `engine/src/MotionWarp.cpp`: see `kke/MotionWarp.h`
@@ -4347,6 +4391,7 @@ What changes on the way:
 - `engine/src/ScriptRagdoll.cpp`: see `kke/ScriptRagdoll.h`
 - `engine/src/ScriptWfc.cpp`: see `kke/Wfc.h`
 - `engine/src/SettingsCatalog.cpp`: see `kke/Smaa.h`
+- `engine/src/ShaderInfo.cpp`: see `kke/ShaderInfo.h`
 - `engine/src/ShadowMap.cpp`: see `kke/ShadowMap.h`
 - `engine/src/ShapeFit.cpp`: see `kke/ShapeFit.h`
 - `engine/src/Sky.cpp`: see `shaders/tonemap.glsl`
@@ -4410,6 +4455,7 @@ What changes on the way:
 - `engine/src/modules/EditorInspector.cpp`: see `kke/ToneMap.h`
 - `engine/src/modules/EditorLightsUi.cpp`: see `kke/LightProbes.h`
 - `engine/src/modules/EditorLookUi.cpp`: see `kke/ToneMap.h`
+- `engine/src/modules/EditorMaterialUi.cpp`: see `kke/ModelMaterialOverrides.h`
 - `engine/src/modules/EditorModule.cpp`: see `kke/EditorShell.h`
 - `engine/src/modules/EditorPrefabUi.cpp`: see `kke/EditorShell.h`
 - `engine/src/modules/EditorProjectsUi.cpp`: see `kke/EditorShell.h`

@@ -215,6 +215,13 @@ void EditorModule::fileMenuItems(const std::string& path) {
         placeAtViewCentre(q);
     if (kind == "model" && ui::menuItem(tb::Box, "Show in Assets", nullptr, false, "Opens the Assets view on this model: its axes, grips and what it is for."))
         openByKind(path);
+    if (kind == "model" && ui::menuItem(tb::Palette, "Edit materials", nullptr, false,
+                                        "Opens the Material Editor on this model's materials: every value, live, kept in model_materials.json "
+                                        "(the file itself is not changed).") &&
+        !editMaterialsOfFile(path)) {
+        m_status = "Can't load " + path + " to edit its materials (Output says why).";
+        m_statusUntil = float(gui::time()) + 6.0f;
+    }
     if (kind == "sound" && ui::menuItem(tb::PlayerPlay, "Play", nullptr, false, "Plays the sound once, here in the editor.")) previewSound(path);
     if (kind == "video" && ui::menuItem(tb::PlayerPlay, "Play##video", nullptr, false, "Opens the video player on it: its pictures and sound.")) previewVideo(path);
     if (kind == "picture" && ui::menuItem(tb::Photo, "Show in Inspector", nullptr, false, "Shows the picture big in the Inspector, with its size."))

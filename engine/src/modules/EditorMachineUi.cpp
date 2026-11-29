@@ -395,8 +395,8 @@ void EditorModule::machinePanel() {
     machineSide();
     gui::endChild();
     // Keys while the panel has focus, for a saved machine being edited: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) and Ctrl+S act on
-    // the machine, not on the scene (the panel's routes win over the editor's global ones, as in Godot's and Unity's graph
-    // editors). The pass of 2026-11-29 found Ctrl+Z undoing the scene while a state just added stayed.
+    // the machine, not on the scene (the panel's routes win over the editor's global ones, as a focused graph editor's
+    // keys do). The pass of 2026-11-29 found Ctrl+Z undoing the scene while a state just added stayed.
     if (v.doc && !gui::wantTextInput()) {
         editor::MachineDoc& doc = *v.doc;
         if (gui::shortcut(kke::Key::Z, gui::Mod::Ctrl, false) && doc.canUndo()) doc.undo();

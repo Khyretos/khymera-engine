@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace kke {
@@ -29,20 +30,28 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
 // One character's rig, ready to sit: reads the model once. The model must outlive it.
 class RiderRig {
 public:
-    explicit RiderRig(const ModelData& model);
+    // The clips tried, in order, when the seat names none (or one the body doesn't have): the UAL names.
+    static constexpr const char* kDefaultSitClips[] = { "Driving_Loop", "Sitting_Idle_Loop" };
+    // `clip`: the seat's own sitting clip (VehicleRiderPoints::clip); empty or missing: kDefaultSitClips.
+    explicit RiderRig(const ModelData& model, const std::string& clip = std::string());
+    // The clip name it was made for (rebuild the rig when the seat's clip changes).
+    const std::string& clipName() const { return m_clipName; }
     // Where the character's model goes in the world (its transform): the hips just over the seat, facing its front.
     glm::mat4 place(const VehicleRiderPoints& points) const;
     // Its bones in model space (as ModelModule::boneWorld) at `time` seconds into the sitting clip, the hands, feet,
     // elbows and knees at the points. With a grip further than an arm reaches, the back leans forward to it (up to 50
     // degrees), the neck keeping the head up.
     std::vector<glm::mat4> bones(const VehicleRiderPoints& points, float time = 0.0f) const;
-    // The sitting clip used: "Driving_Loop", else "Sitting_Idle_Loop", else -1 (the rest pose).
+    // The sitting clip used: the seat's, else the first of kDefaultSitClips the body has, else -1 (the rest pose).
     int clip() const { return m_clip; }
+    // Every clip the body has, by name (for a picker).
+    std::vector<std::string> clipNames() const;
 
 private:
     const ModelData& m_model;
     std::unique_ptr<AnimationSet> m_clips;
     int m_clip = -1;
+    std::string m_clipName;
     TwoBoneChain m_arm[2], m_leg[2];
     // From the skeleton: the bones joining the hips to the shoulders (hips first), leant forward when the grips are out
     // of reach, and the neck above them that keeps the head up.

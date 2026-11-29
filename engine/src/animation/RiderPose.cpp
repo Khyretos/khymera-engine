@@ -94,9 +94,10 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
         return it == guesses.end() ? nullptr : &*it;
     };
     VehicleRiderPoints out;
-    if (const interact::Shape* s = shape("seat"))
+    if (const interact::Shape* s = shape("seat")) {
         out.seat = vehicle * s->local() * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, s->halfSize.y, 0.0f)); // a box is sat on at its top
-    else
+        out.clip = s->clip;
+    } else
         out.seat = vehicle * glm::translate(glm::mat4(1.0f), seat);
     auto point = [&](const char* name, glm::vec3& at, bool& has) {
         if (const interact::Shape* s = shape(name)) {
@@ -130,9 +131,12 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
     return out;
 }
 
-RiderRig::RiderRig(const ModelData& model) : m_model(model), m_clips(std::make_unique<AnimationSet>(model)) {
-    m_clip = m_clips->find("Driving_Loop");
-    if (m_clip < 0) m_clip = m_clips->find("Sitting_Idle_Loop");
+RiderRig::RiderRig(const ModelData& model, const std::string& clip) : m_model(model), m_clips(std::make_unique<AnimationSet>(model)), m_clipName(clip) {
+    // The thing's own clip first (its seat's "clip"), then the defaults, as Unity's and Godot's rider setups name a sit
+    // animation per seat with the character's own as the fallback.
+    if (!clip.empty()) m_clip = m_clips->find(clip);
+    for (const char* name : kDefaultSitClips)
+        if (m_clip < 0) m_clip = m_clips->find(name);
     const std::vector<glm::mat4> rest = poseToModel(model, m_clips->restPose());
     m_arm[0] = limbOf(model, rest, boneNamed(model, "hand_l"));
     m_arm[1] = limbOf(model, rest, boneNamed(model, "hand_r"));
@@ -168,6 +172,13 @@ RiderRig::RiderRig(const ModelData& model) : m_model(model), m_clips(std::make_u
     }
     const int pelvis = hips >= 0 ? hips : boneNamed(model, "pelvis");
     if (pelvis >= 0) m_hips = glm::vec3(poseToModel(model, first)[size_t(pelvis)][3]);
+}
+
+std::vector<std::string> RiderRig::clipNames() const {
+    std::vector<std::string> out;
+    out.reserve(m_clips->clipCount());
+    for (size_t i = 0; i < m_clips->clipCount(); ++i) out.push_back(m_clips->clipName(int(i)));
+    return out;
 }
 
 glm::mat4 RiderRig::place(const VehicleRiderPoints& points) const {

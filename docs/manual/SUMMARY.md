@@ -85,6 +85,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 
 - [The editor in short](editor.md)
   - [Animation Studio: look at, fix and pose animations](editor-animation-studio.md)
+  - [Material Editor: change what things look like and are made of](editor-materials.md)
   - [Motion Recorder: what code does to a pose](editor-motion-recorder.md)
   - [Source Control: keep your work safe](editor-source-control.md)
   - [Export: send your game to people](editor-export.md)

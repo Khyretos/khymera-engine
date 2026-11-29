@@ -238,6 +238,8 @@ add_executable(kke_tests
     test_prefab.cpp
     test_shape_mesh.cpp
     test_interactions.cpp
+    test_model_material_overrides.cpp
+    test_shader_info.cpp
     test_anim_edits.cpp
     test_cloth_edits.cpp
     test_hair_edits.cpp

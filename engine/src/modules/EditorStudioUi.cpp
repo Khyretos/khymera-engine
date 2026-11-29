@@ -630,15 +630,16 @@ bool EditorModule::studioPoseTick(bool advance) {
         VehicleModelParts parts;
         if (splitVehicleModel(*thing, parts)) s.guesses = vehicleRiderShapes(parts);
     }
-    if (s.riderFor != s.rig.get()) {
-        s.rider = std::make_unique<RiderRig>(*s.rig);
-        s.riderFor = s.rig.get();
-    }
     const interact::Entry* own = scripts->interactionsOf(s.poseOn, &s.poseKey);
     const glm::mat4 at = models->transform(s.poseOn);
     // Without a seat or guesses: on top of the thing, in the middle.
     const glm::vec3 top(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
     s.points = riderPoints(at, own, s.guesses, top);
+    // A new body, or the seat names another sitting clip: the rig sits in that one.
+    if (s.riderFor != s.rig.get() || !s.rider || s.rider->clipName() != s.points.clip) {
+        s.rider = std::make_unique<RiderRig>(*s.rig, s.points.clip);
+        s.riderFor = s.rig.get();
+    }
     if (advance && s.playing) s.time += float(gui::deltaTime()) * s.speed;
     models->setTransform(s.instance, s.rider->place(s.points));
     s.bones = s.rider->bones(s.points, s.time);
@@ -718,6 +719,25 @@ bool EditorModule::studioPosePoint(const std::string& name) {
     if (!m_hasSelection || m_selected.kind != Item::Kind::Model || m_selected.id != s.poseOn) pickAgain(modelItem(s.poseOn));
     pickInteractShape(name);
     return true;
+}
+
+void EditorModule::studioSitClip(const std::string& clip) {
+    StudioState& s = studio();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !s.poseOn) return;
+    std::string key;
+    const interact::Entry* had = scripts->interactionsOf(s.poseOn, &key);
+    // No seat of its own yet: set it where it is now first (as clicking "seat" does), then name its clip.
+    if (!had || had->find("seat") < 0) {
+        if (!studioPosePoint("seat")) return;
+        had = scripts->interactionsOf(s.poseOn, &key);
+        if (!had || had->find("seat") < 0) return;
+    }
+    interact::Entry next = *had;
+    interact::Shape& seat = next.shapes[size_t(next.find("seat"))];
+    if (seat.clip == clip) return;
+    seat.clip = clip;
+    studioPut(key, *had, next, clip.empty() ? std::string("sitting clip: the defaults") : "sitting clip " + clip);
 }
 
 void EditorModule::studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what) {
@@ -1112,7 +1132,26 @@ void EditorModule::studioPoseBody() {
     gui::text("On %s", thing.c_str());
     gui::sameLine();
     gui::textDisabled("(%s)", s.poseKey.c_str());
-    if (s.rider && s.rider->clip() < 0) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s has no sitting clip (Driving_Loop or Sitting_Idle_Loop): it sits in its rest pose", s.label.c_str());
+    // The clip it sits in: the seat's own (interactions.json "clip"), picked from the body's clips; none picked, the
+    // first of RiderRig::kDefaultSitClips the body has. Nothing about the clip is fixed in code (pass 2026-11-29).
+    if (s.rider) {
+        const std::vector<std::string> clips = s.rider->clipNames();
+        std::string defaults;
+        for (const char* d : RiderRig::kDefaultSitClips) defaults += (defaults.empty() ? "" : ", then ") + std::string(d);
+        const std::string now = s.points.clip.empty() ? "Default (" + defaults + ")" : s.points.clip;
+        ui::fieldLabel("Sitting clip");
+        gui::setNextItemWidth(-1.0f);
+        if (gui::beginCombo("##sitclip", now.c_str())) {
+            if (gui::selectable(("Default (" + defaults + ")").c_str(), s.points.clip.empty())) studioSitClip(std::string());
+            for (const std::string& c : clips)
+                if (gui::selectable(c.c_str(), c == s.points.clip)) studioSitClip(c);
+            gui::endCombo();
+        }
+        ui::tip("The clip the body sits in on this thing, kept on its seat in interactions.json (\"clip\"); every copy of the thing "
+                "and the game's rider use it. Default: the first of these the body has.");
+        if (s.rider->clip() < 0)
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s has no clip by that name: it sits in its rest pose", s.label.c_str());
+    }
     for (const PosePoint& p : kPosePoints) {
         gui::pushId(p.name);
         const bool mine = own && own->find(p.name) >= 0;

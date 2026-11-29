@@ -74,7 +74,73 @@ bool ScriptModule::setPropMaterial(const std::string& asset, const std::string& 
     return true;
 }
 
+std::string ScriptModule::gameDataFile(const std::string& name) const {
+    const std::string looks = materialLooksFile();
+    return looks.empty() ? std::string() : (std::filesystem::path(looks).parent_path() / name).string();
+}
+
+namespace {
+bool writeJson(const std::string& file, const nlohmann::json& j, std::string* why) {
+    if (file.empty()) {
+        if (why) *why = "no game folder to save in";
+        return false;
+    }
+    kke::isolation::ofstream out{ std::filesystem::path(file), std::ios::binary | std::ios::trunc };
+    out << j.dump(2) << '\n';
+    if (!out) {
+        if (why) *why = "can't write " + file;
+        return false;
+    }
+    return true;
+}
+} // namespace
+
+bool ScriptModule::saveModelMaterials(const ModelMaterialOverrides& overrides, std::string* why) {
+    m_modelMaterials = overrides;
+    if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
+        models->setMaterialOverrides(
+            m_modelMaterials, [this](const std::string& key) { return storedTexturePath(key); },
+            [this](const std::string& stored) { return resolveTexture(stored); }, false);
+    return writeJson(gameDataFile("model_materials.json"), m_modelMaterials.toJson(), why);
+}
+
+bool ScriptModule::saveGameMaterials(const std::vector<std::string>& ids, std::string* why) {
+    const std::string file = gameDataFile("materials.json");
+    nlohmann::json all = nlohmann::json::object();
+    std::error_code ec;
+    if (!file.empty() && std::filesystem::is_regular_file(file, ec)) {
+        std::string err;
+        if (!datafile::loadFile(file, all, &err) || !all.is_object()) {
+            if (why) *why = file + " is not readable (" + err + "): not overwritten";
+            return false;
+        }
+    }
+    for (const std::string& id : ids)
+        if (const MaterialInfo* m = MaterialLibrary::shared().find(id)) all[id] = MaterialLibrary::toJson(*m);
+    return writeJson(file, all, why);
+}
+
 void ScriptModule::loadMaterialLooks() {
+    {
+        // materials.json: the game's own library materials (the Material Editor's Save), then model_materials.json.
+        std::error_code ec;
+        if (const std::string file = gameDataFile("materials.json"); !file.empty() && std::filesystem::is_regular_file(file, ec)) {
+            nlohmann::json j;
+            std::string why;
+            if (!datafile::loadFile(file, j, &why) || !MaterialLibrary::shared().add(j, &why)) log::get(name())->warn("{} not used: {}", file, why);
+            else log::get(name())->info("{} material(s) from {}", j.size(), file);
+        }
+        m_modelMaterials.clear();
+        if (const std::string file = gameDataFile("model_materials.json"); !file.empty() && std::filesystem::is_regular_file(file, ec)) {
+            nlohmann::json j;
+            std::string why;
+            if (!datafile::loadFile(file, j, &why) || !m_modelMaterials.fromJson(j, &why)) log::get(name())->warn("{} not used: {}", file, why);
+        }
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
+            models->setMaterialOverrides(
+                m_modelMaterials, [this](const std::string& key) { return storedTexturePath(key); },
+                [this](const std::string& stored) { return resolveTexture(stored); });
+    }
     if (const std::string looks = materialLooksFile(); !looks.empty()) {
         const std::filesystem::path props = std::filesystem::path(looks).parent_path() / "prop_materials.json";
         std::error_code ec;
@@ -119,6 +185,9 @@ std::string ScriptModule::storedTexturePath(const std::string& file) {
     if (file.empty()) return {};
     if (std::string rel = inside(gameFolder(), file); !rel.empty()) return rel;
     if (std::string rel = inside(packsFolder(), file); !rel.empty()) return rel;
+    // The engine's own runtime files (assets/animations/UAL1_Standard.fbx): kept relative too, so a saved path holds on
+    // another machine (the Material Editor's model_materials.json keys).
+    if (std::string rel = inside(runtimeBase(), file); !rel.empty()) return rel;
     return file;
 }
 
@@ -127,7 +196,7 @@ std::string ScriptModule::resolveTexture(const std::string& stored) {
     std::error_code ec;
     const std::filesystem::path p(stored);
     if (p.is_absolute()) return std::filesystem::is_regular_file(p, ec) ? stored : std::string();
-    for (const std::string& root : { gameFolder(), packsFolder() }) {
+    for (const std::string& root : { gameFolder(), packsFolder(), runtimeBase() }) {
         if (root.empty()) continue;
         const std::filesystem::path f = std::filesystem::path(root) / p;
         if (std::filesystem::is_regular_file(f, ec)) return f.string();

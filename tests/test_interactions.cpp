@@ -1,6 +1,7 @@
 // Interactions (task 158-6, kke/Interactions.h): the file read and written back, refused with a reason,
 // shapes placed on a turned copy, inside tests for boxes and planes, the table re-read when the file changes.
 #include "kke/Interactions.h"
+#include "kke/RiderPose.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -316,4 +317,24 @@ TEST(Interactions, FingerRoomIsKeptAndTheGhostHandShowsIt) {
     const auto across = [](const glm::vec3& p) { return std::hypot(p.x, p.z); };
     EXPECT_NEAR(across(loose[0]) - across(close[0]), 0.002f, 1e-5f);
     EXPECT_FALSE(interact::fromJson(R"({"x": {"shapes": [{"kind": "grab", "pos": [0,0,0], "room": "loose"}]}})", all, &why));
+}
+
+// Pass 2026-11-29 ("nothing hard-coded"): a seat names the clip a body sits in, kept in the file; a grab shape never
+// carries one, and riderPoints hands the seat's clip to the rider.
+TEST(Interactions, SeatClipIsKeptAndReachesTheRider) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({"stool": {"shapes": [{"name": "seat", "kind": "sit", "pos": [0, 0.5, 0], "half": [0.2, 0, 0.2], "clip": "Sitting_Talking_Loop"},
+                                                          {"name": "grip", "kind": "grab", "pos": [0, 0, 0], "half": [0.02, 0.05, 0], "clip": "Ignored"}]}})",
+                                   all, &why))
+        << why;
+    EXPECT_EQ(all["stool"].shapes[0].clip, "Sitting_Talking_Loop");
+    EXPECT_TRUE(all["stool"].shapes[1].clip.empty());
+    const std::string text = interact::toJson(all);
+    EXPECT_NE(text.find("\"clip\": \"Sitting_Talking_Loop\""), std::string::npos) << text;
+    EXPECT_EQ(text.find("Ignored"), std::string::npos) << text;
+    const VehicleRiderPoints points = riderPoints(glm::mat4(1.0f), &all["stool"], {});
+    EXPECT_EQ(points.clip, "Sitting_Talking_Loop");
+    const VehicleRiderPoints none = riderPoints(glm::mat4(1.0f), nullptr, {});
+    EXPECT_TRUE(none.clip.empty());
 }

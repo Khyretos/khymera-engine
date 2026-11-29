@@ -124,7 +124,17 @@ Pick anything (F2, then click it, or its row in the scene list: "Body 12 (static
 strength, how it breaks, piece size, grain, deepest dent, the stretch it tears at and the blow it folds at. Change a
 number and it changes for **everything** made of that material, at once (`MaterialLibrary::set`): dented plates take
 it at their next hit, walls and other breakables when they are built again (the demo's Rebuild the scene). It is live
-only; put the numbers in the game's materials file to keep them.
+live; the **Material Editor** (View > Panels > Materials, docs/EDITOR.md "The Material Editor") shows every number
+of a material, and its Save keeps them in `materials.json` in the game's folder, which the engine reads when the game
+starts (a material there replaces the built-in one with the same id). The same editor changes a model's own
+materials (colour, metal, roughness, glow, maps) and keeps those in `model_materials.json` beside it:
+
+```json
+{ "models/crate.glb": { "Wood": { "color": [0.8, 0.1, 0.1], "roughness": 0.3, "albedo": "textures/red_wood.png" } } }
+```
+
+Each model path and map path is as the game stores it (inside the game or a pack folder); a field left out keeps the
+model file's value, and `""` for a map takes it off.
 
 The editor knows what a body is made of because the game says so: `MaterialLibrary::shared().tagBody(body, "steel")`
 for one body, or `setBodyLookup(...)` for a game whose pieces differ (the destruction demo asks its walls which piece

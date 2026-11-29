@@ -13,6 +13,7 @@
 #include "kke/JigglePhysics.h"
 #include "kke/Mesh.h"
 #include "kke/ModelAsset.h"
+#include "kke/ModelMaterialOverrides.h"
 #include "kke/RayMaterial.h"
 #include "kke/Pipeline.h"
 #include "kke/Renderer.h"
@@ -171,6 +172,8 @@ public:
     // and Godot's set_surface_override_material (https://docs.godotengine.org/en/stable/classes/class_meshinstance3d.html);
     // idea only.
     bool setMaterialColor(InstanceId instance, int material, std::optional<glm::vec3> color);
+    // This copy's own colour for a material (setMaterialColor), or nullopt when it draws the material's.
+    std::optional<glm::vec3> materialColor(InstanceId instance, int material) const;
     // The model's material by name (ModelMaterial::name), or -1.
     int materialIndex(ModelId model, std::string_view name) const;
     // Gives `to` the look `from` has on top of its model: its tint, its own material colours (setMaterialColor) and
@@ -192,8 +195,23 @@ public:
     static constexpr const char* kGlowOwnAlbedo = "@albedo";
     // Makes a material of a model glow; returns how many materials it changed.
     int setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture = "");
-    // Goes up whenever a material's glow changes (Application's probe scene signature reads it).
+    // Goes up whenever a material's glow or values change (Application's probe scene signature reads it).
     uint64_t materialVersion() const { return m_materialVersion; }
+    // Material Editor (kke/ModelMaterialOverrides.h): sets one material of a loaded model, live on every copy (colour,
+    // metallic, roughness, glow, maps, alpha test, opaque; the name is kept). The model file is not changed. False when
+    // there is no such model or material.
+    bool setModelMaterial(ModelId model, int material, const ModelMaterial& values);
+    // The material as the model file has it (before any override), or null.
+    const ModelMaterial* fileMaterial(ModelId model, int material) const;
+    // The game's material overrides: laid over every model that loads from now on and, at once, over every model
+    // already loaded (each first back to its file's materials) unless `applyToLoaded` is false (the editor's Save:
+    // its edits are live already, and a script's glow stays). `storedName` turns a model's load key into the name the
+    // overrides use (a path inside the game or pack folder); `resolve` turns a stored texture path into a file.
+    void setMaterialOverrides(const ModelMaterialOverrides& overrides, std::function<std::string(const std::string&)> storedName,
+                              std::function<std::string(const std::string&)> resolve, bool applyToLoaded = true);
+    const ModelMaterialOverrides& materialOverrides() const { return m_materialOverrides; }
+    // The name a model's materials are kept under in the overrides ("" when none was given).
+    std::string storedModelName(ModelId model) const;
     // Wind sway (ENG-F79, engine/shaders/wind_sway.glsl): how much an instance
     // bends in the wind, 0 = rigid (the default), 1 = grass, 0.2-0.4 trees.
     // Instanced draws only (2+ copies of a rigid model: scattered foliage).
@@ -606,6 +624,8 @@ private:
     // A loaded model: its data, GPU parts and materials, clip events, animation set and level of detail state.
     struct LoadedModel {
         ModelData data;
+        std::vector<ModelMaterial> fileMaterials; // as loaded, before material overrides (fileMaterial)
+        std::string key;                          // the load key (path)
         std::vector<GpuMesh> meshes;
         std::vector<GpuMaterial> materials;
         std::vector<std::vector<AnimEvent>> clipEvents; // per clip (addClipEvent), seconds
@@ -883,7 +903,10 @@ private:
     // theirs into prevTransform (everyone else's already matches).
     std::vector<InstanceId> m_moved;
     uint64_t m_moveEpoch = 0; // one per frameStart
-    uint64_t m_materialVersion = 0; // setGlow
+    uint64_t m_materialVersion = 0; // setGlow, setModelMaterial
+    ModelMaterialOverrides m_materialOverrides; // setMaterialOverrides
+    std::function<std::string(const std::string&)> m_overrideName, m_overrideResolve;
+    GpuMaterial gpuMaterial(const ModelMaterial& mat); // the draw values of a material
     uint64_t m_animEditsSeen = 0;   // watch::animEditsGeneration() last laid over the sets
 
     // The texture set for an image file, shared with every module through Application's texture cache.

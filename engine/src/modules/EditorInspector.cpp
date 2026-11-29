@@ -376,12 +376,13 @@ void materialLookProps(const std::string& made, ScriptModule& scripts, std::vect
                        kept));
 }
 
-static void madeOfProps(const std::string& made, std::vector<Prop>& out) {
+void madeOfProps(const std::string& made, std::vector<Prop>& out, const char* kept) {
     // The ranges are the ones a materials file allows (MaterialLibrary's parser), so an edit can always be saved.
     constexpr const char* sec = "Made of";
-    constexpr const char* shared = "Every object made of this material shares these numbers: changing one changes them all. Dented "
-                                   "plates read it at their next hit; walls and other breakables when they are built again "
-                                   "(Rebuild the scene). Live only: put it in the game's materials file to keep it (docs/MATERIALS.md).";
+    const char* shared = kept ? kept
+                              : "Every object made of this material shares these numbers: changing one changes them all. Dented "
+                                "plates read it at their next hit; walls and other breakables when they are built again "
+                                "(Rebuild the scene). Live: the Material Editor's Save keeps it in the game's materials.json.";
     auto get = [made](auto field) {
         return [made, field] {
             const MaterialInfo* m = MaterialLibrary::shared().find(made);

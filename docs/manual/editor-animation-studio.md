@@ -49,10 +49,12 @@ Use this to sit a rider on a bike, a person on a chair, or hands on a box.
 
 1. Pick the vehicle, chair or box in the scene.
 2. Open **Pose on a thing** and press **Use the picked thing**. The copy sits on it.
-3. Green dots are where the hips, hands and feet go. Click one and move it with the gizmo; the body follows.
-4. Every bone shows as a line. Click a bone's square and turn it with the rings, or drag its tip ring to point it
+3. **Sitting clip** picks the clip it sits in, from the character's own clips. Default uses `Driving_Loop`, else
+   `Sitting_Idle_Loop`. The choice is kept on the thing's seat.
+4. Green dots are where the hips, hands and feet go. Click one and move it with the gizmo; the body follows.
+5. Every bone shows as a line. Click a bone's square and turn it with the rings, or drag its tip ring to point it
    somewhere. This works the same for any bone: a spine, a head, a hand, a finger, a tail.
-5. **Ctrl+Z** undoes a drag. **Save interactions** (Ctrl+S) keeps the pose for every copy of that thing and for the
+6. **Ctrl+Z** undoes a drag. **Save interactions** (Ctrl+S) keeps the pose for every copy of that thing and for the
    game's rider.
 
 If the game's own HUD covers the body, press **Hide the game's UI** in that section.
