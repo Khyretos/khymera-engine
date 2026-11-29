@@ -1,7 +1,9 @@
-import sys, json, time
+import sys, json, tempfile, time
 sys.path.insert(0, ".")
 import kkui
-e = kkui.Editor(int(sys.argv[1]), "/tmp/claude-1000/-media-development/affbe27f-5653-4cae-8d96-02a9cfefa143/scratchpad/probe")
+# Pictures go to the folder given second, else a fresh temporary one (never a path of one machine).
+out = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="khy-probe-")
+e = kkui.Editor(int(sys.argv[1]), out)
 e.wait_alive()
 e.settle(30)
 fr = e.frame()

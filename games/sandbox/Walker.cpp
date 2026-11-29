@@ -1,4 +1,5 @@
 #include "Walker.h"
+#include "khy/Mannequin.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/AnimRig.h"
@@ -38,10 +39,8 @@ void Walker::loadMannequin() {
     // Quaternius' Universal Animation Library (CC0), shipped with the
     // engine: a mannequin and 43 clips.
     const char* base = khy::runtimeBasePath();
-    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
-    std::error_code ec;
-    if (file.empty() || !std::filesystem::exists(file, ec)) {
+    const std::string file = khy::findMannequinFiles(base ? base : "").standard;
+    if (file.empty()) {
         khy::log::get(kLog)->warn("assets/animations/UAL1_Standard.fbx not found: the walker is a capsule");
         return;
     }

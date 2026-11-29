@@ -5,11 +5,11 @@
 
 #include "Body.h"
 #include "Court.h"
+#include "khy/Mannequin.h"
 #include "khy/AssetWarnings.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/AnimRig.h"
-#include "khy/KnownPacks.h"
 #include "khy/Application.h"
 #include "khy/AssetCatalog.h"
 #include "khy/Log.h"
@@ -200,10 +200,9 @@ void Rig::makeRacketItem() {
 
 bool Rig::load(khy::ModelModule& models) {
     const char* base = khy::runtimeBasePath();
-    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    const std::string ual1 = dir.empty() ? std::string() : (fs::path(dir) / "UAL1_Standard.fbx").string();
-    std::error_code ec;
-    if (ual1.empty() || !fs::exists(ual1, ec)) {
+    const khy::MannequinFiles files = khy::findMannequinFiles(base ? base : "");
+    const std::string& ual1 = files.standard;
+    if (ual1.empty()) {
         khy::log::get("Tennis")->info("animation library not found (assets/animations/UAL1_Standard.fbx): the people are blocks");
         return false;
     }
@@ -222,19 +221,7 @@ bool Rig::load(khy::ModelModule& models) {
     m_rig.bones = d->bones;
     m_rig.animations = d->animations;
     // UAL 2 (side steps, cheers): next to UAL 1, or the pack in the asset folder.
-    for (const std::string& ual2 : { khy::findAnimationFile("UAL2.fbx", base ? base : ""),
-                                     khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "") }) {
-        if (ual2.empty() || !fs::exists(ual2, ec)) continue;
-        try {
-            khy::ModelLoadOptions o;
-            o.allowNoMeshes = true;
-            khy::appendClipsByBoneName(m_rig, khy::loadModel(ual2, o));
-            m_sideSteps = true;
-        } catch (const std::exception& e) {
-            khy::log::get("Tennis")->warn("UAL2.fbx: {}", e.what());
-        }
-        break;
-    }
+    m_sideSteps = khy::appendMissingClips(m_rig, files.ual2, "Tennis");
     if (!m_sideSteps)
         khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
                                        "players turn to run sideways instead of side-stepping (stand-in poses)");

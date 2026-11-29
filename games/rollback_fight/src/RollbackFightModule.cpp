@@ -1,3 +1,4 @@
+// The rollback fighting game: two players over khy::net::RollbackLink (or a bot), replays, the HUD
 #include "RollbackFightModule.h"
 #include "khy/Parse.h"
 

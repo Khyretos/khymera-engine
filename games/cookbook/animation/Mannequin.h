@@ -1,3 +1,4 @@
+// Mannequin: the cookbook's animation recipes on the UAL mannequin (khy/Mannequin.h finds it)
 #pragma once
 
 #include "khy/AnimRig.h"

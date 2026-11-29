@@ -1,10 +1,11 @@
+// The recipe mannequins: a blend space walker, IK arms, foot placement and a look-at head on the UAL mannequin
 #include "Mannequin.h"
 #include "khy/RuntimeFolder.h"
 
 #include "Procedural.h"
 
 #include "khy/Application.h"
-#include "khy/AssetCatalog.h"
+#include "khy/Mannequin.h"
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/SphereImpostors.h"
@@ -14,7 +15,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
-#include <filesystem>
 #include <typeindex>
 
 namespace cookbook {
@@ -51,10 +51,8 @@ void Mannequin::init(khy::Application& app) {
     if (const char* on = khy::dev::env("KHY_COOKBOOK_MANNEQUINS"); on && std::string(on) == "0") return;
 
     const char* base = khy::runtimeBasePath();
-    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
-    std::error_code ec;
-    if (file.empty() || !std::filesystem::exists(file, ec)) {
+    const std::string file = khy::findMannequinFiles(base ? base : "").standard;
+    if (file.empty()) {
         khy::log::get(name())->info("assets/animations/UAL1_Standard.fbx not found: no mannequins");
         return;
     }

@@ -1,3 +1,4 @@
+// SparringBot: the red corner when nobody plays it (khy::ai tactics, local reflexes)
 #pragma once
 
 #include "DuelModule.h"

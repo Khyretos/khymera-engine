@@ -1,3 +1,4 @@
+// The sparring bot: tactics from the engine AI core (data/boxer.yml), reflexes timed here
 #include "SparringBot.h"
 
 #include <algorithm>

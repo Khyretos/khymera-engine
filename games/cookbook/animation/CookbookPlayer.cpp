@@ -1,3 +1,4 @@
+// The cookbook's player: the starter's character with every common game camera, switchable while you play
 #include "CookbookPlayer.h"
 
 #include "Bindings.h"

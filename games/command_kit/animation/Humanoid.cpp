@@ -6,14 +6,13 @@
 
 #include "khy/AnimRig.h"
 #include "khy/Application.h"
-#include "khy/AssetCatalog.h"
+#include "khy/Mannequin.h"
 #include "khy/Log.h"
 #include "khy/SphereImpostors.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
-#include <filesystem>
 
 namespace command_kit {
 
@@ -31,9 +30,8 @@ HumanoidKit::~HumanoidKit() = default;
 
 bool HumanoidKit::load(khy::ModelModule& models) {
     const char* base = khy::runtimeBasePath();
-    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
-    if (file.empty() || !std::filesystem::exists(file)) {
+    const std::string file = khy::findMannequinFiles(base ? base : "").standard;
+    if (file.empty()) {
         khy::log::get("Humanoid")->warn("animation library not found (assets/animations/UAL1_Standard.fbx): people are blocks");
         return false;
     }

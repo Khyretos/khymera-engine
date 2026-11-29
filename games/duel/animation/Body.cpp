@@ -10,8 +10,7 @@
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
-#include "khy/KnownPacks.h"
-#include "khy/AssetCatalog.h"
+#include "khy/Mannequin.h"
 #include "khy/Log.h"
 #include "khy/modules/RigidBodyModule.h"
 
@@ -20,32 +19,22 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <filesystem>
 #include <unordered_map>
 
 namespace duel {
 
-namespace fs = std::filesystem;
-
 namespace {
 
 constexpr float kGetUpTime = 0.9f; // s of the get-up clip (Combatant's knockdown covers it)
-
-std::string firstExisting(std::initializer_list<std::string> paths) {
-    std::error_code ec;
-    for (const std::string& p : paths)
-        if (!p.empty() && fs::exists(p, ec)) return p;
-    return {};
-}
 
 } // namespace
 
 void DuelModule::loadCharacter() {
     if (!m_models) return;
     const char* base = khy::runtimeBasePath();
-    const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    const std::string ual1 = dir.empty() ? std::string() : (fs::path(dir) / "UAL1_Standard.fbx").string();
-    if (ual1.empty() || !fs::exists(ual1)) {
+    const khy::MannequinFiles files = khy::findMannequinFiles(base ? base : "");
+    const std::string& ual1 = files.standard;
+    if (ual1.empty()) {
         khy::log::get(name())->warn("animation library not found (assets/animations/UAL1_Standard.fbx): the fighters are blocks");
         return;
     }
@@ -66,30 +55,11 @@ void DuelModule::loadCharacter() {
     // uppercut, knee, knockback, getting up) next to UAL 1 or in the asset
     // folder, and the whole UAL 1 (a kick, dodges, body hits) when it's
     // there. Clips the rig already has are skipped.
-    auto append = [&](const std::string& file) {
-        if (file.empty()) return false;
-        try {
-            khy::ModelLoadOptions o;
-            o.allowNoMeshes = true;
-            khy::ModelData more = khy::loadModel(file, o);
-            std::erase_if(more.animations, [&](const khy::ModelAnimation& a) {
-                return std::any_of(m_rigData.animations.begin(), m_rigData.animations.end(),
-                                   [&](const khy::ModelAnimation& have) { return have.name == a.name; });
-            });
-            khy::appendClipsByBoneName(m_rigData, more);
-            return true;
-        } catch (const std::exception& e) {
-            khy::log::get(name())->warn("{}: {}", file, e.what());
-            return false;
-        }
-    };
-    m_meleeClips = append(firstExisting({ khy::findAnimationFile("UAL2.fbx", base ? base : ""),
-                                          khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "") }));
+    m_meleeClips = khy::appendMissingClips(m_rigData, files.ual2, name());
     if (!m_meleeClips)
         khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
                                        "UAL 1's punches stand in for the hook, uppercut and knee (stand-in poses)");
-    m_fullUal1 = append(firstExisting({ khy::findAnimationFile("UAL1.fbx", base ? base : ""),
-                                        khy::findPackFile("Universal Animation Library", "UAL1.fbx", base ? base : "") }));
+    m_fullUal1 = khy::appendMissingClips(m_rigData, files.ual1Full, name());
     m_animSet = std::make_unique<khy::AnimationSet>(m_rigData);
     const glm::vec3 fwd = khy::modelForward(m_rigData);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));

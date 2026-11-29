@@ -1,4 +1,5 @@
 #include "People.h"
+#include "khy/Mannequin.h"
 #include "khy/RuntimeFolder.h"
 
 #include "Minigame.h"
@@ -62,9 +63,8 @@ void People::init(khy::Application& app) {
     auto log = khy::log::get("Party");
     if (!m_models) return;
     const char* base = khy::runtimeBasePath();
-    const std::string animDir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "");
-    m_ualFile = animDir.empty() ? std::string() : (std::filesystem::path(animDir) / "UAL1_Standard.fbx").string();
-    if (m_ualFile.empty() || !std::filesystem::exists(m_ualFile)) {
+    m_ualFile = khy::findMannequinFiles(base ? base : "").standard;
+    if (m_ualFile.empty()) {
         log->info("people: no animation library (assets/animations/UAL1_Standard.fbx), so everyone is a bean");
         return;
     }

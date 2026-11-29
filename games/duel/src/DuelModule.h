@@ -1,3 +1,4 @@
+// DuelModule: the fighters, the rounds and the HUD of the one-on-one fist fight
 #pragma once
 
 #include "khy/AnimRig.h"

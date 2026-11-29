@@ -215,6 +215,7 @@ set(ENGINE_SOURCES
     src/WorldStream.cpp
     src/Weather.cpp
     src/AnimRig.cpp
+    src/Mannequin.cpp
     src/BoneAutoMap.cpp
     src/animation/procedural/FootPlacer.cpp
     src/BodyShape.cpp
@@ -628,6 +629,7 @@ set(ENGINE_SOURCES
 
 set(ENGINE_HEADERS
     include/khy/Window.h
+    include/khy/Mannequin.h
     src/backends/render/vulkan/VulkanDevice.h
     src/backends/render/vulkan/SwapChain.h
     include/khy/Pipeline.h
