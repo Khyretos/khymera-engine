@@ -7240,7 +7240,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 190
+       "line": 204
       }
      ]
     },
@@ -7267,7 +7267,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 108
+       "line": 110
       }
      ]
     }
@@ -16943,7 +16943,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 222
+       "line": 236
       }
      ]
     },
@@ -19837,7 +19837,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 123
+       "line": 125
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -34212,7 +34212,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 220
+       "line": 234
       }
      ]
     }
@@ -36320,7 +36320,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:534"
+      "engine/src/ScriptTimeline.cpp:537"
      ],
      "stability": "stable",
      "example": "timeline.bind(door, \"hero\", \"position\", function(_, pos) models.move(hero, pos) end)",
@@ -36334,7 +36334,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 203
+       "line": 217
       }
      ]
     },
@@ -36355,7 +36355,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:566"
+      "engine/src/ScriptTimeline.cpp:569"
      ],
      "stability": "stable"
     },
@@ -36471,7 +36471,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:555"
+      "engine/src/ScriptTimeline.cpp:558"
      ],
      "stability": "stable",
      "errors": [
@@ -36502,7 +36502,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:505"
+      "engine/src/ScriptTimeline.cpp:508"
      ],
      "stability": "stable",
      "errors": [
@@ -36511,7 +36511,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 209
+       "line": 223
       }
      ]
     },
@@ -36538,7 +36538,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:562"
+      "engine/src/ScriptTimeline.cpp:565"
      ],
      "stability": "stable"
     },
@@ -36565,7 +36565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:513"
+      "engine/src/ScriptTimeline.cpp:516"
      ],
      "stability": "stable",
      "errors": [
@@ -36595,7 +36595,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:571"
+      "engine/src/ScriptTimeline.cpp:574"
      ],
      "stability": "stable",
      "errors": [
@@ -36630,7 +36630,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:437"
+      "engine/src/ScriptTimeline.cpp:440"
      ],
      "stability": "stable",
      "examples": [
@@ -36663,7 +36663,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:517"
+      "engine/src/ScriptTimeline.cpp:520"
      ],
      "stability": "stable",
      "errors": [
@@ -36693,7 +36693,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:472"
+      "engine/src/ScriptTimeline.cpp:475"
      ],
      "stability": "stable",
      "errors": [
@@ -36749,7 +36749,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:460"
+      "engine/src/ScriptTimeline.cpp:463"
      ],
      "stability": "stable",
      "example": "timeline.play(door, {speed = 2})",
@@ -36764,7 +36764,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 208
+       "line": 222
       }
      ]
     },
@@ -36791,7 +36791,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:509"
+      "engine/src/ScriptTimeline.cpp:512"
      ],
      "stability": "stable",
      "errors": [
@@ -36821,7 +36821,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:476"
+      "engine/src/ScriptTimeline.cpp:479"
      ],
      "stability": "stable",
      "errors": [
@@ -36862,7 +36862,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:487"
+      "engine/src/ScriptTimeline.cpp:490"
      ],
      "stability": "stable",
      "errors": [
@@ -36904,7 +36904,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:495"
+      "engine/src/ScriptTimeline.cpp:498"
      ],
      "stability": "stable",
      "example": "timeline.seekToMarker(intro, \"act2\")",
@@ -36941,7 +36941,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:522"
+      "engine/src/ScriptTimeline.cpp:525"
      ],
      "stability": "stable",
      "errors": [
@@ -36966,7 +36966,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:480"
+      "engine/src/ScriptTimeline.cpp:483"
      ],
      "stability": "stable",
      "errors": [
@@ -36996,7 +36996,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:501"
+      "engine/src/ScriptTimeline.cpp:504"
      ],
      "stability": "stable",
      "errors": [
@@ -37037,7 +37037,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:546"
+      "engine/src/ScriptTimeline.cpp:549"
      ],
      "stability": "stable",
      "errors": [
@@ -37055,7 +37055,7 @@
       {
        "name": "spec",
        "type": "table",
-       "doc": "{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, line = \"Yeah, let's go!\"}"
+       "doc": "{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, heights = false, line = \"Yeah, let's go!\"}; heights = true: via and door keep their own heights (down stairs or a ladder), otherwise each actor stays at its own height"
       }
      ],
      "returns": [
@@ -37074,7 +37074,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 201
+       "line": 215
       }
      ]
     }

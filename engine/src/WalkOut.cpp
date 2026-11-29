@@ -45,8 +45,8 @@ Timeline walkOutTimeline(const WalkOutSpec& spec) {
         clip(spec.cheer, spec.cheerSeconds, false, -1.0f);
         // the walk: from, via..., door, out beyond
         std::vector<glm::vec3> pts{ a.from };
-        for (const glm::vec3& v : spec.via) pts.push_back(glm::vec3(v.x, a.from.y, v.z));
-        pts.push_back(glm::vec3(spec.door.x, a.from.y, spec.door.z));
+        for (const glm::vec3& v : spec.via) pts.push_back(glm::vec3(v.x, spec.heights ? v.y : a.from.y, v.z));
+        pts.push_back(glm::vec3(spec.door.x, spec.heights ? spec.door.y : a.from.y, spec.door.z));
         pts.push_back(pts.back() + out * spec.beyond);
         const size_t pos = tl.addTrack(a.name, "position", ValueKind::Vec3);
         const size_t yaw = tl.addTrack(a.name, "yaw", ValueKind::Scalar);

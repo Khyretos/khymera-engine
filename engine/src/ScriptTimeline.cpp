@@ -428,6 +428,9 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         spec.speed = ScriptVM::fieldNumber(L, 1, "speed", spec.speed);
         spec.stagger = ScriptVM::fieldNumber(L, 1, "stagger", spec.stagger);
         spec.beyond = ScriptVM::fieldNumber(L, 1, "beyond", spec.beyond);
+        lua_getfield(L, 1, "heights");
+        spec.heights = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
         spec.line = ScriptVM::fieldString(L, 1, "line", "");
         if (spec.actors.empty()) kke::luaError(L, "timeline.walkOut: no actors");
         lua_pushinteger(L, add(L, walkOutTimeline(spec), vm.currentSource()));

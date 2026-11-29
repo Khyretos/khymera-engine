@@ -29,6 +29,7 @@ struct WalkOutSpec {
     std::vector<Actor> actors;
     std::vector<glm::vec3> via;   // points every actor walks through on the way (round a table, down an aisle)
     glm::vec3 door{ 0.0f };       // the doorway
+    bool heights = false;         // true: `via` and `door` keep their own heights (down stairs or a ladder); false: each actor stays at its own height
     glm::vec3 out{ 0.0f, 0.0f, 1.0f }; // which way is out through the door
     std::string getUp, stretch, cheer, walk; // clip names; an empty one is left out (walk: a loop)
     float getUpSeconds = 1.2f, stretchSeconds = 1.6f, cheerSeconds = 1.0f;

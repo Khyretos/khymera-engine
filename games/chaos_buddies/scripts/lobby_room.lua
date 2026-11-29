@@ -90,6 +90,8 @@ local function board(top, tableSize)
   return n
 end
 
+local BEYOND = 3 -- metres the walk goes past the door
+
 local function clearActors()
   for _, a in ipairs(actors) do pcall(models.remove, a.inst) end
   actors = {}
@@ -138,7 +140,7 @@ local function show(room)
     camera.release(0)
     return
   end
-  local table_, tableSize, eye, exit
+  local table_, tableSize, eye, exit, isDoor, ladder
   for _, b in ipairs(boxes) do
     local src = lv.brushes[b.brush] or {}
     built[#built + 1] = physics.box { pos = ORIGIN + b.pos, size = b.size, yaw = b.yaw or 0, static = true,
@@ -149,6 +151,8 @@ local function show(room)
     if nm == "table" and not b.cut then table_, tableSize = ORIGIN + b.pos, b.size end
     if (b.cut and (nm == "door" or nm == "roller door" or nm == "exit")) or (nm == "ladder" and not exit) then
       exit = ORIGIN + Vec(b.pos.x, 0, b.pos.z)
+      isDoor = b.cut and true or false
+      ladder = (not b.cut) and b or nil
     end
   end
   local yaw, start = 0, nil
@@ -169,13 +173,23 @@ local function show(room)
     local d = Vec(exit.x - c.x, 0, exit.z - c.z)
     out = math.abs(d.x) > math.abs(d.z) and Vec(d.x > 0 and 1 or -1, 0, 0) or Vec(0, 0, d.z > 0 and 1 or -1)
   end
-  if exit and out then -- the light outside the door: what they walk into
-    local across = math.abs(out.x) > 0.5 and Vec(0.05, 2.3, 1.3) or Vec(1.3, 2.3, 0.05)
-    built[#built + 1] = physics.box { pos = exit + Vec(0, 1.15, 0) + out * 1.2, size = across, static = true,
+  if exit and out and isDoor then -- the light outside the door: what they walk into, just past where the walk ends
+    local across = math.abs(out.x) > 0.5 and Vec(0.05, 2.6, 2.0) or Vec(2.0, 2.6, 0.05)
+    built[#built + 1] = physics.box { pos = exit + Vec(0, 1.3, 0) + out * (BEYOND + 0.6), size = across, static = true,
                                       color = Vec(1.0, 0.97, 0.85) }
   end
+  -- down a ladder or stairs: in at its top edge, out at its foot (the walk follows the heights)
+  local via, heights
+  if ladder and out then
+    local along = math.abs(out.x) > 0.5 and ladder.size.x or ladder.size.z
+    local top = ORIGIN.y + ladder.pos.y + ladder.size.y * 0.5
+    local foot = ORIGIN.y + ladder.pos.y - ladder.size.y * 0.5
+    via = { Vec(exit.x, top, exit.z) - out * (along * 0.5) }
+    exit = Vec(exit.x, foot, exit.z) + out * (along * 0.5)
+    heights = true
+  end
   local toCam = eye - (start or ORIGIN)
-  here = { eye = eye, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
+  here = { eye = eye, via = via, heights = heights, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
            table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line }
   dress()
   print(string.format("lobby_room.lua: %s (%s), %d blocks, the board %d pieces", room, name, #built - pieces, pieces))
@@ -193,7 +207,7 @@ end
 
 local function walkOut()
   if not here.exit or #actors == 0 or not timeline.walkOut then return done() end
-  local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = 3,
+  local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = BEYOND, via = here.via, heights = here.heights,
                  clips = { stretch = findClip(CLIPS.stretch, { "stretch", "yawn" }), cheer = findClip(CLIPS.cheer, { "cheer", "celebrat", "victory", "fist" }),
                            walk = findClip(CLIPS.walk or "Walk_Loop", { "walk" }) },
                  seconds = { stretch = CLIPS.stretch_seconds or 1.4, cheer = CLIPS.cheer_seconds or 1.0 }, actors = {} }
@@ -204,7 +218,7 @@ local function walkOut()
     timeline.bind(walking, a.name, "yaw", function(_, y) a.yaw = y; models.move(a.inst, a.pos, y + FRONT) end)
   end
   -- the camera turns to the door so the walk ends in the light
-  if here.eye then camera.hold(here.eye, here.exit + Vec(0, 1.0, 0), { blend = 1.5 }) end
+  if here.eye then camera.hold(here.eye, (here.via and here.via[1] or here.exit) + Vec(0, 1.0, 0), { blend = 1.5 }) end
   timeline.play(walking)
   print(string.format("lobby_room.lua: walking out of %s (%d players, %.1f s)", tostring(shown), #actors, timeline.duration(walking)))
 end
