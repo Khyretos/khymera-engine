@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**566 headers, 12088 public declarations, 12083 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**568 headers, 12104 public declarations, 12098 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -149,7 +149,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Garment.h` | Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md, "Making clothes"). | 28 | 28 |
 | `Gen.h` | Credit: see khy/Wfc.h. | 71 | 71 |
 | `GeometryArena.h` | Shared vertex and index buffers that meshes are copied into on the GPU (ModelModule's GPU-culled meshes: a pass binds them once and draws r… | 14 | 14 |
-| `GitRepo.h` | A project's Git, for the editor's Source Control panel (G151, docs/EDITOR.md "Source Control"). | 16 | 16 |
+| `GitRepo.h` | A project's Git, for the editor's Source Control panel (G151, docs/EDITOR.md "Source Control"). | 20 | 20 |
 | `GlFrame.h` | The GL tier's frame (docs/plans/rhi.md R2): what Application draws with when KHY_RENDERER=gl or gles. | 33 | 33 |
 | `GpuCulling.h` | Credit: culling the instances in a compute shader and writing the draw commands for indirect draws is the GPU-driven pipeline of Haar and A… | 11 | 11 |
 | `GpuParticleRing.h` | The slots of one kind's GPU particles (ENG-G18 part 4): a particle is written into a slot once, when it is born, and drawn from it until it… | 6 | 6 |
@@ -232,6 +232,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `LuaCheck.h` | The Lua script checker (docs/LUA_CHECK.md): finds mistakes in a game script before it runs, for the editor (squiggles, Problems, hover tips… | 22 | 22 |
 | `MachineDoc.h` | MachineDoc: a state machine as a file you edit (task 158-36, docs/EDITOR.md "The State Machine panel"). | 31 | 31 |
 | `Magazine.h` | A gun's magazine and its reload, the same in every game and demo (Kees 2026-11-15: "I don't know how to reload or shoot"). | 11 | 11 |
+| `Mannequin.h` | The Universal Animation Library mannequin (Quaternius, CC0) that games' people start from: where its files are and how more clips go onto i… | 3 | 2 |
 | `Mantle.h` | ALS-style mantling (docs/LOCOMOTION_ALS.md): climbing onto a ledge with the body moved in step with the mantle clip, so the hands land on t… | 37 | 37 |
 | `MarketplaceIndex.h` | Scans directories of "game folders" and maintains a deduplicated, ordered list of GameManifests, keyed by each manifest's own `id` field —… | 7 | 7 |
 | `Material.h` | Credit: see pbr_common.glsl. | 1 | 1 |
@@ -304,6 +305,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ProcessEdit.h` | Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on the left), rows in each la… | 27 | 27 |
 | `ProcessRun.h` | Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along the edges. | 20 | 20 |
 | `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
+| `ProjectConvert.h` | ProjectConvert: brings a project made before the engine was renamed (kke -> khy, 2026-11-29) onto the new name. | 9 | 9 |
 | `ProjectHealth.h` | ProjectHealth: the Project Analyzer (task 233, docs/PROJECT_REGISTRY.md). | 9 | 9 |
 | `ProjectHistory.h` | ProjectHistory: what happened in a project, and best-effort time travel (task 233, docs/PROJECT_REGISTRY.md). | 18 | 18 |
 | `ProjectRegistry.h` | ProjectRegistry: the hidden `.khy/` folder every project keeps (tasks 234 and 233, docs/PROJECT_REGISTRY.md). | 8 | 8 |

@@ -9,6 +9,18 @@ cblobby = {}
 --- scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).
 function cblobby.done() end
 
+---
+function cblobby.isOpen() end
+
+---
+function cblobby.open() end
+
+---
+function cblobby.options() end
+
+---
+function cblobby.room() end
+
 --- A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.
 ---@return table seats {{main = Vec, trim = Vec}, ...}
 function cblobby.seats() end
