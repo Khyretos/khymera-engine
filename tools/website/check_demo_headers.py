@@ -7,7 +7,8 @@
 For the Play page and every demo page that has a player (data-player): the page may frame this site (CSP frame-src
 'self') and is cross-origin isolated (COOP same-origin, COEP require-corp), which the game's threads need. For the
 game it frames: only this site may frame it (frame-ancestors 'self', X-Frame-Options SAMEORIGIN), it is isolated
-too, and its locked packs open for this site's game and not for another site. Exit 1 on any failure.
+too, its folder serves no hidden files, and its locked packs open for this site's game and not for another site.
+Exit 1 on any failure.
 """
 
 import re
@@ -71,6 +72,8 @@ def check(base):
         need(headers.get("cross-origin-opener-policy") == "same-origin", f"{game}: COOP is not same-origin")
         need(headers.get("cross-origin-embedder-policy") == "require-corp", f"{game}: COEP is not require-corp")
         folder = game.rsplit("/", 1)[0] + "/"
+        status, _, _ = fetch(base + folder + ".gitignore")
+        need(status == 404, f"{folder}.gitignore: {status}, hidden files should not be served")
         script = re.search(r'src="(load-[0-9a-f]+\.js)"', body.decode(errors="replace"))
         if not script:
             continue  # an unlocked export
