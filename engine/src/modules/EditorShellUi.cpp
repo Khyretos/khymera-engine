@@ -80,6 +80,22 @@ using Kind = EditorModule::Item::Kind;
 
 namespace {
 
+// The guide lines of every tree (Scene, Project): white as the text, not violet on the violet panels (Kees 2026-11-29:
+// "purple on purple doesn't work... make those lines white").
+uint32_t treeLineColour() { return ui::colour(ui::Colour::Mist, 0.55f); }
+
+// A tree row's fold arrow with its point on the guide line's pixel column `lineX` (the line drawn by ui::line at a
+// whole x fills the pixel from lineX to lineX + 1): ImGui's arrow shape, centred on lineX + 0.5 so the point and the
+// line meet (Kees 2026-11-29: "the point of the arrow is not aligned with the line").
+void treeArrow(gui::DrawList dl, float lineX, float midY, float fs, bool open, uint32_t colour) {
+    const float r = fs * 0.4f;
+    const glm::vec2 c(lineX + 0.5f, midY);
+    if (open)
+        dl.addTriangleFilled(c + glm::vec2(0.0f, 0.75f * r), c + glm::vec2(-0.866f * r, -0.75f * r), c + glm::vec2(0.866f * r, -0.75f * r), colour);
+    else
+        dl.addTriangleFilled(c + glm::vec2(0.75f * r, 0.0f), c + glm::vec2(-0.75f * r, 0.866f * r), c + glm::vec2(-0.75f * r, -0.866f * r), colour);
+}
+
 std::string lowerCase(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -1161,6 +1177,9 @@ void EditorModule::registerCommands() {
         [this] { m_prefs.snap = !m_prefs.snap; editor::savePrefs(m_prefs); });
     add("scene.grid", "Scene", "Toggle Grid", "", tb::LayoutColumns, "A grid on the ground (y = 0), drawn over the picture.",
         [this] { m_prefs.grid = !m_prefs.grid; editor::savePrefs(m_prefs); });
+    add("scene.outlines", "Scene", "Toggle Outlines", "", tb::BoxModel2,
+        "The boxes round the picked and hovered things and the picked copy's collider lines in the scene view.",
+        [this] { m_prefs.showOutlines = !m_prefs.showOutlines; editor::savePrefs(m_prefs); });
     add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", tb::Sparkles,
         "Markers where effects and sounds play: green emitting, amber playing once, grey fading out; sounds with a ring as loud as they are.",
         [this] { m_prefs.showMarkers = !m_prefs.showMarkers; editor::savePrefs(m_prefs); });
@@ -2166,9 +2185,23 @@ void EditorModule::menuBar() {
     }
     if (ui::iconButton(tb::DeviceFloppy, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Save (Ctrl+S): nothing to save now, every change is already in the game's files.")) save();
     if (m_undo.dirty()) {
-        gui::sameLine(0.0f, 0.0f);
-        ui::icon(tbf::Circle, ui::colour(ui::Colour::Warn));
-        ui::tip("Unsaved edits: press Save (Ctrl+S) or they are gone when you close the editor.");
+        // A badge on the button's top right corner, amber with the number of changes since the last save (Kees
+        // 2026-11-29: "make it look more like a badge and give it a color"), as VS Code's count on an icon.
+        const glm::vec2 lo = gui::itemRectMin(), hi = gui::itemRectMax();
+        const size_t n = m_undo.unsavedSteps();
+        char num[8];
+        std::snprintf(num, sizeof num, n > 99 ? "99+" : "%zu", std::max<size_t>(1, n));
+        const float bfs = std::round(gui::fontSize() * 0.68f);
+        const glm::vec2 ts = gui::fontTextSize(ui::font(ui::Font::Ui), bfs, num);
+        const float h = std::round(bfs * 1.25f), w = std::max(h, std::round(ts.x + bfs * 0.6f));
+        const glm::vec2 c(std::round(hi.x - w * 0.35f), std::round(lo.y + h * 0.35f));
+        const glm::vec2 a(c.x - std::round(w * 0.5f), c.y - std::round(h * 0.5f));
+        gui::DrawList fg = gui::windowDrawList();
+        fg.addRectFilled(a, a + glm::vec2(w, h), ui::colour(ui::Colour::Orange), h * 0.5f);
+        fg.addText(ui::font(ui::Font::Ui), bfs, glm::vec2(std::round(a.x + (w - ts.x) * 0.5f), std::round(a.y + (h - ts.y) * 0.5f)),
+                   ui::colour(ui::Colour::Night), num);
+        if (gui::isMouseHoveringRect(a, a + glm::vec2(w, h)))
+            gui::setTooltip("%zu unsaved change%s: press Save (Ctrl+S) or they are gone when you close the editor.", n, n == 1 ? "" : "s");
     }
     sceneBadge();
     const float fs = gui::fontSize();
@@ -2780,7 +2813,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     gui::DrawList dl = gui::windowDrawList();
     const float indent = fs * 1.0f; // per level (Kees: the tree started too far right)
     const float rowH = std::round(fs * 1.5f);
-    const uint32_t lineCol = ui::colour(ui::Colour::Violet, 0.8f);
+    const uint32_t lineCol = treeLineColour();
     // The slots of a row, from its left edge x: [arrow 0..1.0fs] [icon 1.1..2.4fs] [name 2.6fs..].
     // The icon is centred in its slot by its own width, so wide glyphs (the
     // cube) and narrow ones line up and none reaches into the arrow.
@@ -2895,7 +2928,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // The arrow, the coloured icon, the name.
         if (hasKids && i != 0) {
             // As big as the icons and centred on the row (Kees 2026-11-25: "not aligned and it looks small").
-            dl.addArrow(glm::vec2(x + (fs * kArrowW - fs) * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Mist, 0.85f), open ? gui::Dir::Down : gui::Dir::Right, 1.0f);
+            treeArrow(dl, std::round(x + fs * kArrowW * 0.5f), midY, fs, open, ui::colour(ui::Colour::Mist, 0.85f));
         }
         ui::Icon icon = tb::DeviceGamepad2;
         uint32_t tint = ui::colour(ui::Colour::Lilac);
@@ -2928,8 +2961,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const float textX = i == 0 ? std::round(iconX + glyphW + fs * 0.35f) : x + fs * kTextL;
         // The name stops before the padlock and eye buttons or the edge: long names are cut, not drawn under them.
         const bool modelEye = item && item->kind == Kind::Model && models;
-        const bool eye = modelEye || (item && (item->kind == Kind::Light || item->kind == Kind::Effect || item->kind == Kind::Sound)); // G145
-        const bool lockable = item && (!lockKey(*item).empty() || (item->kind == Kind::Model && models)); // G145: every model row, C++-spawned too
+        // Every thing's row has both (Kees 2026-11-29: "I should be able to lock anything I want"); greyed where the row has
+        // nothing in the scene view to hide or lock (the camera, the mood, a script).
+        const bool eye = item != nullptr;
+        const bool lockable = item != nullptr;
+        const bool canLock = item && (!lockKey(*item).empty() || (item->kind == Kind::Model && models) || kindHasLock(item->kind));
         Item script;
         std::string scriptTip;
         const bool scripted = item && item->kind == Kind::Model && modelScript(item->id, script, scriptTip);
@@ -2976,7 +3012,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         }
         dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, renamingThis ? textX : clipRight), rowHi.y), true);
         if (i == 0) dl.addText(ui::font(ui::Font::Heading), fs, glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str()); // bold
-        else dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
+        else { // a hidden thing's name greyed, as Godot greys a hidden node
+            const bool off = item && (item->kind == Kind::Model ? (models && !models->instanceVisible(item->id)) : kindHasEye(item->kind) && itemHidden(*item));
+            dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(off ? gui::StyleColor::TextDisabled : gui::StyleColor::Text), n.label.c_str());
+        }
         if (count[0]) { // a small badge, as the launcher's "4 games" pill (158-40n), not a bare number after the name
             const glm::vec2 at(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.6f, midY - fs * 0.5f);
             const float w = gui::calcTextSize(count).x, padX = fs * 0.4f;
@@ -3006,22 +3045,33 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::sameLine(ui::contentRight() - side - (eye ? buttonW : 0.0f));
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const Tint lockTint(locked ? ui::Colour::Orange : ui::Colour::Muted);
+            gui::beginDisabled(!canLock);
             if (ui::iconButton(locked ? tb::Lock : tb::LockOpen, "lock",
-                               locked ? "Locked: it can't be clicked in the view or moved. Click to unlock it (one undo step, kept by Save)."
-                                      : "Lock it, so a click in the view goes through it and it can't be moved by accident (one undo step, kept by Save)."))
+                               !canLock ? "Greyed: this row has nothing in the scene view to click or move."
+                               : locked ? "Locked: it can't be clicked in the view or moved. Click to unlock it (one undo step)."
+                                        : "Lock it, so a click in the view goes through it and it can't be moved by accident (one undo step; models "
+                                          "and lights keep it on Save, other things for this run)."))
                 setItemLocked(*item, !locked);
+            gui::endDisabled();
             gui::popStyleColor();
         }
         // Godot's eye on the right for things that can be shown and hidden.
-        if (eye && !modelEye) { // a light, an effect or a sound: the eye switches it off for this run
-            const bool shown = !itemHidden(*item);
+        if (eye && !modelEye) { // a light, an effect, a sound, a body...: the eye switches it off (or out of the editor's view)
+            const bool canHide = kindHasEye(item->kind);
+            const bool shown = !canHide || !itemHidden(*item);
             gui::sameLine(ui::contentRight() - gui::frameHeight());
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
-            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye",
-                               item->kind == Kind::Sound ? (shown ? "Silence this sound (this run)." : "Hear this sound again.")
-                                                         : (shown ? "Hide this (it is switched off; click again to show it)." : "Show this again.")))
-                setItemHidden(*item, shown);
+            const char* why = !canHide ? "Greyed: this row has nothing in the scene view to hide."
+                              : item->kind == Kind::Sound ? (shown ? "Silence this sound (this run)." : "Hear this sound again.")
+                              : item->kind == Kind::Light ? (shown ? "Switch this light off (the Sun off makes the scene dark; it stays listed here, "
+                                                                     "greyed, to switch it on again)." : "Switch this light on again.")
+                              : item->kind == Kind::Effect ? (shown ? "Hide this effect (this run)." : "Show this effect again.")
+                                                           : (shown ? "Hide it in the editor: no outline and no pick in the scene view (the game still has "
+                                                                      "it; this run)." : "Show it in the editor again.");
+            gui::beginDisabled(!canHide);
+            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", why)) setItemHidden(*item, shown);
+            gui::endDisabled();
             gui::popStyleColor();
         } else if (eye) {
             const bool shown = models->instanceVisible(item->id);
@@ -3514,7 +3564,8 @@ void EditorModule::filesView() {
             if (m_showMetaFiles || f.folder || std::filesystem::path(f.name).extension() != ".meta") out.push_back(f);
         return out;
     };
-    std::function<void(const std::string&, int)> folder = [&](const std::string& dir, int depth) {
+    // `more`: per level out from this one, whether that folder has rows after the one this sits under (its line runs on).
+    std::function<void(const std::string&, int, std::vector<bool>)> folder = [&](const std::string& dir, int depth, std::vector<bool> more) {
         if (depth > 8) return;
         const std::vector<FileRow> rows = shownRows(dir);        // Folders come first (listFolder sorts them so); the files after them go through a list clipper, so a
         // folder of thousands of files draws only the rows in view (task 113).
@@ -3534,7 +3585,7 @@ void EditorModule::filesView() {
                 }
             }
         }
-        auto row = [&](const FileRow& f) {
+        auto row = [&](const FileRow& f, bool last) {
             gui::pushId(f.path.c_str());
             char tip[512];
             const bool graphs = !f.folder && editor::mayHoldGraphs(f.path);
@@ -3564,6 +3615,7 @@ void EditorModule::filesView() {
                     inspectFile(f.path);
                 }
             }
+            const float rowBottom = gui::cursorScreenPos().y; // the next row starts here: the guide lines run to it
             ui::explain(f.name.c_str(), tip);
             if (uiprobe::active()) uiprobe::noteName(f.name.c_str());
             if (!f.folder) {
@@ -3579,8 +3631,7 @@ void EditorModule::filesView() {
             gui::DrawList dl = gui::windowDrawList();
             if (f.folder) {
                 // As big as the icons and centred on the row, like the Scene tree's.
-                dl.addArrow(glm::vec2(x + (fs * kArrowW - fs) * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Mist, 0.85f),
-                            open ? gui::Dir::Down : gui::Dir::Right, 1.0f);
+                treeArrow(dl, std::round(x + fs * kArrowW * 0.5f), midY, fs, open, ui::colour(ui::Colour::Mist, 0.85f));
             }
             const ui::Icon ic = fileIcon(f, open);
             gui::Font* iconFont = ui::fontFor(ic.set);
@@ -3588,6 +3639,25 @@ void EditorModule::filesView() {
             const float glyphW = gui::fontTextSize(iconFont, fs, glyph.s).x;
             dl.addText(iconFont, fs, glm::vec2(std::round(x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f)), midY - fs * 0.5f),
                        ui::iconColour(ui::colour(fileHue(f))), glyph.s);
+            // Guide lines as the Scene tree's: from under the folder's arrow down to each row in it, a dash to the row's
+            // arrow or icon; the lines of the folders further out run on past rows of folders inside them. The top
+            // level has none (the Scene tree's root rows neither).
+            if (depth > 0) {
+                const uint32_t lineCol = treeLineColour();
+                const float gap = std::max(2.0f, std::round(fs * 0.15f));
+                const float bottom = std::round(rowBottom);
+                for (int d = 0; d + 1 < depth; ++d) // column d runs on while the row's ancestor one level in has rows after it
+                    if (more[size_t(d + 1)]) {
+                        const float lx = std::round(start.x + float(d) * indentW + fs * kArrowW * 0.5f);
+                        ui::line(dl, glm::vec2(lx, std::round(start.y)), glm::vec2(lx, bottom), lineCol);
+                    }
+                const float lineX = std::round(start.x + float(depth - 1) * indentW + fs * kArrowW * 0.5f);
+                ui::line(dl, glm::vec2(lineX, std::round(start.y)), glm::vec2(lineX, last ? midY : bottom), lineCol);
+                const float arrowLeft = x + (fs * kArrowW - fs * 0.8f) * 0.5f;
+                const float iconLeft = std::round(x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f));
+                const float endX = std::round((f.folder ? arrowLeft : iconLeft) - gap);
+                if (endX > lineX + 1.0f) ui::line(dl, glm::vec2(lineX, midY), glm::vec2(endX, midY), lineCol);
+            }
             dl.addText(glm::vec2(x + fs * kTextL, midY - gui::textLineHeight() * 0.5f), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
             if (gui::beginPopupContextItem("file")) {
                 if (f.folder) folderMenuItems(f.path);
@@ -3602,16 +3672,18 @@ void EditorModule::filesView() {
                     gui::popTextWrapPos();
                     gui::unindent(float(depth + 1) * indentW + fs * kTextL);
                 } else {
-                    folder(f.path, depth + 1);
+                    std::vector<bool> inner = more;
+                    inner.push_back(!last);
+                    folder(f.path, depth + 1, std::move(inner));
                 }
             }
             gui::popId();
         };
-        for (size_t i = 0; i < firstFile; ++i) row(rows[i]);
+        for (size_t i = 0; i < firstFile; ++i) row(rows[i], i + 1 == rows.size());
         gui::ListClipper clip;
         clip.begin(int(rows.size() - firstFile));
         while (clip.step())
-            for (int i = clip.displayStart; i < clip.displayEnd; ++i) row(rows[firstFile + size_t(i)]);
+            for (int i = clip.displayStart; i < clip.displayEnd; ++i) row(rows[firstFile + size_t(i)], firstFile + size_t(i) + 1 == rows.size());
     };
     // A moved selection not drawn (the clipper left its row out, it is off screen): scroll a row toward it until it is.
     if (m_fileScrollDir != 0) {
@@ -3647,7 +3719,7 @@ void EditorModule::filesView() {
         for (const FileRow& f : shownRows(m_fileFolder)) entries.emplace_back(f.path, f.folder);
         fileTiles(root, entries);
     } else {
-        folder(root, 0);
+        folder(root, 0, {});
         if (shownRows(root).empty()) gui::textDisabled("This folder is empty.");
     }
     gui::endChild();
@@ -3743,23 +3815,75 @@ void EditorModule::systemsView() {
 
 // ---------------------------------------------------------------- the middle: tabs, toolbar, pages
 
+// The darkest colour in the gaps between the panels, everywhere but on the game's picture (the dock space no longer
+// paints it: it covered the game once the Scene view was a panel in the middle).
+void EditorModule::paintGaps() {
+    gui::DrawList bg = gui::backgroundDrawList();
+    const glm::vec2 d = gui::displaySize();
+    const uint32_t night = ui::colour(ui::Colour::Night);
+    const glm::vec4 g = m_sceneUi;
+    // The mouse over the game's picture is the scene's (picking, the gizmo, flying), not the Scene view panel's.
+    if (g.z > 0.0f && g.w > 0.0f) gui::dock::passMouseThrough(m_app->debugUi().dockSpaceId(), glm::vec2(g.x, g.y), glm::vec2(g.x + g.z, g.y + g.w));
+    if (g.z <= 0.0f || g.w <= 0.0f) {
+        bg.addRectFilled(glm::vec2(0.0f), d, night);
+        return;
+    }
+    bg.addRectFilled(glm::vec2(0.0f), glm::vec2(d.x, g.y), night);                    // above
+    bg.addRectFilled(glm::vec2(0.0f, g.y + g.w), d, night);                          // below
+    bg.addRectFilled(glm::vec2(0.0f, g.y), glm::vec2(g.x, g.y + g.w), night);        // left
+    bg.addRectFilled(glm::vec2(g.x + g.z, g.y), glm::vec2(d.x, g.y + g.w), night);   // right
+}
+
 void EditorModule::centre() {
     const unsigned dock = m_app->debugUi().dockSpaceId();
     gui::dock::Node central;
     if (!gui::dock::centralNode(dock, central)) return;
     const float fs = gui::fontSize();
-    const glm::vec2 pos = central.pos, size = central.size;
+    glm::vec2 pos = central.pos, size = central.size;
+    // The scene view is a panel like every other (Kees 2026-11-29: "the center one should also be in the same style as
+    // all the other windows"): its own tab, in the middle at first, and any panel can be dropped beside it as a tab (the
+    // Code editor, the Assistant) or it can be dragged elsewhere. The window holds no input of its own (its tab is the
+    // dock's), so clicks reach the game and the scene's handles as before; the toolbar strip and the game fill it.
+    if (m_tab == Tab::Scene) {
+        // Into the middle the first time this run finds it loose (a layout from before it was a panel put it nowhere,
+        // or a module's late-panel rule took it to the bottom).
+        if (!m_sceneViewPlaced) {
+            gui::dock::Window w;
+            if (!gui::dock::window(gui::hash("###SceneView"), w) || w.dockId == 0) gui::setNextWindowDockId(central.id, gui::Cond::Always);
+            m_sceneViewPlaced = true;
+        }
+        gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
+        const std::string title = std::string(ui::utf8(tb::Movie).s) + "  Scene view###SceneView";
+        const int sceneFlags = gui::WindowFlags::NoBackground | gui::WindowFlags::NoMouseInputs | gui::WindowFlags::NoScrollbar |
+                               gui::WindowFlags::NoScrollWithMouse | gui::WindowFlags::NoCollapse;
+        const bool shownNow = gui::begin(title.c_str(), nullptr, sceneFlags);
+        gui::popStyleVar();
+        if (shownNow) {
+            pos = gui::cursorScreenPos();
+            size = gui::contentRegionAvail();
+        }
+        if (!shownNow || size.x < fs * 8.0f || size.y < fs * 4.0f) { // another panel's tab is in front of it: no game picture, no toolbar
+            gui::end();
+            m_sceneUi = glm::vec4(0.0f);
+            m_planArea = glm::vec4(0.0f);
+            return;
+        }
+        // The panel stays open: the toolbar strip is a child of it, the one part of it that takes the mouse.
+    }
+    const bool inScenePanel = m_tab == Tab::Scene;
     if (size.x < fs * 8.0f || size.y < fs * 4.0f) return;
     // One strip along the top of the middle, holding what the view needs: the scene toolbar, the open files,
     // the view's tools, the UI toolbar; Welcome and Settings as a tab that closes back to the view.
     const float stripH = gui::frameHeight() + 6.0f;
-    gui::setNextWindowPos(pos);
-    gui::setNextWindowSize(glm::vec2(size.x, stripH));
+    if (!inScenePanel) {
+        gui::setNextWindowPos(pos);
+        gui::setNextWindowSize(glm::vec2(size.x, stripH));
+    }
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.3f, 3.0f));
     gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
     // The scene view is one framed screen (Kees 2026-11-27): the toolbar and the game inside one edge, rounded at the
     // top only (square at the bottom, so no corner cuts the game), and no line of its own between them.
-    const bool framed = m_tab == Tab::Scene;
+    const bool framed = false; // the scene view's panel has its own tab and edge now
     const float frameRound = gui::style().windowRounding;
     // You are in the middle view when no panel is: its edge is the panels' orange one then.
     const bool inView = framed && !ui::panelFocused();
@@ -3769,7 +3893,8 @@ void EditorModule::centre() {
     gui::pushStyleColor(gui::StyleColor::WindowBg, framed ? 0u : ui::colour(ui::Colour::Night));
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                                    gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
-    if (gui::begin("##EditorTabs", nullptr, flags)) {
+    if (inScenePanel ? gui::beginChild("##EditorTabs", glm::vec2(size.x, stripH), gui::ChildFlags::AlwaysUseWindowPadding, flags & ~gui::WindowFlags::NoDocking)
+                     : gui::begin("##EditorTabs", nullptr, flags)) {
         if (framed) {
             gui::windowDrawList().addRectFilled(pos, pos + glm::vec2(size.x, stripH), ui::colour(ui::Colour::Night), frameRound, gui::DrawFlags::RoundTop);
             // The frame's part over the toolbar; the same outline under every window draws the rest round the game.
@@ -3820,9 +3945,16 @@ void EditorModule::centre() {
             viewStrip(); // Code: the open files; Graph and Procedural: their tools (EditorViews.cpp)
         }
     }
-    gui::end();
-    gui::popStyleColor();
-    gui::popStyleVar(framed ? 3 : 2);
+    if (inScenePanel) {
+        gui::endChild();
+        gui::popStyleColor();
+        gui::popStyleVar(framed ? 3 : 2);
+        gui::end(); // the Scene view panel
+    } else {
+        gui::end();
+        gui::popStyleColor();
+        gui::popStyleVar(framed ? 3 : 2);
+    }
     // The game draws in the space left under the strip: its own view, at
     // that size, instead of under the panels (Settings: "Game in its own view").
     m_sceneUi = m_tab == Tab::Scene ? glm::vec4(pos.x + frameInset, pos.y + stripH, size.x - frameInset * 2.0f, size.y - stripH - frameInset) : glm::vec4(0.0f); // inside the frame

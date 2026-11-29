@@ -265,6 +265,22 @@ void EditorModule::clipEditStep(const std::string& label, const AnimEdits& befor
     m_undo.push({ label, [this, before] { setClipEdits(before); }, [this, after] { setClipEdits(after); } });
 }
 
+const AnimEdits& EditorModule::clipEditsNow() {
+    loadClipEdits();
+    return clipView().edits;
+}
+
+void EditorModule::changeClipEdit(const std::string& clip, const std::string& label, const std::function<void(ClipEdit&)>& apply) {
+    loadClipEdits();
+    ClipViewState& c = clipView();
+    const AnimEdits before = c.edits;
+    ClipEdit& e = c.edits.clips[clip];
+    apply(e);
+    e.sortEvents();
+    if (e.empty()) c.edits.clips.erase(clip);
+    clipEditStep(label, before);
+}
+
 std::shared_ptr<const AnimEdits> EditorModule::liveClipEdits() {
     loadClipEdits();
     // Read from the file, the game not started yet: made live like an edit would, so every view plays the same.

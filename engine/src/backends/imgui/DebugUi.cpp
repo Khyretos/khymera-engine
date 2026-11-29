@@ -277,10 +277,12 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
         // The splitter in a gap draws the border colour over that background (ImGui passes Border as the
         // splitter's rest colour): none at rest, so the gap is empty, and the resize-grip hover and drag colours
         // when the mouse finds it (VS Code's sash).
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
+        // Not by the dock space's own background: with a panel in the middle (the Scene view) ImGui fills the middle too,
+        // over the game. The editor paints the gaps itself round the game's picture (EditorModule::paintGaps).
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night, 0.0f));
         ImGui::PushStyleColor(ImGuiCol_Border, ui::colour(ui::Colour::Night, 0.0f));
         m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
-                                                ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
+                                                ImGuiDockNodeFlags_PassthruCentralNode); // the middle holds the Scene view panel, and others as tabs beside it
         ImGui::PopStyleColor(2);
     }
 }

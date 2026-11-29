@@ -849,6 +849,16 @@ bool centralNode(Id d, Node& out) {
     fill(n, out);
     return true;
 }
+void passMouseThrough(Id d, Vec2 min, Vec2 max) {
+    const ImGuiDockNode* n = d ? ImGui::DockBuilderGetNode(d) : nullptr;
+    if (!n || !n->HostWindow || max.x <= min.x || max.y <= min.y) return;
+    // A hit-test hole, as the dock space makes itself over an empty middle node (ImGuiDockNodeFlags_PassthruCentralNode),
+    // in its own window and the one round it (DockSpaceOverViewport's); the docked window there passes the mouse on by
+    // its own NoMouseInputs. One hole a window: an empty middle already has its own.
+    const ImVec2 at(min.x, min.y), size(max.x - min.x, max.y - min.y);
+    for (ImGuiWindow* w : { n->HostWindow, n->HostWindow->ParentWindow })
+        if (w && w->HitTestHoleSize.x == 0) ImGui::SetWindowHitTestHole(w, at, size);
+}
 bool tabs(Id id, std::vector<Id>& order, Id& shown) {
     const ImGuiDockNode* n = id ? ImGui::DockBuilderGetNode(id) : nullptr;
     order.clear();

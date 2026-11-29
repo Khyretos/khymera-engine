@@ -55,6 +55,7 @@ class ScriptBehavior;
 struct AnimEdits;
 struct ModelData;
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
+struct ClipEdit;       // kke/AnimEdits.h
 struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
 struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
 struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
@@ -643,6 +644,10 @@ private:
     void showClipsAt(const std::string& player, const std::string& clip, float seconds, const std::string& bone, bool aim);
     void setClipEdits(const AnimEdits& edits);
     void clipEditStep(const std::string& label, const AnimEdits& before); // live, and one undo step
+    // The project's clip edits, read first if need be (the Clip Viewer's, which the Animation Studio's events lane edits too).
+    const AnimEdits& clipEditsNow();
+    // Changes one clip's edit with `apply` (its events kept sorted; a clip left with nothing is dropped): live, one undo step.
+    void changeClipEdit(const std::string& clip, const std::string& label, const std::function<void(ClipEdit&)>& apply);
     void pickClip(int clip);
     void pickBone(int bone);
     void addClipFix();
@@ -1040,6 +1045,15 @@ private:
     // (no pick in the view, no handles); one undo step, kept by Save.
     // lockKey is "" for what can't be locked (bodies, effects, a model no script or editor placed).
     std::string lockKey(const Item& item) const;
+    // Every Scene tree row has the eye and the padlock (Kees 2026-11-29: "I should be able to lock anything I want").
+    // Rows with no saved state of their own (a physics body, a module's mesh, a portal...) are locked or hidden in the
+    // editor for this run: not picked in the view, not outlined; the game itself is untouched. These say which kinds.
+    static bool kindHasEye(Item::Kind kind);
+    static bool kindHasLock(Item::Kind kind);
+    std::set<std::pair<int, uint32_t>> m_editorLocked, m_editorHidden; // (kind, id)
+    void paintGaps();
+    bool m_sceneViewPlaced = false;    // the Scene view panel was put in the middle once this run (EditorShellUi.cpp centre)
+    std::set<uint32_t> m_hiddenLights; // light slots the eye switched off at some point: still listed while off
     bool itemLocked(const Item& item) const;
     void setItemLocked(const Item& item, bool on);
     // The eye (task 40t): a hidden model is not drawn and not picked. One undo step; for a model a script or the editor placed it
@@ -1363,6 +1377,9 @@ private:
     void studioHandOff(const std::string& bone, bool aim);
     // The shown clip's fixes as bars, a row per bone, with the playhead (a click opens that fix in the Clip Viewer).
     void studioFixStrip(const std::string& clipName, float rate, int last);
+    void studioEventStrip(const std::string& clipName, float rate, int last);
+    void studioBoneList();
+    void studioFrameBone(int bone);
     // The gizmo on a picked "bone:<bone>" shape of the thing being posed on (false for any other shape).
     bool studioBoneGizmo(uint32_t instance, GizmoTarget& out);
     // Writes the posed-on thing's interactions entry `after` under `key`, with an undo step back to `before`.

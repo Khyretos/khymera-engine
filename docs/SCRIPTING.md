@@ -291,7 +291,7 @@ hook.Add("Contact", "my.id", function(c) end)     -- two bodies (not the player)
 hook.Add("Break", "my.id", function(id) end)      -- a breakable this script made came apart
 hook.Add("BreakableHit", "my.id", function(pos, velocity, h) end) -- the same hits as DebrisHit: where, how fast, then its table
 hook.Add("DebrisHit", "my.id", function(h) end) -- a broken piece flew into a physics character: h.character, h.pos, h.velocity, h.speed, h.mass, h.energy (J), h.breakable
-hook.Add("AnimEvent", "my.id", function(e) end)   -- a script model's clip passed a models.event or anim.event: e.instance, e.clip, e.name (anim.*: also e.state, e.isEnd)
+hook.Add("AnimEvent", "my.id", function(e) end)   -- a script model's clip passed a models.event, anim.event or an event placed in the Animation Studio: e.instance, e.clip, e.name (anim.*: also e.state, e.isEnd)
 hook.Add("StateChanged", "my.id", function(e) end) -- an fsm machine changed state: e.machine, e.state, e.from, e.thing
 hook.Add("CameraDone", "my.id", function() end)  -- a camera.path (not a looping one) reached its end
 hook.Add("NetMessage", "my.id", function(name, data, from) end) -- net.send from another machine

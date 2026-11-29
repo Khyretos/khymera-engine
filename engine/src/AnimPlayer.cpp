@@ -1,6 +1,7 @@
 // Credit: see kke/MotionMatching.h.
 // Credit: see kke/Inertialization.h.
 #include "kke/AnimPlayer.h"
+#include "kke/AnimEdits.h"
 
 #include "kke/Concat.h"
 #include "kke/ProceduralAnim.h"
@@ -702,6 +703,12 @@ void AnimPlayer::fireEvents(AnimState& s, float before, float after) {
     // A mixer's child has no key of its own: it reports its clip's name.
     const std::string& key = s.m_key.empty() && s.m_clip >= 0 ? m_set->clipName(s.m_clip) : s.m_key;
     for (const AnimEvent* e : m_passed) m_fired.push_back({s.m_id, key, e->name, false});
+    // The clip's own events, placed in the editor (kke/AnimEdits.h ClipEventMark), on every state that plays it.
+    if (const ClipLayer* layer = s.m_clip >= 0 ? m_set->clipLayer(s.m_clip) : nullptr; layer && !layer->events.empty()) {
+        m_passed.clear();
+        passedEvents(layer->events, before, after - before, 1.0f, s.loop, s.m_started, m_passed);
+        for (const AnimEvent* e : m_passed) m_fired.push_back({s.m_id, key, e->name, false});
+    }
     // The end event: each time the normalized time passes endTime. A
     // mixer's children don't have one (the mixer does: its cycle is theirs).
     if (s.m_parent) return;

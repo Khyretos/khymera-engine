@@ -129,6 +129,16 @@ struct StudioState {
     size_t setClips = 0;
     std::shared_ptr<const AnimEdits> editsOn; // the game's clip edits laid on `set` (the Clip Viewer's fixes and trims show here too)
     bool editsLaid = false;
+    // Events (G157): the clip's events as marks on a lane under the fixes, placed, moved, renamed and deleted here.
+    int eventPick = -1;         // the picked event of the clip shown, an index into its ClipEdit::events
+    std::string eventPickClip;  // ...on this clip
+    int eventDrag = -1;         // the event being dragged along the lane
+    float eventDragFrame = 0.0f;
+    std::string eventName = "footstep"; // what "Add event" names the next one
+    std::string eventRename;    // the picked event's name while it is typed
+    float eventsSeenAt = -1.0f; // the time the last frame showed, so the events passed while it plays light up
+    std::string eventFired;     // the last one passed...
+    float eventFiredFor = 0.0f; // ...and how long it stays lit, seconds
     // Clipping.
     bool showClipping = true;
     bool showBody = false;
@@ -147,6 +157,7 @@ struct StudioState {
     VehicleRiderPoints points;
     std::string poseKey;                  // the thing's interactions.json key
     bool boneAim = false;                 // the picked bone rotation's gizmo moves the bone's tip (else turns it)
+    bool boneListScroll = false;          // the Bones list brings the picked bone's row into view once
 };
 
 // The points a pose uses: (name, kind, what it is for).
@@ -797,8 +808,29 @@ bool EditorModule::studioPoseBone(const std::string& bone, bool aim) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!models || !scripts || !s.poseOn || !s.rig) return false;
-    const int b = studioBone(*s.rig, bone);
+    int b = studioBone(*s.rig, bone);
     if (b < 0 || size_t(b) >= s.bones.size()) return false;
+    // A bone's tip ring sits on the joint of the bone that starts there (the forearm's tip is the wrist): a click on it
+    // picks that bone, turned at that joint, as Blender and Unity pick the bone whose head is clicked (Kees 2026-11-29:
+    // "I want to rotate it on itself so that the hand is rotated"). Only a bone that ends the chain is aimed by its tip.
+    if (aim) {
+        editor::BoneLine own;
+        const std::vector<glm::mat4> world = worldBones(s.bones, models->transform(s.instance));
+        if (editor::boneLineOf(*s.rig, world, b, own)) {
+            int best = -1;
+            float bestD = 1e30f;
+            for (size_t c = 0; c < s.rig->bones.size(); ++c) {
+                if (s.rig->bones[c].parent != b || c >= world.size()) continue;
+                const float d = glm::length(glm::vec3(world[c][3]) - own.tip);
+                if (d < bestD) bestD = d, best = int(c);
+            }
+            if (best >= 0 && bestD < 0.25f * std::max(0.01f, glm::length(own.tip - own.joint)) + 1e-4f) {
+                b = best;
+                aim = false;
+            }
+        }
+    }
+    s.boneListScroll = true;
     std::string key;
     const interact::Entry* had = scripts->interactionsOf(s.poseOn, &key);
     if (key.empty()) {
@@ -857,10 +889,13 @@ bool EditorModule::studioBoneGizmo(uint32_t instance, GizmoTarget& out) {
         m_interactDirty = true;
         studioPoseTick(false); // posed again now: the next drag step starts from where this one put the bone
     };
+    // The tool says how (Kees 2026-11-29: "I press the E, I do not see the gizmo to rotate"): Move (W) drags the tip,
+    // every other tool turns the bone about its own joint with the rings (E), as a picked node's gizmo follows W and E.
+    s.boneAim = m_tool == Tool::Move;
     if (s.boneAim) {
         // The tip on the gizmo: the bone turns about its joint to point at it.
         out.matrix = glm::translate(glm::mat4(1.0f), line.tip);
-        out.allowed = gui::gizmo::Translate;
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
         out.fallback = gui::gizmo::Translate;
         out.label = key + ": bone rotation " + shape.bone;
         out.set = [this, bone, write, name, instance](const glm::mat4& m) {
@@ -878,7 +913,7 @@ bool EditorModule::studioBoneGizmo(uint32_t instance, GizmoTarget& out) {
     } else {
         // Turned at its joint with the rings.
         out.matrix = glm::translate(glm::mat4(1.0f), line.joint) * glm::mat4(unitFrame(thingAt) * unitFrame(shape.local()));
-        out.allowed = gui::gizmo::Rotate;
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
         out.fallback = gui::gizmo::Rotate;
         out.label = key + ": bone rotation " + shape.bone;
         out.set = [write](const glm::mat4& m) { write(unitFrame(m), glm::vec3(m[3])); };
@@ -941,6 +976,9 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
         if (near(mids[i]) || near(b) || picked) {
             const std::string& n = s.rig->bones[size_t(lines[i].bone)].name;
             dl.addText(mids[i] + glm::vec2(fs * 0.4f, -fs * 1.1f), picked ? hot : lineCol, n.c_str());
+            if (picked) // which key does what, beside the gizmo (Kees 2026-11-29 could not find the rings)
+                dl.addText(mids[i] + glm::vec2(fs * 0.4f, fs * 0.2f), ui::colour(ui::Colour::Mist),
+                           m_tool == Tool::Rotate ? "E: turn it with the rings  ·  W: drag its tip" : "W: drag its tip  ·  E: turn it with the rings");
         }
     }
     // The pose points: a filled dot when the thing has the shape, a ring when the solve works it out.
@@ -1090,6 +1128,186 @@ void EditorModule::studioFixStrip(const std::string& clipName, float rate, int l
     }
 }
 
+// The clip's events (Unity's animation events, Unreal's anim notifies): a lane of marks under the fixes, one per event,
+// at its frame. Double-click the lane (or Add event) to place one at the playhead, drag one to move it, click one to
+// pick it and rename or delete it under the lane. Kept in editor_animation.json with the clip's other edits and fired
+// in game by every model and player that plays a clip of this name (the AnimEvent hook). One undo step per change.
+void EditorModule::studioEventStrip(const std::string& clipName, float rate, int last) {
+    StudioState& s = studio();
+    const ClipEdit* edit = clipEditsNow().clip(clipName);
+    static const std::vector<ClipEventMark> none;
+    const std::vector<ClipEventMark>& events = edit ? edit->events : none;
+    // Frames on the lane are the clip as played; an event keeps its frame on the clip as authored (a trim moves the lane).
+    const float trim = edit && edit->trimmed() ? edit->trimStart : 0.0f;
+    if (s.eventPickClip != clipName || s.eventPick >= int(events.size())) s.eventPick = -1, s.eventDrag = -1, s.eventPickClip = clipName;
+    auto change = [&](const std::string& label, const std::function<void(ClipEdit&)>& apply) { changeClipEdit(clipName, label, apply); };
+    auto add = [&](float laneFrame, const std::string& name) {
+        const float at = std::round(laneFrame) + trim;
+        change("Add event " + name, [&](ClipEdit& e) { e.events.push_back(ClipEventMark{ at, name }); });
+        const ClipEdit* now = clipEditsNow().clip(clipName);
+        s.eventPick = -1;
+        for (size_t i = 0; now && i < now->events.size(); ++i)
+            if (now->events[i].frame == at && now->events[i].name == name) s.eventPick = int(i);
+        if (s.eventPick >= 0) s.eventRename = name;
+    };
+    const int playFrame = std::clamp(int(std::floor(s.time * rate + 0.5f)), 0, last);
+
+    // What passed while it played: the name lights up beside the heading, as the game would hear it.
+    if (s.playing && s.eventsSeenAt >= 0.0f && !events.empty()) {
+        const float a = s.eventsSeenAt * rate + trim, b = s.time * rate + trim;
+        for (const ClipEventMark& v : events)
+            if ((b >= a && v.frame > a && v.frame <= b) || (b < a && (v.frame > a || v.frame <= b))) s.eventFired = v.name, s.eventFiredFor = 0.6f;
+    }
+    s.eventsSeenAt = s.time;
+    s.eventFiredFor = std::max(0.0f, s.eventFiredFor - gui::deltaTime());
+
+    ui::heading(tb::Bolt, "Events");
+    if (s.eventFiredFor > 0.0f) {
+        gui::sameLine();
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "%s", s.eventFired.c_str());
+    }
+    gui::setNextItemWidth(gui::fontSize() * 8.0f);
+    const bool enter = gui::inputTextWithHint("##studioeventname", "event name", s.eventName, gui::InputTextFlags::EnterReturnsTrue);
+    ui::itemTip("The name the next event gets: what the game's AnimEvent hook sees as e.name (footstep, hit, release, sound).");
+    gui::sameLine();
+    if (gui::beginCombo("##studioeventkinds", "", gui::ComboFlags::NoPreview)) {
+        for (const char* n : { "footstep_l", "footstep_r", "hit", "release", "grab", "sound", "swing", "land" })
+            if (gui::selectable(n, s.eventName == n)) s.eventName = n;
+        gui::endCombo();
+    }
+    ui::itemTip("Common event names.");
+    gui::sameLine();
+    gui::beginDisabled(s.eventName.empty());
+    if (ui::button(tb::Plus, "Add event", "Puts an event with this name on the frame the playhead is on (Enter in the name does the same, a "
+                                          "double-click on the lane puts one there).") ||
+        (enter && !s.eventName.empty()))
+        add(float(playFrame), s.eventName);
+    gui::endDisabled();
+    if (clipEditsDirty()) {
+        gui::sameLine();
+        if (ui::button(tb::DeviceFloppy, "Save##studioevents", "Writes the clip edits (events, fixes, trims) to editor_animation.json (Ctrl+S saves "
+                                                             "everything).")) {
+            std::string msg;
+            saveClipEdits(&msg);
+            m_status = msg;
+        }
+    }
+
+    // The lane.
+    const float em = gui::fontSize(), laneH = gui::textLineHeight() + em * 0.5f;
+    const glm::vec2 at = gui::cursorScreenPos();
+    const float width = std::max(em * 10.0f, gui::contentRegionAvail().x);
+    gui::invisibleButton("##studioevents", glm::vec2(width, laneH));
+    const bool hovered = gui::isItemHovered(), active = gui::isItemActive();
+    const bool clicked = gui::isItemClicked(), doubled = hovered && gui::isMouseDoubleClicked(MouseButton::Left);
+    const float x0 = at.x + em * 0.5f, x1 = at.x + width - em * 0.5f;
+    auto xOf = [&](float laneFrame) { return x0 + (x1 - x0) * std::clamp(laneFrame / float(std::max(1, last)), 0.0f, 1.0f); };
+    auto frameAt = [&](float x) { return std::clamp(std::round((x - x0) / (x1 - x0) * float(last)), 0.0f, float(last)); };
+    const glm::vec2 mouse = gui::mousePos();
+    gui::DrawList dl = gui::windowDrawList();
+    dl.addRectFilled(at, at + glm::vec2(width, laneH), ui::colour(ui::Colour::Night, 0.6f), 3.0f);
+    for (int f = 0; f <= last; f += std::max(1, last / 10)) // a tick every tenth of the clip
+        dl.addLine(glm::vec2(xOf(float(f)), at.y + laneH * 0.75f), glm::vec2(xOf(float(f)), at.y + laneH), ui::colour(ui::Colour::Muted, 0.6f), 1.0f);
+    int under = -1;
+    const float r = laneH * 0.32f, cy = at.y + laneH * 0.5f;
+    for (size_t i = 0; i < events.size(); ++i) {
+        const float lf = int(i) == s.eventDrag ? s.eventDragFrame : events[i].frame - trim;
+        if (lf < 0.0f || lf > float(last)) continue; // trimmed away
+        const float x = xOf(lf);
+        if (hovered && std::abs(mouse.x - x) <= r + 2.0f) under = int(i);
+    }
+    for (size_t i = 0; i < events.size(); ++i) {
+        const float lf = int(i) == s.eventDrag ? s.eventDragFrame : events[i].frame - trim;
+        if (lf < 0.0f || lf > float(last)) continue;
+        const float x = xOf(lf);
+        const bool lit = int(i) == under || int(i) == s.eventPick;
+        const ui::Colour c = int(i) == s.eventPick ? ui::Colour::Orange : ui::Colour::Magenta;
+        const glm::vec2 p(x, cy);
+        dl.addTriangleFilled(p + glm::vec2(0, -r), p + glm::vec2(r, 0), p + glm::vec2(0, r), ui::colour(c, lit ? 1.0f : 0.85f));
+        dl.addTriangleFilled(p + glm::vec2(0, -r), p + glm::vec2(-r, 0), p + glm::vec2(0, r), ui::colour(c, lit ? 1.0f : 0.85f));
+        const glm::vec2 tp(x + r + 3.0f, at.y + (laneH - gui::textLineHeight()) * 0.5f);
+        dl.addText(tp, ui::colour(lit ? ui::Colour::Mist : ui::Colour::Muted), events[i].name.c_str());
+    }
+    const float head = xOf(s.time * rate);
+    dl.addLine(glm::vec2(head, at.y), glm::vec2(head, at.y + laneH), ui::colour(ui::Colour::Orange), 2.0f);
+    if (events.empty()) {
+        const char* hint = "Double-click to put an event here";
+        dl.addText(glm::vec2(x0 + em, at.y + (laneH - gui::textLineHeight()) * 0.5f), ui::colour(ui::Colour::Muted), hint);
+    }
+    // Press on a mark: pick it and start dragging; press on the lane: scrub. Let go of a dragged mark: one undo step.
+    if (clicked) {
+        if (under >= 0) {
+            s.eventPick = s.eventDrag = under;
+            s.eventDragFrame = events[size_t(under)].frame - trim;
+            s.eventRename = events[size_t(under)].name;
+            s.playing = false;
+            s.time = std::max(0.0f, s.eventDragFrame) / rate;
+        } else if (!doubled) {
+            s.playing = false;
+            s.eventPick = -1;
+            s.time = frameAt(mouse.x) / rate;
+        }
+    }
+    if (doubled && under < 0) add(frameAt(mouse.x), s.eventName.empty() ? std::string("event") : s.eventName);
+    if (s.eventDrag >= 0) {
+        if (active) {
+            s.eventDragFrame = frameAt(mouse.x);
+            s.time = s.eventDragFrame / rate;
+        } else {
+            const int i = s.eventDrag;
+            s.eventDrag = -1;
+            const float to = s.eventDragFrame + trim;
+            if (i < int(events.size()) && events[size_t(i)].frame != to) {
+                const std::string name = events[size_t(i)].name;
+                change("Move event " + name, [&](ClipEdit& e) { e.events[size_t(i)].frame = to; });
+                const ClipEdit* now = clipEditsNow().clip(clipName);
+                for (size_t k = 0; now && k < now->events.size(); ++k)
+                    if (now->events[k].frame == to && now->events[k].name == name) s.eventPick = int(k);
+            }
+        }
+    }
+    if (under >= 0 && s.eventDrag < 0)
+        gui::setTooltip("%s on frame %.0f\nDrag to move it, click to pick it (rename or delete it below)", events[size_t(under)].name.c_str(),
+                        double(events[size_t(under)].frame - trim));
+    else if (hovered && under < 0 && s.eventDrag < 0)
+        gui::setTooltip("Frame %.0f: double-click to put an event \"%s\" here, click to go there", double(frameAt(mouse.x)), s.eventName.c_str());
+
+    // The picked one.
+    const ClipEdit* now = clipEditsNow().clip(clipName);
+    if (!now || s.eventPick < 0 || s.eventPick >= int(now->events.size())) {
+        if (now && !now->events.empty()) gui::textDisabled("%zu event%s on this clip: click one to rename, move or delete it", now->events.size(),
+                                                           now->events.size() == 1 ? "" : "s");
+        return;
+    }
+    const int pick = s.eventPick;
+    const ClipEventMark picked = now->events[size_t(pick)];
+    gui::setNextItemWidth(em * 8.0f);
+    gui::inputText("##studioeventrename", s.eventRename);
+    ui::itemTip("The picked event's name: press Enter or click away to keep it.");
+    if (gui::isItemDeactivatedAfterEdit() && !s.eventRename.empty() && s.eventRename != picked.name)
+        change("Rename event " + picked.name, [&](ClipEdit& e) { e.events[size_t(pick)].name = s.eventRename; });
+    gui::sameLine();
+    int frame = int(picked.frame - trim);
+    gui::setNextItemWidth(em * 6.0f);
+    if (gui::inputInt("##studioeventframe", &frame, 1, 5, gui::InputTextFlags::EnterReturnsTrue)) {
+        const float to = float(std::clamp(frame, 0, last)) + trim;
+        if (to != picked.frame) {
+            change("Move event " + picked.name, [&](ClipEdit& e) { e.events[size_t(pick)].frame = to; });
+            const ClipEdit* again = clipEditsNow().clip(clipName);
+            for (size_t k = 0; again && k < again->events.size(); ++k)
+                if (again->events[k].frame == to && again->events[k].name == picked.name) s.eventPick = int(k);
+            s.playing = false;
+            s.time = (to - trim) / rate;
+        }
+    }
+    ui::itemTip("Its frame (the arrows step one, Ctrl+arrows five).");
+    gui::sameLine();
+    if (ui::button(tb::Trash, "Delete event", "Takes the picked event off the clip (Ctrl+Z brings it back).")) {
+        change("Delete event " + picked.name, [&](ClipEdit& e) { e.events.erase(e.events.begin() + pick); });
+        s.eventPick = -1;
+    }
+}
+
 void EditorModule::studioPoseSection() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -1171,6 +1389,7 @@ void EditorModule::studioPoseBody() {
     gui::pushStyleColor(gui::StyleColor::Text, gui::colorU32(gui::StyleColor::TextDisabled));
     gui::textWrapped("%s", "Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
     gui::popStyleColor();
+    studioBoneList();
     // The game's own UI (a HUD, a guide card) draws over the scene view and can cover the body: one press hides it, as
     // the scene toolbar's eye does (the editor never hides it by itself).
     if (gameUiShown()) {
@@ -1185,6 +1404,73 @@ void EditorModule::studioPoseBody() {
         saveInteractions(&msg);
         s.note = msg;
     }
+}
+
+// Every bone of the posed body as a tree (indented by depth): the picked one is lit and brought into view, a click
+// picks it with the rings on its joint and flies the camera to it (Kees 2026-11-29: "I don't even know which one I have
+// selected"). A turned bone (a bone: shape on the thing) shows its turn.
+void EditorModule::studioBoneList() {
+    StudioState& s = studio();
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!s.rig || s.rig->bones.empty() || !models || !scripts) return;
+    const interact::Entry* own = scripts->interactionsOf(s.poseOn);
+    std::string picked;
+    if (m_hasSelection && m_selected.id == s.poseOn && m_interShape.rfind(interact::kBoneRotationPrefix, 0) == 0)
+        picked = m_interShape.substr(std::char_traits<char>::length(interact::kBoneRotationPrefix));
+    const int pickedBone = picked.empty() ? -1 : studioBone(*s.rig, picked);
+    ui::heading(tb::Hierarchy2, "Bones");
+    if (pickedBone >= 0) {
+        gui::sameLine();
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "%s", s.rig->bones[size_t(pickedBone)].name.c_str());
+        gui::sameLine();
+        if (ui::iconButton(tb::Focus, "studioboneframe", "Fly the camera to the picked bone.")) studioFrameBone(pickedBone);
+    }
+    const float fs = gui::fontSize();
+    gui::beginChild("##studiobones", glm::vec2(0.0f, fs * 12.0f), gui::ChildFlags::Borders);
+    std::vector<int> depth(s.rig->bones.size(), 0);
+    for (size_t b = 0; b < s.rig->bones.size(); ++b) {
+        const int p = s.rig->bones[b].parent;
+        depth[b] = p >= 0 && size_t(p) < b ? depth[size_t(p)] + 1 : 0;
+    }
+    for (size_t b = 0; b < s.rig->bones.size(); ++b) {
+        const std::string& name = s.rig->bones[b].name;
+        gui::pushId(int(b));
+        gui::setCursorPosX(gui::cursorPosX() + float(std::min(depth[b], 24)) * fs * 0.6f);
+        const bool isPicked = int(b) == pickedBone;
+        const std::string turned = own ? std::string(interact::kBoneRotationPrefix) + rotationName(*s.rig, int(b)) : std::string();
+        const bool hasTurn = own && own->find(turned) >= 0;
+        if (gui::selectable(hasTurn ? (name + "  (turned)").c_str() : name.c_str(), isPicked)) {
+            if (studioPoseBone(name, false)) studioFrameBone(int(b));
+        }
+        if (isPicked && s.boneListScroll) {
+            gui::setScrollHereY(0.5f);
+            s.boneListScroll = false;
+        }
+        gui::popId();
+    }
+    gui::endChild();
+    gui::textDisabled("Click a bone (here or its square or joint ring in the scene): E turns it, W drags its tip.");
+}
+
+// The free camera close on one bone of the posed copy.
+void EditorModule::studioFrameBone(int bone) {
+    StudioState& s = studio();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models || !s.rig || bone < 0 || size_t(bone) >= s.bones.size()) return;
+    editor::BoneLine line;
+    const std::vector<glm::mat4> world = worldBones(s.bones, models->transform(s.instance));
+    glm::vec3 lo, hi;
+    if (editor::boneLineOf(*s.rig, world, bone, line)) {
+        lo = glm::min(line.joint, line.tip);
+        hi = glm::max(line.joint, line.tip);
+    } else {
+        lo = hi = glm::vec3(world[size_t(bone)][3]);
+    }
+    const glm::vec3 pad(0.12f); // a hand's span around a short bone
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frameTight(lo - pad, hi + pad, m_app->gameCamera().fovDegrees, aspect, 0.7f);
 }
 
 void EditorModule::studioPanel() {
@@ -1486,6 +1772,7 @@ void EditorModule::studioPanel() {
                 if (lines < 4) gui::dummy(glm::vec2(1.0f, float(4 - lines) * gui::textLineHeightWithSpacing()));
             }
             studioFixStrip(set->clipName(s.clip), rate, last);
+            studioEventStrip(set->clipName(s.clip), rate, last);
             if (s.body.capsules.empty()) gui::textDisabled("This character's skin gave no body parts to check");
             // The retarget, when the clip came from another file.
             if (shown && !shown->from.empty()) {
@@ -1540,11 +1827,12 @@ void EditorModule::studioOverlay(const std::function<void(const glm::vec3&, cons
     if (!models || !s.instance || s.bones.empty() || s.handedOff || !m_showStudio) return;
     const glm::mat4 place = models->transform(s.instance);
     if (s.showBody)
-        for (const BodyCapsule& c : s.body.capsules) drawCapsule(line, place, c, s.bones, ui::colour(ui::Colour::Info, 0.35f));
+        for (const BodyCapsule& c : s.body.capsules) drawCapsule(line, place, c, s.bones, ui::colour(ui::Colour::Info, 0.2f));
     if (!s.showClipping) return;
     for (const BodyClip& c : s.now)
         for (const BodyCapsule& cap : s.body.capsules)
-            if (cap.bone == c.a || cap.bone == c.b) drawCapsule(line, place, cap, s.bones, ui::colour(ui::Colour::Bad, 0.95f));
+            if (cap.bone == c.a || cap.bone == c.b) // fainter while posing: the bones and their handles are what is worked on there
+                drawCapsule(line, place, cap, s.bones, ui::colour(ui::Colour::Bad, s.poseOn ? 0.3f : 0.6f));
 }
 
 } // namespace kke

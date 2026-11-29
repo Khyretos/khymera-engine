@@ -57,6 +57,7 @@ struct Prefs {
     bool grid = true, snap = false;
     int colourNotation = 0;     // how colour numbers read in every colour field: 0 = 0-1, 1 = 0-255, 2 = hex (ui::colourEdit3)
     bool showMarkers = true; // effects and sounds drawn as markers in the scene view (task 158)
+    bool showOutlines = true; // the picked and hovered things' boxes and the picked copy's collider lines (Kees 2026-11-29: hide them while posing)
     // The scene view split in four: the game's view and top, front and side plans (task 158-4). For this run only:
     // not kept in prefs.json, so the editor always opens on the plain Scene view (a saved one surprised, 2026-11-22).
     bool blueprint = false;

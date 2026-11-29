@@ -599,6 +599,26 @@ The game draws in the middle only, at that size, so the panels never
 cover it (Settings: "Game in its own view" turns this off). The game's
 own UI stays inside the view too.
 
+The middle is a panel like the others, **Scene view**, with its own tab,
+the panel menu arrow and rounded corners; the scene toolbar sits at its
+top. Any other panel (Docs, the Assistant, the Code tab's files) can be
+dragged onto its tab bar to sit beside it as a tab, and the Scene view can
+be dragged to another place, as in Unity and Unreal. Clicks on the game's
+picture go to the scene (picking, the handles, flying), as before.
+
+| Toolbar | What it does |
+|---|---|
+| Outlines (the box button) | Shows or hides the orange box round the picked thing, the faint box under the mouse and the picked copy's collider lines: off, a body posed on a bike has no bike box across it. Kept in the editor's settings. |
+
+In the Scene tree every row has an eye and a lock (Godot's and Unity's
+hierarchy toggles): models, lights, physics bodies, meshes, effects,
+sounds and the rest. A row they can't apply to shows them greyed, with
+the reason in the tooltip. A hidden row's name is greyed; a hidden light
+stays listed so it can be switched on again. Hiding or locking a body
+or mesh is for the editor only (one undo step each): the game is not
+changed. The save button carries an amber badge with the number of
+changes not yet saved.
+
 While the editor is open the mouse over the scene view is the editor's
 (**Edit**). **Game input** (Ctrl+G, the keyboard button on the toolbar)
 hands the mouse and keys over the view to the game, to play it; the
@@ -1849,6 +1869,20 @@ like Unreal's Persona or Unity's Animation window preview:
 - **Fixes strip**: under the clipping graph, a row per fixed bone with its fixes as bars (solid: the whole fix; faded:
   easing in and out) and the playhead. Click a bar to open that fix in the Clip Viewer; click elsewhere on the strip to
   scrub.
+- **Bones**: under the pose points, a list of the body's bones indented by depth, with the picked one in orange and
+  "(turned)" beside the ones you turned. Click a row to pick that bone and fly the camera to it (the target button
+  beside the name does it again). Picking in the scene scrolls the list to the bone. In the scene, **E** shows the
+  rotation rings on the picked bone and **W** drags its tip; a click on a joint ring picks the bone that starts there,
+  so the ring at the wrist turns the hand on itself. A hint beside the bone says which key does what.
+- **Events**: under the fixes strip, a lane with the clip's animation events as diamonds (Unity's animation events,
+  Unreal's anim notifies): "footstep_l" where the left foot lands, "hit" where the fist arrives. Type a name (or pick a
+  common one from the arrow) and press **Add event** to put one on the playhead's frame, or double-click the lane to put
+  one there. Drag a diamond to move it; click one to pick it, then rename it, type its frame or **Delete event** under
+  the lane. Each change is one undo step. While the clip plays, the name of each event it passes lights up beside the
+  heading. Events are kept by clip name in `editor_animation.json` with the fixes (**Save** beside the buttons, or
+  Ctrl+S), and fire in game for every model and player that plays a clip of that name: a script hears them with the
+  `AnimEvent` hook (`e.name`, `e.clip`), the same as `models.event` and `anim.event`. A trim moves the lane with it; an
+  event trimmed away stays in the file but doesn't fire.
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
   it with the same solve as `player.ride` (kke/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
   and `foot_l`/`foot_r`, elbows and knees bent toward the optional `elbow_*`/`knee_*` points. Each point says whether

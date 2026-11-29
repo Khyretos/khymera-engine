@@ -861,7 +861,18 @@ std::string EditorModule::lockKey(const Item& item) const {
     return {};
 }
 
+bool EditorModule::kindHasEye(Item::Kind kind) {
+    switch (kind) {
+    case Item::Kind::Model: case Item::Kind::Light: case Item::Kind::Effect: case Item::Kind::Sound: case Item::Kind::Body:
+    case Item::Kind::Soft: case Item::Kind::Mesh: case Item::Kind::Portal: case Item::Kind::Probes: case Item::Kind::Particles: return true;
+    default: return false; // the camera, the mood, scripts, events, modules: nothing in the view to hide
+    }
+}
+
+bool EditorModule::kindHasLock(Item::Kind kind) { return kindHasEye(kind); }
+
 bool EditorModule::itemLocked(const Item& item) const {
+    if (m_editorLocked.count({ int(item.kind), item.id })) return true;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (scripts && scripts->placedLocked(lockKey(item))) return true;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -871,6 +882,17 @@ bool EditorModule::itemLocked(const Item& item) const {
 void EditorModule::setItemLocked(const Item& item, bool on) {
     if (itemLocked(item) == on) return;
     const std::string key = lockKey(item);
+    if (key.empty() && item.kind != Item::Kind::Model) { // a body, a mesh, an effect...: locked in the editor for this run
+        if (!kindHasLock(item.kind)) return;
+        const std::pair<int, uint32_t> k{ int(item.kind), item.id };
+        auto apply = [this, k](bool lock) {
+            if (lock) m_editorLocked.insert(k);
+            else m_editorLocked.erase(k);
+        };
+        apply(on);
+        m_undo.push({ on ? "Lock " + item.label : "Unlock " + item.label, [apply, on] { apply(!on); }, [apply, on] { apply(on); } });
+        return;
+    }
     if (key.empty()) { // no saved key (the game's C++ made it): locked for this run
         auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
         if (item.kind != Item::Kind::Model || !models) return;
@@ -904,6 +926,7 @@ bool EditorModule::itemHidden(const Item& item) const {
         return l && !l->enabled;
     }
     if (item.kind == Item::Kind::Effect || item.kind == Item::Kind::Sound) return watchHidden(item);
+    if (item.kind != Item::Kind::Model) return m_editorHidden.count({ int(item.kind), item.id }) > 0;
     auto* models = m_app->getModule<ModelModule>();
     return item.kind == Item::Kind::Model && models && !models->instanceVisible(item.id);
 }
@@ -917,8 +940,20 @@ bool EditorModule::setItemHidden(const Item& item, bool hidden) {
         return watchSetHidden(item, hidden);
     }
     auto* models = m_app->getModule<ModelModule>();
+    if (item.kind != Item::Kind::Model && kindHasEye(item.kind)) { // hidden in the editor for this run: not picked, not outlined
+        if (itemHidden(item) == hidden) return true;
+        const std::pair<int, uint32_t> k{ int(item.kind), item.id };
+        auto apply = [this, k](bool h) {
+            if (h) m_editorHidden.insert(k);
+            else m_editorHidden.erase(k);
+        };
+        apply(hidden);
+        m_undo.push({ hidden ? "Hide " + item.label : "Show " + item.label, [apply, hidden] { apply(!hidden); }, [apply, hidden] { apply(hidden); } });
+        m_builderNote = "Hidden in the editor: it is not outlined or picked in the scene view; the game still has it.";
+        return true;
+    }
     if (item.kind != Item::Kind::Model || !models) {
-        m_builderNote = "Only models, lights, effects and sounds have an eye.";
+        m_builderNote = "This row has nothing in the scene view to hide.";
         return false;
     }
     if (itemHidden(item) == hidden) return true;
@@ -944,6 +979,8 @@ bool EditorModule::setLightHidden(const Item& item, bool hidden) {
     const int slot = int(item.id);
     if (!lightSlotPtr(*m_app, item.id)) return false;
     if (itemHidden(item) == hidden) return true;
+    m_hiddenLights.insert(item.id); // listed from now on, on or off (buildOutline)
+    m_frameItemsValid = false;
     const std::string key = scripts ? scripts->lightKey(slot) : std::string();
     if (!key.empty()) { // a light a script placed: the saved "visible" is the truth, as for models
         const Light& li = m_app->lighting().at(slot);
@@ -1084,11 +1121,14 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
     // No mood (the Blank kit): no row for one; the Look view adds one (Kees 2026-11-25: nothing in a Blank it did not add).
     if (!app.mood().name.empty()) out.push_back({ Item::Kind::Look, 0, rowTitle({ Item::Kind::Look, 0, {} }, app.mood()) });
     const Lighting& l = app.lighting();
+    // A light the eye switched off stays listed (greyed by its eye), so it can be switched on again: hiding the sun took
+    // the whole Lights group out of the tree, and only Ctrl+Z brought the light back (Kees 2026-11-29).
+    auto listed = [this](uint32_t slot, const Light& li) { return li.enabled || m_hiddenLights.count(slot) > 0; };
     for (int i = 0; i < Lighting::kMaxLights; ++i)
-        if (l.lights[size_t(i)].enabled && !(i == 0 && l.plainSun)) // the Blank kit's plain sun is no thing of the scene
+        if (listed(uint32_t(i), l.lights[size_t(i)]) && !(i == 0 && l.plainSun)) // the Blank kit's plain sun is no thing of the scene
             out.push_back({ Item::Kind::Light, uint32_t(i), (i == 0 && l.lights[0].isDirectional ? std::string("Sun") : "Light " + std::to_string(i)) });
     for (size_t i = 0; i < l.manyLights.size(); ++i)
-        if (l.manyLights[i].enabled) out.push_back({ Item::Kind::Light, uint32_t(Lighting::kMaxLights + i), "Lamp " + std::to_string(i) });
+        if (listed(uint32_t(Lighting::kMaxLights + i), l.manyLights[i])) out.push_back({ Item::Kind::Light, uint32_t(Lighting::kMaxLights + i), "Lamp " + std::to_string(i) });
     if (modelsAt) *modelsAt = out.size(); // frameItems() keeps the model rows a little while: not made here
     else appendModelRows(out);
     if (auto* rb = app.getModule<RigidBodyModule>()) {
@@ -1194,6 +1234,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     gui::dock::put(kClips, bottom);
     gui::dock::put(kLook, bottom);
     gui::dock::put(kCloth, bottom);
+    gui::dock::put("###SceneView", middle); // the game's own panel in the middle (EditorShellUi.cpp centre)
     // A docked window is drawn as a child of its dock node's host
     // (gui::WindowFlags::ChildWindow), so a docked panel is told apart from a
     // real child window by its dock id.
@@ -1206,7 +1247,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
             continue;
         if (std::strstr(w.name, "###Side") || std::strstr(w.name, kProject) || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
             std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
-            std::strstr(w.name, kLook) || std::strstr(w.name, kCloth) || std::strstr(w.name, kStudio))
+            std::strstr(w.name, kLook) || std::strstr(w.name, kCloth) || std::strstr(w.name, kStudio) || std::strstr(w.name, "###SceneView"))
             continue;
         gui::dock::put(w.name, bottom);
     }
@@ -1641,12 +1682,7 @@ void EditorModule::renderUi() {
             }
             m_layoutChecked = true;
         }
-        // A panel docked over the game (a layout saved before docking there
-        // was blocked): the scene view needs the middle, so lay out afresh.
-        if (gui::dock::Node central; gui::dock::centralNode(dock, central) && central.windowCount > 0 && !m_resetLayout) {
-            log::get(name())->info("a panel was docked over the game ('{}'): the editor's layout is reset", central.firstWindow);
-            m_resetLayout = true;
-        }
+        // (A panel in the middle is allowed now: the Scene view is a panel there, and others may be tabs beside it.)
         if (m_resetLayout) {
             defaultLayout(dock);
             m_resetLayout = false;
@@ -1747,7 +1783,7 @@ void EditorModule::renderUi() {
             if (!m_seenWindows.insert(w.id).second) continue; // looked at once, the first frame it was there
             // Floating, even where an earlier run left it (imgui.ini): once a run, so it can be pulled out again.
             if (w.dockId != 0 || (w.flags & notPanel) || w.name[0] == '#' || std::strcmp(w.name, "Debug##Default") == 0 ||
-                std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, "###Side") || std::strstr(w.name, kInspector) ||
+                std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, "###Side") || std::strstr(w.name, "###SceneView") || std::strstr(w.name, kInspector) ||
                 std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
                 std::strstr(w.name, kClips) || std::strstr(w.name, kStudio) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
@@ -1774,6 +1810,7 @@ void EditorModule::renderUi() {
             const auto was = m_dockedBeforePlay.find(w.id);
             // Nothing moves a panel while the layout is hidden: a dock that changed was changed by hiding it.
             if (was == m_dockedBeforePlay.end() || (w.dockId == was->second && inLayout(w.dockId))) continue;
+            if (std::strstr(w.name, "###SceneView") || (w.dockId == was->second && gui::dock::nodeHolds(space, w.dockId))) continue; // the middle's own
             const gui::Id to = inLayout(was->second) ? was->second : problemsDock();
             if (to == 0) continue;
             gui::dock::put(w.name, to);
@@ -1820,6 +1857,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.centre");
         centre();
+        paintGaps();
     }
     {
         KKE_PROFILE_SCOPE("Editor.sceneOverlay");

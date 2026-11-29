@@ -1,3 +1,7 @@
+// Clip edits kept beside a model file: trims, bone fixes and the events placed on a clip's frames.
+// Events learned from (ideas only, no code copied): Unity's Animation Events
+// (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
+// (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
 #include "kke/Isolation.h"
 #include "kke/AnimEdits.h"
 
@@ -76,6 +80,10 @@ glm::vec3 vecOf(const nlohmann::json& j) {
 } // namespace
 
 float BoneFix::weight(float frame) const { return rangeWeight(frame, from, to, easeIn, easeOut); }
+
+void ClipEdit::sortEvents() {
+    std::stable_sort(events.begin(), events.end(), [](const ClipEventMark& a, const ClipEventMark& b) { return a.frame < b.frame; });
+}
 
 bool ClipEdit::changesPose() const {
     if (trimmed()) return true;
@@ -176,6 +184,11 @@ std::string AnimEdits::toJson() const {
         };
         if (!e.warpWindows.empty()) c["warpWindows"] = spans(e.warpWindows, false);
         if (!e.warpContacts.empty()) c["warpContacts"] = spans(e.warpContacts, true);
+        if (!e.events.empty()) {
+            nlohmann::json es = nlohmann::json::array();
+            for (const ClipEventMark& v : e.events) es.push_back(nlohmann::json{ { "frame", v.frame }, { "name", v.name } });
+            c["events"] = std::move(es);
+        }
         cs[name] = std::move(c);
     }
     doc["clips"] = std::move(cs);
@@ -217,6 +230,16 @@ bool AnimEdits::fromJson(const std::string& text, std::string* error) {
                     mark.problem = m.value("problem", false);
                     e.marks.push_back(std::move(mark));
                 }
+            if (c.contains("events") && c["events"].is_array()) {
+                for (const nlohmann::json& v : c["events"]) {
+                    if (!v.is_object() || !v.contains("name") || !v["name"].is_string() || v["name"].get<std::string>().empty()) continue;
+                    ClipEventMark ev;
+                    ev.frame = std::max(0.0f, v.value("frame", 0.0f));
+                    ev.name = v["name"].get<std::string>();
+                    e.events.push_back(std::move(ev));
+                }
+                e.sortEvents();
+            }
             if (c.contains("fixes") && c["fixes"].is_array())
                 for (const nlohmann::json& f : c["fixes"]) {
                     if (!f.is_object() || !f.contains("bone") || !f["bone"].is_string()) continue;
@@ -450,7 +473,14 @@ std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipE
         x.move = f.move;
         layer->fixes.push_back(x);
     }
-    if (!layer->trimmed() && layer->fixes.empty()) return nullptr;
+    if (duration > 0.0f) {
+        const float from = layer->trimmed() ? layer->trimStart : 0.0f, to = layer->trimmed() ? layer->trimEnd : duration;
+        for (const ClipEventMark& v : edit.events) {
+            const float at = std::clamp(v.frame / rate, 0.0f, duration);
+            if (at >= from && at <= to && to > from) addAnimEvent(layer->events, (at - from) / (to - from), v.name);
+        }
+    }
+    if (!layer->trimmed() && layer->fixes.empty() && layer->events.empty()) return nullptr;
     return layer;
 }
 

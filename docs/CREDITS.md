@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**243 files cited, 0 still to trace** (the list is in
+**244 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -3229,6 +3229,17 @@ into the atlas.
 ```text
 Machado, Oliveira and Fernandes 2009, severity 1.0, for linear RGB: what a
 person with that deficiency sees.
+```
+
+## `engine/src/AnimEdits.cpp`
+
+```text
+Clip edits kept beside a model file: trims, bone fixes and the events placed on a clip's frames.
+Events learned from (ideas only, no code copied): Unity's Animation Events
+(https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
+(https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
+include "kke/Isolation.h"
+include "kke/AnimEdits.h"
 ```
 
 ## `engine/src/AnimRig.cpp`
