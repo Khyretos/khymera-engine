@@ -54,19 +54,8 @@
 <section class="section" id="features">
   <div class="wrap">
     <h2 class="section-title reveal">Everything a game needs, <span class="gradient-text">one lego piece at a time</span></h2>
-    <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens its part of the showcase.</p>
-    <div class="card-grid">
-      {{ range $i, $f := hugo.Data.features }}
-      <a class="card reveal" style="--accent: {{ $f.accent }}; --delay: {{ mul (mod $i 3) 80 }}ms" href="{{ "showcase/" | relURL }}#{{ $f.id }}">
-        <div class="card-img"><img src="{{ (index $f.media 0).src | relURL }}" alt="" loading="lazy" decoding="async"></div>
-        <div class="card-body">
-          <i class="{{ $f.icon }} card-icon"></i>
-          <h3>{{ $f.title }}</h3>
-          <p>{{ $f.tagline }}</p>
-        </div>
-      </a>
-      {{ end }}
-    </div>
+    <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens what it does, with clips, its demo and its guide.</p>
+    {{ partial "feature-cards.html" . }}
   </div>
 </section>
 

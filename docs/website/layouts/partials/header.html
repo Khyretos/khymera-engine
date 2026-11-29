@@ -7,7 +7,7 @@
     <button class="menu-toggle" aria-label="Menu" aria-expanded="false"><i class="ti ti-menu-2"></i></button>
     <nav class="nav">
       {{ range site.Menus.main }}<a href="{{ .URL | relURL }}">{{ .Name }}</a>{{ end }}
-      <button class="theme-toggle" aria-label="Light or dark"><i class="ti ti-moon"></i><i class="ti ti-sun"></i></button>
+      <button class="theme-toggle theme-switch" type="button" aria-label="Light or dark"><i class="ti ti-moon"></i><i class="ti ti-sun"></i></button>
       <a class="theme-toggle" href="{{ site.Params.github }}" aria-label="GitHub"><i class="ti ti-brand-github"></i></a>
       <a class="btn btn-small btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download</a>
     </nav>

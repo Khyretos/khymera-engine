@@ -1,0 +1,5 @@
+{{/* A page per feature (/features/ID/), made from data/features.yaml. */}}
+{{ range $i, $f := hugo.Data.features }}
+  {{ $.AddPage (dict "path" $f.id "title" $f.title "kind" "page" "weight" (add $i 1)
+    "params" (dict "feature" $f.id "description" $f.tagline)) }}
+{{ end }}

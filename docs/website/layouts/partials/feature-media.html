@@ -4,7 +4,7 @@
   <figure class="media{{ if eq $i 0 }} active{{ end }}">
     {{ with $m.video }}<video src="{{ . | relURL }}" poster="{{ $m.src | relURL }}" muted loop playsinline autoplay preload="none" aria-label="{{ $m.caption }}"></video>
     {{ else }}<img src="{{ $m.src | relURL }}" alt="{{ $m.caption }}" loading="lazy" decoding="async">{{ end }}
-    <figcaption>{{ $m.caption }}</figcaption>
+    <figcaption>{{ $m.caption }}{{ if $m.synty }} <span class="synty-badge inline">Synty art</span>{{ end }}</figcaption>
   </figure>
   {{ end }}
   {{ if gt (len .media) 1 }}

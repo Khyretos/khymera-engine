@@ -3,12 +3,9 @@
   "use strict";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Light / dark, remembered.
-  const toggle = document.querySelector(".theme-toggle");
-  if (toggle) toggle.addEventListener("click", function () {
-    const dark = document.documentElement.classList.toggle("dark");
-    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) { /* private mode: not remembered */ }
-  });
+  // Light / dark: the button flips it and theme.js remembers the choice.
+  const toggle = document.querySelector(".theme-switch");
+  if (toggle) toggle.addEventListener("click", function () { window.khTheme.flip(); });
 
   // Mobile menu.
   const menu = document.querySelector(".menu-toggle"), nav = document.querySelector(".nav");
@@ -104,7 +101,7 @@
   document.body.appendChild(box);
   box.addEventListener("click", function () { box.classList.remove("open"); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") box.classList.remove("open"); });
-  document.querySelectorAll(".media img").forEach(function (img) {
+  document.querySelectorAll(".media img, img.zoom").forEach(function (img) {
     img.addEventListener("click", function () { big.src = img.src; big.alt = img.alt; box.classList.add("open"); });
   });
 
@@ -130,7 +127,7 @@
       for (const s of stars) {
         s.y -= s.s; if (s.y < -2) { s.y = h + 2; s.x = Math.random() * w; }
         const a = 0.35 + 0.35 * Math.sin(t / 900 + s.p);
-        ctx.fillStyle = dark ? "rgba(255, 255, 255," + a * 0.7 + ")" : "rgba(245, 110, 10," + a * 0.5 + ")";
+        ctx.fillStyle = dark ? "rgba(255, 255, 255," + a * 0.7 + ")" : "rgba(92, 57, 142," + a * 0.5 + ")";
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
       }
       requestAnimationFrame(frame);

@@ -1,0 +1,57 @@
+/* Made by tools/branding/make_site_icons.py: do not edit. Tabler Icons (MIT), only the ones used. */
+@font-face { font-family: "tabler-icons"; font-display: block; src: url("../fonts/tabler-subset.woff2") format("woff2"); }
+.ti { font-family: "tabler-icons" !important; speak: never; font-style: normal; font-weight: normal; font-variant: normal;
+  text-transform: none; line-height: 1; -webkit-font-smoothing: antialiased; }
+.ti-app-window::before { content: "\efe6"; }
+.ti-arrow-left::before { content: "\ea19"; }
+.ti-arrow-right::before { content: "\ea1f"; }
+.ti-bomb::before { content: "\f59c"; }
+.ti-book::before { content: "\ea39"; }
+.ti-book-2::before { content: "\efc5"; }
+.ti-box-multiple::before { content: "\ee17"; }
+.ti-brain::before { content: "\f59f"; }
+.ti-brand-android::before { content: "\ec16"; }
+.ti-brand-debian::before { content: "\ef57"; }
+.ti-brand-github::before { content: "\ec1c"; }
+.ti-brand-windows::before { content: "\ecd8"; }
+.ti-check::before { content: "\ea5e"; }
+.ti-cheese::before { content: "\ef26"; }
+.ti-clock::before { content: "\ea70"; }
+.ti-coffee::before { content: "\ef0e"; }
+.ti-compass::before { content: "\ea79"; }
+.ti-device-gamepad::before { content: "\eb63"; }
+.ti-device-gamepad-2::before { content: "\f1d2"; }
+.ti-download::before { content: "\ea96"; }
+.ti-flag::before { content: "\eaa6"; }
+.ti-flag-3::before { content: "\ee8d"; }
+.ti-glass-champagne::before { content: "\fd9c"; }
+.ti-home::before { content: "\eac1"; }
+.ti-layout-dashboard::before { content: "\f02c"; }
+.ti-license::before { content: "\ebc0"; }
+.ti-menu-2::before { content: "\ec42"; }
+.ti-moon::before { content: "\eaf8"; }
+.ti-mountain::before { content: "\ef97"; }
+.ti-network::before { content: "\f09f"; }
+.ti-news::before { content: "\eafd"; }
+.ti-package-export::before { content: "\f07a"; }
+.ti-palette::before { content: "\eb01"; }
+.ti-ping-pong::before { content: "\f38d"; }
+.ti-plane::before { content: "\eb6f"; }
+.ti-player-play::before { content: "\ed46"; }
+.ti-ripple::before { content: "\ed82"; }
+.ti-robot::before { content: "\f00b"; }
+.ti-run::before { content: "\ec82"; }
+.ti-school::before { content: "\ecf7"; }
+.ti-script::before { content: "\f2da"; }
+.ti-spider::before { content: "\f293"; }
+.ti-star::before { content: "\eb2e"; }
+.ti-sun::before { content: "\eb30"; }
+.ti-sunrise::before { content: "\ef1c"; }
+.ti-swords::before { content: "\f132"; }
+.ti-tools::before { content: "\ebca"; }
+.ti-triangle-square-circle::before { content: "\ece8"; }
+.ti-user::before { content: "\eb4d"; }
+.ti-users-group::before { content: "\fa21"; }
+.ti-volume::before { content: "\eb51"; }
+.ti-wave-square::before { content: "\ecd5"; }
+.ti-world::before { content: "\eb54"; }

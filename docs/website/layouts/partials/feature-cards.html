@@ -1,0 +1,16 @@
+{{/* One card per feature, leading to its page; the Synty credit under the grid when a card shows its art. */}}
+<div class="card-grid">
+  {{ $synty := false }}
+  {{ range hugo.Data.features }}
+  {{ $m := index .media 0 }}{{ if $m.synty }}{{ $synty = true }}{{ end }}
+  <a class="card reveal" href="{{ printf "features/%s/" .id | relURL }}">
+    <div class="card-img"><img src="{{ $m.src | relURL }}" alt="" width="640" height="360" loading="lazy" decoding="async">{{ if $m.synty }}<span class="synty-badge">Synty art</span>{{ end }}</div>
+    <div class="card-body">
+      <i class="{{ .icon }} card-icon"></i>
+      <h3>{{ .title }}</h3>
+      <p>{{ .tagline }}</p>
+    </div>
+  </a>
+  {{ end }}
+</div>
+{{ if $synty }}{{ partial "synty-credit.html" . }}{{ end }}

@@ -1165,7 +1165,7 @@ part working, every function explained, and the code to copy.</p>
 <link rel="icon" href="{up}/_static/favicon.ico" sizes="48x48"><link rel="icon" href="{up}/_static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{up}/_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
 <link rel="stylesheet" href="{up}/_static/book.css">
-<script>try{{var t=localStorage.getItem('kke-manual-theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+<script src="{up}/_static/theme.js"></script>
 </head><body class="{cls}">
 <a class="skip" href="#content">Skip to the text</a>
 <div class="layout">
@@ -1218,7 +1218,7 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
             shutil.copy2(src, d)
         st = out / "_static"
         st.mkdir(exist_ok=True)
-        for f in ("book.css", "book.js"):
+        for f in ("book.css", "book.js", "theme.js", "redirect.js"):
             shutil.copy2(STATIC / f, st / f)
         brand = ROOT / "assets/branding"  # docs/BRANDING.md
         for src, name in ((brand / "generated/app-128.png", "logo.png"), (brand / "khymera/logo/vertical_positivo.svg", "logo-light.svg"),
@@ -1255,9 +1255,10 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
                 continue
             stub.parent.mkdir(parents=True, exist_ok=True)
             target = "../" + p.out.name
+            up = "../" * len(p.out.parent.parts) + "../"
             stub.write_text(f'<!doctype html><meta charset="utf-8"><title>{ESC(p.title)}</title>'
                             f'<link rel="canonical" href="{ESC(target)}"><meta http-equiv="refresh" content="0; url={ESC(target)}">'
-                            f'<script>location.replace("{ESC(target)}" + location.hash)</script><a href="{ESC(target)}">{ESC(p.title)}</a>\n',
+                            f'<script src="{ESC(up)}_static/redirect.js" data-to="{ESC(target)}"></script><a href="{ESC(target)}">{ESC(p.title)}</a>\n',
                             encoding="utf-8")
 
     def write_search_page(self):
@@ -1319,6 +1320,8 @@ MIT licence · <a href="{up}/contents.html">Contents</a> · <a href="{up}/llms.t
 # The rest of a path: its folders and names, never the comma or full stop that follows it in a sentence.
 _REST = r"(?:/(?:\{[^}\s<]*\}|[A-Za-z0-9_.*-]*[A-Za-z0-9_*-])+)*/?"
 PUBLIC_WORDS = (
+    # Badge pictures from another site: the published pages load nothing from elsewhere.
+    (r'<img [^>]*src="https://img\.shields\.io/[^"]*"[^>]*>', ""),
     (r'<a [^>]*href="https://claude\.ai/[^"]*"[^>]*>.*?</a>', "(a private page)"),
     (r"https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9_-]+", "(a private page)"),
     (r"/media/development/Software/kk-engine/", ""),

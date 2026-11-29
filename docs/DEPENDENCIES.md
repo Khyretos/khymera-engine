@@ -318,7 +318,7 @@ you build with them.
 | Tabler Icons 3.34.1 (outline, 83 icons as SVG paths) | `tools/docs_site/book/icons.json` | MIT (`tools/docs_site/book/TABLER-LICENSE.txt`) | The manual's icons (the editor uses Tabler too); <https://tabler.io/icons> |
 | The manual's fonts: Noto Sans, Inter, Fira Code | `assets/fonts/` | SIL Open Font License 1.1 | Copied into the manual's `_static/fonts/` |
 | Inter and JetBrains Mono (Fontsource 5.3.0 variable, latin) | `docs/website/static/fonts/` | SIL Open Font License 1.1 | Served from the site itself; licence texts next to the font files |
-| Tabler Icons webfont 3.51.0 | `@tabler/icons-webfont` | MIT | Loaded from jsDelivr; the site's icons (`<i class="ti ti-rocket">`) |
+| Tabler Icons webfont 3.51.0 (a subset) | `docs/website/static/fonts/tabler-subset.woff2` (`TABLER-LICENSE.txt`) | MIT | Cut from `assets/fonts/tabler-icons.ttf` by `tools/branding/make_site_icons.py` and served from the site; the site's icons (`<i class="ti ti-rocket">`) |
 
 ## Things to watch
 
