@@ -320,7 +320,7 @@ shared.cb.padInfo = function(team)
   for _, c in ipairs(stacks[team] or {}) do
     if c.build then ordered = ordered + 1 else free = free + valueOf(c) end -- free: what they are worth (tiers)
   end
-  return free, ordered, LAYER * MAX_LAYERS
+  return free, ordered, PAD_MAX
 end
 
 -- What a pad's free crates are worth: a rare counts 2, an epic 3, a legendary 5 (data/crates.json tiers).

@@ -72,7 +72,7 @@ void VersusModule::init(khy::Application& app) {
     // the match setup (Kees's setup screen, scripts/setup.lua, 2026-11-27): the choices live here in the lobby now, and
     // setup.lua hands them to the match scripts (shared.cb.setup) and reloads them when one changes
     l.addOption({ "map", "Map", { "Arena", "Map 1" }, 0, true, {}, {} });
-    l.addOption({ "cpus", "CPU opponents", { "0", "1" }, 1, true, {}, {} });
+    l.addOption({ "rival", "CPU rival", { "Off", "On" }, 1, true, {}, {} }); // (not "cpus": the engine's own CPU row, kept off)
     l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
     l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
@@ -274,11 +274,11 @@ void VersusModule::registerLua() {
         }
         return 1;
     });
-    // cblobby.options() -> {room = 0, map = 0, cpus = 1, ...}: each lobby row's choice (from 0), for setup.lua
+    // cblobby.options() -> {room = 0, map = 0, rival = 1, ...}: each lobby row's choice (from 0), for setup.lua
     vm.registerFunction("cblobby", "options", [this](lua_State* L) {
         khy::Lobby& l = m_lobby->lobby();
         lua_createtable(L, 0, 7);
-        for (const char* id : { "room", "mode", "map", "cpus", "crates", "win", "time" }) {
+        for (const char* id : { "room", "mode", "map", "rival", "crates", "win", "time" }) {
             if (const khy::Lobby::Option* o = l.option(id)) {
                 lua_pushinteger(L, o->value);
                 lua_setfield(L, -2, id);

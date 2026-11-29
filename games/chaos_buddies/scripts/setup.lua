@@ -284,7 +284,7 @@ local function fromLobby()
   for k, v in pairs(DEFAULT) do s[k] = v end
   s.map = MAP_KEYS[o.map or 0] or "arena"
   s.bases = s.map == "map1" and 4 or 2
-  s.cpus = o.cpus or 1
+  s.cpus = o.rival or 1
   s.crate_preset = ({ [0] = "sparse", [1] = "normal", [2] = "plenty" })[o.crates or 1] or "normal"
   s.win_pct = ({ [0] = 50, [1] = 75, [2] = 90, [3] = 100 })[o.win or 2] or 90
   s.time_limit_min = ({ [0] = 0, [1] = 5, [2] = 10, [3] = 15 })[o.time or 0] or 0
@@ -301,7 +301,7 @@ if LOBBY then
   if not (was and same(was, shared.cb.setup)) then
     -- the first load: arena.lua, crates.lua and rules.lua (they load before this file) read the lobby's rows on the next
     print("setup: from the lobby, map " .. shared.cb.setup.map .. (was and "" or "; the match loads again with the lobby's rows"))
-    if not was then shared.cb.reopenLobby = cblobby.isOpen(); cb.restart() end
+    if not was then cb.restart() end -- (the title menu is up: the lobby opens from its Play)
   end
   shared.cb.openSetup = function() shared.cb.reopenLobby = true; cb.restart() end -- the win screen: back to the lobby
   local nextLook = 0
