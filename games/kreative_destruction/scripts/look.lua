@@ -123,7 +123,7 @@ end
 look.lightsOn = function() return look.on end
 
 if clock and clock.start and L.clock then
-  clock.start { hour = L.clock.hour, dayLength = L.clock.dayLength }
+  clock.start { hour = L.clock.hour, dayLength = L.clock.dayLength, warmth = L.clock.warmth }
   hook.Add("Dusk", "look.posts", function() setLights(true) end)
   hook.Add("Dawn", "look.posts", function() setLights(false) end)
   setLights(not clock.isDay())

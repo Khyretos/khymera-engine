@@ -93,6 +93,13 @@ DayNight::Look DayNight::lookAt(float h) const {
     l.sky.horizon = along(kAt, kHorizon, e);
     l.sky.ground = l.sky.horizon * 0.25f;
     l.sky.sunColor = along(kAt, kSunColor, e);
+    // warmth: the low sun's colours toward the day's (index 6: 25 degrees up); full at the horizon, none by night.
+    if (warmth != 1.0f) {
+        const float w = 1.0f + (std::clamp(warmth, 0.0f, 1.5f) - 1.0f) * smooth(-8.0f, -2.0f, e);
+        l.sky.horizon = glm::max(glm::mix(kHorizon[6], l.sky.horizon, w), glm::vec3(0.0f));
+        l.sky.sunColor = glm::max(glm::mix(kSunColor[6], l.sky.sunColor, w), glm::vec3(0.0f));
+        l.sky.ground = l.sky.horizon * 0.25f;
+    }
     l.sky.sunGlow = along(kAt, kGlow, e);
     l.exposure = along(kAt, kExposure, e);
 

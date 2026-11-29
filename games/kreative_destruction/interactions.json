@@ -1,6 +1,6 @@
 {
   "POLYGON_Construction/SM_Tool_Hammer_Claw": { "tags": ["tool"], "shapes": [
-   { "name": "handle", "kind": "grab", "pos": [0, 0, -0.04], "rot": [0, 90, 90], "half": [0.016, 0.045, 0], "hand": "power", "hands": "right" },
+   { "name": "handle", "kind": "grab", "pos": [0, 0, -0.045], "rot": [0, 90, 90], "half": [0.024, 0.06, 0], "hand": "power", "hands": "right" },
    { "name": "face", "kind": "use", "pos": [0, -0.08, 0.34], "rot": [90, 0, 0], "half": [0.02, 0.025, 0.0] } ] },
   "POLYGON_Construction/SM_Tool_Hammer_Sledge": {
     "tags": ["tool", "twoHands"],

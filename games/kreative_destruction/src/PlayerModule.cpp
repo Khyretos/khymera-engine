@@ -308,6 +308,18 @@ bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& targe
     glm::vec3 faceUse = face;
     if (!(std::isfinite(faceUse.x) && glm::dot(faceUse, faceUse) > 1e-6f)) faceUse = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
     faceUse = glm::normalize(faceUse);
+    // Close and square enough to how you stand: swung from here, the arms taking up the difference (no step, no turn).
+    if (m_swingStay > 0.0f && d < m_swingStay) {
+        glm::vec3 now = m_loco->facing();
+        now.y = 0.0f;
+        if (glm::dot(now, now) > 1e-6f && glm::dot(glm::normalize(now), st.facing) >= std::cos(glm::radians(m_swingStayTurn))) {
+            now = glm::normalize(now);
+            const kke::TwoHandStance here = kke::twoHandStanceHere(feet, now, target, faceUse);
+            const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, here.targetBody, here.faceBody);
+            if (ok) m_stance = SwingStance{ now, feet, 0.0f, std::nullopt, target };
+            return ok;
+        }
+    }
     if (walk && d > 0.5f && d < 3.0f) {
         if (!m_mannequin->twoHands()) return false;
         m_stance = SwingStance{ st.facing, st.stand, 0.0f, PendingSwing{ seconds, hitAt, target, faceUse, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f }, target };
@@ -498,6 +510,8 @@ void PlayerModule::registerLua() {
             target = kke::ScriptVM::fieldVec3(L, 1, "target", target);
             face = kke::ScriptVM::fieldVec3(L, 1, "face", face);
             style = kke::ScriptVM::fieldString(L, 1, "style", style);
+            m_swingStay = std::max(0.0f, kke::ScriptVM::fieldNumber(L, 1, "stay", 0.0f));
+            m_swingStayTurn = std::clamp(kke::ScriptVM::fieldNumber(L, 1, "stayTurn", 20.0f), 0.0f, 90.0f);
         }
         if (!std::isfinite(seconds) || !std::isfinite(hitAt) || seconds <= 0.0f || hitAt <= 0.0f)
             return luaL_error(L, "player.swing: seconds and hitAt must be above 0");
@@ -732,6 +746,8 @@ void PlayerModule::registerLua() {
     // in a joint, "socketed grips so the hands stay stuck to it"): the two-handed tool held still with its own point
     // `point` (item space, m) at `pos`, its +Z along `forward` and its +Y toward `up` (as models.aim), eased in over
     // `seconds` (0.25); both hands stay on its grips. nil lets it go back to the hold. player.pinned() -> true once in.
+    // One-handed: the hand on its grip; past `reach` m (0.5) from the shoulder the body bows in, at most `bow` degrees (40);
+    // `reverse` = true turns the hand 180 degrees round the handle (the back of a hammer: the claw on a nail).
     vm.registerFunction("player", "pin", [this](lua_State* L) {
         if (!m_mannequin) return 0;
         if (!lua_istable(L, 1)) {
@@ -756,7 +772,10 @@ void PlayerModule::registerLua() {
         m[1] = glm::vec4(y, 0.0f);
         m[2] = glm::vec4(fwd, 0.0f);
         m[3] = glm::vec4(pos - glm::mat3(m) * point, 1.0f);
-        m_mannequin->pinItem(m, seconds);
+        const float reach = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "reach", 0.5));
+        const float bow = static_cast<float>(kke::ScriptVM::fieldNumber(L, 1, "bow", 40.0));
+        m_mannequin->pinItem(m, seconds, std::isfinite(reach) ? reach : 0.5f, std::isfinite(bow) ? bow : 40.0f, pos,
+                               kke::ScriptVM::fieldBool(L, 1, "reverse", false));
         return 0;
     });
     vm.registerFunction("player", "pinned", [this](lua_State* L) {

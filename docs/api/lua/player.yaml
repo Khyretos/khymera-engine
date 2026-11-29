@@ -529,11 +529,13 @@ functions:
     stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
     toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
     (kke::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
-    it is all the way in.
+    it is all the way in. One-handed (the claw on a nail): the hand on its grip; when the grip is over `reach` m from
+    the shoulder the body bows in to it (and the knees bend), at most `bow` degrees; `reverse` turns the hand 180 degrees
+    round the handle (the back of a hammer on a nail).
   params:
   - name: opts
     type: table|nil
-    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25}; nil lets go"
+    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25, reach = 0.5, bow = 40, reverse = false}; nil lets go"
   - name: seconds
     type: number
     optional: true
@@ -634,10 +636,12 @@ functions:
   tip: Starts the two-handed tool swing (sledgehammer), optionally aimed at a point.
   doc: |
     With `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into the surface; default: from the player to the target). The body turns to its stance and, in the wind-up, steps there (up to 1 m) so the head reaches.
+    A stance closer than `stay` m and turned less than `stayTurn` degrees from how you stand is swung from where you
+    stand (no step or turn between hits; 0 = always step).
   params:
   - name: opts
     type: table
-    doc: '{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec}'
+    doc: '{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec, style = "side", stay = 0, stayTurn = 20}'
     optional: true
   returns:
   - name: ok

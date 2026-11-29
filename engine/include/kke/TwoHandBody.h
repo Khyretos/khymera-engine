@@ -40,6 +40,9 @@ void twistSpine(const ModelData& rig, Pose& pose, const TwoHandSwing& swing);
 // A low blow (TwoHandSwing::lowNow): the spine bows at the hips and the pelvis drops (the feet's IK then
 // bends the knees).
 void bendForLowBlow(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, glm::vec3 facing, const glm::mat4& toWorld);
+// The same bow by hand: spine_01..03 tipped `degrees` forward about the body's right (40/35/25% each), the pelvis
+// `drop` m down and a little back (the feet's IK bends the knees). Kreative Destruction: leaning in to a hand's reach.
+void bowSpine(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat4& toWorld, float degrees, float drop);
 
 // What is held: the item with its grips (grips[0] the top hand's, grips[support] the lower hand's, at the
 // handle's end), the hands' equipment (palms), which hand is on top (0 left, 1 right), the item's own face

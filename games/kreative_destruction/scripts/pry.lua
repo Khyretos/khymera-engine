@@ -48,8 +48,8 @@ end
 
 -- The bar's angle from straight up (degrees): steep under a high plank, past level (sloping down to it) under a low one,
 -- so the hands are at
--- about R.handHeight. The lever adds `tilt` x the charge (the handle swings out from the wall, the flat end turns the
--- plank out about its edge).
+-- about R.handHeight. The lever takes `tilt` x the charge off it (the handle pulled down, the flat end turning the plank
+-- out about its edge).
 local function startAngle(tip)
   local c = (tip.y - (R.handHeight or 1.0)) / (R.handFromTip or 1.05)
   c = math.max(-1, math.min(1, c))
@@ -150,7 +150,7 @@ hook.Add("Think", "pry", function(dt)
   if held then
     p.t = p.t + dt
     charge = math.min(1, p.t / R.max_s)
-    hold(p, math.min(R.maxAngle or 85, p.a0) + R.tilt * charge, 0.05)
+    hold(p, p.a0 - R.tilt * charge, 0.05) -- the handle pulled down (the body's weight on it), the tip turning out
     tools.pullMeter = { st = { charging = true, windBack = 1, charge = charge, sweet = charge >= sw[1] and charge <= sw[2] },
                         t = { charge = { sweet = sw } } }
     return

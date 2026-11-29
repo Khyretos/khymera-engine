@@ -24,6 +24,7 @@ functions:
     - {name: sunrise, type: number, optional: true, default: "6", doc: "The hour the sun comes up"}
     - {name: sunset, type: number, optional: true, default: "18", doc: "The hour it goes down"}
     - {name: moon, type: number, optional: true, default: "0.5", doc: "Phase 0 new, 0.5 full"}
+    - {name: warmth, type: number, optional: true, default: "1", doc: "How orange dawn and dusk are: 1 the engine's look, 0 the day's colours, up to 1.5"}
   returns: []
   errors: ["the hour must be a number (0-24)"]
   example: clock.start{hour = 7, dayLength = 1200}

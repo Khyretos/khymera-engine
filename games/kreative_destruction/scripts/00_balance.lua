@@ -95,6 +95,9 @@ B.strengthBonus = function(strength) return 1 + strength / 20 end
 B.speedBonus = function(speed) return 1 + speed / 150 end
 
 -- The stats a new player starts with, and the stamina bar (50 + 5 per point).
+-- A two-handed swing at a stance this close (m) and this square (degrees) to how you stand is swung from where you stand:
+-- no step or turn between hits (BUILD 29: the sledge stepped and turned on its own between hits). 0 = always step.
+B.swingStay = { stay = 0.4, turn = 25 }
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
@@ -132,7 +135,8 @@ end
 -- "light_post") switching on at dusk, clouds, and the ground and the land round the site as a textured terrain
 -- (look.lua). Every number is here or on the level's entities; nothing about it lives in the engine.
 B.look = {
-  clock = { hour = 16.5, dayLength = 900 },    -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
+  clock = { hour = 16.5, dayLength = 900,     -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
+            warmth = 0.45 },                  -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)
   weather = "partly_cloudy",                  -- engine weather (clear, partly_cloudy, overcast, ...): the clouds
   -- Kees 2026-11-29 ("a bit more of a cartoony look"): true = the flattened copies of the textures (color_toon.png
   -- next to each color file, made by tools/toon_textures.py: fewer colours, softer detail, stronger colour).
@@ -206,8 +210,17 @@ B.nails = {
   pull = { max_s = 0.8, sweet = { 0.72, 0.9 }, offSweet = 0.5, tilt = 40 }, -- s to full force; the bar's sweet band; full force off it pulls this share; degrees the hammer tips back
   -- While the hands work, the camera over the right shoulder: m back from the nail, to the side, up; s to blend. nil: off.
   focusCam = { back = 0.95, side = 1.15, up = 0.35, blend = 0.35 },
-  stand = 0.5, approachMax = 1.5, -- m from the wall you stand to pull: a few steps there and a turn to face it first (at most s)
-  clawReach = 0.24,   -- m from the hand up the handle to the claw: the hand goes there below the nail, the claw on it
+  stand = 0.6, approachMax = 1.5, -- m from the wall you stand to pull: a few steps there and a turn to face it first (at most s)
+  -- The hammer itself is put on the nail (player.pin), the hand on its grip: clawPoint is the claw's slot on the model
+  -- (SM_Tool_Hammer_Claw, measured off the FBX: the claw's tips reach (0, 0.12, 0.29), the head is at z 0.34), head
+  -- up; handOnHandle: z of the hand's grip on the model (interactions.json "handle"); a hand that would be under
+  -- startTilt: degrees the handle starts out from the wall (a claw goes under the head at an angle; flat on the wall the
+  -- hand was 0.9 m from the shoulder, out of reach). You crouch when the hand would be over armReach m from a standing
+  -- shoulder (shoulder m over the feet). pinSeconds: s the tool takes to go on the nail.
+  clawPoint = Vec(0, 0.105, 0.305), handOnHandle = -0.04, startTilt = 60, shoulder = 1.4, armReach = 0.62, crouchHand = 0.6,
+  reverseGrip = true, -- the hand turns round the handle for the claw (Kees: "using the back of the hammer you hold it in reverse")
+  bowReach = 0.52, maxBow = 30, -- the body bows in when the hand's grip is over bowReach m from the shoulder, at most maxBow degrees
+  pinSeconds = 0.25, releaseSeconds = 0.45, -- s onto the nail; s back to the hold after the pull
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
   pay = 0.02,         -- $ a nail you pull (they go in the toolbelt)
   freeSpeed = 1.0,    -- m/s a plank comes away with when its last nail is out
@@ -219,13 +232,13 @@ B.nails = {
 -- The crowbar's pry (Kees 2026-11-29, pry.lua): the bar's flat end goes under a wall plank's bottom edge at the joint
 -- (the nail) nearest where you aimed, within `snap` m; you stand where the hands are `chest` m in front of you (a few
 -- steps there first, at most approachMax s). The bar starts at an angle from straight up that puts the hands near handHeight m (handFromTip:
--- m from the tip to the hands along the bar; between minAngle and maxAngle), and levers out `tilt` degrees with the
+-- m from the tip to the hands along the bar; between minAngle and maxAngle), and the handle comes down `tilt` degrees with the
 -- charge (max_s to full). Let go in `sweet` and the plank comes off whole; elsewhere it is pried offSweet x charge
 -- loose (a second pry finishes it). It comes off at `push` m/s out and pushUp up. `tip`: the bar's flat end on the
 -- model (SM_Tool_Crowbar_01, measured off the FBX: the bent end reaches (0, 0.10, 0.686)). Under crouchBelow m you crouch.
 B.pry = {
-  snap = 1.0, chest = 0.3, approachMax = 1.5, handHeight = 1.15, handFromTip = 1.05, minAngle = 15, maxAngle = 115,
-  tilt = 30, max_s = 0.9, sweet = { 0.7, 0.9 }, offSweet = 0.5, push = 1.6, pushUp = 0.6, pinSeconds = 0.3,
+  snap = 1.0, chest = 0.15, approachMax = 1.5, handHeight = 1.2, handFromTip = 1.05, minAngle = 15, maxAngle = 115,
+  tilt = 20, max_s = 0.9, sweet = { 0.7, 0.9 }, offSweet = 0.5, push = 1.6, pushUp = 0.6, pinSeconds = 0.3,
   tip = Vec(0, 0.09, 0.67), edgeUp = 0.01, into = 0.5, crouchBelow = 0.75,
 }
 
@@ -235,7 +248,9 @@ B.pry = {
 B.fasteners = {
   nail = {}, -- B.nails as it is
   screw = { model = "models/screw.obj", tint = Vec(0.80, 0.66, 0.34), length = 0.05, pay = 0.05,
-            claw = 0.3, clawSweet = 0.5, unscrew_s = 0.9, buzz = 0.12, name = "screw" },
+            claw = 0.3, clawSweet = 0.5, unscrew_s = 0.9, buzz = 0.12, name = "screw",
+            -- the impact driver's bit tip on its model (SM_Tool_Impact_Driver_01, measured off the FBX): on the screw
+            bitPoint = Vec(0, 0.29, 0.17) },
 }
 
 -- Kees 2026-11-29 ("make the scene more interesting", "a lively place"): the site's life (scripts/site_life.lua).

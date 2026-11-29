@@ -1394,6 +1394,7 @@ constexpr ApiEntry kEntries[] = {
     { "boundsLo", "glm::vec3 boundsLo() const { return m_lo; }", "model space", "kke/SphereImpostors.h" },
     { "boundsOf", "const PieceBounds& boundsOf(uint32_t object)", "", "kke/Fasteners.h" },
     { "boundsOverlap", "bool boundsOverlap(const glm::vec3& aMin, const glm::vec3& aMax, const glm::vec3& bMin, const glm::vec3& bMax)", "", "kke/PhysicsBridge.h" },
+    { "bowSpine", "void bowSpine(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat4& toWorld, float degrees, float drop)", "The same bow by hand: spine_01..03 tipped `degrees` forward about the body's right (40/35/25% each), the pelvis `drop` m down and a little back (the feet's I...", "kke/TwoHandBody.h" },
     { "box", "Box box(Area area = Area::Border) const", "Where it is on screen, measured to the given edge.", "kke/ui/Element.h" },
     { "box", "Box box(const std::string& id) const", "", "kke/ui/Page.h" },
     { "box", "const StateBox* box(fsm::StateId s) const { return s >= 0 && size_t(s) < boxes.size() ? &boxes[size_t(s)] : nullptr; }", "The box of a state, or null.", "kke/EditorMachine.h" },
