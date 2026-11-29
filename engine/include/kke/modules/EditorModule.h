@@ -1310,6 +1310,7 @@ private:
     bool studioPoseOn(uint32_t instance);
     // Puts one pose point (seat, hand_l, foot_r, elbow_l, knee_r...) on the gizmo, adding it to the thing first when missing.
     bool studioPosePoint(const std::string& name);
+    void studioSitClip(const std::string& clip); // the seat's own sitting clip ("": the defaults), kept as its interactions.json "clip"
     // Each frame while posing: the copy placed and posed by the rider solve (the clip's time moved on when `advance`).
     // False when not posing.
     bool studioPoseTick(bool advance = true);

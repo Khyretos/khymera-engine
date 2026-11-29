@@ -156,6 +156,8 @@ struct VehicleRiderPoints {
     // of any skeleton: by canonical bone name, a turn in the world about the bone's joint (the "bone:<bone>" shapes;
     // kke/RiderPose.h).
     std::vector<std::pair<std::string, glm::quat>> boneTurns;
+    // The clip to sit in, from the "seat" shape's "clip" (empty: kke::RiderRig::kDefaultSitClips).
+    std::string clip;
 };
 
 } // namespace kke

@@ -99,6 +99,10 @@ struct Shape {
     // A bone rotation ("bone:<bone>", kBoneRotationPrefix): the bone it turns.
     std::string bone;
     std::vector<std::string> fits;
+    // Sit only: the clip a body sits in here, by name ("Driving_Loop", "Sitting_Idle_Loop", any clip the body has).
+    // Empty: the rider's defaults (kke::RiderRig::kDefaultSitClips). interactions.json "clip"; the Animation Studio's
+    // Pose on a thing picks it from the body's clips.
+    std::string clip;
 
     glm::mat4 local() const; // place and turn in the model's space (no size)
     // Grab: y runs along the handle, the palm comes from +z (it faces -z, toward the object).

@@ -2320,7 +2320,7 @@ ignored, and Jolt's motorcycle controller keeps it upright and leans it into tur
 
 ```text
 A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the
-seat in the model's "Driving_Loop" clip (else "Sitting_Idle_Loop"), its hands and feet reaching for the vehicle's
+seat in the seat's own clip (its "clip", else "Driving_Loop", else "Sitting_Idle_Loop"), its hands and feet reaching for the vehicle's
 "hand_l"/"hand_r"/"foot_l"/"foot_r" points (two-bone IK; the editor's Interactions shapes move them live), while the
 player module hides the walking body and keeps its capsule there. Learned from (idea only): Godot games seat the
 character on the vehicle themselves the same way (move it to a seat, play a sitting clip, switch the walking

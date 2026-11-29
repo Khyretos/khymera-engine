@@ -2053,7 +2053,29 @@ void EditorModule::menuBar() {
                 if (c.category == "View" && std::find_if(std::begin(kInMenu), std::end(kInMenu), [&](const char* id) { return c.id == id; }) == std::end(kInMenu))
                     rows.push_back(&c);
             std::sort(rows.begin(), rows.end(), [](const editor::Command* a, const editor::Command* b) { return a->title < b->title; });
-            for (const editor::Command* c : rows) item(c->id.c_str());
+            // The panels themselves first; a panel's own commands ("Dependencies: Undo", "Motion Recorder: Record") go in a
+            // submenu per panel under Panel Commands, as Unity's Window menu nests a tool's entries (the pass of
+            // 2026-11-29: about 100 rows mixed together pushed State Machine off the screen).
+            std::map<std::string, std::vector<const editor::Command*>> byPanel;
+            for (const editor::Command* c : rows) {
+                const size_t colon = c->title.find(": ");
+                if (colon == std::string::npos) item(c->id.c_str());
+                else byPanel[c->title.substr(0, colon)].push_back(c);
+            }
+            if (!byPanel.empty()) {
+                gui::separator();
+                if (ui::beginMenu(tb::Terminal2, "Panel Commands", "What each panel can do, by panel (the Command Palette, Ctrl+Shift+P, finds them by name too).")) {
+                    for (const auto& [panel, commands] : byPanel) {
+                        gui::pushId(panel.c_str());
+                        if (ui::beginMenu(commands.front()->icon, panel.c_str(), ("The " + panel + " panel's commands.").c_str())) {
+                            for (const editor::Command* c : commands) item(c->id.c_str());
+                            gui::endMenu();
+                        }
+                        gui::popId();
+                    }
+                    gui::endMenu();
+                }
+            }
             gui::endMenu();
         }
         gui::separator();

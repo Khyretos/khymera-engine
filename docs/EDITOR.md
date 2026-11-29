@@ -1813,7 +1813,9 @@ like Unreal's Persona or Unity's Animation window preview:
   it is set on this thing, a first guess from the vehicle's parts, or worked out; click one to put it on the thing and
   move it with the gizmo (the copy follows), then **Save interactions** (or Ctrl+S) writes `interactions.json`, which
   every copy of the thing and the game's rider use. The AI or a guess makes the first pose; you refine it here, as in
-  Unreal's Control Rig or the grip editor.
+  Unreal's Control Rig or the grip editor. **Sitting clip** picks the clip the body sits in on this thing from the
+  body's own clips; it is kept on the seat (`"clip"` in `interactions.json`). Left on Default, the rider uses the
+  first of `Driving_Loop`, `Sitting_Idle_Loop` the body has (`RiderRig::kDefaultSitClips`).
 - **Bone rotation, with the mouse only**: while posing, the scene view shows every pose point as a green dot (filled:
   set on the thing; a ring: worked out) and every bone of the skeleton, whatever skeleton it is, as a lilac line from
   its joint to its tip, with a square at its middle and a ring at its tip. Click a dot to put that point on the gizmo

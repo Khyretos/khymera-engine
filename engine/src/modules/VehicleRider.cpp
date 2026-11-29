@@ -13,6 +13,7 @@ namespace kke {
 // What the seated copy is posed with each frame, shared with its pose modifier.
 struct VehicleRider::Seated {
     std::unique_ptr<RiderRig> rig;
+    const ModelData* data = nullptr; // the body the rig reads (rebuilt on it when the seat's clip changes)
     VehicleRiderPoints points;
     float time = 0.0f;
 };
@@ -36,7 +37,8 @@ bool VehicleRider::start(ScriptModule& scripts, ModelModule& models, int vehicle
     models.setSeeThrough(m_rider, false);
     models.setFeetAboveFloor(m_rider, false); // sitting: the clip's own feet
     m_seated = std::make_shared<Seated>();
-    m_seated->rig = std::make_unique<RiderRig>(*data);
+    m_seated->rig = std::make_unique<RiderRig>(*data, points.clip);
+    m_seated->data = data;
     m_seated->points = points;
     models.setPoseModifier(m_rider, [state = m_seated](std::vector<glm::mat4>& bones, float dt) {
         state->time += dt;
@@ -52,6 +54,8 @@ bool VehicleRider::update(ScriptModule& scripts, ModelModule& models, glm::vec3&
     VehicleRiderPoints points;
     if (!m_vehicle || !m_seated || !scripts.vehicleRiderPoints(m_vehicle, points)) return false;
     m_seated->points = points;
+    // The seat's clip changed (picked in the Animation Studio, interactions.json reloaded): sit in the new one.
+    if (m_seated->data && points.clip != m_seated->rig->clipName()) m_seated->rig = std::make_unique<RiderRig>(*m_seated->data, points.clip);
     const glm::mat4 place = m_seated->rig->place(points);
     models.setTransform(m_rider, place);
     m_lastSeat = glm::vec3(points.seat[3]);
