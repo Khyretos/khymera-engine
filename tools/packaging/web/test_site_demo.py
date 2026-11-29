@@ -2,6 +2,7 @@
 """The website's copy of a web export: the packs are locked, and what the page's script says opens them again."""
 
 import contextlib
+import gzip
 import io
 import json
 import pathlib
@@ -63,6 +64,32 @@ class SiteDemo(unittest.TestCase):
                                     check=True, capture_output=True).stdout
             self.assertEqual(opened, data, pack)
         self.assertEqual((self.demo / "game.wasm.gz").read_bytes(), b"program")
+
+    def test_shared_folder_keeps_a_common_pack_once(self):
+        shared = self.demo.parent / "site" / "p"
+        keyfile = self.demo.parent / "build.key"
+        pages = []
+        later = b"fonts and skies" * 400
+        for n, name in enumerate(("one", "two")):
+            (self.export / "game.late1.gz").write_bytes(gzip.compress(later, mtime=1000 + n))  # exported at another time
+            folder = shared.parent / "all" / name
+            if name == "two":
+                (self.export / "game.data.gz").write_bytes(b"another game" * 999)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(site_demo.main([str(self.export), str(folder), "--shared", str(shared), "--key", str(keyfile)]), 0)
+            script = next(folder.glob("load-*.js")).read_text(encoding="utf-8")
+            pages.append((folder, script, json.loads(re.search(r"const files = (\{.*\});", script).group(1))))
+        self.assertEqual(len(list(shared.iterdir())), 3)  # two games' data, one common later pack
+        self.assertEqual(pages[0][2]["game.late1.gz"], pages[1][2]["game.late1.gz"])
+        key = bytes.fromhex(keyfile.read_text())
+        with contextlib.redirect_stderr(io.StringIO()):  # a key inside the site would be served: refused
+            self.assertEqual(site_demo.main([str(self.export), str(shared.parent / "all" / "x"), "--shared", str(shared),
+                                             "--key", str(shared.parent / "p.key")]), 2)
+        folder, _, files = pages[1]
+        entry = files["game.data.gz"]
+        opened = subprocess.run(["openssl", "enc", "-d", "-aes-256-ctr", "-K", key.hex(), "-iv", entry["v"], "-in",
+                                 str((folder / entry["u"]).resolve())], check=True, capture_output=True).stdout
+        self.assertEqual(opened, b"another game" * 999)
 
     def test_every_build_gets_new_names_and_open_leaves_them(self):
         names = []
