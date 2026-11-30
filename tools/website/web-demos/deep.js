@@ -6,7 +6,8 @@ const fs = require("fs");
 const pw = require(process.env.PWCORE);
 const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright").find((n) => n.startsWith(prefix + "-"))}/${tail}`;
 
-const STEPS = ["key:Enter", "wait:3", "key:Enter", "wait:3", "key:Enter", "wait:8", "click", "hold:KeyW:3", "hold:KeyA:2", "key:Space",
+// A lobby's Start is its last row (down stops there); in a menu the second Enter picks the first "which game?" row.
+const STEPS = ["key:Enter", "wait:3", "key:Enter", "wait:3", "many:ArrowDown:20", "key:Enter", "wait:10", "click", "hold:KeyW:3", "hold:KeyA:2", "key:Space",
   "key:KeyE", "key:KeyF", "click", "key:KeyR", "key:KeyQ", "key:Digit2", "wait:5", "shot", "key:Tab", "wait:3", "key:Digit1",
   "key:KeyC", "key:KeyV", "key:KeyG", "click", "hold:KeyS:2", "hold:KeyD:2", "key:Escape", "wait:2", "key:Escape", "wait:2",
   "key:Enter", "wait:8"];
@@ -44,6 +45,7 @@ const STEPS = ["key:Enter", "wait:3", "key:Enter", "wait:3", "key:Enter", "wait:
           const [what, a, b] = step.split(":");
           if (what === "wait") await page.waitForTimeout(+a * 1000);
           else if (what === "key") { await page.keyboard.down(a); await page.waitForTimeout(250); await page.keyboard.up(a); await page.waitForTimeout(700); }
+          else if (what === "many") { for (let i = 0; i < +b; i++) { await page.keyboard.press(a, { delay: 80 }); await page.waitForTimeout(150); } }
           else if (what === "hold") { await page.keyboard.down(a); await page.waitForTimeout(+b * 1000); await page.keyboard.up(a); }
           else if (what === "click") { await page.mouse.move(480, 320); await page.mouse.down(); await page.waitForTimeout(300); await page.mouse.up(); await page.waitForTimeout(700); }
           else await Promise.race([page.screenshot({ path: `/out/deep/${id}.png` }), page.waitForTimeout(60000)]);
