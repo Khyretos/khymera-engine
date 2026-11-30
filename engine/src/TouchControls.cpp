@@ -265,6 +265,17 @@ glm::vec2 TouchControls::centre(const TouchControl& c) const {
     return p;
 }
 
+float TouchControls::topCornerBottom(bool rightSide) const {
+    if (m_size.y <= 0.0f) return 0.0f;
+    float bottom = 0.0f;
+    for (const TouchControl& c : m_layout) {
+        if (c.kind != TouchControl::Kind::Button) continue;
+        const glm::vec2 at = centre(c);
+        if (at.y < 0.25f * m_size.y && (at.x > 0.5f * m_size.x) == rightSide) bottom = std::max(bottom, at.y + radius(c));
+    }
+    return bottom / m_size.y;
+}
+
 int TouchControls::controlAt(const glm::vec2& px) const {
     int best = -1;
     float bestFit = 0.0f;

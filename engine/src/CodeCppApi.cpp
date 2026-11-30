@@ -13585,6 +13585,7 @@ constexpr ApiEntry kEntries[] = {
     { "Top", "khy::GuardSide::Top", "One of khy::GuardSide: A directional guard: the side the blocker holds the weapon or shield to, as the blocker sees it.", "khy/Combat.h" },
     { "Top", "khy::SwingFrom::Top", "One of khy::SwingFrom: Where a swing comes from, as the attacker sees it (task 175, the For Honor / Chivalry 2 idea): a swing that starts on the attacker's righ", "khy/Combat.h" },
     { "top", "std::vector<Entry> top(const std::string& board, size_t count) const", "", "khy/server/Leaderboard.h" },
+    { "topCornerBottom", "float topCornerBottom(bool rightSide) const", "How far down the screen (0..1) the buttons in a top corner reach, 0 with none there: a panel in that corner starts below it.", "khy/TouchControls.h" },
     { "TopLeft", "khy::Corner::TopLeft", "One of khy::Corner: Which corner the list is in.", "khy/modules/VoiceHudModule.h" },
     { "toPoints", "glm::vec2 toPoints(glm::vec2 contextPixels) const", "Converts pixels of the interface to points.", "khy/modules/UiModule.h" },
     { "topology", "Topology topology(int outW, int outH, bool wrap = false) const", "The solver's grid for an output of out x outH colours: one cell per colour when it wraps, else (out - n + 1) per axis (the last cells' patterns fill the edge).", "khy/WfcModels.h" },
