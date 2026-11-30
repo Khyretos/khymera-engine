@@ -617,6 +617,7 @@ void CharacterIk::settleDown(const ModelData& rig, Pose& pose, const glm::mat4& 
         const float braking = -glm::dot(glm::vec2(m_accel.x, m_accel.z), glm::vec2(m_velocity.x, m_velocity.z) / speed);
         if (braking > 0.0f) target = -std::min(s.maxDip, braking * s.perBraking);
     }
+    target += m_crouch; // a jump's load (setCrouch)
     const float omega = 6.2831853f * std::max(0.1f, s.frequency);
     const float zeta = std::clamp(s.damping, 0.05f, 2.0f);
     // Semi-implicit Euler in steps of at most 1/240 s (stable at any frame rate).
@@ -1142,6 +1143,7 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
     // with the foot still up there held the hips 4 cm low at the cap.)
     const float wantRise = std::min(target - pelvis.y, clipPelvisY + s.maxRaise + std::max(0.0f, support * w) - pelvis.y);
     float caps[3] = { wantRise, 0.0f, 0.0f };
+    const float dipModel = m_dip / std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
     glm::vec3 ankle[2];
     for (int i = 0; i < 2; ++i) {
         const Lock& L = m_lock[i];
@@ -1151,7 +1153,10 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
         const glm::vec3 hip = positionOf(world[static_cast<size_t>(m_leg[i].upper)]);
         const float R = s.reach * m_legLength[i];
         const float h2 = (hip.x - ankle[i].x) * (hip.x - ankle[i].x) + (hip.z - ankle[i].z) * (hip.z - ankle[i].z);
-        caps[i + 1] = (ankle[i].y - hip.y) + std::sqrt(std::max(0.0f, R * R - h2)) + (1.0f - m_tallDown[i]) * s.slack;
+        // Less the dip: where the legs bind (standing, they nearly always do: the idle's 4-5 cm short of straight), standing tall
+        // lifted the hips by as much as settleDown put them down, so no landing and no jump's load ever bent the knees (the held
+        // standing jump's 14 cm squat showed as none, its landing "stiff", the jump proof 2026-11-30, KHY_JUMP_TRACE).
+        caps[i + 1] = (ankle[i].y - hip.y) + std::sqrt(std::max(0.0f, R * R - h2)) + (1.0f - m_tallDown[i]) * s.slack + dipModel;
     }
     // The lowest of the three, rounded (a soft minimum over `soften` m):
     // where one leg takes over from the other the pelvis turns smoothly,
@@ -1169,6 +1174,8 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
         const float h = rise > m_tall ? s.riseHalfLife : s.dropHalfLife;
         if (h > 0.0f) rise = m_tall + (rise - m_tall) * (1.0f - std::exp(-0.69314718f * dt / h));
     }
+    if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
+        std::fprintf(stderr, "ST clip %.3f pelvis %.3f tallY %.3f support %.3f dip %.3f target %.3f caps %.3f %.3f %.3f rise %.3f\n", clipPelvisY, pelvis.y, tallY, support, m_dip, target, caps[0], caps[1], caps[2], rise);
     m_tall = rise;
     m_haveTall = true;
     if (std::abs(rise) < 1e-5f) return;

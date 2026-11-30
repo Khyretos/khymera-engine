@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**569 headers, 12133 public declarations, 12128 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**569 headers, 12135 public declarations, 12130 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -60,7 +60,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `CameraDirector.h` | Credit: see khy/CameraRig.h. | 16 | 16 |
 | `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
 | `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 28 | 28 |
-| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 52 | 52 |
+| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 53 | 53 |
 | `ChargedStrike.h` | A charged strike (Kees 2026-11-28: "the longer you hold it, the farther it goes behind ... | 11 | 11 |
 | `City.h` | A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road graph that grows by… | 29 | 29 |
 | `ClimbWall.h` | A generated mountain face to climb: the rock (a height field standing up, so slabs, vertical bands and overhangs), the holds on it, and res… | 28 | 28 |
@@ -202,7 +202,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Isosurface.h` | Isosurface: turns one chunk of a khy::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
 | `JigglePhysics.h` | Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by… | 55 | 55 |
 | `JsonForm.h` | A JSON file as a form (CB TASKS 1.32, rule R1: every number a game reads is editable in the editor). | 8 | 8 |
-| `JumpArms.h` | Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms straight out to the side at… | 2 | 2 |
+| `JumpArms.h` | Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms straight out to the side at… | 3 | 3 |
 | `KidsMenu.h` | The kids' build menu (task 209g, docs/PROCESS.md "The kids' menu"): pick a goal, change a few numbers and names, and the game's process dia… | 15 | 15 |
 | `KinematicDriver.h` | Moves kinematic bodies by the PHYSICS step, not by the caller's frame (task 218-15). | 6 | 6 |
 | `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 39 |

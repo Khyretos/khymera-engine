@@ -34,7 +34,7 @@ namespace starter {
 
 namespace {
 constexpr float kJumpSpeed = 1.4f, kJumpFrom = 0.3f; // task 122e: the jump clip's speed and where it starts (share of its length)
-constexpr float kWindupTo = 0.09f; // task 241: the jump clip's crouch ends here (share of its length); its feet lift after
+constexpr float kWindupTo = 0.05f; // task 241: the jump clip's crouch ends here (share of its length); its feet lift after (at 0.09 the left ankle rose 17 cm in a held squat)
 
 // The Universal Animation Library 2 clips this body plays, when the file
 // is there: climbs and the vault from the root-motion export (UAL2_RM.fbx:
@@ -1464,7 +1464,11 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     // the capsule: legs turned 100-170 degrees in a frame). A real jump or a fall lets go.
     const bool stairCarry = m_stairWalkPrev && m_ik.stairGait().active() && (st == State::Ground || (st == State::Air && m_stairAirTime < 0.35f));
     if (m_weight.fixes && (st == State::Ground || stairCarry) && (m_lastState == State::Ground || stairCarry) && m_haveDrawnY &&
-        std::abs(feet.y - m_drawnY) < 0.45f) {
+        std::abs(feet.y - m_drawnY) < 0.45f &&
+        // Task 241: not just after landing. The capsule lands on its predictive contact up to 8 cm over the floor and comes
+        // down to it over the next frame or two; the drawn body followed at kStepFollow and hung 7 cm up for a quarter second
+        // (the held jump's landing hips at 1.04 of standing with the feet off the floor, "stiff", the jump proof 2026-11-30).
+        !(m_sinceLand < 0.25f && feet.y < m_drawnY && !m_ik.onStairs())) {
         constexpr float kStepLag = 0.3f, kStepFollow = 14.0f; // m, 1/s
         // Task 122i (Kees: "it looks like it hits the air and not really the physical object"):
         // going up stairs the capsule steps up a riser as its round bottom touches it, before
@@ -2191,7 +2195,10 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         // The landing clip only after a real drop: from a jump's height (0.6 m and more off a held jump) its crouch sat the
         // hips at 0.58 of standing, deeper than a person lands (the jump proof 2026-11-30); the pelvis's dip (CharacterIk's
         // settle) is the quarter squat a jump lands in (gmb.io/jump).
-        if (loco.landed() && loco.fallHeight() > 1.5f) play(m_land, 0.06f, true);
+        // (A jump's own fall is not a drop: the held standing jump peaks about 1.5 m up and its landing clip sank the hips to
+        // 0.65 of standing in 3 frames, then the eased standing tall threw them over standing, 1.07: the "stiff" landing of
+        // the jump proof 2026-11-30, KHY_JUMP_TRACE. From a jump only a drop well past its height plays it.)
+        if (loco.landed() && loco.fallHeight() > (m_fromJump ? 2.5f : 1.5f)) play(m_land, 0.06f, true);
         cur = p.layer(0).current();
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
         const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;
@@ -2305,6 +2312,55 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // the air: turned down while off the ground (khy/JumpArms.h); a hang, climb or vault keeps its clip's arms.
     m_airArms += ((st == State::Air && !stairBriefAir ? 1.0f : 0.0f) - m_airArms) * (1.0f - std::exp(-12.0f * dt));
     khy::lowerArmsInAir(m_rig, pose, m_airArms);
+    // Task 241 (Kees 2026-11-30: "the jumping is still bad"): the body of a jump, by its phases (gmb.io/jump, khy/JumpArms.h):
+    // the load hinges the hips (chest over the knees), sinks to a quarter squat and swings the arms back; the take-off
+    // extends, the arms swinging forward and up by the ears; in the air they come down and forward as it falls; the
+    // landing absorbs (the pelvis's dip) with the chest over the knees and the arms forward for balance, then stands.
+    {
+        float wantArms = 0.0f, wantTrunk = 0.0f, crouch = 0.0f, rate = 10.0f;
+        const khy::Locomotion::Windup& w = loco.windup();
+        if (loco.jumped()) {
+            m_sinceJump = 0.0f;
+            m_fromJump = true;
+        } else {
+            m_sinceJump += dt;
+        }
+        if (loco.landed()) m_sinceLand = 0.0f;
+        else m_sinceLand += dt;
+        const bool inAir = st == State::Air && !stairBriefAir;
+        if (st == State::Ground && w.active() && m_jump) {
+            const float l = std::clamp(w.load, 0.0f, 1.0f);
+            const bool standing = w.kind == khy::Locomotion::JumpKind::Standing, longJump = w.kind == khy::Locomotion::JumpKind::Long;
+            crouch = -(standing ? 0.14f : longJump ? 0.08f : 0.06f) * l;
+            wantArms = -45.0f * l;
+            wantTrunk = (longJump ? 15.0f : 25.0f) * l;
+            rate = 20.0f;
+        } else if (inAir && m_fromJump && m_sinceJump < 0.22f) {
+            const float k = glm::smoothstep(0.0f, 0.2f, m_sinceJump); // the push-off: hips, knees, ankles, arms up
+            wantArms = glm::mix(-45.0f, 150.0f, k);
+            wantTrunk = glm::mix(25.0f, -5.0f, k);
+            rate = 30.0f;
+        } else if (inAir && m_fromJump) {
+            const float vy = world.characterVelocity(id).y; // rising: arms still up; falling: down and forward
+            const float falling = std::clamp(-vy / 3.0f, 0.0f, 1.0f);
+            wantArms = glm::mix(120.0f, 35.0f, falling);
+            wantTrunk = glm::mix(-3.0f, 12.0f, falling);
+        } else if (st == State::Ground && m_fromJump && m_sinceLand < 0.6f) {
+            const float k = glm::smoothstep(0.1f, 0.6f, m_sinceLand); // absorbed, then up
+            wantArms = 35.0f * (1.0f - k);
+            wantTrunk = 20.0f * (1.0f - k);
+        } else if (st == State::Ground && m_sinceLand >= 0.6f) {
+            m_fromJump = false;
+        }
+        const float f = 1.0f - std::exp(-rate * dt);
+        m_jumpArmSwing += (wantArms - m_jumpArmSwing) * f;
+        m_jumpTrunk += (wantTrunk - m_jumpTrunk) * f;
+        m_ik.setCrouch(crouch);
+        if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
+            std::fprintf(stderr, "JT st %d act %d kind %d load %.2f crouch %.3f arms %.1f trunk %.1f sinceJ %.2f sinceL %.2f\n", static_cast<int>(st), w.active() ? 1 : 0,
+                         static_cast<int>(w.kind), w.load, crouch, m_jumpArmSwing, m_jumpTrunk, m_sinceJump, m_sinceLand);
+        khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
+    }
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
     const bool standInClimb = st == State::Climb && !realMantle && progress < 0.7f;

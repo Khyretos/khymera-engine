@@ -54,6 +54,32 @@ void lowerArmsInAir(const ModelData& rig, Pose& pose, float weight, float downDe
     }
 }
 
+void jumpBody(const ModelData& rig, Pose& pose, float armSwing, float trunkPitch, float armWeight) {
+    if (pose.size() != rig.bones.size() || (std::abs(armSwing * armWeight) < 0.5f && std::abs(trunkPitch) < 0.5f)) return;
+    std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::vec3 U(0.0f, 1.0f, 0.0f);
+    glm::vec3 F = level(modelForward(rig));
+    F = glm::length(F) > 1e-4f ? glm::normalize(F) : glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 side = glm::normalize(glm::cross(U, F)); // turning about it takes up toward forward
+    auto turn = [&](int b, float radians) {
+        if (b < 0 || std::abs(radians) < 1e-5f) return;
+        const int parent = rig.bones[static_cast<size_t>(b)].parent;
+        const glm::quat P = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        const glm::quat q = glm::angleAxis(radians, side);
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(P) * q * P * pose[static_cast<size_t>(b)].r);
+        updateModelBelow(rig, pose, b, world);
+    };
+    // The trunk first (the arms ride on it): shared up the spine, most low, so the back stays one curve.
+    const int spine[3] = { rig.findBone("spine_01"), rig.findBone("spine_02"), rig.findBone("spine_03") };
+    const float share[3] = { 0.45f, 0.35f, 0.2f };
+    for (int i = 0; i < 3; ++i) turn(spine[i], glm::radians(trunkPitch) * share[i]);
+    // The arms: a hanging arm (down) turned toward forward and up (the other way about `side`: it takes down toward
+    // back). +90 holds it out in front, +150 up by the ears, -45 back behind the hips, counted from the trunk.
+    const float arms = -glm::radians(armSwing * std::clamp(armWeight, 0.0f, 1.0f));
+    turn(rig.findBone("upperarm_l"), arms);
+    turn(rig.findBone("upperarm_r"), arms);
+}
+
 void lowerArmsInAir(const ModelData& rig, std::vector<glm::mat4>& modelBones, float weight, float downDegrees) {
     if (weight <= 0.0f || modelBones.size() != rig.bones.size()) return;
     Pose pose = poseFromModel(rig, modelBones);
