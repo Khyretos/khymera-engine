@@ -594,6 +594,7 @@ set(ENGINE_SOURCES
     src/modules/EditorMediaUi.cpp
     src/modules/EditorRewindUi.cpp
     src/modules/EditorStudioUi.cpp
+    src/modules/EditorStudioTabs.cpp
     src/modules/EditorSourceControlUi.cpp
     src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp
