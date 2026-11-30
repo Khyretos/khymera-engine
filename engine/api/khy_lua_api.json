@@ -4771,8 +4771,8 @@
        "line": 19
       },
       {
-       "path": "games/kreative_destruction/tests/wreck_house.lua",
-       "line": 8
+       "path": "games/kreative_destruction/tests/sledge_shed.lua",
+       "line": 21
       }
      ]
     },
@@ -16012,7 +16012,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 299
+       "line": 308
       }
      ]
     },
@@ -16136,7 +16136,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 153
+       "line": 162
       },
       {
        "path": "games/kreative_destruction/tests/impact_feel.lua",
@@ -27597,7 +27597,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 348
+       "line": 357
       }
      ]
     },
@@ -29159,7 +29159,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 270
+       "line": 279
       }
      ]
     },
@@ -29223,7 +29223,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 261
+       "line": 270
       }
      ]
     },
@@ -29283,7 +29283,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 376
+       "line": 385
       }
      ]
     },
@@ -40498,7 +40498,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 330
+       "line": 339
       }
      ]
     },
