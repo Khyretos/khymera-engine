@@ -77,7 +77,10 @@ public:
     JPH::Vec3 GetCenterOfMass() const override { return hull->GetCenterOfMass(); }
     JPH::AABox GetLocalBounds() const override { return bounds; }
     JPH::uint GetSubShapeIDBitsRecursive() const override { return 0; }
-    float GetInnerRadius() const override { return hull->GetInnerRadius(); }
+    // The thinnest of: its wrap, and its own thickest part (a cup's wall). Jolt checks the path of a body that moves more
+    // than a share of this in one step, so with the wrap's value alone a cup could jump its own wall's width unchecked.
+    float GetInnerRadius() const override { return inner; }
+    float inner = 0.0f;
     JPH::MassProperties GetMassProperties() const override { return mass; }
     const JPH::PhysicsMaterial* GetMaterial(const JPH::SubShapeID&) const override { return JPH::PhysicsMaterial::sDefault; }
     JPH::Vec3 GetSurfaceNormal(const JPH::SubShapeID&, JPH::Vec3Arg p) const override { return toJ(map.wayOut(toG(p))); }
@@ -367,6 +370,48 @@ void collideMapHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec
         if (!a->map.sample(q, d) || d > reach) continue;
         const glm::vec3 out = ta.dir(a->map.wayOut(q));
         f.push_back({w - out * d, w, out, -d});
+    }
+    // The hull's edges in the map. A crate's edge can press into a round side between two of the map body's points and
+    // with both its corners far outside; then neither loop above sees it. Each edge is walked through the map in steps
+    // of the distance read there (the map never changes faster than 1 per metre), and its deepest spot is one touch.
+    thread_local std::vector<JPH::uint> face;
+    const float cell = a->map.cellSize();
+    const glm::vec3 lo = a->map.boxMin(), hi = a->map.boxMax();
+    const JPH::uint faces = hull->GetNumFaces();
+    for (JPH::uint k = 0; k < faces; ++k) {
+        const JPH::uint n = hull->GetNumVerticesInFace(k);
+        face.resize(n);
+        hull->GetFaceVertices(k, n, face.data());
+        for (JPH::uint e = 0; e < n; ++e) {
+            const JPH::uint i0 = face[e], i1 = face[(e + 1) % n];
+            if (i0 > i1) continue; // every edge is on two faces: once
+            const glm::vec3 p0 = ta.invPoint(tb.point(toG(hull->GetPoint(i0)))), dir = ta.invPoint(tb.point(toG(hull->GetPoint(i1)))) - p0;
+            const float length = glm::length(dir);
+            if (length < 2.0f * cell) continue; // its corners already speak for it
+            float t0 = 0.0f, t1 = 1.0f; // the part of the edge inside the map's box
+            for (int axis = 0; axis < 3 && t0 <= t1; ++axis) {
+                if (std::fabs(dir[axis]) < 1e-9f) {
+                    if (p0[axis] < lo[axis] || p0[axis] > hi[axis]) t1 = -1.0f;
+                    continue;
+                }
+                float ta0 = (lo[axis] - p0[axis]) / dir[axis], ta1 = (hi[axis] - p0[axis]) / dir[axis];
+                if (ta0 > ta1) std::swap(ta0, ta1);
+                t0 = std::max(t0, ta0);
+                t1 = std::min(t1, ta1);
+            }
+            if (t0 > t1) continue;
+            float least = reach, where = -1.0f;
+            for (float t = t0 + 1e-4f; t < t1;) {
+                float d = 0.0f;
+                if (!a->map.sample(p0 + dir * t, d)) d = cell;
+                if (d < least) { least = d; where = t; }
+                t += std::max(d - reach, 0.5f * cell) / length;
+            }
+            if (where < 0.0f || where * length < cell || (1.0f - where) * length < cell) continue; // nothing, or at a corner
+            const glm::vec3 q = p0 + dir * where, w = ta.point(q);
+            const glm::vec3 out = ta.dir(a->map.wayOut(q));
+            f.push_back({w - out * least, w, out, -least});
+        }
     }
     emit(f, a->rules, collector, s1, s2);
 }
@@ -706,6 +751,7 @@ JPH::ShapeRefC makeJoltDistanceMap(const std::vector<glm::vec3>& points, const s
     if (shape->map.empty()) return nullptr;
     shape->points = DistanceMap::shellPoints(local, indices, pointSpacing);
     shape->hull = hull;
+    shape->inner = std::min(hull->GetInnerRadius(), std::max(shape->map.deepest(), shape->map.cellSize()));
     shape->rules = rules;
     glm::vec3 lo(1e30f), hi(-1e30f);
     for (const glm::vec3& p : local) {

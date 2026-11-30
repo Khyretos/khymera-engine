@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -255,4 +256,161 @@ TEST(DistanceMapBodies, ARayGoesThroughTheHoleAndHitsTheTube) {
     ASSERT_TRUE(tube.hit);
     EXPECT_EQ(tube.body, body);
     EXPECT_NEAR(tube.point.y, 1.06f, 0.01f);
+}
+
+namespace {
+
+// An outline in the (distance from the axis, height) plane turned round the y axis. closedLoop: the last point joins
+// the first (a tube); otherwise the outline starts and ends on the axis (a cup).
+TriMesh lathe(const std::vector<glm::vec2>& outline, bool closedLoop, int around) {
+    TriMesh s;
+    const int n = int(outline.size());
+    std::vector<std::vector<uint32_t>> at(static_cast<size_t>(n), std::vector<uint32_t>(static_cast<size_t>(around)));
+    for (int i = 0; i < n; ++i) {
+        if (!closedLoop && (i == 0 || i == n - 1)) {
+            s.points.push_back({0.0f, outline[size_t(i)].y, 0.0f});
+            for (int j = 0; j < around; ++j) at[size_t(i)][size_t(j)] = uint32_t(s.points.size() - 1);
+            continue;
+        }
+        for (int j = 0; j < around; ++j) {
+            const float a = 6.2831853f * float(j) / float(around);
+            at[size_t(i)][size_t(j)] = uint32_t(s.points.size());
+            s.points.push_back({outline[size_t(i)].x * std::cos(a), outline[size_t(i)].y, outline[size_t(i)].x * std::sin(a)});
+        }
+    }
+    const int segments = closedLoop ? n : n - 1;
+    for (int i = 0; i < segments; ++i) {
+        const int i1 = (i + 1) % n;
+        for (int j = 0; j < around; ++j) {
+            const int j1 = (j + 1) % around;
+            const uint32_t p00 = at[size_t(i)][size_t(j)], p10 = at[size_t(i1)][size_t(j)], p01 = at[size_t(i)][size_t(j1)], p11 = at[size_t(i1)][size_t(j1)];
+            if (p00 != p01)
+                for (uint32_t x : {p00, p10, p01}) s.indices.push_back(x);
+            if (p10 != p11)
+                for (uint32_t x : {p10, p11, p01}) s.indices.push_back(x);
+        }
+    }
+    return s;
+}
+
+} // namespace
+
+// One fast thing thrown at one resting thing, a hundred times (cups, dumbbells, rings and tubes in every pairing), at
+// the 8 m/s of a 3 m fall. On Kees's PC (30 Nov 2026) the demo's pile ended with a tube hooked 38 mm through a ring:
+// a fast cup or tube was only path-checked when it moved most of its WIDTH in one step, and its wall is a fifth of
+// that (DistanceMap::deepest is now what the path check goes by).
+// Known and not fixed: at 14 m/s 5 to 10 of 100 still end hooked, because a thing that turns hard after its first
+// touch is not path-checked for the turning, and at 8 m/s 2 of these 100 do (8 before the fix). Three are allowed
+// here so that this test guards the fix that is in and still shows when the rest gets worse.
+TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
+    const float h = 0.21f, w = 0.42f * 0.22f;
+    std::vector<glm::vec2> round;
+    for (int j = 0; j < 12; ++j) {
+        const float b = 6.2831853f * float(j) / 12.0f;
+        round.push_back({0.17f + 0.045f * std::cos(b), 0.045f * std::sin(b)});
+    }
+    const TriMesh shapes[4] = {lathe({{0.0f, -0.13f}, {0.15f, -0.13f}, {0.15f, 0.13f}, {0.12f, 0.13f}, {0.12f, -0.10f}, {0.0f, -0.10f}}, false, 20),
+                               lathe({{0.0f, -h}, {0.11f, -h}, {0.11f, -h + w}, {0.035f, -h + w}, {0.035f, h - w}, {0.11f, h - w}, {0.11f, h}, {0.0f, h}}, false, 16),
+                               lathe(round, true, 20), lathe({{0.10f, -0.15f}, {0.14f, -0.15f}, {0.14f, 0.15f}, {0.10f, 0.15f}}, true, 20)};
+    const char* names[4] = {"cup", "dumbbell", "ring", "tube"};
+    khy::DistanceMap maps[4];
+    std::vector<glm::vec3> feel[4];
+    for (int k = 0; k < 4; ++k) {
+        maps[k] = khy::DistanceMap::bake(shapes[k].points, shapes[k].indices, 48, 0.03f);
+        feel[k] = khy::DistanceMap::shellPoints(shapes[k].points, shapes[k].indices, 0.025f);
+    }
+    khy::RigidWorld::Settings s = quiet();
+    s.maxBodies = 65536; // the room for touches is a quarter of this
+    s.stepsPerFrame = 2;
+    s.contactMemory = 0.005f;
+    s.overlapAllowed = 0.001f;
+    khy::RigidWorld world(s);
+    floorOf(world);
+    uint32_t rng = 7u;
+    auto random01 = [&] {
+        rng = rng * 1664525u + 1013904223u;
+        return float(rng >> 8) / float(1u << 24);
+    };
+    std::vector<khy::RigidWorld::BodyId> lower, upper;
+    std::vector<int> lowerKind, upperKind;
+    const int trials = 100;
+    for (int i = 0; i < trials; ++i) {
+        const glm::vec3 base(float(i % 10) * 2.0f - 9.0f, 0.0f, float(i / 10) * 2.0f - 9.0f);
+        const int a = i % 4, b = (i / 4) % 4;
+        khy::RigidWorld::BodyDesc d = bodyOf(shapes[a], khy::RigidWorld::Shape::DistanceMap, base + glm::vec3(0.0f, 0.16f, 0.0f));
+        d.shareKey = names[a];
+        d.mapPointSpacing = 0.025f;
+        d.density = 1000.0f;
+        if (a == 1) d.rotation = glm::angleAxis(1.5708f, glm::vec3(1.0f, 0.0f, 0.0f)); // the dumbbell lies down
+        lower.push_back(world.add(d));
+        lowerKind.push_back(a);
+        const float dx = (random01() - 0.5f) * 0.3f, dz = (random01() - 0.5f) * 0.3f, angle = random01() * 6.28f;
+        const float ax = random01() - 0.5f, ay = random01() - 0.5f, az = random01() - 0.5f;
+        khy::RigidWorld::BodyDesc u = bodyOf(shapes[b], khy::RigidWorld::Shape::DistanceMap, base + glm::vec3(dx, 1.2f, dz));
+        u.shareKey = names[b];
+        u.mapPointSpacing = 0.025f;
+        u.density = 1000.0f;
+        u.rotation = glm::angleAxis(angle, glm::normalize(glm::vec3(ax, ay, az) + glm::vec3(1e-3f)));
+        u.velocity = {0.0f, -8.0f, 0.0f};
+        upper.push_back(world.add(u));
+        upperKind.push_back(b);
+    }
+    for (int t = 0; t < 240; ++t) world.step(1.0f / 60.0f);
+    int hooked = 0;
+    std::string which;
+    for (size_t i = 0; i < size_t(trials); ++i) {
+        const float d = std::max(khy::DistanceMap::deepestInside(feel[upperKind[i]], world.transform(upper[i]), maps[lowerKind[i]], world.transform(lower[i])),
+                                 khy::DistanceMap::deepestInside(feel[lowerKind[i]], world.transform(lower[i]), maps[upperKind[i]], world.transform(upper[i])));
+        if (d > 0.008f) {
+            ++hooked;
+            which += std::string(names[upperKind[i]]) + " on " + names[lowerKind[i]] + ", ";
+        }
+    }
+    EXPECT_LE(hooked, 3) << "of " << trials << " throws ended hooked (deeper than 8 mm): " << which;
+}
+
+// A crate dropped edge first on a ring: the edge lands between two of the ring's points with both its corners far
+// outside, so only the edge itself can be felt. Before the crate's edges were walked through the map (30 Nov 2026) the
+// demo's pile had crate edges 10 to 12 mm in round sides. In these twelve drops the deepest moment while landing was
+// 6.5 mm without the edges and is 4.8 mm with them.
+TEST(DistanceMapBodies, ACratesEdgeDoesNotSinkIntoARoundSide) {
+    const TriMesh r = ring(0.17f, 0.045f, 20, 12);
+    TriMesh crate;
+    for (int i = 0; i < 8; ++i) crate.points.push_back({(i & 1) ? 0.13f : -0.13f, (i & 2) ? 0.10f : -0.10f, (i & 4) ? 0.16f : -0.16f});
+    crate.indices = {0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5};
+    khy::RigidWorld::Settings s = quiet();
+    s.stepsPerFrame = 2;
+    s.contactMemory = 0.005f;
+    s.overlapAllowed = 0.001f;
+    khy::RigidWorld world(s);
+    floorOf(world);
+    const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 48, 0.03f);
+    const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(crate.points, crate.indices, 0.01f);
+    float deepest = 0.0f;
+    std::vector<khy::RigidWorld::BodyId> rings, crates;
+    for (int i = 0; i < 12; ++i) { // twelve drops side by side, the edge at a different spot along the ring each time
+        const glm::vec3 base(float(i) * 1.5f - 8.0f, 0.0f, 0.0f);
+        khy::RigidWorld::BodyDesc d = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, base + glm::vec3(0.0f, 0.046f, 0.0f));
+        d.shareKey = "ring";
+        d.mapPointSpacing = 0.025f;
+        d.density = 4000.0f;
+        const auto ringBody = world.add(d);
+        khy::RigidWorld::BodyDesc c = bodyOf(crate, khy::RigidWorld::Shape::ConvexHull, base + glm::vec3(0.17f + 0.004f * float(i), 0.36f, 0.0f));
+        c.shareKey = "crate";
+        c.density = 3000.0f;
+        c.rotation = glm::angleAxis(0.7854f, glm::vec3(0.0f, 0.0f, 1.0f)) * glm::angleAxis(0.26f * float(i), glm::vec3(0.0f, 1.0f, 0.0f)); // an edge down
+
+        const auto crateBody = world.add(c);
+        ASSERT_NE(ringBody, khy::RigidWorld::kNoBody);
+        ASSERT_NE(crateBody, khy::RigidWorld::kNoBody);
+        rings.push_back(ringBody);
+        crates.push_back(crateBody);
+    }
+    // Looked at while it lands and tips over, not only at the end.
+    for (int t = 0; t < 90; ++t) {
+        world.step(1.0f / 60.0f);
+        for (size_t i = 0; i < rings.size(); ++i)
+            deepest = std::max(deepest, khy::DistanceMap::deepestInside(feel, world.transform(crates[i]), map, world.transform(rings[i])));
+    }
+    EXPECT_LT(deepest, 0.0055f) << "a crate's edge sat this deep (m) in a ring while landing on it";
 }
