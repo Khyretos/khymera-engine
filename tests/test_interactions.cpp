@@ -528,3 +528,43 @@ TEST(Interactions, PartMotorsImpactPointsAndIds) {
     EXPECT_NEAR(b.shape("tip")->impactRadius, 0.04f, 1e-5f);
     EXPECT_EQ(b.shape("tip")->part, "Chisel");
 }
+
+// Named key poses (Kees 2026-11-30: idle, aim, dump_end): kept from the body's points with an id, read and written in
+// the file, and put back in place of the points without touching the other shapes.
+TEST(Interactions, KeyPosesKeepAndPutBackTheBodysPoints) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({"barrow": {"shapes": [
+        {"name": "stand", "kind": "use", "pos": [0, 0, -1.15]},
+        {"name": "hand_l", "kind": "grab", "pos": [0.27, 0.55, -0.8], "rot": [0, 90, 90]},
+        {"name": "tip", "kind": "grab", "pos": [0, 0.3, 0.9]},
+        {"name": "bone:spine_02", "kind": "use", "bone": "spine_02", "rot": [20, 0, 0]}]}})",
+                                   all, &why))
+        << why;
+    interact::Entry& e = all["barrow"];
+    interact::KeyPose idle = e.takePose("idle");
+    ASSERT_EQ(idle.shapes.size(), 3u) << "stand, hand_l and the turned bone; not the tip";
+    e.poses.push_back(idle);
+    e.ensureIds();
+    ASSERT_FALSE(e.poses[0].uuid.empty());
+    const std::string id = e.poses[0].uuid;
+    // Lift the hand into a dump_end pose, keep it, go back to idle.
+    e.shapes[size_t(e.find("hand_l"))].position.y = 1.2f;
+    e.poses.push_back(e.takePose("dump_end"));
+    e.applyPose(*e.keyPose(id));
+    EXPECT_FLOAT_EQ(e.shapes[size_t(e.find("hand_l"))].position.y, 0.55f);
+    EXPECT_GE(e.find("tip"), 0) << "a shape that is not a body point stays";
+    // Through the file and back.
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    const interact::Entry& r = again["barrow"];
+    ASSERT_EQ(r.poses.size(), 2u);
+    EXPECT_EQ(r.keyPose(id)->name, "idle");
+    const interact::KeyPose* end = r.keyPose("dump_end");
+    ASSERT_NE(end, nullptr);
+    bool lifted = false;
+    for (const interact::Shape& s : end->shapes) lifted = lifted || (s.name == "hand_l" && std::abs(s.position.y - 1.2f) < 1e-4f);
+    EXPECT_TRUE(lifted);
+    // Two poses with one name are refused.
+    EXPECT_FALSE(interact::fromJson(R"({"x": {"poses": [{"name": "a"}, {"name": "a"}]}})", again, &why));
+}

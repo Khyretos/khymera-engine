@@ -194,6 +194,18 @@ struct ObjectAnim {
 };
 
 // What a thing is for: its tags, its shapes, its parts and its object animations.
+// A named key pose of an interaction (Kees 2026-11-30: idle, aim with both hands, a wheelbarrow's dump_end): the
+// body's points as they were when it was kept (the seat or stand, hands, feet, elbows, knees and "bone:" turns; see
+// isPosePoint). The Animation Studio keeps and loads them; code finds one by name or id (interact.pose in Lua) and
+// makes the in-betweens from them. "poses" in the file.
+struct KeyPose {
+    std::string name; // unique in its entry ("idle", "aim", "dump_end")
+    std::string uuid; // "id" in the file
+    std::vector<Shape> shapes;
+};
+// True for the shapes a key pose holds: seat, stand, hand_l/_r, foot_l/_r, elbow_l/_r, knee_l/_r and bone rotations.
+bool isPosePoint(const std::string& shapeName);
+
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;
@@ -212,11 +224,18 @@ struct Entry {
     std::map<std::string, glm::vec3> holdPose;
     std::vector<Part> parts;          // the Animations screen's marks ("parts")
     std::vector<ObjectAnim> anims;    // its object animations ("anims")
+    std::vector<KeyPose> poses;       // its named key poses ("poses")
+    // The key pose with that name or id, or null.
+    const KeyPose* keyPose(const std::string& nameOrId) const;
+    // The body's points now as a key pose called `name` (no id yet: ensureIds gives one).
+    KeyPose takePose(const std::string& name) const;
+    // Puts a key pose's points in place of the body's points now (the other shapes stay).
+    void applyPose(const KeyPose& pose);
     // The mark on mesh part `mesh` (or with that id), or null when it has none.
     const Part* part(const std::string& mesh) const;
     // The shape with that name or id, or null.
     const Shape* shape(const std::string& nameOrId) const;
-    // Gives every shape and part without an id a new one; true when any was given.
+    // Gives every shape, part and key pose (and its shapes) without an id a new one; true when any was given.
     bool ensureIds();
     // The object animation called `name`, or null.
     const ObjectAnim* anim(const std::string& name) const;
@@ -226,7 +245,7 @@ struct Entry {
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && parts.empty() && anims.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && parts.empty() && anims.empty() && poses.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

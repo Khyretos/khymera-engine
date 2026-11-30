@@ -417,6 +417,43 @@ void ScriptModule::bindInteractions() {
         }
         return 1;
     });
+    // interact.poses(inst) -> { {name, id}, ... }: the thing's named key poses (Animation editor, Interactions: Keep pose),
+    // in order. interact.pose(inst, name_or_id) -> {name, id, points = { hand_l = {name, id, kind, pos, forward, up}, ...}}
+    // with each body point of that pose where it is now in the world, or nil when it has no such pose. A game (or the
+    // in-betweens) moves a body between them: idle to aim, a wheelbarrow's dump start to dump_end.
+    vm.registerFunction("interact", "poses", [this, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.poses");
+        const interact::Entry* e = interactionsOf(inst);
+        lua_createtable(L, e ? int(e->poses.size()) : 0, 0);
+        if (!e) return 1;
+        for (size_t i = 0; i < e->poses.size(); ++i) {
+            lua_createtable(L, 0, 2);
+            lua_pushstring(L, e->poses[i].name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, e->poses[i].uuid.c_str());
+            lua_setfield(L, -2, "id");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        return 1;
+    });
+    vm.registerFunction("interact", "pose", [this, instanceArg, pushShape](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.pose");
+        const interact::Entry* e = interactionsOf(inst);
+        const interact::KeyPose* k = e ? e->keyPose(luaL_checkstring(L, 2)) : nullptr;
+        if (!k) return 0;
+        lua_createtable(L, 0, 3);
+        lua_pushstring(L, k->name.c_str());
+        lua_setfield(L, -2, "name");
+        lua_pushstring(L, k->uuid.c_str());
+        lua_setfield(L, -2, "id");
+        lua_createtable(L, 0, int(k->shapes.size()));
+        for (const interact::Shape& sh : k->shapes) {
+            pushShape(L, inst, *e, sh);
+            lua_setfield(L, -2, sh.name.c_str());
+        }
+        lua_setfield(L, -2, "points");
+        return 1;
+    });
     // interact.motor(inst, part, on) -> boolean: runs (or stops) a part's own motion as its Object tab sets it (a drill's
     // bit spinning, a jackhammer's chisel stroking, a wheel spinning). `part`: the mesh part's name or its id. False when
     // the part has no motion.
