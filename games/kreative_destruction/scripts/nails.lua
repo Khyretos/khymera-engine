@@ -245,7 +245,21 @@ local function pinOn(p, deg, seconds)
     return
   end
   -- Head up, as the hand holds it anyway (head down took the wrist past its range: the hammer came out 30 cm off).
+  -- A nail above the shoulder (Kees 2026-11-30: "high nails almost break my wrist"): head up put the handle along the
+  -- raised forearm, the wrist bent back past its range. The hammer rolls on its side instead, the handle out toward the
+  -- holding hand's side, across the forearm as a hand holds it (B.nails.highRoll degrees at highSpan m over the shoulder).
   local v = up
+  if math.abs(n.out.y) <= 0.7 then
+    local over = n.pos.y - (player.position().y + (N.shoulder or 1.4))
+    local k = math.max(0, math.min(1, (over - (N.highFrom or 0.05)) / (N.highSpan or 0.4)))
+    if k > 0 then
+      local f = Vec(into.x, 0, into.z)
+      f = f * (1 / math.max(1e-3, f:length()))
+      local toHand = Vec(-f.z, 0, f.x) -- the right hand's side, seen facing the wall
+      local r = math.rad((N.highRoll or 75) * k)
+      v = up * math.cos(r) - toHand * math.sin(r) -- toward the head: away from the hand
+    end
+  end
   local a = math.rad(deg or 0)
   local headUp = v * math.cos(a) + into * math.sin(a)         -- the handle's line, toward the head
   local clawIn = into * math.cos(a) - v * math.sin(a)         -- the claw's side, into the wall
