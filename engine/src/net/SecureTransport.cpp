@@ -16,7 +16,7 @@ namespace khy::net {
 namespace {
 
 // Handshake messages: magic, version, type. Data packets: type, counter, mac, ciphertext.
-constexpr uint8_t kMagic[4] = { 'K', 'K', 'E', 's' };
+constexpr uint8_t kMagic[4] = { 'K', 'H', 'Y', 's' };
 constexpr uint8_t kVersion = 1;
 constexpr uint8_t kClientHello = 1, kServerHello = 2, kData = 3;
 constexpr size_t kClientHelloSize = 4 + 1 + 1 + 32;

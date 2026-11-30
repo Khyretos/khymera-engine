@@ -21,7 +21,7 @@ The pack (format below, read by khy::HumanPack) holds:
 
 Format, little-endian, every chunk padded to 4 bytes:
 
-    "KKHPACK1"  u32 version  u32 chunkCount
+    "KHYHPAK1"  u32 version  u32 chunkCount
     chunk = tag[4] u32 byteLength payload
     META  UTF-8 JSON (source, licence, groups, modifiers, sliders, skeleton)
     VPOS  f32 x y z per vertex
@@ -50,7 +50,7 @@ import sys
 import zlib
 
 VERSION = 1
-MAGIC = b"KKHPACK1"
+MAGIC = b"KHYHPAK1"
 MODIFIER_FILES = ("modeling", "measurement", "bodyshapes")
 
 

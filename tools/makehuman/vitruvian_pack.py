@@ -108,7 +108,7 @@ EYEBALL = 3  # and its eyeballs
 
 def read_pack(path):
     b = open(path, "rb").read()
-    assert b[:8] == b"KKHPACK1"
+    assert b[:8] == b"KHYHPAK1"
     n = struct.unpack_from("<I", b, 12)[0]
     o = 16
     ch_ = {}

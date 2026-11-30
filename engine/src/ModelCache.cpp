@@ -30,7 +30,7 @@ namespace fs = std::filesystem;
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
 constexpr uint32_t kVersion = 7; // 2: ModelMesh::foliage, 3: clip lists (<file>.khy-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose, 6: blend shape weights in clips, 7: texture paths as the file writes them (6 kept them joined to the folder first loaded from)
-constexpr char kMagic[8] = { 'K', 'K', 'E', 'M', 'O', 'D', 'E', 'L' };
+constexpr char kMagic[8] = { 'K', 'H', 'Y', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");
 static_assert(std::is_trivially_copyable_v<glm::mat4> && sizeof(glm::mat4) == 64);
@@ -314,7 +314,7 @@ bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes)
 
 namespace {
 
-constexpr char kLodMagic[8] = { 'K', 'K', 'E', 'L', 'O', 'D', 'S', '1' };
+constexpr char kLodMagic[8] = { 'K', 'H', 'Y', 'L', 'O', 'D', 'S', '1' };
 // The level files' own version on top of kVersion (bump it when buildLodChain changes, so loaded models stay cached):
 // 1: task 194, levels never collapse across a normal or UV seam (simplifyIndicesKeepSeams).
 // 2: task 194b, flat-shaded parts get faceted levels (simplifyIndicesFaceted) again.

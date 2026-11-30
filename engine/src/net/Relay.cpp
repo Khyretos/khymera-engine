@@ -13,7 +13,7 @@ namespace khy::net {
 namespace {
 
 constexpr char kAlphabet[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base 32
-constexpr uint8_t kMagic[4] = { 'K', 'K', 'E', 'r' };
+constexpr uint8_t kMagic[4] = { 'K', 'H', 'Y', 'r' };
 constexpr uint8_t kVersion = 1;
 constexpr double kRegisterEvery = 10.0;   // the relay forgets a server after 30 s of silence
 constexpr double kSendEvery = 0.25;       // lookups and punches: a few, a quarter second apart
