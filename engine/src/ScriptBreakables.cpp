@@ -186,8 +186,9 @@ void appendFaces(const std::vector<glm::vec3>& faces, const glm::mat4& m, const 
     }
 }
 
-// How much darker a painted material's broken faces are than its outside.
-constexpr float kBrokenFaceShade = 0.82f;
+// How much darker a painted material's broken faces are than its outside: a touch, so the cut reads as fresh without the
+// hole going dark (0.82 read dark on the PC, 2026-11-30; the hole's own shadow darkens it as well).
+constexpr float kBrokenFaceShade = 0.94f;
 
 // The pieces' outer faces (and broken faces) with a picture on them: a box mapping in the object's rest frame (each
 // face by its main axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.

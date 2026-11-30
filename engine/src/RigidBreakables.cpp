@@ -1021,6 +1021,10 @@ void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
 size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     StressSolver& s = o.stress;
     const size_t broken = o.fracture.brokenCount();
+    if (o.stressHeldAt != SIZE_MAX) { // put to sleep: held as it lies until a bond breaks again
+        if (broken == o.stressHeldAt) return 0;
+        o.stressHeldAt = SIZE_MAX;
+    }
     const bool cut = o.fracture.chunks.size() > o.roots;
     if (broken != o.stressBroken || o.stressDirty) {
         std::vector<uint8_t> fixedNow(s.nodes.size(), 0);
@@ -1614,6 +1618,8 @@ size_t RigidBreakables::sleep(ObjectId id) {
             m_world.sleep(p.body);
             ++stopped;
         }
+        o.stressHeldAt = o.fracture.brokenCount();
+        o.stressPending = false;
     }
     return stopped;
 }

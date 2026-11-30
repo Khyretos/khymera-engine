@@ -127,7 +127,7 @@ B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swi
 
 -- Money (D-08, SPEC "Progression"): a delivered piece pays mass (kg) x its material's price ($/kg)
 -- x a size bonus: the longest side from 0.3 m (x1) to 2 m (x3), bigger pays more. Dust (under 5 cm) pays nothing.
-B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10, drywall = 0.08 }
+B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10, drywall = 0.08, roofing = 0.30, frame = 0.30, furniture = 0.30, appliance = 1.00 }
 B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
 B.dustSize = 0.05
 -- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.

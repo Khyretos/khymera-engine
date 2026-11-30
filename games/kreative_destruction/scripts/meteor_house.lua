@@ -18,16 +18,33 @@ B.meteorHouse = B.meteorHouse or {
   props = "POLYGON_Town/SM_Prop_",
   grid = 2.5,          -- m, the kit's module
   cols = 3, rows = 2,  -- modules across (x) and deep (z): 7.5 x 5 m
-  wallChunk = 0.6,
-  insertHold = 0.4,
+  -- the size the walls break into, m (Kees 2026-11-30: a small brick showed 50 kg, should be about 5). Every piece
+  -- weighs its volume x its material (brick 1900 kg/m3): a 0.4 m piece of the 0.2 m wall is a lump of about 20 bricks,
+  -- 30 to 90 kg; a hit cuts brick-sized ones (2 to 5 kg) where it lands. Smaller than 0.4 made 500+ bodies at 3 fps
+  -- (0.2) or a wall the ball bounced off (0.35).
+  wallChunk = 0.4,
+  insertHold = 0.4,    -- m^2 of bond between a window or door and its wall
   -- plasterboard: light, weak, crumbles (like concrete, a fifth of its strength; ESTIMATES by feel)
   drywall = { like = "concrete", label = "Drywall", density = 700, compression = 4, tension = 0.5, shear = 0.8, hit_strength = 250, color = { 0.92, 0.91, 0.88 } },
-  furnitureGap = 0.25, -- m kept clear of the walls (the windows' frames stand 0.14 m into the room)    -- m^2 of bond between a window or door and its wall     -- m, the size an outer wall breaks into
-  innerChunk = 0.5,
-  roofChunk = 0.7,
+  furnitureGap = 0.25, -- m kept clear of the walls (the windows' frames stand 0.14 m into the room)
+  innerChunk = 0.5,    -- m, the inner walls and ceilings (0.5 x 0.5 x 0.2 m of drywall: 35 kg)
+  roofChunk = 0.7,     -- m, the roof (0.7 x 0.7 m of it: 32 kg)
+  -- The roof is a slab along each slope (`thick` m), not its model's whole box (that was 8 t of solid wood a module):
+  -- boards, battens and tiles over that thickness weigh about 66 kg/m^2 (ESTIMATE: tiled roofs 50-80 kg/m^2).
+  roof = { thick = 0.22 },
+  roofing = { like = "wood", label = "Roofing", density = 300 },
+  -- Windows and doors: their box is far bigger than the frame and glass in it (a window's is 1.2 m^3), so they get a
+  -- frame material light enough that a window or door weighs what a real one does (40-50 kg).
+  frame = { like = "wood", label = "Window frame", density = 40 },
+  -- Furniture is a box round its model too, mostly air: a wardrobe's is 1.2 m^3 (720 kg as solid wood, 60-100 real).
+  -- These make a couch about 95 kg, a wardrobe 70, a fridge 80, a chair 10 (ESTIMATES from shop listings).
+  furniture = { like = "wood", label = "Furniture", density = 60 },
+  appliance = { like = "sheet_steel", label = "Appliance", density = 90 },
   -- the ball (Kees: "a giant round object smashing it"): radius, mass, where it comes from and lands (shares of the
-  -- width and depth from the middle), its speed when it hits, how long the wreck settles before it is frozen
-  ball = { radius = 1.7, mass = 90000, from = 30, x = 0.12, z = -0.05, speed = 40, settle = 4.0, wait = 1.5, crush = 90000, push = 3 },
+  -- width and depth from the middle), its speed when it hits, how long the wreck settles before it is frozen; the
+  -- crush round it (reach m) comes every `every` s of game time, not every frame, so a 144 fps PC smashes it as a
+  -- 20 fps cloud run does (PC test 2026-11-30: it crushed three times as often and the wreck came out different)
+  ball = { radius = 1.7, mass = 90000, from = 30, x = 0.12, z = -0.05, speed = 40, settle = 4.0, wait = 1.5, crush = 90000, reach = 2.6, every = 0.05, push = 3 },
   scorch = { count = 9, radius = 2.6 },
   -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
   -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
@@ -88,7 +105,7 @@ function shared.meteorHouseParts()
       local wall = need(place(name, o, dir, "brick", H.wallChunk, { anchor = true }), name)
       -- the window or door in it: held by the wall round it (they overlap, so no faces meet to bond by themselves)
       if wall and inserts[name] and khy.option("house_inserts") ~= "off" then
-        need(place(inserts[name], o, dir, "wood", 0.4, { joins = { wall }, joinArea = H.insertHold }), inserts[name])
+        need(place(inserts[name], o, dir, "frame", 0.4, { joins = { wall }, joinArea = H.insertHold }), inserts[name])
       end
     end
   end
@@ -115,9 +132,24 @@ function shared.meteorHouseParts()
     need(place("InteriorWall_01", Vec(x, 0, hz - g), Z * -1, "drywall", H.innerChunk), "inner wall")
   end
   -- The roof: a gutter module along each long side, the two slopes meeting over the middle.
+  -- Each is a slab H.roof.thick thick along the slope (the model's box corner to corner), the model cut to it.
+  local roofModel = model(H.kit .. "Roof_Angled_Gutter_01")
+  local function roof(o, r)
+    if not roofModel then missing[#missing + 1] = "Roof_Angled_Gutter_01" return end
+    local lo, hi = models.bounds(roofModel)
+    local c = (lo + hi) * 0.5
+    local f = cross(r, Y)
+    local rise, run = hi.y - lo.y, hi.z - lo.z
+    local slope = (Y * rise - f * run) / math.sqrt(rise * rise + run * run)
+    local normal = cross(r, slope)
+    if normal.y < 0 then normal = normal * -1 end
+    local at = o + r * c.x + Y * c.y + f * c.z
+    parts[#parts + 1] = { pos = at, size = Vec(hi.x - lo.x, H.roof.thick, math.sqrt(rise * rise + run * run)), right = r, up = normal,
+      material = "roofing", chunk = H.roofChunk, model = roofModel, cut = { pos = at, right = r, up = Y } }
+  end
   for i = 0, noRoof and -1 or H.cols - 1 do
-    need(place("Roof_Angled_Gutter_01", Vec(-hx + i * g, 0, hz), X, "wood", H.roofChunk), "roof")
-    need(place("Roof_Angled_Gutter_01", Vec(hx - i * g, 0, -hz), X * -1, "wood", H.roofChunk), "roof")
+    roof(Vec(-hx + i * g, 0, hz), X)
+    roof(Vec(hx - i * g, 0, -hz), X * -1)
   end
   -- The gable ends: the kit has no gable piece, so the triangle under each end of the roof is filled with rows of
   -- the upper-floor wall's boards, each row as wide as the roof lets it be (cut out of the wall model, so it looks
@@ -181,7 +213,7 @@ function shared.meteorHouseParts()
       local normal = cross(r, slope)
       if normal.y < 0 then normal = normal * -1 end
       parts[#parts + 1] = { pos = o + r * xs + Y * gc.y + f * gc.z, size = Vec(math.sqrt(rise * rise + run * run), V.thick, V.width),
-        right = slope, up = normal, material = "wood", chunk = H.roofChunk, model = gutter,
+        right = slope, up = normal, material = "roofing", chunk = H.roofChunk, model = gutter,
         cut = { pos = o + r * (gc.x + shift) + Y * gc.y + f * gc.z, right = r, up = Y } }
     end
     verge(Vec(-hx, 0, hz), X, false)
@@ -196,21 +228,23 @@ end
 -- The furniture: each piece its own breakable (its model fitted to its box), where a family would have it.
 local FURNITURE = {
   -- model, x, z (from the house's middle; the room is the module across it falls in), material
-  { "Couch_01", -2.9, -1.4, "wood" }, { "CoffeeTable_01", -2.5, 0.3, "wood" }, { "TVCabinet_01", -2.5, 2.0, "wood" },
-  { "Bookshelf_01", -3.3, 1.0, "wood" }, { "PotPlant_01", -1.6, -2.1, "plastic" }, { "Lamp_01", -1.6, 1.9, "plastic" },
-  { "DiningTable_01", 0.0, 0.7, "wood" }, { "DiningChair_01", -0.75, 0.7, "wood" }, { "DiningChair_01", 0.75, 0.7, "wood" },
-  { "Kitchen_Fridge_01", -0.6, -2.0, "sheet_steel" }, { "Kitchen_Counter_01", 0.6, -2.0, "wood" },
-  { "Bed_Double_01", 2.5, -0.9, "wood" }, { "BedsideTable_01", 3.5, -2.1, "wood" }, { "Wardrobe_01", 2.5, 2.0, "wood" },
+  { "Couch_01", -2.9, -1.4, "furniture" }, { "CoffeeTable_01", -2.5, 0.3, "furniture" }, { "TVCabinet_01", -2.5, 2.0, "furniture" },
+  { "Bookshelf_01", -3.3, 1.0, "furniture" }, { "PotPlant_01", -1.6, -2.1, "plastic" }, { "Lamp_01", -1.6, 1.9, "plastic" },
+  { "DiningTable_01", 0.0, 0.7, "furniture" }, { "DiningChair_01", -0.75, 0.7, "furniture" }, { "DiningChair_01", 0.75, 0.7, "furniture" },
+  { "Kitchen_Fridge_01", -0.6, -2.0, "appliance" }, { "Kitchen_Counter_01", 0.6, -2.0, "furniture" },
+  { "Bed_Double_01", 2.5, -0.9, "furniture" }, { "BedsideTable_01", 3.5, -2.1, "furniture" }, { "Wardrobe_01", 2.5, 2.0, "furniture" },
 }
 
--- Plasterboard for the inner walls and ceilings: light, weak, crumbles.
-local dry = H.drywall
-if materials and materials.define and dry then
-  local ok, why = materials.define { drywall = dry }
-  if not ok then print("meteor_house.lua: drywall: " .. tostring(why)) end
-end
+-- Plasterboard for the inner walls and ceilings (light, weak, crumbles); roofing, frames, furniture and appliances:
+-- as light as their boxes should be (most of a box round a window or a wardrobe is air).
 shared.materialFamily = shared.materialFamily or {}
-shared.materialFamily.drywall = shared.materialFamily.drywall or "stone"
+for name, def in pairs({ drywall = H.drywall, roofing = H.roofing, frame = H.frame, furniture = H.furniture, appliance = H.appliance }) do
+  if materials and materials.define then
+    local ok, why = materials.define { [name] = def }
+    if not ok then print("meteor_house.lua: " .. name .. ": " .. tostring(why)) end
+  end
+  shared.materialFamily[name] = shared.materialFamily[name] or (name == "drywall" and "stone" or name == "appliance" and "steel" or "wood")
+end
 
 local origin = placeOf()
 local parts, why = shared.meteorHouseParts()
@@ -282,7 +316,7 @@ local w, d = H.cols * H.grid, H.rows * H.grid
 local land = origin + Vec(Bl.x * w, 0, Bl.z * d)
 local from = land + Vec(-0.35, 1, 0.25) * Bl.from
 local dir = (land - from) / math.max((land - from):length(), 1e-3)
-local ball, t0, f, born = nil, nil, 0, nil
+local ball, t0, f, born, crushAt = nil, nil, 0, nil, nil
 hook.Add("Think", "meteorHouse.smash", function()
   f = f + 1
   if not ball then
@@ -298,12 +332,15 @@ hook.Add("Think", "meteorHouse.smash", function()
     return
   end
   -- The ball breaks what it hits by its own contacts; its weight going through is a crush round it as well, every
-  -- frame while it is still fast and in the house (Bl.crush at full speed, less as it slows).
+  -- Bl.every s while it is still fast and in the house (Bl.crush at full speed, less as it slows).
   if physics.valid(ball) then
     local v = physics.velocity(ball):length()
     local p = physics.position(ball)
-    if v > 3 and math.abs(p.x - origin.x) < w / 2 + Bl.radius and math.abs(p.z - origin.z) < d / 2 + Bl.radius then
-      breakable.blast(p + dir * (Bl.radius * 0.3), Bl.radius * 1.2, Bl.crush * math.min(v / Bl.speed, 1), Bl.push)
+    local now = khy.time()
+    if v > 3 and math.abs(p.x - origin.x) < w / 2 + Bl.radius and math.abs(p.z - origin.z) < d / 2 + Bl.radius
+       and (not crushAt or now - crushAt >= Bl.every - 1e-4) then
+      crushAt = now
+      breakable.blast(p + dir * (Bl.radius * 0.3), Bl.reach or Bl.radius * 1.2, Bl.crush * math.min(v / Bl.speed, 1), Bl.push)
     end
   end
   if khy.time() - t0 < Bl.settle then return end
