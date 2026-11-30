@@ -223,7 +223,7 @@
   "summary": "A complete little game written only in Lua that runs inside khy_demo: eight targets, 45 seconds, a score, a HUD and a results screen.",
   "intro": "A complete little game, written only in Lua, that runs inside khy_demo: eight breakable targets on posts, started and stopped at a stand in the world, 45 seconds, a score, a HUD and a results screen with a \"Play again\" button. No C++ and no rebuild.",
   "try": [
-   "Go to the firing range (the map, M) and walk up to the green stand behind the bench's south end; press E when the prompt shows. Eight targets appear in two rows down the range, 8 to 14 m out, each on a post. The stand turns red: E there stops the round.",
+   "You begin at the green stand behind the firing range bench's south end (walked away? the map, M); press E when the prompt shows, or tap it on a phone. Eight targets appear in two rows down the range, 8 to 14 m out, each on a post. The stand turns red: E there stops the round.",
    "Shoot them. Each broken target scores its points plus 5 for every whole second left, and adds 2 seconds to the clock.",
    "The round ends when the clock reaches 0 (\"Time!\") or every target is down (\"All targets down!\"). The results show the score, how many targets for how many shots (accuracy), and your best score."
   ],
@@ -235,7 +235,7 @@
    ],
    "rows": [
     [
-     "Start a round: walk up to the green stand at the firing range",
+     "Start a round at the green stand (you begin in front of it)",
      "E",
      "Y"
     ],

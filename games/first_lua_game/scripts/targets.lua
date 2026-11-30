@@ -226,4 +226,9 @@ hook.Add("TargetsStart", "targets.start", start)
 hook.Add("TargetsStop", "targets.stop", function() stop("Stopped") end)
 closeResults()
 refresh()
-print("break-the-targets: walk up to the green stand at the firing range and press interact (E, Y on a controller)")
+-- You begin at the stand, so a round is one press away (on a phone: tap the button that appears there). The showcase
+-- gives Lua its player a moment after the scripts load.
+timer.Simple(0.5, function()
+  if player and player.teleport then player.teleport(STAND + Vec(0, 0.1, 1.8)) end
+end)
+print("break-the-targets: press interact (E, Y on a controller) at the green stand in front of you")

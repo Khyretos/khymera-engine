@@ -38,7 +38,7 @@ serve() {
 browser() {
     : "${PLAYWRIGHT_MODULES:?set PLAYWRIGHT_MODULES to a node_modules folder with playwright-core}"
     local script=$1 net=$2; shift 2
-    docker run --rm --init --cpus "$CPUS" --memory 8g --ipc=host ${net:+--network "$net"} -e PWCORE=/pw/playwright-core ${GREP:+-e GREP="$GREP"} ${PLAY_TAP:+-e PLAY_TAP="$PLAY_TAP"} ${BROWSER:+-e BROWSER="$BROWSER"} ${PAGES:+-e PAGES="$PAGES"} \
+    docker run --rm --init --cpus "$CPUS" --memory 8g --ipc=host ${net:+--network "$net"} -e PWCORE=/pw/playwright-core ${GREP:+-e GREP="$GREP"} ${PLAY_TAP:+-e PLAY_TAP="$PLAY_TAP"} ${BROWSER:+-e BROWSER="$BROWSER"} ${PAGES:+-e PAGES="$PAGES"} ${QUERY:+-e QUERY="$QUERY"} \
         -v "$PLAYWRIGHT_MODULES:/pw:ro" -v "$HERE/$script:/t/$script:ro" -v "$WORK/results:/out" \
         "$PLAYWRIGHT_IMAGE" xvfb-run -a node "/t/$script" "$@"
 }
