@@ -4,8 +4,8 @@
 // world with its own way of giving a moving thing a collision shape.
 //   left    one wrap: the convex hull every engine makes by default. A ring's hole is closed.
 //   middle  automatic pieces: the model cut into convex pieces (khy::convexPieces), what the engine does today.
-//   right   real faces: the model's own faces (RigidWorld::Shape::DistanceMap) with the rules of
-//           research/contact-theory.md: one plane per pair, the gap rule, look at the next frame.
+//   right   automatic (RigidWorld::Shape::Automatic): the engine picks per model. Real faces (a distance map) with the
+//           rules of research/contact-theory.md for a thing with dents or holes, its own wrap for one without.
 // The numbers on the panel are measured the same way in every pane: the step time of that pane's world, how many
 // bodies are still awake, and how deep neighbours sit in each other on their real faces.
 

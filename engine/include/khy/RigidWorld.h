@@ -53,11 +53,16 @@ public:
     enum class Motion : uint8_t { Static, Kinematic, Dynamic };
     // The shapes a body can have.
     // DistanceMap: a moving body that touches on its real faces, holes and hollows kept, with no hand-made collision
-    // shapes (khy/DistanceMap.h): `points` and `indices` are a closed mesh. Against another DistanceMap body and
-    // against boxes it is exact to its faces; against every other shape it answers as its convex hull. Static or
-    // Kinematic it is a plain Mesh. For shapes with dents or holes (a ring, a cup, a chair); a crate or a plank is
-    // already exact as a ConvexHull and cheaper that way. No `scale` (the body is not made).
-    enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound, DistanceMap };
+    // shapes (khy/DistanceMap.h): `points` and `indices` are a closed mesh. Against another DistanceMap body, boxes,
+    // balls and convex hulls it is exact to its faces; against every other shape it answers as its convex hull.
+    // Static or Kinematic it is a plain Mesh. For shapes with dents or holes (a ring, a cup, a chair); a crate or a
+    // plank is already exact as a ConvexHull and cheaper that way. No `scale` (the body is not made).
+    // Automatic: "physics on" with nothing to choose. `points` and `indices` are the model; the engine picks, once,
+    // when the shape is built: standing still its exact faces (Mesh); moving and filling at least 90% of its wrap
+    // (a crate, a barrel) its ConvexHull, which is then the model itself; moving with dents or holes and closed, a
+    // DistanceMap; moving and not closed its ConvexHull, because inside and outside are not defined there
+    // (research/contact-theory.md, sections 13 to 16).
+    enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound, DistanceMap, Automatic };
 
     // Everything needed to make a body: shape and size, motion, material, start position and speed.
     struct BodyDesc {
@@ -109,7 +114,7 @@ public:
         bool clothOnly = false;              // seen only by cloth: a moving mannequin's arms, a cape's body proxy
         bool debris = false;                 // falling rubble (not Static): lands on the level, bodies and other debris, but
                                              // characters pass through it and rays and overlap queries don't see it
-        // Mesh / ConvexHull / DistanceMap only: a name for these points (a model, "farm/SM_Fence_01"). The first body with a key
+        // Mesh / ConvexHull / DistanceMap / Automatic only: a name for these points (a model, "farm/SM_Fence_01"). The first body with a key
         // builds its shape; later bodies with the same key reuse it and ignore their own points, so a prop placed
         // 60 times costs one build (docs/OPTIMIZATION.md #48). The points must then be in the model's own space,
         // placed by position, rotation and scale. Empty = a shape of its own, as before.
@@ -738,6 +743,10 @@ private:
 // in a few dozen triangles instead of its voxel surface. Empty if the
 // points are flat or too few. Needs a RigidWorld to exist (Jolt set up).
 std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance);
+
+// What RigidWorld::Shape::Automatic picks for a moving body with these faces: ConvexHull (it fills at least 90% of its
+// wrap, or it is not closed) or DistanceMap (closed, with dents or holes). Needs a RigidWorld to exist.
+RigidWorld::Shape automaticShape(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices);
 
 } // namespace khy
 

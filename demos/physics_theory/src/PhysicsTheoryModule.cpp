@@ -139,7 +139,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
     m_panes[1].way = Way::Pieces;
     m_panes[1].title = "MIDDLE: automatic pieces (the engine today)";
     m_panes[2].way = Way::Faces;
-    m_panes[2].title = "RIGHT: real faces (the theory)";
+    m_panes[2].title = "RIGHT: automatic (the theory)";
     for (size_t i = 0; i < m_panes.size(); ++i) m_panes[i].x = (1.0f - float(i)) * kPaneStep; // the camera looks along -z: +x is the left of the screen
 
     // For films and screenshots from a script: KHY_THEORY_SCENE=pile, KHY_THEORY_COUNT=<bodies>, KHY_THEORY_SEEN=1.
@@ -251,20 +251,21 @@ void PhysicsTheoryModule::addThing(Pane& pane, int shapeIndex, const glm::vec3& 
         b.shape = khy::RigidWorld::Shape::Sphere; // a ball is a ball everywhere
         b.radius = d.shape.ballRadius;
         b.spinLoss = 0.8f; // a true ball never stops rolling by itself and would keep its whole pile awake
-    } else if (!d.shape.dented || pane.way == Way::Wrap) {
-        // No dents: its wrap is the thing itself, and the wrap is cheapest (contact-theory.md, section 13).
-        b.shape = khy::RigidWorld::Shape::ConvexHull;
-        b.points = d.shape.points;
-        b.shareKey = "theory/" + d.shape.name;
-    } else if (pane.way == Way::Pieces) {
-        b.shape = khy::RigidWorld::Shape::Compound;
-        b.parts = d.pieces;
-    } else {
-        b.shape = khy::RigidWorld::Shape::DistanceMap;
+    } else if (pane.way == Way::Faces) {
+        // "Physics on" and nothing else: the engine picks per model. No dents: its wrap, which is then the thing itself
+        // and cheapest (contact-theory.md, section 13). Dents or holes: its real faces.
+        b.shape = khy::RigidWorld::Shape::Automatic;
         b.points = d.shape.points;
         b.indices = d.shape.indices;
         b.mapPointSpacing = kFeel;
         b.shareKey = "theory/" + d.shape.name;
+    } else if (!d.shape.dented || pane.way == Way::Wrap) {
+        b.shape = khy::RigidWorld::Shape::ConvexHull;
+        b.points = d.shape.points;
+        b.shareKey = "theory/" + d.shape.name;
+    } else {
+        b.shape = khy::RigidWorld::Shape::Compound;
+        b.parts = d.pieces;
     }
     Thing t;
     t.shape = shapeIndex;
