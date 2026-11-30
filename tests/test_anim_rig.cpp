@@ -1436,3 +1436,14 @@ TEST(AnimRig, SwingArmOutMovesTheHandAwayFromTheBody) {
     Pose bad(4);
     EXPECT_FALSE(swingArmOut(m, bad, 1, 9, glm::vec3(0.0f), glm::vec3(0, 0, 1), 10.0f));
 }
+
+TEST(AnimRig, TurnBonesAddsAHoldPoseInTheBonesOwnAxes) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    Pose pose(2);
+    pose[1].r = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 0, 1));
+    EXPECT_EQ(turnBones(m, pose, { { "UpperArm_R", glm::vec3(0.0f, 0.0f, 20.0f) }, { "nope", glm::vec3(1.0f) } }), 1);
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 50.0f, 1e-3f); // 30 + 20 about the same axis
+    EXPECT_EQ(turnBones(m, pose, { { "upperarm_r", glm::vec3(0.0f, 0.0f, 20.0f) } }, 0.0f), 0);
+}

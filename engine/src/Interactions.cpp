@@ -335,6 +335,13 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
             for (const auto& b : *still)
                 if (b.is_string() && !b.get<std::string>().empty()) e.stillBones.push_back(b.get<std::string>());
         }
+        if (const auto hp = ej.find("hold_pose"); hp != ej.end()) {
+            if (!hp->is_object()) return fail("\"" + it.key() + "\": \"hold_pose\" is not a table of bone turns");
+            for (auto bi = hp->begin(); bi != hp->end(); ++bi) {
+                if (!bi->is_array() || bi->size() != 3) return fail("\"" + it.key() + "\" hold_pose \"" + bi.key() + "\": not three numbers");
+                e.holdPose[bi.key()] = vec3Of(*hp, bi.key().c_str(), glm::vec3(0.0f));
+            }
+        }
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
@@ -405,6 +412,11 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
         if (e.forward != glm::vec3(0.0f)) ej["forward"] = arrayOf(e.forward);
         if (e.up != glm::vec3(0.0f)) ej["up"] = arrayOf(e.up);
         if (!e.stillBones.empty()) ej["still"] = e.stillBones;
+        if (!e.holdPose.empty()) {
+            nlohmann::ordered_json hp = nlohmann::ordered_json::object();
+            for (const auto& [bone, turn] : e.holdPose) hp[bone] = arrayOf(turn);
+            ej["hold_pose"] = std::move(hp);
+        }
         if (!e.parts.empty()) {
             nlohmann::ordered_json parts = nlohmann::ordered_json::array();
             for (const Part& part : e.parts) {

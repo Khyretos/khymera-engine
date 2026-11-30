@@ -682,6 +682,21 @@ int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const st
     return held;
 }
 
+int turnBones(const ModelData& rig, Pose& pose, const std::map<std::string, glm::vec3>& turns, float weight) {
+    const float w = std::clamp(weight, 0.0f, 1.0f);
+    if (w <= 0.0f) return 0;
+    int turned = 0;
+    for (const auto& [name, deg] : turns) {
+        const int b = boneOfKey(rig, name);
+        if (b < 0 || size_t(b) >= pose.size()) continue;
+        const glm::vec3 r = glm::radians(deg * w);
+        const glm::quat q = glm::angleAxis(r.y, glm::vec3(0, 1, 0)) * glm::angleAxis(r.x, glm::vec3(1, 0, 0)) * glm::angleAxis(r.z, glm::vec3(0, 0, 1));
+        pose[size_t(b)].r = glm::normalize(pose[size_t(b)].r * q);
+        ++turned;
+    }
+    return turned;
+}
+
 bool swingArmOut(const ModelData& rig, Pose& pose, int upperArm, int hand, const glm::vec3& centre, const glm::vec3& axis, float degrees) {
     if (upperArm < 0 || hand < 0 || size_t(upperArm) >= pose.size() || size_t(hand) >= pose.size() || size_t(upperArm) >= rig.bones.size() ||
         glm::length(axis) < 1e-6f)

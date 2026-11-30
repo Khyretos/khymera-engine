@@ -8,6 +8,7 @@
 
 #include <functional>
 #include <optional>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -395,6 +396,9 @@ int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const st
 // sideways swing), whichever way takes `hand` farther from the up line through `centre` (model space): a hanging arm and
 // what it holds kept clear of the legs as they swing. `upperArm` and `hand` are bone indices. False when they are not
 // valid. Its children follow it.
+// Turns each named bone (boneOfKey spellings) by its degrees (pitch about x, yaw about y, roll about z, in the bone's own
+// axes) on top of the pose, times `weight`: a held thing's hold pose (interact::Entry::holdPose). Returns how many turned.
+int turnBones(const ModelData& rig, Pose& pose, const std::map<std::string, glm::vec3>& turns, float weight = 1.0f);
 bool swingArmOut(const ModelData& rig, Pose& pose, int upperArm, int hand, const glm::vec3& centre, const glm::vec3& axis, float degrees);
 // The shared humanoid skeleton every rig is matched through: true for the
 // canonical names (UE mannequin style) canonicalBoneName gives a person's
