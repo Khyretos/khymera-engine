@@ -501,7 +501,16 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
     return true;
 }
 
+void RigidBreakables::guardBody(BodyId body, float minImpulse) {
+    if (minImpulse > 0.0f && body != RigidWorld::kNoBody)
+        m_guarded[body] = minImpulse;
+    else
+        m_guarded.erase(body);
+}
+
 void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& contacts) {
+    for (auto g = m_guarded.begin(); g != m_guarded.end();) // a guarded body that went (split, taken) keeps no guard
+        g = m_world.exists(g->first) ? std::next(g) : m_guarded.erase(g);
     m_time += double(dt);
     m_splitsLastStep = 0;
     m_fractures = 0;
@@ -546,7 +555,12 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             // a structure standing fixed takes the whole of what hits it).
             const float reduced = m1 > 0.0f && m2 > 0.0f ? m1 * m2 / std::max(m1 + m2, 1e-6f) : std::max(m1, m2);
             const float impulse = c.speed * reduced;
-            if (impulse < o.options.minImpulse) continue;
+            float least = o.options.minImpulse;
+            if (!m_guarded.empty()) { // guardBody: a carried piece and what it bumps
+                if (const auto g = m_guarded.find(mine); g != m_guarded.end()) least = std::max(least, g->second);
+                if (const auto g = m_guarded.find(other); g != m_guarded.end()) least = std::max(least, g->second);
+            }
+            if (impulse < least) continue;
             const glm::mat4 inv = glm::inverse(m_world.transform(mine));
             const glm::vec3 local = glm::vec3(inv * glm::vec4(c.point, 1.0f));
             int index = -1;

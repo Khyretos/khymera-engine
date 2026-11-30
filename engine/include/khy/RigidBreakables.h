@@ -392,6 +392,10 @@ public:
     // True while the piece stands held by the world: in a static body joined to an anchor (not a loose piece lying
     // still, which is kinematic but not held).
     bool chunkHeld(ObjectId object, uint32_t chunk) const;
+    // A body that light bumps don't damage (a piece someone carries: KD 2026-11-30, a held plank bumping the hut at
+    // 0.5 m/s took 12 N·s, over the hut's 1 N·s, and split out of the hands). Contacts on it, or by it on another
+    // breakable, below `minImpulse` N·s break nothing. 0 takes the guard off; it goes with the body.
+    void guardBody(BodyId body, float minImpulse);
     // True when any of its bodies is awake (moving, or able to). None awake and the same version: no piece of it can
     // have moved since (fixed bodies never move, asleep ones only once woken).
     bool anyAwake(ObjectId object) const;
@@ -646,6 +650,7 @@ private:
     std::map<ObjectId, Object> m_objects;
     ObjectId m_stressTurn = 0; // the weight solve starts after this object next step (stressWorkPerStep)
     std::unordered_map<BodyId, ObjectId> m_owner;
+    std::unordered_map<BodyId, float> m_guarded; // guardBody: the least impulse that damages, per body
     ObjectId m_next = 1;
     double m_time = 0.0;
     size_t m_solidified = 0;

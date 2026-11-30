@@ -40,11 +40,12 @@ B.impact = {
 }
 -- Carrying a piece (carry.lua, CarryModule; Kees 2026-11-30): hold = where it sits in front of the body, live through
 -- carry.tune: ahead (m from the body's middle to its near side), chestUp (m from the feet to its middle), chestFollow (0..1,
--- how much of the chest's bob in the walk and run it goes with: 1 keeps the arms still), holdStiff (1/s
+-- how much of the chest's bob in the walk and run it goes with: 1 keeps the arms still), guard (N·s: lighter bumps break
+-- neither a held piece nor what it bumps; BUILD 2026-11-30, the plank that split out of the hands on the hut), holdStiff (1/s
 -- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
 -- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
 B.carry = {
-  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
+  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, guard = 60, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
            oneSide = 0.30, oneHandY = 0.80, oneAhead = 0.05 },
   -- One hand or two (carry.lua handsFor; Kees 2026-11-30): one if its thickest side a hand closes round is at most wrap m
   -- and its next side at most handSized m, and it is short (a brick) under oneHandKg (+ perStrength a strength point)
@@ -59,7 +60,7 @@ B.carry = {
   -- up: how far up the throw goes for each metre forward. assist: m round the skip a throw is steered in (0 = off);
   -- overRim: m over its rim.
   throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 250, perStrength = 25, range = 5, superRange = 25,
-            up = 1.0, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
+            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
