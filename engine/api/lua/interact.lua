@@ -20,8 +20,11 @@ interact = {}
 ---@return integer id The thing (interact.set, interact.remove)
 function interact.add(thing) end
 
----
-function interact.anims() end
+--- A list of tables {name, length, loop, for} in the file's order; for lists who plays it with the thing
+--- ("player", "npc"). Empty when the thing has none.
+---@param inst InstanceId The model
+---@return table anims The animations
+function interact.anims(inst) end
 
 --- Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
 ---@return integer id The thing, or nil
@@ -57,11 +60,19 @@ function interact.look(settings) end
 ---@return table insts Instance ids, nearest first
 function interact.near(pos, radius, tag) end
 
----
-function interact.play() end
+--- Turns its parts on their pivots. A one-shot stays at its last key until interact.stop; a speed below 0 plays backwards from the end.
+---@param inst InstanceId The model
+---@param name string The animation's name
+---@param settings? table {loop = true, speed = -1}; loop defaults to the animation's own
+---@return number seconds The animation's length
+function interact.play(inst, name, settings) end
 
----
-function interact.playing() end
+--- Nothing comes back while none plays.
+---@param inst InstanceId The model
+---@return string name The animation, or nil
+---@return number seconds Seconds in
+---@return boolean finished A one-shot is at its end
+function interact.playing(inst) end
 
 --- A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit
 --- or use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);
@@ -80,8 +91,9 @@ function interact.remove(id) end
 ---@param changes table {enabled = false}, {pos = Vec}, {actions = {...}}
 function interact.set(id, changes) end
 
----
-function interact.stop() end
+--- Does nothing when no animation plays on it.
+---@param inst InstanceId The model
+function interact.stop(inst) end
 
 --- The copy's own tags when the editor gave it some (Only this copy, "copy:<key>" in interactions.json), else its asset's, in the file's order.
 ---@param inst InstanceId The model
