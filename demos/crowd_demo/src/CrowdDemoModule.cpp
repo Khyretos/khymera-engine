@@ -614,6 +614,11 @@ void CrowdDemoModule::buildTown() {
     m_build.reset(); // a town still building: dropped (its worker finishes first)
     TownOptions o;
     if (const char* v = std::getenv("KHY_TOWN_FLATS"); v && *v) o.furnishFlats = khy::toInt(v) != 0;
+    // A browser plans on one core, where 5 x 5 blocks took over a minute: 3 x 3 there. KHY_TOWN_BLOCKS=<n>: another size.
+#ifdef __EMSCRIPTEN__
+    o.blocks = 3;
+#endif
+    if (const char* v = std::getenv("KHY_TOWN_BLOCKS"); v && *v) o.blocks = std::clamp(khy::toInt(v), 1, 12);
     // Task 156b (TownGrammar.h): KHY_TOWN_VARIED=0 the old ring of alike shops, KHY_TOWN_SUBURB=0 no
     // suburb, KHY_TOWN_SEED=<n> another town (the same n, the same town).
     if (const char* v = std::getenv("KHY_TOWN_VARIED"); v && *v) o.varied = khy::toInt(v) != 0;

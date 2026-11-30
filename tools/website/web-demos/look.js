@@ -24,6 +24,7 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
     if (dead.length) break;
   }
   console.log(dead.length ? `DEAD ${dead[0]}` : "alive");
+  fs.writeFileSync(`/out/${id}-look.console.txt`, lines.join("\n"));
   const grep = new RegExp(process.env.GREP || "warn|error", "i");
   console.log(lines.filter((l) => grep.test(l) && !/rmlui|No sound|microtask|motion sensor/.test(l)).slice(-25).map((l) => l.slice(0, 260)).join("\n"));
   await browser.close();
