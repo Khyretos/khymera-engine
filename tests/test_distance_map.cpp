@@ -234,7 +234,16 @@ TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
     EXPECT_EQ(world.sharedShapeCount(), 1u);
     const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 32, 0.03f);
     const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(r.points, r.indices, 0.02f);
-    for (int i = 0; i < 600; ++i) world.step(1.0f / 60.0f);
+    // While they tumble onto each other too: a ring that is hit see-saws up into the ring that hits it (30 mm for a
+    // frame before every near point counted in the step of a hit, 5 mm since).
+    float deepestEver = 0.0f;
+    for (int i = 0; i < 600; ++i) {
+        world.step(1.0f / 60.0f);
+        for (size_t a = 0; a < bodies.size(); ++a)
+            for (size_t b = 0; b < bodies.size(); ++b)
+                if (a != b) deepestEver = std::max(deepestEver, khy::DistanceMap::deepestInside(feel, world.transform(bodies[a]), map, world.transform(bodies[b])));
+    }
+    EXPECT_LT(deepestEver, 0.012f) << "deepest overlap of two rings at any frame (m)";
     float deepest = 0.0f;
     for (size_t a = 0; a < bodies.size(); ++a) {
         EXPECT_LT(glm::length(world.velocity(bodies[a])), 0.05f) << "ring " << a << " still moves";
