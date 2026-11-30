@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**570 headers, 12154 public declarations, 12148 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**570 headers, 12154 public declarations, 12149 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -217,7 +217,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `LifeSim.h` | A living town (docs/LIVING_TOWN.md): everyone in a khy::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sl… | 41 | 41 |
 | `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 5 |
 | `LightProbes.h` | Learned from, written anew (nothing copied): Majercik, Guertin, Nowrouzezahrai, McGuire 2019, "Dynamic Diffuse Global Illumination with Ray… | 40 | 40 |
-| `LightingBlock.h` | The lighting uniform block every lit shader reads (set 0, binding 0; shaders/lighting_ubo.glsl), as bytes: the same on every backend. | 3 | 2 |
+| `LightingBlock.h` | For a renderer without the many-lights pass (the GL tier draws the 16 key lights only): of the point lights in both lists (Lighting::lights… | 3 | 3 |
 | `ListStep.h` | Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none). | 1 | 1 |
 | `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 54 | 54 |
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
