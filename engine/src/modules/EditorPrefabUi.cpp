@@ -190,7 +190,7 @@ void EditorModule::prefabInspector(const Item& item) {
     }
     const float fs = gui::fontSize();
     const std::string* namePtr = scripts->prefabOf(item.id);
-    gui::spacing();
+    // No extra gap: the sections stack like a drawer (Kees 2026-11-29), Section spaces itself.
     if (!namePtr) {
         ui::Section sec(tb::BoxModel2, "Prefab", true, nullptr);
         ui::explain("Prefab", "A model with parts that come with it everywhere: lights, effects, sounds, other models, and named points "

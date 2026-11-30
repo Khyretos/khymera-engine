@@ -170,6 +170,8 @@ void startLineAt(float y);
 // The icon alone, inline, in its font and orange (or `tint`).
 void icon(Icon icon, uint32_t tint = 0);
 void iconExact(Icon icon, uint32_t colour); // in exactly this colour whatever the icon theme: a colour the user picked
+// An icon `size` pixels high (a header's big icon), as one item of that size; `exact`: the colour as given, as iconExact.
+void iconSized(Icon icon, uint32_t tint, float size, bool exact = false);
 // The tooltip of the last item, shown after the mouse rests on it.
 // Every widget below calls it; use it after plain ImGui calls too.
 void tip(const char* text);

@@ -176,10 +176,16 @@ void EditorModule::idAtRight(const std::string& shown, const std::string& what, 
     if (ui::iconButton(tb::Copy, "copy-id", copyTip)) gui::setClipboardText(copied.c_str());
 }
 
+float EditorModule::inspectorIconSize() const {
+    gui::Font* heading = ui::font(ui::Font::Heading);
+    return std::round(gui::fontLoadedSize(heading) * 1.7f);
+}
+
 void EditorModule::inspectorIcon(ui::Icon icon, uint32_t tint, bool exact, bool group, const std::string& key) {
     gui::pushId("inspIcon");
-    if (exact) ui::iconExact(icon, tint);
-    else ui::icon(icon, tint);
+    // Big, and the title beside it centred on it (Kees 2026-11-29: "the icon of the object is so small, it should be bigger
+    // and centered").
+    ui::iconSized(icon, tint, inspectorIconSize(), exact);
     const bool can = !key.empty();
     if (can) {
         if (gui::isItemHovered() && (gui::isMouseReleased(khy::MouseButton::Right) || gui::isMouseClicked(khy::MouseButton::Left)))

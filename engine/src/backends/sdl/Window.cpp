@@ -146,6 +146,8 @@ std::string windowModeText(const WindowMode& mode) {
 
 Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, orientationHint());
+    // Closing the window comes as SDL_EVENT_WINDOW_CLOSE_REQUESTED only, so setCloseGuard can keep it open.
+    SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     // Tests and demos (KHY_FULL_SPEED_IN_BACKGROUND, see Application): a
     // window without the focus still hears its (virtual) pads.
     if (dev::flag("KHY_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -373,6 +375,10 @@ bool Window::pollEvents(const EventCallback& onEvent) {
         switch (event.type) {
             case SDL_EVENT_QUIT:
                 m_shouldClose = true;
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                // The main window only: a popped-out editor panel's own window closing is not the program closing.
+                if (m_window && event.window.windowID == SDL_GetWindowID(m_window) && !(m_closeGuard && m_closeGuard())) m_shouldClose = true;
                 break;
             case SDL_EVENT_WINDOW_RESIZED:
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -843,6 +849,14 @@ void Window::minimize() {
 
 void Window::toggleMaximize() {
     if (!m_window) return;
+    // A size pinned for the run (KHY_WINDOW, --size) made a window that cannot grow: the desktop maximized its frame while
+    // the picture stayed at the pinned size (Kees 2026-11-29, an ultrawide). Pressing Maximize asks for the whole screen,
+    // so the pin lets go for the rest of the run.
+    if (m_pin.pinned()) {
+        log::get("Window")->info("Maximize: the window was pinned at {} x {} (KHY_WINDOW); it can be resized from now on", m_pin.width, m_pin.height);
+        m_pin = WindowPin{};
+        SDL_SetWindowResizable(m_window, true);
+    }
     if (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(m_window);
     else SDL_MaximizeWindow(m_window);
 }

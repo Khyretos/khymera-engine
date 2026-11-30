@@ -1272,7 +1272,6 @@ void EditorModule::codePage() {
         if (ui::button(tb::ListCheck, "Check scripts", "Check every Lua script of the game and list what it finds in Problems."))
             runCommand("problems.checkScripts");
         if (!c.status.empty()) ui::message(ui::Colour::Bad, c.status.c_str());
-        ui::gap();
         if (ui::section(tb::InfoCircle, "What the Code tab does", false, "Click to open a short list of what the Code tab does while you type: it checks the script, suggests words and shows what a function does.")) {
             ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
                      "as you type (hover one to read it) and listed in Problems: Lua, JSON, YAML, RML, RCSS, C++ and SQL are checked with nothing to install. Ctrl+I asks the AI to change the selected lines (it shows a diff to Accept or Reject); Ctrl+J asks "

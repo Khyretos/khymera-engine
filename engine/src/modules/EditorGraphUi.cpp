@@ -749,7 +749,6 @@ void EditorModule::graphPage() {
                        "A surface's look from nodes: patterns, colours and maths into one Material output. Save bakes it to texture maps "
                        "(materials/<name>/) any model can use."))
             openGraph("new-material");
-        ui::gap();
         if (ui::section(tb::Book, "Examples", true, "Graphs of the play-to-make palette's blocks: open one to see how it is made.",
                         (std::to_string(editor::exampleGraphs().size()) + (editor::exampleGraphs().size() == 1 ? " example" : " examples")).c_str())) {
             if (ui::beginTileGrid("##examples", 13.0f)) {

@@ -1499,14 +1499,20 @@ def mcp_specs(cfg):
 def tool_status(cfg, project=None, timeout=6):
     """What the assistant has to work with, for the panel's pills: the engine's own tools, the manual, the skills and each
     MCP server (asked now: connected with how many tools, or why not)."""
+    # Each pill also lists what is in it ("items": name and what it does), shown when the pill is clicked (Kees 2026-11-30:
+    # "why can I not click it and see the things that are enabled").
     own = len(TOOLS) - len(MANUAL_TOOLS)
-    out = [{"id": "engine", "label": "Engine tools", "group": "engine", "count": own, "ok": True, "why": f"{own} tools: read and change the project, run it, work in the editor"},
-           {"id": "manual", "label": "Manual", "group": "manual", "count": 0, "ok": True, "why": "searches the engine's manual and lessons"}]
+    out = [{"id": "engine", "label": "Engine tools", "group": "engine", "count": own, "ok": True, "why": f"{own} tools: read and change the project, run it, work in the editor",
+            "items": [{"name": n, "about": d} for n, d in TOOLS.items() if n not in MANUAL_TOOLS]},
+           {"id": "manual", "label": "Manual", "group": "manual", "count": 0, "ok": True, "why": "searches the engine's manual and lessons",
+            "items": [{"name": n, "about": TOOLS[n]} for n in sorted(MANUAL_TOOLS) if n in TOOLS]}]
     claude = any(m.get("provider") == "anthropic" for m in cfg.get("models") or [])
     out.append({"id": "web", "label": "Web search", "group": "web", "count": 0, "ok": claude, "why": "Claude searches the web itself (billed by Anthropic per search); "
                 "not available to your own server's models" if claude else "needs a Claude model, or a search MCP server"})
-    skills = sorted(list_skills(project))
-    out.append({"id": "skills", "label": "Skills", "group": "skills", "count": len(skills), "ok": bool(skills), "why": ", ".join(skills) or "none found"})
+    found = list_skills(project)
+    skills = sorted(found)
+    out.append({"id": "skills", "label": "Skills", "group": "skills", "count": len(skills), "ok": bool(skills), "why": ", ".join(skills) or "none found",
+                "items": [{"name": n, "about": found[n].get("description", "")} for n in skills]})
     for spec in mcp_specs(cfg):
         name = str(spec.get("name") or "MCP")
         srv = None
@@ -1514,8 +1520,10 @@ def tool_status(cfg, project=None, timeout=6):
             spec = {**spec, "timeout": timeout}
             srv = McpServer(spec) if spec.get("command") else McpHttpServer(spec)
             srv.start()
-            adds = [t["name"] for t in srv.tools if t["name"] not in TOOLS and t["name"] not in khy_agent.OPS]  # as turn() takes them
+            added = [t for t in srv.tools if t["name"] not in TOOLS and t["name"] not in khy_agent.OPS]  # as turn() takes them
+            adds = [t["name"] for t in added]
             out.append({"id": name, "label": name, "group": "mcp", "count": len(adds), "ok": True,
+                        "items": [{"name": t["name"], "about": str(t.get("description") or "").strip()[:400]} for t in added],
                         "why": f"MCP server: adds {len(adds)} tools" + (": " + ", ".join(adds)[:300] if adds else "") +
                                (f" ({len(srv.tools) - len(adds)} are the engine's own: those run here, on this project)" if len(adds) < len(srv.tools) else "")})
         except Exception as e:  # noqa: BLE001  (one server's trouble is that pill's text)

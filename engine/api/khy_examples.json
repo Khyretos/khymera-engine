@@ -4,9 +4,9 @@
  "counts": {
   "examples": 74,
   "functions_shown": 268,
-  "functions": 1074,
+  "functions": 1081,
   "tables_shown": 61,
-  "tables": 98
+  "tables": 99
  },
  "chapters": [
   {
@@ -2766,6 +2766,7 @@
    "example:cookbook/recipes/play/bat",
    "example:cookbook/recipes/play/ouch"
   ],
+  "impact": [],
   "input": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
@@ -4362,6 +4363,7 @@
   "gen",
   "graph",
   "hearing",
+  "impact",
   "interact",
   "materials",
   "online",

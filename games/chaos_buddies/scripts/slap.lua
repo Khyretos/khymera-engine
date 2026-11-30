@@ -150,8 +150,10 @@ local function slap(person, cs, aimed, contact)
     smackSound(hitSomeone, k)
     if fx then fx.play("sparks", contact and contact.at or hitSomeone + Vec(0, 0.35, 0), { normal = contact and contact.normal or dir * -1 }) end
     if fx and k > 0.5 then fx.play("dust", hitSomeone) end
-    if person.id == "p1" and camera.shake then camera.shake(0.12 + 0.3 * k, 0.18) end
-    if shared.cb.hitStop and k > 0.5 then shared.cb.hitStop(sweet and 5 or 3) end
+    -- the engine's impact feedback (data/impact.json): shake, impact frames, speed lines; a sweet spot hits hardest
+    shared.cb.impact(sweet and "cb_slap_sweet" or "cb_slap", contact and contact.at or hitSomeone, contact and contact.normal or dir * -1,
+      sweet and 1 or (0.25 + 0.75 * k))
+    if slide then shared.cb.speedLines(0.7, 0.35) end
   end
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
   for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do
@@ -556,7 +558,7 @@ local function hurt(person, from, push, amount, why)
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
   shared.cb.dropCarried(person.id, dir * push * 0.6 + Vec(0, 2, 0))
-  if camera.shake then camera.shake(math.min(1, push / 12), 0.35) end
+  if camera.shake and not shared.cb.impact then camera.shake(math.min(1, push / 12), 0.35) end -- (the hit's own impact shakes)
   if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why) end
 end
 -- The team of whoever did it ("rival" is blue): shots never hurt your own

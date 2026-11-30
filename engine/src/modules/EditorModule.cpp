@@ -83,12 +83,14 @@ void EditorModule::init(Application& app) {
         return;
     }
     if (const char* e = dev::env("KHY_EDITOR"); e && *e == '1') m_openAtStart = true;
+    app.window().setCloseGuard([this] { return askBeforeClose(); });
     // The scene view's mouse (and the tool keys) are the editor's while it is open (EditorViewport.cpp).
     if constexpr (dev::kEnabled) m_eventClaim = app.addEventClaim([this](const InputEvent& e) { return claimEvent(e); });
 }
 
 void EditorModule::shutdown() {
     if (!m_app) return;
+    m_app->window().setCloseGuard({});
     if (m_menuHooked) sourceControlOnClose(); // G151: the session's work kept as a restore point (Git off)
     if (m_menuHooked) {
         rememberPanels();
@@ -1465,6 +1467,12 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
         inspectorIcon(shown, tint, exact, false, m_selected.kind == Item::Kind::Model && sm ? sm->placedKey(m_selected.id) : std::string());
     }
     gui::sameLine();
+    // The name sits in the middle of the icon's height.
+    const float rowTop = gui::cursorPosY();
+    ui::pushFont(ui::font(ui::Font::Heading));
+    const float nameHeight = gui::frameHeight();
+    gui::popFont();
+    gui::setCursorPosY(rowTop + std::max(0.0f, std::round((inspectorIconSize() - nameHeight) * 0.5f)));
     if (m_inspRenaming) {
         if (m_inspRenameFocus) {
             gui::setKeyboardFocusHere();
@@ -1841,6 +1849,7 @@ void EditorModule::renderUi() {
     sourceControlTick();  // Source Control (EditorSourceControlUi.cpp, G151)
     sourceControlPanel();
     ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
+    closeAskWindow(); // closing with unsaved changes asks first
     assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)
     {

@@ -1,0 +1,82 @@
+table: impact
+module: ScriptModule
+tip: How a hit feels - shake by force, hit-stop, speed lines, a flash, particles and a sound from one call.
+doc: |
+  One call per hit (khy/ImpactFeedback.h, docs/IMPACT.md; Kees 2026-11-29: "the hits don't sound or feel impactful").
+  The kind of hit picks the amounts, the force (0..1) scales them: camera shake, a short hit-stop (the game almost
+  stops for a few hundredths of a second so the blow reads), radial speed lines, a light flash, a particle effect
+  and a sound event at the hit. Built-in kinds: blunt, slap, bullet, blast, break; impact.define changes them or adds
+  a game's own. The player's Reduce motion setting turns the shake and the lines off; impact.scale is for a game's
+  own "screen shake" setting.
+page: docs/IMPACT.md
+functions:
+- name: hit
+  tip: One hit at a spot; returns what it did (shake, hit_stop, lines, flash).
+  doc: |
+    Shakes the camera, holds the game a moment, shows speed lines, flashes a light, plays the kind's particle effect
+    and sound at the hit, each by the kind's amount times force. fx = false or sound = false leaves those out (a
+    game that plays its own).
+  params:
+  - name: opts
+    type: table
+    doc: The hit
+    fields:
+    - {name: at, type: Vec, doc: "Where it hit"}
+    - {name: normal, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Out of the surface (for the particles)"}
+    - {name: force, type: number, optional: true, default: "0.5", doc: "0..1: a tap .. the hardest hit"}
+    - {name: kind, type: string, optional: true, default: "\"blunt\"", doc: "blunt, slap, bullet, blast, break or a defined one"}
+    - {name: fx, type: boolean, optional: true, default: "true", doc: "false: no particles"}
+    - {name: sound, type: boolean, optional: true, default: "true", doc: "false: no sound"}
+    - {name: viewer, type: "number|number[]", optional: true, default: "every view", doc: "Split screen: the players whose views shake, show lines and stop (the hitter and the one hit)"}
+  returns:
+  - {name: did, type: table, doc: "{shake, hit_stop, lines, flash}: the amounts used"}
+  example: impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = "blunt" }
+- name: define
+  tip: Changes or adds a kind of hit; fields left out keep their value.
+  doc: |
+    Every amount is at force 1. shake 0..1 and shake_seconds; hit_stop (real seconds, 0..0.5) at hit_stop_speed
+    (the game's speed meanwhile, 0.05) above hit_stop_from (force); lines 0..1 and lines_seconds; flash (a light's
+    intensity) and flash_range; fx and sound (names, or false for none). A new kind starts as blunt.
+  params:
+  - {name: kind, type: string, doc: "The kind's name"}
+  - {name: settings, type: table, doc: "Any of the fields above"}
+  returns: []
+  example: impact.define("slap", { shake = 0.5, hit_stop = 0.12, lines = 0.8 })
+- name: get
+  tip: A kind's fields, or nil.
+  doc: The kind's settings as impact.define takes them.
+  params: [{name: kind, type: string, doc: "The kind"}]
+  returns: [{name: settings, type: table|nil, doc: "Its fields"}]
+- name: kinds
+  tip: The names of every kind.
+  doc: The built-in kinds and the ones a game defined.
+  params: []
+  returns: [{name: names, type: "string[]", doc: "{\"blast\", \"blunt\", ...}"}]
+- name: scale
+  tip: Turns all shake, hit-stop, lines, flash or particles up or down (0..2); returns them.
+  doc: For a game's own setting. Each scale multiplies every kind's amount; with no table it only reads them.
+  params:
+  - name: scales
+    type: table
+    optional: true
+    doc: Any of shake, hit_stop, lines, flash, fx (0..2)
+  returns: [{name: scales, type: table, doc: "The scales now"}]
+  example: impact.scale{ shake = 0.5 }
+- name: lines
+  tip: Speed lines on their own (a throw, a dash), strength 0..1 for seconds.
+  doc: Radial lines from the screen's edges, fading out over seconds. Off with Reduce motion.
+  params:
+  - {name: strength, type: number, doc: "0..1"}
+  - {name: seconds, type: number, optional: true, default: "0.25", doc: "How long"}
+  - {name: viewer, type: "number|number[]", optional: true, default: "every view", doc: "Split screen: whose views"}
+  returns: []
+- name: speed
+  tip: A player's speed now - 1, or a split-screen hit-stop's speed.
+  doc: |
+    In split screen impact.hit does not slow the game; each player it names gets a short stop instead. A game's player
+    code multiplies its animation and movement by this (C++: ScriptModule::impactSpeed). With one view it is always 1
+    (the whole game slows instead).
+  params:
+  - {name: player, type: number, optional: true, default: "1", doc: "1..4"}
+  returns: [{name: speed, type: number, doc: "0.05..1"}]
+  example: local dt = dt * impact.speed(2)

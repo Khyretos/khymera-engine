@@ -419,6 +419,14 @@ class Pills(unittest.TestCase):
         groups = [json.loads(line)["group"] for line in out.getvalue().splitlines()]
         self.assertEqual(groups[:4], ["engine", "manual", "web", "skills"])
 
+    def test_a_pill_lists_what_is_in_it(self):
+        pills = {p["id"]: p for p in khy_assistant.tool_status({"models": []})}
+        engine = pills["engine"]["items"]
+        self.assertEqual(len(engine), pills["engine"]["count"])
+        self.assertTrue(all(i["name"] and i["about"] for i in engine))
+        self.assertEqual({i["name"] for i in pills["manual"]["items"]}, khy_assistant.MANUAL_TOOLS)
+        self.assertEqual(len(pills["skills"]["items"]), pills["skills"]["count"])
+
 
 class ShowTest(unittest.TestCase):
     def test_a_shown_picture_is_kept_once_and_the_answer_comes_back(self):

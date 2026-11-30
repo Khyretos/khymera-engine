@@ -44,6 +44,7 @@ void ScriptModule::bindCamera() {
     ScriptVM& vm = *m_vm;
     m_app->setCameraDirector([this](Camera& camera, float dt) {
         const CameraDirector::Result r = m_director.update(dt, camera);
+        shakeViews(dt); // impact.hit in split screen: each player's own view
         if (r.finished) m_cameraDone = true; // the CameraDone hook runs at the next update, before Think
         bool changed = r.changed;
         // E9: the scene's camera (camera.use, or the editor's "The game looks from here") when no cutscene plays.

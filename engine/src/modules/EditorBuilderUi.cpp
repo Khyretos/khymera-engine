@@ -107,16 +107,32 @@ bool EditorModule::surfaceHit(const glm::vec3& origin, const glm::vec3& directio
     return true;
 }
 
+// Where a placed or dropped thing lands for a ray from the camera: on the floor under what the ray meets. A ray that
+// meets a wall (or a see-through wall cut away for the camera) goes down from just in front of it onto the floor, not up
+// the wall (Kees's PC 2026-11-30: a bike dropped on the floor landed 1.39 m up, at the same spot twice). A ray at the sky
+// goes 8 m out and down (2026-11-29: the bike hung in the air). Nothing below: the ground plane.
+glm::vec3 EditorModule::landingSpot(const Ray& ray) const {
+    glm::vec3 at;
+    const bool hit = m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at);
+    if (!hit) {
+        const float t = rayPlaneY(ray, 0.0f);
+        if (t > 0.0f) return ray.at(t);
+        at = ray.at(8.0f);
+    } else {
+        at -= glm::normalize(ray.direction) * 0.05f; // in front of the surface the ray met
+    }
+    glm::vec3 below;
+    if (m_prefs.surfaceSnap && surfaceHit(at + glm::vec3(0.0f, 0.05f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 0, below)) return below;
+    at.y = 0.0f;
+    return at;
+}
+
 // Where the middle of the scene view looks: on the surface there (Land on surfaces), else on the ground plane, snapped like a drop.
 uint32_t EditorModule::placeAtViewCentre(const std::string& asset) {
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return 0;
     const Ray ray = screenToRay(glm::vec2(0.5f), glm::vec2(1.0f), view, proj);
-    glm::vec3 at;
-    if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
-        const float t = rayPlaneY(ray, 0.0f);
-        at = ray.at(t > 0.0f ? t : 8.0f);
-    }
+    glm::vec3 at = landingSpot(ray);
     if (m_prefs.snap) {
         at.x = snapTo(at.x, m_prefs.snapMove);
         at.z = snapTo(at.z, m_prefs.snapMove);
@@ -873,10 +889,7 @@ bool EditorModule::groundUnder(const glm::vec4& rect, glm::vec2 mouse, glm::vec3
     if (!viewMatrices(view, proj)) return false;
     const glm::vec2 local((mouse.x - rect.x) / rect.z, (mouse.y - rect.y) / rect.w);
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
-    if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
-        const float t = rayPlaneY(ray, 0.0f);
-        at = ray.at(t > 0.0f ? t : 8.0f);
-    }
+    at = landingSpot(ray);
     if (m_prefs.snap != gui::keyCtrl()) {
         at.x = snapTo(at.x, m_prefs.snapMove);
         at.z = snapTo(at.z, m_prefs.snapMove);

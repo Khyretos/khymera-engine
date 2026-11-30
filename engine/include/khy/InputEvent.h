@@ -54,6 +54,12 @@ enum class Mod : uint16_t {
 };
 constexpr uint16_t operator&(uint16_t a, Mod b) { return a & static_cast<uint16_t>(b); }
 constexpr uint16_t operator|(Mod a, Mod b) { return static_cast<uint16_t>(a) | static_cast<uint16_t>(b); }
+// The modifier keys held down (Shift, Ctrl, Alt, Super), without Caps Lock and Num Lock: those are states that stay on,
+// so "no modifier held" must not count them (Kees 2026-11-29: W and E did nothing in the editor with Num Lock on).
+constexpr uint16_t heldMods(uint16_t mods) {
+    return static_cast<uint16_t>(mods & (static_cast<uint16_t>(Mod::Shift) | static_cast<uint16_t>(Mod::Ctrl) | static_cast<uint16_t>(Mod::Alt) |
+                                         static_cast<uint16_t>(Mod::Super)));
+}
 
 // One input event: its type, modifiers and values.
 struct InputEvent {

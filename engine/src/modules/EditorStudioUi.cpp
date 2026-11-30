@@ -116,6 +116,14 @@ struct StudioState {
     glm::mat4 waitingPlace{ 1.0f };
     bool isolate = false;
     std::vector<ModelModule::InstanceId> hidden;
+    // The plain stage (Kees 2026-11-29: "why not just open a new scene with a simple plane to test the bones and bike"):
+    // the posed thing goes far from the level, everything else is hidden, so only the character, the thing and the grid
+    // show. Its place in the level comes back when the stage is left. The points are kept in the thing's own space, so
+    // they are the same on the stage and in the level.
+    bool stage = false;
+    ModelModule::InstanceId stagedThing = 0;
+    glm::mat4 stageFrom{ 1.0f };
+    bool stageIsolated = false; // the stage turned Isolate on (so leaving it turns it off again)
     bool handedOff = false;  // the Clip Viewer drives the copy now
     bool tabShown = false;   // the Studio's tab was in front last frame
     // The player.
@@ -340,7 +348,7 @@ void EditorModule::studioIsolate(bool on) {
     if (!models) return;
     if (on) {
         for (const ModelModule::InstanceId id : models->instanceIds())
-            if (id != s.instance && models->instanceVisible(id)) {
+            if (id != s.instance && id != s.poseOn && models->instanceVisible(id)) {
                 models->setVisible(id, false);
                 s.hidden.push_back(id);
             }
@@ -360,6 +368,7 @@ void EditorModule::studioPlayCheck() {
 void EditorModule::studioClear() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    studioStage(false);
     studioIsolate(false);
     if (models && s.instance) {
         models->setBoneWorldOverride(s.instance, {});
@@ -421,6 +430,18 @@ bool EditorModule::studioFrame() {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     glm::vec3 lo, hi;
     if (!models || !s.instance || !models->instanceBounds(s.instance, lo, hi)) return false;
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.7f);
+    return true;
+}
+
+bool EditorModule::studioFrameThing(uint32_t instance) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    glm::vec3 lo, hi;
+    if (!models || !instance || models->instanceModel(instance) == 0 || !models->instanceBounds(instance, lo, hi)) return false;
+    // Room for the rider: two metres above the thing's top.
+    hi.y = std::max(hi.y, lo.y + 2.0f);
     if (!m_freeCam) setFreeCamera(true);
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
     m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.7f);
@@ -573,7 +594,7 @@ void EditorModule::studioTick() {
     // otherwise undo it at once (mouse pass 2026-11-29). What appears later (a spawned crate) is hidden too.
     if (s.isolate && models) {
         for (const ModelModule::InstanceId id : models->instanceIds())
-            if (id != s.instance && models->instanceVisible(id)) {
+            if (id != s.instance && id != s.poseOn && models->instanceVisible(id)) {
                 models->setVisible(id, false);
                 if (std::find(s.hidden.begin(), s.hidden.end(), id) == s.hidden.end()) s.hidden.push_back(id);
             }
@@ -664,10 +685,46 @@ bool EditorModule::studioPoseOn(uint32_t instance) {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models || !s.instance || !instance || instance == s.instance || !models->instanceModel(instance)) return false;
+    if (s.stage && s.stagedThing != instance) studioStage(false); // the stage holds one thing at a time
     s.poseOn = instance;
     s.guessesFor = 0;
     s.handedOff = false;
+    // Isolate keeps what the copy sits on (Kees 2026-11-29: Isolate hid the bike too).
+    if (auto it = std::find(s.hidden.begin(), s.hidden.end(), instance); it != s.hidden.end()) {
+        models->setVisible(instance, true);
+        s.hidden.erase(it);
+    }
     return true;
+}
+
+void EditorModule::studioStage(bool on) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    if (on && s.poseOn && !s.stage) {
+        s.stage = true;
+        s.stagedThing = s.poseOn;
+        s.stageFrom = models->transform(s.poseOn);
+        // Far from any level (2 km out), on the ground plane where the editor's grid is drawn, turned as it was.
+        glm::mat4 at = s.stageFrom;
+        at[3] = glm::vec4(2000.0f, 0.0f, 2000.0f, 1.0f);
+        models->setTransform(s.poseOn, at);
+        s.stageIsolated = !s.isolate;
+        if (!s.isolate) studioIsolate(true);
+        // Frame the thing where it now stands: the copy only follows it on the next pose tick, so framing the copy
+        // here looked at the old spot (Kees's PC 2026-11-30).
+        studioFrameThing(s.poseOn);
+        s.note = "On the plain stage: only the character and the thing show. Leave the stage to put the thing back in the level.";
+    } else if (!on && s.stage) {
+        s.stage = false;
+        if (s.stagedThing && models->instanceModel(s.stagedThing) != 0) models->setTransform(s.stagedThing, s.stageFrom);
+        const ModelModule::InstanceId back = s.stagedThing;
+        s.stagedThing = 0;
+        if (s.stageIsolated && s.isolate) studioIsolate(false);
+        s.stageIsolated = false;
+        s.note.clear();
+        studioFrameThing(back); // the view goes back with the thing, not left on the empty stage
+    }
 }
 
 bool EditorModule::studioPosePoint(const std::string& name) {
@@ -1392,6 +1449,7 @@ void EditorModule::studioPoseBody() {
     if (s.poseOn) {
         gui::sameLine();
         if (ui::button(tb::X, "Stop posing", "Take the copy off the thing and back to the clips.")) {
+            studioStage(false);
             s.poseOn = 0;
             if (auto* m = m_app->getModule<ModelModule>()) m->setTransform(s.instance, studioPlace());
             return;
@@ -1406,6 +1464,12 @@ void EditorModule::studioPoseBody() {
     gui::text("On %s", thing.c_str());
     gui::sameLine();
     gui::textDisabled("(%s)", s.poseKey.c_str());
+    bool stage = s.stage;
+    if (ui::toggle(tb::Square, "Plain stage", &stage, "Plain stage",
+                   "Pose away from the level: the thing and the character go to an empty spot with only the ground grid, everything else is "
+                   "hidden. Press it again (or Stop posing) and the thing is back where it was. The points are the thing's own, so they are "
+                   "the same here and in the game; Save interactions keeps them."))
+        studioStage(stage);
     // The clip it sits in: the seat's own (interactions.json "clip"), picked from the body's clips; none picked, the
     // first of RiderRig::kDefaultSitClips the body has. Nothing about the clip is fixed in code (pass 2026-11-29).
     if (s.rider) {
@@ -1510,7 +1574,9 @@ void EditorModule::studioBoneList() {
         gui::setCursorPosX(gui::cursorPosX() + float(std::min(depth[b], 24)) * fs * 0.6f);
         const bool isPicked = int(b) == pickedBone;
         const std::string turned = own ? std::string(interact::kBoneRotationPrefix) + rotationName(*s.rig, int(b)) : std::string();
-        const bool hasTurn = own && own->find(turned) >= 0;
+        // Picking a bone adds its handle unturned; it says "turned" once E has turned it (Kees's PC 2026-11-30).
+        const int at = own ? own->find(turned) : -1;
+        const bool hasTurn = at >= 0 && glm::length(own->shapes[size_t(at)].rotationDegrees) > 0.01f;
         if (gui::selectable(hasTurn ? (name + "  (turned)").c_str() : name.c_str(), isPicked)) {
             if (studioPoseBone(int(b), false)) studioFrameBone(int(b));
         }

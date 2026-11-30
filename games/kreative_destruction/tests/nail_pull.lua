@@ -3,6 +3,7 @@
 -- --frames 340 --scripts <folder>/scripts with KHY_OPTION_SAVE=off (KHY_OPTION_SIDECAM=1: a side camera; --shots every
 -- 2 frames make the clip). He steps up to the nail and turns to it (player.stand), the claw goes on it; TEST lines: a
 -- sweet-spot pull (whole nail out), then a full-force pull off the sweet spot on the next nail (half out).
+-- Runs on the plank hut: run with KHY_OPTION_HUT_MODEL=none (the level's Synty shed has other nails).
 local f, holding, a, b = 0, false, nil, nil
 shared.tools.fakeInput = { held = function(x) return x == "aim" and holding end, pressed = function() return false end }
 local N = shared.nails

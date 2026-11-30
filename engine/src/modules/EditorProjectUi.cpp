@@ -342,7 +342,6 @@ void EditorModule::historyPanel() {
         }
         ui::endSection();
     }
-    ui::gap();
     if (ui::section(tb::Camera, "Restore points", true, "A restore point keeps every text file of the project as it is now. Putting the project back to one restores the files that changed or went missing; files made since stay.")) {
         ui::fillNext();
         gui::inputTextWithHint("##pointlabel", "name it, e.g. before the big change", s.pointLabel, sizeof s.pointLabel);
@@ -425,7 +424,6 @@ void EditorModule::historyPanel() {
             gui::endTable();
         }
     }
-    ui::gap();
     if (ui::section(tb::ListDetails, "Project events", false, "What the editor and the tools did to this project, newest first (.khy/history.jsonl).")) {
         for (const nlohmann::json& e : s.events) {
             const std::string line = niceTime(e.value("t", std::string())) + "  " + e.value("event", std::string());

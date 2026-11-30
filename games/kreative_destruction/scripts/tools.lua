@@ -104,16 +104,21 @@ local function materialAt(hit)
     local m = carry.materialAt(hit.body, hit.pos)
     if m then return m end
   end
+  -- the part the hit is in, else the nearest within 6 cm (not the first one that close: a hinge's margin must not take a
+  -- hit on the board beside it, BUILD 2026-11-30)
+  local best, bestD = nil, 0.06
   for _, st in pairs(shared.structures or {}) do
     local o = st.origin
     for _, p in ipairs(st.parts) do
       local d = hit.pos - (o + p.pos)
       local h = p.size * 0.5
-      if math.abs(d.x) <= h.x + 0.06 and math.abs(d.y) <= h.y + 0.06 and math.abs(d.z) <= h.z + 0.06 then
-        return p.material
-      end
+      local ox, oy, oz = math.max(0, math.abs(d.x) - h.x), math.max(0, math.abs(d.y) - h.y), math.max(0, math.abs(d.z) - h.z)
+      local out = math.sqrt(ox * ox + oy * oy + oz * oz)
+      if out <= bestD then best, bestD = p, out end
+      if out == 0 then return p.material end
     end
   end
+  if best then return best.material end
   return SOUND_TO_MAT[matName[hit.material] or ""] or "stone"
 end
 shared.tools.materialAt = materialAt
@@ -149,8 +154,13 @@ local function land(t, target, rel)
   local loud = math.min(1, 0.4 + 0.15 * t.power)
   audio.event(how.sound, { pos = hit.pos, intensity = loud })
   fx.play(how.chips, hit.pos, { normal = hit.normal, scale = 0.6 + 0.2 * t.power })
-  if mat == "steel" and not t.steel then
-    hook.Run("ToolHit", t, hit, 0, mat) -- a hammer rings off steel: nothing breaks (D-41)
+  -- A hammer rings off steel: nothing breaks (D-41). A heavy one (the sledge, power 3+) on a hinge, a handle or a roof
+  -- sheet still drives through: the blast below breaks what is weak around it (the boards the hinge is on); the
+  -- steel's own bonds hold (BUILD 2026-11-30: sweet-spot sledge hits on the shed door "show sparks but no damage").
+  local heavy = (t.power or 1) >= B.heavyTool
+  if mat == "steel" and not t.steel and not heavy then
+    if impact and impact.hit then impact.hit { at = hit.pos, normal = hit.normal, force = B.impactForce(t, rel, 0), kind = "ring", fx = false } end
+    hook.Run("ToolHit", t, hit, 0, mat)
     return
   end
   if t.steel and t.kind == "breaker" and mat ~= "steel" then
@@ -163,7 +173,14 @@ local function land(t, target, rel)
   -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
   local broken = breakable.blast(hit.pos - hit.normal * 0.01, radius, power, push)
   if broken > 40 then fx.play("dust", hit.pos, { normal = hit.normal, scale = 0.5 + 0.1 * t.power }) end
-  if t.shake > 0 and camera.shake then camera.shake(t.shake, 0.2) end
+  if impact and impact.hit then
+    -- the engine's impact feedback (B.impact): shake, hit-stop and speed lines by force; the material's chips and sound
+    -- above stay, the kind adds a heavier layer
+    local kind = t.impact or (t.kind == "breaker" and "breaker") or "hammer"
+    impact.hit { at = hit.pos, normal = hit.normal, force = B.impactForce(t, rel, broken), kind = kind, fx = false }
+  elseif t.shake > 0 and camera.shake then
+    camera.shake(t.shake, 0.2)
+  end
   hook.Run("ToolHit", t, hit, broken, mat, rel)
 end
 
@@ -214,7 +231,11 @@ local function detonate(t)
       fx.play("explosion", c.pos, { scale = 1.0 })
       audio.event("explosion", { pos = c.pos, intensity = 1 })
     end
-    if camera.shake then camera.shake(t.shake, 0.5) end
+    if impact and impact.hit and list[1] then
+      impact.hit { at = list[1].pos, force = math.min(1, 0.6 + 0.1 * #list), kind = "c4", fx = false }
+    elseif camera.shake then
+      camera.shake(t.shake, 0.5)
+    end
     print(("C4: %d charge(s) went off, %d bonds broken"):format(#list, broken))
     hook.Run("ToolHit", t, { pos = list[1].pos, normal = Vec(0, 1, 0) }, broken, "stone")
   end)
@@ -282,17 +303,22 @@ hook.Add("Init", "tools.start", function()
   equip(S.tools[S.tool] and S.tool or "claw")
 end)
 
+-- The kinds of hit this game feels (B.impact, the engine's impact.define).
+if impact and impact.define then
+  for name, k in pairs((B.impact or {}).kinds or {}) do impact.define(name, k) end
+end
+
 shared.tools.use = { breaker = breakerTick, stick = stickCharge, detonate = detonate } -- tests
 
 -- The charge meter (Kees 2026-11-28): a bar under the crosshair while a swing charges, the sweet spot a green band on
 -- it; the fill turns white inside the sweet spot. What you can edit: CHARGE_METER below (its place and size).
-local CHARGE_METER = { below = 4, width = 9, height = 0.9 } -- below the middle, width, height: % of the screen
+local CHARGE_METER = { below = 5, width = 14, height = 1.6 } -- below the middle, width, height: % of the screen
 local meter = ui.open(([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; }
   div { display: block; }
-  #bar { position: absolute; left: %.1f%%; top: %.1f%%; width: %.1f%%; height: %.1f%%; min-height: 6dp; border-radius: 3dp;
-         background-color: #00000088; border-width: 1dp; border-color: #ffffff66; display: none; }
+  #bar { position: absolute; left: %.1f%%; top: %.1f%%; width: %.1f%%; height: %.1f%%; min-height: 10dp; border-radius: 4dp;
+         background-color: #000000aa; border-width: 2dp; border-color: #ffffffcc; display: none; }
   #sweet { position: absolute; top: 0dp; height: 100%%; background-color: #7cf08a99; }
   #fill { position: absolute; left: 0dp; top: 0dp; height: 100%%; width: 0%%; background-color: #ffd84a; border-radius: 3dp; }
   #fill.sweet { background-color: #ffffff; }

@@ -41,15 +41,7 @@ end
 
 shared.cb.isDown = function(who) return downs[who] ~= nil end
 
--- Hit-stop (CB 2026-11-26): the whole game holds still for a few frames when a hit lands, so the impact reads
--- before the body moves (as fighting games do). Counted in frames, so it is the same at any speed.
-local stopFrames, stopWas = 0, 1
-shared.cb.hitStop = function(frames)
-  if not khy.timeScale or (frames or 0) <= stopFrames then return end
-  if stopFrames == 0 then stopWas = khy.timeScale() end
-  stopFrames = frames
-  khy.timeScale(0.05)
-end
+-- Hit-stop: the engine's impact feedback now (scripts/_impact.lua, data/impact.json), with the shake and speed lines.
 
 -- A slap that does not knock you out (CB 2026-11-26, "the fun of CB is slaps and ragdolls"): the body takes it
 -- in the powered ragdoll and its own steps catch it (a stagger), you have no input till it stands again, and
@@ -78,7 +70,7 @@ shared.cb.stagger = function(who, from, push, why)
     person.down(true)
     staggers[who] = { at = khy.time(), body = body }
   end
-  shared.cb.hitStop((K.hitstop_frames or {})[1] or 3)
+  shared.cb.impact("cb_stagger", person.pos() + Vec(0, 1.4, 0), nil, math.min(1, (push or 4) / 8))
   return true
 end
 shared.cb.isStaggered = function(who) return staggers[who] ~= nil end
@@ -108,11 +100,10 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   if person.loseGrip then person.loseGrip() end
   person.down(true)
   downs[who] = { at = khy.time(), body = body, why = why }
-  shared.cb.hitStop((K.hitstop_frames or {})[2] or 6)
+  shared.cb.impact("cb_knockout", me + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + (push or 6) / 16)) -- shake, impact frames, speed lines
   -- The camera stays yours (Kees 2026-11-25 23:21: it never moves on its own): it follows the body, which
   -- Think keeps the feet on, and what is in the way is cut away round you. The old side camera held still
   -- while the body flew out of its view (cloud frame 2026-11-26, PROOF=c4throw: no player on screen).
-  if camera.shake then camera.shake(0.8, 0.5) end
   print(string.format("knockout: %s knocked out by %s", who, tostring(why)))
   hook.Run("CbKnockedOut", who, why)
   return true
@@ -135,10 +126,6 @@ local function infoOf(body)
 end
 
 hook.Add("Think", "cb.knockout", function()
-  if stopFrames > 0 then
-    stopFrames = stopFrames - 1
-    if stopFrames == 0 then khy.timeScale(stopWas) end
-  end
   for who, s in pairs(staggers) do
     local person = shared.cb.people[who]
     local info = infoOf(s.body)

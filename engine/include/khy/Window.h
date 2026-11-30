@@ -175,6 +175,11 @@ public:
     // Ends the run loop after this frame, as closing the window would
     // (a demo's scripted tour finishing, a Quit button).
     void requestClose() { m_shouldClose = true; }
+    // Learned from (idea only, no code copied): Godot's "Handling quit requests", https://docs.godotengine.org/en/stable/tutorials/inputs/handling_quit_requests.html
+    // Asked when the user closes the window (the desktop's close button, Alt+F4, the compositor's close): true keeps
+    // it open, as the editor does to ask about unsaved changes first (Godot and Unity ask the same). requestClose,
+    // postQuit and a terminal's Ctrl+C are not asked.
+    void setCloseGuard(std::function<bool()> guard) { m_closeGuard = std::move(guard); }
     // The title it was made with (the game's name), or the one setTitle gave it.
     const std::string& title() const { return m_title; }
     // A new title for the window (a Lua project run by the starter game's program shows its own name, not "Starter Game").
@@ -326,6 +331,7 @@ private:
     std::vector<std::string> m_vulkanLibraryNotes;
     bool m_shouldClose = false;
     bool m_quitOnEscape = true;
+    std::function<bool()> m_closeGuard;
     bool m_resized = false;
     int m_seenWidth = 0, m_seenHeight = 0; // the size in pixels the last pump saw (a resize its event never said)
     MouseState m_mouseState;

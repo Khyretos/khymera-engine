@@ -38,6 +38,8 @@ bool g_linear = false;
 // token, and its shape. The tokens keep their meaning in every theme (Night,
 // Plum, Panel: backgrounds from the bars to raised; Violet: fills that carry
 // text; Lilac: small highlights; Mist, Muted: text), so a light theme has
+// (Orange is each theme's highlight: the engine's ignition orange in Khymera, everywhere else the theme's own second
+// colour made darker, Kees 2026-11-29: "the highlighting colour of each theme is their secondary colour but darker"),
 // light "Night" and dark "Mist". All text is Mist, so every fill a theme
 // names has to read under it (tests/test_editor_ui.cpp measures that).
 struct Look {
@@ -81,27 +83,27 @@ constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
     // The brand (kk palette: night, plum, violet, lilac, neon, orange,
     // mist). Text is mist on night and plum; violet is for fills with
     // text on them, lilac for small highlights (checks, grabs, the
-    // selected tab's line), orange for icons only, never for text.
+    // selected tab's line), the highlight (the Orange slot) a deeper violet, the brand orange stays on the logo.
     { "Kreative Kompas", "kk",
-      { 0x0c0917, 0x1c1329, 0x251a36, 0x5c398e, 0xcca9ff, 0xbf4eff, 0xf3941f, 0xf4eefc,
+      { 0x0c0917, 0x1c1329, 0x251a36, 0x5c398e, 0xcca9ff, 0xbf4eff, 0x9466d6, 0xf4eefc,
         0xa89fb8, // Muted (dimmed text, 6.8:1 on plum)
         KHY_ON_DARK }, // Warn is amber, kept apart from the brand orange
       0x0c0917, 0x2a1d3e, 0x3a2856, 0x140e20, 0x2a1a45, 0x5c398e, 0x5c398e, 0x6f45ab, 0.55f, 0.03f, false, false, false },
     // The brand on paper: the same violets, lavender-white panels.
     { "Kreative Kompas Light", "kk-light",
-      { 0xe6dff3, 0xf6f2fc, 0xece5f8, 0xc3a6ee, 0x6a3fb0, 0x9a2be0, 0xb45f00, 0x1c1329, 0x5a5070, KHY_ON_LIGHT },
+      { 0xe6dff3, 0xf6f2fc, 0xece5f8, 0xc3a6ee, 0x6a3fb0, 0x9a2be0, 0x6a1fa8, 0x1c1329, 0x5a5070, KHY_ON_LIGHT },
       0xffffff, 0xf0e8fb, 0xe2d4f7, 0xfbf9fe, 0xd3bff2, 0xc3a6ee, 0xc3a6ee, 0xab86e4, 0.6f, 0.04f, false, true, false },
     // What most programs ship: neutral greys and one blue.
     { "Standard Light", "light",
-      { 0xe2e2e2, 0xf3f3f3, 0xe9e9e9, 0x9cc3ee, 0x0f56a8, 0x0a58ca, 0xa85f00, 0x1a1a1a, 0x595959, KHY_ON_LIGHT },
+      { 0xe2e2e2, 0xf3f3f3, 0xe9e9e9, 0x9cc3ee, 0x0f56a8, 0x0a58ca, 0x08449c, 0x1a1a1a, 0x595959, KHY_ON_LIGHT },
       0xffffff, 0xeaf2fb, 0xd6e6f8, 0xfafafa, 0xc9d9ea, 0xd4d4d4, 0xb9d5f3, 0x9cc3ee, 1.0f, 0.04f, false, true, false },
     { "Standard Dark", "dark",
-      { 0x18181a, 0x252527, 0x303033, 0x2f5f9e, 0x7ab8ff, 0x3d9bff, 0xe0a040, 0xe8e8e8, 0xa0a0a0, KHY_ON_DARK },
+      { 0x18181a, 0x252527, 0x303033, 0x2f5f9e, 0x7ab8ff, 0x3d9bff, 0x3a8ae6, 0xe8e8e8, 0xa0a0a0, KHY_ON_DARK },
       0x18181a, 0x2c2f36, 0x343a45, 0x1e1e20, 0x2a3f5c, 0x3c3c40, 0x4a4a50, 0x2f5f9e, 1.0f, 0.03f, false, false, false },
     // The desktops of the 1990s: one grey, white fields, square corners,
     // a dark line with a light edge around everything, navy for the marks.
     { "Classic", "classic",
-      { 0xa9a9a9, 0xc0c0c0, 0xcdcdcd, 0x93a9dc, 0x000080, 0x1010c0, 0x7a4a00, 0x000000, 0x383838,
+      { 0xa9a9a9, 0xc0c0c0, 0xcdcdcd, 0x93a9dc, 0x000080, 0x1010c0, 0x2448b8, 0x000000, 0x383838,
         0x006400, 0xa00000, 0x6a4a00, 0x0000a0, 0x005f6f, 0x800080, 0x00605a, 0x3c5f00, 0x30309a, 0x3a4250 },
       0xffffff, 0xf2f2f2, 0xe2e6f2, 0xd4d0c8, 0x93a9dc, 0xc0c0c0, 0xd0d0d0, 0xa9a9a9, 1.0f, 0.05f, true, true, true },
 } };
@@ -671,6 +673,16 @@ void iconExact(Icon ic, uint32_t colour) {
     ImGui::TextUnformatted(utf8(ic).s);
     ImGui::PopStyleColor();
     ImGui::PopFont();
+}
+
+void iconSized(Icon ic, uint32_t tint, float size, bool exact) {
+    ImFont* f = gui::imFont(fontFor(ic.set));
+    const Utf8 g = utf8(ic);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(size, size));
+    const ImVec2 sz = f->CalcTextSizeA(size, FLT_MAX, 0.0f, g.s);
+    const uint32_t c = exact ? tint : tint ? ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(iconColour(tint))) : iconTint();
+    ImGui::GetWindowDrawList()->AddText(f, size, ImVec2(std::round(at.x + (size - sz.x) * 0.5f), std::round(at.y + (size - sz.y) * 0.5f)), c, g.s);
 }
 
 void icon(Icon ic, uint32_t tint) {
@@ -1876,9 +1888,14 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     const ImVec2 pos = ImGui::GetCursorScreenPos();
     const float width = std::max(ImGui::GetContentRegionAvail().x, fs);
     const float height = fs + st.FramePadding.y * 2.0f + 2.0f;
+    // Closed headers stack tight like a drawer's fronts (Kees 2026-11-29: "I'd expect them to be tightly together like an
+    // actual drawer"): a hair of space under a closed one, the usual space under an open one before its body.
+    const bool wasOpen = open;
+    if (!wasOpen) ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(st.ItemSpacing.x, std::max(1.0f, std::round(fs * 0.1f))));
     ImGui::PushID(title);
     const bool clicked = ImGui::InvisibleButton("##section", ImVec2(width, height));
     ImGui::PopID();
+    if (!wasOpen) ImGui::PopStyleVar();
     const bool hovered = ImGui::IsItemHovered();
     if (clicked) {
         open = !open;
@@ -1924,8 +1941,6 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
         std::erase_if(g_sections, [](const OpenSection& o) { return o.frame != ImGui::GetFrameCount(); });
         g_sections.push_back({ ImGui::GetCursorScreenPos(), pos.x + std::round(fs * 0.3f), ImGui::GetFrameCount() });
         ImGui::Indent();
-    } else {
-        gap();
     }
     return open;
 }

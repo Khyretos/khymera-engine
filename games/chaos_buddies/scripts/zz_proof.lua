@@ -818,6 +818,7 @@ if mode == "slap" then
       player.teleport(at, face)
       shared.cb.rivalPark(at + face * 1.3, face * -1, 20)
       camera.hold(at + face * 0.65 + Vec(0, 1.8, 4.5), at + face * 0.65 + Vec(0, 1, 0), { blend = 0.3 })
+      shared.cb.proofAim = face -- the camera films from the side: the slap goes at the rival, not the camera's way (slap.lua)
     end },
     { t = 11.5, f = function() shared.cb.slapAs("p1", 0.3) end },   -- light: a shove
     { t = 13.5, f = function() shared.cb.rivalPark(at + face * 1.3, face * -1, 20) end },
