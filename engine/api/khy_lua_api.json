@@ -7019,7 +7019,7 @@
      "name": "hands",
      "qualified": "carry.hands",
      "signature": "carry.hands(n?) -> n",
-     "tip": "Carries the held piece in one hand at the side (1) or both arms in front (2); returns which.",
+     "tip": "Hold the piece in one hand at the side (1) or both arms in front (2); returns which.",
      "doc": "Kees 2026-11-30: \"one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier\npieces\". In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase's\nhandle; the left arm swings free. KD's carry.lua chooses as it picks a piece up (B.carry.grab). The hands take it\nagain when it changes. Resets to 2 when nothing is carried.\n",
      "params": [
       {
