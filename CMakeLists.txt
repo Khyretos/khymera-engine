@@ -820,6 +820,19 @@ if(Python3_Interpreter_FOUND AND NOT (EMSCRIPTEN OR ANDROID OR IOS))
         COMMENT "The offline manual (runtime/manual/, docs/EDITOR.md \"Help\")" VERBATIM)
     add_custom_target(khy_manual ALL DEPENDS ${KHY_RUNTIME_DIR}/manual/index.html)
 endif()
+# A build folder keeps a game script after its source is deleted or renamed, and the packaged game then runs it
+# (Destruction's old wreck.lua built a second house beside the new one): such copies go. A script copied from some other
+# folder is made again by its own copy rule.
+file(GLOB stale_scripts ${KHY_RUNTIME_DIR}/games/*/scripts/*.lua)
+foreach(f ${stale_scripts})
+    file(RELATIVE_PATH rel ${KHY_RUNTIME_DIR}/games ${f})
+    string(REGEX REPLACE "/.*" "" game ${rel})
+    if((EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/games/${game} OR EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/demos/${game})
+       AND NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/games/${rel} AND NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/demos/${rel})
+        message(STATUS "Removing a game script with no source any more: games/${rel}")
+        file(REMOVE ${f})
+    endif()
+endforeach()
 # The Lua API as LuaLS annotation files (engine/api/lua, made by tools/api_index/lua_index.py) in runtime/api/lua, so
 # the editor's Code view knows the engine's functions in a packaged build too (b41 lessons: with no source tree next
 # to it, about 34 false "undefined global" warnings). Not on phones, consoles or the web: no editor there.
