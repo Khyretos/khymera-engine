@@ -47,6 +47,19 @@ class WebSounds(unittest.TestCase):
         self.library("SFX CC0, music CC BY-NC 4.0", "Store/Music/jazz.flac")
         self.assertIn("Store/Music/jazz.flac", self.refused())
 
+    def test_cooked_art_goes_in_and_raw_art_or_mixamo_does_not(self):
+        (self.lib / "synty").mkdir()
+        (self.lib / "synty" / "house.fbx").write_bytes(b"KKECOOK2 sealed")
+        self.assertEqual(list(web_export.cooked_files(self.lib)), ["assets/synty/house.fbx"])
+        (self.lib / "animations" / "mixamo").mkdir(parents=True)
+        (self.lib / "animations" / "mixamo" / "walk.fbx").write_bytes(b"KKECOOK2 sealed")
+        (self.lib / "synty" / "raw.png").write_bytes(b"\x89PNG raw")
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), self.assertRaises(SystemExit):
+            web_export.cooked_files(self.lib)
+        self.assertIn("animations/mixamo/walk.fbx", said.getvalue())
+        self.assertIn("synty/raw.png", said.getvalue())
+
     def test_only_and_skip_narrow_the_packs(self):
         packs = {"Store Pack": {"files": [{"path": "Music/a.wav"}, {"path": "SFX/b.wav"}]}, "Paid": {"files": [{"path": "c.wav"}]}}
         got = map_sounds.narrow(packs, ["Store"], ["*/music/*"])

@@ -40,6 +40,10 @@ when anything that looks like one is there (cooked files, KKECOOK2, pass).
 The browser downloads these files and anyone may take them, so the export refuses a library with a pack that isn't CC0 for
 its effects, or with music from a pack whose music isn't.
 
+--cooked DIR adds art cooked for this build (docs/COOKED_ART.md; khy_cook with the key the web build was made with): DIR's
+folders become assets/<folder>/. Every file must be cooked, never raw art, and nothing from Mixamo goes in. Cooking and the
+site's locked packs make copying more work, not impossible: the page that opens them has to hold the key.
+
 A New project (a folder with game.json, scripts and its own assets, made in the editor) has no program of its own: it runs
 in its host (game.json "host"). `--project DIR --name NAME` packs the host's web build with the project's own files in the
 host's place, the same rules as the native export (tools/packaging/export_game.py): the project's folders (scripts/, levels/,
@@ -181,6 +185,34 @@ def sound_files(library):
     return found
 
 
+def cooked_files(folder):
+    """{path in the browser's file system: file on disk} for a folder of cooked art (khy_cook's output). Refuses a raw file,
+    anything from Mixamo (never public) and sounds (--sounds brings those)."""
+    base = Path(folder)
+    if not base.is_dir():
+        die(f"--cooked folder '{base}' does not exist")
+    found, wrong = {}, []
+    for path in sorted(base.rglob('*')):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(base).as_posix()
+        with open(path, 'rb') as f:
+            head = f.read(8)
+        if 'mixamo' in rel.lower():
+            wrong.append(f'{rel} (Mixamo: never in a public download)')
+        elif rel.split('/')[0] == 'sounds':
+            wrong.append(f'{rel} (sounds come with --sounds)')
+        elif head != b'KKECOOK2':
+            wrong.append(f'{rel} (not cooked)')
+        else:
+            found[f'assets/{rel}'] = path
+    if wrong:
+        die('refusing to export these files of --cooked:\n  ' + '\n  '.join(wrong[:40]))
+    if not found:
+        die(f"--cooked folder '{base}' holds no files")
+    return found
+
+
 def game_files(bin_dir, game):
     """bin/'s files this game reads, as paths relative to bin/."""
     games = {p.name for p in (bin_dir / 'games').iterdir()} if (bin_dir / 'games').is_dir() else set()
@@ -220,6 +252,7 @@ def main():
                         help="files to keep in the first download although they'd come late (the starting mood's sky, say)")
     parser.add_argument('--no-late', action='store_true', help='everything in the first download')
     parser.add_argument('--sounds', metavar='DIR', help='recorded sounds to bring along: a library of CC0 packs (tools/sounds/map_sounds.py)')
+    parser.add_argument('--cooked', metavar='DIR', help="art cooked for this build (khy_cook's output folder), added under assets/")
     parser.add_argument('--project', metavar='DIR', help="a New project's folder: it runs in --game (its host), with its own files in the host's place")
     parser.add_argument('--name', help="the export's folder and zip name (default: --game); for a project, its own name")
     args = parser.parse_args()
@@ -261,6 +294,11 @@ def main():
         source.update(overlay)
         files = sorted(set(files) | set(overlay))
         print(f'{name}: {len(overlay)} file(s) of the project {proj.name} in place of {game} scripts and data', flush=True)
+    if args.cooked:
+        art = cooked_files(args.cooked)
+        source.update(art)  # in place of a raw file of the same name (the free animations, cooked along)
+        files = sorted(set(files) | set(art))
+        print(f'{name}: {len(art)} cooked art file(s), {sum(p.stat().st_size for p in art.values()) / 1e6:.1f} MB', flush=True)
     if args.sounds:
         sounds = sound_files(args.sounds)
         source.update(sounds)
