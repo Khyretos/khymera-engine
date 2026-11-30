@@ -46,6 +46,12 @@ local match = assert(cb.data("match"))
 local frameMat = match.base_material.frame
 
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena" -- the lobby's Map row (setup.lua)
+-- "random": the lobby's Random map, made by _mapgen.lua from the seed the lobby rolled (shared.cb.setup.seed), kept in
+-- memory under that name for this script, lobby_room.lua's board and the editor (blockout.define; nothing on disk)
+if LEVEL == "random" and shared.cb.mapgen then
+  local st = shared.cb.setup or {}
+  blockout.define("random", shared.cb.mapgen(st.seed or tonumber(khy.option("seed")) or 1, st.bases or 2))
+end
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then
   print("arena.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")

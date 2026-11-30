@@ -82,6 +82,7 @@ private:
     bool m_tinted2 = false;
     int m_lobbyStartIn = 0;    // KHY_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
+    int m_rerolls = 0;    // presses of the lobby's "Roll again" (the Random map's new seed; cblobby.rerolls)
     int m_walkingOut = 0; // frames left for the lobby room's walk-out (cblobby.done ends it)
 };
 
