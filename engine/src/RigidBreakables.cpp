@@ -1606,6 +1606,18 @@ size_t RigidBreakables::bodyCount(ObjectId id) const {
     return it == m_objects.end() ? 0 : it->second.bodies.size();
 }
 
+size_t RigidBreakables::freeze(ObjectId id) {
+    size_t stopped = 0;
+    for (auto& [oid, o] : m_objects) {
+        if (oid != id && o.from != id) continue;
+        for (const Piece& p : o.bodies) {
+            m_world.sleep(p.body);
+            ++stopped;
+        }
+    }
+    return stopped;
+}
+
 uint64_t RigidBreakables::version(ObjectId id) const {
     auto it = m_objects.find(id);
     return it == m_objects.end() ? 0 : it->second.version;

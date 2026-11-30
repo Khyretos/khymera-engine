@@ -164,21 +164,6 @@ B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swi
 -- Money (D-08, SPEC "Progression"): a delivered piece pays mass (kg) x its material's price ($/kg)
 -- x a size bonus: the longest side from 0.3 m (x1) to 2 m (x3), bigger pays more. Dust (under 5 cm) pays nothing.
 B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10, drywall = 0.08 }
--- The house a meteorite came down on (wreck.lua; the tutorial's second building, Kees 2026-11-29). Sizes in m; the
--- level's wreck_house entity places it and may change width/depth/height and where the meteorite hit (meteor_x/_z).
-B.wreck = {
-  -- brickChunk (Kees 2026-11-30 "a small brick shows 50 kg, should be about 5"): mass already IS volume x density
-  -- (CarryModule describe: chunk volume x brick's 1900 kg/m^3). A 0.3 m piece of a 0.22 m wall is 20 litres = 38+ kg.
-  -- 0.3 -> 0.2: pieces about 9 litres = ~17 kg. Brick-sized (2.3 kg) pieces come with the Synty house (G228).
-  width = 6.0, depth = 5.0, height = 2.7, wall = 0.22, brickChunk = 0.2,
-  stud = { 0.05, 0.1 }, studEvery = 0.6, innerX = 0.6, board = 0.0125, drywallChunk = 0.35,
-  joist = { 0.05, 0.15 }, joistEvery = 0.6, roofRise = 1.4, overhang = 0.25, roofThick = 0.06,
-  door = { 1.0, 2.1 }, window = { 1.2, 1.1, 0.9 },
-  -- plasterboard: light, weak, crumbles (like concrete, a fifth of its strength; ESTIMATES by feel)
-  drywall = { like = "concrete", label = "Drywall", density = 700, compression = 4, tension = 0.5, shear = 0.8, hit_strength = 250, color = { 0.92, 0.91, 0.88 } },
-  -- the meteorite: where it hit (share of width/depth from the middle), blasts down to the ground beside the corner
-  meteorHit = { x = 0.28, z = 0.22, top = 4.6, offset = 0.9, steps = 5, radius = 2.1, power = 260000, push = 2.5, rock = 0.6, scorch = 6, glow = 5, after = 3 },
-}
 B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
 B.dustSize = 0.05
 -- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.

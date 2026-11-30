@@ -1,0 +1,340 @@
+-- meteor_house.lua: the lived-in house next to the shed that "a meteorite came down on" (Kees 2026-11-30, KD tutorial):
+-- a whole Synty house from the POLYGON_Town modular kit (outer walls with windows and a front door, inner walls, floors,
+-- ceilings, the roof) with its furniture, fully breakable piece by piece, then smashed at the start by simulating a big
+-- hard ball coming down on it, frozen as found: barely standing, broken parts, debris, scorch marks, and no rock (it is
+-- gone). Needs the POLYGON_Town pack (it replaced wreck.lua's hand-made brick house, 2026-11-30).
+--
+-- Every module is placed as Synty's kit places it: each model keeps its own pivot (its bounds in its own space), so a
+-- wall's module goes at the grid point (2.5 m) where the wall starts, turned to run along that wall (khy part.model:
+-- the module is drawn as itself and its pieces show its own triangles).
+--
+-- Level: the wreck_house entity places it (its pos; yaw not used yet). KHY_OPTION_METEOR=off: the house whole, no ball.
+-- shared.meteorHouse = { id, pos, parts, furniture = { ids }, smashed = true/false }
+
+if not breakable or not breakable.structure then return end
+local B = shared.balance
+B.meteorHouse = B.meteorHouse or {
+  kit = "POLYGON_Town/SM_Bld_House_",
+  props = "POLYGON_Town/SM_Prop_",
+  grid = 2.5,          -- m, the kit's module
+  cols = 3, rows = 2,  -- modules across (x) and deep (z): 7.5 x 5 m
+  wallChunk = 0.6,
+  insertHold = 0.4,
+  -- plasterboard: light, weak, crumbles (like concrete, a fifth of its strength; ESTIMATES by feel)
+  drywall = { like = "concrete", label = "Drywall", density = 700, compression = 4, tension = 0.5, shear = 0.8, hit_strength = 250, color = { 0.92, 0.91, 0.88 } },
+  furnitureGap = 0.25, -- m kept clear of the walls (the windows' frames stand 0.14 m into the room)    -- m^2 of bond between a window or door and its wall     -- m, the size an outer wall breaks into
+  innerChunk = 0.5,
+  roofChunk = 0.7,
+  -- the ball (Kees: "a giant round object smashing it"): radius, mass, where it comes from and lands (shares of the
+  -- width and depth from the middle), its speed when it hits, how long the wreck settles before it is frozen
+  ball = { radius = 1.7, mass = 90000, from = 30, x = 0.12, z = -0.05, speed = 40, settle = 4.0, wait = 1.5, crush = 90000, push = 3 },
+  scorch = { count = 9, radius = 2.6 },
+  -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
+  -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
+  verge = { width = 0.28, thick = 0.22 },
+  gable = { base = 2.9, top = 4.3, row = 0.2, eave = 3.12, slope = 0.549, strip = 0.24 },
+}
+local H = B.meteorHouse
+
+local function placeOf()
+  local pos = Vec(8, 0, -8)
+  for _, e in ipairs((shared.level or {}).entities or {}) do
+    if e.class == "wreck_house" then pos = e.pos end
+  end
+  return pos
+end
+
+function shared.meteorHouseParts()
+  local cache = {}
+  local function model(name)
+    if cache[name] == nil then cache[name] = models.load(name) or false end
+    return cache[name] or nil
+  end
+  local parts = {}
+  local X, Y, Z = Vec(1, 0, 0), Vec(0, 1, 0), Vec(0, 0, 1)
+  local function cross(a, b) return Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) end
+  -- A module at the kit's grid point `origin`, its own x along `right` (its y stays up): its box is its bounds.
+  local g = H.grid
+  local function place(name, origin, right, material, chunk, extra)
+    local m = model(H.kit .. name) or model(name)
+    if not m then return nil, name end
+    local lo, hi = models.bounds(m)
+    local fwd = cross(right, Y)
+    -- Some modules sit a whole module along their own x (the window wall is at 2.5..5): back to the grid point.
+    local shift = lo.x >= g - 0.01 and math.floor(lo.x / g + 0.01) * g or 0
+    local c = (lo + hi) * 0.5 - Vec(shift, 0, 0)
+    if khy.option("house_debug") == "1" then
+      print(("part %d %s lo (%.2f %.2f %.2f) hi (%.2f %.2f %.2f) at (%.2f %.2f %.2f) right (%.0f %.0f %.0f)"):format(#parts + 1, name,
+        lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, origin.x, origin.y, origin.z, right.x, right.y, right.z))
+    end
+    local p = { pos = origin + right * c.x + Y * c.y + fwd * c.z, size = Vec(math.max(hi.x - lo.x, 0.05), math.max(hi.y - lo.y, 0.05),
+                math.max(hi.z - lo.z, 0.05)), right = right, up = Y, material = material, chunk = chunk or 0, model = m }
+    for k, v in pairs(extra or {}) do p[k] = v end
+    parts[#parts + 1] = p
+    return #parts
+  end
+  local w, d = H.cols * H.grid, H.rows * H.grid
+  local hx, hz = w / 2, d / 2
+  local missing = {}
+  local function need(id, name) if not id then missing[#missing + 1] = name end return id end
+  -- Outer walls, going round: front (+z) left to right, right side front to back, back right to left, left back to front.
+  local front = { "ExteriorWall_GroundFloor_Window_01", "ExteriorWall_GroundFloor_Door_01", "ExteriorWall_GroundFloor_Window_01" }
+  local back = { "ExteriorWall_GroundFloor_Window_01", "ExteriorWall_GroundFloor_01", "ExteriorWall_GroundFloor_Window_01" }
+  local side = { "ExteriorWall_GroundFloor_Window_01", "ExteriorWall_GroundFloor_01" }
+  local inserts = { ExteriorWall_GroundFloor_Window_01 = "Window_01", ExteriorWall_GroundFloor_Door_01 = "Door_01" }
+  local function wallRun(list, start, dir)
+    for i, name in ipairs(list) do
+      local o = start + dir * ((i - 1) * g)
+      local wall = need(place(name, o, dir, "brick", H.wallChunk, { anchor = true }), name)
+      -- the window or door in it: held by the wall round it (they overlap, so no faces meet to bond by themselves)
+      if wall and inserts[name] and khy.option("house_inserts") ~= "off" then
+        need(place(inserts[name], o, dir, "wood", 0.4, { joins = { wall }, joinArea = H.insertHold }), inserts[name])
+      end
+    end
+  end
+  wallRun(front, Vec(-hx, 0, hz), X)
+  wallRun(side, Vec(hx, 0, hz), Z * -1)
+  wallRun(back, Vec(hx, 0, -hz), X * -1)
+  wallRun(side, Vec(-hx, 0, -hz), Z)
+  -- corners
+  for _, c in ipairs({ { Vec(-hx, 0, hz), X }, { Vec(hx, 0, hz), Z * -1 }, { Vec(hx, 0, -hz), X * -1 }, { Vec(-hx, 0, -hz), Z } }) do
+    need(place("ExteriorWall_GroundFloor_Corner_01", c[1], c[2], "brick", 0, { anchor = true }), "corner")
+  end
+  local noRoof = khy.option("house_roof") == "off" -- look in from above (tests)
+  -- Floors and ceilings: one tile per module (each tile's own pivot is its corner at the front-left).
+  for i = 0, H.cols - 1 do
+    for j = 0, H.rows - 1 do
+      local o = Vec(-hx + i * g, 0, -hz + (j + 1) * g)
+      need(place("Interior_Floor_01", o, X, "wood", 0, { anchor = true }), "floor")
+      if not noRoof then need(place("Interior_Ceiling_01", o, X, "drywall", H.innerChunk), "ceiling") end
+    end
+  end
+  -- Inner walls between the rooms (living | kitchen and dining | bedroom), each with a door in front.
+  for _, x in ipairs({ -hx + g, -hx + 2 * g }) do
+    need(place("InteriorWall_Door_01", Vec(x, 0, hz), Z * -1, "drywall", H.innerChunk), "inner wall door")
+    need(place("InteriorWall_01", Vec(x, 0, hz - g), Z * -1, "drywall", H.innerChunk), "inner wall")
+  end
+  -- The roof: a gutter module along each long side, the two slopes meeting over the middle.
+  for i = 0, noRoof and -1 or H.cols - 1 do
+    need(place("Roof_Angled_Gutter_01", Vec(-hx + i * g, 0, hz), X, "wood", H.roofChunk), "roof")
+    need(place("Roof_Angled_Gutter_01", Vec(hx - i * g, 0, -hz), X * -1, "wood", H.roofChunk), "roof")
+  end
+  -- The gable ends: the kit has no gable piece, so the triangle under each end of the roof is filled with rows of
+  -- the upper-floor wall's boards, each row as wide as the roof lets it be (cut out of the wall model, so it looks
+  -- like the walls below it: what you see is what breaks).
+  local upper = model(H.kit .. "ExteriorWall_UpperFloor_01")
+  if not upper then missing[#missing + 1] = "ExteriorWall_UpperFloor_01" end
+  local G = H.gable
+  local function gable(start, dir)
+    local fwd = cross(dir, Y)
+    local ulo, uhi = models.bounds(upper)
+    local uc = (ulo + uhi) * 0.5
+    local thick = uhi.z - ulo.z
+    local function cutAt(half) return { pos = start + dir * (half * (d / 2) + uc.x) + Y * (uc.y + G.base) + fwd * uc.z, right = dir, up = Y } end
+    -- under each slope a strip of boards along it (G.strip thick, square to the slope) ...
+    local cosA = 1 / math.sqrt(1 + G.slope * G.slope)
+    local drop = G.strip / cosA -- how far down the strip's lower edge is under the roof, straight down
+    for half = 0, 1 do
+      local sgn = half == 0 and 1 or -1
+      local along = dir + Y * (G.slope * sgn)
+      along = along / along:length()
+      local normal = Y - along * along.y
+      normal = normal / normal:length()
+      local sMid = half == 0 and d / 4 or 3 * d / 4
+      local yRoof = G.eave + G.slope * d / 4
+      parts[#parts + 1] = { pos = start + dir * sMid + Y * yRoof - normal * (G.strip / 2) + fwd * uc.z,
+        size = Vec(d / 2 / cosA, G.strip, thick), right = along, up = normal, material = "brick", chunk = H.wallChunk,
+        model = upper, cut = cutAt(half) }
+    end
+    -- ... and below it rows of boards, each running out to the strip's lower edge (by the row's bottom, so no gap)
+    local rows = math.max(1, math.floor((G.top - G.base) / G.row + 0.5))
+    local hr = (G.top - G.base) / rows
+    for k = 0, rows - 1 do
+      local y0 = G.base + k * hr
+      local s0 = math.max(0, (y0 - (G.eave - drop)) / G.slope)
+      for half = 0, 1 do
+        local a, b = half == 0 and s0 or d / 2, half == 0 and d / 2 or d - s0
+        if b - a >= 0.05 then
+          parts[#parts + 1] = { pos = start + dir * ((a + b) / 2) + Y * (y0 + hr / 2) + fwd * uc.z, size = Vec(b - a, hr, thick),
+            right = dir, up = Y, material = "brick", chunk = H.wallChunk, model = upper, cut = cutAt(half) }
+        end
+      end
+    end
+  end
+  if upper and not noRoof then
+    gable(Vec(hx, 0, hz), Z * -1)
+    gable(Vec(-hx, 0, -hz), Z)
+  end
+  -- The verges: the roof runs on past each gable by a strip of itself (cut out of the next module along), so the
+  -- gable's boards sit under it like on a real house, not open to the sky.
+  local gutter = model(H.kit .. "Roof_Angled_Gutter_01")
+  if gutter and not noRoof then
+    local glo, ghi = models.bounds(gutter)
+    local gc = (glo + ghi) * 0.5
+    local V = H.verge
+    local function verge(o, r, atEnd)
+      local f = cross(r, Y)
+      local shift = atEnd and V.width or -V.width -- the module moved along so its edge lies past the gable
+      local xs = atEnd and (g + V.width / 2) or (-V.width / 2)
+      local rise, run = ghi.y - glo.y, ghi.z - glo.z
+      local slope = (Y * rise - f * run) / math.sqrt(rise * rise + run * run)
+      local normal = cross(r, slope)
+      if normal.y < 0 then normal = normal * -1 end
+      parts[#parts + 1] = { pos = o + r * xs + Y * gc.y + f * gc.z, size = Vec(math.sqrt(rise * rise + run * run), V.thick, V.width),
+        right = slope, up = normal, material = "wood", chunk = H.roofChunk, model = gutter,
+        cut = { pos = o + r * (gc.x + shift) + Y * gc.y + f * gc.z, right = r, up = Y } }
+    end
+    verge(Vec(-hx, 0, hz), X, false)
+    verge(Vec(hx - g, 0, hz), X, true)
+    verge(Vec(hx, 0, -hz), X * -1, false)
+    verge(Vec(-hx + g, 0, -hz), X * -1, true)
+  end
+  if #missing > 0 then return nil, "missing " .. table.concat(missing, ", ") end
+  return parts
+end
+
+-- The furniture: each piece its own breakable (its model fitted to its box), where a family would have it.
+local FURNITURE = {
+  -- model, x, z (from the house's middle; the room is the module across it falls in), material
+  { "Couch_01", -2.9, -1.4, "wood" }, { "CoffeeTable_01", -2.5, 0.3, "wood" }, { "TVCabinet_01", -2.5, 2.0, "wood" },
+  { "Bookshelf_01", -3.3, 1.0, "wood" }, { "PotPlant_01", -1.6, -2.1, "plastic" }, { "Lamp_01", -1.6, 1.9, "plastic" },
+  { "DiningTable_01", 0.0, 0.7, "wood" }, { "DiningChair_01", -0.75, 0.7, "wood" }, { "DiningChair_01", 0.75, 0.7, "wood" },
+  { "Kitchen_Fridge_01", -0.6, -2.0, "sheet_steel" }, { "Kitchen_Counter_01", 0.6, -2.0, "wood" },
+  { "Bed_Double_01", 2.5, -0.9, "wood" }, { "BedsideTable_01", 3.5, -2.1, "wood" }, { "Wardrobe_01", 2.5, 2.0, "wood" },
+}
+
+-- Plasterboard for the inner walls and ceilings: light, weak, crumbles.
+local dry = H.drywall
+if materials and materials.define and dry then
+  local ok, why = materials.define { drywall = dry }
+  if not ok then print("meteor_house.lua: drywall: " .. tostring(why)) end
+end
+shared.materialFamily = shared.materialFamily or {}
+shared.materialFamily.drywall = shared.materialFamily.drywall or "stone"
+
+local origin = placeOf()
+local parts, why = shared.meteorHouseParts()
+if not parts then
+  print("meteor_house.lua: the Synty house can't be built (" .. tostring(why) .. "): no meteorite house")
+  return
+end
+local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05 }
+if not id then print("meteor_house.lua: " .. tostring(err)) return end
+local furniture = {}
+local placed = {}
+local only = khy.option("house_furniture") -- tests: "off", or "a-b" (only those of the list)
+local fa, fb = (only or ""):match("^(%d+)-(%d+)$")
+for i, f in ipairs(only == "off" and {} or FURNITURE) do
+  if fa and (i < tonumber(fa) or i > tonumber(fb)) then goto next end
+  local m = models.load(H.props .. f[1])
+  if m then
+    local lo, hi = models.bounds(m)
+    local size = hi - lo
+    -- kept inside its room (the rooms are the modules across, the inner walls between them) with a little room to
+    -- spare: a piece spawned into a wall or a window frame is pushed out of it, through the roof
+    local g, w, d = H.grid, H.cols * H.grid, H.rows * H.grid
+    local room = math.max(0, math.min(H.cols - 1, math.floor((f[2] + w / 2) / g)))
+    local x0, x1 = -w / 2 + room * g + (room > 0 and 0.2 or 0), -w / 2 + (room + 1) * g
+    local mx, mz = size.x / 2 + H.furnitureGap, size.z / 2 + H.furnitureGap
+    local x = math.max(x0 + mx, math.min(x1 - mx, f[2]))
+    local z = math.max(-d / 2 + mz, math.min(d / 2 - mz, f[3]))
+    -- not into a piece already standing there either (spawned overlapping, both are thrown apart): moved along
+    -- the room's width, then its depth, until it is clear, or left out
+    local function clear(cx, cz)
+      for _, b in ipairs(placed) do
+        if math.abs(cx - b.x) < (size.x + b.sx) / 2 + 0.03 and math.abs(cz - b.z) < (size.z + b.sz) / 2 + 0.03 then return false, b end
+      end
+      return true
+    end
+    local ok, other = clear(x, z)
+    if not ok then
+      for _, step in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local nx = step[1] == 0 and x or other.x + step[1] * ((size.x + other.sx) / 2 + 0.05)
+        local nz = step[2] == 0 and z or other.z + step[2] * ((size.z + other.sz) / 2 + 0.05)
+        if nx >= x0 + mx and nx <= x1 - mx and nz >= -d / 2 + mz and nz <= d / 2 - mz and clear(nx, nz) then
+          x, z, ok = nx, nz, true
+          break
+        end
+      end
+    end
+    if ok then
+      local fid = breakable.box { pos = origin + Vec(x, size.y / 2 + 0.03, z), size = size, model = m, material = f[4] or "wood" }
+      if fid then
+        furniture[#furniture + 1] = fid
+        placed[#placed + 1] = { x = x, z = z, sx = size.x, sz = size.z }
+      end
+    else
+      print(("meteor_house.lua: no room for %s"):format(f[1]))
+    end
+  end
+  ::next::
+end
+shared.meteorHouse = { id = id, pos = origin, parts = #parts, furniture = furniture, smashed = false }
+shared.structures = shared.structures or {}
+shared.structures.meteorHouse = { id = id, origin = origin, parts = parts }
+print(("meteor_house.lua: the Synty house stands (%d parts, %d pieces of furniture)"):format(#parts, #furniture))
+
+-- The smash: a big heavy ball comes down at a slant onto the house (real physics: it breaks what it hits and goes
+-- through), the wreck settles, then it is frozen as it lies, the ball taken away, scorch marks round where it hit.
+if khy.option("meteor") == "off" then return end
+local Bl = H.ball
+local w, d = H.cols * H.grid, H.rows * H.grid
+local land = origin + Vec(Bl.x * w, 0, Bl.z * d)
+local from = land + Vec(-0.35, 1, 0.25) * Bl.from
+local dir = (land - from) / math.max((land - from):length(), 1e-3)
+local ball, t0, f, born = nil, nil, 0, nil
+hook.Add("Think", "meteorHouse.smash", function()
+  f = f + 1
+  if not ball then
+    born = born or khy.time()
+    if khy.time() - born < Bl.wait then return end -- the structure takes hits after 1 s (its arm time)
+    local vol = 4 / 3 * math.pi * Bl.radius ^ 3
+    -- start it just above the roof on its line, already at speed (no 30 m fall to wait for)
+    local start = land - dir * (Bl.radius + 6)
+    ball = physics.sphere { pos = start, radius = Bl.radius, density = math.min(Bl.mass / vol, 1e5), velocity = dir * Bl.speed,
+                            color = Vec(0.16, 0.13, 0.12), bounce = 0 }
+    t0 = khy.time()
+    print(("meteor_house.lua: the ball comes down (%.0f t at %.0f m/s)"):format(Bl.mass / 1000, Bl.speed))
+    return
+  end
+  -- The ball breaks what it hits by its own contacts; its weight going through is a crush round it as well, every
+  -- frame while it is still fast and in the house (Bl.crush at full speed, less as it slows).
+  if physics.valid(ball) then
+    local v = physics.velocity(ball):length()
+    local p = physics.position(ball)
+    if v > 3 and math.abs(p.x - origin.x) < w / 2 + Bl.radius and math.abs(p.z - origin.z) < d / 2 + Bl.radius then
+      breakable.blast(p + dir * (Bl.radius * 0.3), Bl.radius * 1.2, Bl.crush * math.min(v / Bl.speed, 1), Bl.push)
+    end
+  end
+  if khy.time() - t0 < Bl.settle then return end
+  hook.Remove("Think", "meteorHouse.smash")
+  local at = physics.valid(ball) and physics.position(ball) or land
+  physics.remove(ball)
+  local stopped = breakable.freeze(id)
+  for _, fid in ipairs(furniture) do stopped = stopped + breakable.freeze(fid) end
+  -- burn marks: a big one on the ground where it ended, smaller ones round it on what is left
+  if decal and decal.place then
+    -- on whatever is under where it ended (the wreck), and on the ground there
+    local ground = Vec(at.x, origin.y + 0.02, at.z)
+    local top = physics.raycast(Vec(at.x, origin.y + 9, at.z), Vec(0, -1, 0), 12)
+    if top then decal.place("scorch", top.pos, { size = H.scorch.radius * 1.6, normal = top.normal, depth = 2.5, color = Vec(0.25, 0.22, 0.2) }) end
+    decal.place("scorch", ground, { size = H.scorch.radius * 2.2, depth = 1.5, color = Vec(0.3, 0.26, 0.24) })
+    decal.place("crack", ground, { size = H.scorch.radius * 1.4, angle = 0.7 })
+    local seed = 11
+    local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
+    for k = 1, H.scorch.count do
+      local a = k / H.scorch.count * math.pi * 2 + rnd() * 0.5
+      local r = H.scorch.radius * (0.4 + rnd() * 0.6)
+      local p = ground + Vec(math.cos(a) * r, 0.3 + rnd() * 1.8, math.sin(a) * r)
+      local hit = physics.raycast(p + Vec(0, 6, 0), Vec(0, -1, 0), 9)
+      local on = hit and hit.pos or Vec(p.x, origin.y + 0.02, p.z)
+      decal.place("scorch", on, { size = 0.8 + rnd() * 1.2, angle = rnd() * 6.28, normal = hit and hit.normal or Vec(0, 1, 0),
+                                  color = Vec(0.25, 0.22, 0.2), opacity = 0.85 })
+    end
+  end
+  if fx and fx.start then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
+  shared.meteorHouse.smashed = true
+  shared.meteorHouse.hit = at
+  print(("meteor_house.lua: smashed and frozen (%d pieces, %d bodies stopped)"):format(breakable.pieces(id), stopped))
+  hook.Run("MeteorDown", id, at)
+end)

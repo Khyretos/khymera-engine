@@ -63,6 +63,12 @@ function breakable.dented(body) end
 ---@return table pieces A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)
 function breakable.flying(minSpeed) end
 
+--- Every body of it, and of the crumbs made from it, stops and sleeps now. Nothing moves until something
+--- touches it: a house smashed by a simulated blow at the start of a level stays as it settled. Rigid kind only.
+---@param id Handle From breakable.box or breakable.structure
+---@return integer n How many bodies it stopped
+function breakable.freeze(id) end
+
 --- A sledgehammer, a pickaxe, a ram. Each hit cuts the material round it into real pieces (its own fracture
 --- pattern) and opens the crack: the pieces in it are pushed in and tipped, so their broken faces show as dark
 --- splits. Hitting the same spot again (within the crack settings' spot) makes the crack wider and deeper; after
