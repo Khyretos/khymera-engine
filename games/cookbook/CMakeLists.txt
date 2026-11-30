@@ -4,9 +4,9 @@
 set(GAME_NAME cookbook)
 
 # The player's body is the starter game's (games/template/PlayerBody).
-khy_add_game(${GAME_NAME} src/main.cpp animation/CookbookPlayer.cpp animation/Mannequin.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
-target_link_libraries(${GAME_NAME} PRIVATE khy_engine)
+khy_add_game(${GAME_NAME} src/main.cpp animation/CookbookPlayer.cpp animation/Mannequin.cpp)
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 target_compile_definitions(${GAME_NAME} PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
     GAME_SCRIPTS_INSTALLED="games/${GAME_NAME}/scripts")

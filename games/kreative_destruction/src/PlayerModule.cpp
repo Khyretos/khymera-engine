@@ -18,6 +18,7 @@
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
 
+#include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include "khy/LuaAux.h"
@@ -254,6 +255,8 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
 
     // The body: the animated mannequin. Without it, a torso and a darker
     // "visor" on the front, so you can see which way the character faces.
+    // The game's own clips first (assets/animations here, kept outside git): the shared body looks there for UAL2.fbx.
+    PlayerBody::setOwnAnimations(std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations");
     m_mannequin = std::make_unique<PlayerBody>();
     auto* models = app.getModule<khy::ModelModule>();
     if (!models || !m_mannequin->load(*models)) {

@@ -25,7 +25,10 @@ foreach(taken template khy_demo khy_basics starter_game sandbox physics_demo mel
     endif()
 endforeach()
 
-file(COPY "${ROOT}/games/template/" DESTINATION "${DEST}")
+# The player's body is not copied: it is the shared khy_player library (games/template/animation/README.md), which
+# the new game links like every other, so it keeps getting every fix.
+file(COPY "${ROOT}/games/template/" DESTINATION "${DEST}"
+     REGEX "/animation/(Player[A-Za-z]+\\.(cpp|h)|CMakeLists\\.txt)$" EXCLUDE)
 
 # "my_game" -> "My Game" for the window and the manifest.
 string(REPLACE "_" ";" words "${NAME}")

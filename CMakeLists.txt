@@ -1918,6 +1918,10 @@ include(build-setup/cmake/world_fonts.cmake)
 include(build-setup/cmake/accesskit.cmake)
 include(build-setup/cmake/tracy.cmake) # KHY_ENABLE_TRACY: Tracy live profiler view (docs/PROFILING.md)
 add_subdirectory(engine)
+# The shared player (games/template/animation/README.md): one body for every game and demo with the mannequin.
+if(KHY_ENABLE_JOLT)
+    add_subdirectory(games/template/animation)
+endif()
 
 # (The CGAL-based offline tetrahedralizer that used to live in tools/ was
 # removed on 2026-09-26: khy::voxelizeToTets does the job at runtime on any

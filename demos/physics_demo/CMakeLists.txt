@@ -2,9 +2,9 @@
 # PlayerBody.cpp), built from there so it keeps every improvement the
 # starter game gets (task 135).
 khy_add_game(physics_demo src/main.cpp src/PhysicsDemoModule.cpp src/BodiesLab.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
-target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
-target_link_libraries(physics_demo PRIVATE khy_engine)
+    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
+target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+target_link_libraries(physics_demo PRIVATE khy_player khy_engine)
 
 # engine_copy_runtime_file is shared across every game's CMakeLists.txt
 # — see its definition in the root CMakeLists.txt for why (a real
