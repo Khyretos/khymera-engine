@@ -239,7 +239,8 @@ void emit(std::vector<Touch>& f, const JoltMapRules& rules, JPH::CollideShapeCol
             for (size_t j = 0; j < i; ++j) again = again || pick[j] == pick[i];
             if (!again) keep[k++] = in[pick[i]];
         }
-        in.assign(keep, keep + k);
+        in.clear(); // one at a time: GCC 13 can't prove k <= 4 through assign() and warns (-Warray-bounds)
+        for (size_t i = 0; i < k; ++i) in.push_back(keep[i]);
     }
     for (Touch& c : in) {
         c.axis = n;
