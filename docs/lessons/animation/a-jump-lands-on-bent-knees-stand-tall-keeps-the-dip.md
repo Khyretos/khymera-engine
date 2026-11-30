@@ -18,4 +18,21 @@ Round 2 (2026-11-30): the pelvis's spring never bounces over standing (it lifted
 
 Round 3: the wind-up poses only the clip's crouch, to 0.09 of its length (kWindupTo): posed to 0.3 (kJumpFrom), both ankles rose 60 cm with the body still on the ground, legs tucked as if in the air. Squat frames 7 to 2, motion verifier problems 194 to 139, the held load a quarter squat (0.75).
 
-[theory] until a PC run. Still open: the held standing jump lands with the jump clip still on and the hips over standing (0.94 after touch-down); the tap jump's first frames pop the pelvis (pre-existing). Next: hips back and arms swinging on the load (GMB), a tuck in the air.
+Round 4 (the whole jump body, Kees via the coordinator 11:03: "load, extend, arm swing, tuck, soft landing"). KHY_JUMP_TRACE=1 prints the jump phase (JT) and standing tall's numbers (ST) every frame; it found three things undoing the rest:
+
+- Standing tall undid every dip. Where the legs bind (standing, nearly always: the idle stands 4-5 cm short of straight), its rise is capped by the legs' reach, and the reach grows by as much as the dip lowered the hips. So the wind-up's 14 cm squat showed as none (hips 1.09 m against 1.085 standing) and every landing's dip was lifted straight back out. The legs' caps now take the dip off too.
+- The drawn body hung 7 cm up after touch-down. The capsule lands on its predictive contact over the floor and comes down to it over the next frame; the drawn body followed at kStepFollow, a quarter second. For 0.25 s after a landing (off stairs), the drawn body snaps down to the capsule.
+- From a held standing jump (about 1.5 m up), the landing clip played and sank the hips to 0.65 of standing in 3 frames. From a jump, only a drop past 2.5 m plays it.
+
+The body by phases (PlayerBody::pose, khy::jumpBody):
+- Load: a quarter squat through the settle spring (CharacterIk::setCrouch: 14 cm standing, 8 cm long, 6 cm skip, times the load), the hips hinged (trunk 25 degrees), the arms back 45.
+- Push-off: in 0.2 s the arms swing to 150 (by the ears) and the trunk straightens.
+- In the air: the arms come down and forward as it falls.
+- Landing: arms forward 35, chest over the knees 20, faded out over 0.6 s.
+
+The wind-up poses the clip only to 0.05 of its length (at 0.09 the left ankle still rose 17 cm in the held squat). Jump proof problem frames, squat/sunk/jump/verifier: 2/19/29/139 to 2/12/20/126. The held squat reaches 0.86 of standing at its bottom (was 1.0).
+
+[theory] until a PC run. Still open:
+- The held jump's landing still reads "stiff" (0.94). The dip (7 cm) comes in the 6 frames before the trace has the feet down, and the right foot comes down from the air clip's tuck over 10-35 frames. The hips sit 3 cm over standing while it does.
+- The run tap jump's landing reads collapse (0.65).
+- The tap jump's first frames pop the pelvis (pre-existing).

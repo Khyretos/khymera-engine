@@ -328,6 +328,9 @@ public:
     // Both feet stand, whatever the clip does with them, while on the ground (a jump's wind-up: the jump clip's own crouch
     // lifted a foot 7 cm and the motion verifier saw both feet up on the ground, the jump proof 2026-11-30). Set every frame.
     void setPlantBoth(bool on) { m_plantBoth = on; }
+    // A crouch the pelvis settles to (m, negative down) on the same spring as a landing's dip: a jump's load (the quarter
+    // squat it springs from, gmb.io/jump). Set every frame; 0 stands.
+    void setCrouch(float metres) { m_crouch = std::min(0.0f, metres); }
     // Feet without a contact stand on the ground under them (FootPlacer);
     // off in the air, where they'd reach down for the floor. Default on.
     // It fades (Settings::groundBlend); `now` switches at once, for a clip
@@ -484,6 +487,7 @@ private:
     float m_handW[2] = { 0.0f, 0.0f }, m_footW[2] = { 0.0f, 0.0f };
     bool m_elbowFromClip = false;
     bool m_plantBoth = false; // setPlantBoth
+    float m_crouch = 0.0f;    // setCrouch
     bool m_handSnap[2] = { false, false };
     bool m_groundWanted = true;
     float m_originY = 0.0f;   // the model origin's world height last frame (FootPlacer::setBodyRise)
