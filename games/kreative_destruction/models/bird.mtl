@@ -1,0 +1,9 @@
+# KD bird (our own): a pigeon's grey back, a darker head and wing tips
+newmtl feathers
+Kd 0.42 0.43 0.47
+Ks 0 0 0
+Ns 1
+newmtl dark
+Kd 0.16 0.16 0.18
+Ks 0 0 0
+Ns 1

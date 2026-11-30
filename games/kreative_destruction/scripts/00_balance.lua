@@ -368,6 +368,37 @@ B.life = {
                always = { { event = "ambience.wind_soft", volume = 0.3 } }, fadeIn = 3 },
 }
 
+-- Kees 2026-11-30 (level life: "trees, grass, road, textures, animated birds"): the land round the site
+-- (scripts/scenery.lua) and its birds (scripts/site_birds.lua). Synty POLYGON_Town models; without the pack nothing is
+-- put down (no grey boxes). Areas are {x0, z0, x1, z1} in metres on the level (the plot's fence is x -15..15, z -13..6;
+-- the pavement and street z 9.5..20). Everything is seeded: the same each game.
+B.scenery = {
+  seed = 5,
+  trees = { models = { "SM_Env_Tree_01", "SM_Env_Tree_02", "SM_Env_Tree_03", "SM_Env_Tree_Large_01", "SM_Env_Tree_Tall_01" },
+            areas = { { -45, -42, 45, -18 }, { -45, -18, -22, 8 }, { 22, -18, 45, 8 } }, count = 34, apart = 6,
+            scale = { 0.85, 1.25 }, trunk = Vec(0.35, 3.0, 0.35) }, -- trunk: the box you bump into (the crown is air)
+  -- street trees across the road, every `step` m, gaps left for the neighbourhood's houses later
+  avenue = { model = "SM_Env_Tree_01", z = 22.5, from = -42, to = 42, step = 12, scale = 1.0 },
+  bushes = { models = { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03", "SM_Env_Bush_04" },
+             -- along the outside of the fence (each line: from, to, `every` m), not in front of the gate
+             lines = { { Vec(-16.2, 0, -14.2), Vec(16.2, 0, -14.2) }, { Vec(-16.4, 0, -12), Vec(-16.4, 0, 7) },
+                       { Vec(16.4, 0, -12), Vec(16.4, 0, 7) }, { Vec(-16, 0, 7.6), Vec(-4.5, 0, 7.6) }, { Vec(4.5, 0, 7.6), Vec(16, 0, 7.6) } },
+             every = 2.6, skip = 0.3, jitter = 0.5, scale = { 0.8, 1.3 } }, -- skip: share of places left empty
+  grass = { models = { "SM_Env_Grass_Patch_01", "SM_Env_Grass_Patch_02", "SM_Env_Grass_Patch_03", "SM_Env_Grass_Patch_04" },
+            areas = { { -45, -42, 45, -14 }, { -45, -14, -16, 9 }, { 16, -14, 45, 9 }, { -45, 21, 45, 40 } }, count = 260,
+            scale = { 0.7, 1.4 } },
+  keepOut = { { -21, -10, -16, -2 }, { 16, -6, 21, 1 }, { 17, -15.5, 21, -8.5 } }, -- the containers and the pipe stack
+}
+B.birds = {
+  count = 9, speed = 7, turn = 2.2, scale = 1.3, -- m/s in the air, rad/s they turn
+  circle = { radius = 26, height = { 11, 17 } }, -- round the site's middle while flying
+  fly = { 12, 30 },         -- s in the air before they come down on the fence
+  perch = { 10, 40 },       -- s on the fence before they fly again
+  scare = { hit = 18, near = 3.0, all = 9 }, -- a tool hit or a break within `hit` m, or you within `near` m: off they go;
+                                              -- `all`: a hit this close sends the whole flock up
+  flapSound = "nature.wings_flutter", -- a sound library event when they take off (none: quiet)
+}
+
 -- Kees 2026-11-29 (the skill tree: "skills to make things easier but more fun at the same time"; scripts/skills.lua):
 -- a skill point each level, spent on K (pad Y). Three branches; `needs` = the skill before it in its branch. Each skill
 -- changes how you play, not only a number. `cost` in points.
