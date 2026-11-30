@@ -104,18 +104,22 @@ void OnlineModule::setupMenus() {
     if (!shell) return;
     // Play: alone, or hosting (friends then see "Join <name>" on their title menu, on the LAN or
     // the same VPN). The title's own "Join <name>" rows join a friend.
+#if KHY_NET_UDP // a browser can't host: Play starts the dungeon at once
     shell->addMode({ "solo", "Play", "The dungeon by yourself (a controller pressing A brings a second player in)" });
     shell->addMode({ "host", "Host online", "Friends on the same network join from their title menu (up to 4 players)" });
+#endif
     shell->onPlay = [this](const std::string& mode) {
         if (mode != "host" || m_net->role() != khy::NetModule::Role::Offline) return;
         std::string error;
         if (!m_net->host(0, &error)) khy::log::get(name())->warn("online: can't host: {}", error);
         else khy::log::get(name())->info("online: hosting; friends join from their title menu or with KHY_NET=join:<this PC>");
     };
+#if KHY_NET_UDP
     shell->addPauseItem("Host online", [this] {
         std::string error;
         if (!m_net->host(0, &error)) khy::log::get(name())->warn("online: can't host: {}", error);
     }, [this] { return m_net->role() == khy::NetModule::Role::Offline; });
+#endif
     shell->addPauseItem("Leave the online game", [this] { m_net->leave(); },
                         [this] { return m_net->role() != khy::NetModule::Role::Offline; });
 }
