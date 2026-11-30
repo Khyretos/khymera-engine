@@ -24,7 +24,7 @@ hook.Add("Think", "zz_shed_modular", function()
     if player and player.teleport then player.teleport(o + Vec(3.5, 0, 4.5), Vec(-1, 0, -1)) end
   end
   if f == 10 or f == 60 then camera.hold(o + Vec(2.2, 1.7, 4.2), o + Vec(0, 1.2, 0), { blend = 0 }) end
-  if f == 100 then camera.hold(o + Vec(4.3, 2.6, -1.0), o + Vec(0, 1.2, 0), { blend = 0 }) end
+  if f == 100 then camera.hold(o + Vec(-4.3, 2.6, -1.0), o + Vec(0, 1.2, 0), { blend = 0 }) end -- (the +x side is in the meteorite house)
   if f == 140 then
     print(("TEST shed whole after 3 s: pieces %d (was %d)"):format(breakable.pieces(hut.id), before or -1))
     camera.hold(o + Vec(2.2, 1.7, 4.2), o + Vec(0, 1.2, 0), { blend = 0 })

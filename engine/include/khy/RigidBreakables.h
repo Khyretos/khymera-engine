@@ -398,7 +398,8 @@ public:
     // How many bodies an object is in now (1 until it breaks; 0 for an unknown object).
     size_t bodyCount(ObjectId object) const;
     // Puts every piece of it (and of the crumbs made from it) to sleep now, where it lies: a wreck set up by a
-    // simulated blow stays as it settled until something touches it. Returns how many bodies it stopped.
+    // simulated blow stays as it settled until something touches it, and the weight solver leaves it as it is
+    // until a bond breaks again (it was put to sleep weakened). Returns how many bodies it stopped.
     size_t sleep(ObjectId object);
     // Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any
     // one place is bent (degrees).
@@ -573,6 +574,10 @@ private:
         size_t stressBroken = 0;     // broken bonds the solver knows about
         bool stressDirty = true;     // bonds broke: prepare and solve again
         bool stressPending = false;  // a solve is under way
+        // sleep(): the broken-bond count it was put to sleep at. The weight solver leaves it as it lies until a bond
+        // breaks again (a hit): a wreck frozen mid-settle would otherwise keep giving under its own weight (KD 2026-11-30:
+        // 383 -> 393 pieces in the 3 s after the meteorite house was put to sleep).
+        size_t stressHeldAt = SIZE_MAX;
         float strengthScale = 1.0f;
         // Options::landingCrush: each piece's velocity last step (y = NaN: not moving), by piece so a
         // body split by the very hit it lands with still knows how fast it came down.
