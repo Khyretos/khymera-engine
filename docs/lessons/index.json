@@ -60,11 +60,11 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 19
+   "count": 20
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 24
+   "count": 25
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 439,
+ "count": 441,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1150,7 +1150,9 @@
    "feel/performance-first-60-fps",
    "feel/proof-tags",
    "network/a-body-put-somewhere-jumps-there",
+   "physics/signal-an-event-under-its-lock",
    "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
    "process/borrowed-ideas-name-their-source",
    "process/docs-for-everyone",
@@ -12377,6 +12379,33 @@
    "words": 40
   },
   {
+   "id": "physics/signal-an-event-under-its-lock",
+   "title": "Signal an event under its lock when the waiter destroys it",
+   "area": "physics",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "femfx",
+    "threads",
+    "mutex",
+    "condition-variable",
+    "use-after-free",
+    "wasm",
+    "crash"
+   ],
+   "what": "The physics demo died in a browser soon after Play, about one start in three, with 'unaligned memory access' on a worker. FEMFX destroys a sync event as soon as its waiter sees it triggered, and notify_all ran after the unlock, on a freed condition variable.",
+   "why": "A use after free on every platform; a browser happens to trap it, a PC mostly gets away with it.",
+   "how": "TriggerSyncEvent calls notify_all while it holds the event's mutex (PhysicsModule.cpp). To name the frames of a release-only crash, relink with --emit-symbol-map and match the crashing functions' bytes against it (a --profiling-funcs build did not crash at all).",
+   "purpose": "Any one-shot event whose waiter owns and destroys it: store, notify, then unlock, and let the destroy wait for the lock.",
+   "source": "web demo test, 2026-11-30",
+   "path": "physics/signal-an-event-under-its-lock.md",
+   "words": 56
+  },
+  {
    "id": "physics/walk-tests-must-cross-the-pile",
    "title": "A walk-over-rubble test must cross a lying piece, or it proves nothing",
    "area": "physics",
@@ -12857,6 +12886,33 @@
    "proof": [],
    "path": "platforms/the-gl-tier-has-no-vulkan-device.md",
    "words": 104
+  },
+  {
+   "id": "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
+   "title": "Game code asks the Application, not the Vulkan renderer",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "web",
+    "gl-tier",
+    "renderer",
+    "retire",
+    "framesize",
+    "crash",
+    "lights"
+   ],
+   "what": "Climb Race and Party died at start in a browser ('indirect call to null'): their lineups read app.renderer().size(), and the GL tier has no Vulkan renderer. Letting more modules draw there (drawsOnGlTier) is what woke the calls.",
+   "why": "app.renderer() is a null pointer on the GL tier.",
+   "how": "Games use app.retire() and app.frameSize(); GPU timings and settings behind app.glTier(). After adding drawsOnGlTier to a module, start its demo in a browser and walk into every scene. The same tier draws 16 lights: LightingBlock's foldManyLights picks the nearest.",
+   "purpose": "Any module that should also run in a browser or on a phone without Vulkan.",
+   "source": "web demo test, 2026-11-30",
+   "path": "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier.md",
+   "words": 21
   },
   {
    "id": "platforms/vr-eyes-off-screen-and-layers",
