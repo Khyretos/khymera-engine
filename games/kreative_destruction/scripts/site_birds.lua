@@ -66,9 +66,7 @@ end
 local roost
 local function freePerch()
   if #perches == 0 then return nil end
-  local anyone = false
-  for _ in pairs(taken) do anyone = true break end
-  if not anyone or not roost then roost = 1 + math.floor(rnd() * #perches) end
+  if next(taken) == nil or not roost then roost = 1 + math.floor(rnd() * #perches) end
   for off = 0, #perches do
     for _, k in ipairs({ roost + off, roost - off }) do
       if k >= 1 and k <= #perches and not taken[k] and (perches[k].pos - perches[roost].pos):length() < 9 then return k end
