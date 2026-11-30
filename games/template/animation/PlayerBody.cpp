@@ -34,6 +34,7 @@ namespace starter {
 
 namespace {
 constexpr float kJumpSpeed = 1.4f, kJumpFrom = 0.3f; // task 122e: the jump clip's speed and where it starts (share of its length)
+constexpr float kWindupTo = 0.09f; // task 241: the jump clip's crouch ends here (share of its length); its feet lift after
 
 // The Universal Animation Library 2 clips this body plays, when the file
 // is there: climbs and the vault from the root-motion export (UAL2_RM.fbx:
@@ -2181,10 +2182,10 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
             // controller used to leave the ground at once), posed by how far it is loaded: a tap's quick dip, a
             // standing hold's squat held at its depth until let go, the long jump's brace over the last stride.
             if (cur != m_jump) play(m_jump, w.kind == khy::Locomotion::JumpKind::Long ? 0.06f : 0.1f, true, 0.0f, true);
-            // (a standing hold loads to a quarter squat, not the clip's full crouch: at its bottom the hips sat at 0.54 of
-            // standing for the whole hold, the jump proof's squat frames; GMB: the basic jump starts from about a quarter squat)
-            const float most = w.kind == khy::Locomotion::JumpKind::Standing ? 0.6f : 1.0f;
-            m_jump->setTime(kJumpFrom * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f) * most);
+            // Only the clip's crouch, before its feet leave the ground (kWindupTo): posed up to kJumpFrom, the jump proof
+            // (2026-11-30) showed both ankles rising 60 cm with the body still on the ground, legs tucked as if in the air,
+            // in every wind-up from a tap's (frames 94-100) to a standing hold's (the hips at 0.54 with the feet up).
+            m_jump->setTime(kWindupTo * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f));
             break;
         }
         // The landing clip only after a real drop: from a jump's height (0.6 m and more off a held jump) its crouch sat the
