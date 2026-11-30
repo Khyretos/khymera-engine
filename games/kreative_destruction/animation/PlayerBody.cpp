@@ -2259,13 +2259,19 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     const glm::vec3 depthAx = glm::normalize(glm::vec3(box[depthK])) * (glm::dot(glm::vec3(box[depthK]), fwd) >= 0.0f ? 1.0f : -1.0f);
     const float hU = m_carryHalf[upK], hA = m_carryHalf[acrossK], hD = m_carryHalf[depthK];
     const glm::vec3 nearSide = c - depthAx * std::max(0.0f, hD - kGrip); // kGrip in from the side nearest the body
-    const int faceK = hA <= kSideMax ? acrossK : upK;
+    // PC check 2026-11-30 (kd-carry-pc-hands-on-top.png): a flat board wider than the shoulders' reach round it, held by
+    // its side edges, had the forearms and fingers through its top face (the elbows are above it, the hands at its
+    // edges, the forearms cross the top). A flat piece (thinner than it is wide) wider than kFlatSide either side is
+    // held from under; a box (as tall as wide) keeps its sides.
+    constexpr float kFlatSide = 0.14f;
+    const bool under = m_carryHands == 2 && (hA > kSideMax || (hA > kFlatSide && hU < 0.6f * hA));
+    const int faceK = !under ? acrossK : upK;
     for (int i = m_carryHands == 1 ? 1 : 0; i < 2; ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);
         const float s = side == khy::CharacterIk::Left ? -1.0f : 1.0f;
         const glm::vec3 toSide = acrossAx * (glm::dot(acrossAx, right) * s >= 0.0f ? 1.0f : -1.0f);
         glm::vec3 hand, face; // face: the way out of the piece where the hand is on it
-        m_carryUnder = m_carryHands == 2 && hA > kSideMax;
+        m_carryUnder = under;
         if (m_carryUnder) m_ik.settings().arm.supination = m_carrySupination; // palms up under it
         if (m_carryHands == 1) {
             // One hand (Kees 2026-11-30: "one slot if hand-sized, or long but light"): the piece stands on edge beside

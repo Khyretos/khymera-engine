@@ -32,14 +32,18 @@ hook.Add("Think", "zz_throw", function()
   if f == 150 then
     lo, hi = shared.economy.bounds()
     local mid = (lo + hi) * 0.5
-    local from = Vec(mid.x, 0, hi.z + 2.8) -- end first the plank reaches 2.3 m ahead: further back than across
-    player.teleport(from, Vec(0, 0, -1))
+    -- end first the plank reaches 2.3 m ahead: further back than across. Along the skip's long side (PC check
+    -- 2026-11-30: a 2 m plank across the real 1.8 m-wide Synty skip lay on its rims)
+    local from, facing = Vec(mid.x, 0, hi.z + 2.8), Vec(0, 0, -1)
+    if hi.x - lo.x > hi.z - lo.z then from, facing = Vec(lo.x - 3.4, 0, mid.z), Vec(1, 0, 0) end -- the west end, the plank's front end clear of its wall
+    print(("TEST skip %.2f x %.2f x %.2f m, thrown along its %s"):format(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, facing.x ~= 0 and "x" or "z"))
+    player.teleport(from, facing)
   end
   if f == 230 then
     local tap = shared.carryThrowSpeed(0.03)
     local lob = shared.carryThrowSpeed(0.06)
     local full = shared.carryThrowSpeed(3.0)
-    print(("TEST speeds (%.1f kg): tap %s, lob %.1f m/s, full charge %.1f m/s"):format(carry.held().mass, tostring(tap), lob, full))
+    print(("TEST speeds (%.1f kg): tap %s, lob %.1f m/s, full charge %.1f m/s"):format((carry.held() or { mass = 0 }).mass, tostring(tap), lob, full))
     local me = player.position()
     local function reach(speed)
       local _, _, landAt = shared.carryThrowPlan(speed)
@@ -68,7 +72,9 @@ hook.Add("Think", "zz_throw", function()
   if khy.option("sidecam") and f > 150 and lo then -- KHY_OPTION_SIDECAM=1: a camera beside him and the skip for the clip
     local me = player.position()
     local mid = (lo + hi) * 0.5
-    camera.hold(Vec(me.x + 4.5, 2.2, (me.z + mid.z) * 0.5), Vec(mid.x, 1.0, (me.z + mid.z) * 0.5), { blend = 0 })
+    local fw = player.facing()
+    local side = Vec(-fw.z, 0, fw.x)
+    camera.hold(me - fw * 3.0 + side * 2.0 + Vec(0, 3.4, 0), Vec(mid.x, 0.8, mid.z), { blend = 0 })
   end
   if f == 380 and body then
     local inside = carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z))

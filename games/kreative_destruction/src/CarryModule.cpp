@@ -168,9 +168,38 @@ void CarryModule::push(lua_State* L, const Piece& p) {
 
 constexpr float kHeldFaceCos = 0.6f; // a drawn face within about 53 degrees of the held face counts as it
 
+// Split by a hard hit (or a script): the hands keep the heaviest part that is still a loose piece. Run each frame and
+// by carry.held, so Lua never sees the hands empty for the frame of the split.
+void CarryModule::keepBiggestPart() {
+    PlayerModule* player = m_app->getModule<PlayerModule>();
+    if (m_held != RigidWorld::kNoBody && player && !m_world->exists(m_held) && m_heldObject) {
+        khy::RigidBreakables* rb = breakables();
+        const khy::RigidFracture* f = rb ? rb->fracture(m_heldObject) : nullptr;
+        BodyId best = RigidWorld::kNoBody;
+        float bestMass = 0.0f;
+        for (uint32_t c : m_heldChunks) {
+            if (!f || c >= f->chunks.size()) continue;
+            const BodyId b = rb->bodyOf(m_heldObject, c);
+            Piece part;
+            if (b != RigidWorld::kNoBody && b != best && describe(b, part) && part.mass > bestMass) {
+                best = b;
+                bestMass = part.mass;
+            }
+        }
+        if (best != RigidWorld::kNoBody) {
+            khy::log::get("Carry")->info("carry: the held piece {} split; the hands keep its biggest part {} ({:.1f} kg)", m_held, best,
+                                         bestMass);
+            m_held = best;
+            m_world->setMotion(best, RigidWorld::Motion::Dynamic);
+            player->carryRegrip();
+        }
+    }
+}
+
 void CarryModule::update(const khy::UpdateContext& ctx) {
     PlayerModule* player = m_app->getModule<PlayerModule>();
     Piece p;
+    keepBiggestPart();
     if (m_held != RigidWorld::kNoBody && (!describe(m_held, p) || !player)) { // split by a hit, or taken
         // Say why (BUILD 2026-11-30: a plank vanished from the hands 29 frames after the pick-up when another script
         // removed its body): gone from the world, or still there but no longer a loose piece.
@@ -189,6 +218,21 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             m_world->setDebris(m_held, true);
         }
     }
+    if (m_guarded != m_held) {
+        if (khy::RigidBreakables* rb = breakables()) {
+            if (m_guarded != RigidWorld::kNoBody) rb->guardBody(m_guarded, 0.0f);
+            if (m_held != RigidWorld::kNoBody) rb->guardBody(m_held, guard);
+        }
+        m_guarded = m_held;
+    }
+    m_heldChunks.clear();
+    m_heldObject = 0;
+    if (m_held != RigidWorld::kNoBody)
+        if (khy::RigidBreakables* rb = breakables(); rb && (m_heldObject = rb->ownerOf(m_held))) {
+            const khy::RigidFracture* f = rb->fracture(m_heldObject);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                if (rb->bodyOf(m_heldObject, c) == m_held) m_heldChunks.push_back(c);
+        }
     if (m_held == RigidWorld::kNoBody) {
         if (player && m_armsOn) player->carryBox(std::nullopt);
         if (player && m_pickBent) player->setCrouch(false); // let go while still bent down
@@ -531,6 +575,7 @@ void CarryModule::registerLua() {
         return 1;
     });
     vm.registerFunction("carry", "held", [this](lua_State* L) {
+        keepBiggestPart();
         Piece p;
         if (m_held == RigidWorld::kNoBody || !describe(m_held, p)) return 0;
         push(L, p);
@@ -541,7 +586,7 @@ void CarryModule::registerLua() {
         lift = std::clamp(static_cast<float>(luaL_optnumber(L, 1, 0.0)), 0.0f, 1.0f);
         return 0;
     });
-    // carry.tune{ahead, chestUp, chestFollow, holdStiff, turnRate, caughtAt} -> the values now: how the piece is held in front of the
+    // carry.tune{ahead, chestUp, chestFollow, guard, holdStiff, turnRate, caughtAt} -> the values now: how the piece is held in front of the
     // body, live from Lua (00_balance.lua B.carry; Kees 2026-11-30: "show me what parameter you change").
     vm.registerFunction("carry", "tune", [this](lua_State* L) {
         if (lua_istable(L, 1)) {
@@ -549,6 +594,7 @@ void CarryModule::registerLua() {
             rd("ahead", ahead, 0.0f, 1.0f);
             rd("chestUp", chestUp, 0.3f, 1.8f);
             rd("chestFollow", chestFollow, 0.0f, 1.0f);
+            rd("guard", guard, 0.0f, 1000.0f);
             rd("oneSide", oneSide, 0.1f, 0.8f);
             rd("oneHandY", oneHandY, 0.3f, 1.6f);
             rd("oneAhead", oneAhead, -0.5f, 0.5f);
@@ -558,7 +604,7 @@ void CarryModule::registerLua() {
         }
         lua_newtable(L);
         auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
-        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
+        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
         return 1;
     });
     // carry.turn([along]) -> along: the carried piece end first along the facing (true) or across the body (false);

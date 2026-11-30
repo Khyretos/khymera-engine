@@ -200,8 +200,13 @@ local function into(from, target, apexY) -- the velocity that goes from `from` u
   local T = vy / G + math.sqrt(2 * down / G)
   return Vec((target.x - from.x) / T, vy, (target.z - from.z) / T)
 end
-local function landing(pos, vel) -- where a throw comes down (the arc's own raycasts), and its dots
+-- Where a throw comes down (the arc's own raycasts), and its dots. `ends`: offsets from the middle of the piece's ends
+-- and underside, followed too (PC check 2026-11-30: a 2 m plank thrown end first had its middle's arc land mid-skip,
+-- but its front end struck the skip's end wall and it bounced back out); where any of them first touches something is
+-- where the piece comes down (returned as its middle then).
+local function landing(pos, vel, ends, own)
   local g = Vec(0, -G, 0)
+  local me = player.position()
   local dots = {}
   for i = 1, 90 do
     local nextPos = pos + vel * TH.step + g * (0.5 * TH.step * TH.step)
@@ -210,12 +215,25 @@ local function landing(pos, vel) -- where a throw comes down (the arc's own rayc
     local len = seg:length()
     if i > 3 and len > 1e-4 then
       local hit = physics.raycast(pos, seg / len, len)
-      if hit then return hit.pos, dots end
+      if hit and hit.body ~= own then return hit.pos, dots end
+      for _, off in ipairs(ends or {}) do
+        local endHit = physics.raycast(pos + off, seg / len, len)
+        -- not the piece itself (still in the hands), nor the thrower (its back end starts over his head)
+        local fromMe = endHit and Vec(endHit.pos.x - me.x, 0, endHit.pos.z - me.z):length() or 0
+        if endHit and endHit.body ~= own and fromMe > 0.6 then return endHit.pos - off, dots end
+      end
     end
     pos = nextPos
     if i % 2 == 0 and #dots < TH.dots then dots[#dots + 1] = pos end
   end
   return nil, dots
+end
+-- The piece's front and back ends along the throw, and the middle of its underside, from its middle.
+local function endsOf(p, flat)
+  local size = p.size or Vec(0, 0, 0)
+  local along = math.abs(flat.x) * size.x * 0.5 + math.abs(flat.z) * size.z * 0.5
+  local down = Vec(0, -size.y * 0.5, 0)
+  return { flat * along + down * 0.5, flat * -along + down * 0.5, down }
 end
 local function plan(speed)
   local p = carry.held()
@@ -223,7 +241,8 @@ local function plan(speed)
   local f = player.facing()
   local flat = Vec(f.x, 0, f.z):normalized()
   local vel = (flat + Vec(0, TH.up, 0)):normalized() * speed
-  local landAt, dots = landing(p.pos, vel)
+  local ends = endsOf(p, flat)
+  local landAt, dots = landing(p.pos, vel, ends, p.body)
   local eco = shared.economy
   local lo, hi = nil, nil
   if eco and eco.bounds then lo, hi = eco.bounds() end
@@ -238,7 +257,7 @@ local function plan(speed)
       local steered = into(p.pos, target, math.max(p.pos.y, hi.y) + (TH.overRim or 0.5))
       if steered:length() <= fastest(p) * 1.05 then -- only a throw you could make anyway
         vel = steered
-        landAt, dots = landing(p.pos, vel)
+        landAt, dots = landing(p.pos, vel, ends, p.body)
         return p, vel, landAt, dots, true
       end
     end

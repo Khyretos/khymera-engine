@@ -42,6 +42,9 @@ public:
     // One hand (carry.hands(1)): the piece hangs at the right side from the hand on its top edge (carry.tune
     // oneSide, oneHandY, oneAhead: m out from the body's middle, the palm's height over the feet, ahead of the hips).
     float oneSide = 0.30f, oneHandY = 0.80f, oneAhead = 0.05f;
+    // BUILD 2026-11-30 (the vanishing plank): a held piece bumping the hut at a walk took 12 N·s, over the hut's 1 N·s,
+    // and split out of the hands. Held, light bumps (under `guard` N·s, carry.tune) break neither it nor what it hits.
+    float guard = 60.0f;
     float chestFollow = 1.0f; // 0..1: how much of the chest's bob and sway the piece goes with (1: all, the arms keep still)
     float maxSpeed = 9.0f; // m/s the pull may reach
     float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk
@@ -90,6 +93,10 @@ private:
     khy::ScriptModule* m_scripts = nullptr;
     khy::RigidWorld* m_world = nullptr;
     khy::RigidWorld::BodyId m_held = khy::RigidWorld::kNoBody;
+    void keepBiggestPart(); // after a split, the heaviest part of what was held (m_heldObject, m_heldChunks)
+    khy::RigidWorld::BodyId m_guarded = khy::RigidWorld::kNoBody; // the body RigidBreakables::guardBody spares now
+    uint32_t m_heldObject = 0;            // the held piece's breakable and its chunks (last frame): after a split the
+    std::vector<uint32_t> m_heldChunks;   // hands keep the biggest part of it
     glm::vec3 m_dir{0.0f, 0.0f, -1.0f}; // which way from the body it is carried (turns toward the facing)
     bool m_dirSet = false;
     glm::vec3 m_lastMidAt{0.0f}; // where its middle was wanted last frame (the pull moves with it)

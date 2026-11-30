@@ -40,11 +40,12 @@ B.impact = {
 }
 -- Carrying a piece (carry.lua, CarryModule; Kees 2026-11-30): hold = where it sits in front of the body, live through
 -- carry.tune: ahead (m from the body's middle to its near side), chestUp (m from the feet to its middle), chestFollow (0..1,
--- how much of the chest's bob in the walk and run it goes with: 1 keeps the arms still), holdStiff (1/s
+-- how much of the chest's bob in the walk and run it goes with: 1 keeps the arms still), guard (N·s: lighter bumps break
+-- neither a held piece nor what it bumps; BUILD 2026-11-30, the plank that split out of the hands on the hut), holdStiff (1/s
 -- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
 -- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
 B.carry = {
-  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
+  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, guard = 60, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
            oneSide = 0.30, oneHandY = 0.80, oneAhead = 0.05 },
   -- One hand or two (carry.lua handsFor; Kees 2026-11-30): one if its thickest side a hand closes round is at most wrap m
   -- and its next side at most handSized m, and it is short (a brick) under oneHandKg (+ perStrength a strength point)
@@ -59,7 +60,7 @@ B.carry = {
   -- up: how far up the throw goes for each metre forward. assist: m round the skip a throw is steered in (0 = off);
   -- overRim: m over its rim.
   throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 250, perStrength = 25, range = 5, superRange = 25,
-            up = 1.0, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
+            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -350,6 +351,37 @@ B.life = {
   ambience = { day = { { event = "ambience.town_day", volume = 0.35 }, { event = "ambience.meadow_day", volume = 0.25 } },
                night = { { event = "ambience.night_crickets", volume = 0.4 }, { event = "ambience.town_night", volume = 0.25 } },
                always = { { event = "ambience.wind_soft", volume = 0.3 } }, fadeIn = 3 },
+}
+
+-- Kees 2026-11-30 (level life: "trees, grass, road, textures, animated birds"): the land round the site
+-- (scripts/scenery.lua) and its birds (scripts/site_birds.lua). Synty POLYGON_Town models; without the pack nothing is
+-- put down (no grey boxes). Areas are {x0, z0, x1, z1} in metres on the level (the plot's fence is x -15..15, z -13..6;
+-- the pavement and street z 9.5..20). Everything is seeded: the same each game.
+B.scenery = {
+  seed = 5,
+  trees = { models = { "SM_Env_Tree_01", "SM_Env_Tree_02", "SM_Env_Tree_03", "SM_Env_Tree_Large_01", "SM_Env_Tree_Tall_01" },
+            areas = { { -45, -42, 45, -18 }, { -45, -18, -22, 8 }, { 22, -18, 45, 8 } }, count = 34, apart = 6,
+            scale = { 0.85, 1.25 }, trunk = Vec(0.35, 3.0, 0.35) }, -- trunk: the box you bump into (the crown is air)
+  -- street trees across the road, every `step` m, gaps left for the neighbourhood's houses later
+  avenue = { model = "SM_Env_Tree_01", z = 22.5, from = -42, to = 42, step = 12, scale = 1.0 },
+  bushes = { models = { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03", "SM_Env_Bush_04" },
+             -- along the outside of the fence (each line: from, to, `every` m), not in front of the gate
+             lines = { { Vec(-16.2, 0, -14.2), Vec(16.2, 0, -14.2) }, { Vec(-16.4, 0, -12), Vec(-16.4, 0, 7) },
+                       { Vec(16.4, 0, -12), Vec(16.4, 0, 7) }, { Vec(-16, 0, 7.6), Vec(-4.5, 0, 7.6) }, { Vec(4.5, 0, 7.6), Vec(16, 0, 7.6) } },
+             every = 2.6, skip = 0.3, jitter = 0.5, scale = { 0.8, 1.3 } }, -- skip: share of places left empty
+  grass = { models = { "SM_Env_Grass_Patch_01", "SM_Env_Grass_Patch_02", "SM_Env_Grass_Patch_03", "SM_Env_Grass_Patch_04" },
+            areas = { { -45, -42, 45, -14 }, { -45, -14, -16, 9 }, { 16, -14, 45, 9 }, { -45, 21, 45, 40 } }, count = 260,
+            scale = { 0.7, 1.4 } },
+  keepOut = { { -21, -10, -16, -2 }, { 16, -6, 21, 1 }, { 17, -15.5, 21, -8.5 } }, -- the containers and the pipe stack
+}
+B.birds = {
+  count = 9, speed = 7, turn = 2.2, scale = 1.3, -- m/s in the air, rad/s they turn
+  circle = { radius = 26, height = { 11, 17 } }, -- round the site's middle while flying
+  fly = { 12, 30 },         -- s in the air before they come down on the fence
+  perch = { 10, 40 },       -- s on the fence before they fly again
+  scare = { hit = 18, near = 3.0, all = 9 }, -- a tool hit or a break within `hit` m, or you within `near` m: off they go;
+                                              -- `all`: a hit this close sends the whole flock up
+  flapSound = "nature.wings_flutter", -- a sound library event when they take off (none: quiet)
 }
 
 -- Kees 2026-11-29 (the skill tree: "skills to make things easier but more fun at the same time"; scripts/skills.lua):
