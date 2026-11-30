@@ -581,6 +581,11 @@ void collideMapSphere(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::V
     const float reach = reachOf(a->rules, settings);
     const float most = a->radius + radius + reach;
     if (glm::dot(q, q) > most * most) return;
+    // One reading of the map at the ball's middle settles most pairs: farther from the faces than the ball reaches.
+    // (Where the map is off, in the middle of a hole, it reads too near, which only means looking closer.)
+    float atMiddle = 0.0f;
+    const bool inMap = a->map.sample(q, atMiddle);
+    if (inMap && atMiddle > radius + reach + 0.25f * a->map.cellSize()) return;
     thread_local std::vector<Touch> f;
     f.clear();
     // The body's points against the ball: exact for a ball, and several touches at once (a ball on a ring's rim
@@ -598,8 +603,8 @@ void collideMapSphere(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::V
     // And the ball's middle in the map, for a ball small enough to press on a face between the body's points. Only
     // close to the surface: farther in or out the map is too coarse (down a pipe or through a ring's hole the
     // distance has a ridge the cells round off by up to a centimetre, and the way out points nowhere useful).
-    float d = 0.0f;
-    if (a->map.sample(q, d) && std::fabs(d) <= a->map.cellSize() * 2.0f && d - radius <= reach) {
+    const float d = atMiddle;
+    if (inMap && std::fabs(d) <= a->map.cellSize() * 2.0f && d - radius <= reach) {
         const glm::vec3 out = ta.dir(a->map.wayOut(q));
         f.push_back({centre - out * d, centre - out * radius, out, radius - d});
     }
