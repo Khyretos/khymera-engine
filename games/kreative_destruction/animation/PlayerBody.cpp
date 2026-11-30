@@ -7,6 +7,7 @@
 #include "PlayerFingers.h"
 
 #include "khy/Equipment.h"
+#include "khy/HoldInHand.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/AnimEdits.h"
@@ -143,14 +144,9 @@ struct PlayerBody::Held {
     float handoff = -1.0f; // s into the hand-over (-1: none, or not started)
     float handoffSeconds = 0.35f;
     int support = -1;             // D-43: the lower hand's grip (item.grips), -1 = one hand
-    std::vector<std::string> still; // bones that keep the standing pose while it is held (interactions.json "still", Kees 2026-11-30)
-    // The pose those bones keep: the body's own as it last stood still holding it (the carry's arm, hanging), taken after the
-    // hold and the gestures. Empty until it has stood once with it: the hold alone moves the arm until then.
-    khy::Pose standing;
-    std::map<std::string, glm::vec3> holdPose; // the arm as posed for it in the Animation Studio (interactions.json "hold_pose")
-    float stillW = 0.0f; // 0 standing (the hold's own arm) .. 1 moving (the kept pose), eased so stopping does not pop
-    float swing = 0.0f;  // degrees the holding arm is swung out from the body now (eased toward what keeps the thing clear)
-    float swingVel = 0.0f; // and how fast it moves (deg/s): a critically damped spring, so it never ticks
+    // The arm as the editor set it for this thing (interactions.json "still" and "hold_pose", Animation Studio > Hold in
+    // hand): the engine's, the same in every game (khy/HoldInHand.h).
+    khy::HoldInHand arm;
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
@@ -1737,8 +1733,7 @@ void PlayerBody::hold(khy::ModelModule::ModelId model, const glm::mat4& grip, fl
     // The grip the editor chose (Power, Pinch or Trigger fingers, and the grip blocks the fingers stop on), if the model's
     // entry in interactions.json has any (Assets view, "Where a hand holds it").
     if (interaction) khy::applyInteractionGrip(*interaction, g);
-    m_held->still = interaction ? interaction->stillBones : std::vector<std::string>{};
-    m_held->holdPose = interaction ? interaction->holdPose : std::map<std::string, glm::vec3>{};
+    m_held->arm.set(m_rig, interaction, m_holdSide == 0 ? 0 : 1);
     m_held->item = khy::Equippable{};
     m_held->item.name = "held";
     m_held->item.slots = khy::slotBit(holdSlot());
@@ -3062,51 +3057,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // Round 6 PC video: kept straight down, the hammer went through the swinging legs (10 cm deep), and stopping popped the
     // hand 16 cm as the kept pose let go at once. It eases in and out over a quarter second, and while moving the arm
     // swings out from the body (up to 14 degrees, sideways) so the thing in the hand clears the thighs.
-    if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f &&
-        m_held->raise >= 1.0f && !m_held->handFrom) {
+    if (m_held->model && m_held->arm.active()) {
+        const bool allowed = !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f && m_held->raise >= 1.0f &&
+                             !m_held->handFrom;
         const bool moving = !(st == State::Ground && loco.groundSpeed() < 0.15f);
-        m_held->stillW = std::clamp(m_held->stillW + (moving ? dt : -dt) * 4.0f, 0.0f, 1.0f);
-        if (!moving && m_held->stillW <= 0.0f) m_held->standing = pose;
-        if (!m_held->standing.empty() && m_held->stillW > 0.0f) {
-            const float w = m_held->stillW * m_held->stillW * (3.0f - 2.0f * m_held->stillW);
-            khy::holdBonesStill(m_rig, pose, m_held->standing, m_held->still, w);
-            khy::turnBones(m_rig, pose, m_held->holdPose); // the arm as posed for this thing (Animation Studio > Hold in hand)
-            const int side = m_holdSide == 0 ? 0 : 1;
-            if (m_armBones[side][0] == -2) {
-                m_armBones[side][0] = boneNamed(m_rig, side == 0 ? "upperarm_l" : "upperarm_r");
-                m_armBones[side][1] = boneNamed(m_rig, side == 0 ? "lowerarm_l" : "lowerarm_r");
-            }
-            // Round 7 PC video: a fixed 14 degrees left the hammer in the left calf on the half stride the torso turns the arm
-            // across. Out as far as keeps the held thing out of the body this frame (8 degrees at least, 40 at most, in 4
-            // degree steps), eased so the arm moves out and back smoothly rather than jumping with each check.
-            const int pelvis = boneNamed(m_rig, "pelvis");
-            if (pelvis >= 0 && m_armBones[side][0] >= 0 && m_handBone[side] >= 0) {
-                const glm::vec3 centre(khy::poseToModel(m_rig, pose)[static_cast<size_t>(pelvis)][3]);
-                float need = 8.0f;
-                for (; need < 40.0f; need += 4.0f) {
-                    khy::Pose trial = pose;
-                    khy::swingArmOut(m_rig, trial, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), need * w);
-                    if (heldInBody(trial) < 0.003f) break;
-                }
-                // Round 8 PC video: 4 degree steps and two easing rates made the arm tick at the low point of each swing.
-                // The last step back to 1 degree, then a critically damped spring toward it (no overshoot, no corners).
-                while (need > 8.0f) {
-                    khy::Pose trial = pose;
-                    khy::swingArmOut(m_rig, trial, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), (need - 1.0f) * w);
-                    if (heldInBody(trial) >= 0.003f) break;
-                    need -= 1.0f;
-                }
-                constexpr float kOmega = 12.0f; // 1/s: about a sixth of a second to settle
-                const float h = std::min(dt, 1.0f / 30.0f);
-                m_held->swingVel += (kOmega * kOmega * (need - m_held->swing) - 2.0f * kOmega * m_held->swingVel) * h;
-                m_held->swing = std::clamp(m_held->swing + m_held->swingVel * h, 0.0f, 40.0f);
-                khy::swingArmOut(m_rig, pose, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), m_held->swing * w);
-            }
-        } else {
-            khy::turnBones(m_rig, pose, m_held->holdPose); // standing: the hold's arm, posed as set for this thing
-        }
-    } else if (m_held->model) {
-        m_held->stillW = 0.0f;
+        m_held->arm.apply(m_rig, pose, dt, moving, allowed, [this](const khy::Pose& trial) { return heldInBody(trial); });
     }
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     // Kees 2026-11-30 (the PC run: the claw hammer's arm flailed 24 cm on average, 65 cm at most, when running): the limits

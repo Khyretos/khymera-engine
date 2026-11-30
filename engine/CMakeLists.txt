@@ -349,6 +349,7 @@ set(ENGINE_SOURCES
     src/Tyre.cpp
     src/VehicleModel.cpp
     src/animation/RiderPose.cpp
+    src/animation/HoldInHand.cpp
     src/Footsteps.cpp
     src/RoomAcoustics.cpp
     src/WavFile.cpp

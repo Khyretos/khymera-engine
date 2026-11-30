@@ -1,3 +1,5 @@
+#include "khy/HoldInHand.h"
+#include "khy/Interactions.h"
 #include "khy/AnimRig.h"
 #include "khy/JumpArms.h"
 #include "khy/Steps.h"
@@ -1446,4 +1448,38 @@ TEST(AnimRig, TurnBonesAddsAHoldPoseInTheBonesOwnAxes) {
     EXPECT_EQ(turnBones(m, pose, { { "UpperArm_R", glm::vec3(0.0f, 0.0f, 20.0f) }, { "nope", glm::vec3(1.0f) } }), 1);
     EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 50.0f, 1e-3f); // 30 + 20 about the same axis
     EXPECT_EQ(turnBones(m, pose, { { "upperarm_r", glm::vec3(0.0f, 0.0f, 20.0f) } }, 0.0f), 0);
+}
+
+// The engine's hold in hand (khy/HoldInHand.h), as every game's player uses it: the hold pose on while standing, the
+// still bones keep the standing pose once it moves (eased in), nothing while the game moves the arm itself.
+TEST(AnimRig, HoldInHandKeepsStillBonesAndAddsTheHoldPose) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    khy::interact::Entry e;
+    e.stillBones = { "upperarm_r" };
+    e.holdPose["upperarm_r"] = glm::vec3(0.0f, 0.0f, 10.0f);
+    khy::HoldInHand arm;
+    arm.set(m, &e, 1);
+    ASSERT_TRUE(arm.active());
+    Pose stand(2);
+    Pose pose = stand;
+    arm.apply(m, pose, 1.0f / 60.0f, false, true); // standing: the hold pose alone
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 10.0f, 1e-3f);
+    // Running: the clip swings the arm 40 degrees; after half a second the standing pose is kept (plus the hold pose).
+    float w = 0.0f;
+    for (int i = 0; i < 30; ++i) {
+        pose = stand;
+        pose[1].r = glm::angleAxis(glm::radians(40.0f), glm::vec3(1, 0, 0));
+        w = arm.apply(m, pose, 1.0f / 60.0f, true, true);
+    }
+    EXPECT_NEAR(w, 1.0f, 1e-4f);
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 10.0f, 1e-2f);
+    // The game's own arm move (a strike): left alone.
+    pose = stand;
+    pose[1].r = glm::angleAxis(glm::radians(40.0f), glm::vec3(1, 0, 0));
+    arm.apply(m, pose, 1.0f / 60.0f, true, false);
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 40.0f, 1e-3f);
+    arm.set(m, nullptr, 1);
+    EXPECT_FALSE(arm.active());
 }

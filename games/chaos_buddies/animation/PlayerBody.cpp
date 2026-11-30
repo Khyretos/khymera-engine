@@ -6,6 +6,7 @@
 #include "PlayerFingers.h"
 
 #include "khy/Equipment.h"
+#include "khy/HoldInHand.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/AnimEdits.h"
@@ -180,6 +181,9 @@ struct PlayerBody::Held {
     float gripSlide = 0.0f;       // R11 (Kees 2026-11-26): m the lower hand may slide along the handle; 0 = none
     std::optional<glm::mat4> posed; // where poseTwoHands put the tool this frame (world): drawn there
     bool stowed = false;          // on the back, the hands free (stow)
+    // The arm as the editor set it for this thing (interactions.json "still" and "hold_pose", Animation Studio > Hold in
+    // hand): the engine's, the same in every game (khy/HoldInHand.h).
+    khy::HoldInHand arm;
 };
 
 PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {}
@@ -1814,6 +1818,7 @@ void PlayerBody::hold(khy::ModelModule::ModelId model, const glm::mat4& grip, fl
         return;
     }
     if (model != m_held->model) {
+        m_held->arm.clear(); // the new thing's comes with its grip (applyEditorGrip)
         if (m_held->instance) m_models->remove(m_held->instance);
         m_held->instance = m_models->spawn(model, m_models->transform(m_instance));
         m_models->setPointShadowCaster(m_held->instance, false); // the light it carries isn't shaded by it
@@ -1912,6 +1917,7 @@ void PlayerBody::stow(bool on) {
 }
 
 void PlayerBody::applyEditorGrip(const khy::interact::Entry& entry) {
+    if (m_held->model) m_held->arm.set(m_rig, &entry, m_holdSide == 0 ? 0 : 1);
     if (!m_held->model || m_held->item.grips.empty()) return;
     if (!khy::applyInteractionGrip(entry, m_held->item.grips[0])) return;
     for (size_t i = 1; i < m_held->item.grips.size(); ++i) m_held->item.grips[i].kind = m_held->item.grips[0].kind;
@@ -2663,6 +2669,13 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // As KD D-51 (TASKS 1.42: the right hand 6.7 cm into the chest at a run's start with the sledge): with a
     // tool in both hands the arms follow the tool's own eased path; the limits only made them lag into the body.
     // Still on while it is taken out (raise < 1): that path comes up past the chest, and unlimited it twitched in.
+    // The arm as the editor set it for the held thing (still bones, hold pose; the engine's khy::HoldInHand, as KD's).
+    if (m_held->model && m_held->arm.active()) {
+        const bool allowed = !m_held->lowering && !m_held->stowed && m_held->support < 0 && !m_twoHand.active() && m_held->raise >= 1.0f &&
+                             !m_held->handFrom;
+        const bool moving = !(st == State::Ground && loco.groundSpeed() < 0.15f);
+        m_held->arm.apply(m_rig, pose, dt, moving, allowed, [this](const khy::Pose& trial) { return heldInBody(trial); });
+    }
     const bool bothHands = m_held->model && m_held->support >= 0 && !m_held->stowed && m_held->raise >= 1.0f;
     m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
