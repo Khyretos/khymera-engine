@@ -721,6 +721,14 @@ void PlayerModule::registerLua() {
     });
     // player.body() -> the mannequin's model instance (models.*, combat.body: its hurt boxes), or nil.
     // player.heldItem() -> the held item's model instance (combat.wield {placed = true}: its blade), or nil. Task 175b.
+    // player.bone(name) -> pos | nil: where a bone of the player's body is drawn (world), e.g. "hand_r", "lowerarm_l",
+    // "middle_01_r": tests measure the arms and fingers against the body (Kees 2026-11-30, the carry's flailing arms).
+    vm.registerFunction("player", "bone", [this](lua_State* L) {
+        const std::optional<glm::vec3> at = bonePosition(luaL_checkstring(L, 1));
+        if (at) khy::ScriptVM::pushVec3(L, *at);
+        else lua_pushnil(L);
+        return 1;
+    });
     vm.registerFunction("player", "body", [this](lua_State* L) {
         if (m_mannequin && m_mannequin->instance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->instance()));
         else lua_pushnil(L);
@@ -900,6 +908,26 @@ void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
 }
 
 glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().characterPosition(m_player) : spawn; }
+
+std::optional<glm::vec3> PlayerModule::bonePosition(const std::string& want) const {
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
+    const auto inst = m_mannequin ? m_mannequin->instance() : 0;
+    const khy::ModelData* d = models && inst ? models->model(models->instanceModel(inst)) : nullptr;
+    int bone = d ? d->findBone(want) : -1;
+    if (d && bone < 0) { // the rig's own names (mixamorig:RightHand...) by their canonical name (hand_r)
+        const std::string canonical = khy::canonicalBoneName(want);
+        for (size_t b = 0; b < d->bones.size() && bone < 0; ++b)
+            if (khy::canonicalBoneName(d->bones[b].name) == canonical) bone = int(b);
+    }
+    if (bone < 0) return std::nullopt;
+    const std::vector<glm::mat4> world = models->boneWorld(inst);
+    if (size_t(bone) >= world.size()) return std::nullopt;
+    return glm::vec3(models->transform(inst) * world[size_t(bone)][3]); // boneWorld is in the model's space
+}
+
+void PlayerModule::carryRegrip() {
+    if (m_mannequin) m_mannequin->carryRegrip();
+}
 
 void PlayerModule::carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half, float kg) {
     if (m_mannequin) m_mannequin->carryBox(box, half, kg);

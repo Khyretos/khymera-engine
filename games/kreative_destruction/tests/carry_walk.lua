@@ -5,6 +5,8 @@
 -- (KHY_OPTION_HUT_MODEL=none); KHY_OPTION_SIDECAM=1 holds a camera beside him for the clip.
 local f, body = 0, nil
 local lastFacing, settled = nil, 0
+local BONES = { "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "index_03_l", "middle_03_r", "thumb_03_r" }
+local bones = {}
 local hut = shared.hut
 local worstStep, spanLo, spanHi, last = 0, nil, nil, nil
 local function plank()
@@ -40,8 +42,32 @@ hook.Add("Think", "zz_carry_walk", function()
   if lastFacing and (fw - lastFacing):length() > 0.01 then settled = 0 end
   lastFacing = fw
   settled = settled + 1
+  -- The arms and fingers in the body's frame (Kees 11:47: "the arms are still flailing", "he breaks all his fingers").
+  if f > 175 and f < 470 and p and settled > 30 and player.bone then
+    for _, name in ipairs(BONES) do
+      local at = player.bone(name)
+      if at then
+        local b = inBody(at)
+        local s = bones[name] or {}
+        if s.last and settled > 31 then
+          local d = (b - s.last):length()
+          if d > 0.1 then print(("TEST jump %s at frame %d: %.0f mm (%.2f %.2f %.2f -> %.2f %.2f %.2f)"):format(name, f, d * 1000,
+            s.last.x, s.last.y, s.last.z, b.x, b.y, b.z)) end
+          s.worst = math.max(s.worst or 0, d)
+        end
+        s.last = b
+        s.lo = s.lo and Vec(math.min(s.lo.x, b.x), math.min(s.lo.y, b.y), math.min(s.lo.z, b.z)) or b
+        s.hi = s.hi and Vec(math.max(s.hi.x, b.x), math.max(s.hi.y, b.y), math.max(s.hi.z, b.z)) or b
+        bones[name] = s
+      end
+    end
+  end
   if f > 175 and f < 470 and p and settled > 30 then
     local b = inBody(p.pos)
+    if khy.option("trace") and f % 3 == 0 then
+      local sh = player.bone("upperarm_l"); local sb = sh and inBody(sh)
+      print(("TRACE f%d piece %.2f %.2f %.2f shoulderL %s"):format(f, b.x, b.y, b.z, sb and ("%.2f %.2f %.2f"):format(sb.x, sb.y, sb.z) or "-"))
+    end
     if last and settled > 31 then worstStep = math.max(worstStep, (b - last):length()) end
     last = b
     spanLo = spanLo and Vec(math.min(spanLo.x, b.x), math.min(spanLo.y, b.y), math.min(spanLo.z, b.z)) or b
@@ -56,5 +82,18 @@ hook.Add("Think", "zz_carry_walk", function()
     local s = spanHi and (spanHi - spanLo) or Vec(0, 0, 0)
     print(("TEST walking and running (straight stretches): worst move in a frame %.1f mm, the piece's range in the body x %.0f y %.0f z %.0f mm, still held %s")
       :format(worstStep * 1000, s.x * 1000, s.y * 1000, s.z * 1000, tostring(carry.held() ~= nil)))
+    -- each bone: the most it moved in one frame against the body, and its range (the walk's flail showed as 30-60 mm a
+    -- frame on the hands); upper arms may move a little for balance
+    local worstBone, worstName = 0, "-"
+    for _, name in ipairs(BONES) do
+      local b = bones[name]
+      if b and b.worst then
+        local r = b.hi - b.lo
+        print(("TEST bone %s: most in a frame %.1f mm, range %.0f mm"):format(name, b.worst * 1000, r:length() * 1000))
+        if b.worst > worstBone and not name:find("upperarm") then worstBone, worstName = b.worst, name end
+      end
+    end
+    print(("TEST arms still: worst %s %.1f mm a frame"):format(worstName, worstBone * 1000))
+    if player.handsInPiece then local h = player.handsInPiece(); print(("TEST hands in the piece: worst %.1f mm (%s)"):format(h.worst or 0, tostring(h.part))) end
   end
 end)

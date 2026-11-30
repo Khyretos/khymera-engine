@@ -67,10 +67,17 @@ function carry.take(body) end
 function carry.throw(speed, velocity) end
 
 --- The hold (Kees 2026-11-30: "keep it static in front, like the sledgehammer"): ahead (m in front of the chest),
---- chestUp (m over the feet), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
+--- chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
 --- how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from
 --- B.carry.hold in 00_balance.lua.
----@param opts? table {ahead, chestUp, holdStiff, turnRate, caughtAt}
+---@param opts? table {ahead, chestUp, chestFollow, holdStiff, turnRate, caughtAt}
 ---@return table values the values now in use
 function carry.tune(opts) end
+
+--- Kees 2026-11-30: "big planks should be thrown in a specific way, a little puzzling and skill involved": a long plank
+--- carried end first flies end first, into a skip it would not fit across. Without an argument it turns to the other
+--- way; the hands take it again where it is. KD binds it to R (carry.turn).
+---@param along? boolean true = end first along the facing, false = across the body
+---@return boolean along the way it is carried now
+function carry.turn(along) end
 

@@ -2242,16 +2242,21 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
         if (turn) wrist = hand - *turn * glm::vec3(m_held->equip.hand(i).palm[3]);
         wrist += m_palmFix[i]; // where the palm fell short last frame (G163)
         m_ik.hand(side, wrist, wrist + right * (s * 0.25f) - fwd * 0.3f - up * 0.35f, turn);
-        // The hand stays out of the piece through the face it holds: the box kept out of is the piece seen
-        // square to the body, made deeper away from that face, so a thin board's nearest face is always the
-        // held one (with the board's own box, fingers under a 14 cm board came out of its top: 20 cm too high).
-        constexpr float kDeeper = 0.5f;
-        glm::mat4 keep(1.0f); // the piece's own box, made deeper away from the held face
-        for (int k = 0; k < 3; ++k) keep[k] = glm::vec4(glm::normalize(glm::vec3(box[k])), 0.0f);
-        glm::vec3 keepHalf = m_carryHalf;
-        keepHalf[faceK] += 0.5f * kDeeper;
-        keep[3] = glm::vec4(c - face * (0.5f * kDeeper), 1.0f);
-        m_ik.handKeepOut(side, keep, keepHalf);
+        // No keep-out box here (Kees 2026-11-30 11:47, "the arms are still flailing"): the IK's keep-out pushes a hand
+        // out through the face toward the shoulder, which for a plank held from under is the back face, so the
+        // hands were shoved 40-60 cm off their slots and the arm snapped between bent and straight every frame.
+        // The slot (chosen once), the drawn-face fix above and the finger contact (carryFingers) already put the
+        // palm on the face it holds. KHY_CARRY_KEEPOUT=1 brings the old box back for comparison.
+        static const bool keepOutOn = std::getenv("KHY_CARRY_KEEPOUT") && std::getenv("KHY_CARRY_KEEPOUT")[0] == '1';
+        if (keepOutOn) {
+            constexpr float kDeeper = 0.5f;
+            glm::mat4 keep(1.0f);
+            for (int k = 0; k < 3; ++k) keep[k] = glm::vec4(glm::normalize(glm::vec3(box[k])), 0.0f);
+            glm::vec3 keepHalf = m_carryHalf;
+            keepHalf[faceK] += 0.5f * kDeeper;
+            keep[3] = glm::vec4(c - face * (0.5f * kDeeper), 1.0f);
+            m_ik.handKeepOut(side, keep, keepHalf);
+        }
         m_ik.holdSteady(side, 0.5f * m_carryKg);
     }
 }
@@ -2935,6 +2940,50 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // swing, as it comes up into the hand; a swing (strike, two-handed) moves them as it must.
     if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && !m_standPose.empty())
         khy::holdBonesStill(m_rig, pose, m_standPose, m_held->still, m_held->raise);
+    // Carrying a piece in both arms (Kees 2026-11-30 11:47: "when walking and running the arms are still flailing ... the
+    // arms should stop generating movement since he's holding an item"; "he breaks all his fingers"): from the shoulders
+    // to the fingertips the arms keep the standing pose, not the walk's and run's swing. The hands' IK (poseCarry) and the
+    // fingers' closing then start from a still arm, so nothing of the clip's swing comes through. Eased in over
+    // 1 / kCarryStillRate s at the pick-up.
+    {
+        constexpr float kCarryStillRate = 5.0f;
+        static const bool stillOn = !(std::getenv("KHY_CARRY_STILL") && std::getenv("KHY_CARRY_STILL")[0] == '0'); // =0: the old way, to compare
+        const bool carryingArms = stillOn && m_carryBox && !(m_held->model && !m_held->stowed);
+        m_carryStill = std::clamp(m_carryStill + (carryingArms ? 1.0f : -1.0f) * kCarryStillRate * dt, 0.0f, 1.0f);
+        if (m_carryStill > 0.0f && !m_standPose.empty()) {
+            for (int side = 0; side < 2; ++side) {
+                std::vector<int>& chain = m_armChain[side];
+                if (chain.empty()) {
+                    const int top = boneNamed(m_rig, side == 0 ? "clavicle_l" : "clavicle_r");
+                    for (size_t b = 0; top >= 0 && b < m_rig.bones.size(); ++b)
+                        for (int p = int(b); p >= 0; p = m_rig.bones[size_t(p)].parent)
+                            if (p == top) {
+                                chain.push_back(int(b));
+                                break;
+                            }
+                }
+                const float w = m_carryStill * m_carryStill * (3.0f - 2.0f * m_carryStill);
+                for (const int b : chain)
+                    if (size_t(b) < pose.size() && size_t(b) < m_standPose.size())
+                        pose[size_t(b)].r = glm::slerp(pose[size_t(b)].r, m_standPose[size_t(b)].r, w);
+            }
+            // The chest too: the run clip twists the shoulders 15 cm forward and back each step, and with the hands
+            // on the piece in front the elbows folded and straightened with it (shoulder to wrist 0.20 to 0.49 m
+            // over half a stride, KHY_CARRY_LOG=2). Someone carrying a board in both hands keeps the chest square.
+            // KHY_CARRY_CHEST (0..1, default 0.85) is how much of the twist goes.
+            static const float chestK = [] {
+                const char* e = std::getenv("KHY_CARRY_CHEST");
+                return e ? std::clamp(float(std::atof(e)), 0.0f, 1.0f) : 0.85f;
+            }();
+            static const char* const kChest[] = { "spine_01", "spine_02", "spine_03" };
+            const float wc = chestK * m_carryStill * m_carryStill * (3.0f - 2.0f * m_carryStill);
+            for (const char* name : kChest) {
+                const int b = boneNamed(m_rig, name);
+                if (b >= 0 && size_t(b) < pose.size() && size_t(b) < m_standPose.size())
+                    pose[size_t(b)].r = glm::slerp(pose[size_t(b)].r, m_standPose[size_t(b)].r, wc);
+            }
+        }
+    }
     poseHeld(loco, pose);
     const bool heldBefore = m_held->model != 0;
     // Task 122: reach, pick up, squeeze, balance, slope lean, wall touch, look.
@@ -3115,11 +3164,12 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // KHY_CARRY_LOG=1 (G155): each half second while carrying, where each hand is against where poseCarry put it.
     static const bool carryLog = [] {
         const char* e = std::getenv("KHY_CARRY_LOG");
-        return e && e[0] == '1';
+        return e && (e[0] == '1' || e[0] == '2');
     }();
+    static const float carryLogEvery = std::getenv("KHY_CARRY_LOG") && std::getenv("KHY_CARRY_LOG")[0] == '2' ? 0.0f : 0.5f; // 2: every frame
     if (carryLog && m_carryBox) {
         m_carryLogClock += m_dt;
-        if (m_carryLogClock >= 0.5f) {
+        if (m_carryLogClock >= carryLogEvery) {
             m_carryLogClock = 0.0f;
             const std::vector<glm::mat4> model = khy::poseToModel(m_rig, pose);
             std::string line;

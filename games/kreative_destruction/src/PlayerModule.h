@@ -94,6 +94,10 @@ public:
     // G155: a loose piece carried in both arms (CarryModule), the hands on its sides: its middle and axes
     // (world), half size and weight; nullopt when nothing is carried. Every frame while carrying.
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f);
+    // The hands take the carried piece again where it is now (carry.turn turned it).
+    void carryRegrip();
+    // Where a bone of the body is now (world), by the rig's name or its canonical one (hand_r, spine_03).
+    std::optional<glm::vec3> bonePosition(const std::string& name) const;
     // G163: this frame's grip slots (in the posed box's frame) and the palms (world); false without a carry posed (PlayerBody).
     bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const;
     void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox);

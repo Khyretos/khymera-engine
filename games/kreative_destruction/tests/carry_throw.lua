@@ -1,14 +1,15 @@
 -- carry_throw.lua: throwing a carried plank into the skip (Kees 2026-11-30: "hold E to throw into the container with an arc",
 -- "it's too hard to get pieces in, too high"). Runs on the plank hut (KHY_OPTION_HUT_MODEL=none), --frames 400. A wall
--- plank is freed and picked up, he is put 3.5 m from the skip facing it, and the throw is planned at half power. TEST
--- lines: the assist took over (the arc ends in the skip), and where the plank came to rest: in the skip or not.
+-- plank is freed and picked up, it is turned end first (R) and he is put 2.8 m from the skip facing it and holds the throw as long as
+-- it takes to land mid-skip. TEST lines: a tap is a drop (no speed), a 60 ms hold a lob, the full charge the plank's
+-- fastest (its weight, his strength, never past 5 m); no assist (B.carry.throw.assist 0); the plank came to rest in the skip.
 local f, body = 0, nil
 local function plank()
   for _, n in ipairs(shared.nails.list) do
     if n.out.z > 0.5 and n.pos.y > 0.9 and n.pos.y < 1.4 and not n.gone then return n end
   end
 end
-local lo, hi
+local lo, hi, thrownKg, before = nil, nil, 0, {}
 hook.Add("Think", "zz_throw", function()
   f = f + 1
   if f == 30 then
@@ -18,21 +19,54 @@ hook.Add("Think", "zz_throw", function()
     player.teleport(Vec(n.pos.x + 0.2, 0, n.pos.z + 1.6), Vec(0, 0, -1))
   end
   if f == 70 and body then player.stow(true); print("TEST pick up: " .. tostring(carry.pickUp(body))) end
+  if f == 165 then
+    -- a 2 m plank goes in end first (Kees 11:49: "thrown in a specific way"): R turns it along the facing
+    print("TEST turned end first: " .. tostring(carry.turn(true)))
+  end
   if f == 150 then
     lo, hi = shared.economy.bounds()
     local mid = (lo + hi) * 0.5
-    local from = Vec(mid.x, 0, hi.z + 3.5)
+    local from = Vec(mid.x, 0, hi.z + 2.8) -- end first the plank reaches 2.3 m ahead: further back than across
     player.teleport(from, Vec(0, 0, -1))
   end
-  if f == 200 then
-    local p, vel, landAt, dots, assisted = shared.carryThrowPlan(6)
-    print(("TEST plan: held %s, assisted %s, lands at %s"):format(tostring(p ~= nil), tostring(assisted), tostring(landAt)))
-    shared.carryThrow(6)
+  if f == 230 then
+    local tap = shared.carryThrowSpeed(0.03)
+    local lob = shared.carryThrowSpeed(0.06)
+    local full = shared.carryThrowSpeed(3.0)
+    print(("TEST speeds (%.1f kg): tap %s, lob %.1f m/s, full charge %.1f m/s"):format(carry.held().mass, tostring(tap), lob, full))
+    local me = player.position()
+    local function reach(speed)
+      local _, _, landAt = shared.carryThrowPlan(speed)
+      return landAt and Vec(landAt.x - me.x, 0, landAt.z - me.z):length() or 0
+    end
+    print(("TEST reach: lob %.2f m, full %.2f m (never past %.1f m)"):format(reach(lob), reach(full), shared.balance.carry.throw.range))
+    -- no assist (Kees 11:49: "a little puzzling and skill"): the player holds as long as it takes; here the hold
+    -- whose arc ends nearest the skip's middle
+    local mid = (lo + hi) * 0.5
+    local bestHold, bestOff = nil, 1e9
+    for i = 0, 60 do
+      local hold = 0.05 + i * 0.025
+      local _, _, landAt, _, assisted = shared.carryThrowPlan(shared.carryThrowSpeed(hold))
+      if landAt then
+        local off = Vec(landAt.x - mid.x, 0, landAt.z - mid.z):length()
+        if off < bestOff then bestHold, bestOff = hold, off end
+      end
+    end
+    local speed = shared.carryThrowSpeed(bestHold)
+    local _, _, landAt, _, assisted = shared.carryThrowPlan(speed)
+    print(("TEST plan: held %.2f s, assisted %s, lands at %s, %.2f m off the middle"):format(bestHold, tostring(assisted), tostring(landAt), bestOff))
+    thrownKg = carry.held().mass
+    for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
+    shared.carryThrow(speed)
   end
   if f == 380 and body then
     local inside = carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z))
-    local inSkip = false
-    for _, q in ipairs(inside or {}) do if q.body == body or q == body then inSkip = true end end
-    print(("TEST thrown: pieces in the skip %d, this plank in it %s"):format(#(inside or {}), tostring(inSkip)))
+    -- a plank may break on the skip's floor: what came in is the new pieces' weight (the thrown one, or its parts)
+    local newKg = 0
+    for _, q in ipairs(inside or {}) do
+      if not before[q.body] then newKg = newKg + (q.mass or 0) end
+    end
+    print(("TEST thrown: %.1f kg thrown, %.1f kg of new pieces in the skip, in it %s"):format(thrownKg, newKg,
+      tostring(newKg > thrownKg * 0.9)))
   end
 end)
