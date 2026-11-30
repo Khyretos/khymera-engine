@@ -104,16 +104,21 @@ local function materialAt(hit)
     local m = carry.materialAt(hit.body, hit.pos)
     if m then return m end
   end
+  -- the part the hit is in, else the nearest within 6 cm (not the first one that close: a hinge's margin must not take a
+  -- hit on the board beside it, BUILD 2026-11-30)
+  local best, bestD = nil, 0.06
   for _, st in pairs(shared.structures or {}) do
     local o = st.origin
     for _, p in ipairs(st.parts) do
       local d = hit.pos - (o + p.pos)
       local h = p.size * 0.5
-      if math.abs(d.x) <= h.x + 0.06 and math.abs(d.y) <= h.y + 0.06 and math.abs(d.z) <= h.z + 0.06 then
-        return p.material
-      end
+      local ox, oy, oz = math.max(0, math.abs(d.x) - h.x), math.max(0, math.abs(d.y) - h.y), math.max(0, math.abs(d.z) - h.z)
+      local out = math.sqrt(ox * ox + oy * oy + oz * oz)
+      if out <= bestD then best, bestD = p, out end
+      if out == 0 then return p.material end
     end
   end
+  if best then return best.material end
   return SOUND_TO_MAT[matName[hit.material] or ""] or "stone"
 end
 shared.tools.materialAt = materialAt
@@ -149,9 +154,13 @@ local function land(t, target, rel)
   local loud = math.min(1, 0.4 + 0.15 * t.power)
   audio.event(how.sound, { pos = hit.pos, intensity = loud })
   fx.play(how.chips, hit.pos, { normal = hit.normal, scale = 0.6 + 0.2 * t.power })
-  if mat == "steel" and not t.steel then
+  -- A hammer rings off steel: nothing breaks (D-41). A heavy one (the sledge, power 3+) on a hinge, a handle or a roof
+  -- sheet still drives through: the blast below breaks what is weak around it (the boards the hinge is on); the
+  -- steel's own bonds hold (BUILD 2026-11-30: sweet-spot sledge hits on the shed door "show sparks but no damage").
+  local heavy = (t.power or 1) >= B.heavyTool
+  if mat == "steel" and not t.steel and not heavy then
     if impact and impact.hit then impact.hit { at = hit.pos, normal = hit.normal, force = B.impactForce(t, rel, 0), kind = "ring", fx = false } end
-    hook.Run("ToolHit", t, hit, 0, mat) -- a hammer rings off steel: nothing breaks (D-41)
+    hook.Run("ToolHit", t, hit, 0, mat)
     return
   end
   if t.steel and t.kind == "breaker" and mat ~= "steel" then

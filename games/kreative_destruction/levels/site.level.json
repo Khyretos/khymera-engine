@@ -472,6 +472,496 @@
         "meteor_x": "0.32",
         "meteor_z": "0.3"
       }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -9.0,
+        0.0,
+        -9.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Brick_Stack_01",
+        "stand": "1.5 1.05 1.4",
+        "color": "0.7 0.35 0.25",
+        "material": "Stone"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -10.7,
+        0.0,
+        -9.1
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Brick_Stack_03",
+        "stand": "1.4 1.0 1.5",
+        "color": "0.7 0.35 0.25",
+        "material": "Stone"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -9.8,
+        0.0,
+        -11.6
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Plywood_Stack_01",
+        "stand": "1.8 0.5 3.1",
+        "color": "0.8 0.65 0.45",
+        "material": "Wood"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -5.0,
+        0.0,
+        -11.8
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Beam_Stack_01",
+        "stand": "0.6 0.6 3.1",
+        "color": "0.7 0.55 0.35",
+        "material": "Wood"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -11.8,
+        0.0,
+        -6.9
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_ConcreteBag_Stack_01",
+        "stand": "0.9 0.6 0.7",
+        "color": "0.75 0.72 0.65",
+        "material": "Stone"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -8.4,
+        0.0,
+        -6.8
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_PalletStack_01",
+        "stand": "2 1.4 1.7",
+        "color": "0.6 0.45 0.3",
+        "material": "Wood"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -0.5,
+        0.0,
+        -11.9
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_StorageShelf_Pipes_01",
+        "stand": "4.9 1.3 2",
+        "color": "0.4 0.42 0.45",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -1.0,
+        0.0,
+        -9.6
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Rebar_Stack_01",
+        "stand": "0.4 0.16 6.2",
+        "color": "0.45 0.3 0.25",
+        "material": "Metal",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -5.6,
+        0.0,
+        -4.2
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Concrete_Mixer_01",
+        "stand": "1.4 1 0.8",
+        "color": "0.9 0.5 0.1",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -4.4,
+        0.0,
+        -1.8
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Sawhorse_01",
+        "stand": "0.7 0.85 1.5",
+        "color": "0.8 0.6 0.35",
+        "material": "Wood"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -4.4,
+        0.0,
+        -0.2
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Sawhorse_01",
+        "stand": "0.7 0.85 1.5",
+        "color": "0.8 0.6 0.35",
+        "material": "Wood"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -7.4,
+        0.0,
+        0.4
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Generator_01",
+        "stand": "0.6 0.6 0.9",
+        "color": "0.85 0.75 0.1",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -14.0,
+        0.0,
+        -5.8
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_TireStack_01",
+        "stand": "1.1 0.7 0.75",
+        "color": "0.15 0.15 0.15",
+        "material": "Rubber"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        12.9,
+        0.0,
+        -2.4
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Skip_Large_02",
+        "stand": "1.8 1.45 1.7",
+        "color": "0.2 0.45 0.75",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        10.6,
+        0.0,
+        -2.3
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_TrashBag_01",
+        "stand": "0.7 0.7 0.7",
+        "color": "0.1 0.1 0.1",
+        "material": "Plastic",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        10.5,
+        0.0,
+        0.9
+      ],
+      "yaw": 40.0,
+      "props": {
+        "model": "SM_Prop_TrashBag_01",
+        "stand": "0.7 0.7 0.7",
+        "color": "0.1 0.1 0.1",
+        "material": "Plastic",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        13.6,
+        0.0,
+        2.4
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_BarrelStack_01",
+        "stand": "1.5 1.3 1.5",
+        "color": "0.3 0.4 0.7",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        12.9,
+        0.0,
+        -6.6
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Scaffold_Preset_01",
+        "stand": "2.1 2.5 4.1",
+        "color": "0.6 0.62 0.65",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        7.5,
+        0.0,
+        -12.0
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Junk_Stack_01",
+        "stand": "1.6 1.1 2.9",
+        "color": "0.5 0.45 0.4",
+        "material": "Wood"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        6.0,
+        0.0,
+        -3.9
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Barrier_Plastic_01",
+        "stand": "0.7 1 1.8",
+        "color": "0.9 0.2 0.15",
+        "material": "Plastic"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        8.1,
+        0.0,
+        -3.9
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Barrier_Plastic_01",
+        "stand": "0.7 1 1.8",
+        "color": "0.9 0.2 0.15",
+        "material": "Plastic"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        10.2,
+        0.0,
+        -3.9
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Prop_Barrier_Plastic_01",
+        "stand": "0.7 1 1.8",
+        "color": "0.9 0.2 0.15",
+        "material": "Plastic"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        5.3,
+        0.0,
+        -4.9
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Rubble_Concrete_02",
+        "stand": "1.1 0.4 1.1",
+        "color": "0.6 0.58 0.55",
+        "material": "Stone",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        11.5,
+        0.0,
+        -5.0
+      ],
+      "yaw": 60.0,
+      "props": {
+        "model": "SM_Prop_Rubble_Concrete_01",
+        "stand": "0.65 0.25 0.75",
+        "color": "0.6 0.58 0.55",
+        "material": "Stone",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        4.5,
+        0.0,
+        -8.2
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Rubble_Concrete_03",
+        "stand": "0.5 0.6 1.5",
+        "color": "0.6 0.58 0.55",
+        "material": "Stone",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        4.6,
+        0.0,
+        -6.4
+      ],
+      "yaw": 200.0,
+      "props": {
+        "model": "SM_Prop_Rubble_Concrete_01",
+        "stand": "0.65 0.25 0.75",
+        "color": "0.6 0.58 0.55",
+        "material": "Stone",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -23.0,
+        0.0,
+        -21.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Bld_Crane_01",
+        "stand": "7.5 26 8.5",
+        "color": "0.95 0.75 0.1",
+        "material": "Metal",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -18.5,
+        0.0,
+        -6.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Shipping_Container_01",
+        "stand": "2.5 2.6 6.2",
+        "color": "0.2 0.45 0.3",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        18.6,
+        0.0,
+        -3.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Shipping_Container_01",
+        "stand": "2.5 2.6 6.2",
+        "color": "0.75 0.25 0.15",
+        "material": "Metal"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        19.0,
+        0.0,
+        -12.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Prop_Pipe_Concrete_Stack_01",
+        "stand": "1.6 1.5 5.7",
+        "color": "0.65 0.64 0.6",
+        "material": "Stone"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        4.0,
+        0.0,
+        -19.5
+      ],
+      "yaw": 0.0,
+      "props": {
+        "model": "SM_Env_Dirt_Pile_02",
+        "stand": "5.3 0.9 5.7",
+        "color": "0.45 0.38 0.3",
+        "material": "Dirt",
+        "solid": "false"
+      }
+    },
+    {
+      "class": "prop",
+      "pos": [
+        -9.0,
+        0.0,
+        -20.0
+      ],
+      "yaw": 90.0,
+      "props": {
+        "model": "SM_Env_Dirt_Pile_01",
+        "stand": "5.6 1.1 7.7",
+        "color": "0.45 0.38 0.3",
+        "material": "Dirt",
+        "solid": "false"
+      }
     }
   ]
 }
