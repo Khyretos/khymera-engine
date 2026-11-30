@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 65
+   "count": 66
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 445,
+ "count": 446,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -922,6 +922,7 @@
    "animation/a-jump-winds-up-first",
    "animation/a-sole-is-cast-as-its-hull-onto-what-it-stands-on",
    "animation/a-stair-foot-reaches-from-where-the-body-will-really-be",
+   "animation/a-turn-about-on-stairs-plans-the-new-way-at-once",
    "feel/a-moving-jump-leaves-at-once-and-falls-heavier"
   ],
   "B14": [
@@ -1827,6 +1828,40 @@
    ],
    "path": "animation/a-teleport-lets-go-of-the-old-spot.md",
    "words": 54
+  },
+  {
+   "id": "animation/a-turn-about-on-stairs-plans-the-new-way-at-once",
+   "title": "A turn about on the stairs plans the new way at once",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-30",
+   "tasks": [
+    "241"
+   ],
+   "tags": [
+    "stairs",
+    "stair-gait",
+    "turn",
+    "jog",
+    "squat",
+    "stairs-proof"
+   ],
+   "what": "The stairs proof's quick turns: feet 14-20 cm inside the risers walking up after a run down, and splits walking down after a walk up (both feet planted two treads behind, hips 45 cm low). 553 squat and 112 sunk frames.",
+   "why": "StairGait held the walk's way while a foot was in the air, so turning about mid-flight it kept planning the old way. A jog (the clip's legs) was kept to the end of its flight, past a turn about, so a walk up the same flight ran on the clip's legs.",
+   "how": "The way flips at once when the wish turns against it, foot in the air or not. A jog ends at a turn about and is chosen again for 0.6 s from the player's wish (the gait holds the body to its steps' pace). Squat 553 to 356, sunk 112 to 4, soles 224 to 111.",
+   "purpose": "Turning about anywhere on a flight, the steps go the new way from the next one.",
+   "source": "stairs proof 2026-11-30 (tools/anim_weight/stairs_proof.sh, quick turns f2500-2700)",
+   "proof": [
+    "engine/src/animation/procedural/StairGait.cpp",
+    "engine/include/khy/StairGait.h"
+   ],
+   "related": [
+    "animation/a-sole-is-cast-as-its-hull-onto-what-it-stands-on",
+    "animation/a-stair-foot-reaches-from-where-the-body-will-really-be"
+   ],
+   "path": "animation/a-turn-about-on-stairs-plans-the-new-way-at-once.md",
+   "words": 107
   },
   {
    "id": "animation/balance-rules-feet-hips-held-arms",

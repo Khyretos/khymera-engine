@@ -390,7 +390,11 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     glm::vec3 want = ilen > 0.25f ? intent / ilen : vlen > 0.25f ? v / vlen : glm::vec3(facing.x, 0.0f, facing.z);
     if (glm::length(want) < 1e-3f) want = m_dir;
     want = glm::normalize(want);
-    if (swinging() < 0 || !m_active) m_dir = glm::normalize(m_dir + (want - m_dir) * (m_active ? fade(dt, 10.0f) : 1.0f));
+    // Turned about (the wish against the walk's way), the way flips at once even with a foot in the air (the stairs proof's
+    // quick turns, 2026-11-30: a walk up turned into a walk down kept planning upward while the body went down; both feet
+    // stayed planted two treads up behind it, a split with the hips 45 cm low).
+    if (m_active && glm::dot(want, m_dir) < -0.3f) m_dir = want;
+    else if (swinging() < 0 || !m_active) m_dir = glm::normalize(m_dir + (want - m_dir) * (m_active ? fade(dt, 10.0f) : 1.0f));
     m_origin = body;
     // The pace the steps are planned for: the body's or the player's wish, whichever is more (starting, the legs go first;
     // stopping, they still catch the body).
@@ -479,12 +483,23 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         const bool standingTop = m_active && first > 0 &&
                                  std::abs(m_foot[0].floor - m_treads[first - 1].y) < 0.5f * m_s.riserMin &&
                                  std::abs(m_foot[1].floor - m_treads[first - 1].y) < 0.5f * m_s.riserMin;
+        // A jog is kept to the end of its flight, not past a turn about on it (the stairs proof's quick turns, 2026-11-30: a
+        // run down turned into a walk up the same flight kept the clip's legs; feet went 14-20 cm into the risers).
+        // Turned about on the flight, jog or not, the choice is made again from the new way's pace (a quick turn into a run
+        // down is a jog again; the gait's steps at that pace squatted).
+        const bool turned = glm::dot(m_dir, m_jogDir) < 0.0f;
+        if (m_jog && turned) m_jog = false;
+        m_sinceTurn = turned ? 0.0f : m_sinceTurn + dt;
         if (!stairs || (!m_down && !shortRise && !m_jog)) m_jog = false;
-        else if (!m_jog && (!m_active || standingTop)) {
-            m_jog = limit > 0.0f && m_speed > limit * 1.05f;
+        else if (!m_jog && (!m_active || standingTop || m_sinceTurn < 0.6f)) {
+            // Just turned (0.6 s), the body is still slow and the gait holds it to its steps' pace: the player's wish decides.
+            const float pace = m_sinceTurn < 0.6f ? std::max(m_speed, ilen) : m_speed;
+            m_jog = limit > 0.0f && pace > limit * 1.05f;
+            if (m_jog) m_jogDir = m_dir;
             if (m_jog) m_active = false; // (at the head of the flight: both feet go back to the clip, eased out, as if it had never come on)
         }
         if (m_jog) stairs = false;
+        if (turned) m_jogDir = m_dir; // (kept between turns: the way to turn about from)
     }
     const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;
     // Kept while the feet are on two floors, or the foot in the air goes from one floor to another.
