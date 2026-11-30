@@ -896,6 +896,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         if (model)
             for (StructurePart& part : parts) part.centre -= model->centre; // around the model's middle, as its corners are
         const bool wholeModel = model != nullptr;
+        // The structure stands where its model's middle is; a merged part look is drawn around 0, so keep this one's.
+        const glm::vec3 modelCentre = model ? model->centre : glm::vec3(0.0f);
         if (std::any_of(partModels.begin(), partModels.end(), [](const auto& pm) { return pm != nullptr; }))
             model = mergedPartLook(model.get(), parts, partModels, partCuts);
         StructureOptions so;
@@ -921,7 +923,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         RigidFracture f = khy::makeStructure(parts, materials, so);
         colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
-        const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + (model ? model->centre : glm::vec3(0.0f));
+        const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + modelCentre;
         const uint32_t id = makeStructure(std::move(f), at, ro, std::move(colors), src);
         if (id && model)
             for (Item& i : m_items)

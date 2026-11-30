@@ -269,10 +269,10 @@ if HUT.model == "none" or HUT.model == "" then HUT.model = nil end -- KHY_OPTION
 local hutModel = HUT.model and models and models.load and models.load(HUT.model) or nil
 local hutPos = site.hut
 if HUT.model and not hutModel then print("hut.lua: WARNING: no model " .. tostring(HUT.model) .. " (is its Synty pack installed?): the plain plank hut instead") end
--- Kees 2026-11-30: the garden shed is built from separate Synty pieces (building_shed.lua): planks, beams, iron sheets,
--- hinges, handle and padlock, each its own model, so it looks the same whole and broken. KHY_OPTION_SHED=cut: the shed
--- model cut into boxes as before (building.lua).
-local modular = hutModel and shared.modularShedParts and not (khy.option and khy.option("shed") == "cut")
+-- The garden shed: the Synty shed's own pieces, each board, post, trim, hinge and roof strip its own part wearing its
+-- share of the model (building.lua), so it looks exactly like the Synty shed (Kees 2026-11-30 18:17). KHY_OPTION_SHED=
+-- modular: the shed of separate Construction planks, beams and iron sheets instead (building_shed.lua).
+local modular = hutModel and shared.modularShedParts and khy.option and khy.option("shed") == "modular"
 if modular then
   local mp, mn = shared.modularShedParts()
   if mp then
@@ -287,6 +287,9 @@ end
 if hutModel and not modular and shared.buildingParts then
   parts, nails = shared.buildingParts(hutModel)
   hutPos = site.hut + Vec(0, y0, 0) -- the model's floor on the slab
+  -- Each part wears its own cut of the model (building.lua wearModel): the parts stay in the model's own space and
+  -- the whole model is not drawn over them as well.
+  if parts and parts[1] and parts[1].cut then hutModel = nil end
 end
 
 local hutId, why = breakable.structure {

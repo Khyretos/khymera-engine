@@ -39,12 +39,16 @@ B.meteorHouse = B.meteorHouse or {
   -- Furniture is a box round its model too, mostly air: a wardrobe's is 1.2 m^3 (720 kg as solid wood, 60-100 real).
   -- These make a couch about 95 kg, a wardrobe 70, a fridge 80, a chair 10 (ESTIMATES from shop listings).
   furniture = { like = "wood", label = "Furniture", density = 60 },
-  appliance = { like = "sheet_steel", label = "Appliance", density = 90 },
-  -- the ball (Kees: "a giant round object smashing it"): radius, mass, where it comes from and lands (shares of the
-  -- width and depth from the middle), its speed when it hits, how long the wreck settles before it is frozen; the
-  -- crush round it (reach m) comes every `every` s of game time, not every frame, so a 144 fps PC smashes it as a
-  -- 20 fps cloud run does (PC test 2026-11-30: it crushed three times as often and the wreck came out different)
-  ball = { radius = 1.7, mass = 90000, from = 30, x = 0.12, z = -0.05, speed = 40, settle = 4.0, wait = 1.5, crush = 90000, reach = 2.6, every = 0.05, push = 3 },
+  -- (white where it breaks, like the fridge: dark steel showed as black triangles on it)
+  appliance = { like = "sheet_steel", label = "Appliance", density = 90, color = { 0.9, 0.9, 0.88 } },
+  -- The meteorite (Kees 2026-11-30 18:17: "a cannonball's size with a meteorite's force": it goes through the house,
+  -- burns what is in its way and ends up inside; the 90 t ball bounced off the roof). It is driven along its line, not
+  -- left to physics: from `from` m away at `speed` m/s down to the floor inside (`x`, `z`: shares of the width and
+  -- depth from the middle), a crush every `step` m of the way (`reach` m round it, `crush` N s, pieces pushed `push`
+  -- m/s), so it cuts the same tunnel at any frame rate. Then the wreck settles `settle` s, the stone is taken away and
+  -- the wreck is put to sleep and held asleep `hold` s. `wait`: s after the house is built (it takes hits after 1 s).
+  ball = { radius = 0.55, from = 30, speed = 60, x = 0.12, z = -0.05, step = 0.5, reach = 1.5, crush = 140000, push = 6,
+           wait = 1.5, settle = 4.0, hold = 3, density = 8000 },
   scorch = { count = 9, radius = 2.6 },
   -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
   -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
@@ -316,39 +320,56 @@ local w, d = H.cols * H.grid, H.rows * H.grid
 local land = origin + Vec(Bl.x * w, 0, Bl.z * d)
 local from = land + Vec(-0.35, 1, 0.25) * Bl.from
 local dir = (land - from) / math.max((land - from):length(), 1e-3)
-local ball, t0, f, born, crushAt = nil, nil, 0, nil, nil
+local stop = land + Vec(0, Bl.radius + 0.05, 0) -- where it ends: on the floor inside
+local start = stop - dir * Bl.from
+local length = Bl.from
+local ball, t0, born, gone, crushed = nil, nil, nil, 0, 0
 hook.Add("Think", "meteorHouse.smash", function()
-  f = f + 1
   if not ball then
     born = born or khy.time()
-    if khy.time() - born < Bl.wait then return end -- the structure takes hits after 1 s (its arm time)
-    local vol = 4 / 3 * math.pi * Bl.radius ^ 3
-    -- start it just above the roof on its line, already at speed (no 30 m fall to wait for)
-    local start = land - dir * (Bl.radius + 6)
-    ball = physics.sphere { pos = start, radius = Bl.radius, density = math.min(Bl.mass / vol, 1e5), velocity = dir * Bl.speed,
+    if khy.time() - born < Bl.wait then return end
+    ball = physics.sphere { pos = start, radius = Bl.radius, density = Bl.density, velocity = dir * Bl.speed,
                             color = Vec(0.16, 0.13, 0.12), bounce = 0 }
     t0 = khy.time()
-    print(("meteor_house.lua: the ball comes down (%.0f t at %.0f m/s)"):format(Bl.mass / 1000, Bl.speed))
+    print(("meteor_house.lua: the meteorite comes down (%.1f m across at %.0f m/s)"):format(Bl.radius * 2, Bl.speed))
     return
   end
-  -- The ball breaks what it hits by its own contacts; its weight going through is a crush round it as well, every
-  -- Bl.every s while it is still fast and in the house (Bl.crush at full speed, less as it slows).
-  if physics.valid(ball) then
-    local v = physics.velocity(ball):length()
-    local p = physics.position(ball)
-    local now = khy.time()
-    if v > 3 and math.abs(p.x - origin.x) < w / 2 + Bl.radius and math.abs(p.z - origin.z) < d / 2 + Bl.radius
-       and (not crushAt or now - crushAt >= Bl.every - 1e-4) then
-      crushAt = now
-      breakable.blast(p + dir * (Bl.radius * 0.3), Bl.reach or Bl.radius * 1.2, Bl.crush * math.min(v / Bl.speed, 1), Bl.push)
+  if not physics.valid(ball) then return end
+  -- along its line: where it is now, and a crush every Bl.step m it went since the last frame
+  local now = math.min(length, (khy.time() - t0) * Bl.speed)
+  if gone < length then
+    while crushed + Bl.step <= now do
+      crushed = crushed + Bl.step
+      local p = start + dir * crushed
+      if math.abs(p.x - origin.x) < w / 2 + Bl.reach and math.abs(p.z - origin.z) < d / 2 + Bl.reach and p.y < origin.y + 6 then
+        breakable.blast(p, Bl.reach, Bl.crush, Bl.push)
+      end
     end
+    gone = now
+    physics.setPosition(ball, start + dir * now)
+    physics.setVelocity(ball, now < length and dir * Bl.speed or Vec(0, 0, 0))
+  else
+    physics.setPosition(ball, stop)
+    physics.setVelocity(ball, Vec(0, 0, 0))
   end
   if khy.time() - t0 < Bl.settle then return end
   hook.Remove("Think", "meteorHouse.smash")
   local at = physics.valid(ball) and physics.position(ball) or land
   physics.remove(ball)
-  local stopped = breakable.sleep(id)
-  for _, fid in ipairs(furniture) do stopped = stopped + breakable.sleep(fid) end
+  local function sleepAll()
+    local n = breakable.sleep(id)
+    for _, fid in ipairs(furniture) do n = n + breakable.sleep(fid) end
+    return n
+  end
+  local stopped = sleepAll()
+  -- ... and kept asleep for Bl.hold s: a piece the ball's going or a neighbour still settling nudges awake is put
+  -- straight back (PC 2026-11-30 at 60 fps: 15 pieces moving 25 frames after the freeze, the wreck giving from +76;
+  -- 400 -> 475 pieces). After that only a touch wakes it.
+  local holdUntil = khy.time() + (Bl.hold or 0)
+  hook.Add("Think", "meteorHouse.hold", function()
+    if khy.time() > holdUntil then hook.Remove("Think", "meteorHouse.hold") return end
+    sleepAll()
+  end)
   -- burn marks: a big one on the ground where it ended, smaller ones round it on what is left
   if decal and decal.place then
     -- on whatever is under where it ended (the wreck), and on the ground there

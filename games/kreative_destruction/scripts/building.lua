@@ -29,6 +29,14 @@ B.building = B.building or {
   wallFastening = "nail",
   roofFastening = "screw",
   chunk = 0.3,         -- m, the size a board breaks into
+  -- Each part wears its own share of the model (breakable.structure part model + cut), so the building looks exactly
+  -- like the Synty one whole and broken (Kees 2026-11-30 18:17: the modular shed of Construction planks and iron
+  -- sheets "doesn't look like the Synty one"). The roof is then the model's own roof cut into sheet-wide strips
+  -- along its slab (`roofSlab` thick, `roofSpare` more so they hold all its triangles), of `roofMaterial`.
+  wearModel = true,
+  roofSlab = 0.12,     -- m, how thick the model's roof is (Synty's garden shed)
+  roofSpare = 0.04,
+  roofMaterial = "wood",
 }
 local P = B.building
 
@@ -42,13 +50,17 @@ if materials and materials.define then
   local ok, why = materials.define {
     sheet_steel = { like = "steel", label = "Corrugated steel sheet", density = P.sheetDensity },
     cladding = { like = "wood", label = "Shed boards", density = P.claddingDensity },
+    -- the boards of a shed wearing its model: the model is the outside; this colour shows only in the gaps between
+    -- boards (a shadow there, as in the model's carved lines) and is shaded lighter on broken faces
+    shed_board = { like = "wood", label = "Shed boards", density = P.claddingDensity, color = { 0.24, 0.2, 0.17 } },
   }
   if not ok then print("building.lua: materials: " .. tostring(why)) end
 end
 -- They pay, sound and break as the material they are a kind of (tools.lua, skills.lua).
 shared.materialFamily = shared.materialFamily or {}
-shared.materialFamily.sheet_steel, shared.materialFamily.cladding = "steel", "wood"
+shared.materialFamily.sheet_steel, shared.materialFamily.cladding, shared.materialFamily.shed_board = "steel", "wood", "wood"
 B.price.sheet_steel, B.price.cladding = B.price.sheet_steel or B.price.steel, B.price.cladding or B.price.wood
+B.price.shed_board = B.price.shed_board or B.price.cladding
 
 local AX = { "x", "y", "z" }
 local function dot(a, b) return a.x * b.x + a.y * b.y + a.z * b.z end
@@ -262,14 +274,22 @@ function shared.buildingParts(model)
         gabled[sign] = true
         local out = unit(w.n) * sign
         local y, below = w.hi.y - P.gap / 2, nil -- on this wall's top board
-        while y + 0.06 < ridgeY - P.sheetThick do
-          local y1 = math.min(y + P.board, ridgeY - P.sheetThick)
-          -- as wide as the roof's underside is at its top (sheetThick under the sheets)
-          local wide = 2 * half * math.max(0, (ridgeY - P.sheetThick * 2 - y1) / rise)
+        -- the roof's underside at the ridge: under the sheets, or (wearing the model) under the model's roof slab
+        local under = ridgeY - (P.wearModel and P.roofSlab * 1.15 or P.sheetThick)
+        while y + (P.wearModel and 0.02 or 0.06) < under do
+          local y1 = math.min(y + P.board, under)
+          -- as wide as the roof's underside is at its top (sheetThick under the sheets); wearing the model, at the
+          -- row's bottom, so the board holds all of the gable triangle the model has there (its top corners reach
+          -- into the roof strips, which do not bond to it)
+          local wide = 2 * half * math.max(0, (under - (P.wearModel and y or y1 + P.sheetThick)) / rise)
           if wide < 0.1 then break end
           -- the first row sits on the wall's top; each row above is nailed through to the one below (no face holds it)
           local l, u = Vec(0, below and y + P.gap / 2 or y, 0), Vec(0, y1 - P.gap / 2, 0)
           l[n], u[n] = w.lo[n], w.hi[n]
+          -- wearing the model: out to the roof's end, where the model's gable face is
+          if P.wearModel then
+            if sign > 0 then u[n] = math.max(u[n], roof.hi[n] - 0.01) else l[n] = math.min(l[n], roof.lo[n] + 0.01) end
+          end
           l[ac], u[ac] = (roof.hi[ac] + roof.lo[ac]) / 2 - wide / 2, (roof.hi[ac] + roof.lo[ac]) / 2 + wide / 2
           local id = box(l, u, "cladding", { grain = ac, joins = below and { below } or nil, joinArea = 0.003 })
           below = id
@@ -305,7 +325,22 @@ function shared.buildingParts(model)
           local d = p.pos - at
           if (p.pos[ac] - ridge[ac]) * side > half * 0.5 and math.abs(dot(d, along)) < w / 2 + p.size[AX[alongAxis]] / 2 then js[#js + 1] = i end
         end
-        local id = add({ pos = at, size = Vec(slope, P.sheetThick, w - P.gap), right = down, up = normal, material = "sheet_steel",
+        local pos, size, right, up = at, Vec(slope, P.sheetThick, w - P.gap), down, normal
+        if P.wearModel then
+          -- along the model's roof slab (P.roofSlab thick): from under the ridge's top to over the eave's bottom, a
+          -- little thicker than the slab so it holds all its triangles and no more
+          local t = P.roofSlab
+          local r0 = ridge - Vec(0, t / 2, 0)
+          local e0 = ridge + across * (side * half) + Vec(0, eaveY - ridgeY + t / 2, 0)
+          local dn = e0 - r0
+          local len = math.sqrt(dot(dn, dn))
+          right = dn * (1 / len)
+          up = norm(cross(right, along))
+          if up.y < 0 then up = up * -1 end
+          pos, size = r0 + dn * 0.5 + along * a, Vec(len, t + P.roofSpare, w - P.gap)
+        end
+        local id = add({ pos = pos, size = size, right = right, up = up,
+          material = P.wearModel and P.roofMaterial or "sheet_steel",
           chunk = 0, grain = "x", joins = js, joinArea = 0.01 })
         -- screws over the walls' top line
         local wallOut = 0
@@ -341,6 +376,14 @@ function shared.buildingParts(model)
           end
         end
       end
+    end
+  end
+  if P.wearModel then
+    local mlo, mhi = models.bounds(model)
+    local cut = { pos = (mlo + mhi) * 0.5, right = Vec(1, 0, 0), up = Vec(0, 1, 0) }
+    for _, p in ipairs(parts) do
+      p.model, p.cut = model, cut
+      if p.material == "cladding" or p.material == "wood" then p.material = "shed_board" end
     end
   end
   return parts, nails
