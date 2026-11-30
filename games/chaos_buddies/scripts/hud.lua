@@ -670,7 +670,8 @@ hook.Add("CbSlap", "cb.hud.feed", function(from, dir, push, _, reach, who, how)
 end)
 -- explosions: who ate it
 local ATE = { grenade = "a grenade", bazooka = "a rocket", c4 = "some C4" }
-hook.Add("CbBlast", "cb.hud.feed", function(at, reach, _, damage, who)
+-- spare (6th): who the blast spares (items.lua: the one swinging a hammer is never hurt by their own blow)
+hook.Add("CbBlast", "cb.hud.feed", function(at, reach, _, damage, who, spare)
   local key = used(who, damage)
   if not (at and reach) then return end
   local victims = {}
@@ -683,7 +684,8 @@ hook.Add("CbBlast", "cb.hud.feed", function(at, reach, _, damage, who)
   end
   local what = ATE[key] or (key and items[key] and ("a " .. string.lower(items[key].label or key))) or "a blast"
   for _, v in ipairs(victims) do
-    if v == who then say(string.format("%s blew themselves up!", nameOf(v)))
+    if v == spare then -- spared: not hurt, so not in the feed
+    elseif v == who then say(string.format("%s blew themselves up!", nameOf(v)))
     else say(string.format("%s ate %s", nameOf(v), what)) end
   end
 end)
