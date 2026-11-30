@@ -134,8 +134,8 @@ local function focused()
   if id then
     local shape = shared.cb.outlineShapes[id]
     if not shape then return nil end
-    local centre, half, yaw = shape()
-    return centre and { centre = centre, half = half, yaw = yaw or 0 } or nil
+    local centre, half, yaw, name, action, condition = shape()
+    return centre and { centre = centre, half = half, yaw = yaw or 0, name = name, action = action, condition = condition } or nil
   end
   local best, bestD = nil, math.huge
   local here = p1.pos()
@@ -146,8 +146,24 @@ local function focused()
   return best
 end
 
+-- The pickup callout (engine CalloutModule, Kees 2026-11-30): a dot on the middle of the thing, a thin line to a
+-- label beside the crosshair with its name, condition and "E  PICK UP". It replaces the white outline whenever the
+-- game has the module; with no module (callout.show answers nil) the outline below is drawn as before.
+-- In split screen player 1's view is the left half, the crosshair the middle of it.
+local function callOut(best)
+  if not (callout and callout.show) then return false end
+  if not best then callout.hide("cb") return true end
+  local split = shared.cb.count and shared.cb.count() > 1
+  local ok = callout.show("cb", {
+    pos = best.centre, name = best.name or "Item", condition = best.condition, label = best.action or "Use", input = "interact",
+    cross = split and Vec(0.25, 0.5, 0) or nil, viewMax = split and Vec(0.5, 1, 0) or nil,
+  })
+  return ok == true
+end
+
 hook.Add("Think", "cb.outline", function()
   local best = focused()
+  if callOut(best) then best = nil end
   local h = best and screenHull(best, aspect()) or nil
   local n = h and #h or 0
   for i = 0, EDGES - 1 do

@@ -111,10 +111,13 @@ local prompt = ui.open([[
 ui.show(prompt, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "carry", function(on) ui.show(prompt, on) end)
 local tipWas, tipClock = nil, 0
+local cal = nil -- the piece you can pick up, as the pickup callout says it (every frame: dot, line, label)
 local function showTip(dt)
+  if cal and shared.hudShown() and callout then callout.show("carry", cal) end
   tipClock = tipClock + dt
   if tipClock < 0.1 then return end
   tipClock = 0
+  cal = nil
   local out = ""
   if held then
     out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Throw (hold to throw further)"/> &nbsp; <prompt action="carry.turn" label="Turn"/></div>'
@@ -128,8 +131,9 @@ local function showTip(dt)
           out = ('<div class="tip heavy" style="left: %.1f%%; top: %.1f%%;">Too heavy: %.0f kg (you can carry %.0f)</div>')
             :format(x * 100 - 6, y * 100, p.mass, limit)
         else
-          out = ('<div class="tip" style="left: %.1f%%; top: %.1f%%;"><prompt action="interact" label=""/> Pick up %.1f kg %s</div>')
-            :format(x * 100 - 6, y * 100, p.mass, p.material or "")
+          -- the callout (engine CalloutModule): a dot on the piece, a line to the label beside the crosshair
+          cal = { pos = p.pos, name = (p.material and p.material ~= "") and p.material or "Piece", detail = ("%.1f kg"):format(p.mass),
+                  input = "interact", label = "Pick up" }
         end
       end
     end

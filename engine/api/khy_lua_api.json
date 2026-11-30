@@ -3296,7 +3296,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 598
+       "line": 599
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -4770,7 +4770,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 396
+       "line": 397
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -6101,7 +6101,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 125
+       "line": 126
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -6140,11 +6140,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 524
+       "line": 525
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 116
+       "line": 117
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -6183,7 +6183,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 523
+       "line": 524
       }
      ]
     },
@@ -6214,7 +6214,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 147
+       "line": 148
       },
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
@@ -6285,7 +6285,13 @@
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:812"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/outline.lua",
+       "line": 155
+      }
+     ]
     },
     {
      "id": "lua:callout.look",
@@ -6405,7 +6411,17 @@
       "engine/src/modules/ScriptInteractions.cpp:786"
      ],
      "stability": "stable",
-     "example": "callout.show(\"crate\", { pos = crate.pos, name = \"Supply crate\", condition = 0.26, label = \"Grab\" })"
+     "example": "callout.show(\"crate\", { pos = crate.pos, name = \"Supply crate\", condition = 0.26, label = \"Grab\" })",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/outline.lua",
+       "line": 157
+      },
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 116
+      }
+     ]
     }
    ]
   },
@@ -7027,7 +7043,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 124
+       "line": 127
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -7157,7 +7173,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 303
+       "line": 307
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -7230,7 +7246,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 186
+       "line": 190
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -15022,6 +15038,10 @@
       {
        "path": "games/chaos_buddies/scripts/life.lua",
        "line": 106
+      },
+      {
+       "path": "games/kreative_destruction/scripts/burn.lua",
+       "line": 117
       }
      ]
     },
@@ -15281,6 +15301,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 833
+      },
+      {
+       "path": "games/kreative_destruction/scripts/burn.lua",
+       "line": 111
       }
      ]
     },
@@ -17363,7 +17387,7 @@
      "qualified": "interact.add",
      "signature": "interact.add(thing) -> id",
      "tip": "Makes something usable - outlined, with \"E Pick up the lantern\" when you walk up to it.",
-     "doc": "The shared interaction system (docs/INTERACTION.md): walk within reach and it is outlined in white and\nprompted low in the middle of the screen; several actions show as a list (wheel / d-pad up-down);\nthe press calls on(id, action). Fields: inst (a model: the box follows it) or pos, size (m), center,\ngrow, name, actions (labels or {id, label, input, enabled}; with an inst and none given, its tags in\ninteractions.json), reach (1.8), above, below, priority, enabled, outline, on. nil and why when the\ngame has no InteractionModule.\n",
+     "doc": "The shared interaction system (docs/INTERACTION.md): walk within reach and it is outlined in white and\nprompted low in the middle of the screen; several actions show as a list (wheel / d-pad up-down);\nthe press calls on(id, action). Fields: inst (a model: the box follows it) or pos, size (m), center,\ngrow, name, actions (labels or {id, label, input, enabled}; with an inst and none given, its tags in\ninteractions.json), reach (1.8), above, below, priority, enabled, outline, condition (0..1, the pickup callout\nshows \"26%\"), detail (\"x30\", \"12 kg\"), on. nil and why when the game has no InteractionModule.\n",
      "params": [
       {
        "name": "thing",
@@ -18549,6 +18573,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 238
+      },
+      {
+       "path": "games/kreative_destruction/scripts/burn.lua",
+       "line": 132
       }
      ]
     },
@@ -27144,7 +27172,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 99
+       "line": 100
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
@@ -29787,7 +29815,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 296
+       "line": 300
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -34821,7 +34849,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 647
+       "line": 648
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -34968,7 +34996,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 658
+       "line": 659
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",

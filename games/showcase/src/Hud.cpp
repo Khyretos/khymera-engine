@@ -264,6 +264,10 @@ void ShowcaseModule::offerInteractions() {
         for (char& ch : what) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         // "Pick up the rifle"; a stack says how many ("Pick up 30 x Rifle rounds", as before).
         khy::Interactable t = it.count > 1 ? base(what, "Pick up " + std::to_string(it.count) + " x " + def->name) : base(what, "Pick up");
+        if (it.count > 1) { // the callout says the name and "x30"; the list/prompt path keeps the long label
+            t.detail = "x" + std::to_string(it.count);
+            t.actions[0].label = "Pick up";
+        }
         t.world = w.transform(it.body);
         if (auto f = m_looks.find(it.id); f != m_looks.end()) t.half = glm::max((f->second.hi - f->second.lo) * 0.5f, glm::vec3(0.025f));
         const khy::RigidWorld::BodyId body = it.body;

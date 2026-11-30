@@ -96,8 +96,9 @@ for team, base in pairs(bases) do
     shared.cb.outlineShapes = shared.cb.outlineShapes or {}
     shared.cb.outlineShapes[d.button] = function()
       local door = d.base.door
-      if d.body and d.joint and physics.valid(d.body) then return physics.position(d.body), door.size * 0.5, angleOf(d) end
-      return door.pos, door.size * 0.5, 0
+      local what = d.open and "Close" or "Open" -- (4th and 5th: the pickup callout's name and action, outline.lua)
+      if d.body and d.joint and physics.valid(d.body) then return physics.position(d.body), door.size * 0.5, angleOf(d), "Door", what end
+      return door.pos, door.size * 0.5, 0, "Door", what
     end
   end
   end

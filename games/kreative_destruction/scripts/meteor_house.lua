@@ -390,7 +390,8 @@ hook.Add("Think", "meteorHouse.smash", function()
                                   color = Vec(0.25, 0.22, 0.2), opacity = 0.85 })
     end
   end
-  if fx and fx.start then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
+  -- (burn.lua starts its own smoke with the fire and puts it out again; KHY_OPTION_BURN=off keeps this one running)
+  if fx and fx.start and khy.option("burn") == "off" then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
   shared.meteorHouse.smashed = true
   shared.meteorHouse.hit = at
   print(("meteor_house.lua: smashed and frozen (%d pieces, %d bodies stopped)"):format(breakable.pieces(id), stopped))
