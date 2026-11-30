@@ -181,7 +181,6 @@ void EditorModule::surfaceInspector(const Item& item) {
     const ModelData* d = models->model(model);
     if (!d) return;
     const float fs = gui::fontSize();
-    gui::spacing();
     ui::Section sec(tb::Palette, "Surfaces", true, nullptr);
     ui::explain("Surfaces", "What this model is painted with: each material, its colour and its images (albedo, normal, roughness, metallic), "
                             "and how many meshes and triangles use it. Swap its texture below for this copy or every copy.");

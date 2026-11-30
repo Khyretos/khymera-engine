@@ -1399,7 +1399,7 @@ bool EditorModule::modelScript(uint32_t id, Item& script, std::string& tip) cons
 
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
-    gui::spacing();
+    // No gap: the sections below stack on the ones above like one drawer (Kees 2026-11-30).
     if (item.kind == Kind::Model) {
         // No "Show its level of detail" button here any more (Kees 2026-11-29: it broke the stack of section headers): the
         // Drawn section's Detail row says the level, and View > Levels of Detail opens the panel.

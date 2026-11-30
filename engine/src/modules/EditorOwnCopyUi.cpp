@@ -10,6 +10,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorShell.h"
 #include "khy/EditorUi.h"
+#include "khy/GitRepo.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
 #include "khy/RuntimeFolder.h"
@@ -45,6 +46,9 @@ bool EditorModule::shippedGame() {
         m_shipped = projects::shippedProject(currentProjectFolder(), programsRoot());
         // KHY_OWN_COPY=0 (engine work, tests, mouse crawls of the demos): no question, saves go into the engine's files.
         if (const char* ask = std::getenv("KHY_OWN_COPY"); ask && std::string(ask) == "0") m_saveIntoEngine = true;
+        // A game inside the engine's Git repository saves in place: Git keeps every change and branches are the way to try
+        // things, never a copied folder (Kees 2026-11-29: no copies, ever). Only a game without a repository is asked.
+        if (m_shipped && git::isRepo(currentProjectFolder())) m_saveIntoEngine = true;
     }
     return m_shipped && !m_saveIntoEngine;
 }

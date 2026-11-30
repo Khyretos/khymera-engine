@@ -10,8 +10,9 @@ works in any shell, fish included; run them from the engine's folder.
    bash -c 'build-release/bin/khy editor chaos_buddies'
    ```
 
-2. Change what you want in the editor and save (Ctrl+S). For a game that came with the engine, the first save asks
-   "Make your own copy?":
+2. Change what you want in the editor and save (Ctrl+S). A game inside the engine's Git repository saves in place
+   (`games/<name>/`, Git keeps the changes; try things on a branch). A game that came with a download, without the
+   repository, asks on the first save "Make your own copy?":
    - **Save into the engine's files** changes `games/<name>/` (or `demos/<name>/`); bake it under the same name.
    - **Make my own copy** puts it in `~/Kreative Kompas Projects/<name>_copy`; bake `<name>_copy` (Linux and Windows
      only: a copy has no Android app yet).
