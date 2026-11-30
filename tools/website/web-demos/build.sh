@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # build.sh [TARGET...]: the web builds of the site's demos (all but the two games without arguments), one export each in
 # $WORK/dist, and the website's playground (starter_game with docs/website/demo-level) in $WORK/dist-playground.
+# $WORK/cooked/TARGET/: art cooked with this tree's key (docs/COOKED_ART.md), which that demo's export brings along.
+# SOUNDS=DIR: the recorded sounds the demos bring along, a library of CC0 packs (tools/sounds/map_sounds.py, docs/WEB.md).
 # Before each target the build's runtime assets, games and marketplace folders are emptied, so an export holds only
 # what that game copies. Results: $WORK/results/build.txt (docs/DEPLOY_WEB.md).
 . "$(dirname "$0")/common.sh"
@@ -13,6 +15,7 @@ mkdir -p "$WORK/results" "$WORK/emcache" "$WORK/logs"
 R=$WORK/results/build.txt; : > "$R"
 JOBS=${JOBS:-$CPUS}
 B=build-web
+sounds=${SOUNDS:+--sounds /work/sounds}
 in_emsdk "emcmake cmake --preset web -B $B -DKHY_ENABLE_FEMFX=ON -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link" > "$WORK/logs/configure.log" 2>&1 \
     || { echo "configure failed (see $WORK/logs/configure.log)" | tee -a "$R"; exit 1; }
 for t in $TARGETS; do
@@ -25,14 +28,15 @@ for t in $TARGETS; do
     ours=$(grep 'warning:' "$WORK/logs/$t.log" | grep -vc '_deps/\|third_party/' || true)
     echo "$t built, warnings outside third-party code: $ours" >> "$R"
     rm -rf "$WORK/dist/$t"
-    if in_emsdk "python3 tools/packaging/web_export.py --build $B --game $host ${project:+--project $project --name $t} --out /work/out/dist && rm -f /work/out/dist/$t.zip" > "$WORK/logs/$t.export.log" 2>&1; then
+    art=; [ ! -d "$WORK/cooked/$t" ] || art="--cooked /work/out/cooked/$t"
+    if in_emsdk "python3 tools/packaging/web_export.py --build $B --game $host ${project:+--project $project --name $t} $sounds $art --out /work/out/dist && rm -f /work/out/dist/$t.zip" > "$WORK/logs/$t.export.log" 2>&1; then
         echo "$t exported" >> "$R"
     else
         echo "$t export failed" >> "$R"; continue
     fi
     if [ "$t" = starter_game ]; then
         rm -rf "$SRC/.level-web" "$WORK/dist-playground/starter_game" && cp -r "$SRC/docs/website/demo-level" "$SRC/.level-web"
-        if in_emsdk "python3 tools/packaging/web_export.py --build $B --game starter_game --project .level-web --title 'Khymera Playground' --out /work/out/dist-playground && rm -f /work/out/dist-playground/starter_game.zip" > "$WORK/logs/playground.export.log" 2>&1; then
+        if in_emsdk "python3 tools/packaging/web_export.py --build $B --game starter_game --project .level-web --title 'Khymera Playground' $sounds --out /work/out/dist-playground && rm -f /work/out/dist-playground/starter_game.zip" > "$WORK/logs/playground.export.log" 2>&1; then
             echo "playground exported" >> "$R"
         else
             echo "playground export failed" >> "$R"

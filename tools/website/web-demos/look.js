@@ -13,7 +13,7 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
   const lines = [], t0 = Date.now(), dead = [];
   page.on("console", (m) => lines.push(`+${((Date.now() - t0) / 1000).toFixed(0)}s ${m.text()}`));
   page.on("pageerror", (e) => dead.push(String(e.message).slice(0, 200)));
-  await page.goto(`http://localhost:8080/play/game/all/${id}/index.html`);
+  await page.goto(`http://localhost:8080/play/game/all/${id}/index.html${process.env.QUERY || ""}`);
   for (const step of steps.split(",")) {
     const [what, a, b] = step.split(":");
     if (what === "wait") await page.waitForTimeout(+a * 1000);

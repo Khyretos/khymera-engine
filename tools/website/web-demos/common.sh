@@ -18,7 +18,7 @@ site_id() { case $1 in starter_game) echo template ;; khy_demo) echo showcase ;;
 in_emsdk() {
     docker run --rm --cpus "$CPUS" --memory "$MEMORY" --memory-swap "$MEMORY" --user "$(id -u):$(id -g)" \
         -e HOME=/tmp -e EM_CACHE=/work/emcache ${EMSDK_TOOLS:+-v "$EMSDK_TOOLS:/work/tools:ro" -e EXTRA_PATH=/work/tools} \
-        -v "$SRC:/src/khymera" -v "$WORK:/work/out" -v "$WORK/emcache:/work/emcache" -w /src/khymera \
+        -v "$SRC:/src/khymera" -v "$WORK:/work/out" -v "$WORK/emcache:/work/emcache" ${SOUNDS:+-v "$SOUNDS:/work/sounds:ro"} -w /src/khymera \
         --entrypoint bash "$EMSDK_IMAGE" -c "export PATH=\${EXTRA_PATH:+\$EXTRA_PATH:}\$PATH; $1"
 }
 
@@ -38,7 +38,7 @@ serve() {
 browser() {
     : "${PLAYWRIGHT_MODULES:?set PLAYWRIGHT_MODULES to a node_modules folder with playwright-core}"
     local script=$1 net=$2; shift 2
-    docker run --rm --init --cpus "$CPUS" --memory 8g --ipc=host ${net:+--network "$net"} -e PWCORE=/pw/playwright-core ${GREP:+-e GREP="$GREP"} ${PLAY_TAP:+-e PLAY_TAP="$PLAY_TAP"} ${BROWSER:+-e BROWSER="$BROWSER"} ${PAGES:+-e PAGES="$PAGES"} \
+    docker run --rm --init --cpus "$CPUS" --memory 8g --ipc=host ${net:+--network "$net"} -e PWCORE=/pw/playwright-core ${GREP:+-e GREP="$GREP"} ${PLAY_TAP:+-e PLAY_TAP="$PLAY_TAP"} ${BROWSER:+-e BROWSER="$BROWSER"} ${PAGES:+-e PAGES="$PAGES"} ${QUERY:+-e QUERY="$QUERY"} \
         -v "$PLAYWRIGHT_MODULES:/pw:ro" -v "$HERE/$script:/t/$script:ro" -v "$WORK/results:/out" \
         "$PLAYWRIGHT_IMAGE" xvfb-run -a node "/t/$script" "$@"
 }

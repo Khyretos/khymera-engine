@@ -18,6 +18,7 @@ again. The scripts are in [tools/website/web-demos/](../tools/website/web-demos/
 | `CPUS`, `MEMORY`, `JOBS` | 4, 16g, `CPUS` | how much of the machine a build takes |
 | `EMSDK_IMAGE`, `NGINX_IMAGE`, `PLAYWRIGHT_IMAGE` | pinned in `common.sh` | the containers |
 | `PREVIEW_PORT`, `PREVIEW_BIND` | (required), `localhost` | where the preview answers |
+| `SOUNDS` | none | a folder with a library of CC0 sounds for the demos to bring along ([WEB.md](WEB.md) "Sound") |
 
 ## 1. Build the web demos
 

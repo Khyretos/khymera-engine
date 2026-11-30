@@ -5,7 +5,11 @@ foreach(shader model.vert model_instanced.vert shadow_instanced.vert shadow_cuto
                translucent_absorb.frag translucent_light.frag)
     engine_add_shader(retarget_proof ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
-# The clips and bodies are found at runtime (assets/animations, assets/bodies), never copied here.
+# The clips are found at runtime (assets/animations), never copied here. The one CC0 body comes along (as in
+# jiggle_demo), so a copy without the other packs still has something to compare.
+foreach(f vitruvian_voluptuous.glb LICENSE.txt)
+    engine_copy_runtime_file(retarget_proof ${CMAKE_SOURCE_DIR}/assets/bodies/${f} assets/bodies/${f})
+endforeach()
 khy_use_ui(retarget_proof)
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there

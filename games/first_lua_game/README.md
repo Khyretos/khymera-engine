@@ -49,7 +49,7 @@ Click the view to take control of the mouse.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
-| Start a round: walk up to the green stand at the firing range | E | Y |
+| Start a round at the green stand (you begin in front of it) | E | Y |
 | Stop the round (the stand is red while it runs) | E at the stand, or walk 40 m away | Y |
 | Shoot | left mouse button (a gun from the bench, or the demo's own shot) | RT |
 | Close the results | they close by themselves after 8 s, or click Close | - |
@@ -64,8 +64,9 @@ the sticks); see [games/showcase/README.md](../showcase/README.md).
 
 ## How it plays
 
-1. Go to the firing range (the map, M) and walk up to the green stand
-   behind the bench's south end; press E when the prompt shows. Eight
+1. You begin at the green stand behind the firing range bench's south end
+   (walked away? the map, M); press E when the prompt shows, or tap it on a
+   phone. Eight
    targets appear in two rows down the range, 8 to 14 m out, each on a
    post. The stand turns red: E there stops the round.
 2. Shoot them. Each broken target scores its points plus 5 for every

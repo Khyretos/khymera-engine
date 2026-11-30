@@ -20,7 +20,8 @@ void showWidgetCatalogue() {
     if (placed || (view.x >= 1200.0f * s && view.y >= 700.0f * s)) return;
     placed = true;
     const bool tall = view.y >= view.x;
-    const glm::vec2 size(std::min(550.0f * s, tall ? view.x - 16.0f * s : view.x * 0.6f), std::min(680.0f * s, tall ? view.y * 0.6f : view.y - 16.0f * s));
+    // Under half the width in landscape, so the stacked panels on the left stay clear of it on a phone.
+    const glm::vec2 size(std::min(550.0f * s, tall ? view.x - 16.0f * s : view.x * 0.47f), std::min(680.0f * s, tall ? view.y * 0.6f : view.y - 16.0f * s));
     // Right of (landscape) or under (portrait) the stacked panels.
     const glm::vec2 pos = !tall ? glm::vec2(origin.x + view.x - size.x - 8.0f * s, origin.y + 8.0f * s) : glm::vec2(origin.x + 8.0f * s, origin.y + view.y * 0.2f);
     gui::setWindowSize("Dear ImGui Demo", size);

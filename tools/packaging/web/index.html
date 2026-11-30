@@ -150,7 +150,7 @@
         Module.khyLateFiles = (Module.khyLateFiles | 0) + 1;
       }
     } catch (e) {
-      console.warn('The late files (CJK and emoji fonts, sky pictures) could not all be loaded: ' + e);
+      console.warn('The late files (CJK and emoji fonts, sounds, sky pictures) could not all be loaded: ' + e);
       Module.khyLatePending = false; // the engine looks once more and says what is missing
       Module.khyLateFiles = (Module.khyLateFiles | 0) + 1;
     }
