@@ -25,6 +25,7 @@ void HoldInHand::set(const ModelData& rig, const interact::Entry* entry, int sid
 }
 
 void HoldInHand::clear() {
+    m_source = {};
     m_still.clear();
     m_pose.clear();
     m_standing.clear();
@@ -33,6 +34,10 @@ void HoldInHand::clear() {
 
 float HoldInHand::apply(const ModelData& rig, Pose& pose, float dt, bool moving, bool allowed,
                      const std::function<float(const Pose&)>& inBody) {
+    if (m_source && (m_recheck -= dt) <= 0.0f) {
+        m_recheck = 0.25f;
+        set(rig, m_source(), m_side); // keeps the eased state when nothing changed
+    }
     if (!active()) return 0.0f;
     if (!allowed || m_still.empty()) {
         m_stillW = 0.0f;

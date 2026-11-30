@@ -30,6 +30,10 @@ public:
     // hand. Keeps the eased state when the same thing is set again.
     void set(const ModelData& rig, const interact::Entry* entry, int side);
     void clear();
+    // Where to read the thing's entry again while it is held (the game's interactions table, by its model): the editor
+    // saving "still" or "hold_pose" then shows in the running game at once, not after taking the thing again. Read a
+    // few times a second in apply(); empty: never (only what set() gave).
+    void follow(std::function<const interact::Entry*()> source) { m_source = std::move(source); m_recheck = 0.0f; }
     // Something to do: still bones or a hold pose.
     bool active() const { return !m_still.empty() || !m_pose.empty(); }
     const std::vector<std::string>& still() const { return m_still; }
@@ -48,6 +52,8 @@ private:
     std::vector<std::string> m_still;
     std::map<std::string, glm::vec3> m_pose;
     int m_side = 1;
+    std::function<const interact::Entry*()> m_source;
+    float m_recheck = 0.0f;
     int m_upperArm = -1, m_hand = -1, m_pelvis = -1;
     Pose m_standing;   // the standing pose, taken while standing
     float m_stillW = 0.0f;

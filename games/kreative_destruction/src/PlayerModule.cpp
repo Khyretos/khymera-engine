@@ -978,6 +978,7 @@ bool PlayerModule::hold(khy::ModelModule::ModelId model, float grip, float radiu
     m_grabFrame.reset();
     auto* scripts = m_app->getModule<khy::ScriptModule>();
     m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame, scripts ? scripts->interactionsOfModel(model) : nullptr);
+    if (scripts) m_mannequin->followInteraction([scripts, model] { return scripts->interactionsOfModel(model); });
     return true;
 }
 

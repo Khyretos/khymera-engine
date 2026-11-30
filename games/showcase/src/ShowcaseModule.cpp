@@ -1183,6 +1183,7 @@ void ShowcaseModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
 void ShowcaseModule::update(const khy::UpdateContext& ctx) {
     const float dt = ctx.dt;
     m_fps = m_fps * 0.95f + (dt > 0.0f ? 1.0f / dt : 0.0f) * 0.05f;
+    reloadItemsIfChanged(dt);
     updateStressTest(dt);
     {
         // The loose things' meshes, rebuilt from where their bodies are.

@@ -853,8 +853,10 @@ bool PlayerModule::hold(khy::ModelModule::ModelId model, float grip, float radiu
     m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame);
     // The editor's grip choices (the Inspector's hand: power, pinch or trigger, and its grip blocks) for
     // this thing's interactions entry: the fingers close as set there (engine b41, khy::applyInteractionGrip).
-    if (auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr)
+    if (auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr) {
         if (const khy::interact::Entry* e = scripts->interactionsOfModel(model)) m_mannequin->applyEditorGrip(*e);
+        m_mannequin->followInteraction([scripts, model] { return scripts->interactionsOfModel(model); });
+    }
     return true;
 }
 

@@ -1796,6 +1796,10 @@ std::optional<glm::mat4> PlayerBody::handToTake(const glm::mat4& grip, float rad
 
 // Task 175b: the hand that carries what hold() is given (0 left, 1 right). Changed while
 // something is held, the item moves to the other hand.
+void PlayerBody::followInteraction(std::function<const khy::interact::Entry*()> source) {
+    if (m_held->model) m_held->arm.follow(std::move(source));
+}
+
 void PlayerBody::holdHand(int side) {
     side = side == 0 ? 0 : 1;
     if (side == m_holdSide) return;

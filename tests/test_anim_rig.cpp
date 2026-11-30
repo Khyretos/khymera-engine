@@ -1482,4 +1482,16 @@ TEST(AnimRig, HoldInHandKeepsStillBonesAndAddsTheHoldPose) {
     EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 40.0f, 1e-3f);
     arm.set(m, nullptr, 1);
     EXPECT_FALSE(arm.active());
+    // Followed: a change saved in the editor shows while it is held (read again within a quarter second).
+    khy::interact::Entry live;
+    arm.follow([&live] { return &live; });
+    pose = stand;
+    arm.apply(m, pose, 1.0f / 60.0f, false, true);
+    EXPECT_FALSE(arm.active());
+    live.holdPose["upperarm_r"] = glm::vec3(0.0f, 0.0f, 25.0f);
+    for (int i = 0; i < 20; ++i) {
+        pose = stand;
+        arm.apply(m, pose, 1.0f / 60.0f, false, true);
+    }
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 25.0f, 1e-3f);
 }
