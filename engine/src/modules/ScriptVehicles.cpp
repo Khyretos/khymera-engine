@@ -61,7 +61,8 @@ bool ScriptModule::vehicleRiderPoints(int id, VehicleRiderPoints& out) {
     if (!v || !rb) return false;
     const interact::Entry* own = v->from ? interactionsOf(v->from) : nullptr;
     if (!own) own = interactions().get(v->asset);
-    out = riderPoints(rb->world().transform(rb->world().vehicleBody(v->vehicle)), own, v->guesses, v->seat);
+    // With the lean of an animation its body plays (interact.play: a bike parked on its stand), so the rider leans along.
+    out = riderPoints(rb->world().transform(rb->world().vehicleBody(v->vehicle)) * objectWhole(v->body), own, v->guesses, v->seat);
     return true;
 }
 

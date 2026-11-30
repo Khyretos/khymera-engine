@@ -92,6 +92,16 @@ void ScriptModule::updateInteractions(float dt) {
     m_interactions.refresh();
 }
 
+glm::mat4 ScriptModule::objectWhole(ModelModule::InstanceId instance) {
+    const auto it = m_playingObjects.find(instance);
+    const interact::Entry* e = it != m_playingObjects.end() ? interactionsOf(instance) : nullptr;
+    const interact::ObjectAnim* a = e ? e->anim(it->second.anim) : nullptr;
+    if (!a) return glm::mat4(1.0f);
+    interact::ObjectAnim looped = *a;
+    looped.loop = it->second.loop || a->loop;
+    return interact::wholeOf(looped.at(it->second.time), a->pivot);
+}
+
 void ScriptModule::updateObjectAnims(float dt) {
     if (m_playingObjects.empty()) return;
     auto* models = m_app->getModule<ModelModule>();

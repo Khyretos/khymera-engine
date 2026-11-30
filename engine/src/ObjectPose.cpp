@@ -86,6 +86,11 @@ std::vector<Part> suggestParts(const ModelData& model) {
             // Hinged along its back edge.
             p.axis = glm::vec3(1, 0, 0);
             p.pivot = glm::vec3(mid.x, hi.y, lo.z);
+        } else if (box && has(n, { "handlebar", "steering", "fork" })) {
+            p.kind = PartKind::Animated;
+            // Steers about the up axis through its middle.
+            p.pivot = mid;
+            p.axis = glm::vec3(0, 1, 0);
         } else if (box && has(n, { "lever", "pedal", "kickstand", "stand", "handle", "switch" })) {
             p.kind = PartKind::Animated;
             // Turns about its top (where it is fixed to the rest), across its longer side.
@@ -97,11 +102,15 @@ std::vector<Part> suggestParts(const ModelData& model) {
     return out;
 }
 
+glm::mat4 wholeOf(const ObjectKey& key, const glm::vec3& pivot) {
+    return glm::translate(glm::mat4(1.0f), pivot + key.move) * turnOf(key.turnDegrees) * glm::translate(glm::mat4(1.0f), -pivot);
+}
+
 bool poseObject(const ModelData& model, const Entry& entry, const ObjectKey& key, const glm::vec3& pivot,
                 std::vector<std::vector<glm::vec3>>& positions, std::vector<std::vector<glm::vec3>>& normals) {
     positions.assign(model.meshes.size(), {});
     normals.assign(model.meshes.size(), {});
-    const glm::mat4 whole = glm::translate(glm::mat4(1.0f), pivot + key.move) * turnOf(key.turnDegrees) * glm::translate(glm::mat4(1.0f), -pivot);
+    const glm::mat4 whole = wholeOf(key, pivot);
     bool any = false;
     for (size_t m = 0; m < model.meshes.size(); ++m) {
         const ModelMesh& mesh = model.meshes[m];
