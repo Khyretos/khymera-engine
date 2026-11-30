@@ -45,6 +45,7 @@ namespace {
 
 constexpr JPH::EShapeSubType kMapType = JPH::EShapeSubType::User1;
 constexpr float kTouch = 0.002f;  // m: closer than this is touching
+constexpr float kSameWayCos = 0.996f; // touches that push within about 5 degrees of each other are one patch
 constexpr float kPlaneCos = 0.7f; // pushes within about 45 degrees of the pair's own direction are its plane
 
 glm::vec3 toG(JPH::Vec3Arg v) { return glm::vec3(v.GetX(), v.GetY(), v.GetZ()); }
@@ -130,7 +131,7 @@ private:
         g.first = first;
         g.count = count;
         for (uint32_t i = first; i < first + count; ++i) g.radius = std::max(g.radius, glm::length(points[i] - g.middle));
-        if (count > 12) { // halved at the middle point along its longest side
+        if (count > 4) { // halved at the middle point along its longest side
             const glm::vec3 size = hi - lo;
             const int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
             const uint32_t half = count / 2;
@@ -263,7 +264,52 @@ void emit(std::vector<Touch>& f, const JoltMapRules& rules, JPH::CollideShapeCol
         for (const Touch& c : f) n += c.axis * (std::max(c.depth, 0.0f) + kTouch); // deeper points weigh more
     const float l = glm::length(n);
     if (!rules.onePlane || l < 1e-9f) {
-        for (const Touch& c : f) add(collector, c, s1, s2);
+        // Every touch its own direction, but not every touch: touches that push the same way (within kSameWayCos) are
+        // one patch, and of a patch its deepest and its three farthest-apart touches hold it as well as all of them.
+        // No direction is changed. Six drops of a pile of 300: pairs deeper than 2 mm 13 to 30 against 32 to 51 with
+        // every touch handed over, deepest 3.6 to 5.1 mm against 3.9 to 6.3; at 10 degrees a crate sat 13 mm in a cup.
+        if (f.size() <= 4) {
+            for (const Touch& c : f) add(collector, c, s1, s2);
+            return;
+        }
+        thread_local std::vector<char> taken;
+        thread_local std::vector<uint32_t> group;
+        taken.assign(f.size(), 0);
+        for (size_t left = f.size(); left > 0;) {
+            size_t seed = f.size();
+            for (size_t i = 0; i < f.size(); ++i)
+                if (!taken[i] && (seed == f.size() || f[i].depth > f[seed].depth)) seed = i;
+            group.clear();
+            for (size_t i = 0; i < f.size(); ++i)
+                if (!taken[i] && glm::dot(f[i].axis, f[seed].axis) > kSameWayCos) {
+                    taken[i] = 1;
+                    --left;
+                    group.push_back(uint32_t(i));
+                }
+            if (group.size() <= 4) {
+                for (uint32_t i : group) add(collector, f[i], s1, s2);
+                continue;
+            }
+            uint32_t pick[4] = {uint32_t(seed), uint32_t(seed), uint32_t(seed), uint32_t(seed)};
+            float far = -1.0f;
+            for (uint32_t i : group) {
+                const glm::vec3 d = f[i].on1 - f[seed].on1;
+                const float v = glm::dot(d, d);
+                if (v > far) { far = v; pick[1] = i; }
+            }
+            const glm::vec3 side = glm::cross(f[seed].axis, f[pick[1]].on1 - f[seed].on1);
+            float hi = 0.0f, lo = 0.0f;
+            for (uint32_t i : group) {
+                const float v = glm::dot(f[i].on1 - f[seed].on1, side);
+                if (v > hi) { hi = v; pick[2] = i; }
+                if (v < lo) { lo = v; pick[3] = i; }
+            }
+            for (int i = 0; i < 4; ++i) {
+                bool again = false;
+                for (int j = 0; j < i; ++j) again = again || pick[j] == pick[i];
+                if (!again) add(collector, f[pick[i]], s1, s2);
+            }
+        }
         return;
     }
     n /= l;
@@ -322,13 +368,14 @@ float reachOf(const JoltMapRules& rules, const JPH::CollideShapeSettings& settin
 
 // True when nothing within `within` of `q` (the map's space) can be nearer the body than the map answers for: `q` is
 // farther than that outside the map's box, or the map reads more than that there. The map's distance never changes
-// faster than the distance walked, less what its cells round off (taken as one cell).
+// faster than the distance walked; a quarter cell is allowed for what its cells round off (they round a ridge down,
+// which only asks more points, and bulge up by far less than that near a face).
 bool tooFar(const DistanceMap& map, const glm::vec3& q, float within) {
     const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
     const glm::vec3 out = glm::max(glm::max(lo - q, q - hi), glm::vec3(0.0f));
     if (glm::dot(out, out) > within * within) return true;
     float d = 0.0f;
-    return map.sample(q, d) && d > within + map.cellSize();
+    return map.sample(q, d) && d > within + 0.25f * map.cellSize();
 }
 
 void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
@@ -343,24 +390,47 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
     if (glm::dot(apart, apart) > most * most) return;
     thread_local std::vector<Touch> f;
     f.clear();
-    // a's points in b's map
+    // First only how far each point is; the way out (six more readings of the map) is read for the points that count:
+    // with the gap rule that is the nearest one alone until something touches.
+    struct Near {
+        glm::vec3 w, q;
+        float d;
+        bool aInB;
+    };
+    thread_local std::vector<Near> near;
+    near.clear();
     a->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(b->map, tb.invPoint(ta.point(middle)), radius + reach); },
-                  [&](const glm::vec3& p) {
+                  [&](const glm::vec3& p) { // a's points in b's map
                       const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
                       float d = 0.0f;
-                      if (!b->map.sample(q, d) || d > reach) return;
-                      const glm::vec3 out = tb.dir(b->map.wayOut(q));
-                      f.push_back({w, w - out * d, -out, -d});
+                      if (b->map.sample(q, d) && d <= reach) near.push_back({w, q, d, true});
                   });
-    // b's points in a's map
     b->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(a->map, ta.invPoint(tb.point(middle)), radius + reach); },
-                  [&](const glm::vec3& p) {
+                  [&](const glm::vec3& p) { // b's points in a's map
                       const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
                       float d = 0.0f;
-                      if (!a->map.sample(q, d) || d > reach) return;
-                      const glm::vec3 out = ta.dir(a->map.wayOut(q));
-                      f.push_back({w - out * d, w, out, -d});
+                      if (a->map.sample(q, d) && d <= reach) near.push_back({w, q, d, false});
                   });
+    if (near.empty()) return;
+    float least = 1e30f;
+    size_t nearest = 0;
+    for (size_t i = 0; i < near.size(); ++i)
+        if (near[i].d < least) {
+            least = near[i].d;
+            nearest = i;
+        }
+    const bool onlyNearest = a->rules.gapRule && least > kTouch; // the gap rule (emit applies it again, to the same end)
+    for (size_t i = 0; i < near.size(); ++i) {
+        const Near& c = near[i];
+        if (onlyNearest ? i != nearest : (a->rules.gapRule && c.d > kTouch)) continue;
+        if (c.aInB) {
+            const glm::vec3 out = tb.dir(b->map.wayOut(c.q));
+            f.push_back({c.w, c.w - out * c.d, -out, -c.d});
+        } else {
+            const glm::vec3 out = ta.dir(a->map.wayOut(c.q));
+            f.push_back({c.w - out * c.d, c.w, out, -c.d});
+        }
+    }
     emit(f, a->rules, collector, s1, s2);
 }
 
@@ -585,6 +655,15 @@ bool walkPoint(const DistanceMap& map, const glm::vec3& from, const glm::vec3& p
     }
     return false;
 }
+// True when nothing within `radius` of `from` can touch the map's body anywhere along `path` (all in the map's space):
+// the whole swept ball stays outside the map's box, or the map reads farther at the start than the ball can travel.
+bool pathTooFar(const DistanceMap& map, const glm::vec3& from, const glm::vec3& path, float length, float radius) {
+    const glm::vec3 lo = map.boxMin() - glm::vec3(radius), hi = map.boxMax() + glm::vec3(radius), to = from + path;
+    const glm::vec3 least = glm::min(from, to), most = glm::max(from, to);
+    if (least.x > hi.x || least.y > hi.y || least.z > hi.z || most.x < lo.x || most.y < lo.y || most.z < lo.z) return true;
+    float d = 0.0f;
+    return map.sample(from, d) && d > radius + length + map.cellSize();
+}
 void castMapOntoMap(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, const JPH::Shape* shape, JPH::Vec3Arg, const JPH::ShapeFilter&, JPH::Mat44Arg com2,
                     const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
     const MapShape* a = static_cast<const MapShape*>(cast.mShape);
@@ -602,25 +681,27 @@ void castMapOntoMap(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, c
     float first = std::min(1.0f, collector.GetEarlyOutFraction());
     bool any = false;
     glm::vec3 at(0.0f), towards2(0.0f);
-    for (const glm::vec3& p : a->points) {
-        const glm::vec3 from = ta.point(p);
-        float when = 0.0f;
-        if (!walkPoint(b->map, from, path, length, first, when)) continue;
-        first = when;
-        any = true;
-        at = from + path * when;
-        towards2 = -b->map.wayOut(at);
-    }
+    a->pointsNear([&](const glm::vec3& middle, float radius) { return pathTooFar(b->map, ta.point(middle), path, length, radius); },
+                  [&](const glm::vec3& p) {
+                      const glm::vec3 from = ta.point(p);
+                      float when = 0.0f;
+                      if (!walkPoint(b->map, from, path, length, first, when)) return;
+                      first = when;
+                      any = true;
+                      at = from + path * when;
+                      towards2 = -b->map.wayOut(at);
+                  });
     const glm::vec3 pathInA = -glm::vec3(glm::dot(ta.c0, path), glm::dot(ta.c1, path), glm::dot(ta.c2, path)); // in a's space b moves the other way
-    for (const glm::vec3& p : b->points) {
-        const glm::vec3 from = ta.invPoint(p);
-        float when = 0.0f;
-        if (!walkPoint(a->map, from, pathInA, length, first, when)) continue;
-        first = when;
-        any = true;
-        at = p;
-        towards2 = ta.dir(a->map.wayOut(from + pathInA * when));
-    }
+    b->pointsNear([&](const glm::vec3& middle, float radius) { return pathTooFar(a->map, ta.invPoint(middle), pathInA, length, radius); },
+                  [&](const glm::vec3& p) {
+                      const glm::vec3 from = ta.invPoint(p);
+                      float when = 0.0f;
+                      if (!walkPoint(a->map, from, pathInA, length, first, when)) return;
+                      first = when;
+                      any = true;
+                      at = p;
+                      towards2 = ta.dir(a->map.wayOut(from + pathInA * when));
+                  });
     if (!any) return;
     const JPH::Vec3 world = com2 * toJ(at);
     collector.AddHit(JPH::ShapeCastResult(first, world, world, com2.Multiply3x3(toJ(towards2)), false, s1.GetID(), s2.GetID(),
