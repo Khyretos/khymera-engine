@@ -7,7 +7,7 @@ Each pane is its own physics world; only the collision shape of the dented thing
 |---|---|---|
 | Left | One wrap (convex hull): the usual default. A ring's hole and a cup's inside are closed | `RigidWorld::Shape::ConvexHull` |
 | Middle | Automatic convex pieces: what the engine does today for hollow things | `khy::convexPieces` + `Shape::Compound` |
-| Right | The model's real faces: a distance map per model, points against the map both ways, one plane per pair, the gap rule | `Shape::DistanceMap` |
+| Right | Automatic: "physics on" and the engine picks per model. Real faces (a distance map, one plane per pair, the gap rule) for a thing with dents or holes, its own wrap for a thing without | `Shape::Automatic` |
 
 Balls are true balls and crates are their own wrap in every pane: a thing without dents fills its wrap, and the wrap is
 then both exact and cheapest (the rule: a thing that fills less than 90% of its wrap is dented and gets real faces).

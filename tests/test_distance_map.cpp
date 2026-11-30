@@ -185,6 +185,32 @@ TEST(DistanceMapBodies, ABigBallRestsOnTheRimOfARing) {
     EXPECT_NEAR(world.position(ballBody).y, 1.199f, 0.012f);
 }
 
+// "Physics on" with nothing to choose: a ring gets its real faces, a ball of faces (no dents) and an open mesh get the wrap.
+TEST(DistanceMapBodies, AutomaticPicksByTheModel) {
+    khy::RigidWorld world(quiet());
+    const TriMesh r = ring(0.3f, 0.06f), b = ball(0.12f);
+    EXPECT_EQ(khy::automaticShape(r.points, r.indices), khy::RigidWorld::Shape::DistanceMap);
+    EXPECT_EQ(khy::automaticShape(b.points, b.indices), khy::RigidWorld::Shape::ConvexHull);
+    TriMesh open = r;
+    open.indices.resize(open.indices.size() - 3);
+    EXPECT_EQ(khy::automaticShape(open.points, open.indices), khy::RigidWorld::Shape::ConvexHull);
+    // And a body made that way lets a ball through its hole.
+    floorOf(world);
+    khy::RigidWorld::BodyDesc held = bodyOf(r, khy::RigidWorld::Shape::Automatic, {0.0f, 1.0f, 0.0f});
+    held.mass = 1.0e6f;
+    const auto ringBody = world.add(held);
+    const auto ballBody = world.add(bodyOf(b, khy::RigidWorld::Shape::Automatic, {0.0f, 1.5f, 0.0f}));
+    ASSERT_NE(ringBody, khy::RigidWorld::kNoBody);
+    ASSERT_NE(ballBody, khy::RigidWorld::kNoBody);
+    for (int i = 0; i < 120; ++i) {
+        world.setVelocity(ringBody, glm::vec3(0.0f));
+        world.setAngularVelocity(ringBody, glm::vec3(0.0f));
+        world.setTransform(ringBody, {0.0f, 1.0f, 0.0f}, glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+        world.step(1.0f / 60.0f);
+    }
+    EXPECT_LT(world.position(ballBody).y, 0.3f);
+}
+
 // Rings dropped on each other come to rest and do not end inside each other.
 TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
     const TriMesh r = ring(0.18f, 0.06f);

@@ -1,5 +1,6 @@
 #include "JoltWorld.h"
 #include "JoltDistanceMap.h"
+#include "khy/DistanceMap.h"
 #include "JoltLayerFilter.h"
 #include "khy/RigidWorld.h"
 #include "khy/Profiler.h"
@@ -413,6 +414,7 @@ JPH::ShapeRefC meshFromDesc(const RigidWorld::BodyDesc& d) {
 std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
     const bool dynamic = d.motion == RigidWorld::Motion::Dynamic;
     if (d.shape == RigidWorld::Shape::DistanceMap) return d.shareKey + (dynamic ? "#map" : "#mesh");
+    if (d.shape == RigidWorld::Shape::Automatic) return d.shareKey + (dynamic ? "#auto" : "#mesh");
     const bool hull = d.shape == RigidWorld::Shape::ConvexHull || (dynamic && !d.exactMoving);
     return d.shareKey + (hull ? "#hull" : "#mesh");
 }
@@ -426,7 +428,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     // A shared mesh or hull (BodyDesc::shareKey): built once, then reused by
     // every body that names the same key. The key says which kind it is, so a
     // moving body never gets a static one's triangle mesh.
-    const bool shareable = !d.shareKey.empty() && (d.shape == Shape::Mesh || d.shape == Shape::ConvexHull || d.shape == Shape::DistanceMap);
+    const bool shareable = !d.shareKey.empty() && (d.shape == Shape::Mesh || d.shape == Shape::ConvexHull || d.shape == Shape::DistanceMap || d.shape == Shape::Automatic);
     std::string sharedKey;
     if (shareable) {
         sharedKey = sharedShapeKey(d);
@@ -459,6 +461,12 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         shape = fromSettings(s);
         break;
     }
+    case Shape::Automatic:
+        if (dynamic && automaticShape(d.points, d.indices) == Shape::ConvexHull) {
+            shape = hullOf(d.points);
+            break;
+        }
+        [[fallthrough]]; // dents or holes, or standing still: as a DistanceMap body
     case Shape::DistanceMap:
         // Moving: its points and its distance map (JoltDistanceMap.h). Standing still a triangle mesh is exact already.
         if (dynamic) {
@@ -2438,6 +2446,15 @@ std::vector<RigidWorld::Contact> JoltWorld::takeContacts() {
     });
     if (out.size() > Impl::kContactBudget) out.resize(Impl::kContactBudget);
     return out;
+}
+
+RigidWorld::Shape automaticShape(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices) {
+    if (indices.size() < 12 || !DistanceMap::closed(indices)) return RigidWorld::Shape::ConvexHull;
+    const std::vector<glm::vec3> wrap = convexHullTriangles(points, 1.0e-4f);
+    double sum = 0.0;
+    for (size_t i = 0; i + 2 < wrap.size(); i += 3) sum += glm::dot(glm::dvec3(wrap[i]), glm::cross(glm::dvec3(wrap[i + 1]), glm::dvec3(wrap[i + 2])));
+    const float wrapVolume = float(std::fabs(sum) / 6.0);
+    return DistanceMap::volume(points, indices) < 0.9f * wrapVolume ? RigidWorld::Shape::DistanceMap : RigidWorld::Shape::ConvexHull;
 }
 
 std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance) {
