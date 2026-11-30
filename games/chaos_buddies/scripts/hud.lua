@@ -307,7 +307,10 @@ local function showHud()
   if ui.crosshair then ui.crosshair(on) end
 end
 hook.Add("Menu", "cb.hud", function(open) menuOpen = open and true or false; showHud() end)
-hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud() end)
+-- The lobby card takes clicks: the mouse is let go while it is up (cloud 2026-11-30: after a match the mouse was still
+-- held for looking, so every click landed where the last one had, on Start, and began the next match at once).
+local function lobbyMouse(free) if player and player.freeMouse then player.freeMouse(free) end end
+hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud(); lobbyMouse(true) end)
 -- the match's rule, said once in the feed as the players walk out (the clock only shows the time, or the infinity sign)
 local function sayRule()
   if not shared.cb.feed then return end
@@ -315,7 +318,7 @@ local function sayRule()
   shared.cb.feed(left and string.format("%d%% demolished is out. Time up: the most demolished base is out", WIN)
     or string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN))
 end
-hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud(); sayRule() end)
+hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud(); sayRule(); lobbyMouse(false) end)
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 
