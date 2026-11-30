@@ -76,7 +76,10 @@ public:
         // The body leads the steps (Kees 2026-11-29: "the body shift and weight determine the step, not the legs"): a step is
         // due once the body's capture point (where it would have to stand to stop: speed x sqrt(hip height / g), Pratt et al.
         // 2006) reaches captureMargin m short of the standing foot.
-        float captureMargin = 0.05f;
+        // Negative: the capture point past the standing foot. At 0.05 m short of it the step came early enough to sit the hips
+        // down walking up from standing (8 hard frames in the motion suite, a balance loss on the walk up); at -0.3 the motion
+        // tests pass and the stairs proof has 868 squat frames (927 before the rework).
+        float captureMargin = -0.3f;
         float catchUpSpeed = 0.8f; // m/s
         float maxCadenceDown = 2.5f; // the most steps a second the gait follows down stairs, a tread a step; faster is a jog (the clip's legs). At 3.4 the feet fell 0.5 m behind the body (walk16 film: the trailing foot flicked to hip height)
         // m a step may rise at most going up: two treads a step only where two risers are no higher (2026-11-29, Kees on

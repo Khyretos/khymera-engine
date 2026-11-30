@@ -542,8 +542,9 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // enough for you to be able to reach the next step"). (The first flight rose to its peak
         // first: on a run's two-tread steps that put the foot at the hip's height while still
         // under the body, the knee folded flat and the leg turned over in one frame.)
-        // (a step to the next tread lifts first and travels after: the leg goes up before it goes along)
-        const float p = f.overSteps ? smooth((f.t - 0.08f) / 0.84f) : smooth((f.t - 0.15f) / 0.77f);
+        // (a step up to the next tread lifts first and travels after: the leg goes up before it goes along; down a flight
+        // the foot goes out over the edge first, as before: travelling late, the sole came down 5.5 cm into the riser)
+        const float p = (f.overSteps || m_down) ? smooth((f.t - 0.08f) / 0.84f) : smooth((f.t - 0.15f) / 0.77f);
         glm::vec3 at = f.from + (f.to - f.from) * p;
         float envNeed = -1e9f; // the over-the-steps cone's height, eased in below with the toe probe's
         if (!f.overSteps) {
@@ -671,7 +672,9 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // stairs after a run down, the foot behind stayed planted 0.9 m back, no step being due with the body still, and the
         // hips went down 45 cm to reach it: a split, then a walk up on the knees.) The foot further from the body steps
         // beside the other, as a person who stops brings the back foot up.
-        constexpr float kSettleApart = 0.3f; // m along the walk between the feet that a standing body closes
+        // (m along the walk between the feet that a standing body closes; at 0.3 it stepped as a walk up from standing began:
+        // 27 hard frames in the motion suite)
+        constexpr float kSettleApart = 0.5f;
         const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
         if (std::abs(s0 - s1) > kSettleApart) planStep(std::abs(s0) > std::abs(s1) ? 0 : 1, 0.0f, true);
     }
