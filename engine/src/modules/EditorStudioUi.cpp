@@ -436,6 +436,18 @@ bool EditorModule::studioFrame() {
     return true;
 }
 
+bool EditorModule::studioFrameThing(uint32_t instance) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    glm::vec3 lo, hi;
+    if (!models || !instance || models->instanceModel(instance) == 0 || !models->instanceBounds(instance, lo, hi)) return false;
+    // Room for the rider: two metres above the thing's top.
+    hi.y = std::max(hi.y, lo.y + 2.0f);
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.7f);
+    return true;
+}
+
 // Where a new copy stands: a metre and a half right of the picked character (on its floor), else of the first
 // character in the scene, else where the game's camera looks.
 glm::mat4 EditorModule::studioPlace() const {
@@ -699,15 +711,19 @@ void EditorModule::studioStage(bool on) {
         models->setTransform(s.poseOn, at);
         s.stageIsolated = !s.isolate;
         if (!s.isolate) studioIsolate(true);
-        studioFrame();
+        // Frame the thing where it now stands: the copy only follows it on the next pose tick, so framing the copy
+        // here looked at the old spot (Kees's PC 2026-11-30).
+        studioFrameThing(s.poseOn);
         s.note = "On the plain stage: only the character and the thing show. Leave the stage to put the thing back in the level.";
     } else if (!on && s.stage) {
         s.stage = false;
         if (s.stagedThing && models->instanceModel(s.stagedThing) != 0) models->setTransform(s.stagedThing, s.stageFrom);
+        const ModelModule::InstanceId back = s.stagedThing;
         s.stagedThing = 0;
         if (s.stageIsolated && s.isolate) studioIsolate(false);
         s.stageIsolated = false;
-        if (s.poseOn) studioFrame();
+        s.note.clear();
+        studioFrameThing(back); // the view goes back with the thing, not left on the empty stage
     }
 }
 
@@ -1558,7 +1574,9 @@ void EditorModule::studioBoneList() {
         gui::setCursorPosX(gui::cursorPosX() + float(std::min(depth[b], 24)) * fs * 0.6f);
         const bool isPicked = int(b) == pickedBone;
         const std::string turned = own ? std::string(interact::kBoneRotationPrefix) + rotationName(*s.rig, int(b)) : std::string();
-        const bool hasTurn = own && own->find(turned) >= 0;
+        // Picking a bone adds its handle unturned; it says "turned" once E has turned it (Kees's PC 2026-11-30).
+        const int at = own ? own->find(turned) : -1;
+        const bool hasTurn = at >= 0 && glm::length(own->shapes[size_t(at)].rotationDegrees) > 0.01f;
         if (gui::selectable(hasTurn ? (name + "  (turned)").c_str() : name.c_str(), isPicked)) {
             if (studioPoseBone(int(b), false)) studioFrameBone(int(b));
         }

@@ -398,7 +398,7 @@ void EditorModule::interactInspector(const Item& item) {
     std::string key;
     const interact::Entry* found = scripts->interactionsOf(item.id, &key);
     interact::Table& table = scripts->interactions();
-    gui::spacing();
+    // No extra gap: the sections stack like a drawer (Kees 2026-11-29), Section spaces itself.
     ui::Section sec(tb::PointerSearch, "Interactions", true, nullptr, m_interactDirty ? "not saved" : nullptr);
     ui::explain("Interactions", "What this thing is to the game (its tags) and where a body meets it: grab points with a hand shape, a sit area, "
                                 "use zones. Kept per asset in the game's interactions.json, so every copy of it shares them. Any shape works on any "

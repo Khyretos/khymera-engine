@@ -125,4 +125,56 @@ void EditorModule::ownCopyWindow() {
     gui::endPopup();
 }
 
+// Closing with unsaved changes (Kees's PC 2026-11-30: the close button quit at once with 2 unsaved changes). As Godot,
+// Unity and Blender do: the window stays open and asks. True when it asked (the window stays open).
+bool EditorModule::askBeforeClose() {
+    if (!m_open) return false; // the game alone, without the editor, closes as games do
+    if (!m_undo.dirty() && unsavedWork().empty()) return false;
+    m_askClose = true;
+    m_closeWhy.clear();
+    return true;
+}
+
+void EditorModule::closeAskWindow() {
+    static constexpr const char* kClosePopup = "Close with unsaved changes?";
+    if (m_askClose) {
+        m_askClose = false;
+        gui::openPopup(kClosePopup);
+    }
+    const float fs = gui::fontSize();
+    gui::setNextWindowSize(glm::vec2(fs * 34.0f, 0.0f));
+    if (!gui::beginPopupModal(kClosePopup, nullptr, gui::WindowFlags::AlwaysAutoResize)) return;
+    std::string what;
+    if (m_undo.dirty()) what = "scene";
+    if (const std::string more = unsavedWork(); !more.empty()) what += (what.empty() ? "" : ", ") + more;
+    gui::pushTextWrapPos(fs * 33.0f);
+    gui::textWrapped("You have unsaved changes (%s). Save them before closing?", what.empty() ? "none left" : what.c_str());
+    if (!m_closeWhy.empty()) gui::textWrapped("Not saved: %s", m_closeWhy.c_str());
+    gui::popTextWrapPos();
+    gui::separator();
+    ui::pushIconTint(ui::colour(ui::Colour::Orange));
+    const bool keep = ui::button(tb::DeviceFloppy, "Save and close", "Saves every change, then closes the editor.");
+    ui::popIconTint();
+    gui::sameLine();
+    const bool drop = ui::button(tb::X, "Close without saving", "Closes the editor. The changes since the last save are lost.");
+    gui::sameLine();
+    if (ui::button(tb::ArrowBack, "Cancel", "Keeps the editor open.") || gui::isKeyPressed(khy::Key::Escape, false)) gui::closeCurrentPopup();
+    if (keep) {
+        std::string why;
+        const bool saved = (!m_undo.dirty() || save(&why)) && saveAllCode(&why);
+        const std::string left = unsavedWork();
+        if (saved && left.empty()) {
+            gui::closeCurrentPopup();
+            if (m_app) m_app->window().requestClose();
+        } else {
+            m_closeWhy = !why.empty() ? why : "save your " + left + " in its own panel first.";
+        }
+    }
+    if (drop) {
+        gui::closeCurrentPopup();
+        if (m_app) m_app->window().requestClose();
+    }
+    gui::endPopup();
+}
+
 } // namespace khy

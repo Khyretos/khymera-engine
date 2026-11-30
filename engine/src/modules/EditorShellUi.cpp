@@ -596,7 +596,7 @@ bool EditorModule::runCommand(const std::string& id) {
         });
     }
     if (id == "app.quit" && m_app) {
-        m_app->window().requestClose();
+        if (!askBeforeClose()) m_app->window().requestClose();
         return true;
     }
     if (id == "code.save") return saveCode(); // as Ctrl+S: a page the game shows changes at once (task 222)
@@ -2298,7 +2298,9 @@ void EditorModule::menuBar() {
     gui::dummy(glm::vec2(gui::fontSize(), 0.0f));
     if (ui::iconButton(tb::Minus, "winmin", "Minimise the editor's window.")) app.window().minimize();
     if (ui::iconButton(tb::Square, "winmax", "Maximise the window, or put it back.")) app.window().toggleMaximize();
-    if (ui::iconButton(tb::X, "winclose", "Close the editor (as the window's close button).")) app.window().postQuit();
+    if (ui::iconButton(tb::X, "winclose", "Close the editor (as the window's close button).")) {
+        if (!askBeforeClose()) app.window().requestClose();
+    }
     ui::popFlatButtons();
     // Dragging an empty part of the bar moves the window (Kees 2026-11-27: "the top bar is not draggable").
     app.window().setTitleBarDrag(ui::pointerOnEmptyBar() ? int(gui::windowHeight()) : 0);
