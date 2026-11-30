@@ -469,7 +469,7 @@ stack, slots); [Items.cpp](src/Items.cpp) makes their meshes.
    showcase "so a join is under way when the crates spawn".
 5. `ModelModule` (the animated character), `UiModule` (RmlUi),
    `AudioModule`, `VoiceModule` (voice builds), `SoundVisualizerModule`
-   (on by default here).
+   (off until turned on in its panel, like every game).
 6. `PhysicsModule` and `PhysicsBridgeModule` (FEMFX builds). The FEMFX
    ground plane is not drawn: the course has its own floor.
 7. `khy_showcase::ShowcaseModule`: the demo itself.
