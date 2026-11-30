@@ -47,6 +47,9 @@ public:
     glm::vec3 boxMax() const { return m_lo + glm::vec3(m_cell * float(m_n - 1)); }
     // The memory the distances take, in bytes.
     size_t bytes() const { return m_d.size() * sizeof(float); }
+    // How far inside the model its deepest spot is (m): half the thickness of its thickest part. For a cup that is half
+    // its wall, not half its width, which is what a fast body has to be checked against to not pass through it.
+    float deepest() const;
 
     // True when every edge is used by exactly two faces: only then is "inside" defined everywhere. Corners are
     // compared by index, so a mesh with its corners split per face (for flat shading) must be welded first.

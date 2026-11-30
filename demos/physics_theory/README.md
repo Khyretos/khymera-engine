@@ -31,7 +31,7 @@ then both exact and cheapest (the rule: a thing that fills less than 90% of its 
 ## Controls
 
 Scene (Tab or LB/RB), drop again (R), show what the physics sees (the wrap or the pieces, see-through over each thing),
-pause. The panel sets the bodies in the pile, steps per frame, the overlap allowed (20 mm is Jolt's own, 1 mm, 0.5 mm),
+pause (Space; not the mouse, a click on the panel is a click too). The panel sets the bodies in the pile, steps per frame, the overlap allowed (20 mm is Jolt's own, 1 mm, 0.5 mm),
 one core or all, and for real faces: one plane per pair, the gap rule, loose touch memory. Every change drops again.
 
 For a scripted film: `KHY_THEORY_SCENE=pile`, `KHY_THEORY_COUNT=300`, `KHY_THEORY_SEEN=1`.

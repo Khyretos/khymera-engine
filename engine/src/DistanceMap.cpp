@@ -212,6 +212,12 @@ bool DistanceMap::sample(const glm::vec3& p, float& distance) const {
     return true;
 }
 
+float DistanceMap::deepest() const {
+    float least = 0.0f;
+    for (float d : m_d) least = std::min(least, d);
+    return -least;
+}
+
 glm::vec3 DistanceMap::wayOut(const glm::vec3& p) const {
     glm::vec3 g(0.0f);
     for (int k = 0; k < 3; ++k) {

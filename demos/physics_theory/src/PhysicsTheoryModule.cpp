@@ -300,8 +300,8 @@ void PhysicsTheoryModule::restart() {
     m_simSeconds = 0.0;
     m_measureTimer = 0.0f;
     if (m_camera) {
-        if (m_sceneIndex == 0) m_camera->setView(glm::vec3(-1.5f, 0.4f, 0.0f), 9.0f, -0.42f, 0.0f); // off to one side: the panel covers the right of the screen
-        else m_camera->setView(glm::vec3(-1.6f, 1.0f, 0.0f), 10.0f, -0.35f, 0.0f);
+        if (m_sceneIndex == 0) m_camera->setView(glm::vec3(-2.1f, 0.4f, 0.0f), 10.5f, -0.42f, 0.0f); // off to one side: the panel covers the right of the screen
+        else m_camera->setView(glm::vec3(-2.15f, 1.0f, 0.0f), 11.5f, -0.35f, 0.0f);
     }
 }
 
@@ -440,7 +440,7 @@ void PhysicsTheoryModule::defineInput() {
         m_showSeen = !m_showSeen;
         showSeen();
     });
-    c->onPress("fire", "pause", [this] { m_paused = !m_paused; });
+    c->onPress("jump", "pause", [this] { m_paused = !m_paused; }); // not "fire": a click on the panel is a left click too
 }
 
 void PhysicsTheoryModule::buildPanel() {
@@ -451,7 +451,7 @@ void PhysicsTheoryModule::buildPanel() {
 
     auto& top = panel->section("Physics theory");
     top.choice("Scene", &m_sceneIndex, { "Through the hole", "Pile" }, again);
-    top.text("{scene.next} scene  {reset} drop again  {use} what the physics sees  {fire} pause");
+    top.text("{scene.next} scene  {reset} drop again  {use} what the physics sees  {jump} pause");
     top.toggle("Show what the physics sees", &m_showSeen, [this] { showSeen(); });
     top.note("The same drop three times. Only the collision shape of the dented things differs: balls are balls and crates are their own wrap in every pane.");
 
