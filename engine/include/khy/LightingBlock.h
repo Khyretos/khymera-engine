@@ -14,6 +14,12 @@ struct SkyEnvironment;
 // The lighting uniform block every lit shader reads (set 0, binding 0; shaders/lighting_ubo.glsl), as
 // bytes: the same on every backend. The Vulkan backend's LightingBuffer uploads it each frame with its
 // images' fields; the GL tier (khy/GlFrame.h) and tools (khy_gl_view) upload what compose() makes.
+// For a renderer without the many-lights pass (the GL tier draws the 16 key lights only): of the point lights
+// in both lists (Lighting::lights from slot 2 on, and manyLights), those reaching nearest to `eye` take the key
+// slots; the rest are off. Slots 0 and 1 (the sun and the mood's fill) and directional lights stay. Call it on a
+// copy: manyLights comes back empty.
+void foldManyLights(Lighting& lighting, const glm::vec3& eye);
+
 struct LightingBlock {
     // The bytes update() would upload, with the compute-made images and buffers off
     // (no GI, reflections, fog volume, many lights, decals, ray or contact shadows,

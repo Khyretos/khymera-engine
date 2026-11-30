@@ -120,6 +120,32 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
 
 using namespace lighting;
 
+void foldManyLights(Lighting& lighting, const glm::vec3& eye) {
+    struct Near {
+        float gap, distance; // how far the eye is outside the light's reach, and from the light
+        Light light;
+    };
+    std::vector<Near> found;
+    std::vector<size_t> free; // key slots a point light may take
+    const auto take = [&](const Light& l) {
+        if (!l.enabled || l.isDirectional || l.intensity <= 0.0f) return;
+        const float distance = glm::length(l.position - eye);
+        const float range = l.range > 0.0f ? l.range : Lighting::kDefaultManyRange;
+        found.push_back({ std::max(0.0f, distance - range), distance, l });
+    };
+    for (size_t i = 2; i < lighting.lights.size(); ++i) {
+        Light& l = lighting.lights[i];
+        if (l.enabled && l.isDirectional) continue;
+        take(l);
+        l.enabled = false;
+        free.push_back(i);
+    }
+    for (const Light& l : lighting.manyLights) take(l);
+    lighting.manyLights.clear();
+    std::stable_sort(found.begin(), found.end(), [](const Near& a, const Near& b) { return a.gap != b.gap ? a.gap < b.gap : a.distance < b.distance; });
+    for (size_t i = 0; i < std::min(free.size(), found.size()); ++i) lighting.lights[free[i]] = found[i].light;
+}
+
 std::vector<uint8_t> LightingBlock::compose(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                                              const SkyEnvironment* sky, uint32_t envLevels, const SkyLife& life, float skyTime,
                                              const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
