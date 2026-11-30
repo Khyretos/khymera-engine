@@ -357,6 +357,7 @@ def main():
     if not games:
         die(f"no games in {lib_dir}")
     single = len(games) == 1 and not args.benchmark
+    other_games = set(available) - set(games)
     if args.store:
         # A store app is one game that starts straight away, without the
         # developer tools (KHY_SHIPPING, docs/ANTI_CHEAT.md) or paid art.
@@ -427,6 +428,9 @@ def main():
         if not path.is_file():
             continue
         rel = path.relative_to(bin_dir).as_posix()
+        parts = rel.split("/")
+        if len(parts) > 2 and parts[0] in ("games", "marketplace") and parts[1] in other_games:
+            continue  # another game's own files: an app carries its own games' and the engine's shared ones
         if rel.startswith("benchmark/"):
             continue  # the desktop benchmark's folder (a stale one in an old build tree); the suite is added below
         if rel.endswith((".log", ".part")) or path.name == "imgui.ini" or runtime_layout.personal(rel) or is_elf(path):
