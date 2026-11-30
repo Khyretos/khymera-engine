@@ -249,6 +249,10 @@ thread_local PairMotion t_motion;
 // dropped over a pole, 0 steps leaves 25 to 38 mm overlap at the landing, 1 step 3 to 9.5 mm, 2 steps 2.5 to 7 mm but
 // a pile of 300 then costs about half more (report section 25).
 constexpr float kAhead = 1.0f;
+// In a step where something on the pair can travel more than kHitTravel, every point within kHitNear counts, closing or
+// not (rings tumbling onto rings: 30 mm overlap for a frame without, 5 mm with; at 2 cm or more for kHitNear, or in
+// every step, a pile of 300 costs half more and rests worse; report section 25).
+constexpr float kHitTravel = 0.02f, kHitNear = 0.01f;
 
 // The gap rule: not touching yet = the nearest point alone; touching = the touching points alone.
 void gapRule(std::vector<Touch>& f) {
@@ -441,6 +445,7 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
         }
     // The gap rule, with its look-ahead: a point counts when it touches, or when at the speed it closes its gap it will
     // touch within kAhead steps. When no point counts, the nearest one alone does.
+    const bool hit = ahead && reach > kHitTravel;
     bool counted = false;
     for (size_t i = 0; i < near.size(); ++i) {
         const Near& c = near[i];
@@ -449,6 +454,14 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
             // How fast a's matter passes b's at this spot (the same for a point of a and a point of b, but for its sign).
             const glm::vec3 passing = motion.v1 + glm::cross(motion.w1, c.w - ta.t) - motion.v2 - glm::cross(motion.w2, c.w - tb.t);
             const float most = kAhead * motion.seconds;
+            // A hit: something on this pair can travel more than kHitTravel this step. What is hit can see-saw up into
+            // what hits it at a spot that was not closing at all, so in such a step every point within kHitNear counts.
+            if (hit && c.d <= kHitNear) {
+                const glm::vec3 o = c.aInB ? tb.dir(b->map.wayOut(c.q)) : -ta.dir(a->map.wayOut(c.q));
+                f.push_back(c.aInB ? Touch{c.w, c.w - o * c.d, -o, -c.d} : Touch{c.w + o * c.d, c.w, -o, -c.d});
+                counted = true;
+                continue;
+            }
             if (c.d > kTouch + glm::length(passing) * most) continue; // not even straight at it
             const glm::vec3 out = c.aInB ? tb.dir(b->map.wayOut(c.q)) : -ta.dir(a->map.wayOut(c.q)); // from b towards a
             if (c.d > kTouch - glm::dot(passing, out) * most) continue;
