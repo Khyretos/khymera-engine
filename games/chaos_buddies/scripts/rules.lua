@@ -17,7 +17,9 @@ local match = assert(cb.data("match"))
 local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's choices (setup.lua), over match.json
 -- KHY_OPTION_WIN_PCT=<n> for a run (tests): a base that is n% down loses
 local WIN = (tonumber(khy.option and khy.option("win_pct")) or setup.win_pct or match.win_demolish_pct or 90) / 100
-local TIME_LIMIT = (setup.time_limit_min or match.time_limit_min or 0) * 60
+local TIME_LIMIT = tonumber(khy.option and khy.option("time_s")) -- test switch KHY_OPTION_TIME_S (seconds)
+  or (setup.time_limit_min or match.time_limit_min or 0) * 60
+local TIE = 0.01 -- at time up, bases closer than 1 point (the HUD shows whole percents) count as a tie: play on
 
 shared.cb = shared.cb or {}
 shared.cb.over = false
@@ -148,7 +150,11 @@ local function measure(team)
   return math.min(1, (1 - WALL_SHARE) * gone(m.house) + WALL_SHARE * gone(m.wall))
 end
 
+-- The clock runs from the walk-out of the lobby room, not while the lobby card is up (cloud 2026-11-30: a 5 min match
+-- came out of the lobby with 3:08 left, and a short one was over before Start).
 local started = khy.time()
+hook.Add("CbLobbyOpen", "cb.rules.clock", function() started = nil end)
+hook.Add("CbLobbyWalkedOut", "cb.rules.clock", function() started = khy.time() end)
 local function standing()
   local left = {}
   for team in pairs(bases) do if not out[team] then left[#left + 1] = team end end
@@ -172,6 +178,7 @@ end
 shared.cb.finish = finish -- online.lua: a joiner's match ends when the host's does
 
 local stale = false
+local suddenDeath = false
 hook.Add("Tick", "cb.rules", function()
   if shared.cb.over or stale then return end
   if shared.cb.bases ~= bases then
@@ -188,20 +195,29 @@ hook.Add("Tick", "cb.rules", function()
     return
   end
   for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
+  if not started then return end -- in the lobby: nobody wins or goes out before the walk-out
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN and not out[team] then return finish(team) end
   end
-  if TIME_LIMIT > 0 and khy.time() - started >= TIME_LIMIT then
+  if TIME_LIMIT > 0 and started and khy.time() - started >= TIME_LIMIT then
     -- time up: the base with more demolished loses (time_up_rule)
     -- time up: the most demolished base still standing goes out, until one is left (a tie plays on)
     local left = standing()
     table.sort(left, function(a, b) return shared.cb.demolished[a] > shared.cb.demolished[b] end)
-    if #left > 1 and shared.cb.demolished[left[1]] ~= shared.cb.demolished[left[2]] then finish(left[1]) end
+    -- "Tie" = within TIE of each other: settling rubble gives an untouched base a few hundredths of a percent, which
+    -- picked a winner at 0% to 0% (cloud 2026-11-30, map 1 time-out: yellow, green, blue out at 0%, "red wins").
+    if #left > 1 and shared.cb.demolished[left[1]] - shared.cb.demolished[left[2]] >= TIE then finish(left[1])
+    elseif not suddenDeath then
+      suddenDeath = true
+      print("time up with the bases tied: sudden death")
+      if shared.cb.feed then shared.cb.feed("Time up, tied! Sudden death: the next base knocked down goes out") end
+    end
   end
 end)
 
 shared.cb.timeLeft = function()
   if TIME_LIMIT <= 0 then return nil end
+  if not started then return TIME_LIMIT end
   return math.max(0, TIME_LIMIT - (khy.time() - started))
 end
 
