@@ -135,7 +135,6 @@ struct GripBlock {
 // point there). Empty when the hand shape has no such finger. -1: the thumb.
 std::vector<glm::vec3> ghostFinger(const Shape& shape, int finger, const std::vector<GripBlock>& blocks);
 
-// What a thing is for: its tags and its shapes.
 // One mesh part of a thing as the editor's Animations screen marks it (G157 A, Kees 2026-11-30: "see the parts that are
 // physical or animated like the wheels"): fixed with the body, physical (it turns on its own, a wheel on its axle), or
 // animated (an object animation turns it, a kickstand, a door, a lever). It turns about `pivot` along `axis`, model space.
@@ -158,17 +157,20 @@ struct ObjectKey {
     glm::vec3 move{ 0.0f };                // and moved, metres
     std::map<std::string, float> parts;    // mesh part -> degrees about its axis
 };
+// One object animation of a thing: its keys, who plays it with the thing, and whether it loops.
 struct ObjectAnim {
     std::string name;                      // "get_on", "idle", "tip"
     std::vector<std::string> forWhom;      // "player", "npc"
     glm::vec3 pivot{ 0.0f };               // the whole thing turns about this (a wheel's ground contact)
     bool loop = false;
     std::vector<ObjectKey> keys;           // by time
+    // Seconds to the last key (0 without keys).
     float length() const { return keys.empty() ? 0.0f : keys.back().time; }
     // The pose at `t`: keys blended linearly (whole turn, move and each part's angle).
     ObjectKey at(float t) const;
 };
 
+// What a thing is for: its tags, its shapes, its parts and its object animations.
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;
@@ -183,7 +185,9 @@ struct Entry {
     std::vector<std::string> stillBones;
     std::vector<Part> parts;          // the Animations screen's marks ("parts")
     std::vector<ObjectAnim> anims;    // its object animations ("anims")
+    // The mark on mesh part `mesh`, or null when it has none.
     const Part* part(const std::string& mesh) const;
+    // The object animation called `name`, or null.
     const ObjectAnim* anim(const std::string& name) const;
 
     // True when the entry has the tag.
