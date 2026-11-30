@@ -229,6 +229,9 @@ private:
         std::string material;                // breakable.box's look name (materialOf)
         std::shared_ptr<const BreakableLook> model; // drawn instead of the box while it is whole (breakable.box{model=})
         glm::vec3 modelScale{1.0f};                // fits the model's bounds to the box
+        // breakable.structure parts with their own model (part.model): 1 per given part that has one. Its pieces draw only
+        // the model's own triangles inside them and their broken faces, never the part's box (what you see is what breaks).
+        std::vector<uint8_t> partModelled;
         uint32_t layers = 1u;                      // layersOf
         // A model of a material that creases (cardboard, plastic: MaterialInfo::crease, shell): its surface, dented and
         // folded where it is hit while it is whole (khy::Dents keeps the triangles in order, so its picture stays on).
