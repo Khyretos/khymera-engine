@@ -56,10 +56,10 @@ struct ItemPlace {
     // The change as a matrix: moved, then turned (laid before the game's own worn frame: adjust * worn).
     glm::mat4 matrix() const;
 };
+struct ItemDef;
 // Writes `def`'s hold point and turn and its worn places into the items file `text` (the item with def.id), keeping
 // everything else and the file's hand-written layout (one key of an item a line). False with `error` when the file is
 // not an items file or has no such item. The editor's Animation Studio > Items saves with it.
-struct ItemDef;
 bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* error = nullptr);
 // "+X", "-y", "z" -> the unit axis; false when it is none of them.
 bool holdAxisFromName(const std::string& name, glm::vec3& out);

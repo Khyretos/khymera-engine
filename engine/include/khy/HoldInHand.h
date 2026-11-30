@@ -9,7 +9,7 @@
 //  - turns the "hold_pose" bones by their degrees (the arm as posed for that thing);
 //  - while moving with still bones, swings the arm out from the body only as far as keeps the held thing out of the
 //    legs (`inBody`, the game's own test of how deep the thing is in the body), eased by a critically damped spring.
-// Pure pose math, no engine modules: tests/test_hold_in_hand.cpp.
+// Pure pose math, no engine modules: tests/test_anim_rig.cpp.
 #include "khy/Animator.h"
 
 #include <glm/glm.hpp>
@@ -24,11 +24,13 @@ namespace khy {
 struct ModelData;
 namespace interact { struct Entry; }
 
+// One body's hold of one thing: its still bones, its arm pose and the eased state between frames.
 class HoldInHand {
 public:
     // What the thing asks for (an entry without "still" and "hold_pose", or null: nothing). `side`: 0 left, 1 right
     // hand. Keeps the eased state when the same thing is set again.
     void set(const ModelData& rig, const interact::Entry* entry, int side);
+    // Nothing held any more: the next set() starts afresh.
     void clear();
     // Where to read the thing's entry again while it is held (the game's interactions table, by its model): the editor
     // saving "still" or "hold_pose" then shows in the running game at once, not after taking the thing again. Read a
