@@ -820,3 +820,40 @@ TEST(RigidWorld, ASolesHullCastDownLandsOnAStairsEdge) {
     std::printf("sole hull cast (24 points, building the hull each time): %.2f us\n", us);
     EXPECT_GT(sum, 0.0f);
 }
+
+// A ball rolled over a flat floor slows down and stops, with every touch memory setting. Jolt remembers a pair's
+// contact points while the two have moved little against each other; on a rolling ball the remembered point turns
+// away with the ball and the floor no longer brakes it. Before balls were kept out of that memory (30 Nov 2026) this
+// ball rolled on for ever: at 0.06 m/s with Jolt's own memory of 1 mm, at 0.12 m/s with two steps per frame, at 0.3 to
+// 0.48 m/s with the 5 mm the physics theory demo uses, and a pile it lay under never went to sleep.
+TEST(RigidWorld, ARollingBallSlowsDownAndStopsWhateverTheTouchMemory) {
+    for (int variant = 0; variant < 4; ++variant) {
+        khy::RigidWorld::Settings s;
+        s.threads = 0;
+        s.maxBodies = 256;
+        if (variant & 1) s.stepsPerFrame = 2;
+        if (variant & 2) {
+            s.contactMemory = 0.005f;
+            s.overlapAllowed = 0.001f;
+        }
+        khy::RigidWorld world(s);
+        khy::RigidWorld::BodyDesc floor;
+        floor.shape = khy::RigidWorld::Shape::Box;
+        floor.halfExtents = {20.0f, 0.5f, 20.0f};
+        floor.position = {0.0f, -0.5f, 0.0f};
+        floor.motion = khy::RigidWorld::Motion::Static;
+        world.add(floor);
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Sphere;
+        b.radius = 0.08f;
+        b.spinLoss = 0.8f;
+        b.position = {0.0f, 0.081f, 0.0f};
+        b.velocity = {1.0f, 0.0f, 0.0f};
+        const auto ball = world.add(b);
+        ASSERT_NE(ball, khy::RigidWorld::kNoBody);
+        for (int t = 0; t < 600; ++t) world.step(1.0f / 60.0f);
+        EXPECT_LT(glm::length(world.velocity(ball)), 0.06f) << "after 10 s, steps per frame " << ((variant & 1) + 1) << ", loose memory " << ((variant >> 1) & 1);
+        for (int t = 0; t < 900; ++t) world.step(1.0f / 60.0f);
+        EXPECT_LT(glm::length(world.velocity(ball)), 0.005f) << "after 25 s, steps per frame " << ((variant & 1) + 1) << ", loose memory " << ((variant >> 1) & 1);
+    }
+}
