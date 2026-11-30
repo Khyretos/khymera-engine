@@ -40,9 +40,27 @@ struct ItemHold {
     float length = 0.06f;  // m of handle either side of the palm
     ItemGrip::Kind kind = ItemGrip::Kind::Power;  // "power", "pinch" or "trigger": which fingers close (khy/Equipment.h)
     std::vector<ItemGrip::Box> boxes;             // "boxes": [{ "centre": [x,y,z], "half": [x,y,z] }]: more solid for the fingers, in the grip frame
-    // The grip frame Equipment wants: origin at point, +Y along forward, +Z along palm (made square to forward).
+    glm::vec3 turn{ 0.0f }; // "turn": degrees (pitch, yaw, roll) about the grip frame's own axes, after forward and palm:
+                            // the item turned in the hand as set in the editor (Animation Studio > Items)
+    // The grip frame Equipment wants: origin at point, +Y along forward, +Z along palm (made square to forward), then `turn`.
     glm::mat4 frame() const;
 };
+
+// Where an item sits when worn in a slot (the back, a hip, the head), moved and turned from where the game puts it:
+// items.json "worn": { "Back": { "move": [x, y, z], "turn": [x, y, z] } } (metres and degrees, in the slot's socket
+// frame). Set in the editor (Animation Studio > Items), the same for every game that uses khy::ItemCatalog.
+struct ItemPlace {
+    bool set = false;
+    glm::vec3 move{ 0.0f };
+    glm::vec3 turn{ 0.0f };
+    // The change as a matrix: moved, then turned (laid before the game's own worn frame: adjust * worn).
+    glm::mat4 matrix() const;
+};
+// Writes `def`'s hold point and turn and its worn places into the items file `text` (the item with def.id), keeping
+// everything else and the file's hand-written layout (one key of an item a line). False with `error` when the file is
+// not an items file or has no such item. The editor's Animation Studio > Items saves with it.
+struct ItemDef;
+bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* error = nullptr);
 // "+X", "-y", "z" -> the unit axis; false when it is none of them.
 bool holdAxisFromName(const std::string& name, glm::vec3& out);
 // The unit axis's name ("+X"), or "" when the vector is not along one.
@@ -61,6 +79,9 @@ struct ItemDef {
     int maxStack = 1;         // how many share one place in the grid
     uint32_t equipSlots = 0;  // slotBit(EquipSlot::...) where it may be equipped; 0 = it can't
     ItemHold hold;            // how a hand holds it (set when items.json says)
+    std::array<ItemPlace, kEquipSlots> worn{}; // per slot (EquipSlot): where it sits when worn, as set in the editor
+    // The game's own worn frame for `slot` with the editor's change laid on: adjust * gameWorn.
+    glm::mat4 wornFrame(EquipSlot slot, const glm::mat4& gameWorn) const;
 };
 
 // Every kind of item a game has, by id. Loads from a data file (JSON or
