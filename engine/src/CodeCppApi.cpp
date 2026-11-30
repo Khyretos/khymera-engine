@@ -5188,6 +5188,7 @@ constexpr ApiEntry kEntries[] = {
     { "guard", "GuardSide guard() const { return m_guard; }", "The side the guard is held to.", "khy/Combat.h" },
     { "Guard", "khy::enemy::Mode::Guard", "One of khy::enemy::Mode: What the enemy is doing.", "khy/EnemyBrain.h" },
     { "Guard", "struct khy::fsm::Guard", "When a transition may fire, besides its event.", "khy/StateMachine.h" },
+    { "guardBody", "void guardBody(BodyId body, float minImpulse)", "A body that light bumps don't damage (a piece someone carries: KD 2026-11-30, a held plank bumping the hut at 0.5 m/s took 12 N·s, over the hut's 1 N·s, and ...", "khy/RigidBreakables.h" },
     { "GuardBroke", "khy::HitOutcome::GuardBroke", "blocked, but out of stamina: stunned for long", "khy/Combat.h" },
     { "GuardDown", "khy::enemy::Action::GuardDown", "One of khy::enemy::Action: What it does this frame: swing light or heavy, raise or lower the guard, dodge.", "khy/EnemyBrain.h" },
     { "guardedProject", "std::filesystem::path guardedProject()", "The project the guard was armed with (empty when none or not armed).", "khy/Isolation.h" },
