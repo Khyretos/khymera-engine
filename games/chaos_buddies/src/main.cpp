@@ -6,6 +6,7 @@
 #include "khy/Application.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/CalloutModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/LobbyModule.h"
@@ -40,6 +41,7 @@ int main() {
         app.addModule<khy::RigidBodyModule>();                // Jolt physics
         app.addModule<khy::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<khy::UiModule>();                       // HUD and menus (ui.* in Lua)
+        app.addModule<khy::CalloutModule>();                  // the pickup callout: callout.show in Lua (docs/CALLOUT.md)
         app.addModule<khy::AssetWarningModule>();             // a red banner while an asset is missing (stand-in poses)
         app.addModule<khy::ThumbnailModule>();                // item pictures for the wheel and the bar (models.icon)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).

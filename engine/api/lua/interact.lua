@@ -14,8 +14,8 @@ interact = {}
 --- prompted low in the middle of the screen; several actions show as a list (wheel / d-pad up-down);
 --- the press calls on(id, action). Fields: inst (a model: the box follows it) or pos, size (m), center,
 --- grow, name, actions (labels or {id, label, input, enabled}; with an inst and none given, its tags in
---- interactions.json), reach (1.8), above, below, priority, enabled, outline, on. nil and why when the
---- game has no InteractionModule.
+--- interactions.json), reach (1.8), above, below, priority, enabled, outline, condition (0..1, the pickup callout
+--- shows "26%"), detail ("x30", "12 kg"), on. nil and why when the game has no InteractionModule.
 ---@param thing table {inst = model or pos = Vec, size = Vec, name = "lantern", actions = {"Pick up"}, on = function(id, action) end}
 ---@return integer id The thing (interact.set, interact.remove)
 function interact.add(thing) end

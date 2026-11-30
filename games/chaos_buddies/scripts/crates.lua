@@ -492,7 +492,8 @@ if crateButton then
   shared.cb.outlineShapes[crateButton] = function()
     local c = outlined
     if not c or c.state == "carried" then return nil end
-    return c.pos, Vec(SIZE / 2, HALF, SIZE / 2), c.yaw or 0
+    -- (4th to 6th: what the pickup callout says, outline.lua: name, action, condition 0..1 for a crate still being built)
+    return c.pos, Vec(SIZE / 2, HALF, SIZE / 2), c.yaw or 0, "Supply crate", "Pick up", c.hp and math.max(0, math.min(1, c.hp / HP)) or nil
   end
 end
 local function updateHighlight()

@@ -20,8 +20,8 @@ namespace {
 
 constexpr const char* kHead = R"(<rml><head><style>
 body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; }
-.dot { position: absolute; left: 0px; top: 0px; display: none; border-radius: 50%; background-color: #00000066; }
-.core { position: absolute; border-radius: 50%; }
+.dot { position: absolute; left: 0px; top: 0px; display: none; background-color: #00000066; }
+.core { position: absolute; }
 .ln { position: absolute; left: 0px; top: 0px; width: 0px; height: 0px; display: none; transform-origin: 0px 50%; }
 .pn { position: absolute; left: 0px; top: 0px; display: none; border-left: 3dp #ff8c1f; }
 .nm { display: block; padding: 5dp 12dp 5dp 11dp; background-color: #0d1017ea; color: #ffffff; font-size: 15dp; letter-spacing: 1dp; white-space: nowrap; }
@@ -114,6 +114,7 @@ void CalloutModule::ensureDoc() {
     auto* ui = m_app->getModule<UiModule>();
     if (!ui || !ui->running()) return;
     m_doc = ui->loadText(document(), "callout.rml");
+    if (m_doc) m_doc.show();
 }
 
 // Dot, line and panel of each callout, placed with this frame's camera just
@@ -140,9 +141,15 @@ void CalloutModule::layoutAll() {
     std::vector<Item> items;
     if (any && frame.x >= 1.0f && frame.y >= 1.0f) {
         const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
-        const glm::mat4 viewProj = engineProjection(c.fovDegrees, frame.x / frame.y, c.nearPlane, c.farPlane) * view;
+        // Each callout is projected into its own view (a split screen's half has its own picture shape).
+        auto project = [&](const Callout& co, glm::vec4& clip) {
+            const glm::vec2 size = (co.viewMax - co.viewMin) * frame;
+            const float aspect = size.y > 1.0f ? size.x / size.y : frame.x / frame.y;
+            clip = engineProjection(c.fovDegrees, aspect, c.nearPlane, c.farPlane) * view * glm::vec4(co.world, 1.0f);
+        };
         for (const auto& kv : m_live) {
-            const glm::vec4 clip = viewProj * glm::vec4(kv.second.callout.world, 1.0f);
+            glm::vec4 clip;
+            project(kv.second.callout, clip);
             const glm::vec2 ndc = clip.w > 1e-3f ? glm::vec2(clip) / clip.w : glm::vec2(9.0f);
             items.push_back({ &kv.second, glm::length(ndc) });
         }
@@ -150,14 +157,15 @@ void CalloutModule::layoutAll() {
         for (const Item& it : items) {
             if (slot >= kSlots) break;
             const Callout& co = it.live->callout;
-            const glm::vec4 clip = viewProj * glm::vec4(co.world, 1.0f);
+            glm::vec4 clip;
+            project(co, clip);
             const bool visible = clip.w > 1e-3f;
+            const glm::vec2 vmin = co.viewMin * frame, vmax = co.viewMax * frame;
             glm::vec2 anchor(0.0f);
             if (visible) {
                 const glm::vec2 ndc = glm::vec2(clip) / clip.w;
-                anchor = { (ndc.x * 0.5f + 0.5f) * frame.x, (ndc.y * 0.5f + 0.5f) * frame.y };
+                anchor = vmin + glm::vec2(ndc.x * 0.5f + 0.5f, ndc.y * 0.5f + 0.5f) * (vmax - vmin);
             }
-            const glm::vec2 vmin = co.viewMin * frame, vmax = co.viewMax * frame;
             const glm::vec2 cross = vmin + co.cross * (vmax - vmin);
             const std::string n = std::to_string(slot);
             ui::Element pn = m_doc.find("pn" + n), ln = m_doc.find("ln" + n), dt = m_doc.find("dt" + n), dc = m_doc.find("dc" + n);
@@ -209,9 +217,9 @@ void CalloutModule::layoutAll() {
                 dt.setProperty("top", px(dp.y - d * 0.5f));
                 dt.setProperty("width", px(d));
                 dt.setProperty("height", px(d));
-                dt.setProperty("border-width", px(std::max(1.5f * s, 1.0f)));
-                dt.setProperty("border-color", rgba(m_settings.line, 0.95f));
-                dt.setProperty("border-style", "solid");
+                dt.setProperty("border", px(std::max(1.5f * s, 1.0f)) + " " + rgba(m_settings.line, 0.95f));
+                dt.setProperty("border-radius", px(d));
+                dc.setProperty("border-radius", px(d));
                 dc.setProperty("left", px(d * 0.22f));
                 dc.setProperty("top", px(d * 0.22f));
                 dc.setProperty("width", px(d * 0.56f - 2.0f));
