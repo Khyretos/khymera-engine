@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <algorithm>
 
 #include "khy/AnimPlayer.h"
@@ -90,6 +91,9 @@ public:
               const khy::interact::Entry* interaction = nullptr);
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
+    // Where the held thing's editor settings ("still", "hold_pose") are read again while it is held, so saving them in
+    // the editor shows at once (khy::HoldInHand::follow).
+    void followInteraction(std::function<const khy::interact::Entry*()> source);
     void holdHand(int side);
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg; the sledgehammer is 5.5.
