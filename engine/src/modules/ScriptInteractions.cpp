@@ -15,6 +15,7 @@
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
+#include "khy/modules/CalloutModule.h"
 #include "khy/modules/InteractionModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
@@ -687,6 +688,8 @@ void ScriptModule::bindInteractables() {
         t.priority = int(ScriptVM::fieldNumber(L, table, "priority", float(t.priority)));
         t.enabled = ScriptVM::fieldBool(L, table, "enabled", t.enabled);
         t.outline = ScriptVM::fieldBool(L, table, "outline", t.outline);
+        t.condition = ScriptVM::fieldNumber(L, table, "condition", t.condition);
+        t.detail = ScriptVM::fieldString(L, table, "detail", t.detail);
         if (!readActions(L, table, t.actions) && adding && st.inst) {
             // No list: the model's tags in interactions.json say what it is for (158-6).
             if (const interact::Entry* e = interactionsOf(st.inst)) {
@@ -777,6 +780,57 @@ void ScriptModule::bindInteractables() {
         lua_pushstring(L, a ? a->id.c_str() : "");
         lua_pushstring(L, f->name.c_str());
         return 3;
+    });
+    // callout.show(key, { pos = Vec, name, condition, detail, input, label, cross, viewMin, viewMax }): the pickup
+    // callout (a dot on pos, a line to a label beside the crosshair), every frame the thing is in reach.
+    vm.registerFunction("callout", "show", [this](lua_State* L) {
+        const std::string key = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+        auto* cm = m_app->getModule<CalloutModule>();
+        if (!cm) {
+            lua_pushnil(L);
+            lua_pushstring(L, "this game has no CalloutModule (add it in main.cpp)");
+            return 2;
+        }
+        Callout c;
+        c.world = ScriptVM::fieldVec3(L, 2, "pos", c.world);
+        c.name = ScriptVM::fieldString(L, 2, "name", c.name);
+        c.condition = ScriptVM::fieldNumber(L, 2, "condition", c.condition);
+        c.detail = ScriptVM::fieldString(L, 2, "detail", c.detail);
+        c.input = ScriptVM::fieldString(L, 2, "input", c.input);
+        c.label = ScriptVM::fieldString(L, 2, "label", c.label);
+        const glm::vec3 cross = ScriptVM::fieldVec3(L, 2, "cross", glm::vec3(c.cross, 0.0f));
+        const glm::vec3 vmin = ScriptVM::fieldVec3(L, 2, "viewMin", glm::vec3(c.viewMin, 0.0f));
+        const glm::vec3 vmax = ScriptVM::fieldVec3(L, 2, "viewMax", glm::vec3(c.viewMax, 0.0f));
+        c.cross = { cross.x, cross.y };
+        c.viewMin = { vmin.x, vmin.y };
+        c.viewMax = { vmax.x, vmax.y };
+        cm->show(key, c);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    vm.registerFunction("callout", "hide", [this](lua_State* L) {
+        const std::string key = luaL_checkstring(L, 1);
+        if (auto* cm = m_app->getModule<CalloutModule>()) cm->hide(key);
+        return 0;
+    });
+    // callout.look{ accent = Vec, line = Vec, lineWidth, dot, gap, hold, upper, enabled }
+    vm.registerFunction("callout", "look", [this](lua_State* L) {
+        auto* cm = m_app->getModule<CalloutModule>();
+        if (!cm) return 0;
+        CalloutModule::Settings& st = cm->settings();
+        if (lua_istable(L, 1)) {
+            st.accent = ScriptVM::fieldVec3(L, 1, "accent", st.accent);
+            st.line = ScriptVM::fieldVec3(L, 1, "line", st.line);
+            st.lineWidth = ScriptVM::fieldNumber(L, 1, "lineWidth", st.lineWidth);
+            st.dot = ScriptVM::fieldNumber(L, 1, "dot", st.dot);
+            st.gap = ScriptVM::fieldNumber(L, 1, "gap", st.gap);
+            st.hold = ScriptVM::fieldNumber(L, 1, "hold", st.hold);
+            st.upper = ScriptVM::fieldBool(L, 1, "upper", st.upper);
+            st.enabled = ScriptVM::fieldBool(L, 1, "enabled", st.enabled);
+        }
+        lua_pushboolean(L, st.enabled);
+        return 1;
     });
     // interact.look{ color = Vec, alpha, width, glow, glowAlpha, pulse, pad, bottom, rows, outline, prompt, debug }:
     // the outline and the prompt, tuned (every number of InteractionModule::Settings).

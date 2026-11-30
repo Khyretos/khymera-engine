@@ -9,6 +9,7 @@
 #include "khy/EditorUi.h"
 #include "khy/Log.h"
 #include "khy/Picking.h"
+#include "khy/modules/CalloutModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/UiModule.h"
@@ -144,6 +145,19 @@ void InteractionModule::update(const UpdateContext& ctx) {
     const int focus = m_blocked ? 0 : m_things.updateFocus(p);
     const Interactable* f = focus ? m_things.focused() : nullptr;
     const bool list = f && f->enabledActions() > 1 && m_settings.prompt;
+    if (!m_callout) m_callout = m_app->getModule<CalloutModule>();
+    m_calloutOn = f && m_callout && m_settings.callout && m_settings.prompt && f->enabledActions() == 1 && m_things.chosen();
+    if (m_calloutOn) {
+        const InteractAction* a = m_things.chosen();
+        Callout co;
+        co.world = f->worldCenter();
+        co.name = f->name.empty() ? a->label : capital(f->name);
+        co.condition = f->condition;
+        co.detail = f->detail;
+        co.input = a->input;
+        co.label = a->label;
+        m_callout->show("interaction", co);
+    }
     if (m_input && list != m_listOpen) m_input->map(0).setContextEnabled(kListContext, list);
     m_listOpen = list;
     if (f && m_input) {
@@ -214,6 +228,7 @@ void InteractionModule::updatePrompt() {
             want += "<span class=\"more\">" + m_input->promptRml(kPrev, "") + m_input->promptRml(kNext, "choose") + "</span>";
         }
     }
+    if (m_calloutOn) want.clear(); // the callout says it (m_plain still does for logs)
     if (want == m_shown) return;
     m_shown = want;
     if (!m_doc) {
@@ -239,7 +254,7 @@ void InteractionModule::layoutOutline() {
     const glm::vec2 frame = ui->frameSize();
     const glm::vec2 origin = ui->frameOrigin();
     const float s = frame.y / 1080.0f; // the same weight on any screen
-    if (f && f->outline && m_settings.outline && frame.x >= 1.0f && frame.y >= 1.0f) {
+    if (f && f->outline && m_settings.outline && !m_calloutOn && frame.x >= 1.0f && frame.y >= 1.0f) {
         const Camera& c = m_app->camera();
         const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
         const glm::mat4 viewProj = engineProjection(c.fovDegrees, frame.x / frame.y, c.nearPlane, c.farPlane) * view;

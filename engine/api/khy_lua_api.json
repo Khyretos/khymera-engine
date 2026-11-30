@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1097,
-  "documented": 1097,
+  "functions": 1100,
+  "documented": 1100,
   "draft": 0,
   "missing": 0
  },
@@ -6255,6 +6255,157 @@
        "line": 54
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:callout",
+   "name": "callout",
+   "module": "ScriptModule",
+   "tip": "The pickup callout - a dot on a thing, a line to a label beside the crosshair with its name, condition and key.",
+   "doc": "What you can grab shows a dot on its middle, a thin straight line from the dot to a small label beside the\ncrosshair, and in the label its name, how good a shape it is in and the key with its action (\"F GRAB\";\nkhy/modules/CalloutModule.h, docs/CALLOUT.md). Call callout.show every frame the thing is in reach; it fades\na moment after you stop. Games with the shared interaction system get it for any thing with one action when the\nCalloutModule is added in main.cpp.\n",
+   "page": "docs/CALLOUT.md",
+   "functions": [
+    {
+     "id": "lua:callout.hide",
+     "name": "hide",
+     "qualified": "callout.hide",
+     "signature": "callout.hide(key)",
+     "tip": "Takes a callout away at once.",
+     "doc": "Without it a callout goes by itself a moment after the last show.",
+     "params": [
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "The key given to show"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:812"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:callout.look",
+     "name": "look",
+     "qualified": "callout.look",
+     "signature": "callout.look(settings?) -> enabled",
+     "tip": "Tunes the callout's look; every field is optional.",
+     "doc": "accent (Vec, the label's edge and the dot's core), line (Vec, the line and the dot's ring), lineWidth and dot\n(px at 1080p), gap (px between the crosshair and the label), hold (seconds it stays after the last show),\nupper (name in capitals), enabled.\n",
+     "params": [
+      {
+       "name": "settings",
+       "type": "table",
+       "optional": true,
+       "doc": "{accent = Vec(1, 0.55, 0.12), dot = 12}"
+      }
+     ],
+     "returns": [
+      {
+       "name": "enabled",
+       "type": "boolean",
+       "doc": "The callout is on"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:818"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:callout.show",
+     "name": "show",
+     "qualified": "callout.show",
+     "signature": "callout.show(key, opts) -> ok",
+     "tip": "Shows the callout for a thing in reach; call it every frame.",
+     "doc": "The label sits right and below the crosshair (left when there is no room); the line runs from the dot to\nits near edge. cross, viewMin and viewMax (x, y as 0..1 of the window) move the crosshair and the view for\na split screen's half. nil and why when the game has no CalloutModule.\n",
+     "params": [
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "Which callout (one per thing; the nearest to the crosshair show, at most three)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The callout",
+       "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "The middle of the thing in the world: the dot goes here"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "doc": "What it is (shown in capitals)"
+        },
+        {
+         "name": "condition",
+         "type": "number",
+         "optional": true,
+         "doc": "0..1, shown as 26% with a bar; left out shows none"
+        },
+        {
+         "name": "detail",
+         "type": "string",
+         "optional": true,
+         "doc": "A short extra after the name (x30, 12 kg)"
+        },
+        {
+         "name": "input",
+         "type": "string",
+         "optional": true,
+         "default": "\"interact\"",
+         "doc": "The input action whose key is shown"
+        },
+        {
+         "name": "label",
+         "type": "string",
+         "optional": true,
+         "default": "\"Grab\"",
+         "doc": "What pressing it does"
+        },
+        {
+         "name": "cross",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(0.5, 0.5, 0)",
+         "doc": "The crosshair, 0..1 across and down the view"
+        },
+        {
+         "name": "viewMin",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(0, 0, 0)",
+         "doc": "The view's top-left, 0..1 of the window"
+        },
+        {
+         "name": "viewMax",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(1, 1, 0)",
+         "doc": "The view's bottom-right, 0..1 of the window"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Shown"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:786"
+     ],
+     "stability": "stable",
+     "example": "callout.show(\"crate\", { pos = crate.pos, name = \"Supply crate\", condition = 0.26, label = \"Grab\" })"
     }
    ]
   },
@@ -17229,7 +17380,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:706"
+      "engine/src/modules/ScriptInteractions.cpp:709"
      ],
      "stability": "stable",
      "errors": [
@@ -17267,7 +17418,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:333"
+      "engine/src/modules/ScriptInteractions.cpp:334"
      ],
      "stability": "stable",
      "errors": [
@@ -17301,7 +17452,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:768"
+      "engine/src/modules/ScriptInteractions.cpp:771"
      ],
      "stability": "stable"
     },
@@ -17333,7 +17484,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:287"
+      "engine/src/modules/ScriptInteractions.cpp:288"
      ],
      "stability": "stable",
      "errors": [
@@ -17369,7 +17520,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:407"
+      "engine/src/modules/ScriptInteractions.cpp:408"
      ],
      "stability": "stable",
      "errors": [
@@ -17409,7 +17560,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:539"
+      "engine/src/modules/ScriptInteractions.cpp:540"
      ],
      "stability": "stable",
      "errors": [
@@ -17441,7 +17592,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:783"
+      "engine/src/modules/ScriptInteractions.cpp:837"
      ],
      "stability": "stable"
     },
@@ -17478,7 +17629,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:460"
+      "engine/src/modules/ScriptInteractions.cpp:461"
      ],
      "stability": "stable",
      "errors": [
@@ -17520,7 +17671,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:551"
+      "engine/src/modules/ScriptInteractions.cpp:552"
      ],
      "stability": "stable",
      "examples": [
@@ -17553,7 +17704,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:470"
+      "engine/src/modules/ScriptInteractions.cpp:471"
      ],
      "stability": "stable",
      "errors": [
@@ -17594,7 +17745,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:295"
+      "engine/src/modules/ScriptInteractions.cpp:296"
      ],
      "stability": "stable",
      "errors": [
@@ -17636,7 +17787,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:323"
+      "engine/src/modules/ScriptInteractions.cpp:324"
      ],
      "stability": "stable",
      "errors": [
@@ -17671,7 +17822,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:396"
+      "engine/src/modules/ScriptInteractions.cpp:397"
      ],
      "stability": "stable",
      "errors": [
@@ -17707,7 +17858,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:500"
+      "engine/src/modules/ScriptInteractions.cpp:501"
      ],
      "stability": "stable",
      "errors": [
@@ -17749,7 +17900,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:439"
+      "engine/src/modules/ScriptInteractions.cpp:440"
      ],
      "stability": "stable",
      "errors": [
@@ -17779,7 +17930,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:424"
+      "engine/src/modules/ScriptInteractions.cpp:425"
      ],
      "stability": "stable",
      "errors": [
@@ -17803,7 +17954,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:759"
+      "engine/src/modules/ScriptInteractions.cpp:762"
      ],
      "stability": "stable",
      "errors": [
@@ -17832,7 +17983,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:750"
+      "engine/src/modules/ScriptInteractions.cpp:753"
      ],
      "stability": "stable",
      "errors": [
@@ -17862,7 +18013,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:317"
+      "engine/src/modules/ScriptInteractions.cpp:318"
      ],
      "stability": "stable",
      "errors": [
@@ -17892,7 +18043,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:277"
+      "engine/src/modules/ScriptInteractions.cpp:278"
      ],
      "stability": "stable",
      "errors": [
