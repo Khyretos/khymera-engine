@@ -128,7 +128,13 @@ struct AssistantState {
         std::string id, label, why, kind;
         int count = 0;
         bool ok = true;
+        struct Item {
+            std::string name, about;
+        };
+        std::vector<Item> items; // what is in it (each tool, skill or server tool), listed when the pill is clicked
     };
+    int openPill = -1;        // the pill whose list is open
+    std::string pillFilter;   // the list's search box
     std::vector<Capability> capabilities;
     std::vector<std::string> attachments; // files dropped on the panel, sent with the next message
     glm::vec2 panelMin{0.0f}, panelMax{0.0f};
@@ -891,8 +897,14 @@ void EditorModule::assistantPanel() {
         for (std::string row; std::getline(rows, row);) {
             const nlohmann::json j = nlohmann::json::parse(row, nullptr, false);
             if (j.is_object() && j.value("type", "") == "capability")
-                s.capabilities.push_back({ j.value("id", std::string()), j.value("label", std::string()), j.value("why", std::string()),
-                                           j.value("group", std::string()), j.value("count", 0), j.value("ok", false) });
+            {
+                AssistantState::Capability c{ j.value("id", std::string()), j.value("label", std::string()), j.value("why", std::string()),
+                                              j.value("group", std::string()), j.value("count", 0), j.value("ok", false), {} };
+                if (const auto it = j.find("items"); it != j.end() && it->is_array())
+                    for (const nlohmann::json& i : *it)
+                        if (i.is_object()) c.items.push_back({ i.value("name", std::string()), i.value("about", std::string()) });
+                s.capabilities.push_back(std::move(c));
+            }
         }
     }
     // The conversation. Below it: the box, then the pills, exactly as high as they were drawn, so no gap is left under them.
@@ -1229,14 +1241,61 @@ void EditorModule::assistantPanel() {
             gui::popStyleColor(5);
             gui::popStyleVar(2);
             ui::tipIcon(icon);
-            ui::explain(c.label.c_str(), (c.why + (on ? "\nOn: click to leave it out." : "\nOff: click to use it again.")).c_str());
+            ui::explain(c.label.c_str(), (c.why + (on ? "\nOn. Click to see the list and switch it off." : "\nOff. Click to see the list and switch it on.")).c_str());
             if (clicked) {
-                if (on) off.push_back(c.id);
-                else off.erase(std::find(off.begin(), off.end(), c.id));
-                m_prefs.assistantOff.clear();
-                for (const std::string& o : off) m_prefs.assistantOff += (m_prefs.assistantOff.empty() ? "" : ",") + o;
-                keepPrefs();
+                s.openPill = int(i);
+                s.pillFilter.clear();
+                gui::openPopup("##pilllist");
             }
+        }
+        // A clicked pill's list (Kees 2026-11-30, as Claude Code and Cursor show them): what is in it, each with its name and
+        // what it does, a search box, and the switch for the whole pill.
+        gui::setNextWindowSize(glm::vec2(fs * 28.0f, 0.0f));
+        if (gui::beginPopup("##pilllist")) {
+            if (s.openPill >= 0 && size_t(s.openPill) < s.capabilities.size()) {
+                const AssistantState::Capability& c = s.capabilities[size_t(s.openPill)];
+                bool on = std::find(off.begin(), off.end(), c.id) == off.end();
+                ui::heading(c.kind == "engine" ? tb::Tool : c.kind == "manual" ? tb::Book : c.kind == "web" ? tb::World : c.kind == "skills" ? tb::Bulb : tb::Server,
+                            c.label.c_str());
+                if (!c.items.empty()) {
+                    gui::sameLine();
+                    gui::textDisabled("%zu", c.items.size());
+                }
+                if (gui::checkbox("Use these in the next question", &on)) {
+                    if (!on) off.push_back(c.id);
+                    else off.erase(std::find(off.begin(), off.end(), c.id));
+                    m_prefs.assistantOff.clear();
+                    for (const std::string& o : off) m_prefs.assistantOff += (m_prefs.assistantOff.empty() ? "" : ",") + o;
+                    keepPrefs();
+                }
+                ui::explain("Use these in the next question", "On: the assistant may use everything in this list. Off: it is left out until you switch it on again.");
+                gui::pushTextWrapPos(fs * 27.0f);
+                if (!c.ok || c.items.empty()) gui::textWrapped("%s", c.why.c_str());
+                gui::popTextWrapPos();
+                if (!c.items.empty()) {
+                    if (c.items.size() > 8) {
+                        gui::setNextItemWidth(-1.0f);
+                        gui::inputTextWithHint("##pillfilter", "Search by name or what it does", s.pillFilter);
+                        ui::explain("Search", "Shows only the entries whose name or description has these words.");
+                    }
+                    auto lower = [](std::string v) {
+                        for (char& ch : v) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+                        return v;
+                    };
+                    const std::string want = lower(s.pillFilter);
+                    gui::beginChild("##pillitems", glm::vec2(0.0f, std::min(fs * 22.0f, fs * 2.6f * float(c.items.size()) + fs)), gui::ChildFlags::Borders);
+                    gui::pushTextWrapPos(0.0f);
+                    for (const AssistantState::Capability::Item& it : c.items) {
+                        if (!want.empty() && lower(it.name).find(want) == std::string::npos && lower(it.about).find(want) == std::string::npos) continue;
+                        gui::textColored(gui::toVec4(ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted)), "%s", it.name.c_str());
+                        if (!it.about.empty()) gui::textDisabled("%s", it.about.c_str());
+                        gui::spacing();
+                    }
+                    gui::popTextWrapPos();
+                    gui::endChild();
+                }
+            }
+            gui::endPopup();
         }
         // How full the model's context is, at the end of the pills: a circle that fills; the numbers on hover.
         if (s.context > 0 || s.spentTokens > 0) {
