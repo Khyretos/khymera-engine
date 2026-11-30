@@ -88,6 +88,20 @@ struct ObjectAnimState {
     std::string dragKey;
     interact::Entry dragBefore;
 };
+// A thing's id and the Lua line that finds it, with buttons that copy either (UUID everywhere: a script names it by
+// either its name or its id).
+void idLine(const std::string& id, const std::string& lua) {
+    gui::textDisabled("id %.8s...", id.c_str());
+    ui::tip(id.c_str());
+    gui::sameLine();
+    if (gui::smallButton(("Copy id##" + id).c_str())) gui::setClipboardText(id.c_str());
+    gui::sameLine();
+    gui::textDisabled("Lua: %s", lua.c_str());
+    gui::sameLine();
+    if (gui::smallButton(("Copy##lua" + id).c_str())) gui::setClipboardText(lua.c_str());
+    ui::tip("Copy this line for a script.");
+}
+
 ObjectAnimState& objState() {
     static ObjectAnimState s;
     return s;
@@ -281,6 +295,40 @@ void EditorModule::objectAnimBody() {
                         glm::vec3 lo, hi;
                         if (interact::partBounds(*data, partName, lo, hi)) part.pivot = glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f), edited = true;
                     }
+                    // Its own motion while its motor runs (Kees 2026-11-30: a drill's bit, a jackhammer's chisel, a wheel).
+                    gui::textDisabled("Motion");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 6.0f);
+                    const char* motions[] = { "None", "Spin", "Stroke" };
+                    if (gui::beginCombo("##motion", motions[int(part.motion)])) {
+                        for (int k = 0; k < 3; ++k)
+                            if (gui::selectable(motions[k], int(part.motion) == k)) {
+                                part.motion = interact::PartMotion(k);
+                                if (part.motion != interact::PartMotion::None && part.rate <= 0.0f) part.rate = part.motion == interact::PartMotion::Spin ? 2.0f : 15.0f;
+                                if (part.motion == interact::PartMotion::Stroke && part.travel <= 0.0f) part.travel = 0.03f;
+                                edited = true;
+                            }
+                        gui::endCombo();
+                    }
+                    ui::tip("Spin: it turns round its axis while its motor runs (a drill's bit, a wheel). Stroke: it slides along its axis "
+                            "and back (a jackhammer's chisel). A game runs it with interact.motor(thing, \"name\", true).");
+                    if (part.motion != interact::PartMotion::None) {
+                        gui::sameLine();
+                        gui::setNextItemWidth(fs * 6.0f);
+                        edited |= gui::dragFloat("##rate", &part.rate, 0.1f, 0.0f, 200.0f, part.motion == interact::PartMotion::Spin ? "%.2f turns/s" : "%.1f strokes/s");
+                        ui::tip("How fast: turns or strokes a second.");
+                        if (part.motion == interact::PartMotion::Stroke) {
+                            gui::sameLine();
+                            gui::setNextItemWidth(fs * 6.0f);
+                            edited |= gui::dragFloat("##travel", &part.travel, 0.001f, 0.0f, 1.0f, "%.3f m");
+                            ui::tip("How far it slides each stroke (metres along its axis).");
+                        }
+                        gui::sameLine();
+                        bool running = scripts->objectMotorOn(inst, partName);
+                        if (ui::toggle(tb::PlayerPlay, "Run", &running, "Run its motor on this copy now, as the game does with interact.motor."))
+                            scripts->setObjectMotor(inst, partName, running);
+                    }
+                    if (had && !had->uuid.empty()) idLine(had->uuid, "interact.motor(thing, \"" + partName + "\", true)");
                     gui::unindent();
                 }
                 if (edited) {
@@ -334,6 +382,82 @@ void EditorModule::objectAnimBody() {
                 ui::tip("The body point this slot holds: seat (the hips), hand_l / hand_r, foot_l / foot_r, and optional elbows and knees.");
                 gui::sameLine();
                 if (ui::iconButton(tb::Trash, "del", "Take this slot away (every copy).")) remove = int(i);
+                gui::indent();
+                // The part it rides on (a jackhammer's tip on its chisel) and whether it is where the thing hits.
+                const std::vector<std::string> partList = interact::partNames(*data);
+                gui::textDisabled("On");
+                gui::sameLine();
+                gui::setNextItemWidth(fs * 9.0f);
+                if (gui::beginCombo("##onpart", s.part.empty() ? "the whole thing" : s.part.c_str())) {
+                    if (gui::selectable("the whole thing", s.part.empty()) && !s.part.empty()) {
+                        interact::Entry next = cur;
+                        next.shapes[i].part.clear();
+                        change(next, "slot on the whole thing");
+                    }
+                    for (const std::string& pn : partList)
+                        if (gui::selectable(pn.c_str(), s.part == pn) && s.part != pn) {
+                            interact::Entry next = cur;
+                            next.shapes[i].part = pn;
+                            change(next, "slot on a part");
+                        }
+                    gui::endCombo();
+                }
+                ui::tip("The part it rides on: it moves with that part's turn and stroke (the tip of a jackhammer's chisel).");
+                // Where it is on the thing (Kees 2026-11-30: a slot at the tip of the jackhammer), with Tip for a point on a part.
+                {
+                    glm::vec3 at = s.position;
+                    gui::textDisabled("At");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 15.0f);
+                    if (gui::dragFloat3("##at", &at.x, 0.002f, -50.0f, 50.0f, "%.3f m")) {
+                        interact::Entry next = cur;
+                        next.shapes[i].position = at;
+                        change(next, "move slot");
+                    }
+                    ui::tip("Where it is, in the thing's own space (metres). The gizmo moves it in the scene too.");
+                    glm::vec3 lo, hi;
+                    if (!s.part.empty() && interact::partBounds(*data, s.part, lo, hi)) {
+                        gui::sameLine();
+                        if (ui::button(tb::ArrowBarToDown, "Tip", "Puts it on the end of its part farthest from the middle of the thing, "
+                                                                 "along the part's axis: a drill bit's or a chisel's point.")) {
+                            const interact::Part* part = cur.part(s.part);
+                            glm::vec3 axis = part && glm::length(part->axis) > 0.0f ? glm::normalize(part->axis) : glm::vec3(0, 1, 0);
+                            const glm::vec3 mid = (lo + hi) * 0.5f;
+                            const glm::vec3 whole = data->boundsMax.x > data->boundsMin.x ? (data->boundsMin + data->boundsMax) * 0.5f : mid;
+                            const glm::vec3 half = (hi - lo) * 0.5f;
+                            const float reach = glm::dot(glm::abs(axis), half);
+                            if (glm::dot(mid - whole, axis) < 0.0f) axis = -axis;
+                            interact::Entry next = cur;
+                            next.shapes[i].position = mid + axis * reach;
+                            change(next, "slot to the tip");
+                        }
+                    }
+                }
+                bool impact = s.impact;
+                if (gui::checkbox("Impact point", &impact)) {
+                    interact::Entry next = cur;
+                    next.shapes[i].impact = impact;
+                    change(next, impact ? "impact point" : "not an impact point");
+                }
+                ui::tip("Where the thing hits the world: a game asks interact.impacts(thing) for these points, where they are now, and "
+                        "hits there (breakable.hit, rigid.impulse) with this impulse over this radius.");
+                if (s.impact) {
+                    interact::Shape edit = s;
+                    gui::setNextItemWidth(fs * 6.0f);
+                    bool e2 = gui::dragFloat("##impulse", &edit.impactImpulse, 1.0f, 0.0f, 100000.0f, "%.0f N s");
+                    ui::tip("How hard it hits: the impulse given where it hits (newton seconds).");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 6.0f);
+                    e2 |= gui::dragFloat("##radius", &edit.impactRadius, 0.002f, 0.0f, 2.0f, "%.3f m");
+                    ui::tip("Over how wide it hits (metres).");
+                    if (e2) {
+                        interact::Entry next = cur;
+                        next.shapes[i] = edit;
+                        change(next, "impact");
+                    }
+                }
+                if (!s.uuid.empty()) idLine(s.uuid, s.impact ? "interact.impacts(thing)" : "interact.point(thing, \"" + s.name + "\")");
+                gui::unindent();
                 gui::popId();
             }
             if (remove >= 0) {
@@ -341,10 +465,30 @@ void EditorModule::objectAnimBody() {
                 next.shapes.erase(next.shapes.begin() + remove);
                 change(next, "remove slot");
             }
+            // The add buttons wrap onto the next line when the panel is narrow (a docked studio cut "+ point" off).
+            const float right = gui::cursorScreenPos().x + gui::contentRegionAvail().x;
+            auto flow = [right](const char* label) {
+                const gui::Style& st = gui::style();
+                const float w = gui::calcTextSize(label).x + st.framePadding.x * 2.0f;
+                if (gui::itemRectMax().x + st.itemSpacing.x + w <= right) gui::sameLine();
+            };
             gui::textDisabled("Add");
+            flow("+ point");
+            if (gui::smallButton("+ point")) {
+                interact::Entry next = cur;
+                interact::Shape shape;
+                shape.kind = interact::ShapeKind::Use;
+                shape.name = next.uniqueName("point");
+                shape.halfSize = glm::vec3(0.02f);
+                if (data->boundsMax.x > data->boundsMin.x) shape.position = (data->boundsMin + data->boundsMax) * 0.5f;
+                next.shapes.push_back(shape);
+                change(next, "add point");
+            }
+            ui::tip("A named point of your own (a drill's tip, a hook, a muzzle): put it on a part, make it an impact point, and "
+                    "find it from Lua by its name or id (interact.point).");
             for (const BodyPoint& p : kBodyPoints) {
                 if (cur.find(p.name) >= 0) continue;
-                gui::sameLine();
+                flow(p.name);
                 if (gui::smallButton(p.name)) {
                     interact::Entry next = cur;
                     interact::Shape shape;

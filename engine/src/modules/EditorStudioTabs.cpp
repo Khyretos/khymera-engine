@@ -19,6 +19,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -41,6 +42,7 @@ struct ItemsTab {
     int slot = -1;            // the picked place (EquipSlot), -1: the hand
     bool dragging = false;
     std::string dragBefore;   // the file's text when a drag started (its undo)
+    int shownFrame = -1;      // the frame the section last showed the picked item (the viewport's gizmo is on it then)
 };
 
 ItemsTab& itemsTab() {
@@ -157,6 +159,37 @@ void EditorModule::studioItemsSection() {
             "Where the middle of the palm goes, in the item's own space (metres): slide it along the handle.");
         row("Turn in hand", "##itemturn", next.hold.turn, 0.5f, -180.0f, 180.0f, "%.1f deg",
             "The item turned in the hand: pitch, yaw, roll in degrees about the grip's own axes.");
+        // The fingers (Kees 2026-11-30: the lantern's fingers sit wrong): they close on their own round a handle of this
+        // size along the grip's up axis; the kind says which close. Until set here the game's own values hold.
+        gui::text("Fingers");
+        gui::sameLine(fs * 7.0f);
+        const char* kinds[] = { "Whole hand", "Pinch", "Trigger finger out" };
+        gui::setNextItemWidth(fs * 9.0f);
+        if (gui::beginCombo("##itemgripkind", next.hold.hasKind ? kinds[int(next.hold.kind)] : "Game's own")) {
+            for (int k = 0; k < 3; ++k)
+                if (gui::selectable(kinds[k], next.hold.hasKind && int(next.hold.kind) == k)) {
+                    next.hold.kind = ItemGrip::Kind(k);
+                    next.hold.hasKind = true;
+                    changed = true;
+                }
+            gui::endCombo();
+        }
+        ui::tip("Which fingers close: all of them round a handle, the thumb with two fingers (a ball, an apple), or all but the "
+                "index finger (a gun's trigger).");
+        gui::text("Handle");
+        gui::sameLine(fs * 7.0f);
+        glm::vec2 handle(next.hold.radius * 1000.0f, next.hold.length * 1000.0f);
+        gui::setNextItemWidth(-fs * 2.2f);
+        if (gui::dragFloat2("##itemhandle", &handle.x, 0.2f, 1.0f, 300.0f, "%.1f mm")) {
+            next.hold.radius = handle.x / 1000.0f;
+            next.hold.length = handle.y / 1000.0f;
+            next.hold.hasRadius = next.hold.hasLength = true;
+            changed = true;
+        }
+        ui::tip(next.hold.hasRadius ? "The handle the fingers close round: its radius, and how far it runs either side of the palm (mm)."
+                                    : "The handle the fingers close round: its radius, and how far it runs either side of the palm (mm). "
+                                      "Not set yet: the game uses its own size until you drag this.");
+        gui::textDisabled("Turn in hand lays the handle along another axis (a lantern's bail across the top).");
     } else {
         ItemPlace& p = next.worn[size_t(t.slot)];
         row("Move", "##wornmove", p.move, 0.002f, -1.0f, 1.0f, "%.3f m", "Moved from where the game puts it, in the slot's own axes (metres).");
@@ -164,26 +197,26 @@ void EditorModule::studioItemsSection() {
         if (changed) p.set = true;
     }
     if (ui::button(tb::Refresh, "Reset", "Back to how the game places it on its own (this place only).")) {
-        if (t.slot < 0) next.hold.point = glm::vec3(0.0f), next.hold.turn = glm::vec3(0.0f);
+        if (t.slot < 0) {
+            const ItemHold fresh;
+            next.hold.point = fresh.point, next.hold.turn = fresh.turn;
+            next.hold.radius = fresh.radius, next.hold.length = fresh.length, next.hold.kind = fresh.kind;
+            next.hold.hasRadius = next.hold.hasLength = next.hold.hasKind = false;
+        }
         else next.worn[size_t(t.slot)] = ItemPlace{};
         changed = true;
         t.dragBefore = t.text;
         t.dragging = true; // ends below: one undo step
     }
+    // A game that came with the engine and is not in Git asks first ("Make your own copy?"): nothing is written to the
+    // engine's files before that is answered (BUILD 2026-11-30: the file was changed while the question was still open).
+    if (changed && askOwnCopyFirst(nullptr)) changed = false;
     if (changed) {
         if (!t.dragging) {
             t.dragging = true;
             t.dragBefore = t.text;
         }
-        std::string text = t.text;
-        std::string why;
-        if (writeItemPlacement(text, next, &why) && writeText(t.file, text)) {
-            t.text = text;
-            t.time = {}; // read again next frame (refreshItems), with its catalog
-        } else if (!why.empty()) {
-            m_status = "items.json: " + why;
-            m_statusUntil = float(gui::time()) + 5.0f;
-        }
+        studioWriteItem(next);
     }
     if (t.dragging && !gui::isAnyItemActive()) {
         t.dragging = false;
@@ -194,8 +227,77 @@ void EditorModule::studioItemsSection() {
             m_undo.push({ "items.json: " + def->id, [put, before] { put(before); }, [put, after] { put(after); } });
         }
     }
+    ShownEquip shown;
+    const EquipSlot place = t.slot < 0 ? EquipSlot::RightHand : static_cast<EquipSlot>(t.slot);
+    const bool onShow = shownEquip(def->id, place, shown) || (t.slot < 0 && shownEquip(def->id, EquipSlot::LeftHand, shown));
+    t.shownFrame = onShow ? gui::frameCount() : -1;
+    if (onShow) gui::textDisabled("The gizmo in the scene moves and turns it too (W move, E turn).");
+    else gui::textDisabled("Equip it in the game (%s) to move it with a gizmo in the scene.", placeName(t.slot).c_str());
     gui::textDisabled("Saved in %s", t.file.filename().string().c_str());
     ui::endSection();
+}
+
+bool EditorModule::studioWriteItem(const ItemDef& next) {
+    ItemsTab& t = itemsTab();
+    if (t.file.empty() || askOwnCopyFirst(nullptr)) return false;
+    std::string text = t.text;
+    std::string why;
+    if (writeItemPlacement(text, next, &why) && writeText(t.file, text)) {
+        t.text = text;
+        t.time = {}; // read again next frame (refreshItems), with its catalog
+        return true;
+    }
+    if (!why.empty()) {
+        m_status = "items.json: " + why;
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+    return false;
+}
+
+// The gizmo on the item the Holding tab has picked, where the game shows it (khy::ShownEquip): dragging it writes the same
+// move and turn (worn) or grip point and turn (in the hand) as the number fields, one undo step per drag.
+bool EditorModule::studioItemGizmo(GizmoTarget& out) {
+    ItemsTab& t = itemsTab();
+    if (t.shownFrame < 0 || gui::frameCount() - t.shownFrame > 2) return false; // the section is not showing it
+    const ItemDef* def = t.catalog.find(t.item);
+    if (!def) return false;
+    ShownEquip shown;
+    const bool hand = t.slot < 0;
+    const EquipSlot place = hand ? EquipSlot::RightHand : static_cast<EquipSlot>(t.slot);
+    if (!shownEquip(def->id, place, shown) && !(hand && shownEquip(def->id, EquipSlot::LeftHand, shown))) return false;
+    out.label = def->name + (hand ? " in the hand" : std::string(" on the ") + equipSlotName(place));
+    out.matrix = hand ? shown.parent * glm::inverse(def->hold.frame()) : shown.parent * def->worn[size_t(t.slot)].matrix() * shown.own;
+    out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+    out.fallback = gui::gizmo::Translate;
+    const std::string id = def->id;
+    const int slot = t.slot;
+    const glm::mat3 startTurn(out.matrix);
+    out.set = [this, id, slot, shown, hand, startTurn](const glm::mat4& m) {
+        ItemsTab& tab = itemsTab();
+        const ItemDef* d = tab.catalog.find(id);
+        if (!d) return;
+        ItemDef next = *d;
+        // A move only (the gizmo's arrows): the turn stays exactly as written, not read back through the matrices.
+        float turned = 0.0f;
+        for (int c = 0; c < 3; ++c) turned = std::max(turned, glm::length(glm::vec3(m[c]) - startTurn[c]));
+        const bool moveOnly = turned < 1e-4f;
+        if (hand) {
+            const glm::vec3 keep = next.hold.turn;
+            holdForWorld(next.hold, shown.parent, m);
+            if (moveOnly) next.hold.turn = keep;
+        } else {
+            const glm::vec3 keep = next.worn[size_t(slot)].turn;
+            next.worn[size_t(slot)] = placeForWorld(shown.parent, shown.own, m);
+            if (moveOnly) next.worn[size_t(slot)].turn = keep;
+        }
+        if (studioWriteItem(next)) {
+            // The catalog follows at once, so the next frame's gizmo starts from what was just written.
+            const nlohmann::json data = nlohmann::json::parse(tab.text, nullptr, false, true);
+            ItemCatalog fresh;
+            if (!data.is_discarded() && fresh.load(data, nullptr)) tab.catalog = std::move(fresh);
+        }
+    };
+    return true;
 }
 
 void EditorModule::studioObjectTab() {

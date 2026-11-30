@@ -1,5 +1,6 @@
 #include "khy/Interactions.h"
 #include "khy/Isolation.h"
+#include "khy/Uuid.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -271,6 +272,14 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 }
                 if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
                     return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hands \"" + hands + "\" (either, right, left, both)");
+                s.uuid = sj.value("id", std::string());
+                s.part = sj.value("part", std::string());
+                if (const auto imp = sj.find("impact"); imp != sj.end()) {
+                    if (!imp->is_object()) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": \"impact\" is { \"impulse\": N s, \"radius\": m }");
+                    s.impact = true;
+                    s.impactImpulse = std::max(0.0f, imp->value("impulse", s.impactImpulse));
+                    s.impactRadius = std::max(0.0f, imp->value("radius", s.impactRadius));
+                }
                 e.shapes.push_back(std::move(s));
             }
         }
@@ -299,6 +308,11 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 part.pivot = vec3Of(pj, "pivot", part.pivot);
                 part.axis = vec3Of(pj, "axis", part.axis);
                 if (glm::length(part.axis) < 1e-6f) part.axis = glm::vec3(1.0f, 0.0f, 0.0f);
+                part.uuid = pj.value("id", std::string());
+                if (!partMotionFromName(pj.value("motion", std::string("none")), part.motion))
+                    return fail("\"" + it.key() + "\" part \"" + part.mesh + "\": unknown motion (none, spin, stroke)");
+                part.rate = std::max(0.0f, pj.value("rate", 0.0f));
+                part.travel = std::max(0.0f, pj.value("travel", 0.0f));
                 e.parts.push_back(std::move(part));
             }
         }
@@ -366,8 +380,39 @@ bool partKindFromName(const std::string& name, PartKind& out) {
 
 const Part* Entry::part(const std::string& mesh) const {
     for (const Part& p : parts)
-        if (p.mesh == mesh) return &p;
+        if (p.mesh == mesh || (!p.uuid.empty() && p.uuid == mesh)) return &p;
     return nullptr;
+}
+
+const Shape* Entry::shape(const std::string& nameOrId) const {
+    for (const Shape& s : shapes)
+        if (s.name == nameOrId || (!s.uuid.empty() && s.uuid == nameOrId)) return &s;
+    return nullptr;
+}
+
+bool Entry::ensureIds() {
+    bool any = false;
+    for (Shape& s : shapes)
+        if (s.uuid.empty()) s.uuid = Uuid::make().str(), any = true;
+    for (Part& p : parts)
+        if (p.uuid.empty()) p.uuid = Uuid::make().str(), any = true;
+    return any;
+}
+
+const char* partMotionName(PartMotion motion) {
+    switch (motion) {
+        case PartMotion::Spin: return "spin";
+        case PartMotion::Stroke: return "stroke";
+        default: return "none";
+    }
+}
+
+bool partMotionFromName(const std::string& name, PartMotion& out) {
+    if (name == "none") out = PartMotion::None;
+    else if (name == "spin") out = PartMotion::Spin;
+    else if (name == "stroke") out = PartMotion::Stroke;
+    else return false;
+    return true;
 }
 
 const ObjectAnim* Entry::anim(const std::string& name) const {
@@ -427,6 +472,12 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                     pj["pivot"] = arrayOf(part.pivot);
                     pj["axis"] = arrayOf(part.axis);
                 }
+                if (part.motion != PartMotion::None) {
+                    pj["motion"] = partMotionName(part.motion);
+                    pj["rate"] = std::round(part.rate * 1000.0f) / 1000.0f;
+                    if (part.motion == PartMotion::Stroke) pj["travel"] = std::round(part.travel * 10000.0f) / 10000.0f;
+                }
+                if (!part.uuid.empty()) pj["id"] = part.uuid;
                 parts.push_back(std::move(pj));
             }
             ej["parts"] = std::move(parts);
@@ -482,6 +533,9 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                 if (!s.bone.empty()) sj["bone"] = s.bone;
                 if (s.kind == ShapeKind::Sit && !s.clip.empty()) sj["clip"] = s.clip;
                 if (s.kind == ShapeKind::Slot && !s.fits.empty()) sj["fits"] = s.fits;
+                if (!s.part.empty()) sj["part"] = s.part;
+                if (s.impact) sj["impact"] = { { "impulse", std::round(s.impactImpulse * 100.0f) / 100.0f }, { "radius", std::round(s.impactRadius * 10000.0f) / 10000.0f } };
+                if (!s.uuid.empty()) sj["id"] = s.uuid;
                 shapes.push_back(std::move(sj));
             }
             ej["shapes"] = std::move(shapes);
@@ -555,8 +609,12 @@ const Entry* Table::get(const std::string& asset) const {
 
 void Table::put(const std::string& asset, const Entry& entry) {
     ++m_generation;
-    if (entry.empty()) m_entries.erase(asset);
-    else m_entries[asset] = entry;
+    if (entry.empty()) {
+        m_entries.erase(asset);
+        return;
+    }
+    Entry& e = m_entries[asset] = entry;
+    e.ensureIds(); // every shape and part has its id from the moment it is made (UUID everywhere)
 }
 
 bool Table::save(std::string* error) {

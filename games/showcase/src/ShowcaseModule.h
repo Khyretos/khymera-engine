@@ -366,6 +366,7 @@ private:
         glm::vec3 lo{0.0f}, hi{0.0f}; // bounds
         float metallic = 0.0f;
         khy::Equippable equip;       // held by Equipment: m_looks never moves an entry
+        std::array<glm::mat4, khy::kEquipSlots> ownWorn{}; // the worn frames before the editor's move and turn (its gizmo)
     };
     struct WorldItem {
         std::string id;

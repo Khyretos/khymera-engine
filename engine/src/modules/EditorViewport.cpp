@@ -862,7 +862,9 @@ void EditorModule::sceneOverlay() {
     // The handles.
     bool overHandle = false;
     GizmoTarget target;
-    if (!m_gameInput && !m_boneHandleShown && m_hasSelection && m_tool != Tool::Select && gizmoTarget(m_selected, target) && target.set) {
+    // The Animation Studio's Holding tab with an item picked that the game shows: the gizmo is on that item.
+    const bool handles = !m_gameInput && !m_boneHandleShown && m_tool != Tool::Select;
+    if (handles && (studioItemGizmo(target) || (m_hasSelection && gizmoTarget(m_selected, target))) && target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
         // kRotate holds kRotateY's bit, so ask whether all of kRotate is allowed, not any of it.
@@ -951,6 +953,11 @@ void EditorModule::sceneOverlay() {
             openView(Workspace::Assets);
             frameSelection();
         }
+        if (m_selected.kind == Kind::Model &&
+            ui::menuItem(tb::Movie, "Animation Studio", "", false,
+                         "Opens the Animation editor on it: a character's clips, slots and how it holds things; a thing's parts (a wheel "
+                         "that spins, a chisel that strokes), its slots and impact points, its animations and interactions."))
+            openAnimationEditorOn(m_selected.id);
         if (m_selected.kind == Kind::Model &&
             ui::menuItem(tb::Palette, "Edit materials", "", false,
                          "Opens the Material Editor on its model's materials: every value live on every copy, this copy's own colour, "

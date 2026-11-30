@@ -2293,8 +2293,22 @@ void EditorModule::studioClipsTab() {
     gui::endChild();
 }
 
+void EditorModule::openAnimationEditorOn(uint32_t instance) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !instance || models->instanceModel(instance) == 0) return;
+    const ModelData* d = models->model(models->instanceModel(instance));
+    if (d && d->isSkinned()) {
+        studioOpenTab(0);
+        studioStageScene(instance); // a copy of the character on the stage: its clips play there
+    } else {
+        openObjectAnims(instance);  // the Object tab, on this thing
+    }
+    focusWindow(editor_windows::kStudio);
+}
+
 void EditorModule::studioOpenTab(int tab) {
     m_showStudio = true;
+    if (m_view != Workspace::Animation) openView(Workspace::Animation); // the studio lives in the Animation view
     studio().wantTab = tab;
 }
 

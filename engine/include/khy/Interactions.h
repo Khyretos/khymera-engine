@@ -103,6 +103,18 @@ struct Shape {
     // Empty: the rider's defaults (khy::RiderRig::kDefaultSitClips). interactions.json "clip"; the Animation Studio's
     // Pose on a thing picks it from the body's clips.
     std::string clip;
+    // Its id (Kees 2026-11-29: UUID everywhere): found by it or by its name (interact.point). Given when the editor
+    // makes it or the file is saved (ensureIds); "id" in the file.
+    std::string uuid;
+    // An impact point (Kees 2026-11-30: "the tip of the jackhammer ... the point of impact that interacts with the world
+    // for destruction"): where the thing hits. A game asks interact.impacts(thing) for them, where they are now, and hits
+    // the world there (breakable.hit, rigid.impulse) with this impulse (N s) over this radius (m). "impact" in the file.
+    bool impact = false;
+    // The mesh part it rides on ("part" in the file): it moves with that part's turn and slide (a jackhammer's tip on
+    // its stroking chisel). Empty: it rides with the whole thing.
+    std::string part;
+    float impactImpulse = 50.0f;
+    float impactRadius = 0.05f;
 
     glm::mat4 local() const; // place and turn in the model's space (no size)
     // Grab: y runs along the handle, the palm comes from +z (it faces -z, toward the object).
@@ -141,11 +153,21 @@ std::vector<glm::vec3> ghostFinger(const Shape& shape, int finger, const std::ve
 enum class PartKind { Fixed, Physical, Animated };
 const char* partKindName(PartKind kind);
 bool partKindFromName(const std::string& name, PartKind& out);
+// A part's own motion while its motor runs (Kees 2026-11-30: a drill's bit spins, a jackhammer's chisel goes back and
+// forth, a wheelbarrow's wheel spins): none, spin (turns about its axis, `rate` turns a second) or stroke (slides along
+// its axis and back, `rate` strokes a second, `travel` metres). A game runs it with interact.motor(thing, part, true).
+enum class PartMotion { None, Spin, Stroke };
+const char* partMotionName(PartMotion motion);
+bool partMotionFromName(const std::string& name, PartMotion& out);
 struct Part {
     std::string mesh; // the model's mesh part (its node name: "SM_Veh_Motorbike_01_Wheel_Front")
     PartKind kind = PartKind::Fixed;
     glm::vec3 pivot{ 0.0f }; // metres, model space
     glm::vec3 axis{ 1.0f, 0.0f, 0.0f };
+    PartMotion motion = PartMotion::None;
+    float rate = 0.0f;   // turns or strokes a second
+    float travel = 0.0f; // m, a stroke's length
+    std::string uuid;    // its id ("id" in the file): found by it or by its mesh part's name
 };
 
 // An object animation (G157 B): keys over time, each turning the whole thing about `pivot` and parts about their own
@@ -156,6 +178,7 @@ struct ObjectKey {
     glm::vec3 turnDegrees{ 0.0f };         // the whole thing: pitch, yaw, roll about the animation's pivot
     glm::vec3 move{ 0.0f };                // and moved, metres
     std::map<std::string, float> parts;    // mesh part -> degrees about its axis
+    std::map<std::string, float> slides;   // mesh part -> metres along its axis (a stroking part's motor)
 };
 // One object animation of a thing: its keys, who plays it with the thing, and whether it loops.
 struct ObjectAnim {
@@ -189,8 +212,12 @@ struct Entry {
     std::map<std::string, glm::vec3> holdPose;
     std::vector<Part> parts;          // the Animations screen's marks ("parts")
     std::vector<ObjectAnim> anims;    // its object animations ("anims")
-    // The mark on mesh part `mesh`, or null when it has none.
+    // The mark on mesh part `mesh` (or with that id), or null when it has none.
     const Part* part(const std::string& mesh) const;
+    // The shape with that name or id, or null.
+    const Shape* shape(const std::string& nameOrId) const;
+    // Gives every shape and part without an id a new one; true when any was given.
+    bool ensureIds();
     // The object animation called `name`, or null.
     const ObjectAnim* anim(const std::string& name) const;
 

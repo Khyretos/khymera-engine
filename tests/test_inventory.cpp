@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 // khy::Inventory: a Tarkov-style grid of items that take several cells,
 // turn to fit, stack, weigh something, and go into equipment slots.
@@ -257,4 +259,66 @@ TEST(Inventory, ItemPlacementReadsAndWritesKeepingTheLayout) {
     std::string why;
     EXPECT_FALSE(khy::writeItemPlacement(bad, reset, &why));
     EXPECT_FALSE(why.empty());
+
+    // The fingers' handle: written only once set, read back as set; a game keeps its own size until then.
+    ItemCatalog plain;
+    ASSERT_TRUE(plain.load(nlohmann::json::parse(text)));
+    khy::ItemDef apple = *plain.find("apple");
+    EXPECT_FALSE(apple.hold.hasRadius);
+    EXPECT_FALSE(apple.hold.hasKind);
+    apple.hold.radius = 0.04f;
+    apple.hold.hasRadius = true;
+    apple.hold.kind = khy::ItemGrip::Kind::Pinch;
+    apple.hold.hasKind = true;
+    ASSERT_TRUE(khy::writeItemPlacement(text, apple));
+    EXPECT_NE(text.find(R"("hold": { "radius": 0.04, "kind": "pinch" })"), std::string::npos) << text;
+    ItemCatalog fingers;
+    ASSERT_TRUE(fingers.load(nlohmann::json::parse(text)));
+    const khy::ItemDef* a = fingers.find("apple");
+    ASSERT_NE(a, nullptr);
+    EXPECT_TRUE(a->hold.hasRadius);
+    EXPECT_FALSE(a->hold.hasLength);
+    EXPECT_NEAR(a->hold.radius, 0.04f, 1e-6f);
+    EXPECT_EQ(a->hold.kind, khy::ItemGrip::Kind::Pinch);
+}
+
+// The editor's gizmo on a shown item: the values it writes put the item back where the gizmo left it.
+TEST(Inventory, GizmoOnAShownItemGivesItsPlaceAndGrip) {
+    const glm::mat4 parent = glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, 1.4f, -0.2f)) *
+                             glm::mat4_cast(glm::quat(glm::radians(glm::vec3(10.0f, 40.0f, -5.0f))));
+    const glm::mat4 own = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.05f)) *
+                          glm::mat4_cast(glm::quat(glm::radians(glm::vec3(0.0f, 0.0f, -35.0f))));
+    // Worn: a move and turn picked, the item drawn there, read back from the drawn place.
+    khy::ItemPlace want{ true, glm::vec3(0.02f, -0.05f, 0.01f), glm::vec3(5.0f, 20.0f, 60.0f) };
+    const glm::mat4 drawn = parent * want.matrix() * own;
+    const khy::ItemPlace got = khy::placeForWorld(parent, own, drawn);
+    const glm::mat4 again = parent * got.matrix() * own;
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(again[c][r], drawn[c][r], 1e-4f);
+    EXPECT_NEAR(got.move.y, -0.05f, 1e-5f);
+    // Held: forward and palm stay as written; point and turn come from where the gizmo put the item.
+    khy::ItemHold hold;
+    hold.forward = glm::vec3(1.0f, 0.0f, 0.0f);
+    hold.palm = glm::vec3(0.0f, 1.0f, 0.0f);
+    hold.point = glm::vec3(0.03f, 0.1f, 0.0f);
+    hold.turn = glm::vec3(0.0f, 90.0f, 15.0f);
+    const glm::mat4 inHand = parent * glm::inverse(hold.frame());
+    khy::ItemHold back = hold;
+    back.point = glm::vec3(0.0f);
+    back.turn = glm::vec3(0.0f);
+    khy::holdForWorld(back, parent, inHand);
+    const glm::mat4 inHand2 = parent * glm::inverse(back.frame());
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(inHand2[c][r], inHand[c][r], 1e-4f);
+    EXPECT_NEAR(back.point.y, 0.1f, 1e-5f);
+    // The registry: a reported item is found by id and slot.
+    khy::ShownEquip shown;
+    shown.item = "rifle";
+    shown.slot = EquipSlot::Back;
+    shown.parent = parent;
+    khy::reportShownEquip(shown);
+    khy::ShownEquip found;
+    EXPECT_TRUE(khy::shownEquip("rifle", EquipSlot::Back, found));
+    EXPECT_FALSE(khy::shownEquip("rifle", EquipSlot::HipLeft, found));
+    EXPECT_NEAR(found.parent[3].x, 1.0f, 1e-6f);
 }

@@ -40,6 +40,9 @@ struct ItemHold {
     float length = 0.06f;  // m of handle either side of the palm
     ItemGrip::Kind kind = ItemGrip::Kind::Power;  // "power", "pinch" or "trigger": which fingers close (khy/Equipment.h)
     std::vector<ItemGrip::Box> boxes;             // "boxes": [{ "centre": [x,y,z], "half": [x,y,z] }]: more solid for the fingers, in the grip frame
+    // Which of radius, length and kind the file gives: a game keeps its own for the rest (the Showcase's lantern handle is
+    // 6 mm, not the 16 mm default), so moving the grip point in the editor never changes how the fingers close.
+    bool hasRadius = false, hasLength = false, hasKind = false;
     glm::vec3 turn{ 0.0f }; // "turn": degrees (pitch, yaw, roll) about the grip frame's own axes, after forward and palm:
                             // the item turned in the hand as set in the editor (Animation Studio > Items)
     // The grip frame Equipment wants: origin at point, +Y along forward, +Z along palm (made square to forward), then `turn`.
@@ -57,10 +60,15 @@ struct ItemPlace {
     glm::mat4 matrix() const;
 };
 struct ItemDef;
-// Writes `def`'s hold point and turn and its worn places into the items file `text` (the item with def.id), keeping
+// Writes `def`'s hold point and turn (and radius, length and kind where it has them) and its worn places into the items file `text` (the item with def.id), keeping
 // everything else and the file's hand-written layout (one key of an item a line). False with `error` when the file is
 // not an items file or has no such item. The editor's Animation Studio > Items saves with it.
 bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* error = nullptr);
+// The editor's gizmo on a shown worn item (khy::ShownEquip): the move and turn that put it at `itemWorld`
+// (itemWorld = parent * place.matrix() * own). Scale in itemWorld is ignored.
+ItemPlace placeForWorld(const glm::mat4& parent, const glm::mat4& own, const glm::mat4& itemWorld);
+// The same for a held item: sets the grip point and turn that put it at `itemWorld` (itemWorld = parent * inverse(hold.frame())).
+void holdForWorld(ItemHold& hold, const glm::mat4& parent, const glm::mat4& itemWorld);
 // "+X", "-y", "z" -> the unit axis; false when it is none of them.
 bool holdAxisFromName(const std::string& name, glm::vec3& out);
 // The unit axis's name ("+X"), or "" when the vector is not along one.

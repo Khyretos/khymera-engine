@@ -34,6 +34,15 @@ glm::mat4 wholeOf(const ObjectKey& key, const glm::vec3& pivot);
 // degrees about its pivot and axis, then everything turned about `pivot` (pitch, yaw, roll) and moved. Positions and
 // normals one vector per mesh, in ModelData::meshes order. Skinned meshes are left as they are. False if the model has
 // no static mesh to move.
+// Adds the running motors to `key` at `seconds` since they started: a spinning part turns rate x 360 degrees a second
+// about its axis (on top of the key's own turn), a stroking part slides travel metres along its axis and back rate
+// times a second (smooth, starting at rest). `running`: the parts (mesh names or ids) whose motor is on.
+// Where mesh part `mesh` is moved to by `key` (its turn and slide about its pivot, then the whole thing's), model space;
+// the whole thing's move alone for a part without a mark (a shape on it then rides with the thing).
+glm::mat4 partOf(const Entry& entry, const ObjectKey& key, const glm::vec3& pivot, const std::string& mesh);
+
+void addMotors(const Entry& entry, const std::vector<std::string>& running, float seconds, ObjectKey& key);
+
 bool poseObject(const ModelData& model, const Entry& entry, const ObjectKey& key, const glm::vec3& pivot,
                 std::vector<std::vector<glm::vec3>>& positions, std::vector<std::vector<glm::vec3>>& normals);
 

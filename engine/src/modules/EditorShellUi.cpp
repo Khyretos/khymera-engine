@@ -786,7 +786,7 @@ void EditorModule::registerCommands() {
         "The picked model's own screen: its moving parts (wheels, a kickstand, a door), its slots (seat, hands, feet), who can use it "
         "(player, NPCs) and its animations (get on, idle), for every copy of it.",
         [this] {
-            if (m_hasSelection && m_selected.kind == Item::Kind::Model) openObjectAnims(m_selected.id);
+            if (m_hasSelection && m_selected.kind == Item::Kind::Model) openAnimationEditorOn(m_selected.id);
             else {
                 m_status = "Pick a model first (a bike, a door, a chair), then open its Animations";
                 m_statusUntil = float(gui::time()) + 5.0f;
@@ -3206,10 +3206,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_hasSelection = true;
                 m_showInspector = true;
             }
-            if (item && item->kind == Kind::Model && ui::menuItem(tb::Movie, "Animations...", nullptr, false,
-                                                                  "The thing's own screen: its moving parts (wheels, a kickstand, a door), its slots "
-                                                                  "(seat, hands, feet), who can use it, and its animations (get on, idle). For every copy."))
-                openObjectAnims(item->id);
+            if (item && item->kind == Kind::Model && ui::menuItem(tb::Movie, "Animation Studio", nullptr, false,
+                                                                  "Opens the Animation editor on it: a character's clips, slots and how it holds things; "
+                                                                  "a thing's parts (wheels, a kickstand, a drill's bit), its slots and impact points, who can "
+                                                                  "use it, and its animations. For every copy."))
+                openAnimationEditorOn(item->id);
             if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name. One undo step; Save keeps it."))
                 startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
             if (item && item->kind == Kind::Model)
