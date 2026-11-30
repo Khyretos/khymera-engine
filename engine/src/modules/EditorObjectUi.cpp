@@ -239,7 +239,7 @@ void EditorModule::objectAnimWindow() {
                     glm::vec3 lo, hi;
                     if (interact::partBounds(*data, partName, lo, hi)) part.pivot = (lo + hi) * 0.5f;
                 }
-                gui::setNextItemWidth(fs * 6.0f);
+                gui::setNextItemWidth(fs * 7.5f);
                 bool edited = false;
                 if (gui::beginCombo("##kind", kindLabel(part.kind))) {
                     for (int k = 0; k < 3; ++k) {

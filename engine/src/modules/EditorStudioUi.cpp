@@ -809,15 +809,7 @@ bool EditorModule::studioPosePoint(const std::string& name) {
             if (point->kind == interact::ShapeKind::Use) shape.halfSize = glm::vec3(0.04f);
         }
         next.shapes.push_back(shape);
-        // Not a change yet: only the gizmo's handle. The first turn makes it one (the drag's own undo step).
-        studioDropTrialBone();
-        const bool wasDirty = m_interactDirty;
-        scripts->interactions().put(key, next);
-        m_interactDirty = wasDirty;
-        s.trialKey = key;
-        s.trialShape = name;
-    } else if (s.trialShape != name) {
-        studioDropTrialBone();
+        studioPut(key, had ? *had : interact::Entry{}, next, "add " + name);
     }
     // The thing picked, the shape on the gizmo: drag it and the copy follows.
     // Picked already (its row in the tree): kept as it is, so the Inspector's header keeps its name.
@@ -956,7 +948,15 @@ bool EditorModule::studioPoseBone(int b, bool aim) {
         const glm::vec3 joint(models->transform(s.instance) * s.bones[size_t(b)][3]);
         shape.position = glm::vec3(glm::inverse(models->transform(s.poseOn)) * glm::vec4(joint, 1.0f));
         next.shapes.push_back(shape);
-        studioPut(key, had ? *had : interact::Entry{}, next, "add " + name);
+        // Not a change yet: only the gizmo's handle. The first turn makes it one (the drag's own undo step).
+        studioDropTrialBone();
+        const bool wasDirty = m_interactDirty;
+        scripts->interactions().put(key, next);
+        m_interactDirty = wasDirty;
+        s.trialKey = key;
+        s.trialShape = name;
+    } else if (s.trialShape != name) {
+        studioDropTrialBone();
     }
     s.boneAim = aim;
     s.boneTip = aim;

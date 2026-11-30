@@ -412,6 +412,12 @@ TEST(ObjectPose, SuggestedPartsFindWheelsAndHinges) {
     EXPECT_NEAR(parts[1].pivot.y, 0.32f, 1e-4f);
     EXPECT_EQ(parts[2].kind, interact::PartKind::Animated);
     EXPECT_NEAR(parts[2].pivot.y, 0.4f, 1e-5f); // a stand turns about its top
+    ModelData bars;
+    bars.meshes.push_back(boxMesh("Motorbike_Handlebars", { -0.35f, 0.9f, 0.5f }, { 0.35f, 1.0f, 0.6f }));
+    const std::vector<interact::Part> steer = interact::suggestParts(bars);
+    ASSERT_EQ(steer.size(), 1u);
+    EXPECT_EQ(steer[0].kind, interact::PartKind::Animated);
+    EXPECT_NEAR(steer[0].axis.y, 1.0f, 1e-5f); // handlebars steer about up, not tip like a lever
 }
 
 TEST(ObjectPose, AKeyTurnsAPartAboutItsPivotAndTheWholeAboutItsOwn) {

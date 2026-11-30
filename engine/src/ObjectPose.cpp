@@ -86,6 +86,11 @@ std::vector<Part> suggestParts(const ModelData& model) {
             // Hinged along its back edge.
             p.axis = glm::vec3(1, 0, 0);
             p.pivot = glm::vec3(mid.x, hi.y, lo.z);
+        } else if (box && has(n, { "handlebar", "steering", "fork" })) {
+            p.kind = PartKind::Animated;
+            // Steers about the up axis through its middle.
+            p.pivot = mid;
+            p.axis = glm::vec3(0, 1, 0);
         } else if (box && has(n, { "lever", "pedal", "kickstand", "stand", "handle", "switch" })) {
             p.kind = PartKind::Animated;
             // Turns about its top (where it is fixed to the rest), across its longer side.

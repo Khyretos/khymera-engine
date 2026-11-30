@@ -3050,6 +3050,12 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     const bool pinnedOne = m_pinWeight > 0.0f && m_held->model && m_held->support < 0 && !m_held->stowed;
     m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands && !carrying &&
                         !pinnedOne);
+    // The still bones again after the hold and the gestures (round 4 PC video: set only before poseHeld, the hold solve and
+    // the gestures still bent the elbow about 80 degrees once a stride and the hammer flipped round): last word before the
+    // limits, so what the held thing names as still is still.
+    if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && !m_standPose.empty() &&
+        m_pinWeight <= 0.0f)
+        khy::holdBonesStill(m_rig, pose, m_standPose, m_held->still, m_held->raise);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     // Kees 2026-11-30 (the PC run: the claw hammer's arm flailed 24 cm on average, 65 cm at most, when running): the limits
     // held back the hold's arm against the run clip's arm swing, so the swing leaked through and the carry guard then
