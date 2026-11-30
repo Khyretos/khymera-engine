@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**570 headers, 12150 public declarations, 12145 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**570 headers, 12154 public declarations, 12148 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -209,7 +209,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 39 |
 | `KnownPacks.h` | Which art pack a folder holds, whatever the folder is called. | 15 | 15 |
 | `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 8 |
-| `LateFiles.h` | Files that arrive after the game started. | 1 | 1 |
+| `LateFiles.h` | Files that arrive after the game started. | 2 | 2 |
 | `Layers.h` | Layers (Kees 2026-11-26: "define the layers in the editor ... | 3 | 3 |
 | `LdtkMap.h` | Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT): a .ldtk project with its levels inside it or in .ldtkl files beside… | 11 | 11 |
 | `Level.h` | Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities (a player start, a light),… | 27 | 27 |
@@ -217,7 +217,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `LifeSim.h` | A living town (docs/LIVING_TOWN.md): everyone in a khy::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sl… | 41 | 41 |
 | `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 5 |
 | `LightProbes.h` | Learned from, written anew (nothing copied): Majercik, Guertin, Nowrouzezahrai, McGuire 2019, "Dynamic Diffuse Global Illumination with Ray… | 40 | 40 |
-| `LightingBlock.h` | The lighting uniform block every lit shader reads (set 0, binding 0; shaders/lighting_ubo.glsl), as bytes: the same on every backend. | 2 | 2 |
+| `LightingBlock.h` | The lighting uniform block every lit shader reads (set 0, binding 0; shaders/lighting_ubo.glsl), as bytes: the same on every backend. | 3 | 2 |
 | `ListStep.h` | Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none). | 1 | 1 |
 | `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 54 | 54 |
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
@@ -419,7 +419,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ToneMap.h` | Learned from, written anew (nothing copied): Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/… | 6 | 6 |
 | `ToolWheel.h` | The tool wheel (task 220): hold a button and every tool sits on a ring round the middle of the screen; point at one with the mouse or the r… | 11 | 11 |
 | `TooltipAudit.h` | Tooltip audit (task 158-11, docs/EDITOR.md "Tooltips everywhere"): which editor controls say nothing when the mouse rests on them. | 8 | 8 |
-| `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 46 | 46 |
+| `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 47 | 47 |
 | `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
 | `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 11 | 11 |
@@ -610,7 +610,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ui/GraphEditor.h` | The node graph window of play-to-make's Intermediate level (docs/PLAY_TO_MAKE.md), in RmlUi and styled after Drawflow (github.com/jerosoler… | 28 | 28 |
 | `ui/Overlay.h` | Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and keyboard. | 10 | 10 |
 | `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 40 | 40 |
-| `ui/Panel.h` | A developer panel in the immediate-mode style: call these every frame from Module::renderUi, in the order the controls should appear. | 35 | 35 |
+| `ui/Panel.h` | A developer panel in the immediate-mode style: call these every frame from Module::renderUi, in the order the controls should appear. | 36 | 36 |
 | `ui/PlayPalette.h` | Play mode's row of big pictures along the bottom (play-to-make's Simple level, docs/PLAY_TO_MAKE.md), in RmlUi: what a player uses is RmlUi… | 10 | 10 |
 | `ui/Tools.h` | The developer tool panels (F1): a few helpers for demos that show or arrange them. | 3 | 3 |
 

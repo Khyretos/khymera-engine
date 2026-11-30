@@ -3244,7 +3244,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 458
+       "line": 463
       }
      ]
     },
@@ -3594,7 +3594,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 645
+       "line": 650
       }
      ]
     },
@@ -3885,7 +3885,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 647
+       "line": 652
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -4310,7 +4310,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 796
+       "line": 801
       },
       {
        "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
@@ -4447,7 +4447,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 476
+       "line": 481
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -6634,7 +6634,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 661
+       "line": 666
       },
       {
        "path": "demos/worlds_demo/scripts/scene_05_farland.lua",
@@ -6695,7 +6695,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 891
+       "line": 896
       }
      ]
     },
@@ -10361,7 +10361,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:155"
+      "engine/src/modules/DemoControlsModule.cpp:156"
      ],
      "stability": "stable",
      "examples": [
@@ -10383,7 +10383,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 864
+       "line": 869
       }
      ]
     },
@@ -10410,7 +10410,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:160"
+      "engine/src/modules/DemoControlsModule.cpp:161"
      ],
      "stability": "stable",
      "examples": [
@@ -10457,7 +10457,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:133"
+      "engine/src/modules/DemoControlsModule.cpp:134"
      ],
      "stability": "stable",
      "example": "controls.prompts({ { \"use\", \"take the torch\" } })",
@@ -10487,7 +10487,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 862
+       "line": 867
       }
      ]
     }
@@ -11341,7 +11341,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 416
+       "line": 421
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -14920,7 +14920,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 457
+       "line": 462
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -16858,7 +16858,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 797
+       "line": 802
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -19178,7 +19178,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 655
+       "line": 660
       }
      ]
     },
@@ -19423,7 +19423,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 655
+       "line": 660
       }
      ]
     },
@@ -20120,7 +20120,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 410
+       "line": 415
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -21391,7 +21391,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 384
+       "line": 389
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -21563,7 +21563,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 636
+       "line": 641
       }
      ]
     }
@@ -23185,7 +23185,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:596"
+      "demos/dungeon_demo/src/Online.cpp:600"
      ],
      "stability": "experimental",
      "examples": [
@@ -23218,7 +23218,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:642"
+      "demos/dungeon_demo/src/Online.cpp:646"
      ],
      "stability": "experimental",
      "examples": [
@@ -23245,7 +23245,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:537"
+      "demos/dungeon_demo/src/Online.cpp:541"
      ],
      "stability": "experimental"
     },
@@ -23283,7 +23283,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:490"
+      "demos/dungeon_demo/src/Online.cpp:494"
      ],
      "stability": "experimental",
      "examples": [
@@ -23314,7 +23314,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:564"
+      "demos/dungeon_demo/src/Online.cpp:568"
      ],
      "stability": "experimental",
      "examples": [
@@ -23352,7 +23352,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:542"
+      "demos/dungeon_demo/src/Online.cpp:546"
      ],
      "stability": "experimental",
      "examples": [
@@ -23399,7 +23399,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:421"
+      "demos/dungeon_demo/src/Online.cpp:425"
      ],
      "stability": "experimental",
      "examples": [
@@ -23430,7 +23430,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:435"
+      "demos/dungeon_demo/src/Online.cpp:439"
      ],
      "stability": "experimental",
      "examples": [
@@ -23467,7 +23467,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:624"
+      "demos/dungeon_demo/src/Online.cpp:628"
      ],
      "stability": "experimental",
      "examples": [
@@ -23508,7 +23508,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:427"
+      "demos/dungeon_demo/src/Online.cpp:431"
      ],
      "stability": "experimental",
      "examples": [
@@ -23539,7 +23539,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:591"
+      "demos/dungeon_demo/src/Online.cpp:595"
      ],
      "stability": "experimental",
      "examples": [
@@ -23571,7 +23571,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:415"
+      "demos/dungeon_demo/src/Online.cpp:419"
      ],
      "stability": "experimental",
      "examples": [
@@ -23604,7 +23604,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:556"
+      "demos/dungeon_demo/src/Online.cpp:560"
      ],
      "stability": "experimental",
      "examples": [
@@ -23648,7 +23648,7 @@
      ],
      "side": "client",
      "sources": [
-      "demos/dungeon_demo/src/Online.cpp:513"
+      "demos/dungeon_demo/src/Online.cpp:517"
      ],
      "stability": "experimental",
      "examples": [
@@ -25374,7 +25374,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 542
+       "line": 547
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -29243,7 +29243,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 815
+       "line": 820
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -30377,7 +30377,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 879
+       "line": 884
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -31279,7 +31279,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 994
+       "line": 999
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -31321,7 +31321,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 1001
+       "line": 1006
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -31373,7 +31373,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 997
+       "line": 1002
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -35187,7 +35187,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 969
+       "line": 974
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -44248,7 +44248,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 697
+       "line": 702
       }
      ]
     },
@@ -44499,7 +44499,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 902
+       "line": 907
       },
       {
        "path": "demos/worlds_demo/scripts/scene_06_wfc_tiled.lua",
@@ -44546,7 +44546,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 702
+       "line": 707
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
