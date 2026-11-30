@@ -40,6 +40,7 @@ public:
     float ahead = 0.28f;   // m from the body's middle to the piece's near side: by the belly, within the arms' reach (G155; 0.33 left the palms 12-17 cm short)
     float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
     float maxSpeed = 9.0f; // m/s the pull may reach
+    float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
     // G163 (Kees 2026-11-28: "the hands should always touch the object"): the piece is put where the palms are, its grip
     // slots on them (PlayerBody::carryContact), eased in over pinIn s after the pick-up; pushed this far off where it was put
@@ -49,6 +50,11 @@ public:
     float maxTilt = 8.0f;   // degrees the piece tips onto the palms' line at most (more: the hands come to its faces)
     float turnRate = 7.0f;  // rad/s: the piece swings round the body this fast when you turn
     float turnTime = 0.15f; // s: the piece turns into the arms (long side across, flat side down) this fast
+    // Kees 2026-11-30 ("the arms start flailing around ... keep the piece static in front, like the sledgehammer"):
+    // held, the piece sits at its own place in front of the body and the hands come to it; it no longer follows the
+    // palms (palms that swung with the walk took the piece with them, and pushed it out of the arms). 1/s it settles
+    // onto that place after the pick-up.
+    float holdStiff = 20.0f;
     // The pick-up (BUILD 2026-11-29: "bend down to pick up, no jump into the hands"): a piece whose middle is under pickLow m
     // over the feet is reached for where it lies: he crouches, the hands go onto it for pickBend s (it stays where it is),
     // then it comes up with them to the carry over pickRise s. Higher pieces are taken where they are and brought in.
@@ -84,6 +90,8 @@ private:
     bool m_dirSet = false;
     glm::vec3 m_lastMidAt{0.0f}; // where its middle was wanted last frame (the pull moves with it)
     bool m_lastMidSet = false;
+    glm::vec3 m_carrierAt{0.0f}; // where the carrier stood last frame (a teleport moves the piece with him)
+    bool m_carrierSet = false;
     float m_logClock = 0.0f; // KHY_CARRY_LOG=1
     bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
     float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)

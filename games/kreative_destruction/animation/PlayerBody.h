@@ -594,7 +594,6 @@ private:
     float m_carryThumbAlong = 25.0f;
     glm::vec3 m_carrySlotEased[2]{};  // each hand's place on the carried piece, in its box, eased
     bool m_carrySlotSet[2] = { false, false };
-    float m_carrySlotSpeed = 0.6f;    // m/s a hand's place moves over the piece at most
     int m_carryUpK = -1;     // the carried box's axis taken as its height last frame (sticky, as across)
     int m_carryAcrossK = -1; // the carried box's axis taken as across the body last frame (kept until another is clearly more so)
     float m_carrySupination = 140.0f; // degrees a forearm may turn palm up under a carried piece (khy::ArmLimits::supination)

@@ -27,7 +27,7 @@ for i = 1, 9 do input.define("tool." .. i, "Tool bar slot " .. i, tostring(i)) e
 local loaded = {}
 local function modelOf(t)
   if loaded[t.id] == nil then
-    local path = A.path(t.model)
+    local path = t.model:match("^models/") and t.model or A.path(t.model) -- the game's own model (the magnet), else a pack's
     loaded[t.id] = (path and models.load(path)) or false
   end
   return loaded[t.id] or nil
@@ -184,6 +184,7 @@ local function land(t, target, rel)
   hook.Run("ToolHit", t, hit, broken, mat, rel)
 end
 
+local magnetClock = 0 -- seconds until the magnet pulls again
 local ready = 0      -- seconds until the next swing may start
 local sinceSwing = 9 -- for the stamina refill
 
@@ -310,33 +311,45 @@ end
 
 shared.tools.use = { breaker = breakerTick, stick = stickCharge, detonate = detonate } -- tests
 
--- The charge meter (Kees 2026-11-28): a bar under the crosshair while a swing charges, the sweet spot a green band on
--- it; the fill turns white inside the sweet spot. What you can edit: CHARGE_METER below (its place and size).
-local CHARGE_METER = { below = 5, width = 14, height = 1.6 } -- below the middle, width, height: % of the screen
-local meter = ui.open(([[
+-- The charge meter (Kees 2026-11-30: "instead of a bar, a circle around the crosshair"): a ring of segments round the
+-- crosshair fills clockwise from the top while a swing charges; the sweet spot's segments are green, and the ring turns
+-- white inside it. What you can edit: CHARGE_RING below (its size in dp, how many segments, how thick).
+local CHARGE_RING = { radius = 30, segments = 36, thick = 4, long = 8 }
+local ringRml = { ([[
 <rml><head><style>
-  body { width: 100%%; height: 100%%; }
+  body { width: 100%%; height: 100%%; pointer-events: none; }
   div { display: block; }
-  #bar { position: absolute; left: %.1f%%; top: %.1f%%; width: %.1f%%; height: %.1f%%; min-height: 10dp; border-radius: 4dp;
-         background-color: #000000aa; border-width: 2dp; border-color: #ffffffcc; display: none; }
-  #sweet { position: absolute; top: 0dp; height: 100%%; background-color: #7cf08a99; }
-  #fill { position: absolute; left: 0dp; top: 0dp; height: 100%%; width: 0%%; background-color: #ffd84a; border-radius: 3dp; }
-  #fill.sweet { background-color: #ffffff; }
-</style></head>
-<body><div id="bar"><div id="sweet"></div><div id="fill"></div></div></body></rml>]]):format(
-  50 - CHARGE_METER.width / 2, 50 + CHARGE_METER.below, CHARGE_METER.width, CHARGE_METER.height))
+  #ring { position: absolute; left: 50%%; top: 50%%; width: 0dp; height: 0dp; display: none; }
+  .s { position: absolute; left: %ddp; top: %ddp; width: %ddp; height: %ddp; background-color: #00000088; transform-origin: 50%% %ddp; }
+  .s.sweet { background-color: #7cf08a88; }
+  .s.on { background-color: #ffd84a; }
+  .s.sweet.on { background-color: #ffffff; }
+</style></head><body><div id="ring">]]):format(-math.floor(CHARGE_RING.thick / 2), -CHARGE_RING.radius - math.floor(CHARGE_RING.long / 2), CHARGE_RING.thick,
+  CHARGE_RING.long, CHARGE_RING.radius + math.floor(CHARGE_RING.long / 2)) }
+for i = 0, CHARGE_RING.segments - 1 do
+  ringRml[#ringRml + 1] = ('<div class="s" id="s%d" style="transform: rotate(%.2fdeg);"></div>'):format(i, 360 * (i + 0.5) / CHARGE_RING.segments)
+end
+ringRml[#ringRml + 1] = "</div></body></rml>"
+local meter = ui.open(table.concat(ringRml))
+local ringWas = {}
 local function showMeter(st, t)
   if not st or not st.charging or st.windBack <= 0 then
-    ui.property(meter, "bar", "display", "none")
+    if ringWas.shown then ui.property(meter, "ring", "display", "none"); ringWas = {} end
     return
   end
   local sw = t.charge and t.charge.sweet or { 0.78, 1 }
   local from, to = sw[1] or sw.from or 0.78, sw[2] or sw.to or 1
-  ui.property(meter, "bar", "display", "block")
-  ui.property(meter, "sweet", "left", ("%.0f%%"):format(from * 100))
-  ui.property(meter, "sweet", "width", ("%.0f%%"):format((to - from) * 100))
-  ui.property(meter, "fill", "width", ("%.0f%%"):format(st.charge * 100))
-  ui.class(meter, "fill", "sweet", st.sweet)
+  if not ringWas.shown then ui.property(meter, "ring", "display", "block"); ringWas.shown = true end
+  local n = CHARGE_RING.segments
+  for i = 0, n - 1 do
+    local at = (i + 0.5) / n
+    local sweet, on = at >= from and at <= to, at <= st.charge
+    if ringWas[i] ~= (sweet and 1 or 0) + (on and 2 or 0) then
+      ringWas[i] = (sweet and 1 or 0) + (on and 2 or 0)
+      ui.class(meter, "s" .. i, "sweet", sweet)
+      ui.class(meter, "s" .. i, "on", on)
+    end
+  end
 end
 ui.show(meter, not shared.hudShown or shared.hudShown())
 hook.Add("HudShown", "tools.meter", function(on) ui.show(meter, on) end)
@@ -344,6 +357,8 @@ hook.Add("HudShown", "tools.meter", function(on) ui.show(meter, on) end)
 -- The charged swing's button (the one that started it) and its release, for the hit. Tests drive the buttons through
 -- shared.tools.fakeInput = { held = function(action) ... end, pressed = ... } (nil: the real input).
 local chargeButton
+local chargeClock = 0  -- s the charge has been held
+local CHARGE_LET_GO = 2.5
 local function held(a) local f = shared.tools.fakeInput; if f and f.held and f.held(a) then return true end return input.held(a) end
 local function pressed(a) local f = shared.tools.fakeInput; if f and f.pressed and f.pressed(a) then return true end return input.pressed(a) end
 -- nails.lua's pull uses the same buttons and bar: it sets shared.tools.pullMeter = {st, t} while it pulls (a UI
@@ -354,7 +369,12 @@ hook.Add("Think", "tools.input", function(dt)
   ready = math.max(0, ready - dt)
   local st
   if chargeButton and player.chargeTick then
-    st = player.chargeTick(dt, held(chargeButton))
+    -- A lost button-up (alt-tab, a window over the game: Kees 2026-11-30, "the hammer stuck pointing down with the bar
+    -- full") must not hold a charge for ever: past the full charge plus CHARGE_LET_GO s it lets go by itself.
+    chargeClock = chargeClock + dt
+    local cur0 = byId[S.tool]
+    local most = ((cur0 and cur0.charge and cur0.charge.max_s) or 1.3) + CHARGE_LET_GO
+    st = player.chargeTick(dt, held(chargeButton) and chargeClock < most)
     local cur = byId[S.tool]
     showMeter(st, cur)
     local l = shared.tools.landing
@@ -393,7 +413,16 @@ hook.Add("Think", "tools.input", function(dt)
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
   local cur = byId[S.tool]
-  if not shared.panelOpen and cur and cur.kind == "breaker" then
+  if not shared.panelOpen and cur and cur.kind == "magnet" then
+    -- the magnet: hold fire and every loose nail within its reach flies into your toolbelt (nails.lua)
+    if held("fire") and shared.magnetPull then
+      magnetClock = magnetClock - dt
+      if magnetClock <= 0 then
+        magnetClock = cur.every
+        if shared.magnetPull(cur.radius) > 0 then audio.event("ui.toggle_on", { intensity = 0.4 }) end
+      end
+    end
+  elseif not shared.panelOpen and cur and cur.kind == "breaker" then
     if input.held("fire") then breakerTick(cur) end
   elseif not shared.panelOpen and cur and cur.kind == "c4" then
     if input.pressed("fire") then stickCharge(cur) elseif input.pressed("aim") then detonate(cur) end
@@ -403,6 +432,7 @@ hook.Add("Think", "tools.input", function(dt)
     -- 30 fps, a 0.06 s click landed at full power with no release).
     local function startCharge(button)
       chargeButton = button
+      chargeClock = 0
       if player.chargeTick then player.chargeTick(0, true) end
     end
     if pressed("fire") then

@@ -15,6 +15,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <limits>
 #include <map>
@@ -185,6 +186,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_armsOn = false;
         m_dirSet = false;
         m_lastMidSet = false;
+        m_carrierSet = false;
         m_pin = 0.0f;
         m_placedSet = false;
         return;
@@ -192,6 +194,18 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // The breakables lay a slow piece to rest (kinematic, asleep): a piece held still in the arms would freeze
     // in the air and stop following (the build check: hands 17-28 cm off, a plank that would not come along).
     if (!m_world->isActive(m_held)) m_world->setMotion(m_held, RigidWorld::Motion::Dynamic);
+    // Teleported (player.teleport: a cutscene, a respawn, a test): the piece goes with him, not left behind and dropped.
+    {
+        const glm::vec3 me = player->position();
+        if (m_carrierSet && glm::length(me - m_carrierAt) > teleportJump) {
+            const glm::vec3 jump = me - m_carrierAt;
+            m_world->setTransform(m_held, m_world->position(m_held) + jump, m_world->rotation(m_held));
+            m_lastMidAt += jump; // the follow and the "pushed off the hands" check measure from the moved place
+            m_placedMid += jump;
+        }
+        m_carrierAt = me;
+        m_carrierSet = true;
+    }
     // G155: carried in the arms, the way a person carries a board or a box: its longest side across the
     // body, its thinnest up and down, its near side `ahead` in front of the body and its middle at chestUp.
     // The hands go on its own box (PlayerBody::poseCarry), so it is turned square to them first.
@@ -300,9 +314,14 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             if (ang > lim) tip = glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), tip.w < 0.0f ? -tip : tip, lim / ang);
             q = glm::normalize(tip * q);
         }
-        const glm::quat posedRot = glm::quat_cast(glm::mat3(posed));
-        glm::quat rot = glm::normalize(q * posedRot);
-        glm::vec3 mid = midP + q * (glm::vec3(posed[3]) - midA);
+        // Its own place in front of the body (square to it, at midAt), reached smoothly and carried along with the
+        // body's move; the palms' places only measure how well the hands hold it (the gaps below).
+        const glm::quat nowRot0 = m_world->rotation(m_held);
+        const glm::quat wantRot = glm::normalize(glm::quat_cast(want));
+        const float k = 1.0f - std::exp(-ctx.dt * holdStiff);
+        glm::quat rot = glm::normalize(glm::slerp(glm::dot(nowRot0, wantRot) < 0.0f ? -nowRot0 : nowRot0, wantRot, k));
+        const glm::vec3 follow0 = m_lastMidSet && ctx.dt > 1e-4f ? (midAt - m_lastMidAt) : glm::vec3(0.0f);
+        glm::vec3 mid = glm::mix(midNow + follow0, midAt, k);
         m_pin = std::min(1.0f, m_pin + ctx.dt / std::max(0.01f, pinIn));
         if (m_pin < 1.0f) { // from where it is (flying up from the pick-up) onto the hands
             const glm::quat nowRot = m_world->rotation(m_held);
@@ -333,11 +352,8 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
                     }
                 }
             }
-            const glm::vec3 common = 0.5f * (miss[0] + miss[1]);
-            const float w = m_pin; // eased in with the pin
-            const glm::vec3 shifted = origin - common * w;
-            m_world->setTransform(m_held, shifted, rot);
-            mid -= common * w;
+            // The piece stays where it is held: each hand is told its whole miss (its next target moves onto the face).
+            const glm::vec3 common(0.0f);
             float drawn = 0.0f;
             // The fingers' surface (Kees 2026-11-28: each finger bone bends until it lies on the surface): each chunk a
             // convex hull of its faces' planes, in the piece's box frame (the hands' next box is this box moved).
@@ -480,17 +496,40 @@ void CarryModule::registerLua() {
         lift = std::clamp(static_cast<float>(luaL_optnumber(L, 1, 0.0)), 0.0f, 1.0f);
         return 0;
     });
+    // carry.tune{ahead, chestUp, holdStiff, turnRate, caughtAt} -> the values now: how the piece is held in front of the
+    // body, live from Lua (00_balance.lua B.carry; Kees 2026-11-30: "show me what parameter you change").
+    vm.registerFunction("carry", "tune", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            auto rd = [L](const char* n, float& v, float lo, float hi) { v = std::clamp(khy::ScriptVM::fieldNumber(L, 1, n, v), lo, hi); };
+            rd("ahead", ahead, 0.0f, 1.0f);
+            rd("chestUp", chestUp, 0.3f, 1.8f);
+            rd("holdStiff", holdStiff, 1.0f, 100.0f);
+            rd("turnRate", turnRate, 0.5f, 30.0f);
+            rd("caughtAt", caughtAt, 0.05f, 2.0f);
+        }
+        lua_newtable(L);
+        auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
+        put("ahead", ahead); put("chestUp", chestUp); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
+        return 1;
+    });
     vm.registerFunction("carry", "drop", [this](lua_State*) {
         m_held = RigidWorld::kNoBody;
         return 0;
     });
-    // carry.throw(speed = 6): let go, thrown along the player's facing and a little up.
+    // carry.throw(speed = 6 [, velocity]): let go, thrown along the player's facing and a little up; or with exactly
+    // `velocity` (m/s, a Vec): the arc carry.lua planned (its skip assist).
     vm.registerFunction("carry", "throw", [this](lua_State* L) {
         const float speed = static_cast<float>(luaL_optnumber(L, 1, 6.0));
         if (m_held != RigidWorld::kNoBody) {
             PlayerModule* player = m_app->getModule<PlayerModule>();
             const glm::vec3 dir = glm::normalize((player ? player->facing() : glm::vec3(0, 0, -1)) + glm::vec3(0.0f, 0.35f, 0.0f));
-            m_world->setVelocity(m_held, dir * speed);
+            glm::vec3 v = dir * speed;
+            if (!lua_isnoneornil(L, 2)) {
+                v = khy::ScriptVM::toVec3(L, 2);
+                const float most = 25.0f; // m/s: no throw from the arms is faster
+                if (!(glm::length(v) <= most)) v = glm::length(v) > 1e-4f && std::isfinite(glm::length(v)) ? glm::normalize(v) * most : dir * speed;
+            }
+            m_world->setVelocity(m_held, v);
         }
         m_held = RigidWorld::kNoBody;
         return 0;

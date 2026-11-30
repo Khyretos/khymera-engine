@@ -2200,16 +2200,12 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
             hand = nearSide + toSide * kUnderApart - upAx * hU;
             face = -upAx;
         }
-        // Where it holds the piece moves over it at most m_carrySlotSpeed: a piece spun round as it comes up off the
-        // ground swept the hands' places across it, the piece (which CarryModule keeps on the palms) jumping with them.
+        // Where it holds the piece is chosen once, when it is picked up, and kept on the piece from then on (Kees
+        // 2026-11-30: "determine it once and then grab it, not every frame"; re-chosen every frame the hands crawled
+        // over the piece into impossible poses). The box is the piece's place in front of the body (CarryModule), so
+        // the slot stays where the hands can hold it as the body walks and turns.
         {
-            const glm::mat4 inv = glm::inverse(box);
-            const glm::vec3 slot(inv * glm::vec4(hand, 1.0f));
-            if (m_carrySlotSet[i]) {
-                const glm::vec3 d = slot - m_carrySlotEased[i];
-                const float most = m_carrySlotSpeed * m_dt, len = glm::length(d);
-                m_carrySlotEased[i] += len > most ? d * (most / len) : d;
-            } else m_carrySlotEased[i] = slot;
+            if (!m_carrySlotSet[i]) m_carrySlotEased[i] = glm::vec3(glm::inverse(box) * glm::vec4(hand, 1.0f));
             m_carrySlotSet[i] = true;
             hand = glm::vec3(box * glm::vec4(m_carrySlotEased[i], 1.0f));
         }
