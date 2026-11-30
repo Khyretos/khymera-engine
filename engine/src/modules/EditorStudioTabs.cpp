@@ -43,7 +43,17 @@ struct ItemsTab {
     bool dragging = false;
     std::string dragBefore;   // the file's text when a drag started (its undo)
     int shownFrame = -1;      // the frame the section last showed the picked item (the viewport's gizmo is on it then)
+    bool unsaved = false;     // tried in memory (khy::setItemsOverride), not written: a game that came with the engine
 };
+
+void parseItems(ItemsTab& t) {
+    t.catalog = ItemCatalog{};
+    t.problem.clear();
+    const nlohmann::json data = nlohmann::json::parse(t.text, nullptr, false, true);
+    if (data.is_discarded() || !t.catalog.load(data, &t.problem)) {
+        if (t.problem.empty()) t.problem = "not JSON";
+    }
+}
 
 ItemsTab& itemsTab() {
     static ItemsTab t;
@@ -71,17 +81,18 @@ void refreshItems(ItemsTab& t, const std::string& project) {
         t = ItemsTab{};
         return;
     }
+    // Being tried (not saved): the text in memory is the one.
+    if (std::string tried; file == t.file && itemsOverride(file.string(), tried)) {
+        if (tried != t.text) t.text = tried, parseItems(t);
+        return;
+    }
     const auto time = fs::last_write_time(file, ec);
     if (file == t.file && time == t.time && !t.text.empty()) return;
     t.file = file;
     t.time = time;
     t.text = readText(file);
-    t.catalog = ItemCatalog{};
-    t.problem.clear();
-    const nlohmann::json data = nlohmann::json::parse(t.text, nullptr, false, true);
-    if (data.is_discarded() || !t.catalog.load(data, &t.problem)) {
-        if (t.problem.empty()) t.problem = "not JSON";
-    }
+    t.unsaved = false;
+    parseItems(t);
 }
 
 } // namespace
@@ -208,9 +219,6 @@ void EditorModule::studioItemsSection() {
         t.dragBefore = t.text;
         t.dragging = true; // ends below: one undo step
     }
-    // A game that came with the engine and is not in Git asks first ("Make your own copy?"): nothing is written to the
-    // engine's files before that is answered (BUILD 2026-11-30: the file was changed while the question was still open).
-    if (changed && askOwnCopyFirst(nullptr)) changed = false;
     if (changed) {
         if (!t.dragging) {
             t.dragging = true;
@@ -223,8 +231,7 @@ void EditorModule::studioItemsSection() {
         const fs::path file = t.file;
         const std::string before = t.dragBefore, after = t.text;
         if (before != after) {
-            auto put = [file](const std::string& text) { writeText(file, text); }; // the tab reads it again (its time changed)
-            m_undo.push({ "items.json: " + def->id, [put, before] { put(before); }, [put, after] { put(after); } });
+            m_undo.push({ "items.json: " + def->id, [this, before] { studioItemsText(before); }, [this, after] { studioItemsText(after); } });
         }
     }
     ShownEquip shown;
@@ -239,19 +246,59 @@ void EditorModule::studioItemsSection() {
 
 bool EditorModule::studioWriteItem(const ItemDef& next) {
     ItemsTab& t = itemsTab();
-    if (t.file.empty() || askOwnCopyFirst(nullptr)) return false;
+    if (t.file.empty()) return false;
     std::string text = t.text;
     std::string why;
-    if (writeItemPlacement(text, next, &why) && writeText(t.file, text)) {
-        t.text = text;
-        t.time = {}; // read again next frame (refreshItems), with its catalog
-        return true;
-    }
-    if (!why.empty()) {
+    if (!writeItemPlacement(text, next, &why)) {
         m_status = "items.json: " + why;
         m_statusUntil = float(gui::time()) + 5.0f;
+        return false;
     }
-    return false;
+    return studioItemsText(text);
+}
+
+// The items file's new text: written at once in a game of your own (or in Git); in a game that came with the engine,
+// tried in memory (the running game shows it, khy::itemsOverride) until Save or "Make my own copy" (BUILD 2026-11-30:
+// "Keep trying things" threw every drag away and the question came back each time).
+bool EditorModule::studioItemsText(const std::string& text) {
+    ItemsTab& t = itemsTab();
+    if (t.file.empty()) return false;
+    if (shippedGame()) {
+        if (!m_ownCopyAsked) askOwnCopyFirst(nullptr); // asked once; Save asks again
+        setItemsOverride(t.file.string(), text);
+        t.text = text;
+        t.unsaved = true;
+        parseItems(t);
+        return true;
+    }
+    if (!writeText(t.file, text)) {
+        m_status = "items.json: could not write " + t.file.string();
+        m_statusUntil = float(gui::time()) + 5.0f;
+        return false;
+    }
+    clearItemsOverride(t.file.string());
+    t.text = text;
+    t.unsaved = false;
+    t.time = {}; // read again next frame (refreshItems), with its catalog
+    parseItems(t);
+    return true;
+}
+
+// Save (Ctrl+S, or "Make my own copy" saving into the copy): items being tried go to the project's items file.
+bool EditorModule::studioSaveItems(std::string* message) {
+    ItemsTab& t = itemsTab();
+    if (!t.unsaved || t.file.empty()) return true;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const fs::path to = scripts && !scripts->projectFolder().empty() ? fs::path(scripts->projectFolder()) / "data" / "items.json" : t.file;
+    if (!writeText(to, t.text)) {
+        if (message) *message = "items not saved: could not write " + to.string();
+        return false;
+    }
+    clearItemsOverride(t.file.string());
+    t.unsaved = false;
+    t.time = {};
+    if (message) *message = "items saved to " + to.string();
+    return true;
 }
 
 // The gizmo on the item the Holding tab has picked, where the game shows it (khy::ShownEquip): dragging it writes the same
@@ -290,13 +337,12 @@ bool EditorModule::studioItemGizmo(GizmoTarget& out) {
             next.worn[size_t(slot)] = placeForWorld(shown.parent, shown.own, m);
             if (moveOnly) next.worn[size_t(slot)].turn = keep;
         }
-        if (studioWriteItem(next)) {
-            // The catalog follows at once, so the next frame's gizmo starts from what was just written.
-            const nlohmann::json data = nlohmann::json::parse(tab.text, nullptr, false, true);
-            ItemCatalog fresh;
-            if (!data.is_discarded() && fresh.load(data, nullptr)) tab.catalog = std::move(fresh);
-        }
+        studioWriteItem(next); // the catalog follows at once, so the next frame's gizmo starts from what was written
     };
+    // Undo and redo as the file's text, never as a world matrix: the body under the item moves between the drag and a
+    // redo (BUILD 2026-11-30: Ctrl+Y put the rifle 1 cm and 2 degrees off).
+    out.save = [] { return itemsTab().text; };
+    out.load = [this](const std::string& text) { studioItemsText(text); };
     return true;
 }
 

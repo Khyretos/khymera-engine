@@ -196,6 +196,7 @@ struct PosePoint {
 };
 constexpr PosePoint kPosePoints[] = {
     { "seat", interact::ShapeKind::Sit, "Where the hips sit and which way the body faces (+z)." },
+    { "stand", interact::ShapeKind::Use, "Where the feet stand and which way the body faces (+z): a body standing at the thing (a wheelbarrow, a jackhammer)." },
     { "hand_l", interact::ShapeKind::Grab, "Where the left hand holds (a handlebar grip, a box's side)." },
     { "hand_r", interact::ShapeKind::Grab, "Where the right hand holds." },
     { "foot_l", interact::ShapeKind::Use, "Where the left foot rests (a peg, a pedal)." },
@@ -732,8 +733,8 @@ bool EditorModule::studioPoseTick(bool advance) {
     const glm::vec3 top(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
     s.points = riderPoints(at, own, s.guesses, top);
     // A new body, or the seat names another sitting clip: the rig sits in that one.
-    if (s.riderFor != s.rig.get() || !s.rider || s.rider->clipName() != s.points.clip) {
-        s.rider = std::make_unique<RiderRig>(*s.rig, s.points.clip);
+    if (s.riderFor != s.rig.get() || !s.rider || s.rider->clipName() != s.points.clip || s.rider->standing() != s.points.standing) {
+        s.rider = std::make_unique<RiderRig>(*s.rig, s.points.clip, s.points.standing);
         s.riderFor = s.rig.get();
     }
     if (advance && s.playing) s.time += float(gui::deltaTime()) * s.speed;
@@ -757,6 +758,60 @@ bool EditorModule::studioPoseOn(uint32_t instance) {
         models->setVisible(instance, true);
         s.hidden.erase(it);
     }
+    return true;
+}
+
+bool EditorModule::studioMakeInteraction(uint32_t thing) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !thing || models->instanceModel(thing) == 0) return false;
+    const ModelData* data = models->model(models->instanceModel(thing));
+    std::string key;
+    const interact::Entry* had = scripts->interactionsOf(thing, &key);
+    auto say = [this, &s](const std::string& why) {
+        s.note = why;
+        m_status = why;
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return false;
+    };
+    if (key.empty() || !data) return say("This thing has no asset to keep its slots under: make it a prefab first.");
+    const int left = had ? had->find("hand_l") : -1, right = had ? had->find("hand_r") : -1;
+    if (left < 0 && right < 0) return say("Add a hand_l or hand_r slot where a hand grabs it first (Slots > Add), then Make interaction.");
+    // A character to pose: the studio's copy, else the first character in the scene.
+    if (!s.instance) {
+        for (const ModelModule::InstanceId id : models->instanceIds()) {
+            const ModelData* d = models->model(models->instanceModel(id));
+            if (id != thing && d && d->isSkinned() && models->modelPath(models->instanceModel(id)).rfind("studio:", 0) != 0 && studioStageScene(id)) break;
+        }
+        if (!s.instance) return say("No character in the scene to pose: add one (or pick one in Animation Studio > Pick a character).");
+    }
+    // No body point yet: a standing one behind the grips, facing them, its feet on the ground under the thing (Kees
+    // 2026-11-30: "click make interaction and I see the character in front of the wheelbarrow with his hands attached").
+    if (had->find("seat") < 0 && had->find("stand") < 0) {
+        glm::vec3 grips(0.0f);
+        int n = 0;
+        for (const int i : { left, right })
+            if (i >= 0) grips += had->shapes[size_t(i)].position, ++n;
+        grips /= float(n);
+        const glm::vec3 middle = 0.5f * (data->boundsMin + data->boundsMax);
+        glm::vec3 out(grips.x - middle.x, 0.0f, grips.z - middle.z); // from the thing's middle out past the grips
+        if (glm::length(out) < 0.05f) out = glm::vec3(0.0f, 0.0f, -1.0f);
+        out = glm::normalize(out);
+        interact::Entry next = *had;
+        interact::Shape stand;
+        stand.name = "stand";
+        stand.kind = interact::ShapeKind::Use;
+        stand.position = glm::vec3(grips.x, data->boundsMin.y, grips.z) + out * 0.35f;
+        stand.halfSize = glm::vec3(0.15f, 0.0f, 0.15f);
+        stand.rotationDegrees = glm::vec3(0.0f, glm::degrees(std::atan2(-out.x, -out.z)), 0.0f); // its +Z toward the grips
+        next.shapes.push_back(stand);
+        studioPut(key, *had, next, "make interaction");
+    }
+    if (!studioPoseOn(thing)) return false;
+    studioOpenTab(2);
+    s.note = "The character stands at the thing with its hands on the grips. Move the grips or the stand with the gizmo (click "
+             "their names under Pose on a thing); the standing clip is picked there too.";
     return true;
 }
 
@@ -839,6 +894,7 @@ bool EditorModule::studioPosePoint(const std::string& name) {
             const glm::vec3 hand = boneAt(side ? "hand_r" : "hand_l", s.points.hand[side], s.points.hasHand[side]);
             const glm::vec3 foot = boneAt(side ? "foot_r" : "foot_l", s.points.foot[side], s.points.hasFoot[side]);
             if (name == "seat") shape.position = local(glm::vec3(s.points.seat[3])), shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f);
+            else if (name == "stand") shape.position = local(glm::vec3(s.points.seat[3])), shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f);
             else if (name.rfind("hand", 0) == 0) shape.position = local(hand);
             else if (name.rfind("foot", 0) == 0) shape.position = local(foot);
             else {
@@ -868,14 +924,16 @@ void EditorModule::studioSitClip(const std::string& clip) {
     if (!scripts || !s.poseOn) return;
     std::string key;
     const interact::Entry* had = scripts->interactionsOf(s.poseOn, &key);
-    // No seat of its own yet: set it where it is now first (as clicking "seat" does), then name its clip.
-    if (!had || had->find("seat") < 0) {
-        if (!studioPosePoint("seat")) return;
+    // The body's point: the stand of a standing body, else the seat. No seat of its own yet: set it where it is now
+    // first (as clicking "seat" does), then name its clip.
+    const char* body = s.points.standing ? "stand" : "seat";
+    if (!had || had->find(body) < 0) {
+        if (!studioPosePoint(body)) return;
         had = scripts->interactionsOf(s.poseOn, &key);
-        if (!had || had->find("seat") < 0) return;
+        if (!had || had->find(body) < 0) return;
     }
     interact::Entry next = *had;
-    interact::Shape& seat = next.shapes[size_t(next.find("seat"))];
+    interact::Shape& seat = next.shapes[size_t(next.find(body))];
     if (seat.clip == clip) return;
     seat.clip = clip;
     studioPut(key, *had, next, clip.empty() ? std::string("sitting clip: the defaults") : "sitting clip " + clip);
@@ -897,6 +955,12 @@ void EditorModule::studioPut(const std::string& keyIn, const interact::Entry& be
 }
 
 namespace {
+// A sitting body has a seat, a standing one a stand: the other is not shown.
+bool poseShows(const std::string& point, bool standing) {
+    if (point == "seat") return !standing;
+    if (point == "stand") return standing;
+    return true;
+}
 // The joint a pose point is drawn at when the thing has no shape for it yet (a hand or a foot: its own bone).
 const char* jointOfPoint(const std::string& point) {
     if (point == "seat") return "pelvis";
@@ -1204,6 +1268,7 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
     std::vector<Dot> dots;
     for (const PosePoint& p : kPosePoints) {
         const std::string name = p.name;
+        if (!poseShows(name, s.points.standing)) continue;
         const int i = own ? own->find(name) : -1;
         glm::vec3 at;
         if (i >= 0) {
@@ -1765,9 +1830,12 @@ void EditorModule::studioPoseBody() {
     if (s.rider) {
         const std::vector<std::string> clips = s.rider->clipNames();
         std::string defaults;
-        for (const char* d : RiderRig::kDefaultSitClips) defaults += (defaults.empty() ? "" : ", then ") + std::string(d);
+        if (s.points.standing)
+            for (const char* d : RiderRig::kDefaultStandClips) defaults += (defaults.empty() ? "" : ", then ") + std::string(d);
+        else
+            for (const char* d : RiderRig::kDefaultSitClips) defaults += (defaults.empty() ? "" : ", then ") + std::string(d);
         const std::string now = s.points.clip.empty() ? "Default (" + defaults + ")" : s.points.clip;
-        ui::fieldLabel("Sitting clip");
+        ui::fieldLabel(s.points.standing ? "Standing clip" : "Sitting clip");
         gui::setNextItemWidth(-1.0f);
         if (gui::beginCombo("##sitclip", now.c_str())) {
             if (gui::selectable(("Default (" + defaults + ")").c_str(), s.points.clip.empty())) studioSitClip(std::string());
@@ -1781,6 +1849,7 @@ void EditorModule::studioPoseBody() {
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s has no clip by that name: it sits in its rest pose", s.label.c_str());
     }
     for (const PosePoint& p : kPosePoints) {
+        if (!poseShows(p.name, s.points.standing)) continue;
         gui::pushId(p.name);
         const bool mine = own && own->find(p.name) >= 0;
         bool guessed = false;

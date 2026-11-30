@@ -379,6 +379,7 @@ private:
     void reloadItemsIfChanged(float dt); // the file changed (the editor saved it): read again, looks and worn rebuilt
     std::string m_itemsPath;
     std::filesystem::file_time_type m_itemsTime{};
+    uint64_t m_itemsSerial = 0;      // khy::itemsOverrideSerial when last read (the editor trying items)
     float m_itemsCheck = 0.5f;
     void buildLooks();
     void placeItems();              // the supply table's things, back where they started

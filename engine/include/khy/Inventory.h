@@ -67,6 +67,14 @@ struct ItemPlace {
 // (itemWorld = parent * inverse(hold.frame())). Scale in itemWorld is ignored.
 ItemPlace placeForWorld(const glm::mat4& parent, const glm::mat4& own, const glm::mat4& itemWorld);
 void holdForWorld(ItemHold& hold, const glm::mat4& parent, const glm::mat4& itemWorld);
+// Items being tried in the editor and not saved yet (a game that came with the engine, before "Make your own copy" or
+// Save): the file's would-be text, kept in memory, so a running game shows the change without its file being written.
+// A game reading its items file asks itemsOverride first; the serial goes up on every change (read again when it moved).
+void setItemsOverride(const std::string& file, const std::string& text);
+void clearItemsOverride(const std::string& file);
+bool itemsOverride(const std::string& file, std::string& text);
+uint64_t itemsOverrideSerial();
+
 struct ItemDef;
 bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* error = nullptr);
 // "+X", "-y", "z" -> the unit axis; false when it is none of them.

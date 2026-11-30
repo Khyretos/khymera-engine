@@ -32,10 +32,14 @@ class RiderRig {
 public:
     // The clips tried, in order, when the seat names none (or one the body doesn't have): the UAL names.
     static constexpr const char* kDefaultSitClips[] = { "Driving_Loop", "Sitting_Idle_Loop" };
-    // `clip`: the seat's own sitting clip (VehicleRiderPoints::clip); empty or missing: kDefaultSitClips.
-    explicit RiderRig(const ModelData& model, const std::string& clip = std::string());
-    // The clip name it was made for (rebuild the rig when the seat's clip changes).
+    // Standing (VehicleRiderPoints::standing): the idle tried when the stand names no clip.
+    static constexpr const char* kDefaultStandClips[] = { "Idle_Loop", "Idle" };
+    // `clip`: the seat's own sitting clip (VehicleRiderPoints::clip); empty or missing: kDefaultSitClips (standing:
+    // kDefaultStandClips, else the rest pose).
+    explicit RiderRig(const ModelData& model, const std::string& clip = std::string(), bool standing = false);
+    // The clip name it was made for (rebuild the rig when the seat's clip changes, or standing does).
     const std::string& clipName() const { return m_clipName; }
+    bool standing() const { return m_standing; }
     // Where the character's model goes in the world (its transform): the hips just over the seat, facing its front.
     glm::mat4 place(const VehicleRiderPoints& points) const;
     // Its bones in model space (as ModelModule::boneWorld) at `time` seconds into the sitting clip, the hands, feet,
@@ -52,6 +56,7 @@ private:
     std::unique_ptr<AnimationSet> m_clips;
     int m_clip = -1;
     std::string m_clipName;
+    bool m_standing = false;
     TwoBoneChain m_arm[2], m_leg[2];
     // From the skeleton: the bones joining the hips to the shoulders (hips first), leant forward when the grips are out
     // of reach, and the neck above them that keeps the head up.

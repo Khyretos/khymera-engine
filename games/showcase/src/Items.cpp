@@ -74,7 +74,15 @@ bool ShowcaseModule::readItems() {
     std::error_code ec;
     m_itemsPath = path;
     m_itemsTime = std::filesystem::last_write_time(path, ec);
-    if (!khy::datafile::loadFile(path, data, &error) || !items.load(data, &error)) {
+    m_itemsSerial = khy::itemsOverrideSerial();
+    // Being tried in the editor and not saved (a game that came with the engine): the editor's text, not the file.
+    std::string trying;
+    const bool tried = khy::itemsOverride(path, trying);
+    if (tried) {
+        data = nlohmann::json::parse(trying, nullptr, false, true);
+        if (data.is_discarded()) error = "the editor's items are not JSON";
+    }
+    if ((tried ? data.is_discarded() : !khy::datafile::loadFile(path, data, &error)) || !items.load(data, &error)) {
         khy::log::get(name())->warn("items: {} ({})", error, path);
         return false;
     }
@@ -91,7 +99,7 @@ void ShowcaseModule::reloadItemsIfChanged(float dt) {
     const std::string path = itemsFile();
     std::error_code ec;
     const auto t = std::filesystem::last_write_time(path, ec);
-    if (path == m_itemsPath && (ec || t == m_itemsTime)) return;
+    if (path == m_itemsPath && (ec || t == m_itemsTime) && khy::itemsOverrideSerial() == m_itemsSerial) return;
     if (!readItems()) return;
     buildLooks();
     syncEquipment();
