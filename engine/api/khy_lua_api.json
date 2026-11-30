@@ -4625,40 +4625,6 @@
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
     },
     {
-     "id": "lua:breakable.freeze",
-     "name": "freeze",
-     "qualified": "breakable.freeze",
-     "signature": "breakable.freeze(id) -> n",
-     "tip": "Puts every piece of a breakable to sleep where it lies now (a wreck kept as it settled).",
-     "doc": "Every body of it, and of the crumbs made from it, stops and sleeps now. Nothing moves until something\ntouches it: a house smashed by a simulated blow at the start of a level stays as it settled. Rigid kind only.\n",
-     "params": [
-      {
-       "name": "id",
-       "type": "Handle",
-       "doc": "From breakable.box or breakable.structure"
-      }
-     ],
-     "returns": [
-      {
-       "name": "n",
-       "type": "integer",
-       "doc": "How many bodies it stopped"
-      }
-     ],
-     "side": "both",
-     "sources": [
-      "engine/src/ScriptBreakables.cpp:718"
-     ],
-     "stability": "stable",
-     "example": "breakable.freeze(house)\n",
-     "examples": [
-      {
-       "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 313
-      }
-     ]
-    },
-    {
      "id": "lua:breakable.hit",
      "name": "hit",
      "qualified": "breakable.hit",
@@ -5106,6 +5072,40 @@
      "errors": [
       "not a breakable made by a script",
       "not a layer mask"
+     ]
+    },
+    {
+     "id": "lua:breakable.sleep",
+     "name": "sleep",
+     "qualified": "breakable.sleep",
+     "signature": "breakable.sleep(id) -> n",
+     "tip": "Puts every piece of a breakable to sleep where it lies now (a wreck kept as it settled).",
+     "doc": "Every body of it, and of the crumbs made from it, stops and sleeps now. Nothing moves until something\ntouches it: a house smashed by a simulated blow at the start of a level stays as it settled. Rigid kind only.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "From breakable.box or breakable.structure"
+      }
+     ],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "How many bodies it stopped"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:718"
+     ],
+     "stability": "stable",
+     "example": "breakable.sleep(house)\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 313
+      }
      ]
     },
     {

@@ -310,8 +310,8 @@ hook.Add("Think", "meteorHouse.smash", function()
   hook.Remove("Think", "meteorHouse.smash")
   local at = physics.valid(ball) and physics.position(ball) or land
   physics.remove(ball)
-  local stopped = breakable.freeze(id)
-  for _, fid in ipairs(furniture) do stopped = stopped + breakable.freeze(fid) end
+  local stopped = breakable.sleep(id)
+  for _, fid in ipairs(furniture) do stopped = stopped + breakable.sleep(fid) end
   -- burn marks: a big one on the ground where it ended, smaller ones round it on what is left
   if decal and decal.place then
     -- on whatever is under where it ended (the wreck), and on the ground there

@@ -101,7 +101,7 @@ are dark steel and a little bigger than life so they read on the boards (`B.nail
 entity; needs POLYGON_Town): a lived-in Synty house next to the shed, built from the Town kit's own modules (outer walls
 with windows and a front door, inner walls, floors, ceilings, the angled roof, gables boarded to match) with its
 furniture, every piece breakable. At the start a 90 t ball comes down on it for real (physics: it breaks what it hits),
-the wreck settles for 4 s and is frozen as it lies (`breakable.freeze`), the ball is taken away and scorch marks are
+the wreck settles for 4 s and is frozen as it lies (`breakable.sleep`), the ball is taken away and scorch marks are
 left on the wreck and the ground. `KHY_OPTION_METEOR=off`: the house whole. Test: `tests/meteor_house.lua`.
 
 **The garden shed** (`scripts/building_shed.lua`, `B.shed`): built from separate Synty pieces (planks, posts, roof

@@ -1606,7 +1606,7 @@ size_t RigidBreakables::bodyCount(ObjectId id) const {
     return it == m_objects.end() ? 0 : it->second.bodies.size();
 }
 
-size_t RigidBreakables::freeze(ObjectId id) {
+size_t RigidBreakables::sleep(ObjectId id) {
     size_t stopped = 0;
     for (auto& [oid, o] : m_objects) {
         if (oid != id && o.from != id) continue;

@@ -713,10 +713,10 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_rigid.bodyCount(owned(L, 1, "breakable.pieces").id)));
         return 1;
     });
-    // breakable.freeze(id) -> bodies stopped: every piece of it (and the crumbs made from it) asleep where it lies now,
+    // breakable.sleep(id) -> bodies stopped: every piece of it (and the crumbs made from it) asleep where it lies now,
     // until something touches it (a wreck set up by a simulated blow, then kept as it settled).
-    vm.registerFunction("breakable", "freeze", [this, owned](lua_State* L) {
-        lua_pushinteger(L, lua_Integer(m_rigid.freeze(owned(L, 1, "breakable.freeze").id)));
+    vm.registerFunction("breakable", "sleep", [this, owned](lua_State* L) {
+        lua_pushinteger(L, lua_Integer(m_rigid.sleep(owned(L, 1, "breakable.sleep").id)));
         return 1;
     });
     // breakable.plate{pos, size, material = "steel", rotation = Vec(pitch, yaw, roll) degrees, color} -> body: a plate
