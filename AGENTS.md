@@ -60,6 +60,20 @@ OUT_DIR` writes it locally).
    engine's math and is fine). Then a library update never breaks a game.
    `python3 tools/ci/check_layer.py` fails on a new direct include; its allowlist only
    shrinks. Missing an engine call? Add it to the engine, don't reach past it.
+9. **Search the big docs, don't read them whole.** `docs/SCRIPTING.md`
+   (about 21k tokens), `docs/AGENT_TOOLS.md` (about 9k) and `docs/AI_GUIDE.md`
+   (about 4k) are reference files. Find the part you need with
+   `./khy docs <words>` (file and line), grep, or a read with an offset and
+   a limit, and read only that section.
+10. **Quiet builds.** Build and test output goes to a log file; show only the
+   errors, the warnings and the last 30 lines or so. `./khy build` and
+   `./khy test` already work this way: they keep the whole output in
+   `<build>/agent/_/build.log` and `test.log` and answer with the errors,
+   warnings or failed tests, the log's path, and the last 30 lines only when
+   something failed. Add `--json` for one JSON object. Agents use these rather
+   than a bare `cmake --build` or `khy_tests`; for anything else, redirect to a
+   log (`> build.log 2>&1`) and `tail -30` it. Zero warnings (rule 5) still
+   holds: `grep -n warning` the log before calling a build clean.
 
 ## 3. Where things are
 

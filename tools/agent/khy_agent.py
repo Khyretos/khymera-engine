@@ -411,10 +411,14 @@ def op_build(a):
         cmd += ["--parallel", str(a.jobs)]
     t0 = time.monotonic()
     code, out = sh(cmd, timeout=a.timeout)
+    # The whole output goes to a log file, the answer only to its errors and warnings (and the end, if it failed): an agent
+    # reads what it needs, not thousands of compile lines (AGENTS.md rule 10, Kees 2026-11-30).
+    log = work_dir() / "build.log"
+    log.write_text(out, encoding="utf-8", errors="replace")
     probs = compiler_problems(out)
     return {"ok": code == 0, "target": target or "all", "seconds": round(time.monotonic() - t0, 1),
             "errors": [x for x in probs if x["level"] == "error"], "warnings": [x for x in probs if x["level"] == "warning"],
-            "tail": "" if code == 0 else tail(out, 40)}
+            "tail": "" if code == 0 else tail(out, 30), "log": str(log)}
 
 
 def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=None, pad=False, headless=True, seconds=None):
@@ -639,11 +643,13 @@ def op_test(a):
     if a.filter:
         cmd.append("--gtest_filter=" + a.filter)
     code, out = sh(cmd, cwd=exe.parent.parent, timeout=a.timeout)  # from bin/ (a Mood test reads a relative path)
+    log = work_dir() / "test.log"  # the whole run; the answer has only the counts and the failures (AGENTS.md rule 10)
+    log.write_text(out, encoding="utf-8", errors="replace")
     passed = re.search(r"\[  PASSED  \] (\d+) test", out)
     skipped = re.search(r"\[  SKIPPED \] (\d+) test", out)
     failed = sorted(set(re.findall(r"^\[  FAILED  \] ([\w/.]+)", out, re.M)))
     return {"ok": code == 0, "passed": int(passed.group(1)) if passed else 0, "skipped": int(skipped.group(1)) if skipped else 0,
-            "failed": failed, "tail": "" if code == 0 else tail(out, 40)}
+            "failed": failed, "tail": "" if code == 0 else tail(out, 30), "log": str(log)}
 
 
 # The repository checks CI runs (.github/workflows/ci.yml), by short name.
