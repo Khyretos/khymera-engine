@@ -1416,3 +1416,23 @@ TEST(AnimRig, StillBonesKeepTheStandingTurn) {
     EXPECT_NEAR(glm::angle(half[1].r), glm::radians(30.0f), 1e-3f);
     EXPECT_EQ(holdBonesStill(m, half, stand, { "upperarm_r" }, 0.0f), 0);
 }
+
+TEST(AnimRig, SwingArmOutMovesTheHandAwayFromTheBody) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    m.bones.push_back(bone("lowerarm_r", 1, at(0.0f, -0.3f, 0.0f)));
+    m.bones.push_back(bone("hand_r", 2, at(0.0f, -0.3f, 0.0f)));
+    for (const float side : { 1.0f, -1.0f }) { // the arm on the right of the body, then on its left
+        Pose pose(4);
+        pose[1].t = glm::vec3(0.2f * side, 1.4f, 0.0f);
+        pose[2].t = glm::vec3(0.0f, -0.3f, 0.0f);
+        pose[3].t = glm::vec3(0.0f, -0.3f, 0.0f);
+        ASSERT_TRUE(swingArmOut(m, pose, 1, 3, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 20.0f));
+        const glm::vec3 hand(poseToModel(m, pose)[3][3]);
+        EXPECT_NEAR(std::abs(hand.x), 0.2f + 0.6f * std::sin(glm::radians(20.0f)), 1e-3f); // out, not into the body
+        EXPECT_GT(hand.x * side, 0.2f);
+    }
+    Pose bad(4);
+    EXPECT_FALSE(swingArmOut(m, bad, 1, 9, glm::vec3(0.0f), glm::vec3(0, 0, 1), 10.0f));
+}
