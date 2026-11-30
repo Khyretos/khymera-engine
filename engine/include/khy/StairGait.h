@@ -86,6 +86,7 @@ public:
         // the starter's 25 cm risers: two at a time was a 50 cm lunge, the hips low behind the front foot, "it doesn't look
         // for the balance"). A person runs up 17 cm stairs two at a time (34 cm), steep ones one at a time.
         float maxStepRise = 0.4f;
+        float maxTwoTreads = 0.65f; // m: two treads a step up only where the two together are no deeper (else one: no lunges)
         float startAccel = 4.0f;  // m/s^2 the body is taken to speed up at, for where a landing foot reaches from (from rest: 1 m/s in 0.25 s)
         float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread

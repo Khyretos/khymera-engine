@@ -162,9 +162,22 @@ TEST(StairGait, TheStarterStairsAreWalkedTreadByTreadAtEveryPace) {
 }
 
 TEST(StairGait, RunUpSkipsTreads) {
+    // Shallow treads (28 cm, 17 cm risers): at a run a step covers two.
+    const Flight shallow(-12.0f, 0.28f, 0.17f, 12);
     const Walk w = walk(1.7f, -1.0f, 6.0f);
     ASSERT_TRUE(w.wasActive);
     EXPECT_GT(w.stats.skipped, 0) << "at a run a step covers two treads";
+    EXPECT_EQ(w.changesOfFoot, w.landings - 1);
+    EXPECT_LT(w.worstInside, 0.015f);
+}
+
+// 2026-11-30, the stairs proof's run up: walk_demo's 40 cm treads two at a time were 0.8 m lunges, the hips at half of standing
+// (StairGait::Settings::maxTwoTreads). On treads that deep a run takes one a step.
+TEST(StairGait, RunUpDeepTreadsOneAStep) {
+    const Walk w = walk(1.7f, -1.0f, 6.0f);
+    ASSERT_TRUE(w.wasActive);
+    EXPECT_EQ(w.stats.skipped, 0) << "no two-tread lunges on 40 cm treads";
+    EXPECT_GE(w.landings, 8);
     EXPECT_EQ(w.changesOfFoot, w.landings - 1);
     EXPECT_LT(w.worstInside, 0.015f);
 }
