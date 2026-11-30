@@ -11,7 +11,8 @@ const kinds = {
   firefox: () => pw.firefox.launch({ executablePath: find("firefox", "firefox/firefox"), headless: !process.env.DISPLAY,
     firefoxUserPrefs: { "webgl.force-enabled": true } }),
 };
-const PAGES = ["/play/", "/demos/template/", "/demos/physics-demo/", "/demos/ragdoll-demo/"];
+// PAGES="/demos/a/,/demos/b/": those pages instead.
+const PAGES = process.env.PAGES ? process.env.PAGES.split(",") : ["/play/", "/demos/template/", "/demos/physics-demo/", "/demos/ragdoll-demo/"];
 // A refusal or a violation as the browsers word them; Firefox's note that it ignores X-Frame-Options because
 // frame-ancestors says the same is not one.
 const blocked = /refused to (frame|load|display|connect|execute)|violates the following|blocked the loading|content-security-policy.*blocked|cross-origin-embedder-policy.*block|net::ERR_BLOCKED/i;

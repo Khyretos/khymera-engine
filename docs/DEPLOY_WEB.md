@@ -41,8 +41,13 @@ runs the same as a phone held sideways, in Chromium with touch (`results/phone.j
 whether a demo starts and takes a finger, not how fast it runs or whether a real phone has the memory. A demo that stops:
 `tools/website/web-demos/trace.sh crowd_demo` relinks it with function names and prints the error's stack.
 
-Only offer a demo on the site when this shows it running **and** its picture shows the game. Say in
-`docs/website/data/demo_web.yaml` which are playable (`url`) and why the others are not (`blocked`).
+Only offer a demo on the site when this shows it running **and** its picture shows the game. Then write
+`docs/website/data/demo_web.yaml`, which says which are playable (`url`) and why the others are not (`blocked`):
+
+```bash
+tools/website/web-demos/demo_web.py "$WORK/logs"                       # every demo with an export
+tools/website/web-demos/demo_web.py "$WORK/logs" sea-demo="it stops"   # one kept off, with the reason
+```
 
 ## 3. Preview the whole site
 

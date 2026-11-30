@@ -19,7 +19,7 @@
       <div class="player-start">
         {{ with $m }}<img class="player-poster" src="{{ .banner | relURL }}" alt="">{{ end }}
         <button type="button" class="btn btn-primary" data-start><i class="ti ti-player-play"></i> Play in your browser</button>
-        <p class="muted">Nothing downloads until you press Play: {{ $w.size }}. Needs a current browser with WebGL2; best with a keyboard and mouse or a controller. A web build: some desktop graphics features are not in it.{{ with $w.note }} {{ . }}{{ end }}</p>
+        <p class="muted">Nothing downloads until you press Play: {{ $w.size }}. Needs a current browser with WebGL2; best with a keyboard and mouse or a controller; on a phone it has touch controls. A web build: some desktop graphics features are not in it, recorded sounds are not in it yet, and paid art packs are left out (plain shapes stand in).{{ with $w.note }} {{ . }}{{ end }}</p>
       </div>
       <div class="player-controls" data-help hidden>
         <h2>Controls</h2>
