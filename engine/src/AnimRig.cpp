@@ -669,6 +669,59 @@ std::string boneKey(const ModelData& rig, int bone) {
     return before == 0 ? base : base + "#" + std::to_string(before + 1);
 }
 
+int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const std::vector<std::string>& bones, float weight) {
+    const float w = std::clamp(weight, 0.0f, 1.0f);
+    if (w <= 0.0f) return 0;
+    int held = 0;
+    for (const std::string& name : bones) {
+        const int b = boneOfKey(rig, name);
+        if (b < 0 || size_t(b) >= pose.size() || size_t(b) >= still.size()) continue;
+        pose[size_t(b)].r = glm::slerp(pose[size_t(b)].r, still[size_t(b)].r, w);
+        ++held;
+    }
+    return held;
+}
+
+int turnBones(const ModelData& rig, Pose& pose, const std::map<std::string, glm::vec3>& turns, float weight) {
+    const float w = std::clamp(weight, 0.0f, 1.0f);
+    if (w <= 0.0f) return 0;
+    int turned = 0;
+    for (const auto& [name, deg] : turns) {
+        const int b = boneOfKey(rig, name);
+        if (b < 0 || size_t(b) >= pose.size()) continue;
+        const glm::vec3 r = glm::radians(deg * w);
+        const glm::quat q = glm::angleAxis(r.y, glm::vec3(0, 1, 0)) * glm::angleAxis(r.x, glm::vec3(1, 0, 0)) * glm::angleAxis(r.z, glm::vec3(0, 0, 1));
+        pose[size_t(b)].r = glm::normalize(pose[size_t(b)].r * q);
+        ++turned;
+    }
+    return turned;
+}
+
+bool swingArmOut(const ModelData& rig, Pose& pose, int upperArm, int hand, const glm::vec3& centre, const glm::vec3& axis, float degrees) {
+    if (upperArm < 0 || hand < 0 || size_t(upperArm) >= pose.size() || size_t(hand) >= pose.size() || size_t(upperArm) >= rig.bones.size() ||
+        glm::length(axis) < 1e-6f)
+        return false;
+    if (degrees == 0.0f) return true;
+    const std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::vec3 shoulder(world[size_t(upperArm)][3]), handAt(world[size_t(hand)][3]);
+    const glm::vec3 a = glm::normalize(axis);
+    auto out = [&](float sign) {
+        const glm::vec3 p = shoulder + glm::angleAxis(glm::radians(degrees) * sign, a) * (handAt - shoulder) - centre;
+        return p.x * p.x + p.z * p.z; // across the up line
+    };
+    const float sign = out(1.0f) >= out(-1.0f) ? 1.0f : -1.0f;
+    const int parent = rig.bones[size_t(upperArm)].parent;
+    glm::quat parentTurn(1.0f, 0.0f, 0.0f, 0.0f);
+    if (parent >= 0 && size_t(parent) < world.size()) {
+        glm::mat3 m(world[size_t(parent)]);
+        for (int k = 0; k < 3; ++k) m[k] = glm::normalize(m[k]);
+        parentTurn = glm::normalize(glm::quat_cast(m));
+    }
+    const glm::quat turn = glm::angleAxis(glm::radians(degrees) * sign, a);
+    pose[size_t(upperArm)].r = glm::normalize(glm::inverse(parentTurn) * turn * parentTurn * pose[size_t(upperArm)].r);
+    return true;
+}
+
 int boneOfKey(const ModelData& rig, const std::string& key) {
     if (key.empty()) return -1;
     std::string base = key;

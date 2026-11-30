@@ -287,10 +287,117 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 e.gripBlocks.push_back(b);
             }
         }
+        if (const auto parts = ej.find("parts"); parts != ej.end()) {
+            if (!parts->is_array()) return fail("\"" + it.key() + "\": \"parts\" is not a list");
+            for (const auto& pj : *parts) {
+                if (!pj.is_object()) return fail("\"" + it.key() + "\": a part is not an object");
+                Part part;
+                part.mesh = pj.value("part", std::string());
+                if (part.mesh.empty()) return fail("\"" + it.key() + "\": a part has no \"part\" (the mesh part's name)");
+                if (!partKindFromName(pj.value("kind", std::string("fixed")), part.kind))
+                    return fail("\"" + it.key() + "\" part \"" + part.mesh + "\": unknown kind (fixed, physical, animated)");
+                part.pivot = vec3Of(pj, "pivot", part.pivot);
+                part.axis = vec3Of(pj, "axis", part.axis);
+                if (glm::length(part.axis) < 1e-6f) part.axis = glm::vec3(1.0f, 0.0f, 0.0f);
+                e.parts.push_back(std::move(part));
+            }
+        }
+        if (const auto anims = ej.find("anims"); anims != ej.end()) {
+            if (!anims->is_array()) return fail("\"" + it.key() + "\": \"anims\" is not a list");
+            for (const auto& aj : *anims) {
+                if (!aj.is_object()) return fail("\"" + it.key() + "\": an animation is not an object");
+                ObjectAnim a;
+                a.name = aj.value("name", std::string());
+                if (a.name.empty()) return fail("\"" + it.key() + "\": an animation has no \"name\"");
+                if (const auto f = aj.find("for"); f != aj.end() && f->is_array())
+                    for (const auto& w : *f)
+                        if (w.is_string()) a.forWhom.push_back(w.get<std::string>());
+                a.pivot = vec3Of(aj, "pivot", a.pivot);
+                a.loop = aj.value("loop", false);
+                if (const auto keys = aj.find("keys"); keys != aj.end() && keys->is_array())
+                    for (const auto& kj : *keys) {
+                        if (!kj.is_object()) continue;
+                        ObjectKey k;
+                        k.time = kj.value("t", 0.0f);
+                        k.turnDegrees = vec3Of(kj, "turn", k.turnDegrees);
+                        k.move = vec3Of(kj, "move", k.move);
+                        if (const auto ps = kj.find("parts"); ps != kj.end() && ps->is_object())
+                            for (auto pi = ps->begin(); pi != ps->end(); ++pi)
+                                if (pi->is_number()) k.parts[pi.key()] = pi->get<float>();
+                        a.keys.push_back(std::move(k));
+                    }
+                std::sort(a.keys.begin(), a.keys.end(), [](const ObjectKey& x, const ObjectKey& y) { return x.time < y.time; });
+                e.anims.push_back(std::move(a));
+            }
+        }
+        if (const auto still = ej.find("still"); still != ej.end()) {
+            if (!still->is_array()) return fail("\"" + it.key() + "\": \"still\" is not a list of bone names");
+            for (const auto& b : *still)
+                if (b.is_string() && !b.get<std::string>().empty()) e.stillBones.push_back(b.get<std::string>());
+        }
+        if (const auto hp = ej.find("hold_pose"); hp != ej.end()) {
+            if (!hp->is_object()) return fail("\"" + it.key() + "\": \"hold_pose\" is not a table of bone turns");
+            for (auto bi = hp->begin(); bi != hp->end(); ++bi) {
+                if (!bi->is_array() || bi->size() != 3) return fail("\"" + it.key() + "\" hold_pose \"" + bi.key() + "\": not three numbers");
+                e.holdPose[bi.key()] = vec3Of(*hp, bi.key().c_str(), glm::vec3(0.0f));
+            }
+        }
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
     return true;
+}
+
+const char* partKindName(PartKind kind) {
+    switch (kind) {
+        case PartKind::Physical: return "physical";
+        case PartKind::Animated: return "animated";
+        default: return "fixed";
+    }
+}
+
+bool partKindFromName(const std::string& name, PartKind& out) {
+    if (name == "fixed") out = PartKind::Fixed;
+    else if (name == "physical") out = PartKind::Physical;
+    else if (name == "animated") out = PartKind::Animated;
+    else return false;
+    return true;
+}
+
+const Part* Entry::part(const std::string& mesh) const {
+    for (const Part& p : parts)
+        if (p.mesh == mesh) return &p;
+    return nullptr;
+}
+
+const ObjectAnim* Entry::anim(const std::string& name) const {
+    for (const ObjectAnim& a : anims)
+        if (a.name == name) return &a;
+    return nullptr;
+}
+
+ObjectKey ObjectAnim::at(float t) const {
+    if (keys.empty()) return {};
+    if (loop && length() > 0.0f) t = std::fmod(std::max(0.0f, t), length());
+    if (t <= keys.front().time) return keys.front();
+    if (t >= keys.back().time) return keys.back();
+    size_t i = 1;
+    while (i < keys.size() && keys[i].time < t) ++i;
+    const ObjectKey& a = keys[i - 1];
+    const ObjectKey& b = keys[i];
+    const float w = b.time > a.time ? (t - a.time) / (b.time - a.time) : 1.0f;
+    ObjectKey out;
+    out.time = t;
+    out.turnDegrees = glm::mix(a.turnDegrees, b.turnDegrees, w);
+    out.move = glm::mix(a.move, b.move, w);
+    for (const auto& [mesh, deg] : a.parts) out.parts[mesh] = deg;
+    for (const auto& [mesh, deg] : b.parts) {
+        const auto it = a.parts.find(mesh);
+        out.parts[mesh] = (it == a.parts.end() ? 0.0f : it->second) * (1.0f - w) + deg * w;
+    }
+    for (auto& [mesh, deg] : out.parts)
+        if (b.parts.find(mesh) == b.parts.end()) deg *= (1.0f - w);
+    return out;
 }
 
 std::string toJson(const std::map<std::string, Entry>& entries) {
@@ -304,6 +411,52 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
         if (!e.tags.empty()) ej["tags"] = e.tags;
         if (e.forward != glm::vec3(0.0f)) ej["forward"] = arrayOf(e.forward);
         if (e.up != glm::vec3(0.0f)) ej["up"] = arrayOf(e.up);
+        if (!e.stillBones.empty()) ej["still"] = e.stillBones;
+        if (!e.holdPose.empty()) {
+            nlohmann::ordered_json hp = nlohmann::ordered_json::object();
+            for (const auto& [bone, turn] : e.holdPose) hp[bone] = arrayOf(turn);
+            ej["hold_pose"] = std::move(hp);
+        }
+        if (!e.parts.empty()) {
+            nlohmann::ordered_json parts = nlohmann::ordered_json::array();
+            for (const Part& part : e.parts) {
+                nlohmann::ordered_json pj;
+                pj["part"] = part.mesh;
+                pj["kind"] = partKindName(part.kind);
+                if (part.kind != PartKind::Fixed) {
+                    pj["pivot"] = arrayOf(part.pivot);
+                    pj["axis"] = arrayOf(part.axis);
+                }
+                parts.push_back(std::move(pj));
+            }
+            ej["parts"] = std::move(parts);
+        }
+        if (!e.anims.empty()) {
+            nlohmann::ordered_json anims = nlohmann::ordered_json::array();
+            for (const ObjectAnim& a : e.anims) {
+                nlohmann::ordered_json aj;
+                aj["name"] = a.name;
+                if (!a.forWhom.empty()) aj["for"] = a.forWhom;
+                aj["pivot"] = arrayOf(a.pivot);
+                if (a.loop) aj["loop"] = true;
+                nlohmann::ordered_json keys = nlohmann::ordered_json::array();
+                for (const ObjectKey& k : a.keys) {
+                    nlohmann::ordered_json kj;
+                    kj["t"] = tidy(k.time);
+                    if (k.turnDegrees != glm::vec3(0.0f)) kj["turn"] = arrayOf(k.turnDegrees);
+                    if (k.move != glm::vec3(0.0f)) kj["move"] = arrayOf(k.move);
+                    if (!k.parts.empty()) {
+                        nlohmann::ordered_json ps = nlohmann::ordered_json::object();
+                        for (const auto& [mesh, deg] : k.parts) ps[mesh] = tidy(deg);
+                        kj["parts"] = std::move(ps);
+                    }
+                    keys.push_back(std::move(kj));
+                }
+                aj["keys"] = std::move(keys);
+                anims.push_back(std::move(aj));
+            }
+            ej["anims"] = std::move(anims);
+        }
         if (!e.gripBlocks.empty()) {
             nlohmann::ordered_json blocks = nlohmann::ordered_json::array();
             for (const GripBlock& b : e.gripBlocks) {
@@ -341,7 +494,7 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
             out += firstField ? "\n" : ",\n";
             firstField = false;
             out += "    " + nlohmann::ordered_json(it.key()).dump() + ": ";
-            const bool list = it.key() == "shapes" || it.key() == "grip_blocks";
+            const bool list = it.key() == "shapes" || it.key() == "grip_blocks" || it.key() == "parts" || it.key() == "anims";
             if (!list) {
                 out += oneLine(it.value());
                 continue;

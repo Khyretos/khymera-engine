@@ -57,6 +57,7 @@ set(ENGINE_SOURCES
     src/ShapeMesh.cpp
     src/PathTrace.cpp
     src/Interactions.cpp
+    src/ObjectPose.cpp
     src/RmlPatch.cpp
     src/AnimEdits.cpp
     src/ClothEdits.cpp
@@ -349,6 +350,7 @@ set(ENGINE_SOURCES
     src/Tyre.cpp
     src/VehicleModel.cpp
     src/animation/RiderPose.cpp
+    src/animation/HoldInHand.cpp
     src/Footsteps.cpp
     src/RoomAcoustics.cpp
     src/WavFile.cpp
@@ -589,9 +591,11 @@ set(ENGINE_SOURCES
     src/modules/EditorHintsUi.cpp src/modules/EditorPadUi.cpp
     src/modules/EditorImportUi.cpp
     src/modules/EditorOwnCopyUi.cpp
+    src/modules/EditorObjectUi.cpp
     src/modules/EditorMediaUi.cpp
     src/modules/EditorRewindUi.cpp
     src/modules/EditorStudioUi.cpp
+    src/modules/EditorStudioTabs.cpp
     src/modules/EditorSourceControlUi.cpp
     src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp

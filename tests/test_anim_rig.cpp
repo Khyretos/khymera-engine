@@ -1,3 +1,5 @@
+#include "khy/HoldInHand.h"
+#include "khy/Interactions.h"
 #include "khy/AnimRig.h"
 #include "khy/JumpArms.h"
 #include "khy/Steps.h"
@@ -1394,4 +1396,102 @@ TEST(AnimRig, BoneKeysTellSameNamedBonesApart) {
     EXPECT_EQ(boneOfKey(m, "Hand_L"), 1);    // any spelling canonicalBoneName knows
     EXPECT_EQ(boneOfKey(m, "nope"), -1);
     EXPECT_EQ(boneKey(m, 7), "");
+}
+
+// Kees 2026-11-30: running with the hammer flung the arm about. The still bones keep the standing pose's turn, the
+// others the run's; half the weight is half way; a name the rig lacks is skipped.
+TEST(AnimRig, StillBonesKeepTheStandingTurn) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    m.bones.push_back(bone("lowerarm_r", 1, at(0.3f, 0.0f, 0.0f)));
+    const glm::quat swing = glm::angleAxis(glm::radians(60.0f), glm::vec3(1, 0, 0));
+    Pose run(3), stand(3);
+    for (khy::BoneTRS& b : run) b.r = swing;
+    EXPECT_EQ(holdBonesStill(m, run, stand, { "UpperArm_R", "lowerarm_r", "no_such_bone" }), 2);
+    EXPECT_NEAR(glm::angle(run[1].r), 0.0f, 1e-4f);
+    EXPECT_NEAR(glm::angle(run[2].r), 0.0f, 1e-4f);
+    EXPECT_NEAR(glm::angle(run[0].r), glm::radians(60.0f), 1e-4f); // not listed: the run's own
+    Pose half(3);
+    for (khy::BoneTRS& b : half) b.r = swing;
+    holdBonesStill(m, half, stand, { "upperarm_r" }, 0.5f);
+    EXPECT_NEAR(glm::angle(half[1].r), glm::radians(30.0f), 1e-3f);
+    EXPECT_EQ(holdBonesStill(m, half, stand, { "upperarm_r" }, 0.0f), 0);
+}
+
+TEST(AnimRig, SwingArmOutMovesTheHandAwayFromTheBody) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    m.bones.push_back(bone("lowerarm_r", 1, at(0.0f, -0.3f, 0.0f)));
+    m.bones.push_back(bone("hand_r", 2, at(0.0f, -0.3f, 0.0f)));
+    for (const float side : { 1.0f, -1.0f }) { // the arm on the right of the body, then on its left
+        Pose pose(4);
+        pose[1].t = glm::vec3(0.2f * side, 1.4f, 0.0f);
+        pose[2].t = glm::vec3(0.0f, -0.3f, 0.0f);
+        pose[3].t = glm::vec3(0.0f, -0.3f, 0.0f);
+        ASSERT_TRUE(swingArmOut(m, pose, 1, 3, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 20.0f));
+        const glm::vec3 hand(poseToModel(m, pose)[3][3]);
+        EXPECT_NEAR(std::abs(hand.x), 0.2f + 0.6f * std::sin(glm::radians(20.0f)), 1e-3f); // out, not into the body
+        EXPECT_GT(hand.x * side, 0.2f);
+    }
+    Pose bad(4);
+    EXPECT_FALSE(swingArmOut(m, bad, 1, 9, glm::vec3(0.0f), glm::vec3(0, 0, 1), 10.0f));
+}
+
+TEST(AnimRig, TurnBonesAddsAHoldPoseInTheBonesOwnAxes) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    Pose pose(2);
+    pose[1].r = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 0, 1));
+    EXPECT_EQ(turnBones(m, pose, { { "UpperArm_R", glm::vec3(0.0f, 0.0f, 20.0f) }, { "nope", glm::vec3(1.0f) } }), 1);
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 50.0f, 1e-3f); // 30 + 20 about the same axis
+    EXPECT_EQ(turnBones(m, pose, { { "upperarm_r", glm::vec3(0.0f, 0.0f, 20.0f) } }, 0.0f), 0);
+}
+
+// The engine's hold in hand (khy/HoldInHand.h), as every game's player uses it: the hold pose on while standing, the
+// still bones keep the standing pose once it moves (eased in), nothing while the game moves the arm itself.
+TEST(AnimRig, HoldInHandKeepsStillBonesAndAddsTheHoldPose) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    khy::interact::Entry e;
+    e.stillBones = { "upperarm_r" };
+    e.holdPose["upperarm_r"] = glm::vec3(0.0f, 0.0f, 10.0f);
+    khy::HoldInHand arm;
+    arm.set(m, &e, 1);
+    ASSERT_TRUE(arm.active());
+    Pose stand(2);
+    Pose pose = stand;
+    arm.apply(m, pose, 1.0f / 60.0f, false, true); // standing: the hold pose alone
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 10.0f, 1e-3f);
+    // Running: the clip swings the arm 40 degrees; after half a second the standing pose is kept (plus the hold pose).
+    float w = 0.0f;
+    for (int i = 0; i < 30; ++i) {
+        pose = stand;
+        pose[1].r = glm::angleAxis(glm::radians(40.0f), glm::vec3(1, 0, 0));
+        w = arm.apply(m, pose, 1.0f / 60.0f, true, true);
+    }
+    EXPECT_NEAR(w, 1.0f, 1e-4f);
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 10.0f, 1e-2f);
+    // The game's own arm move (a strike): left alone.
+    pose = stand;
+    pose[1].r = glm::angleAxis(glm::radians(40.0f), glm::vec3(1, 0, 0));
+    arm.apply(m, pose, 1.0f / 60.0f, true, false);
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 40.0f, 1e-3f);
+    arm.set(m, nullptr, 1);
+    EXPECT_FALSE(arm.active());
+    // Followed: a change saved in the editor shows while it is held (read again within a quarter second).
+    khy::interact::Entry live;
+    arm.follow([&live] { return &live; });
+    pose = stand;
+    arm.apply(m, pose, 1.0f / 60.0f, false, true);
+    EXPECT_FALSE(arm.active());
+    live.holdPose["upperarm_r"] = glm::vec3(0.0f, 0.0f, 25.0f);
+    for (int i = 0; i < 20; ++i) {
+        pose = stand;
+        arm.apply(m, pose, 1.0f / 60.0f, false, true);
+    }
+    EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 25.0f, 1e-3f);
 }

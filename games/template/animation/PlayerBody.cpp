@@ -34,6 +34,7 @@ namespace starter {
 
 namespace {
 constexpr float kJumpSpeed = 1.4f, kJumpFrom = 0.3f; // task 122e: the jump clip's speed and where it starts (share of its length)
+constexpr float kWindupTo = 0.09f; // task 241: the jump clip's crouch ends here (share of its length); its feet lift after
 
 // The Universal Animation Library 2 clips this body plays, when the file
 // is there: climbs and the vault from the root-motion export (UAL2_RM.fbx:
@@ -2092,6 +2093,7 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
     // was posed on the ground (below), so the push-off carries on from where it left the clip.
     if (loco.jumped()) play(m_jump, cur == m_jump ? 0.0f : 0.08f, cur != m_jump, kJumpFrom);
     const float progress = loco.traversalProgress();
+    m_ik.setPlantBoth(false);
     switch (st) {
     case State::Vault: {
         if (entered) {
@@ -2174,15 +2176,22 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         else if (cur != m_jump && cur != m_fall && loco.stateTime() > 0.15f) play(m_fall, 0.2f);
         break;
     case State::Ground: {
+        m_ik.setPlantBoth(loco.windup().active() && m_jump); // (the wind-up's crouch with both feet on the ground)
         if (const khy::Locomotion::Windup& w = loco.windup(); w.active() && m_jump) {
             // Task 241: the wind-up is the jump clip's own crouch before its push-off (the part 122e skipped, as the
             // controller used to leave the ground at once), posed by how far it is loaded: a tap's quick dip, a
             // standing hold's squat held at its depth until let go, the long jump's brace over the last stride.
             if (cur != m_jump) play(m_jump, w.kind == khy::Locomotion::JumpKind::Long ? 0.06f : 0.1f, true, 0.0f, true);
-            m_jump->setTime(kJumpFrom * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f));
+            // Only the clip's crouch, before its feet leave the ground (kWindupTo): posed up to kJumpFrom, the jump proof
+            // (2026-11-30) showed both ankles rising 60 cm with the body still on the ground, legs tucked as if in the air,
+            // in every wind-up from a tap's (frames 94-100) to a standing hold's (the hips at 0.54 with the feet up).
+            m_jump->setTime(kWindupTo * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f));
             break;
         }
-        if (loco.landed() && loco.fallHeight() > 0.6f) play(m_land, 0.06f, true);
+        // The landing clip only after a real drop: from a jump's height (0.6 m and more off a held jump) its crouch sat the
+        // hips at 0.58 of standing, deeper than a person lands (the jump proof 2026-11-30); the pelvis's dip (CharacterIk's
+        // settle) is the quarter squat a jump lands in (gmb.io/jump).
+        if (loco.landed() && loco.fallHeight() > 1.5f) play(m_land, 0.06f, true);
         cur = p.layer(0).current();
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
         const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;

@@ -170,6 +170,7 @@ void ShowcaseModule::openInventory(bool open) {
     m_invHeldDir = glm::ivec2(0);
     m_invRepeat = 0.0f;
     m_invDirty = true;
+    if (!open) refreshInventory(); // a closed bag is not updated any more: hide its page now
 }
 
 const khy::InventoryItem* ShowcaseModule::invUnderCursor() const {

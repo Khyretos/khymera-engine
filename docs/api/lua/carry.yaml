@@ -151,16 +151,40 @@ functions:
   source: games/kreative_destruction/src/CarryModule.cpp:186
   returns_vary: true
   stability: experimental
+- name: tune
+  tip: Sets how a carried piece is held (fields left out stay) and returns the current values.
+  doc: |
+    The hold (Kees 2026-11-30: "keep it static in front, like the sledgehammer"): ahead (m in front of the chest),
+    chestUp (m over the feet), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
+    how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from
+    B.carry.hold in 00_balance.lua.
+  params:
+  - name: opts
+    type: table
+    doc: '{ahead, chestUp, holdStiff, turnRate, caughtAt}'
+    optional: true
+  returns:
+  - name: values
+    type: table
+    doc: the values now in use
+  source: games/kreative_destruction/src/CarryModule.cpp:490
+  stability: experimental
 - name: throw
   tip: Lets go of the held piece, thrown along the player's facing and a little up.
   doc: |
-    Sets the piece's velocity to speed m/s along the way the player faces, tilted up a little, then lets go. Does nothing when nothing is held.
+    Sets the piece's velocity to speed m/s along the way the player faces, tilted up a little, then lets go. With
+    `velocity` the piece flies exactly that (at most 25 m/s): carry.lua's planned arc, steered into the skip by its
+    assist. Does nothing when nothing is held.
   params:
   - name: speed
     type: number
     doc: m/s
     optional: true
     default: '6'
+  - name: velocity
+    type: Vec
+    doc: m/s, the exact throw (overrides speed)
+    optional: true
   returns: []
   source: games/kreative_destruction/src/CarryModule.cpp:156
   stability: experimental

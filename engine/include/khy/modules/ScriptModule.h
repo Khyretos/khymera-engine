@@ -427,6 +427,8 @@ public:
     interact::Table& interactions();
     // The entry for an instance; `key` (if given) gets the asset it is filed under, found or not.
     const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr);
+    // The whole move of the animation this copy plays now (interact.play; identity when none): a rider on it follows.
+    glm::mat4 objectWhole(ModelModule::InstanceId instance);
     // The same for a model (by its asset); null when it has none.
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
     // Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in
@@ -1016,6 +1018,17 @@ private:
     // Removes all those boxes.
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
+    // A thing's own animations playing (interact.play, G157 D): per copy, which one and how far in. Each frame poses
+    // the copy's parts (khy/ObjectPose.h, its vertices in model space); a one-shot keeps its last key until stopped.
+    struct PlayingObject {
+        std::string anim;
+        float time = 0.0f;
+        float speed = 1.0f;
+        bool loop = false;
+        bool done = false;
+    };
+    std::unordered_map<uint32_t, PlayingObject> m_playingObjects;
+    void updateObjectAnims(float dt);
     void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)
     // Puts each vehicle's body and wheels where the physics has them.

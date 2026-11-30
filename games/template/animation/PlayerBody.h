@@ -188,6 +188,9 @@ public:
     // The quickest body speed the stair gait's legs can follow on this flight (m/s), 0 off the stairs: a safety net for the controller,
     // not a pace (the walk and the jog go at their own speed up to it, skipping treads).
     float stairSpeedLimit() const { return m_weight.stairGait ? m_ik.stairSpeedLimit() : 0.0f; }
+    // Where the player means to go this frame (world velocity: the stick's direction times the pace asked for), before
+    // update(): the stair gait plans its steps for it, so the legs lead and the body follows (Kees 2026-11-29).
+    void setIntent(const glm::vec3& velocity) { m_ik.setIntent(velocity); }
     const Weight& weight() const { return m_weight; }
     // Numbers for the weight work (KHY_ANIM_STATS=1 logs them every 10 s
     // and at the end): foot slide per plant, pose pops per minute, and the

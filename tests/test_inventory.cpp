@@ -202,3 +202,59 @@ TEST(Inventory, HoldKindAndBoxesAreRead) {
     EXPECT_FALSE(bad.load(nlohmann::json::parse(R"({ "items": [ { "id": "b", "hold": { "boxes": [ { "centre": [0, 0, 0], "half": [0, 1, 1] } ] } } ] })"), &error));
     EXPECT_NE(error.find("half"), std::string::npos) << error;
 }
+
+// The editor's Items (Animation Studio): the hand's turn and the worn places are read, and written back into the
+// file keeping its hand-written layout (nothing else in it changes).
+TEST(Inventory, ItemPlacementReadsAndWritesKeepingTheLayout) {
+    const std::string file = R"({
+  "_comment": "items",
+  "items": [
+    {
+      "id": "axe",
+      "name": "Wood axe",
+      "size": [1, 3],
+      "equip": ["RightHand", "Back"],
+      "hold": { "forward": [0.5, 0.87, 0.0], "palm": "-Z" },
+      "description": "A short felling axe."
+    },
+    {
+      "id": "apple",
+      "name": "Apple"
+    }
+  ]
+}
+)";
+    std::string text = file;
+    ItemCatalog cat;
+    ASSERT_TRUE(cat.load(nlohmann::json::parse(text)));
+    khy::ItemDef axe = *cat.find("axe");
+    ASSERT_TRUE(khy::writeItemPlacement(text, axe));
+    EXPECT_EQ(text, file); // nothing changed: the file as it was, layout and all
+
+    axe.hold.turn = glm::vec3(0.0f, 15.0f, 0.0f);
+    axe.worn[static_cast<size_t>(EquipSlot::Back)] = { true, glm::vec3(0.0f, 0.05f, 0.0f), glm::vec3(0.0f, 0.0f, -20.0f) };
+    ASSERT_TRUE(khy::writeItemPlacement(text, axe));
+    EXPECT_NE(text.find(R"("worn": { "Back": { "move": [0.0, 0.05, 0.0], "turn": [0.0, 0.0, -20.0] } })"), std::string::npos) << text;
+    EXPECT_NE(text.find(R"("hold": { "forward": [0.5, 0.87, 0.0], "palm": "-Z", "turn": [0.0, 15.0, 0.0] })"), std::string::npos) << text;
+    ItemCatalog again;
+    ASSERT_TRUE(again.load(nlohmann::json::parse(text)));
+    const khy::ItemDef* back = again.find("axe");
+    ASSERT_NE(back, nullptr);
+    EXPECT_NEAR(back->hold.turn.y, 15.0f, 1e-5f);
+    const khy::ItemPlace& place = back->worn[static_cast<size_t>(EquipSlot::Back)];
+    EXPECT_TRUE(place.set);
+    EXPECT_NEAR(place.move.y, 0.05f, 1e-5f);
+    // Laid before the game's own worn frame: the item moves 5 cm along the socket's Y.
+    const glm::mat4 m = back->wornFrame(EquipSlot::Back, glm::mat4(1.0f));
+    EXPECT_NEAR(m[3].y, 0.05f, 1e-5f);
+    // Put back to nothing: the keys go again.
+    khy::ItemDef reset = *back;
+    reset.hold.turn = glm::vec3(0.0f);
+    reset.worn = {};
+    ASSERT_TRUE(khy::writeItemPlacement(text, reset));
+    EXPECT_EQ(text, file);
+    std::string bad = "{}";
+    std::string why;
+    EXPECT_FALSE(khy::writeItemPlacement(bad, reset, &why));
+    EXPECT_FALSE(why.empty());
+}

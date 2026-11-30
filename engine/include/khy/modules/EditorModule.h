@@ -46,6 +46,7 @@ namespace interact {
 struct Entry;
 }
 
+class AnimationSet;
 class ScriptTerrain;
 class ScriptTimeline;
 class ScriptTwoD;
@@ -1276,6 +1277,16 @@ private:
     // Closing the window with unsaved changes asks first: Save and close, Close without saving, or Cancel (EditorOwnCopyUi.cpp).
     bool askBeforeClose();
     void closeAskWindow();
+    // A thing's own Animations screen (EditorObjectUi.cpp, G157): its parts, slots, who can use it and its animations.
+    bool openObjectAnims(uint32_t instance);
+    void objectAnimWindow();     // stops the preview when the Object tab is not showing
+    void objectAnimBody();       // the Object tab's page: parts, slots, animations of m_objAnimOf
+    void objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void objectAnimStopPreview();
+    // The thing's whole move in the Animations screen's preview (identity when it shows none): the Studio's rider on it follows.
+    glm::mat4 objectAnimWhole(uint32_t instance) const;
+    uint32_t m_objAnimOf = 0;
+    bool m_objAnimOpen = false;
     bool shippedGame();                          // a game that came with the engine, and "Save into the engine's files" not picked
     bool askOwnCopyFirst(std::string* message);  // true (and the question shown) when a save must wait for the answer
     bool m_shippedKnown = false, m_shipped = false;
@@ -1364,7 +1375,18 @@ private:
     bool studioPlay(const std::string& clip);
     // Flies the free camera to the copy.
     bool studioFrame();
+    void studioHoldSection();                    // Hold in hand: a thing in the copy's hand, and its still bones
+    // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).
+    void studioClipsTab();
+    void studioItemsSection();                   // Holding: the game's items (data/items.json), hand turn and worn places
+    void studioObjectTab();
+    void studioInteractTab();
+    void studioOpenTab(int tab);                 // shows the editor on that tab (0 Clips, 1 Holding, 2 Object, 3 Interactions)
+    bool studioHold(uint32_t thing);
+    void studioLetGo();
+    void studioHoldStill(const AnimationSet& set); // the still bones of the held thing keep the standing pose
     bool studioFrameThing(uint32_t instance); // frames a model (and room for a rider on it) wherever it stands now
+    void studioClearView(const glm::vec3& lo, const glm::vec3& hi); // framed but a wall in the way: go round it
     // Where a new copy stands: beside the picked (or first) character.
     glm::mat4 studioPlace() const;
     // Is a copy on the stage?
@@ -1380,7 +1402,8 @@ private:
     // Bone rotation while posing, any bone: its "bone:<bone>" shape on the gizmo (added with an undo step when missing).
     // `aim`: the gizmo moves the bone's tip and the bone turns about its joint to point there; else it turns at its joint.
     bool studioPoseBone(const std::string& bone, bool aim); // by its key (boneKey)
-    bool studioPoseBone(int bone, bool aim);                // by the bone itself: what a click or the Bones list picks
+    bool studioPoseBone(int bone, bool aim);
+    void studioDropTrialBone(); // a picked bone never turned: its gizmo handle taken away again, no change                // by the bone itself: what a click or the Bones list picks
     // While posing: the pose points as dots and every bone as a line with a middle and a tip handle; a click picks one.
     void studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     // While a clip plays: the bone handles; a click hands the copy to the Clip Viewer at that moment and bone.

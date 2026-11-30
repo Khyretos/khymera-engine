@@ -1,15 +1,15 @@
 {
-  "// what": "How hard each hit in Chaos Buddies feels (the engine's impact.hit, docs/IMPACT.md; Kees 2026-11-29: 'the hits don't sound or feel impactful ... speed lines, screen shakes, impact frames'). Goofy and punchy: louder than Kreative Destruction. Per kind at force 1: shake 0..1 and shake_seconds; hit_stop = real seconds the game nearly stops (kept under 0.1 s: it slows both players in split screen) from a force of hit_stop_from; lines = speed lines 0..1 for lines_seconds; flash = a light at the hit. The game keeps its own particles and sounds (smacks, chips, explosions), so fx and sound stay empty here.",
+  "// what": "How hard each hit in Chaos Buddies feels (the engine's impact.hit, docs/IMPACT.md; Kees 2026-11-29: 'the hits don't sound or feel impactful ... speed lines, screen shakes, impact frames'). Goofy and punchy: louder than Kreative Destruction. Per kind at force 1: shake 0..1 and shake_seconds; hit_stop = real seconds the hit nearly stops, from a force of hit_stop_from (in split screen only the hitter and the one hit freeze, their own views shake and streak: scripts/_impact.lua passes them as impact.hit's viewer; a blast reaches everyone); lines = speed lines 0..1 for lines_seconds; flash = a light at the hit. The game keeps its own particles and sounds (smacks, chips, explosions), so fx and sound stay empty here.",
   "kinds": {
-    "cb_slap":         { "shake": 0.4,  "shake_seconds": 0.2,  "hit_stop": 0.06, "hit_stop_from": 0.35, "lines": 0.45, "lines_seconds": 0.25 },
-    "cb_slap_sweet":   { "shake": 0.75, "shake_seconds": 0.3,  "hit_stop": 0.09, "hit_stop_from": 0.0,  "lines": 1.0,  "lines_seconds": 0.4, "flash": 6, "flash_range": 3 },
-    "cb_hammer":       { "shake": 0.45, "shake_seconds": 0.2,  "hit_stop": 0.06, "hit_stop_from": 0.2,  "lines": 0.3,  "lines_seconds": 0.2 },
-    "cb_hammer_burst": { "shake": 0.85, "shake_seconds": 0.35, "hit_stop": 0.09, "hit_stop_from": 0.0,  "lines": 0.8,  "lines_seconds": 0.35 },
-    "cb_bullet":       { "shake": 0.12, "shake_seconds": 0.1,  "hit_stop": 0.0,  "lines": 0.0 },
-    "cb_shotgun":      { "shake": 0.5,  "shake_seconds": 0.18, "hit_stop": 0.04, "hit_stop_from": 0.0,  "lines": 0.45, "lines_seconds": 0.2 },
-    "cb_launch":       { "shake": 0.35, "shake_seconds": 0.2,  "hit_stop": 0.0,  "lines": 0.5,  "lines_seconds": 0.3 },
-    "cb_blast":        { "shake": 1.0,  "shake_seconds": 0.6,  "hit_stop": 0.08, "hit_stop_from": 0.4,  "lines": 1.0,  "lines_seconds": 0.5 },
-    "cb_stagger":      { "shake": 0.35, "shake_seconds": 0.2,  "hit_stop": 0.05, "hit_stop_from": 0.0,  "lines": 0.3,  "lines_seconds": 0.2 },
-    "cb_knockout":     { "shake": 0.85, "shake_seconds": 0.45, "hit_stop": 0.09, "hit_stop_from": 0.0,  "lines": 0.85, "lines_seconds": 0.45 }
+    "cb_slap": { "shake": 0.4, "shake_seconds": 0.2, "hit_stop": 0.07, "hit_stop_from": 0.35, "lines": 0.45, "lines_seconds": 0.25 },
+    "cb_slap_sweet": { "shake": 0.75, "shake_seconds": 0.3, "hit_stop": 0.13, "hit_stop_from": 0.0, "lines": 1.0, "lines_seconds": 0.4, "flash": 6, "flash_range": 3 },
+    "cb_hammer": { "shake": 0.45, "shake_seconds": 0.2, "hit_stop": 0.07, "hit_stop_from": 0.2, "lines": 0.3, "lines_seconds": 0.2 },
+    "cb_hammer_burst": { "shake": 0.85, "shake_seconds": 0.35, "hit_stop": 0.12, "hit_stop_from": 0.0, "lines": 0.8, "lines_seconds": 0.35 },
+    "cb_bullet": { "shake": 0.12, "shake_seconds": 0.1, "hit_stop": 0.0, "lines": 0.0 },
+    "cb_shotgun": { "shake": 0.5, "shake_seconds": 0.18, "hit_stop": 0.05, "hit_stop_from": 0.0, "lines": 0.45, "lines_seconds": 0.2 },
+    "cb_launch": { "shake": 0.35, "shake_seconds": 0.2, "hit_stop": 0.0, "lines": 0.5, "lines_seconds": 0.3 },
+    "cb_blast": { "shake": 1.0, "shake_seconds": 0.6, "hit_stop": 0.1, "hit_stop_from": 0.4, "lines": 1.0, "lines_seconds": 0.5 },
+    "cb_stagger": { "shake": 0.35, "shake_seconds": 0.2, "hit_stop": 0.06, "hit_stop_from": 0.0, "lines": 0.3, "lines_seconds": 0.2 },
+    "cb_knockout": { "shake": 0.85, "shake_seconds": 0.45, "hit_stop": 0.14, "hit_stop_from": 0.0, "lines": 0.85, "lines_seconds": 0.45 }
   }
 }

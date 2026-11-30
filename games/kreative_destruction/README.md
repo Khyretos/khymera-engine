@@ -84,7 +84,7 @@ nailed or screwed where they meet; broken pieces keep the model's own faces. Tes
 
 **Nails** (`scripts/nails.lua`, numbers in `B.nails`): each nail's head is drawn on its plank and rides the piece under
 it when the wall breaks. With the claw hammer, alt fire on a nail puts the claw on it; hold, and the hammer tips back
-while the bar under the crosshair fills. Let go in the green band and the nail comes out at once; elsewhere it comes out
+while the ring round the crosshair fills. Let go in the green segments and the nail comes out at once; elsewhere it comes out
 by the force (full force: half of it), and a second pull finishes it. At `oneClickStrength` a click pulls it. A pulled
 nail pops out and pays `pay`. When a plank's last nail is out the plank comes away whole with the
 engine's `breakable.release`. Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
@@ -106,7 +106,7 @@ The shed beside it survives (the tutorial's first job). Test: `tests/wreck_house
 nails): both hands on the bar's grips (`interactions.json`, `SM_Tool_Crowbar_01`: `top`, `bottom`, `face`). Alt fire on a
 wall plank: you step up, the bar's bent flat end goes under the plank's edge at the joint (the nail) nearest where you
 aimed, and the bar stays wedged there (`player.pin`, the engine's `TwoHandFrame::itemPin`). Hold and it levers out while
-the bar fills; let go in the green band and the whole plank comes off with its nails still in it (`breakable.release`),
+the ring round the crosshair fills; let go in the green segments and the whole plank comes off with its nails still in it (`breakable.release`),
 elsewhere it is pried loose by the force and a second pry finishes it. Hook `PlankPried` (part, nails left in it).
 
 **Skill tree** (`scripts/skills.lua`, the tree in `B.skills`, how much each does in `B.skillNumbers`): a skill point

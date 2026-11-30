@@ -569,7 +569,7 @@ local function hammerGround(at, it, who, dir)
     fx.play("dust", at.pos, { normal = normal, scale = 0.8 })
   end
   if audio then audio.impact(at.pos, "Stone", 0.6) end
-  shared.cb.impact("cb_hammer", at.pos, normal, 0.7)
+  shared.cb.impact("cb_hammer", at.pos, normal, 0.7, who)
   if shared.cb.attack then shared.cb.attack(who) end
   hook.Run("CbBlast", at.pos, it.radius_m or it.blast_radius * 2, it.body_push or it.blast_push, it.person, who, who)
 end
@@ -623,7 +623,7 @@ local function hammerWall(at, normal, it, who, swing)
         fx.play("dust", at, { normal = normal, scale = burst and 2.2 or (0.5 + 0.1 * h.hits) })
       end
       if audio then audio.impact(at, "Stone", burst and 1.0 or 0.35 + 0.1 * h.hits) end
-      shared.cb.impact(burst and "cb_hammer_burst" or "cb_hammer", at, normal, burst and 1 or math.min(1, 0.45 + 0.1 * h.hits))
+      shared.cb.impact(burst and "cb_hammer_burst" or "cb_hammer", at, normal, burst and 1 or math.min(1, 0.45 + 0.1 * h.hits), who)
       print(string.format("sledgehammer: hit %d, crack %.0f%% through, %d pieces thrown", h.hits, (r.depth or 0) * 100, r.flew or 0))
       if burst then
         for i, e in ipairs(hammered) do if e == h then table.remove(hammered, i) break end end
@@ -652,7 +652,7 @@ local function hammerWall(at, normal, it, who, swing)
       if id then h.cracks[#h.cracks + 1] = id end
     end
     if audio then audio.impact(at, "Stone", 0.35 + 0.1 * h.hits) end
-    shared.cb.impact("cb_hammer", at, normal, math.min(1, 0.45 + 0.1 * h.hits))
+    shared.cb.impact("cb_hammer", at, normal, math.min(1, 0.45 + 0.1 * h.hits), who)
     print(string.format("sledgehammer: hit %d of %d on a wall part", h.hits, need))
     return
   end
@@ -774,7 +774,7 @@ local function gun(person, it)
   gunSound(it.sound, muzzle, it.pitch, it.volume)
   -- the kick (data/impact.json): a shotgun's pellets shake and streak the view, a handgun only ticks it
   if (it.recoil or 0) > 0 then
-    shared.cb.impact((it.pellets or 1) > 1 and "cb_shotgun" or "cb_bullet", muzzle, aim * -1, math.min(1, it.recoil * 5))
+    shared.cb.impact((it.pellets or 1) > 1 and "cb_shotgun" or "cb_bullet", muzzle, aim * -1, math.min(1, it.recoil * 5), person.id)
   end
   for _ = 1, it.pellets or 1 do
     local dir = spread(aim, it.spread_deg)
@@ -854,7 +854,7 @@ use.bazooka = function(person, it)
   -- the launch: a deep thump and the rocket's whoosh (2026-11-27)
   gunSound(it.launch_sound, from, it.launch_pitch or 0.5, 1.4)
   if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = from, volume = 0.9 }) end
-  shared.cb.impact("cb_launch", from, aim * -1, 1)
+  shared.cb.impact("cb_launch", from, aim * -1, 1, person.id)
   shared.cb.throwC4(from, aim * (it.rocket_speed or 28), it, person.id, true,
     { model = it.rocket_model, gravity = it.rocket_gravity or 1.5, rocket = true })
   if shared.cb.attack then shared.cb.attack(person.id) end

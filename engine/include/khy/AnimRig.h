@@ -8,6 +8,7 @@
 
 #include <functional>
 #include <optional>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -386,6 +387,19 @@ std::string canonicalBoneName(const std::string& name);
 std::string boneKey(const ModelData& rig, int bone);
 // The bone a key names: boneKey's, a bone's own name, or any spelling canonicalBoneName knows; -1 for none.
 int boneOfKey(const ModelData& rig, const std::string& key);
+// Keeps some bones still (khy/Interactions.h Entry::stillBones: a held hammer's arm while running): each named bone
+// takes its turn from `still` (the standing pose) instead of `pose`, blended by `weight` (0 none .. 1 all). Names as
+// boneOfKey reads them; an unknown name is skipped. Its children follow it, so a still forearm carries the hand. Returns
+// how many bones were held.
+int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const std::vector<std::string>& bones, float weight = 1.0f);
+// Swings an arm out from the body by `degrees` about `axis` (model space, through the shoulder: the body's forward for a
+// sideways swing), whichever way takes `hand` farther from the up line through `centre` (model space): a hanging arm and
+// what it holds kept clear of the legs as they swing. `upperArm` and `hand` are bone indices. False when they are not
+// valid. Its children follow it.
+// Turns each named bone (boneOfKey spellings) by its degrees (pitch about x, yaw about y, roll about z, in the bone's own
+// axes) on top of the pose, times `weight`: a held thing's hold pose (interact::Entry::holdPose). Returns how many turned.
+int turnBones(const ModelData& rig, Pose& pose, const std::map<std::string, glm::vec3>& turns, float weight = 1.0f);
+bool swingArmOut(const ModelData& rig, Pose& pose, int upperArm, int hand, const glm::vec3& centre, const glm::vec3& axis, float degrees);
 // The shared humanoid skeleton every rig is matched through: true for the
 // canonical names (UE mannequin style) canonicalBoneName gives a person's
 // bones: root, pelvis, spine_01..05, neck_01/02, head, and per side

@@ -1,0 +1,34 @@
+#!/bin/bash
+# tests/run.sh NAME [frames]: runs one of KD's scripted tests (tests/NAME.lua) in the game, headless, and prints its
+# TEST lines. From the repo root: games/kreative_destruction/tests/run.sh carry_walk
+# The game's scripts and the test go in a scratch folder (deleted after) with the game's other folders linked beside
+# them. KHY_ANIMATIONS_DIR defaults to the repo's assets/animations. Window: KHY_RUN_WINDOW (default 1280x720). Add --shots "100:a.png,200:b.png" etc. after frames
+# to save pictures, or run the game itself with KHY_OPTION_SIDECAM=1 to watch it.
+set -euo pipefail
+NAME=${1:?test name, e.g. carry_walk}
+FRAMES=${2:-480}
+shift $(( $# >= 2 ? 2 : 1 ))
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$HERE/../.." && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "${T:?}"' EXIT
+mkdir -p "$T/scripts"
+cp "$HERE"/scripts/*.lua "$T/scripts/"
+# Everything else the game reads (models, ui, levels, assets, interactions.json...) linked beside the scripts.
+for x in "$HERE"/*; do
+  n=$(basename "$x")
+  [ "$n" = scripts ] || [ "$n" = tests ] || ln -s "$x" "$T/$n"
+done
+cp "$HERE/tests/$NAME.lua" "$T/scripts/zz_test.lua"
+# The tests built on the plank hut (nails at known places) need it instead of the level's Synty shed.
+ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x720}"
+      "KHY_ANIMATIONS_DIR=${KHY_ANIMATIONS_DIR:-$(cd "$HERE/../.." && pwd)/assets/animations}") # UAL1/UAL2: no stand-in poses
+case "$NAME" in
+  sledge_shed) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01 KHY_OPTION_GIVE=sledge) ;;
+  shed_model|wreck_house) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01) ;;
+  crowbar_pry) ENVS+=(KHY_OPTION_HUT_MODEL=none KHY_OPTION_GIVE=crowbar) ;;
+  hold_run|impact_feel|save_progress) ;;
+  *) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;;
+esac
+cd "$ROOT"
+env "${ENVS[@]}" tools/check_game kreative_destruction --frames "$FRAMES" --seconds 3000 --scripts "$T/scripts" --log "$T/log.txt" "$@" | tee "$T/out.txt" | grep -E 'TEST|^OK|FAILED|rror' || true

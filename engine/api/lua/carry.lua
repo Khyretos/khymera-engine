@@ -59,7 +59,18 @@ function carry.piece(body) end
 ---@return string material The material name
 function carry.take(body) end
 
---- Sets the piece's velocity to speed m/s along the way the player faces, tilted up a little, then lets go. Does nothing when nothing is held.
+--- Sets the piece's velocity to speed m/s along the way the player faces, tilted up a little, then lets go. With
+--- `velocity` the piece flies exactly that (at most 25 m/s): carry.lua's planned arc, steered into the skip by its
+--- assist. Does nothing when nothing is held.
 ---@param speed? number m/s (default 6)
-function carry.throw(speed) end
+---@param velocity? Vec m/s, the exact throw (overrides speed)
+function carry.throw(speed, velocity) end
+
+--- The hold (Kees 2026-11-30: "keep it static in front, like the sledgehammer"): ahead (m in front of the chest),
+--- chestUp (m over the feet), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
+--- how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from
+--- B.carry.hold in 00_balance.lua.
+---@param opts? table {ahead, chestUp, holdStiff, turnRate, caughtAt}
+---@return table values the values now in use
+function carry.tune(opts) end
 

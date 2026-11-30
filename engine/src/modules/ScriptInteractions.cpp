@@ -8,6 +8,7 @@
 // the answer is the file's shapes put where the instance stands now. Dev
 // builds read a changed file again twice a second.
 #include "khy/modules/ScriptModule.h"
+#include "khy/ObjectPose.h"
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
@@ -89,6 +90,47 @@ void ScriptModule::updateInteractions(float dt) {
     if ((m_interactScan -= double(dt)) > 0.0) return;
     m_interactScan = 0.5;
     m_interactions.refresh();
+}
+
+glm::mat4 ScriptModule::objectWhole(ModelModule::InstanceId instance) {
+    const auto it = m_playingObjects.find(instance);
+    const interact::Entry* e = it != m_playingObjects.end() ? interactionsOf(instance) : nullptr;
+    const interact::ObjectAnim* a = e ? e->anim(it->second.anim) : nullptr;
+    if (!a) return glm::mat4(1.0f);
+    interact::ObjectAnim looped = *a;
+    looped.loop = it->second.loop || a->loop;
+    return interact::wholeOf(looped.at(it->second.time), a->pivot);
+}
+
+void ScriptModule::updateObjectAnims(float dt) {
+    if (m_playingObjects.empty()) return;
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models) return;
+    for (auto it = m_playingObjects.begin(); it != m_playingObjects.end();) {
+        const uint32_t inst = it->first;
+        PlayingObject& p = it->second;
+        const ModelData* data = models->instanceModel(inst) ? models->model(models->instanceModel(inst)) : nullptr;
+        const interact::Entry* e = data ? interactionsOf(inst) : nullptr;
+        const interact::ObjectAnim* a = e ? e->anim(p.anim) : nullptr;
+        if (!a) { // the copy is gone, or its animation was taken away
+            if (data) models->setDeformedVertices(inst, {}, {});
+            it = m_playingObjects.erase(it);
+            continue;
+        }
+        if (!p.done) {
+            p.time += dt * p.speed;
+            const float len = a->length();
+            if (!(p.loop || a->loop) && (p.time >= len || p.time < 0.0f)) {
+                p.time = std::clamp(p.time, 0.0f, len);
+                p.done = true;
+            }
+            interact::ObjectAnim looped = *a;
+            looped.loop = p.loop || a->loop;
+            std::vector<std::vector<glm::vec3>> pos, nrm;
+            if (interact::poseObject(*data, *e, looped.at(p.time), a->pivot, pos, nrm)) models->setDeformedVertices(inst, pos, nrm, true);
+        }
+        ++it;
+    }
 }
 
 // ---------------------------------------------------------------- "body" shapes: colliders that follow their copies
@@ -199,6 +241,66 @@ void ScriptModule::bindInteractions() {
     vm.registerFunction("interact", "has", [this, instanceArg](lua_State* L) {
         const std::vector<std::string> tags = tagsOf(instanceArg(L, "interact.has"));
         lua_pushboolean(L, std::find(tags.begin(), tags.end(), std::string(luaL_checkstring(L, 2))) != tags.end());
+        return 1;
+    });
+    // interact.play(inst, name [, {loop=, speed=}]) -> length in seconds: the thing's own animation (its Animations
+    // screen in the editor: get_on, idle, open), its parts turned on their pivots. A one-shot stays at its last key
+    // until interact.stop. Errors when the thing has no animation of that name.
+    vm.registerFunction("interact", "play", [this, models, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.play");
+        const std::string name = luaL_checkstring(L, 2);
+        const interact::Entry* e = interactionsOf(inst);
+        const interact::ObjectAnim* a = e ? e->anim(name) : nullptr;
+        if (!a) khy::luaError(L, "interact.play: this thing has no animation \"%s\" (make one in its Animations screen)", name.c_str());
+        if (models->isDeformed(inst) && !m_playingObjects.count(inst))
+            khy::luaError(L, "interact.play: physics moves this copy's shape already; it cannot play an animation too");
+        PlayingObject p;
+        p.anim = name;
+        p.loop = lua_istable(L, 3) ? ScriptVM::fieldBool(L, 3, "loop", a->loop) : a->loop;
+        p.speed = lua_istable(L, 3) ? ScriptVM::fieldNumber(L, 3, "speed", 1.0f) : 1.0f;
+        p.time = p.speed < 0.0f ? a->length() : 0.0f; // backwards: from the end (get off as get on reversed)
+        m_playingObjects[inst] = p;
+        lua_pushnumber(L, double(a->length()));
+        return 1;
+    });
+    // interact.stop(inst): back to its own shape.
+    vm.registerFunction("interact", "stop", [this, models, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.stop");
+        if (m_playingObjects.erase(inst)) models->setDeformedVertices(inst, {}, {});
+        return 0;
+    });
+    // interact.playing(inst) -> name, seconds in, finished (nil when nothing plays).
+    vm.registerFunction("interact", "playing", [this, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.playing");
+        const auto it = m_playingObjects.find(inst);
+        if (it == m_playingObjects.end()) return 0;
+        lua_pushstring(L, it->second.anim.c_str());
+        lua_pushnumber(L, double(it->second.time));
+        lua_pushboolean(L, it->second.done);
+        return 3;
+    });
+    // interact.anims(inst) -> { {name, length, loop, for = {"player", ...}}, ... }
+    vm.registerFunction("interact", "anims", [this, instanceArg](lua_State* L) {
+        const interact::Entry* e = interactionsOf(instanceArg(L, "interact.anims"));
+        lua_createtable(L, e ? int(e->anims.size()) : 0, 0);
+        if (!e) return 1;
+        for (size_t i = 0; i < e->anims.size(); ++i) {
+            const interact::ObjectAnim& a = e->anims[i];
+            lua_createtable(L, 0, 4);
+            lua_pushstring(L, a.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushnumber(L, double(a.length()));
+            lua_setfield(L, -2, "length");
+            lua_pushboolean(L, a.loop);
+            lua_setfield(L, -2, "loop");
+            lua_createtable(L, int(a.forWhom.size()), 0);
+            for (size_t w = 0; w < a.forWhom.size(); ++w) {
+                lua_pushstring(L, a.forWhom[w].c_str());
+                lua_rawseti(L, -2, lua_Integer(w) + 1);
+            }
+            lua_setfield(L, -2, "for");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
         return 1;
     });
     // interact.points(inst [, kind]) -> { {name, kind, pos, forward, up, half, hand, hands}, ... } where they are now.

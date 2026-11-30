@@ -843,6 +843,7 @@ void EditorModule::sceneOverlay() {
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
     prefabOverlay(dl, viewProj, rect);
     if (m_prefs.showOutlines) componentOverlay(dl, viewProj, rect); // the picked copy's collider (cyan) and trigger area (yellow) (EditorAddUi.cpp)
+    objectAnimOverlay(dl, viewProj, rect); // the Animations screen's parts: boxes, pivots, axes (EditorObjectUi.cpp)
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
     studioHandles(dl, viewProj, rect);   // posing in the Studio: the pose points and the bones, to click (EditorStudioUi.cpp)
     assetOverlay(dl, viewProj, rect);    // the Assets view: the model's own axes, forward and up (EditorAssetUi.cpp)

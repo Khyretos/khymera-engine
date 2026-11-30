@@ -2,6 +2,8 @@
 
 #include "khy/DataFile.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -49,7 +51,18 @@ glm::mat4 ItemHold::frame() const {
     m[1] = glm::vec4(y, 0.0f);
     m[2] = glm::vec4(z, 0.0f);
     m[3] = glm::vec4(point, 1.0f);
+    if (turn != glm::vec3(0.0f)) m = m * glm::mat4_cast(glm::quat(glm::radians(turn)));
     return m;
+}
+
+glm::mat4 ItemPlace::matrix() const {
+    if (!set) return glm::mat4(1.0f);
+    return glm::translate(glm::mat4(1.0f), move) * glm::mat4_cast(glm::quat(glm::radians(turn)));
+}
+
+glm::mat4 ItemDef::wornFrame(EquipSlot slot, const glm::mat4& gameWorn) const {
+    const size_t s = static_cast<size_t>(slot);
+    return s < worn.size() ? worn[s].matrix() * gameWorn : gameWorn;
 }
 
 bool holdAxisFromName(const std::string& name, glm::vec3& out) {
@@ -143,6 +156,8 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
             if (!vec("point", d.hold.point)) return fail(d.id + ": hold \"point\" must be [x, y, z] metres");
             if (!vec("forward", d.hold.forward)) return fail(d.id + ": hold \"forward\" must be an axis (\"+Y\", \"-X\" ...) or [x, y, z]");
             if (!vec("palm", d.hold.palm)) return fail(d.id + ": hold \"palm\" must be an axis (\"+Z\" ...) or [x, y, z]");
+            if (h.contains("turn") && (h["turn"].is_string() || !vec("turn", d.hold.turn)))
+                return fail(d.id + ": hold \"turn\" must be [x, y, z] degrees");
             if (h.contains("kind")) {
                 if (!h["kind"].is_string() || !gripKindFromName(h["kind"].get<std::string>(), &d.hold.kind))
                     return fail(d.id + ": hold \"kind\" must be \"power\", \"pinch\" or \"trigger\"");
@@ -174,9 +189,112 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
             }
             d.hold.set = true;
         }
+        if (j.contains("worn")) {
+            const nlohmann::json& w = j["worn"];
+            if (!w.is_object()) return fail(d.id + ": \"worn\" must be { \"Back\": { \"move\": [x, y, z], \"turn\": [x, y, z] }, ... }");
+            for (auto it = w.begin(); it != w.end(); ++it) {
+                const int k = slotFromKey(it.key());
+                if (k < 0) return fail(d.id + ": worn: no equipment slot called \"" + it.key() + "\"");
+                ItemPlace& place = d.worn[static_cast<size_t>(k)];
+                auto three = [&](const char* key, glm::vec3& out) {
+                    if (!it.value().is_object() || !it.value().contains(key)) return true;
+                    const nlohmann::json& v = it.value()[key];
+                    if (!v.is_array() || v.size() != 3) return false;
+                    for (size_t n = 0; n < 3; ++n) {
+                        if (!datafile::isNumber(v[n])) return false;
+                        out[static_cast<int>(n)] = datafile::as<float>(v[n]);
+                    }
+                    return true;
+                };
+                if (!it.value().is_object() || !three("move", place.move) || !three("turn", place.turn))
+                    return fail(d.id + ": worn \"" + it.key() + "\" must be { \"move\": [x, y, z] metres, \"turn\": [x, y, z] degrees }");
+                place.set = true;
+            }
+        }
         const std::string id = d.id;
         if (!add(std::move(d))) return fail("the id \"" + id + "\" is there twice");
     }
+    return true;
+}
+
+namespace {
+nlohmann::ordered_json rounded(const glm::vec3& v) {
+    auto r = [](float x) { const double d = std::round(static_cast<double>(x) * 10000.0) / 10000.0; return d == 0.0 ? 0.0 : d; };
+    return nlohmann::ordered_json::array({ r(v.x), r(v.y), r(v.z) });
+}
+} // namespace
+
+bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* error) {
+    nlohmann::ordered_json data = nlohmann::ordered_json::parse(text, nullptr, false, true);
+    if (data.is_discarded() || !data.is_object() || !data.contains("items") || !data["items"].is_array()) {
+        if (error) *error = "not an items file ({ \"items\": [...] })";
+        return false;
+    }
+    nlohmann::ordered_json* item = nullptr;
+    for (nlohmann::ordered_json& j : data["items"])
+        if (j.is_object() && j.value("id", "") == def.id) item = &j;
+    if (!item) {
+        if (error) *error = "no item \"" + def.id + "\" in the file";
+        return false;
+    }
+    // The hand: only point and turn change here (forward, palm, kind and boxes stay as written).
+    if (def.hold.point != glm::vec3(0.0f) || def.hold.turn != glm::vec3(0.0f) || item->contains("hold")) {
+        nlohmann::ordered_json& h = (*item)["hold"];
+        if (!h.is_object()) h = nlohmann::ordered_json::object();
+        if (def.hold.point != glm::vec3(0.0f) || h.contains("point")) h["point"] = rounded(def.hold.point);
+        if (def.hold.turn != glm::vec3(0.0f)) h["turn"] = rounded(def.hold.turn);
+        else h.erase("turn");
+    }
+    nlohmann::ordered_json worn = nlohmann::ordered_json::object();
+    for (size_t s = 0; s < def.worn.size(); ++s) {
+        const ItemPlace& p = def.worn[s];
+        if (!p.set || (p.move == glm::vec3(0.0f) && p.turn == glm::vec3(0.0f))) continue;
+        worn[kSlotKeys[s]] = { { "move", rounded(p.move) }, { "turn", rounded(p.turn) } };
+    }
+    if (worn.empty()) item->erase("worn");
+    else (*item)["worn"] = worn;
+    // Written as the file is laid out by hand: one key of an item a line, its values on that line.
+    std::string out = "{\n";
+    bool firstTop = true;
+    for (auto it = data.begin(); it != data.end(); ++it) {
+        out += firstTop ? "" : ",\n";
+        firstTop = false;
+        out += "  " + nlohmann::ordered_json(it.key()).dump() + ": ";
+        if (it.key() != "items") {
+            out += it.value().dump();
+            continue;
+        }
+        out += "[\n";
+        for (size_t i = 0; i < it.value().size(); ++i) {
+            const nlohmann::ordered_json& j = it.value()[i];
+            if (!j.is_object()) {
+                out += "    " + j.dump();
+            } else {
+                out += "    {\n";
+                size_t k = 0;
+                for (auto f = j.begin(); f != j.end(); ++f, ++k) {
+                    std::string v = f.value().dump();
+                    // { "a": 1 } and [1, 2] with a space after each comma and colon, as written by hand
+                    std::string spaced;
+                    bool inString = false;
+                    for (size_t c = 0; c < v.size(); ++c) {
+                        const char ch = v[c];
+                        spaced += ch;
+                        if (ch == '"' && (c == 0 || v[c - 1] != '\\')) inString = !inString;
+                        if (!inString && (ch == ',' || ch == ':')) spaced += ' ';
+                        if (!inString && ch == '{' && v.size() > 2) spaced += ' ';
+                        if (!inString && c + 1 < v.size() && v[c + 1] == '}' && ch != '{') spaced += ' ';
+                    }
+                    out += "      " + nlohmann::ordered_json(f.key()).dump() + ": " + spaced + (k + 1 < j.size() ? ",\n" : "\n");
+                }
+                out += "    }";
+            }
+            out += i + 1 < it.value().size() ? ",\n" : "\n";
+        }
+        out += "  ]";
+    }
+    out += "\n}\n";
+    text = std::move(out);
     return true;
 }
 

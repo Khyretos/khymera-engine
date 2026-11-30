@@ -258,6 +258,40 @@ local function fenceLine(model, from, to, gapWidth)
   end
 end
 
+-- A loose prop (B.props.loose): a real physics object of the model's own shape, weight and material, that topples,
+-- breaks and can be carried. nil when it can't be (no pack, no breakables, a turned prop): place() it instead.
+local PROPS = (shared.balance.props or {}).loose or {}
+local propMaterials = {}
+local looseProps = {}
+shared.looseProps = looseProps -- tests
+local function looseProp(name, pos, yaw)
+  local spec = PROPS[name]
+  if not spec or not (breakable and breakable.box and materials and materials.define) then return nil end
+  local quarter = math.floor(((yaw or 0) % 360) / 90 + 0.5) % 4
+  if quarter % 2 == 1 then return nil end -- no turn on breakable.box yet
+  local path = A.path(name)
+  local model = path and models.load(path)
+  if not model then return nil end
+  local id = "prop_" .. name:lower()
+  if not propMaterials[id] then
+    local base = materials.get(spec.like) or {}
+    local def = { like = spec.like, density = spec.density or base.density, shell = spec.shell }
+    local ok, why = materials.define { [id] = def }
+    if not ok then print("game.lua: prop material " .. id .. ": " .. tostring(why)); return nil end
+    shared.materialFamily = shared.materialFamily or {}
+    shared.materialFamily[id] = ({ plastic = "stone", cardboard = "wood", concrete = "stone" })[spec.like] or spec.like
+    propMaterials[id] = true
+  end
+  local lo, hi = models.bounds(model)
+  local size = hi - lo
+  local mid = (lo + hi) * 0.5
+  local b, why = breakable.box { pos = Vec(pos.x + mid.x, pos.y + size.y * 0.5 + 0.01, pos.z + mid.z), size = size, model = model,
+    material = id, chunk = spec.chunk or math.max(0.08, math.min(size.x, size.y, size.z) * 0.8), arm = 3, seed = #looseProps + 1 }
+  if not b then print("game.lua: " .. name .. " stays put: " .. tostring(why)); return nil end
+  looseProps[#looseProps + 1] = { id = b, name = name, material = id }
+  return b
+end
+
 -- The props and fences of the level.
 for _, e in ipairs(lv.entities) do
   local pr = e.props or {}
@@ -270,7 +304,9 @@ for _, e in ipairs(lv.entities) do
     local opts = { stand = vecOf(pr.stand, Vec(1, 1, 1)), color = vecOf(pr.color, Vec(0.6, 0.6, 0.6)),
       material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras,
       hollow = tonumber(pr.hollow) }
-    local inst, _, body = place(pr.model, e.pos, e.yaw or 0, opts)
+    local inst, size, body
+    if not looseProp(pr.model, e.pos, e.yaw or 0) then inst, size, body = place(pr.model, e.pos, e.yaw or 0, opts) end
+    local _ = size
     -- The skip can be picked up and put down elsewhere (yard_kit.lua): it keeps how it was placed.
     if SITE.skip and (e.pos - SITE.skip):length() < 0.5 then
       shared.skipProp = { inst = inst, body = body, model = pr.model, yaw = e.yaw or 0, opts = opts }
@@ -281,6 +317,7 @@ for _, e in ipairs(lv.entities) do
   end
 end
 
+if #looseProps > 0 then print(("game.lua: %d props are loose physics objects (B.props.loose)"):format(#looseProps)) end
 if #missing > 0 then
   print(("game.lua: %d Synty model(s) not on this machine, boxes stand in: %s"):format(#missing,
     table.concat(missing, ", ")))

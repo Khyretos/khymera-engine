@@ -70,7 +70,7 @@ shared.cb.stagger = function(who, from, push, why)
     person.down(true)
     staggers[who] = { at = khy.time(), body = body }
   end
-  shared.cb.impact("cb_stagger", person.pos() + Vec(0, 1.4, 0), nil, math.min(1, (push or 4) / 8))
+  shared.cb.impact("cb_stagger", person.pos() + Vec(0, 1.4, 0), nil, math.min(1, (push or 4) / 8), who)
   return true
 end
 shared.cb.isStaggered = function(who) return staggers[who] ~= nil end
@@ -100,7 +100,7 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   if person.loseGrip then person.loseGrip() end
   person.down(true)
   downs[who] = { at = khy.time(), body = body, why = why }
-  shared.cb.impact("cb_knockout", me + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + (push or 6) / 16)) -- shake, impact frames, speed lines
+  shared.cb.impact("cb_knockout", me + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + (push or 6) / 16), who) -- shake, impact frames, speed lines
   -- The camera stays yours (Kees 2026-11-25 23:21: it never moves on its own): it follows the body, which
   -- Think keeps the feet on, and what is in the way is cut away round you. The old side camera held still
   -- while the body flew out of its view (cloud frame 2026-11-26, PROOF=c4throw: no player on screen).

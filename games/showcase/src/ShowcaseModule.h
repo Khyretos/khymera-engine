@@ -40,6 +40,7 @@
 
 #include "khy/ui/Page.h"
 
+#include <filesystem>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -372,6 +373,12 @@ private:
         khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
     };
     void loadItems();
+    std::string itemsFile() const;       // the project's data/items.json, else the program's copy
+    bool readItems();                    // m_items from itemsFile(); false (kept as it was) on a bad file
+    void reloadItemsIfChanged(float dt); // the file changed (the editor saved it): read again, looks and worn rebuilt
+    std::string m_itemsPath;
+    std::filesystem::file_time_type m_itemsTime{};
+    float m_itemsCheck = 0.5f;
     void buildLooks();
     void placeItems();              // the supply table's things, back where they started
     void clearWorldItems();

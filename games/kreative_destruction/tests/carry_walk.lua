@@ -1,0 +1,60 @@
+-- carry_walk.lua: a plank carried while walking and running (Kees 2026-11-30: "standing still it's fine, when you start
+-- walking the arms start flailing ... keep the piece static in front, like the sledgehammer"). A wall plank is freed and
+-- picked up, then he walks 2 s, runs 2 s and turns. TEST lines: how far the piece moved in the body's frame from frame
+-- to frame (the flail) and in all, and whether it is still held at the end. Runs on the plank hut
+-- (KHY_OPTION_HUT_MODEL=none); KHY_OPTION_SIDECAM=1 holds a camera beside him for the clip.
+local f, body = 0, nil
+local lastFacing, settled = nil, 0
+local hut = shared.hut
+local worstStep, spanLo, spanHi, last = 0, nil, nil, nil
+local function plank()
+  for _, n in ipairs(shared.nails.list) do
+    if n.out.z > 0.5 and n.pos.y > 0.9 and n.pos.y < 1.4 and not n.gone then return n end
+  end
+end
+local function inBody(p)
+  local me, fw = player.position(), player.facing()
+  fw = Vec(fw.x, 0, fw.z):normalized()
+  local right = Vec(-fw.z, 0, fw.x)
+  local d = p - me
+  return Vec(d:dot(right), d.y, d:dot(fw))
+end
+hook.Add("Think", "zz_carry_walk", function()
+  f = f + 1
+  if f == 30 then
+    local n = plank()
+    local bodies = breakable.release(hut.id, n.plank, Vec(0, 0, 0.6))
+    body = bodies and bodies[1]
+    player.teleport(Vec(n.pos.x + 0.2, 0, n.pos.z + 1.6), Vec(0, 0, -1))
+  end
+  if f == 70 and body then player.stow(true); print("TEST pick up: " .. tostring(carry.pickUp(body))) end
+  if f == 160 then player.steer(Vec(0, 0, 1), { slow = true }) end -- walk away from the hut (it stands at -z; a teleport
+  -- would leave the piece behind and drop it)
+  if f == 280 then player.steer(Vec(0.3, 0, 1)) end   -- run, turning (between the cones; a plank run into a cone breaks)
+  if f == 400 then player.steer(Vec(1, 0, 0.3)) end
+  if f == 470 then player.steer(nil) end
+  local p = carry.held and carry.held()
+  -- Measured only while he goes straight (30 frames after each turn): a turn swings the piece round with him over
+  -- B.carry.hold.turnRate, which is the turn, not a flail.
+  local fw = player.facing()
+  if lastFacing and (fw - lastFacing):length() > 0.01 then settled = 0 end
+  lastFacing = fw
+  settled = settled + 1
+  if f > 175 and f < 470 and p and settled > 30 then
+    local b = inBody(p.pos)
+    if last and settled > 31 then worstStep = math.max(worstStep, (b - last):length()) end
+    last = b
+    spanLo = spanLo and Vec(math.min(spanLo.x, b.x), math.min(spanLo.y, b.y), math.min(spanLo.z, b.z)) or b
+    spanHi = spanHi and Vec(math.max(spanHi.x, b.x), math.max(spanHi.y, b.y), math.max(spanHi.z, b.z)) or b
+  end
+  if khy.option("sidecam") and f > 160 then
+    local me, fw = player.position(), player.facing()
+    local right = Vec(-fw.z, 0, fw.x)
+    camera.hold(me + right * 2.2 + fw * 0.8 + Vec(0, 1.4, 0), me + fw * 0.3 + Vec(0, 1.0, 0), { blend = 0 })
+  end
+  if f == 475 then
+    local s = spanHi and (spanHi - spanLo) or Vec(0, 0, 0)
+    print(("TEST walking and running (straight stretches): worst move in a frame %.1f mm, the piece's range in the body x %.0f y %.0f z %.0f mm, still held %s")
+      :format(worstStep * 1000, s.x * 1000, s.y * 1000, s.z * 1000, tostring(carry.held() ~= nil)))
+  end
+end)

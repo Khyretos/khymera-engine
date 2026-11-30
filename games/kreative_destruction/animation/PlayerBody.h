@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <algorithm>
 
 #include "khy/AnimPlayer.h"
@@ -90,6 +91,9 @@ public:
               const khy::interact::Entry* interaction = nullptr);
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
+    // Where the held thing's editor settings ("still", "hold_pose") are read again while it is held, so saving them in
+    // the editor shows at once (khy::HoldInHand::follow).
+    void followInteraction(std::function<const khy::interact::Entry*()> source);
     void holdHand(int side);
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg; the sledgehammer is 5.5.
@@ -431,6 +435,7 @@ private:
     float heldInBody(const khy::Pose& pose) const;
     khy::Pose m_preLimit;
     std::vector<int> m_rightArm;
+    std::vector<int> m_leftArm; // the same for the left arm (a left-handed hold)
     uint64_t m_carryGuardFrames = 0;
     int m_crawlBone[4] = { -2, -2, -2, -2 };
     glm::vec3 m_crawlLast[4]{}, m_crawlVel[4]{};
@@ -593,7 +598,6 @@ private:
     float m_carryThumbAlong = 25.0f;
     glm::vec3 m_carrySlotEased[2]{};  // each hand's place on the carried piece, in its box, eased
     bool m_carrySlotSet[2] = { false, false };
-    float m_carrySlotSpeed = 0.6f;    // m/s a hand's place moves over the piece at most
     int m_carryUpK = -1;     // the carried box's axis taken as its height last frame (sticky, as across)
     int m_carryAcrossK = -1; // the carried box's axis taken as across the body last frame (kept until another is clearly more so)
     float m_carrySupination = 140.0f; // degrees a forearm may turn palm up under a carried piece (khy::ArmLimits::supination)

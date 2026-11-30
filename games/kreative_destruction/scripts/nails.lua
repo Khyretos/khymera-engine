@@ -98,20 +98,80 @@ local function at(pos, snap, kind)
   return best
 end
 
--- The pulled nail flies off, spinning, and is gone.
+-- The pulled nail flies off, spinning, and lands; it lies there until you pick it up.
 local flying = {}
+-- Nails lying about (pulled, landed): {inst, pos, kind, pay}. Walking over one puts it in your toolbelt (B.nails.collect
+-- .walk m), the magnet (tools.lua, kind "magnet") draws them in from further; in the toolbelt they pay when emptied into
+-- the skip (standing by it). S.toolbelt = {count, pay}.
+local loose = {}
+shared.looseNails = loose
+local C = N.collect or { walk = 0.6, emptyNear = 1.6, fly = 6 }
+local drawn = {} -- nails flying to the player (the magnet): {inst, pos, kind, pay}
+local function intoBelt(n)
+  S.toolbelt = S.toolbelt or { count = 0, pay = 0 }
+  S.toolbelt.count = S.toolbelt.count + 1
+  S.toolbelt.pay = S.toolbelt.pay + (n.pay or 0)
+  if n.inst then models.remove(n.inst) end
+  audio.event("impact.metal", { pos = player.position() + Vec(0, 1, 0), intensity = 0.15 })
+end
+-- shared.magnetPull(radius): every loose nail within radius flies to you (the magnet tool)
+shared.magnetPull = function(radius)
+  local me = player.position() + Vec(0, 1, 0)
+  local n = 0
+  for i = #loose, 1, -1 do
+    if (loose[i].pos - me):length() <= radius then drawn[#drawn + 1] = loose[i]; table.remove(loose, i); n = n + 1 end
+  end
+  return n
+end
+local function collectLoose(dt)
+  local me = player.position()
+  for i = #loose, 1, -1 do
+    local n = loose[i]
+    if (Vec(n.pos.x - me.x, 0, n.pos.z - me.z)):length() < C.walk and math.abs(n.pos.y - me.y) < 0.8 then
+      intoBelt(n); table.remove(loose, i)
+    end
+  end
+  local chest = me + Vec(0, 1, 0)
+  for i = #drawn, 1, -1 do
+    local n = drawn[i]
+    local to = chest - n.pos
+    local d = to:length()
+    if d < 0.25 then intoBelt(n); table.remove(drawn, i) else
+      n.pos = n.pos + to * math.min(1, C.fly * dt / d)
+      if n.inst then models.aim(n.inst, n.pos, to / d) end
+    end
+  end
+  -- by the skip: the toolbelt's nails go in, and pay
+  local tb = S.toolbelt
+  local eco = shared.economy
+  if tb and tb.count > 0 and eco and eco.bounds then
+    local lo, hi = eco.bounds()
+    if lo and hi then
+      local dx = math.max(lo.x - me.x, 0, me.x - hi.x)
+      local dz = math.max(lo.z - me.z, 0, me.z - hi.z)
+      if dx * dx + dz * dz < C.emptyNear * C.emptyNear then
+        S.money = (S.money or 0) + tb.pay
+        if shared.kaching then shared.kaching(tb.pay, (lo + hi) * 0.5 + Vec(0, 1, 0)) end
+        print(("nails.lua: %d nails into the skip: $%.2f"):format(tb.count, tb.pay))
+        hook.Run("NailsRecycled", tb.count, tb.pay)
+        S.toolbelt = { count = 0, pay = 0 }
+      end
+    end
+  end
+end
 local function pop(nail)
   nail.gone = true
   if nail.pin then breakable.unpin(nail.pin) end
   local side = Vec(math.random() - 0.5, 0, math.random() - 0.5)
   if nail.inst then
     flying[#flying + 1] = { inst = nail.inst, pos = nail.pos + nail.out * F(nail, "length"), vel = nail.out * N.pop.out + Vec(0, N.pop.up, 0) + side,
-                            dir = nail.out * -1, t = 0 }
+                            dir = nail.out * -1, t = 0, kind = nail.kind, pay = (nail.kind == "nail" and N.pay or F(nail, "pay")) or 0 }
     nail.inst = nil
   end
   audio.event("impact.metal", { pos = nail.pos, intensity = 0.35 })
-  -- a nail pays B.nails.pay (the Nail collector skill raises it); another kind its own pay
-  S.money = (S.money or 0) + ((nail.kind == "nail" and N.pay or F(nail, "pay")) or 0)
+  -- Kees 2026-11-30: "the nails are physical objects: pulled out they fall somewhere and you pick them up" (walk over
+  -- them, or the magnet), and they pay when you empty them into the skip: B.nails.pay (the Nail collector skill raises
+  -- it) for a nail, another kind its own pay.
   -- the plank comes away when its last nail is out
   local free = true
   for _, other in ipairs(byPlank[nail.plank] or {}) do
@@ -185,7 +245,21 @@ local function pinOn(p, deg, seconds)
     return
   end
   -- Head up, as the hand holds it anyway (head down took the wrist past its range: the hammer came out 30 cm off).
+  -- A nail above the shoulder (Kees 2026-11-30: "high nails almost break my wrist"): head up put the handle along the
+  -- raised forearm, the wrist bent back past its range. The hammer rolls on its side instead, the handle out toward the
+  -- holding hand's side, across the forearm as a hand holds it (B.nails.highRoll degrees at highSpan m over the shoulder).
   local v = up
+  if math.abs(n.out.y) <= 0.7 then
+    local over = n.pos.y - (player.position().y + (N.shoulder or 1.4))
+    local k = math.max(0, math.min(1, (over - (N.highFrom or 0.05)) / (N.highSpan or 0.4)))
+    if k > 0 then
+      local f = Vec(into.x, 0, into.z)
+      f = f * (1 / math.max(1e-3, f:length()))
+      local toHand = Vec(-f.z, 0, f.x) -- the right hand's side, seen facing the wall
+      local r = math.rad((N.highRoll or 75) * k)
+      v = up * math.cos(r) - toHand * math.sin(r) -- toward the head: away from the hand
+    end
+  end
   local a = math.rad(deg or 0)
   local headUp = v * math.cos(a) + into * math.sin(a)         -- the handle's line, toward the head
   local clawIn = into * math.cos(a) - v * math.sin(a)         -- the claw's side, into the wall
@@ -324,7 +398,8 @@ local function highlight()
     if hlNail and hlNail.inst then models.tint(hlNail.inst, F(hlNail, "tint")) end
     if nail.inst then models.tint(nail.inst, hlColor) end
     hlNail = nail
-    ui.rml(hlDoc, "name", HL.label == false and "" or (F(nail, "name") or nail.kind))
+    -- Kees 2026-11-30: the nail says how to pull it (hold aim with the claw hammer)
+    ui.rml(hlDoc, "name", HL.label == false and "" or ((F(nail, "name") or nail.kind) .. ' <prompt action="aim" label="Pull"/>'))
   end
   ui.property(hlDoc, "ring", "left", ("%.2f%%"):format(x * 100))
   ui.property(hlDoc, "ring", "top", ("%.2f%%"):format(y * 100))
@@ -371,11 +446,19 @@ think = function(dt)
     local spin = math.rad(N.pop.spin) * f.t
     local d = Vec(f.dir.x * math.cos(spin), math.sin(spin), f.dir.z * math.cos(spin))
     models.aim(f.inst, f.pos, d)
-    if f.t > N.pop.life or f.pos.y < 0 then
-      models.remove(f.inst)
+    -- it lands: on whatever is under it (a ray along this step), else on the ground, and lies there to be picked up
+    local step = f.vel * dt
+    local hit = step:length() > 1e-4 and physics.raycast(f.pos - step, step:normalized(), step:length() + 0.01)
+    if hit or f.pos.y < 0.01 or f.t > (N.pop.life or 1.2) * 4 then
+      local at = hit and hit.pos + Vec(0, 0.008, 0) or Vec(f.pos.x, 0.008, f.pos.z)
+      local lay = Vec(f.dir.x, 0, f.dir.z)
+      if lay:length() < 1e-3 then lay = Vec(1, 0, 0) end
+      models.aim(f.inst, at, lay:normalized())
+      loose[#loose + 1] = { inst = f.inst, pos = at, kind = f.kind, pay = f.pay }
       table.remove(flying, i)
     end
   end
+  collectLoose(dt)
   -- the pull
   local p = pulling
   if not p then return end

@@ -135,7 +135,42 @@ struct GripBlock {
 // point there). Empty when the hand shape has no such finger. -1: the thumb.
 std::vector<glm::vec3> ghostFinger(const Shape& shape, int finger, const std::vector<GripBlock>& blocks);
 
-// What a thing is for: its tags and its shapes.
+// One mesh part of a thing as the editor's Animations screen marks it (G157 A, Kees 2026-11-30: "see the parts that are
+// physical or animated like the wheels"): fixed with the body, physical (it turns on its own, a wheel on its axle), or
+// animated (an object animation turns it, a kickstand, a door, a lever). It turns about `pivot` along `axis`, model space.
+enum class PartKind { Fixed, Physical, Animated };
+const char* partKindName(PartKind kind);
+bool partKindFromName(const std::string& name, PartKind& out);
+struct Part {
+    std::string mesh; // the model's mesh part (its node name: "SM_Veh_Motorbike_01_Wheel_Front")
+    PartKind kind = PartKind::Fixed;
+    glm::vec3 pivot{ 0.0f }; // metres, model space
+    glm::vec3 axis{ 1.0f, 0.0f, 0.0f };
+};
+
+// An object animation (G157 B): keys over time, each turning the whole thing about `pivot` and parts about their own
+// pivots (degrees about the part's axis). "for": who plays it with the thing ("player", "npc"), and the rider's pose on
+// the thing at each key comes from the thing's points (the shapes) as they are at that key.
+struct ObjectKey {
+    float time = 0.0f;                     // seconds
+    glm::vec3 turnDegrees{ 0.0f };         // the whole thing: pitch, yaw, roll about the animation's pivot
+    glm::vec3 move{ 0.0f };                // and moved, metres
+    std::map<std::string, float> parts;    // mesh part -> degrees about its axis
+};
+// One object animation of a thing: its keys, who plays it with the thing, and whether it loops.
+struct ObjectAnim {
+    std::string name;                      // "get_on", "idle", "tip"
+    std::vector<std::string> forWhom;      // "player", "npc"
+    glm::vec3 pivot{ 0.0f };               // the whole thing turns about this (a wheel's ground contact)
+    bool loop = false;
+    std::vector<ObjectKey> keys;           // by time
+    // Seconds to the last key (0 without keys).
+    float length() const { return keys.empty() ? 0.0f : keys.back().time; }
+    // The pose at `t`: keys blended linearly (whole turn, move and each part's angle).
+    ObjectKey at(float t) const;
+};
+
+// What a thing is for: its tags, its shapes, its parts and its object animations.
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;
@@ -144,13 +179,27 @@ struct Entry {
     glm::vec3 forward{ 0.0f };
     glm::vec3 up{ 0.0f };
     std::vector<GripBlock> gripBlocks; // blocks the fingers stop on, besides the first grab point's handle
+    // Bones that keep still while the thing is held ("still" in the file, Kees 2026-11-30: running with a hammer made the
+    // arm fling about): they keep the holder's standing pose instead of the walk's and run's swing. Bone names as the
+    // rig names them (any spelling canonicalBoneName matches). Set in the editor (Animation Studio, Hold).
+    std::vector<std::string> stillBones;
+    // The holder's arm as it holds this (Kees 2026-11-30: "edit the hammer's idle in the pose editor"): per bone (any
+    // spelling boneOfKey reads), a turn in degrees (pitch, yaw, roll) on top of how the body holds it, in the bone's own
+    // axes. The Animation Studio's Hold in hand sets them; the game's player turns the bones the same. "hold_pose".
+    std::map<std::string, glm::vec3> holdPose;
+    std::vector<Part> parts;          // the Animations screen's marks ("parts")
+    std::vector<ObjectAnim> anims;    // its object animations ("anims")
+    // The mark on mesh part `mesh`, or null when it has none.
+    const Part* part(const std::string& mesh) const;
+    // The object animation called `name`, or null.
+    const ObjectAnim* anim(const std::string& name) const;
 
     // True when the entry has the tag.
     bool hasTag(const std::string& tag) const;
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && parts.empty() && anims.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

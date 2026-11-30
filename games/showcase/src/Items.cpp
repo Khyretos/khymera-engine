@@ -22,6 +22,7 @@
 #include "khy/DataFile.h"
 #include "khy/Log.h"
 #include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <iterator>
 #include <string_view>
@@ -29,6 +30,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
@@ -51,13 +53,53 @@ const glm::vec3 kSteel(0.62f, 0.64f, 0.68f), kGunMetal(0.18f, 0.19f, 0.21f), kWo
 
 } // namespace
 
-void ShowcaseModule::loadItems() {
+// The open project's data/items.json first (the editor's KHY_PROJECT_DIR, where Animation Studio > Items saves: a
+// change there is seen while the game runs, reloadItemsIfChanged), else the copy next to the program.
+std::string ShowcaseModule::itemsFile() const {
+    if (auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr) {
+        const std::string folder = scripts->projectFolder();
+        std::error_code ec;
+        if (!folder.empty() && std::filesystem::is_regular_file(std::filesystem::path(folder) / "data" / "items.json", ec))
+            return (std::filesystem::path(folder) / "data" / "items.json").string();
+    }
     const char* base = khy::runtimeBasePath();
-    const std::string path = std::string(base ? base : "") + "data/items.json";
+    return std::string(base ? base : "") + "data/items.json";
+}
+
+bool ShowcaseModule::readItems() {
+    const std::string path = itemsFile();
     nlohmann::json data;
     std::string error;
-    if (!khy::datafile::loadFile(path, data, &error) || !m_items.load(data, &error))
+    khy::ItemCatalog items;
+    std::error_code ec;
+    m_itemsPath = path;
+    m_itemsTime = std::filesystem::last_write_time(path, ec);
+    if (!khy::datafile::loadFile(path, data, &error) || !items.load(data, &error)) {
         khy::log::get(name())->warn("items: {} ({})", error, path);
+        return false;
+    }
+    m_items = std::move(items);
+    return true;
+}
+
+// Animation Studio > Items saved a change (the hand's turn, where it sits worn): the looks and what is worn again,
+// while the game runs, as a script reloads.
+void ShowcaseModule::reloadItemsIfChanged(float dt) {
+    m_itemsCheck -= dt;
+    if (m_itemsCheck > 0.0f || m_itemsPath.empty()) return;
+    m_itemsCheck = 0.5f;
+    const std::string path = itemsFile();
+    std::error_code ec;
+    const auto t = std::filesystem::last_write_time(path, ec);
+    if (path == m_itemsPath && (ec || t == m_itemsTime)) return;
+    if (!readItems()) return;
+    buildLooks();
+    syncEquipment();
+    khy::log::get(name())->info("items: {} read again", m_itemsPath);
+}
+
+void ShowcaseModule::loadItems() {
+    readItems();
     m_itemBatch = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_equipBatch = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     buildLooks();
@@ -196,6 +238,8 @@ void ShowcaseModule::buildLooks() {
             e.worn[static_cast<size_t>(s)] = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.08f, out + 0.02f)) * hip * glm::translate(glm::mat4(1.0f), -centre);
         // On the head: item Y (up) along the socket's Z (up), item -Z (the front) along its Y (forward).
         e.worn[static_cast<size_t>(khy::EquipSlot::Head)] = turn(90.0f, glm::vec3(1, 0, 0));
+        // Where the editor moved and turned it in each slot (items.json "worn", Animation Studio > Items).
+        for (size_t s = 0; s < khy::kEquipSlots; ++s) e.worn[s] = def.wornFrame(static_cast<khy::EquipSlot>(s), e.worn[s]);
     }
 }
 

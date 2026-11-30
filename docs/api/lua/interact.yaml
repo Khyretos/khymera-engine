@@ -34,6 +34,37 @@ functions:
   - {name: radius, type: number, doc: "Metres"}
   - {name: tag, type: string, optional: true, doc: "Only things with this tag"}
   returns: [{name: insts, type: table, doc: "Instance ids, nearest first"}]
+- name: play
+  tip: Plays a model's own animation (get_on, idle, open) made in the Animations screen.
+  doc: Turns its parts on their pivots. A one-shot stays at its last key until interact.stop; a speed below 0 plays backwards from the end.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: name, type: string, doc: "The animation's name"}
+  - {name: settings, type: table, optional: true, doc: "{loop = true, speed = -1}; loop defaults to the animation's own"}
+  returns: [{name: seconds, type: number, doc: "The animation's length"}]
+  errors: ["not a model instance", "this thing has no animation of that name", "physics moves this copy's shape already"]
+- name: stop
+  tip: Puts a model that interact.play moved back to its own shape.
+  doc: Does nothing when no animation plays on it.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  errors: ["not a model instance"]
+- name: playing
+  tip: The animation playing on a model - its name, seconds in and whether it finished.
+  doc: Nothing comes back while none plays.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  returns: [{name: name, type: string, doc: "The animation, or nil"}, {name: seconds, type: number, doc: "Seconds in"}, {name: finished, type: boolean, doc: "A one-shot is at its end"}]
+  errors: ["not a model instance"]
+- name: anims
+  tip: A model's own animations - name, length, loop and who plays it.
+  doc: |
+    A list of tables {name, length, loop, for} in the file's order; for lists who plays it with the thing
+    ("player", "npc"). Empty when the thing has none.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  returns: [{name: anims, type: table, doc: "The animations"}]
+  errors: ["not a model instance"]
 - name: points
   tip: A model's shapes where they are now - name, kind, pos, forward, up, half size, hand.
   doc: |
