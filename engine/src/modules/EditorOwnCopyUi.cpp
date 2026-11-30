@@ -125,6 +125,7 @@ void EditorModule::ownCopyWindow() {
     gui::endPopup();
 }
 
+// Learned from (idea only, no code copied): Godot's "Handling quit requests", https://docs.godotengine.org/en/stable/tutorials/inputs/handling_quit_requests.html
 // Closing with unsaved changes (Kees's PC 2026-11-30: the close button quit at once with 2 unsaved changes). As Godot,
 // Unity and Blender do: the window stays open and asks. True when it asked (the window stays open).
 bool EditorModule::askBeforeClose() {

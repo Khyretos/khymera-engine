@@ -175,6 +175,7 @@ public:
     // Ends the run loop after this frame, as closing the window would
     // (a demo's scripted tour finishing, a Quit button).
     void requestClose() { m_shouldClose = true; }
+    // Learned from (idea only, no code copied): Godot's "Handling quit requests", https://docs.godotengine.org/en/stable/tutorials/inputs/handling_quit_requests.html
     // Asked when the user closes the window (the desktop's close button, Alt+F4, the compositor's close): true keeps
     // it open, as the editor does to ask about unsaved changes first (Godot and Unity ask the same). requestClose,
     // postQuit and a terminal's Ctrl+C are not asked.
