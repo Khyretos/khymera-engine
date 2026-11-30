@@ -184,7 +184,7 @@ public:
     // RigidWorld::jointValue: what it does is written there (khy/RigidWorld.h).
     virtual float jointValue([[maybe_unused]] JointId id) const { return {}; }
     // RigidWorld::jointForce: what it does is written there (khy/RigidWorld.h).
-    virtual glm::vec3 jointForce([[maybe_unused]] JointId id) const { return glm::vec3(0.0f); }
+    virtual glm::vec3 jointForce([[maybe_unused]] JointId id) const { return {}; }
     // RigidWorld::hasJoint: what it does is written there (khy/RigidWorld.h).
     virtual bool hasJoint([[maybe_unused]] JointId id) const { return {}; }
     // RigidWorld::jointCount: what it does is written there (khy/RigidWorld.h).
@@ -239,6 +239,8 @@ public:
     virtual bool capsuleFits([[maybe_unused]] const glm::vec3& feet, [[maybe_unused]] float height, [[maybe_unused]] float radius) const { return {}; }
     // RigidWorld::sweepCapsule: what it does is written there (khy/RigidWorld.h).
     virtual ShapeHit sweepCapsule([[maybe_unused]] const glm::vec3& a0, [[maybe_unused]] const glm::vec3& b0, [[maybe_unused]] const glm::vec3& a1, [[maybe_unused]] const glm::vec3& b1, [[maybe_unused]] float radius, [[maybe_unused]] int steps, [[maybe_unused]] const std::function<bool(BodyId, Motion)>& accept) const { return {}; }
+    // RigidWorld::castConvex: what it does is written there (khy/RigidWorld.h).
+    virtual ShapeHit castConvex(const std::vector<glm::vec3>& points, const glm::vec3& move, const std::function<bool(BodyId, Motion)>& accept) const = 0;
     // RigidWorld::addCloth: what it does is written there (khy/RigidWorld.h).
     virtual ClothId addCloth([[maybe_unused]] const ClothDesc& desc) { return {}; }
     // RigidWorld::removeCloth: what it does is written there (khy/RigidWorld.h).
@@ -468,6 +470,7 @@ inline auto RigidWorld::characterState(CharacterId id) const -> CharacterState {
 inline auto RigidWorld::setCharacterState(CharacterId id, const CharacterState& state) -> void { return m->setCharacterState(id, state); }
 inline auto RigidWorld::capsuleFits(const glm::vec3& feet, float height, float radius) const -> bool { return m->capsuleFits(feet, height, radius); }
 inline auto RigidWorld::sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius, int steps, const std::function<bool(BodyId, Motion)>& accept) const -> ShapeHit { return m->sweepCapsule(a0, b0, a1, b1, radius, steps, accept); }
+inline auto RigidWorld::castConvex(const std::vector<glm::vec3>& points, const glm::vec3& move, const std::function<bool(BodyId, Motion)>& accept) const -> ShapeHit { return m->castConvex(points, move, accept); }
 inline auto RigidWorld::addCloth(const ClothDesc& desc) -> ClothId { return m->addCloth(desc); }
 inline auto RigidWorld::removeCloth(ClothId id) -> void { return m->removeCloth(id); }
 inline auto RigidWorld::clothCount() const -> size_t { return m->clothCount(); }

@@ -316,7 +316,11 @@ bool StairGait::planStep(int i, float speed, bool force) {
         const float hipY = 0.5f * (front.floor + landY) + walkHip - m_s.stepCrouch;
         const glm::vec3 target = m_origin + m_dir * s + right * (side * m_s.halfWidth) + glm::vec3(0.0f, landY + m_s.ankleHeight - m_origin.y, 0.0f);
         // Within the leg's reach from where the hip will be when it lands.
-        const glm::vec3 hip = m_origin + m_dir * (speed * D) + right * (side * m_s.halfWidth) + glm::vec3(0.0f, hipY - m_origin.y, 0.0f);
+        // (where the body will be, by its own pace: the player's wish leads the steps' timing, but a body setting off up the
+        // stairs at 0.3 m/s with the wish at 1.6 put the first foot 68 cm ahead and two treads up, and the hips came down
+        // 28 cm in two frames to reach it as it landed, the stairs proof 2026-11-30 f169. A nearer tread instead.)
+        const float bodyGoes = std::min(speed, m_bodySpeed + 0.5f * m_s.startAccel * D) * D;
+        const glm::vec3 hip = m_origin + m_dir * bodyGoes + right * (side * m_s.halfWidth) + glm::vec3(0.0f, hipY - m_origin.y, 0.0f);
         if (!force && glm::length(target - hip) > m_s.maxReach * m_s.legLength) {
             if (k > 0) ++m_stats.nearer;
             continue;
@@ -391,6 +395,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     // The pace the steps are planned for: the body's or the player's wish, whichever is more (starting, the legs go first;
     // stopping, they still catch the body).
     m_speed += (std::max({ 0.0f, glm::dot(v, m_dir), glm::dot(intent, m_dir) }) - m_speed) * fade(dt, 8.0f);
+    m_bodySpeed = std::max(0.0f, glm::dot(v, m_dir));
     profile(m_origin, m_dir, ground);
 
     // Stairs here: a riser near the body or between the feet.

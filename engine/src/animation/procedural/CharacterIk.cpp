@@ -8,6 +8,7 @@
 #include "Balance.h"
 #include "khy/AnimEdits.h"
 #include "khy/AnimRig.h"
+#include "khy/ModelAsset.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -82,6 +83,59 @@ float wrapDegrees(float d) {
     return d - 180.0f;
 }
 
+// The sole of a foot from the mesh (CharacterIk::Sole): the vertices skinned mostly to the foot bone or any bone under it (the
+// ball, the toes), at rest; of those, the ones within kSoleSkin of the lowest are the sole, each in its own bone's space.
+CharacterIk::Sole fitSole(const ModelData& model, int footBone) {
+    constexpr float kSoleSkin = 0.015f; // m over the lowest vertex still counts as the sole (a sole's rounded edge)
+    CharacterIk::Sole out;
+    const size_t nb = model.bones.size();
+    if (footBone < 0 || static_cast<size_t>(footBone) >= nb || model.meshes.empty()) return out;
+    std::vector<char> under(nb, 0);
+    for (size_t b = 0; b < nb; ++b)
+        for (int cur = static_cast<int>(b); cur >= 0; cur = model.bones[static_cast<size_t>(cur)].parent)
+            if (cur == footBone) {
+                under[b] = 1;
+                break;
+            }
+    std::vector<glm::mat4> rest(nb), locals(nb);
+    for (size_t b = 0; b < nb; ++b) {
+        locals[b] = model.bones[b].localRest;
+        rest[b] = model.bones[b].parent >= 0 ? rest[static_cast<size_t>(model.bones[b].parent)] * locals[b] : locals[b];
+    }
+    const std::vector<glm::mat4> skin = computeSkinMatrices(model, locals);
+    std::vector<std::pair<glm::vec3, int>> pts;
+    float lowest = 1e9f;
+    for (const ModelMesh& mesh : model.meshes)
+        for (const ModelVertex& v : mesh.vertices) {
+            int best = 0;
+            for (int k = 1; k < 4; ++k)
+                if (v.weights[k] > v.weights[best]) best = k;
+            if (v.weights[best] <= 0.0f || v.joints[best] >= nb || !under[v.joints[best]]) continue;
+            glm::vec3 pos, nrm;
+            skinVertex(v, skin, pos, nrm);
+            pts.emplace_back(pos, static_cast<int>(v.joints[best]));
+            lowest = std::min(lowest, pos.y);
+        }
+    const glm::vec3 fwd = modelForward(model);
+    float a0 = 1e9f, a1 = -1e9f;
+    for (const auto& [p, bone] : pts) {
+        if (p.y > lowest + kSoleSkin) continue;
+        bool dup = false; // (a seam's vertices twice)
+        for (size_t k = 0; k < out.points.size() && !dup; ++k)
+            dup = glm::length(glm::vec3(rest[static_cast<size_t>(out.bones[k])] * glm::vec4(out.points[k], 1.0f)) - p) < 1e-4f;
+        if (dup) continue;
+        out.points.push_back(glm::vec3(glm::inverse(rest[static_cast<size_t>(bone)]) * glm::vec4(p, 1.0f)));
+        out.bones.push_back(bone);
+        const float a = glm::dot(p, fwd);
+        out.along.push_back(a);
+        a0 = std::min(a0, a);
+        a1 = std::max(a1, a);
+    }
+    if (out.points.size() < 4) return CharacterIk::Sole{};
+    for (float& a : out.along) a = (a - a0) / std::max(1e-4f, a1 - a0);
+    out.valid = true;
+    return out;
+}
 } // namespace
 
 CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned) : CharacterIk(rig, skinned, Settings{}) {}
@@ -96,6 +150,7 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
     m_arm[Right] = makeHumanArm(rig, armR, armL);
     const ModelData& shape = skinned && skinned->bones.size() == rig.bones.size() ? *skinned : rig;
     m_body = BodyShape::fit(shape);
+    for (int i = 0; i < 2; ++i) m_sole[i] = fitSole(shape, m_leg[i].end);
     m_spine[0] = findBone(rig, "spine_01");
     m_spine[1] = findBone(rig, "spine_02");
     m_spine[2] = findBone(rig, "spine_03");
@@ -450,6 +505,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
     }
     plantFeet(rig, pose, toModel);
     bendToes(rig, pose, toWorld, ground, dt);
+    soleOnTop(rig, pose, toWorld, dt);
     {
         // How fast the body turns (Steady::turnFrom: the arms steady in a fast turn).
         const glm::vec3 f = glm::mat3(toWorld) * m_forward;
@@ -1549,6 +1605,93 @@ void CharacterIk::placeHands(const ModelData& rig, Pose& pose, const glm::mat4& 
             solveHumanArm(rig, pose, m_arm[i], goal, m_body, a, &m_avoid[i], m_s.arm);
         } else if (m_body.valid()) solveHumanArm(rig, pose, m_arm[i], goal, m_body, m_s.avoid, &m_avoid[i], m_s.arm);
         else solveHumanArm(rig, pose, m_arm[i], goal, m_s.arm);
+    }
+}
+
+glm::vec3 CharacterIk::solePoint(Side s, int k, const std::vector<glm::mat4>& model) const {
+    const Sole& sole = m_sole[s];
+    if (!sole.valid || k < 0 || static_cast<size_t>(k) >= sole.points.size()) return glm::vec3(0.0f);
+    const size_t bone = static_cast<size_t>(sole.bones[static_cast<size_t>(k)]);
+    if (bone >= model.size()) return glm::vec3(0.0f);
+    return glm::vec3(model[bone] * glm::vec4(sole.points[static_cast<size_t>(k)], 1.0f));
+}
+
+// Kees 2026-11-30 ("the heel ... clipping a little bit through the stairs"): every standing foot's sole, cast down as one
+// convex hull from soleMaxLift over it, rests on the first thing it touches, less solePress. The feet were put by a few rays
+// along each foot's middle (FootPlacer) or a profile along the walk (StairGait); a sole across a stair's edge with its ball
+// over the tread below sank its heel 3 cm into the tread above (the jump proof, standing on the stairs, f700-790).
+void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt) {
+    if (!m_soleCast) {
+        m_soleLift[0] = m_soleLift[1] = m_solePitch[0] = m_solePitch[1] = 0.0f;
+        return;
+    }
+    std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::mat4 toModel = glm::inverse(toWorld);
+    const glm::vec3 upModel = glm::normalize(glm::mat3(toModel) * glm::vec3(0.0f, 1.0f, 0.0f));
+    const float ease = dt > 0.0f ? std::exp(-0.69314718f * dt / std::max(1e-3f, m_s.soleDropHalfLife)) : 0.0f;
+    auto follow = [&](float& v, float want) { v = (want >= v || dt <= 0.0f) ? want : want + (v - want) * ease; };
+    std::vector<glm::vec3> part[2];
+    for (int i = 0; i < 2; ++i) {
+        const Side side = static_cast<Side>(i);
+        const Sole& sole = m_sole[i];
+        const bool standing = m_leg[i].valid() && sole.valid && m_groundW > 0.5f && m_footW[i] <= 0.0f &&
+                              (m_stair.weight() > 0.5f ? m_stair.foot(i).planted : footDown(side) && !footStepping(side));
+        const TwoBoneChain& leg = m_leg[i];
+        const size_t end = static_cast<size_t>(leg.end);
+        float rise[2] = { 0.0f, 0.0f };   // heel half, ball half: how far up each must go
+        glm::vec3 mid[2] = { glm::vec3(0.0f), glm::vec3(0.0f) };
+        if (standing) {
+            const float ankleY = (toWorld * world[end])[3].y;
+            for (int h = 0; h < 2; ++h) part[h].clear();
+            for (size_t k = 0; k < sole.points.size(); ++k) {
+                const int h = sole.along[k] < 0.5f ? 0 : 1;
+                const glm::vec3 m = solePoint(side, static_cast<int>(k), world);
+                mid[h] += m;
+                part[h].push_back(glm::vec3(toWorld * glm::vec4(m, 1.0f)));
+            }
+            for (int h = 0; h < 2; ++h) {
+                if (part[h].empty()) continue;
+                mid[h] /= static_cast<float>(part[h].size());
+                // From soleMaxLift over the ankle: a heel already inside the tread above (its ankle still over that
+                // tread's top) is found from outside it; higher is the next riser, which a step solves, not a lift.
+                float low = part[h][0].y;
+                for (const glm::vec3& q : part[h]) low = std::min(low, q.y);
+                const float above = std::clamp(ankleY - low, 0.0f, 0.25f) + m_s.soleMaxLift;
+                rise[h] = std::max(0.0f, m_soleCast(part[h], above) - m_s.solePress);
+            }
+        }
+        // The lower half's need lifts the foot; the rest turns it about that half (heel up on an edge, ball down on the tread
+        // below: how a foot meets a stair going down), within the ankle's reach.
+        const int pivot = rise[0] <= rise[1] ? 0 : 1;
+        const float span = glm::length(mid[1] - mid[0]);
+        float pitchWant = 0.0f;
+        if (span > 0.02f) pitchWant = std::asin(std::clamp((rise[1 - pivot] - rise[pivot]) / span, 0.0f, std::sin(m_s.soleMaxPitch)));
+        follow(m_soleLift[i], rise[pivot]);
+        follow(m_solePitch[i], pitchWant);
+        if (m_soleLift[i] < 1e-4f && m_solePitch[i] < 1e-4f) continue;
+        const glm::quat footModel = rotationOf(world[end]);
+        const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]), knee = positionOf(world[static_cast<size_t>(leg.lower)]);
+        const glm::vec3 ankle = positionOf(world[end]);
+        glm::quat turn(1, 0, 0, 0);
+        glm::vec3 about = ankle;
+        if (m_solePitch[i] > 1e-4f && span > 0.02f) {
+            about = mid[pivot];
+            const glm::vec3 toHigh = mid[1 - pivot] - mid[pivot];
+            glm::vec3 axis = glm::cross(toHigh, upModel);
+            if (glm::length(axis) > 1e-5f) {
+                axis = glm::normalize(axis);
+                turn = glm::angleAxis(m_solePitch[i], axis);
+                if (glm::dot(turn * toHigh, upModel) < glm::dot(toHigh, upModel)) turn = glm::angleAxis(-m_solePitch[i], axis);
+            }
+        }
+        const glm::vec3 goal = about + turn * (ankle - about) + glm::mat3(toModel) * glm::vec3(0.0f, m_soleLift[i], 0.0f);
+        glm::vec3 bend = knee - (hip + ankle) * 0.5f;
+        if (glm::length(bend) < 1e-3f) bend = m_forward;
+        solveTwoBone(rig, pose, leg, goal, knee + glm::normalize(bend) * 0.5f, 1.0f, world);
+        const int fp = rig.bones[end].parent;
+        const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
+        pose[end].r = glm::normalize(glm::inverse(parentModel) * (turn * footModel));
+        world = poseToModel(rig, pose);
     }
 }
 

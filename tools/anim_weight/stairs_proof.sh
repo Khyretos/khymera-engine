@@ -13,6 +13,8 @@
 # and with an old one stairs-proof-old-vs-new.mp4, the two side by side (same script, same frames).
 # KHY_PROOF_START=jumpproof runs the jump proof instead (walk.lua START=jumpproof: the three jumps standing, walking and
 # sprinting, onto and off the stairs; KHY_PROOF_FRAMES=1400 covers it); the report then lists each landing too.
+# KHY_PROOF_CAM=feet films close on the feet from the side (a sole on a stair's edge), without the panels. The third argument may also be a
+# script that sets an env switch and runs the same walk_demo (e.g. KHY_NO_SOLE_CAST=1) for an old run from one build.
 # Needs ffmpeg and python3 with Pillow. KHY_WINDOW (default 960x540) sets the size; KHY_PROOF_FRAMES
 # (default 4800, 80 s) how long it runs. Software-drawn on a machine without a GPU it takes long:
 # on a PC with a GPU, add KHY_PROOF_WINDOWED=1 to watch it in a window.
@@ -32,7 +34,7 @@ record() { # record NAME PROGRAM
     : > "$dir.shots"
     for ((f = 2; f < frames; f += 2)); do printf '%d:%s/%05d.png,' "$f" "$dir-frames" "$f" >> "$dir.shots"; done
     local run=(env KHY_FIXED_DT=60 KHY_WINDOW="$size" KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_QUIT_AT_FRAME="$frames" KHY_SHOTS="@$dir.shots"
-               KHY_OPTION_TOUR=1 KHY_OPTION_START="${KHY_PROOF_START:-stairsproof}" KHY_OPTION_SKIN="${KHY_OPTION_SKIN:-0}"
+               KHY_OPTION_TOUR=1 KHY_OPTION_START="${KHY_PROOF_START:-stairsproof}" KHY_OPTION_SKIN="${KHY_OPTION_SKIN:-0}" KHY_OPTION_PROOFCAM="${KHY_PROOF_CAM:-}" KHY_HIDE_UI="${KHY_PROOF_CAM:+1}"
                KHY_VERIFY_MOTION=1 KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1 "$exe")
     if [ -n "${KHY_PROOF_WINDOWED:-}" ]; then
         (cd "$(dirname "$exe")/.." && "${run[@]}") > "$dir.log" 2>&1 || true

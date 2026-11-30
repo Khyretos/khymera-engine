@@ -19,6 +19,8 @@ The checks, per frame on the ground:
   the start). Below 0.82 on every standing foot for 6 frames (0.1 s) or more is a squat: no leg
   carries the body near straight (Kees: "hips over the support foot").
 - sunk: a standing foot's ball more than 2 cm under the ground under its toe (a foot in a tread).
+- sole: a standing foot's sole (every sole vertex of the mesh: CharacterIk::sole) more than 5 mm into
+  what is under it (a heel through a stair's edge; Kees allows half a millimetre of "pressure").
 - jump: the pelvis moving more than 4 cm up or down in one frame, or its vertical acceleration
   over 60 m/s^2 (a pop).
 - verifier: every problem the engine's motion verifier (khy/MotionVerifier.h) logged: joints
@@ -34,12 +36,15 @@ import statistics
 import sys
 
 TRACE = re.compile(r"stair trace: f (\d+) cap (\S+) drawn (\S+) z (\S+) v (\S+) sw (\S+) pelvis (\S+) drop \S+ t (\S+) (\S+)(.*)")
-FOOT = re.compile(r"\| ([LR]) a (\S+) (\S+) (\S+) b (\S+) (\S+) t (\S+) (\S+) g (\S+) d (\d)")
+FOOT = re.compile(r"\| ([LR]) a (\S+) (\S+) (\S+) b (\S+) (\S+) t (\S+) (\S+) g (\S+) d (\d)(?: L \d+ sole (\S+) (\S+))?")
 MARK = re.compile(r"walk: proof (.+) at ([0-9.]+) s")
 SHOT = re.compile(r"frame (\d+): screenshot")
 VERIFY = re.compile(r"motion verifier at ([0-9.]+) s \([^)]*\): (.*) \[frame")
 SQUAT_SHARE, SQUAT_FRAMES = 0.82, 6
 SUNK_M, JUMP_M, ACCEL = 0.02, 0.04, 60.0
+# A standing sole deeper than this in what is under it (Kees 2026-11-30: half a millimetre of "pressure" is fine; past it a
+# heel through a stair's edge). Every sole vertex of the mesh.
+SOLE_M = 0.005
 
 
 SHOTS = {}  # the game's frame of a screenshot -> the trace frame logged last before it
@@ -76,7 +81,8 @@ def parse(path):
                 # Standing: the clip has it down and, on stairs, the stair gait has it planted (a clip's
                 # foot-down under a stepped swing is a foot in the air).
                 down = fm.group(10) == "1" and (sw < 0.5 or swing[side] < 0.0)
-                f["feet"][side] = {"ay": float(fm.group(3)), "by": float(fm.group(5)), "g": float(fm.group(9)), "down": down}
+                f["feet"][side] = {"ay": float(fm.group(3)), "by": float(fm.group(5)), "g": float(fm.group(9)), "down": down,
+                                   "sole": float(fm.group(11)) if fm.group(11) else 0.0, "soleAt": float(fm.group(12)) if fm.group(12) else -1.0}
             frames.append(f)
     return frames
 
@@ -102,6 +108,10 @@ def check(frames):
         for side, ft in f["feet"].items():
             if ft["down"] and ft["by"] < ft["g"] - SUNK_M:
                 f["problems"].append(f"sunk: {side} foot {100 * (ft['g'] - ft['by']):.0f} cm in the ground")
+            if ft["down"] and ft["sole"] > SOLE_M:
+                a = ft["soleAt"]
+                at = "sole" if a < 0 else "heel" if a < 0.3 else "toe" if a > 0.7 else "middle of the sole"
+                f["problems"].append(f"sole: {side} {at} {1000 * ft['sole']:.0f} mm in what it stands on")
         if i >= 2 and frames[i - 1]["f"] == f["f"] - 1 and frames[i - 2]["f"] == f["f"] - 2:
             d = f["pelvis"] - frames[i - 1]["pelvis"]
             acc = (f["pelvis"] - 2 * frames[i - 1]["pelvis"] + frames[i - 2]["pelvis"]) * 3600.0
@@ -143,8 +153,8 @@ def write(frames, stand, out):
         rows.append((curName, cur))
     lines = ["# Stairs proof", "",
              f"Standing on flat ground, the pelvis is {stand:.3f} m over the ankles (the reference for squat).", "",
-             "| # | part | frames | time | lowest hips share | squat | sunk | jump | verifier |", "|---|---|---|---|---|---|---|---|---|"]
-    total = {"squat": 0, "sunk": 0, "jump": 0, "verifier": 0}
+             "| # | part | frames | time | lowest hips share | squat | sunk | sole | jump | verifier |", "|---|---|---|---|---|---|---|---|---|---|"]
+    total = {"squat": 0, "sunk": 0, "sole": 0, "jump": 0, "verifier": 0}
     for n, (name, fs) in enumerate(rows, 1):
         if name == "start":
             continue
@@ -153,7 +163,7 @@ def write(frames, stand, out):
             total[k] += c[k]
         low = min((f["share"] for f in fs if f["share"] is not None), default=None)
         lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / 60:.1f}-{(fs[-1]['f'] - first) / 60:.1f} s | "
-                     f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['jump']} | {c['verifier']} |")
+                     f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['sole']} | {c['jump']} | {c['verifier']} |")
     # Jumps (the jump proof): each time the controller is off the ground for 8 frames or more, the landing after it. The GMB
     # landing (gmb.io/jump: absorb with the knees and hips, the landing looks like the start position): the hips come down
     # to between 0.65 and 0.92 of standing in the 0.5 s after touch-down. Over 0.92: a stiff landing; under 0.65: a collapse.
@@ -177,7 +187,7 @@ def write(frames, stand, out):
         lines += ["", "## Landings", "", "| frame | time | part | in the air | lowest hips share after | verdict |", "|---|---|---|---|---|---|"]
         for f, n, low, verdict in land:
             lines.append(f"| {f['f']} | {(f['f'] - first) / 60:.2f} s | {f['part']} | {n} frames | {'' if low is None else f'{low:.2f}'} | {verdict} |")
-    lines += ["", f"Frames with a problem (after the start): squat {total['squat']}, sunk {total['sunk']}, jump {total['jump']}, verifier {total['verifier']}.", "",
+    lines += ["", f"Frames with a problem (after the start): squat {total['squat']}, sunk {total['sunk']}, sole {total['sole']}, jump {total['jump']}, verifier {total['verifier']}.", "",
               "## Every problem", ""]
     for f in frames:
         if f["part"] != "start" and f["problems"]:
@@ -227,4 +237,4 @@ if __name__ == "__main__":
     t = write(fr, st, a.out)
     if a.frames:
         annotate(fr, a.frames, a.title)
-    print(f"{a.out}/report.md: squat {t['squat']}, sunk {t['sunk']}, jump {t['jump']}, verifier {t['verifier']} frames")
+    print(f"{a.out}/report.md: squat {t['squat']}, sunk {t['sunk']}, sole {t['sole']}, jump {t['jump']}, verifier {t['verifier']} frames")

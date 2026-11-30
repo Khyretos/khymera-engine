@@ -1543,7 +1543,10 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     }
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), drawnFeet), glm::radians(yaw), glm::vec3(0, 1, 0)));
     // Touch-down: the pelvis takes the landing (falling speed from the height).
-    if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
+    // (less at a run: the legs take the landing as the next stride, not a squat; the run tap jump's landing sank the hips to
+    // 0.65 of standing, the jump proof 2026-11-30 on the PC, f1007)
+    if (loco.landed() && st == State::Ground)
+        m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())) * (1.0f - 0.5f * std::clamp((loco.groundSpeed() - 1.5f) / 3.0f, 0.0f, 1.0f)));
     pose(loco, world, id, dt);
     if (!m_statsOn && !m_popLog) return;
     m_poseSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -1683,9 +1686,24 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                     const glm::vec3 tip = ball + along * 0.4f;
                     glm::vec3 hit(0.0f);
                     const bool under = ground(glm::vec3(tip.x, tip.y + 0.6f, tip.z), hit);
-                    line += fmt::format(" | {} a {:.4f} {:.4f} {:.4f} b {:.4f} {:.4f} t {:.4f} {:.4f} g {:.4f} d {} L {}", i == 0 ? "L" : "R", ankle.x, ankle.y,
+                    // The sole's deepest point in the ground (Kees 2026-11-30: a heel through a stair's edge): every sole vertex of the mesh
+                    // (CharacterIk::sole), each against the top of what is under it; 0 when every one is on or over it. Printed with how
+                    // far along the foot it is (0 heel, 1 toe).
+                    float soleIn = 0.0f;
+                    float soleAt = -1.0f;
+                    if (const khy::CharacterIk::Sole& sole = m_ik.sole(static_cast<khy::CharacterIk::Side>(i)); sole.valid) {
+                        for (int k = 0; k < static_cast<int>(sole.points.size()); ++k) {
+                            const glm::vec3 p(toWorld * glm::vec4(m_ik.solePoint(static_cast<khy::CharacterIk::Side>(i), k, drawn), 1.0f));
+                            glm::vec3 top(0.0f);
+                            if (ground(glm::vec3(p.x, p.y + 0.6f, p.z), top) && top.y - p.y > soleIn) {
+                                soleIn = top.y - p.y;
+                                soleAt = sole.along[static_cast<size_t>(k)];
+                            }
+                        }
+                    }
+                    line += fmt::format(" | {} a {:.4f} {:.4f} {:.4f} b {:.4f} {:.4f} t {:.4f} {:.4f} g {:.4f} d {} L {} sole {:.4f} {:.2f}", i == 0 ? "L" : "R", ankle.x, ankle.y,
                                         ankle.z, ball.y, ball.z, tip.y, tip.z, under ? hit.y : -9.0f, (m_ik.stairGait().weight() > 0.5f ? m_ik.stairGait().foot(i).planted : down[i]) ? 1 : 0,
-                                        m_ik.footLocked(static_cast<khy::CharacterIk::Side>(i)) ? 1 : 0);
+                                        m_ik.footLocked(static_cast<khy::CharacterIk::Side>(i)) ? 1 : 0, soleIn, soleAt);
                 }
                 line += fmt::format(" | state {} carry {} drawnY {:.4f} onStairs {} down {} wf {:.2f} {:.2f} sp {} {} act {}", static_cast<int>(st), m_stairWalkPrev ? 1 : 0, m_drawnY, m_ik.onStairs() ? 1 : 0, m_ik.stairGait().goingDown() ? 1 : 0, m_ik.stairFootWeight(khy::CharacterIk::Left), m_ik.stairFootWeight(khy::CharacterIk::Right), m_ik.stairGait().foot(0).planted ? 1 : 0, m_ik.stairGait().foot(1).planted ? 1 : 0, m_ik.stairGait().active() ? 1 : 0);
                 khy::log::get("Player")->info("{}", line);
@@ -2310,7 +2328,15 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     // G108: the mannequin's jump clips (Jump_Start, Jump_Loop) hold both arms straight out at the shoulders, a T-pose in
     // the air: turned down while off the ground (khy/JumpArms.h); a hang, climb or vault keeps its clip's arms.
-    m_airArms += ((st == State::Air && !stairBriefAir ? 1.0f : 0.0f) - m_airArms) * (1.0f - std::exp(-12.0f * dt));
+    {
+        // On a critically damped spring (half-life 0.08 s): a plain ease jerked the arms at full speed the frame the body
+        // landed, the hands 90-170 m/s^2 past the motion verifier's limit (the jump proof 2026-11-30, f603-606).
+        const float goal = st == State::Air && !stairBriefAir ? 1.0f : 0.0f;
+        const float y = 2.0f * 0.69314718f / 0.08f;
+        const float j0 = m_airArms - goal, j1 = m_airArmsVel + j0 * y, e = std::exp(-y * dt);
+        m_airArms = std::clamp(e * (j0 + j1 * dt) + goal, 0.0f, 1.0f);
+        m_airArmsVel = e * (m_airArmsVel - j1 * y * dt);
+    }
     khy::lowerArmsInAir(m_rig, pose, m_airArms);
     // Task 241 (Kees 2026-11-30: "the jumping is still bad"): the body of a jump, by its phases (gmb.io/jump, khy/JumpArms.h):
     // the load hinges the hips (chest over the knees), sinks to a quarter squat and swings the arms back; the take-off
@@ -2337,7 +2363,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             rate = 20.0f;
         } else if (inAir && m_fromJump && m_sinceJump < 0.22f) {
             const float k = glm::smoothstep(0.0f, 0.2f, m_sinceJump); // the push-off: hips, knees, ankles, arms up
-            wantArms = glm::mix(-45.0f, 150.0f, k);
+            wantArms = glm::mix(-45.0f, 130.0f, k);
             wantTrunk = glm::mix(25.0f, -5.0f, k);
             rate = 30.0f;
         } else if (inAir && m_fromJump) {
@@ -2352,14 +2378,24 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         } else if (st == State::Ground && m_sinceLand >= 0.6f) {
             m_fromJump = false;
         }
-        const float f = 1.0f - std::exp(-rate * dt);
-        m_jumpArmSwing += (wantArms - m_jumpArmSwing) * f;
-        m_jumpTrunk += (wantTrunk - m_jumpTrunk) * f;
+        // On critically damped springs (Holden's half-life form), not a plain ease: the ease starts at full speed whenever
+        // the phase changes its target, and the hands jumped 130-230 m/s^2 past the motion verifier's limit at the tap
+        // jump's landing and the long jump's take-off (the jump proof on the PC, 2026-11-30, frames 151-155 and 603-606).
+        const float halfLife = 0.693f / rate * 1.4f;
+        auto spring = [&](float& x, float& v, float goal) {
+            const float y = 2.0f * 0.69314718f / halfLife;
+            const float j0 = x - goal, j1 = v + j0 * y, e = std::exp(-y * dt);
+            x = e * (j0 + j1 * dt) + goal;
+            v = e * (v - j1 * y * dt);
+        };
+        spring(m_jumpArmSwing, m_jumpArmVel, wantArms);
+        spring(m_jumpTrunk, m_jumpTrunkVel, wantTrunk);
         m_ik.setCrouch(crouch);
         if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
             std::fprintf(stderr, "JT st %d act %d kind %d load %.2f crouch %.3f arms %.1f trunk %.1f sinceJ %.2f sinceL %.2f\n", static_cast<int>(st), w.active() ? 1 : 0,
                          static_cast<int>(w.kind), w.load, crouch, m_jumpArmSwing, m_jumpTrunk, m_sinceJump, m_sinceLand);
-        khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
+        static const bool noJumpBody = std::getenv("KHY_NO_JUMP_BODY") != nullptr;
+        if (!noJumpBody) khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
     }
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
@@ -2462,6 +2498,17 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     bendSpine(pose, bodyToWorld);
     if (beforeIk) beforeIk(khy::poseToModel(m_rig, pose), bodyToWorld);
+    // The soles on top of what they stand on (Kees 2026-11-30): the sole's hull cast down onto the level (not loose pieces).
+    // KHY_NO_SOLE_CAST=1: the feet as before the sole cast (the stairs proof's old run, same build).
+    static const bool noSoleCast = std::getenv("KHY_NO_SOLE_CAST") != nullptr;
+    if (noSoleCast) m_ik.setSoleCast({});
+    else m_ik.setSoleCast([&world](const std::vector<glm::vec3>& points, float above) {
+        std::vector<glm::vec3> from(points);
+        for (glm::vec3& p : from) p.y += above;
+        const khy::RigidWorld::ShapeHit h = world.castConvex(from, glm::vec3(0.0f, -above, 0.0f),
+                                                             [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m != khy::RigidWorld::Motion::Dynamic; });
+        return h.hit && h.when > 0.0f ? above * (1.0f - h.when) : 0.0f;
+    });
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e
     // Task 122b: what the layers and the IK added moves at human speeds (on

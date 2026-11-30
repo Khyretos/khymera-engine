@@ -100,6 +100,7 @@ public:
     void setCharacterState(CharacterId id, const CharacterState& state) override;
     bool capsuleFits(const glm::vec3& feet, float height, float radius) const override;
     ShapeHit sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius, int steps, const std::function<bool(BodyId, Motion)>& accept) const override;
+    ShapeHit castConvex(const std::vector<glm::vec3>& points, const glm::vec3& move, const std::function<bool(BodyId, Motion)>& accept) const override;
     ClothId addCloth(const ClothDesc& desc) override;
     void removeCloth(ClothId id) override;
     size_t clothCount() const override;
