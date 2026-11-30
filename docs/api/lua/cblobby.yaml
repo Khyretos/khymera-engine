@@ -33,14 +33,14 @@ functions:
     doc: '{room = 0, map = 0, rival = 1, ...}'
   stability: experimental
 - name: rerolls
-  tip: How many times "Roll again" was pressed in the lobby.
+  tip: How many times "Roll again" was pressed on the lobby card.
   doc: |
-    scripts/setup.lua rolls the Random map again each time this number goes up.
+    The Random map's row shows a "Roll again" button; scripts/setup.lua rolls a new seed when this count changes.
   params: []
   returns:
   - name: count
     type: integer
-    doc: presses since the game started
+    doc: Presses since the game started
   stability: experimental
 - name: isOpen
   tip: Whether the lobby card is up.

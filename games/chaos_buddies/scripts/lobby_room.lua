@@ -50,9 +50,12 @@ local function board(top, tableSize)
   local okL, lv = pcall(blockout.read, map)
   local okB, boxes = pcall(blockout.boxes, map)
   if not okL or not okB then return 0 end
+  -- The field (120 m of grass round everything) is left out of the fit and drawn only under the rest: fitted to it, the
+  -- bases of map 1 and Random stood tiny in the middle of the board (PC test 2026-11-30).
+  local function isField(b) return ((lv.brushes[b.brush] or {}).name or ""):lower() == "field" end
   local lo, hi = Vec(1e9, 1e9, 1e9), Vec(-1e9, -1e9, -1e9)
   for _, b in ipairs(boxes) do
-    local h = b.size * 0.5
+    local h = isField(b) and Vec(0, 0, 0) or b.size * 0.5
     lo = Vec(math.min(lo.x, b.pos.x - h.x), math.min(lo.y, b.pos.y - h.y), math.min(lo.z, b.pos.z - h.z))
     hi = Vec(math.max(hi.x, b.pos.x + h.x), math.max(hi.y, b.pos.y + h.y), math.max(hi.z, b.pos.z + h.z))
   end
@@ -65,8 +68,14 @@ local function board(top, tableSize)
     local word = (src.name or ""):lower():match("^(%a+)")
     local col = COLOUR[(src.material or ""):lower()] or GREY
     if TEAM[word] and (src.name or ""):lower():find("pad") then col = TEAM[word] end
-    local size = Vec(math.max(0.004, b.size.x * s), math.max(0.004, b.size.y * s), math.max(0.004, b.size.z * s))
-    built[#built + 1] = physics.box { pos = top + (b.pos - mid) * s + Vec(0, 0.002, 0), size = size, yaw = b.yaw or 0,
+    local at, bs = b.pos, b.size
+    if isField(b) then -- under the rest only, a little past it
+      local m = 2
+      at = Vec((lo.x + hi.x) * 0.5, b.pos.y, (lo.z + hi.z) * 0.5)
+      bs = Vec(math.min(b.size.x, hi.x - lo.x + m * 2), b.size.y, math.min(b.size.z, hi.z - lo.z + m * 2))
+    end
+    local size = Vec(math.max(0.004, bs.x * s), math.max(0.004, bs.y * s), math.max(0.004, bs.z * s))
+    built[#built + 1] = physics.box { pos = top + (at - mid) * s + Vec(0, 0.002, 0), size = size, yaw = b.yaw or 0,
                                       static = true, color = col }
     n = n + 1
   end

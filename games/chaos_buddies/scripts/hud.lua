@@ -723,7 +723,7 @@ end)
 local pics, picTried = {}, {}
 local function picOf(it)
   if not (it and models and models.icon) then return nil end
-  local name = it.model or it.standin
+  local name = it.model or it.head_model or it.standin -- (chain weapons have only their head: meteor hammer, morning star)
   if not name then return nil end
   if pics[name] then return pics[name] end
   if (picTried[name] or 0) > khy.time() then return nil end

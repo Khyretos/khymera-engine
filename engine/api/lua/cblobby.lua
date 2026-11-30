@@ -21,8 +21,8 @@ function cblobby.open() end
 ---@return table options {room = 0, map = 0, rival = 1, ...}
 function cblobby.options() end
 
---- scripts/setup.lua rolls the Random map again each time this number goes up.
----@return integer count presses since the game started
+--- The Random map's row shows a "Roll again" button; scripts/setup.lua rolls a new seed when this count changes.
+---@return integer count Presses since the game started
 function cblobby.rerolls() end
 
 --- "Site office", "Garage clubhouse" or "Treehouse"; "" when there is no room row.
