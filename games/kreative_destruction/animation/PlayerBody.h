@@ -722,7 +722,6 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
-    khy::Pose m_standPose; // the idle's first frame: what a held thing's still bones keep (interactions.json "still")
     float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
     float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)
