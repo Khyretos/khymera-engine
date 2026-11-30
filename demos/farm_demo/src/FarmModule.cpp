@@ -45,6 +45,69 @@ void addBox(std::vector<glm::vec3>& v, std::vector<uint32_t>& idx, const glm::ma
     for (const auto& tri : f) idx.insert(idx.end(), { b + tri[0], b + tri[1], b + tri[2] });
 }
 
+// A box with flat faces, added to a mesh.
+void solidBox(khy::ModelMesh& mesh, const glm::vec3& centre, const glm::vec3& size) {
+    for (const glm::vec3 n : { glm::vec3(1, 0, 0), glm::vec3(-1, 0, 0), glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), glm::vec3(0, 0, 1), glm::vec3(0, 0, -1) }) {
+        const glm::vec3 u = std::fabs(n.y) > 0.5f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+        const glm::vec3 v = glm::cross(n, u);
+        const auto base = static_cast<uint32_t>(mesh.vertices.size());
+        for (const glm::vec2 c : { glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1) }) {
+            khy::ModelVertex vertex;
+            vertex.position = centre + (n + u * c.x + v * c.y) * size * 0.5f;
+            vertex.normal = n;
+            mesh.vertices.push_back(vertex);
+        }
+        for (uint32_t i : { 0u, 1u, 2u, 0u, 2u, 3u }) mesh.indices.push_back(base + i);
+    }
+}
+
+// The animal made of blocks, for when its pack isn't there (a web build never has them): facing +Z, feet on the
+// ground, sized and coloured so the kinds are told apart.
+khy::ModelData blockAnimal(const std::string& species) {
+    struct Shape { const char* species; glm::vec3 body; float legs, head; glm::vec3 coat, dark; };
+    static const Shape shapes[] = {
+        { "sheep", { 0.55f, 0.55f, 0.85f }, 0.35f, 0.28f, { 0.86f, 0.84f, 0.78f }, { 0.12f, 0.10f, 0.09f } },
+        { "cow", { 0.80f, 0.85f, 1.70f }, 0.65f, 0.45f, { 0.34f, 0.17f, 0.08f }, { 0.85f, 0.80f, 0.72f } },
+        { "pig", { 0.50f, 0.48f, 0.90f }, 0.22f, 0.30f, { 0.85f, 0.45f, 0.45f }, { 0.55f, 0.25f, 0.27f } },
+        { "horse", { 0.55f, 0.70f, 1.60f }, 0.95f, 0.38f, { 0.16f, 0.08f, 0.04f }, { 0.05f, 0.04f, 0.03f } },
+        { "fox", { 0.25f, 0.28f, 0.60f }, 0.22f, 0.22f, { 0.80f, 0.28f, 0.05f }, { 0.08f, 0.05f, 0.04f } },
+        { "dog", { 0.32f, 0.36f, 0.75f }, 0.35f, 0.27f, { 0.45f, 0.25f, 0.09f }, { 0.07f, 0.05f, 0.04f } },
+    };
+    const Shape* s = &shapes[std::size(shapes) - 1];
+    for (const Shape& shape : shapes)
+        if (species == shape.species) s = &shape;
+    khy::ModelData d;
+    d.materials.resize(2);
+    d.materials[0].name = "coat";
+    d.materials[0].baseColor = s->coat;
+    d.materials[1].name = "dark";
+    d.materials[1].baseColor = s->dark;
+    khy::ModelMesh coat, dark;
+    coat.name = "coat";
+    dark.name = "dark";
+    coat.material = 0;
+    dark.material = 1;
+    const float top = s->legs + s->body.y;
+    solidBox(coat, { 0.0f, s->legs + s->body.y * 0.5f, 0.0f }, s->body);
+    solidBox(dark, { 0.0f, top, s->body.z * 0.5f + s->head * 0.3f }, glm::vec3(s->head, s->head, s->head * 1.2f));
+    solidBox(dark, { 0.0f, top - s->body.y * 0.2f, -s->body.z * 0.5f - 0.04f }, { 0.08f, s->body.y * 0.45f, 0.08f }); // the tail
+    const float leg = std::min(s->body.x * 0.28f, 0.16f);
+    for (float x : { -1.0f, 1.0f })
+        for (float z : { -1.0f, 1.0f })
+            solidBox(dark, { x * (s->body.x - leg) * 0.5f, s->legs * 0.5f, z * (s->body.z - leg) * 0.5f }, { leg, s->legs, leg });
+    glm::vec3 lo(1e9f), hi(-1e9f);
+    for (const khy::ModelMesh* m : { &coat, &dark })
+        for (const khy::ModelVertex& v : m->vertices) {
+            lo = glm::min(lo, v.position);
+            hi = glm::max(hi, v.position);
+        }
+    d.meshes.push_back(std::move(coat));
+    d.meshes.push_back(std::move(dark));
+    d.boundsMin = lo;
+    d.boundsMax = hi;
+    return d;
+}
+
 // A clip from an animation-only file for the same skeleton, matched by
 // bone name (bones the file doesn't move stay at rest).
 bool appendClip(khy::ModelData& target, const std::string& file, const std::string& name) {
@@ -181,7 +244,7 @@ bool FarmModule::loadLevel() {
     }
     if (m_packDir.empty() || !m_catalog.find("SM_Bld_Barn_01")) {
         m_status = "POLYGON Farm isn't installed: put the extracted pack in assets/synty/ or set KHY_ASSETS_DIR (see README.md). "
-                   "The animals still run on the bare field.";
+                   "Block animals run on the bare field.";
         log->info("{}", m_status); // optional pack; the HUD says so too
     } else {
         m_loaded = khy::loadScene(m_scene, m_catalog, *m_models, nullptr);
@@ -249,7 +312,7 @@ void FarmModule::buildNavMesh() {
 khy::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
     const khy::CatalogAsset* asset = m_catalog.find("Unity_SK_Animals_Dog_01");
     if (!asset) {
-        khy::log::get(name())->warn("dog: 'Unity_SK_Animals_Dog_01' is not in the POLYGON_Dogs pack (pack missing from the assets folder?)");
+        khy::log::get(name())->info("dog: POLYGON Dogs is not installed ('Unity_SK_Animals_Dog_01'): a block animal stands in");
         return 0;
     }
     khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *asset);
@@ -299,6 +362,14 @@ khy::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
 }
 
 bool FarmModule::makeLook(const std::string& species, Look& look) {
+    if (packLook(species, look)) return true;
+    // No pack, no model: blocks, so the farm still has its animals.
+    look = Look{};
+    look.model = m_models->add(blockAnimal(species), "farm-blocks:" + species);
+    return look.model != 0;
+}
+
+bool FarmModule::packLook(const std::string& species, Look& look) {
     struct Spec { const char* species; const char* asset; float scale; };
     // Quaternius' Farm Animals (CC0) for the livestock, POLYGON Dogs for
     // the dog and the fox.
@@ -386,7 +457,7 @@ void FarmModule::setupAi() {
 
 void FarmModule::showAnim(khy::ModelModule::InstanceId instance, const Look& look, const std::string& anim, std::string& playing) {
     const khy::ModelData* d = instance ? m_models->model(look.model) : nullptr;
-    if (!d || anim == playing) return;
+    if (!d || d->animations.empty() || anim == playing) return;
     playing = anim;
     const khy::ai::ClipChoice c = khy::ai::clipForAnim(*d, anim);
     m_models->playAnimation(instance, c.clip, anim != "attack" && anim != "bark", c.speed);

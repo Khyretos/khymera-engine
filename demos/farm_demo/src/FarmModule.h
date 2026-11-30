@@ -59,7 +59,8 @@ private:
     bool loadLevel();
     void buildNavMesh();
     void setupAi();
-    bool makeLook(const std::string& species, Look& look);
+    bool makeLook(const std::string& species, Look& look); // the pack's model, else one made of blocks
+    bool packLook(const std::string& species, Look& look);
     khy::ModelModule::ModelId loadDog(const std::string& breed);
     void spawnAnimal(const std::string& species, const glm::vec3& at, float yaw);
     void updatePlayer(float dt);

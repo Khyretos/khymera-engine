@@ -369,12 +369,12 @@ What happens when a pack is missing:
 
 - **No POLYGON Farm:** the panel says so, the level is a bare green field,
   and the navmesh is only the ground. The AI still runs.
-- **No POLYGON Dogs:** the dog and the fox have no model. You still move
-  (the camera follows an invisible dog) and the fox still lives. A missing
-  clip file logs a warning and that clip is skipped.
-- **No Quaternius animals:** those agents still run in the AI (F1 lists
-  them) but nothing is drawn for them.
-- **No packs at all:** you see the grass and the panel only.
+- **No POLYGON Dogs:** the dog and the fox are made of blocks
+  (`blockAnimal` in `FarmModule.cpp`). A missing clip file logs a warning and
+  that clip is skipped.
+- **No Quaternius animals:** the livestock are made of blocks too, without
+  clips.
+- **No packs at all** (a web build): grass, and block animals living on it.
 
 ## Make a game like this
 
