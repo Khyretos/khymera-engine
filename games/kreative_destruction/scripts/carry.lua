@@ -8,6 +8,21 @@
 
 local B, S = shared.balance, shared.state
 B.carryLimit = B.carryLimit or function(strength) return 15 + 4 * strength end
+-- One hand or two (Kees 2026-11-30: "one slot if it is under about 20 kg and hand-sized, or long but light; two for
+-- bigger or heavier pieces, depending on strength"). B.carry.grab: wrap (m, the thickest a hand closes round), handSized
+-- (m, its other sides), oneHandKg (+ perStrength kg a strength point), longFrom (m) and longKg for a light pole or lath.
+local function handsFor(p)
+  local G = B.carry.grab or {}
+  local d = p.sides or p.size -- its own sides: a lath lying across the axes has a big world box
+  local s = { d.x, d.y, d.z }
+  table.sort(s)
+  if s[1] > (G.wrap or 0.12) or s[2] > (G.handSized or 0.3) then return 2 end
+  local oneKg = (G.oneHandKg or 20) + (G.perStrength or 1) * (S.strength or 0)
+  if s[3] <= (G.handSized or 0.3) * 1.5 and p.mass <= oneKg then return 1 end -- a brick, a block, a short offcut
+  if s[3] >= (G.longFrom or 0.8) and p.mass <= math.min(oneKg, G.longKg or 10) then return 1 end -- a lath, a pipe, a pole
+  return 2
+end
+shared.carryHandsFor = handsFor -- tests
 
 input.define("carry.throw", "Throw what you carry", "F", "x")
 input.define("carry.turn", "Turn what you carry: across you or end first", "R")
@@ -40,6 +55,7 @@ local function take(p)
   pending = nil
   if player.stand then player.stand(nil) end
   if carry.pickUp(p.body) then
+    if carry.hands then carry.hands(handsFor(p)) end
     held = true
     hook.Run("CarryPicked", p)
   else

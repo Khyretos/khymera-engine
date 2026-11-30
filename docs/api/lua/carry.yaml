@@ -23,7 +23,7 @@ functions:
   returns:
   - name: piece
     type: table
-    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when nothing
+    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing
       pickable is hit'
   source: games/kreative_destruction/src/CarryModule.cpp:121
   stability: experimental
@@ -43,7 +43,7 @@ functions:
   returns:
   - name: piece
     type: table
-    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when empty'
+    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty'
   source: games/kreative_destruction/src/CarryModule.cpp:145
   stability: experimental
 - name: piece
@@ -56,7 +56,7 @@ functions:
   returns:
   - name: piece
     type: table
-    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when it is not a loose piece'
+    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece'
   source: games/kreative_destruction/src/CarryModule.cpp
   stability: experimental
 - name: lift
@@ -85,7 +85,7 @@ functions:
   returns:
   - name: pieces
     type: table
-    doc: 'A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}'
+    doc: 'A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}'
   source: games/kreative_destruction/src/CarryModule.cpp:167
   stability: experimental
 - name: materialAt
@@ -151,6 +151,24 @@ functions:
   source: games/kreative_destruction/src/CarryModule.cpp:186
   returns_vary: true
   stability: experimental
+- name: hands
+  tip: Carries the held piece in one hand at the side (1) or in both arms in front (2); returns which.
+  doc: |
+    Kees 2026-11-30: "one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier
+    pieces". In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase's
+    handle; the left arm swings free. KD's carry.lua chooses as it picks a piece up (B.carry.grab). The hands take it
+    again when it changes. Resets to 2 when nothing is carried.
+  params:
+  - name: n
+    type: integer
+    doc: 1 or 2
+    optional: true
+  returns:
+  - name: n
+    type: integer
+    doc: the hands it is carried in now
+  source: games/kreative_destruction/src/CarryModule.cpp:540
+  stability: experimental
 - name: turn
   tip: Turns the carried piece end first or back across the body; returns which way it is now.
   doc: |
@@ -172,13 +190,13 @@ functions:
   tip: Sets how a carried piece is held (fields left out stay) and returns the current values.
   doc: |
     The hold (Kees 2026-11-30: "keep it static in front, like the sledgehammer"): ahead (m in front of the chest),
-    chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
+    chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
     how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from
     B.carry.hold in 00_balance.lua.
   params:
   - name: opts
     type: table
-    doc: '{ahead, chestUp, chestFollow, holdStiff, turnRate, caughtAt}'
+    doc: '{ahead, chestUp, chestFollow, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}'
     optional: true
   returns:
   - name: values

@@ -219,6 +219,8 @@ public:
     // G163 (Kees 2026-11-28): the box is kept in the body's frame (it was given in world space as the body stands now), so the
     // next frame's hands go to it wherever the body has moved, and the piece is then put where the hands are (carryContact).
     // The hands choose where they hold the carried piece again (it was turned: carry.turn).
+    // 1: the carried piece hangs from the right hand at the side (CarryModule carry.hands), 2: held in both arms.
+    void carryHands(int n) { m_carryHands = n == 1 ? 1 : 2; }
     void carryRegrip() {
         m_carrySlotSet[0] = m_carrySlotSet[1] = false;
         m_carryAcrossK = m_carryUpK = -1;
@@ -247,6 +249,8 @@ public:
         }
         return true;
     }
+    // The way out of the carried piece at a hand (world): the face it holds (up under a board held from under).
+    glm::vec3 carryFace(int side) const { return m_carryFace[side == 0 ? 0 : 1]; }
     std::optional<glm::vec3> carryHand(int side) const { return m_carryBox ? std::optional<glm::vec3>(m_carryHandAt[side]) : std::nullopt; }
     bool holding() const;
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
@@ -731,6 +735,11 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
+    int m_carryHands = 2; // carryHands()
+    glm::vec3 m_carryFace[2]{}; // poseCarry: the face each hand holds, out of the piece (world)
+    glm::quat m_liftPrev[2]{}; // carryFingers: last frame's wrist lift off the piece (local), rate-limited
+    bool m_liftSet[2]{ false, false };
+    std::vector<glm::quat> m_fingerPrev[2]; // carryFingers: last frame's wrist and finger turns, eased toward each frame's wrap
     float m_carryStill = 0.0f; // 0..1: how far the arms (shoulder to fingertips) keep the standing pose while carrying
     glm::quat m_standChest{0.0f, 0.0f, 0.0f, 0.0f}; // the chest's turn in the stand pose (model space); w 0: not yet
     std::vector<int> m_armChain[2]; // clavicle and every bone under it, left and right

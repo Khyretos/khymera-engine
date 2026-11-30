@@ -10,20 +10,28 @@ carry = {}
 ---@param from Vec Where the ray starts (the eye)
 ---@param dir Vec Direction; need not be normalised
 ---@param max? number Metres (default 3)
----@return table piece A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when nothing pickable is hit
+---@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing pickable is hit
 function carry.aim(from, dir, max) end
 
 --- The held piece stays dynamic and falls. Does nothing when nothing is held.
 function carry.drop() end
 
+--- Kees 2026-11-30: "one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier
+--- pieces". In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase's
+--- handle; the left arm swings free. KD's carry.lua chooses as it picks a piece up (B.carry.grab). The hands take it
+--- again when it changes. Resets to 2 when nothing is carried.
+---@param n? integer 1 or 2
+---@return integer n the hands it is carried in now
+function carry.hands(n) end
+
 --- Describes the piece picked up with carry.pickUp, or gives nothing when the hands are empty.
----@return table piece A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when empty
+---@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty
 function carry.held() end
 
 --- Lists the loose pieces (not the held one) whose centre of mass lies between min and max. Use it for goal zones and scoring.
 ---@param min Vec Low corner of the box
 ---@param max Vec High corner of the box
----@return table pieces A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}
+---@return table pieces A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}
 function carry.inside(min, max) end
 
 --- The piece is held at the chest (about 1.15 m); a skip or a cart with a high side needs it higher to get over the rim
@@ -50,7 +58,7 @@ function carry.pickUp(body) end
 --- The same table carry.held gives, for any loose piece's body: where it lies, its size and mass, so a script can
 --- walk the player up to it before carry.pickUp (KD carry.lua: up to its side, then bend down to it).
 ---@param body Handle The piece's body (a hit's body, breakable.release's bodies)
----@return table piece A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when it is not a loose piece
+---@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece
 function carry.piece(body) end
 
 --- Takes the piece out of its breakable (a pick-up that keeps the wood or stone in your pocket). Drops it from your hands first when held. Gives nothing when the body is not a loose piece.
@@ -67,10 +75,10 @@ function carry.take(body) end
 function carry.throw(speed, velocity) end
 
 --- The hold (Kees 2026-11-30: "keep it static in front, like the sledgehammer"): ahead (m in front of the chest),
---- chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
+--- chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
 --- how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from
 --- B.carry.hold in 00_balance.lua.
----@param opts? table {ahead, chestUp, chestFollow, holdStiff, turnRate, caughtAt}
+---@param opts? table {ahead, chestUp, chestFollow, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}
 ---@return table values the values now in use
 function carry.tune(opts) end
 

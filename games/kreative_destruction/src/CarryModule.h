@@ -39,6 +39,9 @@ public:
 
     float ahead = 0.28f;   // m from the body's middle to the piece's near side: by the belly, within the arms' reach (G155; 0.33 left the palms 12-17 cm short)
     float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
+    // One hand (carry.hands(1)): the piece hangs at the right side from the hand on its top edge (carry.tune
+    // oneSide, oneHandY, oneAhead: m out from the body's middle, the palm's height over the feet, ahead of the hips).
+    float oneSide = 0.30f, oneHandY = 0.80f, oneAhead = 0.05f;
     float chestFollow = 1.0f; // 0..1: how much of the chest's bob and sway the piece goes with (1: all, the arms keep still)
     float maxSpeed = 9.0f; // m/s the pull may reach
     float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk
@@ -93,6 +96,7 @@ private:
     bool m_lastMidSet = false;
     glm::vec3 m_carrierAt{0.0f}; // where the carrier stood last frame (a teleport moves the piece with him)
     bool m_carrierSet = false;
+    int m_hands = 2; // carry.hands(): one hand (at the side, a brick, a light pole) or two (in front)
     bool m_chestSet = false;
     glm::vec3 m_chestMean{0.0f}; // the chest's eased place in the body (right, up, ahead), for its bob
     bool m_along = false; // carry.turn(): its longest side along the facing (end first, to aim a long plank), else across
