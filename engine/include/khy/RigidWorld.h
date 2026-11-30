@@ -52,7 +52,12 @@ public:
     // How a body moves: fixed in place, driven by code, or pushed by physics.
     enum class Motion : uint8_t { Static, Kinematic, Dynamic };
     // The shapes a body can have.
-    enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound };
+    // DistanceMap: a moving body that touches on its real faces, holes and hollows kept, with no hand-made collision
+    // shapes (khy/DistanceMap.h): `points` and `indices` are a closed mesh. Against another DistanceMap body and
+    // against boxes it is exact to its faces; against every other shape it answers as its convex hull. Static or
+    // Kinematic it is a plain Mesh. For shapes with dents or holes (a ring, a cup, a chair); a crate or a plank is
+    // already exact as a ConvexHull and cheaper that way. No `scale` (the body is not made).
+    enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound, DistanceMap };
 
     // Everything needed to make a body: shape and size, motion, material, start position and speed.
     struct BodyDesc {
@@ -79,6 +84,10 @@ public:
         std::vector<const std::vector<glm::vec3>*> partRefs;
         std::vector<uint64_t> partKeys;
         float hullRadius = 0.01f;            // ConvexHull / Compound: rounding of the hulls' corners (m)
+        int mapCells = 32;                   // DistanceMap: cells along the map's side (8..128); 32 = 128 KB per model
+        // DistanceMap: extra points on faces wider than this (m), so a big flat face still feels a corner pressed
+        // into its middle. 0 = the mesh's own corners only (enough when its faces are small).
+        float mapPointSpacing = 0.0f;
         // HeightField (Static only; khy::Terrain): heightSamples^2 heights, row-major
         // (z * heightSamples + x), sample (x, z) at position + (x * heightSpacing, h, z * heightSpacing).
         // Each cell splits on the diagonal (x, z)-(x+1, z+1), as Terrain::heightAt does.
@@ -93,11 +102,14 @@ public:
         float density = 1000.0f;             // kg/m^3 (mass from the shape's volume)
         float mass = 0.0f;                   // kg; > 0 overrides density (inertia still from the shape)
         float friction = 0.6f, restitution = 0.1f;
+        // How fast spinning dies out by itself, per second (0.05 = 5% a second, Jolt's own; Godot's angular_damp, Unity's
+        // angularDamping). A true ball has no rolling resistance and rolls on for ever on a flat floor: give it 0.5 or more.
+        float spinLoss = 0.05f;
         uint32_t material = 0;               // game-defined id, reported in contacts (sounds, effects)
         bool clothOnly = false;              // seen only by cloth: a moving mannequin's arms, a cape's body proxy
         bool debris = false;                 // falling rubble (not Static): lands on the level, bodies and other debris, but
                                              // characters pass through it and rays and overlap queries don't see it
-        // Mesh / ConvexHull only: a name for these points (a model, "farm/SM_Fence_01"). The first body with a key
+        // Mesh / ConvexHull / DistanceMap only: a name for these points (a model, "farm/SM_Fence_01"). The first body with a key
         // builds its shape; later bodies with the same key reuse it and ignore their own points, so a prop placed
         // 60 times costs one build (docs/OPTIMIZATION.md #48). The points must then be in the model's own space,
         // placed by position, rotation and scale. Empty = a shape of its own, as before.
@@ -122,6 +134,23 @@ public:
         uint32_t maxBodies = 65536;
         glm::vec3 gravity{0.0f, -9.81f, 0.0f};
         float contactReportSpeed = 0.5f;     // m/s: slower impacts aren't reported
+        // Collision steps per 1/60 s of step(). 0 = one, as always. 2 keeps fast bodies from sinking centimetres into
+        // thin things between two steps (a pile of 1 000 rings came to rest with 2 and did not with 1), for about
+        // one and a half times the cost.
+        int stepsPerFrame = 0;
+        // How far (m) two touching bodies may move against each other before their touch is found again; until then
+        // the remembered touch is used. Jolt's own is 0.001 with 2 degrees of turning; 0.005 (with 10 degrees) made
+        // piles of DistanceMap bodies 2 to 3 times cheaper and calmer. The turning allowed grows with it.
+        float contactMemory = 0.001f;
+        // How deep (m) two bodies may sit in each other before they are pushed apart. Jolt's own is 0.02: cheap and
+        // calm, and in a pile half of the touching pairs then end more than 5 mm inside each other. 0.001 with
+        // stepsPerFrame 2 ended a pile of 1 000 with no pair deeper than 7 mm; tighter without the second step and
+        // the pile does not come to rest (research/contact-theory.md, section 14).
+        float overlapAllowed = 0.02f;
+        // DistanceMap bodies (khy/DistanceMap.h): the touching points of one pair become one flat patch (off: every
+        // point is its own contact), and before two bodies touch only their nearest point counts (the gap rule).
+        bool mapOnePlane = true;
+        bool mapGapRule = true;
         // While Full cloth is being kept from going through cloth, each
         // physics step is cut in this many so the protection runs between
         // the cloth solver's sub-steps (docs/CLOTH.md). 1 = never: cheaper,

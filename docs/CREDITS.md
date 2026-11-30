@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**254 files cited, 0 still to trace** (the list is in
+**257 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -495,6 +495,26 @@ understanding of hierarchical system structures"); Gansner et al. 1993 ("A techn
 drawing directed graphs", the network-simplex and median ideas); Eppstein's lecture notes on
 layered drawing; Steward 1981 (the design structure matrix). Plan:
 /research/puzzle-dependency-graphs.md section 5.
+```
+
+## `engine/include/khy/DistanceMap.h`
+
+```text
+A distance map of one model: a small 3D grid around it where every cell holds how far that spot is from the
+model's nearest face, negative inside. Baked once per model from its real faces (32 cells a side = 128 KB,
+about 0.1 s for a few hundred faces), then one lookup says for any point "how deep in, and which way is out".
+
+What it is for (research/contact-theory.md, the contact theory tests of 2026-11-30): two moving bodies touch on
+their real faces without a hand-made collision shape. Each body's own points are looked up in the other body's
+map (RigidWorld::Shape::DistanceMap). A ring keeps its hole and a cup its inside, where a convex hull closes
+both. Measured against hulls on Jolt 5.6.0: finding one touch 1.3 us against 3.6 us, and piles of rings, rocks
+and balls 1.3 to 2.3 times faster. Not for shapes without dents (a crate, a plank): their hull already is their
+faces and is cheaper.
+
+The idea is not new: signed distance fields for collision go back to Frisken et al., "Adaptively Sampled
+Distance Fields" (SIGGRAPH 2000) and Guendelman, Bridson and Fedkiw, "Nonconvex Rigid Bodies with Stacking"
+(SIGGRAPH 2003), which also tests one body's points against the other's field. This file is written from those
+descriptions; no code is taken from anywhere.
 ```
 
 ## `engine/include/khy/DroneCamera.h`
@@ -3485,6 +3505,16 @@ Choke points inside a merged act are narrow on purpose: they count for the "line
 not for the score.
 ```
 
+## `engine/src/DistanceMap.cpp`
+
+```text
+Closest point on a triangle (Ericson, "Real-Time Collision Detection", 5.1.5).
+```
+
+```text
+Ray against triangle (Moeller and Trumbore 1997): true and the distance when it hits farther than `after`.
+```
+
 ## `engine/src/EnvMap.cpp`
 
 ```text
@@ -4177,6 +4207,14 @@ Volino and Magnenat-Thalmann 2006, done by the vertex).
 
 ```text
 Spatial hash of items by cell (counting sort, Teschner et al. 2003).
+```
+
+## `engine/src/backends/jolt/JoltDistanceMap.cpp`
+
+```text
+endif
+A ray walks through the map in steps of the distance it reads there (sphere tracing, Hart 1996) until it is on the
+surface or out of the box.
 ```
 
 ## `engine/src/backends/render/vulkan/VirtualTexture.h`

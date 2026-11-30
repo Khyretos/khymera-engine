@@ -1,0 +1,65 @@
+#pragma once
+
+#include <glm/glm.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace khy {
+
+// A distance map of one model: a small 3D grid around it where every cell holds how far that spot is from the
+// model's nearest face, negative inside. Baked once per model from its real faces (32 cells a side = 128 KB,
+// about 0.1 s for a few hundred faces), then one lookup says for any point "how deep in, and which way is out".
+//
+// What it is for (research/contact-theory.md, the contact theory tests of 2026-11-30): two moving bodies touch on
+// their real faces without a hand-made collision shape. Each body's own points are looked up in the other body's
+// map (RigidWorld::Shape::DistanceMap). A ring keeps its hole and a cup its inside, where a convex hull closes
+// both. Measured against hulls on Jolt 5.6.0: finding one touch 1.3 us against 3.6 us, and piles of rings, rocks
+// and balls 1.3 to 2.3 times faster. Not for shapes without dents (a crate, a plank): their hull already is their
+// faces and is cheaper.
+//
+// The idea is not new: signed distance fields for collision go back to Frisken et al., "Adaptively Sampled
+// Distance Fields" (SIGGRAPH 2000) and Guendelman, Bridson and Fedkiw, "Nonconvex Rigid Bodies with Stacking"
+// (SIGGRAPH 2003), which also tests one body's points against the other's field. This file is written from those
+// descriptions; no code is taken from anywhere.
+class DistanceMap {
+public:
+    // Bakes the map of a closed triangle mesh (every edge shared by exactly two faces, see closed()). `cells` per
+    // side is clamped to 8..128. `padding` (m) is how far outside the model's box the map still answers, so it
+    // must be at least the distance at which a touch should already be seen. Empty when there are no faces.
+    static DistanceMap bake(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, int cells = 32, float padding = 0.03f);
+
+    bool empty() const { return m_d.empty(); }
+    // The distance (m) from `p` (model space) to the nearest face, negative inside. False outside the map's box.
+    bool sample(const glm::vec3& p, float& distance) const;
+    // The way out at `p`: the unit direction in which the distance grows fastest.
+    glm::vec3 wayOut(const glm::vec3& p) const;
+
+    int cells() const { return m_n; }
+    float cellSize() const { return m_cell; }
+    glm::vec3 boxMin() const { return m_lo; }
+    glm::vec3 boxMax() const { return m_lo + glm::vec3(m_cell * float(m_n - 1)); }
+    size_t bytes() const { return m_d.size() * sizeof(float); }
+
+    // True when every edge is used by exactly two faces: only then is "inside" defined everywhere. Corners are
+    // compared by index, so a mesh with its corners split per face (for flat shading) must be welded first.
+    static bool closed(const std::vector<uint32_t>& indices);
+    // The volume the faces enclose (m^3; a closed mesh wound counter-clockwise seen from outside gives a positive one).
+    static float volume(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices);
+    // The points a body is felt with: its corners, plus points sprinkled over its faces so that no spot on a face
+    // is farther than about `spacing` (m) from one. spacing <= 0: the corners only. A model made of small faces
+    // needs none; a big flat face has no points in its middle and would let a corner of another body in unseen.
+    static std::vector<glm::vec3> shellPoints(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, float spacing);
+    // How deep (m) the deepest of body A's points sits inside body B, both placed in the world; 0 when none is
+    // inside. The honest overlap of two bodies on their real faces, whatever shapes the physics used for them.
+    static float deepestInside(const std::vector<glm::vec3>& pointsA, const glm::mat4& placeA, const DistanceMap& mapB, const glm::mat4& placeB);
+
+private:
+    glm::vec3 m_lo{0.0f};
+    float m_cell = 0.0f, m_inv = 0.0f;
+    int m_n = 0;
+    std::vector<float> m_d;
+};
+
+} // namespace khy

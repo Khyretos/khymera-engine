@@ -1,0 +1,232 @@
+// khy::DistanceMap and RigidWorld::Shape::DistanceMap (research/contact-theory.md): moving bodies that touch on their
+// real faces. The tests are the claims: a ring keeps its hole (a ball falls through it; with a hull it lands on an
+// invisible lid), rings come to rest on each other without sinking in, a ray goes through the hole, and a model's
+// map knows inside from outside.
+#include "khy/DistanceMap.h"
+#include "khy/RigidWorld.h"
+
+#include <gtest/gtest.h>
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <utility>
+#include <vector>
+
+namespace {
+
+struct TriMesh {
+    std::vector<glm::vec3> points;
+    std::vector<uint32_t> indices;
+};
+
+// A ring lying flat (round the y axis): R to the middle of its tube, r the tube's radius.
+TriMesh ring(float R, float r, int around = 16, int tube = 12) {
+    TriMesh m;
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < tube; ++j) {
+            const float a = 6.2831853f * float(i) / float(around), b = 6.2831853f * float(j) / float(tube);
+            m.points.push_back({(R + r * std::cos(b)) * std::cos(a), r * std::sin(b), (R + r * std::cos(b)) * std::sin(a)});
+        }
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < tube; ++j) {
+            const uint32_t p00 = uint32_t(i * tube + j), p10 = uint32_t(((i + 1) % around) * tube + j);
+            const uint32_t p01 = uint32_t(i * tube + (j + 1) % tube), p11 = uint32_t(((i + 1) % around) * tube + (j + 1) % tube);
+            for (uint32_t x : {p00, p01, p10, p10, p01, p11}) m.indices.push_back(x);
+        }
+    return m;
+}
+
+// A ball of 162 corners and 320 faces (an icosahedron split twice).
+TriMesh ball(float radius) {
+    TriMesh m;
+    const float t = (1.0f + std::sqrt(5.0f)) / 2.0f;
+    m.points = {{-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t}, {0, -1, -t}, {0, 1, -t}, {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1}};
+    m.indices = {0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1};
+    for (int level = 0; level < 2; ++level) {
+        std::map<std::pair<uint32_t, uint32_t>, uint32_t> mids;
+        auto mid = [&](uint32_t a, uint32_t b) {
+            const auto key = std::minmax(a, b);
+            if (auto it = mids.find(key); it != mids.end()) return it->second;
+            m.points.push_back((m.points[a] + m.points[b]) * 0.5f);
+            return mids[key] = uint32_t(m.points.size() - 1);
+        };
+        std::vector<uint32_t> next;
+        for (size_t i = 0; i < m.indices.size(); i += 3) {
+            const uint32_t a = m.indices[i], b = m.indices[i + 1], c = m.indices[i + 2], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+            for (uint32_t x : {a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca}) next.push_back(x);
+        }
+        m.indices = next;
+    }
+    for (glm::vec3& p : m.points) p = glm::normalize(p) * radius;
+    return m;
+}
+
+khy::RigidWorld::Settings quiet() {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    s.maxBodies = 256;
+    return s;
+}
+void floorOf(khy::RigidWorld& world) {
+    khy::RigidWorld::BodyDesc f;
+    f.shape = khy::RigidWorld::Shape::Box;
+    f.halfExtents = {10.0f, 0.5f, 10.0f};
+    f.position = {0.0f, -0.5f, 0.0f};
+    f.motion = khy::RigidWorld::Motion::Static;
+    world.add(f);
+}
+khy::RigidWorld::BodyDesc bodyOf(const TriMesh& m, khy::RigidWorld::Shape shape, const glm::vec3& at) {
+    khy::RigidWorld::BodyDesc d;
+    d.shape = shape;
+    d.points = m.points;
+    d.indices = m.indices;
+    d.position = at;
+    d.density = 600.0f;
+    return d;
+}
+
+} // namespace
+
+TEST(DistanceMap, KnowsInsideFromOutsideAndHowFar) {
+    const TriMesh b = ball(0.5f);
+    EXPECT_TRUE(khy::DistanceMap::closed(b.indices));
+    const khy::DistanceMap map = khy::DistanceMap::bake(b.points, b.indices, 32, 0.05f);
+    ASSERT_FALSE(map.empty());
+    float d = 0.0f;
+    ASSERT_TRUE(map.sample({0.0f, 0.0f, 0.0f}, d));
+    EXPECT_NEAR(d, -0.5f, 0.05f); // the faces lie a little inside the true ball, and the middle is a peak the cells round off
+    ASSERT_TRUE(map.sample({0.52f, 0.0f, 0.0f}, d));
+    EXPECT_NEAR(d, 0.02f, 0.015f);
+    ASSERT_TRUE(map.sample({0.3f, 0.0f, 0.0f}, d));
+    EXPECT_NEAR(d, -0.2f, 0.02f);
+    EXPECT_FALSE(map.sample({2.0f, 0.0f, 0.0f}, d));
+    const glm::vec3 out = map.wayOut({0.0f, 0.4f, 0.0f});
+    EXPECT_GT(out.y, 0.95f);
+}
+
+TEST(DistanceMap, ARingKeepsItsHole) {
+    const TriMesh r = ring(0.3f, 0.06f);
+    EXPECT_TRUE(khy::DistanceMap::closed(r.indices));
+    EXPECT_NEAR(khy::DistanceMap::volume(r.points, r.indices), 2.0f * 9.8696f * 0.3f * 0.06f * 0.06f, 0.003f);
+    const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 32, 0.03f);
+    float d = 0.0f;
+    ASSERT_TRUE(map.sample({0.0f, 0.0f, 0.0f}, d));
+    EXPECT_NEAR(d, 0.24f, 0.03f); // the middle of the hole is outside, 24 cm from the tube (a peak, rounded off by a cell)
+    ASSERT_TRUE(map.sample({0.3f, 0.0f, 0.0f}, d));
+    EXPECT_LT(d, -0.03f); // the middle of the tube is inside
+    ASSERT_TRUE(map.sample({0.33f, 0.0f, 0.0f}, d));
+    EXPECT_NEAR(d, -0.03f, 0.012f); // halfway to its skin
+}
+
+TEST(DistanceMap, AnOpenMeshIsNotClosedAndFlatFacesGetPoints) {
+    TriMesh open = ball(0.5f);
+    open.indices.resize(open.indices.size() - 3);
+    EXPECT_FALSE(khy::DistanceMap::closed(open.indices));
+    const std::vector<glm::vec3> corners = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
+    const std::vector<uint32_t> one = {0, 1, 2};
+    EXPECT_EQ(khy::DistanceMap::shellPoints(corners, one, 0.0f).size(), 3u);
+    EXPECT_GT(khy::DistanceMap::shellPoints(corners, one, 0.1f).size(), 40u);
+}
+
+// The claim itself: a ball dropped over a lying ring falls through the hole when both touch on their faces, and
+// lands on the lid a hull puts over the hole.
+TEST(DistanceMapBodies, ABallFallsThroughARingAndAHullStopsIt) {
+    const TriMesh r = ring(0.3f, 0.06f), b = ball(0.12f);
+    auto run = [&](khy::RigidWorld::Shape shape) {
+        khy::RigidWorld world(quiet());
+        floorOf(world);
+        khy::RigidWorld::BodyDesc held = bodyOf(r, shape, {0.0f, 1.0f, 0.0f});
+        held.mass = 1.0e6f; // so heavy the ball cannot move it; gravity is taken away below
+        const auto ringBody = world.add(held);
+        EXPECT_NE(ringBody, khy::RigidWorld::kNoBody);
+        const auto ballBody = world.add(bodyOf(b, shape, {0.0f, 1.5f, 0.0f}));
+        EXPECT_NE(ballBody, khy::RigidWorld::kNoBody);
+        for (int i = 0; i < 120; ++i) {
+            world.setVelocity(ringBody, glm::vec3(0.0f)); // held in the air
+            world.setAngularVelocity(ringBody, glm::vec3(0.0f));
+            world.setTransform(ringBody, {0.0f, 1.0f, 0.0f}, glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+            world.step(1.0f / 60.0f);
+        }
+        return world.position(ballBody).y;
+    };
+    EXPECT_LT(run(khy::RigidWorld::Shape::DistanceMap), 0.3f) << "the ball should lie on the floor under the ring";
+    EXPECT_GT(run(khy::RigidWorld::Shape::ConvexHull), 0.9f) << "the ball should lie on the hull's lid";
+}
+
+// A true ball (Shape::Sphere) wider than the ring's hole comes to rest on the rim, not centimetres into it: its middle
+// is then outside the ring's map, which is read at the nearest spot inside.
+TEST(DistanceMapBodies, ABigBallRestsOnTheRimOfARing) {
+    const TriMesh r = ring(0.3f, 0.06f);
+    khy::RigidWorld::Settings s = quiet();
+    s.overlapAllowed = 0.001f;
+    khy::RigidWorld world(s);
+    floorOf(world);
+    khy::RigidWorld::BodyDesc held = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.0f, 1.0f, 0.0f});
+    held.mass = 1.0e6f;
+    held.mapPointSpacing = 0.02f;
+    const auto ringBody = world.add(held);
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
+    b.radius = 0.3f;
+    b.position = {0.0f, 1.6f, 0.0f};
+    const auto ballBody = world.add(b);
+    for (int i = 0; i < 180; ++i) {
+        world.setVelocity(ringBody, glm::vec3(0.0f));
+        world.setAngularVelocity(ringBody, glm::vec3(0.0f));
+        world.setTransform(ringBody, {0.0f, 1.0f, 0.0f}, glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+        world.step(1.0f / 60.0f);
+    }
+    // The ball touches the tube's circle (0.3 m out) from 0.36 m away: its middle is 0.199 m above the ring's.
+    EXPECT_NEAR(world.position(ballBody).y, 1.199f, 0.012f);
+}
+
+// Rings dropped on each other come to rest and do not end inside each other.
+TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
+    const TriMesh r = ring(0.18f, 0.06f);
+    khy::RigidWorld::Settings s = quiet();
+    s.stepsPerFrame = 2;
+    s.contactMemory = 0.005f;
+    s.overlapAllowed = 0.001f;
+    khy::RigidWorld world(s);
+    floorOf(world);
+    std::vector<khy::RigidWorld::BodyId> bodies;
+    for (int i = 0; i < 6; ++i) {
+        khy::RigidWorld::BodyDesc d = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.05f * float(i % 2), 0.2f + 0.3f * float(i), 0.03f * float(i % 3)});
+        d.shareKey = "ring";
+        d.mapPointSpacing = 0.02f; // this ring's corners are 7 cm apart: without points between them a tube sinks in between two
+        d.rotation = glm::angleAxis(0.4f * float(i), glm::normalize(glm::vec3(1.0f, 0.3f, 0.2f)));
+        bodies.push_back(world.add(d));
+        ASSERT_NE(bodies.back(), khy::RigidWorld::kNoBody);
+    }
+    EXPECT_EQ(world.sharedShapeCount(), 1u);
+    for (int i = 0; i < 600; ++i) world.step(1.0f / 60.0f);
+    const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 32, 0.03f);
+    const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(r.points, r.indices, 0.02f);
+    float deepest = 0.0f;
+    for (size_t a = 0; a < bodies.size(); ++a) {
+        EXPECT_LT(glm::length(world.velocity(bodies[a])), 0.05f) << "ring " << a << " still moves";
+        EXPECT_GT(world.position(bodies[a]).y, 0.03f) << "ring " << a << " went into the floor";
+        for (size_t b = 0; b < bodies.size(); ++b)
+            if (a != b) deepest = std::max(deepest, khy::DistanceMap::deepestInside(feel, world.transform(bodies[a]), map, world.transform(bodies[b])));
+    }
+    EXPECT_LT(deepest, 0.01f) << "deepest overlap of two rings (m)";
+}
+
+TEST(DistanceMapBodies, ARayGoesThroughTheHoleAndHitsTheTube) {
+    const TriMesh r = ring(0.3f, 0.06f);
+    khy::RigidWorld world(quiet());
+    khy::RigidWorld::BodyDesc d = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.0f, 1.0f, 0.0f});
+    const auto body = world.add(d);
+    ASSERT_NE(body, khy::RigidWorld::kNoBody);
+    const khy::RigidWorld::RayHit through = world.raycast({0.0f, 2.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 3.0f);
+    EXPECT_FALSE(through.hit);
+    const khy::RigidWorld::RayHit tube = world.raycast({0.3f, 2.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 3.0f);
+    ASSERT_TRUE(tube.hit);
+    EXPECT_EQ(tube.body, body);
+    EXPECT_NEAR(tube.point.y, 1.06f, 0.01f);
+}

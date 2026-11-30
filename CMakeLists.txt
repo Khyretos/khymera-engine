@@ -2045,6 +2045,7 @@ add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/retarget_proof)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)
+add_subdirectory(demos/physics_theory)
 add_subdirectory(demos/farm_demo)
 add_subdirectory(demos/sea_demo)
 # Every audio case, one station each: walls and floors are Jolt bodies

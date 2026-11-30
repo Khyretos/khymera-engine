@@ -175,6 +175,7 @@ from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/
 | `./khy demo flying` | Stunt planes over a generated island |
 | `./khy demo imgui` | The developer UI toolkit |
 | `./khy demo jiggle` | Jelly and soft-tissue bones |
+| `./khy demo physics_theory` | Collision shapes side by side: one wrap, convex pieces, real faces |
 | `./khy demo melt` | Lava on ice, wax, chocolate and aluminium |
 | `./khy demo particles` | Every particle effect |
 | `./khy demo physics` | Soft and breakable objects (FEMFX) |

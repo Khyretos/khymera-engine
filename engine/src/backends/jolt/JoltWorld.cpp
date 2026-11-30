@@ -1,4 +1,5 @@
 #include "JoltWorld.h"
+#include "JoltDistanceMap.h"
 #include "JoltLayerFilter.h"
 #include "khy/RigidWorld.h"
 #include "khy/Profiler.h"
@@ -153,6 +154,7 @@ void initJoltOnce() {
         JPH::RegisterDefaultAllocator();
         JPH::Factory::sInstance = new JPH::Factory(); // process lifetime
         JPH::RegisterTypes();
+        registerJoltDistanceMap();
     });
 }
 
@@ -337,6 +339,20 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.Init(settings.maxBodies, 0, settings.maxBodies, settings.maxBodies / 4, m->broadLayers, m->objectVsBroad, m->objectPairs);
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
+    if (settings.overlapAllowed != RigidWorld::Settings{}.overlapAllowed) {
+        JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+        ps.mPenetrationSlop = std::clamp(settings.overlapAllowed, 0.0f, 0.05f);
+        m->system.SetPhysicsSettings(ps);
+    }
+    if (settings.contactMemory != RigidWorld::Settings{}.contactMemory) {
+        // The remembered touch: Jolt keeps a pair's contact while the two have moved less than this against each other.
+        JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+        const float memory = std::clamp(settings.contactMemory, 0.0f, 0.02f);
+        ps.mUseBodyPairContactCache = memory > 0.0f;
+        ps.mBodyPairCacheMaxDeltaPositionSq = memory * memory;
+        ps.mBodyPairCacheCosMaxDeltaRotationDiv2 = std::cos(0.5f * glm::radians(std::min(10.0f, 2.0f * memory / 0.001f)));
+        m->system.SetPhysicsSettings(ps);
+    }
 }
 
 // Jolt does all of it.
@@ -395,7 +411,9 @@ JPH::ShapeRefC meshFromDesc(const RigidWorld::BodyDesc& d) {
 }
 // The cache key: the kind is part of it, so a moving body's hull and a static body's mesh never mix.
 std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
-    const bool hull = d.shape == RigidWorld::Shape::ConvexHull || (d.motion == RigidWorld::Motion::Dynamic && !d.exactMoving);
+    const bool dynamic = d.motion == RigidWorld::Motion::Dynamic;
+    if (d.shape == RigidWorld::Shape::DistanceMap) return d.shareKey + (dynamic ? "#map" : "#mesh");
+    const bool hull = d.shape == RigidWorld::Shape::ConvexHull || (dynamic && !d.exactMoving);
     return d.shareKey + (hull ? "#hull" : "#mesh");
 }
 } // namespace
@@ -408,7 +426,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     // A shared mesh or hull (BodyDesc::shareKey): built once, then reused by
     // every body that names the same key. The key says which kind it is, so a
     // moving body never gets a static one's triangle mesh.
-    const bool shareable = !d.shareKey.empty() && (d.shape == Shape::Mesh || d.shape == Shape::ConvexHull);
+    const bool shareable = !d.shareKey.empty() && (d.shape == Shape::Mesh || d.shape == Shape::ConvexHull || d.shape == Shape::DistanceMap);
     std::string sharedKey;
     if (shareable) {
         sharedKey = sharedShapeKey(d);
@@ -441,6 +459,16 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         shape = fromSettings(s);
         break;
     }
+    case Shape::DistanceMap:
+        // Moving: its points and its distance map (JoltDistanceMap.h). Standing still a triangle mesh is exact already.
+        if (dynamic) {
+            if (d.scale != glm::vec3(1.0f)) return kNoBody;
+            shape = makeJoltDistanceMap(d.points, d.indices, hullOf(d.points), d.mapCells, d.mapPointSpacing, d.density,
+                                        JoltMapRules{m->settings.mapOnePlane, m->settings.mapGapRule});
+        } else {
+            shape = meshFromDesc(d);
+        }
+        break;
     case Shape::Mesh:
         if (!dynamic || d.exactMoving) {
             shape = meshFromDesc(d);
@@ -519,6 +547,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     JPH::BodyCreationSettings bcs(shape, toJR(d.position), toJ(glm::normalize(d.rotation)), bodyMotion, layer);
     bcs.mFriction = d.friction;
     bcs.mRestitution = d.restitution;
+    bcs.mAngularDamping = d.spinLoss;
     bcs.mLinearVelocity = toJ(d.velocity);
     bcs.mAngularVelocity = toJ(d.angularVelocity);
     bcs.mUserData = d.material;
@@ -1843,7 +1872,7 @@ void JoltWorld::step(float dt) {
         // One collision step per 1/60 s (more for bigger steps), cut in
         // sub-steps while cloth is being kept from going through cloth
         // (ClothSystem::beginStep).
-        int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f)));
+        int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f))) * std::max(1, m->settings.stepsPerFrame);
         if (m->cloth) collisionSteps *= m->cloth->beginStep();
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         if (m->cloth) m->cloth->endStep();

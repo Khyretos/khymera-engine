@@ -16,6 +16,7 @@ what you see and which keys to press; the build puts the programs in
 | `flying_demo/` | Stunt planes |
 | `imgui_demo/` | Dear ImGui panels |
 | `jiggle_demo/` | Secondary motion: lag, overshoot, settle |
+| `physics_theory/` | Contact theory side by side: one wrap, convex pieces, real faces |
 | `melt_demo/` | Lava melting a block |
 | `particles_demo/` | Every particle effect |
 | `physics_demo/` | Soft and breakable objects (AMD FEMFX) |

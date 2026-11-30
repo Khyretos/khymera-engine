@@ -1,0 +1,37 @@
+#include "khy/Application.h"
+#include "khy/modules/DebugControlModule.h"
+#include "khy/modules/DemoControlsModule.h"
+#include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/StatsModule.h"
+#include "khy/modules/UiModule.h"
+
+#include "PhysicsTheoryModule.h"
+
+#include <iostream>
+
+// The contact theory, to look at: the same drop three times side by side (README.md).
+int main() {
+    try {
+        khy::Application app("Khymera Engine - Physics Theory", 1920, 1080);
+        app.camera().farPlane = 100.0f;
+        app.addModule<khy::InputModule>("physics_theory_input.json");
+        app.addModule<khy::DemoControlsModule>();
+        app.addModule<khy::UiModule>();
+        app.addModule<khy::GameShellModule>("Physics theory", "The same drop three ways");
+        app.addModule<khy::OrbitCameraModule>(/*distance=*/7.2f, /*pitch=*/-0.42f, /*yaw=*/0.0f, glm::vec3(0.0f, 0.5f, 0.0f));
+        app.addModule<khy::ModelModule>();
+        app.addModule<khy_theory::PhysicsTheoryModule>();
+        app.addModule<khy::DemoPanelModule>("Physics theory", khy::DemoPanelModule::Side::Right);
+        app.addModule<khy::DebugControlModule>().setUiVisible(false);
+        app.addModule<khy::StatsModule>();
+        app.run();
+    } catch (const std::exception& e) {
+        std::cerr << "Fatal error: " << e.what() << '\n';
+        return 1;
+    }
+    return 0;
+}
