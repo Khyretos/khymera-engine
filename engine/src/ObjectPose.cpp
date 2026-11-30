@@ -97,11 +97,15 @@ std::vector<Part> suggestParts(const ModelData& model) {
     return out;
 }
 
+glm::mat4 wholeOf(const ObjectKey& key, const glm::vec3& pivot) {
+    return glm::translate(glm::mat4(1.0f), pivot + key.move) * turnOf(key.turnDegrees) * glm::translate(glm::mat4(1.0f), -pivot);
+}
+
 bool poseObject(const ModelData& model, const Entry& entry, const ObjectKey& key, const glm::vec3& pivot,
                 std::vector<std::vector<glm::vec3>>& positions, std::vector<std::vector<glm::vec3>>& normals) {
     positions.assign(model.meshes.size(), {});
     normals.assign(model.meshes.size(), {});
-    const glm::mat4 whole = glm::translate(glm::mat4(1.0f), pivot + key.move) * turnOf(key.turnDegrees) * glm::translate(glm::mat4(1.0f), -pivot);
+    const glm::mat4 whole = wholeOf(key, pivot);
     bool any = false;
     for (size_t m = 0; m < model.meshes.size(); ++m) {
         const ModelMesh& mesh = model.meshes[m];

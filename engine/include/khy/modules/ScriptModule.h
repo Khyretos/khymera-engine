@@ -427,6 +427,8 @@ public:
     interact::Table& interactions();
     // The entry for an instance; `key` (if given) gets the asset it is filed under, found or not.
     const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr);
+    // The whole move of the animation this copy plays now (interact.play; identity when none): a rider on it follows.
+    glm::mat4 objectWhole(ModelModule::InstanceId instance);
     // The same for a model (by its asset); null when it has none.
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
     // Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in

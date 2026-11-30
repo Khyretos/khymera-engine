@@ -681,7 +681,9 @@ bool EditorModule::studioPoseTick(bool advance) {
         if (splitVehicleModel(*thing, parts)) s.guesses = vehicleRiderShapes(parts);
     }
     const interact::Entry* own = scripts->interactionsOf(s.poseOn, &s.poseKey);
-    const glm::mat4 at = models->transform(s.poseOn);
+    // Where the thing stands, with its own animation's lean in the Animations screen's preview (G157 C): the body on it
+    // follows a bike leaning onto its stand, a seat tipping back.
+    const glm::mat4 at = models->transform(s.poseOn) * objectAnimWhole(s.poseOn);
     // Without a seat or guesses: on top of the thing, in the middle.
     const glm::vec3 top(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
     s.points = riderPoints(at, own, s.guesses, top);

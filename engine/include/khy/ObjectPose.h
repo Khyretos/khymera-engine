@@ -26,6 +26,10 @@ std::vector<std::string> partNames(const ModelData& model);
 // a hinge usually is on; the rest stays fixed. Offered on a button, never applied by itself.
 std::vector<Part> suggestParts(const ModelData& model);
 
+// The whole thing's move for `key`: turned (pitch, yaw, roll) about `pivot`, then moved; model space. A body on the
+// thing (its slots, a rider) follows this, so a bike leaning onto its stand leans its rider too.
+glm::mat4 wholeOf(const ObjectKey& key, const glm::vec3& pivot);
+
 // The model's vertices in its own space with `key` applied: each part the entry marks (not Fixed) turned by the key's
 // degrees about its pivot and axis, then everything turned about `pivot` (pitch, yaw, roll) and moved. Positions and
 // normals one vector per mesh, in ModelData::meshes order. Skinned meshes are left as they are. False if the model has

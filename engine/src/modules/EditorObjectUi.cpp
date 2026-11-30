@@ -103,6 +103,15 @@ bool EditorModule::openObjectAnims(uint32_t instance) {
     return true;
 }
 
+glm::mat4 EditorModule::objectAnimWhole(uint32_t instance) const {
+    const ObjectAnimState& o = objState();
+    if (!instance || o.previewOn != instance) return glm::mat4(1.0f);
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const interact::Entry* e = scripts ? scripts->interactionsOf(instance) : nullptr;
+    const interact::ObjectAnim* a = e ? e->anim(o.anim) : nullptr;
+    return a ? interact::wholeOf(a->at(o.time), a->pivot) : glm::mat4(1.0f);
+}
+
 void EditorModule::objectAnimStopPreview() {
     ObjectAnimState& o = objState();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;

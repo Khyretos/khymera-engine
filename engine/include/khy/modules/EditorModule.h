@@ -1282,6 +1282,8 @@ private:
     void objectAnimWindow();
     void objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void objectAnimStopPreview();
+    // The thing's whole move in the Animations screen's preview (identity when it shows none): the Studio's rider on it follows.
+    glm::mat4 objectAnimWhole(uint32_t instance) const;
     uint32_t m_objAnimOf = 0;
     bool m_objAnimOpen = false;
     bool shippedGame();                          // a game that came with the engine, and "Save into the engine's files" not picked
