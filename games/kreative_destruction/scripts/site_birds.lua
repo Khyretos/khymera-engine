@@ -71,11 +71,15 @@ local roost
 local function freePerch()
   if #perches == 0 then return nil end
   if next(taken) == nil or not roost then roost = 1 + math.floor(rnd() * #perches) end
-  for off = 0, #perches do
-    for _, k in ipairs({ roost + off, roost - off }) do
-      if k >= 1 and k <= #perches and not taken[k] and (perches[k].pos - perches[roost].pos):length() < 9 then return k end
-    end
+  local function fits(k)
+    return k >= 1 and k <= #perches and not taken[k] and (perches[k].pos - perches[roost].pos):length() < 9
   end
+  local off, found = 0, nil
+  while not found and off <= #perches do
+    if fits(roost + off) then found = roost + off elseif fits(roost - off) then found = roost - off end
+    off = off + 1
+  end
+  return found
 end
 
 local function flee(b, from)
