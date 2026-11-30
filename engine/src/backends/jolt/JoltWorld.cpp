@@ -7,6 +7,8 @@
 #include "khy/ClothEdits.h"
 #include "khy/HairEdits.h"
 #include "khy/LiveWatch.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 #include "khy/Platform.h"
 
 #include "JoltCloth.h"
@@ -1606,7 +1608,7 @@ RigidWorld::ShapeHit JoltWorld::sweepCapsule(const glm::vec3& a0, const glm::vec
 }
 
 // What the ground under the capsule carries it with. A moving platform (kinematic) carries it at its own speed. A loose
-// piece (dynamic) only up to a walk's pace across and never up faster than a hop: standing on a piece that spun or was
+// piece (dynamic) only across, up to a walk's pace: standing on a piece that spun or was
 // kicked, Jolt's ground velocity at the contact point flung the player up, and the next step stood on the same piece again
 // (Kees 2026-11-30, Kreative Destruction: "launched infinitely far away to the top because I hit like a piece").
 JPH::Vec3 JoltWorld::Impl::groundCarry(const JPH::CharacterVirtual& ch) {
@@ -1614,10 +1616,13 @@ JPH::Vec3 JoltWorld::Impl::groundCarry(const JPH::CharacterVirtual& ch) {
     if (g.IsNearZero()) return g;
     const JPH::BodyID ground = ch.GetGroundBodyID();
     if (ground.IsInvalid() || system.GetBodyInterfaceNoLock().GetMotionType(ground) != JPH::EMotionType::Dynamic) return g;
-    constexpr float kAcross = 2.0f, kUp = 1.0f; // m/s
+    // (and never up or down: the launch proof's trace showed a splinter under the feet bouncing +1.7 / -0.7 / +1.5 m/s frame
+    // after frame as the capsule pressed on it, and each bounce went into the player; capped at 1 m/s up he still bobbed
+    // 4 cm a frame. The capsule's own collision keeps it on a piece that really rises.)
+    constexpr float kAcross = 2.0f; // m/s
     JPH::Vec3 across(g.GetX(), 0.0f, g.GetZ());
     if (across.Length() > kAcross) across = across.Normalized() * kAcross;
-    return across + JPH::Vec3(0.0f, std::min(g.GetY(), kUp), 0.0f);
+    return across;
 }
 
 void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
@@ -1662,6 +1667,29 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
         v += gravity * (grounded ? 1.0f : std::max(0.0f, c.input.gravityScale)) * dt;
     }
     ch.SetLinearVelocity(v);
+    // KHY_CHARACTER_TRACE=1 (the launch proof, Kees 2026-11-30): every frame the capsule stands on a loose (dynamic) body or
+    // goes up faster than 2 m/s, what it stands on and every contact: the frame-by-frame record of why it went up.
+    static const bool trace = [] { const char* e = dev::env("KHY_CHARACTER_TRACE"); return e && *e && *e != '0'; }();
+    if (trace) {
+        const JPH::BodyID ground = ch.GetGroundBodyID();
+        const bool loose = !ground.IsInvalid() && system.GetBodyInterfaceNoLock().GetMotionType(ground) == JPH::EMotionType::Dynamic;
+        if (loose || v.GetY() > 2.0f || current.GetY() > 2.0f) {
+            const JPH::Vec3 gv = ch.GetGroundVelocity(), gn = ch.GetGroundNormal();
+            const JPH::RVec3 p = ch.GetPosition();
+            std::string contacts;
+            for (const JPH::CharacterContact& k : ch.GetActiveContacts()) {
+                const char* motion = k.mMotionTypeB == JPH::EMotionType::Dynamic ? "dynamic" : k.mMotionTypeB == JPH::EMotionType::Kinematic ? "kinematic" : "static";
+                contacts += fmt::format(" [body {} {} normal {:.2f} {:.2f} {:.2f} dist {:.3f} speed {:.2f} {:.2f} {:.2f}]", k.mBodyB.GetIndexAndSequenceNumber(), motion,
+                                        k.mContactNormal.GetX(), k.mContactNormal.GetY(), k.mContactNormal.GetZ(), k.mDistance, k.mLinearVelocity.GetX(),
+                                        k.mLinearVelocity.GetY(), k.mLinearVelocity.GetZ());
+            }
+            log::get("Character")->info("character trace: t {:.3f} pos {:.3f} {:.3f} {:.3f} grounded {} ground {} {} ground speed {:.2f} {:.2f} {:.2f} normal {:.2f} {:.2f} {:.2f} "
+                                        "was {:.2f} {:.2f} {:.2f} now {:.2f} {:.2f} {:.2f} launch {}{}",
+                                        c.time, double(p.GetX()), double(p.GetY()), double(p.GetZ()), grounded ? 1 : 0, ground.IsInvalid() ? 0u : ground.GetIndexAndSequenceNumber(),
+                                        loose ? "dynamic" : "fixed", gv.GetX(), gv.GetY(), gv.GetZ(), gn.GetX(), gn.GetY(), gn.GetZ(), current.GetX(), current.GetY(),
+                                        current.GetZ(), v.GetX(), v.GetY(), v.GetZ(), launched ? 1 : 0, contacts);
+        }
+    }
     if (grounded) kickLoosePieces(c, move);
     JPH::CharacterVirtual::ExtendedUpdateSettings eus;
     eus.mWalkStairsStepUp = JPH::Vec3(0.0f, c.desc.stepUp, 0.0f);

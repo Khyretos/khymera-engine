@@ -633,6 +633,28 @@ balance lost, crossed legs, twitches. `report.md` lists them per part of the run
 `timeline.csv` has every frame, and the video has each frame's part and problems written on it. Give an
 old build too and both run the same script, side by side in `stairs-proof-old-vs-new.mp4`.
 
+The jump proof is the same tool from `START=jumpproof`:
+
+```
+KHY_PROOF_START=jumpproof KHY_PROOF_FRAMES=1400 tools/anim_weight/stairs_proof.sh build/bin out/jumps [OLD]
+```
+
+At the foot of the stairs: a tap jump and a held (squat) jump standing, a tap jump walking, a sprint's held long jump
+onto the stairs, a jump down off them and a tap jump at a run. `report.md` adds a table of landings: the lowest the hips
+come in the 0.5 s after touch-down, as a share of standing (absorbed between 0.65 and 0.92, over that stiff, under it a
+collapse; gmb.io/jump: the landing absorbs with the knees and hips and looks like the start position).
+
+### The launch proof: walking over the pieces of a wall
+
+```
+tools/anim_weight/launch_proof.sh build/bin out/launch
+```
+
+Kreative Destruction's `tests/splinter_launch.lua`: he swings the sledgehammer at the hut's front wall, then walks along
+it over what fell, back, and across. `report.md` has per walk the highest he rose over where he started and his fastest
+climb, and the engine's `KHY_CHARACTER_TRACE=1` lines with the fastest climbs: what he stood on (a loose or a fixed body),
+its speed under his feet, every contact's normal, distance and speed, and his velocity before and after.
+
 ## Tests
 
 `tests/test_procedural_anim.cpp`: gait tables (diagonal pairs trot together,

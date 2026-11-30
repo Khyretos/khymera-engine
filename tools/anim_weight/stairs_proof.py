@@ -153,6 +153,26 @@ def write(frames, stand, out):
         low = min((f["share"] for f in fs if f["share"] is not None), default=None)
         lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / 60:.1f}-{(fs[-1]['f'] - first) / 60:.1f} s | "
                      f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['jump']} | {c['verifier']} |")
+    # Jumps (the jump proof): each time both feet leave the ground for 8 frames or more, the landing after it. The GMB
+    # landing (gmb.io/jump: absorb with the knees and hips, the landing looks like the start position): the hips come down
+    # to between 0.65 and 0.92 of standing in the 0.5 s after touch-down. Over 0.92: a stiff landing; under 0.65: a collapse.
+    land = []
+    air = 0
+    for i, f in enumerate(frames):
+        down = [ft["down"] for ft in f["feet"].values()]
+        if down and not any(down):
+            air += 1
+            continue
+        if air >= 8:
+            after = [g for g in frames[i:i + 30] if g["share"] is not None]
+            low = min((g["share"] for g in after), default=None)
+            verdict = "no data" if low is None else "stiff" if low > 0.92 else "collapse" if low < 0.65 else "absorbed"
+            land.append((f, air, low, verdict))
+        air = 0
+    if land:
+        lines += ["", "## Landings", "", "| frame | time | part | in the air | lowest hips share after | verdict |", "|---|---|---|---|---|---|"]
+        for f, n, low, verdict in land:
+            lines.append(f"| {f['f']} | {(f['f'] - first) / 60:.2f} s | {f['part']} | {n} frames | {'' if low is None else f'{low:.2f}'} | {verdict} |")
     lines += ["", f"Frames with a problem (after the start): squat {total['squat']}, sunk {total['sunk']}, jump {total['jump']}, verifier {total['verifier']}.", "",
               "## Every problem", ""]
     for f in frames:
