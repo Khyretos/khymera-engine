@@ -152,7 +152,7 @@ functions:
   returns_vary: true
   stability: experimental
 - name: hands
-  tip: Carries the held piece in one hand at the side (1) or in both arms in front (2); returns which.
+  tip: Carries the held piece in one hand at the side (1) or both arms in front (2); returns which.
   doc: |
     Kees 2026-11-30: "one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier
     pieces". In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase's
