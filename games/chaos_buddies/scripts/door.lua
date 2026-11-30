@@ -2,8 +2,10 @@
 --
 -- The door is shut at the start. Your team opens and closes it with E (pad
 -- Y) from either side; the other team can't. Left open, anyone walks in;
--- shut, the only way into a base is a hole blown in its outer wall. It
--- slides sideways, behind the gate leaf, when it opens.
+-- shut, the only way into a base is a hole blown in its outer wall.
+-- It is hinged (Kees: a real hinged door): opening, it swings into the base on
+-- its hinge side, driven by the hinge's motor, and stays a real body you can
+-- bump; shut and settled it is a fixed slab again, so it can't be pushed in.
 --
 -- For the other scripts, in shared.cb.door:
 --   isOpen(team), set(team, open), pos(team)
@@ -23,12 +25,46 @@ local doors = {} -- team -> {base, open, body, button}
 
 local function label(d) return d.open and "Close door" or "Open door" end
 
-local function place(d)
-  if d.body then physics.remove(d.body) end
+local SWING = 95      -- degrees open
+local TORQUE = 4000   -- N·m: enough to swing it, not to fling a person
+local GAP = 0.03      -- m kept clear of the frame on each side (touching it, the hinge shook)
+
+-- The hinge: on the door's -slide edge, about the up axis; the swing's sign takes it into the base.
+local function hingeOf(d)
   local door = d.base.door
-  -- open: slid along the gate, a hand's width outside the leaf so they don't touch
-  local at = d.open and (door.pos + door.slide * door.width + d.base.gate.out * 0.14) or door.pos
-  d.body = physics.box { pos = at, size = door.size, color = STEEL, static = true }
+  local hinge = door.pos - door.slide * (door.width / 2)
+  local s, inward = door.slide, d.base.gate.out * -1
+  local turned = Vec(s.z, 0, -s.x) -- slide turned +90 degrees about up
+  return hinge, (turned.x * inward.x + turned.z * inward.z) > 0 and 1 or -1
+end
+
+-- the door's turn now, degrees about up (the outline follows it)
+local function angleOf(d) return d.joint and physics.jointValue(d.joint) or 0 end
+
+local function clear(d)
+  if d.joint then physics.removeJoint(d.joint) end
+  if d.body then physics.remove(d.body) end
+  d.joint, d.body = nil, nil
+end
+
+local function place(d)
+  local door = d.base.door
+  if d.open or d.swinging then
+    if not d.joint then
+      -- from shut: a moving slab on a hinge where the fixed one was
+      clear(d)
+      local narrower = Vec(math.abs(door.slide.x), 0, math.abs(door.slide.z)) * (2 * GAP)
+      local sz = door.size - narrower - Vec(0, GAP, 0)
+      d.body = physics.box { pos = door.pos, size = sz, color = STEEL, density = 250 }
+      local hinge = hingeOf(d)
+      d.joint = physics.joint { type = "hinge", a = d.body, pos = hinge, axis = Vec(0, 1, 0), min = -SWING - 5, max = SWING + 5 }
+    end
+    local _, sign = hingeOf(d)
+    if d.joint then physics.motor(d.joint, "position", d.open and sign * SWING or 0, TORQUE) end
+  else
+    clear(d)
+    d.body = physics.box { pos = door.pos, size = door.size, color = STEEL, static = true }
+  end
   d.relabel = true -- in this script's own hook: buttons belong to the script that placed them
 end
 
@@ -36,6 +72,7 @@ local function set(team, open)
   local d = doors[team]
   if not d or d.open == open then return end
   d.open = open
+  d.swinging = true -- until it has swung shut (then it is made fixed again) or open
   -- moved in this script's own hook (below): a body can only be removed by the script that
   -- made it, and set() is also called from rival.lua's hook
   d.replace = true
@@ -59,8 +96,8 @@ for team, base in pairs(bases) do
     shared.cb.outlineShapes = shared.cb.outlineShapes or {}
     shared.cb.outlineShapes[d.button] = function()
       local door = d.base.door
-      local at = d.open and (door.pos + door.slide * door.width + d.base.gate.out * 0.14) or door.pos
-      return at, door.size * 0.5, 0
+      if d.body and d.joint and physics.valid(d.body) then return physics.position(d.body), door.size * 0.5, angleOf(d) end
+      return door.pos, door.size * 0.5, 0
     end
   end
   end
@@ -70,6 +107,12 @@ end
 hook.Add("Think", "cb.door.p2", function()
   for _, d in pairs(doors) do
     if d.replace then d.replace = nil; place(d) end
+    -- swung shut: fixed again (locked); swung open: it stays on its hinge, held open by the motor
+    if d.swinging and d.joint then
+      local a = math.abs(angleOf(d))
+      if not d.open and a < 2 then d.swinging = false; place(d)
+      elseif d.open and a > SWING - 5 then d.swinging = false end
+    end
     if d.relabel and d.button then button.label(d.button, label(d)) end
     d.relabel = nil
   end
