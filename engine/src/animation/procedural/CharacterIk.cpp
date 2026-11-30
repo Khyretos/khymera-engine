@@ -715,6 +715,9 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             }
         }
     }
+    if (m_plantBoth && m_groundW > 0.5f) // a jump's wind-up: both feet stand (setPlantBoth)
+        for (int i = 0; i < 2; ++i)
+            if (m_footW[i] <= 0.0f) m_lock[i].planted = true;
     m_clipClock += dt;
     // G119 round 2: the hips' left and middle (world, level), for how far each foot is on its own side.
     const glm::vec3 thighW[2] = { glm::vec3(toWorld * glm::vec4(positionOf(world[size_t(m_leg[0].upper)]), 1.0f)),
@@ -1129,7 +1132,10 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
         }
     }
     const float support = m_tallSupport;
-    const float target = clipPelvisY + (tallY - clipPelvisY) * w + support * w - m_dip;
+    // (less the landing's dip: m_dip is negative going down, world metres. It was taken away, so standing tall lifted the hips
+    // back up by the dip and as much again: every landing on stiff legs, the hips at 0.97 to 1.00 of standing right after a
+    // standing jump, the jump proof 2026-11-30.)
+    const float target = clipPelvisY + (tallY - clipPelvisY) * w + support * w + m_dip / std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
     // (maxRaise over the clip is over the clip on the supporting floor: the origin going down a kerb
     // with the foot still up there held the hips 4 cm low at the cap.)
     const float wantRise = std::min(target - pelvis.y, clipPelvisY + s.maxRaise + std::max(0.0f, support * w) - pelvis.y);

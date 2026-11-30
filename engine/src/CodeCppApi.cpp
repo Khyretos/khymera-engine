@@ -11493,6 +11493,7 @@ constexpr ApiEntry kEntries[] = {
     { "setPlacedOverride", "void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }", "Sets the editor's edit for the model placed under `key`.", "khy/modules/ScriptModule.h" },
     { "setPlacedParent", "bool setPlacedParent(const std::string& child, const std::string& parent)", "E10 nesting (Godot's node tree): a placed model hung under another by key.", "khy/modules/ScriptModule.h" },
     { "setPlaces", "void setPlaces(std::vector<LifePlace> places, std::vector<LifeJobSlot> jobs)", "The town's places and the jobs they offer. Call before populate.", "khy/LifeSim.h" },
+    { "setPlantBoth", "void setPlantBoth(bool on) { m_plantBoth = on; }", "Both feet stand, whatever the clip does with them, while on the ground (a jump's wind-up: the jump clip's own crouch lifted a foot 7 cm and the motion verifi...", "khy/CharacterIk.h" },
     { "setPlayer", "void setPlayer(Locomotion* locomotion, RigidWorld::CharacterId character)", "The game's own player. With input replay a client's stepPlayer() moves it; the host runs everyone else's the same way.", "khy/modules/NetModule.h" },
     { "setPlayerFeel", "void setPlayerFeel(const InputMap::PlayerFeel& feel)", "The player's feel from Settings > Controls (InputMap::PlayerFeel) on every player's map, and on players added later.", "khy/modules/InputModule.h" },
     { "setPlayerFeel", "void setPlayerFeel(const PlayerFeel& feel) { m_feel = feel; }", "Sets how the controls feel: sensitivity, deadzones and so on.", "khy/InputMap.h" },
