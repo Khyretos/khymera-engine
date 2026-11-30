@@ -52,7 +52,7 @@ functions:
   params: []
   returns: [{name: names, type: "string[]", doc: "{\"blast\", \"blunt\", ...}"}]
 - name: scale
-  tip: Turns every kind's shake, hit-stop, lines, flash or particles up or down (0..2); returns the scales.
+  tip: Turns all shake, hit-stop, lines, flash or particles up or down (0..2); returns them.
   doc: For a game's own setting. Each scale multiplies every kind's amount; with no table it only reads them.
   params:
   - name: scales
