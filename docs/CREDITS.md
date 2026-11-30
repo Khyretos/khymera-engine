@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**251 files cited, 0 still to trace** (the list is in
+**253 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2578,6 +2578,15 @@ All learned from mxgmn/WaveFunctionCollapse and BorisTheBrave/DeBroglie
 other's side read backwards) is the usual one for kit pieces.
 ```
 
+## `engine/include/khy/Window.h`
+
+```text
+Learned from (idea only, no code copied): Godot's "Handling quit requests", https://docs.godotengine.org/en/stable/tutorials/inputs/handling_quit_requests.html
+Asked when the user closes the window (the desktop's close button, Alt+F4, the compositor's close): true keeps
+it open, as the editor does to ask about unsaved changes first (Godot and Unity ask the same). requestClose,
+postQuit and a terminal's Ctrl+C are not asked.
+```
+
 ## `engine/include/khy/WorldSigns.h`
 
 ```text
@@ -4370,6 +4379,14 @@ The sound player learned from (ideas only, no code copied): Unity's AudioClip pr
 (https://docs.godotengine.org/en/stable/classes/class_audiostream.html): play, pause and a time bar beside the file's facts.
 include "khy/Isolation.h"
 include "khy/modules/EditorModule.h"
+```
+
+## `engine/src/modules/EditorOwnCopyUi.cpp`
+
+```text
+Learned from (idea only, no code copied): Godot's "Handling quit requests", https://docs.godotengine.org/en/stable/tutorials/inputs/handling_quit_requests.html
+Closing with unsaved changes (Kees's PC 2026-11-30: the close button quit at once with 2 unsaved changes). As Godot,
+Unity and Blender do: the window stays open and asks. True when it asked (the window stays open).
 ```
 
 ## `engine/src/modules/EditorProcessUi.cpp`
