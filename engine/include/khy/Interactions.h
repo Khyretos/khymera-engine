@@ -193,7 +193,6 @@ struct ObjectAnim {
     ObjectKey at(float t) const;
 };
 
-// What a thing is for: its tags, its shapes, its parts and its object animations.
 // A named key pose of an interaction (Kees 2026-11-30: idle, aim with both hands, a wheelbarrow's dump_end): the
 // body's points as they were when it was kept (the seat or stand, hands, feet, elbows, knees and "bone:" turns; see
 // isPosePoint). The Animation Studio keeps and loads them; code finds one by name or id (interact.pose in Lua) and
@@ -206,6 +205,7 @@ struct KeyPose {
 // True for the shapes a key pose holds: seat, stand, hand_l/_r, foot_l/_r, elbow_l/_r, knee_l/_r and bone rotations.
 bool isPosePoint(const std::string& shapeName);
 
+// What a thing is for: its tags, its shapes, its parts and its object animations.
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;

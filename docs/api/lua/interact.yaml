@@ -82,6 +82,23 @@ functions:
   - {name: inst, type: InstanceId, doc: "The model"}
   returns: [{name: points, type: table, doc: "{name, id, kind, pos, forward, up, impulse, radius} each"}]
   errors: ["not a model instance"]
+- name: poses
+  tip: A model's named key poses, in order.
+  doc: |
+    The poses kept in the Animation Studio (Interactions: Keep pose): idle, aim, a wheelbarrow's dump_end.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  returns: [{name: poses, type: table, doc: "{name, id} each; empty when it has none"}]
+  errors: ["not a model instance"]
+- name: pose
+  tip: One key pose by name or id, with its body points where they are now.
+  doc: |
+    A game (or the in-betweens) moves a body between poses: idle to aim, a wheelbarrow's dump start to dump_end.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: pose, type: string, doc: "The pose's name or id"}
+  returns: [{name: pose, type: table, doc: "{name, id, points = {hand_l = {name, id, kind, pos, forward, up}, ...}}, or nil"}]
+  errors: ["not a model instance"]
 - name: motor
   tip: Runs or stops a part's own motion (a spinning bit, a stroking chisel, a wheel).
   doc: The motion is set on the part in the Animation editor's Object tab. False when the part has none.
