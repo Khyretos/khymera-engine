@@ -7727,7 +7727,7 @@ constexpr ApiEntry kEntries[] = {
     { "MovementLimits", "struct khy::net::MovementLimits", "How far a player may move between two of its states (server check).", "khy/net/NetSession.h" },
     { "moveNode", "bool moveNode(int node, const glm::vec2& to)", "Moves a node and makes the blocks again.", "khy/City.h" },
     { "moveObject", "bool moveObject(size_t index, const glm::vec2& position)", "Puts object `index` at `position` (world centre); false when there is no such object or it is there already.", "khy/ScriptTwoD.h" },
-    { "moveOldFolder", "void moveOldFolder(const std::filesystem::path& projectDir)", "A project's \".khy\" folder from before the rename is moved to \".khy\" (once; ensureInfo does it too).", "khy/ProjectRegistry.h" },
+    { "moveOldFolder", "void moveOldFolder(const std::filesystem::path& projectDir)", "A project's \".kke\" folder from before the rename is moved to \".khy\" (once; ensureInfo does it too).", "khy/ProjectRegistry.h" },
     { "Mover", "struct khy::ai::Mover", "Craig Reynolds' steering behaviours (\"Steering Behaviors For Autonomous Characters\", GDC 1999) and boids (\"Flocks, Herds, and Schools\", 1987): the standard f...", "khy/ai/Steering.h" },
     { "MoverInfo", "struct prefab::MoverInfo", "Move between two points, no code (G106: a lift or a moving platform without typing): while the game runs it goes from point A to point B and back, waiting at...", "khy/Prefab.h" },
     { "moverOffset", "glm::vec3 moverOffset(const MoverInfo& mover, float t)", "Where a mover is `t` seconds after Play started: its offset from where it was put (A, wait, to B, wait, back to A ...).", "khy/Prefab.h" },
