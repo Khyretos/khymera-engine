@@ -4723,6 +4723,7 @@ constexpr ApiEntry kEntries[] = {
     { "freePort", "uint16_t freePort()", "A port nobody has.", "khy/net/Transport.h" },
     { "freeSlots", "size_t freeSlots() const", "Player places left: the host's own player and its guests take theirs.", "khy/net/NetSession.h" },
     { "freeSpot", "glm::vec2 freeSpot(const std::vector<NodeLayout>& layouts, const glm::vec2& want, const glm::vec2& size)", "Where a new node goes so it doesn't land on another: `want`, moved down in steps until clear.", "khy/EditorGraph.h" },
+    { "freeze", "size_t freeze(ObjectId object)", "Puts every piece of it (and of the crumbs made from it) to sleep now, where it lies: a wreck set up by a simulated blow stays as it settled until something t...", "khy/RigidBreakables.h" },
     { "freshCode", "std::string freshCode() const", "A new join code no registered server has; \"\" when none was found in 16 tries.", "khy/server/RelayService.h" },
     { "Friend", "khy::Relation::Friend", "on our side, not ours to command", "khy/Orders.h" },
     { "Friend", "khy::ai::Relation::Friend", "One of khy::ai::Relation: How each species stands to each other one by their lists (friends, hunts, hostileTo, fears; \"*\" too), species x species, made on first", "khy/ai/AiWorld.h" },
