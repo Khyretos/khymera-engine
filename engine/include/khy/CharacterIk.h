@@ -162,11 +162,14 @@ public:
         // The pelvis dips on landing and on braking.
         struct Settle {
             bool on = true;
-            float perLandingSpeed = 0.022f; // m of dip per m/s falling speed at touch-down
-            float perBraking = 0.004f;      // m of dip per m/s^2 of slowing down
-            float maxDip = 0.11f;           // m
-            float frequency = 2.6f;         // Hz the pelvis springs back at
-            float damping = 0.6f;           // 1 = no bounce, lower = a little give
+            // A landing absorbs with the knees and hips and looks like the start of a jump, about a quarter squat (gmb.io/jump,
+            // Kees 2026-11-30: "the jumping is still bad"). At 0.022 m per m/s and 11 cm at most, the jump proof's standing jumps
+            // landed with the hips at 0.97 of standing: stiff legs. Now a hop's 2.4 m/s sinks 12 cm, a fall from 0.5 m 16 cm.
+            float perLandingSpeed = 0.05f; // m of dip per m/s falling speed at touch-down
+            float perBraking = 0.004f;     // m of dip per m/s^2 of slowing down
+            float maxDip = 0.18f;          // m
+            float frequency = 2.0f;        // Hz the pelvis springs back at
+            float damping = 0.8f;          // 1 = no bounce, lower = a little give
         } settle;
         // Stand tall (task 122c, Kees: "One does not walk with bent knees
         // ... when they start walking they kind of lower themselves"): after
@@ -322,6 +325,9 @@ public:
     // The arms' elbows take the clip's side where the arm hangs straight (ArmGoal::elbowFromClip): on for a hang or a climb, whose pinned
     // hands pass under the shoulders. Set every frame.
     void setElbowFromClip(bool on) { m_elbowFromClip = on; }
+    // Both feet stand, whatever the clip does with them, while on the ground (a jump's wind-up: the jump clip's own crouch
+    // lifted a foot 7 cm and the motion verifier saw both feet up on the ground, the jump proof 2026-11-30). Set every frame.
+    void setPlantBoth(bool on) { m_plantBoth = on; }
     // Feet without a contact stand on the ground under them (FootPlacer);
     // off in the air, where they'd reach down for the floor. Default on.
     // It fades (Settings::groundBlend); `now` switches at once, for a clip
@@ -477,6 +483,7 @@ private:
     FootContact m_foot[2], m_lastFoot[2];
     float m_handW[2] = { 0.0f, 0.0f }, m_footW[2] = { 0.0f, 0.0f };
     bool m_elbowFromClip = false;
+    bool m_plantBoth = false; // setPlantBoth
     bool m_handSnap[2] = { false, false };
     bool m_groundWanted = true;
     float m_originY = 0.0f;   // the model origin's world height last frame (FootPlacer::setBodyRise)

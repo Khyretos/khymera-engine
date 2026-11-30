@@ -902,7 +902,7 @@ hook.Add("Think", "walk.frame", function(dt)
       if not s.pressed and tour.t >= s.at then
         s.pressed = true
         player.jump({ hold = s.leap })
-        khy.log(string.format("walk: proof jump pressed (held %.2f s) at %.2f s", s.leap, now - tour.started))
+        khy.log(string.format("walk: jump pressed (held %.2f s) at %.2f s", s.leap, now - tour.started))
       end
       local to = s.to and Vec(s.to.x - pos.x, 0, s.to.z - pos.z)
       if to and to:length() > 0.35 then player.steer(to:normalized(), { slow = s.slow, fast = s.fast }) else player.steer(nil) end

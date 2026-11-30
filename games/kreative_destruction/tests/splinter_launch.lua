@@ -1,7 +1,8 @@
 -- splinter_launch.lua: the launch proof (Kees 2026-11-30: "hit like the side of the house a couple of times so the little
 -- splinters come out ... walk over them and you're going to see yourself being launched"). Run as nail_pull.lua (a scratch
 -- copy of the game with this file in scripts/) with KHY_OPTION_GIVE=sledge KHY_OPTION_SAVE=off KHY_CHARACTER_TRACE=1,
--- --frames 900 (KHY_OPTION_SIDECAM=1: a side camera; --shots every 2 frames make the clip). He stands at the hut's front wall
+-- --frames 900 (KHY_OPTION_SIDECAM=1: a side camera; --shots every 2 frames make the clip). Works on the plank hut (by its
+-- nails) and on the Synty shed (its front wall found with a ray). He stands at the hut's front wall
 -- and swings the sledgehammer at it eight times, then walks along the wall over what fell, back, and across it again.
 -- TEST lines: the pieces loose near his feet, then per walk the highest he rose over where he started and his fastest
 -- climb; the engine's "character trace" lines (KHY_CHARACTER_TRACE) say, frame by frame, what he stood on and why he rose.
@@ -27,8 +28,16 @@ hook.Add("Think", "zz_launch", function()
   f = f + 1
   if f == 20 then shared.look.setHour(13) end
   if f == 30 then
-    a = pick()
-    if not a then print("TEST no nail on the hut's front wall: nowhere to stand"); return end
+    a = khy.option("launch_ray") ~= "1" and pick() or nil -- (KHY_OPTION_LAUNCH_RAY=1: the ray even with nails)
+    if not a then
+      -- The Synty shed (a model cut into boards) has no nail list: its front wall is found with a ray from in front of it.
+      local site = (shared.hut and shared.hut.pos) or (shared.site and shared.site.hut) or Vec(0, 0, -5)
+      local from = site + Vec(0, 1.3, 8)
+      local hit = physics.raycast(from, Vec(0, 0, -1), 12)
+      if hit then a = { pos = hit.pos } end
+      print(("TEST the front wall found by a ray at %s"):format(hit and tostring(hit.pos) or "nothing"))
+    end
+    if not a then print("TEST no front wall in front of the hut: nowhere to stand"); return end
     player.teleport(Vec(a.pos.x, 0, a.pos.z + 1.2), Vec(0, 0, -1))
     if khy.option("sidecam") then camera.hold(a.pos + Vec(3.5, 0.6, 2.5), a.pos + Vec(0, -0.6, 0.8), { blend = 0 }) end
   end

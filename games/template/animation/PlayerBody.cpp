@@ -2092,6 +2092,7 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
     // was posed on the ground (below), so the push-off carries on from where it left the clip.
     if (loco.jumped()) play(m_jump, cur == m_jump ? 0.0f : 0.08f, cur != m_jump, kJumpFrom);
     const float progress = loco.traversalProgress();
+    m_ik.setPlantBoth(false);
     switch (st) {
     case State::Vault: {
         if (entered) {
@@ -2174,6 +2175,7 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         else if (cur != m_jump && cur != m_fall && loco.stateTime() > 0.15f) play(m_fall, 0.2f);
         break;
     case State::Ground: {
+        m_ik.setPlantBoth(loco.windup().active() && m_jump); // (the wind-up's crouch with both feet on the ground)
         if (const khy::Locomotion::Windup& w = loco.windup(); w.active() && m_jump) {
             // Task 241: the wind-up is the jump clip's own crouch before its push-off (the part 122e skipped, as the
             // controller used to leave the ground at once), posed by how far it is loaded: a tap's quick dip, a
