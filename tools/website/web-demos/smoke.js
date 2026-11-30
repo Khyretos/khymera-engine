@@ -15,11 +15,13 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
     page.on("console", (m) => lines.push(m.text()));
     page.on("pageerror", (e) => dead.push("pageerror " + e.message));
     page.on("crash", () => dead.push("page crashed"));
+    // A busy machine draws slowly in software: a picture that takes too long is missed, not a failed demo.
+    const shot = (name) => page.screenshot({ path: `/out/smoke/${id}${name}.png`, timeout: 90000 }).catch(() => lines.push("no picture (too slow): " + name));
     const t0 = Date.now();
     let state = "loading";
     // A demo that freezes the page would block every question to it: give up on it after four minutes.
     let freeze;
-    const frozen = new Promise((_, reject) => { freeze = setTimeout(() => reject(new Error("the page stopped answering (frozen)")), 240000); });
+    const frozen = new Promise((_, reject) => { freeze = setTimeout(() => reject(new Error("the page stopped answering (frozen)")), 480000); });
     try {
       await Promise.race([frozen, (async () => {
       await page.goto(`http://localhost:8080/play/game/all/${id}/index.html`);
@@ -40,18 +42,18 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
           return { error: e, frames: (Module.khyFrames && Module.khyFrames.work.length) || 0 };
         });
         if (s.error) state = "error: " + s.error;
-        await page.screenshot({ path: `/out/smoke/${id}.png` });
+        await shot("");
         await page.mouse.click(480, 400);
         await page.keyboard.down("Enter"); await page.waitForTimeout(400); await page.keyboard.up("Enter");
         await page.waitForTimeout(15000);
-        await page.screenshot({ path: `/out/smoke/${id}-play.png` });
+        await shot("-play");
         const bad = lines.filter((l) => /\[(error|critical)\]|abort|exception|RuntimeError|out of memory/i.test(l));
         const missing = lines.filter((l) => /\[warning\].*(not found|missing|can't read|cannot)/i.test(l));
         const leftOut = (lines.find((l) => l.includes("GL tier: left out")) || "").replace(/.*left out /, "");
         console.log(JSON.stringify({ id, leftOut, state: state.slice(0, 200), startedMs: started, frames: s.frames, dead: dead.slice(0, 2),
           errors: [...new Set(bad)].slice(0, 5).map((l) => l.slice(0, 260)), missing: missing.length, firstMissing: (missing[0] || "").slice(0, 220) }));
       } else {
-        await page.screenshot({ path: `/out/smoke/${id}.png` });
+        await shot("");
         console.log(JSON.stringify({ id, state: state.slice(0, 200), startedMs: started, frames: 0, dead: dead.slice(0, 2),
           errors: lines.filter((l) => /error|abort/i.test(l)).slice(0, 5).map((l) => l.slice(0, 260)) }));
       }

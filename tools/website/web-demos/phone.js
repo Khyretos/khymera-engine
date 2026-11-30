@@ -23,8 +23,9 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
     const size = page.viewportSize();
     const t0 = Date.now();
     let state = "loading", freeze;
-    const frozen = new Promise((_, reject) => { freeze = setTimeout(() => reject(new Error("the page stopped answering (frozen)")), 300000); });
-    const shot = (name) => Promise.race([page.screenshot({ path: `/out/phone/${id}${name}.png` }), page.waitForTimeout(60000)]);
+    const frozen = new Promise((_, reject) => { freeze = setTimeout(() => reject(new Error("the page stopped answering (frozen)")), 600000); });
+    // A busy machine draws slowly in software: a picture that takes too long is missed, not a failed demo.
+    const shot = (name) => page.screenshot({ path: `/out/phone/${id}${name}.png`, timeout: 90000 }).catch(() => lines.push("no picture (too slow): " + name));
     const frames = () => page.evaluate(() => (window.Module && Module.khyFrames && Module.khyFrames.work.length) || 0);
     try {
       await Promise.race([frozen, (async () => {

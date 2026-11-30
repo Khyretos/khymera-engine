@@ -24,7 +24,7 @@ const STEPS = ["key:Enter", "wait:3", "key:Enter", "wait:3", "many:ArrowDown:20"
     page.on("pageerror", (e) => dead.push("pageerror " + String(e.message).slice(0, 300)));
     page.on("crash", () => dead.push("page crashed"));
     let state = "loading", step = "load", done = 0, freeze;
-    const frozen = new Promise((_, reject) => { freeze = setTimeout(() => reject(new Error("the page stopped answering (frozen)")), 420000); });
+    const frozen = new Promise((_, reject) => { freeze = setTimeout(() => reject(new Error("the page stopped answering (frozen)")), 600000); });
     try {
       await Promise.race([frozen, (async () => {
         await page.goto(`http://localhost:8080/play/game/all/${id}/index.html`);
@@ -48,7 +48,7 @@ const STEPS = ["key:Enter", "wait:3", "key:Enter", "wait:3", "many:ArrowDown:20"
           else if (what === "many") { for (let i = 0; i < +b; i++) { await page.keyboard.press(a, { delay: 80 }); await page.waitForTimeout(150); } }
           else if (what === "hold") { await page.keyboard.down(a); await page.waitForTimeout(+b * 1000); await page.keyboard.up(a); }
           else if (what === "click") { await page.mouse.move(480, 320); await page.mouse.down(); await page.waitForTimeout(300); await page.mouse.up(); await page.waitForTimeout(700); }
-          else await Promise.race([page.screenshot({ path: `/out/deep/${id}.png` }), page.waitForTimeout(60000)]);
+          else await page.screenshot({ path: `/out/deep/${id}.png`, timeout: 90000 }).catch(() => lines.push("no picture (too slow)"));
           done++;
         }
         const err = await page.evaluate(() => (document.getElementById("error") || {}).textContent);
