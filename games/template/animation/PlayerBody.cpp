@@ -1686,9 +1686,24 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                     const glm::vec3 tip = ball + along * 0.4f;
                     glm::vec3 hit(0.0f);
                     const bool under = ground(glm::vec3(tip.x, tip.y + 0.6f, tip.z), hit);
-                    line += fmt::format(" | {} a {:.4f} {:.4f} {:.4f} b {:.4f} {:.4f} t {:.4f} {:.4f} g {:.4f} d {} L {}", i == 0 ? "L" : "R", ankle.x, ankle.y,
+                    // The sole's deepest point in the ground (Kees 2026-11-30: a heel through a stair's edge): every sole vertex of the mesh
+                    // (CharacterIk::sole), each against the top of what is under it; 0 when every one is on or over it. Printed with how
+                    // far along the foot it is (0 heel, 1 toe).
+                    float soleIn = 0.0f;
+                    float soleAt = -1.0f;
+                    if (const khy::CharacterIk::Sole& sole = m_ik.sole(static_cast<khy::CharacterIk::Side>(i)); sole.valid) {
+                        for (int k = 0; k < static_cast<int>(sole.points.size()); ++k) {
+                            const glm::vec3 p(toWorld * glm::vec4(m_ik.solePoint(static_cast<khy::CharacterIk::Side>(i), k, drawn), 1.0f));
+                            glm::vec3 top(0.0f);
+                            if (ground(glm::vec3(p.x, p.y + 0.6f, p.z), top) && top.y - p.y > soleIn) {
+                                soleIn = top.y - p.y;
+                                soleAt = sole.along[static_cast<size_t>(k)];
+                            }
+                        }
+                    }
+                    line += fmt::format(" | {} a {:.4f} {:.4f} {:.4f} b {:.4f} {:.4f} t {:.4f} {:.4f} g {:.4f} d {} L {} sole {:.4f} {:.2f}", i == 0 ? "L" : "R", ankle.x, ankle.y,
                                         ankle.z, ball.y, ball.z, tip.y, tip.z, under ? hit.y : -9.0f, (m_ik.stairGait().weight() > 0.5f ? m_ik.stairGait().foot(i).planted : down[i]) ? 1 : 0,
-                                        m_ik.footLocked(static_cast<khy::CharacterIk::Side>(i)) ? 1 : 0);
+                                        m_ik.footLocked(static_cast<khy::CharacterIk::Side>(i)) ? 1 : 0, soleIn, soleAt);
                 }
                 line += fmt::format(" | state {} carry {} drawnY {:.4f} onStairs {} down {} wf {:.2f} {:.2f} sp {} {} act {}", static_cast<int>(st), m_stairWalkPrev ? 1 : 0, m_drawnY, m_ik.onStairs() ? 1 : 0, m_ik.stairGait().goingDown() ? 1 : 0, m_ik.stairFootWeight(khy::CharacterIk::Left), m_ik.stairFootWeight(khy::CharacterIk::Right), m_ik.stairGait().foot(0).planted ? 1 : 0, m_ik.stairGait().foot(1).planted ? 1 : 0, m_ik.stairGait().active() ? 1 : 0);
                 khy::log::get("Player")->info("{}", line);
@@ -2483,6 +2498,17 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     bendSpine(pose, bodyToWorld);
     if (beforeIk) beforeIk(khy::poseToModel(m_rig, pose), bodyToWorld);
+    // The soles on top of what they stand on (Kees 2026-11-30): the sole's hull cast down onto the level (not loose pieces).
+    // KHY_NO_SOLE_CAST=1: the feet as before the sole cast (the stairs proof's old run, same build).
+    static const bool noSoleCast = std::getenv("KHY_NO_SOLE_CAST") != nullptr;
+    if (noSoleCast) m_ik.setSoleCast({});
+    else m_ik.setSoleCast([&world](const std::vector<glm::vec3>& points, float above) {
+        std::vector<glm::vec3> from(points);
+        for (glm::vec3& p : from) p.y += above;
+        const khy::RigidWorld::ShapeHit h = world.castConvex(from, glm::vec3(0.0f, -above, 0.0f),
+                                                             [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m != khy::RigidWorld::Motion::Dynamic; });
+        return h.hit && h.when > 0.0f ? above * (1.0f - h.when) : 0.0f;
+    });
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e
     // Task 122b: what the layers and the IK added moves at human speeds (on

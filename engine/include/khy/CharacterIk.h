@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace khy {
 
@@ -159,6 +160,12 @@ public:
             // How the twist is shared up the body (sums to 1: the head looks where the character faces).
             float spine = 0.15f, chest = 0.2f, upperChest = 0.2f, neck = 0.15f, head = 0.3f;
         } turn;
+        // The sole on top of what it stands on (setSoleCast). Kees 2026-11-30: half a millimetre of "pressure" into it, so a
+        // foot never looks like it floats; at most `soleMaxLift` up (more is the next step's riser: the foot moves, not lifts).
+        float solePress = 0.0005f;  // m
+        float soleMaxLift = 0.08f;  // m
+        float soleDropHalfLife = 0.05f; // s: coming back down when the lift is no longer needed (up is at once)
+        float soleMaxPitch = 0.6f;  // rad: the foot turned about its lower half (heel or ball) at most this far
         // The pelvis dips on landing and on braking.
         struct Settle {
             bool on = true;
@@ -397,6 +404,15 @@ public:
     // Where the player means to go this frame (world velocity), before apply(): the stair gait plans its steps for it
     // (StairGait::setIntent). Not given, the body's own velocity.
     void setIntent(const glm::vec3& velocity) { m_stair.setIntent(velocity); }
+    // Kees 2026-11-30 (a heel through a stair's edge): how far up the sole's points (world, as posed) must go to rest on what is
+    // under them, from a cast of their convex hull straight down from `above` metres over them (RigidWorld::castConvex); 0
+    // when they are on it or over it. Given, every standing foot is lifted onto the first thing its sole touches (less
+    // Settings::solePress), after the feet are placed. Not given: as before.
+    using SoleCast = std::function<float(const std::vector<glm::vec3>& points, float above)>;
+    // Sets (or with an empty one clears) the cast above.
+    void setSoleCast(SoleCast cast) { m_soleCast = std::move(cast); }
+    // The last frame's lift per foot (m, world), for the traces.
+    float soleLift(Side s) const { return m_soleLift[s]; }
     // The stair gait.
     const StairGait& stairGait() const { return m_stair; }
     float stairDrop() const { return m_stairDrop; } // m the stair gait lowered the hips this frame
@@ -417,6 +433,20 @@ public:
     glm::vec3 leanDegrees() const { return m_lean; } // model space: the way the chest leans, its length in degrees
     // The body's measured shape (what the arms keep out of).
     const BodyShape& bodyShape() const { return m_body; }
+    // The sole of each foot, from the mesh's own faces (Kees 2026-11-30: "the bottom of the feet is just a simple plane"): the
+    // vertices skinned to the foot and the bones under it (the ball, the toes) that lie within 1.5 cm of their lowest point at
+    // rest. Each is kept in its own bone's space (a toe point bends with the toes); `along` is how far from heel (0) to toe (1)
+    // it lies. Not valid without a skinned mesh.
+    struct Sole {
+        bool valid = false;
+        std::vector<glm::vec3> points; // in the space of bones[k]
+        std::vector<int> bones;
+        std::vector<float> along;
+    };
+    // Foot s's sole (see above).
+    const Sole& sole(Side s) const { return m_sole[s]; }
+    // Where sole point k of foot s is now (model space) in a posed skeleton (poseToModel's world matrices).
+    glm::vec3 solePoint(Side s, int k, const std::vector<glm::mat4>& model) const;
     // One arm's chain and ranges.
     const HumanArm& arm(Side side) const { return m_arm[side]; }
     // The settings, to change in place.
@@ -464,6 +494,11 @@ private:
     TwoBoneChain m_leg[2];
     HumanArm m_arm[2];
     BodyShape m_body;
+    Sole m_sole[2];
+    SoleCast m_soleCast;
+    float m_soleLift[2] = { 0.0f, 0.0f };
+    float m_solePitch[2] = { 0.0f, 0.0f };
+    void soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     BodyAvoidState m_avoid[2];
     int m_spine[3] = { -1, -1, -1 };
     float m_ankleRest[2] = { 0.08f, 0.08f }; // the ankle above the sole at rest

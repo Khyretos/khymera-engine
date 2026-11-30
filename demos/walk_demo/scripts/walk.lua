@@ -29,6 +29,7 @@
 --   HOUR=<h>      the hour the tour starts at (default 16.5)
 --   SPRINT=1      the tour sprints (as Shift held) instead of walking: stairs at a sprint
 --   START=stairsdown with TOUR=1: from the top of the stone stairs down them (not on the route)
+--   PROOFCAM=feet  the proofs' camera close on the feet from the side (stairs_proof.sh KHY_PROOF_CAM=feet)
 --   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
 --                 is beside the vases on the wall top)
 
@@ -762,6 +763,15 @@ local function directCamera(pos, dt)
     -- In the crawl the body is low and so is the roof: look at it from under the roof.
     look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
     want = clearShot(look, pos + off)
+    -- PROOFCAM=feet (stairs_proof.sh KHY_PROOF_CAM=feet; Kees 2026-11-30, a heel through a stair's edge): close on the
+    -- feet from the side, low, so a sole on an edge shows.
+    if opt("proofcam") == "feet" then
+      look = pos + Vec(0, 0.2, 0)
+      want = pos + Vec(1.3, 0.45, 0.15)
+      cam.pos = want
+      camera.hold(cam.pos, look, { fov = 40, blend = 0 })
+      return
+    end
   end
   if not cam.pos or cam.shot ~= tour.station then
     cam.pos = cam.pos or want

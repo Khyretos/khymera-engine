@@ -122,7 +122,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (64)
+### animation (65)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -143,6 +143,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A rider leans forward to far grips, and a bike's hands go to the handlebar ends](animation/a-rider-leans-to-reach-far-grips.md) | fix | 158 | On a sports bike the rider's hands stopped short of the handlebars, even with the hand points set on the grips. |
 | [Stairs: a foot never goes up a riser in one frame, even with its sole still down](animation/a-riser-is-climbed-eased-never-in-one-frame.md) | fix | 122h | Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30). |
 | [A run onto a short rise and a sprint down go to the clip legs, not the stair gait](animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs.md) | fix | 122 | b12 on the PC (walk_demo): running onto a two-step platform the knees went down and slid for 0.8 s; sprinting down from a standing start the legs folded under near the bottom. The 27 Nov build was clean. |
+| [A standing sole is cast as its hull onto what it stands on](animation/a-sole-is-cast-as-its-hull-onto-what-it-stands-on.md) | fix | 241 | Kees 2026-11-30: a left heel clipped through a stair's edge while the right foot was planted. Jump proof: 218 frames with a sole over 5 mm into what it stands on, heels 2-4 cm; the stairs proof 1696. |
 | [A stair step lands within reach of where the body will really be](animation/a-stair-foot-reaches-from-where-the-body-will-really-be.md) | fix | 241 | Kees 2026-11-30: the stairs only slightly better (868 squat frames). Setting off up them at 0.3 m/s with the wish at 1.6, a foot landed 68 cm ahead and two treads up; the hips came down 28 cm in two frames to reach it (f169). |
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |

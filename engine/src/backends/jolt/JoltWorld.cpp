@@ -33,6 +33,7 @@
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/GroupFilterTable.h>
 #include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
@@ -1604,6 +1605,41 @@ RigidWorld::ShapeHit JoltWorld::sweepCapsule(const glm::vec3& a0, const glm::vec
         if (lock.Succeeded()) out.material = static_cast<uint32_t>(lock.GetBody().GetUserData());
         return out;
     }
+    return out;
+}
+
+RigidWorld::ShapeHit JoltWorld::castConvex(const std::vector<glm::vec3>& points, const glm::vec3& move,
+                                             const std::function<bool(BodyId, Motion)>& accept) const {
+    ShapeHit out;
+    if (points.size() < 4) return out;
+    glm::vec3 mid(0.0f);
+    for (const glm::vec3& p : points) mid += p;
+    mid /= static_cast<float>(points.size());
+    JPH::Array<JPH::Vec3> local;
+    local.reserve(points.size());
+    for (const glm::vec3& p : points) local.push_back(toJ(p - mid));
+    // (no convex radius: a sole is a few millimetres thick at its edges, a radius would round its outline in)
+    JPH::ConvexHullShapeSettings settings(local, 0.0f);
+    const JPH::ShapeSettings::ShapeResult made = settings.Create();
+    if (made.HasError()) return out; // flat in every direction (fewer than 4 points not in a plane): a ray's job
+    const JPH::RShapeCast cast(made.Get(), JPH::Vec3::sReplicate(1.0f), JPH::RMat44::sTranslation(toJR(mid)), toJ(move));
+    JPH::ShapeCastSettings cs;
+    cs.mBackFaceModeTriangles = JPH::EBackFaceMode::CollideWithBackFaces; // open Synty meshes, like raycast
+    cs.mActiveEdgeMode = JPH::EActiveEdgeMode::CollideWithAll;          // a stair's edge is what it should land on
+    JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hit;
+    const auto broad = m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery);
+    const auto layers = m->system.GetDefaultLayerFilter(Layers::kQuery);
+    if (accept) m->system.GetNarrowPhaseQuery().CastShape(cast, cs, JPH::RVec3::sZero(), hit, broad, layers, AcceptBodies(accept));
+    else m->system.GetNarrowPhaseQuery().CastShape(cast, cs, JPH::RVec3::sZero(), hit, broad, layers);
+    if (!hit.HadHit()) return out;
+    const JPH::ShapeCastResult& h = hit.mHit;
+    out.hit = true;
+    out.when = h.mFraction;
+    out.body = h.mBodyID2.GetIndexAndSequenceNumber();
+    out.point = toG(JPH::Vec3(h.mContactPointOn2));
+    out.normal = -toG(h.mPenetrationAxis.NormalizedOr(JPH::Vec3::sAxisY()));
+    JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), h.mBodyID2);
+    if (lock.Succeeded()) out.material = static_cast<uint32_t>(lock.GetBody().GetUserData());
     return out;
 }
 

@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <span>
@@ -776,4 +777,46 @@ TEST(RigidWorld, SurfaceReadsBackAndALayerChangeLetsItFallThrough) {
     s.collidesWith = ~0u; // back to the defaults: the plain group again
     w.setSurface(box, s);
     EXPECT_EQ(w.surface(box).collidesWith, ~0u);
+}
+
+// Kees 2026-11-30 (a heel through a stair's edge): a sole's hull cast down lands on the edge of the tread above even when its
+// middle is over the tread below; three rays down its middle went past the edge. The cost is printed (the contact research
+// measured 1.4 us a cast with 24 points).
+TEST(RigidWorld, ASolesHullCastDownLandsOnAStairsEdge) {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    khy::RigidWorld w(s);
+    auto block = [&](glm::vec3 min, glm::vec3 max) {
+        khy::RigidWorld::BodyDesc d;
+        d.motion = khy::RigidWorld::Motion::Static;
+        d.halfExtents = (max - min) * 0.5f;
+        d.position = (min + max) * 0.5f;
+        w.add(d);
+    };
+    block({ -2, -1, -2 }, { 2, 0, 2 });       // the tread below, top at 0
+    block({ -2, 0, -2 }, { 2, 0.2f, 0.0f }); // the step above: top 0.2, its edge at z = 0
+    w.optimizeBroadPhase();
+    // A 24 cm by 9 cm sole, its heel 4 cm over the step above, its ball out over the tread below, 3 cm up.
+    std::vector<glm::vec3> sole;
+    for (int i = 0; i < 6; ++i)
+        for (int j = 0; j < 4; ++j) sole.push_back({ -0.045f + 0.03f * static_cast<float>(j), 0.03f, -0.04f + 0.048f * static_cast<float>(i) });
+    const float above = 0.25f;
+    std::vector<glm::vec3> from = sole;
+    for (glm::vec3& p : from) p.y += above;
+    const auto h = w.castConvex(from, { 0, -above - 0.1f, 0 });
+    ASSERT_TRUE(h.hit);
+    const float drop = (above + 0.1f) * h.when;
+    EXPECT_NEAR(from[0].y - drop, 0.2f, 0.002f); // on the edge's top, not through it to the tread below
+    // A ray down the sole's middle (x 0, z 0.04: over the tread below) misses the edge.
+    const auto r = w.raycast({ 0.0f, 0.5f, 0.04f }, { 0, -1, 0 }, 1.0f);
+    ASSERT_TRUE(r.hit);
+    EXPECT_NEAR(r.point.y, 0.0f, 0.002f);
+
+    const int n = 2000;
+    const auto t0 = std::chrono::steady_clock::now();
+    float sum = 0.0f;
+    for (int k = 0; k < n; ++k) sum += w.castConvex(from, { 0, -above - 0.1f, 0 }).when;
+    const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n;
+    std::printf("sole hull cast (24 points, building the hull each time): %.2f us\n", us);
+    EXPECT_GT(sum, 0.0f);
 }

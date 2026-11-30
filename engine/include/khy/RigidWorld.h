@@ -517,6 +517,10 @@ public:
     // Moves a capsule from one place to another in steps and says where it first hits something.
     ShapeHit sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius, int steps,
                           const std::function<bool(BodyId, Motion)>& accept = {}) const;
+    // The convex hull of `points` (world, as they are now) moved by `move` in a straight line: where it first touches a body
+    // (`when` 0..1 along the move). Already touching at the start: when 0. A foot's sole cast down onto a stair's edge (Kees
+    // 2026-11-30; the contact research: a sole's hull lands on every edge, rays between its points miss them).
+    ShapeHit castConvex(const std::vector<glm::vec3>& points, const glm::vec3& move, const std::function<bool(BodyId, Motion)>& accept = {}) const;
 
     // Advances characters then bodies by dt (fixed step recommended).
     // Cloth (khy/Cloth.h, docs/CLOTH.md): Jolt soft bodies stepped with

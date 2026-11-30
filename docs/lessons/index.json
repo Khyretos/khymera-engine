@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 64
+   "count": 65
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 444,
+ "count": 445,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -920,6 +920,7 @@
    "animation/a-jump-clip-holds-its-arms-out-so-they-come-down",
    "animation/a-jump-lands-on-bent-knees-stand-tall-keeps-the-dip",
    "animation/a-jump-winds-up-first",
+   "animation/a-sole-is-cast-as-its-hull-onto-what-it-stands-on",
    "animation/a-stair-foot-reaches-from-where-the-body-will-really-be",
    "feel/a-moving-jump-leaves-at-once-and-falls-heavier"
   ],
@@ -1645,6 +1646,40 @@
    "source": "walk_demo cloud shots, TOUR=1 START=run and START=stairsdown SPRINT=1, before and after, against the 27 Nov build (bac40b1d0)",
    "path": "animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs.md",
    "words": 100
+  },
+  {
+   "id": "animation/a-sole-is-cast-as-its-hull-onto-what-it-stands-on",
+   "title": "A standing sole is cast as its hull onto what it stands on",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-30",
+   "tasks": [
+    "241"
+   ],
+   "tags": [
+    "feet",
+    "sole",
+    "stairs",
+    "shape-cast",
+    "contact",
+    "stairs-proof"
+   ],
+   "what": "Kees 2026-11-30: a left heel clipped through a stair's edge while the right foot was planted. Jump proof: 218 frames with a sole over 5 mm into what it stands on, heels 2-4 cm; the stairs proof 1696.",
+   "why": "Feet were placed by a few rays down the foot's middle (FootPlacer) or a profile along the walk (StairGait). A sole across an edge with its ball over the tread below sank its heel into the tread above: no ray was under the heel.",
+   "how": "CharacterIk takes the sole's points from the mesh (vertices skinned to the foot and toes, lowest 1.5 cm). After the feet are placed, each standing foot's heel half and ball half are cast down as convex hulls (RigidWorld::castConvex) from soleMaxLift over the ankle; the lower half's need lifts the foot, the rest turns it about that half, less solePress (0.5 mm, Kees). Jump proof 218 to 17, stairs 1696 to 224.",
+   "purpose": "Every standing foot rests on the first thing its sole touches, never through an edge, whatever placed it.",
+   "source": "Kees's picture of the stair edge; RIL contact research (a sole hull cast: 0% clip, 0% float)",
+   "proof": [
+    "engine/src/animation/procedural/CharacterIk.cpp",
+    "engine/src/backends/jolt/JoltWorld.cpp",
+    "tests/test_rigid_world.cpp"
+   ],
+   "related": [
+    "animation/a-stair-foot-reaches-from-where-the-body-will-really-be"
+   ],
+   "path": "animation/a-sole-is-cast-as-its-hull-onto-what-it-stands-on.md",
+   "words": 138
   },
   {
    "id": "animation/a-stair-foot-reaches-from-where-the-body-will-really-be",
