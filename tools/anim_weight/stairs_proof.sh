@@ -30,11 +30,23 @@ size=${KHY_WINDOW:-960x540}
 # WAYLAND_DISPLAY set the game may open on the Wayland desktop anyway). A display number from 90 up with no server, no
 # socket and no lock, the server started on it alone, Wayland unset for the game, the server stopped after.
 headless() {
-    local n=90 xpid rc=0
-    while [ -e "/tmp/.X$n-lock" ] || [ -e "/tmp/.X11-unix/X$n" ]; do n=$((n + 1)); done
-    Xvfb ":$n" -screen 0 "${size}x24" -nolisten tcp > /dev/null 2>&1 &
-    xpid=$!
-    for _ in $(seq 100); do [ -e "/tmp/.X11-unix/X$n" ] && break; sleep 0.1; done
+    local n=89 xpid="" rc=0
+    # The old and the new run start together and can pick the same free number: the server that gets it writes its
+    # process id in the lock file, so a run takes a number only when the lock names its own server, else the next one.
+    while :; do
+        n=$((n + 1))
+        [ "$n" -lt 200 ] || { echo "no Xvfb display from :90 to :199" >&2; return 1; }
+        if [ -e "/tmp/.X$n-lock" ] || [ -e "/tmp/.X11-unix/X$n" ]; then continue; fi
+        Xvfb ":$n" -screen 0 "${size}x24" -nolisten tcp > /dev/null 2>&1 &
+        xpid=$!
+        for _ in $(seq 100); do
+            kill -0 "$xpid" 2> /dev/null || break
+            [ -e "/tmp/.X11-unix/X$n" ] && [ "$(tr -d ' ' 2> /dev/null < "/tmp/.X$n-lock")" = "$xpid" ] && break 2
+            sleep 0.1
+        done
+        kill "$xpid" 2> /dev/null || true
+        wait "$xpid" 2> /dev/null || true
+    done
     env -u WAYLAND_DISPLAY DISPLAY=":$n" SDL_VIDEODRIVER=x11 "$@" || rc=$?
     kill "$xpid" 2> /dev/null || true
     wait "$xpid" 2> /dev/null || true
