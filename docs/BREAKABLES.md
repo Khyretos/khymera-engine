@@ -691,7 +691,7 @@ the first hit:
   faces; parts without one in the same structure draw as boxes (a slab). The whole-structure `model` and part models
   don't mix: with any part model, the structure is drawn by its parts.
 
-`breakable.freeze(id)` (`RigidBreakables::freeze`) puts every piece of a breakable, and of the crumbs made from it, to
+`breakable.sleep(id)` (`RigidBreakables::sleep`) puts every piece of a breakable, and of the crumbs made from it, to
 sleep where it lies: a wreck set up at a level's start by a simulated blow (KD's meteorite house: a 90 t ball, real
 contacts, 4 s to settle) stays as it settled until something touches it.
 
