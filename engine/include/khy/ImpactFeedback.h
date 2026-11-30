@@ -1,0 +1,104 @@
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <string>
+
+namespace khy {
+
+/// How a hit feels on screen and in the ears: shake, hit-stop, speed lines, a light flash, particles and a sound, all
+/// scaled by the hit's force (Kees 2026-11-29: "the hits don't sound or feel impactful ... speed lines to convey speed,
+/// screen shakes to indicate force, impact frames"). Lua: impact.hit / impact.define / impact.settings (docs/IMPACT.md).
+///
+/// The ideas are the common game-feel ones: a short freeze on contact ("hit-stop", "hit pause": fighting games hold
+/// both fighters still a few frames so the blow reads, Sakurai, "Hitstop", Masahiro Sakurai on Creating Games, 2022),
+/// screen shake that grows with the blow and dies off fast (trauma squared, Squirrel Eiserloh, "Juicing Your Cameras
+/// With Math", GDC 2016), and radial speed lines (manga's motion lines) for a moment. Here they are only numbers per
+/// kind of hit, so each game tunes its own (Chaos Buddies goofy and loud, Kreative Destruction weighty).
+struct ImpactFeedback {
+    /// One kind of hit ("blunt", "slap", "bullet", "blast", "break" or a game's own). Every amount is at force 1.
+    struct Kind {
+        float shake = 0.25f;          ///< camera shake 0..1 at force 1 (camera.shake's strength)
+        float shakeSeconds = 0.25f;   ///< how long the shake lasts
+        float hitStop = 0.05f;        ///< real seconds the game nearly stops at force 1 (0: none)
+        float hitStopScale = 0.05f;   ///< the game's speed during the hit-stop
+        float hitStopFrom = 0.3f;     ///< no hit-stop below this force (a tap stays snappy)
+        float lines = 0.0f;           ///< speed lines' strength 0..1 at force 1 (0: none)
+        float linesSeconds = 0.22f;   ///< how long they show
+        float flash = 0.0f;           ///< a light flash's intensity at the hit at force 1 (0: none)
+        float flashRange = 4.0f;      ///< m
+        std::string fx;               ///< particle effect at the hit ("" none); scaled by 0.5 + force
+        std::string sound;            ///< sound event at the hit ("" none); intensity = force
+    };
+    /// What the player (or the game) turned down: each 0..2 times the kinds' amounts.
+    struct Scales {
+        float shake = 1.0f, hitStop = 1.0f, lines = 1.0f, flash = 1.0f, fx = 1.0f;
+    };
+    /// What one hit does, worked out from its kind and force.
+    struct Result {
+        float shake = 0.0f, shakeSeconds = 0.0f;
+        float hitStop = 0.0f, hitStopScale = 1.0f;
+        float lines = 0.0f, linesSeconds = 0.0f;
+        float flash = 0.0f, flashRange = 0.0f;
+        float fxScale = 0.0f;
+        std::string fx, sound;
+    };
+
+    std::map<std::string, Kind> kinds = defaults();
+    Scales scales;
+
+    /// The built-in kinds; a game changes them with impact.define.
+    static std::map<std::string, Kind> defaults() {
+        std::map<std::string, Kind> k;
+        Kind blunt; // a hammer on wood: a solid thud
+        blunt.shake = 0.35f; blunt.hitStop = 0.06f; blunt.lines = 0.35f; blunt.fx = "wall_crack"; blunt.sound = "weapon.hit";
+        k["blunt"] = blunt;
+        Kind slap = blunt; // a hand on a body: quick, light
+        slap.shake = 0.25f; slap.hitStop = 0.08f; slap.lines = 0.5f; slap.fx = "dust"; slap.sound = "weapon.hit";
+        k["slap"] = slap;
+        Kind bullet; // many small ones: no stop, a tick of shake
+        bullet.shake = 0.08f; bullet.shakeSeconds = 0.1f; bullet.hitStop = 0.0f; bullet.fx = "sparks"; bullet.sound = "impact.metal";
+        k["bullet"] = bullet;
+        Kind blast; // an explosion: big shake, a flash, long lines
+        blast.shake = 0.9f; blast.shakeSeconds = 0.6f; blast.hitStop = 0.09f; blast.hitStopFrom = 0.2f; blast.lines = 0.8f;
+        blast.linesSeconds = 0.35f; blast.flash = 30.0f; blast.flashRange = 12.0f; blast.fx = "explosion"; blast.sound = "explosion";
+        k["blast"] = blast;
+        Kind brk; // a wall giving way: a heavy crack
+        brk.shake = 0.5f; brk.shakeSeconds = 0.4f; brk.hitStop = 0.07f; brk.lines = 0.45f; brk.fx = "wood_chips"; brk.sound = "break.wood";
+        k["break"] = brk;
+        return k;
+    }
+
+    /// The kind called name, or "blunt" when there is none.
+    const Kind& kind(const std::string& name) const {
+        auto it = kinds.find(name);
+        if (it != kinds.end()) return it->second;
+        auto b = kinds.find("blunt");
+        static const Kind fallback;
+        return b != kinds.end() ? b->second : fallback;
+    }
+
+    /// What a hit of this kind and force (0..1, clamped) does.
+    Result hit(const std::string& name, float force) const {
+        const Kind& k = kind(name);
+        const float f = std::clamp(std::isfinite(force) ? force : 0.0f, 0.0f, 1.0f);
+        Result r;
+        r.shake = std::clamp(k.shake * f * scales.shake, 0.0f, 1.0f);
+        r.shakeSeconds = k.shakeSeconds * (0.6f + 0.4f * f);
+        if (f >= k.hitStopFrom && k.hitStop > 0.0f) {
+            r.hitStop = k.hitStop * f * scales.hitStop;
+            r.hitStopScale = std::clamp(k.hitStopScale, 0.05f, 1.0f);
+        }
+        r.lines = std::clamp(k.lines * f * scales.lines, 0.0f, 1.0f);
+        r.linesSeconds = k.linesSeconds;
+        r.flash = k.flash * f * scales.flash;
+        r.flashRange = k.flashRange;
+        r.fxScale = (0.5f + f) * scales.fx;
+        r.fx = scales.fx > 0.0f ? k.fx : std::string();
+        r.sound = k.sound;
+        return r;
+    }
+};
+
+} // namespace khy

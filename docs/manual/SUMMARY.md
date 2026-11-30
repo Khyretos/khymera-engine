@@ -131,6 +131,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Levels of detail](../LOD.md)
   - [Decals](../DECALS.md)
   - [Particle effects](../PARTICLE_EFFECTS.md)
+  - [Impact feedback: shake, hit-stop, speed lines](../IMPACT.md)
   - [Anime characters](../ANIME.md)
   - [Hair](../HAIR.md)
 - [Physics and destruction](../PHYSICS_BRIDGE.md)
