@@ -6524,6 +6524,7 @@ constexpr ApiEntry kEntries[] = {
     { "lastWait", "float lastWait() const { return m_lastWait; }", "s the last shot waited (a log, the tests)", "khy/GunAim.h" },
     { "late", "uint64_t late() const { return m_late; }", "arrived after their turn", "khy/voice/JitterBuffer.h" },
     { "lateFilesArrived", "unsigned lateFilesArrived()", "Files that arrive after the game started.", "khy/LateFiles.h" },
+    { "lateFilesPending", "bool lateFilesPending()", "True while a web export is still fetching some: a file that is missing then may only be on its way, so it is no problem to warn about yet.", "khy/LateFiles.h" },
     { "lateInit", "void lateInit(const std::string& source)", "", "khy/ScriptVM.h" },
     { "latest", "float latest(Channel c) const { return m_samples.empty() ? 0.0f : m_samples.back()[c]; }", "The newest sample of a channel (0 with none).", "khy/EditorLook.h" },
     { "latest", "float latest(size_t channel) const { return m_samples.empty() ? 0.0f : m_samples.back()[channel]; }", "The newest sample of a channel (0 with none).", "khy/EditorLook.h" },

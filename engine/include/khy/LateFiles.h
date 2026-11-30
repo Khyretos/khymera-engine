@@ -10,4 +10,9 @@ namespace khy {
 // Always 0 outside a browser. Call it from the main thread.
 unsigned lateFilesArrived();
 
+// True while a web export is still fetching some: a file that is missing then
+// may only be on its way, so it is no problem to warn about yet. Always false
+// outside a browser. Call it from the main thread.
+bool lateFilesPending();
+
 } // namespace khy

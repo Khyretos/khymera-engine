@@ -160,7 +160,7 @@ private:
 
     // The camera (XCOM-like): over the field, looking down at `m_focus`.
     // Every control moves a goal; the view glides to it.
-    glm::vec3 m_focus{0.0f, 0.0f, 12.0f}, m_focusGoal{0.0f, 0.0f, 12.0f};
+    glm::vec3 m_focus{0.0f, 0.0f, 18.0f}, m_focusGoal{0.0f, 0.0f, 18.0f}; // the squad (z 22) in view, above the command bar
     float m_camYaw = 0.0f, m_camPitch = 50.0f, m_camDistance = 19.0f;
     float m_yawGoal = 0.0f, m_pitchGoal = 50.0f, m_distanceGoal = 19.0f;
     bool m_edgePan = false; // settings: the mouse at the window's edge moves the view
