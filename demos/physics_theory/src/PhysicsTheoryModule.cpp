@@ -300,7 +300,7 @@ void PhysicsTheoryModule::restart() {
     m_simSeconds = 0.0;
     m_measureTimer = 0.0f;
     if (m_camera) {
-        if (m_sceneIndex == 0) m_camera->setView(glm::vec3(-2.1f, 0.4f, 0.0f), 10.5f, -0.42f, 0.0f); // off to one side: the panel covers the right of the screen
+        if (m_sceneIndex == 0) m_camera->setView(glm::vec3(-1.9f, 0.4f, 0.0f), 10.5f, -0.42f, 0.0f); // off to one side: the panel covers the right of the screen
         else m_camera->setView(glm::vec3(-2.15f, 1.0f, 0.0f), 11.5f, -0.35f, 0.0f);
     }
 }

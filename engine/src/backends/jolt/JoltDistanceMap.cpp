@@ -81,6 +81,74 @@ public:
     // than a share of this in one step, so with the wrap's value alone a cup could jump its own wall's width unchecked.
     float GetInnerRadius() const override { return inner; }
     float inner = 0.0f;
+
+    // The points in groups, made once when the shape is made ("prepare the model once", Kees 2026-11-30): a tree of
+    // balls, each holding the points inside it. A touch test asks a whole ball first and skips every point in it when
+    // the ball is too far from the other body, so two things that touch at one spot ask only the points near that spot.
+    struct Group {
+        glm::vec3 middle{0.0f};
+        float radius = 0.0f;
+        uint32_t first = 0, count = 0; // its points: points[first .. first + count)
+        uint32_t left = 0, right = 0;  // its two halves (0: none, the points are asked one by one)
+    };
+    std::vector<Group> groups; // groups[0] holds everything
+    void makeGroups() {
+        groups.clear();
+        if (points.empty()) return;
+        groups.reserve(points.size() / 4 + 2);
+        groups.push_back({});
+        makeGroup(0, 0, uint32_t(points.size()));
+    }
+    // far(middle, radius): true when nothing within `radius` of `middle` can touch. each(point): one point to test.
+    template <class Far, class Each>
+    void pointsNear(const Far& far, const Each& each) const {
+        if (groups.empty()) return;
+        uint32_t stack[64];
+        int top = 0;
+        stack[top++] = 0;
+        while (top > 0) {
+            const Group& g = groups[stack[--top]];
+            if (far(g.middle, g.radius)) continue;
+            if (g.left == 0 || top + 2 > 64) {
+                for (uint32_t i = g.first; i < g.first + g.count; ++i) each(points[i]);
+                continue;
+            }
+            stack[top++] = g.left;
+            stack[top++] = g.right;
+        }
+    }
+
+private:
+    void makeGroup(uint32_t index, uint32_t first, uint32_t count) {
+        glm::vec3 lo(1e30f), hi(-1e30f);
+        for (uint32_t i = first; i < first + count; ++i) {
+            lo = glm::min(lo, points[i]);
+            hi = glm::max(hi, points[i]);
+        }
+        Group g;
+        g.middle = (lo + hi) * 0.5f;
+        g.first = first;
+        g.count = count;
+        for (uint32_t i = first; i < first + count; ++i) g.radius = std::max(g.radius, glm::length(points[i] - g.middle));
+        if (count > 12) { // halved at the middle point along its longest side
+            const glm::vec3 size = hi - lo;
+            const int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+            const uint32_t half = count / 2;
+            std::nth_element(points.begin() + first, points.begin() + first + half, points.begin() + first + count,
+                             [axis](const glm::vec3& a, const glm::vec3& b) { return a[axis] < b[axis]; });
+            g.left = uint32_t(groups.size());
+            groups.push_back({});
+            g.right = uint32_t(groups.size());
+            groups.push_back({});
+            groups[index] = g;
+            makeGroup(g.left, first, half);
+            makeGroup(g.right, first + half, count - half);
+            return;
+        }
+        groups[index] = g;
+    }
+
+public:
     JPH::MassProperties GetMassProperties() const override { return mass; }
     const JPH::PhysicsMaterial* GetMaterial(const JPH::SubShapeID&) const override { return JPH::PhysicsMaterial::sDefault; }
     JPH::Vec3 GetSurfaceNormal(const JPH::SubShapeID&, JPH::Vec3Arg p) const override { return toJ(map.wayOut(toG(p))); }
@@ -252,6 +320,17 @@ float reachOf(const JoltMapRules& rules, const JPH::CollideShapeSettings& settin
     return rules.gapRule ? settings.mMaxSeparationDistance : std::min(settings.mMaxSeparationDistance, kTouch);
 }
 
+// True when nothing within `within` of `q` (the map's space) can be nearer the body than the map answers for: `q` is
+// farther than that outside the map's box, or the map reads more than that there. The map's distance never changes
+// faster than the distance walked, less what its cells round off (taken as one cell).
+bool tooFar(const DistanceMap& map, const glm::vec3& q, float within) {
+    const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
+    const glm::vec3 out = glm::max(glm::max(lo - q, q - hi), glm::vec3(0.0f));
+    if (glm::dot(out, out) > within * within) return true;
+    float d = 0.0f;
+    return map.sample(q, d) && d > within + map.cellSize();
+}
+
 void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
                    const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
                    JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
@@ -264,28 +343,24 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
     if (glm::dot(apart, apart) > most * most) return;
     thread_local std::vector<Touch> f;
     f.clear();
-    {   // a's points in b's map
-        const float r = b->radius + reach;
-        for (const glm::vec3& p : a->points) {
-            const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
-            if (glm::dot(q, q) > r * r) continue;
-            float d = 0.0f;
-            if (!b->map.sample(q, d) || d > reach) continue;
-            const glm::vec3 out = tb.dir(b->map.wayOut(q));
-            f.push_back({w, w - out * d, -out, -d});
-        }
-    }
-    {   // b's points in a's map
-        const float r = a->radius + reach;
-        for (const glm::vec3& p : b->points) {
-            const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
-            if (glm::dot(q, q) > r * r) continue;
-            float d = 0.0f;
-            if (!a->map.sample(q, d) || d > reach) continue;
-            const glm::vec3 out = ta.dir(a->map.wayOut(q));
-            f.push_back({w - out * d, w, out, -d});
-        }
-    }
+    // a's points in b's map
+    a->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(b->map, tb.invPoint(ta.point(middle)), radius + reach); },
+                  [&](const glm::vec3& p) {
+                      const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
+                      float d = 0.0f;
+                      if (!b->map.sample(q, d) || d > reach) return;
+                      const glm::vec3 out = tb.dir(b->map.wayOut(q));
+                      f.push_back({w, w - out * d, -out, -d});
+                  });
+    // b's points in a's map
+    b->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(a->map, ta.invPoint(tb.point(middle)), radius + reach); },
+                  [&](const glm::vec3& p) {
+                      const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
+                      float d = 0.0f;
+                      if (!a->map.sample(q, d) || d > reach) return;
+                      const glm::vec3 out = ta.dir(a->map.wayOut(q));
+                      f.push_back({w - out * d, w, out, -d});
+                  });
     emit(f, a->rules, collector, s1, s2);
 }
 
@@ -299,18 +374,22 @@ void collideMapBox(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
     const float reach = reachOf(a->rules, settings);
     thread_local std::vector<Touch> f;
     f.clear();
-    for (const glm::vec3& p : a->points) {
+    const auto far = [&](const glm::vec3& middle, float radius) {
+        const glm::vec3 q = tb.invPoint(ta.point(middle));
+        return std::max({std::fabs(q.x) - h.x, std::fabs(q.y) - h.y, std::fabs(q.z) - h.z}) > radius + reach;
+    };
+    a->pointsNear(far, [&](const glm::vec3& p) {
         const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
         const float dx = std::fabs(q.x) - h.x, dy = std::fabs(q.y) - h.y, dz = std::fabs(q.z) - h.z;
         const float d = std::max({dx, dy, dz});
-        if (d > reach) continue;
+        if (d > reach) return;
         glm::vec3 n(0.0f);
         if (d == dx) n.x = q.x < 0 ? -1.0f : 1.0f;
         else if (d == dy) n.y = q.y < 0 ? -1.0f : 1.0f;
         else n.z = q.z < 0 ? -1.0f : 1.0f;
         const glm::vec3 out = tb.dir(n);
         f.push_back({w, w - out * d, -out, -d});
-    }
+    });
     emit(f, a->rules, collector, s1, s2);
 }
 
@@ -354,15 +433,20 @@ void collideMapHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec
     thread_local std::vector<Touch> f;
     f.clear();
     const float r = hullRadius + reach;
-    for (const glm::vec3& p : a->points) { // the map body's points against the hull's sides
+    const auto far = [&](const glm::vec3& middle, float radius) { // outsideHull is the farthest side: never more than the true distance
+        const glm::vec3 q = tb.invPoint(ta.point(middle));
+        if (glm::dot(q, q) > (r + radius) * (r + radius)) return true;
+        glm::vec3 n(0.0f, 1.0f, 0.0f);
+        return outsideHull(hull, q, n) > radius + reach;
+    };
+    a->pointsNear(far, [&](const glm::vec3& p) { // the map body's points against the hull's sides
         const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
-        if (glm::dot(q, q) > r * r) continue;
         glm::vec3 n(0.0f, 1.0f, 0.0f);
         const float d = outsideHull(hull, q, n);
-        if (d > reach) continue;
+        if (d > reach) return;
         const glm::vec3 out = tb.dir(n);
         f.push_back({w, w - out * d, -out, -d});
-    }
+    });
     const JPH::uint corners = hull->GetNumPoints();
     for (JPH::uint i = 0; i < corners; ++i) { // the hull's corners in the map
         const glm::vec3 w = tb.point(toG(hull->GetPoint(i))), q = ta.invPoint(w);
@@ -432,14 +516,15 @@ void collideMapSphere(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::V
     // The body's points against the ball: exact for a ball, and several touches at once (a ball on a ring's rim
     // rests on the rim all round; one touch at the nearest spot let it sink 37 mm to one side).
     const float within = radius + reach;
-    for (const glm::vec3& p : a->points) {
-        const glm::vec3 v = q - p;
-        const float d2 = glm::dot(v, v);
-        if (d2 > within * within || d2 < 1e-12f) continue;
-        const float far = std::sqrt(d2);
-        const glm::vec3 n = ta.dir(v / far);
-        f.push_back({ta.point(p), centre - n * radius, n, radius - far});
-    }
+    a->pointsNear([&](const glm::vec3& middle, float groupRadius) { const glm::vec3 v = q - middle; return glm::dot(v, v) > (within + groupRadius) * (within + groupRadius); },
+                  [&](const glm::vec3& p) {
+                      const glm::vec3 v = q - p;
+                      const float d2 = glm::dot(v, v);
+                      if (d2 > within * within || d2 < 1e-12f) return;
+                      const float far = std::sqrt(d2);
+                      const glm::vec3 n = ta.dir(v / far);
+                      f.push_back({ta.point(p), centre - n * radius, n, radius - far});
+                  });
     // And the ball's middle in the map, for a ball small enough to press on a face between the body's points. Only
     // close to the surface: farther in or out the map is too coarse (down a pipe or through a ring's hole the
     // distance has a ridge the cells round off by up to a centimetre, and the way out points nowhere useful).
@@ -750,6 +835,7 @@ JPH::ShapeRefC makeJoltDistanceMap(const std::vector<glm::vec3>& points, const s
     shape->map = DistanceMap::bake(local, indices, cells, 0.03f);
     if (shape->map.empty()) return nullptr;
     shape->points = DistanceMap::shellPoints(local, indices, pointSpacing);
+    shape->makeGroups();
     shape->hull = hull;
     shape->inner = std::min(hull->GetInnerRadius(), std::max(shape->map.deepest(), shape->map.cellSize()));
     shape->rules = rules;

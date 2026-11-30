@@ -7,7 +7,7 @@ Each pane is its own physics world; only the collision shape of the dented thing
 |---|---|---|
 | Left | One wrap (convex hull): the usual default. A ring's hole and a cup's inside are closed | `RigidWorld::Shape::ConvexHull` |
 | Middle | Automatic convex pieces: what the engine does today for hollow things | `khy::convexPieces` + `Shape::Compound` |
-| Right | Automatic: "physics on" and the engine picks per model. Real faces (a distance map, one plane per pair, the gap rule) for a thing with dents or holes, its own wrap for a thing without | `Shape::Automatic` |
+| Right | Automatic: "physics on" and the engine picks per model. Real faces (a distance map, every touch with its own direction, the gap rule) for a thing with dents or holes, its own wrap for a thing without | `Shape::Automatic` |
 
 Balls are true balls and crates are their own wrap in every pane: a thing without dents fills its wrap, and the wrap is
 then both exact and cheapest (the rule: a thing that fills less than 90% of its wrap is dented and gets real faces).
@@ -32,7 +32,7 @@ then both exact and cheapest (the rule: a thing that fills less than 90% of its 
 
 Scene (Tab or LB/RB), drop again (R), show what the physics sees (the wrap or the pieces, see-through over each thing),
 pause (Space; not the mouse, a click on the panel is a click too). The panel sets the bodies in the pile, steps per frame, the overlap allowed (20 mm is Jolt's own, 1 mm, 0.5 mm),
-one core or all, and for real faces: one plane per pair, the gap rule, loose touch memory. Every change drops again.
+one core or all, and for real faces: one plane per pair (off by default: it lets thin walls hook), the gap rule, loose touch memory. Every change drops again.
 
 For a scripted film: `KHY_THEORY_SCENE=pile`, `KHY_THEORY_COUNT=300`, `KHY_THEORY_SEEN=1`.
 
