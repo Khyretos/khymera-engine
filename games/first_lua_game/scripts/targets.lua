@@ -227,8 +227,9 @@ hook.Add("TargetsStop", "targets.stop", function() stop("Stopped") end)
 closeResults()
 refresh()
 -- You begin at the stand, so a round is one press away (on a phone: tap the button that appears there). The showcase
--- gives Lua its player a moment after the scripts load.
+-- gives Lua its player a moment after the scripts load. You face +z, so you stand on the stand's -z side: only what
+-- you face can be used.
 timer.Simple(0.5, function()
-  if player and player.teleport then player.teleport(STAND + Vec(0, 0.1, 1.8)) end
+  if player and player.teleport then player.teleport(STAND + Vec(0, 0.1, -1.4)) end
 end)
 print("break-the-targets: press interact (E, Y on a controller) at the green stand in front of you")

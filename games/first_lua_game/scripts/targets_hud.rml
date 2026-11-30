@@ -11,6 +11,8 @@
         #hud .big { font-size: 26dp; color: #ffd166; }
         #time.low { color: #ff5a5a; }
         #hint { display: block; font-size: 14dp; color: #b8c2d8; margin-top: 4dp; }
+        /* The buttons in the hint can be tapped (the body lets everything else through). */
+        #hint, #hint * { pointer-events: auto; }
         #results { position: absolute; left: 50%; top: 30%; width: 420dp; margin-left: -210dp; padding: 20dp;
                    background-color: #10131ef0; border-radius: 10dp; text-align: center; pointer-events: auto; display: none; }
         #results.shown { display: block; }
