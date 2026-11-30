@@ -106,6 +106,12 @@ function interact.point(inst, shape) end
 ---@return table shapes The shapes (empty when it has none)
 function interact.points(inst, kind) end
 
+---
+function interact.pose() end
+
+---
+function interact.poses() end
+
 --- The thing is no longer usable; its on function is let go.
 ---@param id integer From interact.add
 function interact.remove(id) end
