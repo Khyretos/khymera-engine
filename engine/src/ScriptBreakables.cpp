@@ -186,8 +186,11 @@ void appendFaces(const std::vector<glm::vec3>& faces, const glm::mat4& m, const 
     }
 }
 
-// The pieces' outer faces with a picture on them: a box mapping in the object's rest frame (each face by its main
-// axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.
+// How much darker a painted material's broken faces are than its outside.
+constexpr float kBrokenFaceShade = 0.82f;
+
+// The pieces' outer faces (and broken faces) with a picture on them: a box mapping in the object's rest frame (each
+// face by its main axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.
 void appendTextured(const std::vector<glm::vec3>& faces, const glm::mat4& m, const glm::vec3& tint, float size, std::vector<Vertex>& v) {
     const glm::mat3 r(m);
     for (size_t i = 0; i + 2 < faces.size(); i += 3) {
@@ -1826,7 +1829,10 @@ unsigned ScriptBreakables::refreshMeshes() const {
             std::vector<glm::vec3> open;
             for (size_t t = 0; t < openNow.size(); ++t)
                 if (openNow[t]) open.insert(open.end(), cf.begin() + std::ptrdiff_t(t * 3), cf.begin() + std::ptrdiff_t(t * 3 + 3));
-            appendFaces(open, m, inside, mine, scratch);
+            // A painted material's broken faces wear its picture too, a little darker (a fresh break in a brick or
+            // block wall shows brick, not a flat colour; CB/KD walls, 2026-11-30).
+            if (painted) appendTextured(open, m, painted->textureTint * kBrokenFaceShade, painted->textureSize, picturedList(im.tex[c], paintedSlot));
+            else appendFaces(open, m, inside, mine, scratch);
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (item.glass)
                 for (Vertex& x : mine) x.uv = glm::vec2(0.4f, 0.05f);
