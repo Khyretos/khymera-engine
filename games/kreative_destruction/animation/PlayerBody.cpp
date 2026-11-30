@@ -2282,6 +2282,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
             m_carrySlotSet[i] = true;
             hand = glm::vec3(box * glm::vec4(m_carrySlotEased[i], 1.0f));
         }
+        m_carryFace[i] = face; // the face this hand holds (CarryModule measures the drawn faces that way only)
         hand += m_surfaceFix[i]; // where the piece's drawn face really is (CarryModule, G163)
         m_carryHandAt[i] = hand;
         m_carrySlotInBox[i] = glm::vec3(glm::inverse(box) * glm::vec4(hand, 1.0f));
@@ -2334,6 +2335,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
         m_ik.holdSteady(side, (m_carryHands == 1 ? 1.0f : 0.5f) * m_carryKg);
     }
     if (m_carryHands == 1) { // the left hand's slot is the right one's: CarryModule's two-slot fit then holds it there
+        m_carryFace[0] = m_carryFace[1];
         m_carryHandAt[0] = m_carryHandAt[1];
         m_carrySlotInBox[0] = m_carrySlotInBox[1];
         m_carrySlotEased[0] = m_carrySlotEased[1];

@@ -166,6 +166,8 @@ void CarryModule::push(lua_State* L, const Piece& p) {
     lua_setfield(L, -2, "pos");
 }
 
+constexpr float kHeldFaceCos = 0.6f; // a drawn face within about 53 degrees of the held face counts as it
+
 void CarryModule::update(const khy::UpdateContext& ctx) {
     PlayerModule* player = m_app->getModule<PlayerModule>();
     Piece p;
@@ -373,7 +375,17 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
                 float best = 1e9f;
                 miss[i] = glm::vec3(0.0f);
                 faceOut[i] = palmOut[i];
+                // Only the faces turned the way the hand holds (Kees: "fingertips flush to the surface"; the close-up
+                // 2026-11-30: inside a 4 cm board the nearest face was the top for one hand and the bottom for the
+                // other, so one palm lay on top and the other hung under it).
+                glm::vec3 held = player->carryFace(i);
+                const bool heldSet = glm::dot(held, held) > 1e-6f;
+                if (heldSet) held = glm::normalize(held);
                 for (size_t t = 0; t + 2 < m_tris.size(); t += 3) {
+                    if (heldSet) {
+                        const glm::vec3 fn = glm::cross(m_tris[t + 1] - m_tris[t], m_tris[t + 2] - m_tris[t]);
+                        if (glm::dot(fn, fn) < 1e-12f || glm::dot(glm::normalize(fn), held) < kHeldFaceCos) continue;
+                    }
                     const glm::vec3 n = nearestOnTriangle(palm[i], m_tris[t], m_tris[t + 1], m_tris[t + 2]);
                     const float d = glm::length(n - palm[i]);
                     if (d < best) {

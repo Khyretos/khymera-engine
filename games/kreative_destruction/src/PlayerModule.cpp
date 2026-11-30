@@ -925,6 +925,10 @@ std::optional<glm::vec3> PlayerModule::bonePosition(const std::string& want) con
     return glm::vec3(models->transform(inst) * world[size_t(bone)][3]); // boneWorld is in the model's space
 }
 
+glm::vec3 PlayerModule::carryFace(int side) const {
+    return m_mannequin ? m_mannequin->carryFace(side) : glm::vec3(0.0f);
+}
+
 void PlayerModule::carryHands(int n) {
     if (m_mannequin) m_mannequin->carryHands(n);
 }
