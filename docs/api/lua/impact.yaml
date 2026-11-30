@@ -27,6 +27,7 @@ functions:
     - {name: kind, type: string, optional: true, default: "\"blunt\"", doc: "blunt, slap, bullet, blast, break or a defined one"}
     - {name: fx, type: boolean, optional: true, default: "true", doc: "false: no particles"}
     - {name: sound, type: boolean, optional: true, default: "true", doc: "false: no sound"}
+    - {name: viewer, type: "number|number[]", optional: true, default: "every view", doc: "Split screen: the players whose views shake, show lines and stop (the hitter and the one hit)"}
   returns:
   - {name: did, type: table, doc: "{shake, hit_stop, lines, flash}: the amounts used"}
   example: impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = "blunt" }
@@ -67,4 +68,15 @@ functions:
   params:
   - {name: strength, type: number, doc: "0..1"}
   - {name: seconds, type: number, optional: true, default: "0.25", doc: "How long"}
+  - {name: viewer, type: "number|number[]", optional: true, default: "every view", doc: "Split screen: whose views"}
   returns: []
+- name: speed
+  tip: A player's speed now - 1, or a split-screen hit-stop's speed.
+  doc: |
+    In split screen impact.hit does not slow the game; each player it names gets a short stop instead. A game's player
+    code multiplies its animation and movement by this (C++: ScriptModule::impactSpeed). With one view it is always 1
+    (the whole game slows instead).
+  params:
+  - {name: player, type: number, optional: true, default: "1", doc: "1..4"}
+  returns: [{name: speed, type: number, doc: "0.05..1"}]
+  example: local dt = dt * impact.speed(2)

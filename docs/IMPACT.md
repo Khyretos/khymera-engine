@@ -24,8 +24,27 @@ impact.scale{ shake = 0.5 }   -- a game's own "screen shake" setting
 impact.lines(0.6, 0.3)        -- speed lines alone: a throw, a dash
 ```
 
-The player's **Reduce motion** (Settings > Accessibility) turns the shake and the speed lines off. The hit-stop slows
-the whole game (khy.timeScale), so in split screen both players feel it; keep it short (under 0.1 s).
+The player's **Reduce motion** (Settings > Accessibility) turns the shake and the speed lines off.
+
+## Split screen
+
+With one view the hit-stop slows the whole game (khy.timeScale) and the shake and lines cover the screen. With more
+views (Application::views(): player 1 is view 1, player 2 view 2 ...) a hit reaches only the players it names, the
+hitter and the one hit, the way fighting games freeze the two fighters and not the world:
+
+```lua
+impact.hit{ at = c.at, normal = c.normal, force = k, kind = "slap", viewer = { hitter, victim } }
+impact.lines(0.7, 0.4, victim)     -- a thrown body: lines on their view only
+local s = impact.speed(2)          -- player 2's speed now: 1, or the hit-stop's 0.05
+```
+
+- **Shake**: only those views' cameras shake.
+- **Speed lines**: drawn inside those views' rectangles.
+- **Hit-stop**: the game's time is not slowed; each named player gets a stop instead, read with `impact.speed(player)`
+  in Lua or `ScriptModule::impactSpeed(player)` in C++. The game's player code multiplies its animation and movement
+  dt by it, so those two freeze for a moment and everyone else plays on. Physics debris is not slowed.
+
+No `viewer`: every view.
 
 Code: `engine/include/khy/ImpactFeedback.h` (the numbers, testable), `engine/src/modules/ScriptImpact.cpp` (Lua).
 Used by Kreative Destruction (tools.lua: every swing that lands, each break) and Chaos Buddies.

@@ -26,7 +26,7 @@ function impact.get(kind) end
 --- Shakes the camera, holds the game a moment, shows speed lines, flashes a light, plays the kind's particle effect
 --- and sound at the hit, each by the kind's amount times force. fx = false or sound = false leaves those out (a
 --- game that plays its own).
----@param opts {at: Vec, normal?: Vec, force?: number, kind?: string, fx?: boolean, sound?: boolean} The hit
+---@param opts {at: Vec, normal?: Vec, force?: number, kind?: string, fx?: boolean, sound?: boolean, viewer?: number|number[]} The hit
 ---@return table did {shake, hit_stop, lines, flash}: the amounts used
 function impact.hit(opts) end
 
@@ -37,10 +37,18 @@ function impact.kinds() end
 --- Radial lines from the screen's edges, fading out over seconds. Off with Reduce motion.
 ---@param strength number 0..1
 ---@param seconds? number How long (default 0.25)
-function impact.lines(strength, seconds) end
+---@param viewer? number|number[] Split screen: whose views (default every view)
+function impact.lines(strength, seconds, viewer) end
 
 --- For a game's own setting. Each scale multiplies every kind's amount; with no table it only reads them.
 ---@param scales? table Any of shake, hit_stop, lines, flash, fx (0..2)
 ---@return table scales The scales now
 function impact.scale(scales) end
+
+--- In split screen impact.hit does not slow the game; each player it names gets a short stop instead. A game's player
+--- code multiplies its animation and movement by this (C++: ScriptModule::impactSpeed). With one view it is always 1
+--- (the whole game slows instead).
+---@param player? number 1..4 (default 1)
+---@return number speed 0.05..1
+function impact.speed(player) end
 

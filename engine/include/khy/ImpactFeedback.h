@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <string>
@@ -98,6 +99,68 @@ struct ImpactFeedback {
         r.fx = scales.fx > 0.0f ? k.fx : std::string();
         r.sound = k.sound;
         return r;
+    }
+};
+
+/// Split screen: each player's own hit-stop and speed lines (player 1 is view 0 of Application::views(), player 2 view
+/// 1 ...). A hit only reaches the views of the players it names (the hitter and the one hit), so the others play on:
+/// fighting games freeze the two fighters, not the world. With one view, view 0 is the whole screen.
+struct ImpactViews {
+    static constexpr int kMax = 4; ///< views it keeps (Application draws at most four players' views)
+    /// One player's view.
+    struct One {
+        float stopLeft = 0.0f;      ///< real seconds of hit-stop left
+        float stopSpeed = 1.0f;     ///< the player's speed while it lasts
+        float linesLeft = 0.0f;     ///< real seconds of speed lines left
+        float linesSeconds = 0.0f;  ///< how long they were set to last
+        float linesStrength = 0.0f; ///< 0..1 at the start
+    };
+    std::array<One, kMax> views{};
+
+    /// A hit-stop on view i: a longer one wins, and the slowest speed.
+    void stop(int i, float seconds, float speed) {
+        if (i < 0 || i >= kMax || seconds <= 0.0f) return;
+        One& v = views[static_cast<size_t>(i)];
+        v.stopSpeed = v.stopLeft > 0.0f ? std::min(v.stopSpeed, speed) : speed;
+        v.stopSpeed = std::clamp(v.stopSpeed, 0.0f, 1.0f);
+        v.stopLeft = std::max(v.stopLeft, seconds);
+    }
+    /// Speed lines on view i; a weaker hit does not cut short the lines of a stronger one still showing.
+    void lines(int i, float strength, float seconds) {
+        if (i < 0 || i >= kMax || strength <= 0.0f || seconds <= 0.0f) return;
+        One& v = views[static_cast<size_t>(i)];
+        if (strength >= linesAlpha(i) / 0.85f) {
+            v.linesStrength = std::min(1.0f, strength);
+            v.linesSeconds = v.linesLeft = seconds;
+        }
+    }
+    /// View i's player's speed now: 1, or the hit-stop's speed while it runs.
+    float speed(int i) const {
+        if (i < 0 || i >= kMax) return 1.0f;
+        const One& v = views[static_cast<size_t>(i)];
+        return v.stopLeft > 0.0f ? v.stopSpeed : 1.0f;
+    }
+    /// The speed lines' opacity on view i now: in at once, out fast (squared).
+    float linesAlpha(int i) const {
+        if (i < 0 || i >= kMax) return 0.0f;
+        const One& v = views[static_cast<size_t>(i)];
+        if (v.linesSeconds <= 0.0f || v.linesLeft <= 0.0f) return 0.0f;
+        const float k = v.linesLeft / v.linesSeconds;
+        return v.linesStrength * k * k * 0.85f;
+    }
+    /// Real time passes (not game time: a hit-stop must not slow its own end).
+    void tick(float realSeconds) {
+        for (One& v : views) {
+            v.stopLeft = std::max(0.0f, v.stopLeft - realSeconds);
+            v.linesLeft = std::max(0.0f, v.linesLeft - realSeconds);
+        }
+    }
+    /// The views a hit reaches: bit i = view i; `players` holds player numbers 1..kMax (0 or empty: every view).
+    static unsigned mask(const int* players, int count) {
+        unsigned m = 0;
+        for (int i = 0; i < count; ++i)
+            if (players[i] >= 1 && players[i] <= kMax) m |= 1u << (players[i] - 1);
+        return m ? m : (1u << kMax) - 1u;
     }
 };
 

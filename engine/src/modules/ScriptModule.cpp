@@ -2789,7 +2789,7 @@ void ScriptModule::shutdown() {
     m_rigidBreakables.reset(); // before the physics world goes
     m_buttonDoc.close();
     m_scoreDoc.close(); // the pickups' score line
-    m_linesDoc.close(); // impact.lines
+    for (ui::Document& d : m_linesDocs) d.close(); // impact.lines
     if (m_hitStopLeft > 0.0f && m_app) m_app->setTimeScale(m_hitStopRestore); // a hit-stop cut short
     m_hitStopLeft = 0.0f;
     if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain

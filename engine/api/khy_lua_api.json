@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1080,
-  "documented": 1080,
+  "functions": 1081,
+  "documented": 1081,
   "draft": 0,
   "missing": 0
  },
@@ -6276,7 +6276,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:160"
+      "engine/src/modules/ScriptCamera.cpp:161"
      ],
      "stability": "stable",
      "example": "camera.hold(camera.clear(Vec(0, 1.6, 0), Vec(0, 3, 4)), Vec(0, 1.6, 0), {blend = 0})",
@@ -6308,7 +6308,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:187"
+      "engine/src/modules/ScriptCamera.cpp:188"
      ],
      "stability": "stable",
      "examples": [
@@ -6335,7 +6335,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:66"
+      "engine/src/modules/ScriptCamera.cpp:67"
      ],
      "stability": "stable",
      "examples": [
@@ -6382,7 +6382,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:71"
+      "engine/src/modules/ScriptCamera.cpp:72"
      ],
      "stability": "stable"
     },
@@ -6431,7 +6431,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:144"
+      "engine/src/modules/ScriptCamera.cpp:145"
      ],
      "stability": "stable",
      "example": "camera.hold(Vec(0, 3, 6), Vec(0, 1, 0), {fov = 40, blend = 1})",
@@ -6529,7 +6529,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:107"
+      "engine/src/modules/ScriptCamera.cpp:108"
      ],
      "stability": "stable",
      "example": "camera.path({\n  {pos = Vec(-10, 6, 10), look = Vec(0, 0, 0)},\n  {pos = Vec(10, 4, 10), look = Vec(0, 1, 0), fov = 35},\n}, {seconds = 6})\n",
@@ -6571,7 +6571,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:64"
+      "engine/src/modules/ScriptCamera.cpp:65"
      ],
      "stability": "stable",
      "examples": [
@@ -6625,7 +6625,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:96"
+      "engine/src/modules/ScriptCamera.cpp:97"
      ],
      "stability": "stable",
      "errors": [
@@ -6669,7 +6669,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:183"
+      "engine/src/modules/ScriptCamera.cpp:184"
      ],
      "stability": "stable",
      "examples": [
@@ -6723,7 +6723,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:188"
+      "engine/src/modules/ScriptCamera.cpp:189"
      ],
      "stability": "stable",
      "example": "camera.shake(0.6, 0.5)",
@@ -6771,7 +6771,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:65"
+      "engine/src/modules/ScriptCamera.cpp:66"
      ],
      "stability": "stable",
      "examples": [
@@ -6817,7 +6817,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:74"
+      "engine/src/modules/ScriptCamera.cpp:75"
      ],
      "stability": "stable",
      "example": "local x, y = camera.toScreen(Vec(0, 2, 0))\nif x then print(x, y) end\n",
@@ -16005,7 +16005,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:190"
+      "engine/src/modules/ScriptImpact.cpp:267"
      ],
      "stability": "stable",
      "example": "impact.define(\"slap\", { shake = 0.5, hit_stop = 0.12, lines = 0.8 })",
@@ -16039,7 +16039,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:199"
+      "engine/src/modules/ScriptImpact.cpp:276"
      ],
      "stability": "stable",
      "examples": [
@@ -16101,6 +16101,13 @@
          "optional": true,
          "default": "true",
          "doc": "false: no sound"
+        },
+        {
+         "name": "viewer",
+         "type": "number|number[]",
+         "optional": true,
+         "default": "every view",
+         "doc": "Split screen: the players whose views shake, show lines and stop (the hitter and the one hit)"
         }
        ]
       }
@@ -16114,7 +16121,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:126"
+      "engine/src/modules/ScriptImpact.cpp:189"
      ],
      "stability": "stable",
      "example": "impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = \"blunt\" }",
@@ -16150,7 +16157,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:206"
+      "engine/src/modules/ScriptImpact.cpp:283"
      ],
      "stability": "stable"
     },
@@ -16158,7 +16165,7 @@
      "id": "lua:impact.lines",
      "name": "lines",
      "qualified": "impact.lines",
-     "signature": "impact.lines(strength, seconds?)",
+     "signature": "impact.lines(strength, seconds?, viewer?)",
      "tip": "Speed lines on their own (a throw, a dash), strength 0..1 for seconds.",
      "doc": "Radial lines from the screen's edges, fading out over seconds. Off with Reduce motion.",
      "params": [
@@ -16173,12 +16180,19 @@
        "optional": true,
        "default": "0.25",
        "doc": "How long"
+      },
+      {
+       "name": "viewer",
+       "type": "number|number[]",
+       "optional": true,
+       "default": "every view",
+       "doc": "Split screen: whose views"
       }
      ],
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:232"
+      "engine/src/modules/ScriptImpact.cpp:310"
      ],
      "stability": "stable"
     },
@@ -16206,10 +16220,40 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:214"
+      "engine/src/modules/ScriptImpact.cpp:291"
      ],
      "stability": "stable",
      "example": "impact.scale{ shake = 0.5 }"
+    },
+    {
+     "id": "lua:impact.speed",
+     "name": "speed",
+     "qualified": "impact.speed",
+     "signature": "impact.speed(player?) -> speed",
+     "tip": "A player's speed now - 1, or a split-screen hit-stop's speed.",
+     "doc": "In split screen impact.hit does not slow the game; each player it names gets a short stop instead. A game's player\ncode multiplies its animation and movement by this (C++: ScriptModule::impactSpeed). With one view it is always 1\n(the whole game slows instead).\n",
+     "params": [
+      {
+       "name": "player",
+       "type": "number",
+       "optional": true,
+       "default": "1",
+       "doc": "1..4"
+      }
+     ],
+     "returns": [
+      {
+       "name": "speed",
+       "type": "number",
+       "doc": "0.05..1"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptImpact.cpp:321"
+     ],
+     "stability": "stable",
+     "example": "local dt = dt * impact.speed(2)"
     }
    ]
   },

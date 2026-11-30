@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -61,16 +62,78 @@ void pushKind(lua_State* L, const ImpactFeedback::Kind& k) {
 }
 } // namespace
 
-void ScriptModule::impactLines(float strength, float seconds) {
-    if (strength <= 0.0f || seconds <= 0.0f || Accessibility::get().reduceMotion()) return;
-    if (strength >= m_linesStrength * (m_linesSeconds > 0.0f ? m_linesLeft / m_linesSeconds : 0.0f)) {
-        m_linesStrength = std::min(1.0f, strength);
-        m_linesSeconds = m_linesLeft = seconds;
+namespace {
+// The views impact.* draws on now: split screen's (at most ImpactViews::kMax), or 1 for the whole screen.
+int viewCount(Application* app) {
+    const size_t n = app ? app->views().size() : 0;
+    return n > 1 ? static_cast<int>(std::min<size_t>(n, ImpactViews::kMax)) : 1;
+}
+
+// The lines page: lines from the edges toward the middle, each a thin bar turned about the middle (the middle stays clear).
+std::string linesRml() {
+    std::string rml = R"(<rml><head><style>
+  body { position: absolute; left: 0%; top: 0%; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+  div { display: block; }
+  .l { position: absolute; left: 50%; top: 50%; width: 60%; height: 4dp; background-color: #ffffff; transform-origin: 0% 50%; }
+</style></head><body>)";
+    for (int i = 0; i < kLines; ++i) {
+        // uneven angles and lengths, so it reads as motion and not as a sun
+        const float a = 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines;
+        const float in = 34.0f + 10.0f * (0.5f + 0.5f * std::sin(static_cast<float>(i) * 5.1f));
+        rml += "<div class=\"l\" id=\"l" + std::to_string(i) + "\" style=\"transform: rotate(" + std::to_string(a) + "deg) translateX(" +
+               std::to_string(in) + "%);\"></div>";
+    }
+    return rml + "</body></rml>";
+}
+
+std::string percent(float f) { return std::to_string(f * 100.0f) + "%"; }
+
+// Line i's turn (degrees) and where it starts, as a part of the way from the middle to the view's edge.
+float lineAngle(int i) { return 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines; }
+float lineStart(int i) { return 0.55f + 0.15f * (0.5f + 0.5f * std::sin(static_cast<float>(i) * 5.1f)); }
+
+// Each line from its start to the edge of a w x h pixel view, so none reaches into a neighbouring view
+// (a transformed element is not clipped by overflow).
+void fitLines(ui::Document& doc, float w, float h) {
+    for (int i = 0; i < kLines; ++i) {
+        ui::Element e = doc.find("l" + std::to_string(i));
+        if (!e) continue;
+        const float a = glm::radians(lineAngle(i));
+        const float c = std::abs(std::cos(a)), s = std::abs(std::sin(a));
+        const float edge = std::min(c > 1e-4f ? 0.5f * w / c : 1e9f, s > 1e-4f ? 0.5f * h / s : 1e9f);
+        const float from = edge * lineStart(i);
+        e.setProperty("width", std::to_string(std::max(1.0f, edge - from)) + "px");
+        e.setProperty("transform", "rotate(" + std::to_string(lineAngle(i)) + "deg) translateX(" + std::to_string(from) + "px)");
     }
 }
 
+// impact.hit's / impact.lines' `viewer`: a player number or a list of them -> the views it reaches (none given: all).
+unsigned viewerMask(lua_State* L, int index) {
+    int players[ImpactViews::kMax] = {};
+    int n = 0;
+    if (lua_isnumber(L, index)) {
+        players[n++] = static_cast<int>(lua_tointeger(L, index));
+    } else if (lua_istable(L, index)) {
+        const int len = static_cast<int>(lua_rawlen(L, index));
+        for (int i = 1; i <= len && n < ImpactViews::kMax; ++i) {
+            lua_rawgeti(L, index, i);
+            if (lua_isnumber(L, -1)) players[n++] = static_cast<int>(lua_tointeger(L, -1));
+            lua_pop(L, 1);
+        }
+    }
+    return ImpactViews::mask(players, n);
+}
+} // namespace
+
+void ScriptModule::shakeViews(float dt) {
+    if (!m_app) return;
+    std::vector<Application::View>& views = m_app->views();
+    if (views.size() < 2) return;
+    for (size_t i = 0; i < views.size() && i < m_viewShake.size(); ++i) m_viewShake[i].update(dt, views[i].camera);
+}
+
 void ScriptModule::updateImpact(float dt) {
-    // dt is game time; the hit-stop and the lines run on real time.
+    // dt is game time; the hit-stops and the lines run on real time.
     const float scale = m_app ? m_app->timeScale() : 1.0f;
     const float real = scale > 0.0f ? dt / scale : dt;
     if (m_hitStopLeft > 0.0f) {
@@ -80,44 +143,44 @@ void ScriptModule::updateImpact(float dt) {
             if (m_app && std::abs(m_app->timeScale() - m_hitStopSpeed) < 1e-4f) m_app->setTimeScale(m_hitStopRestore);
         }
     }
-    if (m_linesLeft <= 0.0f && !m_linesShown) return;
+    m_impactViews.tick(real);
+    const int count = viewCount(m_app);
+    const bool reduce = Accessibility::get().reduceMotion();
     auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
-    if (!ui) return;
-    if (!m_linesDoc) {
-        // Lines from the screen's edges toward the middle, each a thin bar turned about the middle (the middle stays clear).
-        std::string rml = R"(<rml><head><style>
-  body { width: 100%; height: 100%; pointer-events: none; }
-  div { display: block; }
-  .l { position: absolute; left: 50%; top: 50%; width: 60%; height: 4dp; background-color: #ffffff; transform-origin: 0% 50%; }
-</style></head><body>)";
-        for (int i = 0; i < kLines; ++i) {
-            // uneven angles and lengths, so it reads as motion and not as a sun
-            const float a = 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines;
-            const float in = 34.0f + 10.0f * (0.5f + 0.5f * std::sin(static_cast<float>(i) * 5.1f));
-            rml += "<div class=\"l\" id=\"l" + std::to_string(i) + "\" style=\"transform: rotate(" + std::to_string(a) + "deg) translateX(" +
-                   std::to_string(in) + "%);\"></div>";
+    for (int v = 0; v < ImpactViews::kMax; ++v) {
+        const size_t vi = static_cast<size_t>(v);
+        const float alpha = (v < count && !reduce) ? m_impactViews.linesAlpha(v) : 0.0f;
+        if (alpha <= 0.01f) {
+            if (m_linesShown[vi]) m_linesDocs[vi].hide();
+            m_linesShown[vi] = false;
+            continue;
         }
-        rml += "</body></rml>";
-        m_linesDoc = ui->loadText(rml, "impact-lines.rml");
-        if (!m_linesDoc) return;
-    }
-    if (m_linesLeft > 0.0f) m_linesLeft = std::max(0.0f, m_linesLeft - real);
-    const float k = m_linesSeconds > 0.0f ? m_linesLeft / m_linesSeconds : 0.0f;
-    const float alpha = m_linesStrength * k * k * 0.85f; // in at once, out fast
-    if (alpha <= 0.01f) {
-        m_linesDoc.hide();
-        m_linesShown = false;
-        return;
-    }
-    for (int i = 0; i < kLines; ++i)
-        if (ui::Element e = m_linesDoc.find("l" + std::to_string(i))) {
-            // each line flickers a little, as drawn ones do
-            const float a = alpha * (0.6f + 0.4f * std::abs(std::sin(static_cast<float>(i) * 1.7f + m_linesLeft * 40.0f)));
-            e.setProperty("opacity", std::to_string(a));
+        if (!ui) continue;
+        ui::Document& doc = m_linesDocs[vi];
+        if (!doc) {
+            doc = ui->loadText(linesRml(), "impact-lines-" + std::to_string(v + 1) + ".rml");
+            if (!doc) continue;
         }
-    m_linesDoc.show();
-    m_linesDoc.toFront();
-    m_linesShown = true;
+        // its player's part of the window (split screen), or all of it
+        ViewRect r;
+        if (count > 1) r = m_app->views()[vi].rect;
+        doc.setProperty("left", percent(r.x));
+        doc.setProperty("top", percent(r.y));
+        doc.setProperty("width", percent(r.w));
+        doc.setProperty("height", percent(r.h));
+        const glm::vec2 px = doc.viewSize();
+        fitLines(doc, px.x * r.w, px.y * r.h);
+        const float left = m_impactViews.views[vi].linesLeft;
+        for (int i = 0; i < kLines; ++i)
+            if (ui::Element e = doc.find("l" + std::to_string(i))) {
+                // each line flickers a little, as drawn ones do
+                const float a = alpha * (0.6f + 0.4f * std::abs(std::sin(static_cast<float>(i) * 1.7f + left * 40.0f)));
+                e.setProperty("opacity", std::to_string(a));
+            }
+        doc.show();
+        doc.toFront();
+        m_linesShown[vi] = true;
+    }
 }
 
 void ScriptModule::bindImpact() {
@@ -137,16 +200,30 @@ void ScriptModule::bindImpact() {
         lua_getfield(L, 1, "sound");
         const bool soundOn = !(lua_isboolean(L, -1) && !lua_toboolean(L, -1));
         lua_pop(L, 1);
+        lua_getfield(L, 1, "viewer");
+        const unsigned reach = viewerMask(L, -1);
+        lua_pop(L, 1);
         const ImpactFeedback::Result r = m_impact.hit(kind, force);
-        if (r.shake > 0.0f) m_director.shake(r.shake, r.shakeSeconds);
-        if (r.hitStop > 0.0f && m_app) {
-            // a stop already running is only made longer; the speed to go back to is the one before the first
-            if (m_hitStopLeft <= 0.0f) m_hitStopRestore = m_app->timeScale();
-            m_hitStopSpeed = std::min(r.hitStopScale, m_hitStopRestore);
-            m_hitStopLeft = std::max(m_hitStopLeft, r.hitStop);
-            m_app->setTimeScale(m_hitStopSpeed);
+        const int views = viewCount(m_app);
+        if (views > 1) {
+            // split screen: only the views of the players it names shake, show lines and stop; the others play on
+            for (int v = 0; v < views; ++v) {
+                if (!(reach & (1u << v))) continue;
+                if (r.shake > 0.0f) m_viewShake[static_cast<size_t>(v)].shake(r.shake, r.shakeSeconds);
+                m_impactViews.stop(v, r.hitStop, r.hitStopScale);
+                m_impactViews.lines(v, r.lines, r.linesSeconds);
+            }
+        } else {
+            if (r.shake > 0.0f) m_director.shake(r.shake, r.shakeSeconds);
+            if (r.hitStop > 0.0f && m_app) {
+                // a stop already running is only made longer; the speed to go back to is the one before the first
+                if (m_hitStopLeft <= 0.0f) m_hitStopRestore = m_app->timeScale();
+                m_hitStopSpeed = std::min(r.hitStopScale, m_hitStopRestore);
+                m_hitStopLeft = std::max(m_hitStopLeft, r.hitStop);
+                m_app->setTimeScale(m_hitStopSpeed);
+            }
+            m_impactViews.lines(0, r.lines, r.linesSeconds);
         }
-        impactLines(r.lines, r.linesSeconds);
         if (fxOn && !r.fx.empty())
             callLua(L, "fx", "play", 3, [&] {
                 lua_pushstring(L, r.fx.c_str());
@@ -228,12 +305,22 @@ void ScriptModule::bindImpact() {
         lua_pushnumber(L, s.fx); lua_setfield(L, -2, "fx");
         return 1;
     });
-    // impact.lines(strength 0..1, seconds = 0.25): speed lines on their own (a throw, a dash, a slide).
+    // impact.lines(strength 0..1, seconds = 0.25, viewer = all): speed lines on their own (a throw, a dash, a slide);
+    // viewer: a player number or a list of them (split screen).
     vm.registerFunction("impact", "lines", [this](lua_State* L) {
-        const float strength = static_cast<float>(luaL_checknumber(L, 1));
-        const float seconds = static_cast<float>(luaL_optnumber(L, 2, 0.25));
-        impactLines(std::clamp(strength, 0.0f, 1.0f) * m_impact.scales.lines, std::clamp(seconds, 0.0f, 5.0f));
+        const float strength = std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.0f, 1.0f) * m_impact.scales.lines;
+        const float seconds = std::clamp(static_cast<float>(luaL_optnumber(L, 2, 0.25)), 0.0f, 5.0f);
+        const unsigned reach = viewerMask(L, 3);
+        const int views = viewCount(m_app);
+        for (int v = 0; v < views; ++v)
+            if (views == 1 || (reach & (1u << v))) m_impactViews.lines(v, strength, seconds);
         return 0;
+    });
+    // impact.speed(player = 1) -> that player's speed now: 1, or a split-screen hit-stop's speed (a game's player code
+    // multiplies its animation and movement by it; with one view the hit-stop slows the whole game instead).
+    vm.registerFunction("impact", "speed", [this](lua_State* L) {
+        lua_pushnumber(L, impactSpeed(static_cast<int>(luaL_optinteger(L, 1, 1))));
+        return 1;
     });
 }
 

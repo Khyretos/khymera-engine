@@ -49,6 +49,7 @@
 #include "khy/modules/ModelModule.h"
 
 #include <filesystem>
+#include <array>
 #include <functional>
 #include <future>
 #include <thread>
@@ -674,6 +675,9 @@ public:
     // breakable.*'s rigid breakables (Jolt), null until a script made one
     // or without Jolt: a game's guns break them (khy/BulletDamage.h).
     ScriptBreakables* rigidBreakables() { return m_rigidBreakables.get(); }
+    // impact.hit in split screen (docs/IMPACT.md): player `player`'s (1..4) speed now, 1 or a hit-stop's speed. A game's
+    // player code multiplies its animation and movement dt by it, so only the hitter and the one hit stop for a moment.
+    float impactSpeed(int player) const { return m_impactViews.speed(player - 1); }
 
     // Called by the UI click listener; runs at the next update.
     void queueClick(int document, const std::string& elementId);
@@ -761,14 +765,16 @@ private:
     void forgetCreature(uint32_t instance);
     void bindCamera(); // ScriptCamera.cpp
     void bindImpact(); // impact.*: ScriptImpact.cpp
-    // impact.*: the hit-stop (real seconds left, the speed during it and the one to go back to) and the speed lines.
+    // impact.*: the one-view hit-stop (real seconds left, the speed during it and the one to go back to), each view's
+    // hit-stop, speed lines and shake (split screen), and the speed lines' pages (one per view).
     void updateImpact(float dt);
-    void impactLines(float strength, float seconds);
+    void shakeViews(float dt); // the split-screen views' shakes, after gameplay filled Application::views()
     ImpactFeedback m_impact;
     float m_hitStopLeft = 0.0f, m_hitStopSpeed = 1.0f, m_hitStopRestore = 1.0f;
-    float m_linesLeft = 0.0f, m_linesSeconds = 0.0f, m_linesStrength = 0.0f;
-    bool m_linesShown = false;
-    ui::Document m_linesDoc;
+    ImpactViews m_impactViews;
+    std::array<CameraDirector, ImpactViews::kMax> m_viewShake;
+    std::array<ui::Document, ImpactViews::kMax> m_linesDocs;
+    std::array<bool, ImpactViews::kMax> m_linesShown{};
     void bindNesting(); // models.parent/children/child/setParent, camera.use/using (ScriptNesting.cpp)
     void bindLocale();  // ScriptLocale.cpp: loc.*, subtitles.*, accessibility.*
     void bindSettings(); // ScriptSettings.cpp: settings.*, the shared Settings menu
