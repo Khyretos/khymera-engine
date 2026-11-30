@@ -24,9 +24,12 @@ struct JoltMapRules {
 // pair is tested, on the thread that tests it; for two map bodies it notes how both move, so the test can also count
 // the points that are not touching yet but will be within this step. Without it a ring that lands on one side flips
 // about that side and its far side swings 30 mm into what it lands on before anything notices (report section 25).
-// One per world: PhysicsSystem::SetSimShapeFilter. `stepSeconds` is the length of one collision step.
+// One per world: PhysicsSystem::SetSimShapeFilter, and beginStep/endStep around PhysicsSystem::Update (`seconds`: one
+// collision step). Outside a step nothing looks ahead: a query is answered from where things are.
 class JoltMapLookAhead final : public JPH::SimShapeFilter {
 public:
+    void beginStep(float seconds);
+    void endStep();
     float stepSeconds = 1.0f / 120.0f;
     bool ShouldCollide(const JPH::Body& body1, const JPH::Shape* shape1, const JPH::SubShapeID&, const JPH::Body& body2, const JPH::Shape* shape2,
                        const JPH::SubShapeID&) const override;

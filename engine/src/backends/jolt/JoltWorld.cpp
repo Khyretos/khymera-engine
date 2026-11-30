@@ -1924,8 +1924,9 @@ void JoltWorld::step(float dt) {
         // (ClothSystem::beginStep).
         int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f))) * std::max(1, m->settings.stepsPerFrame);
         if (m->cloth) collisionSteps *= m->cloth->beginStep();
-        m->mapLookAhead.stepSeconds = dt / float(collisionSteps);
+        m->mapLookAhead.beginStep(dt / float(collisionSteps));
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
     }
     parts.updateMs = lap.lapMs();

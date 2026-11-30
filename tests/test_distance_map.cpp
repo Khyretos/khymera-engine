@@ -306,14 +306,15 @@ TriMesh lathe(const std::vector<glm::vec2>& outline, bool closedLoop, int around
 } // namespace
 
 // One fast thing thrown at one resting thing, a hundred times (cups, dumbbells, rings and tubes in every pairing), at
-// the 8 m/s of a 3 m fall. On Kees's PC (30 Nov 2026) the demo's pile ended with a tube hooked 38 mm through a ring:
+// the 14 m/s of a 10 m fall. On Kees's PC (30 Nov 2026) the demo's pile ended with a tube hooked 38 mm through a ring:
 // a fast cup or tube was only path-checked when it moved most of its WIDTH in one step, and its wall is a fifth of
 // that (DistanceMap::deepest is now what the path check goes by).
 // The second cause was the rule "one plane per pair": two spots pushing different ways got one direction that was right
 // for neither (Settings::mapOnePlane, now off). Of these 100 throws 8 ended hooked at first, 2 after the path check
 // fix, none with every touch keeping its own direction.
-// Known and not fixed: at 14 m/s 1 in 100 still ends hooked (a thing that turns hard after its first touch is not
-// path-checked for the turning); 3 steps per frame bring that to none.
+// At 14 m/s 1 in 100 still ended hooked (a thing that turns hard after its first touch is not path-checked for the
+// turning) until map bodies looked one step ahead; the throws are at 14 m/s since. Known and not fixed: at 20 m/s 1 in
+// 100 (a cup on a cup).
 TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
     const float h = 0.21f, w = 0.42f * 0.22f;
     std::vector<glm::vec2> round;
@@ -363,7 +364,7 @@ TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
         u.mapPointSpacing = 0.025f;
         u.density = 1000.0f;
         u.rotation = glm::angleAxis(angle, glm::normalize(glm::vec3(ax, ay, az) + glm::vec3(1e-3f)));
-        u.velocity = {0.0f, -8.0f, 0.0f};
+        u.velocity = {0.0f, -14.0f, 0.0f};
         upper.push_back(world.add(u));
         upperKind.push_back(b);
     }
