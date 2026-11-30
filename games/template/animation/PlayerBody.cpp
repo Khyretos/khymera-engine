@@ -1543,7 +1543,10 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     }
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), drawnFeet), glm::radians(yaw), glm::vec3(0, 1, 0)));
     // Touch-down: the pelvis takes the landing (falling speed from the height).
-    if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
+    // (less at a run: the legs take the landing as the next stride, not a squat; the run tap jump's landing sank the hips to
+    // 0.65 of standing, the jump proof 2026-11-30 on the PC, f1007)
+    if (loco.landed() && st == State::Ground)
+        m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())) * (1.0f - 0.5f * std::clamp((loco.groundSpeed() - 1.5f) / 3.0f, 0.0f, 1.0f)));
     pose(loco, world, id, dt);
     if (!m_statsOn && !m_popLog) return;
     m_poseSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -2310,7 +2313,15 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     // G108: the mannequin's jump clips (Jump_Start, Jump_Loop) hold both arms straight out at the shoulders, a T-pose in
     // the air: turned down while off the ground (khy/JumpArms.h); a hang, climb or vault keeps its clip's arms.
-    m_airArms += ((st == State::Air && !stairBriefAir ? 1.0f : 0.0f) - m_airArms) * (1.0f - std::exp(-12.0f * dt));
+    {
+        // On a critically damped spring (half-life 0.08 s): a plain ease jerked the arms at full speed the frame the body
+        // landed, the hands 90-170 m/s^2 past the motion verifier's limit (the jump proof 2026-11-30, f603-606).
+        const float goal = st == State::Air && !stairBriefAir ? 1.0f : 0.0f;
+        const float y = 2.0f * 0.69314718f / 0.08f;
+        const float j0 = m_airArms - goal, j1 = m_airArmsVel + j0 * y, e = std::exp(-y * dt);
+        m_airArms = std::clamp(e * (j0 + j1 * dt) + goal, 0.0f, 1.0f);
+        m_airArmsVel = e * (m_airArmsVel - j1 * y * dt);
+    }
     khy::lowerArmsInAir(m_rig, pose, m_airArms);
     // Task 241 (Kees 2026-11-30: "the jumping is still bad"): the body of a jump, by its phases (gmb.io/jump, khy/JumpArms.h):
     // the load hinges the hips (chest over the knees), sinks to a quarter squat and swings the arms back; the take-off
@@ -2337,7 +2348,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             rate = 20.0f;
         } else if (inAir && m_fromJump && m_sinceJump < 0.22f) {
             const float k = glm::smoothstep(0.0f, 0.2f, m_sinceJump); // the push-off: hips, knees, ankles, arms up
-            wantArms = glm::mix(-45.0f, 150.0f, k);
+            wantArms = glm::mix(-45.0f, 130.0f, k);
             wantTrunk = glm::mix(25.0f, -5.0f, k);
             rate = 30.0f;
         } else if (inAir && m_fromJump) {
@@ -2352,14 +2363,24 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         } else if (st == State::Ground && m_sinceLand >= 0.6f) {
             m_fromJump = false;
         }
-        const float f = 1.0f - std::exp(-rate * dt);
-        m_jumpArmSwing += (wantArms - m_jumpArmSwing) * f;
-        m_jumpTrunk += (wantTrunk - m_jumpTrunk) * f;
+        // On critically damped springs (Holden's half-life form), not a plain ease: the ease starts at full speed whenever
+        // the phase changes its target, and the hands jumped 130-230 m/s^2 past the motion verifier's limit at the tap
+        // jump's landing and the long jump's take-off (the jump proof on the PC, 2026-11-30, frames 151-155 and 603-606).
+        const float halfLife = 0.693f / rate * 1.4f;
+        auto spring = [&](float& x, float& v, float goal) {
+            const float y = 2.0f * 0.69314718f / halfLife;
+            const float j0 = x - goal, j1 = v + j0 * y, e = std::exp(-y * dt);
+            x = e * (j0 + j1 * dt) + goal;
+            v = e * (v - j1 * y * dt);
+        };
+        spring(m_jumpArmSwing, m_jumpArmVel, wantArms);
+        spring(m_jumpTrunk, m_jumpTrunkVel, wantTrunk);
         m_ik.setCrouch(crouch);
         if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
             std::fprintf(stderr, "JT st %d act %d kind %d load %.2f crouch %.3f arms %.1f trunk %.1f sinceJ %.2f sinceL %.2f\n", static_cast<int>(st), w.active() ? 1 : 0,
                          static_cast<int>(w.kind), w.load, crouch, m_jumpArmSwing, m_jumpTrunk, m_sinceJump, m_sinceLand);
-        khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
+        static const bool noJumpBody = std::getenv("KHY_NO_JUMP_BODY") != nullptr;
+        if (!noJumpBody) khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
     }
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;

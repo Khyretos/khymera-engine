@@ -384,8 +384,9 @@ private:
     khy::ModelModule* m_models = nullptr;
     khy::ModelModule::ModelId m_model = 0;
     khy::ModelModule::InstanceId m_instance = 0;
+    float m_airArmsVel = 0.0f; // (its spring's speed)
     float m_airArms = 0.0f; // G108: how far the arms are turned down in the air (0..1, eased)
-    float m_sinceJump = 10.0f, m_sinceLand = 10.0f, m_jumpArmSwing = 0.0f, m_jumpTrunk = 0.0f; // task 241: the jump's body (pose())
+    float m_sinceJump = 10.0f, m_sinceLand = 10.0f, m_jumpArmSwing = 0.0f, m_jumpTrunk = 0.0f, m_jumpArmVel = 0.0f, m_jumpTrunkVel = 0.0f; // task 241: the jump's body (pose())
     bool m_fromJump = false;
     khy::ModelData m_rig; // UAL1's bones with every clip we use (UAL2's appended by bone name)
     std::unique_ptr<khy::AnimationSet> m_set;
