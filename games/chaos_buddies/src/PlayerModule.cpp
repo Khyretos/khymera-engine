@@ -970,7 +970,11 @@ void PlayerModule::setDown(bool down) {
 
 void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
-    const float dt = ctx.dt;
+    // impact.hit in split screen (docs/IMPACT.md): a hit-stop freezes only the players it names, so this player's
+    // movement and animation run at its own impact speed (1, or the stop's 0.05 for a moment)
+    float impactSpeed = 1.0f;
+    if (auto* scripts = m_app->getModule<khy::ScriptModule>()) impactSpeed = scripts->impactSpeed(static_cast<int>(inputPlayer) + 1);
+    const float dt = ctx.dt * impactSpeed;
     g_updateTiming.start();
     // The editor moved a warp window or contact (task 46b): the next vault and mantle play it.
     if (m_mannequin && khy::watch::animEditsGeneration() != m_warpEditsSeen) {
@@ -1073,7 +1077,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     }
     li.goUp = m_jumpQueued;
     li.upHeld = !m_down && (in.held("jump") || m_jumpHoldLeft > 0.0f);
-    m_jumpHoldLeft = std::max(0.0f, m_jumpHoldLeft - ctx.dt); // task 241: a hold winds up a higher or a longer jump
+    m_jumpHoldLeft = std::max(0.0f, m_jumpHoldLeft - dt); // task 241: a hold winds up a higher or a longer jump
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
     // something low the body crouches or crawls by itself (updatePosture).
