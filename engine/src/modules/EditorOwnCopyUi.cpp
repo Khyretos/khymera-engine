@@ -66,7 +66,9 @@ bool EditorModule::askOwnCopyFirst(std::string* message) {
 void EditorModule::ownCopyWindow() {
     // The first change in a game that came with the engine asks once; Save asks every time until it is answered.
     if (!m_ownCopyAsked && m_undo.dirty() && shippedGame()) m_askOwnCopy = true;
-    if (m_askOwnCopy) {
+    // Never in the middle of a drag or a typed value (BUILD 2026-11-30: it opened mid-edit and ate the next drag): it waits
+    // until the mouse and keys let go of the field.
+    if (m_askOwnCopy && !gui::isAnyItemActive()) {
         m_askOwnCopy = false;
         m_ownCopyAsked = true;
         gui::openPopup(kOwnCopyPopup);

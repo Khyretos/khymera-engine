@@ -429,6 +429,11 @@ public:
     const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr);
     // The whole move of the animation this copy plays now (interact.play; identity when none): a rider on it follows.
     glm::mat4 objectWhole(ModelModule::InstanceId instance);
+    // Runs or stops a part's own motion on a copy (interact.motor; the Animation editor's Object tab tries it): false
+    // when the part (mesh name or id) has no motion, or physics moves the copy's shape.
+    bool setObjectMotor(ModelModule::InstanceId instance, const std::string& part, bool on);
+    // True when that part's motor runs on the copy.
+    bool objectMotorOn(ModelModule::InstanceId instance, const std::string& part);
     // The same for a model (by its asset); null when it has none.
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
     // Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in
@@ -1026,8 +1031,12 @@ private:
         float speed = 1.0f;
         bool loop = false;
         bool done = false;
+        std::vector<std::string> motors; // parts whose motor runs (interact.motor): a drill's bit spinning
+        float motorTime = 0.0f;          // seconds the motors have run
     };
     std::unordered_map<uint32_t, PlayingObject> m_playingObjects;
+    // The copy's key now (its animation, if any, with its running motors) and the animation's pivot.
+    interact::ObjectKey objectKey(ModelModule::InstanceId instance, glm::vec3* pivot = nullptr);
     void updateObjectAnims(float dt);
     void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)

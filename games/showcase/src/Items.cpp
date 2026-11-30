@@ -217,9 +217,9 @@ void ShowcaseModule::buildLooks() {
         // items.json "hold" says how a hand holds it (the Items panel of the editor writes it); else the origin, +Y forward.
         if (def.hold.set) {
             grip.frame = def.hold.frame();
-            grip.radius = def.hold.radius;
-            grip.halfLength = def.hold.length;
-            grip.kind = def.hold.kind;
+            if (def.hold.hasRadius) grip.radius = def.hold.radius; // else this file's own (a lantern's thin handle)
+            if (def.hold.hasLength) grip.halfLength = def.hold.length;
+            if (def.hold.hasKind) grip.kind = def.hold.kind;
             grip.boxes = def.hold.boxes;
         }
         e.grips = { grip };
@@ -239,6 +239,7 @@ void ShowcaseModule::buildLooks() {
         // On the head: item Y (up) along the socket's Z (up), item -Z (the front) along its Y (forward).
         e.worn[static_cast<size_t>(khy::EquipSlot::Head)] = turn(90.0f, glm::vec3(1, 0, 0));
         // Where the editor moved and turned it in each slot (items.json "worn", Animation Studio > Items).
+        l.ownWorn = e.worn;
         for (size_t s = 0; s < khy::kEquipSlots; ++s) e.worn[s] = def.wornFrame(static_cast<khy::EquipSlot>(s), e.worn[s]);
     }
 }
@@ -402,6 +403,19 @@ void ShowcaseModule::drawEquipped(khy::Pose& pose, const glm::mat4& toWorld) {
             const auto look = in ? m_looks.find(in->id) : m_looks.end();
             if (look == m_looks.end()) continue;
             glm::mat4 m = toWorld * m_equipment.itemTransform(slot, bones);
+            // Where it is for the editor's gizmo on it (Animation Studio > Holding): the frame its items.json values are in.
+            {
+                khy::ShownEquip shown;
+                shown.item = in->id;
+                shown.slot = slot;
+                if (hand) {
+                    shown.parent = item->grips.empty() ? m : m * item->grips.front().frame;
+                } else {
+                    shown.parent = toWorld * m_equipment.socket(slot).world(bones);
+                    shown.own = look->second.ownWorn[s];
+                }
+                khy::reportShownEquip(shown);
+            }
             if (slot == khy::EquipSlot::RightHand && m_aimWanted) m = aimedGun(m); // pointed along the crosshair
             if (slot == khy::EquipSlot::RightHand) {
                 const GunDef* gun = gunInHand();

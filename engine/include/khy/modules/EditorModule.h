@@ -55,6 +55,7 @@ class ScriptBehavior;
 
 struct AnimEdits;
 struct ModelData;
+struct ItemDef;        // khy/Inventory.h
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
 struct ClipEdit;       // khy/AnimEdits.h
 struct GraphViewState; // the node graph view's state (EditorGraphUi.cpp)
@@ -1379,9 +1380,14 @@ private:
     // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).
     void studioClipsTab();
     void studioItemsSection();                   // Holding: the game's items (data/items.json), hand turn and worn places
+    bool studioWriteItem(const ItemDef& next);   // writes its hold and worn places to the items file (asks "own copy?" first)
+    bool studioItemGizmo(GizmoTarget& out);      // the viewport gizmo on the picked item where the game shows it
     void studioObjectTab();
     void studioInteractTab();
-    void studioOpenTab(int tab);                 // shows the editor on that tab (0 Clips, 1 Holding, 2 Object, 3 Interactions)
+    void studioOpenTab(int tab);
+    // Right-click > Animation Studio (Kees 2026-11-30: any tool in 2-3 clicks): picks the model and opens the editor on
+    // it: a character stands on the stage (Clips), any other thing opens on the Object tab.
+    void openAnimationEditorOn(uint32_t instance);                 // shows the editor on that tab (0 Clips, 1 Holding, 2 Object, 3 Interactions)
     bool studioHold(uint32_t thing);
     void studioLetGo();
     void studioHoldStill(const AnimationSet& set); // the still bones of the held thing keep the standing pose

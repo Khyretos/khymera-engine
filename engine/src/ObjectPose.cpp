@@ -106,6 +106,31 @@ glm::mat4 wholeOf(const ObjectKey& key, const glm::vec3& pivot) {
     return glm::translate(glm::mat4(1.0f), pivot + key.move) * turnOf(key.turnDegrees) * glm::translate(glm::mat4(1.0f), -pivot);
 }
 
+glm::mat4 partOf(const Entry& entry, const ObjectKey& key, const glm::vec3& pivot, const std::string& mesh) {
+    glm::mat4 xf = wholeOf(key, pivot);
+    const Part* part = mesh.empty() ? nullptr : entry.part(mesh);
+    if (!part || (part->kind == PartKind::Fixed && part->motion == PartMotion::None)) return xf;
+    const glm::vec3 axis = glm::normalize(part->axis);
+    if (const auto it = key.parts.find(part->mesh); it != key.parts.end() && it->second != 0.0f)
+        xf = xf * glm::translate(glm::mat4(1.0f), part->pivot) * glm::rotate(glm::mat4(1.0f), glm::radians(it->second), axis) *
+             glm::translate(glm::mat4(1.0f), -part->pivot);
+    if (const auto it = key.slides.find(part->mesh); it != key.slides.end() && it->second != 0.0f) xf = xf * glm::translate(glm::mat4(1.0f), axis * it->second);
+    return xf;
+}
+
+void addMotors(const Entry& entry, const std::vector<std::string>& running, float seconds, ObjectKey& key) {
+    constexpr float kTau = 6.28318530718f;
+    for (const std::string& name : running) {
+        const Part* part = entry.part(name);
+        if (!part || part->motion == PartMotion::None || part->rate <= 0.0f) continue;
+        if (part->motion == PartMotion::Spin) {
+            key.parts[part->mesh] = std::fmod(key.parts[part->mesh] + 360.0f * part->rate * seconds, 360.0f);
+        } else {
+            key.slides[part->mesh] += part->travel * 0.5f * (1.0f - std::cos(kTau * part->rate * seconds));
+        }
+    }
+}
+
 bool poseObject(const ModelData& model, const Entry& entry, const ObjectKey& key, const glm::vec3& pivot,
                 std::vector<std::vector<glm::vec3>>& positions, std::vector<std::vector<glm::vec3>>& normals) {
     positions.assign(model.meshes.size(), {});
@@ -121,11 +146,13 @@ bool poseObject(const ModelData& model, const Entry& entry, const ObjectKey& key
         glm::mat4 xf = whole;
         if (!mesh.skinned) {
             any = true;
-            if (const Part* part = entry.part(mesh.name); part && part->kind != PartKind::Fixed) {
-                const auto it = key.parts.find(mesh.name);
-                if (it != key.parts.end() && it->second != 0.0f)
-                    xf = whole * glm::translate(glm::mat4(1.0f), part->pivot) * glm::rotate(glm::mat4(1.0f), glm::radians(it->second), glm::normalize(part->axis)) *
+            if (const Part* part = entry.part(mesh.name); part && (part->kind != PartKind::Fixed || part->motion != PartMotion::None)) {
+                const glm::vec3 axis = glm::normalize(part->axis);
+                if (const auto it = key.parts.find(mesh.name); it != key.parts.end() && it->second != 0.0f)
+                    xf = xf * glm::translate(glm::mat4(1.0f), part->pivot) * glm::rotate(glm::mat4(1.0f), glm::radians(it->second), axis) *
                          glm::translate(glm::mat4(1.0f), -part->pivot);
+                if (const auto it = key.slides.find(mesh.name); it != key.slides.end() && it->second != 0.0f)
+                    xf = xf * glm::translate(glm::mat4(1.0f), axis * it->second);
             }
         } else {
             xf = glm::mat4(1.0f);

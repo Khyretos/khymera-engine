@@ -92,14 +92,54 @@ void ScriptModule::updateInteractions(float dt) {
     m_interactions.refresh();
 }
 
-glm::mat4 ScriptModule::objectWhole(ModelModule::InstanceId instance) {
+interact::ObjectKey ScriptModule::objectKey(ModelModule::InstanceId instance, glm::vec3* pivot) {
+    if (pivot) *pivot = glm::vec3(0.0f);
     const auto it = m_playingObjects.find(instance);
     const interact::Entry* e = it != m_playingObjects.end() ? interactionsOf(instance) : nullptr;
-    const interact::ObjectAnim* a = e ? e->anim(it->second.anim) : nullptr;
-    if (!a) return glm::mat4(1.0f);
-    interact::ObjectAnim looped = *a;
-    looped.loop = it->second.loop || a->loop;
-    return interact::wholeOf(looped.at(it->second.time), a->pivot);
+    if (!e) return {};
+    interact::ObjectKey key;
+    if (const interact::ObjectAnim* a = it->second.anim.empty() ? nullptr : e->anim(it->second.anim)) {
+        interact::ObjectAnim looped = *a;
+        looped.loop = it->second.loop || a->loop;
+        key = looped.at(it->second.time);
+        if (pivot) *pivot = a->pivot;
+    }
+    interact::addMotors(*e, it->second.motors, it->second.motorTime, key);
+    return key;
+}
+
+bool ScriptModule::setObjectMotor(ModelModule::InstanceId instance, const std::string& name, bool on) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const interact::Entry* e = models && models->instanceModel(instance) ? interactionsOf(instance) : nullptr;
+    const interact::Part* part = e ? e->part(name) : nullptr;
+    if (!part || part->motion == interact::PartMotion::None) return false;
+    if (on && models->isDeformed(instance) && !m_playingObjects.count(instance)) return false;
+    if (!on && !m_playingObjects.count(instance)) return true;
+    PlayingObject& p = m_playingObjects[instance];
+    auto& list = p.motors;
+    const auto at = std::find(list.begin(), list.end(), part->mesh);
+    if (on && at == list.end()) list.push_back(part->mesh);
+    if (!on && at != list.end()) list.erase(at);
+    if (p.anim.empty() && list.empty()) {
+        m_playingObjects.erase(instance);
+        models->setDeformedVertices(instance, {}, {});
+    }
+    return true;
+}
+
+bool ScriptModule::objectMotorOn(ModelModule::InstanceId instance, const std::string& name) {
+    const auto it = m_playingObjects.find(instance);
+    if (it == m_playingObjects.end()) return false;
+    const interact::Entry* e = interactionsOf(instance);
+    const interact::Part* part = e ? e->part(name) : nullptr;
+    return part && std::find(it->second.motors.begin(), it->second.motors.end(), part->mesh) != it->second.motors.end();
+}
+
+glm::mat4 ScriptModule::objectWhole(ModelModule::InstanceId instance) {
+    if (!m_playingObjects.count(instance)) return glm::mat4(1.0f);
+    glm::vec3 pivot;
+    const interact::ObjectKey key = objectKey(instance, &pivot);
+    return interact::wholeOf(key, pivot);
 }
 
 void ScriptModule::updateObjectAnims(float dt) {
@@ -111,23 +151,29 @@ void ScriptModule::updateObjectAnims(float dt) {
         PlayingObject& p = it->second;
         const ModelData* data = models->instanceModel(inst) ? models->model(models->instanceModel(inst)) : nullptr;
         const interact::Entry* e = data ? interactionsOf(inst) : nullptr;
-        const interact::ObjectAnim* a = e ? e->anim(p.anim) : nullptr;
-        if (!a) { // the copy is gone, or its animation was taken away
+        const interact::ObjectAnim* a = e && !p.anim.empty() ? e->anim(p.anim) : nullptr;
+        if (!a) p.anim.clear();
+        if (!e || (!a && p.motors.empty())) { // the copy is gone, or its animation was taken away and no motor runs
             if (data) models->setDeformedVertices(inst, {}, {});
             it = m_playingObjects.erase(it);
             continue;
         }
-        if (!p.done) {
+        if (!p.motors.empty()) p.motorTime += dt;
+        bool moved = !p.motors.empty();
+        if (a && !p.done) {
+            moved = true;
             p.time += dt * p.speed;
             const float len = a->length();
             if (!(p.loop || a->loop) && (p.time >= len || p.time < 0.0f)) {
                 p.time = std::clamp(p.time, 0.0f, len);
-                p.done = true;
+                p.done = true; // posed at its last key below, then kept
             }
-            interact::ObjectAnim looped = *a;
-            looped.loop = p.loop || a->loop;
+        }
+        if (moved) {
+            glm::vec3 pivot;
+            const interact::ObjectKey key = objectKey(inst, &pivot);
             std::vector<std::vector<glm::vec3>> pos, nrm;
-            if (interact::poseObject(*data, *e, looped.at(p.time), a->pivot, pos, nrm)) models->setDeformedVertices(inst, pos, nrm, true);
+            if (interact::poseObject(*data, *e, key, pivot, pos, nrm)) models->setDeformedVertices(inst, pos, nrm, true);
         }
         ++it;
     }
@@ -255,6 +301,10 @@ void ScriptModule::bindInteractions() {
         if (models->isDeformed(inst) && !m_playingObjects.count(inst))
             khy::luaError(L, "interact.play: physics moves this copy's shape already; it cannot play an animation too");
         PlayingObject p;
+        if (const auto was = m_playingObjects.find(inst); was != m_playingObjects.end()) { // its motors keep running
+            p.motors = was->second.motors;
+            p.motorTime = was->second.motorTime;
+        }
         p.anim = name;
         p.loop = lua_istable(L, 3) ? ScriptVM::fieldBool(L, 3, "loop", a->loop) : a->loop;
         p.speed = lua_istable(L, 3) ? ScriptVM::fieldNumber(L, 3, "speed", 1.0f) : 1.0f;
@@ -273,7 +323,7 @@ void ScriptModule::bindInteractions() {
     vm.registerFunction("interact", "playing", [this, instanceArg](lua_State* L) {
         const auto inst = instanceArg(L, "interact.playing");
         const auto it = m_playingObjects.find(inst);
-        if (it == m_playingObjects.end()) return 0;
+        if (it == m_playingObjects.end() || it->second.anim.empty()) return 0;
         lua_pushstring(L, it->second.anim.c_str());
         lua_pushnumber(L, double(it->second.time));
         lua_pushboolean(L, it->second.done);
@@ -303,6 +353,112 @@ void ScriptModule::bindInteractions() {
         }
         return 1;
     });
+    // Where a shape is now on a copy: its place on the thing, moved with the part it rides on (a stroking chisel) and the
+    // thing's own animation, then the copy's place in the world.
+    auto shapeNow = [this, models](ModelModule::InstanceId inst, const interact::Entry& e, const interact::Shape& s) {
+        glm::mat4 local = s.local();
+        if (m_playingObjects.count(inst)) {
+            glm::vec3 pivot;
+            const interact::ObjectKey key = objectKey(inst, &pivot);
+            local = interact::partOf(e, key, pivot, s.part) * local;
+        }
+        return models->transform(inst) * local;
+    };
+    // One shape as a table: name, id, kind, pos, forward, up, and impulse and radius for an impact point.
+    auto pushShape = [shapeNow](lua_State* L, ModelModule::InstanceId inst, const interact::Entry& e, const interact::Shape& s) {
+        const glm::mat4 w = shapeNow(inst, e, s);
+        lua_createtable(L, 0, 9);
+        lua_pushstring(L, s.name.c_str());
+        lua_setfield(L, -2, "name");
+        lua_pushstring(L, s.uuid.c_str());
+        lua_setfield(L, -2, "id");
+        lua_pushstring(L, interact::kindName(s.kind));
+        lua_setfield(L, -2, "kind");
+        ScriptVM::pushVec3(L, glm::vec3(w[3]));
+        lua_setfield(L, -2, "pos");
+        ScriptVM::pushVec3(L, unit(glm::vec3(w[2]), { 0.0f, 0.0f, 1.0f }));
+        lua_setfield(L, -2, "forward");
+        ScriptVM::pushVec3(L, unit(glm::vec3(w[1]), { 0.0f, 1.0f, 0.0f }));
+        lua_setfield(L, -2, "up");
+        if (!s.part.empty()) {
+            lua_pushstring(L, s.part.c_str());
+            lua_setfield(L, -2, "part");
+        }
+        if (s.impact) {
+            lua_pushnumber(L, double(s.impactImpulse));
+            lua_setfield(L, -2, "impulse");
+            lua_pushnumber(L, double(s.impactRadius));
+            lua_setfield(L, -2, "radius");
+        }
+    };
+    // interact.point(inst, name_or_id) -> {name, id, kind, pos, forward, up [, part, impulse, radius]} where that shape
+    // (a grip, a slot, the jackhammer's tip) is now, or nil when the thing has none of that name or id.
+    vm.registerFunction("interact", "point", [this, instanceArg, pushShape](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.point");
+        const interact::Entry* e = interactionsOf(inst);
+        const interact::Shape* sh = e ? e->shape(luaL_checkstring(L, 2)) : nullptr;
+        if (!sh) return 0;
+        pushShape(L, inst, *e, *sh);
+        return 1;
+    });
+    // interact.impacts(inst) -> { {name, id, pos, forward, impulse, radius}, ... }: the thing's impact points (its
+    // Animation editor's Object tab, "Impact point") where they are now, moving with their parts. A game hits the world
+    // there (breakable.hit, rigid.impulse): a drill's bit, a jackhammer's chisel, a hammer's face.
+    vm.registerFunction("interact", "impacts", [this, instanceArg, pushShape](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.impacts");
+        const interact::Entry* e = interactionsOf(inst);
+        lua_createtable(L, 0, 0);
+        if (!e) return 1;
+        int n = 0;
+        for (const interact::Shape& sh : e->shapes) {
+            if (!sh.impact) continue;
+            pushShape(L, inst, *e, sh);
+            lua_rawseti(L, -2, ++n);
+        }
+        return 1;
+    });
+    // interact.motor(inst, part, on) -> boolean: runs (or stops) a part's own motion as its Object tab sets it (a drill's
+    // bit spinning, a jackhammer's chisel stroking, a wheel spinning). `part`: the mesh part's name or its id. False when
+    // the part has no motion.
+    vm.registerFunction("interact", "motor", [this, models, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.motor");
+        const std::string name = luaL_checkstring(L, 2);
+        const bool on = lua_toboolean(L, 3);
+        if (on && models->isDeformed(inst) && !m_playingObjects.count(inst))
+            khy::luaError(L, "interact.motor: physics moves this copy's shape already; its parts cannot move too");
+        lua_pushboolean(L, setObjectMotor(inst, name, on));
+        return 1;
+    });
+    // interact.parts(inst) -> { {name, id, kind, motion, rate, travel, running}, ... }: the thing's marked parts.
+    vm.registerFunction("interact", "parts", [this, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.parts");
+        const interact::Entry* e = interactionsOf(inst);
+        lua_createtable(L, 0, 0);
+        if (!e) return 1;
+        const auto playing = m_playingObjects.find(inst);
+        for (size_t i = 0; i < e->parts.size(); ++i) {
+            const interact::Part& part = e->parts[i];
+            lua_createtable(L, 0, 7);
+            lua_pushstring(L, part.mesh.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, part.uuid.c_str());
+            lua_setfield(L, -2, "id");
+            lua_pushstring(L, interact::partKindName(part.kind));
+            lua_setfield(L, -2, "kind");
+            lua_pushstring(L, interact::partMotionName(part.motion));
+            lua_setfield(L, -2, "motion");
+            lua_pushnumber(L, double(part.rate));
+            lua_setfield(L, -2, "rate");
+            lua_pushnumber(L, double(part.travel));
+            lua_setfield(L, -2, "travel");
+            const bool running = playing != m_playingObjects.end() &&
+                                 std::find(playing->second.motors.begin(), playing->second.motors.end(), part.mesh) != playing->second.motors.end();
+            lua_pushboolean(L, running);
+            lua_setfield(L, -2, "running");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        return 1;
+    });
     // interact.points(inst [, kind]) -> { {name, kind, pos, forward, up, half, hand, hands}, ... } where they are now.
     vm.registerFunction("interact", "points", [this, models, instanceArg](lua_State* L) {
         const auto inst = instanceArg(L, "interact.points");
@@ -317,9 +473,11 @@ void ScriptModule::bindInteractions() {
         for (const interact::Shape& s : e->shapes) {
             if (only != interact::ShapeKind::Count && s.kind != only) continue;
             const glm::mat4 w = interact::shapeWorld(at, s);
-            lua_createtable(L, 0, 8);
+            lua_createtable(L, 0, 9);
             lua_pushstring(L, s.name.c_str());
             lua_setfield(L, -2, "name");
+            lua_pushstring(L, s.uuid.c_str());
+            lua_setfield(L, -2, "id");
             lua_pushstring(L, interact::kindName(s.kind));
             lua_setfield(L, -2, "kind");
             ScriptVM::pushVec3(L, glm::vec3(w[3]));

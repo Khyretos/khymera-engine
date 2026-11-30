@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <cctype>
 
+#include <chrono>
 #include <cmath>
+#include <mutex>
 
 namespace khy {
 
@@ -549,6 +551,43 @@ float surfaceDepth(const Capsule& seg, const GripSurface& surface) {
         }
     }
     return worst;
+}
+
+namespace {
+struct ShownEntry {
+    ShownEquip shown;
+    std::chrono::steady_clock::time_point at;
+};
+std::mutex& shownMutex() {
+    static std::mutex m;
+    return m;
+}
+std::vector<ShownEntry>& shownList() {
+    static std::vector<ShownEntry> list;
+    return list;
+}
+} // namespace
+
+void reportShownEquip(const ShownEquip& shown) {
+    std::lock_guard<std::mutex> lock(shownMutex());
+    const auto now = std::chrono::steady_clock::now();
+    for (ShownEntry& e : shownList())
+        if (e.shown.slot == shown.slot) {
+            e = { shown, now };
+            return;
+        }
+    shownList().push_back({ shown, now });
+}
+
+bool shownEquip(const std::string& item, EquipSlot slot, ShownEquip& out) {
+    std::lock_guard<std::mutex> lock(shownMutex());
+    const auto now = std::chrono::steady_clock::now();
+    for (const ShownEntry& e : shownList())
+        if (e.shown.slot == slot && e.shown.item == item && now - e.at < std::chrono::milliseconds(500)) {
+            out = e.shown;
+            return true;
+        }
+    return false;
 }
 
 } // namespace khy

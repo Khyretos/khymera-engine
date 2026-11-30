@@ -240,4 +240,18 @@ private:
     std::array<Held, kEquipSlots> m_items;
 };
 
+// What a game shows equipped right now, for the editor's gizmo on a held or worn item (Animation Studio > Holding):
+// `parent` is the frame the item's editor values are laid in, in world space: a worn item's slot socket, or a held
+// item's grip on the palm (the item is parent * inverse(its grip frame)); `own` is the game's own worn frame under the
+// editor's move and turn (identity in a hand). A game reports each shown item every frame; any game using Equipment can.
+struct ShownEquip {
+    std::string item;  // the item's id ("rifle")
+    EquipSlot slot = EquipSlot::RightHand;
+    glm::mat4 parent{ 1.0f };
+    glm::mat4 own{ 1.0f };
+};
+void reportShownEquip(const ShownEquip& shown);
+// The item last reported in that slot within the last half second, or false.
+bool shownEquip(const std::string& item, EquipSlot slot, ShownEquip& out);
+
 } // namespace khy

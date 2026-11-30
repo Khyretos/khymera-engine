@@ -60,6 +60,37 @@ glm::mat4 ItemPlace::matrix() const {
     return glm::translate(glm::mat4(1.0f), move) * glm::mat4_cast(glm::quat(glm::radians(turn)));
 }
 
+namespace {
+// A turn as the editor writes it (degrees, glm::quat's pitch-yaw-roll), from a matrix that may hold scale.
+glm::vec3 turnOf(const glm::mat3& m) {
+    glm::mat3 r(glm::normalize(m[0]), glm::normalize(m[1]), glm::normalize(m[2]));
+    glm::vec3 deg = glm::degrees(glm::eulerAngles(glm::quat_cast(r)));
+    for (int k = 0; k < 3; ++k)
+        if (std::abs(deg[k]) < 1e-3f) deg[k] = 0.0f;
+    return deg;
+}
+} // namespace
+
+ItemPlace placeForWorld(const glm::mat4& parent, const glm::mat4& own, const glm::mat4& itemWorld) {
+    const glm::mat4 a = glm::inverse(parent) * itemWorld * glm::inverse(own);
+    ItemPlace p;
+    p.set = true;
+    p.move = glm::vec3(a[3]);
+    p.turn = turnOf(glm::mat3(a));
+    return p;
+}
+
+void holdForWorld(ItemHold& hold, const glm::mat4& parent, const glm::mat4& itemWorld) {
+    const glm::mat4 f = glm::inverse(glm::inverse(parent) * itemWorld); // the grip frame in item space
+    ItemHold base = hold;
+    base.turn = glm::vec3(0.0f);
+    base.point = glm::vec3(0.0f);
+    const glm::mat3 basis(base.frame());
+    hold.point = glm::vec3(f[3]);
+    hold.turn = turnOf(glm::transpose(basis) * glm::mat3(f));
+    hold.set = true;
+}
+
 glm::mat4 ItemDef::wornFrame(EquipSlot slot, const glm::mat4& gameWorn) const {
     const size_t s = static_cast<size_t>(slot);
     return s < worn.size() ? worn[s].matrix() * gameWorn : gameWorn;
@@ -161,6 +192,7 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
             if (h.contains("kind")) {
                 if (!h["kind"].is_string() || !gripKindFromName(h["kind"].get<std::string>(), &d.hold.kind))
                     return fail(d.id + ": hold \"kind\" must be \"power\", \"pinch\" or \"trigger\"");
+                d.hold.hasKind = true;
             }
             if (h.contains("boxes")) {
                 if (!h["boxes"].is_array()) return fail(d.id + ": hold \"boxes\" must be a list of { \"centre\": [x, y, z], \"half\": [x, y, z] }");
@@ -184,6 +216,8 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
             try {
                 d.hold.radius = datafile::number<float>(h, "radius", d.hold.radius);
                 d.hold.length = datafile::number<float>(h, "length", d.hold.length);
+                d.hold.hasRadius = h.contains("radius");
+                d.hold.hasLength = h.contains("length");
             } catch (const datafile::BadValue& bad) {
                 return fail(datafile::describe(bad, data));
             }
@@ -237,19 +271,30 @@ bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* erro
         if (error) *error = "no item \"" + def.id + "\" in the file";
         return false;
     }
-    // The hand: only point and turn change here (forward, palm, kind and boxes stay as written).
-    if (def.hold.point != glm::vec3(0.0f) || def.hold.turn != glm::vec3(0.0f) || item->contains("hold")) {
+    // The hand: point, turn and the fingers' handle (radius, length, kind) change here; forward, palm and boxes stay as written.
+    const ItemHold& hd = def.hold;
+    if (hd.point != glm::vec3(0.0f) || hd.turn != glm::vec3(0.0f) || hd.hasRadius || hd.hasLength || hd.hasKind || item->contains("hold")) {
         nlohmann::ordered_json& h = (*item)["hold"];
         if (!h.is_object()) h = nlohmann::ordered_json::object();
-        if (def.hold.point != glm::vec3(0.0f) || h.contains("point")) h["point"] = rounded(def.hold.point);
-        if (def.hold.turn != glm::vec3(0.0f)) h["turn"] = rounded(def.hold.turn);
+        if (hd.point != glm::vec3(0.0f) || h.contains("point")) h["point"] = rounded(hd.point);
+        if (hd.turn != glm::vec3(0.0f)) h["turn"] = rounded(hd.turn);
         else h.erase("turn");
+        auto mm = [](float v) { return std::round(static_cast<double>(v) * 10000.0) / 10000.0; };
+        if (hd.hasRadius) h["radius"] = mm(hd.radius);
+        else h.erase("radius");
+        if (hd.hasLength) h["length"] = mm(hd.length);
+        else h.erase("length");
+        if (hd.hasKind) h["kind"] = gripKindName(hd.kind);
+        else h.erase("kind");
     }
     nlohmann::ordered_json worn = nlohmann::ordered_json::object();
     for (size_t s = 0; s < def.worn.size(); ++s) {
         const ItemPlace& p = def.worn[s];
-        if (!p.set || (p.move == glm::vec3(0.0f) && p.turn == glm::vec3(0.0f))) continue;
-        worn[kSlotKeys[s]] = { { "move", rounded(p.move) }, { "turn", rounded(p.turn) } };
+        if (!p.set) continue;
+        const nlohmann::ordered_json move = rounded(p.move), turn = rounded(p.turn);
+        const nlohmann::ordered_json none = rounded(glm::vec3(0.0f));
+        if (move == none && turn == none) continue; // back where the game puts it (a gizmo's undo lands within a hair of it)
+        worn[kSlotKeys[s]] = { { "move", move }, { "turn", turn } };
     }
     if (worn.empty()) item->erase("worn");
     else (*item)["worn"] = worn;

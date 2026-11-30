@@ -459,3 +459,51 @@ TEST(Interactions, AHoldPoseIsKeptWithTheThing) {
     EXPECT_NEAR(again["hammer"].holdPose["hand_r"].x, 5.0f, 1e-5f);
     EXPECT_FALSE(interact::fromJson(R"({ "a": { "hold_pose": { "hand_r": [1, 2] } } })", all, &why));
 }
+
+// Kees 2026-11-30: a jackhammer's chisel strokes, its tip is the impact point riding on it; a wheel spins; every
+// shape and part has an id.
+TEST(Interactions, PartMotorsImpactPointsAndIds) {
+    const std::string text = R"({
+  "tools/jackhammer.glb": {
+    "shapes": [
+      { "name": "tip", "kind": "use", "pos": [0, -0.5, 0], "half": [0.02, 0.02, 0.02], "part": "Chisel",
+        "impact": { "impulse": 120, "radius": 0.04 }, "id": "3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f" }
+    ],
+    "parts": [
+      { "part": "Chisel", "kind": "animated", "pivot": [0, 0, 0], "axis": [0, -1, 0], "motion": "stroke", "rate": 20, "travel": 0.03 },
+      { "part": "Wheel", "kind": "physical", "pivot": [0, 0.2, 0], "axis": [1, 0, 0], "motion": "spin", "rate": 2 }
+    ]
+  }
+})";
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(text, all, &why)) << why;
+    khy::interact::Entry e = all.at("tools/jackhammer.glb");
+    const khy::interact::Shape* tip = e.shape("3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f");
+    ASSERT_NE(tip, nullptr);
+    EXPECT_EQ(tip, e.shape("tip"));
+    EXPECT_TRUE(tip->impact);
+    EXPECT_NEAR(tip->impactImpulse, 120.0f, 1e-4f);
+    EXPECT_EQ(tip->part, "Chisel");
+    ASSERT_NE(e.part("Chisel"), nullptr);
+    EXPECT_EQ(e.part("Chisel")->motion, khy::interact::PartMotion::Stroke);
+    // Ids for the parts that had none; found by them too.
+    EXPECT_TRUE(e.ensureIds());
+    EXPECT_FALSE(e.ensureIds());
+    EXPECT_EQ(e.part(e.parts[1].uuid), &e.parts[1]);
+    // Half a stroke in (1/40 s at 20 strokes a second): the chisel and its tip 3 cm down the axis.
+    khy::interact::ObjectKey key;
+    khy::interact::addMotors(e, { "Chisel", e.parts[1].uuid }, 1.0f / 40.0f, key);
+    EXPECT_NEAR(key.slides.at("Chisel"), 0.03f, 1e-5f);
+    EXPECT_NEAR(key.parts.at("Wheel"), 18.0f, 1e-3f); // 2 turns a second for 1/40 s
+    const glm::mat4 at = khy::interact::partOf(e, key, glm::vec3(0.0f), "Chisel") * tip->local();
+    EXPECT_NEAR(at[3].y, -0.53f, 1e-5f);
+    // Written and read again: the same.
+    std::map<std::string, khy::interact::Entry> again;
+    ASSERT_TRUE(khy::interact::fromJson(khy::interact::toJson({ { "tools/jackhammer.glb", e } }), again, &why)) << why;
+    const khy::interact::Entry& b = again.at("tools/jackhammer.glb");
+    EXPECT_EQ(b.parts[1].uuid, e.parts[1].uuid);
+    EXPECT_NEAR(b.parts[0].travel, 0.03f, 1e-5f);
+    EXPECT_NEAR(b.shape("tip")->impactRadius, 0.04f, 1e-5f);
+    EXPECT_EQ(b.shape("tip")->part, "Chisel");
+}
