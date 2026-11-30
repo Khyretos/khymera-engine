@@ -97,10 +97,16 @@ force of a swing is `B.impactForce` (the tool's power, the charge, how much brok
 **The nail you'd take** is ringed on screen with its name while you hold the claw, the crowbar or the driver; the heads
 are dark steel and a little bigger than life so they read on the boards (`B.nails.headScale`, `headOut`, `highlight`).
 
-**The meteorite house** (`scripts/wreck.lua`, numbers in `B.wreck`, the level's `wreck_house` entity): a brick house next
-to the shed with a stud wall and drywall inside, joists, an attic floor and a pitched roof. At the start a meteorite
-comes down through its front corner: a crater with the rock still glowing and smoking, rubble, the roof broken over it.
-The shed beside it survives (the tutorial's first job). Test: `tests/wreck_house.lua`.
+**The meteorite house** (`scripts/meteor_house.lua`, numbers in `B.meteorHouse`, placed by the level's `wreck_house`
+entity; needs POLYGON_Town): a lived-in Synty house next to the shed, built from the Town kit's own modules (outer walls
+with windows and a front door, inner walls, floors, ceilings, the angled roof, gables boarded to match) with its
+furniture, every piece breakable. At the start a 90 t ball comes down on it for real (physics: it breaks what it hits),
+the wreck settles for 4 s and is frozen as it lies (`breakable.freeze`), the ball is taken away and scorch marks are
+left on the wreck and the ground. `KHY_OPTION_METEOR=off`: the house whole. Test: `tests/meteor_house.lua`.
+
+**The garden shed** (`scripts/building_shed.lua`, `B.shed`): built from separate Synty pieces (planks, posts, roof
+sheets, hinges, padlock), each its own part with its own model, held by nails and screws, so what you see is what
+breaks. `KHY_OPTION_SHED=cut`: the old shed cut into boxes. Test: `tests/shed_modular.lua`.
 
 **Crowbar** (`scripts/pry.lua`, numbers in `B.pry`; Kees 2026-11-29: it pries whole pieces off, it doesn't pull
 nails): both hands on the bar's grips (`interactions.json`, `SM_Tool_Crowbar_01`: `top`, `bottom`, `face`). Alt fire on a

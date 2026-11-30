@@ -397,6 +397,9 @@ public:
     bool anyAwake(ObjectId object) const;
     // How many bodies an object is in now (1 until it breaks; 0 for an unknown object).
     size_t bodyCount(ObjectId object) const;
+    // Puts every piece of it (and of the crumbs made from it) to sleep now, where it lies: a wreck set up by a
+    // simulated blow stays as it settled until something touches it. Returns how many bodies it stopped.
+    size_t freeze(ObjectId object);
     // Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any
     // one place is bent (degrees).
     struct Bends {

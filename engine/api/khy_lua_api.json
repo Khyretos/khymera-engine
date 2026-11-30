@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1085,
-  "documented": 1085,
+  "functions": 1086,
+  "documented": 1086,
   "draft": 0,
   "missing": 0
  },
@@ -187,8 +187,8 @@
        "line": 26
       },
       {
-       "path": "games/kreative_destruction/scripts/wreck.lua",
-       "line": 150
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 310
       }
      ]
     },
@@ -4287,7 +4287,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:841"
+      "engine/src/ScriptBreakables.cpp:982"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4423,7 +4423,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:525",
+      "engine/src/ScriptBreakables.cpp:624",
       "engine/src/modules/ScriptBindings.cpp:1301"
      ],
      "stability": "stable",
@@ -4482,7 +4482,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:609",
+      "engine/src/ScriptBreakables.cpp:708",
       "engine/src/modules/ScriptBindings.cpp:1382"
      ],
      "stability": "stable",
@@ -4517,7 +4517,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:638",
+      "engine/src/ScriptBreakables.cpp:743",
       "engine/src/modules/ScriptBindings.cpp:1390"
      ],
      "stability": "stable",
@@ -4552,7 +4552,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:919"
+      "engine/src/ScriptBreakables.cpp:1060"
      ],
      "stability": "stable",
      "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
@@ -4590,7 +4590,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:634"
+      "engine/src/ScriptBreakables.cpp:739"
      ],
      "stability": "stable"
     },
@@ -4619,10 +4619,44 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:961"
+      "engine/src/ScriptBreakables.cpp:1102"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
+    },
+    {
+     "id": "lua:breakable.freeze",
+     "name": "freeze",
+     "qualified": "breakable.freeze",
+     "signature": "breakable.freeze(id) -> n",
+     "tip": "Puts every piece of a breakable to sleep where it lies now (a wreck kept as it settled).",
+     "doc": "Every body of it, and of the crumbs made from it, stops and sleeps now. Nothing moves until something\ntouches it: a house smashed by a simulated blow at the start of a level stays as it settled. Rigid kind only.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "From breakable.box or breakable.structure"
+      }
+     ],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "How many bodies it stopped"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:718"
+     ],
+     "stability": "stable",
+     "example": "breakable.freeze(house)\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 313
+      }
+     ]
     },
     {
      "id": "lua:breakable.hit",
@@ -4666,7 +4700,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:887"
+      "engine/src/ScriptBreakables.cpp:1028"
      ],
      "stability": "stable",
      "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
@@ -4708,7 +4742,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:660"
+      "engine/src/ScriptBreakables.cpp:765"
      ],
      "stability": "stable",
      "example": "local part = breakable.partOf(hut, hit.body, hit.pos)\n",
@@ -4742,7 +4776,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:613",
+      "engine/src/ScriptBreakables.cpp:712",
       "engine/src/modules/ScriptBindings.cpp:1386"
      ],
      "stability": "stable",
@@ -4760,19 +4794,19 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 303
+       "line": 318
       },
       {
-       "path": "games/kreative_destruction/scripts/wreck.lua",
-       "line": 139
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 338
       },
       {
-       "path": "games/kreative_destruction/tests/shed_model.lua",
-       "line": 19
+       "path": "games/kreative_destruction/tests/meteor_house.lua",
+       "line": 15
       },
       {
-       "path": "games/kreative_destruction/tests/sledge_shed.lua",
-       "line": 21
+       "path": "games/kreative_destruction/tests/part_models.lua",
+       "line": 28
       }
      ]
     },
@@ -4939,7 +4973,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:619"
+      "engine/src/ScriptBreakables.cpp:724"
      ],
      "stability": "stable"
     },
@@ -4978,7 +5012,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:645"
+      "engine/src/ScriptBreakables.cpp:750"
      ],
      "stability": "stable",
      "example": "hook.Add(\"FastenerLetGo\", \"hut.release\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
@@ -5022,7 +5056,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:605",
+      "engine/src/ScriptBreakables.cpp:704",
       "engine/src/modules/ScriptBindings.cpp:1374"
      ],
      "stability": "stable",
@@ -5062,7 +5096,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:802"
+      "engine/src/ScriptBreakables.cpp:943"
      ],
      "stability": "experimental",
      "errors": [
@@ -5098,7 +5132,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:826"
+      "engine/src/ScriptBreakables.cpp:967"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -5143,7 +5177,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:819"
+      "engine/src/ScriptBreakables.cpp:960"
      ],
      "stability": "experimental",
      "errors": [
@@ -5179,7 +5213,7 @@
         {
          "name": "parts",
          "type": "table",
-         "doc": "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it). Turned: right + up (its own axes, size.x along right, size.y along up; models.islands gives them) or rotation = Vec(pitch, yaw, roll) degrees; a turned part bonds where its faces lie on another's. joins = {k, ...}: also joined to those parts (1-based) where they come nearest, by joinArea m^2 (default 0.004; a sloping roof sheet on a wall's top edge)"
+         "doc": "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it). Turned: right + up (its own axes, size.x along right, size.y along up; models.islands gives them) or rotation = Vec(pitch, yaw, roll) degrees; a turned part bonds where its faces lie on another's. joins = {k, ...}: also joined to those parts (1-based) where they come nearest, by joinArea m^2 (default 0.004; a sloping roof sheet on a wall's top edge). model = ModelId: the part wears its own model, fitted to its box along right/up (a Synty plank on a plank part); with cut = {pos, right, up} the model is placed unscaled instead (its middle at pos, its own x along right) and the part keeps only the triangles inside its box (a hinge cut out of a whole shed). A part with a model shows only that model, whole and in pieces"
         },
         {
          "name": "model",
@@ -5267,7 +5301,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:671"
+      "engine/src/ScriptBreakables.cpp:776"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -5295,12 +5329,12 @@
        "line": 103
       },
       {
-       "path": "games/kreative_destruction/scripts/town.lua",
-       "line": 82
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 221
       },
       {
-       "path": "games/kreative_destruction/scripts/wreck.lua",
-       "line": 131
+       "path": "games/kreative_destruction/scripts/town.lua",
+       "line": 82
       }
      ]
     },
@@ -5326,7 +5360,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:811"
+      "engine/src/ScriptBreakables.cpp:952"
      ],
      "stability": "experimental",
      "errors": [
@@ -18491,7 +18525,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:513"
+      "engine/src/ScriptBreakables.cpp:612"
      ],
      "stability": "stable",
      "examples": [
@@ -18508,8 +18542,8 @@
        "line": 66
       },
       {
-       "path": "games/kreative_destruction/scripts/wreck.lua",
-       "line": 30
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 209
       }
      ]
     },
@@ -18536,7 +18570,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:411"
+      "engine/src/ScriptBreakables.cpp:510"
      ],
      "stability": "stable",
      "examples": [
@@ -18610,7 +18644,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:477"
+      "engine/src/ScriptBreakables.cpp:576"
      ],
      "stability": "stable",
      "example": "local r = materials.impact(\"steel\", { mass = 0.16, radius = 0.036, speed = 30, thickness = 0.002 }) -- a dent 9 cm wide"
@@ -18632,7 +18666,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:502"
+      "engine/src/ScriptBreakables.cpp:601"
      ],
      "stability": "stable"
     },
@@ -18659,7 +18693,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:468"
+      "engine/src/ScriptBreakables.cpp:567"
      ],
      "stability": "stable",
      "example": "local made = materials.of(\"POLYGON_Construction/SM_Prop_Cone_01\") -- \"plastic\""
@@ -18681,7 +18715,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:443"
+      "engine/src/ScriptBreakables.cpp:542"
      ],
      "stability": "stable",
      "example": "for pattern, s in pairs(materials.styles()) do print(pattern, s.levels) end"
@@ -18758,7 +18792,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:424"
+      "engine/src/ScriptBreakables.cpp:523"
      ],
      "stability": "stable",
      "example": "materials.stylize(\"*/ground/*\", { levels = 4, soften = 0.6, saturation = 1.25 })",
@@ -26532,6 +26566,10 @@
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
        "line": 126
+      },
+      {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 302
       }
      ]
     },

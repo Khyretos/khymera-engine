@@ -676,6 +676,25 @@ Three ways a thin thing is made, all from the material's numbers
   in 26 ms, broken in 1.9 ms. While whole it dents and folds where it is hit
   (`Item::dents`).
 
+## A model per part: what you see is what breaks (KD shed and meteorite house, 2026-11-30)
+
+A `breakable.structure` part can wear its own model (`ScriptBreakables.cpp` `mergedPartLook`), so a building made of
+real pieces (a Synty plank, beam, roof sheet, wall module) looks like them whole and broken, with no swap to boxes on
+the first hit:
+
+- `model = id`: the model is fitted to the part's box along its `right` and `up` (a Synty plank on a plank part, a
+  wall module on its wall).
+- `model = id, cut = {pos, right, up}`: the model stands unscaled where `cut` puts it (its bounds' middle at `pos`)
+  and the part keeps only its triangles inside the part's box (Sutherland-Hodgman clipping against the box's six
+  planes, 2 mm slack): a hinge cut out of a whole shed, the boards of a gable cut out of a wall module.
+- A part with a model draws only its model's triangles and the open crack faces of its pieces, never the box's
+  faces; parts without one in the same structure draw as boxes (a slab). The whole-structure `model` and part models
+  don't mix: with any part model, the structure is drawn by its parts.
+
+`breakable.freeze(id)` (`RigidBreakables::freeze`) puts every piece of a breakable, and of the crumbs made from it, to
+sleep where it lies: a wreck set up at a level's start by a simulated blow (KD's meteorite house: a 90 t ball, real
+contacts, 4 s to settle) stays as it settled until something touches it.
+
 ## Pinned points: things stuck to a wall ride its pieces (khy/BreakablePin.h)
 
 A C4 stuck on a brick wall should fall with the brick it sits on when the
