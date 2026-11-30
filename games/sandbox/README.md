@@ -76,7 +76,7 @@ Environment variables (all read in `SandboxModule::init()` or
 | `KHY_SKIP_INTRO=1` | Skips the logo intro (engine-wide, developer builds). |
 | `KHY_ASSETS_DIR`, `KHY_SYNTY_DIR` | Where your packs are. |
 | `KHY_SCENES_DIR` | Where `assets/scenes/` is; the default save path is `scenes/sandbox.scene.json` there. |
-| `KHY_SANDBOX_MODE=build` | Starts in the editor. `play` (the default) starts in Play mode; anything else logs a warning. |
+| `KHY_SANDBOX_MODE=build` | Starts in the editor. `play` (the default) starts in Play mode; `walk` starts in Play mode walking as the person (the shared player body); anything else logs a warning. |
 | `KHY_SANDBOX_LAYOUT=file` | Loads a level at startup (screenshots, sharing). |
 | `KHY_SANDBOX_SAVE=file` | Saves the level right after startup. With `KHY_SANDBOX_LAYOUT` it converts an old layout file to a `khy.scene`. |
 | `KHY_SANDBOX_REPLAY=file` | Plays timed finger and virtual-gamepad input (see "Replays" below). |
