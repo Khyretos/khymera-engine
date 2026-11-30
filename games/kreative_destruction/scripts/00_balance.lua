@@ -38,6 +38,15 @@ B.impact = {
     c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false },
   },
 }
+-- Carrying a piece (carry.lua, CarryModule; Kees 2026-11-30): hold = where it sits in front of the body, live through
+-- carry.tune: ahead (m from the body's middle to its near side), chestUp (m from the feet to its middle), holdStiff (1/s
+-- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
+-- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
+B.carry = {
+  hold = { ahead = 0.28, chestUp = 1.12, holdStiff = 20, turnRate = 7, caughtAt = 0.3 },
+  throw = { min = 3, max = 11, charge_s = 1.0, up = 0.35, dots = 22, step = 0.04,
+             assist = 1.5, overRim = 0.5 }, -- assist: m round the skip a throw is steered in (0 = off); overRim: m over its rim
+}
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
 -- force 0..1 of a swing that landed: power share + the charge's force + what broke
@@ -84,6 +93,12 @@ B.tools = {
     headMass = 1.2, headSpeed = 3.0, impulse = 500, radius = 0.2, push = 1, every = 0.7, hitAt = 0.35, reach = 1.4, stamina = 1,
     steel = false, clip = "Sword_Attack", grip = 0.05, shake = 0.0, low = true, restTilt = 90,
     about = "One hand. Backs screws out (alt fire on a screw): the roof comes apart plank by plank." },
+  -- Kees 2026-11-30: "a magnet to pick up all the nails, then you release them in the container". kind "magnet": hold
+  -- fire and loose nails within `radius` m fly to you (every `every` s) into the toolbelt; by the skip they go in and pay.
+  { id = "magnet", name = "Magnetic sweeper", model = "models/magnet.obj", price = 40, power = 0.3, kind = "magnet",
+    headMass = 0.8, headSpeed = 2.0, impulse = 200, radius = 4.0, push = 0.5, every = 0.25, hitAt = 0.3, reach = 1.4, stamina = 0,
+    steel = false, grip = 0.82, shake = 0.0, low = true, restTilt = 160,
+    about = "Hold the trigger: every loose nail within 4 m flies into your toolbelt. Stand by the skip to empty it and get paid." },
   { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
     headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
     steel = false, grip = 0.15, shake = 0.04,
@@ -120,6 +135,27 @@ B.speedBonus = function(speed) return 1 + speed / 150 end
 -- no step or turn between hits (BUILD 29: the sledge stepped and turned on its own between hits). 0 = always step.
 B.swingStay = { stay = 0.4, turn = 25 }
 -- carry.lua: a piece further than this (m, flat from the feet to its middle) is walked up to before it is picked up.
+-- Loose props (Kees 2026-11-30: "every prop needs collision in its own shape and must be interactable and destructible"):
+-- these level props are real physics objects (breakable.box with the model): their collision is the model's own shape
+-- (its triangles voxelized into pieces), their weight its real volume x the material's density, they topple, break
+-- by their material and can be picked up when light enough. `like` is the material it starts from; `shell` m makes it
+-- hollow (a plastic cone is a 4 mm skin, not a block of plastic); `density` kg/m^3 overrides (a bin bag of rubbish).
+-- Only props at yaw 0 or 180 (breakable.box has no turn yet: ENGINE ask); the others stay as they were.
+B.props = {
+  loose = {
+    SM_Prop_Cone_01 = { like = "plastic", shell = 0.004 },
+    SM_Prop_Sign_01 = { like = "plastic", shell = 0.004 },
+    SM_Prop_Pallet_01 = { like = "wood" },
+    SM_Prop_Sawhorse_01 = { like = "wood" },
+    SM_Item_Clipboard_01 = { like = "plastic" },
+    SM_Prop_TrashBag_01 = { like = "cardboard", density = 150 },
+    SM_Prop_Rubble_Concrete_02 = { like = "concrete" },
+    SM_Prop_Rubble_Concrete_03 = { like = "concrete" },
+    SM_Prop_Rubble_Concrete_01 = { like = "concrete" },
+    SM_Prop_Barrier_Plastic_01 = { like = "plastic", shell = 0.005 },
+    SM_Prop_TireStack_01 = { like = "plastic", density = 400 }, -- rubber tyres, hollow in the middle
+  },
+}
 B.carryReach = 0.55
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
@@ -131,7 +167,10 @@ B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.
 -- The house a meteorite came down on (wreck.lua; the tutorial's second building, Kees 2026-11-29). Sizes in m; the
 -- level's wreck_house entity places it and may change width/depth/height and where the meteorite hit (meteor_x/_z).
 B.wreck = {
-  width = 6.0, depth = 5.0, height = 2.7, wall = 0.22, brickChunk = 0.3,
+  -- brickChunk (Kees 2026-11-30 "a small brick shows 50 kg, should be about 5"): mass already IS volume x density
+  -- (CarryModule describe: chunk volume x brick's 1900 kg/m^3). A 0.3 m piece of a 0.22 m wall is 20 litres = 38+ kg.
+  -- 0.3 -> 0.2: pieces about 9 litres = ~17 kg. Brick-sized (2.3 kg) pieces come with the Synty house (G228).
+  width = 6.0, depth = 5.0, height = 2.7, wall = 0.22, brickChunk = 0.2,
   stud = { 0.05, 0.1 }, studEvery = 0.6, innerX = 0.6, board = 0.0125, drywallChunk = 0.35,
   joist = { 0.05, 0.15 }, joistEvery = 0.6, roofRise = 1.4, overhang = 0.25, roofThick = 0.06,
   door = { 1.0, 2.1 }, window = { 1.2, 1.1, 0.9 },
@@ -262,7 +301,8 @@ B.nails = {
   bowReach = 0.52, maxBow = 30, -- the body bows in when the hand's grip is over bowReach m from the shoulder, at most maxBow degrees
   pinSeconds = 0.25, releaseSeconds = 0.45, -- s onto the nail; s back to the hold after the pull
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
-  pay = 0.02,         -- $ a nail you pull (they go in the toolbelt)
+  pay = 0.02,         -- $ a nail you pull, paid when the toolbelt is emptied into the skip
+  collect = { walk = 0.6, emptyNear = 1.6, fly = 6 }, -- m: walk over a loose nail to take it; by the skip within m it empties; m/s magnet pull
   freeSpeed = 1.0,    -- m/s a plank comes away with when its last nail is out
   free = { radius = 0.12, impulse = 800, depth = 0.04 }, -- until the engine frees a plank whole: a small break where each nail was
   pop = { up = 2.2, out = 1.6, spin = 720, life = 1.2 }, -- the pulled nail flies off: m/s up and out, deg/s, s

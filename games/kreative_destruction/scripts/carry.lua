@@ -12,6 +12,8 @@ B.carryLimit = B.carryLimit or function(strength) return 15 + 4 * strength end
 input.define("carry.throw", "Throw what you carry", "F", "x")
 
 local function chest() return player.position() + Vec(0, 1.2, 0) end
+-- How the piece is held in front of the body (B.carry.hold in 00_balance.lua; live: save the file and it applies)
+if carry and carry.tune and B.carry and B.carry.hold then carry.tune(B.carry.hold) end
 
 -- A piece the skip would pay $0.00 for (dust under 5 cm, or a 0.01 kg splinter: B.payFor) is not offered
 -- for pick-up: no "Pick up 0.0 kg wood" prompt over a crumb (coordinator 2026-11-26, soak M27).
@@ -98,7 +100,7 @@ local function showTip(dt)
   tipClock = 0
   local out = ""
   if held then
-    out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Throw"/></div>'
+    out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Hold to aim, let go to throw"/></div>'
   elseif carry then
     local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
     if p then
@@ -121,6 +123,98 @@ local function showTip(dt)
   end
 end
 
+-- The throw's arc (B.carry.throw): dots along the path the piece will fly, and a ring where it lands. What you can
+-- edit: B.carry.throw in 00_balance.lua (speeds, how long the hold takes, dots, the way up).
+local TH = (B.carry and B.carry.throw) or { min = 3, max = 11, charge_s = 1.0, dots = 22, up = 0.35, step = 0.04 }
+local arcDoc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; pointer-events: none; }
+  .d { position: absolute; width: 7dp; height: 7dp; margin-left: -3dp; margin-top: -3dp; border-radius: 4dp; background-color: #ffd84add; }
+  .land { position: absolute; width: 26dp; height: 26dp; margin-left: -13dp; margin-top: -13dp; border-radius: 13dp; border: 3dp #ffd84a; }
+</style></head><body id="root"></body></rml>]])
+local aiming = nil
+local function throwSpeed(heldFor)
+  local k = math.min(1, heldFor / math.max(0.05, TH.charge_s))
+  return TH.min + (TH.max - TH.min) * k
+end
+-- The throw as carry.throw makes it: along the facing and TH.up up, from where the piece is held.
+-- The assist (Kees 2026-11-30: "it's too hard to get pieces in the container"): when that throw would come down within
+-- TH.assist m of the skip, and you face it, the piece is thrown on the arc that drops it in the skip's middle instead,
+-- over the rim by TH.overRim m. The arc and its ring turn green so you see it will go in. TH.assist = 0 turns it off.
+local G = 9.81
+local function into(from, target, apexY) -- the velocity that goes from `from` up to apexY and down onto target
+  local up, down = math.max(0.05, apexY - from.y), math.max(0.05, apexY - target.y)
+  local vy = math.sqrt(2 * G * up)
+  local T = vy / G + math.sqrt(2 * down / G)
+  return Vec((target.x - from.x) / T, vy, (target.z - from.z) / T)
+end
+local function landing(pos, vel) -- where a throw comes down (the arc's own raycasts), and its dots
+  local g = Vec(0, -G, 0)
+  local dots = {}
+  for i = 1, 90 do
+    local nextPos = pos + vel * TH.step + g * (0.5 * TH.step * TH.step)
+    vel = vel + g * TH.step
+    local seg = nextPos - pos
+    local len = seg:length()
+    if i > 3 and len > 1e-4 then
+      local hit = physics.raycast(pos, seg / len, len)
+      if hit then return hit.pos, dots end
+    end
+    pos = nextPos
+    if i % 2 == 0 and #dots < TH.dots then dots[#dots + 1] = pos end
+  end
+  return nil, dots
+end
+local function plan(speed)
+  local p = carry.held()
+  if not p then return nil end
+  local f = player.facing()
+  local flat = Vec(f.x, 0, f.z):normalized()
+  local vel = (flat + Vec(0, TH.up, 0)):normalized() * speed
+  local landAt, dots = landing(p.pos, vel)
+  local eco = shared.economy
+  local lo, hi = nil, nil
+  if eco and eco.bounds then lo, hi = eco.bounds() end
+  if (TH.assist or 0) > 0 and lo and hi then
+    local mid = (lo + hi) * 0.5
+    local to = Vec(mid.x - p.pos.x, 0, mid.z - p.pos.z)
+    local where = landAt or dots[#dots] or p.pos
+    local dx = math.max(lo.x - where.x, 0, where.x - hi.x)
+    local dz = math.max(lo.z - where.z, 0, where.z - hi.z)
+    if to:length() > 0.3 and to:normalized():dot(flat) > 0.6 and dx * dx + dz * dz < TH.assist * TH.assist then
+      local target = Vec(mid.x, lo.y + 0.3, mid.z)
+      vel = into(p.pos, target, math.max(p.pos.y, hi.y) + (TH.overRim or 0.5))
+      landAt, dots = landing(p.pos, vel)
+      return p, vel, landAt, dots, true
+    end
+  end
+  return p, vel, landAt, dots, false
+end
+shared.carryThrowPlan = plan -- tests
+local function drawArc(speed)
+  if not speed then ui.rml(arcDoc, "root", ""); ui.show(arcDoc, false); return end
+  local p, _, landAt, dots, assisted = plan(speed)
+  if not p then return end
+  local out = {}
+  local colour = assisted and ' style="background-color: #7dff6add;' or ' style="'
+  for _, d in ipairs(dots) do
+    local x, y = camera.toScreen(d)
+    if x then out[#out + 1] = ('<div class="d"%s left: %.2f%%; top: %.2f%%;"></div>'):format(colour, x * 100, y * 100) end
+  end
+  if landAt then
+    local x, y = camera.toScreen(landAt)
+    if x then out[#out + 1] = ('<div class="land" style="%sleft: %.2f%%; top: %.2f%%;"></div>'):format(
+      assisted and "border-color: #7dff6a; " or "", x * 100, y * 100) end
+  end
+  ui.rml(arcDoc, "root", table.concat(out))
+  ui.show(arcDoc, true)
+end
+local function throw(speed)
+  local _, vel = plan(speed)
+  carry.throw(speed, vel) -- the planned arc exactly (the same as carry.throw's own unless the assist took over)
+end
+shared.carryThrow = throw -- tests
+
 hook.Add("Think", "carry.input", function(dt)
   showTip(dt or 0.016)
   if pending then -- walking up to it: taken once there (or given up after 3 s, or when the stick moves him off)
@@ -138,7 +232,21 @@ hook.Add("Think", "carry.input", function(dt)
       pickUp()
     end
   elseif held and input.pressed("carry.throw") then
-    carry.throw(6)
-    letGo()
+    aiming = 0
+  end
+  -- Hold Throw to aim: the arc of where it will fly grows with how long you hold; let go to throw (Kees 2026-11-30).
+  if aiming and held then
+    if input.held("carry.throw") then
+      aiming = aiming + (dt or 0.016)
+      drawArc(throwSpeed(aiming))
+    else
+      throw(throwSpeed(aiming))
+      aiming = nil
+      drawArc(nil)
+      letGo()
+    end
+  elseif aiming then
+    aiming = nil
+    drawArc(nil)
   end
 end)

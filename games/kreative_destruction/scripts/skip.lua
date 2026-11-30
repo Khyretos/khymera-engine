@@ -219,6 +219,7 @@ local function payTick(dt)
   end
 end
 shared.skipPayOut = payOut -- tests
+shared.kaching = kaching -- nails.lua: the nails emptied into the skip ring it too
 
 -- The sign over the panel: the pile's worth and the button.
 local sign = ui.open([[
