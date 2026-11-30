@@ -3300,7 +3300,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 42
+       "line": 79
       },
       {
        "path": "games/chaos_buddies/scripts/drone.lua",
@@ -6018,7 +6018,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 57
+       "line": 94
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -6101,7 +6101,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 82
+       "line": 125
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -6144,7 +6144,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 73
+       "line": 116
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -6214,7 +6214,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 104
+       "line": 147
       },
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
@@ -25898,6 +25898,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 171
+      },
+      {
+       "path": "games/chaos_buddies/scripts/door.lua",
+       "line": 60
       }
      ]
     },
@@ -25929,6 +25933,12 @@
      "stability": "stable",
      "errors": [
       "not a joint"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/door.lua",
+       "line": 42
+      }
      ]
     },
     {
@@ -26057,6 +26067,12 @@
       "not a joint",
       "mode isn't velocity, position or off",
       "only hinges and sliders have a motor"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/door.lua",
+       "line": 63
+      }
      ]
     },
     {
@@ -26250,7 +26266,13 @@
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1992"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/door.lua",
+       "line": 45
+      }
+     ]
     },
     {
      "id": "lua:physics.rotation",
@@ -26796,6 +26818,10 @@
      "stability": "stable",
      "example": "if not physics.valid(crate) then crate = physics.box { pos = Vec(0, 2, 0) } end",
      "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/door.lua",
+       "line": 99
+      },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
        "line": 344
