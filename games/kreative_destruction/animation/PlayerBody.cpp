@@ -148,6 +148,7 @@ struct PlayerBody::Held {
     // hold and the gestures. Empty until it has stood once with it: the hold alone moves the arm until then.
     khy::Pose standing;
     float stillW = 0.0f; // 0 standing (the hold's own arm) .. 1 moving (the kept pose), eased so stopping does not pop
+    float swing = 0.0f;  // degrees the holding arm is swung out from the body now (eased toward what keeps the thing clear)
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
@@ -3067,10 +3068,21 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                 m_armBones[side][0] = boneNamed(m_rig, side == 0 ? "upperarm_l" : "upperarm_r");
                 m_armBones[side][1] = boneNamed(m_rig, side == 0 ? "lowerarm_l" : "lowerarm_r");
             }
+            // Round 7 PC video: a fixed 14 degrees left the hammer in the left calf on the half stride the torso turns the arm
+            // across. Out as far as keeps the held thing out of the body this frame (8 degrees at least, 40 at most, in 4
+            // degree steps), eased so the arm moves out and back smoothly rather than jumping with each check.
             const int pelvis = boneNamed(m_rig, "pelvis");
             if (pelvis >= 0 && m_armBones[side][0] >= 0 && m_handBone[side] >= 0) {
                 const glm::vec3 centre(khy::poseToModel(m_rig, pose)[static_cast<size_t>(pelvis)][3]);
-                khy::swingArmOut(m_rig, pose, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), 14.0f * w);
+                float need = 8.0f;
+                for (; need < 40.0f; need += 4.0f) {
+                    khy::Pose trial = pose;
+                    khy::swingArmOut(m_rig, trial, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), need * w);
+                    if (heldInBody(trial) < 0.003f) break;
+                }
+                const float rate = need > m_held->swing ? 160.0f : 60.0f; // out quickly, back slowly
+                m_held->swing += std::clamp(need - m_held->swing, -rate * dt, rate * dt);
+                khy::swingArmOut(m_rig, pose, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), m_held->swing * w);
             }
         }
     } else if (m_held->model) {
