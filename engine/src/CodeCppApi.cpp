@@ -865,6 +865,8 @@ constexpr ApiEntry kEntries[] = {
     { "autoFrameCamera", "void autoFrameCamera()", "A game that never sets its camera (a Blank project): the camera looks through a + Add Camera (its \"view\" part), or else frames everything in the scene, so Pl...", "khy/modules/ScriptModule.h" },
     { "AutoLayer", "khy::Kind::AutoLayer", "One of khy::Kind: What the layer holds: an int grid, entities, tiles or an auto layer.", "khy/LdtkMap.h" },
     { "autoLod", "bool autoLod() const { return m_autoLod; }", "Whether automatic levels of detail are on.", "khy/modules/ModelModule.h" },
+    { "Automatic", "khy::Shape::Automatic", "One of khy::Shape: The shapes a body can have.", "khy/RigidWorld.h" },
+    { "automaticShape", "RigidWorld::Shape automaticShape(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices)", "What RigidWorld::Shape::Automatic picks for a moving body with these faces: ConvexHull (it fills at least 90% of its wrap, or it is not closed) or DistanceMa...", "khy/RigidWorld.h" },
     { "AutoRigOptions", "struct khy::AutoRigOptions", "Auto-rigging: gives a humanoid mesh that has no skeleton (an OBJ export, a sculpt, a scan) the bones and skin weights of a reference skeleton, so it plays th...", "khy/AutoRig.h" },
     { "AutoRigReport", "struct khy::AutoRigReport", "How an auto-rig went: whether it worked and why not.", "khy/AutoRig.h" },
     { "autoSun", "void autoSun()", "A game with no light at all (mood \"none\", no lamps) that has 3D shapes from + Add or physics.box: a sun with shadows stands in, so a cube on a plane is shade...", "khy/modules/ScriptModule.h" },
