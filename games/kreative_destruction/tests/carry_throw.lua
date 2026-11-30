@@ -59,6 +59,11 @@ hook.Add("Think", "zz_throw", function()
     for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
     shared.carryThrow(speed)
   end
+  if khy.option("sidecam") and f > 150 and lo then -- KHY_OPTION_SIDECAM=1: a camera beside him and the skip for the clip
+    local me = player.position()
+    local mid = (lo + hi) * 0.5
+    camera.hold(Vec(me.x + 4.5, 2.2, (me.z + mid.z) * 0.5), Vec(mid.x, 1.0, (me.z + mid.z) * 0.5), { blend = 0 })
+  end
   if f == 380 and body then
     local inside = carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z))
     -- a plank may break on the skip's floor: what came in is the new pieces' weight (the thrown one, or its parts)
