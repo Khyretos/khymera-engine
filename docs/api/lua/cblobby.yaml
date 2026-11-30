@@ -32,6 +32,16 @@ functions:
     type: table
     doc: '{room = 0, map = 0, rival = 1, ...}'
   stability: experimental
+- name: rerolls
+  tip: How many times "Roll again" was pressed in the lobby.
+  doc: |
+    scripts/setup.lua rolls the Random map again each time this number goes up.
+  params: []
+  returns:
+  - name: count
+    type: integer
+    doc: presses since the game started
+  stability: experimental
 - name: isOpen
   tip: Whether the lobby card is up.
   doc: |
