@@ -71,12 +71,17 @@ void VersusModule::init(khy::Application& app) {
     l.addOption({ "mode", "Game", { "Quick game" }, 0, true, {}, {} });
     // the match setup (Kees's setup screen, scripts/setup.lua, 2026-11-27): the choices live here in the lobby now, and
     // setup.lua hands them to the match scripts (shared.cb.setup) and reloads them when one changes
-    l.addOption({ "map", "Map", { "Arena", "Map 1" }, 0, true, {}, {} });
+    // Random: a map made from a seed (scripts/_mapgen.lua); "Roll again" under it makes another
+    l.addOption({ "map", "Map", { "Arena", "Map 1", "Random" }, 0, true, {}, [this](int v) {
+                     if (khy::Lobby::Option* r = m_lobby->lobby().option("reroll")) r->visible = v == 2;
+                 } });
+    l.addOption({ "reroll", "Random map", { "Roll again" }, 0, false, [this] { ++m_rerolls; }, {} });
     l.addOption({ "rival", "CPU rival", { "Off", "On" }, 1, true, {}, {} }); // (not "cpus": the engine's own CPU row, kept off)
     l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
     l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
     m_lobby->load();
+    if (khy::Lobby::Option* r = l.option("reroll")) r->visible = l.option("map") && l.option("map")->value == 2; // a kept Random
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) {
         m_joinPending = true;
@@ -284,6 +289,11 @@ void VersusModule::registerLua() {
                 lua_setfield(L, -2, id);
             }
         }
+        return 1;
+    });
+    // cblobby.rerolls() -> how many times "Roll again" was pressed (setup.lua: a change rolls the Random map again)
+    vm.registerFunction("cblobby", "rerolls", [this](lua_State* L) {
+        lua_pushinteger(L, m_rerolls);
         return 1;
     });
     // cblobby.isOpen() -> true while the lobby card is up (a script loaded again then shows the room at once)
