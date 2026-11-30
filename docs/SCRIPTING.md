@@ -249,7 +249,10 @@ A thing's own animations (right-click it in the Scene tree > Animations...: its 
 animations): `interact.play(inst, name [, {loop = true, speed = -1}])` → its length in seconds (speed -1 plays it backwards,
 get off as get on reversed; a one-shot stays at its last key), `interact.stop(inst)`, `interact.playing(inst)` → name, seconds,
 finished, `interact.anims(inst)` → `{ {name, length, loop, for = {"player", "npc"}}, ... }`. The tags `use:player` and `use:npc`
-say who may use it (`interact.has(inst, "use:npc")`).
+say who may use it (`interact.has(inst, "use:npc")`). Named key poses of an interaction (the Animation editor's Interactions tab,
+Keep pose: idle, aim, dump_end): `interact.poses(inst)` → `{ {name, id}, ... }`, `interact.pose(inst, name_or_id)` →
+`{name, id, points = { hand_l = {name, id, kind, pos, forward, up}, stand = ..., ["bone:spine_02"] = ... }}` where each body
+point of that pose is now, or nil.
 
 Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
 editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",

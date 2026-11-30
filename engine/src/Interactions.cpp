@@ -226,6 +226,46 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
         if (error) *error = why;
         return false;
     };
+    // One shape ("shapes", or a key pose's): `owner` holds the ones read before it (names are unique in it).
+    auto readShape = [&](const nlohmann::json& sj, const std::string& where, const Entry& owner, Shape& s) -> bool {
+        const std::string kind = sj.value("kind", std::string());
+        s.name = sj.value("name", std::string());
+        if (!kindFromName(kind, s.kind)) return fail("\"" + where + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use, body, slot)");
+        if (s.name.empty()) s.name = owner.uniqueName(kind);
+        if (owner.find(s.name) >= 0) return fail("\"" + where + "\": two shapes are called \"" + s.name + "\"");
+        if (s.kind == ShapeKind::Sit) s.halfSize = { 0.22f, 0.0f, 0.22f };
+        if (s.kind == ShapeKind::Use) s.halfSize = { 0.4f, 0.9f, 0.3f };
+        s.position = vec3Of(sj, "pos", s.position);
+        s.rotationDegrees = vec3Of(sj, "rot", s.rotationDegrees);
+        s.halfSize = glm::max(vec3Of(sj, "half", s.halfSize), glm::vec3(0.0f));
+        if (sj.contains("room")) {
+            if (!sj["room"].is_number()) return fail("\"" + where + "\" shape \"" + s.name + "\": \"room\" is not a number of metres");
+            s.fingerRoom = std::clamp(sj["room"].get<float>(), 0.0f, 0.05f);
+        }
+        if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
+            return fail("\"" + where + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
+        s.bone = sj.value("bone", std::string()); // a slot's bone, or the bone a bone rotation ("bone:<bone>") turns
+        if (s.kind == ShapeKind::Sit || s.name == "stand") s.clip = sj.value("clip", std::string()); // the clip a body sits (or stands, "stand") in here
+        if (s.kind == ShapeKind::Slot) {
+            if (s.bone.empty()) return fail("\"" + where + "\" slot \"" + s.name + "\": no \"bone\" (the bone it rides on, e.g. \"pelvis\")");
+            if (const auto fits = sj.find("fits"); fits != sj.end()) {
+                if (!fits->is_array()) return fail("\"" + where + "\" slot \"" + s.name + "\": \"fits\" is not a list of tags");
+                for (const auto& f : *fits)
+                    if (f.is_string()) s.fits.push_back(f.get<std::string>());
+            }
+        }
+        if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
+            return fail("\"" + where + "\" shape \"" + s.name + "\": unknown hands \"" + hands + "\" (either, right, left, both)");
+        s.uuid = sj.value("id", std::string());
+        s.part = sj.value("part", std::string());
+        if (const auto imp = sj.find("impact"); imp != sj.end()) {
+            if (!imp->is_object()) return fail("\"" + where + "\" shape \"" + s.name + "\": \"impact\" is { \"impulse\": N s, \"radius\": m }");
+            s.impact = true;
+            s.impactImpulse = std::max(0.0f, imp->value("impulse", s.impactImpulse));
+            s.impactRadius = std::max(0.0f, imp->value("radius", s.impactRadius));
+        }
+        return true;
+    };
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) return fail("not a JSON object (asset -> {tags, shapes})");
     std::map<std::string, Entry> entries;
@@ -244,42 +284,7 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
             for (const auto& sj : *shapes) {
                 if (!sj.is_object()) return fail("\"" + it.key() + "\": a shape is not an object");
                 Shape s;
-                const std::string kind = sj.value("kind", std::string());
-                s.name = sj.value("name", std::string());
-                if (!kindFromName(kind, s.kind)) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use, body, slot)");
-                if (s.name.empty()) s.name = e.uniqueName(kind);
-                if (e.find(s.name) >= 0) return fail("\"" + it.key() + "\": two shapes are called \"" + s.name + "\"");
-                if (s.kind == ShapeKind::Sit) s.halfSize = { 0.22f, 0.0f, 0.22f };
-                if (s.kind == ShapeKind::Use) s.halfSize = { 0.4f, 0.9f, 0.3f };
-                s.position = vec3Of(sj, "pos", s.position);
-                s.rotationDegrees = vec3Of(sj, "rot", s.rotationDegrees);
-                s.halfSize = glm::max(vec3Of(sj, "half", s.halfSize), glm::vec3(0.0f));
-                if (sj.contains("room")) {
-                    if (!sj["room"].is_number()) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": \"room\" is not a number of metres");
-                    s.fingerRoom = std::clamp(sj["room"].get<float>(), 0.0f, 0.05f);
-                }
-                if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
-                    return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
-                s.bone = sj.value("bone", std::string()); // a slot's bone, or the bone a bone rotation ("bone:<bone>") turns
-                if (s.kind == ShapeKind::Sit || s.name == "stand") s.clip = sj.value("clip", std::string()); // the clip a body sits (or stands, "stand") in here
-                if (s.kind == ShapeKind::Slot) {
-                    if (s.bone.empty()) return fail("\"" + it.key() + "\" slot \"" + s.name + "\": no \"bone\" (the bone it rides on, e.g. \"pelvis\")");
-                    if (const auto fits = sj.find("fits"); fits != sj.end()) {
-                        if (!fits->is_array()) return fail("\"" + it.key() + "\" slot \"" + s.name + "\": \"fits\" is not a list of tags");
-                        for (const auto& f : *fits)
-                            if (f.is_string()) s.fits.push_back(f.get<std::string>());
-                    }
-                }
-                if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
-                    return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hands \"" + hands + "\" (either, right, left, both)");
-                s.uuid = sj.value("id", std::string());
-                s.part = sj.value("part", std::string());
-                if (const auto imp = sj.find("impact"); imp != sj.end()) {
-                    if (!imp->is_object()) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": \"impact\" is { \"impulse\": N s, \"radius\": m }");
-                    s.impact = true;
-                    s.impactImpulse = std::max(0.0f, imp->value("impulse", s.impactImpulse));
-                    s.impactRadius = std::max(0.0f, imp->value("radius", s.impactRadius));
-                }
+                if (!readShape(sj, it.key(), e, s)) return false;
                 e.shapes.push_back(std::move(s));
             }
         }
@@ -356,6 +361,29 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 e.holdPose[bi.key()] = vec3Of(*hp, bi.key().c_str(), glm::vec3(0.0f));
             }
         }
+        if (const auto poses = ej.find("poses"); poses != ej.end()) {
+            if (!poses->is_array()) return fail("\"" + it.key() + "\": \"poses\" is not a list of key poses");
+            for (const auto& kj : *poses) {
+                if (!kj.is_object()) return fail("\"" + it.key() + "\": a key pose is not an object");
+                KeyPose k;
+                k.name = kj.value("name", std::string());
+                if (k.name.empty()) return fail("\"" + it.key() + "\": a key pose has no \"name\"");
+                if (e.keyPose(k.name)) return fail("\"" + it.key() + "\": two key poses are called \"" + k.name + "\"");
+                k.uuid = kj.value("id", std::string());
+                if (const auto ks = kj.find("shapes"); ks != kj.end()) {
+                    if (!ks->is_array()) return fail("\"" + it.key() + "\" key pose \"" + k.name + "\": \"shapes\" is not a list");
+                    Entry seen;
+                    for (const auto& sj : *ks) {
+                        if (!sj.is_object()) return fail("\"" + it.key() + "\" key pose \"" + k.name + "\": a shape is not an object");
+                        Shape sh;
+                        if (!readShape(sj, it.key() + "\" key pose \"" + k.name, seen, sh)) return false;
+                        seen.shapes.push_back(sh);
+                    }
+                    k.shapes = std::move(seen.shapes);
+                }
+                e.poses.push_back(std::move(k));
+            }
+        }
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
@@ -390,10 +418,42 @@ const Shape* Entry::shape(const std::string& nameOrId) const {
     return nullptr;
 }
 
+bool isPosePoint(const std::string& shapeName) {
+    static const char* const kPoints[] = { "seat", "stand", "hand_l", "hand_r", "foot_l", "foot_r", "elbow_l", "elbow_r", "knee_l", "knee_r" };
+    for (const char* p : kPoints)
+        if (shapeName == p) return true;
+    return shapeName.rfind(kBoneRotationPrefix, 0) == 0;
+}
+
+const KeyPose* Entry::keyPose(const std::string& nameOrId) const {
+    for (const KeyPose& k : poses)
+        if (k.name == nameOrId || (!k.uuid.empty() && k.uuid == nameOrId)) return &k;
+    return nullptr;
+}
+
+KeyPose Entry::takePose(const std::string& name) const {
+    KeyPose k;
+    k.name = name;
+    for (const Shape& s : shapes)
+        if (isPosePoint(s.name)) k.shapes.push_back(s);
+    return k;
+}
+
+void Entry::applyPose(const KeyPose& pose) {
+    shapes.erase(std::remove_if(shapes.begin(), shapes.end(), [](const Shape& s) { return isPosePoint(s.name); }), shapes.end());
+    for (const Shape& s : pose.shapes)
+        if (isPosePoint(s.name)) shapes.push_back(s);
+}
+
 bool Entry::ensureIds() {
     bool any = false;
     for (Shape& s : shapes)
         if (s.uuid.empty()) s.uuid = Uuid::make().str(), any = true;
+    for (KeyPose& k : poses) {
+        if (k.uuid.empty()) k.uuid = Uuid::make().str(), any = true;
+        for (Shape& s : k.shapes)
+            if (s.uuid.empty()) s.uuid = Uuid::make().str(), any = true;
+    }
     for (Part& p : parts)
         if (p.uuid.empty()) p.uuid = Uuid::make().str(), any = true;
     return any;
@@ -444,6 +504,30 @@ ObjectKey ObjectAnim::at(float t) const {
         if (b.parts.find(mesh) == b.parts.end()) deg *= (1.0f - w);
     return out;
 }
+
+namespace {
+
+// One shape as it is filed ("shapes", or a key pose's).
+nlohmann::ordered_json shapeJson(const Shape& s) {
+    nlohmann::ordered_json sj;
+    sj["name"] = s.name;
+    sj["kind"] = kindName(s.kind);
+    sj["pos"] = arrayOf(s.position);
+    if (s.rotationDegrees != glm::vec3(0.0f)) sj["rot"] = arrayOf(s.rotationDegrees);
+    sj["half"] = arrayOf(s.halfSize);
+    if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
+    if (s.kind == ShapeKind::Grab && s.fingerRoom > 0.0f) sj["room"] = std::round(s.fingerRoom * 10000.0f) / 10000.0f;
+    if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
+    if (!s.bone.empty()) sj["bone"] = s.bone;
+    if ((s.kind == ShapeKind::Sit || s.name == "stand") && !s.clip.empty()) sj["clip"] = s.clip;
+    if (s.kind == ShapeKind::Slot && !s.fits.empty()) sj["fits"] = s.fits;
+    if (!s.part.empty()) sj["part"] = s.part;
+    if (s.impact) sj["impact"] = { { "impulse", std::round(s.impactImpulse * 100.0f) / 100.0f }, { "radius", std::round(s.impactRadius * 10000.0f) / 10000.0f } };
+    if (!s.uuid.empty()) sj["id"] = s.uuid;
+    return sj;
+}
+
+} // namespace
 
 std::string toJson(const std::map<std::string, Entry>& entries) {
     // Written the way people write it (one line per shape, short lists on one line), so a change in the editor is a
@@ -521,24 +605,23 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
         if (!e.shapes.empty()) {
             nlohmann::ordered_json shapes = nlohmann::ordered_json::array();
             for (const Shape& s : e.shapes) {
-                nlohmann::ordered_json sj;
-                sj["name"] = s.name;
-                sj["kind"] = kindName(s.kind);
-                sj["pos"] = arrayOf(s.position);
-                if (s.rotationDegrees != glm::vec3(0.0f)) sj["rot"] = arrayOf(s.rotationDegrees);
-                sj["half"] = arrayOf(s.halfSize);
-                if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
-                if (s.kind == ShapeKind::Grab && s.fingerRoom > 0.0f) sj["room"] = std::round(s.fingerRoom * 10000.0f) / 10000.0f;
-                if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
-                if (!s.bone.empty()) sj["bone"] = s.bone;
-                if ((s.kind == ShapeKind::Sit || s.name == "stand") && !s.clip.empty()) sj["clip"] = s.clip;
-                if (s.kind == ShapeKind::Slot && !s.fits.empty()) sj["fits"] = s.fits;
-                if (!s.part.empty()) sj["part"] = s.part;
-                if (s.impact) sj["impact"] = { { "impulse", std::round(s.impactImpulse * 100.0f) / 100.0f }, { "radius", std::round(s.impactRadius * 10000.0f) / 10000.0f } };
-                if (!s.uuid.empty()) sj["id"] = s.uuid;
+                nlohmann::ordered_json sj = shapeJson(s);
                 shapes.push_back(std::move(sj));
             }
             ej["shapes"] = std::move(shapes);
+        }
+        if (!e.poses.empty()) {
+            nlohmann::ordered_json poses = nlohmann::ordered_json::array();
+            for (const KeyPose& k : e.poses) {
+                nlohmann::ordered_json kj;
+                kj["name"] = k.name;
+                if (!k.uuid.empty()) kj["id"] = k.uuid;
+                nlohmann::ordered_json ks = nlohmann::ordered_json::array();
+                for (const Shape& sh : k.shapes) ks.push_back(shapeJson(sh));
+                kj["shapes"] = std::move(ks);
+                poses.push_back(std::move(kj));
+            }
+            ej["poses"] = std::move(poses);
         }
         out += firstAsset ? "\n" : ",\n";
         firstAsset = false;
@@ -548,7 +631,7 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
             out += firstField ? "\n" : ",\n";
             firstField = false;
             out += "    " + nlohmann::ordered_json(it.key()).dump() + ": ";
-            const bool list = it.key() == "shapes" || it.key() == "grip_blocks" || it.key() == "parts" || it.key() == "anims";
+            const bool list = it.key() == "shapes" || it.key() == "grip_blocks" || it.key() == "parts" || it.key() == "anims" || it.key() == "poses";
             if (!list) {
                 out += oneLine(it.value());
                 continue;

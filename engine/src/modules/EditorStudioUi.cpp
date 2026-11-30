@@ -156,6 +156,7 @@ struct StudioState {
     float eventDragFrame = 0.0f;
     std::string eventName = "footstep"; // what "Add event" names the next one
     std::string eventRename;    // the picked event's name while it is typed
+    std::string keyPoseName = "idle"; // the name the next kept key pose gets (Pose on a thing > Key poses)
     float eventsSeenAt = -1.0f; // the time the last frame showed, so the events passed while it plays light up
     std::string eventFired;     // the last one passed...
     float eventFiredFor = 0.0f; // ...and how long it stays lit, seconds
@@ -1883,6 +1884,7 @@ void EditorModule::studioPoseBody() {
     gui::pushStyleColor(gui::StyleColor::Text, gui::colorU32(gui::StyleColor::TextDisabled));
     gui::textWrapped("%s", "Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
     gui::popStyleColor();
+    studioKeyPoses();
     studioBoneList();
     // The game's own UI (a HUD, a guide card) draws over the scene view and can cover the body: one press hides it, as
     // the scene toolbar's eye does (the editor never hides it by itself).
@@ -1897,6 +1899,72 @@ void EditorModule::studioPoseBody() {
         std::string msg;
         saveInteractions(&msg);
         s.note = msg;
+    }
+}
+
+// Named key poses (Kees 2026-11-30: idle, aim with both hands, a wheelbarrow's dump_end): the body's points as they are
+// now are kept under a name (with an id) on the thing; clicking one puts its points back, to look at or change and keep
+// again. Code finds them by name or id (interact.pose) and makes the in-betweens from them. Undo covers all of it.
+void EditorModule::studioKeyPoses() {
+    StudioState& s = studio();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    std::string key;
+    const interact::Entry* had = scripts ? scripts->interactionsOf(s.poseOn, &key) : nullptr;
+    ui::heading(tb::Bookmark, "Key poses");
+    const float em = gui::fontSize();
+    gui::setNextItemWidth(em * 8.0f);
+    gui::inputText("##studiokeyposename", s.keyPoseName);
+    ui::itemTip("The name the pose is kept under: idle, aim, dump_start, dump_end... A name that is kept already is replaced (its id stays).");
+    gui::sameLine();
+    const bool canKeep = had && !key.empty() && !s.keyPoseName.empty();
+    gui::beginDisabled(!canKeep);
+    if (ui::button(tb::Plus, "Keep pose", canKeep ? "Keep the body's points as they are now (seat or stand, hands, feet, elbows, knees, turned bones) as this key pose."
+                                                    : "Set a point on the thing first (and give the pose a name).")) {
+        interact::Entry next = *had;
+        interact::KeyPose k = had->takePose(s.keyPoseName);
+        bool replaced = false;
+        for (interact::KeyPose& old : next.poses)
+            if (old.name == k.name) {
+                k.uuid = old.uuid;
+                old = k;
+                replaced = true;
+            }
+        if (!replaced) next.poses.push_back(k);
+        const interact::Entry before = *had;
+        studioPut(key, before, next, "keep pose " + k.name);
+        s.note = (replaced ? "Key pose " : "New key pose ") + k.name + ": " + std::to_string(k.shapes.size()) + " points kept. Save interactions writes it.";
+    }
+    gui::endDisabled();
+    if (!had || had->poses.empty()) {
+        gui::textDisabled("None yet: pose the body, name it, Keep pose.");
+        return;
+    }
+    // Copies: a click changes the entry the list is read from.
+    const std::vector<interact::KeyPose> poses = had->poses;
+    for (size_t i = 0; i < poses.size(); ++i) {
+        const interact::KeyPose& k = poses[i];
+        gui::pushId(int(i));
+        if (gui::selectable(k.name.c_str(), s.keyPoseName == k.name, 0, glm::vec2(em * 7.0f, 0.0f))) {
+            interact::Entry next = *had;
+            next.applyPose(k);
+            const interact::Entry before = *had;
+            s.keyPoseName = k.name;
+            studioPut(key, before, next, "load pose " + k.name);
+            s.note = "Key pose " + k.name + " is on the body: change it and press Keep pose to keep the change.";
+        }
+        ui::tip(("Put this pose's points back on the body. Its id: " + k.uuid).c_str());
+        gui::sameLine();
+        gui::textDisabled("%d points", int(k.shapes.size()));
+        gui::sameLine();
+        if (ui::iconButton(tb::Trash, "forget", "Forget this key pose (Ctrl+Z brings it back).")) {
+            interact::Entry next = *had;
+            next.poses.erase(next.poses.begin() + long(i));
+            const interact::Entry before = *had;
+            studioPut(key, before, next, "forget pose " + k.name);
+            gui::popId();
+            return;
+        }
+        gui::popId();
     }
 }
 
