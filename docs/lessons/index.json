@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 25
+   "count": 26
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 451,
+ "count": 452,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1160,6 +1160,7 @@
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
    "physics/signal-an-event-under-its-lock",
    "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
    "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build",
@@ -12975,6 +12976,43 @@
    "proof": [],
    "path": "platforms/let-tag-files-through-the-art-guard.md",
    "words": 158
+  },
+  {
+   "id": "platforms/no-controller-in-the-browser",
+   "title": "Browser controllers: start pads on the main thread, map raw ones",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "web",
+    "gamepad",
+    "controller",
+    "8bitdo",
+    "playstation",
+    "xbox",
+    "input",
+    "focus",
+    "iframe"
+   ],
+   "what": "No controller worked in any browser demo, and keys were not read until the game was clicked.",
+   "why": "The early input start ran SDL's joystick subsystem on a worker; browsers tell only that thread about pads, and it had finished. A pad appears only after a button press, so none was ever seen. Raw pads would also have had scrambled buttons, and a framed game had no keyboard focus.",
+   "how": "No early start on the web; allow pad events without window focus there; give pads whose mapping is not 'standard' a layout by shape and maker (WebPads); focus the demo page's game frame when it loads.",
+   "purpose": "Any game exported for the web.",
+   "settings": [
+    {
+     "name": "KHY_INPUT_LOG",
+     "default": "off",
+     "range": "0 or 1 (in a browser: ?KHY_INPUT_LOG=1)",
+     "does": "Logs every key and every gamepad button or axis the engine sees."
+    }
+   ],
+   "proof": [],
+   "path": "platforms/no-controller-in-the-browser.md",
+   "words": 177
   },
   {
    "id": "platforms/openxr-headless-monado",
