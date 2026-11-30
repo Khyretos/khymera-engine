@@ -59,6 +59,22 @@ TEST(Interactions, AFileReadsWithTagsAndShapesAndWritesBackTheSame) {
     EXPECT_EQ(interact::toJson(again), interact::toJson(all));
 }
 
+// Kees 2026-11-30: running with the hammer flung the arm about. The bones that keep still while it is held are kept with the
+// thing, read and written back; a thing with only that list is not empty.
+TEST(Interactions, StillBonesAreKeptWithTheThing) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({ "POLYGON_Construction/SM_Tool_Hammer_Claw": { "still": ["upperarm_r", "lowerarm_r", "hand_r"] } })", all, &why)) << why;
+    const interact::Entry& hammer = all["POLYGON_Construction/SM_Tool_Hammer_Claw"];
+    ASSERT_EQ(hammer.stillBones.size(), 3u);
+    EXPECT_EQ(hammer.stillBones[1], "lowerarm_r");
+    EXPECT_FALSE(hammer.empty());
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    EXPECT_EQ(again["POLYGON_Construction/SM_Tool_Hammer_Claw"].stillBones, hammer.stillBones);
+    EXPECT_FALSE(interact::fromJson(R"({ "a": { "still": "hand_r" } })", all, &why));
+}
+
 TEST(Interactions, ABadFileIsRefusedWithTheReason) {
     std::map<std::string, interact::Entry> all;
     std::string why;

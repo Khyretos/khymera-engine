@@ -669,6 +669,19 @@ std::string boneKey(const ModelData& rig, int bone) {
     return before == 0 ? base : base + "#" + std::to_string(before + 1);
 }
 
+int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const std::vector<std::string>& bones, float weight) {
+    const float w = std::clamp(weight, 0.0f, 1.0f);
+    if (w <= 0.0f) return 0;
+    int held = 0;
+    for (const std::string& name : bones) {
+        const int b = boneOfKey(rig, name);
+        if (b < 0 || size_t(b) >= pose.size() || size_t(b) >= still.size()) continue;
+        pose[size_t(b)].r = glm::slerp(pose[size_t(b)].r, still[size_t(b)].r, w);
+        ++held;
+    }
+    return held;
+}
+
 int boneOfKey(const ModelData& rig, const std::string& key) {
     if (key.empty()) return -1;
     std::string base = key;

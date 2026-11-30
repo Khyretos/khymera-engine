@@ -287,6 +287,11 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 e.gripBlocks.push_back(b);
             }
         }
+        if (const auto still = ej.find("still"); still != ej.end()) {
+            if (!still->is_array()) return fail("\"" + it.key() + "\": \"still\" is not a list of bone names");
+            for (const auto& b : *still)
+                if (b.is_string() && !b.get<std::string>().empty()) e.stillBones.push_back(b.get<std::string>());
+        }
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
@@ -304,6 +309,7 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
         if (!e.tags.empty()) ej["tags"] = e.tags;
         if (e.forward != glm::vec3(0.0f)) ej["forward"] = arrayOf(e.forward);
         if (e.up != glm::vec3(0.0f)) ej["up"] = arrayOf(e.up);
+        if (!e.stillBones.empty()) ej["still"] = e.stillBones;
         if (!e.gripBlocks.empty()) {
             nlohmann::ordered_json blocks = nlohmann::ordered_json::array();
             for (const GripBlock& b : e.gripBlocks) {
