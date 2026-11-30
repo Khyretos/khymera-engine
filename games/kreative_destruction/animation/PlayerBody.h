@@ -730,6 +730,9 @@ private:
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
     int m_carryHands = 2; // carryHands()
+    glm::quat m_liftPrev[2]{}; // carryFingers: last frame's wrist lift off the piece (local), rate-limited
+    bool m_liftSet[2]{ false, false };
+    std::vector<glm::quat> m_fingerPrev[2]; // carryFingers: last frame's wrist and finger turns, eased toward each frame's wrap
     float m_carryStill = 0.0f; // 0..1: how far the arms (shoulder to fingertips) keep the standing pose while carrying
     glm::quat m_standChest{0.0f, 0.0f, 0.0f, 0.0f}; // the chest's turn in the stand pose (model space); w 0: not yet
     std::vector<int> m_armChain[2]; // clavicle and every bone under it, left and right

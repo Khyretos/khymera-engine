@@ -2020,7 +2020,12 @@ khy::GripSurface PlayerBody::carrySurface() const {
 }
 
 void PlayerBody::carryFingers(khy::Pose& pose) {
-    if (!m_carryBox || (m_held->model && !m_held->stowed) || !m_held->equip.valid()) return;
+    if (!m_carryBox || (m_held->model && !m_held->stowed) || !m_held->equip.valid()) {
+        m_fingerPrev[0].clear();
+        m_fingerPrev[1].clear();
+        m_liftSet[0] = m_liftSet[1] = false;
+        return;
+    }
     const auto t0 = std::chrono::steady_clock::now();
     const khy::GripSurface surface = carrySurface();
     for (int side = m_carryHands == 1 ? 1 : 0; side < 2; ++side) {
@@ -2039,7 +2044,23 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
             palm.maxDegrees = { 0.0f, 0.0f, 0.0f, 0.0f };
             palm.extendDegrees = { m_palmLift };
             palm.radius = hand.fingerRadius;
+            khy::BoneTRS& wrist = pose[static_cast<size_t>(hand.hand)];
+            const glm::quat before = wrist.r;
             khy::conformChain(m_rig, pose, khy::poseToModel(m_rig, pose), palm, surface, 1.0f);
+            // The lift is all or nothing on a thin edge too (the fingers just in or just out of it): the wrist flipped
+            // 30-58 degrees frame to frame and the fingertips with it (carry_walk, KHY_CARRY_LOG=2). The lift turns at
+            // most kLiftDegPerS toward this frame's answer.
+            constexpr float kLiftDegPerS = 200.0f;
+            glm::quat lift = glm::normalize(wrist.r * glm::inverse(before));
+            if (m_liftSet[side]) {
+                const glm::quat from = glm::dot(m_liftPrev[side], lift) < 0.0f ? -m_liftPrev[side] : m_liftPrev[side];
+                const float ang = 2.0f * std::acos(std::min(1.0f, std::abs(glm::dot(from, lift))));
+                const float cap = glm::radians(kLiftDegPerS) * m_dt;
+                if (ang > cap) lift = glm::normalize(glm::slerp(from, lift, cap / ang));
+            }
+            m_liftPrev[side] = lift;
+            m_liftSet[side] = true;
+            wrist.r = glm::normalize(lift * before);
         }
         // The thumb in beside the fingers (in the palm's plane, about its normal), so it lies along the piece
         // with them rather than standing up off the hand; then it closes onto the piece with the fingers.
@@ -2070,6 +2091,52 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
             }
         }
         khy::wrapFingers(m_rig, pose, hand, surface, 1.0f, 0.6f);
+        // Eased over frames (Kees 2026-11-30 11:47, "he breaks all his fingers"): the wrap is solved fresh each frame
+        // and on a thin board it flipped between two answers frame to frame (the left index tip 17 cm back and forth,
+        // carry_walk). The fingers now turn toward this frame's answer at kFingerRate.
+        {
+            constexpr float kFingerRate = 18.0f; // 1/s
+            constexpr float kFingerMaxDegPerS = 240.0f; // a finger closes in about a third of a second
+            std::vector<int> bones; // not the wrist: eased, it lagged the arm and the palm fix rang against it
+            for (const auto& fing : hand.finger)
+                for (const int b : fing)
+                    if (b >= 0) bones.push_back(b);
+            for (const int b : hand.thumb)
+                if (b >= 0) bones.push_back(b);
+            std::vector<glm::quat>& prev = m_fingerPrev[side];
+            const float k = 1.0f - std::exp(-kFingerRate * m_dt);
+            static const bool every = std::getenv("KHY_CARRY_LOG") && std::getenv("KHY_CARRY_LOG")[0] == '2';
+            if (every && side == 0 && prev.size() == bones.size()) {
+                const std::vector<glm::mat4> w = khy::poseToModel(m_rig, pose);
+                static glm::quat lastWrist(1.0f, 0.0f, 0.0f, 0.0f);
+                const glm::quat wr = glm::quat_cast(glm::mat3(w[static_cast<size_t>(hand.hand)]));
+                float worstF = 0.0f;
+                int worstB = -1;
+                for (size_t j = 0; j < bones.size(); ++j) {
+                    const float a = glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(glm::dot(prev[j], pose[static_cast<size_t>(bones[j])].r)))));
+                    if (a > worstF) { worstF = a; worstB = bones[j]; }
+                }
+                khy::log::get("Player")->info("carry fingers left: wrist turned {:.1f} deg since last frame, a finger joint's wrap {:.1f} deg off last frame's ({})",
+                                              glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(glm::dot(lastWrist, wr))))), worstF,
+                                              worstB >= 0 ? m_rig.bones[static_cast<size_t>(worstB)].name : std::string("-"));
+                lastWrist = wr;
+            }
+            if (prev.size() == bones.size()) {
+                for (size_t j = 0; j < bones.size(); ++j) {
+                    glm::quat& r = pose[static_cast<size_t>(bones[j])].r;
+                    const glm::quat from = glm::dot(prev[j], r) < 0.0f ? -prev[j] : prev[j];
+                    // eased, and never faster than kFingerMaxDegPerS: on a thin edge the wrap is all or nothing (a
+                    // finger that just misses the edge closes into a fist), and eased alone it still swung 60-90
+                    // degrees a frame
+                    const float ang = 2.0f * std::acos(std::min(1.0f, std::abs(glm::dot(from, r))));
+                    const float cap = glm::radians(kFingerMaxDegPerS) * m_dt;
+                    const float step = ang > 1e-5f ? std::min(k, cap / ang) : 1.0f;
+                    r = glm::normalize(glm::slerp(from, r, step));
+                }
+            }
+            prev.resize(bones.size());
+            for (size_t j = 0; j < bones.size(); ++j) prev[j] = pose[static_cast<size_t>(bones[j])].r;
+        }
     }
     const float us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - t0).count();
     m_carryClear.fingerUs += us;
