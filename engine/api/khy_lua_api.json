@@ -41409,6 +41409,10 @@
        "line": 741
       },
       {
+       "path": "games/chaos_buddies/scripts/protect_look.lua",
+       "line": 43
+      },
+      {
        "path": "games/chaos_buddies/scripts/rules.lua",
        "line": 162
       },
@@ -41418,10 +41422,6 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 49
-      },
-      {
-       "path": "games/template/scripts/guide.lua",
        "line": 49
       }
      ]
