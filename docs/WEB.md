@@ -1,6 +1,6 @@
 # Web export
 
-A game made with kk-engine can play in a web browser: on our site, on
+A game made with Khymera Engine can play in a web browser: on our site, on
 itch.io, or from any static web host. The engine is built with
 [Emscripten](https://emscripten.org) (MIT / NCSA) into WebAssembly and
 draws through the GL tier ([plans/rhi.md](plans/rhi.md) R2) as WebGL2,
