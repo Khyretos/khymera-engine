@@ -37,8 +37,8 @@ end
 local function exempt(now)
   if input and input.held and input.held("jump") then G.jumpAt = now end
   if now - G.jumpAt < JUMP_GRACE_S then return true end
-  if player.down() then return true end
-  local grip = player.grip()
+  if player.down and player.down() then return true end -- (the editor's player has no down or grip)
+  local grip = player.grip and player.grip()
   if grip and grip ~= "" and grip ~= "none" then return true end
   return false
 end

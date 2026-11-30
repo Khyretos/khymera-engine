@@ -152,9 +152,18 @@ end
 
 -- The clock runs from the walk-out of the lobby room, not while the lobby card is up (cloud 2026-11-30: a 5 min match
 -- came out of the lobby with 3:08 left, and a short one was over before Start).
-local started = khy.time()
-hook.Add("CbLobbyOpen", "cb.rules.clock", function() started = nil end)
-hook.Add("CbLobbyWalkedOut", "cb.rules.clock", function() started = khy.time() end)
+-- It counts only time played: not while the game's menu is up (the title menu before Play, pause, settings; Kees's
+-- PC 2026-11-30: a match sat under the title menu for its whole limit and was over at the first look).
+local started = true
+local played, lastAt = 0, khy.time()
+local function tickClock()
+  local now = khy.time()
+  -- (at most a quarter second a tick: a Tick missed while the game was paused is not played time)
+  if started and not (ui and ui.menuOpen and ui.menuOpen()) then played = played + math.min(now - lastAt, 0.25) end
+  lastAt = now
+end
+hook.Add("CbLobbyOpen", "cb.rules.clock", function() started = nil; played = 0 end)
+hook.Add("CbLobbyWalkedOut", "cb.rules.clock", function() started = true; played = 0; lastAt = khy.time() end)
 local function standing()
   local left = {}
   for team in pairs(bases) do if not out[team] then left[#left + 1] = team end end
@@ -180,6 +189,7 @@ shared.cb.finish = finish -- online.lua: a joiner's match ends when the host's d
 local stale = false
 local suddenDeath = false
 hook.Add("Tick", "cb.rules", function()
+  tickClock()
   if shared.cb.over or stale then return end
   if shared.cb.bases ~= bases then
     -- arena.lua ran again on its own (its file or the level was saved): these
@@ -199,7 +209,7 @@ hook.Add("Tick", "cb.rules", function()
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN and not out[team] then return finish(team) end
   end
-  if TIME_LIMIT > 0 and started and khy.time() - started >= TIME_LIMIT then
+  if TIME_LIMIT > 0 and started and played >= TIME_LIMIT then
     -- time up: the base with more demolished loses (time_up_rule)
     -- time up: the most demolished base still standing goes out, until one is left (a tie plays on)
     local left = standing()
@@ -218,7 +228,7 @@ end)
 shared.cb.timeLeft = function()
   if TIME_LIMIT <= 0 then return nil end
   if not started then return TIME_LIMIT end
-  return math.max(0, TIME_LIMIT - (khy.time() - started))
+  return math.max(0, TIME_LIMIT - played)
 end
 
 -- Spawn protection (design/02): spawn_protect_s seconds after each spawn

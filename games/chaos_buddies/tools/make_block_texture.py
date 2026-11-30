@@ -14,7 +14,7 @@ from PIL import Image
 
 SIZE = 1024             # px for 1.6 m
 BLOCK_W, BLOCK_H = 256, 128
-MORTAR = 6              # px (about 1 cm)
+MORTAR = 12             # px (about 2 cm: 1 cm faded to nothing on small broken faces, PC test 2026-11-30)
 rng = np.random.default_rng(7)
 
 img = np.zeros((SIZE, SIZE), np.float32)
@@ -33,11 +33,11 @@ for r in range(rows):
         img[y0:y0 + BLOCK_H, xs:min(xs + 3, xe)] *= 0.95
         img[y0 + BLOCK_H - 4:y0 + BLOCK_H, xs:xe] *= 0.93
     # mortar: the bed joint under the row and the head joints between blocks
-    img[y0:y0 + MORTAR // 2, :] = 0.62
-    img[y0 + BLOCK_H - MORTAR // 2:y0 + BLOCK_H, :] = 0.62
+    img[y0:y0 + MORTAR // 2, :] = 0.5
+    img[y0 + BLOCK_H - MORTAR // 2:y0 + BLOCK_H, :] = 0.5
     for c in range(-1, SIZE // BLOCK_W + 2):
         x = c * BLOCK_W + shift
-        img[y0:y0 + BLOCK_H, max(x - MORTAR // 2, 0):max(min(x + MORTAR // 2, SIZE), 0)] = 0.62
+        img[y0:y0 + BLOCK_H, max(x - MORTAR // 2, 0):max(min(x + MORTAR // 2, SIZE), 0)] = 0.5
 
 # grain: fine noise, blurred a little (box blur), kept small so the picture stays flat
 grain = rng.normal(0.0, 1.0, (SIZE, SIZE)).astype(np.float32)

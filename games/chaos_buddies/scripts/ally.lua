@@ -127,6 +127,9 @@ local function play(a, name, speed)
   playOn(a.inst, name, true, speed)
 end
 
+local HOP_MIN_M, HOP_MAX_M, HOP_REACH_M = 0.5, 2.0, 1.4 -- a ledge it climbs or hops: higher than, at most, how far
+local FETCH_STUCK_S = 6  -- s without getting 0.5 m closer to the crate it is after: it can't reach it
+local FETCH_SKIP_S = 40  -- s it then leaves that crate for others
 local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
 -- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
 -- into the base stops short. Then it walks to the door first and opens it (the walk hook below), as you do.
@@ -136,15 +139,23 @@ local function doorPoint(a)
   local dp = door.pos(a.team)
   local inside = flatDist(a.pos, base.centre) < flatDist(dp, base.centre)
   local p = Vec(dp.x, a.pos.y, dp.z) + base.gate.out * (inside and -1.2 or 1.2)
-  return nav.nearest(p) or p, door.isOpen(a.team)
+  return nav.nearest(p) or p, door.isOpen(a.team), inside
+end
+-- is p inside its base (nearer the middle than its door is)?
+local function inBase(a, p)
+  local door, base = shared.cb.door, bases[a.team]
+  if not (door and base.door) then return false end
+  return flatDist(p, base.centre) < flatDist(door.pos(a.team), base.centre)
 end
 local function goTo(a, p)
   if not p then return end
   a.goal, a.pathAt = p, khy.time()
   local path, partial = nav.path(a.pos, p)
   if partial then
-    local dp, open = doorPoint(a)
-    if dp and not open and flatDist(a.pos, dp) > 0.6 then
+    -- (only when the door is between it and where it goes: else a partial path is something else, a crate up on the
+    -- middle stage, and going back to the door each repath had it pace outside its own gate; PC test 2026-11-30)
+    local dp, open, inside = doorPoint(a)
+    if dp and not open and inside ~= inBase(a, p) and flatDist(a.pos, dp) > 0.6 then
       local viaDoor, short = nav.path(a.pos, dp)
       if viaDoor and not short then path = viaDoor end
     end
@@ -212,7 +223,7 @@ local function pickCrate(a)
   local foe = enemyTeam(a.team)
   for c in pairs(shared.cb.crates or {}) do
     if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(a.team, c.pos)
-      and not (c.claimedBy and c.claimedBy ~= a.id) then
+      and not (c.claimedBy and c.claimedBy ~= a.id) and khy.time() >= ((a.unreachable or {})[c] or 0) then
       local d = flatDist(c.pos, a.pos)
       if onPad(foe, c.pos) then
         if not stealD or d < stealD then steal, stealD = c, d end
@@ -340,9 +351,16 @@ local function setState(a, s, text)
   if text then say(a, text) end
 end
 
+local DEBUG = khy.option("ally_debug") == "1" -- test switch KHY_OPTION_ALLY_DEBUG=1: what it is doing, every 2 s
 local function decide(a)
   if a.out or shared.cb.over then return stop(a) end
   local now = khy.time()
+  if DEBUG and now - (a.debugAt or 0) > 2 then
+    a.debugAt = now
+    local c = a.crate
+    print(("ally %s: %s at %.1f %.1f %.1f, crate %s, goal %s, path %s, held %s"):format(a.team, tostring(a.state), a.pos.x, a.pos.y, a.pos.z,
+      c and ("%.1f %.1f %.1f"):format(c.pos.x, c.pos.y, c.pos.z) or "-", a.goal and tostring(a.goal) or "-", a.path and #a.path or "-", tostring(a.held ~= nil)))
+  end
   if now < a.stunUntil then return end
   local home = bases[a.team].pad
 
@@ -387,7 +405,18 @@ local function decide(a)
   local c = a.crate
   if c then
     if a.state ~= "fetch" then setState(a, "fetch", a.stealing and line("steal") or line("fetch")) end
-    if flatDist(c.pos, a.pos) < 1.1 then
+    -- No closer in FETCH_STUCK_S (it can't get there: up on a platform, behind rubble): leave that crate a while.
+    local d = flatDist(c.pos, a.pos)
+    if a.fetchOf ~= c then a.fetchOf, a.fetchBest, a.fetchAt = c, d, now end
+    if d < a.fetchBest - 0.5 then a.fetchBest, a.fetchAt = d, now end
+    if now - a.fetchAt > FETCH_STUCK_S then
+      a.unreachable = a.unreachable or {}
+      a.unreachable[c] = now + FETCH_SKIP_S
+      c.claimedBy, a.crate, a.fetchOf = nil, nil, nil
+      stop(a)
+      return
+    end
+    if d < 1.1 and math.abs(c.pos.y - a.pos.y) < 2.2 then
       if a.stealing then a.nextSteal = now + STEAL_EVERY end
       c.claimedBy = nil
       a.crate = nil
@@ -395,7 +424,12 @@ local function decide(a)
       a.held = c
       return goTo(a, nav.nearest(home.stand) or home.centre)
     end
-    if not a.goal or flatDist(a.goal, c.pos) > 1 then goTo(a, nav.nearest(c.pos) or c.pos) end
+    -- walk to the ground beside it (nav.nearest of the crate itself can be the top of the stack it is in: a path
+    -- there stops short at the pile, and it waited there for ever; PC test 2026-11-30)
+    local side = Vec(a.pos.x - c.pos.x, 0, a.pos.z - c.pos.z)
+    side = side:length() > 0.01 and side:normalized() or Vec(1, 0, 0)
+    local beside = Vec(c.pos.x, a.pos.y, c.pos.z) + side * (shared.cb.crateSize() * 0.5 + 0.45)
+    if not a.goal or flatDist(a.goal, beside) > 1 then goTo(a, nav.nearest(beside) or beside) end
     return
   end
 
@@ -420,6 +454,22 @@ local function walk(a, dt)
   local c = a.path and a.path[a.corner]
   if not c then
     if a.goal and flatDist(a.goal, a.pos) < 1 then a.goal = nil end -- there; else (at its door) the next repath goes on
+    -- The path stops at a ledge (the arena's middle stage is 1.55 m up and the navmesh has no way onto it, so it stood
+    -- at its foot for ever; PC test 2026-11-30): it climbs up or hops down to the ground just past the edge, as you do.
+    if a.goal and math.abs(a.goal.y - a.pos.y) > HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
+      local dir = Vec(a.goal.x - a.pos.x, 0, a.goal.z - a.pos.z)
+      if dir:length() > 0.05 then
+        local past = a.pos + dir:normalized() * HOP_REACH_M
+        local q = nav.nearest(Vec(past.x, a.goal.y, past.z))
+        if q and math.abs(q.y - a.goal.y) < 0.4 and math.abs(q.y - a.pos.y) <= HOP_MAX_M and flatDist(q, a.pos) < HOP_REACH_M + 0.6 then
+          a.hopAt = now
+          a.pos = q
+          if clips.Jump_Loop then models.play(a.inst, clips.Jump_Loop, false, 1.6); a.playing = "hop"; a.busyUntil = now + 0.35 end
+          goTo(a, a.goal)
+          return
+        end
+      end
+    end
     return play(a, "Idle_Loop")
   end
   local to = Vec(c.x - a.pos.x, 0, c.z - a.pos.z)
