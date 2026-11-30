@@ -44,7 +44,13 @@ B.impact = {
 -- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
 -- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
 B.carry = {
-  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, holdStiff = 20, turnRate = 7, caughtAt = 0.3 },
+  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
+           oneSide = 0.30, oneHandY = 0.80, oneAhead = 0.05 },
+  -- One hand or two (carry.lua handsFor; Kees 2026-11-30): one if its thickest side a hand closes round is at most wrap m
+  -- and its next side at most handSized m, and it is short (a brick) under oneHandKg (+ perStrength a strength point)
+  -- or long (longFrom m, a lath, a pipe) under longKg; anything else in both arms. One hand: it hangs at the right side
+  -- by its top edge (hold.oneSide m out, the palm at oneHandY m, oneAhead m ahead).
+  grab = { wrap = 0.12, handSized = 0.3, oneHandKg = 20, perStrength = 1, longFrom = 0.8, longKg = 10 },
   -- The throw (Kees 2026-11-30 11:47, "a skill shot, like a grenade"): hold Throw. Let go before tap s: it is just let
   -- go (dropped). Held longer: a soft lob of lob m/s in front of you, then it charges over charge_s like a bow up to
   -- the fastest you can throw it: energy J (+ perStrength J a strength point) into its weight, v = sqrt(2E / kg).

@@ -79,6 +79,11 @@ hook.Add("Think", "zz_carry_walk", function()
     spanLo = spanLo and Vec(math.min(spanLo.x, b.x), math.min(spanLo.y, b.y), math.min(spanLo.z, b.z)) or b
     spanHi = spanHi and Vec(math.max(spanHi.x, b.x), math.max(spanHi.y, b.y), math.max(spanHi.z, b.z)) or b
   end
+  if khy.option("handcam") and f > 100 then -- KHY_OPTION_HANDCAM=1: close on the hands from in front and below
+    local me, fw = player.position(), player.facing()
+    local right = Vec(-fw.z, 0, fw.x)
+    camera.hold(me + fw * 0.45 + right * 1.6 + Vec(0, 1.05, 0), me + fw * 0.45 + Vec(0, 1.1, 0), { blend = 0 })
+  end
   if khy.option("sidecam") and f > 160 then
     local me, fw = player.position(), player.facing()
     local right = Vec(-fw.z, 0, fw.x)

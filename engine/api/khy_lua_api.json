@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1088,
-  "documented": 1088,
+  "functions": 1089,
+  "documented": 1089,
   "draft": 0,
   "missing": 0
  },
@@ -4996,16 +4996,16 @@
        "line": 18
       },
       {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 37
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_pickup.lua",
        "line": 16
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 17
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 28
+       "line": 23
       }
      ]
     },
@@ -6836,7 +6836,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 108
+       "line": 124
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -6934,18 +6934,18 @@
       {
        "name": "piece",
        "type": "table",
-       "doc": "A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when nothing pickable is hit"
+       "doc": "A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing pickable is hit"
       }
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:465"
+      "games/kreative_destruction/src/CarryModule.cpp:481"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 52
+       "line": 68
       }
      ]
     },
@@ -6960,13 +6960,55 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:546"
+      "games/kreative_destruction/src/CarryModule.cpp:578"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 268
+       "line": 284
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 90
+      }
+     ]
+    },
+    {
+     "id": "lua:carry.hands",
+     "name": "hands",
+     "qualified": "carry.hands",
+     "signature": "carry.hands(n?) -> n",
+     "tip": "Carries the held piece in one hand at the side (1) or in both arms in front (2); returns which.",
+     "doc": "Kees 2026-11-30: \"one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier\npieces\". In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase's\nhandle; the left arm swings free. KD's carry.lua chooses as it picks a piece up (B.carry.grab). The hands take it\nagain when it changes. Resets to 2 when nothing is carried.\n",
+     "params": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "1 or 2",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "the hands it is carried in now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/kreative_destruction/src/CarryModule.cpp:567"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 58
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 56
       }
      ]
     },
@@ -6982,18 +7024,18 @@
       {
        "name": "piece",
        "type": "table",
-       "doc": "A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when empty"
+       "doc": "A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty"
       }
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:505"
+      "games/kreative_destruction/src/CarryModule.cpp:521"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 170
+       "line": 186
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -7008,12 +7050,12 @@
        "line": 30
       },
       {
-       "path": "games/kreative_destruction/tests/carry_pickup.lua",
-       "line": 25
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 59
       },
       {
-       "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 36
+       "path": "games/kreative_destruction/tests/carry_pickup.lua",
+       "line": 25
       }
      ]
     },
@@ -7040,12 +7082,12 @@
       {
        "name": "pieces",
        "type": "table",
-       "doc": "A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}"
+       "doc": "A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}"
       }
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:569"
+      "games/kreative_destruction/src/CarryModule.cpp:601"
      ],
      "stability": "experimental",
      "examples": [
@@ -7058,8 +7100,12 @@
        "line": 156
       },
       {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 19
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 64
+       "line": 65
       }
      ]
     },
@@ -7080,7 +7126,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:512"
+      "games/kreative_destruction/src/CarryModule.cpp:528"
      ],
      "stability": "experimental",
      "examples": [
@@ -7118,7 +7164,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:605"
+      "games/kreative_destruction/src/CarryModule.cpp:637"
      ],
      "stability": "experimental",
      "examples": [
@@ -7151,7 +7197,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:627"
+      "games/kreative_destruction/src/CarryModule.cpp:659"
      ],
      "stability": "experimental"
     },
@@ -7178,25 +7224,29 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:485"
+      "games/kreative_destruction/src/CarryModule.cpp:501"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 42
+       "line": 57
       },
       {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 23
       },
       {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 55
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 21
+       "line": 27
       },
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 32
+       "line": 38
       }
      ]
     },
@@ -7218,12 +7268,12 @@
       {
        "name": "piece",
        "type": "table",
-       "doc": "A piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}; nil when it is not a loose piece"
+       "doc": "A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece"
       }
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:478"
+      "games/kreative_destruction/src/CarryModule.cpp:494"
      ],
      "stability": "experimental",
      "examples": [
@@ -7261,7 +7311,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:588"
+      "games/kreative_destruction/src/CarryModule.cpp:620"
      ],
      "stability": "experimental",
      "examples": [
@@ -7296,13 +7346,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:552"
+      "games/kreative_destruction/src/CarryModule.cpp:584"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 12
+       "line": 27
       }
      ]
     },
@@ -7312,12 +7362,12 @@
      "qualified": "carry.tune",
      "signature": "carry.tune(opts?) -> values",
      "tip": "Sets how a carried piece is held (any field left out stays) and returns the current values.",
-     "doc": "The hold (Kees 2026-11-30: \"keep it static in front, like the sledgehammer\"): ahead (m in front of the chest),\nchestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,\nhow fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from\nB.carry.hold in 00_balance.lua.\n",
+     "doc": "The hold (Kees 2026-11-30: \"keep it static in front, like the sledgehammer\"): ahead (m in front of the chest),\nchestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,\nhow fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from\nB.carry.hold in 00_balance.lua.\n",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "{ahead, chestUp, chestFollow, holdStiff, turnRate, caughtAt}",
+       "doc": "{ahead, chestUp, chestFollow, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}",
        "optional": true
       }
      ],
@@ -7330,13 +7380,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:518"
+      "games/kreative_destruction/src/CarryModule.cpp:534"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 17
+       "line": 32
       }
      ]
     },
@@ -7364,17 +7414,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:535"
+      "games/kreative_destruction/src/CarryModule.cpp:554"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 13
+       "line": 28
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 24
+       "line": 30
       }
      ]
     }
@@ -27706,8 +27756,12 @@
      "stability": "experimental",
      "examples": [
       {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 73
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 48
+       "line": 54
       }
      ]
     },
@@ -27968,7 +28022,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1688",
-      "games/kreative_destruction/src/PlayerModule.cpp:1695",
+      "games/kreative_destruction/src/PlayerModule.cpp:1699",
       "games/template/src/PlayerModule.cpp:1153"
      ],
      "stability": "experimental",
@@ -28079,7 +28133,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1737",
-      "games/kreative_destruction/src/PlayerModule.cpp:1743",
+      "games/kreative_destruction/src/PlayerModule.cpp:1747",
       "games/template/src/PlayerModule.cpp:1201"
      ],
      "stability": "experimental",
@@ -28112,7 +28166,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1708",
-      "games/kreative_destruction/src/PlayerModule.cpp:1715",
+      "games/kreative_destruction/src/PlayerModule.cpp:1719",
       "games/template/src/PlayerModule.cpp:1173"
      ],
      "stability": "experimental",
@@ -28242,7 +28296,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1461",
-      "games/kreative_destruction/src/PlayerModule.cpp:1542",
+      "games/kreative_destruction/src/PlayerModule.cpp:1546",
       "games/template/src/PlayerModule.cpp:983"
      ],
      "stability": "experimental",
@@ -28294,8 +28348,12 @@
      "stability": "experimental",
      "examples": [
       {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 78
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 97
+       "line": 108
       }
      ]
     },
@@ -28546,7 +28604,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1700",
-      "games/kreative_destruction/src/PlayerModule.cpp:1707",
+      "games/kreative_destruction/src/PlayerModule.cpp:1711",
       "games/template/src/PlayerModule.cpp:1165"
      ],
      "stability": "experimental",
@@ -28575,7 +28633,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1508",
-      "games/kreative_destruction/src/PlayerModule.cpp:1566",
+      "games/kreative_destruction/src/PlayerModule.cpp:1570",
       "games/template/src/PlayerModule.cpp:1023"
      ],
      "stability": "experimental",
@@ -28728,7 +28786,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1534",
-      "games/kreative_destruction/src/PlayerModule.cpp:1588",
+      "games/kreative_destruction/src/PlayerModule.cpp:1592",
       "games/template/src/PlayerModule.cpp:1045"
      ],
      "stability": "experimental",
@@ -28913,7 +28971,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1515",
-      "games/kreative_destruction/src/PlayerModule.cpp:1571",
+      "games/kreative_destruction/src/PlayerModule.cpp:1575",
       "games/template/src/PlayerModule.cpp:1028"
      ],
      "stability": "experimental",
@@ -29100,7 +29158,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1769",
-      "games/kreative_destruction/src/PlayerModule.cpp:1775",
+      "games/kreative_destruction/src/PlayerModule.cpp:1779",
       "games/template/src/PlayerModule.cpp:1233"
      ],
      "stability": "experimental",
@@ -29220,7 +29278,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 41
+       "line": 56
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -29256,7 +29314,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 261
+       "line": 277
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -29352,7 +29410,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 34
+       "line": 49
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -29363,12 +29421,12 @@
        "line": 23
       },
       {
-       "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 21
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 53
       },
       {
-       "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 32
+       "path": "games/kreative_destruction/tests/carry_throw.lua",
+       "line": 27
       }
      ]
     },
@@ -29400,7 +29458,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 34
+       "line": 49
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -29442,7 +29500,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1605",
-      "games/kreative_destruction/src/PlayerModule.cpp:1659",
+      "games/kreative_destruction/src/PlayerModule.cpp:1663",
       "games/template/src/PlayerModule.cpp:1117"
      ],
      "stability": "experimental",
@@ -29485,7 +29543,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1693",
-      "games/kreative_destruction/src/PlayerModule.cpp:1700",
+      "games/kreative_destruction/src/PlayerModule.cpp:1704",
       "games/template/src/PlayerModule.cpp:1158"
      ],
      "stability": "experimental"
@@ -29706,7 +29764,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1491",
-      "games/kreative_destruction/src/PlayerModule.cpp:1555",
+      "games/kreative_destruction/src/PlayerModule.cpp:1559",
       "games/template/src/PlayerModule.cpp:1012"
      ],
      "stability": "experimental",

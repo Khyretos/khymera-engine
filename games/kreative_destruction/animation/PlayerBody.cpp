@@ -2023,7 +2023,7 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
     if (!m_carryBox || (m_held->model && !m_held->stowed) || !m_held->equip.valid()) return;
     const auto t0 = std::chrono::steady_clock::now();
     const khy::GripSurface surface = carrySurface();
-    for (int side = 0; side < 2; ++side) {
+    for (int side = m_carryHands == 1 ? 1 : 0; side < 2; ++side) {
         const khy::HandRig& hand = m_held->equip.hand(side);
         if (!hand.valid()) continue;
         openFingers(pose, side);
@@ -2079,7 +2079,7 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
     const std::vector<glm::mat4> world = khy::poseToModel(m_rig, pose);
     const auto at = [&](int b) { return glm::vec3(world[static_cast<size_t>(b)][3]); };
     static const bool inLog = std::getenv("KHY_CARRY_LOG") != nullptr;
-    for (int side = 0; side < 2; ++side) {
+    for (int side = m_carryHands == 1 ? 1 : 0; side < 2; ++side) {
         const khy::HandRig& hand = m_held->equip.hand(side);
         if (!hand.valid()) continue;
         const auto chain = [&](const int* bones, float tip, const char* name) {
@@ -2186,14 +2186,20 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     const float hU = m_carryHalf[upK], hA = m_carryHalf[acrossK], hD = m_carryHalf[depthK];
     const glm::vec3 nearSide = c - depthAx * std::max(0.0f, hD - kGrip); // kGrip in from the side nearest the body
     const int faceK = hA <= kSideMax ? acrossK : upK;
-    for (int i = 0; i < 2; ++i) {
+    for (int i = m_carryHands == 1 ? 1 : 0; i < 2; ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);
         const float s = side == khy::CharacterIk::Left ? -1.0f : 1.0f;
         const glm::vec3 toSide = acrossAx * (glm::dot(acrossAx, right) * s >= 0.0f ? 1.0f : -1.0f);
         glm::vec3 hand, face; // face: the way out of the piece where the hand is on it
-        m_carryUnder = hA > kSideMax;
+        m_carryUnder = m_carryHands == 2 && hA > kSideMax;
         if (m_carryUnder) m_ik.settings().arm.supination = m_carrySupination; // palms up under it
-        if (!m_carryUnder) {
+        if (m_carryHands == 1) {
+            // One hand (Kees 2026-11-30: "one slot if hand-sized, or long but light"): the piece stands on edge beside
+            // the right leg (CarryModule), the palm on its top edge, the fingers over its far side and the thumb on the
+            // near one, like a briefcase's handle.
+            hand = c + upAx * hU;
+            face = upAx;
+        } else if (!m_carryUnder) {
             hand = nearSide + toSide * hA - upAx * (0.25f * hU);
             face = toSide;
         } else {
@@ -2233,7 +2239,8 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
             // Under a piece the fingers point in toward the other hand as well as forward: palm up with the
             // fingers straight ahead is a half turn of the forearm from the rig's rest, past what a forearm turns
             // (the left palm came out 52 degrees rolled off the right one), and hands under a box do turn in.
-            const glm::vec3 fingersWay = m_carryUnder ? glm::normalize(fwd - toSide * m_carryUnderInward) : fwd;
+            const glm::vec3 fingersWay = m_carryHands == 1 ? toSide // over the top edge, away from the body
+                                       : m_carryUnder ? glm::normalize(fwd - toSide * m_carryUnderInward) : fwd;
             const glm::mat3 world = frame(-out, fingersWay);
             turn = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
         }
@@ -2257,7 +2264,12 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
             keep[3] = glm::vec4(c - face * (0.5f * kDeeper), 1.0f);
             m_ik.handKeepOut(side, keep, keepHalf);
         }
-        m_ik.holdSteady(side, 0.5f * m_carryKg);
+        m_ik.holdSteady(side, (m_carryHands == 1 ? 1.0f : 0.5f) * m_carryKg);
+    }
+    if (m_carryHands == 1) { // the left hand's slot is the right one's: CarryModule's two-slot fit then holds it there
+        m_carryHandAt[0] = m_carryHandAt[1];
+        m_carrySlotInBox[0] = m_carrySlotInBox[1];
+        m_carrySlotEased[0] = m_carrySlotEased[1];
     }
 }
 
@@ -2951,7 +2963,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         const bool carryingArms = stillOn && m_carryBox && !(m_held->model && !m_held->stowed);
         m_carryStill = std::clamp(m_carryStill + (carryingArms ? 1.0f : -1.0f) * kCarryStillRate * dt, 0.0f, 1.0f);
         if (m_carryStill > 0.0f && !m_standPose.empty()) {
-            for (int side = 0; side < 2; ++side) {
+            for (int side = m_carryHands == 1 ? 1 : 0; side < 2; ++side) { // one hand: the left arm swings free
                 std::vector<int>& chain = m_armChain[side];
                 if (chain.empty()) {
                     const int top = boneNamed(m_rig, side == 0 ? "clavicle_l" : "clavicle_r");
@@ -3280,6 +3292,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                 const float l = glm::length(m_palmFix[i]);
                 if (l > kPalmFixMax) m_palmFix[i] *= kPalmFixMax / l;
             }
+        }
+        if (ok && m_carryHands == 1) {
+            m_carryPalm[0] = m_carryPalm[1];
+            m_carryPalmOut[0] = m_carryPalmOut[1];
+            m_palmFix[0] = glm::vec3(0.0f);
         }
         m_carryContact = ok;
     }

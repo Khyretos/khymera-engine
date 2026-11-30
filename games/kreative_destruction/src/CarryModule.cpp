@@ -147,7 +147,7 @@ bool CarryModule::describe(BodyId body, Piece& out) {
 }
 
 void CarryModule::push(lua_State* L, const Piece& p) {
-    lua_createtable(L, 0, 7);
+    lua_createtable(L, 0, 8);
     lua_pushinteger(L, static_cast<lua_Integer>(p.body));
     lua_setfield(L, -2, "body");
     lua_pushinteger(L, static_cast<lua_Integer>(p.object));
@@ -160,6 +160,8 @@ void CarryModule::push(lua_State* L, const Piece& p) {
     lua_setfield(L, -2, "material");
     khy::ScriptVM::pushVec3(L, p.size);
     lua_setfield(L, -2, "size");
+    khy::ScriptVM::pushVec3(L, p.localHalf * 2.0f); // its own sides, however it lies (size is the world box round it)
+    lua_setfield(L, -2, "sides");
     khy::ScriptVM::pushVec3(L, p.pos);
     lua_setfield(L, -2, "pos");
 }
@@ -195,6 +197,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_lastMidSet = false;
         m_carrierSet = false;
         m_along = false;
+        m_hands = 2;
         m_chestSet = false;
         m_pin = 0.0f;
         m_placedSet = false;
@@ -254,9 +257,12 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     const glm::vec3 nowLong = glm::vec3(bodyNow[longest]), nowThin = glm::vec3(bodyNow[thinnest]);
     // Across the body, or end first along the facing (carry.turn: Kees 2026-11-30, "big planks should be thrown in a
     // specific way, a little puzzling and skill to get as much in as possible").
-    const glm::vec3 longWay = m_along ? f : right;
+    const glm::vec3 longWay = m_along || m_hands == 1 ? f : right;
     want[longest] = glm::dot(nowLong, longWay) >= 0.0f ? longWay : -longWay; // the nearer way round: no half turn
-    want[thinnest] = glm::dot(nowThin, up) >= 0.0f ? up : -up;
+    // In one hand at the side it stands on edge, its thin side across (the hand on its top edge, Kees 2026-11-30: "one
+    // slot if hand-sized, or long but light"); in both arms it lies flat.
+    const glm::vec3 thinWay = m_hands == 1 ? right : up;
+    want[thinnest] = glm::dot(nowThin, thinWay) >= 0.0f ? thinWay : -thinWay;
     want[middle] = glm::cross(want[(middle + 1) % 3], want[(middle + 2) % 3]);
     glm::quat err = glm::quat_cast(want) * glm::inverse(m_world->rotation(m_held));
     if (err.w < 0.0f) err = -err;
@@ -266,6 +272,8 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     if (glm::length(axis) > 1e-5f) spin = glm::normalize(axis) * std::min(angle / std::max(turnTime, ctx.dt), 12.0f);
     // Where its middle goes: its reach along the facing is its middle side's half once turned.
     glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + f * (ahead + (m_along ? h[longest] : h[middle]));
+    if (m_hands == 1) // hanging from the right hand on its top edge, beside the right leg
+        midAt = player->position() + right * (oneSide + h[thinnest]) + glm::vec3(0.0f, oneHandY - h[middle] + lift, 0.0f) + f * oneAhead;
     // The piece goes up and down and to and fro with the chest (Kees 2026-11-30 11:47, "the arms are still flailing"):
     // held still against the feet, the run's 18 cm bob of the shoulders folded and straightened the arms every step.
     // The chest's way off its own mean (eased over chestMeanTime) moves the piece with it.
@@ -429,6 +437,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // Where the hands go next frame: the piece's box where it should be (square to the body, at midAt).
     glm::mat4 boxWant(want);
     boxWant[3] = glm::vec4(midAt, 1.0f);
+    player->carryHands(m_hands);
     player->carryBox(boxWant, h, p.mass);
     m_armsOn = true;
     if (const char* e = std::getenv("KHY_CARRY_LOG"); e && e[0] == '1') {
@@ -528,13 +537,16 @@ void CarryModule::registerLua() {
             rd("ahead", ahead, 0.0f, 1.0f);
             rd("chestUp", chestUp, 0.3f, 1.8f);
             rd("chestFollow", chestFollow, 0.0f, 1.0f);
+            rd("oneSide", oneSide, 0.1f, 0.8f);
+            rd("oneHandY", oneHandY, 0.3f, 1.6f);
+            rd("oneAhead", oneAhead, -0.5f, 0.5f);
             rd("holdStiff", holdStiff, 1.0f, 100.0f);
             rd("turnRate", turnRate, 0.5f, 30.0f);
             rd("caughtAt", caughtAt, 0.05f, 2.0f);
         }
         lua_newtable(L);
         auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
-        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
+        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
         return 1;
     });
     // carry.turn([along]) -> along: the carried piece end first along the facing (true) or across the body (false);
@@ -548,6 +560,19 @@ void CarryModule::registerLua() {
             }
         }
         lua_pushboolean(L, m_along);
+        return 1;
+    });
+    // carry.hands([n]) -> n: carried in one hand (1: at the side, by its top edge) or both arms (2, in front). carry.lua
+    // chooses from the piece's size and weight and the player's strength (B.carry.grab) as it is picked up.
+    vm.registerFunction("carry", "hands", [this](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) {
+            const int want = std::clamp(static_cast<int>(luaL_checkinteger(L, 1)), 1, 2);
+            if (want != m_hands) {
+                m_hands = want;
+                if (PlayerModule* player = m_app->getModule<PlayerModule>()) player->carryRegrip();
+            }
+        }
+        lua_pushinteger(L, m_hands);
         return 1;
     });
     vm.registerFunction("carry", "drop", [this](lua_State*) {
