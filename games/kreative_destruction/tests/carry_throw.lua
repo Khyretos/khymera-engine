@@ -10,7 +10,13 @@ local function plank()
   end
 end
 local lo, hi, thrownKg, before = nil, nil, 0, {}
+local lostAt
 hook.Add("Think", "zz_throw", function()
+  -- a piece that leaves the hands before it should (BUILD 2026-11-30: another script removed the plank's body)
+  if f > 75 and f < 230 and carry.held and not carry.held() and not lostAt then
+    lostAt = f
+    print(("TEST lost: the piece left the hands at frame %d (the log's 'carry: the held piece' line says why)"):format(f))
+  end
   f = f + 1
   if f == 30 then
     local n = plank()

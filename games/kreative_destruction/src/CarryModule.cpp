@@ -167,7 +167,14 @@ void CarryModule::push(lua_State* L, const Piece& p) {
 void CarryModule::update(const khy::UpdateContext& ctx) {
     PlayerModule* player = m_app->getModule<PlayerModule>();
     Piece p;
-    if (m_held != RigidWorld::kNoBody && (!describe(m_held, p) || !player)) m_held = RigidWorld::kNoBody; // split by a hit, or taken
+    if (m_held != RigidWorld::kNoBody && (!describe(m_held, p) || !player)) { // split by a hit, or taken
+        // Say why (BUILD 2026-11-30: a plank vanished from the hands 29 frames after the pick-up when another script
+        // removed its body): gone from the world, or still there but no longer a loose piece.
+        khy::log::get("Carry")->info("carry: the held piece {} is gone from the hands: {}", m_held,
+                                     !m_world->exists(m_held) ? "its body was removed from the world (by a script or a break)"
+                                                              : "it is no longer a loose piece (fixed, welded or taken)");
+        m_held = RigidWorld::kNoBody;
+    }
     // G163: the piece on the hands is falling rubble to the carrier (characters pass through it): pinned to the palms it
     // sat under the body and lifted the carrier up with it (the walk test: 23 m up). As it was when let go.
     if (m_ghost != m_held) {
