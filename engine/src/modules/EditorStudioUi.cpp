@@ -878,7 +878,11 @@ void EditorModule::studioSitClip(const std::string& clip) {
     studioPut(key, *had, next, clip.empty() ? std::string("sitting clip: the defaults") : "sitting clip " + clip);
 }
 
-void EditorModule::studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what) {
+void EditorModule::studioPut(const std::string& keyIn, const interact::Entry& beforeIn, const interact::Entry& afterIn, const std::string& what) {
+    // Copies first: a caller's `before` (or key) is often the table's own entry, which applying `after` overwrites (round 5
+    // PC run: undo after Suggest parts put the new parts back, not the old).
+    const std::string key = keyIn;
+    const interact::Entry before = beforeIn, after = afterIn;
     auto apply = [this, key](const interact::Entry& e) {
         if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) {
             scripts->interactions().put(key, e);
