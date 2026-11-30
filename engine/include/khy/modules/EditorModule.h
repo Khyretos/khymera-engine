@@ -1277,6 +1277,13 @@ private:
     // Closing the window with unsaved changes asks first: Save and close, Close without saving, or Cancel (EditorOwnCopyUi.cpp).
     bool askBeforeClose();
     void closeAskWindow();
+    // A thing's own Animations screen (EditorObjectUi.cpp, G157): its parts, slots, who can use it and its animations.
+    bool openObjectAnims(uint32_t instance);
+    void objectAnimWindow();
+    void objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void objectAnimStopPreview();
+    uint32_t m_objAnimOf = 0;
+    bool m_objAnimOpen = false;
     bool shippedGame();                          // a game that came with the engine, and "Save into the engine's files" not picked
     bool askOwnCopyFirst(std::string* message);  // true (and the question shown) when a save must wait for the answer
     bool m_shippedKnown = false, m_shipped = false;
@@ -1385,7 +1392,8 @@ private:
     // Bone rotation while posing, any bone: its "bone:<bone>" shape on the gizmo (added with an undo step when missing).
     // `aim`: the gizmo moves the bone's tip and the bone turns about its joint to point there; else it turns at its joint.
     bool studioPoseBone(const std::string& bone, bool aim); // by its key (boneKey)
-    bool studioPoseBone(int bone, bool aim);                // by the bone itself: what a click or the Bones list picks
+    bool studioPoseBone(int bone, bool aim);
+    void studioDropTrialBone(); // a picked bone never turned: its gizmo handle taken away again, no change                // by the bone itself: what a click or the Bones list picks
     // While posing: the pose points as dots and every bone as a line with a middle and a tip handle; a click picks one.
     void studioHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     // While a clip plays: the bone handles; a click hands the copy to the Clip Viewer at that moment and bone.

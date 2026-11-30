@@ -115,7 +115,7 @@ player.holdAdjust(combat.heldAdjust(me))   -- after combat.step: the held weapon
 player.verifyMotion(true)   print(player.motionReport())   -- check the body every frame (joints, arms in the body, grips, balance, twitches); the report names the body part and the setting to tune; motionReport(true) is JSON. The editor: Animation panel > Check motion
 player.strike(s.clips, {rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active / 2})   player.endStrike()   -- a combat swing on the arms; hitAt times it so the blade is in the target while the hit counts
 player.body()   player.heldItem()   -- the body's and the carried item's model instances (for combat.body / combat.wield)
-interact.points(inst, "grab")   interact.has(inst, "pickup")   interact.near(pos, 2, "sittable")   interact.inside(chair, "seat", pos)   -- what the editor's Interactions section says about a thing
+interact.play(bike, "idle", {loop = true})   interact.stop(bike)   interact.points(inst, "grab")   interact.has(inst, "pickup")   interact.near(pos, 2, "sittable")   interact.inside(chair, "seat", pos)   -- what the editor's Interactions section says about a thing
 player.onHeld(function(top, head, raise) fx.move(f, head) end)   -- each frame after the body placed it: move a flame with it, no lag
 player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way while the stick is idle (a tour, a cutscene)
 player.reach(bellPos)   player.pickUp(pos, {instance = inst, model = id, low = true})   player.look(pos)   -- a hand out to it; bend down and take it

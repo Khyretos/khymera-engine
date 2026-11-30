@@ -57,6 +57,7 @@ set(ENGINE_SOURCES
     src/ShapeMesh.cpp
     src/PathTrace.cpp
     src/Interactions.cpp
+    src/ObjectPose.cpp
     src/RmlPatch.cpp
     src/AnimEdits.cpp
     src/ClothEdits.cpp
@@ -588,6 +589,7 @@ set(ENGINE_SOURCES
     src/modules/EditorHintsUi.cpp src/modules/EditorPadUi.cpp
     src/modules/EditorImportUi.cpp
     src/modules/EditorOwnCopyUi.cpp
+    src/modules/EditorObjectUi.cpp
     src/modules/EditorMediaUi.cpp
     src/modules/EditorRewindUi.cpp
     src/modules/EditorStudioUi.cpp

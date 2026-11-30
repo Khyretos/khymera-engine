@@ -1,6 +1,7 @@
 // Interactions (task 158-6, khy/Interactions.h): the file read and written back, refused with a reason,
 // shapes placed on a turned copy, inside tests for boxes and planes, the table re-read when the file changes.
 #include "khy/Interactions.h"
+#include "khy/ObjectPose.h"
 #include "khy/RiderPose.h"
 
 #include <gtest/gtest.h>
@@ -73,6 +74,35 @@ TEST(Interactions, StillBonesAreKeptWithTheThing) {
     ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
     EXPECT_EQ(again["POLYGON_Construction/SM_Tool_Hammer_Claw"].stillBones, hammer.stillBones);
     EXPECT_FALSE(interact::fromJson(R"({ "a": { "still": "hand_r" } })", all, &why));
+}
+
+TEST(Interactions, PartsAndObjectAnimationsAreKeptAndBlend) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({ "bike": {
+        "parts": [ { "part": "Wheel_Front", "kind": "physical", "pivot": [0, 0.3, 0.7], "axis": [1, 0, 0] },
+                   { "part": "Kickstand", "kind": "animated", "pivot": [-0.1, 0.35, 0], "axis": [0, 0, 1] },
+                   { "part": "Body" } ],
+        "anims": [ { "name": "idle", "for": ["player", "npc"], "pivot": [0, 0, 0],
+                     "keys": [ { "t": 0, "parts": { "Kickstand": 0 } },
+                               { "t": 1, "turn": [0, 0, 12], "parts": { "Kickstand": 80 } } ] } ] } })", all, &why)) << why;
+    const interact::Entry& bike = all["bike"];
+    ASSERT_EQ(bike.parts.size(), 3u);
+    ASSERT_NE(bike.part("Kickstand"), nullptr);
+    EXPECT_EQ(bike.part("Kickstand")->kind, interact::PartKind::Animated);
+    EXPECT_EQ(bike.part("Body")->kind, interact::PartKind::Fixed);
+    const interact::ObjectAnim* idle = bike.anim("idle");
+    ASSERT_NE(idle, nullptr);
+    EXPECT_EQ(idle->forWhom.size(), 2u);
+    const interact::ObjectKey half = idle->at(0.5f);
+    EXPECT_NEAR(half.turnDegrees.z, 6.0f, 1e-4f);
+    EXPECT_NEAR(half.parts.at("Kickstand"), 40.0f, 1e-4f);
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    EXPECT_EQ(again["bike"].parts.size(), 3u);
+    EXPECT_NEAR(again["bike"].anim("idle")->at(1.0f).parts.at("Kickstand"), 80.0f, 1e-4f);
+    EXPECT_FALSE(interact::fromJson(R"({ "a": { "parts": [ { "part": "x", "kind": "wobbly" } ] } })", all, &why));
+    EXPECT_NE(why.find("unknown kind"), std::string::npos);
 }
 
 TEST(Interactions, ABadFileIsRefusedWithTheReason) {
@@ -353,4 +383,61 @@ TEST(Interactions, SeatClipIsKeptAndReachesTheRider) {
     EXPECT_EQ(points.clip, "Sitting_Talking_Loop");
     const VehicleRiderPoints none = riderPoints(glm::mat4(1.0f), nullptr, {});
     EXPECT_TRUE(none.clip.empty());
+}
+
+namespace {
+ModelMesh boxMesh(const std::string& name, const glm::vec3& lo, const glm::vec3& hi) {
+    ModelMesh m;
+    m.name = name;
+    for (int c = 0; c < 8; ++c) {
+        ModelVertex v;
+        v.position = glm::vec3((c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z);
+        m.vertices.push_back(v);
+    }
+    return m;
+}
+} // namespace
+
+TEST(ObjectPose, SuggestedPartsFindWheelsAndHinges) {
+    ModelData bike;
+    bike.meshes.push_back(boxMesh("Motorbike_Body", { -0.2f, 0.3f, -0.9f }, { 0.2f, 1.0f, 0.9f }));
+    bike.meshes.push_back(boxMesh("Motorbike_Wheel_Front", { -0.06f, 0.0f, 0.4f }, { 0.06f, 0.64f, 1.04f }));
+    bike.meshes.push_back(boxMesh("Kickstand", { -0.25f, 0.05f, -0.1f }, { -0.22f, 0.4f, -0.05f }));
+    bike.meshes.push_back(boxMesh("Motorbike_Wheel_Front", { -0.03f, 0.1f, 0.5f }, { 0.03f, 0.54f, 0.94f })); // its rim: same part
+    const std::vector<interact::Part> parts = interact::suggestParts(bike);
+    ASSERT_EQ(parts.size(), 3u);
+    EXPECT_EQ(parts[0].kind, interact::PartKind::Fixed);
+    EXPECT_EQ(parts[1].kind, interact::PartKind::Physical);
+    EXPECT_NEAR(parts[1].axis.x, 1.0f, 1e-5f); // a wheel turns about its thin side
+    EXPECT_NEAR(parts[1].pivot.y, 0.32f, 1e-4f);
+    EXPECT_EQ(parts[2].kind, interact::PartKind::Animated);
+    EXPECT_NEAR(parts[2].pivot.y, 0.4f, 1e-5f); // a stand turns about its top
+}
+
+TEST(ObjectPose, AKeyTurnsAPartAboutItsPivotAndTheWholeAboutItsOwn) {
+    ModelData thing;
+    thing.meshes.push_back(boxMesh("Body", { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }));
+    thing.meshes.push_back(boxMesh("Lever", { 0.0f, 1.0f, 0.0f }, { 0.0f, 2.0f, 0.0f }));
+    interact::Entry e;
+    interact::Part lever;
+    lever.mesh = "Lever";
+    lever.kind = interact::PartKind::Animated;
+    lever.pivot = { 0.0f, 1.0f, 0.0f };
+    lever.axis = { 0.0f, 0.0f, 1.0f };
+    e.parts.push_back(lever);
+    interact::ObjectKey k;
+    k.parts["Lever"] = 90.0f;
+    std::vector<std::vector<glm::vec3>> pos, nrm;
+    ASSERT_TRUE(interact::poseObject(thing, e, k, glm::vec3(0.0f), pos, nrm));
+    // The lever's top (0, 2, 0) turned 90 degrees about z through (0, 1, 0): (-1, 1, 0).
+    EXPECT_NEAR(pos[1][2].x, -1.0f, 1e-5f);
+    EXPECT_NEAR(pos[1][2].y, 1.0f, 1e-5f);
+    // The body did not move.
+    EXPECT_NEAR(pos[0][7].y, 1.0f, 1e-5f);
+    // The whole thing rolled 90 degrees about the origin: the body's top corner (0.5, 1, 0.5) goes to (-1, 0.5, 0.5).
+    k.parts.clear();
+    k.turnDegrees = { 0.0f, 0.0f, 90.0f };
+    ASSERT_TRUE(interact::poseObject(thing, e, k, glm::vec3(0.0f), pos, nrm));
+    EXPECT_NEAR(pos[0][7].x, -1.0f, 1e-5f);
+    EXPECT_NEAR(pos[0][7].y, 0.5f, 1e-5f);
 }
