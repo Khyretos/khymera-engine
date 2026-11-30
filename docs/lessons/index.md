@@ -122,7 +122,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (65)
+### animation (66)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -147,6 +147,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A stair step lands within reach of where the body will really be](animation/a-stair-foot-reaches-from-where-the-body-will-really-be.md) | fix | 241 | Kees 2026-11-30: the stairs only slightly better (868 squat frames). Setting off up them at 0.3 m/s with the wish at 1.6, a foot landed 68 cm ahead and two treads up; the hips came down 28 cm in two frames to reach it (f169). |
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |
+| [A turn about on the stairs plans the new way at once](animation/a-turn-about-on-stairs-plans-the-new-way-at-once.md) | fix | 241 | The stairs proof's quick turns: feet 14-20 cm inside the risers walking up after a run down, and splits walking down after a walk up (both feet planted two treads behind, hips 45 cm low). 553 squat and 112 sunk frames. |
 | [Balance rules: hips over the standing foot, never both feet ahead, held arms steady](animation/balance-rules-feet-hips-held-arms.md) | fix | 218 | Stepping off a kerb into a run, one leg kicked straight out ahead and both feet were ahead of the hips; the hips dipped over a kerb; an arm holding a lantern or hammer swung with the walk. |
 | [A car's driver sits on the left front cushion, not on top of the seats](animation/car-driver-sits-on-the-cushion.md) | fix | 158 | In a Synty car the rider sat half out of the roof, in the middle of the car. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |

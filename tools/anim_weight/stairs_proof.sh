@@ -15,7 +15,7 @@
 # sprinting, onto and off the stairs; KHY_PROOF_FRAMES=1400 covers it); the report then lists each landing too.
 # KHY_PROOF_CAM=feet films close on the feet from the side (a sole on a stair's edge), without the panels. The third argument may also be a
 # script that sets an env switch and runs the same walk_demo (e.g. KHY_NO_SOLE_CAST=1) for an old run from one build.
-# Needs ffmpeg and python3 with Pillow. KHY_WINDOW (default 960x540) sets the size; KHY_PROOF_FRAMES
+# Needs ffmpeg, Xvfb (headless) and python3 with Pillow. KHY_WINDOW (default 960x540) sets the size; KHY_PROOF_FRAMES
 # (default 4800, 80 s) how long it runs. Software-drawn on a machine without a GPU it takes long:
 # on a PC with a GPU, add KHY_PROOF_WINDOWED=1 to watch it in a window.
 set -euo pipefail
@@ -25,6 +25,21 @@ old=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
 frames=${KHY_PROOF_FRAMES:-4800}
 size=${KHY_WINDOW:-960x540}
+
+# Runs a program on its own Xvfb server (2026-11-30: xvfb-run once took the desktop's display on Kees's PC, and with
+# WAYLAND_DISPLAY set the game may open on the Wayland desktop anyway). A display number from 90 up with no server, no
+# socket and no lock, the server started on it alone, Wayland unset for the game, the server stopped after.
+headless() {
+    local n=90 xpid rc=0
+    while [ -e "/tmp/.X$n-lock" ] || [ -e "/tmp/.X11-unix/X$n" ]; do n=$((n + 1)); done
+    Xvfb ":$n" -screen 0 "${size}x24" -nolisten tcp > /dev/null 2>&1 &
+    xpid=$!
+    for _ in $(seq 100); do [ -e "/tmp/.X11-unix/X$n" ] && break; sleep 0.1; done
+    env -u WAYLAND_DISPLAY DISPLAY=":$n" SDL_VIDEODRIVER=x11 "$@" || rc=$?
+    kill "$xpid" 2> /dev/null || true
+    wait "$xpid" 2> /dev/null || true
+    return "$rc"
+}
 
 record() { # record NAME PROGRAM
     local name=$1 exe=$2 dir="$out/stairs-proof-$1"
@@ -39,7 +54,7 @@ record() { # record NAME PROGRAM
     if [ -n "${KHY_PROOF_WINDOWED:-}" ]; then
         (cd "$(dirname "$exe")/.." && "${run[@]}") > "$dir.log" 2>&1 || true
     else
-        (cd "$(dirname "$exe")/.." && xvfb-run -a -s "-screen 0 ${size}x24" "${run[@]}") > "$dir.log" 2>&1 || true
+        (cd "$(dirname "$exe")/.." && headless "${run[@]}") > "$dir.log" 2>&1 || true
     fi
     python3 "$here/stairs_proof.py" "$dir.log" "$dir" --frames "$dir-frames" --title "$name"
     ffmpeg -y -loglevel error -framerate 30 -pattern_type glob -i "$dir-frames/*.png" -c:v libx264 -pix_fmt yuv420p -crf 20 "$dir.mp4"

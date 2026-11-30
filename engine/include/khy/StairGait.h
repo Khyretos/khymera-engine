@@ -216,6 +216,8 @@ private:
     bool m_lagging = false; // the feet behind the body by more than catchUpLag (speedLimit)
     float m_flightDepth = 0.3f;        // m: the tread depth of the flight ahead
     bool m_jog = false; // a jog down: the clip's legs carry the flight
+    glm::vec3 m_jogDir{ 0.0f, 0.0f, -1.0f }; // which way the walk went when the jog began
+    float m_sinceTurn = 1.0f;                 // s since the walk turned about
     float m_weight = 0.0f;
     bool m_active = false;
     bool m_down = false;
