@@ -38,6 +38,8 @@ B.impact = {
     c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false },
   },
 }
+-- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
+B.heavyTool = 3
 -- force 0..1 of a swing that landed: power share + the charge's force + what broke
 function B.impactForce(t, rel, broken)
   local f = (0.25 + 0.15 * (t.power or 1)) * (rel and rel.force or 1) + math.min(0.3, (broken or 0) / 300)
