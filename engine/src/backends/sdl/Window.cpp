@@ -146,6 +146,8 @@ std::string windowModeText(const WindowMode& mode) {
 
 Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, orientationHint());
+    // Closing the window comes as SDL_EVENT_WINDOW_CLOSE_REQUESTED only, so setCloseGuard can keep it open.
+    SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     // Tests and demos (KHY_FULL_SPEED_IN_BACKGROUND, see Application): a
     // window without the focus still hears its (virtual) pads.
     if (dev::flag("KHY_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -373,6 +375,10 @@ bool Window::pollEvents(const EventCallback& onEvent) {
         switch (event.type) {
             case SDL_EVENT_QUIT:
                 m_shouldClose = true;
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                // The main window only: a popped-out editor panel's own window closing is not the program closing.
+                if (m_window && event.window.windowID == SDL_GetWindowID(m_window) && !(m_closeGuard && m_closeGuard())) m_shouldClose = true;
                 break;
             case SDL_EVENT_WINDOW_RESIZED:
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:

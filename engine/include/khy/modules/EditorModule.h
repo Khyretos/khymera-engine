@@ -1251,6 +1251,7 @@ private:
     std::vector<std::string> m_dropInbox; // files dropped from the file manager: imported straight away
     std::vector<glm::vec2> m_dropAt;      // where each was let go (window points; -1 = not known)
     glm::vec4 m_overlayRect{0.0f};        // the scene view's rectangle in the last frame (x, y, w, h), for a drop from outside
+    glm::vec3 landingSpot(const Ray& ray) const; // the floor under where a camera ray meets the level
     bool groundUnder(const glm::vec4& rect, glm::vec2 mouse, glm::vec3& at); // where a drop at `mouse` lands in the scene
     void revealFile(const std::string& path); // the Project panel opens its folders and picks it; the Inspector shows it
     std::mutex m_importMutex;
@@ -1272,11 +1273,16 @@ private:
     // A game that came with the engine (the Showcase, a demo): the first change or Save offers "Make my own copy"
     // (EditorOwnCopyUi.cpp), so saves never go into the engine's own files by surprise.
     void ownCopyWindow();
+    // Closing the window with unsaved changes asks first: Save and close, Close without saving, or Cancel (EditorOwnCopyUi.cpp).
+    bool askBeforeClose();
+    void closeAskWindow();
     bool shippedGame();                          // a game that came with the engine, and "Save into the engine's files" not picked
     bool askOwnCopyFirst(std::string* message);  // true (and the question shown) when a save must wait for the answer
     bool m_shippedKnown = false, m_shipped = false;
     bool m_saveIntoEngine = false;               // the person picked "Save into the engine's files"
     bool m_ownCopyAsked = false, m_askOwnCopy = false;
+    bool m_askClose = false; // the close question opens on the next frame
+    std::string m_closeWhy; // why Save and close could not close
     // Sound preview and the .csv table (EditorMediaUi.cpp): the Files list opens them by what a file is.
     bool previewSound(const std::string& path, std::string* error = nullptr);
     bool playSoundFrom(const std::string& path, double seconds, std::string* error = nullptr);
@@ -1358,6 +1364,7 @@ private:
     bool studioPlay(const std::string& clip);
     // Flies the free camera to the copy.
     bool studioFrame();
+    bool studioFrameThing(uint32_t instance); // frames a model (and room for a rider on it) wherever it stands now
     // Where a new copy stands: beside the picked (or first) character.
     glm::mat4 studioPlace() const;
     // Is a copy on the stage?

@@ -214,8 +214,9 @@ void EditorModule::surfaceInspector(const Item& item) {
         const std::string albedo = !override.empty() && !mat.albedoTexture.empty() ? override : mat.albedoTexture;
         gui::indent(fs * 1.2f);
         if (!albedo.empty()) {
+            const float x0 = gui::cursorPosX(); // the section's indent: a fixed column from the window's edge overlapped the name
             gui::textDisabled("albedo");
-            gui::sameLine(fs * 4.5f);
+            gui::sameLine(x0 + fs * 5.5f);
             gui::textColored(gui::toVec4(ui::colour(albedo == override ? ui::Colour::Neon : ui::Colour::Mist)), "%s", fileName(albedo).c_str());
             ui::tip((albedo + (albedo == override ? "\nSwapped in for this model (below)." : "")).c_str());
         } else if (!mat.albedoTextureOriginal.empty()) {
@@ -227,8 +228,9 @@ void EditorModule::surfaceInspector(const Item& item) {
         for (const auto& [label, path] : { std::pair<const char*, const std::string*>{ "normal", &mat.normalTexture }, { "rough", &mat.roughnessTexture },
                                            { "metal", &mat.metallicTexture }, { "glow", &mat.emissiveTexture } })
             if (!path->empty()) {
+                const float x0 = gui::cursorPosX();
                 gui::textDisabled("%s", label);
-                gui::sameLine(fs * 4.5f);
+                gui::sameLine(x0 + fs * 5.5f);
                 gui::textUnformatted(fileName(*path).c_str());
                 ui::tip(path->c_str());
             }
