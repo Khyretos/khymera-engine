@@ -643,10 +643,17 @@ void CrowdDemoModule::buildTown() {
         m_townEdits.clear(); // the editor's copies are read from the files again (the build reads them on its own thread)
         if (const fs::path old = fs::path(folder) / ("city-" + std::to_string(seed) + ".json"); fs::is_regular_file(old, ec))
             khy::log::get(name())->warn("town: {} is the first version's edits file (its keys name no building) and is ignored; the editor writes city-{}-b<unit>.json", old.string(), seed);
-        o.editsFor = [this](int unit) -> std::shared_ptr<const khy::blueprint::Edits> {
-            const fs::path file = townEditsReadFile(unit);
-            std::error_code code;
-            if (!fs::is_regular_file(file, code)) return nullptr;
+        // Which buildings have an edits file is listed here, once, the user's own over the shipped one: the planner runs
+        // on a worker, and in a browser every file question from there waits for the next frame (hundreds of buildings'
+        // worth took the town most of a minute).
+        std::map<std::string, fs::path> found;
+        for (const fs::path& dir : { fs::path(townShippedFolder()), fs::path(folder) })
+            for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+                if (const std::string file = it->path().filename().string(); file.rfind("city-" + std::to_string(seed) + "-b", 0) == 0) found[file] = it->path();
+        o.editsFor = [this, found = std::move(found), seed](int unit) -> std::shared_ptr<const khy::blueprint::Edits> {
+            const auto it = found.find("city-" + std::to_string(seed) + "-b" + std::to_string(unit) + ".json");
+            if (it == found.end()) return nullptr;
+            const fs::path file = it->second;
             khy::isolation::ifstream in(file, std::ios::binary);
             std::stringstream text;
             text << in.rdbuf();
