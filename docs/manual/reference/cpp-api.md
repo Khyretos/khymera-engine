@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**568 headers, 12104 public declarations, 12099 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**568 headers, 12105 public declarations, 12100 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -460,7 +460,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `WfcModels.h` | The two ways to make Wave Function Collapse rules (khy/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs. | 37 | 37 |
 | `WfcRecipe.h` | Credit: see khy/Wfc.h. | 14 | 14 |
 | `WindSway.h` | ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything that must know where a swaying tip is): how far a vertex at `… | 1 | 1 |
-| `Window.h` | KHY_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KHY_WINDOW=720x16… | 86 | 86 |
+| `Window.h` | KHY_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KHY_WINDOW=720x16… | 87 | 87 |
 | `Wires.h` | Scene wires (task 77, docs/WIRES.md): Hammer's outputs and inputs. | 31 | 31 |
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
