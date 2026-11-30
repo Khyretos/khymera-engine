@@ -297,6 +297,9 @@ B.nails = {
   -- hand was 0.9 m from the shoulder, out of reach). You crouch when the hand would be over armReach m from a standing
   -- shoulder (shoulder m over the feet). pinSeconds: s the tool takes to go on the nail.
   clawPoint = Vec(0, 0.105, 0.305), handOnHandle = -0.04, startTilt = 60, shoulder = 1.4, armReach = 0.62, crouchHand = 0.6,
+  -- highRoll: degrees the claw hammer rolls on its side for a nail highSpan m over the shoulder (from highFrom m): the wrist
+  -- stays in its range (Kees 2026-11-30); 0 = always head up, as before
+  highRoll = 75, highFrom = 0.05, highSpan = 0.4,
   reverseGrip = true, -- the hand turns round the handle for the claw (Kees: "using the back of the hammer you hold it in reverse")
   bowReach = 0.52, maxBow = 30, -- the body bows in when the hand's grip is over bowReach m from the shoulder, at most maxBow degrees
   pinSeconds = 0.25, releaseSeconds = 0.45, -- s onto the nail; s back to the hold after the pull
