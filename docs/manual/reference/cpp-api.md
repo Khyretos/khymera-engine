@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**570 headers, 12188 public declarations, 12183 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**571 headers, 12202 public declarations, 12191 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -97,6 +97,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
 | `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 12 |
+| `DistanceMap.h` | A distance map of one model: a small 3D grid around it where every cell holds how far that spot is from the model's nearest face, negative… | 14 | 8 |
 | `Door.h` | Doors you open on purpose (task 210, docs/DUNGEON_RULES.md "Doors"). | 15 | 15 |
 | `DrawGroups.h` | Draw groups kept between frames (docs/OPTIMIZATION.md #56). | 13 | 13 |
 | `DrawOrder.h` | Opaque geometry drawn nearest first lets the depth test reject hidden pixels before they're shaded (early-Z), instead of shading a far wall… | 1 | 1 |
