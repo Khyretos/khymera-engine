@@ -189,6 +189,28 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     JPH::Vec3 groundCarry(const JPH::CharacterVirtual& ch);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
+    // Balls never use a remembered touch. Jolt keeps a pair's contact points while the two bodies have moved little
+    // against each other, in each body's own space; on a rolling ball that point turns away with the ball and the
+    // floor stops braking it: with Jolt's own 1 mm a ball rolls on at 0.06 m/s for ever (never asleep, and with it
+    // everything it touches), with a memory of 5 mm at 0.3 m/s. Before every step each moving ball's remembered
+    // touches are thrown away; a ball's touch costs next to nothing to find again.
+    struct Rollers final : JPH::PhysicsStepListener {
+        std::vector<JPH::BodyID> balls;
+        void OnStep(const JPH::PhysicsStepListenerContext& context) override {
+            JPH::BodyInterface& bodies = context.mPhysicsSystem->GetBodyInterfaceNoLock();
+            for (const JPH::BodyID& id : balls)
+                if (bodies.IsActive(id)) bodies.InvalidateContactCache(id);
+        }
+        void forget(const JPH::BodyID& id) {
+            for (size_t i = 0; i < balls.size(); ++i)
+                if (balls[i] == id) {
+                    balls[i] = balls.back();
+                    balls.pop_back();
+                    return;
+                }
+        }
+    } rollers;
+    bool rollersListening = false;
     // CharacterDesc::solidToCharacters: those characters collide with each other (Jolt checks
     // every pair; characters step one at a time, which it needs).
     JPH::CharacterVsCharacterCollisionSimple solidCharacters;
@@ -376,6 +398,7 @@ JoltWorld::~JoltWorld() {
     JPH::BodyIDVector ids;
     m->system.GetBodies(ids);
     m->kinematic.clear();
+    m->rollers.balls.clear();
     for (JPH::BodyID id : ids) {
         m->bodies().RemoveBody(id);
         m->bodies().DestroyBody(id);
@@ -577,6 +600,13 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         bcs.mMassPropertiesOverride.mMass = d.mass;
     }
     JPH::BodyID id = m->bodies().CreateAndAddBody(bcs, d.motion == Motion::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
+    if (!id.IsInvalid() && dynamic && d.shape == Shape::Sphere) {
+        if (!m->rollersListening) {
+            m->system.AddStepListener(&m->rollers);
+            m->rollersListening = true;
+        }
+        m->rollers.balls.push_back(id);
+    }
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
 
@@ -610,6 +640,7 @@ void JoltWorld::remove(BodyId body) {
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     if (!m->joints.empty()) m->removeJointsOf(body);
     m->kinematic.forget(body);
+    if (!m->rollers.balls.empty()) m->rollers.forget(id);
     m->bodies().RemoveBody(id);
     m->bodies().DestroyBody(id);
 }
