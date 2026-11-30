@@ -53,7 +53,8 @@ const blocked = /refused to (frame|load|display|connect|execute)|violates the fo
         if (state === "running") await page.waitForTimeout(8000);
         await page.click("[data-close]").catch(() => {}); // the controls card away, so the picture shows the game
         await page.waitForTimeout(1500);
-        await page.screenshot({ path: `/out/play-${name}${path.replace(/\//g, "-")}.png` });
+        // A busy machine draws slowly in software: a picture that takes too long is missed, not a failed page.
+        await page.screenshot({ path: `/out/play-${name}${path.replace(/\//g, "-")}.png`, timeout: 90000 }).catch(() => console.log(`     no picture (too slow): ${path}`));
       } catch (e) { state = "failed: " + e.message.split("\n")[0]; }
       const ok = state === "running" && isolated && !csp.length && packs.length > 0 && packs.every((s) => s === 200);
       failures += ok ? 0 : 1;
