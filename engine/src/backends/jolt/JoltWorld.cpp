@@ -198,8 +198,15 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         std::vector<JPH::BodyID> balls;
         void OnStep(const JPH::PhysicsStepListenerContext& context) override {
             JPH::BodyInterface& bodies = context.mPhysicsSystem->GetBodyInterfaceNoLock();
-            for (const JPH::BodyID& id : balls)
-                if (bodies.IsActive(id)) bodies.InvalidateContactCache(id);
+            for (const JPH::BodyID& id : balls) {
+                if (!bodies.IsActive(id)) continue;
+                // Well under Jolt's own sleep speed (3 cm/s at its fastest corner, which on a rolling ball moves about
+                // 2.7 times as fast as its middle) the memory is left alone: the ball may then stick at that speed,
+                // slow enough to fall asleep, and a settled pile is spared the finding. At 2 cm/s it stuck too fast
+                // to sleep and piles stayed awake.
+                if (bodies.GetLinearVelocity(id).LengthSq() > 0.008f * 0.008f || bodies.GetAngularVelocity(id).LengthSq() > 0.08f * 0.08f)
+                    bodies.InvalidateContactCache(id);
+            }
         }
         void forget(const JPH::BodyID& id) {
             for (size_t i = 0; i < balls.size(); ++i)
