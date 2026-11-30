@@ -134,6 +134,9 @@ struct StudioState {
     // counted as an unsaved change).
     std::string trialKey, trialShape;
     bool handedOff = false;  // the Clip Viewer drives the copy now
+    // The editor's four tabs (Kees 2026-11-30: one Animation editor): 0 Clips, 1 Holding, 2 Object, 3 Interactions.
+    int tab = 0;
+    int wantTab = -1;        // a tab to open next frame (openObjectAnims: Object)
     bool tabShown = false;   // the Studio's tab was in front last frame
     // The player.
     int clip = -1;
@@ -1898,6 +1901,7 @@ void EditorModule::studioFrameBone(int bone) {
 }
 
 void EditorModule::studioPanel() {
+    m_objAnimOpen = false; // the Object tab says again this frame that it shows (its preview stops otherwise)
     studioTick();
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -2117,6 +2121,54 @@ void EditorModule::studioPanel() {
     gui::endChild();
     gui::sameLine();
     gui::beginChild("##studioplayer", glm::vec2(0.0f, 0.0f));
+    // One editor, four tabs (Kees 2026-11-30, like Unreal's animation editor): the clip on the stage is checked and fixed
+    // (Clips), a thing is held (Holding), a thing moves and is sat on (Object), and what it is to the game (Interactions).
+    // The library on the left and the copy on the stage serve all four: a run clip plays while the arm is posed.
+    if (gui::beginTabBar("##studiotabs")) {
+        auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
+            const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "##st" + std::to_string(i);
+            const bool want = s.wantTab == i;
+            const bool open = gui::beginTabItem(label.c_str(), nullptr, want ? gui::TabItemFlags::SetSelected : 0);
+            ui::itemTip("%s: %s", name, tip);
+            if (want) s.wantTab = -1;
+            if (open) s.tab = i;
+            return open;
+        };
+        if (tab(0, tb::Movie, "Clips", "Check a clip on the character (clipping, the worst frame) and fix it: a bone turned or held over some frames, events.")) {
+            studioClipsTab();
+            gui::endTabItem();
+        }
+        if (tab(1, tb::HandGrab, "Holding", "How the body holds a thing: the grip, the bones kept still, the arm's pose, and where an item sits when worn.")) {
+            gui::beginChild("##studiohold");
+            studioHoldSection();
+            studioItemsSection();
+            gui::endChild();
+            gui::endTabItem();
+        }
+        if (tab(2, tb::Bike, "Object", "The thing itself: its parts (wheels, doors), seats and hand spots, its own animations, and a body posed on it.")) {
+            gui::beginChild("##studioobject");
+            studioPoseSection();
+            studioObjectTab();
+            gui::endChild();
+            gui::endTabItem();
+        }
+        if (tab(3, tb::PointerSearch, "Interactions", "What the thing is to the game: its tags, where a body meets it, and the grip; saved in interactions.json.")) {
+            gui::beginChild("##studiointeract");
+            studioInteractTab();
+            gui::endChild();
+            gui::endTabItem();
+        }
+        gui::endTabBar();
+    }
+    gui::endChild();
+    gui::end();
+}
+
+// The Clips tab: the clip on the stage played, checked for clipping, its fixes and events.
+void EditorModule::studioClipsTab() {
+    StudioState& s = studio();
+    const float em = gui::fontSize();
+    gui::beginChild("##studioclips");
     if (!s.instance) {
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("Pick a character (top left) or open a file in the library and press Stage. A copy stands beside the game's "
@@ -2129,9 +2181,7 @@ void EditorModule::studioPanel() {
         for (const StudioClip& c : s.clips)
             if (c.index == s.clip) shown = &c;
         if (!have) {
-            gui::textDisabled(s.poseOn ? "Sitting on the thing (its sitting clip)." : "Pick a clip on the left, or pose it on a thing below.");
-            studioPoseSection();
-            studioHoldSection();
+            gui::textDisabled(s.poseOn ? "Sitting on the thing (its sitting clip)." : "Pick a clip on the left.");
         } else {
             const float length = set->duration(s.clip), rate = std::max(1.0f, set->sampleRate(s.clip));
             const int last = std::max(1, int(std::floor(length * rate + 0.5f)));
@@ -2231,9 +2281,6 @@ void EditorModule::studioPanel() {
                 }
             }
             gui::separator();
-            studioPoseSection();
-            studioHoldSection();
-            gui::separator();
             if (ui::button(tb::Photo, "Open in the Clip Viewer", "Trim it, fix bones over a frame range, set joint limits, note frames: on the same copy.")) {
                 studioHandOff(std::string(), false);
             }
@@ -2244,7 +2291,11 @@ void EditorModule::studioPanel() {
         }
     }
     gui::endChild();
-    gui::end();
+}
+
+void EditorModule::studioOpenTab(int tab) {
+    m_showStudio = true;
+    studio().wantTab = tab;
 }
 
 bool& EditorModule::studioShowClipping() { return studio().showClipping; }

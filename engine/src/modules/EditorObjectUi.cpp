@@ -99,7 +99,7 @@ bool EditorModule::openObjectAnims(uint32_t instance) {
     if (!models || !instance || models->instanceModel(instance) == 0) return false;
     if (m_objAnimOf != instance) objectAnimStopPreview();
     m_objAnimOf = instance;
-    m_objAnimOpen = true;
+    studioOpenTab(2); // the Animation editor's Object tab (Kees 2026-11-30: one editor, four tabs)
     return true;
 }
 
@@ -121,34 +121,29 @@ void EditorModule::objectAnimStopPreview() {
     o.playing = false;
 }
 
+// Without a window of its own now: the preview stops when the Object tab is not showing.
 void EditorModule::objectAnimWindow() {
+    if (!m_objAnimOpen && objState().previewOn) objectAnimStopPreview();
+}
+
+// The Object tab's page (EditorStudioTabs.cpp studioObjectTab): the thing's parts, slots and animations.
+void EditorModule::objectAnimBody() {
     ObjectAnimState& o = objState();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    if (!m_objAnimOpen || !models || !scripts) {
-        if (o.previewOn) objectAnimStopPreview();
-        return;
-    }
+    if (!models || !scripts) return;
     const uint32_t inst = m_objAnimOf;
     const ModelData* data = inst && models->instanceModel(inst) ? models->model(models->instanceModel(inst)) : nullptr;
     const float fs = gui::fontSize();
-    const std::string thing = data ? std::filesystem::path(models->modelPath(models->instanceModel(inst))).stem().string() : std::string("(gone)");
-    const std::string title = "Animations: " + thing + "###ObjectAnims";
-    gui::setNextWindowSize(glm::vec2(fs * 30.0f, fs * 36.0f), gui::Cond::FirstUseEver);
-    if (!gui::begin(title.c_str(), &m_objAnimOpen)) {
-        gui::end();
-        return;
-    }
     if (!data) {
-        ui::hintf("The thing this was open for is gone (the level changed). Right-click a model in the Scene tree and pick Animations.");
-        gui::end();
+        ui::hintf("The thing this was open for is gone (the level changed). Pick a model in the scene.");
         return;
     }
+    gui::text("%s", std::filesystem::path(models->modelPath(models->instanceModel(inst))).stem().string().c_str());
     std::string key;
     const interact::Entry* found = scripts->interactionsOf(inst, &key);
     if (key.empty()) {
         ui::hintf("This model's file is in neither a pack nor the game's folder: its animations could not be kept.");
-        gui::end();
         return;
     }
     const interact::Entry none;
@@ -547,7 +542,6 @@ void EditorModule::objectAnimWindow() {
         m_statusUntil = float(gui::time()) + 5.0f;
     }
     gui::endDisabled();
-    gui::end();
 
     // The preview: the model's vertices posed for the timeline's time.
     if (o.preview) {

@@ -1279,7 +1279,8 @@ private:
     void closeAskWindow();
     // A thing's own Animations screen (EditorObjectUi.cpp, G157): its parts, slots, who can use it and its animations.
     bool openObjectAnims(uint32_t instance);
-    void objectAnimWindow();
+    void objectAnimWindow();     // stops the preview when the Object tab is not showing
+    void objectAnimBody();       // the Object tab's page: parts, slots, animations of m_objAnimOf
     void objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void objectAnimStopPreview();
     // The thing's whole move in the Animations screen's preview (identity when it shows none): the Studio's rider on it follows.
@@ -1375,6 +1376,12 @@ private:
     // Flies the free camera to the copy.
     bool studioFrame();
     void studioHoldSection();                    // Hold in hand: a thing in the copy's hand, and its still bones
+    // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).
+    void studioClipsTab();
+    void studioItemsSection();                   // Holding: the game's items (data/items.json), hand turn and worn places
+    void studioObjectTab();
+    void studioInteractTab();
+    void studioOpenTab(int tab);                 // shows the editor on that tab (0 Clips, 1 Holding, 2 Object, 3 Interactions)
     bool studioHold(uint32_t thing);
     void studioLetGo();
     void studioHoldStill(const AnimationSet& set); // the still bones of the held thing keep the standing pose
