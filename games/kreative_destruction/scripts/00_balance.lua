@@ -24,6 +24,25 @@ local B = {}
 -- sledgehammer swing is found (asked as KD-13); 0.57 kg is a 20 oz head, 4.5 kg a 10 lb sledge.
 B.body = { height = 1.80, mass = 90 }
 B.impulsePerMomentum = 800 / (0.57 * 6.0)
+-- How a hit feels (Kees 2026-11-29: "the hits don't sound or feel impactful ... screen shakes to indicate force,
+-- impact frames"): the engine's impact.hit (docs/IMPACT.md) with these kinds. Each amount is at force 1; a swing's force
+-- is impactForce below (the tool's power, the charge, how much broke). Tune by feel: shake 0..1, hit_stop in real
+-- seconds (the game almost stops so the blow lands), lines 0..1 (speed lines), sound a layer under the material's own.
+B.impact = {
+  kinds = {
+    hammer = { shake = 0.35, shake_seconds = 0.22, hit_stop = 0.06, hit_stop_from = 0.35, lines = 0.45, sound = "weapon.hit" },
+    sledge = { shake = 0.75, shake_seconds = 0.35, hit_stop = 0.1, hit_stop_from = 0.3, lines = 0.6, sound = "weapon.hit" },
+    breaker = { shake = 0.12, shake_seconds = 0.12, hit_stop = 0, lines = 0, sound = false },
+    ring = { shake = 0.15, shake_seconds = 0.15, hit_stop = 0.04, hit_stop_from = 0.5, lines = 0, sound = "weapon.clash" },
+    plank = { shake = 0.3, shake_seconds = 0.25, hit_stop = 0.07, hit_stop_from = 0.2, lines = 0.35, sound = "break.wood" },
+    c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false },
+  },
+}
+-- force 0..1 of a swing that landed: power share + the charge's force + what broke
+function B.impactForce(t, rel, broken)
+  local f = (0.25 + 0.15 * (t.power or 1)) * (rel and rel.force or 1) + math.min(0.3, (broken or 0) / 300)
+  return math.max(0, math.min(1, f))
+end
 B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
@@ -36,7 +55,7 @@ B.tools = {
     charge = { max_s = 0.9, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.25, sweet_bonus = 1.5,
                force = { 0.6, 1.4 }, radius = { 0.8, 1.25 }, tap_s = 0.12 }, -- carrying, it hangs in the toolbelt on the right hip and swings like keys (Kees 2026-11-28); no holster: on the back
     about = "One hand, quick. Knocks planks loose a few at a time. You start with it." },
-  { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4,
+  { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4, impact = "sledge",
     -- Kees 2026-11-25 ("underwhelming, almost like the regular hammer"): more force alone broke no more
     -- (151 bonds at 4x or 10x, the hit's area is what limits it), so the sledge reaches wider (radius 0.9 m)
     -- and throws what it frees (push 22 m/s; 16 often only split the planks): one hit opens a hole with pieces up to tens of kg (cloud,
@@ -106,7 +125,19 @@ B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swi
 
 -- Money (D-08, SPEC "Progression"): a delivered piece pays mass (kg) x its material's price ($/kg)
 -- x a size bonus: the longest side from 0.3 m (x1) to 2 m (x3), bigger pays more. Dust (under 5 cm) pays nothing.
-B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10 }
+B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10, drywall = 0.08 }
+-- The house a meteorite came down on (wreck.lua; the tutorial's second building, Kees 2026-11-29). Sizes in m; the
+-- level's wreck_house entity places it and may change width/depth/height and where the meteorite hit (meteor_x/_z).
+B.wreck = {
+  width = 6.0, depth = 5.0, height = 2.7, wall = 0.22, brickChunk = 0.3,
+  stud = { 0.05, 0.1 }, studEvery = 0.6, innerX = 0.6, board = 0.0125, drywallChunk = 0.35,
+  joist = { 0.05, 0.15 }, joistEvery = 0.6, roofRise = 1.4, overhang = 0.25, roofThick = 0.06,
+  door = { 1.0, 2.1 }, window = { 1.2, 1.1, 0.9 },
+  -- plasterboard: light, weak, crumbles (like concrete, a fifth of its strength; ESTIMATES by feel)
+  drywall = { like = "concrete", label = "Drywall", density = 700, compression = 4, tension = 0.5, shear = 0.8, hit_strength = 250, color = { 0.92, 0.91, 0.88 } },
+  -- the meteorite: where it hit (share of width/depth from the middle), blasts down to the ground beside the corner
+  meteorHit = { x = 0.28, z = 0.22, top = 4.6, offset = 0.9, steps = 5, radius = 2.1, power = 260000, push = 2.5, rock = 0.6, scorch = 6, glow = 5, after = 3 },
+}
 B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
 B.dustSize = 0.05
 -- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.
@@ -205,7 +236,12 @@ B.look = {
 -- the crosshair and pulls while you hold it, a bar like the swing's: let go in the sweet spot and the nail comes out at
 -- once; elsewhere it comes out by the force, full force half of it (a second pull finishes it).
 B.nails = {
-  model = "models/nail.obj", tint = Vec(0.62, 0.63, 0.66), -- the game's own nail (or a pack's, e.g. "SM_Item_Nail_01")
+  model = "models/nail.obj", tint = Vec(0.22, 0.23, 0.26), -- the game's own nail (or a pack's, e.g. "SM_Item_Nail_01")
+  -- Kees 2026-11-29 ("where are the nails?"): life-size heads were lost on the boards. Dark steel, half again bigger
+  -- than life (headScale), standing out a little (headOut, m, past where the hut puts them: a model hut's drawn faces sit
+  -- 3 mm over its boards). The nail the claw or driver would take is marked (highlight).
+  headScale = 1.6, headOut = 0.004,
+  highlight = { color = Vec(1.0, 0.82, 0.2), ring = 26, label = true }, -- ring: dp across
   length = 0.06,      -- m, how far a nail comes out before it is free
   snap = 0.12,        -- m from where the crosshair lands that the claw finds a nail
   reach = 1.7,        -- m from the chest
@@ -249,7 +285,7 @@ B.pry = {
 -- pull out of it (in their sweet spot `clawSweet` of it), while the impact driver backs it out in `unscrew_s`.
 B.fasteners = {
   nail = {}, -- B.nails as it is
-  screw = { model = "models/screw.obj", tint = Vec(0.80, 0.66, 0.34), length = 0.05, pay = 0.05,
+  screw = { model = "models/screw.obj", tint = Vec(0.85, 0.68, 0.30), length = 0.05, pay = 0.05,
             claw = 0.3, clawSweet = 0.5, unscrew_s = 0.9, buzz = 0.12, name = "screw",
             -- the impact driver's bit tip on its model (SM_Tool_Impact_Driver_01, measured off the FBX): on the screw
             bitPoint = Vec(0, 0.29, 0.17) },

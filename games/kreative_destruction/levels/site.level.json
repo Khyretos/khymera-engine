@@ -455,6 +455,23 @@
       ],
       "yaw": 270.0,
       "props": {}
+    },
+    {
+      "class": "wreck_house",
+      "pos": [
+        8.0,
+        0.0,
+        -8.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "name": "wreck",
+        "width": "6.0",
+        "depth": "5.0",
+        "height": "2.7",
+        "meteor_x": "0.32",
+        "meteor_z": "0.3"
+      }
     }
   ]
 }

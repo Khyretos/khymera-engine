@@ -2,6 +2,7 @@
 -- hands"). Run as nail_pull.lua (--frames 330): a wall plank is freed and lands on the ground 1.5 m off; E's pick-up
 -- (shared.carryPickUp) walks up to its side, bends down to it and brings it up. TEST lines: it was walked to, how fast
 -- the piece moved at most in one frame on its way up (a jump into the hands is a big step), and that it is carried.
+-- Runs on the plank hut: run with KHY_OPTION_HUT_MODEL=none (the level's Synty shed has other nails).
 local f, body, last, worst, rose = 0, nil, nil, 0, false
 local function plank()
   for _, n in ipairs(shared.nails.list) do

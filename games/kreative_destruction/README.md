@@ -89,6 +89,19 @@ by the force (full force: half of it), and a second pull finishes it. At `oneCli
 nail pops out and pays `pay`. When a plank's last nail is out the plank comes away whole with the
 engine's `breakable.release`. Hook `NailPulled` (nail, plankFree). Test: `tests/nail_pull.lua`.
 
+**Hit feel** (Kees 2026-11-29, "the hits don't feel impactful"): every swing that lands, a hammer ringing off steel, a
+plank prised off and the C4 go through the engine's `impact.hit` (docs/IMPACT.md): camera shake by force, a short
+hit-stop, speed lines, a heavier sound layer. The kinds and amounts are `B.impact` in `scripts/00_balance.lua`; the
+force of a swing is `B.impactForce` (the tool's power, the charge, how much broke). Test: `tests/impact_feel.lua`.
+
+**The nail you'd take** is ringed on screen with its name while you hold the claw, the crowbar or the driver; the heads
+are dark steel and a little bigger than life so they read on the boards (`B.nails.headScale`, `headOut`, `highlight`).
+
+**The meteorite house** (`scripts/wreck.lua`, numbers in `B.wreck`, the level's `wreck_house` entity): a brick house next
+to the shed with a stud wall and drywall inside, joists, an attic floor and a pitched roof. At the start a meteorite
+comes down through its front corner: a crater with the rock still glowing and smoking, rubble, the roof broken over it.
+The shed beside it survives (the tutorial's first job). Test: `tests/wreck_house.lua`.
+
 **Crowbar** (`scripts/pry.lua`, numbers in `B.pry`; Kees 2026-11-29: it pries whole pieces off, it doesn't pull
 nails): both hands on the bar's grips (`interactions.json`, `SM_Tool_Crowbar_01`: `top`, `bottom`, `face`). Alt fire on a
 wall plank: you step up, the bar's bent flat end goes under the plank's edge at the joint (the nail) nearest where you

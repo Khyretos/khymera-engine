@@ -2,6 +2,7 @@
 -- into a scratch folder (levels/, models/, interactions.json, assets/), run tools/check_game kreative_destruction
 -- --headless --frames 280 --scripts <folder>/scripts with KHY_OPTION_SAVE=off. TEST lines: the driver backs a screw
 -- out, does nothing on a nail, and the claw gets half a screw in its sweet spot (0.15 off it).
+-- Runs on the plank hut: run with KHY_OPTION_HUT_MODEL=none (the level's Synty shed has other nails).
 local f = 0
 local holding = false
 shared.tools.fakeInput = { held = function(a) return a == "aim" and holding end, pressed = function() return false end }

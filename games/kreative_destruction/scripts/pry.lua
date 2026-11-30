@@ -87,6 +87,9 @@ local function pryOff(p, charge)
     audio.event("impact.wood", { pos = p.tip, intensity = 0.9 })
     print(("pry.lua: plank %d pried off at %.2f%s (%d nails still in it, %d bodies)"):format(p.plank, charge,
       sweet and " (SWEET SPOT)" or "", left, bodies and #bodies or 0))
+    if impact and impact.hit then -- the plank tearing off (B.impact "plank")
+      impact.hit { at = p.tip, normal = p.out, force = sweet and 1 or 0.6, kind = "plank", fx = false }
+    end
     hook.Run("PlankPried", p.plank, left)
   else
     audio.event("impact.wood", { pos = p.tip, intensity = 0.4 })
