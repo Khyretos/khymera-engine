@@ -707,11 +707,13 @@ if mode == "shot" then
       if same then P.p2.team = P.p1.team end
       shared.cb.equip(P.p1, "pistol")
       if shared.cb.attack then shared.cb.attack("p2") end -- joined late: its spawn protection would block the hits
+      -- first person, level, a second before the first shot (switched in the same frame as a shot, that shot still
+      -- went along the old chase camera's look, at the feet, and missed: PC clip 2026-11-30)
+      player.view("first", 0)
       nextShot = khy.time() + 1
     elseif shots < 3 and khy.time() >= nextShot then
       shots = shots + 1
       P.p2.teleport(at + face * 6, face * -1)
-      player.view("first", 0) -- level, as a player aims at a chest (the chase camera aimed at the feet)
       print(string.format("proof shot: shot %d, you %s, player 2 %s", shots, tostring(P.p1.team), tostring(P.p2.team)))
       shared.cb.useHeld("p1")
       nextShot = khy.time() + 1

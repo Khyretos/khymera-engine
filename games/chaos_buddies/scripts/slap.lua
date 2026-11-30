@@ -152,8 +152,8 @@ local function slap(person, cs, aimed, contact)
     if fx and k > 0.5 then fx.play("dust", hitSomeone) end
     -- the engine's impact feedback (data/impact.json): shake, impact frames, speed lines; a sweet spot hits hardest
     shared.cb.impact(sweet and "cb_slap_sweet" or "cb_slap", contact and contact.at or hitSomeone, contact and contact.normal or dir * -1,
-      sweet and 1 or (0.25 + 0.75 * k))
-    if slide then shared.cb.speedLines(0.7, 0.35) end
+      sweet and 1 or (0.25 + 0.75 * k), { person.id, contact and contact.who })
+    if slide then shared.cb.speedLines(0.7, 0.35, person.id) end
   end
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
   for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do

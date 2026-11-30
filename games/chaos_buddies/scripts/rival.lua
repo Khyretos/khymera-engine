@@ -561,6 +561,7 @@ end)
 local function decide()
   local now = khy.time()
   if shared.cb.over then return stop() end
+  if now < parkedUntil then return end -- parked by a proof (rivalPark): no plan, no defending, until it is let go
   sync()
   if state == "stunned" then
     if now < until_ then return end
@@ -871,6 +872,7 @@ end)
 local retired = false
 hook.Add("Think", "cb.rival.slap", function()
   if retired or shared.cb.over or state == "stunned" or khy.time() < nextSlap then return end
+  if khy.time() < parkedUntil then return end -- parked by a proof (rivalPark): it stands and takes it, no slapping back
   -- defending: the one it chases gets slapped, crate or not (2026-12)
   if state == "defend" and foeTarget then
     local at = foeTarget.pos
