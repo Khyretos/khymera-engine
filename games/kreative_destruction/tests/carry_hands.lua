@@ -2,6 +2,7 @@
 -- don't wrap ... the thumb goes straight through the plank"). Run as nail_pull.lua with KHY_CARRY_LOG=1 and
 -- --frames 300: a wall plank is freed whole and picked up; the camera holds close on the hands from the side and from
 -- the front (KHY_OPTION_SIDECAM=1). TEST lines: what was picked up and how deep the hands' skin went into it.
+-- Runs on the plank hut: run with KHY_OPTION_HUT_MODEL=none (the level's Synty shed has other nails).
 local f, body = 0, nil
 local hut = shared.hut
 local function plank()

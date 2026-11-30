@@ -43,14 +43,14 @@ local list = {}
 local byPlank = {}
 local count = {}
 for i, n in ipairs(hut.nails) do
-  local nail = { id = i, pos = n.pos, out = n.out, plank = n.plank, pulled = 0, kind = n.kind or "nail" }
+  local nail = { id = i, pos = n.pos + n.out * (N.headOut or 0), out = n.out, plank = n.plank, pulled = 0, kind = n.kind or "nail" }
   count[nail.kind] = (count[nail.kind] or 0) + 1
   local model = modelFor(nail.kind)
   -- pinned a little inside the plank, so the piece under it is the plank (not the stud behind it)
   nail.pin = breakable.pin(n.pos - n.out * 0.01, n.out, 0.08)
   if model then
-    nail.inst = models.spawn(model, { pos = n.pos, tint = F(nail, "tint"), group = "hut/nails" })
-    models.aim(nail.inst, n.pos, n.out * -1)
+    nail.inst = models.spawn(model, { pos = nail.pos, tint = F(nail, "tint"), scale = N.headScale or 1, group = "hut/nails" })
+    models.aim(nail.inst, nail.pos, n.out * -1)
   end
   list[#list + 1] = nail
   byPlank[n.plank] = byPlank[n.plank] or {}
@@ -284,7 +284,58 @@ local function tint(color)
 end
 
 local think
+-- The nail the claw (or the driver, a screw) would take now: a ring round it on screen and its name, so it is found
+-- at once (Kees 2026-11-29: "a highlight helps a lot"). B.nails.highlight: color, ring (dp), label.
+local HL = N.highlight or {}
+local hlColor = HL.color or Vec(1, 0.82, 0.2)
+local hlHex = ("#%02x%02x%02x"):format(math.floor(hlColor.x * 255), math.floor(hlColor.y * 255), math.floor(hlColor.z * 255))
+local hlRing = HL.ring or 26
+local hlHalf = math.floor(hlRing / 2)
+local hlDoc = ui and ui.open and ui.open(([[
+<rml><head><style>
+  body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
+  div { display: block; }
+  #ring { position: absolute; width: %ddp; height: %ddp; border-width: 3dp; border-color: %s; border-radius: %ddp;
+          margin-left: -%ddp; margin-top: -%ddp; display: none; }
+  #name { position: absolute; font-size: 14dp; color: %s; font-weight: bold; margin-left: %ddp; margin-top: -10dp; display: none; }
+</style></head><body><div id="ring"></div><div id="name"></div></body></rml>]]):format(hlRing, hlRing, hlHex, hlHalf, hlHalf, hlHalf, hlHex, hlHalf + 4))
+local hlShown, hlNail = false, nil
+local function highlight()
+  if not hlDoc then return end
+  local t = shared.tools and shared.tools.current and shared.tools.current()
+  local nail
+  if t and (t.pullsNails or t.pries) and not pulling and not (shared.carrying and shared.carrying()) and not shared.panelOpen
+     and (not shared.hudShown or shared.hudShown()) then
+    local hit = physics.raycast(camera.position(), camera.forward(), 8)
+    local chest = player.position() + Vec(0, 1.2, 0)
+    if hit and (hit.pos - chest):length() <= N.reach then
+      nail = at(hit.pos, N.snap, t.pullsNails == "driver" and "screw" or nil)
+    end
+  end
+  local x, y
+  if nail then x, y = camera.toScreen(nail.pos) end
+  if not x then
+    if hlShown then ui.property(hlDoc, "ring", "display", "none"); ui.property(hlDoc, "name", "display", "none"); hlShown = false end
+    if hlNail and hlNail.inst then models.tint(hlNail.inst, F(hlNail, "tint")) end
+    hlNail = nil
+    return
+  end
+  if hlNail ~= nail then
+    if hlNail and hlNail.inst then models.tint(hlNail.inst, F(hlNail, "tint")) end
+    if nail.inst then models.tint(nail.inst, hlColor) end
+    hlNail = nail
+    ui.rml(hlDoc, "name", HL.label == false and "" or (F(nail, "name") or nail.kind))
+  end
+  ui.property(hlDoc, "ring", "left", ("%.2f%%"):format(x * 100))
+  ui.property(hlDoc, "ring", "top", ("%.2f%%"):format(y * 100))
+  ui.property(hlDoc, "name", "left", ("%.2f%%"):format(x * 100))
+  ui.property(hlDoc, "name", "top", ("%.2f%%"):format(y * 100))
+  if not hlShown then ui.property(hlDoc, "ring", "display", "block"); ui.property(hlDoc, "name", "display", HL.label == false and "none" or "block"); hlShown = true end
+end
+shared.nailHighlight = function() return hlNail end -- tests
+
 hook.Add("Think", "nails", function(dt)
+  highlight()
   if profile and profile.push then profile.push("nails") end -- its time shows as "lua: nails" (profile.modules)
   think(dt)
   if profile and profile.pop then profile.pop() end

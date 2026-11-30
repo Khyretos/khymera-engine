@@ -1044,6 +1044,7 @@ void ScriptModule::bindAll() {
     }
 
     bindCamera(); // camera.*: ScriptCamera.cpp
+    bindImpact(); // impact.*: ScriptImpact.cpp
     bindNesting(); // nesting and scene cameras: ScriptNesting.cpp
     bindProfile(*m_vm); // profile.*: ScriptProfile.cpp
     bindLocale(); // loc.*, subtitles.*, accessibility.*: ScriptLocale.cpp
@@ -2135,6 +2136,7 @@ struct SlowScriptFrame {
 void ScriptModule::update(const UpdateContext& ctx) {
     const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
+    updateImpact(ctx.dt);
     updateVehicles();
     for (Document& d : m_documents)
         if (d.playerScale) applyDocumentScale(d); // the player may have moved "Menu and HUD size"
@@ -2787,6 +2789,9 @@ void ScriptModule::shutdown() {
     m_rigidBreakables.reset(); // before the physics world goes
     m_buttonDoc.close();
     m_scoreDoc.close(); // the pickups' score line
+    m_linesDoc.close(); // impact.lines
+    if (m_hitStopLeft > 0.0f && m_app) m_app->setTimeScale(m_hitStopRestore); // a hit-stop cut short
+    m_hitStopLeft = 0.0f;
     if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain
     m_mistOnTerrain = false;
     m_voxels.reset();  // before the physics world goes (its jobs read the terrain: before that too)
