@@ -857,3 +857,40 @@ TEST(RigidWorld, ARollingBallSlowsDownAndStopsWhateverTheTouchMemory) {
         EXPECT_LT(glm::length(world.velocity(ball)), 0.005f) << "after 25 s, steps per frame " << ((variant & 1) + 1) << ", loose memory " << ((variant >> 1) & 1);
     }
 }
+
+// Balls removed many at once are forgotten like balls removed one by one (the list of rolling balls is walked before
+// every step), and balls made afterwards still slow down and stop.
+TEST(RigidWorld, BallsRemovedTogetherAreForgottenAndNewOnesStillStop) {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    s.maxBodies = 256;
+    khy::RigidWorld world(s);
+    khy::RigidWorld::BodyDesc floor;
+    floor.shape = khy::RigidWorld::Shape::Box;
+    floor.halfExtents = {20.0f, 0.5f, 20.0f};
+    floor.position = {0.0f, -0.5f, 0.0f};
+    floor.motion = khy::RigidWorld::Motion::Static;
+    world.add(floor);
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
+    b.radius = 0.08f;
+    b.spinLoss = 0.8f;
+    b.velocity = {1.0f, 0.0f, 0.0f};
+    khy::RigidWorld::BodyId last = khy::RigidWorld::kNoBody;
+    for (int round = 0; round < 3; ++round) {
+        std::vector<khy::RigidWorld::BodyId> balls;
+        for (int i = 0; i < 20; ++i) {
+            b.position = {0.0f, 0.081f, float(i) * 0.5f - 5.0f};
+            balls.push_back(world.add(b));
+        }
+        for (int t = 0; t < 30; ++t) world.step(1.0f / 60.0f);
+        last = balls.back();
+        balls.pop_back();
+        world.remove(std::span<const khy::RigidWorld::BodyId>(balls));
+        for (int t = 0; t < 30; ++t) world.step(1.0f / 60.0f);
+        if (round < 2) world.remove(last);
+    }
+    EXPECT_EQ(world.bodyCount(), 2u); // the floor and the last ball
+    for (int t = 0; t < 1500; ++t) world.step(1.0f / 60.0f);
+    EXPECT_LT(glm::length(world.velocity(last)), 0.005f);
+}
