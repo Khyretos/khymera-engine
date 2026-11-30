@@ -144,13 +144,17 @@ struct Entry {
     glm::vec3 forward{ 0.0f };
     glm::vec3 up{ 0.0f };
     std::vector<GripBlock> gripBlocks; // blocks the fingers stop on, besides the first grab point's handle
+    // Bones that keep still while the thing is held ("still" in the file, Kees 2026-11-30: running with a hammer made the
+    // arm fling about): they keep the holder's standing pose instead of the walk's and run's swing. Bone names as the
+    // rig names them (any spelling canonicalBoneName matches). Set in the editor (Animation Studio, Hold).
+    std::vector<std::string> stillBones;
 
     // True when the entry has the tag.
     bool hasTag(const std::string& tag) const;
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

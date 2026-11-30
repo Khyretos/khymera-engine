@@ -167,6 +167,13 @@ struct StudioState {
     bool boneAim = false;                 // the picked bone rotation's gizmo moves the bone's tip (else turns it)
     bool boneTip = false;                 // the bone was picked by its tip (else by its joint: the list, its middle)
     bool boneListScroll = false;          // the Bones list brings the picked bone's row into view once
+    // Hold in hand (Kees 2026-11-30): a thing from the scene in the copy's hand while a clip plays (a hammer while running),
+    // and which bones keep still while it is held (its interactions.json "still").
+    uint32_t holding = 0;
+    glm::mat4 holdFrom{ 1.0f };   // where the thing stood in the scene: it goes back there
+    bool stillPreview = true;     // show the still bones kept still (off: the clip as it is, to compare)
+    Pose standPose;               // the idle's first frame (else the rest pose): what still bones keep
+    const ModelData* standFor = nullptr;
 };
 
 // The points a pose uses: (name, kind, what it is for).
@@ -370,6 +377,7 @@ void EditorModule::studioClear() {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     studioStage(false);
     studioIsolate(false);
+    studioLetGo();
     if (models && s.instance) {
         models->setBoneWorldOverride(s.instance, {});
         models->remove(s.instance);
@@ -632,6 +640,7 @@ void EditorModule::studioTick() {
         }
     }
     s.bones = poseAt(*set, *s.rig, s.clip, s.time, s.loop);
+    if (s.holding && s.stillPreview) studioHoldStill(*set);
     models->setBoneWorldOverride(s.instance, s.bones);
     s.now = s.showClipping ? findBodyClipping(s.body, s.bones) : std::vector<BodyClip>{};
     // The clip's clipping, frame by frame, once per clip.
@@ -1421,6 +1430,139 @@ void EditorModule::studioEventStrip(const std::string& clipName, float rate, int
     }
 }
 
+// ---- Hold in hand: a thing in the copy's hand while a clip plays, and the bones that keep still while it is held.
+
+void EditorModule::studioLetGo() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (models && s.holding && models->instanceModel(s.holding) != 0) {
+        models->detach(s.holding);
+        models->setTransform(s.holding, s.holdFrom);
+    }
+    s.holding = 0;
+}
+
+bool EditorModule::studioHold(uint32_t thing) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.rig || !s.instance || !thing || thing == s.instance || !models->instanceModel(thing)) return false;
+    studioLetGo();
+    int hand = studioBone(*s.rig, "hand_r");
+    if (hand < 0) hand = studioBone(*s.rig, "hand_l");
+    if (hand < 0) {
+        s.note = "This body has no hand bone (hand_r or hand_l) to hold it in";
+        return false;
+    }
+    // The hand on the thing's grab point (Interactions), else on its origin.
+    glm::mat4 grip(1.0f);
+    if (const interact::Entry* e = scripts->interactionsOf(thing))
+        if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) grip = g->local();
+    s.holdFrom = models->transform(thing);
+    models->attach(thing, s.instance, hand, glm::inverse(grip));
+    s.holding = thing;
+    s.note.clear();
+    return true;
+}
+
+void EditorModule::studioHoldStill(const AnimationSet& set) {
+    StudioState& s = studio();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const interact::Entry* e = scripts ? scripts->interactionsOf(s.holding) : nullptr;
+    if (!e || e->stillBones.empty() || !s.rig) return;
+    if (s.standFor != s.rig.get()) {
+        s.standFor = s.rig.get();
+        s.standPose.clear();
+        for (size_t c = 0; c < set.clipCount(); ++c) // the idle's first frame, as the game's body keeps
+            if (set.clipName(int(c)).find("Idle") != std::string::npos) {
+                set.sample(int(c), 0.0f, true, s.standPose);
+                break;
+            }
+        if (s.standPose.empty()) s.standPose = set.restPose();
+    }
+    Pose pose;
+    set.sample(s.clip, s.time, s.loop, pose);
+    holdBonesStill(*s.rig, pose, s.standPose, e->stillBones);
+    std::vector<glm::mat4> locals;
+    poseToLocals(pose, locals);
+    s.bones = editor::modelSpaceBones(*s.rig, locals);
+}
+
+void EditorModule::studioHoldSection() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.rig) return;
+    if (s.holding && models->instanceModel(s.holding) == 0) s.holding = 0; // the thing was removed
+    if (!ui::section(tb::Hammer, "Hold in hand", s.holding != 0,
+                     "Put a thing from the scene in the copy's hand and play a clip (a run) to see how the arm carries it. Tick the "
+                     "bones that should keep still while it is held: they keep the standing pose instead of swinging. The list is the "
+                     "thing's own (Interactions \"still\"), so every copy of it and the game's player use it. Save interactions keeps it."))
+        return;
+    const bool pickedThing = m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id != s.instance && m_selected.id != s.holding &&
+                             models->instanceModel(m_selected.id) != 0;
+    gui::beginDisabled(!pickedThing);
+    if (ui::button(tb::HandGrab, "Hold the picked thing", pickedThing ? "Put the thing picked in the scene in the copy's right hand, on its grab point."
+                                                                        : "Pick a tool or weapon in the scene first."))
+        studioHold(m_selected.id);
+    gui::endDisabled();
+    if (!s.holding) {
+        gui::textDisabled("Pick the thing in the scene, then press Hold the picked thing, and play a clip such as a run.");
+        ui::endSection();
+        return;
+    }
+    gui::sameLine();
+    if (ui::button(tb::X, "Let go", "Put the thing back where it stood in the scene.")) {
+        studioLetGo();
+        ui::endSection();
+        return;
+    }
+    std::string key;
+    const interact::Entry* had = scripts->interactionsOf(s.holding, &key);
+    const std::string thing = fs::path(models->modelPath(models->instanceModel(s.holding))).stem().string();
+    gui::text("Holding %s", thing.c_str());
+    gui::checkbox("Show still bones kept still", &s.stillPreview);
+    ui::explain("Show still bones kept still", "On: the ticked bones keep the standing pose while the clip plays, as in the game. Off: the clip "
+                                               "as it is, to compare.");
+    if (key.empty()) {
+        ui::message(ui::Colour::Warn, "This thing has no asset to keep a list under: make it a prefab first.");
+        ui::endSection();
+        return;
+    }
+    ui::heading(tb::Lock, "Keep still while held");
+    const float fs = gui::fontSize();
+    gui::beginChild("##holdstill", glm::vec2(0.0f, fs * 12.0f), gui::ChildFlags::Borders);
+    std::vector<int> depth(s.rig->bones.size(), 0);
+    for (size_t b = 0; b < s.rig->bones.size(); ++b) {
+        const int p = s.rig->bones[b].parent;
+        depth[b] = p >= 0 && size_t(p) < b ? depth[size_t(p)] + 1 : 0;
+    }
+    for (size_t b = 0; b < s.rig->bones.size(); ++b) {
+        const std::string bkey = boneKey(*s.rig, int(b));
+        if (bkey.empty()) continue;
+        const std::vector<std::string> now = had ? had->stillBones : std::vector<std::string>{};
+        bool still = false;
+        for (const std::string& n : now)
+            if (boneOfKey(*s.rig, n) == int(b)) still = true;
+        gui::pushId(int(b));
+        gui::setCursorPosX(gui::cursorPosX() + float(std::min(depth[b], 24)) * fs * 0.6f);
+        if (gui::checkbox(s.rig->bones[b].name.c_str(), &still)) {
+            interact::Entry next = had ? *had : interact::Entry{};
+            std::vector<std::string> list;
+            for (const std::string& n : next.stillBones)
+                if (boneOfKey(*s.rig, n) != int(b)) list.push_back(n);
+            if (still) list.push_back(bkey);
+            next.stillBones = list;
+            studioPut(key, had ? *had : interact::Entry{}, next, std::string(still ? "keep " : "free ") + bkey);
+            had = scripts->interactionsOf(s.holding, &key);
+        }
+        gui::popId();
+    }
+    gui::endChild();
+    gui::textDisabled("Ticked bones keep still; their children follow (a still forearm carries the hand). Save interactions keeps the list.");
+    ui::endSection();
+}
+
 void EditorModule::studioPoseSection() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -1844,6 +1986,7 @@ void EditorModule::studioPanel() {
         if (!have) {
             gui::textDisabled(s.poseOn ? "Sitting on the thing (its sitting clip)." : "Pick a clip on the left, or pose it on a thing below.");
             studioPoseSection();
+            studioHoldSection();
         } else {
             const float length = set->duration(s.clip), rate = std::max(1.0f, set->sampleRate(s.clip));
             const int last = std::max(1, int(std::floor(length * rate + 0.5f)));
@@ -1944,6 +2087,7 @@ void EditorModule::studioPanel() {
             }
             gui::separator();
             studioPoseSection();
+            studioHoldSection();
             gui::separator();
             if (ui::button(tb::Photo, "Open in the Clip Viewer", "Trim it, fix bones over a frame range, set joint limits, note frames: on the same copy.")) {
                 studioHandOff(std::string(), false);

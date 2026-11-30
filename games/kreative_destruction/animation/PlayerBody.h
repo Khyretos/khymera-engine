@@ -431,6 +431,7 @@ private:
     float heldInBody(const khy::Pose& pose) const;
     khy::Pose m_preLimit;
     std::vector<int> m_rightArm;
+    std::vector<int> m_leftArm; // the same for the left arm (a left-handed hold)
     uint64_t m_carryGuardFrames = 0;
     int m_crawlBone[4] = { -2, -2, -2, -2 };
     glm::vec3 m_crawlLast[4]{}, m_crawlVel[4]{};
@@ -722,6 +723,7 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
+    khy::Pose m_standPose; // the idle's first frame: what a held thing's still bones keep (interactions.json "still")
     float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
     float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)

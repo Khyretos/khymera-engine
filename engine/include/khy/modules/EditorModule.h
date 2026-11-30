@@ -46,6 +46,7 @@ namespace interact {
 struct Entry;
 }
 
+class AnimationSet;
 class ScriptTerrain;
 class ScriptTimeline;
 class ScriptTwoD;
@@ -1364,6 +1365,10 @@ private:
     bool studioPlay(const std::string& clip);
     // Flies the free camera to the copy.
     bool studioFrame();
+    void studioHoldSection();                    // Hold in hand: a thing in the copy's hand, and its still bones
+    bool studioHold(uint32_t thing);
+    void studioLetGo();
+    void studioHoldStill(const AnimationSet& set); // the still bones of the held thing keep the standing pose
     bool studioFrameThing(uint32_t instance); // frames a model (and room for a rider on it) wherever it stands now
     // Where a new copy stands: beside the picked (or first) character.
     glm::mat4 studioPlace() const;

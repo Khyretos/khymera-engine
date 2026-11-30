@@ -386,6 +386,11 @@ std::string canonicalBoneName(const std::string& name);
 std::string boneKey(const ModelData& rig, int bone);
 // The bone a key names: boneKey's, a bone's own name, or any spelling canonicalBoneName knows; -1 for none.
 int boneOfKey(const ModelData& rig, const std::string& key);
+// Keeps some bones still (khy/Interactions.h Entry::stillBones: a held hammer's arm while running): each named bone
+// takes its turn from `still` (the standing pose) instead of `pose`, blended by `weight` (0 none .. 1 all). Names as
+// boneOfKey reads them; an unknown name is skipped. Its children follow it, so a still forearm carries the hand. Returns
+// how many bones were held.
+int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const std::vector<std::string>& bones, float weight = 1.0f);
 // The shared humanoid skeleton every rig is matched through: true for the
 // canonical names (UE mannequin style) canonicalBoneName gives a person's
 // bones: root, pelvis, spine_01..05, neck_01/02, head, and per side

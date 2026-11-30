@@ -143,6 +143,7 @@ struct PlayerBody::Held {
     float handoff = -1.0f; // s into the hand-over (-1: none, or not started)
     float handoffSeconds = 0.35f;
     int support = -1;             // D-43: the lower hand's grip (item.grips), -1 = one hand
+    std::vector<std::string> still; // bones that keep the standing pose while it is held (interactions.json "still", Kees 2026-11-30)
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
@@ -632,6 +633,9 @@ bool PlayerBody::load(khy::ModelModule& models) {
     // Task 122c: how high the idle stands (its pelvis, averaged over the loop: what the walk is measured
     // against) and how high straight legs stand (the rest pose: as tall as the walk may go).
     if (const int pelvis = boneNamed(m_rig, "pelvis"); pelvis >= 0) m_restPelvisY = khy::computeRestPose(m_rig)[static_cast<size_t>(pelvis)][3].y;
+    // The standing pose the still bones of a held thing keep (the idle's first frame, else the rest pose).
+    if (const int idle = m_set->find("Idle_Loop"); idle >= 0) m_set->sample(idle, 0.0f, true, m_standPose);
+    else m_standPose = m_set->restPose();
     if (const int idle = p.findClip("Idle_Loop"), pelvis = boneNamed(m_rig, "pelvis"); idle >= 0 && pelvis >= 0) {
         const std::vector<glm::vec3> track = m_set->boneTrack(m_rig, pelvis, idle, 31);
         float sum = 0.0f;
@@ -1729,6 +1733,7 @@ void PlayerBody::hold(khy::ModelModule::ModelId model, const glm::mat4& grip, fl
     // The grip the editor chose (Power, Pinch or Trigger fingers, and the grip blocks the fingers stop on), if the model's
     // entry in interactions.json has any (Assets view, "Where a hand holds it").
     if (interaction) khy::applyInteractionGrip(*interaction, g);
+    m_held->still = interaction ? interaction->stillBones : std::vector<std::string>{};
     m_held->item = khy::Equippable{};
     m_held->item.name = "held";
     m_held->item.slots = khy::slotBit(holdSlot());
@@ -2929,6 +2934,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         m_gripHave[0] = m_gripHave[1] = false;
     }
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
+    // Kees 2026-11-30: "if you have something in your hand, mostly you try to keep that hand still". The bones the held thing
+    // names as still (Animation Studio > Hold, interactions.json "still") keep the standing pose, not the walk's and run's
+    // swing, as it comes up into the hand; a swing (strike, two-handed) moves them as it must.
+    if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && !m_standPose.empty())
+        khy::holdBonesStill(m_rig, pose, m_standPose, m_held->still, m_held->raise);
     poseHeld(loco, pose);
     const bool heldBefore = m_held->model != 0;
     // Task 122: reach, pick up, squeeze, balance, slope lean, wall touch, look.
@@ -3041,7 +3051,12 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands && !carrying &&
                         !pinnedOne);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
-    if (carryGuard) m_preLimit = pose;
+    // Kees 2026-11-30 (the PC run: the claw hammer's arm flailed 24 cm on average, 65 cm at most, when running): the limits
+    // held back the hold's arm against the run clip's arm swing, so the swing leaked through and the carry guard then
+    // snapped it back. A thing held in one hand is a contact like a pinned tool: that arm takes the hold's pose, the limits
+    // keep the rest of the body.
+    const bool heldOne = m_held->model && m_held->support < 0 && !m_held->stowed && !m_strike && m_limiter.settings().on;
+    if (carryGuard || heldOne) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);
     if (m_limiter.settings().on && m_limiter.stats().limited > 0 && m_ik.guardHands(m_rig, pose, bodyToWorld) > 0.0f)
         m_limiter.track(m_player->pose(), pose);
@@ -3049,17 +3064,24 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // solver keeps the carried thing out of the body, then the limits slowed that arm and it
     // lagged back in. A held thing in the body wins over the limit, like a hand on a contact:
     // the carrying arm takes the solver's pose and the limits start again from there.
-    if (carryGuard && m_limiter.stats().limited > 0 && heldInBody(pose) > 0.003f) {
-        if (m_rightArm.empty()) {
-            const int top = boneNamed(m_rig, "upperarm_r");
-            for (size_t b = 0; b < m_rig.bones.size(); ++b)
+    auto armOf = [this](int side) -> const std::vector<int>& { // the upper arm and every bone under it, per side
+        std::vector<int>& arm = side == 0 ? m_leftArm : m_rightArm;
+        if (arm.empty()) {
+            const int top = boneNamed(m_rig, side == 0 ? "upperarm_l" : "upperarm_r");
+            for (size_t b = 0; top >= 0 && b < m_rig.bones.size(); ++b)
                 for (int a = static_cast<int>(b); a >= 0; a = m_rig.bones[static_cast<size_t>(a)].parent)
                     if (a == top) {
-                        m_rightArm.push_back(static_cast<int>(b));
+                        arm.push_back(static_cast<int>(b));
                         break;
                     }
         }
-        for (const int b : m_rightArm) pose[static_cast<size_t>(b)] = m_preLimit[static_cast<size_t>(b)];
+        return arm;
+    };
+    if (heldOne && m_limiter.stats().limited > 0) {
+        for (const int b : armOf(m_holdSide == 0 ? 0 : 1)) pose[static_cast<size_t>(b)] = m_preLimit[static_cast<size_t>(b)];
+        m_limiter.track(m_player->pose(), pose);
+    } else if (carryGuard && m_limiter.stats().limited > 0 && heldInBody(pose) > 0.003f) {
+        for (const int b : armOf(1)) pose[static_cast<size_t>(b)] = m_preLimit[static_cast<size_t>(b)];
         m_limiter.track(m_player->pose(), pose);
         ++m_carryGuardFrames;
     }

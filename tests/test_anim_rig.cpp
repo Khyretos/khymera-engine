@@ -1395,3 +1395,24 @@ TEST(AnimRig, BoneKeysTellSameNamedBonesApart) {
     EXPECT_EQ(boneOfKey(m, "nope"), -1);
     EXPECT_EQ(boneKey(m, 7), "");
 }
+
+// Kees 2026-11-30: running with the hammer flung the arm about. The still bones keep the standing pose's turn, the
+// others the run's; half the weight is half way; a name the rig lacks is skipped.
+TEST(AnimRig, StillBonesKeepTheStandingTurn) {
+    ModelData m;
+    m.bones.push_back(bone("Root", -1, glm::mat4(1.0f)));
+    m.bones.push_back(bone("upperarm_r", 0, at(0.2f, 1.4f, 0.0f)));
+    m.bones.push_back(bone("lowerarm_r", 1, at(0.3f, 0.0f, 0.0f)));
+    const glm::quat swing = glm::angleAxis(glm::radians(60.0f), glm::vec3(1, 0, 0));
+    Pose run(3), stand(3);
+    for (khy::BoneTRS& b : run) b.r = swing;
+    EXPECT_EQ(holdBonesStill(m, run, stand, { "UpperArm_R", "lowerarm_r", "no_such_bone" }), 2);
+    EXPECT_NEAR(glm::angle(run[1].r), 0.0f, 1e-4f);
+    EXPECT_NEAR(glm::angle(run[2].r), 0.0f, 1e-4f);
+    EXPECT_NEAR(glm::angle(run[0].r), glm::radians(60.0f), 1e-4f); // not listed: the run's own
+    Pose half(3);
+    for (khy::BoneTRS& b : half) b.r = swing;
+    holdBonesStill(m, half, stand, { "upperarm_r" }, 0.5f);
+    EXPECT_NEAR(glm::angle(half[1].r), glm::radians(30.0f), 1e-3f);
+    EXPECT_EQ(holdBonesStill(m, half, stand, { "upperarm_r" }, 0.0f), 0);
+}
