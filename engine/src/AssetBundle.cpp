@@ -24,7 +24,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr char kHead[8] = { 'K', 'K', 'E', 'P', 'A', 'C', 'K', '1' };
+constexpr char kHead[8] = { 'K', 'H', 'Y', 'P', 'A', 'C', 'K', '1' };
 constexpr size_t kHeadBytes = sizeof(kHead) + 16;
 
 std::string utf8(const fs::path& p) {
