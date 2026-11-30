@@ -1,0 +1,193 @@
+-- building_shed.lua: the garden shed built from separate Synty pieces placed one by one (Kees 2026-11-30: "every plank,
+-- post, corrugated sheet, hinge and lock is its own piece with its own material, so what you see is exactly what breaks
+-- and bends, with no swap to boxes on the first hit").
+--
+-- Each part of the breakable structure wears its own model (breakable.structure part.model): posts, plates and the
+-- ridge are POLYGON_Construction SM_Prop_Beam_01, the wall boards and the door's planks SM_Prop_Plank_01, the roof
+-- SM_Prop_Iron_Sheet_01/02, the padlock POLYGON_BattleRoyale SM_Prop_Padlock_01. The hinges and the handle exist only
+-- inside the combined POLYGON_Town SM_Bld_GardenShed_01, so they are cut out of it (part.cut): the part keeps the
+-- shed's triangles inside its box. Sizes follow that shed (2.3 x 2.5 m, walls 2 m, ridge 2.7 m, door 0.92 x 1.95 m).
+--
+-- How it holds together: posts stand on the slab (anchored), plates and the ridge beam lie on the posts, the boards are
+-- nailed to the posts they cross (bonded where they touch, nails in shared.hut.nails), the roof sheets are screwed to
+-- the side plates and the ridge (joins), the hinges hold the door to its post and the padlock locks it to the other.
+--
+-- shared.modularShedParts() -> parts, nails, or nil + why when a piece's pack isn't installed (the caller falls back).
+-- Turn it off for a run: KHY_OPTION_SHED=cut (the old shed cut into boxes) or KHY_OPTION_HUT_MODEL=none (plank hut).
+
+local B = shared.balance
+B.shed = B.shed or {
+  width = 2.30,       -- m, x: outside of the corner posts
+  depth = 2.46,       -- m, z
+  wall = 2.00,        -- m, the side walls' top (the plates' top)
+  ridge = 2.66,       -- m, the ridge beam's top
+  post = 0.17,        -- m, a post's and a plate's square
+  board = { height = 0.24375, thick = 0.05, gap = 0.004 }, -- the boards: 8 rows up to the door's top
+  door = { left = -0.447, right = 0.475, top = 1.95, planks = 3 },
+  roof = { overhang = 0.18, sheet = 0.85, thick = 0.08 },
+  chunk = 0.3,        -- m, the size a board breaks into
+  nailsPerEnd = 1,
+  screwsPerSheet = 2,
+  models = {
+    beam = "POLYGON_Construction/SM_Prop_Beam_01",
+    plank = "POLYGON_Construction/SM_Prop_Plank_01",
+    sheets = { "POLYGON_Construction/SM_Prop_Iron_Sheet_01", "POLYGON_Construction/SM_Prop_Iron_Sheet_02" },
+    padlock = "POLYGON_BattleRoyale/SM_Prop_Padlock_01",
+    shed = "POLYGON_Town/SM_Bld_GardenShed_01", -- hinges and handle are cut out of it
+  },
+}
+local S = B.shed
+
+local function cross(a, b) return Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) end
+local function norm(v) local l = math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z); return l > 1e-9 and v * (1 / l) or v end
+
+function shared.modularShedParts()
+  local M = {}
+  for k, name in pairs({ beam = S.models.beam, plank = S.models.plank, padlock = S.models.padlock, shed = S.models.shed,
+                         sheet1 = S.models.sheets[1], sheet2 = S.models.sheets[2] }) do
+    M[k] = models.load(name)
+    if not M[k] then return nil, "no model " .. name .. " (is its Synty pack installed?)" end
+  end
+  local parts, nails = {}, {}
+  local function add(p) parts[#parts + 1] = p; return #parts end
+  local function nail(pos, plank, out, kind) nails[#nails + 1] = { pos = pos, plank = plank, out = out, kind = kind or "nail" } end
+  local hw, hd, P, T = S.width / 2, S.depth / 2, S.post, S.board.thick
+  local X, Y, Z = Vec(1, 0, 0), Vec(0, 1, 0), Vec(0, 0, 1)
+
+  -- A beam standing up from lo to hi (y), square P, centred at x, z.
+  local function post(x, z, lo, hi, sx, sz)
+    return add({ pos = Vec(x, (lo + hi) / 2, z), size = Vec(sx or P, sz or P, hi - lo), right = X, up = Z,
+                 material = "wood", chunk = 0, grain = "z", model = M.beam, anchor = lo < 0.01 })
+  end
+  -- A beam lying along `dir` (X or Z), its middle at c, length len.
+  local function beam(c, dir, len, sy)
+    if dir == Z then return add({ pos = c, size = Vec(P, sy or P, len), material = "wood", chunk = 0, grain = "z", model = M.beam }) end
+    return add({ pos = c, size = Vec(P, sy or P, len), right = Z * -1, up = Y, material = "wood", chunk = 0, grain = "x", model = M.beam })
+  end
+  -- A board: its length along `run` (X or Z) from a to b, its face out along `out`, rows bottom y0 .. y1.
+  local function board(run, a, b, y0, y1, plane, out)
+    local len, mid = b - a, (a + b) / 2
+    local c = run == X and Vec(mid, (y0 + y1) / 2, plane) or Vec(plane, (y0 + y1) / 2, mid)
+    -- the plank's own x (its length) along run, its y (thickness) out of the wall, its z (width) up
+    return add({ pos = c, size = Vec(len, T, y1 - y0), right = run, up = out, material = "cladding", chunk = S.chunk,
+                 grain = "x", model = M.plank })
+  end
+
+  -- Posts: four corners, two beside the door, the gable posts under the ridge.
+  local cx, cz = hw - P / 2, hd - P / 2
+  local corners = {}
+  for _, sx in ipairs({ -1, 1 }) do
+    for _, sz in ipairs({ -1, 1 }) do corners[#corners + 1] = { id = post(sx * cx, sz * cz, 0, S.wall - P), x = sx * cx, z = sz * cz } end
+  end
+  local dL, dR = S.door.left, S.door.right
+  local doorPostL = post(dL - P / 2 + 0.04, cz, 0, S.wall - P)
+  local doorPostR = post(dR + P / 2 - 0.04, cz, 0, S.wall - P)
+  -- Plates on top of the posts all round (the sides run past the ends, the front and back sit between them).
+  local plateSide = {}
+  for _, sx in ipairs({ -1, 1 }) do plateSide[sx] = beam(Vec(sx * cx, S.wall - P / 2, 0), Z, S.depth) end
+  local plateFront = beam(Vec(0, S.wall - P / 2, cz), X, S.width - 2 * P)
+  local plateBack = beam(Vec(0, S.wall - P / 2, -cz), X, S.width - 2 * P)
+  -- The ridge beam on two gable posts (front and back), out over the gables like the roof.
+  local ridgeLen = S.depth + 2 * S.roof.overhang
+  local ridge = beam(Vec(0, S.ridge - P / 2, 0), Z, ridgeLen)
+  local gablePost = {}
+  for _, sz in ipairs({ -1, 1 }) do gablePost[sz] = post(0, sz * cz, S.wall, S.ridge - P) end
+
+  -- Walls: boards outside the posts, nailed to every post they cross. The front has the door's gap.
+  local bh, gap = S.board.height, S.board.gap
+  local rows = math.ceil(S.wall / bh - 1e-6)
+  local function nailTo(id, run, plane, out, y0, y1, postsAt)
+    for _, at in ipairs(postsAt) do
+      for k = 1, S.nailsPerEnd do
+        local y = y0 + (y1 - y0) * k / (S.nailsPerEnd + 1)
+        nail(run == X and Vec(at, y, plane + out.z * T / 2) or Vec(plane + out.x * T / 2, y, at), id, out)
+      end
+    end
+  end
+  local edge = hw + T -- the front and back boards run over the side boards' ends
+  for r = 0, rows - 1 do
+    local y0, y1 = r * bh + gap / 2, math.min(S.wall, (r + 1) * bh) - gap / 2
+    for _, sz in ipairs({ -1, 1 }) do
+      local plane, out = sz * (hd + T / 2), Z * sz
+      if sz == 1 and y1 <= S.door.top then
+        nailTo(board(X, -edge, dL - 0.002, y0, y1, plane, out), X, plane, out, y0, y1, { -cx, dL - P / 2 + 0.04 })
+        nailTo(board(X, dR + 0.002, edge, y0, y1, plane, out), X, plane, out, y0, y1, { dR + P / 2 - 0.04, cx })
+      else
+        nailTo(board(X, -edge, edge, y0, y1, plane, out), X, plane, out, y0, y1, { -cx, cx })
+      end
+    end
+    for _, sx in ipairs({ -1, 1 }) do
+      local plane, out = sx * (hw + T / 2), X * sx
+      nailTo(board(Z, -hd, hd, y0, y1, plane, out), Z, plane, out, y0, y1, { -cz, cz })
+    end
+  end
+  -- Gables: rows above the walls, each as wide as the roof line allows at its top, nailed to the gable post.
+  local pitch = (S.ridge - S.wall) / (hw - P / 2)
+  local y = S.wall
+  while true do
+    local y0, y1 = y + gap / 2, y + bh - gap / 2
+    local half = (S.ridge - y1) / pitch - 0.01 -- under the roof sheets' underside
+    if half < 0.12 then break end
+    for _, sz in ipairs({ -1, 1 }) do
+      local plane, out = sz * (hd + T / 2), Z * sz
+      nailTo(board(X, -half, half, y0, y1, plane, out), X, plane, out, y0, y1, { 0 })
+    end
+    y = y + bh
+  end
+
+  -- The door: upright planks side by side in front of the gap (bonded to each other where they touch), hung on three
+  -- hinges cut out of the Synty shed, its handle cut out too, and a padlock to the left post.
+  local dz = hd + T + 0.002 -- the door's back, 2 mm off the posts (not bonded to them: only the hinges hold it)
+  local n, w = S.door.planks, (dR - dL) / S.door.planks
+  local doorPlanks = {}
+  for k = 0, n - 1 do
+    local x = dL + (k + 0.5) * w
+    doorPlanks[#doorPlanks + 1] = add({ pos = Vec(x, 0.06 + (S.door.top - 0.08) / 2, dz + T / 2), size = Vec(S.door.top - 0.08, T, w),
+      right = Y, up = Z, material = "cladding", chunk = S.chunk, grain = "x", model = M.plank })
+  end
+  -- The Synty shed's door face is at z 1.186 in its own space and its bounds' middle at y 1.39: moved so that its door
+  -- face lies on ours, its hinges and handle land on our door.
+  local face = dz + T
+  local shedAt = Vec(0, 1.39, face - 1.186)
+  local function cutOut(lo, hi, material, joins)
+    local size = Vec(math.max(hi.x - lo.x, 0.05), math.max(hi.y - lo.y, 0.05), math.max(hi.z - lo.z, 0.05))
+    local c = Vec((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, face + size.z / 2)
+    return add({ pos = c, size = size, material = material, chunk = 0, model = M.shed, cut = { pos = shedAt, right = X, up = Y },
+                 joins = joins, joinArea = 0.002 })
+  end
+  for _, hy in ipairs({ 0.330, 1.057, 1.763 }) do -- the shed's three hinge straps (islands 24-26), joined to the door post
+    cutOut(Vec(0.181, hy - 0.085, 0), Vec(dR + 0.002, hy + 0.085, 0), "steel", { doorPostR })
+  end
+  cutOut(Vec(-0.436, 1.0, 0), Vec(-0.136, 1.082, 0), "steel") -- the handle (island 23)
+  -- the padlock on the door's left edge, locked to the left post
+  local lockSize = Vec(0.07, 0.186, 0.122)
+  add({ pos = Vec(dL + 0.04, 1.25, face + lockSize.z / 2), size = lockSize, material = "steel", chunk = 0, model = M.padlock,
+        joins = { doorPostL }, joinArea = 0.002 })
+
+  -- The roof: corrugated sheets on each slope, screwed to the side plate and the ridge.
+  local run = hw + S.roof.overhang -- from the ridge's middle out past the wall
+  local drop = (S.ridge - S.wall) * run / (hw - P / 2)
+  local slope = math.sqrt(run * run + drop * drop)
+  local length = S.depth + 2 * S.roof.overhang
+  local count = math.max(1, math.floor(length / S.roof.sheet + 0.5))
+  local sw = length / count
+  for _, side in ipairs({ -1, 1 }) do
+    local down = norm(Vec(side * run, -drop, 0))
+    local normal = norm(cross(Z, down)); if normal.y < 0 then normal = normal * -1 end
+    local top = Vec(0, S.ridge, 0)
+    for k = 0, count - 1 do
+      local z = -length / 2 + (k + 0.5) * sw
+      local at = top + down * (slope / 2 + 0.02) + normal * (S.roof.thick / 2) + Vec(0, 0, z) -- (2 cm off the other slope's)
+      -- the sheet's own x (its width, the corrugations) along the ridge, y up off the roof, z down the slope
+      local id = add({ pos = at, size = Vec(sw - gap, S.roof.thick, slope - 0.04), right = Z, up = normal, material = "sheet_steel",
+        chunk = 0, grain = "z", model = (k % 2 == 0) and M.sheet1 or M.sheet2, joins = { plateSide[side], ridge }, joinArea = 0.01 })
+      local t = (hw - P / 2) / run
+      for j = 1, S.screwsPerSheet do
+        local zz = z + (j - (S.screwsPerSheet + 1) / 2) * (sw / S.screwsPerSheet)
+        nail(top + down * (slope * t) + Vec(0, 0, zz) + normal * S.roof.thick, id, normal, "screw")
+        nail(top + down * 0.05 + Vec(0, 0, zz) + normal * S.roof.thick, id, normal, "screw")
+      end
+    end
+  end
+  return parts, nails
+end

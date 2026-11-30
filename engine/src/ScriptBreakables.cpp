@@ -22,6 +22,8 @@
 #include <lua.h>
 
 #include <nlohmann/json.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <climits>
@@ -287,6 +289,103 @@ std::vector<BreakableOwnTriangle> modelInsidePiece(const BreakableLook& look, co
         }
         for (size_t i = 1; i + 1 < poly.size(); ++i) out.push_back({ { poly[0], poly[i], poly[i + 1] }, uint32_t(t / 3) });
     }
+    return out;
+}
+
+// A part's model placed where it stands in the structure, kept only inside the part's box (breakable.structure part.cut).
+struct PartCut {
+    bool on = false;
+    glm::mat4 place{1.0f};
+};
+
+// One look for a structure whose parts each have a model (breakable.structure part.model): each part's model fitted into
+// its box (its size along the part's turned axes; the model's own x, y, z go along the part's right, up and their cross)
+// and moved to its place, all in the structure's own space, after the whole structure's model if it has one. The
+// pieces then draw it as they draw one model: whole while nothing has broken, each piece its share once it has.
+std::shared_ptr<const BreakableLook> mergedPartLook(const BreakableLook* whole, const std::vector<StructurePart>& parts,
+                                                    const std::vector<std::shared_ptr<const BreakableLook>>& partModels,
+                                                    const std::vector<PartCut>& cuts) {
+    auto out = std::make_shared<BreakableLook>();
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    const auto textureIndex = [&](const BreakableLook& from, uint16_t t) -> uint16_t {
+        if (t == 0 || size_t(t) > from.textures.size()) return 0;
+        const std::string& name = from.textures[size_t(t) - 1];
+        const auto it = std::find(out->textures.begin(), out->textures.end(), name);
+        if (it != out->textures.end()) return uint16_t(it - out->textures.begin() + 1);
+        out->textures.push_back(name);
+        return uint16_t(out->textures.size());
+    };
+    // keep (a cut): only what lies inside this box (the part's, in the structure's space), each triangle clipped to it.
+    struct Keep { glm::vec3 centre; glm::quat rotation; glm::vec3 half; };
+    const auto add = [&](const BreakableLook& from, const glm::mat4& place, const Keep* keep) {
+        const glm::mat3 normals = glm::transpose(glm::inverse(glm::mat3(place)));
+        const bool pictured = from.pictured();
+        std::vector<std::pair<glm::vec3, glm::vec2>> poly, next;
+        for (size_t t = 0; t + 2 < from.corners.size(); t += 3) {
+            Vertex v[3];
+            for (int k = 0; k < 3; ++k) {
+                v[k] = from.corners[t + size_t(k)];
+                v[k].position = glm::vec3(place * glm::vec4(v[k].position, 1.0f));
+                const glm::vec3 n = normals * v[k].normal;
+                v[k].normal = glm::dot(n, n) > 1e-12f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f);
+            }
+            poly.clear();
+            for (int k = 0; k < 3; ++k) poly.emplace_back(v[k].position, pictured ? from.uv[t + size_t(k)] : glm::vec2(0.0f));
+            if (keep) { // Sutherland-Hodgman against the box's six faces (2 mm slack: a hinge's face on the wall comes along)
+                const glm::mat3 axes = glm::mat3_cast(keep->rotation);
+                for (int a = 0; a < 3 && poly.size() >= 3; ++a)
+                    for (float sign : { 1.0f, -1.0f }) {
+                        const glm::vec3 n = axes[a] * sign;
+                        const float d = glm::dot(n, keep->centre) + keep->half[a] + 0.002f;
+                        next.clear();
+                        for (size_t i = 0; i < poly.size(); ++i) {
+                            const auto& u = poly[i];
+                            const auto& w = poly[(i + 1) % poly.size()];
+                            const float du = glm::dot(n, u.first) - d, dw = glm::dot(n, w.first) - d;
+                            if (du <= 0.0f) next.push_back(u);
+                            if ((du <= 0.0f) != (dw <= 0.0f)) {
+                                const float s = du / (du - dw);
+                                next.emplace_back(u.first + (w.first - u.first) * s, u.second + (w.second - u.second) * s);
+                            }
+                        }
+                        poly.swap(next);
+                        if (poly.size() < 3) break;
+                    }
+                if (poly.size() < 3) continue;
+            }
+            const uint16_t tex = pictured ? textureIndex(from, from.triangleTexture[t / 3]) : uint16_t(0);
+            const glm::vec3 tint = t / 3 < from.triangleTint.size() ? from.triangleTint[t / 3] : glm::vec3(1.0f);
+            for (size_t i = 1; i + 1 < poly.size(); ++i)
+                for (size_t k : { size_t(0), i, i + 1 }) {
+                    Vertex x = v[0];
+                    x.position = poly[k].first;
+                    lo = glm::min(lo, x.position);
+                    hi = glm::max(hi, x.position);
+                    out->corners.push_back(x);
+                    out->uv.push_back(poly[k].second);
+                    if (k == i + 1) {
+                        out->triangleTexture.push_back(tex);
+                        out->triangleTint.push_back(tint);
+                    }
+                }
+        }
+    };
+    if (whole) add(*whole, glm::mat4(1.0f), nullptr);
+    for (size_t i = 0; i < parts.size() && i < partModels.size(); ++i) {
+        const BreakableLook* m = partModels[i].get();
+        if (!m) continue;
+        if (i < cuts.size() && cuts[i].on) {
+            const Keep keep{ parts[i].centre, parts[i].rotation, parts[i].size * 0.5f };
+            add(*m, cuts[i].place, &keep);
+            continue;
+        }
+        const glm::vec3 fit = parts[i].size / glm::max(m->size, glm::vec3(1e-4f));
+        add(*m, glm::translate(glm::mat4(1.0f), parts[i].centre) * glm::mat4_cast(parts[i].rotation) * glm::scale(glm::mat4(1.0f), fit), nullptr);
+    }
+    if (out->corners.empty()) return nullptr;
+    out->size = hi - lo;
+    out->centre = glm::vec3(0.0f); // the structure's own space: its corners are where its parts are
+    if (whole) out->asset = whole->asset;
     return out;
 }
 
@@ -682,6 +781,11 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         // Materials in the order the parts first name them.
         std::vector<RigidFracture::Material> materials;
         std::vector<StructurePart> parts;
+        // model = the id models.load gave, per part: that part is drawn as this model (a Synty plank, post or iron sheet)
+        // fitted into its box along its turned axes, and each piece it breaks into shows the model's own triangles inside
+        // it. A structure built from separate models looks the same whole and broken: no swap to boxes (KD shed, 2026-11-30).
+        std::vector<std::shared_ptr<const BreakableLook>> partModels;
+        std::vector<PartCut> partCuts;
         for (lua_Integer i = 1; i <= n; ++i) {
             lua_rawgeti(L, partsAt, i);
             if (!lua_istable(L, -1)) return luaL_error(L, "breakable.structure: part %d is not a table", int(i));
@@ -737,6 +841,33 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 }
             lua_pop(L, 1);
             part.joinArea = std::clamp(ScriptVM::fieldNumber(L, t, "joinArea", part.joinArea), 1e-5f, 10.0f);
+            lua_getfield(L, t, "model");
+            std::shared_ptr<const BreakableLook> partModel;
+            if (!lua_isnil(L, -1)) {
+                if (!lua_isnumber(L, -1)) return luaL_error(L, "breakable.structure: part %d model must be the id models.load gave", int(i));
+                if (modelLook) partModel = modelLook(static_cast<long long>(lua_tointeger(L, -1)));
+                if (!partModel) return luaL_error(L, "breakable.structure: part %d model %d is not a loaded model", int(i), int(lua_tointeger(L, -1)));
+            }
+            lua_pop(L, 1);
+            // cut = { pos, right, up }: the model is not fitted into the box but stands where it does in the
+            // structure (its bounds' middle at pos, its own x and y along right and up, its own size), and the part
+            // keeps only the triangles inside its box: a hinge or a handle cut out of a whole Synty shed.
+            PartCut cut;
+            lua_getfield(L, t, "cut");
+            if (lua_istable(L, -1)) {
+                const int ct = lua_gettop(L);
+                if (!partModel) return luaL_error(L, "breakable.structure: part %d has cut but no model", int(i));
+                const glm::vec3 r = ScriptVM::fieldVec3(L, ct, "right", glm::vec3(1.0f, 0.0f, 0.0f));
+                const glm::vec3 u0 = ScriptVM::fieldVec3(L, ct, "up", glm::vec3(0.0f, 1.0f, 0.0f));
+                if (glm::length(r) < 1e-6f || glm::length(glm::cross(r, u0)) < 1e-6f)
+                    return luaL_error(L, "breakable.structure: part %d cut right and up must be two different directions", int(i));
+                const glm::vec3 x = glm::normalize(r), z = glm::normalize(glm::cross(x, u0)), y = glm::cross(z, x);
+                cut.on = true;
+                cut.place = glm::translate(glm::mat4(1.0f), ScriptVM::fieldVec3(L, ct, "pos", glm::vec3(0.0f))) * glm::mat4(glm::mat3(x, y, z));
+            }
+            lua_pop(L, 1);
+            partCuts.push_back(cut);
+            partModels.push_back(std::move(partModel));
             parts.push_back(part);
             lua_pop(L, 1);
         }
@@ -754,6 +885,9 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pop(L, 1);
         if (model)
             for (StructurePart& part : parts) part.centre -= model->centre; // around the model's middle, as its corners are
+        const bool wholeModel = model != nullptr;
+        if (std::any_of(partModels.begin(), partModels.end(), [](const auto& pm) { return pm != nullptr; }))
+            model = mergedPartLook(model.get(), parts, partModels, partCuts);
         StructureOptions so;
         so.cell = std::clamp(ScriptVM::fieldNumber(L, 1, "cell", 0.1f), 0.03f, 0.5f);
         so.maxPiecesPerPart = 64;
@@ -784,6 +918,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 if (i.id == id) {
                     i.model = model;
                     i.modelScale = glm::vec3(1.0f);
+                    for (const auto& pm : partModels) i.partModelled.push_back(pm ? 1 : wholeModel ? 0 : 2);
                 }
         if (!id) {
             lua_pushnil(L);
@@ -1510,7 +1645,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
         const bool split = im.version != version;
         im.version = version;
         // A box with a model is its model while it is whole (one body), its pieces once it breaks.
-        const bool asModel = item.model && m_rigid.bodyCount(item.id) <= 1;
+        // (Part models: each piece is always its own share of its part's model, so whole and broken look the same.)
+        const bool asModel = item.model && item.partModelled.empty() && m_rigid.bodyCount(item.id) <= 1;
         if (asModel != im.wasModel) {
             im.wasModel = asModel;
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f)); // everything drawn again
@@ -1569,7 +1705,16 @@ unsigned ScriptBreakables::refreshMeshes() const {
             uint32_t from = c;
             while (from >= item.chunkColors.size() && f->chunks[from].parent < from) from = f->chunks[from].parent;
             const glm::vec3 color = from < item.chunkColors.size() ? item.chunkColors[from] : item.color;
-            const BreakableLook* look = textured && item.model && !item.glass && item.model->pictured() ? item.model.get() : nullptr;
+            // A structure with part models (part.model): a piece of a modelled part shows only that model's triangles inside
+            // it (and its broken faces), never its box; a piece of a part without one is plain, as with no model at all.
+            uint8_t partKind = 0;
+            if (!item.partModelled.empty()) {
+                uint32_t orig = c;
+                while (orig >= f->partOfChunk.size() && f->chunks[orig].parent < orig) orig = f->chunks[orig].parent;
+                if (orig < f->partOfChunk.size() && f->partOfChunk[orig] < item.partModelled.size()) partKind = item.partModelled[f->partOfChunk[orig]];
+            }
+            const bool ownModelOnly = partKind == 1;
+            const BreakableLook* look = textured && item.model && !item.glass && item.model->pictured() && partKind != 2 ? item.model.get() : nullptr;
             // Insides a little deeper than the outside, like a broken stone or plank. A pictured model's cut faces take
             // what it is made of: its nearest surface may be a pipe's black-painted bore, and concrete breaks grey.
             const MaterialInfo* madeOf = look ? library.find(materialOfPiece(item, *f, c)) : nullptr;
@@ -1638,7 +1783,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                         }
                     }
                 }
-                for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+                for (size_t i = 0; !ownModelOnly && i + 2 < faces.size(); i += 3) {
                     const uint32_t t = source[i / 3];
                     const uint8_t slot = look->triangleTexture[t] ? textureSlot(look->textures[size_t(look->triangleTexture[t]) - 1]) : uint8_t(0);
                     if (!slot) {
