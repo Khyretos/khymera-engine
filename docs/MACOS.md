@@ -44,7 +44,7 @@ makes `dist/KK Demo.app`:
 | `Contents/Frameworks/libMoltenVK.dylib` | Vulkan, from the SDK or Homebrew (`--moltenvk` picks another) |
 | `Contents/Frameworks/*.dylib` | the build's own libraries (RmlUi, spdlog), found through the `@executable_path/../Frameworks` rpath |
 | `Contents/Resources/` | shaders, assets, scripts: everything `bin/` holds but programs. `SDL_GetBasePath()` points the game here |
-| `Contents/Resources/AppIcon.icns` | `games/<game>/icon.icns`, else the engine's (`assets/branding/kk-engine.icns`) |
+| `Contents/Resources/AppIcon.icns` | `games/<game>/icon.icns`, else the engine's (`assets/branding/khymera-engine.icns`) |
 | `Contents/Info.plist` | name, id (`com.kreativekompas.<game>`), version, macOS 11+, microphone text for voice chat |
 
 The script signs the bundle ad hoc (`codesign -s -`): enough to start on

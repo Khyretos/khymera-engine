@@ -105,4 +105,4 @@ space the fighters to that, and check which way the model faces in its own file.
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 28 at 484c4165 (3087 pass, 0 warnings): the sparring partner faces you, blades meet bodies and dropped weapons rest on the floor. Videos /media/development/Software/kk-engine/showcase/3d-gameplay/task175b/. Open: the Polytope weapons are not picked up yet (task 202).
+Merged in PC batch 28 at 484c4165 (3087 pass, 0 warnings): the sparring partner faces you, blades meet bodies and dropped weapons rest on the floor. Videos /media/development/Software/khymera-engine/showcase/3d-gameplay/task175b/. Open: the Polytope weapons are not picked up yet (task 202).

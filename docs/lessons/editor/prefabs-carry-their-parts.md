@@ -73,4 +73,4 @@ a place in the model's space, which scripts ask for by name.
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 28 at 484c4165: prefabs carry their lights, effects, sounds, sockets and origins; editor audit 39/39. Picture /media/development/Software/kk-engine/showcase/editor/task158-5/prefab-inspector.png.
+Merged in PC batch 28 at 484c4165: prefabs carry their lights, effects, sounds, sockets and origins; editor audit 39/39. Picture /media/development/Software/khymera-engine/showcase/editor/task158-5/prefab-inspector.png.

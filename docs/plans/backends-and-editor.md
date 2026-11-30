@@ -4,9 +4,9 @@ Written 2026-10-18 from Kees's questions in the project chat. Nothing here
 starts before every row in [GAPS.md](../GAPS.md) is closed: OpenGL and
 the editor come after the gaps, in that order.
 
-## 1. RHI, NVRHI, miniaudio, GLFW: what kk-engine has
+## 1. RHI, NVRHI, miniaudio, GLFW: what khymera-engine has
 
-| Library | In kk-engine? | Verdict |
+| Library | In khymera-engine? | Verdict |
 |---|---|---|
 | **miniaudio** (public domain / MIT-0) | Yes, 0.11.22, behind `AudioModule` and `VoiceModule` | Already used; nothing to add |
 | **GLFW** (zlib) | No: SDL 3.4 (zlib) does windows, input, gamepads, touch, Android and audio devices | Not needed; GLFW only does windows and input, and SDL does more of both |

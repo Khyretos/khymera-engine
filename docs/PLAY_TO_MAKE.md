@@ -188,7 +188,7 @@ mode is built to work with all three.
 
 ### On an iPhone
 
-There is no iOS build yet ([#56](https://github.com/Khyretos/kk-engine/issues/56)): the renderer needs MoltenVK
+There is no iOS build yet ([#56](https://github.com/Khyretos/khymera-engine/issues/56)): the renderer needs MoltenVK
 (Vulkan on Metal), the build needs a Mac or GitHub's macOS runners, and
 installing needs Xcode with an Apple ID or TestFlight. Jolt runs there,
 so the bat and ragdolls would too; FEMFX (breakables, the thrown ball) is
@@ -336,6 +336,6 @@ Yes. Most of the hard parts already exist:
 
 ## Next
 
-- Simple: [#32](https://github.com/Khyretos/kk-engine/issues/32)
-- Intermediate (node graph): [#33](https://github.com/Khyretos/kk-engine/issues/33)
-- Advanced (play blocks in Lua): [#34](https://github.com/Khyretos/kk-engine/issues/34)
+- Simple: [#32](https://github.com/Khyretos/khymera-engine/issues/32)
+- Intermediate (node graph): [#33](https://github.com/Khyretos/khymera-engine/issues/33)
+- Advanced (play blocks in Lua): [#34](https://github.com/Khyretos/khymera-engine/issues/34)

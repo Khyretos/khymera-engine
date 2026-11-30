@@ -88,7 +88,7 @@ Online (needs two PCs, or two copies on one PC)
 
 ## 2. Showcase — `./games/khy_demo`
 
-*Threads: Continue kk-engine work, Lava station and wall run, Idle and
+*Threads: Continue khymera-engine work, Lava station and wall run, Idle and
 walk flicker, Networking v2, Game saves and voice polish, Assets, logo
 intro and banner.*
 
@@ -141,7 +141,7 @@ Build mode (F2)
 ## 4. Physics — `./demos/physics_demo`
 
 *Threads: Fracture interior fill, Physics bridge leftovers, Continue
-kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
+khymera-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 - [ ] Every scene button spawns its scene on the floor (nothing mid-air).
 - [ ] Glass shatters into shards, brick into chunks, rubber bounces, iron dents.
@@ -153,7 +153,7 @@ kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 ## 5. Melt — `./demos/melt_demo`
 
-*Thread: Continue kk-engine work.* Speed on hardware: HW-012.
+*Thread: Continue khymera-engine work.* Speed on hardware: HW-012.
 
 - [ ] Space pours lava; ice, wax, chocolate and aluminium each melt differently and at a believable speed.
 - [ ] The liquid surface looks like a liquid, not a pile of balls.
@@ -164,7 +164,7 @@ kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 ## 6. Sea — `./demos/sea_demo`
 
-*Thread: Continue kk-engine work.* Hardware: HW-013.
+*Thread: Continue khymera-engine work.* Hardware: HW-013.
 
 - [ ] Arrow keys drive the boat; it rides the swell and doesn't capsize by itself.
 - [ ] 1-5 pick what to throw; foam and wood float, iron sinks.
@@ -265,7 +265,7 @@ this only re-checks the ambience that came later.
 
 ## 15. UI showcase — `./demos/rmlui_demo`
 
-*Threads: Xelu button prompts, Continue kk-engine work.* Full desktop
+*Threads: Xelu button prompts, Continue khymera-engine work.* Full desktop
 check: HW-008.
 
 - [ ] The live input tester shows the right Xelu glyph for keys, pad buttons and sticks.
@@ -298,7 +298,7 @@ check: HW-008.
 
 - [ ] `tools/new_game my_game`, build, run: you can walk, jump and climb.
 - [ ] Follow the first tutorial page; every step works as written.
-- [ ] Open <https://khyretos.github.io/kk-engine/> — pages load, cookbook screenshots show.
+- [ ] Open <https://khyretos.github.io/khymera-engine/> — pages load, cookbook screenshots show.
 - [ ] `./games/cookbook`: keys 1-8 switch between the eight cameras (first, third, orbit, top-down, isometric, side-on, fixed, cinematic); each feels usable.
 - [ ] Copy two recipes from the cookbook into your game's scripts; they do what the page says.
 

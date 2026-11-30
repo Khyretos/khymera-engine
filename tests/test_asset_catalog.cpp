@@ -419,22 +419,22 @@ TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
 
 // Task 138 (2026-11-13): from play/ and from the build, the nearest
 // assets/animations is the game's own runtime/ copy with UAL1 only, and it
-// hid UAL2.fbx and mixamo/ in kk-engine/assets/animations above it, so
+// hid UAL2.fbx and mixamo/ in khymera-engine/assets/animations above it, so
 // vault, climb and hang used stand-in poses. The layout is Kees's PC: the
-// repository checkout is kk-engine/ itself, play/ and build-release/ inside it.
+// repository checkout is khymera-engine/ itself, play/ and build-release/ inside it.
 TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     // Its own name per run: two test runs at once don't remove each other's.
     const fs::path base = fs::temp_directory_path() / ("khy_find_file_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     const std::string kName = "assets/khy_find_file_anims"; // no real folder has it (see above)
     fs::remove_all(base);
-    const fs::path shared = base / "kk-engine" / kName;
+    const fs::path shared = base / "khymera-engine" / kName;
     touch(shared / "UAL1_Standard.fbx");
     touch(shared / "UAL2.fbx");
     touch(shared / "UAL2_RM.fbx");
     touch(shared / "mixamo/Hanging Idle.fbx");
     touch(shared / "Universal Animation Library 2[Source]/Unity/Deep.fbx");
-    const fs::path play = base / "kk-engine/play/runtime";
-    const fs::path build = base / "kk-engine/build-release/bin/runtime";
+    const fs::path play = base / "khymera-engine/play/runtime";
+    const fs::path build = base / "khymera-engine/build-release/bin/runtime";
     touch(play / kName / "UAL1_Standard.fbx");
     touch(build / kName / "UAL1_Standard.fbx");
     auto same = [](const std::string& got, const fs::path& want) { return fs::path(got) == fs::weakly_canonical(want); };
@@ -483,13 +483,13 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
 }
 
 // findPackFile, the games' fallback for UAL2.fbx: a play/runtime/assets/synty
-// with other packs must not hide the pack in kk-engine/assets/synty (task 138).
+// with other packs must not hide the pack in khymera-engine/assets/synty (task 138).
 TEST(AssetCatalog, FindPackFileLooksInEveryAssetFolderUpTheTree) {
     const fs::path base = fs::temp_directory_path() / ("khy_find_pack_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::remove_all(base);
-    const fs::path play = base / "kk-engine/play/runtime";
+    const fs::path play = base / "khymera-engine/play/runtime";
     touch(play / "assets/synty/Some_Other_Pack/x.fbx");
-    touch(base / "kk-engine/assets/synty/KHY_Test_Find_Pack/Unity/Deep.fbx");
+    touch(base / "khymera-engine/assets/synty/KHY_Test_Find_Pack/Unity/Deep.fbx");
     // The machine's own asset folder would answer first: out of the way.
     const char* had = std::getenv("KHY_ASSETS_DIR");
     const std::string kept = had ? had : "";
@@ -498,7 +498,7 @@ TEST(AssetCatalog, FindPackFileLooksInEveryAssetFolderUpTheTree) {
     setEnv("KHY_ASSETS_DIR", "");
     setEnv("KHY_SYNTY_DIR", "");
     EXPECT_EQ(fs::path(khy::findPackFile("KHY Test Find Pack", "Deep.fbx", play.string())),
-              fs::weakly_canonical(base / "kk-engine/assets/synty/KHY_Test_Find_Pack/Unity/Deep.fbx"));
+              fs::weakly_canonical(base / "khymera-engine/assets/synty/KHY_Test_Find_Pack/Unity/Deep.fbx"));
     EXPECT_EQ(khy::findPackFile("KHY Test Find Pack", "nothing.fbx", play.string()), "");
     setEnv("KHY_ASSETS_DIR", kept);
     setEnv("KHY_SYNTY_DIR", keptSynty);

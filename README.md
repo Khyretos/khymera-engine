@@ -78,7 +78,7 @@ export and an AI assistant you point at your own model. It is heading toward fea
 ## Quick start
 
 **Just look:** an early alpha for Windows and Linux (September 2026, still under the engine's former name) is on
-[Releases](https://github.com/Khyretos/kk-engine/releases).
+[Releases](https://github.com/Khyretos/khymera-engine/releases).
 
 **Build the current engine** on Linux (Debian or Ubuntu shown; Arch, Windows, Android and troubleshooting in
 [docs/BUILDING.md](docs/BUILDING.md)):
@@ -92,8 +92,8 @@ sudo apt-get install -y build-essential cmake ninja-build git \
     libgl1-mesa-dev libegl1-mesa-dev libasound2-dev libdecor-0-dev \
     libexpat1-dev libxml2-dev
 
-git clone https://github.com/Khyretos/kk-engine.git
-cd kk-engine
+git clone https://github.com/Khyretos/khymera-engine.git
+cd khymera-engine
 cmake --workflow --preset default      # configure and build (CMake 3.25+)
 cd build/bin
 ./khy editor                           # the editor
@@ -206,7 +206,7 @@ cmake --build build --target khy_tests && ./build/bin/tests/khy_tests
 CI builds with warnings as errors and runs the tests and a software-rendered smoke test. Issues and pull requests are
 welcome: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), the [Code of Conduct](docs/CODE_OF_CONDUCT.md) and
 [docs/SECURITY.md](docs/SECURITY.md). Open work is tracked as
-[GitHub issues](https://github.com/Khyretos/kk-engine/issues); known defects in [docs/BUGS.md](docs/BUGS.md).
+[GitHub issues](https://github.com/Khyretos/khymera-engine/issues); known defects in [docs/BUGS.md](docs/BUGS.md).
 
 > **Khymera is AI-coded.** The code is written by Claude (Anthropic) working in this repository, in small slices that
 > are built, run and checked before they count as done, directed by one person. Read it and question it like any code

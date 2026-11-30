@@ -18,7 +18,7 @@ source: thread lesson file lessons/variable-rate-shading-attachment.md
 **What:** VK_KHR_fragment_shading_rate lets the fragment shader run once per 2x2 or 4x4 pixels in chosen tiles.
 Depth and coverage stay per pixel, so edges stay sharp; only shading is shared.
 
-**Steps that worked (kk-engine ENG-F06):**
+**Steps that worked (khymera-engine ENG-F06):**
 1. Device: check the extension, `attachmentFragmentShadingRate` + `pipelineFragmentShadingRate`, R8_UINT with
    FRAGMENT_SHADING_RATE_ATTACHMENT and STORAGE_IMAGE features, a texel size (8x8 on AMD). Enable the features struct in the chain.
 2. Render pass: only `vkCreateRenderPass2` can attach the image (`VkFragmentShadingRateAttachmentInfoKHR` on the subpass).

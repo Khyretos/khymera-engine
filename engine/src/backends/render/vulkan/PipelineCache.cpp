@@ -68,7 +68,7 @@ void saveLocked() {
 std::string folder() {
     if (const char* v = std::getenv("KHY_PIPELINE_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
-    return base.empty() ? std::string() : base + "/kk-engine/pipelines";
+    return base.empty() ? std::string() : base + "/khymera-engine/pipelines";
 }
 
 std::string pathFor(const VkPhysicalDeviceProperties& gpu) {

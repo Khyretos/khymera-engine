@@ -5,7 +5,7 @@ Adapted from diharaw/volumetric-clouds (https://github.com/diharaw/volumetric-cl
 src/shader/noise.glsl, shape_noise_cs.glsl, detail_noise_cs.glsl and clouds_fs.glsl at
 commit 96f46c73): the tileable gradient and Worley noise, the Perlin-Worley shape and
 Worley detail textures, the density (shape dilated by Worley FBM, coverage cut, detail
-erosion wispy below and billowy above) and the cone light samples. kk-engine makes the
+erosion wispy below and billowy above) and the cone light samples. khymera-engine makes the
 noise on the CPU and marches it in the sky shader with its own coverage map and light model.
 
 MIT License

@@ -27,7 +27,7 @@ Copy-Item -Recurse $Tests "$run\pkg\tests"
 
 tar.exe -xf src.tar -C "$run\src"
 if ($LASTEXITCODE -ne 0) { throw "tar.exe could not unpack src.tar: exit code $LASTEXITCODE" }
-# /workspace/khyretos/kk-engine -> C:\workspace\khyretos\kk-engine
+# /workspace/khyretos/khymera-engine -> C:\workspace\khyretos\khymera-engine
 $link = 'C:' + ($SourceDir -replace '/', '\')
 # (Not for a drive root such as C:\ from /src: New-Item refuses that one.)
 $parent = Split-Path $link

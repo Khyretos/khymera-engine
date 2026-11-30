@@ -76,4 +76,4 @@ before anyone animates against it.
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 29 at d69d5d42: per-asset interactions (tags, grab points with hand shapes, sit areas, use zones); editor audit 39/39. Picture /media/development/Software/kk-engine/showcase/editor/task158-6/interact-grip.png.
+Merged in PC batch 29 at d69d5d42: per-asset interactions (tags, grab points with hand shapes, sit areas, use zones); editor audit 39/39. Picture /media/development/Software/khymera-engine/showcase/editor/task158-6/interact-grip.png.

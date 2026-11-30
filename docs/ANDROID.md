@@ -226,8 +226,8 @@ It is kept in one place, outside the repository:
 
 | File | What |
 |---|---|
-| `~/.config/kk-engine/android/upload.keystore` | the upload key (PKCS12, alias `khy`), `chmod 600` |
-| `~/.config/kk-engine/android/upload.keystore.password` | its password, made at random, `chmod 600` |
+| `~/.config/khymera-engine/android/upload.keystore` | the upload key (PKCS12, alias `khy`), `chmod 600` |
+| `~/.config/khymera-engine/android/upload.keystore.password` | its password, made at random, `chmod 600` |
 
 (`$XDG_CONFIG_HOME` instead of `~/.config` when set.) The password is
 never printed and never on a command line: the scripts give it to
@@ -249,7 +249,7 @@ python3 build-setup/android/install_aab.py dist/android/tennis.aab
 
 Bundles need **bundletool** 1.18.3 (Apache-2.0, a Java jar from
 github.com/google/bundletool/releases): put `bundletool-all-1.18.3.jar`
-in `~/.cache/kk-engine/` or point `$KHY_BUNDLETOOL` at it (the Docker
+in `~/.cache/khymera-engine/` or point `$KHY_BUNDLETOOL` at it (the Docker
 image has it). The SDK needs `platforms;android-36` and
 `build-tools;36.0.0`.
 

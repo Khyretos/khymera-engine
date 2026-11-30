@@ -27,11 +27,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
 ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "khy_tests"))
-ap.add_argument("--kenney", default="/media/development/Software/kk-engine/assets/sprites/kenney_scribble")
+ap.add_argument("--kenney", default="/media/development/Software/khymera-engine/assets/sprites/kenney_scribble")
 ap.add_argument("--sound", action="store_true", help="also take the page's \"Add a sound\" step (batch 53 or newer): the coin sound must play")
 a = ap.parse_args()
 a.bin, a.tests = os.path.abspath(a.bin), os.path.abspath(a.tests)   # check_game changes folder
-if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
+if "/khymera-engine-builds/" in os.path.realpath(a.bin) + "/" and "/khymera-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-series1-import."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"

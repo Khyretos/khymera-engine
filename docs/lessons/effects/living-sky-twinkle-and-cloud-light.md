@@ -15,7 +15,7 @@ source: thread lesson file lessons/living-sky-twinkle-and-cloud-light.md
 
 ## The lesson as written by its thread
 
-Context: kk-engine's sky.frag drew stars as fixed dots and clouds as one flat noise layer. Goal: stars that
+Context: khymera-engine's sky.frag drew stars as fixed dots and clouds as one flat noise layer. Goal: stars that
 twinkle, clouds that change shape and take light, all cheap and all adjustable.
 
 ### What worked

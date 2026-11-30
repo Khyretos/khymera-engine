@@ -3,7 +3,7 @@
 Melee that feels like Dark Souls or Monster Hunter needs hits that land
 where they look like they land: the sword on the arm it crossed, the
 head when the head was hit, the tail when the tail was cut. This page is
-how kk-engine does that. The code is `khy/Hitboxes.h` (the shapes and
+how khymera-engine does that. The code is `khy/Hitboxes.h` (the shapes and
 the maths), `khy/Combat.h` (the rules that use them) and
 `khy/HitboxView.h` (seeing them).
 

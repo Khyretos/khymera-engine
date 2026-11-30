@@ -8,7 +8,7 @@ gets merged quickly.
 - **Bugs:** an issue from the *Bug report* template, with the stress-test
   report attached (see below).
 - **Your first change:** issues labelled
-  [`good first issue`](https://github.com/Khyretos/kk-engine/labels/good%20first%20issue)
+  [`good first issue`](https://github.com/Khyretos/khymera-engine/labels/good%20first%20issue)
   are small and self-contained.
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).

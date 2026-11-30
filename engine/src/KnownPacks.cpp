@@ -202,7 +202,7 @@ std::string findFileInPack(const std::string& root, const std::string& pack, con
 
 std::string findPackFile(const std::string& pack, const std::string& fileName, const std::string& executableDir) {
     // Every assets/synty up the tree, nearest first: a runtime/ copy with
-    // some packs must not hide the pack in kk-engine/assets/synty (task 138).
+    // some packs must not hide the pack in khymera-engine/assets/synty (task 138).
     for (const std::string& root : findAssetFolders("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, executableDir))
         if (std::string file = findFileInPack(root, pack, fileName); !file.empty()) return file;
     return {};

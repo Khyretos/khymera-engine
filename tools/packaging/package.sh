@@ -172,7 +172,7 @@ fi
 # The one FBX that ships is Quaternius' CC0 mannequin (in the repository,
 # docs/DEPENDENCIES.md): characters without art are that, not blocks.
 # Cooked art (--cooked) comes in now, so the check below sees it too: a
-# cooked file starts with KKECOOK2 and is let through, anything else isn't.
+# cooked file starts with KHYCOOK2 and is let through, anything else isn't.
 if [ -n "$cooked" ]; then
 	[ -d "$cooked" ] || die "--cooked folder '$cooked' does not exist"
 	mkdir -p "$stage/runtime/assets"
@@ -297,7 +297,7 @@ fi
 {
 	echo "Khymera Engine $version ($platform, $arch): fuse your ideas"
 	echo "A product of Kreative Kompas."
-	echo "https://github.com/Khyretos/kk-engine"
+	echo "https://github.com/Khyretos/khymera-engine"
 	echo
 	echo "In this folder:"
 	echo "  editor/     the editor (khy_editor$exe: the showcase with the editor open)"

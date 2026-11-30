@@ -5,12 +5,12 @@
 # branch and tag.
 #   KHY_BACKUP_SSH   user@host or an alias from ~/.ssh/config. Empty: KHY_BACKUP_PATH is a folder on this machine
 #                    (an external disk).
-#   KHY_BACKUP_PATH  the bare repository, relative to the remote home (default kk-backups/kk-engine.git)
+#   KHY_BACKUP_PATH  the bare repository, relative to the remote home (default kk-backups/khymera-engine.git)
 #   KHY_BACKUP_KEY   an SSH key file, when the alias doesn't name one
 set -euo pipefail
 HOST=${KHY_BACKUP_SSH:-}
 [ -n "$HOST" ] || case ${KHY_BACKUP_PATH:-} in /*) ;; *) echo "set KHY_BACKUP_SSH (user@host or an ssh alias), or KHY_BACKUP_PATH to a folder" >&2; exit 2 ;; esac
-REPO=${KHY_BACKUP_PATH:-kk-backups/kk-engine.git}
+REPO=${KHY_BACKUP_PATH:-kk-backups/khymera-engine.git}
 SRC=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=15)
 [ -n "${KHY_BACKUP_KEY:-}" ] && SSH+=(-i "$KHY_BACKUP_KEY")

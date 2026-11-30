@@ -66,7 +66,7 @@ in `.gitignore`).
 
 ## The cooked format
 
-Same file name as the original. Contents: `KKECOOK2` (8 bytes), the
+Same file name as the original. Contents: `KHYCOOK2` (8 bytes), the
 bake's 8-byte build tag, a random 24-byte nonce, a 16-byte MAC, then the
 file encrypted with XChaCha20-Poly1305 (Monocypher's
 `crypto_aead_lock`, the build tag as authenticated data so a file can't

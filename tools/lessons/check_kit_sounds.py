@@ -27,7 +27,7 @@ ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" 
 ap.add_argument("--only", default=None)
 a = ap.parse_args()
 a.bin, a.tests = os.path.abspath(a.bin), os.path.abspath(a.tests)   # check_game changes folder
-if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
+if "/khymera-engine-builds/" in os.path.realpath(a.bin) + "/" and "/khymera-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-kitsounds."))
 A, D, W, S, E, J, SPACE, ONE, TWO, THREE = (4, 97), (7, 100), (26, 119), (22, 115), (8, 101), (13, 106), (44, 32), (30, 49), (31, 50), (32, 51)

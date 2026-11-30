@@ -29,7 +29,7 @@ if returns and not returns_other and max(returns) != len(doc["returns"]):
     problems.append(f"{name}: the code gives back up to {max(returns)}, the docs list {len(doc['returns'])}")
 ```
 
-**Result (tested 2026-11-07, kk-engine).**
+**Result (tested 2026-11-07, khymera-engine).**
 - 401 of 551 bindings could be compared this way.
 - The check found 3 wrong docs, all in one table (`twod.camera`, `twod.atlas`, `twod.gravity`), all written from comments that didn't mention the return values.
 - A second check of the same kind runs every doc example through the Lua checker. It caught 2 more: an example that called `play.say` with 2 arguments, and one that used `os.date`, which the sandbox doesn't have.

@@ -153,7 +153,7 @@ def write_readme(directory, history):
         "",
         "Written by `tools/benchmarks/track.py` from the Benchmarks workflow on every push to `main`; "
         "don't edit by hand. What the numbers mean: "
-        "[docs/BENCHMARKS.md](https://github.com/Khyretos/kk-engine/blob/main/docs/BENCHMARKS.md).",
+        "[docs/BENCHMARKS.md](https://github.com/Khyretos/khymera-engine/blob/main/docs/BENCHMARKS.md).",
         "",
         f"Latest: `{latest['commit'][:10]}` ({latest['date']}) on {latest['system'].get('cpu', 'unknown CPU')}, "
         f"{latest['system'].get('gpu', 'no GPU reported')}. {len(history)} run(s) tracked.",

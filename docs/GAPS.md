@@ -1,4 +1,4 @@
-# GAPS.md: what kk-engine still misses, in the order it gets closed
+# GAPS.md: what khymera-engine still misses, in the order it gets closed
 
 Written 2026-10-12 from docs/ROADMAP.md (🟡 and 🔴 rows), docs/BUGS.md (open rows),
 docs/ACTION_PLAN.md, the open pull requests on Forgejo and the engine part of
@@ -23,7 +23,7 @@ Status: ⬜ not started, 🔨 in progress, ✅ done.
 
 | ID | Gap | Done when | Status |
 |---|---|---|---|
-| ENG-A01 | Kees's checkout on soucouyant (`/media/development/Software/kk-engine`) is 17 commits behind Forgejo main. | It fast-forwards to Forgejo main; his untracked animation folders are untouched. | ✅ |
+| ENG-A01 | Kees's checkout on soucouyant (`/media/development/Software/khymera-engine`) is 17 commits behind Forgejo main. | It fast-forwards to Forgejo main; his untracked animation folders are untouched. | ✅ |
 | ENG-A02 | Open PR #24 (Android build with FEMFX off) says the FEMFX-on build and an Android build were not verified. | Both builds pass with `-Werror`; the PR is merged with green CI. | ✅ PR #27 |
 | ENG-A03 | The nightly lint bot's PRs #23, #25 and #26 have no CI status (bot pushes start no workflows). | Each one gets a lint run and is merged, or is closed because a newer one replaces it. | ✅ PRs #28, #29, #30 |
 
@@ -62,7 +62,7 @@ Status: ⬜ not started, 🔨 in progress, ✅ done.
 | ENG-G14 | Mods | Pack system in every game and a mod screen (#61): packs in mods/ and dlc/ resolved in every scripted game, their scripts run (replacing the game's by name), a Mods page in the shell that switches them live and reorders them (MODDING.md "In a game"). Packs also replace the game's models, sounds, music, scenes and UI files (documents, style sheets, images) by path. | ✅ |
 | ENG-G19 | Animation | 2D blend spaces, CCD for long chains, rest-pose matching, an animation demo (#24). Part 1 done: 2D blend spaces (`Animator::addBlendState2D`, gradient band, polar), goblin_horde heroes strafe with one. Part 2 done: CCD with bend limits and damping (`solveCcd`, `ccdPoints`). Part 3 done: rest-pose matching in retargeting (limbs onto the source's rest directions). Part 4 done: demos/anim_demo shows all three. | ✅ |
 | ENG-G11 | Physics | FEMFX on ARM/WebAssembly through a SIMDe port. ARM64 done (third_party/simde, `android-arm64` builds FEMFX and tennis; checked in qemu against x86, docs/ANDROID.md "FEMFX on phones"); needs a run on a real phone. WebAssembly done: FEMFX compiles to WebAssembly SIMD and matches x86 in `khy_physics_lab`, and the physics module draws on the GL tier, so the physics demo runs in a browser (docs/WEB.md "Soft bodies"). | 🟡 |
-| ENG-G15 | Platforms | macOS bundle and `.icns`, Windows `.exe` icon build, phone player builds (#56), code signing (#57). macOS `.app` per game with MoltenVK and the engine's `.icns`, ad-hoc signed, and iOS `.app` builds: done (P3, [MACOS.md](MACOS.md)), waiting for a run on a Mac. Windows `.exe` icon: every game (khy_add_game) and `khy_server` carry `assets/branding/kk-engine.rc`; a game with its own `.rc` keeps only its own (checked with a MinGW cross-build: one icon set each, no duplicate resources). Left: a look at the icon in Explorer on the Windows runner, notarised/signed downloads (need paid developer accounts: future). | 🟡 |
+| ENG-G15 | Platforms | macOS bundle and `.icns`, Windows `.exe` icon build, phone player builds (#56), code signing (#57). macOS `.app` per game with MoltenVK and the engine's `.icns`, ad-hoc signed, and iOS `.app` builds: done (P3, [MACOS.md](MACOS.md)), waiting for a run on a Mac. Windows `.exe` icon: every game (khy_add_game) and `khy_server` carry `assets/branding/khymera-engine.rc`; a game with its own `.rc` keeps only its own (checked with a MinGW cross-build: one icon set each, no duplicate resources). Left: a look at the icon in Explorer on the Windows runner, notarised/signed downloads (need paid developer accounts: future). | 🟡 |
 | ENG-G16 | Content | Synty packs beyond POLYGON Prototype in the demos; asset browser leftovers. | ⬜ |
 
 ENG-G01 (bugs) is E1a above. ENG-G02 (textures from files) is done: ROADMAP

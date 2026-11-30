@@ -18,7 +18,7 @@ what; ask `./khy` and it tells you, or read this page.
 ## Quick start (people)
 
 ```bash
-cd /media/development/Software/kk-engine      # the engine folder (or the play folder)
+cd /media/development/Software/khymera-engine      # the engine folder (or the play folder)
 ./khy projects                  # every demo and game: built or not
 ./khy project climb_race        # one: what it is, its notes, its files by kind
 ./khy editor                    # the editor's Projects page: double-click one to open it
@@ -46,10 +46,10 @@ repository's `.mcp.json` starts `python3 tools/agent/khy_mcp.py`. Approve the
 chat app, Cursor, Zed...): add a stdio server whose command is
 
 ```bash
-python3 /media/development/Software/kk-engine/tools/agent/khy_mcp.py
+python3 /media/development/Software/khymera-engine/tools/agent/khy_mcp.py
 ```
 
-(on Windows `python C:\path\to\kk-engine\tools\agent\khy_mcp.py`). It
+(on Windows `python C:\path\to\khymera-engine\tools\agent\khy_mcp.py`). It
 needs Python 3 and nothing else.
 
 **An agent without MCP** (any model that can run shell commands): use

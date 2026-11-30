@@ -1144,7 +1144,7 @@ void Application::startLoadScreen() {
     for (char& c : title)
         if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
     if (const std::string dir = platform::userCacheDir(); !dir.empty())
-        m_loadTimesPath = (std::filesystem::path(dir) / "kk-engine" / "load-times" / (title + ".txt")).string();
+        m_loadTimesPath = (std::filesystem::path(dir) / "khymera-engine" / "load-times" / (title + ".txt")).string();
     std::map<std::string, double> last;
     if (!m_loadTimesPath.empty())
         if (std::ifstream f(m_loadTimesPath); f) last = LoadProgress::load(std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));

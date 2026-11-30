@@ -8,7 +8,7 @@ date: 2026-11-12
 tasks: [rule, PF10]
 tags: [modes, research rule, default, options, antialiasing, dithering]
 what: Never replace a working feature with a new technique unless the gain is clearly noticeable. Add it as another mode the game picks (and the player can lower). A technique becomes the default only if it is better in both looks and performance.
-why: kk-engine serves many games with different budgets; robustness means several techniques side by side.
+why: khymera-engine serves many games with different budgets; robustness means several techniques side by side.
 how: "Research rule: default if better in performance AND looks, an option if better in one, skip if neither. Keep the old path and its tests."
 purpose: Pick the mode that suits the game; the engine keeps the others working.
 kees: offer the robustness of applying different techniques

@@ -106,7 +106,7 @@ class Book(unittest.TestCase):
     def test_public_copy_leaves_private_names_out(self):
         with tempfile.TemporaryDirectory() as d:
             page = Path(d) / "a.html"
-            page.write_text('built on Soucouyant and kireserver in /media/development/Software/kk-engine/docs/x.md and '
+            page.write_text('built on Soucouyant and kireserver in /media/development/Software/khymera-engine/docs/x.md and '
                             '/media/gaming-1/builds, files in /mnt/project-files/shot, /home/kees/Synty, join("Mayi"), '
                             '<a href="https://claude.ai/artifact/abc123">https://claude.ai/artifact/abc123</a>, '
                             'see manual/media/howto/projects.jpg')

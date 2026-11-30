@@ -19,7 +19,7 @@ KHY_BACKUP_SSH=user@host tools/backup/khy-backup.sh
 
 Add `--check` now and then: it clones the backup back into a temporary folder and runs `git fsck` over everything.
 `KHY_BACKUP_KEY` names an SSH key when the alias doesn't; `KHY_BACKUP_PATH` changes where the repository lives
-(default `kk-backups/kk-engine.git` in the other machine's home folder).
+(default `kk-backups/khymera-engine.git` in the other machine's home folder).
 
 To a disk plugged into this machine instead: leave `KHY_BACKUP_SSH` out and give `KHY_BACKUP_PATH` a full folder
 path.
@@ -27,4 +27,4 @@ path.
 Nothing is ever forced: a branch that was rewritten since the last copy is stored under
 `refs/rewritten/<time>/`, next to the copy from before.
 
-Restore: `git clone user@host:kk-backups/kk-engine.git`.
+Restore: `git clone user@host:kk-backups/khymera-engine.git`.

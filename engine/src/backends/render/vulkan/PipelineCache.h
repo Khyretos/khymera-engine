@@ -7,7 +7,7 @@
 // Most desktop drivers keep their own cache, but not all of them, it is
 // thrown away with every driver update, and phones mostly have none. So the
 // engine keeps its own: one VkPipelineCache for the device, read at start
-// from <user cache>/kk-engine/pipelines and written back after loading and
+// from <user cache>/khymera-engine/pipelines and written back after loading and
 // at exit.
 //
 // Every pipeline in the engine goes through createGraphics / createCompute

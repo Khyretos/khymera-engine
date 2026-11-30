@@ -21,14 +21,14 @@ TEST(VulkanLibrary, MacBundleLooksInFrameworksFirst) {
 
 TEST(VulkanLibrary, MacFolderLooksNextToTheGame) {
     // package.sh's folder: libMoltenVK.dylib beside the demos.
-    const auto c = vulkanLibraryCandidates("/Users/kees/kk-engine/", "", VulkanLibraryPlatform::MacOS);
-    EXPECT_NE(std::find(c.begin(), c.end(), "/Users/kees/kk-engine/libMoltenVK.dylib"), c.end());
+    const auto c = vulkanLibraryCandidates("/Users/kees/khymera-engine/", "", VulkanLibraryPlatform::MacOS);
+    EXPECT_NE(std::find(c.begin(), c.end(), "/Users/kees/khymera-engine/libMoltenVK.dylib"), c.end());
 }
 
 TEST(VulkanLibrary, MacFolderByKindLooksInLib) {
     // A build tree or download sorted by kind: the game in games/, the libraries in lib/.
-    const auto c = vulkanLibraryCandidates("/Users/kees/kk-engine/games/", "", VulkanLibraryPlatform::MacOS);
-    EXPECT_NE(std::find(c.begin(), c.end(), "/Users/kees/kk-engine/lib/libMoltenVK.dylib"), c.end());
+    const auto c = vulkanLibraryCandidates("/Users/kees/khymera-engine/games/", "", VulkanLibraryPlatform::MacOS);
+    EXPECT_NE(std::find(c.begin(), c.end(), "/Users/kees/khymera-engine/lib/libMoltenVK.dylib"), c.end());
 }
 
 TEST(VulkanLibrary, IphoneLooksInTheBundlesFrameworks) {

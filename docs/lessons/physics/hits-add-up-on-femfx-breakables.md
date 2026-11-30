@@ -37,4 +37,4 @@ One float per tet. physicsWear loops over the hit part's tets once
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 26 at 3afe9aa5 (3075 pass, 0 warnings, 60 fps steady): the FEMFX plank and stone walls keep bullet wear, so a few rounds break them. Video /media/development/Software/kk-engine/showcase/3d-gameplay/task166c/range-wear-closeup.mp4.
+Merged in PC batch 26 at 3afe9aa5 (3075 pass, 0 warnings, 60 fps steady): the FEMFX plank and stone walls keep bullet wear, so a few rounds break them. Video /media/development/Software/khymera-engine/showcase/3d-gameplay/task166c/range-wear-closeup.mp4.

@@ -66,7 +66,7 @@ when the friend's screen shows the sparring partner a few hundred milliseconds l
 Two windows on one PC:
 
 ```sh
-cd /media/development/Software/kk-engine/play
+cd /media/development/Software/khymera-engine/play
 KHY_NET=host KHY_NET_NAME=Kees ./khy demo dungeon
 KHY_NET=join:localhost KHY_NET_NAME=Friend KHY_OPTION_TOUR=1 KHY_NET_LAG=100 ./khy demo dungeon
 ```

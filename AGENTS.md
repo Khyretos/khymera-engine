@@ -24,7 +24,7 @@ and every project's notes and answers with file and line; the answer to
 "how do I..." is almost always there.
 
 Small context window? Load only the skill you need: each works alone.
-Large one? <https://khyretos.github.io/kk-engine/llms-full.txt> is the
+Large one? <https://khyretos.github.io/khymera-engine/llms-full.txt> is the
 whole making-games documentation in one file (`tools/docs_site/llms.py
 OUT_DIR` writes it locally).
 

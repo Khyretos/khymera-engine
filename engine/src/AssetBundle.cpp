@@ -13,7 +13,7 @@
 #include <system_error>
 #include <unordered_map>
 
-// The file: "KKEPACK1", the index's offset and size (two little-endian 64-bit
+// The file: "KHYPACK1", the index's offset and size (two little-endian 64-bit
 // numbers), the entries one after another, then the index: a cooked text of
 // "offset size path" lines (paths relative to the bundle's folder, '/' between
 // folders, UTF-8).

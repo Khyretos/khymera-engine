@@ -1468,8 +1468,8 @@ model in them.
   model is rendered once (lit, framed by its bounds) into a 128 px
   offscreen target with the main pass's attachments, copied into a
   2048 px atlas ImGui draws directly, and saved as a PNG per pack in your
-  cache folder (`KHY_THUMBNAIL_CACHE`, else `~/.cache/kk-engine/thumbnails`,
-  `%LOCALAPPDATA%\kk-engine\thumbnails` on Windows; never in the repo:
+  cache folder (`KHY_THUMBNAIL_CACHE`, else `~/.cache/khymera-engine/thumbnails`,
+  `%LOCALAPPDATA%\khymera-engine\thumbnails` on Windows; never in the repo:
   they're renders of licensed packs). Files are read on a worker thread,
   at most 2 renders and 16 cached pictures a frame, and only what's on
   screen is asked for, newest first. Animation-only files show "(anim)".

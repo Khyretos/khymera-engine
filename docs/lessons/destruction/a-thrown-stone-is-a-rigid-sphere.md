@@ -30,4 +30,4 @@ lantern, brazier)" and the scene is as it started.
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 370748d2 (task 122g); the build and tests passed on soucouyant, videos pending in /media/development/Software/kk-engine/showcase/3d-gameplay/task122g/.
+Merged at 370748d2 (task 122g); the build and tests passed on soucouyant, videos pending in /media/development/Software/khymera-engine/showcase/3d-gameplay/task122g/.

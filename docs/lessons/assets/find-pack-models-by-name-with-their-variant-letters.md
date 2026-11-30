@@ -52,4 +52,4 @@ the first run, not in a video.
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 5c6c2ef4: the Polytope swords load (PT_Sword_01_a). Video /media/development/Software/kk-engine/showcase/3d-gameplay/task202/spar-polytope.mp4. Open: they render plain grey because the material texture path points at the pack's original folder (task 202b).
+Merged at 5c6c2ef4: the Polytope swords load (PT_Sword_01_a). Video /media/development/Software/khymera-engine/showcase/3d-gameplay/task202/spar-polytope.mp4. Open: they render plain grey because the material texture path points at the pack's original folder (task 202b).

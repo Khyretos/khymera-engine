@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you! Real-hardware rows are what make [docs/BENCHMARKS.md](https://github.com/Khyretos/kk-engine/blob/main/docs/BENCHMARKS.md) worth reading.
+        Thank you! Real-hardware rows are what make [docs/BENCHMARKS.md](https://github.com/Khyretos/khymera-engine/blob/main/docs/BENCHMARKS.md) worth reading.
         Use a Release build or a downloaded release, close other heavy programs, and run on mains power if it's a laptop.
   - type: textarea
     id: stress

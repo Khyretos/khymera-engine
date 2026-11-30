@@ -9,7 +9,7 @@ game and demo can use.
 
 What ALS gives us, and where it lives:
 
-| ALS part | In kk-engine | Status |
+| ALS part | In khymera-engine | Status |
 |---|---|---|
 | Mantle component: low, high and falling-catch mantles (plus our climb up from a hang), a clip per type with a position/correction curve and a starting offset, play rate and start position by height, mantling onto moving objects | `khy/Mantle.h`, `khy::Locomotion` (`TraversalStyle::Als`) | Phase 1 (this) |
 | Motion warping (from Unreal's Game Animation Sample, not ALS): the clip's path bent onto named targets in windows, so one clip fits many obstacles | `khy/MotionWarp.h`; the vault, and mantles as a mode | Phase 1c |
@@ -205,7 +205,7 @@ source, so they never go in the repository (`.gitignore` keeps
 Without Skin, 30 fps, no keyframe reduction) into
 `assets/animations/mixamo/` or point `KHY_MIXAMO_DIR` at a folder (the
 first `assets/animations` up the tree that has a `mixamo/` folder is used,
-so `kk-engine/assets/animations/mixamo/` is found from `play/` and from the
+so `khymera-engine/assets/animations/mixamo/` is found from `play/` and from the
 build; docs/ASSETS.md). File
 names are matched by their letters and digits, so "Hanging Idle.fbx" and
 "Hanging_Idle.fbx" are the same. The " (1)" a browser adds to a file

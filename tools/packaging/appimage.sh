@@ -20,7 +20,7 @@
 #   ./khymera-engine-...AppImage benchmark    the benchmark (results in ~/.local/share/Kreative Kompas/KHY Benchmark/results)
 #   ./khymera-engine-...AppImage --list       the names
 # A copy or link renamed to a demo's name (racing.AppImage) starts that demo.
-# Games run in ~/.local/share/kk-engine (links to the AppImage's files), so
+# Games run in ~/.local/share/khymera-engine (links to the AppImage's files), so
 # their settings and saves are kept although the AppImage is read-only.
 set -euo pipefail
 
@@ -117,7 +117,7 @@ fi
 # they run in a folder of yours that links to everything in the AppImage's
 # runtime/: the files they write stay there, for the next start and the
 # next version.
-data="${XDG_DATA_HOME:-$HOME/.local/share}/kk-engine"
+data="${XDG_DATA_HOME:-$HOME/.local/share}/khymera-engine"
 # (The same folder as before the build was sorted by kind, so earlier
 # settings and saves are still found.)
 if mkdir -p "$data" 2> /dev/null && [ -w "$data" ]; then

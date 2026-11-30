@@ -89,5 +89,5 @@ Checks: >
   misc-throw-by-value-catch-by-reference,
   misc-definitions-in-headers
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*/(kk-engine[^/]*|engine)/(engine/(include|src)|games|demos|tests|tools)/.*'
+HeaderFilterRegex: '.*/(khymera-engine[^/]*|engine)/(engine/(include|src)|games|demos|tests|tools)/.*'
 FormatStyle: none

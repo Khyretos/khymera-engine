@@ -553,7 +553,7 @@ bool PlayerBody::load(khy::ModelModule& models) {
     };
     // Each file is looked for on its own: the nearest assets/animations
     // (play/runtime/ or bin/runtime/) has only UAL1_Standard.fbx, UAL2 and
-    // mixamo/ sit in kk-engine/assets/animations above it (task 138).
+    // mixamo/ sit in khymera-engine/assets/animations above it (task 138).
     std::string ual2 = khy::findAnimationFile("UAL2.fbx", exeDir);
     if (ual2.empty()) ual2 = khy::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
     std::string ual2rm; // the one next to UAL2.fbx first: the two come as a pair

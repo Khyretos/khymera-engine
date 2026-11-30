@@ -28,7 +28,7 @@ ap.add_argument("--only", default=None, help="a comma list of the graphs to run 
 a = ap.parse_args()
 build = ROOT / a.build
 game_bin = a.bin or str(build / "bin")
-if "/kk-engine-builds/" in os.path.realpath(game_bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(game_bin) + "/":
+if "/khymera-engine-builds/" in os.path.realpath(game_bin) + "/" and "/khymera-engine-builds/tmp/" not in os.path.realpath(game_bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="khy-nodelesson."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"

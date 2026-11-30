@@ -65,7 +65,7 @@ namespace {
 
 // ---- The start-up path: plain C, internal linkage (see the top) ----------
 
-constexpr const char* kDocsLink = "https://khyretos.github.io/kk-engine/PLATFORMS.html#cpus-without-avx2";
+constexpr const char* kDocsLink = "https://khyretos.github.io/khymera-engine/PLATFORMS.html#cpus-without-avx2";
 [[maybe_unused]] constexpr const char* kTitle = "Khymera Engine: this CPU is too old for this build";
 
 struct FeatureName {

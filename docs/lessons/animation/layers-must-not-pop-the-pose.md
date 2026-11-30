@@ -128,4 +128,4 @@ that stays continuous, and never carry more speed than a limb has.
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 27 at 62ddcf7b (3078 pass, 0 warnings). The crawl clip has 7 pose pops and slides 1.2 cm a phase; the full walking route still has 78 pops on the PC (47 in the end look-round), so the rest goes on in task 122g. Videos /media/development/Software/kk-engine/showcase/3d-gameplay/task122e/.
+Merged in PC batch 27 at 62ddcf7b (3078 pass, 0 warnings). The crawl clip has 7 pose pops and slides 1.2 cm a phase; the full walking route still has 78 pops on the PC (47 in the end look-round), so the rest goes on in task 122g. Videos /media/development/Software/khymera-engine/showcase/3d-gameplay/task122e/.

@@ -55,7 +55,7 @@ If the build folders are on another disk than the repository, the program cannot
 folder that holds `assets/` (the repository, or `assets/` itself) once, for every asset kind:
 
 ```bash
-KHY_ASSET_ROOT=/data/kk-engine ./khy editor     # finds /data/kk-engine/assets/synty, .../samples, .../scenes ...
+KHY_ASSET_ROOT=/data/khymera-engine ./khy editor     # finds /data/khymera-engine/assets/synty, .../samples, .../scenes ...
 ```
 
 A root that is not a folder is said so in the log (`KHY_ASSET_ROOT is '...', which is not a folder`) and shows in the list of places a
@@ -65,17 +65,17 @@ Without these the games look for `assets/synty` (and `assets/sprites`,
 `assets/animations`) in the runtime folder (`bin/runtime/`; the folder you
 start them from only when it has the compiled shaders) and up to five
 folders above it. From a build's `bin/runtime/` that reaches the folder the
-repository sits in, so `kk-engine/assets/synty` is found from
-`kk-engine/worktrees/integration/build/bin/runtime/`, and from a download
-unpacked into `kk-engine/play/`. When nothing is found
+repository sits in, so `khymera-engine/assets/synty` is found from
+`khymera-engine/worktrees/integration/build/bin/runtime/`, and from a download
+unpacked into `khymera-engine/play/`. When nothing is found
 they say where they looked.
 
 Files only some of those folders have are looked for one by one, in every
 folder on the way up (`khy::findAssetFile`): the nearest
 `assets/animations` is often the game's own `runtime/` copy with only
 `UAL1_Standard.fbx` in it, and `UAL2.fbx`, `UAL2_RM.fbx` and `mixamo/` are
-then still found in `kk-engine/assets/animations` above it, from
-`kk-engine/play/` and from `kk-engine/build-release/bin/` alike, with no
+then still found in `khymera-engine/assets/animations` above it, from
+`khymera-engine/play/` and from `khymera-engine/build-release/bin/` alike, with no
 environment variable. A folder set with `KHY_ANIMATIONS_DIR` is tried
 first; what it lacks is still found further up.
 
@@ -276,7 +276,7 @@ next load parse the FBX again.
 ## Model cache
 
 What the engine makes of an FBX file (meshes, skeleton, clips sampled to
-frames, bounds) is kept in `~/.cache/kk-engine/models` (Windows:
+frames, bounds) is kept in `~/.cache/khymera-engine/models` (Windows:
 `%LOCALAPPDATA%`), named by a hash of the file's bytes and of the load
 options that change the result. The next load reads that instead of
 parsing the FBX again. Resolved texture paths are not kept: the strings the
@@ -297,7 +297,7 @@ once per start.
 
 ## Pipeline cache
 
-Compiled GPU pipelines are kept in `<user cache>/kk-engine/pipelines`, one
+Compiled GPU pipelines are kept in `<user cache>/khymera-engine/pipelines`, one
 file per GPU and driver version (docs/OPTIMIZATION.md #57), so later starts
 and effects first seen mid-game skip compiling. A file from another GPU or
 driver, or a damaged one, is ignored and rewritten. `KHY_PIPELINE_CACHE=0`
@@ -331,7 +331,7 @@ skipped; `--force` cooks them again.
 - **The texture cache** does the same without a cook step: every image
   the engine decodes (pack art, its own assets, images inside `.glb`
   files) is cooked to BC7 on a background core and kept in
-  `~/.cache/kk-engine/textures` (Windows: `%LOCALAPPDATA%`), named by a
+  `~/.cache/khymera-engine/textures` (Windows: `%LOCALAPPDATA%`), named by a
   hash of the image's bytes. From the next start it loads like a twin:
   on soucouyant the demos' images took 3,362 ms to decode and mip, 16 ms
   cooked. A twin next to the file still wins. `KHY_TEXTURE_CACHE=0` turns

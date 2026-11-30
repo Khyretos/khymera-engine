@@ -15,7 +15,7 @@ source: thread lesson file lessons/crowds-shared-poses.md
 
 ## The lesson as written by its thread
 
-Tested in kk-engine for F73 (`ModelModule::setSharedPose`): 300 walkers went
+Tested in khymera-engine for F73 (`ModelModule::setSharedPose`): 300 walkers went
 from 600 draws to about 40, and from 300 skinning passes to at most 16.
 
 ### The idea

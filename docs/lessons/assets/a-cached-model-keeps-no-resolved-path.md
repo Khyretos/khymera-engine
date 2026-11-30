@@ -15,7 +15,7 @@ kees: "R7: a game reads only its own files"
 source: "196c run on bin-b54 (2026-11-25): dungeon_demo warnings naming export/linux/dungeon_demo/runtime"
 settings:
   - name: KHY_MODEL_CACHE
-    default: "<user cache>/kk-engine/models"
+    default: "<user cache>/khymera-engine/models"
     range: "0 (off) or a folder"
     does: "where parsed FBX models are kept; entries older than version 7 are ignored"
 proof: [tests/test_model_cache.cpp, tools/project/test_gather_assets.py]

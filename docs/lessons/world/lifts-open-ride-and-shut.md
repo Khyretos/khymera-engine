@@ -59,4 +59,4 @@ doors it goes through.
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 3c435809: lifts follow the director, but the door leaves are not visible yet, leaving an open empty shaft (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.
+Merged at 3c435809: lifts follow the director, but the door leaves are not visible yet, leaving an open empty shaft (task 156k). Proof /media/development/Software/khymera-engine/showcase/3d-gameplay/task156j/.

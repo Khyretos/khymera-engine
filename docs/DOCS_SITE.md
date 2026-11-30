@@ -6,7 +6,7 @@ Python script (no pip install, no internet). The same book is in three places:
 | Where | Made by | Opens with |
 |---|---|---|
 | `runtime/manual/` in every build and play folder | the CMake target `khy_manual` (`tools/docs_site/offline_manual.py`) | **Help > Manual** (Shift+F1) in the editor, or `runtime/manual/index.html` in any browser |
-| <https://khyretos.github.io/kk-engine/> and engine.kreative-kompas.com/docs/ | `.forgejo/workflows/docs.yml` (GitHub Pages, via the `gh-pages` branch and Forgejo's push mirror) and `docs/website/Dockerfile` | a browser |
+| <https://khyretos.github.io/khymera-engine/> and engine.kreative-kompas.com/docs/ | `.forgejo/workflows/docs.yml` (GitHub Pages, via the `gh-pages` branch and Forgejo's push mirror) and `docs/website/Dockerfile` | a browser |
 | `showcase/manual/`, with every video, picture and paper | `tools/docs_site/manual_page.py` | `showcase/manual.html` |
 
 The layout and reading order follow the Godot manual (parts, a side bar, how-tos, a class reference per

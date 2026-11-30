@@ -145,7 +145,7 @@ modules start, redrawn between them and whenever a slow `init()` calls
 `app.reportLoading(fraction, "what it is doing")`, at most 60 times a
 second, with the window's events answered (a close ends the game once it
 has loaded). Each module's share of the bar is how long it took last
-time (`kk-engine/load-times/<title>.txt` in the user cache folder), so the bar runs
+time (`khymera-engine/load-times/<title>.txt` in the user cache folder), so the bar runs
 evenly from the second start on. `KHY_LOAD_SCREEN=0` turns it off;
 benchmarks and the GL tier never show it.
 

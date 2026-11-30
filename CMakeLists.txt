@@ -494,7 +494,7 @@ if(NOT Freetype_FOUND AND NOT FREETYPE_FOUND)
     add_library(PNG::PNG INTERFACE IMPORTED GLOBAL)
     target_link_libraries(PNG::PNG INTERFACE khy_libpng)
     file(WRITE ${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/png-config.cmake
-         "# Written by kk-engine's CMakeLists.txt: the PNG::PNG target is khy_libpng.\nset(PNG_FOUND TRUE)\nset(PNG_LIBRARIES PNG::PNG)\n")
+         "# Written by khymera-engine's CMakeLists.txt: the PNG::PNG target is khy_libpng.\nset(PNG_FOUND TRUE)\nset(PNG_LIBRARIES PNG::PNG)\n")
     set(FT_DISABLE_ZLIB ON CACHE BOOL "" FORCE)
     set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
     set(FT_DISABLE_PNG OFF CACHE BOOL "" FORCE)

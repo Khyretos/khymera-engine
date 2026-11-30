@@ -186,7 +186,7 @@ def config_home():
 def default_upload_key():
     """Where build-setup/android/upload_key.py makes the upload key (docs/ANDROID.md
     "Store builds"): outside the repository, never committed."""
-    return config_home() / "kk-engine" / "android" / "upload.keystore"
+    return config_home() / "khymera-engine" / "android" / "upload.keystore"
 
 
 def read_password_file(path):
@@ -242,7 +242,7 @@ def cmake_cache(build, name):
 def find_bundletool(args):
     named = args.bundletool or os.environ.get("KHY_BUNDLETOOL", "")
     candidates = [Path(named).expanduser()] if named else [
-        Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kk-engine" / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
+        Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "khymera-engine" / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
         Path("/opt/bundletool") / f"bundletool-all-{BUNDLETOOL_VERSION}.jar",
     ]
     for c in candidates:
@@ -298,7 +298,7 @@ def main():
                     help="a Google Play bundle: implies --aab; one game, a shipping build (android-arm64-store preset), "
                          f"target API {PLAY_TARGET_SDK}, signed with the upload key. Nothing is uploaded.")
     ap.add_argument("--target-sdk", type=int, default=0, help=f"target API level (default {TARGET_SDK}, or {PLAY_TARGET_SDK} with --store)")
-    ap.add_argument("--bundletool", default="", help=f"bundletool-all-{BUNDLETOOL_VERSION}.jar (default: $KHY_BUNDLETOOL or ~/.cache/kk-engine/)")
+    ap.add_argument("--bundletool", default="", help=f"bundletool-all-{BUNDLETOOL_VERSION}.jar (default: $KHY_BUNDLETOOL or ~/.cache/khymera-engine/)")
     ap.add_argument("--key-alias", default="khy", help="key alias in --keystore")
     ap.add_argument("--cooked", default="",
                     help="art cooked with khy_cook for this build's key (tools/bake --assets DIR --only android): "
@@ -441,7 +441,7 @@ def main():
         bundle.append((path.stat().st_size, rel))
     if args.cooked:
         # Cooked art (docs/COOKED_ART.md), like package.sh --cooked: under
-        # assets/, and every file must be cooked (KKECOOK2), never raw art.
+        # assets/, and every file must be cooked (KHYCOOK2), never raw art.
         cooked = Path(args.cooked).resolve()
         if not cooked.is_dir():
             die(f"--cooked folder '{cooked}' does not exist")
@@ -452,7 +452,7 @@ def main():
                 pass  # the sound mapping and SOUND_CREDITS.txt: names and licence lines, never art
             else:
                 with open(path, "rb") as f:
-                    if f.read(8) != b"KKECOOK2":
+                    if f.read(8) != b"KHYCOOK2":
                         die(f"--cooked holds a file that isn't cooked art: {path}")
             rel = "assets/" + path.relative_to(cooked).as_posix()
             dest = assets / rel

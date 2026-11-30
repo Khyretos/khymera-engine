@@ -980,7 +980,7 @@ def art_leaks(folder):
             continue
         with open(p, "rb") as f:
             head = f.read(256)
-        if head[:8] == b"KKECOOK2":
+        if head[:8] == b"KHYCOOK2":
             continue
         if re.fullmatch(r"runtime/assets/kits/[^/]+\.kit\.json", rel) and b'"format":"khy.kit"' in b"".join(head.split()):
             continue
@@ -1488,7 +1488,7 @@ def game_warnings(log, cache_dir="", silent=False):
             continue
         if "llvmpipe" in l or "quitting took longer" in l or "has no assets/synty of its own" in l:
             continue
-        if "[Isolation]" in l and ("/kk-engine/" in l or (cache_dir and cache_dir in l)):
+        if "[Isolation]" in l and ("/khymera-engine/" in l or (cache_dir and cache_dir in l)):
             continue
         if silent and "[Audio]" in l and ("No sound library" in l or "No sound for" in l):
             continue
@@ -1653,9 +1653,9 @@ def isolation_check(folder, game, say, frames=240, recorded=None):
     log = r.stdout + r.stderr
     bad = game_warnings(log, cache_dir, silent=not uses_sounds(game))
     inside = str(folder.resolve())
-    # The engine's own texture cache (~/.cache/kk-engine/textures) is something the game writes and reads back, not a file from elsewhere.
+    # The engine's own texture cache (~/.cache/khymera-engine/textures) is something the game writes and reads back, not a file from elsewhere.
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
-               if not Path(t).resolve().is_relative_to(inside) and not t.startswith(cache_dir) and "/kk-engine/textures/" not in t.replace("\\", "/")]
+               if not Path(t).resolve().is_relative_to(inside) and not t.startswith(cache_dir) and "/khymera-engine/textures/" not in t.replace("\\", "/")]
     if r.returncode != 0 or outside or bad:
         raise ExportError(f"{game} is not isolated or not clean (exit {r.returncode}): outside its folder: {outside[:5]}; warnings: {bad[:5]}")
     if why := missing_art(folder, game, log, recorded):

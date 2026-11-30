@@ -6,7 +6,7 @@
                                                         # STAGE/python/ from the cache (package.sh does this)
 
 The files are pinned: a name, an address and a SHA-256. They are kept in a build cache ($KHY_PYTHON_CACHE, else
-~/.cache/kk-engine/python), never in the repository, and refused when their sum differs.
+~/.cache/khymera-engine/python), never in the repository, and refused when their sum differs.
 
 Windows: python.org's embeddable package. Linux: python-build-standalone's relocatable "install_only_stripped" build,
 without what the engine's tools never use (tests, Tk, IDLE, pip, headers). Standard library only.
@@ -53,7 +53,7 @@ class RuntimeUnavailable(Exception):
 
 def default_cache():
     named = os.environ.get("KHY_PYTHON_CACHE")
-    return Path(named) if named else Path.home() / ".cache" / "kk-engine" / "python"
+    return Path(named) if named else Path.home() / ".cache" / "khymera-engine" / "python"
 
 
 def sha256(path):

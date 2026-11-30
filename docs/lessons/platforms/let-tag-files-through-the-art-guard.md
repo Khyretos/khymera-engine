@@ -23,7 +23,7 @@ The 171 merge passed its build and 3201 tests, then `tools/packaging/package.sh`
 
 ## The fix
 
-`tools/packaging/art_guard.sh STAGE` prints what looks like art and exits 1, 0 when clean. Let through: cooked files (KKECOOK2), the CC0 `UAL1_Standard.fbx`, and kit tag files: directly in `runtime/assets/kits/`, named `*.kit.json`, starting with `"format": "khy.kit"`. The patterns themselves are unchanged.
+`tools/packaging/art_guard.sh STAGE` prints what looks like art and exits 1, 0 when clean. Let through: cooked files (KHYCOOK2), the CC0 `UAL1_Standard.fbx`, and kit tag files: directly in `runtime/assets/kits/`, named `*.kit.json`, starting with `"format": "khy.kit"`. The patterns themselves are unchanged.
 
 ## How to check it
 

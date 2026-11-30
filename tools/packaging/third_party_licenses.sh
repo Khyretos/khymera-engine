@@ -71,7 +71,7 @@ add() { # <component> <folder>
 echo "Third-party software in this build of Khymera Engine."
 echo "Each component's licence text follows, as shipped by its authors."
 echo "The full list, with what each licence asks of you: docs/DEPENDENCIES.md"
-echo "(https://github.com/Khyretos/kk-engine/blob/main/docs/DEPENDENCIES.md)."
+echo "(https://github.com/Khyretos/khymera-engine/blob/main/docs/DEPENDENCIES.md)."
 if [ -n "$deps" ] && [ -d "$deps/freetype-src" ]; then
 	# The FreeType Project License asks for this credit in the documentation.
 	echo

@@ -1566,7 +1566,7 @@ def lesson0d_nocode(r):
 HELD = ('if input.held("move.left")', "held", "helld")
 
 
-KENNEY = pathlib.Path("/media/development/Software/kk-engine/assets/sprites/kenney_scribble")  # the unpacked downloads (read only)
+KENNEY = pathlib.Path("/media/development/Software/khymera-engine/assets/sprites/kenney_scribble")  # the unpacked downloads (read only)
 
 
 def walk_dungeon(lab, project, tag):
@@ -4510,7 +4510,7 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     a.bin = a.bin or os.path.join(a.root, "build-release", "bin")
-    if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
+    if "/khymera-engine-builds/" in os.path.realpath(a.bin) + "/" and "/khymera-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
         sys.exit("refusing to run from the shared builds folder: the programs write into it. Copy the build to a throwaway folder first.")
     a.__dict__["out"] = str(out)
     shared = getattr(driver.kkui, "acquire", None)  # the shared mouse protocol (queue, owner file, 30 s pause): kkui.acquire / release

@@ -35,7 +35,7 @@ vkCmdFillBuffer(cmd, buffer, 0, 4096, 0x22222222u);   // write after write unles
 
 Count what reaches a `VK_EXT_debug_utils` callback (`pMessageIdName` contains `SYNC-HAZARD`), and exit 0 only when the count matches the expectation: 1 or more without the barrier, 0 with it. Add one mode that switches the check on from code (`VK_EXT_layer_settings`, `validate_sync = true`). If that mode works and the environment mode doesn't, the settings never reached the tool.
 
-**Result (tested 2026-11-08, kk-engine `tools/sync_canary`).**
+**Result (tested 2026-11-08, khymera-engine `tools/sync_canary`).**
 - Cloud, lavapipe, layer 1.3.275: no layer gave 0 hazards, exit 1 (correct: nothing ran). Layer plus settings file gave 1. With the barrier, 0. Forced on from code, 1. A missing driver exited 2 cleanly.
 - Kees's PC, RX 9070 XT, layer 1.4.363: the same four results. So the crowd demo's 0 hazards there were real, and the cloud's 45 most likely came from the older layer checking that one render-pass case more strictly. The fix is still worth applying, because the spec requires it.
 - The same idea caught a second blind spot. The CI demo runs only ever used Vulkan, so the crowd demo's crash on the GL fallback went unseen until someone ran it with no Vulkan driver. One more loop with `KHY_RENDERER=gl` now covers all 29 demos.

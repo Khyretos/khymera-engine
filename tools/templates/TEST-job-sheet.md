@@ -10,7 +10,7 @@ One or two sentences, no jargon.
 ## Job
 
 ```bash
-cd /media/development/Software/kk-engine/worktrees/integration
+cd /media/development/Software/khymera-engine/worktrees/integration
 git fetch /path/to/taskNNN-name-on-<base>.bundle taskNNN-name
 git merge --ff-only FETCH_HEAD || git cherry-pick FETCH_HEAD
 cmake --build build-release -j8 2>&1 | tee /tmp/tNNN-build.log; grep -c "warning:" /tmp/tNNN-build.log   # expect 0
