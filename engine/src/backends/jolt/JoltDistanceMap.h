@@ -15,7 +15,7 @@ namespace khy {
 
 // How map bodies turn their touching points into contacts (RigidWorld::Settings::mapOnePlane, mapGapRule).
 struct JoltMapRules {
-    bool onePlane = true;
+    bool onePlane = false;
     bool gapRule = true;
 };
 

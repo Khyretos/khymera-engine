@@ -152,9 +152,13 @@ public:
         // stepsPerFrame 2 ended a pile of 1 000 with no pair deeper than 7 mm; tighter without the second step and
         // the pile does not come to rest (research/contact-theory.md, section 14).
         float overlapAllowed = 0.02f;
-        // DistanceMap bodies (khy/DistanceMap.h): the touching points of one pair become one flat patch (off: every
-        // point is its own contact), and before two bodies touch only their nearest point counts (the gap rule).
-        bool mapOnePlane = true;
+        // DistanceMap bodies (khy/DistanceMap.h). mapOnePlane: the touching points of one pair become one flat patch
+        // with one shared direction. Off (the default): every point is its own contact with its own direction. One
+        // plane was the first rule and is cheaper for the solver, but two spots that push different ways (a cup's rim
+        // on another rim) get a direction that is right for neither, and thin walls hook through each other: of 100
+        // throws at 8 m/s 2 ended hooked with it and none without (research/contact-theory.md, section 21).
+        // mapGapRule: before two bodies touch only their nearest point counts.
+        bool mapOnePlane = false;
         bool mapGapRule = true;
         // While Full cloth is being kept from going through cloth, each
         // physics step is cut in this many so the protection runs between

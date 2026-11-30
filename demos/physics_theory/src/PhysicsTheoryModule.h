@@ -100,7 +100,7 @@ private:
     int m_count = 150;
     int m_stepsPerFrame = 2;
     int m_tolerance = 1; // index into kTolerances
-    bool m_gapRule = true, m_onePlane = true, m_rememberLoosely = true;
+    bool m_gapRule = true, m_onePlane = false, m_rememberLoosely = true;
     bool m_oneCore = true;
     bool m_showSeen = false;
     bool m_paused = false;
