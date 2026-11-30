@@ -8,7 +8,7 @@ audio-demo:
   size: "30.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 biomes:
   url: "play/game/all/biomes/index.html"
-  size: "32.4 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "32.5 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 character-creator:
   url: "play/game/all/character-creator/index.html"
   size: "100.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
@@ -27,7 +27,7 @@ crowd-demo:
   note: "The town takes a minute or more to appear, and is smaller than on a PC."
 destruction-demo:
   url: "play/game/all/destruction-demo/index.html"
-  size: "33.1 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "33.2 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 duel:
   url: "play/game/all/duel/index.html"
   size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
@@ -55,7 +55,7 @@ jiggle-demo:
   size: "32.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 melt-demo:
   url: "play/game/all/melt-demo/index.html"
-  size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "30.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 particles-demo:
   url: "play/game/all/particles-demo/index.html"
   size: "29.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
@@ -101,14 +101,14 @@ sea-demo:
   size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 showcase:
   url: "play/game/all/showcase/index.html"
-  size: "35.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "36.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 template:
   url: "play/game/index.html"
   size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
   note: "In the browser this page runs the playground: the starter player with every move."
 tennis:
   url: "play/game/all/tennis/index.html"
-  size: "34.1 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "34.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 two-d-demo:
   url: "play/game/all/two-d-demo/index.html"
   size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
