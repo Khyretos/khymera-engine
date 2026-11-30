@@ -758,7 +758,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
         ragdoll.hit(inst, at or pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
           { fall = true, from = from })
         downAt = khy.time()
-        if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[2] or 6) end
+        if shared.cb.impact then shared.cb.impact("cb_knockout", pos + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + push / 16)) end
         print("rival: knocked down")
         return
       end
@@ -782,7 +782,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
         stop()
         happen("hit", "Hey!")
         print(string.format("rival: %s (%.1f m/s)", r.reaction, k))
-        if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[1] or 3) end
+        if shared.cb.impact then shared.cb.impact("cb_stagger", pos + Vec(0, 1.4, 0), dir * -1, math.min(1, push / 8)) end
         return
       end
     end
