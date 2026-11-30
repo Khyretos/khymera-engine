@@ -8223,6 +8223,7 @@ constexpr ApiEntry kEntries[] = {
     { "onInput", "virtual void onInput(const InputEvent& /*event*/) {}", "What the player did, in the engine's own terms (khy/InputEvent.h): key, mouse, pad, touch, quit.", "khy/Module.h" },
     { "onInput", "void onInput(const InputEvent& event) override", "passed on to the module inside", "khy/HotModule.h" },
     { "onItsSide", "bool onItsSide(int h, const glm::vec3& point, const glm::vec3& hips) const", "Can hand h take `point` with the body's middle at `hips`: on its own side, in the middle, or no further than Settings::crossReach past the other shoulder?", "khy/Climber.h" },
+    { "onItsWay", "static bool onItsWay(const std::string& path)", "True for a file a web export is still bringing (khy/LateFiles.h): silent for now, tried again later.", "khy/modules/AudioModule.h" },
     { "onLadder", "bool onLadder() const { return m_state == State::Ladder; }", "On a ladder now (climbing, or stepping off its top).", "khy/Locomotion.h" },
     { "onLeave", "void onLeave(const std::string& host, uint16_t port, const net::relay::Leave& l, double now)", "A player leaves the queue.", "khy/server/Matchmaker.h" },
     { "OnlinePlayer", "struct khy::OnlinePlayer", "---- online (docs/LOBBY.md \"Online\"): the players on the other machines of a network game, shown beside this screen's seats with the looks they picked.", "khy/Lobby.h" },

@@ -5007,11 +5007,11 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 17
+       "line": 23
       },
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 28
+       "line": 34
       }
      ]
     },
@@ -6979,7 +6979,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:465"
+      "games/kreative_destruction/src/CarryModule.cpp:472"
      ],
      "stability": "experimental",
      "examples": [
@@ -7000,7 +7000,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:546"
+      "games/kreative_destruction/src/CarryModule.cpp:553"
      ],
      "stability": "experimental",
      "examples": [
@@ -7027,7 +7027,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:505"
+      "games/kreative_destruction/src/CarryModule.cpp:512"
      ],
      "stability": "experimental",
      "examples": [
@@ -7053,7 +7053,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 36
+       "line": 16
       }
      ]
     },
@@ -7085,7 +7085,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:569"
+      "games/kreative_destruction/src/CarryModule.cpp:576"
      ],
      "stability": "experimental",
      "examples": [
@@ -7099,7 +7099,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 59
+       "line": 65
       }
      ]
     },
@@ -7120,7 +7120,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:512"
+      "games/kreative_destruction/src/CarryModule.cpp:519"
      ],
      "stability": "experimental",
      "examples": [
@@ -7158,7 +7158,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:605"
+      "games/kreative_destruction/src/CarryModule.cpp:612"
      ],
      "stability": "experimental",
      "examples": [
@@ -7191,7 +7191,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:627"
+      "games/kreative_destruction/src/CarryModule.cpp:634"
      ],
      "stability": "experimental"
     },
@@ -7218,7 +7218,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:485"
+      "games/kreative_destruction/src/CarryModule.cpp:492"
      ],
      "stability": "experimental",
      "examples": [
@@ -7232,11 +7232,11 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 21
+       "line": 27
       },
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 32
+       "line": 38
       }
      ]
     },
@@ -7263,7 +7263,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:478"
+      "games/kreative_destruction/src/CarryModule.cpp:485"
      ],
      "stability": "experimental",
      "examples": [
@@ -7301,7 +7301,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:588"
+      "games/kreative_destruction/src/CarryModule.cpp:595"
      ],
      "stability": "experimental",
      "examples": [
@@ -7336,7 +7336,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:552"
+      "games/kreative_destruction/src/CarryModule.cpp:559"
      ],
      "stability": "experimental",
      "examples": [
@@ -7370,7 +7370,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:518"
+      "games/kreative_destruction/src/CarryModule.cpp:525"
      ],
      "stability": "experimental",
      "examples": [
@@ -7404,7 +7404,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:535"
+      "games/kreative_destruction/src/CarryModule.cpp:542"
      ],
      "stability": "experimental",
      "examples": [
@@ -7414,7 +7414,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 24
+       "line": 30
       }
      ]
     }
@@ -28005,7 +28005,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 48
+       "line": 54
       }
      ]
     },
@@ -28597,7 +28597,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 97
+       "line": 103
       }
      ]
     },
@@ -29666,11 +29666,11 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 21
+       "line": 27
       },
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 32
+       "line": 38
       }
      ]
     },
