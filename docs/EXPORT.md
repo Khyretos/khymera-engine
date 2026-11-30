@@ -192,6 +192,7 @@ friends directly. **Never** put it on a public download page.
 | `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
 | `--list-assets` | print, as JSON, every file of the project the export takes, by kind (the editor's Files list), and stop |
 | `--exclude-list FILE` | leave out the files named in FILE, one `project:<path>` a line (the editor's unticked rows) |
+| `KHY_EXPORT_LEAVE_OUT=a,b` (environment) | files whose path holds one of these names stay out, cooked art too (a public download without a pack whose licence keeps it at home, e.g. `mixamo`). Unset: everything goes in |
 | `--platform host,linux,windows,android,appimage,msi,web` | which targets (comma list; `all` for every one) |
 | `--project-folder DIR` | the game's own folder, wherever it is (the editor passes the open project); without it the game is looked for in the engine's `games/` and `demos/` |
 | `--out DIR` | where the folders go (default `dist/export`) |

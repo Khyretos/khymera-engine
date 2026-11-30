@@ -743,6 +743,25 @@ elif sys.argv[1] == "--bundle":
         self.assertNotIn("Crate", why)
         self.assertEqual(export_game.missing_art(folder, "no_such_game", worse, None), "")  # nothing to compare with
 
+    def test_leave_out_takes_named_files_only_when_asked(self):
+        folder = Path(self.tmp.name) / "runtime"
+        touch(folder / "assets" / "animations" / "mixamo" / "Hanging Idle.fbx")
+        touch(folder / "assets" / "animations" / "UAL1.fbx")
+        old = os.environ.pop("KHY_EXPORT_LEAVE_OUT", None)
+        try:
+            export_game.leave_out(folder, lambda m: None)
+            self.assertTrue((folder / "assets" / "animations" / "mixamo" / "Hanging Idle.fbx").is_file())
+            os.environ["KHY_EXPORT_LEAVE_OUT"] = "Mixamo"
+            said = []
+            export_game.leave_out(folder, said.append)
+            self.assertFalse((folder / "assets" / "animations" / "mixamo").exists())
+            self.assertTrue((folder / "assets" / "animations" / "UAL1.fbx").is_file())
+            self.assertIn("1 file(s) left out", said[0])
+        finally:
+            os.environ.pop("KHY_EXPORT_LEAVE_OUT", None)
+            if old is not None:
+                os.environ["KHY_EXPORT_LEAVE_OUT"] = old
+
     def test_cross_build_without_docker_says_how(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:

@@ -1598,6 +1598,23 @@ def pack_models(folder):
     return [p for p in folder.rglob("*") if p.suffix.lower() in MODEL_SUFFIXES] if folder.is_dir() else []
 
 
+def leave_out(root, say):
+    """KHY_EXPORT_LEAVE_OUT="mixamo,walk.anim": files whose path under `root` holds one of these (any case) do not go into this
+    export. For a build whose files go further than the project's own (a public download without a pack whose licence keeps
+    it on this PC). Empty or unset: everything goes in, as always."""
+    names = [n.strip().lower() for n in os.environ.get("KHY_EXPORT_LEAVE_OUT", "").split(",") if n.strip()]
+    if not names or not root.is_dir():
+        return
+    gone = [f for f in sorted(root.rglob("*")) if (f.is_file() or f.is_symlink())
+            and any(n in f.relative_to(root).as_posix().lower() for n in names)]
+    for f in gone:
+        f.unlink()
+    for d in sorted((d for d in root.rglob("*") if d.is_dir() and not d.is_symlink()), key=lambda d: len(d.parts), reverse=True):
+        if any(n in d.relative_to(root).as_posix().lower() for n in names) and not any(d.iterdir()):
+            d.rmdir()
+    say(f"  KHY_EXPORT_LEAVE_OUT ({', '.join(names)}): {len(gone)} file(s) left out")
+
+
 def art_left_behind(folder, game, trace_file=None):
     """Why this export would run on stand-in blocks: the game uses pack models (its project holds copies in assets/synty, or the
     recording run opened some) and none went in. "" when that is not so, or the game only shows packs it cannot ship (needsPacks)."""
@@ -1743,6 +1760,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
                 raise ExportError("this copy of the engine has no art cooking tool (tools/khy_cook), so the project's art can't go inside: "
                                   "untick 'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
             cooked = cook_project(cooker, folders, work, say)
+            leave_out(cooked, say)
     if plat == "android":
         if lua_only:
             raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
@@ -1773,6 +1791,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
             say(f"  {len(exclude)} file(s) unticked in the Export window left out")
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
+    leave_out(folder / "runtime", say)
     left = art_left_behind(folder, game)
     if left and assets:  # asked for, and not there
         raise ExportError(left + " (it is in the project, but none of it was cooked in: see the lines above)")
