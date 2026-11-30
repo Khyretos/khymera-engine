@@ -2176,6 +2176,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
     updatePrefabs(ctx.dt); // prefab copies' parts follow them (ScriptPrefabs.cpp)
     updateInteractions(ctx.dt); // interactions.json changed on disk: read again (dev builds)
+    updateObjectAnims(ctx.dt);  // things playing their own animations (interact.play)
     syncAssetBodies();          // "body" shapes: the colliders follow their copies (ScriptInteractions.cpp)
     // Polling for edits (hot reload) is compiled out of shipping builds;
     // a change of network role below still rescans.

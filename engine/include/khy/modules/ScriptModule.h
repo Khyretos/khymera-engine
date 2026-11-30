@@ -1016,6 +1016,17 @@ private:
     // Removes all those boxes.
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
+    // A thing's own animations playing (interact.play, G157 D): per copy, which one and how far in. Each frame poses
+    // the copy's parts (khy/ObjectPose.h, its vertices in model space); a one-shot keeps its last key until stopped.
+    struct PlayingObject {
+        std::string anim;
+        float time = 0.0f;
+        float speed = 1.0f;
+        bool loop = false;
+        bool done = false;
+    };
+    std::unordered_map<uint32_t, PlayingObject> m_playingObjects;
+    void updateObjectAnims(float dt);
     void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)
     // Puts each vehicle's body and wheels where the physics has them.

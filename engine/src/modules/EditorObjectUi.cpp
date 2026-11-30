@@ -1,0 +1,601 @@
+// A thing's own Animations screen (G157 part A/B, plans/interaction-toolkit-g157.md).
+//
+// Kees 2026-11-30: "right click the motorcycle... select 'animations'... I see a list of animations it has (should be
+// zero), but I do see everything related to animations as well as the slots... enable interactions with player and
+// npc... the AI does the plumbing and I do refining. Is it setup generic and not hardcoded?"
+//
+// One window per picked model, for every copy of its asset (its interactions.json entry, khy/Interactions.h):
+//   Who can use it   the tags "use:player" and "use:npc" (any game's rules read them: interact.has(inst, "use:npc")).
+//   Parts            every mesh part of the model: fixed, physical (turns by itself: a wheel on its axle) or animated
+//                    (an object animation turns it: a kickstand, a door, a lever), with its pivot and axis. Suggest
+//                    parts reads the mesh names; it is a button, never done by itself.
+//   Slots            the points a body meets it at (the shapes): seat, hands, feet, grab points, use zones; add,
+//                    remove, and map each to a body point.
+//   Animations       the thing's own animations ("get_on", "idle"): keys over time turning the whole thing about a pivot
+//                    and each part about its own; for the player, NPCs or both; previewed on the model in the scene.
+// Nothing in here knows a motorbike: the same screen marks a door's hinge, a lever, a wheelbarrow's wheel.
+#include "khy/modules/EditorModule.h"
+
+#include "khy/Application.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/EditorView.h"
+#include "khy/Interactions.h"
+#include "khy/ObjectPose.h"
+#include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
+
+#include "khy/Gui.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+namespace tb = ui::icons::tb;
+
+namespace {
+// The body points a slot maps to: the Studio's pose points (EditorStudioUi.cpp kPosePoints) by name.
+struct BodyPoint {
+    const char* name;
+    interact::ShapeKind kind;
+};
+constexpr BodyPoint kBodyPoints[] = { { "seat", interact::ShapeKind::Sit },     { "hand_l", interact::ShapeKind::Grab },
+                                      { "hand_r", interact::ShapeKind::Grab },  { "foot_l", interact::ShapeKind::Use },
+                                      { "foot_r", interact::ShapeKind::Use },   { "elbow_l", interact::ShapeKind::Use },
+                                      { "elbow_r", interact::ShapeKind::Use },  { "knee_l", interact::ShapeKind::Use },
+                                      { "knee_r", interact::ShapeKind::Use } };
+
+const char* kindLabel(interact::PartKind k) {
+    switch (k) {
+    case interact::PartKind::Physical: return "Physical";
+    case interact::PartKind::Animated: return "Animated";
+    default: return "Fixed";
+    }
+}
+
+const char* kindAbout(interact::PartKind k) {
+    switch (k) {
+    case interact::PartKind::Physical: return "Turns by itself on its axis as the thing moves: a wheel on its axle, a fan. The game's physics or rules spin it.";
+    case interact::PartKind::Animated: return "An animation of the thing turns it on its hinge: a kickstand, a door, a lid, a lever. Key it under Animations.";
+    default: return "Moves with the thing and never on its own: the frame, the body.";
+    }
+}
+
+int axisIndex(const glm::vec3& a) {
+    const glm::vec3 b = glm::abs(a);
+    return b.x >= b.y && b.x >= b.z ? 0 : (b.y >= b.z ? 1 : 2);
+}
+
+// The window's own state: the open animation, the time on its timeline, playing, the part under the mouse.
+struct ObjectAnimState {
+    std::string anim;      // the animation picked in the list
+    float time = 0.0f;     // seconds on its timeline
+    bool playing = false;
+    bool preview = false;  // the model in the scene shows the animation at `time`
+    uint32_t previewOn = 0; // the instance the preview deformed (cleared when it stops)
+    std::string hotPart;   // a part row under the mouse: its box drawn in the scene
+    std::string newName;   // the name box for a new animation
+    // A field being dragged: one undo step for the whole drag.
+    bool dragging = false;
+    std::string dragKey;
+    interact::Entry dragBefore;
+};
+ObjectAnimState& objState() {
+    static ObjectAnimState s;
+    return s;
+}
+} // namespace
+
+bool EditorModule::openObjectAnims(uint32_t instance) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !instance || models->instanceModel(instance) == 0) return false;
+    if (m_objAnimOf != instance) objectAnimStopPreview();
+    m_objAnimOf = instance;
+    m_objAnimOpen = true;
+    return true;
+}
+
+void EditorModule::objectAnimStopPreview() {
+    ObjectAnimState& o = objState();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (models && o.previewOn && models->instanceModel(o.previewOn) != 0) models->setDeformedVertices(o.previewOn, {}, {});
+    o.previewOn = 0;
+    o.preview = false;
+    o.playing = false;
+}
+
+void EditorModule::objectAnimWindow() {
+    ObjectAnimState& o = objState();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!m_objAnimOpen || !models || !scripts) {
+        if (o.previewOn) objectAnimStopPreview();
+        return;
+    }
+    const uint32_t inst = m_objAnimOf;
+    const ModelData* data = inst && models->instanceModel(inst) ? models->model(models->instanceModel(inst)) : nullptr;
+    const float fs = gui::fontSize();
+    const std::string thing = data ? std::filesystem::path(models->modelPath(models->instanceModel(inst))).stem().string() : std::string("(gone)");
+    const std::string title = "Animations: " + thing + "###ObjectAnims";
+    gui::setNextWindowSize(glm::vec2(fs * 30.0f, fs * 36.0f), gui::Cond::FirstUseEver);
+    if (!gui::begin(title.c_str(), &m_objAnimOpen)) {
+        gui::end();
+        return;
+    }
+    if (!data) {
+        ui::hintf("The thing this was open for is gone (the level changed). Right-click a model in the Scene tree and pick Animations.");
+        gui::end();
+        return;
+    }
+    std::string key;
+    const interact::Entry* found = scripts->interactionsOf(inst, &key);
+    if (key.empty()) {
+        ui::hintf("This model's file is in neither a pack nor the game's folder: its animations could not be kept.");
+        gui::end();
+        return;
+    }
+    const interact::Entry none;
+    const interact::Entry& cur = found ? *found : none;
+    gui::textDisabled("For every copy of");
+    gui::sameLine();
+    gui::textWrapped("%s", key.c_str());
+
+    // One change, one undo step; a drag stays one step from its start to its end.
+    auto change = [&](const interact::Entry& next, const char* what) {
+        if (gui::isAnyItemActive()) {
+            if (!o.dragging) {
+                o.dragging = true;
+                o.dragKey = key;
+                o.dragBefore = cur;
+            }
+            scripts->interactions().put(key, next);
+            m_interactDirty = true;
+        } else {
+            studioPut(key, o.dragging && o.dragKey == key ? o.dragBefore : cur, next, what);
+            o.dragging = false;
+        }
+    };
+    if (o.dragging && !gui::isAnyItemActive()) {
+        // The drag ended last frame: its one undo step, from where it started (the window draws on, so it keeps its scroll).
+        if (const interact::Entry* now = scripts->interactions().get(o.dragKey)) studioPut(o.dragKey, o.dragBefore, *now, "drag");
+        o.dragging = false;
+    }
+
+    // Who can use it: two tags any game's rules read.
+    {
+        ui::Section sec(tb::Users, "Who can use it", true, nullptr);
+        ui::explain("Who can use it", "Who the game lets use this thing: the player, NPCs, or both. Kept as the tags use:player and use:npc, "
+                                      "so any game's rules read them (Lua: interact.has(inst, \"use:npc\")). Every copy shares them.");
+        if (sec) {
+            bool ownTags = false;
+            const std::vector<std::string> tags = scripts->tagsOf(inst, &ownTags);
+            auto hasTag = [&tags](const char* t) { return std::find(tags.begin(), tags.end(), t) != tags.end(); };
+            const char* names[] = { "use:player", "use:npc" };
+            const char* labels[] = { "Player", "NPCs" };
+            for (int i = 0; i < 2; ++i) {
+                if (i) gui::sameLine();
+                bool on = hasTag(names[i]);
+                if (gui::checkbox(labels[i], &on)) {
+                    std::vector<std::string> next = tags;
+                    if (on) next.push_back(names[i]);
+                    else next.erase(std::remove(next.begin(), next.end(), names[i]), next.end());
+                    putTags(inst, ownTags, &next);
+                }
+                ui::tip(i == 0 ? "The player can use it (get on, open, pull...)." : "NPCs can use it too.");
+            }
+        }
+    }
+
+    // Parts: one row per mesh part.
+    o.hotPart.clear();
+    {
+        char badge[32];
+        int marked = 0;
+        for (const interact::Part& p : cur.parts) marked += p.kind != interact::PartKind::Fixed;
+        std::snprintf(badge, sizeof badge, "%d moving", marked);
+        ui::Section sec(tb::Components, "Parts", true, nullptr, badge);
+        ui::explain("Parts", "Every mesh part of the model. Mark the ones that move: Physical turns by itself (a wheel), Animated is turned "
+                             "by the thing's animations (a kickstand, a door). Each turns about its pivot along its axis; hover a row to see "
+                             "its box in the scene, the pivot as a dot and the axis as a line.");
+        if (sec) {
+            if (ui::button(tb::Wand, "Suggest parts",
+                           "Reads the part names: wheels, tyres become physical about their thin side; doors, gates, lids, levers, pedals "
+                           "and kickstands become animated about the edge a hinge usually is on. Parts you marked already stay as they are. "
+                           "One undo step.")) {
+                interact::Entry next = cur;
+                for (const interact::Part& s : interact::suggestParts(*data)) {
+                    if (next.part(s.mesh) || s.kind == interact::PartKind::Fixed) continue;
+                    next.parts.push_back(s);
+                }
+                studioPut(key, cur, next, "suggest parts");
+            }
+            const std::vector<std::string> names = interact::partNames(*data);
+            for (size_t m = 0; m < names.size(); ++m) {
+                const std::string& partName = names[m];
+                bool skinned = false;
+                for (const ModelMesh& mm : data->meshes) skinned |= mm.name == partName && mm.skinned;
+                gui::pushId(int(m));
+                const interact::Part* had = cur.part(partName);
+                interact::Part part = had ? *had : interact::Part{};
+                if (!had) {
+                    part.mesh = partName;
+                    glm::vec3 lo, hi;
+                    if (interact::partBounds(*data, partName, lo, hi)) part.pivot = (lo + hi) * 0.5f;
+                }
+                gui::setNextItemWidth(fs * 6.0f);
+                bool edited = false;
+                if (gui::beginCombo("##kind", kindLabel(part.kind))) {
+                    for (int k = 0; k < 3; ++k) {
+                        if (gui::selectable(kindLabel(interact::PartKind(k)), int(part.kind) == k)) {
+                            part.kind = interact::PartKind(k);
+                            edited = true;
+                        }
+                        ui::tip(kindAbout(interact::PartKind(k)));
+                    }
+                    gui::endCombo();
+                }
+                if (gui::isItemHovered()) o.hotPart = partName;
+                gui::sameLine();
+                gui::text("%s", partName.empty() ? "(no name)" : partName.c_str());
+                if (gui::isItemHovered()) o.hotPart = partName;
+                ui::tip(skinned ? "A skinned part: its bones move it, not the thing's animations." : kindAbout(part.kind));
+                if (part.kind != interact::PartKind::Fixed) {
+                    gui::indent();
+                    gui::textDisabled("Pivot");
+                    gui::sameLine();
+                    gui::setNextItemWidth(-1.0f);
+                    edited |= gui::dragFloat3("##pivot", &part.pivot.x, 0.005f, -100.0f, 100.0f, "%.3f m");
+                    if (gui::isItemHovered() || gui::isItemActive()) o.hotPart = partName;
+                    ui::tip("Where its hinge or axle is, in metres in the model's own space.");
+                    gui::textDisabled("Axis");
+                    const char* axes[] = { "X", "Y", "Z" };
+                    const int ax = axisIndex(part.axis);
+                    for (int a = 0; a < 3; ++a) {
+                        gui::sameLine();
+                        if (gui::selectable(axes[a], ax == a, 0, glm::vec2(fs * 1.6f, 0.0f)) && ax != a) {
+                            part.axis = glm::vec3(0.0f);
+                            part.axis[a] = 1.0f;
+                            edited = true;
+                        }
+                        ui::tip("The line it turns about: X across (a wheel's axle on a bike), Y up (a door's hinge), Z along.");
+                    }
+                    gui::sameLine();
+                    if (ui::button(tb::Target, "Middle", "Puts the pivot in the middle of the part's box (a wheel's hub).")) {
+                        glm::vec3 lo, hi;
+                        if (interact::partBounds(*data, partName, lo, hi)) part.pivot = (lo + hi) * 0.5f, edited = true;
+                    }
+                    gui::sameLine();
+                    if (ui::button(tb::ArrowBarToUp, "Top", "Puts the pivot at the top of the part's box (where a kickstand or a lever is fixed).")) {
+                        glm::vec3 lo, hi;
+                        if (interact::partBounds(*data, partName, lo, hi)) part.pivot = glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f), edited = true;
+                    }
+                    gui::unindent();
+                }
+                if (edited) {
+                    interact::Entry next = cur;
+                    next.parts.erase(std::remove_if(next.parts.begin(), next.parts.end(), [&](const interact::Part& p) { return p.mesh == partName; }),
+                                     next.parts.end());
+                    if (part.kind != interact::PartKind::Fixed) next.parts.push_back(part);
+                    change(next, "part");
+                }
+                gui::popId();
+            }
+        }
+    }
+
+    // Slots: the shapes, each mapped to a body point.
+    {
+        char badge[32];
+        std::snprintf(badge, sizeof badge, "%d", int(cur.shapes.size()));
+        ui::Section sec(tb::Anchor, "Slots", true, nullptr, badge);
+        ui::explain("Slots", "Where a body meets the thing: the seat, where each hand holds, where each foot rests, grab points and use zones. "
+                             "Map a slot to a body point and a body posed on the thing puts that part of it there. Move them with the gizmo "
+                             "from the Inspector's Interactions, or pose a body on the thing in the Animation Studio.");
+        if (sec) {
+            int remove = -1;
+            for (size_t i = 0; i < cur.shapes.size(); ++i) {
+                const interact::Shape& s = cur.shapes[i];
+                if (s.name.rfind(interact::kBoneRotationPrefix, 0) == 0) continue; // a pose's bone turn, not a slot
+                gui::pushId(int(2000 + i));
+                gui::text("%s", s.name.c_str());
+                gui::sameLine(fs * 9.0f);
+                gui::textDisabled("%s", interact::kindName(s.kind));
+                gui::sameLine(fs * 14.0f);
+                const char* mapped = "not mapped";
+                for (const BodyPoint& p : kBodyPoints)
+                    if (s.name == p.name) mapped = p.name;
+                gui::setNextItemWidth(fs * 7.0f);
+                if (gui::beginCombo("##map", mapped)) {
+                    for (const BodyPoint& p : kBodyPoints) {
+                        const bool taken = cur.find(p.name) >= 0 && s.name != p.name;
+                        gui::beginDisabled(taken);
+                        if (gui::selectable(p.name, s.name == p.name) && s.name != p.name) {
+                            interact::Entry next = cur;
+                            next.shapes[i].name = p.name;
+                            change(next, "map slot");
+                        }
+                        gui::endDisabled();
+                        if (taken) ui::tip("Another slot is mapped to it already.");
+                    }
+                    gui::endCombo();
+                }
+                ui::tip("The body point this slot holds: seat (the hips), hand_l / hand_r, foot_l / foot_r, and optional elbows and knees.");
+                gui::sameLine();
+                if (ui::iconButton(tb::Trash, "del", "Take this slot away (every copy).")) remove = int(i);
+                gui::popId();
+            }
+            if (remove >= 0) {
+                interact::Entry next = cur;
+                next.shapes.erase(next.shapes.begin() + remove);
+                change(next, "remove slot");
+            }
+            gui::textDisabled("Add");
+            for (const BodyPoint& p : kBodyPoints) {
+                if (cur.find(p.name) >= 0) continue;
+                gui::sameLine();
+                if (gui::smallButton(p.name)) {
+                    interact::Entry next = cur;
+                    interact::Shape shape;
+                    shape.name = p.name;
+                    shape.kind = p.kind;
+                    glm::vec3 lo(-0.25f, 0.0f, -0.25f), hi(0.25f, 0.5f, 0.25f);
+                    if (data->boundsMax.x > data->boundsMin.x) lo = data->boundsMin, hi = data->boundsMax;
+                    interact::placeDefault(shape, lo, hi, false);
+                    next.shapes.push_back(shape);
+                    change(next, "add slot");
+                }
+                ui::tip("A new slot for this body point, placed where it usually goes on a thing this size: move it after.");
+            }
+        }
+    }
+
+    // Animations: the thing's own.
+    {
+        char badge[32];
+        std::snprintf(badge, sizeof badge, "%d", int(cur.anims.size()));
+        ui::Section sec(tb::Movie, "Animations", true, nullptr, badge);
+        ui::explain("Animations", "The thing's own animations: get on, an idle leaning on its stand, a door opening. Each is keys over time: "
+                                  "the whole thing turned and moved about a pivot, and each animated part turned on its hinge. For the "
+                                  "player, NPCs or both. Lua plays one with interact.play(inst, name).");
+        if (sec) {
+            if (cur.anims.empty()) gui::textDisabled("None yet: name one below and press Add.");
+            for (const interact::ObjectAnim& a : cur.anims) {
+                gui::pushId(a.name.c_str());
+                char label[160];
+                std::snprintf(label, sizeof label, "%s  (%d keys, %.2f s%s)", a.name.c_str(), int(a.keys.size()), double(a.length()), a.loop ? ", loops" : "");
+                if (gui::selectable(label, o.anim == a.name)) {
+                    o.anim = o.anim == a.name ? std::string() : a.name;
+                    o.time = 0.0f;
+                }
+                gui::popId();
+            }
+            gui::setNextItemWidth(fs * 10.0f);
+            gui::inputTextWithHint("##newanim", "get_on, idle, open...", o.newName);
+            gui::sameLine();
+            gui::beginDisabled(o.newName.empty() || cur.anim(o.newName) != nullptr);
+            if (ui::button(tb::Plus, "Add", "A new animation with one key at 0 s, everything at rest. Add keys on its timeline.")) {
+                interact::Entry next = cur;
+                interact::ObjectAnim a;
+                a.name = o.newName;
+                a.forWhom = { "player" };
+                a.pivot = glm::vec3((data->boundsMin.x + data->boundsMax.x) * 0.5f, data->boundsMin.y, (data->boundsMin.z + data->boundsMax.z) * 0.5f);
+                a.keys.push_back({});
+                next.anims.push_back(a);
+                o.anim = a.name;
+                o.time = 0.0f;
+                o.newName.clear();
+                studioPut(key, cur, next, "add animation");
+            }
+            gui::endDisabled();
+
+            const int ai = [&] {
+                for (size_t i = 0; i < cur.anims.size(); ++i)
+                    if (cur.anims[i].name == o.anim) return int(i);
+                return -1;
+            }();
+            if (ai >= 0) {
+                const interact::ObjectAnim& a = cur.anims[size_t(ai)];
+                gui::separatorText(a.name.c_str());
+                interact::Entry next = cur;
+                interact::ObjectAnim& na = next.anims[size_t(ai)];
+                bool edited = false;
+                gui::textDisabled("For");
+                const char* who[] = { "player", "npc" };
+                for (const char* w : who) {
+                    gui::sameLine();
+                    bool on = std::find(a.forWhom.begin(), a.forWhom.end(), w) != a.forWhom.end();
+                    if (gui::checkbox(w, &on)) {
+                        if (on) na.forWhom.push_back(w);
+                        else na.forWhom.erase(std::remove(na.forWhom.begin(), na.forWhom.end(), std::string(w)), na.forWhom.end());
+                        edited = true;
+                    }
+                }
+                gui::sameLine();
+                edited |= gui::checkbox("Loops", &na.loop);
+                ui::tip("On: it plays over and over (an idle). Off: once (get on, open).");
+                gui::textDisabled("Pivot");
+                gui::sameLine();
+                gui::setNextItemWidth(-fs * 6.0f);
+                edited |= gui::dragFloat3("##apivot", &na.pivot.x, 0.005f, -100.0f, 100.0f, "%.3f m");
+                ui::tip("The whole thing turns about this point: for a bike leaning onto its stand, where its wheels touch the ground.");
+                gui::sameLine();
+                if (ui::button(tb::ArrowBarToDown, "Ground", "Puts the pivot on the ground under the middle of the thing.")) {
+                    na.pivot = glm::vec3((data->boundsMin.x + data->boundsMax.x) * 0.5f, data->boundsMin.y, (data->boundsMin.z + data->boundsMax.z) * 0.5f);
+                    edited = true;
+                }
+
+                // The timeline: the time, play, and the keys.
+                const float length = std::max(a.length(), 1.0f);
+                if (o.playing) {
+                    o.time += float(gui::deltaTime());
+                    if (o.time > a.length()) o.time = a.loop && a.length() > 0.0f ? std::fmod(o.time, a.length()) : a.length(), o.playing = a.loop;
+                }
+                if (ui::iconButton(o.playing ? tb::PlayerPause : tb::PlayerPlay, "play", o.playing ? "Pause." : "Play it on the model in the scene.")) {
+                    o.playing = !o.playing;
+                    if (o.playing) {
+                        o.preview = true;
+                        if (o.time >= a.length()) o.time = 0.0f;
+                    }
+                }
+                gui::sameLine();
+                gui::setNextItemWidth(-fs * 7.0f);
+                if (gui::sliderFloat("##time", &o.time, 0.0f, length, "%.2f s")) o.preview = true;
+                ui::tip("Where on the timeline: the model in the scene shows the animation here.");
+                gui::sameLine();
+                if (ui::button(tb::Keyframe, "Key here", "A new key at this time, as the thing is now (between two keys: their blend). Then change it below.")) {
+                    interact::ObjectKey k = a.at(o.time);
+                    k.time = o.time;
+                    na.keys.erase(std::remove_if(na.keys.begin(), na.keys.end(), [&](const interact::ObjectKey& x) { return std::abs(x.time - k.time) < 1e-3f; }),
+                                  na.keys.end());
+                    na.keys.push_back(k);
+                    std::sort(na.keys.begin(), na.keys.end(), [](const interact::ObjectKey& x, const interact::ObjectKey& y) { return x.time < y.time; });
+                    edited = true;
+                }
+                bool show = o.preview;
+                if (gui::checkbox("Show on the model", &show)) {
+                    if (show) o.preview = true;
+                    else objectAnimStopPreview();
+                }
+                ui::tip("On: the model in the scene shows the animation at the timeline's time. Off: back as it is.");
+
+                int removeKey = -1;
+                for (size_t k = 0; k < na.keys.size(); ++k) {
+                    interact::ObjectKey& key2 = na.keys[k];
+                    gui::pushId(int(3000 + k));
+                    const bool here = std::abs(key2.time - o.time) < 0.02f;
+                    char head[48];
+                    std::snprintf(head, sizeof head, "Key %d at %.2f s%s", int(k) + 1, double(key2.time), here ? "  (here)" : "");
+                    if (gui::selectable(head, here)) {
+                        o.time = key2.time;
+                        o.preview = true;
+                    }
+                    gui::indent();
+                    gui::textDisabled("Time");
+                    gui::sameLine(fs * 6.5f);
+                    gui::setNextItemWidth(fs * 6.0f);
+                    edited |= gui::dragFloat("##kt", &key2.time, 0.01f, 0.0f, 60.0f, "%.2f s");
+                    gui::sameLine();
+                    if (ui::iconButton(tb::Trash, "delkey", "Take this key away.")) removeKey = int(k);
+                    gui::textDisabled("Turn");
+                    gui::sameLine(fs * 6.5f);
+                    gui::setNextItemWidth(-1.0f);
+                    edited |= gui::dragFloat3("##kturn", &key2.turnDegrees.x, 0.25f, -180.0f, 180.0f, "%.1f deg");
+                    ui::tip("The whole thing's pitch, yaw and roll about the pivot: roll (the third) leans a bike onto its stand.");
+                    gui::textDisabled("Move");
+                    gui::sameLine(fs * 6.5f);
+                    gui::setNextItemWidth(-1.0f);
+                    edited |= gui::dragFloat3("##kmove", &key2.move.x, 0.005f, -20.0f, 20.0f, "%.3f m");
+                    for (const interact::Part& p : cur.parts) {
+                        if (p.kind == interact::PartKind::Fixed) continue;
+                        float deg = key2.parts.count(p.mesh) ? key2.parts[p.mesh] : 0.0f;
+                        gui::textDisabled("%s", p.mesh.c_str());
+                        gui::sameLine();
+                        gui::setNextItemWidth(-1.0f);
+                        gui::pushId(p.mesh.c_str());
+                        if (gui::dragFloat("##kpart", &deg, 0.5f, -360.0f, 360.0f, "%.1f deg")) {
+                            key2.parts[p.mesh] = deg;
+                            edited = true;
+                        }
+                        if (gui::isItemHovered() || gui::isItemActive()) o.hotPart = p.mesh;
+                        gui::popId();
+                    }
+                    gui::unindent();
+                    gui::popId();
+                }
+                if (removeKey >= 0) {
+                    na.keys.erase(na.keys.begin() + removeKey);
+                    edited = true;
+                }
+                if (edited) {
+                    std::sort(na.keys.begin(), na.keys.end(), [](const interact::ObjectKey& x, const interact::ObjectKey& y) { return x.time < y.time; });
+                    change(next, "animation");
+                }
+                if (ui::button(tb::Trash, "Remove animation", "Takes this animation away (every copy). Ctrl+Z brings it back.")) {
+                    interact::Entry gone = cur;
+                    gone.anims.erase(gone.anims.begin() + ai);
+                    objectAnimStopPreview();
+                    o.anim.clear();
+                    studioPut(key, cur, gone, "remove animation");
+                }
+            }
+            if (ai < 0 && o.preview) objectAnimStopPreview();
+        }
+    }
+    gui::spacing();
+    gui::beginDisabled(!m_interactDirty);
+    if (ui::button(tb::DeviceFloppy, "Save", "Write interactions.json now (Ctrl+S saves it too, with the rest).")) {
+        std::string msg;
+        saveInteractions(&msg);
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+    gui::endDisabled();
+    gui::end();
+
+    // The preview: the model's vertices posed for the timeline's time.
+    if (o.preview) {
+        const interact::Entry* now = scripts->interactions().get(key);
+        const interact::ObjectAnim* a = now ? now->anim(o.anim) : nullptr;
+        if (!a) {
+            objectAnimStopPreview();
+        } else if (o.previewOn != inst && models->isDeformed(inst)) {
+            o.preview = false; // something else (physics) draws its vertices: leave it alone
+            m_status = "This copy's shape is moved by physics: preview the animation on another copy";
+            m_statusUntil = float(gui::time()) + 5.0f;
+        } else {
+            std::vector<std::vector<glm::vec3>> pos, nrm;
+            if (interact::poseObject(*data, *now, a->at(o.time), a->pivot, pos, nrm)) {
+                models->setDeformedVertices(inst, pos, nrm, true);
+                o.previewOn = inst;
+            }
+        }
+    }
+}
+
+void EditorModule::objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    ObjectAnimState& o = objState();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!m_objAnimOpen || !models || !scripts || !m_objAnimOf || models->instanceModel(m_objAnimOf) == 0) return;
+    const ModelData* data = models->model(models->instanceModel(m_objAnimOf));
+    const interact::Entry* e = scripts->interactionsOf(m_objAnimOf);
+    if (!data) return;
+    const glm::mat4 at = models->transform(m_objAnimOf);
+    auto line = [&](const glm::vec3& a, const glm::vec3& b, uint32_t col, float w) {
+        glm::vec2 pa, pb;
+        if (editor::projectPoint(viewProj, rect, glm::vec3(at * glm::vec4(a, 1.0f)), pa) && editor::projectPoint(viewProj, rect, glm::vec3(at * glm::vec4(b, 1.0f)), pb))
+            dl.addLine(pa, pb, col, w);
+    };
+    const uint32_t hot = ui::colour(ui::Colour::Neon), moving = ui::colour(ui::Colour::Orange, 0.8f);
+    for (const std::string& partName : interact::partNames(*data)) {
+        const interact::Part* p = e ? e->part(partName) : nullptr;
+        const bool isHot = partName == o.hotPart;
+        if (!isHot && (!p || p->kind == interact::PartKind::Fixed)) continue;
+        glm::vec3 lo, hi;
+        if (!interact::partBounds(*data, partName, lo, hi)) continue;
+        const uint32_t col = isHot ? hot : moving;
+        const float w = isHot ? 2.5f : 1.2f;
+        for (int c = 0; c < 8; ++c)
+            for (int axis = 0; axis < 3; ++axis) {
+                if (c & (1 << axis)) continue;
+                const int d = c | (1 << axis);
+                auto corner = [&](int k) { return glm::vec3((k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z); };
+                line(corner(c), corner(d), col, w);
+            }
+        if (p && p->kind != interact::PartKind::Fixed) {
+            const float len = std::max(0.15f, glm::length(hi - lo) * 0.6f);
+            const glm::vec3 ax = glm::normalize(p->axis) * len;
+            line(p->pivot - ax, p->pivot + ax, ui::colour(ui::Colour::Cyan), 2.0f);
+        }
+    }
+}
+
+} // namespace khy

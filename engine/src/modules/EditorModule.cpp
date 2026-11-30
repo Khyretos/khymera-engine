@@ -1850,6 +1850,7 @@ void EditorModule::renderUi() {
     sourceControlPanel();
     ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
     closeAskWindow(); // closing with unsaved changes asks first
+    objectAnimWindow(); // a thing's own Animations screen (EditorObjectUi.cpp)
     assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)
     {

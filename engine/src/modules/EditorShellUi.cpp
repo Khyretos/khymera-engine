@@ -782,6 +782,16 @@ void EditorModule::registerCommands() {
             openView(Workspace::Animation);
             focusWindow(editor_windows::kStudio);
         });
+    add("scene.objectAnimations", "Scene", "Animations of the Picked Thing", "", tb::Movie,
+        "The picked model's own screen: its moving parts (wheels, a kickstand, a door), its slots (seat, hands, feet), who can use it "
+        "(player, NPCs) and its animations (get on, idle), for every copy of it.",
+        [this] {
+            if (m_hasSelection && m_selected.kind == Item::Kind::Model) openObjectAnims(m_selected.id);
+            else {
+                m_status = "Pick a model first (a bike, a door, a chair), then open its Animations";
+                m_statusUntil = float(gui::time()) + 5.0f;
+            }
+        });
     add("view.motionRecorder", "View", "Motion Recorder", "", tb::History,
         "The animation viewer for what code does to a pose (procedural legs, IK): record the picked character while you play, then scrub it "
         "frame by frame, see its skeleton and the feet's paths, and find the frame where the legs stretch most.",
@@ -3196,6 +3206,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_hasSelection = true;
                 m_showInspector = true;
             }
+            if (item && item->kind == Kind::Model && ui::menuItem(tb::Movie, "Animations...", nullptr, false,
+                                                                  "The thing's own screen: its moving parts (wheels, a kickstand, a door), its slots "
+                                                                  "(seat, hands, feet), who can use it, and its animations (get on, idle). For every copy."))
+                openObjectAnims(item->id);
             if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name. One undo step; Save keeps it."))
                 startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
             if (item && item->kind == Kind::Model)

@@ -245,6 +245,11 @@ made in the editor. `interact.points(inst [, kind])` gives each shape where it i
 hand, hands}), `interact.has(inst, tag)`, `interact.tags(inst)`, `interact.inside(inst, shape, pos)`,
 `interact.near(pos, radius [, tag])` (instances, nearest first). `player.hold(model)` with no grip uses its first grab point.
 A `body` shape is a collider: the engine keeps a solid box there for every copy and moves it with the copy (no Lua needed).
+A thing's own animations (right-click it in the Scene tree > Animations...: its moving parts, slots, who can use it, keyed
+animations): `interact.play(inst, name [, {loop = true, speed = -1}])` → its length in seconds (speed -1 plays it backwards,
+get off as get on reversed; a one-shot stays at its last key), `interact.stop(inst)`, `interact.playing(inst)` → name, seconds,
+finished, `interact.anims(inst)` → `{ {name, length, loop, for = {"player", "npc"}}, ... }`. The tags `use:player` and `use:npc`
+say who may use it (`interact.has(inst, "use:npc")`).
 
 Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
 editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",

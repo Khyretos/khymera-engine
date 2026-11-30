@@ -124,6 +124,14 @@ struct StudioState {
     ModelModule::InstanceId stagedThing = 0;
     glm::mat4 stageFrom{ 1.0f };
     bool stageIsolated = false; // the stage turned Isolate on (so leaving it turns it off again)
+    // Where the editor camera was when the stage opened: leaving puts it back there (Kees's PC 2026-11-30: framing the
+    // thing back in the level put the camera behind a wall).
+    editor::FlyCamera stageCam;
+    bool stageCamFree = false;
+    // A bone picked but not turned yet: its rotation shape is in the table only to carry the gizmo, not a change.
+    // Picking another, or Stop posing, takes it away again if it was never turned (Kees's PC 2026-11-30: a pick alone
+    // counted as an unsaved change).
+    std::string trialKey, trialShape;
     bool handedOff = false;  // the Clip Viewer drives the copy now
     bool tabShown = false;   // the Studio's tab was in front last frame
     // The player.
@@ -714,6 +722,8 @@ void EditorModule::studioStage(bool on) {
         s.stage = true;
         s.stagedThing = s.poseOn;
         s.stageFrom = models->transform(s.poseOn);
+        s.stageCam = m_fly;
+        s.stageCamFree = m_freeCam;
         // Far from any level (2 km out), on the ground plane where the editor's grid is drawn, turned as it was.
         glm::mat4 at = s.stageFrom;
         at[3] = glm::vec4(2000.0f, 0.0f, 2000.0f, 1.0f);
@@ -732,7 +742,14 @@ void EditorModule::studioStage(bool on) {
         if (s.stageIsolated && s.isolate) studioIsolate(false);
         s.stageIsolated = false;
         s.note.clear();
-        studioFrameThing(back); // the view goes back with the thing, not left on the empty stage
+        // The view goes back to where it was before the stage, not left on the empty stage.
+        if (s.stageCamFree) {
+            m_fly = s.stageCam;
+            if (!m_freeCam) setFreeCamera(true);
+        } else if (m_freeCam) {
+            setFreeCamera(false);
+        }
+        (void)back;
     }
 }
 
@@ -790,7 +807,15 @@ bool EditorModule::studioPosePoint(const std::string& name) {
             if (point->kind == interact::ShapeKind::Use) shape.halfSize = glm::vec3(0.04f);
         }
         next.shapes.push_back(shape);
-        studioPut(key, had ? *had : interact::Entry{}, next, "add " + name);
+        // Not a change yet: only the gizmo's handle. The first turn makes it one (the drag's own undo step).
+        studioDropTrialBone();
+        const bool wasDirty = m_interactDirty;
+        scripts->interactions().put(key, next);
+        m_interactDirty = wasDirty;
+        s.trialKey = key;
+        s.trialShape = name;
+    } else if (s.trialShape != name) {
+        studioDropTrialBone();
     }
     // The thing picked, the shape on the gizmo: drag it and the copy follows.
     // Picked already (its row in the tree): kept as it is, so the Inspector's header keeps its name.
@@ -860,6 +885,23 @@ std::vector<glm::mat4> worldBones(const std::vector<glm::mat4>& bones, const glm
 // The name a bone's rotation is kept under: its canonical name when it has one (so it suits every rig), else its own.
 std::string rotationName(const ModelData& rig, int bone) { return boneKey(rig, bone); }
 } // namespace
+
+void EditorModule::studioDropTrialBone() {
+    StudioState& s = studio();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string key = s.trialKey, name = s.trialShape;
+    s.trialKey.clear();
+    s.trialShape.clear();
+    if (!scripts || key.empty() || name.empty()) return;
+    const interact::Entry* cur = scripts->interactions().get(key);
+    const int i = cur ? cur->find(name) : -1;
+    if (i < 0 || cur->shapes[size_t(i)].rotationDegrees != glm::vec3(0.0f)) return;
+    interact::Entry next = *cur;
+    next.shapes.erase(next.shapes.begin() + i);
+    const bool wasDirty = m_interactDirty;
+    scripts->interactions().put(key, next);
+    m_interactDirty = wasDirty;
+}
 
 bool EditorModule::studioPoseBone(const std::string& bone, bool aim) {
     StudioState& s = studio();
@@ -951,6 +993,7 @@ bool EditorModule::studioBoneGizmo(uint32_t instance, GizmoTarget& out) {
         sh.position = glm::vec3(glm::inverse(thing) * glm::vec4(jointNow, 1.0f));
         sc->interactions().put(key, next);
         m_interactDirty = true;
+        if (studio().trialShape == name) studio().trialShape.clear(); // turned: a real change now
         studioPoseTick(false); // posed again now: the next drag step starts from where this one put the bone
     };
     // The tool says how (Kees 2026-11-29: "I press the E, I do not see the gizmo to rotate"): Move (W) drags the tip,
@@ -1592,6 +1635,8 @@ void EditorModule::studioPoseBody() {
         gui::sameLine();
         if (ui::button(tb::X, "Stop posing", "Take the copy off the thing and back to the clips.")) {
             studioStage(false);
+            studioDropTrialBone();
+            if (m_interShape.rfind(interact::kBoneRotationPrefix, 0) == 0) m_interShape.clear(); // no rings left behind
             s.poseOn = 0;
             if (auto* m = m_app->getModule<ModelModule>()) m->setTransform(s.instance, studioPlace());
             return;
