@@ -2181,10 +2181,16 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
             // controller used to leave the ground at once), posed by how far it is loaded: a tap's quick dip, a
             // standing hold's squat held at its depth until let go, the long jump's brace over the last stride.
             if (cur != m_jump) play(m_jump, w.kind == khy::Locomotion::JumpKind::Long ? 0.06f : 0.1f, true, 0.0f, true);
-            m_jump->setTime(kJumpFrom * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f));
+            // (a standing hold loads to a quarter squat, not the clip's full crouch: at its bottom the hips sat at 0.54 of
+            // standing for the whole hold, the jump proof's squat frames; GMB: the basic jump starts from about a quarter squat)
+            const float most = w.kind == khy::Locomotion::JumpKind::Standing ? 0.6f : 1.0f;
+            m_jump->setTime(kJumpFrom * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f) * most);
             break;
         }
-        if (loco.landed() && loco.fallHeight() > 0.6f) play(m_land, 0.06f, true);
+        // The landing clip only after a real drop: from a jump's height (0.6 m and more off a held jump) its crouch sat the
+        // hips at 0.58 of standing, deeper than a person lands (the jump proof 2026-11-30); the pelvis's dip (CharacterIk's
+        // settle) is the quarter squat a jump lands in (gmb.io/jump).
+        if (loco.landed() && loco.fallHeight() > 1.5f) play(m_land, 0.06f, true);
         cur = p.layer(0).current();
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
         const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;
