@@ -161,6 +161,16 @@ struct VehicleRiderPoints {
     // A standing body (a "stand" shape and no "seat": a wheelbarrow, a jackhammer, a mounted gun): `seat` is where the
     // feet stand and which way the body faces, and the clip is a standing one (khy::RiderRig::kDefaultStandClips).
     bool standing = false;
+    // Per hand, from its grab shape: the handle the palm closes on (Kees 2026-11-30: fingers flush on the handle, a best
+    // guess he then corrects). `handFrame` is the shape's turn in the world: its y runs along the handle and the palm
+    // comes from its +z. `handTurned`: the shape was turned (in the editor, or by a guess that knows the handle's way);
+    // then the hand turns to lie on the handle. Unturned: the hand keeps the clip's turn and only the fingers close.
+    // `handRadius` (0 = no handle: the hand stays as posed), `handHalfLength`, `handRoom` (looser fingers), `handGrip`
+    // (interact::Hand: power, pinch, trigger...).
+    glm::mat3 handFrame[2]{ glm::mat3(1.0f), glm::mat3(1.0f) };
+    bool handTurned[2] = { false, false };
+    float handRadius[2] = { 0.0f, 0.0f }, handHalfLength[2] = { 0.0f, 0.0f }, handRoom[2] = { 0.0f, 0.0f };
+    int handGrip[2] = { 0, 0 };
 };
 
 } // namespace khy

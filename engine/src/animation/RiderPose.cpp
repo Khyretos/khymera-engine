@@ -81,6 +81,18 @@ void turnBone(const ModelData& m, Pose& pose, const std::vector<glm::mat4>& worl
     pose[size_t(b)].r = glm::normalize(glm::inverse(above) * turn * above * pose[size_t(b)].r);
 }
 
+// The shortest turn taking unit vector `from` onto unit vector `to`.
+glm::quat turnOnto(const glm::vec3& from, const glm::vec3& to) {
+    const float c = glm::dot(from, to);
+    if (c < -0.9999f) { // opposite: half a turn about any axis across `from`
+        glm::vec3 axis = glm::cross(glm::vec3(1.0f, 0.0f, 0.0f), from);
+        if (glm::length(axis) < 1e-3f) axis = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), from);
+        return glm::angleAxis(glm::pi<float>(), glm::normalize(axis));
+    }
+    const glm::vec3 axis = glm::cross(from, to);
+    return glm::normalize(glm::quat(1.0f + c, axis.x, axis.y, axis.z));
+}
+
 } // namespace
 
 VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* own, const std::vector<interact::Shape>& guesses,
@@ -123,6 +135,16 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
     };
     for (int i = 0; i < 2; ++i) {
         point(hands[i], out.hand[i], out.hasHand[i]);
+        if (const interact::Shape* s = shape(hands[i]); s && s->kind == interact::ShapeKind::Grab) {
+            glm::mat3 f(vehicle * s->local());
+            for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
+            out.handFrame[i] = f;
+            out.handTurned[i] = s->rotationDegrees != glm::vec3(0.0f);
+            out.handRadius[i] = std::max(s->halfSize.x, 0.0f);
+            out.handHalfLength[i] = std::max(s->halfSize.y, 0.0f);
+            out.handRoom[i] = std::max(s->fingerRoom, 0.0f);
+            out.handGrip[i] = int(s->hand);
+        }
         point(feet[i], out.foot[i], out.hasFoot[i]);
         point(elbows[i], out.elbow[i], out.hasElbow[i]);
         point(knees[i], out.knee[i], out.hasKnee[i]);
@@ -161,6 +183,10 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
     m_arm[1] = limbOf(model, rest, boneNamed(model, "hand_r"));
     m_leg[0] = limbOf(model, rest, boneNamed(model, "foot_l"));
     m_leg[1] = limbOf(model, rest, boneNamed(model, "foot_r"));
+    m_humanArm[0] = makeHumanArm(model, m_arm[0], m_arm[1]);
+    m_humanArm[1] = makeHumanArm(model, m_arm[1], m_arm[0]);
+    m_hand[0] = makeHandRig(model, true);
+    m_hand[1] = makeHandRig(model, false);
     // Which way the body faces: its toes (the foot's child) point forward from its ankles. -Z (UAL's mannequin): turned round.
     if (const int foot = m_leg[0].end; foot >= 0)
         for (size_t k = 0; k < model.bones.size(); ++k)
@@ -190,6 +216,7 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
         }
     }
     const int pelvis = hips >= 0 ? hips : boneNamed(model, "pelvis");
+    m_pelvis = pelvis;
     if (pelvis >= 0) m_hips = glm::vec3(poseToModel(model, first)[size_t(pelvis)][3]);
 }
 
@@ -231,7 +258,15 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
         if (points.hasHand[side] && m_arm[side].valid()) solved.insert(solved.end(), { m_arm[side].upper, m_arm[side].lower });
         if (points.hasFoot[side] && m_leg[side].valid()) solved.insert(solved.end(), { m_leg[side].upper, m_leg[side].lower });
     }
-    const auto isSolved = [&solved](int b) { return std::find(solved.begin(), solved.end(), b) != solved.end(); };
+    // A hand that closes on a handle: its own turns (the hand's and its fingers', dragged in the editor) go on after the
+    // fingers wrap, so Kees's corrections sit on top of the guess.
+    bool closes[2] = { false, false };
+    for (int side = 0; side < 2; ++side)
+        closes[side] = points.hasHand[side] && points.handRadius[side] > 0.0f && m_arm[side].valid() && m_hand[side].valid();
+    const auto inHand = [&](int b, int side) { return closes[side] && hangsFrom(m_model, b, m_hand[side].hand); };
+    const auto isSolved = [&](int b) {
+        return std::find(solved.begin(), solved.end(), b) != solved.end() || inHand(b, 0) || inHand(b, 1);
+    };
     // Turns the bones of `which` (the not-solved ones, or one chain's) in order.
     const auto turnAll = [&](const auto& which) {
         for (const auto& [b, turn] : turns)
@@ -263,17 +298,54 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
     const int spines = int(m_spine.size());
     constexpr float kStep = 2.5f, kMost = 50.0f; // degrees
     float leant = 0.0f;
-    for (float reach = outOfReach(); spines > 0 && reach > 0.0f && leant < kMost;) {
+    const auto leanStep = [&] {
         const glm::quat step = glm::angleAxis(glm::radians(kStep * front / float(spines)), glm::vec3(1.0f, 0.0f, 0.0f));
         for (const int b : m_spine) {
             turnBone(m_model, pose, world, b, step);
             world = poseToModel(m_model, pose);
         }
         leant += kStep;
-        const float now = outOfReach();
-        if (now >= reach) break; // leaning no longer helps (a grip below or behind)
-        reach = now;
-    }
+    };
+    if (points.standing && m_pelvis >= 0) {
+        // Standing at grips lower than the hanging hands (a wheelbarrow's handles on its legs): as a person bends to
+        // them, the back leans (up to 40 degrees) and the knees bend together, the hips going down (up to 0.35 m) and
+        // back as the chest goes forward, so the body's weight stays over the feet, which stay where the clip has them.
+        glm::vec3 ankles[2];
+        for (int side = 0; side < 2; ++side)
+            if (m_leg[side].valid()) ankles[side] = at(m_leg[side].end);
+        const int above = m_model.bones[size_t(m_pelvis)].parent;
+        const glm::mat4 toParent = above >= 0 ? glm::inverse(world[size_t(above)]) : glm::mat4(1.0f);
+        const auto moveHips = [&](const glm::vec3& by) {
+            pose[size_t(m_pelvis)].t += glm::vec3(toParent * glm::vec4(by, 0.0f));
+            world = poseToModel(m_model, pose);
+        };
+        constexpr float kDrop = 0.015f, kLowest = 0.35f, kStandLean = 40.0f, kTorso = 0.3f; // m, m, degrees, m
+        float lowered = 0.0f, back = 0.0f;
+        for (float reach = outOfReach(); reach > 0.0f && (lowered < kLowest || leant < kStandLean);) {
+            if (spines > 0 && leant < kStandLean) leanStep();
+            if (lowered < kLowest) moveHips(glm::vec3(0.0f, -kDrop, 0.0f)), lowered += kDrop;
+            const float wantBack = kTorso * std::sin(glm::radians(leant));
+            moveHips(glm::vec3(0.0f, 0.0f, -(wantBack - back) * front));
+            back = wantBack;
+            const float now = outOfReach();
+            if (now >= reach) break;
+            reach = now;
+        }
+        if (lowered > 0.0f || back > 0.0f) {
+            for (int side = 0; side < 2; ++side)
+                if (m_leg[side].valid() && !points.hasFoot[side]) {
+                    const glm::vec3 knee = at(m_leg[side].lower);
+                    solveTwoBone(m_model, pose, m_leg[side], ankles[side], knee + glm::vec3(0.0f, 0.0f, 0.5f * front), 1.0f, world);
+                }
+            world = poseToModel(m_model, pose);
+        }
+    } else
+        for (float reach = outOfReach(); spines > 0 && reach > 0.0f && leant < kMost;) {
+            leanStep();
+            const float now = outOfReach();
+            if (now >= reach) break; // leaning no longer helps (a grip below or behind)
+            reach = now;
+        }
     if (m_neck >= 0 && leant > 0.0f) { // the head stays up, looking where it rides
         turnBone(m_model, pose, world, m_neck, glm::angleAxis(glm::radians(-0.7f * leant * front), glm::vec3(1.0f, 0.0f, 0.0f)));
         world = poseToModel(m_model, pose);
@@ -284,11 +356,69 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
         if (points.hasHand[side] && m_arm[side].valid()) {
             const glm::vec3 elbow = glm::vec3(world[size_t(m_arm[side].lower)][3]);
             const glm::vec3 shoulder = glm::vec3(world[size_t(m_arm[side].upper)][3]);
-            const glm::vec3 wrist = wristAt(side, shoulder);
+            glm::vec3 wrist = wristAt(side, shoulder);
             const glm::vec3 pole = points.hasElbow[side] ? local(points.elbow[side]) : elbow + glm::vec3(0.3f * out, -0.4f, -0.1f * front);
-            solveTwoBone(m_model, pose, m_arm[side], wrist, pole, 1.0f, world);
+            // A turned grab shape says how the handle lies: the hand turns so its palm lies on the handle (the palm's
+            // +Z into it, its +Y along it, whichever way along is the smaller turn) and the wrist goes where that puts
+            // the palm on the handle's skin.
+            const HandRig& hr = m_hand[side];
+            const glm::vec3 grip = local(points.hand[side]);
+            const float radius = points.handRadius[side];
+            bool turnHand = false;
+            glm::quat handWant(1.0f, 0.0f, 0.0f, 0.0f);
+            glm::vec3 along(0.0f), into(0.0f);
+            if (closes[side] && points.handTurned[side]) {
+                glm::mat3 frame = glm::mat3(inBody) * points.handFrame[side];
+                for (int k = 0; k < 3; ++k) frame[k] = glm::normalize(frame[k]);
+                into = -frame[2];
+                const glm::mat4 palm = world[size_t(hr.hand)] * hr.palm;
+                const glm::vec3 palmY = glm::normalize(glm::vec3(palm[1])), palmZ = glm::normalize(glm::vec3(palm[2]));
+                along = glm::dot(frame[1], palmY) < 0.0f ? -frame[1] : frame[1];
+                // Two turns: the palm's +Z onto `into`, then about it the palm's +Y onto `along` (any handedness).
+                const glm::quat first = turnOnto(palmZ, into);
+                const glm::vec3 y1 = first * palmY;
+                const glm::vec3 a = glm::normalize(y1 - into * glm::dot(y1, into)), b = glm::normalize(along - into * glm::dot(along, into));
+                const glm::quat second = glm::angleAxis(std::atan2(glm::dot(glm::cross(a, b), into), glm::dot(a, b)), into);
+                const glm::quat turn = glm::normalize(second * first);
+                glm::mat3 hand(world[size_t(hr.hand)]);
+                for (int k = 0; k < 3; ++k) hand[k] = glm::normalize(hand[k]);
+                handWant = glm::normalize(turn * glm::quat_cast(hand));
+                const glm::vec3 wristToPalm = glm::vec3(palm[3] - world[size_t(hr.hand)][3]);
+                wrist = grip - into * radius - turn * wristToPalm;
+                turnHand = true;
+            }
+            if (turnHand) {
+                // A person's arm (khy::solveHumanArm): the elbow a hinge, the shoulder, forearm and wrist within their
+                // ranges, the hand turned onto the handle as far as the wrist allows (Kees: within joint limits).
+                ArmGoal goal;
+                goal.hand = wrist;
+                goal.handRotation = handWant;
+                if (points.hasElbow[side]) goal.elbowToward = pole;
+                solveHumanArm(m_model, pose, m_humanArm[side], goal, ArmLimits{}, world);
+            } else
+                solveTwoBone(m_model, pose, m_arm[side], wrist, pole, 1.0f, world);
             const TwoBoneChain& arm = m_arm[side];
             turnAll([&arm](int b) { return b == arm.upper || b == arm.lower; });
+            if (closes[side]) {
+                // The fingers close on the handle until they touch it (khy::wrapFingers). Unturned: a handle as thick as
+                // the shape across the palm as the clip holds it.
+                const glm::mat4 palm = world[size_t(hr.hand)] * hr.palm;
+                if (!turnHand) {
+                    along = glm::normalize(glm::vec3(palm[1]));
+                    into = glm::normalize(glm::vec3(palm[2]));
+                }
+                const glm::vec3 centre = turnHand ? grip : glm::vec3(palm[3]) + into * radius;
+                const float half = std::max(points.handHalfLength[side], 0.05f);
+                GripSurface surface;
+                surface.capsules.push_back({ centre - along * half, centre + along * half, radius + points.handRoom[side] });
+                // Power: every finger. Pinch: thumb, index and middle. Trigger: the index finger stays out.
+                static constexpr float kPower[4] = { 1.0f, 1.0f, 1.0f, 1.0f }, kPinch[4] = { 1.0f, 1.0f, 0.0f, 0.0f },
+                                       kTrigger[4] = { 0.0f, 1.0f, 1.0f, 1.0f };
+                const auto kind = interact::Hand(points.handGrip[side]);
+                const float* fingers = kind == interact::Hand::Pinch ? kPinch : kind == interact::Hand::Trigger ? kTrigger : kPower;
+                wrapFingers(m_model, pose, hr, surface, 1.0f, 1.0f, world, fingers);
+                turnAll([&](int b) { return inHand(b, side); });
+            }
         }
         if (points.hasFoot[side] && m_leg[side].valid()) {
             const glm::vec3 knee = glm::vec3(world[size_t(m_leg[side].lower)][3]);
