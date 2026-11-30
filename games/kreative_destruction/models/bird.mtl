@@ -1,9 +1,29 @@
-# KD bird (our own): a pigeon's grey back, a darker head and wing tips
+# KD pigeon (our own): blue-grey body and wings, a dark grey head, the green-purple neck, dark wing tips and tail
 newmtl feathers
-Kd 0.42 0.43 0.47
+Kd 0.55 0.57 0.62
+Ks 0 0 0
+Ns 1
+newmtl wing
+Kd 0.62 0.64 0.69
+Ks 0 0 0
+Ns 1
+newmtl head
+Kd 0.36 0.37 0.42
+Ks 0 0 0
+Ns 1
+newmtl neck
+Kd 0.30 0.42 0.38
+Ks 0 0 0
+Ns 1
+newmtl beak
+Kd 0.25 0.22 0.22
+Ks 0 0 0
+Ns 1
+newmtl feet
+Kd 0.75 0.35 0.35
 Ks 0 0 0
 Ns 1
 newmtl dark
-Kd 0.16 0.16 0.18
+Kd 0.22 0.22 0.25
 Ks 0 0 0
 Ns 1

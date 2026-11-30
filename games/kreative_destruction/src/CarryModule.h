@@ -45,6 +45,10 @@ public:
     // BUILD 2026-11-30 (the vanishing plank): a held piece bumping the hut at a walk took 12 N·s, over the hut's 1 N·s,
     // and split out of the hands. Held, light bumps (under `guard` N·s, carry.tune) break neither it nor what it hits.
     float guard = 60.0f;
+    // PC check 2026-11-30 (kd2-pc-hands-on-top.png): a flat piece held from under (PlayerBody: two hands, flat and wider
+    // than 0.28 m) at chestUp had the elbows above it, so the forearms rose through it from the palms under its near
+    // edge. Held from under it sits `underUp` m higher (carry.tune), its underside over the elbows.
+    float underUp = 0.15f;
     float chestFollow = 1.0f; // 0..1: how much of the chest's bob and sway the piece goes with (1: all, the arms keep still)
     float maxSpeed = 9.0f; // m/s the pull may reach
     float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk

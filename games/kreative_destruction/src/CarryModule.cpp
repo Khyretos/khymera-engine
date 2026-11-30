@@ -317,7 +317,12 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     glm::vec3 spin(0.0f);
     if (glm::length(axis) > 1e-5f) spin = glm::normalize(axis) * std::min(angle / std::max(turnTime, ctx.dt), 12.0f);
     // Where its middle goes: its reach along the facing is its middle side's half once turned.
-    glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + lift, 0.0f) + f * (ahead + (m_along ? h[longest] : h[middle]));
+    // Held from under (the rule PlayerBody::poseCarry uses: two hands, across it wider than 0.60 m, or flat and wider
+    // than 0.28 m): higher, so the forearms come up to the palms from below it.
+    const float hAcross = m_along ? h[middle] : h[longest], hUp = h[thinnest];
+    const bool fromUnder = m_hands == 2 && (hAcross > 0.30f || (hAcross > 0.14f && hUp < 0.6f * hAcross));
+    glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + (fromUnder ? underUp : 0.0f) + lift, 0.0f) +
+                      f * (ahead + (m_along ? h[longest] : h[middle]));
     if (m_hands == 1) // hanging from the right hand on its top edge, beside the right leg
         midAt = player->position() + right * (oneSide + h[thinnest]) + glm::vec3(0.0f, oneHandY - h[middle] + lift, 0.0f) + f * oneAhead;
     // The piece goes up and down and to and fro with the chest (Kees 2026-11-30 11:47, "the arms are still flailing"):
@@ -586,7 +591,7 @@ void CarryModule::registerLua() {
         lift = std::clamp(static_cast<float>(luaL_optnumber(L, 1, 0.0)), 0.0f, 1.0f);
         return 0;
     });
-    // carry.tune{ahead, chestUp, chestFollow, guard, holdStiff, turnRate, caughtAt} -> the values now: how the piece is held in front of the
+    // carry.tune{ahead, chestUp, chestFollow, guard, underUp, holdStiff, turnRate, caughtAt} -> the values now: how the piece is held in front of the
     // body, live from Lua (00_balance.lua B.carry; Kees 2026-11-30: "show me what parameter you change").
     vm.registerFunction("carry", "tune", [this](lua_State* L) {
         if (lua_istable(L, 1)) {
@@ -595,6 +600,7 @@ void CarryModule::registerLua() {
             rd("chestUp", chestUp, 0.3f, 1.8f);
             rd("chestFollow", chestFollow, 0.0f, 1.0f);
             rd("guard", guard, 0.0f, 1000.0f);
+            rd("underUp", underUp, -0.3f, 0.5f);
             rd("oneSide", oneSide, 0.1f, 0.8f);
             rd("oneHandY", oneHandY, 0.3f, 1.6f);
             rd("oneAhead", oneAhead, -0.5f, 0.5f);
@@ -604,7 +610,7 @@ void CarryModule::registerLua() {
         }
         lua_newtable(L);
         auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
-        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
+        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
         return 1;
     });
     // carry.turn([along]) -> along: the carried piece end first along the facing (true) or across the body (false);
