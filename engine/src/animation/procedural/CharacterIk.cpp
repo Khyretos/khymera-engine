@@ -1630,15 +1630,17 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
     const glm::vec3 upModel = glm::normalize(glm::mat3(toModel) * glm::vec3(0.0f, 1.0f, 0.0f));
     const float ease = dt > 0.0f ? std::exp(-0.69314718f * dt / std::max(1e-3f, m_s.soleDropHalfLife)) : 0.0f;
     auto follow = [&](float& v, float want) { v = (want >= v || dt <= 0.0f) ? want : want + (v - want) * ease; };
-    std::vector<glm::vec3> part[2];
+    std::vector<glm::vec3> part[2], partModel[2];
     for (int i = 0; i < 2; ++i) {
         const Side side = static_cast<Side>(i);
         const Sole& sole = m_sole[i];
         const bool standing = m_leg[i].valid() && sole.valid && m_groundW > 0.5f && m_footW[i] <= 0.0f &&
-                              (m_stair.weight() > 0.5f ? m_stair.foot(i).planted : footDown(side) && !footStepping(side));
+                              (m_stair.weight() > 0.5f ? m_stair.foot(i).planted : footDown(side));
+        // (a foot the lock moves to its next hold is down too: landing a jump down off the stairs, its toe went 55 mm in)
         const TwoBoneChain& leg = m_leg[i];
         const size_t end = static_cast<size_t>(leg.end);
         float rise[2] = { 0.0f, 0.0f };   // heel half, ball half: how far up each must go
+        for (int h = 0; h < 2; ++h) partModel[h].clear();
         glm::vec3 mid[2] = { glm::vec3(0.0f), glm::vec3(0.0f) };
         if (standing) {
             const float ankleY = (toWorld * world[end])[3].y;
@@ -1647,6 +1649,7 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
                 const int h = sole.along[k] < 0.5f ? 0 : 1;
                 const glm::vec3 m = solePoint(side, static_cast<int>(k), world);
                 mid[h] += m;
+                partModel[h].push_back(m);
                 part[h].push_back(glm::vec3(toWorld * glm::vec4(m, 1.0f)));
             }
             for (int h = 0; h < 2; ++h) {
@@ -1684,7 +1687,11 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
                 if (glm::dot(turn * toHigh, upModel) < glm::dot(toHigh, upModel)) turn = glm::angleAxis(-m_solePitch[i], axis);
             }
         }
-        const glm::vec3 goal = about + turn * (ankle - about) + glm::mat3(toModel) * glm::vec3(0.0f, m_soleLift[i], 0.0f);
+        // Turned about the half's middle, its far end goes down (the toe tip past the ball: 2-3 cm into the tread on the long
+        // jump onto the stairs): up by the most any of its points went down.
+        float sank = 0.0f;
+        for (const glm::vec3& q : partModel[pivot]) sank = std::max(sank, glm::dot(upModel, (q - about) - turn * (q - about)));
+        const glm::vec3 goal = about + turn * (ankle - about) + glm::mat3(toModel) * glm::vec3(0.0f, m_soleLift[i], 0.0f) + upModel * sank;
         glm::vec3 bend = knee - (hip + ankle) * 0.5f;
         if (glm::length(bend) < 1e-3f) bend = m_forward;
         solveTwoBone(rig, pose, leg, goal, knee + glm::normalize(bend) * 0.5f, 1.0f, world);
