@@ -149,6 +149,7 @@ struct PlayerBody::Held {
     khy::Pose standing;
     float stillW = 0.0f; // 0 standing (the hold's own arm) .. 1 moving (the kept pose), eased so stopping does not pop
     float swing = 0.0f;  // degrees the holding arm is swung out from the body now (eased toward what keeps the thing clear)
+    float swingVel = 0.0f; // and how fast it moves (deg/s): a critically damped spring, so it never ticks
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
@@ -3084,8 +3085,18 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                     khy::swingArmOut(m_rig, trial, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), need * w);
                     if (heldInBody(trial) < 0.003f) break;
                 }
-                const float rate = need > m_held->swing ? 160.0f : 60.0f; // out quickly, back slowly
-                m_held->swing += std::clamp(need - m_held->swing, -rate * dt, rate * dt);
+                // Round 8 PC video: 4 degree steps and two easing rates made the arm tick at the low point of each swing.
+                // The last step back to 1 degree, then a critically damped spring toward it (no overshoot, no corners).
+                while (need > 8.0f) {
+                    khy::Pose trial = pose;
+                    khy::swingArmOut(m_rig, trial, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), (need - 1.0f) * w);
+                    if (heldInBody(trial) >= 0.003f) break;
+                    need -= 1.0f;
+                }
+                constexpr float kOmega = 12.0f; // 1/s: about a sixth of a second to settle
+                const float h = std::min(dt, 1.0f / 30.0f);
+                m_held->swingVel += (kOmega * kOmega * (need - m_held->swing) - 2.0f * kOmega * m_held->swingVel) * h;
+                m_held->swing = std::clamp(m_held->swing + m_held->swingVel * h, 0.0f, 40.0f);
                 khy::swingArmOut(m_rig, pose, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), m_held->swing * w);
             }
         }
