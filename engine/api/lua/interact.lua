@@ -106,11 +106,16 @@ function interact.point(inst, shape) end
 ---@return table shapes The shapes (empty when it has none)
 function interact.points(inst, kind) end
 
----
-function interact.pose() end
+--- A game (or the in-betweens) moves a body between poses: idle to aim, a wheelbarrow's dump start to dump_end.
+---@param inst InstanceId The model
+---@param pose string The pose's name or id
+---@return table pose {name, id, points = {hand_l = {name, id, kind, pos, forward, up}, ...}}, or nil
+function interact.pose(inst, pose) end
 
----
-function interact.poses() end
+--- The poses kept in the Animation Studio (Interactions: Keep pose): idle, aim, a wheelbarrow's dump_end.
+---@param inst InstanceId The model
+---@return table poses {name, id} each; empty when it has none
+function interact.poses(inst) end
 
 --- The thing is no longer usable; its on function is let go.
 ---@param id integer From interact.add

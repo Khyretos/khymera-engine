@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1096,
-  "documented": 1094,
+  "documented": 1096,
   "draft": 0,
-  "missing": 2
+  "missing": 0
  },
  "tables": [
   {
@@ -17659,33 +17659,66 @@
      "id": "lua:interact.pose",
      "name": "pose",
      "qualified": "interact.pose",
-     "signature": "interact.pose()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.pose(inst, pose) -> pose",
+     "tip": "One key pose by name or id, with its body points where they are now.",
+     "doc": "A game (or the in-betweens) moves a body between poses: idle to aim, a wheelbarrow's dump start to dump_end.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "pose",
+       "type": "string",
+       "doc": "The pose's name or id"
+      }
+     ],
+     "returns": [
+      {
+       "name": "pose",
+       "type": "table",
+       "doc": "{name, id, points = {hand_l = {name, id, kind, pos, forward, up}, ...}}, or nil"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:439"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance"
+     ]
     },
     {
      "id": "lua:interact.poses",
      "name": "poses",
      "qualified": "interact.poses",
-     "signature": "interact.poses()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.poses(inst) -> poses",
+     "tip": "A model's named key poses, in order.",
+     "doc": "The poses kept in the Animation Studio (Interactions: Keep pose): idle, aim, a wheelbarrow's dump_end.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "poses",
+       "type": "table",
+       "doc": "{name, id} each; empty when it has none"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:424"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance"
+     ]
     },
     {
      "id": "lua:interact.remove",
