@@ -243,19 +243,6 @@ TEST(AssetIds, IdOfMakesOneForANewFileOnly) {
     EXPECT_FALSE(reg.idOf("assets/c.png", false)) << "no create";
 }
 
-TEST(ProjectRegistry, AProjectFromBeforeTheRenameKeepsItsId) {
-    TempProject p("registry_old_name");
-    const auto info = project::ensureInfo(p.dir);
-    ASSERT_TRUE(info.has_value());
-    std::error_code ec;
-    fs::rename(p.dir / ".khy", p.dir / ".kke", ec); // as a project made before 2026-11-29 has it
-    ASSERT_FALSE(ec);
-    const auto again = project::ensureInfo(p.dir);
-    ASSERT_TRUE(again.has_value());
-    EXPECT_EQ(again->id, info->id) << "the old folder is moved, not replaced";
-    EXPECT_FALSE(fs::exists(p.dir / ".kke"));
-}
-
 TEST(ProjectRegistry, TheProjectKeepsItsOwnId) {
     TempProject p("project");
     EXPECT_TRUE(project::idOf(p.dir, false).isNil());

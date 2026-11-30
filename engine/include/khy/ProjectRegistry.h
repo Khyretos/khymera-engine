@@ -40,8 +40,6 @@ struct Info {
 // True when the folder is the build tree or the download the program runs from, or inside it (programsRoot()): shared files that no project owns.
 // The registry, the history and the snapshots are never written there (R7): a project keeps them in its own folder.
 bool insideProgramFiles(const std::filesystem::path& folder);
-// A project's ".kke" folder from before the rename is moved to ".khy" (once; ensureInfo does it too).
-void moveOldFolder(const std::filesystem::path& projectDir);
 // Reads it, or makes it (and the .gitignore beside it). nullopt and why when the folder cannot be written, or is the program's own files (insideProgramFiles).
 [[nodiscard]] std::optional<Info> ensureInfo(const std::filesystem::path& projectDir, std::string* error = nullptr);
 // The project's id: the file's, or nil when there is no file (`create` makes one).

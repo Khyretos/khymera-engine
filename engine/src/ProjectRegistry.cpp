@@ -57,16 +57,7 @@ bool insideProgramFiles(const fs::path& folder) {
     return !rel.empty() && *rel.begin() != "..";
 }
 
-void moveOldFolder(const fs::path& projectDir) {
-    // Projects made before the engine was renamed (2026-11-29) keep their id, history and snapshots in ".kke": moved once
-    // to ".khy" (a move, not a second name: nothing reads ".kke" after it).
-    std::error_code ec;
-    const fs::path old = projectDir / ".kke";
-    if (fs::is_directory(old, ec) && !fs::exists(khyDir(projectDir), ec)) fs::rename(old, khyDir(projectDir), ec);
-}
-
 std::optional<Info> ensureInfo(const fs::path& projectDir, std::string* error) {
-    moveOldFolder(projectDir);
     if (auto have = readInfo(projectDir)) return have;
     if (insideProgramFiles(projectDir)) {
         if (error) *error = projectDir.string() + " is the program's own files, not a project: its id, history and snapshots are not kept there";
