@@ -41,6 +41,7 @@ farm-demo:
 first-lua-game:
   url: "play/game/all/first-lua-game/index.html"
   size: "36.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "To start a round, walk to the green stand at the firing range and press E."
 flying-demo:
   url: "play/game/all/flying-demo/index.html"
   size: "30.4 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"

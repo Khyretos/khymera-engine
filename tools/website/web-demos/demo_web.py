@@ -20,6 +20,7 @@ NOTES = {
     'farm-demo': 'Its animals are made of blocks here and the field is bare.',
     'unity-import-demo': 'It imports paid Unity Asset Store packs, which stay out: only the mannequin and an explanation show.',
     'retarget-proof': 'Only the free animation library is here, so there is one figure to compare.',
+    'first-lua-game': 'To start a round, walk to the green stand at the firing range and press E.',
     'rollback-fight': 'Online matches need the desktop version; the bot, two players and the rollback test work.',
 }
 KEPT_OFF = {'scribble-dungeon': 'there is no game in it yet, only its project folder.'}
