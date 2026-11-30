@@ -36,12 +36,12 @@ dungeon-demo:
   size: "33.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 farm-demo:
   url: "play/game/all/farm-demo/index.html"
-  size: "30.2 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
-  note: "Its animals are made of blocks here and the field is bare."
+  size: "30.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "The field is bare here, and the dog and the fox are made of blocks."
 first-lua-game:
   url: "play/game/all/first-lua-game/index.html"
   size: "36.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
-  note: "To start a round, walk to the green stand at the firing range and press E."
+  note: "To start a round, press E at the green stand in front of you (on a phone, tap the button there)."
 flying-demo:
   url: "play/game/all/flying-demo/index.html"
   size: "30.4 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
@@ -83,8 +83,8 @@ ragdoll-demo:
   size: "32.5 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 retarget-proof:
   url: "play/game/all/retarget-proof/index.html"
-  size: "29.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
-  note: "Only the free animation library is here, so there is one figure to compare."
+  size: "32.1 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "Only the free (CC0) animations and bodies are here, so there are fewer figures than on a PC with the art."
 rmlui-demo:
   url: "play/game/all/rmlui-demo/index.html"
   size: "29.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"

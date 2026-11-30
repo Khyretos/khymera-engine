@@ -19,7 +19,7 @@ NOTES = {
     'crowd-demo': 'The town takes a minute or more to appear, and is smaller than on a PC.',
     'farm-demo': 'The field is bare here, and the dog and the fox are made of blocks.',
     'unity-import-demo': 'It imports paid Unity Asset Store packs, which stay out: only the mannequin and an explanation show.',
-    'retarget-proof': 'Only the free animation library is here, so there is one figure to compare.',
+    'retarget-proof': 'Only the free (CC0) animations and bodies are here, so there are fewer figures than on a PC with the art.',
     'first-lua-game': 'To start a round, press E at the green stand in front of you (on a phone, tap the button there).',
     'rollback-fight': 'Online matches need the desktop version; the bot, two players and the rollback test work.',
 }
@@ -41,12 +41,14 @@ def main():
             out += [f'{key}:', f'  blocked: {json.dumps(off[key])}']
             continue
         log = logs / ('playground.export.log' if key == 'template' else f'{TARGETS.get(key, key.replace("-", "_"))}.export.log')
-        found = re.search(r'download before it starts ([0-9.]+) MB.*then ([0-9.]+) MB', log.read_text(errors='replace')) if log.is_file() else None
+        text = log.read_text(errors='replace') if log.is_file() else ''
+        found = re.search(r'download before it starts ([0-9.]+) MB.*then ([0-9.]+) MB', text)
+        later = 'fonts, sounds and skies' if 'recorded sound(s)' in text else 'fonts and skies'
         if not found:
             sys.exit(f'{key}: no export in {log.name} (give "{key}=reason" to keep it off)')
         url = 'play/game/index.html' if key == 'template' else f'play/game/all/{key}/index.html'
         out += [f'{key}:', f'  url: "{url}"',
-                f'  size: "{found[1]} MB to start, then about {float(found[2]):.0f} MB of fonts and skies (shared by all the demos) while it runs"']
+                f'  size: "{found[1]} MB to start, then about {float(found[2]):.0f} MB of {later} (shared by all the demos) while it runs"']
         if key in NOTES:
             out.append(f'  note: {json.dumps(NOTES[key])}')
         playable += 1
