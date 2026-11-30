@@ -244,7 +244,7 @@ bool FarmModule::loadLevel() {
     }
     if (m_packDir.empty() || !m_catalog.find("SM_Bld_Barn_01")) {
         m_status = "POLYGON Farm isn't installed: put the extracted pack in assets/synty/ or set KHY_ASSETS_DIR (see README.md). "
-                   "Block animals run on the bare field.";
+                   "The animals still live on the bare field.";
         log->info("{}", m_status); // optional pack; the HUD says so too
     } else {
         m_loaded = khy::loadScene(m_scene, m_catalog, *m_models, nullptr);
