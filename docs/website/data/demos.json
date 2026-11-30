@@ -1673,7 +1673,7 @@
   "folder": "rmlui_demo",
   "kind": "plus",
   "title": "Khymera RmlUi Demo",
-  "summary": "A dedicated demo for RmlUi: real <input> (text/checkbox/radio/range), <select>, <textarea>, <tabset>, and <progress> elements -- all confirmed part of RmlUi 6.3's Core library directly, styled via RCSS, rendered through this engine's real Vulkan text pipeline.",
+  "summary": "A dedicated demo for RmlUi: real `<input>` (text/checkbox/radio/range), `<select>`, `<textarea>`, `<tabset>`, and `<progress>` elements -- all confirmed part of RmlUi 6.3's Core library directly, styled via RCSS, rendered through this engine's real Vulkan text pipeline.",
   "intro": "A set of real game screens drawn over a small, slowly turning 3D scene: a main menu, a settings screen that really changes the engine, a live input tester and bindings editor, an inventory with drag and drop, an in-game HUD, an NPC dialogue with a chat box, and a loading screen. A nav bar at the top switches between them. Every screen is a plain `.rml` (markup) and `.rcss` (style) file in ui/; C++ only owns the data and reacts to events.",
   "try": [
    "**Main menu.** Staggered slide-in animations, hover effects, a \"What's new\" panel, and two modal boxes: Credits (click outside to close) and Quit (really quits). \"New game\" goes to the loading screen and then the HUD. \"Continue\" is greyed out on purpose (there is no save).",

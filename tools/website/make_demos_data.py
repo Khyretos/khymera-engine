@@ -34,6 +34,10 @@ def plain(text):
     text = re.sub(r"\s*\((?:tasks?|batch|bug) [0-9a-z., -]+\)", "", text)
     for pattern, words in PUBLIC_WORDS:
         text = re.sub(pattern, words, text)
+    # A tag written about ("real <textarea> elements") is code: as HTML it swallowed the rest of its page, the Play
+    # button with it.
+    spans = re.split(r"(`[^`]*`)", text)
+    text = "".join(s if i % 2 else re.sub(r"</?[a-zA-Z][^<>`]*>", lambda m: f"`{m.group(0)}`", s) for i, s in enumerate(spans))
     return " ".join(text.split())
 
 
