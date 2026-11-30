@@ -301,6 +301,8 @@ private:
     // The library's file for `event` into `d` (sound, gain, pitch); false
     // when it has none (logged once).
     [[nodiscard]] bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
+    // True for a file a web export is still bringing (khy/LateFiles.h): silent for now, tried again later.
+    static bool onItsWay(const std::string& path);
     // Loads the sound library (settings, KHY_SOUNDS_DIR, or the one next to the program); logs why when there is none.
     void loadLibrary();
 
@@ -316,6 +318,8 @@ private:
     uint32_t m_musicVoice = 0;
     SoundHandle m_musicTrack;
     bool m_ambienceFailed = false; // no file / can't load: don't retry every frame
+    bool m_ambienceWaiting = false; // the mood's recording is still on its way to a web export
+    unsigned m_lateFiles = 0;       // khy::lateFilesArrived() when the ambience was last picked
     AudioMaterialTable m_materials;
     std::unique_ptr<ImpactBank> m_bank;
     std::unique_ptr<AudioOutput> m_device;

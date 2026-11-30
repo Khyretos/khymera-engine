@@ -6,6 +6,18 @@
     python3 tools/sounds/map_sounds.py --source ... --out ... --dry-run
                                                   (index and pick only: read the report)
 
+A library of the CC0 packs only, for the website's demos (docs/WEB.md, anyone may take these files):
+
+    python3 tools/sounds/map_sounds.py --source ~/Server-Media/Kees/GameDev --out DIR \
+        --only Essentials_Series_NOX_SOUND --only inteface_sfx_pack_1 --only "Convenience Store" \
+        --skip "*/music/*" --pins tools/sounds/cc0_pins.json --flac --trim "inteface*"
+
+  --only NAME   read only the packs whose name starts with NAME (repeat for more)
+  --skip PATTERN  never take a file whose "pack/path" matches (the Convenience Store's music is not CC0)
+  --pins FILE   JSON {event: [patterns]}: files those events always take, for packs whose names the rules' words miss
+  --flac        convert WAV to 16-bit FLAC too (about half the size to download)
+  --trim PATTERN  cut the silence at the end of converted files that match (ObsydianX's tones are 6 s, mostly silence)
+
 The packs (zips, or folders already unpacked) stay where they are: only
 the files picked for an event are unpacked, into --out/<pack>/..., so a
 library of thousands of sounds costs a few hundred MB on this machine and
@@ -305,6 +317,19 @@ def pick(cands, count):
     return chosen
 
 
+def narrow(packs, only=(), skip=()):
+    """The packs whose name starts with one of `only` (all, when empty), without the files that match a `skip` pattern."""
+    out = {}
+    for name, info in packs.items():
+        if only and not any(squeeze(name).startswith(squeeze(o)) for o in only):
+            continue
+        files = [f for f in info["files"]
+                 if not any(fnmatch.fnmatchcase((name + "/" + f["path"]).lower(), p.lower()) for p in skip)]
+        if files:
+            out[name] = dict(info, files=files)
+    return out
+
+
 # ---------------------------------------------------------------- unpacking
 
 def read_bytes(path):
@@ -312,10 +337,15 @@ def read_bytes(path):
         return f.read()
 
 
+# What becomes FLAC on the way out: Ogg always (the decoder's lossless form), WAV too with --flac.
+TO_FLAC = [".ogg"]
+TRIM = []  # --trim: converted files that match lose their silent tail
+
+
 def target_name(path):
-    """Where a picked file lands under --out (ogg becomes flac)."""
+    """Where a picked file lands under --out (ogg, and with --flac wav, becomes flac)."""
     base, ext = os.path.splitext(path)
-    return base + ".flac" if ext.lower() == ".ogg" else path
+    return base + ".flac" if ext.lower() in TO_FLAC else path
 
 
 def extract(source, packs, picked_paths, out, log):
@@ -336,14 +366,18 @@ def extract(source, packs, picked_paths, out, log):
                     continue
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 data = z.read(rel) if z else read_bytes(os.path.join(src, rel))
-                if rel.lower().endswith(".ogg"):
+                ext = os.path.splitext(rel)[1].lower()
+                if ext in TO_FLAC:
                     if not ffmpeg:
                         log("no ffmpeg: cannot convert %s/%s to FLAC (skipped)" % (pack, rel))
                         continue
-                    with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as t:
+                    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as t:
                         t.write(data)
                     try:
-                        r = subprocess.run([ffmpeg, "-v", "error", "-y", "-i", t.name, "-c:a", "flac", dest],
+                        short = ["-sample_fmt", "s16"] if ext == ".wav" else []
+                        if any(fnmatch.fnmatchcase((pack + "/" + rel).lower(), p.lower()) for p in TRIM):
+                            short += ["-af", "areverse,silenceremove=start_periods=1:start_threshold=-55dB,areverse"]
+                        r = subprocess.run([ffmpeg, "-v", "error", "-y", "-i", t.name, "-c:a", "flac"] + short + [dest],
                                            capture_output=True, text=True, check=False)
                         if r.returncode != 0:
                             log("ffmpeg failed on %s/%s: %s" % (pack, rel, r.stderr.strip()[:200]))
@@ -558,12 +592,30 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="pick and report; unpack and write nothing else")
     ap.add_argument("--reindex", action="store_true", help="read the packs again instead of sound_index.json")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--only", action="append", default=[], metavar="NAME", help="only the packs whose name starts with NAME")
+    ap.add_argument("--skip", action="append", default=[], metavar="PATTERN", help="never a file whose pack/path matches")
+    ap.add_argument("--pins", metavar="FILE", help="JSON {event: [patterns]}: files those events always take")
+    ap.add_argument("--flac", action="store_true", help="convert WAV to 16-bit FLAC too")
+    ap.add_argument("--trim", action="append", default=[], metavar="PATTERN", help="cut the silent tail of converted files that match")
     a = ap.parse_args()
+    if a.flac:
+        TO_FLAC.append(".wav")
+    TRIM.extend(a.trim)
 
     log = (lambda _m: None) if a.quiet else (lambda m: print(m, flush=True))
     with open(a.rules, encoding="utf-8") as f:
         rules_doc = json.load(f)
     rules = rules_doc["rules"]
+    if a.pins:
+        with open(a.pins, encoding="utf-8") as f:
+            pins = {k: v for k, v in json.load(f).items() if not k.startswith("//")}
+        unknown = sorted(set(pins) - {r["event"] for r in rules})
+        if unknown:
+            print("--pins names events the rules don't have: " + ", ".join(unknown), file=sys.stderr)
+            return 1
+        for r in rules:
+            if r["event"] in pins:
+                r["files"] = pins[r["event"]]
     os.makedirs(a.out, exist_ok=True)
 
     index_file = os.path.join(a.out, "sound_index.json")
@@ -575,6 +627,7 @@ def main():
         packs = index_packs(os.path.expanduser(a.source), rules_doc.get("excludePacks", []), log)
         with open(index_file, "w", encoding="utf-8") as f:
             json.dump(packs, f)
+    packs = narrow(packs, a.only, a.skip)
     if not packs:
         print("No sound packs found in " + a.source, file=sys.stderr)
         return 1

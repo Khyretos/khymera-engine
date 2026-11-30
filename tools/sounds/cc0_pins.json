@@ -1,0 +1,17 @@
+{
+  "//": "The website demos' sounds (map_sounds.py --pins, docs/WEB.md): picks from the CC0 packs for events the rules' words miss there.",
+  "ui.focus": ["*/cursor_style_2.ogg"],
+  "ui.tick": ["*/cursor_style_2.ogg"],
+  "ui.activate": ["*/confirm_style_2_001.ogg"],
+  "ui.back": ["*/back_style_2_001.ogg"],
+  "ui.error": ["*/error_style_2_001.ogg"],
+  "ui.toggle_on": ["*/confirm_style_2_002.ogg"],
+  "ui.toggle_off": ["*/back_style_2_002.ogg"],
+  "impact.wood": ["*/footsteps_wood_jump_land_0*.wav"],
+  "impact.metal": ["*/footsteps_metal*_jump_land_0*.wav"],
+  "water.splash": ["*/footsteps_water_jump_big_0*.wav"],
+  "item.pickup": ["*/backpack_small_polyester_pickup_stereo.wav", "*/cloth_coat_pickup_stereo.wav"],
+  "cloth.rustle": ["*/cloth_coat_pickup_stereo.wav", "*/cloth_winter_coat_throw_moderate_stereo.wav"],
+  "ambience.wind_strong": ["*/ambiance_wind_forest_loop_stereo.wav"],
+  "bell.ring": ["*/entrance chime.wav"]
+}

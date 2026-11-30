@@ -3,6 +3,7 @@
 #include "khy/InputEvent.h"
 #include "khy/Platform.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/LateFiles.h"
 
 
 #include "khy/Application.h"
@@ -313,6 +314,7 @@ uint32_t AudioModule::playEarcon(Earcon e, float gain) {
 
 bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d) {
     const SoundLibrary::Pick p = m_library.pick(event, intensity, seed);
+    if (!p.path.empty() && onItsWay(p.path)) return false; // asked again once the web export's sounds have landed
     SoundHandle sound;
     if (!p.path.empty() && !m_badFiles.count(p.path)) {
         if (auto it = m_soundCache.find(p.path); it != m_soundCache.end()) {
@@ -706,7 +708,20 @@ void AudioModule::update(const UpdateContext& ctx) {
     }
 }
 
+// A web export brings its recorded sounds after the start (khy/LateFiles.h): a file not here yet is only on its way, so it
+// is neither marked as bad nor warned about.
+bool AudioModule::onItsWay(const std::string& path) {
+    std::error_code ec;
+    return lateFilesPending() && !std::filesystem::exists(path, ec);
+}
+
 void AudioModule::updateAmbience() {
+    // A batch of late files landed while a mood's recording was still on its way: pick the loop again.
+    if (m_ambienceWaiting && lateFilesArrived() != m_lateFiles) {
+        m_ambienceWaiting = false;
+        m_ambienceName.clear();
+        m_ambienceFailed = false;
+    }
     const std::string& want = ambienceGain > 0.0f ? m_app->mood().ambience : std::string();
     // Same mood: nothing to do while its loop plays. When something stopped
     // it (a game calling mixer().stopAll() between scenes), start it again.
@@ -724,6 +739,8 @@ void AudioModule::updateAmbience() {
     // assets/ambience/<name>.
     std::string path = m_library.pick("ambience." + SoundLibrary::eventPart(want), 0.5f, 1).path;
     std::error_code ec;
+    m_lateFiles = lateFilesArrived();
+    m_ambienceWaiting = !path.empty() && onItsWay(path); // meanwhile the engine's own loop, when it has one
     if (!path.empty() && !std::filesystem::is_regular_file(path, ec)) path.clear();
     for (const char* ext : { ".flac", ".wav", ".mp3" }) {
         if (!path.empty()) break;
@@ -733,6 +750,7 @@ void AudioModule::updateAmbience() {
             break;
         }
     }
+    if (path.empty() && m_ambienceWaiting) return;
     if (path.empty()) {
         log::get(name())->warn("mood '{}' asks for ambience '{}', but there's no assets/ambience/{}.flac (.wav, .mp3)", m_app->mood().name, want, want);
         return;

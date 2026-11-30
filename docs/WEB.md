@@ -33,10 +33,11 @@ python3 tools/packaging/web/serve.py dist/web/starter_game   # then open http://
 | `index.html` | The page: a full-window canvas, a loading bar, and plain messages when the browser can't run the game |
 | `<game>.js`, `<game>.wasm.gz` | The engine and the game |
 | `<game>.data.gz`, `<game>.data.js` | The game's files (scripts, models, scenes, moods, shaders, fonts) and their loader |
-| `<game>.late1.gz`, `.late2.gz`, `<game>.late.json` | Big files the game starts without, fetched while it runs (see "Download size") |
+| `<game>.late1.gz`, `.late2.gz`, ..., `<game>.late.json` | Big files the game starts without, fetched while it runs (see "Download size") |
 | `khy-isolation.js` | Cross-origin isolation for hosts that can't set headers (see below) |
 | `khy-saves.js` | Keeps what the game writes in the browser (see "Saves in the browser") |
 | `LICENSE.txt`, `THIRD_PARTY_LICENSES.txt` | Ours, and every third-party part linked in, Emscripten's runtime too |
+| `SOUND_CREDITS.txt` | With `--sounds`: the credit lines of the sound packs in it |
 
 The game's files are what its CMake copies into `bin/` (the same files a
 desktop download has), minus other games. Paid art packs never go in: the
@@ -49,7 +50,8 @@ the export gzips them and the page unpacks them itself
 (`DecompressionStream`; a host that unpacks them on the way is fine too).
 And the big files the game can start without come after the start, one
 batch after the other: first Noto Sans CJK (19 MB) and the color emoji
-(11 MB), then the sky pictures (10 of them, ~45 MB). Until a batch
+(11 MB), then the recorded sounds when the export has them ("Sound"), then
+the sky pictures (10 of them, ~45 MB). Until a batch
 arrives, a second or a few later on a fast line, Chinese, Japanese and
 Korean text and emoji show as boxes and a mood with a sky picture shows its
 gradient sky; then the UI and the sky pick them up (`khy::lateFilesArrived`,
@@ -94,6 +96,22 @@ deprecated ScriptProcessorNode, on the main thread). Browsers start sound
 only after the player clicks, taps or presses a key on the page; until
 then the mixer runs on at real time and drops what it mixes, so sounds
 end when they should.
+
+Recorded sounds (AUDIO.md "Sound library") are not in git, so a build from
+the repository has only the engine's own ambience loops. `web_export.py
+--sounds DIR` adds a library to the export. The browser downloads its files
+and anyone may take them, so it must hold CC0 effects only; make one from
+the free packs:
+
+```sh
+python3 tools/sounds/map_sounds.py --source <folder of pack zips> --out DIR \
+    --only Essentials_Series_NOX_SOUND --only inteface_sfx_pack_1 --only "Convenience Store" \
+    --skip "*/music/*" --pins tools/sounds/cc0_pins.json --flac --trim "inteface*"
+```
+
+The sounds come after the game starts (a late batch, about 25 MB, the same
+file for every demo on a site). Events those packs have nothing for (guns,
+explosions, breaking) stay silent.
 
 ## Putting it online
 
@@ -245,7 +263,7 @@ overloads on them), and `-fhonor-nans -fhonor-infinities` after FEMFX's
 | Hosting, LAN search, server lists, join codes | They are UDP (ENet, the directory, the relay) | Join codes: the relay speaking WebSocket too. Hosting stays on PCs and servers |
 | Valkey and Postgres storage | Sockets | Never (servers). Voice chat works (the browser's microphone, "Online play") |
 | More than 16 lights at once | The many-lights pass needs compute. The 14 point lights reaching nearest the camera are drawn (`khy::foldManyLights`), without shadows | With a WebGPU back end (R5) |
-| Recorded sound in the site's demos | The sound library (`assets/sounds`, AUDIO.md) holds licensed packs and is not in git; the demos are built from the repository, so they are silent | Open: a library of its CC0 packs only |
+| Recorded guns, explosions, breaking and music in the site's demos | Only CC0 sounds may be handed to a browser ("Sound"), and the free packs have none of these | When CC0 recordings of them are in a pack |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |
 | Sound before the first click | Browsers start audio only after the player clicks, taps or presses a key | Never: the page asks for nothing, sound starts with the first input |
 | Saves on the player's disk or in the cloud | A browser keeps files in its own storage (IndexedDB, "Saves in the browser") | Cloud saves (SAVING.md) through a WebSocket or HTTPS backend |

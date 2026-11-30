@@ -320,6 +320,17 @@ you build with them.
 | Inter and JetBrains Mono (Fontsource 5.3.0 variable, latin) | `docs/website/static/fonts/` | SIL Open Font License 1.1 | Served from the site itself; licence texts next to the font files |
 | Tabler Icons webfont 3.51.0 (a subset) | `docs/website/static/fonts/tabler-subset.woff2` (`TABLER-LICENSE.txt`) | MIT | Cut from `assets/fonts/tabler-icons.ttf` by `tools/branding/make_site_icons.py` and served from the site; the site's icons (`<i class="ti ti-rocket">`) |
 
+### Sounds in the website's demos
+
+Not in the repository: the demos' builder brings them (`SOUNDS=DIR`, [DEPLOY_WEB.md](DEPLOY_WEB.md)). The browser
+downloads these files, so only packs whose effects are CC0 go in, and `web_export.py --sounds` refuses the rest.
+
+| What | Key | Licence | Notes |
+|---|---|---|---|
+| Essentials Series (NOX SOUND): footsteps, impacts, cloth, nature loops | `Essentials_Series_NOX_SOUND` | CC0 (public domain), in the pack's README | Converted to 16-bit FLAC |
+| Interface SFX pack 1 (ObsydianX): menu tones | `inteface_sfx_pack_1_ogg` | CC0 (public domain), in the pack's README | Converted to FLAC, the silent tail cut |
+| Convenience Store Audio Pack (Tim Reichert): coins, till, door chime | `Convenience Store Audio Pack` | Effects CC0; its music is CC BY-NC 4.0 and never goes in | Credited in each demo's `SOUND_CREDITS.txt` |
+
 ## Things to watch
 
 - **The AppImage runtime** (`type2-runtime`, MIT) is the small program at the

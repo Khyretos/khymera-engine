@@ -18,7 +18,7 @@ site_id() { case $1 in starter_game) echo template ;; khy_demo) echo showcase ;;
 in_emsdk() {
     docker run --rm --cpus "$CPUS" --memory "$MEMORY" --memory-swap "$MEMORY" --user "$(id -u):$(id -g)" \
         -e HOME=/tmp -e EM_CACHE=/work/emcache ${EMSDK_TOOLS:+-v "$EMSDK_TOOLS:/work/tools:ro" -e EXTRA_PATH=/work/tools} \
-        -v "$SRC:/src/khymera" -v "$WORK:/work/out" -v "$WORK/emcache:/work/emcache" -w /src/khymera \
+        -v "$SRC:/src/khymera" -v "$WORK:/work/out" -v "$WORK/emcache:/work/emcache" ${SOUNDS:+-v "$SOUNDS:/work/sounds:ro"} -w /src/khymera \
         --entrypoint bash "$EMSDK_IMAGE" -c "export PATH=\${EXTRA_PATH:+\$EXTRA_PATH:}\$PATH; $1"
 }
 
