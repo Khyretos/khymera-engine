@@ -630,7 +630,9 @@ void CharacterIk::settleDown(const ModelData& rig, Pose& pose, const glm::mat4& 
         m_dip = -s.maxDip;
         m_dipVel = std::max(m_dipVel, 0.0f);
     }
-    m_dip = std::min(m_dip, s.maxDip * 0.3f);
+    // Never over standing: the spring's bounce back up lifted the hips to 1.07 of standing after the held jump's landing (the
+    // jump proof 2026-11-30, 0.3 of maxDip allowed over); legs that took a landing straighten to standing, not past it.
+    m_dip = std::min(m_dip, 0.0f);
     if (std::abs(m_dip) < 1e-4f) return;
     // Down in the world, into the pelvis' parent's frame.
     const glm::mat4 toModel = glm::inverse(toWorld);

@@ -14,4 +14,6 @@ how: "standTall's target adds m_dip (in the model's units). Settings::Settle: pe
 source: jump proof runs 2026-11-30 (report.md Landings table); gmb.io/jump (Ryan Hurst, GMB Fitness)
 ---
 
-[theory] until a PC run. Still stiff: the held squat jump's landing (0.92) and the second touch-down of the long jump onto the stairs (0.94). Next: load with the hips back and the arms swinging (GMB), and a tuck in the air.
+Round 2 (2026-11-30): the pelvis's spring never bounces over standing (it lifted the hips to 1.07 of standing after the held jump), the landing clip only after a real drop (over 1.5 m: from a held jump its crouch sat the hips at 0.58), and a standing hold loads to 0.6 of the clip's crouch (its bottom held the hips at 0.54: squat frames 17 to 7).
+
+[theory] until a PC run. Still open: the held standing jump lands with the jump clip still on and the hips over standing (0.94 after touch-down); the tap jump's first frames pop the pelvis (pre-existing). Next: hips back and arms swinging on the load (GMB), a tuck in the air.

@@ -65,8 +65,9 @@ def parse(path):
             m = TRACE.search(line)
             if not m:
                 continue
+            st = re.search(r"\| state (\d+)", m.group(10))
             f = {"f": int(m.group(1)), "cap": float(m.group(2)), "drawn": float(m.group(3)), "z": float(m.group(4)), "v": float(m.group(5)),
-                 "pelvis": float(m.group(7)), "part": part, "feet": {}, "verify": pending}
+                 "pelvis": float(m.group(7)), "part": part, "feet": {}, "verify": pending, "air": bool(st) and st.group(1) != "0"}
             pending = []
             sw = float(m.group(6))
             swing = {"L": float(m.group(8)), "R": float(m.group(9))}  # the stair gait's swing phase, -1 = planted
@@ -153,16 +154,19 @@ def write(frames, stand, out):
         low = min((f["share"] for f in fs if f["share"] is not None), default=None)
         lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / 60:.1f}-{(fs[-1]['f'] - first) / 60:.1f} s | "
                      f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['jump']} | {c['verifier']} |")
-    # Jumps (the jump proof): each time both feet leave the ground for 8 frames or more, the landing after it. The GMB
+    # Jumps (the jump proof): each time the controller is off the ground for 8 frames or more, the landing after it. The GMB
     # landing (gmb.io/jump: absorb with the knees and hips, the landing looks like the start position): the hips come down
     # to between 0.65 and 0.92 of standing in the 0.5 s after touch-down. Over 0.92: a stiff landing; under 0.65: a collapse.
     land = []
     air = 0
     for i, f in enumerate(frames):
-        down = [ft["down"] for ft in f["feet"].values()]
-        if down and not any(down):
+        # In the air: the controller off the ground (the trace's state; the clip's feet are up in a wind-up's crouch too).
+        # The stair trace skips frames in the air, so a gap in its frame count is time in the air as well.
+        if f["air"]:
             air += 1
             continue
+        if i > 0 and f["f"] - frames[i - 1]["f"] > 1:
+            air += f["f"] - frames[i - 1]["f"] - 1
         if air >= 8:
             after = [g for g in frames[i:i + 30] if g["share"] is not None]
             low = min((g["share"] for g in after), default=None)

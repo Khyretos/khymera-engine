@@ -34,11 +34,14 @@ hook.Add("Think", "zz_launch", function()
       local site = (shared.hut and shared.hut.pos) or (shared.site and shared.site.hut) or Vec(0, 0, -5)
       local from = site + Vec(0, 1.3, 8)
       local hit = physics.raycast(from, Vec(0, 0, -1), 12)
-      if hit then a = { pos = hit.pos } end
+      if hit then a = { pos = hit.pos, out = Vec(hit.normal.x, 0, hit.normal.z):normalized() } end
       print(("TEST the front wall found by a ray at %s"):format(hit and tostring(hit.pos) or "nothing"))
     end
     if not a then print("TEST no front wall in front of the hut: nowhere to stand"); return end
-    player.teleport(Vec(a.pos.x, 0, a.pos.z + 1.2), Vec(0, 0, -1))
+    a.out = a.out or Vec(0, 0, 1) -- (the wall's outward side; a nail on the front wall faces +z)
+    a.along = Vec(-a.out.z, 0, a.out.x)
+    local stand = a.pos + a.out * 1.2
+    player.teleport(Vec(stand.x, 0, stand.z), a.out * -1)
     if khy.option("sidecam") then camera.hold(a.pos + Vec(3.5, 0.6, 2.5), a.pos + Vec(0, -0.6, 0.8), { blend = 0 }) end
   end
   if not a then return end
@@ -48,15 +51,14 @@ hook.Add("Think", "zz_launch", function()
   -- over loose pieces even when the hammer's hits broke little (the cloud build has no Synty hut model).
   if f == 490 then
     for i = 1, 12 do
-      local x = a.pos.x + 0.3 + (i % 6) * 0.45
-      local z = a.pos.z + 0.75 + (i > 6 and 0.4 or 0)
-      physics.box({ pos = Vec(x, 0.25 + 0.06 * i, z), size = Vec(0.6, 0.04, 0.1), density = 500, rot = Vec(0, 25 * i, 8 * (i % 3)) })
+      local at = a.pos + a.along * (0.3 + (i % 6) * 0.45) + a.out * (0.75 + (i > 6 and 0.4 or 0))
+      physics.box({ pos = Vec(at.x, 0.25 + 0.06 * i, at.z), size = Vec(0.6, 0.04, 0.1), density = 500, rot = Vec(0, 25 * i, 8 * (i % 3)) })
     end
     print("TEST dropped 12 splinters along the wall at frame " .. f)
   end
-  if f == 540 then begin("walk along the wall"); player.steer(Vec(1, 0, 0)) end
-  if f == 640 then begin("walk back over the pieces"); player.steer(Vec(-1, 0, 0)) end
-  if f == 760 then begin("walk across them"); player.steer(Vec(0.6, 0, -0.8):normalized()) end
+  if f == 540 then begin("walk along the wall"); player.steer(a.along) end
+  if f == 640 then begin("walk back over the pieces"); player.steer(a.along * -1) end
+  if f == 760 then begin("walk across them"); player.steer((a.along * 0.6 + a.out * 0.8):normalized()) end -- (away from the wall, over the pieces)
   if f == 860 then player.steer(nil); begin("stand") end
   if f == 899 then report() end
   local p = player.position()
