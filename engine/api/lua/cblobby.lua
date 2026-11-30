@@ -21,6 +21,9 @@ function cblobby.open() end
 ---@return table options {room = 0, map = 0, rival = 1, ...}
 function cblobby.options() end
 
+---
+function cblobby.rerolls() end
+
 --- "Site office", "Garage clubhouse" or "Treehouse"; "" when there is no room row.
 ---@return string room the room's name
 function cblobby.room() end
