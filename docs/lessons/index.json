@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 10
+   "count": 11
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -60,11 +60,11 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 20
+   "count": 21
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 24
+   "count": 25
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 23
+   "count": 24
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 446,
+ "count": 450,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1157,8 +1157,11 @@
    "feel/proof-tags",
    "network/a-body-put-somewhere-jumps-there",
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
+   "physics/signal-an-event-under-its-lock",
    "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
+   "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build",
    "process/borrowed-ideas-name-their-source",
    "process/docs-for-everyone",
    "process/every-demo-shows-everything",
@@ -1170,7 +1173,8 @@
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
    "ui/a-demo-menu-folds-away-under-a-finger",
-   "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence"
+   "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",
+   "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too"
   ],
   "themes": [
    "editor/name-colours-by-their-job"
@@ -4052,7 +4056,7 @@
    "settings": [
     {
      "name": "KHY_MODEL_CACHE",
-     "default": "<user cache>/kk-engine/models",
+     "default": "<user cache>/khymera-engine/models",
      "range": "0 (off) or a folder",
      "does": "where parsed FBX models are kept; entries older than version 7 are ignored"
     }
@@ -9205,7 +9209,7 @@
     "dithering"
    ],
    "what": "Never replace a working feature with a new technique unless the gain is clearly noticeable. Add it as another mode the game picks (and the player can lower). A technique becomes the default only if it is better in both looks and performance.",
-   "why": "kk-engine serves many games with different budgets; robustness means several techniques side by side.",
+   "why": "khymera-engine serves many games with different budgets; robustness means several techniques side by side.",
    "how": "Research rule: default if better in performance AND looks, an option if better in one, skip if neither. Keep the old path and its tests.",
    "purpose": "Pick the mode that suits the game; the engine keeps the others working.",
    "kees": "offer the robustness of applying different techniques",
@@ -12591,6 +12595,33 @@
    "words": 40
   },
   {
+   "id": "physics/signal-an-event-under-its-lock",
+   "title": "Signal an event under its lock when the waiter destroys it",
+   "area": "physics",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "femfx",
+    "threads",
+    "mutex",
+    "condition-variable",
+    "use-after-free",
+    "wasm",
+    "crash"
+   ],
+   "what": "The physics demo died in a browser soon after Play, about one start in three, with 'unaligned memory access' on a worker. FEMFX destroys a sync event as soon as its waiter sees it triggered, and notify_all ran after the unlock, on a freed condition variable.",
+   "why": "A use after free on every platform; a browser happens to trap it, a PC mostly gets away with it.",
+   "how": "TriggerSyncEvent calls notify_all while it holds the event's mutex (PhysicsModule.cpp). To name the frames of a release-only crash, relink with --emit-symbol-map and match the crashing functions' bytes against it (a --profiling-funcs build did not crash at all).",
+   "purpose": "Any one-shot event whose waiter owns and destroys it: store, notify, then unlock, and let the destroy wait for the lock.",
+   "source": "web demo test, 2026-11-30",
+   "path": "physics/signal-an-event-under-its-lock.md",
+   "words": 56
+  },
+  {
    "id": "physics/walk-tests-must-cross-the-pile",
    "title": "A walk-over-rubble test must cross a lying piece, or it proves nothing",
    "area": "physics",
@@ -13073,6 +13104,33 @@
    "words": 104
   },
   {
+   "id": "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
+   "title": "Game code asks the Application, not the Vulkan renderer",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "web",
+    "gl-tier",
+    "renderer",
+    "retire",
+    "framesize",
+    "crash",
+    "lights"
+   ],
+   "what": "Climb Race and Party died at start in a browser ('indirect call to null'): their lineups read app.renderer().size(), and the GL tier has no Vulkan renderer. Letting more modules draw there (drawsOnGlTier) is what woke the calls.",
+   "why": "app.renderer() is a null pointer on the GL tier.",
+   "how": "Games use app.retire() and app.frameSize(); GPU timings and settings behind app.glTier(). After adding drawsOnGlTier to a module, start its demo in a browser and walk into every scene. The same tier draws 16 lights: LightingBlock's foldManyLights picks the nearest.",
+   "purpose": "Any module that should also run in a browser or on a phone without Vulkan.",
+   "source": "web demo test, 2026-11-30",
+   "path": "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier.md",
+   "words": 21
+  },
+  {
    "id": "platforms/vr-eyes-off-screen-and-layers",
    "title": "VR eyes off-screen, HUD as a layer, passthrough by alpha",
    "area": "platforms",
@@ -13364,6 +13422,36 @@
    "proof": [],
    "path": "process/a-zone-is-an-area-event-the-rest-is-a-signal.md",
    "words": 69
+  },
+  {
+   "id": "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build",
+   "title": "An agent reads the part of a big doc it needs, and a build's errors, not its whole output",
+   "area": "process",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "agents",
+    "docs",
+    "build",
+    "tokens",
+    "logs"
+   ],
+   "what": "Kees's housekeeping review 2026-11-30: agents read docs/SCRIPTING.md (about 21k tokens), AGENT_TOOLS.md (9k) and AI_GUIDE.md (4k) whole, and pasted full build and test output into their context, filling it with lines nobody needed.",
+   "why": "Kees 2026-11-30 (housekeeping review, via the coordinator).",
+   "how": "AGENTS.md rules 9 and 10. Rule 9: search the big docs (./khy docs WORDS, grep, or a read with an offset and limit). Rule 10: build and test output goes to a log; ./khy build and ./khy test now keep the whole output in <build>/agent/_/build.log and test.log and answer with errors, warnings or failures, the log's path and the last 30 lines only on failure (--json for one object).",
+   "purpose": "Every agent session on the engine: context goes to the work, not to reference text and compiler chatter.",
+   "source": "Kees 2026-11-30",
+   "proof": [
+    "AGENTS.md",
+    "tools/agent/khy_agent.py"
+   ],
+   "related": [],
+   "path": "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build.md",
+   "words": 33
   },
   {
    "id": "process/an-override-says-whose-choice-it-replaces",
@@ -14982,6 +15070,34 @@
    "proof": [],
    "path": "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence.md",
    "words": 24
+  },
+  {
+   "id": "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too",
+   "title": "An accessibility overlay is opt-in in a demo too",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "sound-visualizer",
+    "accessibility",
+    "showcase",
+    "overlay"
+   ],
+   "what": "Kees 2026-11-30: when the showcase started, an orange \"Impact\" arc showed with nothing done. The showcase turned the sound visualizer on by default to show it off; the crates and stones settling at the start make impact sounds, so its arc and caption came up on a calm scene and read as a bug (it was taken for impact.hit's debug view).",
+   "why": "Kees 2026-11-30 (via the coordinator): hide it unless it is turned on or something really happens.",
+   "how": "games/showcase/src/main.cpp adds the SoundVisualizerModule with its default (off), as every other game does; the Sound visualizer panel's checkbox turns it on and a saved accessibility.json still wins.",
+   "purpose": "Any game or demo: overlays that react to everything (sound arcs, debug gizmos) start off, so a first look shows the game, not its instruments.",
+   "source": "Kees 2026-11-30",
+   "proof": [
+    "games/showcase/src/main.cpp"
+   ],
+   "related": [],
+   "path": "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too.md",
+   "words": 37
   },
   {
    "id": "ui/finding-untranslated-words",
