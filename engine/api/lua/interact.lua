@@ -38,6 +38,9 @@ function interact.focus() end
 ---@return boolean has It has the tag
 function interact.has(inst, tag) end
 
+---
+function interact.impacts() end
+
 --- The shape put where the model stands now (turned and scaled with it). A sit plane counts from it up to 0.3 m above.
 ---@param inst InstanceId The model
 ---@param shape string The shape's name ("seat", "front")
@@ -53,12 +56,18 @@ function interact.inside(inst, shape, pos) end
 ---@return boolean debug The debug view is on
 function interact.look(settings) end
 
+---
+function interact.motor() end
+
 --- Looks at every model instance within the radius (at most 64 come back). Nothing in interactions.json gives an empty list at once.
 ---@param pos Vec Where to look from
 ---@param radius number Metres
 ---@param tag? string Only things with this tag
 ---@return table insts Instance ids, nearest first
 function interact.near(pos, radius, tag) end
+
+---
+function interact.parts() end
 
 --- Turns its parts on their pivots. A one-shot stays at its last key until interact.stop; a speed below 0 plays backwards from the end.
 ---@param inst InstanceId The model
@@ -73,6 +82,9 @@ function interact.play(inst, name, settings) end
 ---@return number seconds Seconds in
 ---@return boolean finished A one-shot is at its end
 function interact.playing(inst) end
+
+---
+function interact.point() end
 
 --- A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit
 --- or use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);
