@@ -112,7 +112,7 @@ the full release alike) carries `python/`, its own Python, so export, the AI
 assistant and `./khy` need nothing installed. It is pinned by name and SHA-256
 in `tools/packaging/python_runtime.py` and comes from a build cache:
 `package.sh` runs `python3 tools/packaging/python_runtime.py fetch linux` (or
-`windows`) itself, which downloads it once into `~/.cache/kk-engine/python`
+`windows`) itself, which downloads it once into `~/.cache/khymera-engine/python`
 (`KHY_PYTHON_CACHE`). `--no-python` leaves it out, for a quick local test
 package only; never ship one.
 

@@ -549,7 +549,7 @@ elif sys.argv[1] == "--bundle":
     def test_the_art_check_without_bash_refuses_what_the_script_refuses(self):
         stage = Path(self.tmp.name) / "stage"
         touch(stage / "runtime" / "assets" / "synty" / "a.png", "paid")
-        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KKECOOK2cooked")
+        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KHYCOOK2cooked")
         touch(stage / "runtime" / "assets" / "kits" / "p.kit.json", '{ "format": "khy.kit" }')
         touch(stage / "runtime" / "manual" / "synty-notes.html", "text")
         touch(stage / "runtime" / "models" / "m.fbx", "mesh")
@@ -655,7 +655,7 @@ elif sys.argv[1] == "--bundle":
         log = "\n".join([
             "[t][engine][Application][G][warning]: Renderer: OpenGL draws on the CPU too (llvmpipe)",
             "[khy][warning]: quitting took longer than 8 s, stuck",
-            "[t][engine][Isolation][G][warning]: /tmp/c/kk-engine/pipelines/x.kkp is outside this project's own folder",
+            "[t][engine][Isolation][G][warning]: /tmp/c/khymera-engine/pipelines/x.kkp is outside this project's own folder",
             "[t][engine][Scripts][G][warning]: this project has no assets/synty of its own, so it has no packs",
             "[t][engine][Scripts][G][error]: hud.lua:94: attempt to call a nil value",
             "[t][engine][Isolation][G][warning]: /media/x/assets/synty/Pack/a.png is outside this project's own folder"])

@@ -15,7 +15,7 @@ source: thread lesson file lessons/simd-port-and-store-builds.md
 
 ## The lesson as written by its thread
 
-Tested 2026-11-01 on kk-engine (FEMFX on a Poco F5 Pro, tennis store bundle).
+Tested 2026-11-01 on khymera-engine (FEMFX on a Poco F5 Pro, tennis store bundle).
 
 ### 1. x86 intrinsics on ARM with SIMDe
 - Put every `#include <*mmintrin.h>` behind ONE header. On x86 include the real

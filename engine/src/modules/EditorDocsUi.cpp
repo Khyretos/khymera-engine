@@ -413,7 +413,7 @@ std::string EditorModule::openManual() {
         log::get(name())->info("Manual: {} (no runtime/manual/ next to the program: build khy_manual)", md);
         return md;
     }
-    const std::string site = "https://khyretos.github.io/kk-engine/";
+    const std::string site = "https://khyretos.github.io/khymera-engine/";
     platform::openUrl(site);
     log::get(name())->info("Manual: {} (no manual next to the program)", site);
     return site;

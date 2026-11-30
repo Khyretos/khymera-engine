@@ -15,7 +15,7 @@ source: thread lesson file clothes/lesson-cloth-rest.md
 
 ## The lesson as written by its thread
 
-Cloth that never stops moving looks broken. That holds even when nothing is going through anything else. These are the steps that worked in kk-engine's ClothSystem, which uses Jolt XPBD soft bodies plus our own self-collision pass. Each step is backed by tests in tests/test_cloth_settle.cpp.
+Cloth that never stops moving looks broken. That holds even when nothing is going through anything else. These are the steps that worked in khymera-engine's ClothSystem, which uses Jolt XPBD soft bodies plus our own self-collision pass. Each step is backed by tests in tests/test_cloth_settle.cpp.
 
 1. **Measure first.** Write a test that drops the cloth, lets it settle, and then prints four things over the last 2 seconds:
    - the mean speed per step,

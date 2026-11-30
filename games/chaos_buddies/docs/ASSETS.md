@@ -1,6 +1,6 @@
 # Chaos Buddies: assets
 
-Which model, animation and sound the game uses, from which pack, where and when. Packs are on soucouyant in `/media/development/Software/kk-engine/assets/synty/` (licensed to Kees, never in git). When a file is used, `python3 tools/project/gather_assets.py games/chaos_buddies` copies it into `assets/` (Kees's rule: every game has its own copy).
+Which model, animation and sound the game uses, from which pack, where and when. Packs are on soucouyant in `/media/development/Software/khymera-engine/assets/synty/` (licensed to Kees, never in git). When a file is used, `python3 tools/project/gather_assets.py games/chaos_buddies` copies it into `assets/` (Kees's rule: every game has its own copy).
 
 Status words: **MVP** (in the first playable), **later** (a named milestone), **free** (registered as usable, no plan yet).
 

@@ -2,7 +2,7 @@
 
 The engine's showcase website (Hugo), served together with the manual
 (`docs/` as a book, made by `tools/docs_site/book.py`, at `/docs/`) from one nginx container. The GitHub Pages
-site (khyretos.github.io/kk-engine) stays as a docs-only mirror.
+site (khyretos.github.io/khymera-engine) stays as a docs-only mirror.
 
 ## Run it
 

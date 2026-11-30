@@ -149,7 +149,7 @@ jobs:
         env:
           QUICK: ${{ (inputs.quick || github.event_name == 'pull_request') && '-Quick' || '' }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\vm\windows\native_test.ps1 -Package "dist\khymera-engine-%VERSION%-windows-x86_64.zip" -Tests "dist\tests" -SourceTar "dist\src.tar" -SourceDir "/workspace/khyretos/kk-engine" -Work "%RUNNER_TEMP%\khy-run" -Results "results" %QUICK%
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\vm\windows\native_test.ps1 -Package "dist\khymera-engine-%VERSION%-windows-x86_64.zip" -Tests "dist\tests" -SourceTar "dist\src.tar" -SourceDir "/workspace/khyretos/khymera-engine" -Work "%RUNNER_TEMP%\khy-run" -Results "results" %QUICK%
 
       - name: Summary
         if: always()

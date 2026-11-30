@@ -30,7 +30,7 @@ namespace tb = ui::icons::tb;
 
 namespace {
 
-constexpr const char* kOnline = "https://khyretos.github.io/kk-engine/manual/";
+constexpr const char* kOnline = "https://khyretos.github.io/khymera-engine/manual/";
 
 struct ManualPage {
     fs::path file;

@@ -44,7 +44,7 @@ sys.path.insert(0, str(HERE))
 import book_markdown as md  # noqa: E402
 
 ESC = html.escape
-SITE_REPO = "https://github.com/Khyretos/kk-engine"
+SITE_REPO = "https://github.com/Khyretos/khymera-engine"
 BLOB = SITE_REPO + "/blob/main/"
 TREE = SITE_REPO + "/tree/main/"
 SKIP_DIRS = {"website"}
@@ -1327,8 +1327,8 @@ PUBLIC_WORDS = (
     (r'<img [^>]*src="https://img\.shields\.io/[^"]*"[^>]*>', ""),
     (r'<a [^>]*href="https://claude\.ai/[^"]*"[^>]*>.*?</a>', "(a private page)"),
     (r"https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9_-]+", "(a private page)"),
-    (r"/media/development/Software/kk-engine/", ""),
-    (r"/media/development/Software/kk-engine(?![A-Za-z0-9_-])", "the engine folder"),
+    (r"/media/development/Software/khymera-engine/", ""),
+    (r"/media/development/Software/khymera-engine(?![A-Za-z0-9_-])", "the engine folder"),
     (r"/media/(?:development|gaming-\d+|Server)" + _REST, "(a local folder)"),
     (r"/mnt/project-files" + _REST, "(a shared folder)"),
     (r"/home/(?:kees|khyretos)(?![A-Za-z0-9_-])", "/home/you"),

@@ -220,7 +220,7 @@ std::vector<std::string> findAssetFolders(const std::string& relative, const std
 // it; read errors are retried and logged like the catalog's own. Use this, not findAssetFolder + name, for a file that only some of
 // the folders have: a game's own bin/runtime/assets/animations (or
 // play/runtime/...) has UAL1_Standard.fbx only, and must not hide UAL2.fbx
-// and mixamo/ in the kk-engine/assets/animations above it (task 138).
+// and mixamo/ in the khymera-engine/assets/animations above it (task 138).
 std::string findAssetFile(const std::string& relative, const std::string& name, const std::vector<std::string>& envVars,
                           const std::string& executableDir = {}, std::vector<std::string>* searched = nullptr);
 

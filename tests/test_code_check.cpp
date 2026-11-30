@@ -307,10 +307,10 @@ TEST(CodeCheck, CppBracketsStringsAndLibraries) {
     EXPECT_TRUE(hasCode(check(Lang::Cpp, "/* never\n", "a.cpp"), "CPP003"));
     EXPECT_TRUE(hasCode(check(Lang::Cpp, "auto s = \"open;\nint x;\n", "a.cpp"), "CPP004"));
     // A game reaching past the engine to its libraries is warned; the engine itself may.
-    const auto lib = check(Lang::Cpp, "#include <SDL3/SDL.h>\n", "/home/me/kk-engine/games/demo/src/a.cpp");
+    const auto lib = check(Lang::Cpp, "#include <SDL3/SDL.h>\n", "/home/me/khymera-engine/games/demo/src/a.cpp");
     ASSERT_TRUE(hasCode(lib, "CPP005"));
     EXPECT_EQ(lib[0].severity, Severity::Warning);
-    EXPECT_TRUE(check(Lang::Cpp, "#include <SDL3/SDL.h>\n", "/home/me/kk-engine/engine/src/x.cpp").empty());
+    EXPECT_TRUE(check(Lang::Cpp, "#include <SDL3/SDL.h>\n", "/home/me/khymera-engine/engine/src/x.cpp").empty());
 }
 
 TEST(CodeCheck, SqlSyntaxBySqlite) {

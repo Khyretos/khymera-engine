@@ -201,7 +201,7 @@ TEST(TestHarness, ShotPlans) {
 TEST(TestHarness, ShotPlansFromAFile) {
     const std::filesystem::path path = std::filesystem::temp_directory_path() / "khy_shot_list_test.txt";
     std::string list;
-    for (int f = 3; f < 11400; f += 3) list += std::to_string(f) + ":/media/development/Software/kk-engine/showcase/route/png/" + std::to_string(f) + ".png,";
+    for (int f = 3; f < 11400; f += 3) list += std::to_string(f) + ":/media/development/Software/khymera-engine/showcase/route/png/" + std::to_string(f) + ".png,";
     ASSERT_GT(list.size(), 131072u); // past MAX_ARG_STRLEN: it could not go in the variable
     {
         std::ofstream out(path, std::ios::binary);

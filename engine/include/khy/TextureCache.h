@@ -11,7 +11,7 @@
 //
 //   KHY_TEXTURE_CACHE=0       off
 //   KHY_TEXTURE_CACHE=<dir>   that folder instead of
-//                             <user cache>/kk-engine/textures
+//                             <user cache>/khymera-engine/textures
 
 #include <cstdint>
 #include <string>

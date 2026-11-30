@@ -113,7 +113,7 @@ std::string folder() {
     const std::string base = platform::userCacheDir();
     if (base.empty()) return std::string();
     const std::string own = exportedCacheName(); // an exported game has caches of its own (khy/RuntimeFolder.h)
-    return base + "/kk-engine" + (own.empty() ? std::string() : "/" + own) + "/models";
+    return base + "/khymera-engine" + (own.empty() ? std::string() : "/" + own) + "/models";
 }
 
 std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& bytes, const ModelLoadOptions& options) {

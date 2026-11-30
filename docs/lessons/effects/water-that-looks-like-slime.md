@@ -15,7 +15,7 @@ source: thread lesson file liquids/lesson.md
 
 ## The lesson as written by its thread
 
-**Situation.** MLS-MPM water (kk-engine water_demo) looked like gelatine and rendered as lumps.
+**Situation.** MLS-MPM water (khymera-engine water_demo) looked like gelatine and rendered as lumps.
 
 **What did NOT help (measured, then dropped):**
 - lower or higher sound speed (stiffness), FLIP/PIC blending (noise at rest), bulk viscosity (no change);

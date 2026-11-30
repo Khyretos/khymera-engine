@@ -34,7 +34,7 @@ tools/packaging/web/serve.py.
 The game's files are what its build copied into bin/ (CMake's
 engine_copy_runtime_file), minus other games' folders and executables. Paid
 art packs never go in: as tools/packaging/package.sh does, the export refuses
-when anything that looks like one is there (cooked files, KKECOOK2, pass).
+when anything that looks like one is there (cooked files, KHYCOOK2, pass).
 
 A New project (a folder with game.json, scripts and its own assets, made in the editor) has no program of its own: it runs
 in its host (game.json "host"). `--project DIR --name NAME` packs the host's web build with the project's own files in the
@@ -142,7 +142,7 @@ def looks_paid(rel, path):
     # A kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through.
     if re.fullmatch(r'assets/kits/[^/]+\.kit\.json', rel) and b'"format":"khy.kit"' in b''.join(head.split()):
         return False
-    return head[:8] != b'KKECOOK2'
+    return head[:8] != b'KHYCOOK2'
 
 
 def game_files(bin_dir, game):

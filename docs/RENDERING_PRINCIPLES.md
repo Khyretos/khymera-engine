@@ -137,7 +137,7 @@ MSAA in a forward renderer needs no G-buffer tricks at all.
 - Coverage-preserving alpha mips — **done today** (below).
 - MSAA 2x/4x as a setting, off on min-spec, plus SMAA 1x as a spatial
   post filter: **done** (ENG-F05, below), on by default.
-  [#36](https://github.com/Khyretos/kk-engine/issues/36).
+  [#36](https://github.com/Khyretos/khymera-engine/issues/36).
 
 ### 3. Overdraw, quad utilisation, LODs and Nanite
 
@@ -156,9 +156,9 @@ play-to-make levels) classic LODs are clearly the right tool.
 
 **For Khymera.** LOD selection by screen size, using the LODs Synty packs
 already ship, belongs to world streaming/LOD work
-([#23](https://github.com/Khyretos/kk-engine/issues/23)); a
+([#23](https://github.com/Khyretos/khymera-engine/issues/23)); a
 triangle-density / quad-overdraw debug view goes with the draw-order work
-in [#37](https://github.com/Khyretos/kk-engine/issues/37).
+in [#37](https://github.com/Khyretos/khymera-engine/issues/37).
 
 ### 4. Pass order, prepass, sorting and resource clears
 
@@ -175,7 +175,7 @@ measured.
 **For Khymera.** Sort opaque draws front to back (by instance batch), try a
 depth prepass for large occluders only and keep it if it measures
 faster, and add an overdraw view to see it:
-[#37](https://github.com/Khyretos/kk-engine/issues/37). Our depth
+[#37](https://github.com/Khyretos/khymera-engine/issues/37). Our depth
 attachments already use `STORE_OP_DONT_CARE`; the colour clear is kept
 because it's the cheapest way to start a tile on tiled GPUs.
 
@@ -195,7 +195,7 @@ softness and huge draw distances, which isn't where we are.
 in this order: hardware depth-compare sampler (bilinear PCF for free),
 slope-scaled bias, texel-snapped light projection (no shimmer when the
 camera moves), then cascades as already planned in #20:
-[#38](https://github.com/Khyretos/kk-engine/issues/38).
+[#38](https://github.com/Khyretos/khymera-engine/issues/38).
 
 **Upscaling (ENG-F14, 2026-10-31).** Below render scale 1 the tone-map
 pass brings the scene up FSR 1-style (`engine/shaders/upscale_fsr1.glsl`, written
@@ -645,8 +645,8 @@ runtime, so fully baked lighting is not enough on its own.
 **For Khymera.** Prefer probe-based ambient (spherical harmonics or a small
 irradiance cubemap, re-baked in the background when the level changes)
 over per-frame traced GI. This is already planned in
-[#20](https://github.com/Khyretos/kk-engine/issues/20) (image-based
-ambient) and [#21](https://github.com/Khyretos/kk-engine/issues/21)
+[#20](https://github.com/Khyretos/khymera-engine/issues/20) (image-based
+ambient) and [#21](https://github.com/Khyretos/khymera-engine/issues/21)
 (cheap GI); the principle "stable, no noise, no temporal dependency"
 applies to both. Any future ray tracing uses Vulkan's vendor-neutral
 `VK_KHR_ray_query`/compute, with a raster fallback.
@@ -945,7 +945,7 @@ blended surfaces mix tone-mapped values), and with an 8-bit target there
 is no room for bloom or exposure. Move to an HDR scene target, one tone
 map + exposure pass, and a 10-bit swapchain where available (which is
 also our no-dither answer to banding):
-[#35](https://github.com/Khyretos/kk-engine/issues/35). Changing the
+[#35](https://github.com/Khyretos/khymera-engine/issues/35). Changing the
 curve changes the look of every scene, so it lands as its own reviewed
 change, not a silent tweak.
 
@@ -1002,7 +1002,7 @@ arithmetic against memory traffic instead of piling on one.
 **For Khymera.** Anisotropic filtering — **done today**. Compression at asset
 cooking (BC7 for colour, BC5 for normals, ASTC on mobile) was already
 backlog item 7 in OPTIMIZATION.md; now tracked in
-[#39](https://github.com/Khyretos/kk-engine/issues/39).
+[#39](https://github.com/Khyretos/khymera-engine/issues/39).
 
 ### 9. Rendering what nobody can see: menus
 
@@ -1012,7 +1012,7 @@ frame rates.
 
 **For Khymera.** When a full-screen opaque UI (marketplace, pause menu) is
 open, skip the 3D scene (or reuse the last frame) and draw only the UI:
-[#40](https://github.com/Khyretos/kk-engine/issues/40).
+[#40](https://github.com/Khyretos/khymera-engine/issues/40).
 
 ### 10. "Fake realism" and post effects
 

@@ -1,12 +1,12 @@
 # Platforms and hardware targets
 
-What a game made with kk-engine can run on today, what needs more work,
+What a game made with khymera-engine can run on today, what needs more work,
 and what consoles take. Short version:
 
 - **Windows, Linux and Steam Deck work now.** Android builds an
   installable APK of every demo ([ANDROID.md](ANDROID.md)); iOS and macOS
-  are planned ([#56](https://github.com/Khyretos/kk-engine/issues/56),
-  [#26](https://github.com/Khyretos/kk-engine/issues/26)).
+  are planned ([#56](https://github.com/Khyretos/khymera-engine/issues/56),
+  [#26](https://github.com/Khyretos/khymera-engine/issues/26)).
 - **Consoles need a licence from the console maker.** That's not something
   an open-source engine can get around, but the engine is laid out so a
   licensed developer can add a console without changing the engine itself.
@@ -21,7 +21,7 @@ and what consoles take. Short version:
 | Platform | Status | Graphics | Build it with |
 |---|---|---|---|
 | Linux (x86-64) | ✅ works | Vulkan | `cmake --workflow --preset default` |
-| Windows (x86-64) | ✅ works | Vulkan | MinGW cross build: `docker compose -f build-setup/docker-compose.yml run --rm windows` ([BUILDING.md](BUILDING.md)). Every game's .exe carries the engine icon (assets/branding/kk-engine.rc); a game lists its own .rc in its sources to use its own |
+| Windows (x86-64) | ✅ works | Vulkan | MinGW cross build: `docker compose -f build-setup/docker-compose.yml run --rm windows` ([BUILDING.md](BUILDING.md)). Every game's .exe carries the engine icon (assets/branding/khymera-engine.rc); a game lists its own .rc in its sources to use its own |
 | Steam Deck | ✅ works (it's Linux) | Vulkan | `cmake --workflow --preset steam-deck` |
 | PC handhelds (ROG Ally, Legion Go, MSI Claw) | ✅ works (Windows or Linux) | Vulkan | `cmake --workflow --preset handheld-pc` |
 | Old / low-end PCs | ✅ works | Vulkan, or software (lavapipe) | `cmake --workflow --preset low-end-pc` |
@@ -35,7 +35,7 @@ and what consoles take. Short version:
 
 Why FEMFX is missing on ARM: AMD's deformable physics is written with x86
 AVX instructions. Phones and Apple Silicon get Jolt (rigid bodies, ragdolls,
-breakables) until the port in [#26](https://github.com/Khyretos/kk-engine/issues/26).
+breakables) until the port in [#26](https://github.com/Khyretos/khymera-engine/issues/26).
 
 ---
 
@@ -136,7 +136,7 @@ To run on older hardware, rebuild the engine with the low-end preset:
     cmake --build --preset low-end-pc
 
 How, and what it costs: docs/PLATFORMS.md, "CPUs without AVX2"
-https://khyretos.github.io/kk-engine/PLATFORMS.html#cpus-without-avx2
+https://khyretos.github.io/khymera-engine/PLATFORMS.html#cpus-without-avx2
 ```
 
 `KHY_PRETEND_OLD_CPU=1` shows that message on a new PC. The check compares
@@ -252,7 +252,7 @@ game must pass before release) are between the developer and the console
 maker. Porting studios also do this as a service for games built on
 open-source engines.
 
-### How kk-engine is ready for it
+### How khymera-engine is ready for it
 
 The engine is split so that everything a console changes lives in a few
 replaceable places:
@@ -262,7 +262,7 @@ replaceable places:
 | Window, input, gamepads, audio device, threads, timers | **SDL3** | SDL's console ports are available to licensed developers from the SDL team; Xbox (GDK) support is in public SDL already |
 | OS services SDL doesn't cover: device ID, secure random, CPU count, memory stats, cache folder, aligned memory, device detection | **`khy::platform`** (`khy/Platform.h`) | A private backend folder, below |
 | Settings per device | **Hardware targets** | A `registerHardwareTarget()` or `targets.json` entry for the console |
-| Rendering | Vulkan | Switch: Vulkan works. Xbox and PlayStation: need a render backend layer first ([#68](https://github.com/Khyretos/kk-engine/issues/68)) |
+| Rendering | Vulkan | Switch: Vulkan works. Xbox and PlayStation: need a render backend layer first ([#68](https://github.com/Khyretos/khymera-engine/issues/68)) |
 | Physics, Lua, networking code, game code | plain C++ | Unchanged. FEMFX needs AVX2, which the current consoles' AMD CPUs have |
 
 **Adding a platform backend.** Copy `engine/src/platform/desktop/` to a
@@ -291,11 +291,11 @@ the platform backend.
 - **Render backend layer** so Direct3D 12 (Xbox), PlayStation and WebGPU
   (browsers) can sit next to Vulkan. First step: try SDL3's GPU API, which
   already has Vulkan, D3D12 and Metal backends and private console ones
-  ([#68](https://github.com/Khyretos/kk-engine/issues/68)).
+  ([#68](https://github.com/Khyretos/khymera-engine/issues/68)).
 - **Console-ready basics**: saves and settings through SDL3's storage API
   (consoles don't have a normal file system), suspend/resume, controller-only
-  menus, a certification checklist ([#69](https://github.com/Khyretos/kk-engine/issues/69)).
+  menus, a certification checklist ([#69](https://github.com/Khyretos/khymera-engine/issues/69)).
 - **Steam Deck Verified**: controller glyphs, the on-screen keyboard, text
-  readable at 1280x800, checked on a real Deck ([#70](https://github.com/Khyretos/kk-engine/issues/70)).
-- **iPhone / iPad** ([#56](https://github.com/Khyretos/kk-engine/issues/56)),
-  **Android APK and FEMFX on ARM, macOS, Web** ([#26](https://github.com/Khyretos/kk-engine/issues/26)).
+  readable at 1280x800, checked on a real Deck ([#70](https://github.com/Khyretos/khymera-engine/issues/70)).
+- **iPhone / iPad** ([#56](https://github.com/Khyretos/khymera-engine/issues/56)),
+  **Android APK and FEMFX on ARM, macOS, Web** ([#26](https://github.com/Khyretos/khymera-engine/issues/26)).

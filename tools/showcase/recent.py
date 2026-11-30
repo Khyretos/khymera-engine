@@ -3,7 +3,7 @@
 Data: /mnt/project-files/status/recent-work.json (newest first). Media copied to <board>/recent/.
 Usage: recent.py <board or showcase dir>
 Also used for the local showcase page on soucouyant (after build_showcase.py):
-  KHY_PROJECT_FILES=<local copy of the project files> python3 recent.py /media/development/Software/kk-engine/showcase
+  KHY_PROJECT_FILES=<local copy of the project files> python3 recent.py /media/development/Software/khymera-engine/showcase
 Without ImageMagick/ffmpeg the files are copied as they are."""
 import json, os, shutil, subprocess, sys, html
 PF = os.environ.get("KHY_PROJECT_FILES", "/mnt/project-files").rstrip("/")

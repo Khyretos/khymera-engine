@@ -90,11 +90,11 @@
         <a class="btn btn-outline" href="{{ "docs/tutorials/" | relURL }}"><i class="ti ti-school"></i> Tutorials</a>
         <a class="btn btn-outline" href="{{ "docs/cookbook/" | relURL }}"><i class="ti ti-book"></i> Cookbook</a>
       </div>
-      {{ with site.Params.githubNote }}<p class="muted">{{ . }} The commands here are for the newest code; the public copy uses the old name (<code>./kke</code>).</p>{{ end }}
+      {{ with site.Params.githubNote }}<p class="muted">{{ . }} The commands here are for the newest code; the public copy uses the old name (<code>./khy</code>).</p>{{ end }}
     </div>
     <div class="terminal reveal">
       <div class="terminal-bar"><span></span><span></span><span></span><em>bash</em></div>
-{{ $setup := print "# build everything once\ngit clone " site.Params.github ".git\ncd kk-engine\ncmake --workflow --preset default\n\n# your own game, from the starter template\ntools/new_game my_game\ncmake --build build\ncd build/bin && ./khy game my_game\n\n# then edit games/my_game/scripts/game.lua\n# and watch it reload while you play" }}
+{{ $setup := print "# build everything once\ngit clone " site.Params.github ".git\ncd khymera-engine\ncmake --workflow --preset default\n\n# your own game, from the starter template\ntools/new_game my_game\ncmake --build build\ncd build/bin && ./khy game my_game\n\n# then edit games/my_game/scripts/game.lua\n# and watch it reload while you play" }}
       {{ transform.Highlight $setup "bash" }}
     </div>
   </div>

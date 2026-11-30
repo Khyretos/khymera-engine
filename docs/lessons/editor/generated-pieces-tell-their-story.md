@@ -45,7 +45,7 @@ C++ generators. `EditorGeneratedUi.cpp`: the section, the outlines,
 `Gen.PlacementsSayWhatMadeThem` (every piece has a stage, rule and cell in
 range, every WFC piece names its tile, the story is not in the JSON) and
 `ScriptGen.PlacementsCarryTheirStoryToLua`. By hand:
-`cd /media/development/Software/kk-engine/play && KHY_OPTION_GENERATED=1 KHY_EDITOR=1 ./khy demo dungeon_demo`:
+`cd /media/development/Software/khymera-engine/play && KHY_OPTION_GENERATED=1 KHY_EDITOR=1 ./khy demo dungeon_demo`:
 a WFC level appears, a
 wall is picked, the camera looks down on its orange cell; the inspector says
 "wfc v1, seed 7", the wall's side and the WFC tile.

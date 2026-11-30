@@ -166,7 +166,7 @@ def problem_lines(log):
     """A run's warning, error and missing-asset lines without their times and folders, so two runs can be compared."""
     out = []
     for line in log.splitlines():
-        if "llvmpipe" in line or "quitting took longer" in line or "[Isolation]" in line and "/kk-engine/" in line:
+        if "llvmpipe" in line or "quitting took longer" in line or "[Isolation]" in line and "/khymera-engine/" in line:
             continue
         if re.search(r"\]\[(warning|error|critical)\]", line) or re.search(r"stand-in|could not read|not found|not installed|missing|no such file", line, re.I):
             text = line.split("]: ", 1)[-1]

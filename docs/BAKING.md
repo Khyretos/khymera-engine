@@ -100,7 +100,7 @@ chmod +x khymera-engine-<name>-x86_64.AppImage
 
 A copy renamed to a demo's name (`racing.AppImage`) starts that demo when
 double-clicked. Settings, controls and saves are kept in
-`~/.local/share/kk-engine/` (the AppImage itself is read-only), and the
+`~/.local/share/khymera-engine/` (the AppImage itself is read-only), and the
 benchmark's results land in `~/.local/share/Kreative Kompas/KHY Benchmark/results/`.
 
 The program at the front of the file is the AppImage project's new static

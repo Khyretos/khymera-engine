@@ -37,7 +37,7 @@ std::string envOr(const char* name) {
 
 std::string defaultThumbnailCacheRoot() {
     if (std::string v = envOr("KHY_THUMBNAIL_CACHE"); !v.empty()) return v;
-    if (std::string v = platform::userCacheDir(); !v.empty()) return v + "/kk-engine/thumbnails";
+    if (std::string v = platform::userCacheDir(); !v.empty()) return v + "/khymera-engine/thumbnails";
     return {};
 }
 

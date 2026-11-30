@@ -829,7 +829,7 @@ namespace AMD
             return;
         }
 
-        // kk-engine patch: every read is checked. A short header read used
+        // khymera-engine patch: every read is checked. A short header read used
         // to go on and allocate arrays from uninitialised counts.
         if (fread(tetMesh, sizeof(*tetMesh), 1, fp) != 1)
         {

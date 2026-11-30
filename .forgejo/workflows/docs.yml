@@ -1,4 +1,4 @@
-# Builds https://khyretos.github.io/kk-engine/ from docs/ (docs/DOCS_SITE.md)
+# Builds https://khyretos.github.io/khymera-engine/ from docs/ (docs/DOCS_SITE.md)
 # on soucouyant and publishes it on every push to main by pushing the built
 # site to this repository's gh-pages branch. Forgejo's push mirror copies
 # gh-pages to GitHub, where GitHub Pages serves it. Pull requests only build
@@ -33,7 +33,7 @@ jobs:
       # the same pages as the editor's Help > Manual. --strict: a link to
       # nowhere or a page SUMMARY.md can't place fails the build.
       - name: Build the site
-        run: python3 tools/docs_site/book.py site --strict --site-url "https://khyretos.github.io/kk-engine"
+        run: python3 tools/docs_site/book.py site --strict --site-url "https://khyretos.github.io/khymera-engine"
       # The showcase site (docs/website/, engine.kreative-kompas.com) is built
       # here too, so a broken template fails CI instead of the deploy.
       - name: Build the showcase site

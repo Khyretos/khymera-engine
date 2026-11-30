@@ -500,7 +500,7 @@ def main():
     finally:
         sess.stop()
         drop_lock()
-    log = os.environ.get("UITEST_LOG", "kk-engine-bundles/scripts/run/uitest.log")
+    log = os.environ.get("UITEST_LOG", "khymera-engine-bundles/scripts/run/uitest.log")
     if crash:
         text = f"CRASHED: {crash}. Editor logs in {args.out}/editor-*.log, driver log {log}. Steps: {args.out}/STEPS.log. Trail: {steps.current.trail(crash)}"
     else:

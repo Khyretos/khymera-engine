@@ -125,7 +125,7 @@ const byid=Object.fromEntries(D.tasks.map(t=>[t.id,t]));
 const link=id=>byid[id]?`<a href="#t-${esc(id)}"><span class="tid">${esc(id)}</span></a>`:`<span class="tid">${esc(id)}</span>`;
 document.title=D.title||document.title;document.querySelector("header h1").textContent=D.title||"Khymera Engine Showcase";
 if(D.board){const ml=$("manlink");if(ml)ml.remove();}
-$("built").textContent="Built "+D.built+(D.board?" from TASKS.md. Pictures are cloud copies; videos are on soucouyant at the paths shown, and the full page with every video is /media/development/Software/kk-engine/showcase/index.html, and the manual is /media/development/Software/kk-engine/showcase/manual.html.":" from TASKS.md and the showcase folders.");
+$("built").textContent="Built "+D.built+(D.board?" from TASKS.md. Pictures are cloud copies; videos are on soucouyant at the paths shown, and the full page with every video is /media/development/Software/khymera-engine/showcase/index.html, and the manual is /media/development/Software/khymera-engine/showcase/manual.html.":" from TASKS.md and the showcase folders.");
 const c=D.counts,done=c.done||0;
 $("done").innerHTML=`${done} <span style="font-size:18px;color:var(--muted);font-weight:500">of ${D.total}</span>`;
 const order=["done","kees","checking","running","todo","parked"];
@@ -163,10 +163,10 @@ function taskHTML(t){
   const log=t.log.length?`<dt>Log</dt><dd><ul class="log">${t.log.map(([w,x])=>`<li><b>${esc(w)}</b> ${esc(x)}</li>`).join("")}</ul></dd>`:"";
   const les=(t.lessons||[]).length?`<dt>Lessons</dt><dd><ul class="files">${t.lessons.map(l=>D.board?`<li>${esc(l.title)} <small>(docs/lessons/${esc(l.id)}.md)</small></li>`:`<li><a href="${esc(l.href)}">${esc(l.title)}</a> <small>(${esc(l.kind)})</small></li>`).join("")}</ul></dd>`:"";
   const rem="";
-  const where=[...(t.remote||[]),...(!D.board?show.map(m=>/^\//.test(m.href)?m.href:"/media/development/Software/kk-engine/showcase/"+m.href.replace(/^\.\//,"")):[])];
+  const where=[...(t.remote||[]),...(!D.board?show.map(m=>/^\//.test(m.href)?m.href:"/media/development/Software/khymera-engine/showcase/"+m.href.replace(/^\.\//,"")):[])];
   const see=(where.length||(t.run||[]).length||(t.lookfor||[]).length)?`<div class="see">
    <div class="seeh">Where</div>${where.length?`<ul>${where.slice(0,8).map(r=>`<li><code>${esc(r)}</code></li>`).join("")}</ul>`:""}${D.board&&show.length?`<p class="hint">${show.length} ${show.length>1?"files":"file"} shown above (copies on this page)</p>`:""}${!where.length&&!show.length?`<p class="none">No video or picture yet</p>`:""}
-   <div class="seeh">How to run</div>${(t.run||[]).length?`<p class="hint">${t.run.every(r=>r.startsWith("./khy"))?"In a terminal, in /media/development/Software/kk-engine/play:":"In a terminal (the ./khy commands run in /media/development/Software/kk-engine/play):"}</p><pre>${t.run.map(esc).join("\n")}</pre>`:`<p class="none">No command yet</p>`}
+   <div class="seeh">How to run</div>${(t.run||[]).length?`<p class="hint">${t.run.every(r=>r.startsWith("./khy"))?"In a terminal, in /media/development/Software/khymera-engine/play:":"In a terminal (the ./khy commands run in /media/development/Software/khymera-engine/play):"}</p><pre>${t.run.map(esc).join("\n")}</pre>`:`<p class="none">No command yet</p>`}
    <div class="seeh">What to look for</div>${(t.lookfor||[]).length?`<ul>${t.lookfor.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="${t.stage==="done"?"hint":"none"}">Not written yet</p>`}
   </div>`:"";
   const fl=files.length?`<ul class="files">${files.map(f=>`<li><a href="${esc(f.href)}">${esc(f.name)}</a></li>`).join("")}</ul>`:"";

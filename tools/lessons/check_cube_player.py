@@ -29,7 +29,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
 a = ap.parse_args()
-if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
+if "/khymera-engine-builds/" in os.path.realpath(a.bin) + "/" and "/khymera-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 page = (ROOT / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text()
 blocks = re.findall(r"```lua\n(.*?)\n```", page, re.S)

@@ -62,15 +62,15 @@ TEST(RuntimeFolder, ProgramInAKindFolderUsesBinRuntime) {
 
 TEST(RuntimeFolder, FlatDownloadUsesTheProgramsOwnFolder) {
     TempTree t;
-    t.file("kk-engine/shaders/cube.vert.spv");
-    EXPECT_EQ(khy::runtimeFolderFor(t.dir("kk-engine")), t.dir("kk-engine"));
+    t.file("khymera-engine/shaders/cube.vert.spv");
+    EXPECT_EQ(khy::runtimeFolderFor(t.dir("khymera-engine")), t.dir("khymera-engine"));
 }
 
 TEST(RuntimeFolder, FlatDownloadsBenchmarkFolderUsesTheFolderAbove) {
     TempTree t;
-    t.file("kk-engine/shaders/cube.vert.spv");
-    fs::create_directories(t.root / "kk-engine/benchmark");
-    EXPECT_EQ(khy::runtimeFolderFor(t.dir("kk-engine/benchmark")), t.dir("kk-engine"));
+    t.file("khymera-engine/shaders/cube.vert.spv");
+    fs::create_directories(t.root / "khymera-engine/benchmark");
+    EXPECT_EQ(khy::runtimeFolderFor(t.dir("khymera-engine/benchmark")), t.dir("khymera-engine"));
 }
 
 TEST(RuntimeFolder, ShaderSourcesAreNotTheRuntimeFolder) {
@@ -96,10 +96,10 @@ TEST(RuntimeFolder, NothingFoundKeepsTheProgramsFolder) {
 TEST(RuntimeFolder, RelativeSettingPathsAreAnchoredOnlyWhereTheyArePaths) {
     using khy::SettingPath;
 #ifdef _WIN32
-    const fs::path start = "C:/kees/kk-engine/build/bin";
+    const fs::path start = "C:/kees/khymera-engine/build/bin";
     const std::string elsewhere = "D:/data/packs";
 #else
-    const fs::path start = "/home/kees/kk-engine/build/bin";
+    const fs::path start = "/home/kees/khymera-engine/build/bin";
     const std::string elsewhere = "/data/packs";
 #endif
     auto at = [&](const char* rel) { return (start / rel).lexically_normal().string(); };

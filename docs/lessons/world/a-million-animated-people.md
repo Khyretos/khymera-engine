@@ -15,7 +15,7 @@ source: thread lesson file crowd/lesson.md
 
 ## The lesson as written by its thread
 
-Tested in kk-engine (tests/test_big_crowd.cpp, games/crowd_demo on lavapipe;
+Tested in khymera-engine (tests/test_big_crowd.cpp, games/crowd_demo on lavapipe;
 soucouyant numbers pending).
 
 ### The idea

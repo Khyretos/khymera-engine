@@ -5,7 +5,7 @@ Adapted from Wicked Engine's volumetric clouds
 volumetricCloudsHF.hlsli and ShaderInterop_Weather.h at commit 0c3d3e9f): the dual-lobe
 Henyey-Greenstein phase and its defaults (g 0.5 and -0.5, blend 0.2), multiple scattering
 as octaves (extinction x0.1, eccentricity x0.2 per octave) and the beer-powder albedo.
-kk-engine runs them on a single cloud layer with a few light taps instead of a ray march.
+khymera-engine runs them on a single cloud layer with a few light taps instead of a ray march.
 
 The MIT License (MIT)
 

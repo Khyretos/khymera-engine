@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unity particle prefabs -> kk-engine particle effects (docs/ASSETS.md "Unity Asset Store packs").
+"""Unity particle prefabs -> khymera-engine particle effects (docs/ASSETS.md "Unity Asset Store packs").
 
 Reads every .prefab under an unpacked Unity pack that holds ParticleSystem
 components and writes, at the pack's root:

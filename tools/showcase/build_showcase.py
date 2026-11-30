@@ -92,7 +92,7 @@ if m:
             ids = re.findall(rf"Task ({ID})\b", lm.group(2))
             f = lm.group(1).strip()
             href = ""
-            for base in (ROOT, "/media/development/Software/kk-engine/showcase"):
+            for base in (ROOT, "/media/development/Software/khymera-engine/showcase"):
                 if f.startswith(base.rstrip("/") + "/"):
                     href = os.path.relpath(os.path.join(ROOT, f[len(base.rstrip("/")) + 1:]), OUTDIR).replace(os.sep, "/")
                     break
@@ -222,15 +222,15 @@ if os.path.exists(lessons_index):
     except (OSError, ValueError, KeyError) as e:
         print(f"lessons index not read ({e}); the page has no lesson links")
 
-SHOWCASE_ABS = "/media/development/Software/kk-engine/showcase/"
-REMOTE = re.compile(r"(?:/media/development/Software/kk-engine/)?showcase/[A-Za-z0-9_./{},-]*[A-Za-z0-9_/}-]")
+SHOWCASE_ABS = "/media/development/Software/khymera-engine/showcase/"
+REMOTE = re.compile(r"(?:/media/development/Software/khymera-engine/)?showcase/[A-Za-z0-9_./{},-]*[A-Za-z0-9_/}-]")
 for t in tasks:
     blob = t["status"] + "\n" + "\n".join(b for a, b in t["lines"])
     rem = []
     for mm in REMOTE.finditer(blob):
         x = mm.group(0)
         if not x.startswith("/"):
-            x = "/media/development/Software/kk-engine/" + x
+            x = "/media/development/Software/khymera-engine/" + x
         if x.rstrip("/") + "/" != SHOWCASE_ABS and x not in rem:
             rem.append(x)
     for lk in looks:

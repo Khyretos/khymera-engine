@@ -15,7 +15,7 @@ source: thread lesson file living-sky/LESSON.md
 
 ## The lesson as written by its thread
 
-Context: kk-engine, 1 Nov 2026. With ray-traced shadows on, the natural_light comparison ran about
+Context: khymera-engine, 1 Nov 2026. With ray-traced shadows on, the natural_light comparison ran about
 25 fps slower than probes. Yet the shadow pass itself took only 0.1-0.2 ms.
 
 ### The method (tested)

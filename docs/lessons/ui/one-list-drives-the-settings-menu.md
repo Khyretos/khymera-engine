@@ -19,7 +19,7 @@ source: thread lesson file lessons/settings-menu-one-list.md
 
 **Approach.** Keep one table (a catalog) of every setting: key, tab, label, hint, kind, range, and get/set functions on the settings struct. The menu builds its rows from the table, the Lua `settings.get/set` reads it by key, and the tests walk it.
 
-**Tests that catch the drift (kk-engine tests/test_settings_catalog.cpp):**
+**Tests that catch the drift (khymera-engine tests/test_settings_catalog.cpp):**
 - Every field in settings.json has a row, or is on a short "not a row" list.
 - Every row's value can be written and read back unchanged. Bad text is refused and numbers are clamped.
 - Every label, hint and option has a Dutch and a Spanish line in assets/locales.

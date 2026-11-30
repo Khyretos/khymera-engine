@@ -62,7 +62,7 @@ void init(State& s) {
     }
     for (const fs::path& own : engineFolders()) s.allowed.push_back(normal(own));
     // What the engine rebuilds in the user's cache (models, pipelines) is not a project file.
-    if (const std::string cache = platform::userCacheDir(); !cache.empty()) s.allowed.push_back(normal(fs::path(cache) / "kk-engine"));
+    if (const std::string cache = platform::userCacheDir(); !cache.empty()) s.allowed.push_back(normal(fs::path(cache) / "khymera-engine"));
     // A proof folder run with KHY_SCRIPTS_DIR is its own project too.
     if (const std::string scripts = platform::environment("KHY_SCRIPTS_DIR"); !scripts.empty()) s.allowed.push_back(normal(fs::path(scripts).parent_path()));
 }
@@ -103,7 +103,7 @@ fs::path saveCopyIn(const fs::path& project, const std::string& folder, const fs
 std::vector<fs::path> engineFolders() {
     // The engine's own cache (compiled pipelines): the engine writes it, not the game, so it is not a project leak.
     std::vector<fs::path> out;
-    if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(fs::path(cache) / "kk-engine");
+    if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(fs::path(cache) / "khymera-engine");
     if (const std::string pipelines = platform::environment("KHY_PIPELINE_CACHE"); !pipelines.empty() && pipelines != "0") out.push_back(pipelines);
     return out;
 }
@@ -173,7 +173,7 @@ Writes& writes() {
 std::vector<fs::path> userWriteFolders() {
     std::vector<fs::path> out;
     if (const std::string data = userDataFolder("editor"); !data.empty()) out.push_back(normal(fs::path(data)).parent_path());
-    if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(normal(fs::path(cache) / "kk-engine"));
+    if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(normal(fs::path(cache) / "khymera-engine"));
     for (const fs::path& own : engineFolders()) out.push_back(normal(own));
     std::error_code ec;
     if (const fs::path tmp = fs::temp_directory_path(ec); !ec && !tmp.empty()) out.push_back(normal(tmp));

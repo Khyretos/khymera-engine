@@ -15,7 +15,7 @@ source: thread lesson file lessons/rollback-online.md
 
 ## The lesson as written by its thread
 
-Tested 1 Nov 2026 on kk-engine (claude/rollback-p2p): tests/test_rollback_link.cpp,
+Tested 1 Nov 2026 on khymera-engine (claude/rollback-p2p): tests/test_rollback_link.cpp,
 tests/test_matchmaking.cpp, games/rollback_fight.
 
 ### The idea in four lines

@@ -47,4 +47,4 @@ it over. A mode that plays by itself should skip the logo and the title menu.
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 5c6c2ef4 (3096 pass): Kees's exact command (KHY_OPTION_SPAR=auto ./khy demo dungeon) takes 1.4 s from mood cave to the first swing, down from 2-3 minutes; the intro is 4.5 s, the logo length. Logs /media/development/Software/kk-engine/showcase/3d-gameplay/task202/start-plain.log and start-intro.log.
+Merged at 5c6c2ef4 (3096 pass): Kees's exact command (KHY_OPTION_SPAR=auto ./khy demo dungeon) takes 1.4 s from mood cave to the first swing, down from 2-3 minutes; the intro is 4.5 s, the logo length. Logs /media/development/Software/khymera-engine/showcase/3d-gameplay/task202/start-plain.log and start-intro.log.

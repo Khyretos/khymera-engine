@@ -17,8 +17,8 @@ and you.
 | [`docs/skills/check-and-debug`](skills/check-and-debug/SKILL.md) | Testing a change and reading errors, with or without running anything |
 | [`docs/skills/explain-khy`](skills/explain-khy/SKILL.md) | Explaining and teaching, from children to programmers |
 | [`docs/skills/cpp-module`](skills/cpp-module/SKILL.md) | C++ modules, Lua bindings and tests |
-| [`llms.txt`](https://khyretos.github.io/kk-engine/llms.txt) | The index for assistants that read websites ([llmstxt.org](https://llmstxt.org)) |
-| [`llms-full.txt`](https://khyretos.github.io/kk-engine/llms-full.txt) | All of the above, plus the tutorials, cookbook and Lua API, in one file |
+| [`llms.txt`](https://khyretos.github.io/khymera-engine/llms.txt) | The index for assistants that read websites ([llmstxt.org](https://llmstxt.org)) |
+| [`llms-full.txt`](https://khyretos.github.io/khymera-engine/llms-full.txt) | All of the above, plus the tutorials, cookbook and Lua API, in one file |
 
 Each skill works on its own and is short enough for a small model's
 context. Every Lua snippet in them has been run in the starter game, and
@@ -37,7 +37,7 @@ skills from `.claude/skills/`, which points to `docs/skills/`. Just ask:
 - "Explain how the maze generator works."
 
 **A chat assistant without the repository**: give it
-`https://khyretos.github.io/kk-engine/llms-full.txt` if it can read
+`https://khyretos.github.io/khymera-engine/llms-full.txt` if it can read
 links, or download the file and attach it.
 
 **A small or local model**: paste `AGENTS.md` and the one skill that

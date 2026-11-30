@@ -2,7 +2,7 @@
 # Run the editor UI tests (README.md). The driver starts the editor itself, on a clean profile, and quits it.
 #   tools/editor/uitest/run.sh crawl|scenario|all [OUT_DIR]
 # The editor window opens, so start this through the window rule that keeps game windows in the middle of DP-3:
-#   bash /media/development/Software/kk-engine-bundles/scripts/ws7.sh uitest "$PWD/tools/editor/uitest/run.sh all" 3000
+#   bash /media/development/Software/khymera-engine-bundles/scripts/ws7.sh uitest "$PWD/tools/editor/uitest/run.sh all" 3000
 # (ws7.sh drops the caller's environment: put KHY_BIN=... or UITEST_ARGS=... in /tmp/khy-uitest.env.)
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)

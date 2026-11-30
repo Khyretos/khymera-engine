@@ -18,8 +18,8 @@ game runs. It aims to run on a single-core machine with no GPU and scale up
 from there.
 
 [Make your first game](tutorials/getting-started.md){ .md-button .md-button--primary }
-[Download](https://github.com/Khyretos/kk-engine/releases){ .md-button }
-[Source on GitHub](https://github.com/Khyretos/kk-engine){ .md-button }
+[Download](https://github.com/Khyretos/khymera-engine/releases){ .md-button }
+[Source on GitHub](https://github.com/Khyretos/khymera-engine){ .md-button }
 
 !!! info "Khymera is AI-coded"
     The code is written by Claude (Anthropic) working directly in the

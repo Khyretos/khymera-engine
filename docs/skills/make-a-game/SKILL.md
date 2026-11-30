@@ -13,7 +13,7 @@ folder, which reloads while the game runs.
 ## Step 1: build once (skip if `build/bin/games/starter_game` exists)
 
 ```bash
-git clone https://github.com/Khyretos/kk-engine.git && cd kk-engine
+git clone https://github.com/Khyretos/khymera-engine.git && cd khymera-engine
 cmake --workflow --preset default        # first time: fetches libraries, takes a while
 ```
 

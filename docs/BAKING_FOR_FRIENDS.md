@@ -93,7 +93,7 @@ What matters and what doesn't:
 ## Every time: bake
 
 ```bash
-cd /media/development/Software/kk-engine
+cd /media/development/Software/khymera-engine
 git pull
 tools/bake --assets ~/Synty --version friends-1
 ```

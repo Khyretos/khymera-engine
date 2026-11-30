@@ -15,7 +15,7 @@ source: thread lesson file lessons/gpu-sorted-particles-and-trails.md
 
 ## The lesson as written by its thread
 
-Tested 1 Nov 2026 on kk-engine (claude/particle-trails): tests/test_particle_library.cpp,
+Tested 1 Nov 2026 on khymera-engine (claude/particle-trails): tests/test_particle_library.cpp,
 tests/test_particle_sim.cpp, and a read-back check in khy_demo (KHY_PARTICLE_SORT_CHECK=1).
 
 ### Why sort at all

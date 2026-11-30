@@ -37,4 +37,4 @@ every developer still and video does.
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 26 at 3afe9aa5: the info panel docks top left and the start prompt is drawn over it and stays readable. Pictures in /media/development/Software/kk-engine/showcase/3d-gameplay/task166c/ (stand-prompt-clear, stuck-rounds-close).
+Merged in PC batch 26 at 3afe9aa5: the info panel docks top left and the start prompt is drawn over it and stays readable. Pictures in /media/development/Software/khymera-engine/showcase/3d-gameplay/task166c/ (stand-prompt-clear, stuck-rounds-close).

@@ -15,7 +15,7 @@ source: thread lesson file lessons/online-replays-tape-the-wire.md
 
 ## The lesson as written by its thread
 
-Tested 1 Nov 2026 on kk-engine (claude/online-replays): tests/test_online_replay.cpp,
+Tested 1 Nov 2026 on khymera-engine (claude/online-replays): tests/test_online_replay.cpp,
 racing online and Rollback Fight, host and guest.
 
 ### The idea

@@ -11,7 +11,7 @@ Please **do not open a public issue** for a security problem.
 
 Report it privately through GitHub: open the repository's **Security**
 tab and choose **Report a vulnerability**
-([direct link](https://github.com/Khyretos/kk-engine/security/advisories/new)).
+([direct link](https://github.com/Khyretos/khymera-engine/security/advisories/new)).
 Include what an attacker can do, the steps or a proof of concept to
 reproduce it, and the commit you tested.
 

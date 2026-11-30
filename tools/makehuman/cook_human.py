@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cooks MakeHuman's CC0 human into one kk-engine pack (docs/HUMANS.md).
+"""Cooks MakeHuman's CC0 human into one khymera-engine pack (docs/HUMANS.md).
 
     tools/makehuman/cook_human.py MAKEHUMAN_DATA OUT.kkhpack [--credits OUT.json]
 

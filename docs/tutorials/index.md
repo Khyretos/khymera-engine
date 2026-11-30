@@ -17,7 +17,7 @@ game's `scripts/` folder and save while the game runs.
 
 Coming next: **invite a friend**, playing your game together over the
 network, once player replication for script games lands
-([#28](https://github.com/Khyretos/kk-engine/issues/28)).
+([#28](https://github.com/Khyretos/khymera-engine/issues/28)).
 
 Want more after these? The [cookbook](../cookbook/index.md) has recipes
 for everything from your own controls and cameras to pathfinding,

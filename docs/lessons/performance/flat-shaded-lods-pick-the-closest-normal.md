@@ -69,4 +69,4 @@ bleed, pick the rest per triangle. And a "more detail further away" default need
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 8442b680 (task 194b round 1): crowd GPU time 21 -> 17 ms (6.5 ms before 194); round 2 hunts the rest. Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task194b/.
+Merged at 8442b680 (task 194b round 1): crowd GPU time 21 -> 17 ms (6.5 ms before 194); round 2 hunts the rest. Proof /media/development/Software/khymera-engine/showcase/3d-gameplay/task194b/.

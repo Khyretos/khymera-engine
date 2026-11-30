@@ -10,8 +10,8 @@ Install the system packages and build once, as in
 [Install and build](../BUILDING.md). On Debian or Ubuntu:
 
 ```bash
-git clone https://github.com/Khyretos/kk-engine.git
-cd kk-engine
+git clone https://github.com/Khyretos/khymera-engine.git
+cd khymera-engine
 cmake --workflow --preset default
 ```
 

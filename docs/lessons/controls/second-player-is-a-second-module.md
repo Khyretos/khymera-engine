@@ -57,4 +57,4 @@ have on its own input player and camera, and let LobbyModule hand out the device
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 370748d2 (task 179): local split-screen co-op in the dungeon demo runs at 314 fps (360 solo) at 1440p on soucouyant. Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task179/.
+Merged at 370748d2 (task 179): local split-screen co-op in the dungeon demo runs at 314 fps (360 solo) at 1440p on soucouyant. Proof /media/development/Software/khymera-engine/showcase/3d-gameplay/task179/.

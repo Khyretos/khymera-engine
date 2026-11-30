@@ -15,8 +15,8 @@ namespace khy {
 
 // Thumbnails are renders of licensed packs: they live in the user's cache
 // folder, never in the repository. KHY_THUMBNAIL_CACHE, else
-// $XDG_CACHE_HOME/kk-engine/thumbnails, else ~/.cache/kk-engine/thumbnails
-// (%LOCALAPPDATA%\kk-engine\thumbnails on Windows). Empty if none of those
+// $XDG_CACHE_HOME/khymera-engine/thumbnails, else ~/.cache/khymera-engine/thumbnails
+// (%LOCALAPPDATA%\khymera-engine\thumbnails on Windows). Empty if none of those
 // exist (then thumbnails are made but not kept).
 std::string defaultThumbnailCacheRoot();
 

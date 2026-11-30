@@ -15,7 +15,7 @@ source: thread lesson file lessons/texture-streaming-with-shader-feedback.md
 
 ## The lesson as written by its thread
 
-Tested 1 Nov 2026 on kk-engine (branch claude/texture-streaming): tests/test_texture_streaming.cpp
+Tested 1 Nov 2026 on khymera-engine (branch claude/texture-streaming): tests/test_texture_streaming.cpp
 (6 tests including the settings test), plus a khy_demo run with a 2048 px plane seen far, near and
 far again (project files: f61-texture-streaming/).
 

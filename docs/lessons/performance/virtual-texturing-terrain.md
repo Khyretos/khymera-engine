@@ -15,7 +15,7 @@ source: thread lesson file lessons/virtual-texturing-terrain.md
 
 ## The lesson as written by its thread
 
-Tested 1 Nov 2026 on kk-engine (branch claude/virtual-texturing): tests/test_virtual_texture.cpp
+Tested 1 Nov 2026 on khymera-engine (branch claude/virtual-texturing): tests/test_virtual_texture.cpp
 (7 tests) and cookbook runs with a 1024 m terrain (project files: f09-virtual-texturing/).
 
 ### The idea (Sean Barrett's sparse virtual textures; Wicked Engine's terrain, MIT)

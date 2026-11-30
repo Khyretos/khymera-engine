@@ -15,7 +15,7 @@ source: thread lesson file lessons/web-export-asyncify-and-webgl.md
 
 ## The lesson as written by its thread
 
-Tested 2026-11-01 on kk-engine starter_game (commit fa792193), Emscripten 6.0.13, headless Chromium.
+Tested 2026-11-01 on khymera-engine starter_game (commit fa792193), Emscripten 6.0.13, headless Chromium.
 
 ### 1. Keep the `while` loop: Asyncify only the frames on the stack
 

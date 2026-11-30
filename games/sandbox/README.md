@@ -873,7 +873,7 @@ What happens when something is missing:
   the status line ("N not found in these packs").
 
 Thumbnails are cached per pack in `KHY_THUMBNAIL_CACHE`, else
-`~/.cache/kk-engine/thumbnails` (never in the repo, since they are
+`~/.cache/khymera-engine/thumbnails` (never in the repo, since they are
 renders of licensed packs).
 
 ## Make a game like this

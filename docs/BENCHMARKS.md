@@ -174,7 +174,7 @@ git.kreative-kompas.com) builds Release every night on `main`, on one fixed
 machine (soucouyant, in the CI image `build-setup/docker/ci.Dockerfile`), runs khy_bench and the stress test (under
 Xvfb with Mesa's lavapipe software Vulkan, like the smoke tests), and
 appends the results to the
-[`benchmark-data` branch](https://github.com/Khyretos/kk-engine/tree/benchmark-data):
+[`benchmark-data` branch](https://github.com/Khyretos/khymera-engine/tree/benchmark-data):
 `history.jsonl` holds every run, and its README shows a table and a trend
 chart per number (Forgejo's push mirror copies the branch to GitHub). A run
 started by hand on another branch does a quick pass and prints a comparison
@@ -265,6 +265,6 @@ No rows yet: the default build leaves FEMFX off. Build with
 
 Real machines are the rows that matter. Run the stress test (and
 `./tools/khy_bench` if you like) on a Release build, then open a
-[Benchmark result](https://github.com/Khyretos/kk-engine/issues/new?template=benchmark_result.yml)
+[Benchmark result](https://github.com/Khyretos/khymera-engine/issues/new?template=benchmark_result.yml)
 issue with the reports attached. Rows are added here with the CPU, GPU
 and OS from the report, never the host name.

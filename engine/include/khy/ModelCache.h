@@ -13,7 +13,7 @@
 // readable on disk.
 //
 //   KHY_MODEL_CACHE=0       off
-//   KHY_MODEL_CACHE=<dir>   that folder instead of <user cache>/kk-engine/models
+//   KHY_MODEL_CACHE=<dir>   that folder instead of <user cache>/khymera-engine/models
 
 #include "khy/LodChain.h"
 #include "khy/ModelAsset.h"

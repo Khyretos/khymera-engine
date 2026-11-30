@@ -48,4 +48,4 @@ The licence does not require it. The ready-made line, badge and snippets are in
 [Credit Khymera](docs/CREDIT_KHYMERA.md).
 
 Not sure whether something is fine? Ask in an
-[issue](https://github.com/Khyretos/kk-engine/issues).
+[issue](https://github.com/Khyretos/khymera-engine/issues).

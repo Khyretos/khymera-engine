@@ -48,4 +48,4 @@ opaque.
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 3c435809: glass is clear from inside, but still looks milky from outside up close, and dark frames float about 1 m outside the top-floor glass (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.
+Merged at 3c435809: glass is clear from inside, but still looks milky from outside up close, and dark frames float about 1 m outside the top-floor glass (task 156k). Proof /media/development/Software/khymera-engine/showcase/3d-gameplay/task156j/.

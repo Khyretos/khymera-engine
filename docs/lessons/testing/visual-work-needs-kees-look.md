@@ -18,7 +18,7 @@ related: [testing/no-stand-in-poses-in-videos, testing/speed-videos-show-fps, ef
 
 ## Folder rule
 
-`/media/development/Software/kk-engine/showcase/{editor,3d-gameplay,2d,physics,rendering,performance,sound}/`
+`/media/development/Software/khymera-engine/showcase/{editor,3d-gameplay,2d,physics,rendering,performance,sound}/`
 on soucouyant, out of git. Every mention of a file gives its full path. Perf results go to
-`kk-engine/perf/`. New proof goes in `showcase/<area>/task<ID>/` so the showcase page (task 154)
+`khymera-engine/perf/`. New proof goes in `showcase/<area>/task<ID>/` so the showcase page (task 154)
 finds it.

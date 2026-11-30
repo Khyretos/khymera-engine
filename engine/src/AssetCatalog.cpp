@@ -659,8 +659,8 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
         // this the first step up stayed where it was.
         if (!base.has_filename() && base.has_parent_path()) base = base.parent_path();
         // Five folders up: from a build's bin/runtime/ that reaches the
-        // folder the repository sits in (kk-engine/worktrees/integration/
-        // build/bin/runtime -> kk-engine/assets/synty), docs/ASSETS.md.
+        // folder the repository sits in (khymera-engine/worktrees/integration/
+        // build/bin/runtime -> khymera-engine/assets/synty), docs/ASSETS.md.
         for (int up = 0; up <= 5; ++up) {
             const fs::path candidate = base / relative;
             if (consider(candidate) && !found(candidate)) return;

@@ -52,4 +52,4 @@ Districts must differ in what reads at a distance, and every district needs peop
 
 ## Soucouyant result (2026-11-15)
 
-Merged at 3c435809 (0 warnings, 3114 pass); Kees: passable for now. The overview before/after barely differ yet (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.
+Merged at 3c435809 (0 warnings, 3114 pass); Kees: passable for now. The overview before/after barely differ yet (task 156k). Proof /media/development/Software/khymera-engine/showcase/3d-gameplay/task156j/.

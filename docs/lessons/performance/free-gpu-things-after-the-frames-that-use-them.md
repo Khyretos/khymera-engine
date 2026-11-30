@@ -45,4 +45,4 @@ never a plain reset or delete, whenever it can go while the game runs.
 
 ## Soucouyant result (2026-11-15)
 
-Merged in PC batch 29 at d69d5d42 (3093 pass, 0 warnings): worlds_demo at 716 fps with 0 Vulkan validation errors, the tour closes by itself; one first-build hitch of 238 ms remains. Pictures /media/development/Software/kk-engine/showcase/3d-gameplay/task165b/.
+Merged in PC batch 29 at d69d5d42 (3093 pass, 0 warnings): worlds_demo at 716 fps with 0 Vulkan validation errors, the tour closes by itself; one first-build hitch of 238 ms remains. Pictures /media/development/Software/khymera-engine/showcase/3d-gameplay/task165b/.

@@ -15,7 +15,7 @@ source: thread lesson file lessons/breakables-bonds-on-a-rigid-engine.md
 
 ## The lesson as written by its thread
 
-Tested in kk-engine for F34 (`khy/RigidFracture.h`, `khy/RigidBreakables.h`,
+Tested in khymera-engine for F34 (`khy/RigidFracture.h`, `khy/RigidBreakables.h`,
 `tests/test_rigid_breakables.cpp`, 26 tests passing).
 
 ### The idea (NVIDIA Blast, BSD-3)

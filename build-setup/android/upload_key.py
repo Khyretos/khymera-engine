@@ -6,8 +6,8 @@
 
 The key lives outside the repository, in one documented place:
 
-    ~/.config/kk-engine/android/upload.keystore            the key (PKCS12)
-    ~/.config/kk-engine/android/upload.keystore.password   its password (chmod 600)
+    ~/.config/khymera-engine/android/upload.keystore            the key (PKCS12)
+    ~/.config/khymera-engine/android/upload.keystore.password   its password (chmod 600)
 
 ($XDG_CONFIG_HOME instead of ~/.config when it is set.) build-setup/android/build_apk.py
 --store finds both there. The password is made at random and written only to
@@ -35,7 +35,7 @@ def die(msg):
 
 
 def key_dir():
-    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kk-engine" / "android"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "khymera-engine" / "android"
 
 
 def fingerprint(keystore, password_file):

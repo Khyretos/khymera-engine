@@ -15,7 +15,7 @@ source: thread lesson file lessons/visual-scripting-blocks-and-rules.md
 
 ## The lesson as written by its thread
 
-Tested on kk-engine a743bb1a (2104 tests pass).
+Tested on khymera-engine a743bb1a (2104 tests pass).
 
 1. A palette block is data: a JSON/YAML file with id, label, kind, assets and a
    `recipe` (a NodeGraph). Validate everything when the file is read

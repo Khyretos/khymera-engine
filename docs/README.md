@@ -1,7 +1,7 @@
 # Documentation
 
 Design notes for Khymera Engine, one file per system. The same
-pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with the
+pages, searchable, are at <https://khyretos.github.io/khymera-engine/>. Start with the
 [project README](../README.md); the live status of every system is in
 [docs/ROADMAP.md](ROADMAP.md) and known defects are in [docs/BUGS.md](BUGS.md).
 

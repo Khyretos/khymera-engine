@@ -16,8 +16,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SITE = "https://khyretos.github.io/kk-engine/"
-REPO = "https://github.com/Khyretos/kk-engine/blob/main/"
+SITE = "https://khyretos.github.io/khymera-engine/"
+REPO = "https://github.com/Khyretos/khymera-engine/blob/main/"
 
 SKILLS = ["make-a-game", "lua-scripting", "check-and-debug", "explain-khy", "cpp-module"]
 # (docs page, one line for llms.txt), in reading order.

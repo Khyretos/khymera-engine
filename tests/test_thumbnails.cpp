@@ -100,7 +100,7 @@ TEST(Thumbnails, CacheRootFollowsTheEnvironment) {
     unsetenv("KHY_THUMBNAIL_CACHE");
     const std::string def = defaultThumbnailCacheRoot();
     if (std::getenv("XDG_CACHE_HOME") || std::getenv("HOME")) {
-        EXPECT_NE(def.find("kk-engine/thumbnails"), std::string::npos);
+        EXPECT_NE(def.find("khymera-engine/thumbnails"), std::string::npos);
     }
     if (old) setenv("KHY_THUMBNAIL_CACHE", saved.c_str(), 1);
 #endif

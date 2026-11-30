@@ -2,7 +2,7 @@
 
 The engine is **Khymera Engine**, a product of **Kreative Kompas**. Its motto is
 **Fuse your ideas**. Until 2026-11 it was called Kreative Kompas Engine (KHY,
-repository `kk-engine`). The code names did not change (the list at the end).
+repository `khymera-engine`). The code names did not change (the list at the end).
 
 ## Whose it is
 
@@ -128,9 +128,9 @@ python3 tools/shorts/make_short.py tools/shorts/short-01.json short.mp4 --root C
 | `.khy/` project folders, the `khy.project` and other `khy.*` file formats, `.kkb` and `.ktx2` files | Saved projects must keep opening |
 | `com.kreativekompas.*` application ids | The ids of installed apps and desktop entries; the maker's name |
 | Saves and settings under `KreativeKompas/`, the `Kreative Kompas Projects` folder, the installed folder (`kreative-kompas`, `Programs\Kreative Kompas`) and its registry key | Existing games, recent lists and installs must keep working |
-| `~/.cache/kk-engine`, `~/.config/kk-engine`, the benchmark's `Kreative Kompas/KHY Benchmark` and `Download/KHY Benchmark` result folders | Existing caches, signing keys and results |
-| The repository `kk-engine`, its GitHub and Pages addresses, `engine.kreative-kompas.com` | Hosting: renaming the repository is a separate decision |
-| Download file names (`kk-engine-<version>-*`, `khy-*.apk`) | Release and packaging scripts read them; rename with the code names |
+| `~/.cache/khymera-engine`, `~/.config/khymera-engine`, the benchmark's `Kreative Kompas/KHY Benchmark` and `Download/KHY Benchmark` result folders | Existing caches, signing keys and results |
+| The repository `khymera-engine`, its GitHub and Pages addresses, `engine.kreative-kompas.com` | Hosting: renaming the repository is a separate decision |
+| Download file names (`khymera-engine-<version>-*`, `khy-*.apk`) | Release and packaging scripts read them; rename with the code names |
 | The release title in `.github/workflows/` | CI configuration, left to the maintainer |
 | The editor themes **Kreative Kompas** and **Kreative Kompas Light** (`kk`, `kk-light`) | The company's colour themes, saved by name in the editor's settings. A Khymera theme could be added |
 | `kreative-kompas-logo.svg`, `khy/LogoMesh.h`, `logo.vert`/`logo.frag` | The company's logo, still available to games; the intro no longer draws it |

@@ -15,7 +15,7 @@ source: thread lesson file lessons/volumetric-clouds-and-probe-sun-share.md
 
 ## The lesson as written by its thread
 
-Tested 2026-11-01 in kk-engine (claude/living-sky 92655354): 2072 tests pass, zero warnings.
+Tested 2026-11-01 in khymera-engine (claude/living-sky 92655354): 2072 tests pass, zero warnings.
 
 ### 1. Add a technique, keep the old one
 Kees's rule: never replace a feature unless the gain is clearly noticeable. The flat cloud layer stays the default;

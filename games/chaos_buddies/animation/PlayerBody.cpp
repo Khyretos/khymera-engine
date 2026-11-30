@@ -520,7 +520,7 @@ bool PlayerBody::load(khy::ModelModule& models) {
     };
     // Each file is looked for on its own: the nearest assets/animations
     // (play/runtime/ or bin/runtime/) has only UAL1_Standard.fbx, UAL2 and
-    // mixamo/ sit in kk-engine/assets/animations above it (task 138).
+    // mixamo/ sit in khymera-engine/assets/animations above it (task 138).
     // The game's own copies come first (games/chaos_buddies/assets/animations, kept outside git): the engine and its
     // download ship only the free edition's clips. Not in an exported game, which looks in its own folders anyway.
     const std::filesystem::path own = std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations";
