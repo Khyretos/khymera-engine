@@ -32,9 +32,15 @@ local function look(who, inst, now)
   end
 end
 
+-- Under the game's menu (the title before Play, pause) Think stops: a body left mid-pulse stayed dotted behind the
+-- title (Kees's PC 2026-11-30). So everyone is solid while the menu is up, and the pulse picks up again after.
+local function allSolid() for who in pairs(faded) do solid(who) end end
+hook.Add("Menu", "cb.protect_look", function(open) if open then allSolid() end end)
+
 hook.Add("Think", "cb.protect_look", function()
   local cbs = shared.cb
   if not cbs then return end
+  if ui and ui.menuOpen and ui.menuOpen() then allSolid() return end
   local now = khy.time()
   for id, person in pairs(cbs.people or {}) do
     if person.playing() then
@@ -47,9 +53,7 @@ hook.Add("Think", "cb.protect_look", function()
 end)
 
 -- when this script is saved again or the game stops, nobody stays see-through
-hook.Add("Shutdown", "cb.protect_look", function()
-  for who in pairs(faded) do solid(who) end
-end)
+hook.Add("Shutdown", "cb.protect_look", allSolid)
 
 print(string.format("protect_look: protected bodies pulse between %.0f%% and %.0f%% solid, %.1f times a second",
   LOW * 100, HIGH * 100, PULSE_HZ))
