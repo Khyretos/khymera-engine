@@ -29,6 +29,7 @@
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -441,6 +442,44 @@ bool EditorModule::studioStage(const ModelData& data, const std::string& label, 
     return true;
 }
 
+// After framing a box: if a wall or the level is between the camera and the box, the camera goes round it (turned about the
+// box in eighths, then looking down more) to the first spot that sees it clear (round 4 PC run: Frame in the level put the
+// camera behind a wall). Unchanged when nothing is in the way or no spot is clear.
+void EditorModule::studioClearView(const glm::vec3& lo, const glm::vec3& hi) {
+    auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!rb) return;
+    const glm::vec3 c = (lo + hi) * 0.5f;
+    const float r = 0.5f * glm::length(hi - lo);
+    const float dist = glm::length(m_fly.position - c);
+    if (dist <= r + 0.05f) return;
+    auto clear = [&](float yaw, float pitch, glm::vec3& pos) {
+        editor::FlyCamera f = m_fly;
+        f.yaw = yaw;
+        f.pitch = pitch;
+        pos = c - f.forward() * dist;
+        const glm::vec3 dir = glm::normalize(pos - c);
+        const glm::vec3 start = c + dir * r;
+        // The level's physics shapes are what stands in the way (walls, floors, terrain); models without a body are not.
+        const RigidWorld::RayHit h = rb->world().raycast(start, dir, dist - r);
+        return !h.hit || h.distance > dist - r;
+    };
+    const float baseYaw = m_fly.yaw, basePitch = m_fly.pitch;
+    constexpr float kEighth = 0.7853982f;
+    for (const float down : { 0.0f, 0.35f, 0.7f }) {
+        const float pitch = std::max(basePitch - down, -1.4f);
+        for (int k = 0; k < 8; ++k) {
+            const float turn = float((k + 1) / 2) * kEighth * (k % 2 ? 1.0f : -1.0f); // 0, +45, -45, +90, -90...
+            glm::vec3 pos;
+            if (clear(baseYaw + turn, pitch, pos)) {
+                m_fly.yaw = baseYaw + turn;
+                m_fly.pitch = pitch;
+                m_fly.position = pos;
+                return;
+            }
+        }
+    }
+}
+
 bool EditorModule::studioFrame() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -449,6 +488,7 @@ bool EditorModule::studioFrame() {
     if (!m_freeCam) setFreeCamera(true);
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
     m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.7f);
+    studioClearView(lo, hi);
     return true;
 }
 
@@ -461,6 +501,7 @@ bool EditorModule::studioFrameThing(uint32_t instance) {
     if (!m_freeCam) setFreeCamera(true);
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
     m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.7f);
+    studioClearView(lo, hi);
     return true;
 }
 

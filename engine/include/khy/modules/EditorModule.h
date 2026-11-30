@@ -1379,6 +1379,7 @@ private:
     void studioLetGo();
     void studioHoldStill(const AnimationSet& set); // the still bones of the held thing keep the standing pose
     bool studioFrameThing(uint32_t instance); // frames a model (and room for a rider on it) wherever it stands now
+    void studioClearView(const glm::vec3& lo, const glm::vec3& hi); // framed but a wall in the way: go round it
     // Where a new copy stands: beside the picked (or first) character.
     glm::mat4 studioPlace() const;
     // Is a copy on the stage?
