@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1081,
+  "functions": 1085,
   "documented": 1081,
   "draft": 0,
-  "missing": 0
+  "missing": 4
  },
  "tables": [
   {
@@ -16998,7 +16998,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:409"
+      "engine/src/modules/ScriptInteractions.cpp:501"
      ],
      "stability": "stable",
      "errors": [
@@ -17012,6 +17012,22 @@
        "line": 853
       }
      ]
+    },
+    {
+     "id": "lua:interact.anims",
+     "name": "anims",
+     "qualified": "interact.anims",
+     "signature": "interact.anims()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:273"
+     ],
+     "stability": "stable",
+     "review": "missing"
     },
     {
      "id": "lua:interact.focus",
@@ -17040,7 +17056,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:471"
+      "engine/src/modules/ScriptInteractions.cpp:563"
      ],
      "stability": "stable"
     },
@@ -17072,7 +17088,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:199"
+      "engine/src/modules/ScriptInteractions.cpp:231"
      ],
      "stability": "stable",
      "errors": [
@@ -17118,7 +17134,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:242"
+      "engine/src/modules/ScriptInteractions.cpp:334"
      ],
      "stability": "stable",
      "errors": [
@@ -17150,7 +17166,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:486"
+      "engine/src/modules/ScriptInteractions.cpp:578"
      ],
      "stability": "stable"
     },
@@ -17188,7 +17204,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:254"
+      "engine/src/modules/ScriptInteractions.cpp:346"
      ],
      "stability": "stable",
      "examples": [
@@ -17197,6 +17213,38 @@
        "line": 30
       }
      ]
+    },
+    {
+     "id": "lua:interact.play",
+     "name": "play",
+     "qualified": "interact.play",
+     "signature": "interact.play()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:239"
+     ],
+     "stability": "stable",
+     "review": "missing"
+    },
+    {
+     "id": "lua:interact.playing",
+     "name": "playing",
+     "qualified": "interact.playing",
+     "signature": "interact.playing()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:263"
+     ],
+     "stability": "stable",
+     "review": "missing"
     },
     {
      "id": "lua:interact.points",
@@ -17227,7 +17275,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:205"
+      "engine/src/modules/ScriptInteractions.cpp:297"
      ],
      "stability": "stable",
      "errors": [
@@ -17258,7 +17306,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:462"
+      "engine/src/modules/ScriptInteractions.cpp:554"
      ],
      "stability": "stable",
      "errors": [
@@ -17287,7 +17335,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:453"
+      "engine/src/modules/ScriptInteractions.cpp:545"
      ],
      "stability": "stable",
      "errors": [
@@ -17299,6 +17347,22 @@
        "line": 946
       }
      ]
+    },
+    {
+     "id": "lua:interact.stop",
+     "name": "stop",
+     "qualified": "interact.stop",
+     "signature": "interact.stop()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:257"
+     ],
+     "stability": "stable",
+     "review": "missing"
     },
     {
      "id": "lua:interact.tags",
@@ -17323,7 +17387,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:189"
+      "engine/src/modules/ScriptInteractions.cpp:221"
      ],
      "stability": "stable",
      "errors": [

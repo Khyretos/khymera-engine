@@ -20,6 +20,9 @@ interact = {}
 ---@return integer id The thing (interact.set, interact.remove)
 function interact.add(thing) end
 
+---
+function interact.anims() end
+
 --- Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
 ---@return integer id The thing, or nil
 ---@return string action The chosen action's id
@@ -54,6 +57,12 @@ function interact.look(settings) end
 ---@return table insts Instance ids, nearest first
 function interact.near(pos, radius, tag) end
 
+---
+function interact.play() end
+
+---
+function interact.playing() end
+
 --- A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit
 --- or use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);
 --- half its half size scaled with the model; hand (grabs only) is power, pinch, two_hands, by_leg, by_handle or trigger (index finger out, for a gun).
@@ -70,6 +79,9 @@ function interact.remove(id) end
 ---@param id integer From interact.add
 ---@param changes table {enabled = false}, {pos = Vec}, {actions = {...}}
 function interact.set(id, changes) end
+
+---
+function interact.stop() end
 
 --- The copy's own tags when the editor gave it some (Only this copy, "copy:<key>" in interactions.json), else its asset's, in the file's order.
 ---@param inst InstanceId The model
