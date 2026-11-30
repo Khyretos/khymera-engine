@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**250 files cited, 0 still to trace** (the list is in
+**251 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -832,6 +832,20 @@ Hierarchical Z: Greene, Kass and Miller, "Hierarchical Z-Buffer Visibility" (SIG
 ```text
 pragma once
 Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
+```
+
+## `engine/include/khy/ImpactFeedback.h`
+
+```text
+How a hit feels on screen and in the ears: shake, hit-stop, speed lines, a light flash, particles and a sound, all
+scaled by the hit's force (Kees 2026-11-29: "the hits don't sound or feel impactful ... speed lines to convey speed,
+screen shakes to indicate force, impact frames"). Lua: impact.hit / impact.define / impact.settings (docs/IMPACT.md).
+
+The ideas are the common game-feel ones: a short freeze on contact ("hit-stop", "hit pause": fighting games hold
+both fighters still a few frames so the blow reads, Sakurai, "Hitstop", Masahiro Sakurai on Creating Games, 2022),
+screen shake that grows with the blow and dies off fast (trauma squared, Squirrel Eiserloh, "Juicing Your Cameras
+With Math", GDC 2016), and radial speed lines (manga's motion lines) for a moment. Here they are only numbers per
+kind of hit, so each game tunes its own (Chaos Buddies goofy and loud, Kreative Destruction weighty).
 ```
 
 ## `engine/include/khy/ImpactFracture.h`

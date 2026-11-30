@@ -7,7 +7,6 @@
 #include "khy/modules/UiModule.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <cmath>

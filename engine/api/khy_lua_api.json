@@ -16005,7 +16005,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:191"
+      "engine/src/modules/ScriptImpact.cpp:190"
      ],
      "stability": "stable",
      "example": "impact.define(\"slap\", { shake = 0.5, hit_stop = 0.12, lines = 0.8 })",
@@ -16039,7 +16039,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:200"
+      "engine/src/modules/ScriptImpact.cpp:199"
      ],
      "stability": "stable",
      "examples": [
@@ -16114,7 +16114,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:127"
+      "engine/src/modules/ScriptImpact.cpp:126"
      ],
      "stability": "stable",
      "example": "impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = \"blunt\" }",
@@ -16150,7 +16150,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:207"
+      "engine/src/modules/ScriptImpact.cpp:206"
      ],
      "stability": "stable"
     },
@@ -16178,7 +16178,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:233"
+      "engine/src/modules/ScriptImpact.cpp:232"
      ],
      "stability": "stable"
     },
@@ -16206,7 +16206,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:215"
+      "engine/src/modules/ScriptImpact.cpp:214"
      ],
      "stability": "stable",
      "example": "impact.scale{ shake = 0.5 }"
