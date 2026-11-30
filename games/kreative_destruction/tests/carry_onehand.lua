@@ -7,6 +7,7 @@
 local f = 0
 local made, lath = nil, nil
 local worstStep, last, lostAt = 0, nil, nil
+local lastFacing, settled = nil, 0
 local function inBody(p)
   local me, fw = player.position(), player.facing()
   fw = Vec(fw.x, 0, fw.z):normalized()
@@ -29,7 +30,7 @@ hook.Add("Think", "zz_onehand", function()
     made = breakable.structure { pos = Vec(me.x + 2, 0, me.z), ground = false, parts = {
       { pos = Vec(0, 0.06, -1.0), size = Vec(0.21, 0.065, 0.10), material = "brick", chunk = 0 },
       { pos = Vec(0, 0.03, 0), size = Vec(1.2, 0.05, 0.04), material = "wood", chunk = 0, grain = "x" },
-      { pos = Vec(0, 0.10, 1.2), size = Vec(2.4, 0.2, 0.15), material = "wood", chunk = 0, grain = "x" },
+      { pos = Vec(0, 0.10, -2.2), size = Vec(2.4, 0.2, 0.15), material = "wood", chunk = 0, grain = "x" }, -- behind him: not in his way
     } }
   end
   if f == 40 and made then
@@ -64,9 +65,18 @@ hook.Add("Think", "zz_onehand", function()
   if f == 260 then player.steer(Vec(0, 0, 1)) end
   if f == 330 then player.steer(nil) end
   local p = carry.held and carry.held()
-  if p and f > 200 and f < 330 then
+  -- straight stretches only (30 frames after a turn: the piece swings round with him at B.carry.hold.turnRate)
+  local fwNow = player.facing()
+  if lastFacing and (fwNow - lastFacing):length() > 0.01 then settled = 0 end
+  lastFacing = fwNow
+  settled = settled + 1
+  if p and f > 200 and f < 330 and settled > 30 then
     local b = inBody(p.pos)
-    if last then worstStep = math.max(worstStep, (b - last):length()) end
+    if last and settled > 31 then
+      local d = (b - last):length()
+      if d > 0.05 then print(("TEST jump of the piece at frame %d: %.0f mm (%.2f %.2f %.2f -> %.2f %.2f %.2f)"):format(f, d * 1000, last.x, last.y, last.z, b.x, b.y, b.z)) end
+      worstStep = math.max(worstStep, d)
+    end
     last = b
   end
   if f == 250 and p then
