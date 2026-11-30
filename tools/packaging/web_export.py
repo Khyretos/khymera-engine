@@ -202,7 +202,7 @@ def cooked_files(folder):
             wrong.append(f'{rel} (Mixamo: never in a public download)')
         elif rel.split('/')[0] == 'sounds':
             wrong.append(f'{rel} (sounds come with --sounds)')
-        elif head != b'KKECOOK2':
+        elif head != b'KHYCOOK2':
             wrong.append(f'{rel} (not cooked)')
         else:
             found[f'assets/{rel}'] = path

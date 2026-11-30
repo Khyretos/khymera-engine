@@ -49,10 +49,10 @@ class WebSounds(unittest.TestCase):
 
     def test_cooked_art_goes_in_and_raw_art_or_mixamo_does_not(self):
         (self.lib / "synty").mkdir()
-        (self.lib / "synty" / "house.fbx").write_bytes(b"KKECOOK2 sealed")
+        (self.lib / "synty" / "house.fbx").write_bytes(b"KHYCOOK2 sealed")
         self.assertEqual(list(web_export.cooked_files(self.lib)), ["assets/synty/house.fbx"])
         (self.lib / "animations" / "mixamo").mkdir(parents=True)
-        (self.lib / "animations" / "mixamo" / "walk.fbx").write_bytes(b"KKECOOK2 sealed")
+        (self.lib / "animations" / "mixamo" / "walk.fbx").write_bytes(b"KHYCOOK2 sealed")
         (self.lib / "synty" / "raw.png").write_bytes(b"\x89PNG raw")
         said = io.StringIO()
         with contextlib.redirect_stderr(said), self.assertRaises(SystemExit):
