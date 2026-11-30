@@ -1,0 +1,20 @@
+{
+  "id": "engine.khy.physics_theory",
+  "title": "Khymera Physics Theory",
+  "description": "The contact theory to look at: the same rings, pipes, cups, dumbbells, balls and crates dropped three times side by side. One wrap per thing (the usual default), automatic convex pieces, and the model's real faces (distance map, one plane per pair, gap rule), with each pane's step time, bodies awake and how deep things sit in each other.",
+  "version": "0.1.0",
+  "tags": ["demo", "physics", "collision", "research"],
+  "engine_version": "0.3",
+  "modules": [
+    "Models",
+    "OrbitCamera",
+    "UI",
+    "DebugControl",
+    "DemoPanel",
+    "GameShell",
+    "Input",
+    "PhysicsTheory",
+    "Stats",
+    "DemoControls"
+  ]
+}

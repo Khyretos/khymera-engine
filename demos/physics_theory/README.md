@@ -1,0 +1,42 @@
+# Physics theory
+
+The contact theory of `research/contact-theory.md`, to look at. The same things are dropped three times side by side.
+Each pane is its own physics world; only the collision shape of the dented things differs.
+
+| Pane | A moving thing's collision shape | Engine call |
+|---|---|---|
+| Left | One wrap (convex hull): the usual default. A ring's hole and a cup's inside are closed | `RigidWorld::Shape::ConvexHull` |
+| Middle | Automatic convex pieces: what the engine does today for hollow things | `khy::convexPieces` + `Shape::Compound` |
+| Right | The model's real faces: a distance map per model, points against the map both ways, one plane per pair, the gap rule | `Shape::DistanceMap` |
+
+Balls are true balls and crates are their own wrap in every pane: a thing without dents fills its wrap, and the wrap is
+then both exact and cheapest (the rule: a thing that fills less than 90% of its wrap is dented and gets real faces).
+
+## Scenes
+
+- **Through the hole**: rings are thrown over a pole, balls are dropped into a cup and a pipe. The cup and the pipe are
+  moving bodies (heavy, so they stand), because a thing that never moves may use its exact faces in any engine. The
+  panel counts the rings over the pole and the balls inside.
+- **Pile**: 10 to 600 rings, pipes, cups, dumbbells, balls and crates fall into a pen at once. Nothing starts inside
+  anything else.
+
+## Numbers (the panel, per pane)
+
+- **step**: that pane's physics step in ms, averaged, and the worst one.
+- **awake**: bodies still moving, and since when the pane is at rest.
+- **inside each other**: measured the same way in every pane, on the real faces: every thing's corners against its
+  neighbour's distance map, both ways. Deepest in mm, and how many touching pairs are deeper than 2 mm and 5 mm.
+  In the left pane a ring lying round a ball is "touching" on its wrap and is not a fault.
+
+## Controls
+
+Scene (Tab or LB/RB), drop again (R), show what the physics sees (the wrap or the pieces, see-through over each thing),
+pause. The panel sets the bodies in the pile, steps per frame, the overlap allowed (20 mm is Jolt's own, 1 mm, 0.5 mm),
+one core or all, and for real faces: one plane per pair, the gap rule, loose touch memory. Every change drops again.
+
+For a scripted film: `KHY_THEORY_SCENE=pile`, `KHY_THEORY_COUNT=300`, `KHY_THEORY_SEEN=1`.
+
+## Not in it yet
+
+A character walking through the pile, and real models from a pack (the shapes here are made in code so the demo needs
+no art).

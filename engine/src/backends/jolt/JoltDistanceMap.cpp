@@ -1,0 +1,728 @@
+// RigidWorld::Shape::DistanceMap for Jolt (JoltDistanceMap.h): a Jolt shape type of our own. A body is its points and
+// its distance map (khy/DistanceMap.h). Two such bodies touch where the points of one are inside the map of the other,
+// both ways round, so a ring keeps its hole and a cup its inside with no hand-made collision shapes.
+//
+// Three rules turn the touching points into contacts the solver stays calm with (measured in the contact theory tests
+// of 2026-11-30, research/contact-theory.md, sections 8 and 11):
+//  - One plane per pair: every touching point of one pair that pushes about the same way becomes one flat patch of at
+//    most four spread-out corners (the deepest, the one farthest from it, and the widest to each side), all pushing
+//    along one direction. Without it the solver gets a slightly different push for every point and the body jitters;
+//    the step of a pile of 1 000 went from 19.3 ms to 10.1 ms with it.
+//  - The gap rule: before two bodies touch, only the nearest point counts, as "this gap may close and no more". Far
+//    points never vote on the direction. Bodies more than 20 mm inside each other went from 22.5% of the touches to
+//    8.6% (0.7% with two physics steps per frame).
+//  - Points count from 2 mm without the gap rule, not from Jolt's 20 mm look-ahead: many near-misses round a curve
+//    each push a little differently.
+//  - Look at the next frame (the path check, castMapOntoMap below): a fast body is stopped where its path first
+//    touches, so it is never centimetres inside something before a contact exists. With the gap rule, two steps per
+//    frame and 1 mm of allowed overlap, a pile of 1 000 ended with no pair deeper than 7 mm, as hulls do (section 14).
+// Against a box (floors and walls) the points are tested against the box's sides; against a convex hull (a crate: a
+// shape without dents is its own hull) against the hull's sides, and the hull's corners in the map; against a ball its
+// middle is looked up in the map. Against every other shape (a level's triangle mesh, a character's capsule) the body
+// answers as its convex hull, the way it would without a map.
+#include "JoltDistanceMap.h"
+
+#include "khy/DistanceMap.h"
+
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollidePointResult.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionDispatch.h>
+#include <Jolt/Physics/Collision/PhysicsMaterial.h>
+#include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace khy {
+namespace {
+
+constexpr JPH::EShapeSubType kMapType = JPH::EShapeSubType::User1;
+constexpr float kTouch = 0.002f;  // m: closer than this is touching
+constexpr float kPlaneCos = 0.7f; // pushes within about 45 degrees of the pair's own direction are its plane
+
+glm::vec3 toG(JPH::Vec3Arg v) { return glm::vec3(v.GetX(), v.GetY(), v.GetZ()); }
+JPH::Vec3 toJ(const glm::vec3& v) { return JPH::Vec3(v.x, v.y, v.z); }
+
+// A placement: p' = R p + t, R kept as its three columns.
+struct Place {
+    glm::vec3 c0, c1, c2, t;
+    explicit Place(JPH::Mat44Arg m) : c0(toG(m.GetAxisX())), c1(toG(m.GetAxisY())), c2(toG(m.GetAxisZ())), t(toG(m.GetTranslation())) {}
+    glm::vec3 point(const glm::vec3& p) const { return c0 * p.x + c1 * p.y + c2 * p.z + t; }
+    glm::vec3 dir(const glm::vec3& d) const { return c0 * d.x + c1 * d.y + c2 * d.z; }
+    glm::vec3 invPoint(const glm::vec3& p) const {
+        const glm::vec3 q = p - t;
+        return {glm::dot(c0, q), glm::dot(c1, q), glm::dot(c2, q)};
+    }
+};
+
+class MapShape final : public JPH::Shape {
+public:
+    MapShape() : JPH::Shape(JPH::EShapeType::User1, kMapType) {}
+
+    std::vector<glm::vec3> points; // what this body is felt with, relative to its centre of mass
+    DistanceMap map;               // of its faces, in the same space
+    JPH::ShapeRefC hull;           // its convex hull: mass, and what every shape but a map body or a box meets
+    JPH::AABox bounds;
+    JPH::MassProperties mass;
+    float volume = 0.0f, radius = 0.0f;
+    JoltMapRules rules;
+
+    JPH::Vec3 GetCenterOfMass() const override { return hull->GetCenterOfMass(); }
+    JPH::AABox GetLocalBounds() const override { return bounds; }
+    JPH::uint GetSubShapeIDBitsRecursive() const override { return 0; }
+    float GetInnerRadius() const override { return hull->GetInnerRadius(); }
+    JPH::MassProperties GetMassProperties() const override { return mass; }
+    const JPH::PhysicsMaterial* GetMaterial(const JPH::SubShapeID&) const override { return JPH::PhysicsMaterial::sDefault; }
+    JPH::Vec3 GetSurfaceNormal(const JPH::SubShapeID&, JPH::Vec3Arg p) const override { return toJ(map.wayOut(toG(p))); }
+    // Floats as its hull would, scaled to its own volume (a cup is not yet filled by the water round it).
+    void GetSubmergedVolume(JPH::Mat44Arg com, JPH::Vec3Arg scale, const JPH::Plane& surface, float& total, float& submerged,
+                            JPH::Vec3& centre JPH_IF_DEBUG_RENDERER(, JPH::RVec3Arg base)) const override {
+        hull->GetSubmergedVolume(com, scale, surface, total, submerged, centre JPH_IF_DEBUG_RENDERER(, base));
+        const float share = total > 1e-9f ? volume / total : 1.0f;
+        total *= share;
+        submerged *= share;
+    }
+#ifdef JPH_DEBUG_RENDERER
+    void Draw(JPH::DebugRenderer*, JPH::RMat44Arg, JPH::Vec3Arg, JPH::ColorArg, bool, bool) const override {}
+#endif
+    // A ray walks through the map in steps of the distance it reads there (sphere tracing, Hart 1996) until it is on the
+    // surface or out of the box.
+    bool CastRay(const JPH::RayCast& ray, const JPH::SubShapeIDCreator& creator, JPH::RayCastResult& hit) const override {
+        const glm::vec3 o = toG(ray.mOrigin), d = toG(ray.mDirection);
+        const float length = glm::length(d);
+        if (length < 1e-9f) return false;
+        const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
+        float t0 = 0.0f, t1 = 1.0f;
+        for (int a = 0; a < 3; ++a) {
+            if (std::fabs(d[a]) < 1e-12f) {
+                if (o[a] < lo[a] || o[a] > hi[a]) return false;
+                continue;
+            }
+            float x0 = (lo[a] - o[a]) / d[a], x1 = (hi[a] - o[a]) / d[a];
+            if (x0 > x1) std::swap(x0, x1);
+            t0 = std::max(t0, x0);
+            t1 = std::min(t1, x1);
+        }
+        if (t0 > t1) return false;
+        const float fine = map.cellSize() * 0.02f;
+        float t = t0 + 1e-5f;
+        for (int step = 0; step < 96 && t < t1; ++step) {
+            float distance = 0.0f;
+            if (!map.sample(o + d * t, distance)) break;
+            if (distance <= fine) {
+                if (t >= hit.mFraction) return false;
+                hit.mFraction = t;
+                hit.mSubShapeID2 = creator.GetID();
+                return true;
+            }
+            t += std::max(distance, fine) / length;
+        }
+        return false;
+    }
+    void CastRay(const JPH::RayCast& ray, const JPH::RayCastSettings&, const JPH::SubShapeIDCreator& creator, JPH::CastRayCollector& collector,
+                 const JPH::ShapeFilter&) const override {
+        JPH::RayCastResult hit;
+        hit.mFraction = collector.GetEarlyOutFraction();
+        if (!CastRay(ray, creator, hit)) return;
+        hit.mBodyID = JPH::TransformedShape::sGetBodyID(collector.GetContext());
+        collector.AddHit(hit);
+    }
+    void CollidePoint(JPH::Vec3Arg p, const JPH::SubShapeIDCreator& creator, JPH::CollidePointCollector& collector, const JPH::ShapeFilter&) const override {
+        float distance = 0.0f;
+        if (map.sample(toG(p), distance) && distance < 0.0f)
+            collector.AddHit({JPH::TransformedShape::sGetBodyID(collector.GetContext()), creator.GetID()});
+    }
+    void CollideSoftBodyVertices(JPH::Mat44Arg com, JPH::Vec3Arg scale, const JPH::CollideSoftBodyVertexIterator& vertices, JPH::uint count,
+                                 int index) const override {
+        hull->CollideSoftBodyVertices(com, scale, vertices, count, index); // cloth lies on its hull
+    }
+    void GetTrianglesStart(GetTrianglesContext& context, const JPH::AABox& box, JPH::Vec3Arg position, JPH::QuatArg rotation, JPH::Vec3Arg scale) const override {
+        hull->GetTrianglesStart(context, box, position, rotation, scale);
+    }
+    int GetTrianglesNext(GetTrianglesContext& context, int wanted, JPH::Float3* out, const JPH::PhysicsMaterial** materials) const override {
+        return hull->GetTrianglesNext(context, wanted, out, materials);
+    }
+    Stats GetStats() const override { return Stats(sizeof(*this) + points.size() * sizeof(glm::vec3) + map.bytes(), 0); }
+    float GetVolume() const override { return volume; }
+};
+
+// One touching point of a pair: where on each body, the direction body 2 has to move to come free, and how deep
+// (negative: still that far apart).
+struct Touch {
+    glm::vec3 on1, on2, axis;
+    float depth;
+};
+
+void add(JPH::CollideShapeCollector& collector, const Touch& c, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2) {
+    collector.AddHit(JPH::CollideShapeResult(toJ(c.on1), toJ(c.on2), toJ(c.axis), c.depth, s1.GetID(), s2.GetID(),
+                                             JPH::TransformedShape::sGetBodyID(collector.GetContext())));
+}
+
+// The gap rule: not touching yet = the nearest point alone; touching = the touching points alone.
+void gapRule(std::vector<Touch>& f) {
+    if (f.empty()) return;
+    size_t best = 0;
+    for (size_t i = 1; i < f.size(); ++i)
+        if (f[i].depth > f[best].depth) best = i;
+    if (f[best].depth < -kTouch) {
+        const Touch keep = f[best];
+        f.assign(1, keep);
+        return;
+    }
+    size_t n = 0;
+    for (size_t i = 0; i < f.size(); ++i)
+        if (f[i].depth >= -kTouch) f[n++] = f[i];
+    f.resize(n);
+}
+
+// One plane per pair, then to Jolt.
+void emit(std::vector<Touch>& f, const JoltMapRules& rules, JPH::CollideShapeCollector& collector, const JPH::SubShapeIDCreator& s1,
+          const JPH::SubShapeIDCreator& s2) {
+    if (rules.gapRule) gapRule(f);
+    if (f.empty()) return;
+    glm::vec3 n(0.0f);
+    if (rules.onePlane)
+        for (const Touch& c : f) n += c.axis * (std::max(c.depth, 0.0f) + kTouch); // deeper points weigh more
+    const float l = glm::length(n);
+    if (!rules.onePlane || l < 1e-9f) {
+        for (const Touch& c : f) add(collector, c, s1, s2);
+        return;
+    }
+    n /= l;
+    thread_local std::vector<Touch> in;
+    in.clear();
+    for (const Touch& c : f) {
+        if (glm::dot(c.axis, n) > kPlaneCos) in.push_back(c);
+        else add(collector, c, s1, s2); // pushes another way (the far side of a ring's tube): its own contact
+    }
+    if (in.size() > 4) {
+        size_t pick[4] = {0, 0, 0, 0};
+        for (size_t i = 1; i < in.size(); ++i)
+            if (in[i].depth > in[pick[0]].depth) pick[0] = i;
+        float far = -1.0f;
+        for (size_t i = 0; i < in.size(); ++i) {
+            const glm::vec3 d = in[i].on1 - in[pick[0]].on1;
+            const float v = glm::dot(d, d);
+            if (v > far) {
+                far = v;
+                pick[1] = i;
+            }
+        }
+        const glm::vec3 side = glm::cross(n, in[pick[1]].on1 - in[pick[0]].on1);
+        float hi = 0.0f, lo = 0.0f;
+        pick[2] = pick[3] = pick[0];
+        for (size_t i = 0; i < in.size(); ++i) {
+            const float v = glm::dot(in[i].on1 - in[pick[0]].on1, side);
+            if (v > hi) {
+                hi = v;
+                pick[2] = i;
+            }
+            if (v < lo) {
+                lo = v;
+                pick[3] = i;
+            }
+        }
+        Touch keep[4];
+        size_t k = 0;
+        for (size_t i = 0; i < 4; ++i) {
+            bool again = false;
+            for (size_t j = 0; j < i; ++j) again = again || pick[j] == pick[i];
+            if (!again) keep[k++] = in[pick[i]];
+        }
+        in.assign(keep, keep + k);
+    }
+    for (Touch& c : in) {
+        c.axis = n;
+        add(collector, c, s1, s2);
+    }
+}
+
+// From how far apart points already count.
+float reachOf(const JoltMapRules& rules, const JPH::CollideShapeSettings& settings) {
+    return rules.gapRule ? settings.mMaxSeparationDistance : std::min(settings.mMaxSeparationDistance, kTouch);
+}
+
+void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
+                   const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
+                   JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
+    const MapShape* a = static_cast<const MapShape*>(shape1);
+    const MapShape* b = static_cast<const MapShape*>(shape2);
+    const Place ta(com1), tb(com2);
+    const float reach = reachOf(a->rules, settings);
+    const glm::vec3 apart = tb.t - ta.t;
+    const float most = a->radius + b->radius + reach;
+    if (glm::dot(apart, apart) > most * most) return;
+    thread_local std::vector<Touch> f;
+    f.clear();
+    {   // a's points in b's map
+        const float r = b->radius + reach;
+        for (const glm::vec3& p : a->points) {
+            const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
+            if (glm::dot(q, q) > r * r) continue;
+            float d = 0.0f;
+            if (!b->map.sample(q, d) || d > reach) continue;
+            const glm::vec3 out = tb.dir(b->map.wayOut(q));
+            f.push_back({w, w - out * d, -out, -d});
+        }
+    }
+    {   // b's points in a's map
+        const float r = a->radius + reach;
+        for (const glm::vec3& p : b->points) {
+            const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
+            if (glm::dot(q, q) > r * r) continue;
+            float d = 0.0f;
+            if (!a->map.sample(q, d) || d > reach) continue;
+            const glm::vec3 out = ta.dir(a->map.wayOut(q));
+            f.push_back({w - out * d, w, out, -d});
+        }
+    }
+    emit(f, a->rules, collector, s1, s2);
+}
+
+// A map body against a box: its points against the box's sides.
+void collideMapBox(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
+                   const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
+                   JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
+    const MapShape* a = static_cast<const MapShape*>(shape1);
+    const glm::vec3 h = toG(static_cast<const JPH::BoxShape*>(shape2)->GetHalfExtent() * scale2.Abs());
+    const Place ta(com1), tb(com2);
+    const float reach = reachOf(a->rules, settings);
+    thread_local std::vector<Touch> f;
+    f.clear();
+    for (const glm::vec3& p : a->points) {
+        const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
+        const float dx = std::fabs(q.x) - h.x, dy = std::fabs(q.y) - h.y, dz = std::fabs(q.z) - h.z;
+        const float d = std::max({dx, dy, dz});
+        if (d > reach) continue;
+        glm::vec3 n(0.0f);
+        if (d == dx) n.x = q.x < 0 ? -1.0f : 1.0f;
+        else if (d == dy) n.y = q.y < 0 ? -1.0f : 1.0f;
+        else n.z = q.z < 0 ? -1.0f : 1.0f;
+        const glm::vec3 out = tb.dir(n);
+        f.push_back({w, w - out * d, -out, -d});
+    }
+    emit(f, a->rules, collector, s1, s2);
+}
+
+void collideMapAsHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg scale1, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
+                      const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
+                      JPH::CollideShapeCollector& collector, const JPH::ShapeFilter& filter);
+
+// How far `p` (the hull's space) is outside a convex hull: the largest distance to one of its side planes, and that
+// plane's direction. Exact inside and in front of a side; near an edge or a corner it reads a little short, which
+// only makes a touch be seen a hair early.
+float outsideHull(const JPH::ConvexHullShape* hull, const glm::vec3& p, glm::vec3& out) {
+    float most = -1e30f;
+    const JPH::Vec3 jp = toJ(p);
+    for (const JPH::Plane& plane : hull->GetPlanes()) {
+        const float d = plane.SignedDistance(jp);
+        if (d > most) {
+            most = d;
+            out = toG(plane.GetNormal());
+        }
+    }
+    return most;
+}
+
+// A map body against a convex hull (a crate, a plank: shapes without dents are hulls, their hull is their faces):
+// the map body's points against the hull's sides, and the hull's corners in the map.
+void collideMapHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg scale1, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
+                    const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
+                    JPH::CollideShapeCollector& collector, const JPH::ShapeFilter& filter) {
+    if (!scale2.IsClose(JPH::Vec3::sReplicate(1.0f))) { // a scaled hull: as hull against hull
+        collideMapAsHull(shape1, shape2, scale1, scale2, com1, com2, s1, s2, settings, collector, filter);
+        return;
+    }
+    const MapShape* a = static_cast<const MapShape*>(shape1);
+    const JPH::ConvexHullShape* hull = static_cast<const JPH::ConvexHullShape*>(shape2);
+    const Place ta(com1), tb(com2);
+    const float reach = reachOf(a->rules, settings);
+    const float hullRadius = hull->GetLocalBounds().GetExtent().Length();
+    const glm::vec3 apart = tb.t - ta.t;
+    const float most = a->radius + hullRadius + reach;
+    if (glm::dot(apart, apart) > most * most) return;
+    thread_local std::vector<Touch> f;
+    f.clear();
+    const float r = hullRadius + reach;
+    for (const glm::vec3& p : a->points) { // the map body's points against the hull's sides
+        const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
+        if (glm::dot(q, q) > r * r) continue;
+        glm::vec3 n(0.0f, 1.0f, 0.0f);
+        const float d = outsideHull(hull, q, n);
+        if (d > reach) continue;
+        const glm::vec3 out = tb.dir(n);
+        f.push_back({w, w - out * d, -out, -d});
+    }
+    const JPH::uint corners = hull->GetNumPoints();
+    for (JPH::uint i = 0; i < corners; ++i) { // the hull's corners in the map
+        const glm::vec3 w = tb.point(toG(hull->GetPoint(i))), q = ta.invPoint(w);
+        float d = 0.0f;
+        if (!a->map.sample(q, d) || d > reach) continue;
+        const glm::vec3 out = ta.dir(a->map.wayOut(q));
+        f.push_back({w - out * d, w, out, -d});
+    }
+    emit(f, a->rules, collector, s1, s2);
+}
+
+// A map body against a ball: the ball's middle in the map, less its radius.
+void collideMapSphere(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
+                      const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
+                      JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
+    const MapShape* a = static_cast<const MapShape*>(shape1);
+    const float radius = static_cast<const JPH::SphereShape*>(shape2)->GetRadius() * std::fabs(scale2.GetX());
+    const Place ta(com1);
+    const glm::vec3 centre = toG(com2.GetTranslation()), q = ta.invPoint(centre);
+    const float reach = reachOf(a->rules, settings);
+    const float most = a->radius + radius + reach;
+    if (glm::dot(q, q) > most * most) return;
+    thread_local std::vector<Touch> f;
+    f.clear();
+    // The body's points against the ball: exact for a ball, and several touches at once (a ball on a ring's rim
+    // rests on the rim all round; one touch at the nearest spot let it sink 37 mm to one side).
+    const float within = radius + reach;
+    for (const glm::vec3& p : a->points) {
+        const glm::vec3 v = q - p;
+        const float d2 = glm::dot(v, v);
+        if (d2 > within * within || d2 < 1e-12f) continue;
+        const float far = std::sqrt(d2);
+        const glm::vec3 n = ta.dir(v / far);
+        f.push_back({ta.point(p), centre - n * radius, n, radius - far});
+    }
+    // And the ball's middle in the map, for a ball small enough to press on a face between the body's points. Only
+    // close to the surface: farther in or out the map is too coarse (down a pipe or through a ring's hole the
+    // distance has a ridge the cells round off by up to a centimetre, and the way out points nowhere useful).
+    float d = 0.0f;
+    if (a->map.sample(q, d) && std::fabs(d) <= a->map.cellSize() * 2.0f && d - radius <= reach) {
+        const glm::vec3 out = ta.dir(a->map.wayOut(q));
+        f.push_back({centre - out * d, centre - out * radius, out, radius - d});
+    }
+    emit(f, a->rules, collector, s1, s2);
+}
+
+
+// A map body against any other shape: as its hull.
+void collideMapAsHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg scale1, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
+                      const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
+                      JPH::CollideShapeCollector& collector, const JPH::ShapeFilter& filter) {
+    JPH::CollisionDispatch::sCollideShapeVsShape(static_cast<const MapShape*>(shape1)->hull, shape2, scale1, scale2, com1, com2, s1, s2, settings, collector, filter);
+}
+// A swept map body (the path check of a fast body, a character's sweep) against any other shape: as its hull.
+void castMapAsHull(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings& settings, const JPH::Shape* shape, JPH::Vec3Arg scale, const JPH::ShapeFilter& filter,
+                   JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const JPH::ShapeCast asHull(static_cast<const MapShape*>(cast.mShape)->hull, cast.mScale, cast.mCenterOfMassStart, cast.mDirection);
+    JPH::CollisionDispatch::sCastShapeVsShapeLocalSpace(asHull, settings, shape, scale, filter, com2, s1, s2, collector);
+}
+// Any other swept shape against a map body: against its hull.
+void castOntoMapAsHull(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings& settings, const JPH::Shape* shape, JPH::Vec3Arg scale,
+                       const JPH::ShapeFilter& filter, JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2,
+                       JPH::CastShapeCollector& collector) {
+    JPH::CollisionDispatch::sCastShapeVsShapeLocalSpace(cast, settings, static_cast<const MapShape*>(shape)->hull, scale, filter, com2, s1, s2, collector);
+}
+// "Look at the next frame" (Kees, 2026-11-30): the path check of two map bodies. Every point of the moving body walks
+// this step's path through the other body's map, in jumps of the distance it reads there (sphere tracing), and the
+// first moment one would touch is reported; Jolt then lets the body go only that far. The other body's points walk
+// the opposite way through the moving body's map. Points that start touching or inside are left to the contacts.
+// Only the straight path is checked, not the turning.
+bool walkPoint(const DistanceMap& map, const glm::vec3& from, const glm::vec3& path, float length, float before, float& when, float radius = 0.0f) {
+    float t = 0.0f, distance = 0.0f;
+    const auto read = [&](const glm::vec3& p) {
+        if (!map.sample(p, distance)) return false;
+        distance -= radius; // a ball: its middle walks, its skin touches
+        return true;
+    };
+    if (!read(from)) { // starts outside the map's box: in by a cell at a time
+        const float cell = map.cellSize() / length;
+        for (t = cell; t < before; t += cell)
+            if (read(from + path * t)) break;
+        if (t >= before) return false;
+    } else if (distance <= kTouch) {
+        return false;
+    }
+    for (int step = 0; step < 48; ++step) {
+        if (distance <= kTouch * 0.5f) {
+            when = t;
+            return true;
+        }
+        t += std::max(distance - kTouch * 0.25f, map.cellSize() * 0.02f) / length;
+        if (t >= before || !read(from + path * t)) return false;
+    }
+    return false;
+}
+void castMapOntoMap(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, const JPH::Shape* shape, JPH::Vec3Arg, const JPH::ShapeFilter&, JPH::Mat44Arg com2,
+                    const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const MapShape* a = static_cast<const MapShape*>(cast.mShape);
+    const MapShape* b = static_cast<const MapShape*>(shape);
+    const Place ta(cast.mCenterOfMassStart); // a in b's space
+    const glm::vec3 path = toG(cast.mDirection);
+    const float length = glm::length(path);
+    if (length < 1e-6f) return;
+    {   // the whole path against b's ball
+        const float nearest = std::clamp(glm::dot(-ta.t, path) / (length * length), 0.0f, 1.0f);
+        const glm::vec3 c = ta.t + path * nearest;
+        const float r = a->radius + b->radius + 0.02f;
+        if (glm::dot(c, c) > r * r) return;
+    }
+    float first = std::min(1.0f, collector.GetEarlyOutFraction());
+    bool any = false;
+    glm::vec3 at(0.0f), towards2(0.0f);
+    for (const glm::vec3& p : a->points) {
+        const glm::vec3 from = ta.point(p);
+        float when = 0.0f;
+        if (!walkPoint(b->map, from, path, length, first, when)) continue;
+        first = when;
+        any = true;
+        at = from + path * when;
+        towards2 = -b->map.wayOut(at);
+    }
+    const glm::vec3 pathInA = -glm::vec3(glm::dot(ta.c0, path), glm::dot(ta.c1, path), glm::dot(ta.c2, path)); // in a's space b moves the other way
+    for (const glm::vec3& p : b->points) {
+        const glm::vec3 from = ta.invPoint(p);
+        float when = 0.0f;
+        if (!walkPoint(a->map, from, pathInA, length, first, when)) continue;
+        first = when;
+        any = true;
+        at = p;
+        towards2 = ta.dir(a->map.wayOut(from + pathInA * when));
+    }
+    if (!any) return;
+    const JPH::Vec3 world = com2 * toJ(at);
+    collector.AddHit(JPH::ShapeCastResult(first, world, world, com2.Multiply3x3(toJ(towards2)), false, s1.GetID(), s2.GetID(),
+                                          JPH::TransformedShape::sGetBodyID(collector.GetContext())));
+}
+// The path check of a map body and a convex hull, whichever of the two moves: the map body's points along the path
+// against the hull's sides, and the hull's corners along the path through the map. `mapMoves`: the map body is the
+// one being swept; all of it in the standing shape's space, `mapPlace` the map body there.
+void castMapAndHull(const MapShape* map, const JPH::ConvexHullShape* hull, const Place& placeInOther, const glm::vec3& path, bool mapMoves, JPH::Mat44Arg com2,
+                    const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const float length = glm::length(path);
+    if (length < 1e-6f) return;
+    float first = std::min(1.0f, collector.GetEarlyOutFraction());
+    bool any = false;
+    glm::vec3 at(0.0f), towards2(0.0f); // in the standing shape's space
+    // In the hull's space the map body's points move along `hullPath`; in the map's space the hull's corners along `mapPath`.
+    // mapMoves: the standing shape is the hull, placeInOther = the map in the hull's space, path is in the hull's space.
+    // else: the standing shape is the map, placeInOther = the hull in the map's space, path is in the map's space.
+    const glm::vec3 pathInMoving = -glm::vec3(glm::dot(placeInOther.c0, path), glm::dot(placeInOther.c1, path), glm::dot(placeInOther.c2, path));
+    const glm::vec3 hullPath = mapMoves ? path : pathInMoving;
+    const glm::vec3 mapPath = mapMoves ? pathInMoving : path;
+    for (const glm::vec3& p : map->points) { // a point's straight path against the hull's sides
+        const glm::vec3 q = mapMoves ? placeInOther.point(p) : placeInOther.invPoint(p);
+        float t0 = 0.0f, t1 = first;
+        glm::vec3 side(0.0f);
+        bool startsOutside = false;
+        for (const JPH::Plane& plane : hull->GetPlanes()) {
+            const glm::vec3 n = toG(plane.GetNormal());
+            const float d = plane.SignedDistance(toJ(q)), along = glm::dot(n, hullPath);
+            if (d > kTouch) startsOutside = true;
+            if (std::fabs(along) < 1e-9f) {
+                if (d > 0.0f) t0 = 2.0f;
+                continue;
+            }
+            const float t = -d / along;
+            if (along < 0.0f) {
+                if (t > t0) {
+                    t0 = t;
+                    side = n;
+                }
+            } else {
+                t1 = std::min(t1, t);
+            }
+            if (t0 > t1) break;
+        }
+        if (!startsOutside || t0 > t1 || t0 >= first || t0 <= 0.0f) continue;
+        first = t0;
+        any = true;
+        // side: out of the hull, in the hull's space
+        if (mapMoves) {
+            at = q + hullPath * t0;
+            towards2 = -side; // body 2 is the hull: towards it is into the hull
+        } else {
+            at = p; // the map stands: the touch is at this point of the map
+            towards2 = placeInOther.dir(side); // body 2 is the map body: out of the hull
+        }
+    }
+    const JPH::uint corners = hull->GetNumPoints();
+    for (JPH::uint i = 0; i < corners; ++i) { // a hull corner's path through the map
+        const glm::vec3 c = toG(hull->GetPoint(i));
+        const glm::vec3 from = mapMoves ? placeInOther.invPoint(c) : placeInOther.point(c);
+        float when = 0.0f;
+        if (!walkPoint(map->map, from, mapPath, length, first, when)) continue;
+        first = when;
+        any = true;
+        const glm::vec3 out = map->map.wayOut(from + mapPath * when); // out of the map body, in the map's space
+        if (mapMoves) {
+            at = c;
+            towards2 = placeInOther.dir(out); // body 2 is the hull: away from the map body
+        } else {
+            at = from + mapPath * when;
+            towards2 = -out; // body 2 is the map body
+        }
+    }
+    if (!any) return;
+    const JPH::Vec3 world = com2 * toJ(at);
+    collector.AddHit(JPH::ShapeCastResult(first, world, world, com2.Multiply3x3(toJ(towards2)), false, s1.GetID(), s2.GetID(),
+                                          JPH::TransformedShape::sGetBodyID(collector.GetContext())));
+}
+void castMapOntoHull(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings& settings, const JPH::Shape* shape, JPH::Vec3Arg scale, const JPH::ShapeFilter& filter,
+                     JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    if (!scale.IsClose(JPH::Vec3::sReplicate(1.0f))) {
+        castMapAsHull(cast, settings, shape, scale, filter, com2, s1, s2, collector);
+        return;
+    }
+    castMapAndHull(static_cast<const MapShape*>(cast.mShape), static_cast<const JPH::ConvexHullShape*>(shape), Place(cast.mCenterOfMassStart),
+                   toG(cast.mDirection), true, com2, s1, s2, collector);
+}
+void castHullOntoMap(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings& settings, const JPH::Shape* shape, JPH::Vec3Arg scale, const JPH::ShapeFilter& filter,
+                     JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    if (!cast.mScale.IsClose(JPH::Vec3::sReplicate(1.0f))) {
+        castOntoMapAsHull(cast, settings, shape, scale, filter, com2, s1, s2, collector);
+        return;
+    }
+    castMapAndHull(static_cast<const MapShape*>(shape), static_cast<const JPH::ConvexHullShape*>(cast.mShape), Place(cast.mCenterOfMassStart),
+                   toG(cast.mDirection), false, com2, s1, s2, collector);
+}
+
+// The path check of a map body and a ball, whichever moves: the ball's middle walks through the map.
+void castMapAndSphere(const MapShape* map, const glm::vec3& centreInMap, const glm::vec3& pathInMap, float radius, bool mapMoves, const Place& mapInWorld2,
+                      JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const float length = glm::length(pathInMap);
+    if (length < 1e-6f) return;
+    float when = 0.0f;
+    if (!walkPoint(map->map, centreInMap, pathInMap, length, std::min(1.0f, collector.GetEarlyOutFraction()), when, radius)) return;
+    const glm::vec3 hit = centreInMap + pathInMap * when;   // the ball's middle at the touch, in the map's space
+    const glm::vec3 out = map->map.wayOut(hit);              // out of the map body
+    const glm::vec3 onMap = hit - out * radius;
+    // To the standing shape's space (shape 2's), where the result is given.
+    // mapMoves: shape 2 is the ball, standing at its space's origin; the touch is on its skin, towards the map body.
+    const glm::vec3 at = mapMoves ? -mapInWorld2.dir(out) * radius : onMap;
+    const glm::vec3 towards2 = mapMoves ? mapInWorld2.dir(out) : -out;
+    const JPH::Vec3 world = com2 * toJ(at);
+    collector.AddHit(JPH::ShapeCastResult(when, world, world, com2.Multiply3x3(toJ(towards2)), false, s1.GetID(), s2.GetID(),
+                                          JPH::TransformedShape::sGetBodyID(collector.GetContext())));
+}
+void castSphereOntoMap(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, const JPH::Shape* shape, JPH::Vec3Arg, const JPH::ShapeFilter&,
+                       JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const float radius = static_cast<const JPH::SphereShape*>(cast.mShape)->GetRadius() * std::fabs(cast.mScale.GetX());
+    const Place same(JPH::Mat44::sIdentity());
+    castMapAndSphere(static_cast<const MapShape*>(shape), toG(cast.mCenterOfMassStart.GetTranslation()), toG(cast.mDirection), radius, false, same, com2, s1, s2,
+                     collector);
+}
+void castMapOntoSphere(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, const JPH::Shape* shape, JPH::Vec3Arg scale, const JPH::ShapeFilter&,
+                       JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const float radius = static_cast<const JPH::SphereShape*>(shape)->GetRadius() * std::fabs(scale.GetX());
+    const Place mapInBall(cast.mCenterOfMassStart); // the map body in the ball's space; the ball's middle is that space's origin
+    const glm::vec3 path = toG(cast.mDirection);
+    const glm::vec3 pathInMap = -glm::vec3(glm::dot(mapInBall.c0, path), glm::dot(mapInBall.c1, path), glm::dot(mapInBall.c2, path));
+    castMapAndSphere(static_cast<const MapShape*>(cast.mShape), mapInBall.invPoint(glm::vec3(0.0f)), pathInMap, radius, true, mapInBall, com2, s1, s2, collector);
+}
+
+// The path check of a map body against a box: each point's straight path against the box's sides.
+void castMapOntoBox(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, const JPH::Shape* shape, JPH::Vec3Arg scale, const JPH::ShapeFilter&,
+                    JPH::Mat44Arg com2, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, JPH::CastShapeCollector& collector) {
+    const MapShape* a = static_cast<const MapShape*>(cast.mShape);
+    const glm::vec3 h = toG(static_cast<const JPH::BoxShape*>(shape)->GetHalfExtent() * scale.Abs());
+    const Place ta(cast.mCenterOfMassStart);
+    const glm::vec3 path = toG(cast.mDirection);
+    float first = std::min(1.0f, collector.GetEarlyOutFraction());
+    bool any = false;
+    glm::vec3 at(0.0f), towards2(0.0f);
+    for (const glm::vec3& p : a->points) {
+        const glm::vec3 q = ta.point(p);
+        if (std::fabs(q.x) <= h.x + kTouch && std::fabs(q.y) <= h.y + kTouch && std::fabs(q.z) <= h.z + kTouch) continue; // touching or inside already
+        float t0 = 0.0f, t1 = first;
+        int side = -1;
+        for (int k = 0; k < 3 && t0 <= t1; ++k) {
+            if (std::fabs(path[k]) < 1e-9f) {
+                if (std::fabs(q[k]) > h[k]) t0 = 2.0f;
+                continue;
+            }
+            float x0 = (-h[k] - q[k]) / path[k], x1 = (h[k] - q[k]) / path[k];
+            if (x0 > x1) std::swap(x0, x1);
+            if (x0 > t0) {
+                t0 = x0;
+                side = k;
+            }
+            t1 = std::min(t1, x1);
+        }
+        if (side < 0 || t0 > t1 || t0 >= first) continue;
+        first = t0;
+        any = true;
+        at = q + path * t0;
+        towards2 = glm::vec3(0.0f);
+        towards2[side] = path[side] > 0.0f ? 1.0f : -1.0f;
+    }
+    if (!any) return;
+    const JPH::Vec3 world = com2 * toJ(at);
+    collector.AddHit(JPH::ShapeCastResult(first, world, world, com2.Multiply3x3(toJ(towards2)), false, s1.GetID(), s2.GetID(),
+                                          JPH::TransformedShape::sGetBodyID(collector.GetContext())));
+}
+
+} // namespace
+
+void registerJoltDistanceMap() {
+    using JPH::CollisionDispatch;
+    using JPH::EShapeSubType;
+    // The simple shapes; compound, scaled and moved shapes hand their parts on to these by themselves.
+    auto withOther = [](EShapeSubType other) {
+        CollisionDispatch::sRegisterCollideShape(kMapType, other, collideMapAsHull);
+        CollisionDispatch::sRegisterCollideShape(other, kMapType, CollisionDispatch::sReversedCollideShape);
+        CollisionDispatch::sRegisterCastShape(kMapType, other, castMapAsHull);
+        CollisionDispatch::sRegisterCastShape(other, kMapType, castOntoMapAsHull);
+    };
+    for (EShapeSubType other : JPH::sConvexSubShapeTypes) withOther(other);
+    for (EShapeSubType other : {EShapeSubType::Mesh, EShapeSubType::HeightField, EShapeSubType::Plane}) {
+        CollisionDispatch::sRegisterCollideShape(kMapType, other, collideMapAsHull);
+        CollisionDispatch::sRegisterCollideShape(other, kMapType, CollisionDispatch::sReversedCollideShape);
+        CollisionDispatch::sRegisterCastShape(kMapType, other, castMapAsHull); // nothing is ever swept the other way: these never move
+    }
+    CollisionDispatch::sRegisterCollideShape(kMapType, EShapeSubType::Box, collideMapBox);
+    CollisionDispatch::sRegisterCollideShape(kMapType, EShapeSubType::ConvexHull, collideMapHull);
+    CollisionDispatch::sRegisterCollideShape(kMapType, EShapeSubType::Sphere, collideMapSphere);
+    CollisionDispatch::sRegisterCastShape(kMapType, EShapeSubType::Sphere, castMapOntoSphere);
+    CollisionDispatch::sRegisterCastShape(EShapeSubType::Sphere, kMapType, castSphereOntoMap);
+    CollisionDispatch::sRegisterCastShape(kMapType, EShapeSubType::ConvexHull, castMapOntoHull);
+    CollisionDispatch::sRegisterCastShape(EShapeSubType::ConvexHull, kMapType, castHullOntoMap);
+    CollisionDispatch::sRegisterCollideShape(kMapType, kMapType, collideMapMap);
+    CollisionDispatch::sRegisterCastShape(kMapType, EShapeSubType::Box, castMapOntoBox);
+    CollisionDispatch::sRegisterCastShape(kMapType, kMapType, castMapOntoMap);
+}
+
+JPH::ShapeRefC makeJoltDistanceMap(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, const JPH::ShapeRefC& hull, int cells,
+                                   float pointSpacing, float density, const JoltMapRules& rules) {
+    if (!hull || points.empty() || indices.size() < 3) return nullptr;
+    const glm::vec3 centre = toG(hull->GetCenterOfMass());
+    std::vector<glm::vec3> local = points;
+    for (glm::vec3& p : local) p -= centre;
+    JPH::Ref<MapShape> shape = new MapShape();
+    // The map answers 3 cm past the body: Jolt looks 2 cm ahead for contacts, and the way out is read half a cell to each side.
+    shape->map = DistanceMap::bake(local, indices, cells, 0.03f);
+    if (shape->map.empty()) return nullptr;
+    shape->points = DistanceMap::shellPoints(local, indices, pointSpacing);
+    shape->hull = hull;
+    shape->rules = rules;
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const glm::vec3& p : local) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+        shape->radius = std::max(shape->radius, glm::length(p));
+    }
+    shape->bounds = JPH::AABox(toJ(lo), toJ(hi));
+    // Mass from what the faces enclose (a ring weighs less than the disc its hull is); how that mass is spread is the hull's.
+    const float hullVolume = hull->GetVolume();
+    const float enclosed = std::fabs(DistanceMap::volume(local, indices));
+    shape->volume = enclosed > 1e-9f && enclosed <= hullVolume ? enclosed : hullVolume;
+    shape->mass = hull->GetMassProperties();
+    shape->mass.ScaleToMass(std::max(1e-6f, density * shape->volume));
+    return JPH::ShapeRefC(shape.GetPtr());
+}
+
+bool isJoltDistanceMap(const JPH::Shape* shape) { return shape && shape->GetSubType() == kMapType; }
+
+} // namespace khy
