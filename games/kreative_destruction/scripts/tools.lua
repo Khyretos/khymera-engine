@@ -351,6 +351,12 @@ local function showMeter(st, t)
     end
   end
 end
+-- The same ring for other charges (carry.lua's throw): shared.chargeRing(0..1) shows it filled that far, no sweet spot;
+-- shared.chargeRing(nil) hides it.
+local NO_SWEET = { charge = { sweet = { 2, 2 } } }
+shared.chargeRing = function(k)
+  if k then showMeter({ charging = true, windBack = 1, charge = k }, NO_SWEET) else showMeter(nil) end
+end
 ui.show(meter, not shared.hudShown or shared.hudShown())
 hook.Add("HudShown", "tools.meter", function(on) ui.show(meter, on) end)
 

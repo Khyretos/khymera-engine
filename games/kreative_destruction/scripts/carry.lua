@@ -10,6 +10,7 @@ local B, S = shared.balance, shared.state
 B.carryLimit = B.carryLimit or function(strength) return 15 + 4 * strength end
 
 input.define("carry.throw", "Throw what you carry", "F", "x")
+input.define("carry.turn", "Turn what you carry: across you or end first", "R")
 
 local function chest() return player.position() + Vec(0, 1.2, 0) end
 -- How the piece is held in front of the body (B.carry.hold in 00_balance.lua; live: save the file and it applies)
@@ -100,7 +101,7 @@ local function showTip(dt)
   tipClock = 0
   local out = ""
   if held then
-    out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Hold to aim, let go to throw"/></div>'
+    out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Throw (hold to throw further)"/> &nbsp; <prompt action="carry.turn" label="Turn"/></div>'
   elseif carry then
     local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
     if p then
@@ -133,10 +134,45 @@ local arcDoc = ui.open([[
   .land { position: absolute; width: 26dp; height: 26dp; margin-left: -13dp; margin-top: -13dp; border-radius: 13dp; border: 3dp #ffd84a; }
 </style></head><body id="root"></body></rml>]])
 local aiming = nil
-local function throwSpeed(heldFor)
-  local k = math.min(1, heldFor / math.max(0.05, TH.charge_s))
-  return TH.min + (TH.max - TH.min) * k
+-- How fast this piece can be thrown at all: the throw's energy into its weight, and no further than the range (5 m,
+-- or the Super throw skill's) from where it is held, on the flat.
+local G0 = 9.81
+local function rangeAt(v, h)
+  local a = math.atan(TH.up)
+  local vx, vy = v * math.cos(a), v * math.sin(a)
+  return vx * (vy + math.sqrt(vy * vy + 2 * G0 * math.max(0, h))) / G0
 end
+local function fastest(p)
+  local E = (TH.energy or 60) + (TH.perStrength or 6) * (S.strength or 10)
+  local v = math.sqrt(2 * E / math.max(0.2, p.mass or 1))
+  local range = (shared.hasSkill and shared.hasSkill("super_throw")) and (TH.superRange or 25) or (TH.range or 5)
+  -- the range counts from where he stands (a plank held end first is already a metre ahead of him)
+  local me = player.position()
+  range = math.max(0.5, range - Vec(p.pos.x - me.x, 0, p.pos.z - me.z):length())
+  local h = p.pos.y - me.y
+  if rangeAt(v, h) > range then -- the speed that lands it at the range (bisection: range grows with speed)
+    local lo, hi = 0, v
+    for _ = 1, 30 do
+      local mid = (lo + hi) / 2
+      if rangeAt(mid, h) > range then hi = mid else lo = mid end
+    end
+    v = lo
+  end
+  return math.max(v, TH.lob or 2)
+end
+-- The charge, 0..1, after the button has been held `heldFor` s (nil: a tap, just let go)
+local function chargeOf(heldFor)
+  if heldFor < (TH.tap or 0.05) then return nil end
+  return math.min(1, (heldFor - (TH.tap or 0.05)) / math.max(0.05, TH.charge_s or 1.2))
+end
+local function throwSpeed(heldFor)
+  local k = chargeOf(heldFor)
+  local p = carry.held()
+  if not k or not p then return nil end
+  local lob = TH.lob or 2
+  return lob + (fastest(p) - lob) * k
+end
+shared.carryThrowSpeed = function(heldFor) return throwSpeed(heldFor), chargeOf(heldFor) end -- tests
 -- The throw as carry.throw makes it: along the facing and TH.up up, from where the piece is held.
 -- The assist (Kees 2026-11-30: "it's too hard to get pieces in the container"): when that throw would come down within
 -- TH.assist m of the skip, and you face it, the piece is thrown on the arc that drops it in the skip's middle instead,
@@ -183,9 +219,12 @@ local function plan(speed)
     local dz = math.max(lo.z - where.z, 0, where.z - hi.z)
     if to:length() > 0.3 and to:normalized():dot(flat) > 0.6 and dx * dx + dz * dz < TH.assist * TH.assist then
       local target = Vec(mid.x, lo.y + 0.3, mid.z)
-      vel = into(p.pos, target, math.max(p.pos.y, hi.y) + (TH.overRim or 0.5))
-      landAt, dots = landing(p.pos, vel)
-      return p, vel, landAt, dots, true
+      local steered = into(p.pos, target, math.max(p.pos.y, hi.y) + (TH.overRim or 0.5))
+      if steered:length() <= fastest(p) * 1.05 then -- only a throw you could make anyway
+        vel = steered
+        landAt, dots = landing(p.pos, vel)
+        return p, vel, landAt, dots, true
+      end
     end
   end
   return p, vel, landAt, dots, false
@@ -233,20 +272,28 @@ hook.Add("Think", "carry.input", function(dt)
     end
   elseif held and input.pressed("carry.throw") then
     aiming = 0
+  elseif held and input.pressed("carry.turn") then
+    carry.turn()
   end
-  -- Hold Throw to aim: the arc of where it will fly grows with how long you hold; let go to throw (Kees 2026-11-30).
+  -- Hold Throw: a tap lets it drop, held past TH.tap it is a lob that charges into a throw; the arc and the ring round
+  -- the crosshair grow as it charges, let go to throw (Kees 2026-11-30).
+  local ring = shared.chargeRing
   if aiming and held then
     if input.held("carry.throw") then
       aiming = aiming + (dt or 0.016)
-      drawArc(throwSpeed(aiming))
+      local k = chargeOf(aiming)
+      if k then drawArc(throwSpeed(aiming)); if ring then ring(k) end end
     else
-      throw(throwSpeed(aiming))
+      local speed = throwSpeed(aiming)
+      if speed then throw(speed) else carry.drop() end
       aiming = nil
       drawArc(nil)
+      if ring then ring(nil) end
       letGo()
     end
   elseif aiming then
     aiming = nil
     drawArc(nil)
+    if ring then ring(nil) end
   end
 end)

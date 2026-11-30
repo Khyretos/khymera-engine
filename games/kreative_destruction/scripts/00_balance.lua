@@ -39,13 +39,21 @@ B.impact = {
   },
 }
 -- Carrying a piece (carry.lua, CarryModule; Kees 2026-11-30): hold = where it sits in front of the body, live through
--- carry.tune: ahead (m from the body's middle to its near side), chestUp (m from the feet to its middle), holdStiff (1/s
+-- carry.tune: ahead (m from the body's middle to its near side), chestUp (m from the feet to its middle), chestFollow (0..1,
+-- how much of the chest's bob in the walk and run it goes with: 1 keeps the arms still), holdStiff (1/s
 -- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
 -- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
 B.carry = {
-  hold = { ahead = 0.28, chestUp = 1.12, holdStiff = 20, turnRate = 7, caughtAt = 0.3 },
-  throw = { min = 3, max = 11, charge_s = 1.0, up = 0.35, dots = 22, step = 0.04,
-             assist = 1.5, overRim = 0.5 }, -- assist: m round the skip a throw is steered in (0 = off); overRim: m over its rim
+  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, holdStiff = 20, turnRate = 7, caughtAt = 0.3 },
+  -- The throw (Kees 2026-11-30 11:47, "a skill shot, like a grenade"): hold Throw. Let go before tap s: it is just let
+  -- go (dropped). Held longer: a soft lob of lob m/s in front of you, then it charges over charge_s like a bow up to
+  -- the fastest you can throw it: energy J (+ perStrength J a strength point) into its weight, v = sqrt(2E / kg).
+  -- Never further than range m (on flat ground from where it is held), unless you have the Super throw skill
+  -- (superRange). The charge ring round the crosshair fills as it charges (no sweet spot); the arc grows with it.
+  -- up: how far up the throw goes for each metre forward. assist: m round the skip a throw is steered in (0 = off);
+  -- overRim: m over its rim.
+  throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 250, perStrength = 25, range = 5, superRange = 25,
+            up = 1.0, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -350,6 +358,8 @@ B.skills = {
     about = "A click pulls a nail straight out. No bar." },
   { id = "pack_mule", branch = "Strength", name = "Pack mule", cost = 2, needs = "strong_pull",
     about = "Carry half as much again." },
+  { id = "super_throw", branch = "Strength", name = "Super throw", cost = 3, needs = "pack_mule",
+    about = "Throw past the 5 m limit: as far as your strength sends it." },
   { id = "wide_sweet", branch = "Craft", name = "Steady hands", cost = 1,
     about = "Every sweet spot is wider: swings, nails and the crowbar's pry." },
   { id = "lever_master", branch = "Craft", name = "Lever master", cost = 2, needs = "wide_sweet",

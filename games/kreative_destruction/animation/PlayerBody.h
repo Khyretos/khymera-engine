@@ -218,6 +218,11 @@ public:
     // it. nullopt: nothing carried, the hands go back to the clip. Set every frame while carrying.
     // G163 (Kees 2026-11-28): the box is kept in the body's frame (it was given in world space as the body stands now), so the
     // next frame's hands go to it wherever the body has moved, and the piece is then put where the hands are (carryContact).
+    // The hands choose where they hold the carried piece again (it was turned: carry.turn).
+    void carryRegrip() {
+        m_carrySlotSet[0] = m_carrySlotSet[1] = false;
+        m_carryAcrossK = m_carryUpK = -1;
+    }
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f) {
         m_carryBox = box;
         if (box && m_models && m_instance != 0) m_carryBoxLocal = glm::inverse(m_models->transform(m_instance)) * *box;
@@ -726,6 +731,9 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
+    float m_carryStill = 0.0f; // 0..1: how far the arms (shoulder to fingertips) keep the standing pose while carrying
+    std::vector<int> m_armChain[2]; // clavicle and every bone under it, left and right
+    khy::Pose m_standPose; // the idle's first frame: what a carried piece's arms keep
     float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
     float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)

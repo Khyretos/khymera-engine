@@ -14,6 +14,12 @@ function player.aim(on) end
 ---@return integer inst Model instance id; nil without a body
 function player.body() end
 
+--- For tests that measure the arms, hands and fingers against the body (KD's carry_walk: how far each hand and
+--- finger moves in the body's frame while carrying). Bone names as the rig has them: hand_r, lowerarm_l, middle_01_r.
+---@param name string the bone's name
+---@return Vec pos its world position, nil for no such bone or no body
+function player.bone(name) end
+
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)
 ---@return boolean was Was it captured before

@@ -15,6 +15,21 @@ functions:
   returns: []
   source: games/chaos_buddies/src/PlayerModule.cpp
   stability: experimental
+- name: bone
+  tip: Where a bone of the player's body is drawn, in the world, or nil.
+  doc: |
+    For tests that measure the arms, hands and fingers against the body (KD's carry_walk: how far each hand and
+    finger moves in the body's frame while carrying). Bone names as the rig has them: hand_r, lowerarm_l, middle_01_r.
+  params:
+  - name: name
+    type: string
+    doc: the bone's name
+  returns:
+  - name: pos
+    type: Vec
+    doc: its world position, nil for no such bone or no body
+  source: games/kreative_destruction/src/PlayerModule.cpp:724
+  stability: experimental
 - name: body
   tip: The player's character model instance (for models.* and combat.body), or nil.
   doc: |
