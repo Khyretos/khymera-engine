@@ -69,6 +69,16 @@ bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* erro
 ItemPlace placeForWorld(const glm::mat4& parent, const glm::mat4& own, const glm::mat4& itemWorld);
 // The same for a held item: sets the grip point and turn that put it at `itemWorld` (itemWorld = parent * inverse(hold.frame())).
 void holdForWorld(ItemHold& hold, const glm::mat4& parent, const glm::mat4& itemWorld);
+// Items being tried in the editor and not saved yet (a game that came with the engine, before "Make your own copy" or
+// Save): the file's would-be text, kept in memory, so a running game shows the change without its file being written.
+// A game reading its items file asks itemsOverride first.
+void setItemsOverride(const std::string& file, const std::string& text);
+// Forgets the tried text of `file` (saved, or given up): the game reads the file itself again.
+void clearItemsOverride(const std::string& file);
+// True, with `text` filled, when `file` has tried text the game must show instead of what is on disk.
+bool itemsOverride(const std::string& file, std::string& text);
+// Goes up on every change of the tried text: a game reads its items again when it moved.
+uint64_t itemsOverrideSerial();
 // "+X", "-y", "z" -> the unit axis; false when it is none of them.
 bool holdAxisFromName(const std::string& name, glm::vec3& out);
 // The unit axis's name ("+X"), or "" when the vector is not along one.

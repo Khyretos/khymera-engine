@@ -97,6 +97,10 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
     if (const interact::Shape* s = shape("seat")) {
         out.seat = vehicle * s->local() * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, s->halfSize.y, 0.0f)); // a box is sat on at its top
         out.clip = s->clip;
+    } else if (const interact::Shape* st = shape("stand")) {
+        out.seat = vehicle * st->local(); // the feet on the ground there, facing its +Z
+        out.clip = st->clip;
+        out.standing = true;
     } else
         out.seat = vehicle * glm::translate(glm::mat4(1.0f), seat);
     auto point = [&](const char* name, glm::vec3& at, bool& has) {
@@ -131,12 +135,27 @@ VehicleRiderPoints riderPoints(const glm::mat4& vehicle, const interact::Entry* 
     return out;
 }
 
-RiderRig::RiderRig(const ModelData& model, const std::string& clip) : m_model(model), m_clips(std::make_unique<AnimationSet>(model)), m_clipName(clip) {
+RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standing)
+    : m_model(model), m_clips(std::make_unique<AnimationSet>(model)), m_clipName(clip), m_standing(standing) {
     // The thing's own clip first (its seat's "clip"), then the defaults, as Unity's and Godot's rider setups name a sit
     // animation per seat with the character's own as the fallback.
-    if (!clip.empty()) m_clip = m_clips->find(clip);
+    // By its whole name first ("Armature|Idle_Loop" is Idle_Loop), then any clip containing it: "Idle_Loop" alone also
+    // matched "Crouch_Idle_Loop", and a standing body crouched (cloud run 2026-11-30).
+    const auto named = [this](const std::string& name) {
+        for (size_t i = 0; i < m_clips->clipCount(); ++i) {
+            const std::string& c = m_clips->clipName(int(i));
+            if (c == name || (c.size() > name.size() && c.compare(c.size() - name.size(), name.size(), name) == 0 &&
+                              c[c.size() - name.size() - 1] == '|'))
+                return int(i);
+        }
+        return m_clips->find(name);
+    };
+    if (!clip.empty()) m_clip = named(clip);
+    if (standing)
+        for (const char* name : kDefaultStandClips)
+            if (m_clip < 0) m_clip = named(name);
     for (const char* name : kDefaultSitClips)
-        if (m_clip < 0) m_clip = m_clips->find(name);
+        if (m_clip < 0 && !standing) m_clip = named(name);
     const std::vector<glm::mat4> rest = poseToModel(model, m_clips->restPose());
     m_arm[0] = limbOf(model, rest, boneNamed(model, "hand_l"));
     m_arm[1] = limbOf(model, rest, boneNamed(model, "hand_r"));
@@ -184,6 +203,7 @@ std::vector<std::string> RiderRig::clipNames() const {
 glm::mat4 RiderRig::place(const VehicleRiderPoints& points) const {
     // The hips a little over the seat (the pelvis joint is above what sits), the body facing the seat's front.
     const glm::mat4 turn = m_turn ? glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0.0f, 1.0f, 0.0f)) : glm::mat4(1.0f);
+    if (points.standing) return points.seat * turn; // the feet (the model's origin) where it stands
     const glm::vec3 hips = glm::vec3(turn * glm::vec4(m_hips, 1.0f));
     return points.seat * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.14f, 0.0f) - hips) * turn;
 }

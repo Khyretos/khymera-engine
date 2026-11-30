@@ -502,6 +502,15 @@ void EditorModule::objectAnimBody() {
                 }
                 ui::tip("A new slot for this body point, placed where it usually goes on a thing this size: move it after.");
             }
+            // The character at the thing, hands on its grips (Kees 2026-11-30: "click a button like make interaction").
+            const bool hands = cur.find("hand_l") >= 0 || cur.find("hand_r") >= 0;
+            gui::beginDisabled(!hands);
+            if (ui::button(tb::User, "Make interaction",
+                           hands ? "A character stands at the thing with its hands on the hand_l / hand_r slots (a stand point is made "
+                                   "behind them if it has none). Then move the grips, the stand and the item with the gizmo."
+                                 : "Add a hand_l or hand_r slot where a hand grabs it first."))
+                studioMakeInteraction(inst);
+            gui::endDisabled();
         }
     }
 

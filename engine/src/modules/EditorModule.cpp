@@ -1568,6 +1568,12 @@ bool EditorModule::save(std::string* message) {
             ok = savePrefab(p, &prefabMsg) && ok;
             msg += "; " + prefabMsg;
         }
+        if (std::string itemsMsg; studioSaveItems(&itemsMsg)) { // Animation Studio > Holding > Items being tried
+            if (!itemsMsg.empty()) msg += "; " + itemsMsg;
+        } else {
+            ok = false;
+            msg += "; " + itemsMsg;
+        }
         if (m_interactDirty) { // the Interactions section (EditorInteractUi.cpp)
             std::string interactMsg;
             ok = saveInteractions(&interactMsg) && ok;

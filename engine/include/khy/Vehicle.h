@@ -158,6 +158,9 @@ struct VehicleRiderPoints {
     std::vector<std::pair<std::string, glm::quat>> boneTurns;
     // The clip to sit in, from the "seat" shape's "clip" (empty: khy::RiderRig::kDefaultSitClips).
     std::string clip;
+    // A standing body (a "stand" shape and no "seat": a wheelbarrow, a jackhammer, a mounted gun): `seat` is where the
+    // feet stand and which way the body faces, and the clip is a standing one (khy::RiderRig::kDefaultStandClips).
+    bool standing = false;
 };
 
 } // namespace khy

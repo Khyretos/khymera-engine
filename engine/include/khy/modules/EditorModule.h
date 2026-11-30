@@ -883,6 +883,10 @@ private:
         unsigned allowed = 0;  // gui::gizmo:: bits it can take
         unsigned fallback = 0; // what to show when the tool's own can't be used
         std::string label;     // the undo step's name
+        // Optional: the undo step as the target's own saved state, not its world matrix (a held item's place in its
+        // slot, which an animated parent would shift between the drag and a redo: BUILD 2026-11-30).
+        std::function<std::string()> save;
+        std::function<void(const std::string&)> load;
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
@@ -1380,7 +1384,9 @@ private:
     // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).
     void studioClipsTab();
     void studioItemsSection();                   // Holding: the game's items (data/items.json), hand turn and worn places
-    bool studioWriteItem(const ItemDef& next);   // writes its hold and worn places to the items file (asks "own copy?" first)
+    bool studioWriteItem(const ItemDef& next);   // its hold and worn places into the items file (or tried in memory, below)
+    bool studioItemsText(const std::string& text); // the items file's text: written, or tried in memory in an engine game
+    bool studioSaveItems(std::string* message);  // Save: items being tried written to the project's file
     bool studioItemGizmo(GizmoTarget& out);      // the viewport gizmo on the picked item where the game shows it
     void studioObjectTab();
     void studioInteractTab();
@@ -1399,6 +1405,9 @@ private:
     bool studioHasStage() const;
     // Pose on a thing (G157): the copy seated on `instance` (a vehicle, chair, box) by its seat/hand/foot shapes.
     bool studioPoseOn(uint32_t instance);
+    // Make interaction (Kees 2026-11-30): a character stands at `thing` with its hands on its hand_l/hand_r slots (a
+    // "stand" point made behind them when it has no seat or stand), posed in the studio for the gizmo.
+    bool studioMakeInteraction(uint32_t thing);
     // Puts one pose point (seat, hand_l, foot_r, elbow_l, knee_r...) on the gizmo, adding it to the thing first when missing.
     bool studioPosePoint(const std::string& name);
     void studioSitClip(const std::string& clip); // the seat's own sitting clip ("": the defaults), kept as its interactions.json "clip"
@@ -1524,6 +1533,9 @@ private:
     bool m_boneHandleShown = false;       // the clip viewer's bone rings are up: the model's handles wait (task 54)
     glm::mat4 m_gizmoBefore{ 1.0f };
     std::function<void(const glm::mat4&)> m_gizmoSet;
+    std::function<std::string()> m_gizmoSave;
+    std::function<void(const std::string&)> m_gizmoLoad;
+    std::string m_gizmoBeforeState;
     std::string m_gizmoLabel;
     std::optional<Item> m_hovered;         // what a click would pick now (drawn faintly)
     glm::vec2 m_hoverMouse{ -1.0f };       // where the mouse was when m_hovered was looked up

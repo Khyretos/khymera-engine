@@ -9,6 +9,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
+#include <map>
+#include <mutex>
 
 namespace khy {
 
@@ -53,6 +56,51 @@ glm::mat4 ItemHold::frame() const {
     m[3] = glm::vec4(point, 1.0f);
     if (turn != glm::vec3(0.0f)) m = m * glm::mat4_cast(glm::quat(glm::radians(turn)));
     return m;
+}
+
+namespace {
+struct ItemsOverrides {
+    std::mutex mutex;
+    std::map<std::string, std::string> text;
+    uint64_t serial = 0;
+};
+ItemsOverrides& itemsOverrides() {
+    static ItemsOverrides o;
+    return o;
+}
+std::string overrideKey(const std::string& file) {
+    std::error_code ec;
+    const std::filesystem::path p = std::filesystem::weakly_canonical(file, ec);
+    return ec ? file : p.string();
+}
+} // namespace
+
+void setItemsOverride(const std::string& file, const std::string& text) {
+    ItemsOverrides& o = itemsOverrides();
+    std::lock_guard<std::mutex> lock(o.mutex);
+    o.text[overrideKey(file)] = text;
+    ++o.serial;
+}
+
+void clearItemsOverride(const std::string& file) {
+    ItemsOverrides& o = itemsOverrides();
+    std::lock_guard<std::mutex> lock(o.mutex);
+    if (o.text.erase(overrideKey(file))) ++o.serial;
+}
+
+bool itemsOverride(const std::string& file, std::string& text) {
+    ItemsOverrides& o = itemsOverrides();
+    std::lock_guard<std::mutex> lock(o.mutex);
+    const auto it = o.text.find(overrideKey(file));
+    if (it == o.text.end()) return false;
+    text = it->second;
+    return true;
+}
+
+uint64_t itemsOverrideSerial() {
+    ItemsOverrides& o = itemsOverrides();
+    std::lock_guard<std::mutex> lock(o.mutex);
+    return o.serial;
 }
 
 glm::mat4 ItemPlace::matrix() const {

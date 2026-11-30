@@ -83,6 +83,17 @@ void EditorModule::setFreeCamera(bool on) {
     if (on) {
         m_fly = editor::FlyCamera::from(m_app->gameCamera());
         m_fly.speed = m_prefs.flySpeed;
+        // A follow camera may sit inside a wall it fades out (CB: the first right-click turned the whole view red, BUILD
+        // 2026-11-30): the free camera starts where the line from what it looks at back to it first meets the level.
+        if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+            const glm::vec3 target = m_app->gameCamera().target, from = m_fly.position;
+            const float dist = glm::length(from - target);
+            if (dist > 0.3f) {
+                const glm::vec3 dir = (from - target) / dist;
+                const RigidWorld::RayHit h = rb->world().raycast(target, dir, dist);
+                if (h.hit && !h.backFace && h.distance > 0.5f && h.distance < dist) m_fly.position = target + dir * (h.distance - 0.25f); // not the player round the target
+            }
+        }
     } else {
         stopFlying();
         m_panning = false;
@@ -894,11 +905,23 @@ void EditorModule::sceneOverlay() {
         if (using_ && !m_gizmoWasUsing) {
             m_gizmoBefore = before;
             m_gizmoSet = target.set;
+            m_gizmoSave = target.save;
+            m_gizmoLoad = target.load;
+            m_gizmoBeforeState = target.save ? target.save() : std::string();
             m_gizmoLabel = target.label + (op == kTranslate ? ": move" : (op & kRotate) ? ": turn" : ": scale");
         }
         if (changed && using_) target.set(m);
         overHandle = gui::gizmo::isOver() || using_;
-        if (!using_ && m_gizmoWasUsing && m_gizmoSet) {
+        if (!using_ && m_gizmoWasUsing && m_gizmoSet && m_gizmoSave && m_gizmoLoad) {
+            const std::string b = m_gizmoBeforeState, a = m_gizmoSave();
+            if (a != b) {
+                auto load = m_gizmoLoad;
+                m_undo.push({ m_gizmoLabel, [load, b] { load(b); }, [load, a] { load(a); } });
+            }
+            m_gizmoSet = nullptr;
+            m_gizmoSave = nullptr;
+            m_gizmoLoad = nullptr;
+        } else if (!using_ && m_gizmoWasUsing && m_gizmoSet) {
             const glm::mat4 b = m_gizmoBefore, a = target.matrix;
             if (a != b) {
                 auto set = m_gizmoSet;

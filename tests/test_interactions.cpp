@@ -385,6 +385,27 @@ TEST(Interactions, SeatClipIsKeptAndReachesTheRider) {
     EXPECT_TRUE(none.clip.empty());
 }
 
+// Make interaction (Kees 2026-11-30): a "stand" and no seat is a standing body: the feet where it stands, its clip.
+TEST(Interactions, AStandMakesAStandingBody) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({"barrow": {"shapes": [{"name": "stand", "kind": "use", "pos": [0, 0, -1.15], "half": [0.15, 0, 0.15], "clip": "Idle_Loop"},
+                                                           {"name": "hand_l", "kind": "grab", "pos": [-0.27, 0.55, -0.8]}]}})",
+                                   all, &why))
+        << why;
+    const VehicleRiderPoints points = riderPoints(glm::mat4(1.0f), &all["barrow"], {});
+    EXPECT_TRUE(points.standing);
+    EXPECT_EQ(points.clip, "Idle_Loop");
+    EXPECT_NEAR(points.seat[3].z, -1.15f, 1e-5f);
+    EXPECT_NEAR(points.seat[3].y, 0.0f, 1e-5f);
+    EXPECT_TRUE(points.hasHand[0]);
+    // A seat wins: a bike with both is sat on.
+    all["barrow"].shapes.push_back(all["barrow"].shapes[0]);
+    all["barrow"].shapes.back().name = "seat";
+    all["barrow"].shapes.back().kind = interact::ShapeKind::Sit;
+    EXPECT_FALSE(riderPoints(glm::mat4(1.0f), &all["barrow"], {}).standing);
+}
+
 namespace {
 ModelMesh boxMesh(const std::string& name, const glm::vec3& lo, const glm::vec3& hi) {
     ModelMesh m;
