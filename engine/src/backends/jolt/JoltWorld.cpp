@@ -658,6 +658,8 @@ void JoltWorld::remove(std::span<const BodyId> bodies) {
     if (ids.empty()) return;
     if (!m->joints.empty())
         for (const JPH::BodyID& id : ids) m->removeJointsOf(id.GetIndexAndSequenceNumber());
+    if (!m->rollers.balls.empty()) // ids is sorted
+        std::erase_if(m->rollers.balls, [&ids](const JPH::BodyID& ball) { return std::binary_search(ids.begin(), ids.end(), ball); });
     m->bodies().RemoveBodies(ids.data(), static_cast<int>(ids.size()));
     m->bodies().DestroyBodies(ids.data(), static_cast<int>(ids.size()));
 }
