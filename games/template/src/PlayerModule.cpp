@@ -716,7 +716,12 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     khy::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
     const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows
-    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, shown, dt);
+    if (m_mannequin) {
+        // Where the player means to go (the stick times the pace asked for): the stair gait's steps lead with it.
+        const khy::Locomotion::Settings& ls = m_loco->settings();
+        m_mannequin->setIntent(li.move * (li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed));
+        m_mannequin->update(*m_loco, world, m_player, drawFeet, shown, dt);
+    }
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {

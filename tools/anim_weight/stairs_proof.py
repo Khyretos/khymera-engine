@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""The stairs proof's report (tools/anim_weight/stairs_proof.sh; walk_demo START=stairsproof).
+
+    python3 tools/anim_weight/stairs_proof.py LOG OUT_DIR [--frames DIR]
+
+Reads a walk_demo log run with KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1 KHY_VERIFY_MOTION=1 and writes:
+
+- OUT_DIR/report.md: per part of the scenario (walk up, turn about at the top, quick turns...)
+  the frames it took and what broke, then every problem with its frame and time;
+- OUT_DIR/timeline.csv: every frame: the part, the capsule, the drawn body, the pelvis, both
+  ankles, which foot stands, and the checks below;
+- with --frames DIR (the run's screenshots, NNNNN.png): each picture gets the frame, the time, the
+  part and the frame's problems written on it in red, for the video.
+
+The checks, per frame on the ground:
+
+- squat: the hips sunk over every standing leg. For each foot the clip has down, the pelvis's
+  height over its ankle as a share of the same height standing still on flat ground (measured at
+  the start). Below 0.82 on every standing foot for 6 frames (0.1 s) or more is a squat: no leg
+  carries the body near straight (Kees: "hips over the support foot").
+- sunk: a standing foot's ball more than 2 cm under the ground under its toe (a foot in a tread).
+- jump: the pelvis moving more than 4 cm up or down in one frame, or its vertical acceleration
+  over 60 m/s^2 (a pop).
+- verifier: every problem the engine's motion verifier (khy/MotionVerifier.h) logged: joints
+  past a person's range, balance lost, both feet up without a jump, twitches.
+
+Exit code 0 always (it measures and reports).
+"""
+import argparse
+import csv
+import os
+import re
+import statistics
+import sys
+
+TRACE = re.compile(r"stair trace: f (\d+) cap (\S+) drawn (\S+) z (\S+) v (\S+) sw (\S+) pelvis (\S+) drop \S+ t (\S+) (\S+)(.*)")
+FOOT = re.compile(r"\| ([LR]) a (\S+) (\S+) (\S+) b (\S+) (\S+) t (\S+) (\S+) g (\S+) d (\d)")
+MARK = re.compile(r"walk: proof (.+) at ([0-9.]+) s")
+SHOT = re.compile(r"frame (\d+): screenshot")
+VERIFY = re.compile(r"motion verifier at ([0-9.]+) s \([^)]*\): (.*) \[frame")
+SQUAT_SHARE, SQUAT_FRAMES = 0.82, 6
+SUNK_M, JUMP_M, ACCEL = 0.02, 0.04, 60.0
+
+
+SHOTS = {}  # the game's frame of a screenshot -> the trace frame logged last before it
+
+
+def parse(path):
+    frames, part, pending = [], "start", []
+    with open(path, errors="replace") as fh:
+        for line in fh:
+            m = SHOT.search(line)
+            if m:
+                if frames:
+                    SHOTS[int(m.group(1))] = frames[-1]["f"]
+                continue
+            m = MARK.search(line)
+            if m:
+                part = m.group(1)
+                continue
+            m = VERIFY.search(line)
+            if m:
+                pending.append(m.group(2))
+                continue
+            m = TRACE.search(line)
+            if not m:
+                continue
+            f = {"f": int(m.group(1)), "cap": float(m.group(2)), "drawn": float(m.group(3)), "z": float(m.group(4)), "v": float(m.group(5)),
+                 "pelvis": float(m.group(7)), "part": part, "feet": {}, "verify": pending}
+            pending = []
+            sw = float(m.group(6))
+            swing = {"L": float(m.group(8)), "R": float(m.group(9))}  # the stair gait's swing phase, -1 = planted
+            for fm in FOOT.finditer(m.group(10)):
+                side = fm.group(1)
+                # Standing: the clip has it down and, on stairs, the stair gait has it planted (a clip's
+                # foot-down under a stepped swing is a foot in the air).
+                down = fm.group(10) == "1" and (sw < 0.5 or swing[side] < 0.0)
+                f["feet"][side] = {"ay": float(fm.group(3)), "by": float(fm.group(5)), "g": float(fm.group(9)), "down": down}
+            frames.append(f)
+    return frames
+
+
+def check(frames):
+    # Standing still on flat ground before the first part: the pelvis's height over the ankles.
+    ref = [f["pelvis"] - min(ft["ay"] for ft in f["feet"].values()) for f in frames
+           if f["part"] == "start" and abs(f["v"]) < 0.01 and len(f["feet"]) == 2 and all(ft["down"] for ft in f["feet"].values())]
+    ref = ref[len(ref) // 3:] if len(ref) > 6 else ref
+    stand = statistics.median(ref) if ref else 0.80
+    run = 0
+    for i, f in enumerate(frames):
+        f["problems"] = []
+        shares = [(f["pelvis"] - ft["ay"]) / stand for ft in f["feet"].values() if ft["down"]]
+        f["share"] = max(shares) if shares else None
+        if f["share"] is not None and f["share"] < SQUAT_SHARE:
+            run += 1
+        else:
+            run = 0
+        f["squat"] = run >= SQUAT_FRAMES
+        if f["squat"]:
+            f["problems"].append(f"squat: hips at {f['share']:.2f} of standing over the best standing leg")
+        for side, ft in f["feet"].items():
+            if ft["down"] and ft["by"] < ft["g"] - SUNK_M:
+                f["problems"].append(f"sunk: {side} foot {100 * (ft['g'] - ft['by']):.0f} cm in the ground")
+        if i >= 2 and frames[i - 1]["f"] == f["f"] - 1 and frames[i - 2]["f"] == f["f"] - 2:
+            d = f["pelvis"] - frames[i - 1]["pelvis"]
+            acc = (f["pelvis"] - 2 * frames[i - 1]["pelvis"] + frames[i - 2]["pelvis"]) * 3600.0
+            if abs(d) > JUMP_M:
+                f["problems"].append(f"jump: pelvis {100 * d:+.1f} cm in a frame")
+            elif abs(acc) > ACCEL:
+                f["problems"].append(f"jump: pelvis {acc:+.0f} m/s^2")
+        for v in f["verify"]:
+            f["problems"].append("verifier: " + v)
+    return stand
+
+
+def write(frames, stand, out):
+    os.makedirs(out, exist_ok=True)
+    first = frames[0]["f"] if frames else 0
+    with open(os.path.join(out, "timeline.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["frame", "time_s", "part", "capsule_y", "drawn_y", "pelvis_y", "L_ankle_y", "L_down", "R_ankle_y", "R_down", "hips_share", "problems"])
+        for f in frames:
+            L, R = f["feet"].get("L", {}), f["feet"].get("R", {})
+            w.writerow([f["f"], f"{(f['f'] - first) / 60:.2f}", f["part"], f["cap"], f["drawn"], f["pelvis"], L.get("ay", ""), int(L.get("down", 0)),
+                        R.get("ay", ""), int(R.get("down", 0)), "" if f["share"] is None else f"{f['share']:.3f}", " | ".join(f["problems"])])
+    parts, order = {}, []
+    for f in frames:
+        if f["part"] not in parts:
+            parts[f["part"]] = []
+            order.append(f["part"])
+        parts[f["part"]].append(f)
+    # Parts repeat (two "walk up"s): number them in order.
+    seen, rows = {}, []
+    cur, curName = [], None
+    for f in frames:
+        if f["part"] != curName:
+            if cur:
+                rows.append((curName, cur))
+            cur, curName = [], f["part"]
+        cur.append(f)
+    if cur:
+        rows.append((curName, cur))
+    lines = ["# Stairs proof", "",
+             f"Standing on flat ground, the pelvis is {stand:.3f} m over the ankles (the reference for squat).", "",
+             "| # | part | frames | time | lowest hips share | squat | sunk | jump | verifier |", "|---|---|---|---|---|---|---|---|---|"]
+    total = {"squat": 0, "sunk": 0, "jump": 0, "verifier": 0}
+    for n, (name, fs) in enumerate(rows, 1):
+        if name == "start":
+            continue
+        c = {k: sum(1 for f in fs if any(p.startswith(k) for p in f["problems"])) for k in total}
+        for k in total:
+            total[k] += c[k]
+        low = min((f["share"] for f in fs if f["share"] is not None), default=None)
+        lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / 60:.1f}-{(fs[-1]['f'] - first) / 60:.1f} s | "
+                     f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['jump']} | {c['verifier']} |")
+    # Jumps (the jump proof): each time both feet leave the ground for 8 frames or more, the landing after it. The GMB
+    # landing (gmb.io/jump: absorb with the knees and hips, the landing looks like the start position): the hips come down
+    # to between 0.65 and 0.92 of standing in the 0.5 s after touch-down. Over 0.92: a stiff landing; under 0.65: a collapse.
+    land = []
+    air = 0
+    for i, f in enumerate(frames):
+        down = [ft["down"] for ft in f["feet"].values()]
+        if down and not any(down):
+            air += 1
+            continue
+        if air >= 8:
+            after = [g for g in frames[i:i + 30] if g["share"] is not None]
+            low = min((g["share"] for g in after), default=None)
+            verdict = "no data" if low is None else "stiff" if low > 0.92 else "collapse" if low < 0.65 else "absorbed"
+            land.append((f, air, low, verdict))
+        air = 0
+    if land:
+        lines += ["", "## Landings", "", "| frame | time | part | in the air | lowest hips share after | verdict |", "|---|---|---|---|---|---|"]
+        for f, n, low, verdict in land:
+            lines.append(f"| {f['f']} | {(f['f'] - first) / 60:.2f} s | {f['part']} | {n} frames | {'' if low is None else f'{low:.2f}'} | {verdict} |")
+    lines += ["", f"Frames with a problem (after the start): squat {total['squat']}, sunk {total['sunk']}, jump {total['jump']}, verifier {total['verifier']}.", "",
+              "## Every problem", ""]
+    for f in frames:
+        if f["part"] != "start" and f["problems"]:
+            lines.append(f"- frame {f['f']} ({(f['f'] - first) / 60:.2f} s, {f['part']}): " + "; ".join(p[:160] for p in f["problems"]))
+    with open(os.path.join(out, "report.md"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return total
+
+
+def annotate(frames, folder, title):
+    from PIL import Image, ImageDraw
+    by = {f["f"]: f for f in frames}
+    first = frames[0]["f"] if frames else 0
+    shots = sorted(p for p in os.listdir(folder) if p.endswith(".png"))
+    # The screenshots are numbered by the game's frame (KHY_SHOTS); the trace has its own count:
+    # each picture gets the trace frame the log wrote last before it.
+    for name in shots:
+        n = int(os.path.splitext(name)[0])
+        f = by.get(SHOTS.get(n, -1))
+        im = Image.open(os.path.join(folder, name)).convert("RGB")
+        d = ImageDraw.Draw(im)
+        text = f"{title}  frame {n}"
+        if f:
+            text += f"  {(f['f'] - first) / 60:.2f} s  {f['part']}"
+        d.rectangle([0, 0, im.width, 18], fill=(0, 0, 0))
+        d.text((6, 3), text, fill=(255, 255, 255))
+        if f and f["problems"] and f["part"] != "start":
+            y = 22
+            for p in f["problems"][:4]:
+                d.text((6, y), p[:90], fill=(255, 60, 60))
+                y += 14
+        im.save(os.path.join(folder, name))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("log")
+    ap.add_argument("out")
+    ap.add_argument("--frames")
+    ap.add_argument("--title", default="")
+    a = ap.parse_args()
+    fr = parse(a.log)
+    if not fr:
+        print("no stair trace lines: run with KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1")
+        sys.exit(0)
+    st = check(fr)
+    t = write(fr, st, a.out)
+    if a.frames:
+        annotate(fr, a.frames, a.title)
+    print(f"{a.out}/report.md: squat {t['squat']}, sunk {t['sunk']}, jump {t['jump']}, verifier {t['verifier']} frames")

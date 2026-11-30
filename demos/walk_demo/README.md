@@ -64,7 +64,7 @@ KHY_OPTION_TOUR=1 KHY_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KHY_OPTION_TOUR=1` | starts with Autoplay on, with a camera per place that shows what the body does there (the mouse takes the camera back) |
 | `KHY_OPTION_RESETAT=<s>` | presses Reset once, that many seconds in (checks and videos of the reset) |
 | `KHY_OPTION_AUTOPLAYAT=<s>` | switches Autoplay once, as T does, that many seconds in |
-| `KHY_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light`; `stairsdown` (not on the route) goes down the stone stairs from the top |
+| `KHY_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light`; `stairsdown` (not on the route) goes down the stone stairs from the top; `stairsproof` walks and runs the stone stairs up and down with stops, turns about and quick pace changes, for `tools/anim_weight/stairs_proof.sh` (a video and a frame-by-frame report) |
 | `KHY_OPTION_CAMERA=follow` | with the tour: keep the gameplay camera |
 | `KHY_OPTION_RUN=1` | with the tour: jog instead of walk |
 | `KHY_OPTION_GESTURES=0` | the procedural layer off (the pause menu has the same switch) |

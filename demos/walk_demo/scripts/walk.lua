@@ -586,7 +586,63 @@ local function stand(s) return { wait = s } end
 local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
                    narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
                    run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8),
-                   stairsdown = Vec(0, TOP, -16.4) }
+                   stairsdown = Vec(0, TOP, -16.4), stairsproof = Vec(0, 0, -10.6), jumpproof = Vec(0, 0, -10.6) }
+-- START=stairsproof (Kees 2026-11-29, tools/anim_weight/stairs_proof.sh): the stone stairs walked and run up
+-- and down, with stops, turns about at the top and the bottom, and quick turns on the flight while the pace
+-- changes between a walk and a run. Each part logs "walk: proof <what>" as it starts, for the report.
+local PROOF_BOTTOM, PROOF_TOP = -10.6, -16.3
+local function proofWalk(z) return { walk = Vec(0, 0, z), slow = true } end
+local function proofRun(z) return { walk = Vec(0, 0, z), slow = false } end
+local function proofMark(what) return { mark = what } end
+local function stairsProofSteps()
+  return {
+    { station = "stairsproof" }, stand(1.0),
+    proofMark("walk up"), proofWalk(PROOF_TOP), proofMark("stand at the top"), stand(1.0),
+    proofMark("walk down"), proofWalk(PROOF_BOTTOM), proofMark("stand at the bottom"), stand(1.0),
+    proofMark("run up"), proofRun(PROOF_TOP), proofMark("stand at the top"), stand(1.0),
+    proofMark("run down"), proofRun(PROOF_BOTTOM), proofMark("stand at the bottom"), stand(1.0),
+    proofMark("walk up"), proofWalk(PROOF_TOP), proofMark("stand still"), stand(1.5),
+    proofMark("turn about at the top"), { face = Vec(0, TOP, -10) }, stand(0.5),
+    proofMark("walk down"), proofWalk(PROOF_BOTTOM),
+    proofMark("turn about at the bottom"), { face = Vec(0, 0, -20) }, stand(0.5),
+    proofMark("run up"), proofRun(PROOF_TOP),
+    proofMark("turn about at the top"), { face = Vec(0, TOP, -10) }, stand(0.5),
+    proofMark("run down"), proofRun(PROOF_BOTTOM),
+    proofMark("turn about at the bottom"), { face = Vec(0, 0, -20) }, stand(0.5),
+    proofMark("quick: run up halfway"), proofRun(-13.6),
+    proofMark("quick: turn, walk down"), proofWalk(-12.0),
+    proofMark("quick: turn, run up"), proofRun(-14.8),
+    proofMark("quick: turn, walk down"), proofWalk(-13.2),
+    proofMark("quick: turn, walk up"), proofWalk(PROOF_TOP),
+    proofMark("quick: turn, run down"), proofRun(-13.0),
+    proofMark("quick: turn, run up"), proofRun(-15.2),
+    proofMark("quick: turn, walk down"), proofWalk(PROOF_BOTTOM),
+    proofMark("stand at the bottom"), stand(1.5), proofMark("end"),
+  }
+end
+-- START=jumpproof (Kees 2026-11-30: "the jumping is still bad"; tools/anim_weight/stairs_proof.sh with
+-- KHY_PROOF_START=jumpproof): at the foot of the stone stairs, the three jumps (task 241: a tap skips, a standing hold
+-- squats, a running hold braces for a long jump) standing, walking and sprinting, a sprint's long jump onto the stairs
+-- and a jump down off them. A leap step presses jump (held `hold` seconds) `at` seconds after it starts, steering to
+-- `walk` (if any) the whole time, and lasts `wait` seconds.
+local function leap(hold, wait, to, at, pace)
+  return { leap = hold, wait = wait, to = to, at = at or 0, slow = pace == "walk", fast = pace == "sprint" }
+end
+local function jumpProofSteps()
+  return {
+    { station = "jumpproof" }, { face = Vec(0, 0, 0) }, stand(1.0),
+    proofMark("tap jump, standing"), leap(0, 1.6),
+    proofMark("squat jump, standing (held)"), leap(0.7, 2.4),
+    proofMark("walk, tap jump"), leap(0, 2.2, Vec(0, 0, -6.0), 0.8, "walk"),
+    proofMark("turn about"), { face = Vec(0, 0, -20) }, stand(0.6),
+    proofMark("sprint, long jump onto the stairs (held)"), leap(0.4, 2.2, Vec(0, 0, -12.4), 0.55, "sprint"),
+    proofMark("stand on the stairs"), stand(1.0),
+    proofMark("turn about on the stairs"), { face = Vec(0, 0, 0) }, stand(0.6),
+    proofMark("walk, jump down off the stairs"), leap(0, 2.2, Vec(0, 0, -8.0), 0.3, "walk"),
+    proofMark("run, tap jump"), leap(0, 2.0, Vec(0, 0, -3.0), 0.5, "run"),
+    proofMark("stand"), stand(1.2), proofMark("end"),
+  }
+end
 -- Task 122i: START=stairsdown is not on the route: from the top of the stone stairs, turn and go
 -- down them (the stair gait going down, for checks and videos; RUN=1 runs down).
 local function stairsDownSteps()
@@ -616,12 +672,13 @@ end
 local function stationAt(pos)
   local best, bestZ = "dunes", math.huge
   for name, at in pairs(STATIONS) do
-    if name ~= "stairsdown" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
+    if name ~= "stairsdown" and name ~= "stairsproof" and name ~= "jumpproof" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
   end
   return best
 end
 local function startTour(station, teleport)
-  tour = { i = 1, t = 0, started = khy.time(), steps = station == "stairsdown" and stairsDownSteps() or tourSteps() }
+  tour = { i = 1, t = 0, started = khy.time(), steps = station == "stairsdown" and stairsDownSteps() or station == "stairsproof" and stairsProofSteps()
+             or station == "jumpproof" and jumpProofSteps() or tourSteps() }
   for i, st in ipairs(tour.steps) do
     if st.station == station then
       tour.i = i
@@ -649,7 +706,7 @@ end
 local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
                 narrow = Vec(2.6, 0.9, -3.4), cave = Vec(0.6, 1.5, 2.6), gap = Vec(0.0, 1.9, 2.0), crawl = Vec(0.25, 0.62, 1.7),
                 run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2),
-                stairsdown = Vec(4.2, 1.2, -0.6) }
+                stairsdown = Vec(4.2, 1.2, -0.6), stairsproof = Vec(4.6, 1.3, 0.0), jumpproof = Vec(4.6, 1.3, 0.0) }
 -- Only the tour started with TOUR=1 (videos and checks) has them, and only until the player turns
 -- the camera (task 122g, Kees: "The camera in auto mode when it's walking, I cannot move the
 -- camera"): the first mouse or stick turn hands it back for good. Autoplay switched on in the game
@@ -838,6 +895,18 @@ hook.Add("Think", "walk.frame", function(dt)
       tour.station = s.station
       tour.i, tour.t = tour.i + 1, 0
       khy.log(string.format("walk: station %s at %.1f s", s.station, now - tour.started))
+    elseif s.mark then
+      khy.log(string.format("walk: proof %s at %.2f s", s.mark, now - tour.started))
+      tour.i, tour.t = tour.i + 1, 0
+    elseif s.leap then
+      if not s.pressed and tour.t >= s.at then
+        s.pressed = true
+        player.jump({ hold = s.leap })
+        khy.log(string.format("walk: proof jump pressed (held %.2f s) at %.2f s", s.leap, now - tour.started))
+      end
+      local to = s.to and Vec(s.to.x - pos.x, 0, s.to.z - pos.z)
+      if to and to:length() > 0.35 then player.steer(to:normalized(), { slow = s.slow, fast = s.fast }) else player.steer(nil) end
+      if tour.t >= s.wait then s.pressed = nil; tour.i, tour.t = tour.i + 1, 0 end
     elseif s.walk then
       local to = Vec(s.walk.x - pos.x, 0, s.walk.z - pos.z)
       if to:length() < 0.35 or tour.t > 25 then

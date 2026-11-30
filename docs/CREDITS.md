@@ -2254,6 +2254,15 @@ World space, no skeleton: CharacterIk turns its feet into the legs (and
 the hips over them). Pure CPU; tests/test_stair_gait.cpp.
 ```
 
+```text
+The body leads the steps (Kees 2026-11-29: "the body shift and weight determine the step, not the legs"): a step is
+due once the body's capture point (where it would have to stand to stop: speed x sqrt(hip height / g), Pratt et al.
+2006) reaches captureMargin m short of the standing foot.
+Negative: the capture point past the standing foot. At 0.05 m short of it the step came early enough to sit the hips
+down walking up from standing (8 hard frames in the motion suite, a balance loss on the walk up); at -0.3 the motion
+tests pass and the stairs proof has 868 squat frames (927 before the rework).
+```
+
 ## `engine/include/khy/SteamAudioSpatializer.h`
 
 ```text

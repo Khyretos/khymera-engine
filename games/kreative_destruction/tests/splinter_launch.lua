@@ -1,0 +1,58 @@
+-- splinter_launch.lua: the launch proof (Kees 2026-11-30: "hit like the side of the house a couple of times so the little
+-- splinters come out ... walk over them and you're going to see yourself being launched"). Run as nail_pull.lua (a scratch
+-- copy of the game with this file in scripts/) with KHY_OPTION_GIVE=sledge KHY_OPTION_SAVE=off KHY_CHARACTER_TRACE=1,
+-- --frames 900 (KHY_OPTION_SIDECAM=1: a side camera; --shots every 2 frames make the clip). He stands at the hut's front wall
+-- and swings the sledgehammer at it eight times, then walks along the wall over what fell, back, and across it again.
+-- TEST lines: the pieces loose near his feet, then per walk the highest he rose over where he started and his fastest
+-- climb; the engine's "character trace" lines (KHY_CHARACTER_TRACE) say, frame by frame, what he stood on and why he rose.
+local f, a = 0, nil
+local N = shared.nails
+local function pick()
+  local best
+  for _, n in ipairs(N.list) do
+    if n.out.z > 0.5 and n.pos.y > 1.0 and n.pos.y < 1.6 and not n.gone and (not best or math.abs(n.pos.x) < math.abs(best.pos.x)) then best = n end
+  end
+  return best
+end
+local startY, last, top, climb, part = 0, nil, 0, 0, "start"
+local function report()
+  if part ~= "start" then print(("TEST %s: highest %.2f m over the start, fastest climb %.2f m/s"):format(part, top, climb)) end
+end
+local function begin(name)
+  report()
+  part, top, climb = name, 0, 0
+  print("TEST part " .. name .. " at frame " .. f)
+end
+hook.Add("Think", "zz_launch", function()
+  f = f + 1
+  if f == 20 then shared.look.setHour(13) end
+  if f == 30 then
+    a = pick()
+    if not a then print("TEST no nail on the hut's front wall: nowhere to stand"); return end
+    player.teleport(Vec(a.pos.x, 0, a.pos.z + 1.2), Vec(0, 0, -1))
+    if khy.option("sidecam") then camera.hold(a.pos + Vec(3.5, 0.6, 2.5), a.pos + Vec(0, -0.6, 0.8), { blend = 0 }) end
+  end
+  if not a then return end
+  if f == 50 then begin("swings"); startY = player.position().y end
+  if f >= 60 and f <= 480 and (f - 60) % 50 == 0 then print(("TEST swing at frame %d: %s"):format(f, tostring(shared.tools.swing("side")))) end
+  -- What fell, and more: twelve splinters (60 x 10 x 4 cm, pine) dropped along his path by the wall, so every run walks
+  -- over loose pieces even when the hammer's hits broke little (the cloud build has no Synty hut model).
+  if f == 490 then
+    for i = 1, 12 do
+      local x = a.pos.x + 0.3 + (i % 6) * 0.45
+      local z = a.pos.z + 0.75 + (i > 6 and 0.4 or 0)
+      physics.box({ pos = Vec(x, 0.25 + 0.06 * i, z), size = Vec(0.6, 0.04, 0.1), density = 500, rot = Vec(0, 25 * i, 8 * (i % 3)) })
+    end
+    print("TEST dropped 12 splinters along the wall at frame " .. f)
+  end
+  if f == 540 then begin("walk along the wall"); player.steer(Vec(1, 0, 0)) end
+  if f == 640 then begin("walk back over the pieces"); player.steer(Vec(-1, 0, 0)) end
+  if f == 760 then begin("walk across them"); player.steer(Vec(0.6, 0, -0.8):normalized()) end
+  if f == 860 then player.steer(nil); begin("stand") end
+  if f == 899 then report() end
+  local p = player.position()
+  top = math.max(top, p.y - startY)
+  if last then climb = math.max(climb, (p.y - last.y) * 60) end
+  last = p
+  if f % 10 == 0 and f >= 50 then print(("TEST frame %d %s: at %.2f %.2f %.2f"):format(f, part, p.x, p.y, p.z)) end
+end)
