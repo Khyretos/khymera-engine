@@ -163,7 +163,7 @@ functions:
   returns: [{name: part, type: integer|nil, doc: "The part's index from 1, nil when the body isn't one of its"}]
   example: |
     local part = breakable.partOf(hut, hit.body, hit.pos)
-- name: freeze
+- name: sleep
   tip: Puts every piece of a breakable to sleep where it lies now (a wreck kept as it settled).
   doc: |
     Every body of it, and of the crumbs made from it, stops and sleeps now. Nothing moves until something
@@ -172,7 +172,7 @@ functions:
   - {name: id, type: Handle, doc: "From breakable.box or breakable.structure"}
   returns: [{name: n, type: integer, doc: "How many bodies it stopped"}]
   example: |
-    breakable.freeze(house)
+    breakable.sleep(house)
 - name: structure
   tip: Boxes that carry their own weight; knock out a column and what it held comes down.
   doc: |
