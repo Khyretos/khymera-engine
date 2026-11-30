@@ -3,6 +3,7 @@
 #include "khy/BodyShape.h"
 #include "khy/Equipment.h"
 #include "khy/Interactions.h"
+#include "khy/RiderPose.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <filesystem>
+#include <map>
 #include <utility>
 
 // Body awareness and equipment on the UAL mannequin (CC0, shipped in
@@ -460,4 +462,61 @@ TEST(Equipment, EditorGripChoicesReachTheGrip) {
     ASSERT_EQ(g.boxes.size(), 1u);
     EXPECT_FLOAT_EQ(g.boxes[0].centre.y, 0.1f);
     EXPECT_FLOAT_EQ(g.boxes[0].half.z, 0.01f);
+}
+
+// Make interaction's hands (Kees 2026-11-30: the fingers a best guess, flush on the handle): a body standing at a
+// wheelbarrow-like handle lies its palm on it, the handle along the palm, and the fingers close round it without going in.
+TEST(RiderPose, AHandClosesOnATurnedGrabShape) {
+    NEED_UAL();
+    // At the hanging hands' height, and lower (a wheelbarrow's handles resting on its legs: the knees bend).
+    for (const float height : { 0.85f, 0.6f }) {
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"barrow": {"shapes": [
+        {"name": "stand", "kind": "use", "pos": [0, 0, -1.15]},
+        {"name": "hand_l", "kind": "grab", "pos": [0.24, 0.85, -1.05], "rot": [0, 90, 90], "half": [0.02, 0.08, 0.02]},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.24, 0.85, -1.05], "rot": [0, -90, 90], "half": [0.02, 0.08, 0.02]}]}})",
+                                        all, &why))
+        << why;
+    for (khy::interact::Shape& shape : all["barrow"].shapes)
+        if (shape.name != "stand") shape.position.y = height;
+    const khy::VehicleRiderPoints points = khy::riderPoints(glm::mat4(1.0f), &all["barrow"], {});
+    ASSERT_TRUE(points.handTurned[0] && points.handTurned[1]);
+    const khy::RiderRig rig(ual(), "", true);
+    const glm::mat4 inBody = glm::inverse(rig.place(points));
+    const std::vector<glm::mat4> w = rig.bones(points);
+    for (int s = 0; s < 2; ++s) {
+        const khy::HandRig h = khy::makeHandRig(ual(), s == 0);
+        const glm::vec3 grip = glm::vec3(inBody * glm::vec4(points.hand[s], 1.0f));
+        const glm::vec3 axis = glm::normalize(glm::mat3(inBody) * points.handFrame[s][1]);
+        const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
+        // The palm on the handle's skin, the handle along it.
+        const glm::vec3 off = glm::vec3(palm[3]) - grip;
+        const float across = glm::length(off - axis * glm::dot(off, axis));
+        EXPECT_NEAR(across, 0.02f, 0.01f) << "side " << s << " height " << height;
+        EXPECT_GT(std::abs(glm::dot(glm::normalize(glm::vec3(palm[1])), axis)), 0.9f) << "side " << s;
+        {
+            const glm::vec3 toAxis = -(off - axis * glm::dot(off, axis));
+            EXPECT_GT(glm::dot(glm::normalize(glm::vec3(palm[2])), glm::normalize(toAxis)), 0.8f) << "side " << s << ": the palm faces the handle";
+        }
+        const khy::Capsule handle{ grip - axis * 0.08f, grip + axis * 0.08f, 0.02f };
+        for (int f = 0; f < 4; ++f) {
+            const glm::vec3 a = pos(w, h.finger[f][0]), b = pos(w, h.finger[f][1]), c = pos(w, h.finger[f][2]);
+            for (const auto& [p0, p1] : { std::pair{ a, b }, std::pair{ b, c } }) {
+                glm::vec3 d;
+                EXPECT_LT(khy::capsuleOverlap({ p0, p1, h.fingerRadius }, handle, d), 0.004f) << "side " << s << " finger " << f << " height " << height;
+            }
+            // Closed round it: the last joint near the handle, not out in the air.
+            const glm::vec3 toC = c - grip;
+            EXPECT_LT(glm::length(toC - axis * glm::dot(toC, axis)), 0.02f + 0.035f) << "side " << s << " finger " << f;
+        }
+    }
+    // The feet stay on the ground.
+    for (const char* foot : { "foot_l", "foot_r" }) {
+        const int b = ual().findBone(foot);
+        ASSERT_GE(b, 0) << foot;
+        const glm::vec3 at = pos(w, b);
+        EXPECT_LT(std::abs(at.y), 0.2f) << foot << " height " << height;
+    }
+    }
 }

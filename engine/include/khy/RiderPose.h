@@ -2,6 +2,7 @@
 
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
+#include "khy/Equipment.h"
 #include "khy/Interactions.h"
 #include "khy/ModelAsset.h"
 #include "khy/Vehicle.h"
@@ -58,10 +59,13 @@ private:
     std::string m_clipName;
     bool m_standing = false;
     TwoBoneChain m_arm[2], m_leg[2];
+    HumanArm m_humanArm[2]; // the arms that reach a turned handle
+    HandRig m_hand[2]; // closed on the hands' handles (VehicleRiderPoints::handRadius)
     // From the skeleton: the bones joining the hips to the shoulders (hips first), leant forward when the grips are out
     // of reach, and the neck above them that keeps the head up.
     std::vector<int> m_spine;
     int m_neck = -1;
+    int m_pelvis = -1; // lowered (the knees bending) for a standing body's low grips
     bool m_turn = false;          // the model faces -Z: turned round on the seat
     glm::vec3 m_hips{0.0f, 0.5f, 0.0f}; // the clip's hips from the model's origin
 };

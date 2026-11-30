@@ -174,6 +174,8 @@ std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts) 
     const glm::vec3 middle = bike ? hold : glm::vec3(seat.x, hold.y, hold.z); // a driver's wheel is in front of them
     add("hand_l", interact::ShapeKind::Grab, middle + glm::vec3(reach, 0.0f, 0.0f), { 0.02f, 0.06f, 0.02f });
     add("hand_r", interact::ShapeKind::Grab, middle - glm::vec3(reach, 0.0f, 0.0f), { 0.02f, 0.06f, 0.02f });
+    // The grips run across (y along X) and the palms come from above and behind (+z up and back), so the hands lie on them.
+    for (size_t k = out.size() - 2; k < out.size(); ++k) out[k].rotationDegrees = { -135.0f, 0.0f, 90.0f };
     float low = parts.boundsMin.y;
     for (const glm::vec3& c : parts.centres) low = std::max(low, c.y);
     const glm::vec3 feet = bike ? glm::vec3(0.0f, low, seat.z + 0.2f) : glm::vec3(seat.x, parts.boundsMin.y + 0.05f, seat.z + 0.55f);
