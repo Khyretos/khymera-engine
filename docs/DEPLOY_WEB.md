@@ -38,7 +38,9 @@ tools/website/web-demos/smoke.sh physics_demo water_demo
 Each demo is packed, served with the site's own nginx rules and started in Firefox. `$WORK/results/smoke.jsonl` has a
 line per demo (state, frames drawn, errors); the pictures are in `$WORK/results/smoke/`. `SMOKE=phone` in front
 runs the same as a phone held sideways, in Chromium with touch (`results/phone.jsonl`, `results/phone/`): it says
-whether a demo starts and takes a finger, not how fast it runs or whether a real phone has the memory. A demo that stops:
+whether a demo starts and takes a finger, not how fast it runs or whether a real phone has the memory. `SMOKE=deep`
+plays each one in Firefox for a couple of minutes (menus, walking, actions, scenes, pause) to find crashes past the
+start (`results/deep.jsonl`). A demo that stops:
 `tools/website/web-demos/trace.sh crowd_demo` relinks it with function names and prints the error's stack.
 
 Only offer a demo on the site when this shows it running **and** its picture shows the game. Then write

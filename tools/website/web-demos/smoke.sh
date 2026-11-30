@@ -2,6 +2,7 @@
 # smoke.sh TARGET...: pack each export into a copy of the site's web root, serve it with the site's rules and start
 # each demo in Firefox. One JSON line per demo in $WORK/results/smoke.jsonl, screenshots in $WORK/results/smoke/.
 # SMOKE=phone: as a phone in Chromium (phone.js; results/phone.jsonl and results/phone/).
+# SMOKE=deep: played for a while, looking for crashes (deep.js; results/deep.jsonl and results/deep/).
 . "$(dirname "$0")/common.sh"
 SMOKE=${SMOKE:-smoke}
 ROOT=$WORK/$SMOKE-root; rm -rf "$ROOT"; mkdir -p "$ROOT/play/game/all" "$WORK/results"; chmod 777 "$WORK/results"
