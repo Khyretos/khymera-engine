@@ -149,6 +149,7 @@ function shared.modularShedParts()
   -- face lies on ours, its hinges and handle land on our door.
   local face = dz + T
   local shedAt = Vec(0, 1.39, face - 1.186)
+  shared.shedSyntyAt = shedAt -- (tests: where the whole Synty shed would stand, to compare the two)
   local function cutOut(lo, hi, material, joins)
     local size = Vec(math.max(hi.x - lo.x, 0.05), math.max(hi.y - lo.y, 0.05), math.max(hi.z - lo.z, 0.05))
     local c = Vec((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, face + size.z / 2)
