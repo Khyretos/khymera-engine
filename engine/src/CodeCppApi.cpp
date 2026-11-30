@@ -12888,6 +12888,7 @@ constexpr ApiEntry kEntries[] = {
     { "studioBoneGizmo", "bool studioBoneGizmo(uint32_t instance, GizmoTarget& out)", "The gizmo on a picked \"bone:<bone>\" shape of the thing being posed on (false for any other shape).", "khy/modules/EditorModule.h" },
     { "studioBoneList", "void studioBoneList()", "", "khy/modules/EditorModule.h" },
     { "studioClear", "void studioClear()", "Takes the copy off the stage (and shows what Isolate hid).", "khy/modules/EditorModule.h" },
+    { "studioClearView", "void studioClearView(const glm::vec3& lo, const glm::vec3& hi)", "framed but a wall in the way: go round it", "khy/modules/EditorModule.h" },
     { "studioClipHandles", "void studioClipHandles(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect, float grab)", "While a clip plays: the bone handles; a click hands the copy to the Clip Viewer at that moment and bone.", "khy/modules/EditorModule.h" },
     { "studioCopyStays", "static bool studioCopyStays(bool editorOpen, bool gameInput) { return editorOpen && !gameInput; }", "Whether the Animation Studio's stage copy may stay in the scene: only while editing.", "khy/modules/EditorModule.h" },
     { "studioDropTrialBone", "void studioDropTrialBone()", "a picked bone never turned: its gizmo handle taken away again, no change                // by the bone itself: what a click or the Bones list picks", "khy/modules/EditorModule.h" },
