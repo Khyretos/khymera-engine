@@ -1291,6 +1291,10 @@ void Application::run() {
         if (m_intro.leftover(e)) return; // the end of the press that skipped the intro
         InputEvent in;
         const bool mapped = toInputEvent(e, in);
+        // A controller, keyboard or mouse coming or going has no InputEvent (a game never hears it), so no module passes
+        // it on: the input devices take it here. Without this a pad plugged in after the start was never opened.
+        if (!mapped)
+            if (auto* input = getModule<InputModule>()) input->devices().handleEvent(e);
         m_dispatching = &e;
         m_dispatchingIn = mapped ? &in : nullptr;
         if (mapped)

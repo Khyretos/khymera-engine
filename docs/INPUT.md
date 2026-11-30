@@ -527,8 +527,9 @@ SDL's lock for pads. A press is at most ~2 ms old when the frame reads it.
 
 A web export reads controllers through the browser's Gamepad API (SDL's Emscripten driver).
 
-- A browser shows a pad only after one of its buttons has been pressed on the page. The engine starts the joystick
-  subsystem on the main thread there (no early start), so it hears about the pad when it appears.
+- A browser shows a pad only after one of its buttons has been pressed on the page, so it always arrives after the
+  start, like a pad plugged in late. The engine starts the joystick subsystem on the main thread there (no early
+  start), so it hears about the pad.
 - A pad the browser arranges the standard way (Xbox, PlayStation, 8BitDo in X-input mode) works as it is. One it does
   not (`mapping` empty: 8BitDo in D-input mode, some Bluetooth, raw PlayStation or DirectInput pads) gets a layout
   from its maker and what it reports: `engine/src/backends/sdl/WebPads.cpp`. The log names the pad and the mapping it

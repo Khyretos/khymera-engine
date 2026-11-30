@@ -12999,8 +12999,8 @@
     "iframe"
    ],
    "what": "No controller worked in any browser demo, and keys were not read until the game was clicked.",
-   "why": "The early input start ran SDL's joystick subsystem on a worker; browsers tell only that thread about pads, and it had finished. A pad appears only after a button press, so none was ever seen. Raw pads would also have had scrambled buttons, and a framed game had no keyboard focus.",
-   "how": "No early start on the web; allow pad events without window focus there; give pads whose mapping is not 'standard' a layout by shape and maker (WebPads); focus the demo page's game frame when it loads.",
+   "why": "A device coming or going has no InputEvent, so since the InputEvent change no module passed it to the input devices: only pads present at the start were opened, and a browser shows a pad later. The web start also ran on a worker, raw pads had scrambled buttons, and a framed game had no keyboard focus.",
+   "how": "The application hands unmapped events to the input devices; no early start on the web; allow pad events without window focus there; give pads whose mapping is not 'standard' a layout by shape and maker (WebPads); focus the demo page's game frame when it loads.",
    "purpose": "Any game exported for the web.",
    "settings": [
     {
@@ -13012,7 +13012,7 @@
    ],
    "proof": [],
    "path": "platforms/no-controller-in-the-browser.md",
-   "words": 177
+   "words": 226
   },
   {
    "id": "platforms/openxr-headless-monado",

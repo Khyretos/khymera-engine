@@ -327,9 +327,9 @@ void releaseEarlyHandles(EarlyStart& e) {
 
 void InputDevices::startEarly(const Options& options) {
 #ifdef __EMSCRIPTEN__
-    // Never on a worker in a browser: SDL asks to be told about pads by the thread that starts it, and a worker that
-    // has finished is told nothing. A browser shows a pad only once a button on it is pressed, after the start, so
-    // every controller stayed unseen.
+    // Never on a worker in a browser: the browser tells the thread that starts the joystick subsystem about pads (the
+    // HTML5 callbacks run on the registering thread), and this one is gone once it has started them. A browser shows a
+    // pad only after a button on it is pressed, so always later.
     (void)options;
     return;
 #endif
