@@ -24,6 +24,7 @@
 #include "khy/RigidWorld.h"
 #include "khy/SphereImpostors.h"
 #include "khy/VrmSprings.h"
+#include "khy/modules/InputModule.h"
 #include "khy/modules/OrbitCameraModule.h"
 #include "khy/modules/UiModule.h"
 
@@ -253,6 +254,8 @@ void CharacterCreatorModule::init(Application& app) {
     m_orbit = app.getModule<OrbitCameraModule>();
     if (!m_ui || !m_ui->running() || !m_models)
         throw std::runtime_error("CharacterCreatorModule needs a UiModule and a ModelModule added before it");
+    // The creator's own buttons and sliders take the fingers: no game stick or buttons over them.
+    if (InputModule* input = app.getModule<InputModule>()) input->addTouchHider([this] { return m_open; });
 
     const char* base = khy::runtimeBasePath();
     std::vector<std::string> searched;

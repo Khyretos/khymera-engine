@@ -45,7 +45,8 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
           await shot("");
           // A longer title puts Play lower: tap downwards until the menu is gone.
           const menu = () => lines.some((l) => l.includes("menu shown")), played = () => lines.some((l) => l.includes("menu hidden"));
-          for (const y of [ty, ty + 0.03, ty + 0.09]) {
+          // Twice at the first place: some games ask "which game?" after Play.
+          for (const y of [ty, ty, ty + 0.03, ty + 0.09]) {
             await page.touchscreen.tap(size.width * tx, size.height * y);
             await page.waitForTimeout(4000);
             if (!menu() || played()) break;
