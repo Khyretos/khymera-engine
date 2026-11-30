@@ -1,7 +1,8 @@
 -- meteor_house.lua: the lived-in house next to the shed that "a meteorite came down on" (Kees 2026-11-30, KD tutorial):
 -- a whole Synty house from the POLYGON_Town modular kit (outer walls with windows and a front door, inner walls, floors,
 -- ceilings, the roof) with its furniture, fully breakable piece by piece, then smashed at the start by simulating a big
--- hard ball coming down on it, frozen as found: barely standing, broken parts, debris, scorch marks, and no rock (it is
+-- hard ball coming in low through its side wall (Kees 2026-11-30 22:02), frozen as found: broken parts, debris,
+-- scorch marks round the hole (burn.lua then sets the wreck burning a while), and no rock (it is
 -- gone). Needs the POLYGON_Town pack (it replaced wreck.lua's hand-made brick house, 2026-11-30).
 --
 -- Every module is placed as Synty's kit places it: each model keeps its own pivot (its bounds in its own space), so a
@@ -47,9 +48,13 @@ B.meteorHouse = B.meteorHouse or {
   -- depth from the middle), a crush every `step` m of the way (`reach` m round it, `crush` N s, pieces pushed `push`
   -- m/s), so it cuts the same tunnel at any frame rate. Then the wreck settles `settle` s, the stone is taken away and
   -- the wreck is put to sleep and held asleep `hold` s. `wait`: s after the house is built (it takes hits after 1 s).
-  ball = { radius = 0.55, from = 30, speed = 60, x = 0.12, z = -0.05, step = 0.5, reach = 1.5, crush = 140000, push = 6,
+  -- Kees 2026-11-30 22:02 ("the meteorite falling right in the side of the house and charring part of the house"):
+  -- it comes in low (`approach`: the way back up its line, x across, y up, z deep) through the side wall and ends on
+  -- the floor inside near that wall (x, z).
+  ball = { radius = 0.55, from = 30, speed = 60, x = -0.15, z = 0.0, approach = Vec(-1, 0.42, 0.18),
+           step = 0.5, reach = 1.5, crush = 140000, push = 6,
            wait = 1.5, settle = 4.0, hold = 3, density = 8000 },
-  scorch = { count = 9, radius = 2.6 },
+  scorch = { count = 9, radius = 2.6, wall = 7 }, -- wall: burn marks round the hole it made in the side wall
   -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
   -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
   verge = { width = 0.28, thick = 0.22 },
@@ -318,7 +323,7 @@ if khy.option("meteor") == "off" then return end
 local Bl = H.ball
 local w, d = H.cols * H.grid, H.rows * H.grid
 local land = origin + Vec(Bl.x * w, 0, Bl.z * d)
-local from = land + Vec(-0.35, 1, 0.25) * Bl.from
+local from = land + (Bl.approach or Vec(-0.35, 1, 0.25)):normalized() * Bl.from
 local dir = (land - from) / math.max((land - from):length(), 1e-3)
 local stop = land + Vec(0, Bl.radius + 0.05, 0) -- where it ends: on the floor inside
 local start = stop - dir * Bl.from
@@ -388,6 +393,20 @@ hook.Add("Think", "meteorHouse.smash", function()
       local on = hit and hit.pos or Vec(p.x, origin.y + 0.02, p.z)
       decal.place("scorch", on, { size = 0.8 + rnd() * 1.2, angle = rnd() * 6.28, normal = hit and hit.normal or Vec(0, 1, 0),
                                   color = Vec(0.25, 0.22, 0.2), opacity = 0.85 })
+    end
+  end
+  -- the side wall it came through: burn marks round the hole, on its outside face (rays back along its line, spread)
+  if decal and decal.place and H.scorch.wall then
+    local side = Vec(-dir.z, 0, dir.x):normalized()
+    local seed2 = 5
+    local function rnd2() seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return seed2 / 2147483648 end
+    for _ = 1, H.scorch.wall do
+      local off = side * ((rnd2() - 0.5) * 3.2) + Vec(0, (rnd2() - 0.4) * 2.2, 0)
+      local hit = physics.raycast(at - dir * 6 + off, dir, 7)
+      if hit and hit.normal:dot(dir) < -0.2 then
+        decal.place("scorch", hit.pos, { size = 0.9 + rnd2() * 1.3, angle = rnd2() * 6.28, normal = hit.normal, depth = 0.6,
+                                         color = Vec(0.18, 0.15, 0.13), opacity = 0.9 })
+      end
     end
   end
   -- (burn.lua starts its own smoke with the fire and puts it out again; KHY_OPTION_BURN=off keeps this one running)
