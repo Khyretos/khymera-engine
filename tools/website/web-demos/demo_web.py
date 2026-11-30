@@ -17,7 +17,7 @@ TARGETS = {'template': 'starter_game', 'showcase': 'khy_demo'}
 NOTES = {
     'template': 'In the browser this page runs the playground: the starter player with every move.',
     'crowd-demo': 'The town takes a minute or more to appear, and is smaller than on a PC.',
-    'farm-demo': 'Its animals are made of blocks here and the field is bare.',
+    'farm-demo': 'The field is bare here, and the dog and the fox are made of blocks.',
     'unity-import-demo': 'It imports paid Unity Asset Store packs, which stay out: only the mannequin and an explanation show.',
     'retarget-proof': 'Only the free animation library is here, so there is one figure to compare.',
     'first-lua-game': 'To start a round, press E at the green stand in front of you (on a phone, tap the button there).',

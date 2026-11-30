@@ -372,9 +372,10 @@ What happens when a pack is missing:
 - **No POLYGON Dogs:** the dog and the fox are made of blocks
   (`blockAnimal` in `FarmModule.cpp`). A missing clip file logs a warning and
   that clip is skipped.
-- **No Quaternius animals:** the livestock are made of blocks too, without
-  clips.
-- **No packs at all** (a web build): grass, and block animals living on it.
+- **No Quaternius pack:** the demo brings its own copies of the four
+  (`assets/animals/quaternius`, CC0).
+- **No packs at all** (a web build): grass, with those animals living on it;
+  the dog and the fox are made of blocks.
 
 ## Make a game like this
 

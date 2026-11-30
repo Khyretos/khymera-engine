@@ -384,10 +384,18 @@ bool FarmModule::packLook(const std::string& species, Look& look) {
     for (const Spec& s : specs) {
         if (species != s.species) continue;
         const khy::CatalogAsset* asset = m_catalog.find(s.asset);
-        if (!asset) return false;
-        khy::ModelLoadOptions opts = khy::packLoadOptions(m_catalog, *asset);
+        khy::ModelLoadOptions opts = asset ? khy::packLoadOptions(m_catalog, *asset) : khy::ModelLoadOptions{};
         opts.loadAnimations = true;
-        look.model = m_models->load(asset->path, opts);
+        // Without the pack: the same CC0 animals, which come with the demo (assets/animals/quaternius).
+        std::string path = asset ? asset->path : std::string();
+        if (path.empty()) {
+            const char* base = khy::runtimeBasePath();
+            const std::string folder = khy::findAssetFolder("assets/animals", {}, base ? base : "");
+            if (!folder.empty()) path = folder + "/quaternius/" + s.asset + ".fbx";
+            std::error_code missing;
+            if (path.empty() || !fs::is_regular_file(path, missing)) return false;
+        }
+        look.model = m_models->load(path, opts);
         if (!look.model) return false;
         look.scale = s.scale; // Quaternius' animals are made a few metres tall
         return true;
