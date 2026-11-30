@@ -15,7 +15,7 @@ namespace khy {
 
 namespace {
 
-constexpr char kMagic[8] = { 'K', 'K', 'H', 'P', 'A', 'C', 'K', '1' };
+constexpr char kMagic[8] = { 'K', 'H', 'Y', 'H', 'P', 'A', 'K', '1' };
 constexpr uint32_t kVersion = 1;
 constexpr float kToMetres = 0.1f;      // MakeHuman works in decimetres
 constexpr float kTargetStep = 0.001f;  // cook_human.py's STEP, in decimetres

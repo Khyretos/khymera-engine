@@ -63,8 +63,8 @@ void unregisterHost(ENetHost* host) {
 
 // Discovery datagrams. 8-byte magics; see the class comment for why an
 // ENet host can't mistake them for its own packets.
-constexpr char kQuery[8] = { 'K', 'K', 'E', '?', 'l', 'a', 'n', '1' };
-constexpr char kAnswer[8] = { 'K', 'K', 'E', '!', 'l', 'a', 'n', '1' };
+constexpr char kQuery[8] = { 'K', 'H', 'Y', '?', 'l', 'a', 'n', '1' };
+constexpr char kAnswer[8] = { 'K', 'H', 'Y', '!', 'l', 'a', 'n', '1' };
 constexpr size_t kMaxInfo = 200;
 
 PeerId peerId(const ENetPeer* p) { return static_cast<PeerId>(reinterpret_cast<uintptr_t>(p->data)); }

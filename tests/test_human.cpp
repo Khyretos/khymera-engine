@@ -67,7 +67,7 @@ TEST(HumanPack, RejectsWhatIsNotAPack) {
     EXPECT_THROW(khy::HumanPack::parse({}, "empty"), std::runtime_error);
     std::vector<uint8_t> junk(64, 7);
     EXPECT_THROW(khy::HumanPack::parse(junk, "junk"), std::runtime_error);
-    std::vector<uint8_t> cut = { 'K', 'K', 'H', 'P', 'A', 'C', 'K', '1', 1, 0, 0, 0, 3, 0, 0, 0, 'M', 'E', 'T', 'A', 99, 0, 0, 0 };
+    std::vector<uint8_t> cut = { 'K', 'H', 'Y', 'H', 'P', 'A', 'K', '1', 1, 0, 0, 0, 3, 0, 0, 0, 'M', 'E', 'T', 'A', 99, 0, 0, 0 };
     EXPECT_THROW(khy::HumanPack::parse(cut, "cut"), std::runtime_error);
 }
 

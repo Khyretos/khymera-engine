@@ -17,7 +17,7 @@ namespace khy::pipelinecache {
 
 namespace {
 
-constexpr char kMagic[8] = { 'K', 'K', 'E', 'P', 'S', 'O', '0', '1' };
+constexpr char kMagic[8] = { 'K', 'H', 'Y', 'P', 'S', 'O', '0', '1' };
 constexpr size_t kHeader = sizeof kMagic + 2 * sizeof(uint64_t); // magic, size, hash
 // The driver's own header (VkPipelineCacheHeaderVersionOne): size, version,
 // vendor, device, then the pipeline cache UUID.
