@@ -447,3 +447,15 @@ TEST(ObjectPose, AKeyTurnsAPartAboutItsPivotAndTheWholeAboutItsOwn) {
     EXPECT_NEAR(pos[0][7].x, -1.0f, 1e-5f);
     EXPECT_NEAR(pos[0][7].y, 0.5f, 1e-5f);
 }
+
+TEST(Interactions, AHoldPoseIsKeptWithTheThing) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({ "hammer": { "still": ["upperarm_r"], "hold_pose": { "upperarm_r": [0, 0, -12], "hand_r": [5, 0, 0] } } })", all, &why)) << why;
+    ASSERT_EQ(all["hammer"].holdPose.size(), 2u);
+    EXPECT_NEAR(all["hammer"].holdPose["upperarm_r"].z, -12.0f, 1e-5f);
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    EXPECT_NEAR(again["hammer"].holdPose["hand_r"].x, 5.0f, 1e-5f);
+    EXPECT_FALSE(interact::fromJson(R"({ "a": { "hold_pose": { "hand_r": [1, 2] } } })", all, &why));
+}

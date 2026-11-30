@@ -183,6 +183,10 @@ struct Entry {
     // arm fling about): they keep the holder's standing pose instead of the walk's and run's swing. Bone names as the
     // rig names them (any spelling canonicalBoneName matches). Set in the editor (Animation Studio, Hold).
     std::vector<std::string> stillBones;
+    // The holder's arm as it holds this (Kees 2026-11-30: "edit the hammer's idle in the pose editor"): per bone (any
+    // spelling boneOfKey reads), a turn in degrees (pitch, yaw, roll) on top of how the body holds it, in the bone's own
+    // axes. The Animation Studio's Hold in hand sets them; the game's player turns the bones the same. "hold_pose".
+    std::map<std::string, glm::vec3> holdPose;
     std::vector<Part> parts;          // the Animations screen's marks ("parts")
     std::vector<ObjectAnim> anims;    // its object animations ("anims")
     // The mark on mesh part `mesh`, or null when it has none.
@@ -195,7 +199,7 @@ struct Entry {
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && parts.empty() && anims.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && parts.empty() && anims.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

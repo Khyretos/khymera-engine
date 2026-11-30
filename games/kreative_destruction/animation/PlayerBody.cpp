@@ -147,6 +147,7 @@ struct PlayerBody::Held {
     // The pose those bones keep: the body's own as it last stood still holding it (the carry's arm, hanging), taken after the
     // hold and the gestures. Empty until it has stood once with it: the hold alone moves the arm until then.
     khy::Pose standing;
+    std::map<std::string, glm::vec3> holdPose; // the arm as posed for it in the Animation Studio (interactions.json "hold_pose")
     float stillW = 0.0f; // 0 standing (the hold's own arm) .. 1 moving (the kept pose), eased so stopping does not pop
     float swing = 0.0f;  // degrees the holding arm is swung out from the body now (eased toward what keeps the thing clear)
     float swingVel = 0.0f; // and how fast it moves (deg/s): a critically damped spring, so it never ticks
@@ -1737,6 +1738,7 @@ void PlayerBody::hold(khy::ModelModule::ModelId model, const glm::mat4& grip, fl
     // entry in interactions.json has any (Assets view, "Where a hand holds it").
     if (interaction) khy::applyInteractionGrip(*interaction, g);
     m_held->still = interaction ? interaction->stillBones : std::vector<std::string>{};
+    m_held->holdPose = interaction ? interaction->holdPose : std::map<std::string, glm::vec3>{};
     m_held->item = khy::Equippable{};
     m_held->item.name = "held";
     m_held->item.slots = khy::slotBit(holdSlot());
@@ -3068,6 +3070,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         if (!m_held->standing.empty() && m_held->stillW > 0.0f) {
             const float w = m_held->stillW * m_held->stillW * (3.0f - 2.0f * m_held->stillW);
             khy::holdBonesStill(m_rig, pose, m_held->standing, m_held->still, w);
+            khy::turnBones(m_rig, pose, m_held->holdPose); // the arm as posed for this thing (Animation Studio > Hold in hand)
             const int side = m_holdSide == 0 ? 0 : 1;
             if (m_armBones[side][0] == -2) {
                 m_armBones[side][0] = boneNamed(m_rig, side == 0 ? "upperarm_l" : "upperarm_r");
@@ -3099,6 +3102,8 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                 m_held->swing = std::clamp(m_held->swing + m_held->swingVel * h, 0.0f, 40.0f);
                 khy::swingArmOut(m_rig, pose, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), m_held->swing * w);
             }
+        } else {
+            khy::turnBones(m_rig, pose, m_held->holdPose); // standing: the hold's arm, posed as set for this thing
         }
     } else if (m_held->model) {
         m_held->stillW = 0.0f;

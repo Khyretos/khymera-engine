@@ -1559,7 +1559,7 @@ void EditorModule::studioHoldStill(const AnimationSet& set) {
     StudioState& s = studio();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const interact::Entry* e = scripts ? scripts->interactionsOf(s.holding) : nullptr;
-    if (!e || e->stillBones.empty() || !s.rig) return;
+    if (!e || (e->stillBones.empty() && e->holdPose.empty()) || !s.rig) return;
     if (s.standFor != s.rig.get()) {
         s.standFor = s.rig.get();
         s.standPose.clear();
@@ -1573,6 +1573,7 @@ void EditorModule::studioHoldStill(const AnimationSet& set) {
     Pose pose;
     set.sample(s.clip, s.time, s.loop, pose);
     holdBonesStill(*s.rig, pose, s.standPose, e->stillBones);
+    turnBones(*s.rig, pose, e->holdPose); // the arm as you posed it for this thing
     std::vector<glm::mat4> locals;
     poseToLocals(pose, locals);
     s.bones = editor::modelSpaceBones(*s.rig, locals);
@@ -1650,6 +1651,58 @@ void EditorModule::studioHoldSection() {
     }
     gui::endChild();
     gui::textDisabled("Ticked bones keep still; their children follow (a still forearm carries the hand). Save interactions keeps the list.");
+
+    // The arm's pose while it holds this (Kees 2026-11-30: "edit the hammer's idle in the pose editor"): each still bone
+    // (and any bone already turned) gets a turn of its own, on top of how the body holds it, kept with the thing.
+    ui::heading(tb::Rotate, "Arm pose while held");
+    ui::explain("Arm pose while held", "Turn the holding arm's bones to the pose you want for this thing: pitch, yaw and roll in degrees, in "
+                                       "each bone's own axes, on top of how the body holds it. Drag a number, or Ctrl+click it to type. The copy "
+                                       "shows it at once (Show still bones kept still on); the game's player holds it the same way. Ctrl+Z "
+                                       "takes a drag back; Save interactions keeps it.");
+    had = scripts->interactionsOf(s.holding, &key);
+    std::vector<std::string> rows = had ? had->stillBones : std::vector<std::string>{};
+    if (had)
+        for (const auto& [bone, turn] : had->holdPose)
+            if (std::find(rows.begin(), rows.end(), bone) == rows.end()) rows.push_back(bone);
+    if (rows.empty()) gui::textDisabled("Tick a bone above (upperarm_r, lowerarm_r, hand_r) to pose it here.");
+    static bool dragging = false;
+    static std::string dragKey;
+    static interact::Entry dragBefore;
+    for (const std::string& bone : rows) {
+        gui::pushId(bone.c_str());
+        glm::vec3 turn(0.0f);
+        if (had)
+            if (const auto it = had->holdPose.find(bone); it != had->holdPose.end()) turn = it->second;
+        gui::text("%s", bone.c_str());
+        gui::sameLine(fs * 7.0f);
+        gui::setNextItemWidth(-fs * 2.2f);
+        if (gui::dragFloat3("##turn", &turn.x, 0.5f, -180.0f, 180.0f, "%.1f deg")) {
+            interact::Entry next = had ? *had : interact::Entry{};
+            if (turn == glm::vec3(0.0f)) next.holdPose.erase(bone);
+            else next.holdPose[bone] = turn;
+            if (!dragging) {
+                dragging = true;
+                dragKey = key;
+                dragBefore = had ? *had : interact::Entry{};
+            }
+            scripts->interactions().put(key, next);
+            m_interactDirty = true;
+            had = scripts->interactionsOf(s.holding, &key);
+        }
+        ui::tip("Pitch (about x), yaw (about y), roll (about z), degrees, in this bone's own axes.");
+        gui::sameLine();
+        if (ui::iconButton(tb::Refresh, "reset", "Back to how the body holds it (no turn of its own).") && had && had->holdPose.count(bone)) {
+            interact::Entry next = *had;
+            next.holdPose.erase(bone);
+            studioPut(key, *had, next, "reset hold pose " + bone);
+            had = scripts->interactionsOf(s.holding, &key);
+        }
+        gui::popId();
+    }
+    if (dragging && !gui::isAnyItemActive()) {
+        dragging = false;
+        if (const interact::Entry* now = scripts->interactions().get(dragKey)) studioPut(dragKey, dragBefore, *now, "hold pose");
+    }
     ui::endSection();
 }
 
