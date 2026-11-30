@@ -574,3 +574,16 @@
     - "Everything is Lua: `cave.lua` is the whole game."
   lua: [twod]
   docs: [TWO_D.md]
+
+- id: physics_theory
+  kind: demo
+  want: "moving things that keep their holes and hollows when they touch (rings, cups, pipes)"
+  pitch: "The same things dropped three times side by side: one wrap, automatic pieces and the real faces, with each way's step time and overlap."
+  steps:
+    - "Start it with `./khy demo physics_theory`; Tab changes the scene, R drops again."
+    - "Read the three panels: step time, bodies awake and how deep things sit in each other."
+    - "In your own code, bake a `khy::DistanceMap` from a closed mesh and make the body with `RigidWorld::Shape::DistanceMap`."
+    - "Leave things without dents (crates, planks) as hulls: their wrap is already their faces and is cheaper."
+  lua: []
+  headers: [DistanceMap.h, RigidWorld.h]
+  docs: [AI_GUIDE.md]

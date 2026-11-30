@@ -30,16 +30,22 @@ public:
     // must be at least the distance at which a touch should already be seen. Empty when there are no faces.
     static DistanceMap bake(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, int cells = 32, float padding = 0.03f);
 
+    // True when nothing was baked (no faces).
     bool empty() const { return m_d.empty(); }
     // The distance (m) from `p` (model space) to the nearest face, negative inside. False outside the map's box.
     bool sample(const glm::vec3& p, float& distance) const;
     // The way out at `p`: the unit direction in which the distance grows fastest.
     glm::vec3 wayOut(const glm::vec3& p) const;
 
+    // Cells along each side of the grid.
     int cells() const { return m_n; }
+    // The width of one cell, m.
     float cellSize() const { return m_cell; }
+    // The lowest corner of the box the map answers in (model space).
     glm::vec3 boxMin() const { return m_lo; }
+    // The highest corner of that box.
     glm::vec3 boxMax() const { return m_lo + glm::vec3(m_cell * float(m_n - 1)); }
+    // The memory the distances take, in bytes.
     size_t bytes() const { return m_d.size() * sizeof(float); }
 
     // True when every edge is used by exactly two faces: only then is "inside" defined everywhere. Corners are
