@@ -195,7 +195,7 @@ void FlyingModule::buildWorld() {
         appendTree({ x, h - 0.3f, z }, size, leaf, v, idx);
         ++trees;
     }
-    if (m_terrain) m_app->renderer().retire(std::move(m_terrain)); // frames in flight still draw it
+    if (m_terrain) m_app->retire(std::move(m_terrain)); // frames in flight still draw it
     m_terrain = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_terrain->upload(v, idx);
     khy::log::get(name())->info("{} {}: {} triangles, {} trees, runway at ({:.0f}, {:.0f}, {:.0f})",
@@ -350,7 +350,7 @@ void FlyingModule::buildTown() {
             khy::appendBox(v, idx, { mid.x, b.hi.y + 0.5f, mid.z }, { half.x + 0.4f, 0.5f, half.z + 0.4f }, { 0.52f, 0.24f, 0.2f });
         }
     }
-    if (m_townMesh) m_app->renderer().retire(std::move(m_townMesh)); // frames in flight still draw it
+    if (m_townMesh) m_app->retire(std::move(m_townMesh)); // frames in flight still draw it
     m_townMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_townMesh->upload(v, idx);
     int towers = 0;

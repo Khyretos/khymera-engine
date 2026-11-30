@@ -27,6 +27,7 @@ bool Panel::beginFixed(const std::string& title, glm::vec2 pos, glm::vec2 size) 
 
 void Panel::end() { gui::end(); }
 bool Panel::appearing() { return gui::isWindowAppearing(); }
+void Panel::foldNext() { gui::setNextWindowCollapsed(true, gui::Cond::Once); }
 
 void Panel::text(const std::string& s) { gui::textUnformatted(s.c_str()); }
 void Panel::wrapped(const std::string& s) { gui::textWrapped("%s", s.c_str()); }

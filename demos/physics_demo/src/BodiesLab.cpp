@@ -142,7 +142,7 @@ void BodiesLabModule::setLabCamera(bool on) {
 void BodiesLabModule::updateCamera(float realDt) {
     if (!m_labCamera || !m_lab) return;
     khy::Camera& cam = m_app->camera();
-    int w = static_cast<int>(m_app->renderer().size().x), h = static_cast<int>(m_app->renderer().size().y);
+    int w = static_cast<int>(m_app->frameSize().x), h = static_cast<int>(m_app->frameSize().y);
     if (w <= 0 || h <= 0) {
         w = 16;
         h = 9;
@@ -247,7 +247,7 @@ void BodiesLabModule::sampleFrame(float realDt) {
     m_acc.frameMs += static_cast<double>(realDt) * 1000.0;
     m_acc.physicsMs += m_physics->panelStats().stepMsAvg;
     m_acc.labMs += m_labStepMs;
-    const float gpu = m_app->renderer().lastGpuFrameTimeMs();
+    const float gpu = m_app->glTier() ? -1.0f : m_app->renderer().lastGpuFrameTimeMs(); // no GPU timing on the GL tier
     m_acc.gpuMs += gpu >= 0.0f ? static_cast<double>(gpu) : 0.0;
     m_acc.awakeTets += s.awakeTets;
     m_acc.tets = s.tets;

@@ -113,6 +113,9 @@ public:
     float radius(const TouchControl& c) const;
     // The safe area's shorter side, pixels: the unit control sizes are in.
     float shortSide() const;
+    // How far down the screen (0..1) the buttons in a top corner reach, 0 with none there: a panel in that
+    // corner starts below it. rightSide: the top right corner, else the top left one.
+    float topCornerBottom(bool rightSide) const;
     // The control under a point (sticks reach a little further than they
     // are drawn, so a thumb need not be exact), or -1. Never the look drag.
     int controlAt(const glm::vec2& px) const;

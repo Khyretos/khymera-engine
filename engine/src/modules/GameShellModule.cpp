@@ -2215,6 +2215,9 @@ void GameShellModule::findFriends(float dt) {
 void GameShellModule::frameStart(const UpdateContext& ctx) {
     // frameStart runs while the game is paused too, so the menus work then.
     stepAside();
+    // A script's cards are opened after the menu and so lie over it: on a phone one covered Play, which then
+    // couldn't be tapped.
+    if (m_raiseIn > 0 && --m_raiseIn == 0 && m_doc && m_page != Page::None) m_doc.toFront();
     if (m_lobby && !m_lobbyRowsAdded) {
         // The lobby is a menu of its own: a row there reaches this one.
         m_lobbyRowsAdded = true;

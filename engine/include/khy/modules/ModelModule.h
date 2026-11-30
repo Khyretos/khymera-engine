@@ -934,7 +934,10 @@ private:
     std::unordered_map<rhi::BindGroup, uint32_t> m_feedbackBySet; // a streamed set -> its feedback slot
     size_t m_streamListener = 0; // its place in TextureStreamer::onReplaced, + 1
     // CPU skinning of one copy for this frame (once; a follower skins its leader instead; nothing with GPU skinning).
-    void skinInstance(Instance& inst, uint32_t frameIndex);
+    // `upload` false: only the vertices are worked out (a worker thread on the GL tier, which takes uploads on the
+    // main thread only); uploadSkinned() sends them.
+    void skinInstance(Instance& inst, uint32_t frameIndex, bool upload = true);
+    void uploadSkinned(Instance& inst, uint32_t frameIndex);
     // Skins every visible skinned instance not yet skinned this frame, on
     // the worker threads (a crowd of characters is the CPU's biggest job
     // here until skinning moves to the GPU); the draw loops then find them

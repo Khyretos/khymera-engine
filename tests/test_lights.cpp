@@ -2,10 +2,12 @@
 // get the point-shadow slots, and the slots Lua scripts place lights in
 // (light.* in docs/SCRIPTING.md).
 #include "khy/Application.h"
+#include "khy/LightingBlock.h"
 #include "khy/ScriptLights.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -32,6 +34,28 @@ TEST(Lights, SixteenSlots) {
     EXPECT_EQ(Lighting::kMaxLights, 16);
     // A new light reaches everywhere, like every light before ranges existed.
     EXPECT_EQ(Light{}.range, 0.0f);
+}
+
+TEST(Lights, WithoutAManyLightsPassTheNearestTakeTheKeySlots) {
+    khy::Lighting lighting;
+    khy::ScriptLights script;
+    khy::ScriptLights::Desc desc;
+    desc.range = 5.0f;
+    // Twenty lamps in a row, the far ones made first: the key slots fill with those.
+    for (int i = 19; i >= 0; --i) {
+        desc.position = glm::vec3(0.0f, 1.0f, 10.0f * static_cast<float>(i));
+        ASSERT_GE(script.add(lighting, "t", desc), 0);
+    }
+    const khy::Light sun = lighting.lights[0];
+    khy::foldManyLights(lighting, glm::vec3(0.0f));
+    EXPECT_TRUE(lighting.manyLights.empty());
+    EXPECT_EQ(lighting.lights[0].enabled, sun.enabled);
+    float furthest = 0.0f;
+    for (size_t i = 2; i < lighting.lights.size(); ++i) {
+        ASSERT_TRUE(lighting.lights[i].enabled);
+        furthest = std::max(furthest, lighting.lights[i].position.z);
+    }
+    EXPECT_FLOAT_EQ(furthest, 130.0f); // the 14 nearest of the 20
 }
 
 TEST(Lights, FalloffIsOneAtTheLightAndZeroAtRange) {

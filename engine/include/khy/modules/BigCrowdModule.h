@@ -39,7 +39,8 @@ namespace rhi {
 class BindGroupLayout;
 }
 
-// Draws thousands to a million animated people.
+// Draws thousands to a million animated people. On the GL tier (a browser) the processor culls them and at most 1500
+// are drawn (engine/src/BigCrowdGl.cpp).
 class BigCrowdModule : public Module {
 public:
     BigCrowdModule();
@@ -53,6 +54,8 @@ public:
     void update(const UpdateContext& ctx) override;
     // Uploads this frame's people (or moves the plane on the GPU) and culls them per view and shadow cascade into draw lists.
     void computeEveryFrame(const ComputeContext& ctx) override;
+    // The GL tier's turn for that, on the processor (no compute there).
+    void prepass(const PrepassContext& ctx) override;
     // Draws the culled people, each level of detail with one indirect draw per body.
     void render(const RenderContext& ctx) override;
     // Draws the people into a cascade (its own list) or a point light's faces (the first view's nearest level).
@@ -227,6 +230,18 @@ private:
 
 
     bool m_setsStale = true;
+    // The GL tier (engine/src/BigCrowdGl.cpp); null on Vulkan.
+    struct GlSide;
+    std::shared_ptr<GlSide> m_gl;
+    void glInit();                          // layouts and pipelines
+    void glBuildBodies();                   // buffers, the palette texture, a bind group a colour
+    void glClearBodies();                   // frees what glBuildBodies made
+    void glShutdown();                      // frees everything
+    void glStartPlane(const Plane& plane);  // the plane's walkers, on the processor
+    void glPrepare(const PrepassContext& ctx); // moves, culls and writes the instances
+    void glRender(const RenderContext& ctx);   // the people in view
+    void glRenderShadow(const ShadowRenderContext& ctx); // the near ones into a sun cascade
+
     // The render backend's objects (engine/src/backends/render/vulkan/BigCrowdModuleVulkan.cpp).
     struct VulkanSide;
     std::unique_ptr<VulkanSide> m_vk;

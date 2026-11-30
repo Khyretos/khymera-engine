@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# build.sh [TARGET...]: the web builds of the games and demos (all of them without arguments), one export each in
+# build.sh [TARGET...]: the web builds of the site's demos (all but the two games without arguments), one export each in
 # $WORK/dist, and the website's playground (starter_game with docs/website/demo-level) in $WORK/dist-playground.
 # Before each target the build's runtime assets, games and marketplace folders are emptied, so an export holds only
 # what that game copies. Results: $WORK/results/build.txt (docs/DEPLOY_WEB.md).
 . "$(dirname "$0")/common.sh"
 TARGETS=${*:-"starter_game destruction_demo physics_demo walk_demo voxel_demo wfc_demo worlds_demo dungeon_demo
 particles_demo jiggle_demo cloth_demo melt_demo water_demo sea_demo anim_demo ragdoll_demo procedural_demo retarget_proof
-audio_demo imgui_demo rmlui_demo crowd_demo farm_demo unity_import_demo khy_demo kreative_destruction chaos_buddies duel
-goblin_horde platoon pet_companion sandbox character_creator cookbook biomes"}
+audio_demo imgui_demo rmlui_demo crowd_demo farm_demo unity_import_demo flying_demo khy_demo duel goblin_horde platoon
+pet_companion sandbox character_creator cookbook biomes climb_race racing party tennis rollback_fight two_d_demo
+first_lua_game"}
 mkdir -p "$WORK/results" "$WORK/emcache" "$WORK/logs"
 R=$WORK/results/build.txt; : > "$R"
 JOBS=${JOBS:-$CPUS}
@@ -15,12 +16,16 @@ B=build-web
 in_emsdk "emcmake cmake --preset web -B $B -DKHY_ENABLE_FEMFX=ON -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link" > "$WORK/logs/configure.log" 2>&1 \
     || { echo "configure failed (see $WORK/logs/configure.log)" | tee -a "$R"; exit 1; }
 for t in $TARGETS; do
+    # A project of scripts only runs inside another demo's program (its game.json "host"): build that, pack the project.
+    host=$t project=
+    case $t in two_d_demo) project=demos/$t ;; first_lua_game) project=games/$t ;; esac
+    [ -z "$project" ] || host=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["host"])' "$SRC/$project/game.json")
     rm -rf "$SRC/$B/bin/assets" "$SRC/$B/bin/games" "$SRC/$B/bin/marketplace"
-    if ! in_emsdk "nice cmake --build $B --target $t -j $JOBS" > "$WORK/logs/$t.log" 2>&1; then echo "$t build failed" >> "$R"; continue; fi
+    if ! in_emsdk "nice cmake --build $B --target $host -j $JOBS" > "$WORK/logs/$t.log" 2>&1; then echo "$t build failed" >> "$R"; continue; fi
     ours=$(grep 'warning:' "$WORK/logs/$t.log" | grep -vc '_deps/\|third_party/' || true)
     echo "$t built, warnings outside third-party code: $ours" >> "$R"
     rm -rf "$WORK/dist/$t"
-    if in_emsdk "python3 tools/packaging/web_export.py --build $B --game $t --out /work/out/dist && rm -f /work/out/dist/$t.zip" > "$WORK/logs/$t.export.log" 2>&1; then
+    if in_emsdk "python3 tools/packaging/web_export.py --build $B --game $host ${project:+--project $project --name $t} --out /work/out/dist && rm -f /work/out/dist/$t.zip" > "$WORK/logs/$t.export.log" 2>&1; then
         echo "$t exported" >> "$R"
     else
         echo "$t export failed" >> "$R"; continue

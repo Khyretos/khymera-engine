@@ -30,6 +30,7 @@ add_executable(khy_tests
     test_fps_counter.cpp
     test_dynamic_resolution.cpp
     test_gl_device.cpp
+    test_big_crowd_gl.cpp # the GL tier's crowd (engine/src/BigCrowdGl.h)
     test_fluid_dots.cpp # the GL tier's liquid (engine/src/FluidDots.h)
     test_morph.cpp
     test_face_rig.cpp

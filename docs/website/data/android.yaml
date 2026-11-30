@@ -1,0 +1,10 @@
+# Android builds offered on a game's page (layouts/demos/single.html). url: where the .apk is served from, such as
+# downloads/android/NAME.apk for a file in the folder mounted at /downloads/ (docs/DEPLOY_WEB.md "Downloads"); empty:
+# the page says it comes soon. The .apk itself is never copied into the repository or the site's image.
+# 2026-11-30: the first builds hold paid art, so they are not linked on the public site until Kees decides.
+chaos-buddies:
+  url: ""
+  size: ""
+kreative-destruction:
+  url: ""
+  size: ""

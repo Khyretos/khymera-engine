@@ -1,8 +1,12 @@
 #include "khy/server/RunSender.h"
 
-#include "khy/net/EnetTransport.h"
 #include "khy/net/NetSession.h"
 #include "khy/net/SecureTransport.h"
+#if KHY_NET_UDP
+#include "khy/net/EnetTransport.h"
+#else
+#include "khy/net/WebSocketTransport.h" // a browser: the server's WebSocket port
+#endif
 #include "khy/server/ServerConfig.h"
 
 #include <algorithm>
@@ -16,8 +20,12 @@
 namespace khy::server {
 
 struct RunSender::Net {
-    net::EnetTransport udp;
-    net::SecureTransport secure{ udp };
+#if KHY_NET_UDP
+    net::EnetTransport socket;
+#else
+    net::WebSocketTransport socket;
+#endif
+    net::SecureTransport secure{ socket };
     std::unique_ptr<net::NetClient> client;
     std::deque<RunResult> results;
 };
@@ -30,10 +38,19 @@ bool RunSender::start(const std::string& address, const std::string& gameId, con
     cancel();
     std::string host = address;
     uint16_t port = 27960;
-    if (address.find(':') != std::string::npos && !splitHostPort(address, host, port)) {
+#if KHY_NET_UDP
+    const bool url = false;
+#else
+    const bool url = net::ws::isUrl(address); // ws:// or wss://, used as it is
+#endif
+    if (!url && address.find(':') != std::string::npos && !splitHostPort(address, host, port)) {
         if (error) *error = "'" + address + "' isn't host or host:port";
         return false;
     }
+#if !KHY_NET_UDP
+    // A page served over https may only open wss://.
+    if (!url) host = net::ws::urlFor(host, port, net::WebSocketTransport::pageIsSecure());
+#endif
     if (!Leaderboard::validBoardName(board)) {
         if (error) *error = "'" + board + "' isn't a board name";
         return false;

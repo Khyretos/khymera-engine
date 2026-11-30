@@ -367,7 +367,11 @@ const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const
         e.image = sky.image.empty() ? nullptr : SkyImage::cached(sky.image, &error);
         if (!e.image) {
             if (m_failedImage != sky.image) {
-                log::get("Sky")->warn("{}; showing the gradient sky instead", sky.image.empty() ? std::string("Sky::Kind::Image with no image set") : error);
+                // A web export's skies come after the start: not a problem while they are still on the way.
+                if (!sky.image.empty() && lateFilesPending())
+                    log::get("Sky")->info("sky picture '{}' is still downloading: the gradient sky until it arrives", sky.image);
+                else
+                    log::get("Sky")->warn("{}; showing the gradient sky instead", sky.image.empty() ? std::string("Sky::Kind::Image with no image set") : error);
                 m_failedImage = sky.image;
             }
             e.kind = Sky::Kind::Gradient;

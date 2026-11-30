@@ -181,8 +181,8 @@ void PartyModule::removeBean(Bean& b) {
     m_people.remove(b);
     if (b.id && m_rigid) m_rigid->world().removeCharacter(b.id);
     b.id = 0;
-    if (b.body) m_app->renderer().retire(std::shared_ptr<void>(std::move(b.body)));
-    if (b.limb) m_app->renderer().retire(std::shared_ptr<void>(std::move(b.limb)));
+    if (b.body) m_app->retire(std::shared_ptr<void>(std::move(b.body)));
+    if (b.limb) m_app->retire(std::shared_ptr<void>(std::move(b.limb)));
     b.meshBuilt = false;
 }
 
@@ -250,7 +250,7 @@ void PartyModule::updateLobby(float dt) {
     khy::Camera& cam = m_app->camera();
     cam.position = kStage + glm::vec3(0.0f, 1.6f, 9.0f);
     cam.target = cam.position + glm::vec3(0.0f, -std::tan(glm::radians(6.0f)) * 10.0f, -10.0f);
-    const glm::uvec2 ext = m_app->renderer().size();
+    const glm::uvec2 ext = m_app->frameSize();
     const float aspect = ext.y > 0 ? static_cast<float>(ext.x) / static_cast<float>(ext.y) : 16.0f / 9.0f;
     const glm::vec3 fwd = glm::normalize(cam.target - cam.position);
     const glm::vec3 right = glm::normalize(glm::cross(fwd, glm::vec3(0, 1, 0)));

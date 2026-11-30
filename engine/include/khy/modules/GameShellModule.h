@@ -520,6 +520,7 @@ private:
     float m_captureCooldown = 0.0f;
 
     ui::Document m_doc = nullptr;
+    int m_raiseIn = 5; // frames until the start menu goes over the documents the scripts open as they start
     std::string m_style, m_theme; // setStyle, setTheme
     ui::Element m_rowsEl = nullptr;
     long long m_dragRow = -1;

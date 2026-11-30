@@ -118,12 +118,19 @@ endif()
 option(KHY_ENABLE_NET "Networking over ENet (MIT): khy::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
 option(KHY_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 180 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
 # A browser has no UDP: a web build keeps NetModule on the WebSocket
-# transport (joining only) and leaves out ENet, servers and the games
-# that need them (docs/WEB.md "Online play").
+# transport (joining only) and leaves out ENet and servers
+# (docs/WEB.md "Online play").
 if(KHY_ENABLE_NET AND NOT EMSCRIPTEN)
     set(KHY_NET_UDP ON)
 else()
     set(KHY_NET_UDP OFF)
+endif()
+# Games that always add NetModule build wherever it exists: in a browser they
+# play on their own, split screen, or join a PC's match.
+if(KHY_NET_UDP OR (KHY_ENABLE_NET AND EMSCRIPTEN))
+    set(KHY_NET_GAMES ON)
+else()
+    set(KHY_NET_GAMES OFF)
 endif()
 option(KHY_ENABLE_OPUS_FILES "Play .opus sound files (Ogg Opus): opusfile and libogg (BSD-3) over libopus" ON)
 option(KHY_ENABLE_VOICE "Voice chat: Opus (BSD) codec, VoiceModule (docs/NETWORKING.md \"Voice\"). Needs KHY_ENABLE_NET." ON)
@@ -2032,25 +2039,25 @@ endif()
 # Climb Race: a generated mountain face, climbed hold by hold, against a
 # rival (games/climb_race/README.md). Jolt: the rock and the climbers;
 # networking: it always adds khy::NetModule (online races).
-if(KHY_ENABLE_JOLT AND KHY_NET_UDP)
+if(KHY_ENABLE_JOLT AND KHY_NET_GAMES)
     add_subdirectory(games/climb_race)
 endif()
 # Racing: oval, drift and drag races on Jolt's vehicle physics, with dents
 # and smoke (games/racing/README.md). Networking: Host / Join online.
-if(KHY_ENABLE_JOLT AND KHY_NET_UDP)
+if(KHY_ENABLE_JOLT AND KHY_NET_GAMES)
     add_subdirectory(games/racing)
 endif()
 # Flying: stunt planes over a generated island, gamepads, keyboard and
 # mouse or flight sticks (demos/flying_demo/README.md). Networking: it
 # always adds khy::NetModule (online flights).
-if(KHY_NET_UDP)
+if(KHY_NET_GAMES)
     add_subdirectory(demos/flying_demo)
 endif()
 # Party: a show of minigames (obstacle course, flaming jump rope, glass
 # bridge, ...) on jelly beans, split screen and online (games/party/README.md).
 # Jolt: the levels and the beans; networking: it always adds khy::NetModule;
 # voice: proximity voice chat, its HUD and mutes are part of the game.
-if(KHY_ENABLE_JOLT AND KHY_NET_UDP AND KHY_ENABLE_VOICE)
+if(KHY_ENABLE_JOLT AND KHY_NET_GAMES AND KHY_ENABLE_VOICE)
     add_subdirectory(games/party)
 endif()
 # Procedural animation: creatures with no clips, hit reactions on joint
@@ -2094,7 +2101,7 @@ if(KHY_ENABLE_JOLT)
 endif()
 # Rollback Fight: one on one online with rollback netcode (games/rollback_fight/README.md).
 # Networking: ENet, the relay's join codes and matchmaking.
-if(KHY_NET_UDP)
+if(KHY_NET_GAMES)
     add_subdirectory(games/rollback_fight)
 endif()
 # Goblin Horde: waves of goblins on the AI core and khy::Combat
@@ -2105,7 +2112,7 @@ endif()
 
 # Tennis: singles and doubles with a FEMFX rubber ball (games/tennis/README.md).
 # Jolt: the players and fences; FEMFX: the ball; networking: online matches.
-if(KHY_ENABLE_JOLT AND KHY_ENABLE_FEMFX AND KHY_NET_UDP)
+if(KHY_ENABLE_JOLT AND KHY_ENABLE_FEMFX AND KHY_NET_GAMES)
     add_subdirectory(games/tennis)
 endif()
 

@@ -361,7 +361,12 @@ local function buildDungeon(rows, blockOf)
   solid(Vec(0, -0.25, 0), Vec(Cn * C, 0.5, R * C), plain, Vec(0.22, 0.21, 0.2))
   -- The entrance is known now: the player stands there at once, also while you look from above
   -- (it stood where the last place left it: in the middle, walled in, in Kees's seed 162 picture).
-  for r = 1, R do local c = rows[r]:find("S", 1, true) if c then spawnAt = centre(c, r) + Vec(0, 0.1, 0) end end
+  -- One cell in from it where that is open: the camera behind you then looks along the corridor, not into the
+  -- entrance's wall (in a browser, with plain blocks, the first picture was black).
+  for r = 1, R do
+    local c = rows[r]:find("S", 1, true)
+    if c then spawnAt = centre(c, (r > 1 and rows[r - 1]:sub(c, c) ~= "#") and r - 1 or r) + Vec(0, 0.1, 0) end
+  end
   if player then pcall(player.teleport, spawnAt) end
   for r = 1, R do
     for c = 1, Cn do

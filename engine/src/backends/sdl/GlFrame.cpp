@@ -14,6 +14,7 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <memory>
 
 #include <stdexcept>
 #include <string>
@@ -268,8 +269,14 @@ void GlFrame::updateLighting(const Lighting& lighting, const glm::vec3& cameraPo
                              const glm::vec4* cascadeScaleOffsets, float skyTime) {
     glm::vec4 tiles[kCascades];
     for (uint32_t c = 0; c < kCascades; ++c) tiles[c] = tileRect(c);
-    const std::vector<uint8_t> block = LightingBlock::compose(lighting, cameraPos, lightViewProj, viewProj, m_env, m_reflectionLevels, SkyLife{},
-                                                               skyTime, tiles, cascadeScaleOffsets);
+    // No many-lights pass here: past 16, the lights nearest the camera are the ones drawn.
+    std::unique_ptr<Lighting> folded;
+    if (std::any_of(lighting.manyLights.begin(), lighting.manyLights.end(), [](const Light& l) { return l.enabled; })) {
+        folded = std::make_unique<Lighting>(lighting);
+        foldManyLights(*folded, cameraPos);
+    }
+    const std::vector<uint8_t> block = LightingBlock::compose(folded ? *folded : lighting, cameraPos, lightViewProj, viewProj, m_env, m_reflectionLevels,
+                                                               SkyLife{}, skyTime, tiles, cascadeScaleOffsets);
     m_lightingBuffer->upload(block.data(), block.size());
 }
 

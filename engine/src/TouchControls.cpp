@@ -26,6 +26,9 @@ bool menuAction(const ActionDef& a) {
     auto starts = [&](const char* p) { return id.rfind(p, 0) == 0; };
     if (a.context == "ui" || a.context == "shell" || starts("ui.") || starts("shell.") || starts("pause.")) return true;
     if (id == "panels" || id == "voice.talk" || id == "audio.ping") return true;
+    // The drone camera's: the touch controls hide while it flies (it turns the game's context off), so its
+    // buttons would only sit dead beside the game's ("Leave the drone", "Up").
+    if (a.context == "drone") return true;
     std::string cat = a.category;
     std::transform(cat.begin(), cat.end(), cat.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return cat.find("debug") != std::string::npos || cat.find("developer") != std::string::npos;
@@ -263,6 +266,17 @@ glm::vec2 TouchControls::centre(const TouchControl& c) const {
     p.x = std::clamp(p.x, origin.x + r, std::max(origin.x + r, origin.x + extent.x - r));
     p.y = std::clamp(p.y, origin.y + r, std::max(origin.y + r, origin.y + extent.y - r));
     return p;
+}
+
+float TouchControls::topCornerBottom(bool rightSide) const {
+    if (m_size.y <= 0.0f) return 0.0f;
+    float bottom = 0.0f;
+    for (const TouchControl& c : m_layout) {
+        if (c.kind != TouchControl::Kind::Button && c.kind != TouchControl::Kind::Pause) continue;
+        const glm::vec2 at = centre(c);
+        if (at.y < 0.25f * m_size.y && (at.x > 0.5f * m_size.x) == rightSide) bottom = std::max(bottom, at.y + radius(c));
+    }
+    return bottom / m_size.y;
 }
 
 int TouchControls::controlAt(const glm::vec2& px) const {

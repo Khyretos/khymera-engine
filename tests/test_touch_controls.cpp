@@ -129,6 +129,22 @@ TEST(TouchControls, ButtonActionsSkipMenusAndSticks) {
     EXPECT_EQ(a, (std::vector<std::string>{ "jump", "fire", "crouch", "menu", "throttle" }));
 }
 
+TEST(TouchControls, NoButtonsForTheDroneCameraWhichHidesThemWhileItFlies) {
+    khy::InputMap map = characterMap();
+    map.defineAction({ "drone.exit", "Leave the drone", "Drone", "drone" });
+    map.addBinding(bind("drone.exit", pad(0)));
+    for (const std::string& action : TouchControls::buttonActions(map)) EXPECT_NE(action, "drone.exit");
+    EXPECT_EQ(find(TouchControls::autoLayout(map), TouchControl::Kind::Button, "drone.exit"), nullptr);
+}
+
+TEST(TouchControls, SaysHowFarDownATopCornersButtonsReach) {
+    Rig r;
+    const float right = r.touch.topCornerBottom(true); // the pause button at least
+    EXPECT_GT(right, 0.0f);
+    EXPECT_LT(right, 0.35f);
+    EXPECT_FLOAT_EQ(r.touch.topCornerBottom(false), 0.0f); // nothing top left: the game's own panels live there
+}
+
 TEST(TouchControls, ControlsStayWholeOnAnyScreenShape) {
     Rig r;
     for (glm::vec2 size : { glm::vec2(1920, 1080), glm::vec2(1080, 2400), glm::vec2(800, 800) }) {

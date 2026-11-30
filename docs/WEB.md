@@ -1,6 +1,6 @@
 # Web export
 
-A game made with kk-engine can play in a web browser: on our site, on
+A game made with Khymera Engine can play in a web browser: on our site, on
 itch.io, or from any static web host. The engine is built with
 [Emscripten](https://emscripten.org) (MIT / NCSA) into WebAssembly and
 draws through the GL tier ([plans/rhi.md](plans/rhi.md) R2) as WebGL2,
@@ -191,6 +191,11 @@ python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --
 # PROBE OK ... heard=212 level=0.103           the other tab decoded the beep
 ```
 
+The demos that always have networking (Climb Race, Racing, Party, Rollback
+Fight, Tennis, Flying) build for the web too: on their own, split screen, or
+joining over WebSocket. Rollback Fight's online matches need UDP, so a browser
+offers its matches against the bot, for two players and the rollback test.
+
 ## Soft bodies (FEMFX)
 
 A web build with `-DKHY_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
@@ -239,7 +244,8 @@ overloads on them), and `-fhonor-nans -fhonor-infinities` after FEMFX's
 |---|---|---|
 | Hosting, LAN search, server lists, join codes | They are UDP (ENet, the directory, the relay) | Join codes: the relay speaking WebSocket too. Hosting stays on PCs and servers |
 | Valkey and Postgres storage | Sockets | Never (servers). Voice chat works (the browser's microphone, "Online play") |
-| Terrain, ocean, particles, 2D | Not on the GL tier yet | R2 part 5c, then they come to the web as they are |
+| More than 16 lights at once | The many-lights pass needs compute. The 14 point lights reaching nearest the camera are drawn (`khy::foldManyLights`), without shadows | With a WebGPU back end (R5) |
+| Recorded sound in the site's demos | The sound library (`assets/sounds`, AUDIO.md) holds licensed packs and is not in git; the demos are built from the repository, so they are silent | Open: a library of its CC0 packs only |
 | Vulkan-only effects (SSGI, SSR, volumetric clouds, TAA, ray tracing) | WebGL2 has no compute shaders | A WebGPU back end later (R5); WebGL2 first as it runs everywhere now |
 | Sound before the first click | Browsers start audio only after the player clicks, taps or presses a key | Never: the page asks for nothing, sound starts with the first input |
 | Saves on the player's disk or in the cloud | A browser keeps files in its own storage (IndexedDB, "Saves in the browser") | Cloud saves (SAVING.md) through a WebSocket or HTTPS backend |

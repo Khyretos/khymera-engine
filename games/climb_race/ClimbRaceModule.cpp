@@ -234,7 +234,7 @@ void ClimbRaceModule::clearMountain() {
         for (khy::RigidWorld::BodyId b : lane->bodies) w.remove(b);
         for (Loose& l : lane->loose) w.remove(l.body);
         // Frames still in flight draw its meshes: they go once those are done.
-        m_app->renderer().retire(std::move(lane));
+        m_app->retire(std::move(lane));
     }
     m_lanes.clear();
 }

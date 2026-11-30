@@ -823,8 +823,11 @@ void DemoPanelModule::draw() {
         m_doc.root().setProperty("visibility", show ? "visible" : "hidden");
     }
     if (m_dirty) build();
-    // The frame-rate readout (khy/FpsCounter.h) has the top left corner: a left panel starts under it.
-    const float bottom = m_side == Side::Left && m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f;
+    // The frame-rate readout (khy/FpsCounter.h) has the top left corner: a left panel starts under it. Folded
+    // away, it also starts under any touch buttons in its corner (a phone's Menu and pause row).
+    float bottom = m_side == Side::Left && m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f;
+    if (m_state == State::Collapsed && m_input && m_input->touchShown())
+        bottom = std::max(bottom, m_input->touch().topCornerBottom(m_side == Side::Right));
     const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * (m_app->getModule<UiModule>() ? m_app->getModule<UiModule>()->size().y : 0.0f))) + 8 : 0;
     if (topPx != m_fpsShown) {
         m_fpsShown = topPx;

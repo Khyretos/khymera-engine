@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**253 files cited, 0 still to trace** (the list is in
+**254 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -3379,6 +3379,20 @@ include "khy/AnimEdits.h"
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 include "khy/AnimRig.h"
 include "khy/Index.h"
+```
+
+## `engine/src/BigCrowdGl.cpp`
+
+```text
+Credit: instanced crowds that read their baked poses from a texture follow Bryan Dudash, "Animated Crowd Rendering",
+GPU Gems 3, chapter 2 (NVIDIA, 2007).
+
+BigCrowdModule on the GL tier (OpenGL, OpenGL ES 3.0, WebGL2): no compute and no storage buffers there, so the
+processor does what the culling pass does on Vulkan (who is in view, how fine, which two poses) and writes one
+instance a person; engine/shaders/crowd_gl.glsl poses them from the bodies' palette in a texture. At most
+kMaxDrawn people (the nearest) in the picture and kMaxShadows in the sun's shadows; no cards, point-light shadows or
+motion vectors. The stress plane's walkers are moved on the processor, at most kMaxPlane of them.
+include "BigCrowdGl.h"
 ```
 
 ## `engine/src/Bloom.cpp`

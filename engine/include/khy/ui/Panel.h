@@ -21,6 +21,7 @@ public:
     // Same, but pos and size are applied every frame (the window can't be moved away).
     [[nodiscard]] static bool beginFixed(const std::string& title, glm::vec2 pos, glm::vec2 size);
     static void end();
+    static void foldNext(); // the next window starts folded to its title, once a run
     static bool appearing(); // the window opened this frame
 
     static void text(const std::string& s); // a line of text

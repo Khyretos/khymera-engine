@@ -1,30 +1,134 @@
-# Which demos run in a browser: from the web builds and a start test of each in Firefox. url: playable on the
-# page; blocked: why not. Games and demos not listed have not been tried yet.
+# Which demos run in a browser, written by tools/website/web-demos/demo_web.py from the web builds. url: playable
+# on the page; blocked: why not. The games ship as downloads, not here.
 anim-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/anim-demo/index.html"
+  size: "29.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+audio-demo:
+  url: "play/game/all/audio-demo/index.html"
+  size: "30.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+biomes:
+  url: "play/game/all/biomes/index.html"
+  size: "32.5 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+character-creator:
+  url: "play/game/all/character-creator/index.html"
+  size: "100.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+climb-race:
+  url: "play/game/all/climb-race/index.html"
+  size: "31.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 cloth-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/cloth-demo/index.html"
+  size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+cookbook:
+  url: "play/game/all/cookbook/index.html"
+  size: "32.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 crowd-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/crowd-demo/index.html"
+  size: "32.3 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "The town takes a minute or more to appear, and is smaller than on a PC."
 destruction-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/destruction-demo/index.html"
+  size: "33.2 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+duel:
+  url: "play/game/all/duel/index.html"
+  size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+dungeon-demo:
+  url: "play/game/all/dungeon-demo/index.html"
+  size: "33.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+farm-demo:
+  url: "play/game/all/farm-demo/index.html"
+  size: "30.2 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "Its animals are made of blocks here and the field is bare."
+first-lua-game:
+  url: "play/game/all/first-lua-game/index.html"
+  size: "36.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "To start a round, walk to the green stand at the firing range and press E."
+flying-demo:
+  url: "play/game/all/flying-demo/index.html"
+  size: "30.4 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+goblin-horde:
+  url: "play/game/all/goblin-horde/index.html"
+  size: "31.1 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+imgui-demo:
+  url: "play/game/all/imgui-demo/index.html"
+  size: "28.3 MB to start, then about 42 MB of fonts and skies (shared by all the demos) while it runs"
 jiggle-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
-kreative-destruction:
-  blocked: "it stops while starting in the browser (an engine fault we know about)."
+  url: "play/game/all/jiggle-demo/index.html"
+  size: "32.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 melt-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/melt-demo/index.html"
+  size: "30.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 particles-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/particles-demo/index.html"
+  size: "29.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+party:
+  url: "play/game/all/party/index.html"
+  size: "33.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+pet-companion:
+  url: "play/game/all/pet-companion/index.html"
+  size: "32.4 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 physics-demo:
   url: "play/game/all/physics-demo/index.html"
-  size: "31 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "31.3 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+platoon:
+  url: "play/game/all/platoon/index.html"
+  size: "32.3 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+procedural-demo:
+  url: "play/game/all/procedural-demo/index.html"
+  size: "30.7 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+racing:
+  url: "play/game/all/racing/index.html"
+  size: "31.3 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 ragdoll-demo:
   url: "play/game/all/ragdoll-demo/index.html"
-  size: "34 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  size: "32.5 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+retarget-proof:
+  url: "play/game/all/retarget-proof/index.html"
+  size: "29.9 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "Only the free animation library is here, so there is one figure to compare."
+rmlui-demo:
+  url: "play/game/all/rmlui-demo/index.html"
+  size: "29.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+rollback-fight:
+  url: "play/game/all/rollback-fight/index.html"
+  size: "30.1 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "Online matches need the desktop version; the bot, two players and the rollback test work."
+sandbox:
+  url: "play/game/all/sandbox/index.html"
+  size: "31.3 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+scribble-dungeon:
+  blocked: "there is no game in it yet, only its project folder."
+sea-demo:
+  url: "play/game/all/sea-demo/index.html"
+  size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+showcase:
+  url: "play/game/all/showcase/index.html"
+  size: "36.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 template:
   url: "play/game/index.html"
-  size: "32 MB to start, then about 52 MB while it runs"
+  size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
   note: "In the browser this page runs the playground: the starter player with every move."
+tennis:
+  url: "play/game/all/tennis/index.html"
+  size: "34.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+two-d-demo:
+  url: "play/game/all/two-d-demo/index.html"
+  size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+unity-import-demo:
+  url: "play/game/all/unity-import-demo/index.html"
+  size: "30.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+  note: "It imports paid Unity Asset Store packs, which stay out: only the mannequin and an explanation show."
+voxel-demo:
+  url: "play/game/all/voxel-demo/index.html"
+  size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+walk-demo:
+  url: "play/game/all/walk-demo/index.html"
+  size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
 water-demo:
-  blocked: "its own part draws only with the desktop renderer (Vulkan) for now, so in a browser the engine leaves it out."
+  url: "play/game/all/water-demo/index.html"
+  size: "30.6 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+wfc-demo:
+  url: "play/game/all/wfc-demo/index.html"
+  size: "32.8 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"
+worlds-demo:
+  url: "play/game/all/worlds-demo/index.html"
+  size: "33.0 MB to start, then about 52 MB of fonts and skies (shared by all the demos) while it runs"

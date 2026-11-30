@@ -11,7 +11,8 @@ const kinds = {
   firefox: () => pw.firefox.launch({ executablePath: find("firefox", "firefox/firefox"), headless: !process.env.DISPLAY,
     firefoxUserPrefs: { "webgl.force-enabled": true } }),
 };
-const PAGES = ["/play/", "/demos/template/", "/demos/physics-demo/", "/demos/ragdoll-demo/"];
+// PAGES="/demos/a/,/demos/b/": those pages instead.
+const PAGES = process.env.PAGES ? process.env.PAGES.split(",") : ["/play/", "/demos/template/", "/demos/physics-demo/", "/demos/ragdoll-demo/"];
 // A refusal or a violation as the browsers word them; Firefox's note that it ignores X-Frame-Options because
 // frame-ancestors says the same is not one.
 const blocked = /refused to (frame|load|display|connect|execute)|violates the following|blocked the loading|content-security-policy.*blocked|cross-origin-embedder-policy.*block|net::ERR_BLOCKED/i;
@@ -52,7 +53,8 @@ const blocked = /refused to (frame|load|display|connect|execute)|violates the fo
         if (state === "running") await page.waitForTimeout(8000);
         await page.click("[data-close]").catch(() => {}); // the controls card away, so the picture shows the game
         await page.waitForTimeout(1500);
-        await page.screenshot({ path: `/out/play-${name}${path.replace(/\//g, "-")}.png` });
+        // A busy machine draws slowly in software: a picture that takes too long is missed, not a failed page.
+        await page.screenshot({ path: `/out/play-${name}${path.replace(/\//g, "-")}.png`, timeout: 90000 }).catch(() => console.log(`     no picture (too slow): ${path}`));
       } catch (e) { state = "failed: " + e.message.split("\n")[0]; }
       const ok = state === "running" && isolated && !csp.length && packs.length > 0 && packs.every((s) => s === 200);
       failures += ok ? 0 : 1;

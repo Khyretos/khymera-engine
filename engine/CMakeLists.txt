@@ -303,6 +303,7 @@ set(ENGINE_SOURCES
     src/server/ServerFiles.cpp
     src/server/ServerAccess.cpp
     src/server/Leaderboard.cpp
+    src/server/RunSender.cpp
     src/server/CrashInbox.cpp
     src/server/CrashUploader.cpp
     src/server/RunVerifier.cpp
@@ -624,6 +625,7 @@ set(ENGINE_SOURCES
     src/backends/femfx/PhysicsModuleMotion.cpp
     src/modules/SettingsModule.cpp
     src/modules/BigCrowdModule.cpp
+    src/BigCrowdGl.cpp
     src/modules/ModelModule.cpp
     src/modules/ThumbnailModule.cpp
     src/Thumbnails.cpp
@@ -968,7 +970,7 @@ foreach(shader see_through_fade.frag logo.vert logo.frag logo_backdrop.vert logo
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
 foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag see_through_fade.frag sprite2d.frag
-               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag impostor.frag)
+               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag impostor.frag crowd.vert crowd_shadow.vert)
     engine_add_gl_shader(khy_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
@@ -1027,15 +1029,21 @@ khy_add_moods(khy_engine) # assets/moods and the CC0 skies (build-setup/cmake/sk
 set(KHY_PROMPT_SETS keyboard_dark keyboard_light xbox_series ps5 switch steam_deck others/steam others/gestures)
 set(_khy_prompt_files ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt)
 set(_khy_prompt_copy)
+set(_khy_prompt_copies ${KHY_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt)
 foreach(set IN LISTS KHY_PROMPT_SETS)
     file(GLOB _pngs CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set}/*.png)
     list(APPEND _khy_prompt_files ${_pngs})
+    foreach(png IN LISTS _pngs)
+        get_filename_component(name ${png} NAME)
+        list(APPEND _khy_prompt_copies ${KHY_RUNTIME_DIR}/assets/prompts/xelu/${set}/${name})
+    endforeach()
     list(APPEND _khy_prompt_copy COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set} ${KHY_RUNTIME_DIR}/assets/prompts/xelu/${set})
 endforeach()
 set(_khy_prompt_stamp ${CMAKE_CURRENT_BINARY_DIR}/prompt_glyphs.stamp)
 add_custom_command(
     OUTPUT ${_khy_prompt_stamp}
+    BYPRODUCTS ${_khy_prompt_copies} # a copy that was deleted is made again
     ${_khy_prompt_copy}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt
         ${KHY_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt
@@ -1153,7 +1161,7 @@ if(KHY_ENABLE_NET AND EMSCRIPTEN)
     # only, joining hosts and servers that listen for browsers (docs/WEB.md
     # "Online play"). No ENet, LAN search or servers; server lists and join
     # codes come over WebSocket, and voice chat takes the browser's microphone.
-    target_sources(khy_engine PRIVATE src/net/WebSocketTransport.cpp src/server/DirectoryWeb.cpp)
+    target_sources(khy_engine PRIVATE src/net/WebSocketTransport.cpp src/net/RollbackOnlineWeb.cpp src/server/DirectoryWeb.cpp)
     target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_NET=1 KHY_NET_UDP=0)
     target_link_options(khy_engine PUBLIC -lwebsocket.js) # emscripten/websocket.h
     if(KHY_ENABLE_JOLT)
@@ -1171,7 +1179,7 @@ if(KHY_ENABLE_NET AND EMSCRIPTEN)
     endif()
 elseif(KHY_ENABLE_NET)
     target_sources(khy_engine PRIVATE src/net/WebSocketTransport.cpp src/backends/enet/EnetTransport.cpp src/net/LocalNetworks.cpp src/backends/enet/DirectoryNet.cpp src/server/DirectoryWeb.cpp
-        src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp src/server/RunSender.cpp)
+        src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp)
     target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_NET=1 KHY_NET_UDP=1)
     target_link_libraries(khy_engine PUBLIC khy_enet)
     if(WIN32)

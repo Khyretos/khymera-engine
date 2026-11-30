@@ -489,7 +489,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (20)
+### physics (21)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -503,6 +503,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Hits add up on FEMFX breakables, so several rounds break a plank](physics/hits-add-up-on-femfx-breakables.md) | fix | 188b | One rifle round pushed the FEMFX plank and stone walls on the range but never broke them, and neither did the tenth: FEMFX only breaks a border while its stress is over the threshold, and keeps no memory of earlier hits. Jolt breakables already wore (khy::PieceWear). |
 | [Level panel ramps and steps collide as themselves, not as their box](physics/level-ramps-exact-hulls.md) | fix | G45 | blockout.boxes gave a wedge, a cylinder or stairs as the box round it: a ball lay still on top of a ramp, a player walked on air beside a post. |
 | [Every 2D thing takes its id from one counter, so remove never hits the wrong kind](physics/one-id-space-for-2d.md) | fix | G19, 234 | The 2D kit: twod.remove(arrowBody) took away the hero's sprite. Bodies (World2D) counted their own ids from 1, like sprites, so the arrow's body and the hero's sprite had the same number; and remove never removed a body at all. |
+| [Signal an event under its lock when the waiter destroys it](physics/signal-an-event-under-its-lock.md) | fix | rule | The physics demo died in a browser soon after Play, about one start in three, with 'unaligned memory access' on a worker. FEMFX destroys a sync event as soon as its waiter sees it triggered, and notify_all ran after the unlock, on a freed condition variable. |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [A bullet goes through a sheet by its limit speed; one-sided art needs a thickness](physics/a-bullet-through-a-sheet-needs-its-limit-speed.md) | technique | 188 | Bullets stopped in every one-sided wall and got through sheet steel by an energy budget that did not fit thin plates. |
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |
@@ -514,7 +515,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (24)
+### platforms (25)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -525,6 +526,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KHY_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
 | [The OpenGL tier has no Vulkan device, so shared code asks gpu()](platforms/the-gl-tier-has-no-vulkan-device.md) | fix | 158 | On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started. |
+| [Game code asks the Application, not the Vulkan renderer](platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier.md) | fix | rule | Climb Race and Party died at start in a browser ('indirect call to null'): their lineups read app.renderer().size(), and the GL tier has no Vulkan renderer. Letting more modules draw there (drawsOnGlTier) is what woke the calls. |
 | [A Windows drive letter is a path to RmlUi, not a URL protocol](platforms/windows-drive-letters-are-not-protocols.md) | fix | rule | RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run. |
 | [Windows: a game in a folder with an accented letter lost its model and its log](platforms/windows-programs-read-utf8-names.md) | fix | 223 | An exported Windows game named Tom's Café Game drew its player as a box and wrote no log; the same files under a plain name worked. |
 | [2D lights, shadows, and reading level and sprite editors' files](platforms/2d-lights-shadows-and-editor-formats.md) | technique | F19 | Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats. |

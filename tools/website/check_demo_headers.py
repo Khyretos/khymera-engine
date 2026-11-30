@@ -13,6 +13,7 @@ Exit 1 on any failure.
 
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,12 +21,16 @@ import urllib.request
 
 def fetch(url, headers=None):
     request = urllib.request.Request(url, headers={"User-Agent": "kk-site-check", **(headers or {})})
-    try:
-        with urllib.request.urlopen(request, timeout=30) as answer:
-            return answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read(200_000)
-    except urllib.error.HTTPError as error:
-        with error:
-            return error.code, {k.lower(): v for k, v in error.headers.items()}, b""
+    for attempt in range(8):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as answer:
+                return answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read(200_000)
+        except urllib.error.HTTPError as error:
+            with error:
+                # With every demo to check, this asks faster than the site lets one visitor (429): wait and ask again.
+                if error.code != 429 or attempt == 7:
+                    return error.code, {k.lower(): v for k, v in error.headers.items()}, b""
+        time.sleep(1 + attempt)
 
 
 def directive(policy, name):

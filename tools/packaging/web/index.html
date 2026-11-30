@@ -51,6 +51,7 @@
   };
   var Module = {
     canvas: document.getElementById('canvas'),
+    khyLatePending: @LATE@, // true while fetchLateFiles() has files still to bring (khy::lateFilesPending)
     // Developer builds read KHY_* switches from the address: index.html?KHY_MOOD=night
     // (shipping builds ignore them, as they ignore the environment on desktops).
     preRun: [function () {
@@ -145,10 +146,13 @@
           if (window.khySaves) khySaves.ignore('/' + f.path);
           at += f.size;
         }
+        if (batch === listing.batches[listing.batches.length - 1]) Module.khyLatePending = false;
         Module.khyLateFiles = (Module.khyLateFiles | 0) + 1;
       }
     } catch (e) {
       console.warn('The late files (CJK and emoji fonts, sky pictures) could not all be loaded: ' + e);
+      Module.khyLatePending = false; // the engine looks once more and says what is missing
+      Module.khyLateFiles = (Module.khyLateFiles | 0) + 1;
     }
   }
   // index.html?stats: the frame times, against the 16.7 ms a 60 fps frame has.

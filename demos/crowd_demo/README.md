@@ -171,6 +171,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | `KHY_TOWN_GLASS=0` | the windows and shop fronts without glass, open frames as before task 156j (by default their glass is drawn see-through, one mesh for the town, after everything opaque) |
 | `KHY_TOWN_REGION=dutch` | a regional style pack (task 206, docs/REGIONAL_STYLES.md): the suburb as rows of joined houses with front and back gardens, a bike path along every block side; `none` is the default |
 | `KHY_TOWN_SEED=<n>`, `KHY_TOWN_VARIED=0`, `KHY_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |
+| `KHY_TOWN_BLOCKS=<n>` | blocks per side, 1 to 12: 5 on a PC, 3 in a browser (it plans on one core; 5 took over a minute there) |
 | `KHY_TOWN_PLANS=0` | one furnished room a storey instead of the floor plans (task 156c: rooms, inside walls, doors, stairs, stair cores for the flats) |
 | `KHY_TOWN_RULES=<file>` | each kind of generation's rules from a JSON file (task 156e; the defaults: `rules/town_rules.json`); a bad file logs its error and keeps the defaults |
 | `KHY_TOWN_INTERIOR_FAR=<m>` | the floor plans' inside walls, stairs and furniture are left out past this many metres from the camera (default 70, 0: never) |
