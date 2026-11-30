@@ -7,6 +7,7 @@
 #include "khy/TouchControls.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/InputModule.h"
+#include "khy/modules/LobbyModule.h"
 #include "khy/modules/OrbitCameraModule.h"
 #include "khy/modules/ScriptModule.h"
 
@@ -545,6 +546,8 @@ DemoControlsModule::Bar DemoControlsModule::shownBar() const {
 
 std::string DemoControlsModule::barRml() const {
     if (!m_input || shownBar() == Bar::Hidden) return {};
+    // An open lobby has the bottom of the screen (its players' cards) and says its own keys: no bar over it.
+    if (const LobbyModule* lobby = m_app ? m_app->getModule<LobbyModule>() : nullptr; lobby && lobby->isOpen() && !lobby->suspended()) return {};
     const InputMap& m = m_input->map(0);
     const PromptStyle style = m_input->promptStyle(0);
     const bool keyboard = style == PromptStyle::Keyboard;
