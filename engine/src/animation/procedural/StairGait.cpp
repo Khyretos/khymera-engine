@@ -536,7 +536,9 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         if (m_foot[air].at.y - m_foot[air].floor - m_s.ankleHeight > 0.03f) {
             // In the air: it flies on from there to its first planned step (no drop to the floor
             // first, a knee pop); if no step is in reach, it is put down where it is, eased in.
-            if (!planStep(air, std::max(m_speed, 0.5f), true)) m_foot[air].at.y = m_foot[air].floor + m_s.ankleHeight;
+            // (the body all but standing: put down where it is. Turned about at the foot of the stairs, 2026-11-30: the gait came on
+            // with a foot still up from the turn and sent it 0.6 m on at a planned 0.5 m/s while the body stood, the hips 45 cm down)
+            if (m_bodySpeed < 0.3f || !planStep(air, std::max(m_speed, 0.5f), true)) m_foot[air].at.y = m_foot[air].floor + m_s.ankleHeight;
         }
     }
     if (!m_active) {
@@ -689,7 +691,11 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
         m_lagging = -std::max(s0, s1) > m_s.catchUpLag * m_s.legLength;
     }
-    if (flying < 0 && m_sinceLanding > pause && m_speed <= 0.05f) {
+    // (the body standing a quarter of a second counts too, whatever the wish: turning about at the foot of the stairs the wish
+    // already points up them while the body stands; a foot sent 0.56 m on held the hips 45 cm down for a second, the stairs
+    // proof 2026-11-30)
+    m_bodyStillFor = m_bodySpeed < 0.05f ? m_bodyStillFor + dt : 0.0f;
+    if (flying < 0 && m_sinceLanding > pause && (m_speed <= 0.05f || m_bodyStillFor > 0.25f)) {
         // Standing: feet left far apart come together. (Kees 2026-11-29, the stairs proof: stopped at the foot of the
         // stairs after a run down, the foot behind stayed planted 0.9 m back, no step being due with the body still, and the
         // hips went down 45 cm to reach it: a split, then a walk up on the knees.) The foot further from the body steps
@@ -698,7 +704,11 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // 27 hard frames in the motion suite)
         constexpr float kSettleApart = 0.5f;
         const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
-        if (std::abs(s0 - s1) > kSettleApart) planStep(std::abs(s0) > std::abs(s1) ? 0 : 1, 0.0f, true);
+        // (or one foot far from the body with both on one side of it: turned about at the foot of the stairs, both feet 0.24 and
+        // 0.72 m ahead of the standing body, 0.48 apart, and the hips 45 cm down to reach them)
+        constexpr float kSettleFar = 0.45f;
+        if (std::abs(s0 - s1) > kSettleApart || std::max(std::abs(s0), std::abs(s1)) > kSettleFar)
+            planStep(std::abs(s0) > std::abs(s1) ? 0 : 1, 0.0f, true);
     }
     if (!stairs && !keep) {
         // Off the stairs, both feet on one floor: back to the walk clip's feet (eased, and done
