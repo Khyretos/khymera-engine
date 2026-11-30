@@ -13,6 +13,7 @@
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
 #include "khy/Inventory.h"
+#include "khy/Isolation.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
 
@@ -55,7 +56,7 @@ std::string readText(const fs::path& p) {
 }
 
 bool writeText(const fs::path& p, const std::string& text) {
-    std::ofstream out(p, std::ios::binary | std::ios::trunc);
+    isolation::ofstream out(p, std::ios::binary | std::ios::trunc); // only into the open project (R7)
     out << text;
     return bool(out);
 }
