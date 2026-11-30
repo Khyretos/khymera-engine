@@ -16998,7 +16998,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:501"
+      "engine/src/modules/ScriptInteractions.cpp:511"
      ],
      "stability": "stable",
      "errors": [
@@ -17036,7 +17036,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:273"
+      "engine/src/modules/ScriptInteractions.cpp:283"
      ],
      "stability": "stable",
      "errors": [
@@ -17070,7 +17070,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:563"
+      "engine/src/modules/ScriptInteractions.cpp:573"
      ],
      "stability": "stable"
     },
@@ -17102,7 +17102,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:231"
+      "engine/src/modules/ScriptInteractions.cpp:241"
      ],
      "stability": "stable",
      "errors": [
@@ -17148,7 +17148,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:334"
+      "engine/src/modules/ScriptInteractions.cpp:344"
      ],
      "stability": "stable",
      "errors": [
@@ -17180,7 +17180,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:578"
+      "engine/src/modules/ScriptInteractions.cpp:588"
      ],
      "stability": "stable"
     },
@@ -17218,7 +17218,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:346"
+      "engine/src/modules/ScriptInteractions.cpp:356"
      ],
      "stability": "stable",
      "examples": [
@@ -17262,7 +17262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:239"
+      "engine/src/modules/ScriptInteractions.cpp:249"
      ],
      "stability": "stable",
      "errors": [
@@ -17304,7 +17304,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:263"
+      "engine/src/modules/ScriptInteractions.cpp:273"
      ],
      "stability": "stable",
      "errors": [
@@ -17340,7 +17340,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:297"
+      "engine/src/modules/ScriptInteractions.cpp:307"
      ],
      "stability": "stable",
      "errors": [
@@ -17371,7 +17371,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:554"
+      "engine/src/modules/ScriptInteractions.cpp:564"
      ],
      "stability": "stable",
      "errors": [
@@ -17400,7 +17400,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:545"
+      "engine/src/modules/ScriptInteractions.cpp:555"
      ],
      "stability": "stable",
      "errors": [
@@ -17430,7 +17430,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:257"
+      "engine/src/modules/ScriptInteractions.cpp:267"
      ],
      "stability": "stable",
      "errors": [
@@ -17460,7 +17460,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:221"
+      "engine/src/modules/ScriptInteractions.cpp:231"
      ],
      "stability": "stable",
      "errors": [
@@ -41405,7 +41405,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:210"
+      "engine/src/modules/ScriptVehicles.cpp:211"
      ],
      "stability": "stable",
      "errors": [
@@ -41435,7 +41435,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:266"
+      "engine/src/modules/ScriptVehicles.cpp:267"
      ],
      "stability": "stable",
      "errors": [
@@ -41471,7 +41471,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:252"
+      "engine/src/modules/ScriptVehicles.cpp:253"
      ],
      "stability": "stable",
      "errors": [
@@ -41518,7 +41518,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:132"
+      "engine/src/modules/ScriptVehicles.cpp:133"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -41552,7 +41552,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:222"
+      "engine/src/modules/ScriptVehicles.cpp:223"
      ],
      "stability": "stable",
      "errors": [

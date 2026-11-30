@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**569 headers, 12133 public declarations, 12128 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**569 headers, 12135 public declarations, 12130 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -267,7 +267,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `MpmWaterGpu.h` | khy::MpmWater on the GPU (docs/OPTIMIZATION.md #46): the particles live in GPU memory and every substep is four compute passes (engine/shad… | 8 | 8 |
 | `MusicDirector.h` | Adaptive music (ENG-F39, docs/AUDIO.md "Adaptive music"): what Wwise and FMOD's music systems and Unreal's MetaSounds music do, as data. | 58 | 58 |
 | `NodeGraph.h` | The Intermediate door of play-to-make (docs/PLAY_TO_MAKE.md): a node graph, "blueprints", where "when this happens" is wired to "do that". | 54 | 54 |
-| `ObjectPose.h` | A thing's parts posed by an object animation (G157 A/B, khy/Interactions.h ObjectAnim): the Animations screen's preview and interact.play t… | 5 | 5 |
+| `ObjectPose.h` | A thing's parts posed by an object animation (G157 A/B, khy/Interactions.h ObjectAnim): the Animations screen's preview and interact.play t… | 6 | 6 |
 | `Occlusion.h` | Credit: the test is conservative hierarchical-depth occlusion: Greene, Kass and Miller 1993, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1… | 5 | 5 |
 | `Ocean.h` | An ocean surface as a sum of Gerstner (trochoidal) waves — the classic real-time ocean (GPU Gems 1 ch. | 10 | 10 |
 | `OceanRenderer.h` | A hull's real shape for khy::WaterMask, measured from its mesh: its half-width at kSlices places along it (+Z bow) and kLevels heights from… | 11 | 11 |
@@ -518,7 +518,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, khy/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real khy::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around khy::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 177 | 177 |
+| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 178 | 178 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
