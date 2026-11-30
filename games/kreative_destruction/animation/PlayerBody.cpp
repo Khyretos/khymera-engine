@@ -2975,17 +2975,31 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             // The chest too: the run clip twists the shoulders 15 cm forward and back each step, and with the hands
             // on the piece in front the elbows folded and straightened with it (shoulder to wrist 0.20 to 0.49 m
             // over half a stride, KHY_CARRY_LOG=2). Someone carrying a board in both hands keeps the chest square.
-            // KHY_CARRY_CHEST (0..1, default 0.85) is how much of the twist goes.
+            // Only the twist about the body's up goes (KHY_CARRY_CHEST 0..1, default 0.85, of it): easing the whole
+            // spine to the stand pose kept the run's forward hip tilt and he hunched over the board.
             static const float chestK = [] {
                 const char* e = std::getenv("KHY_CARRY_CHEST");
                 return e ? std::clamp(float(std::atof(e)), 0.0f, 1.0f) : 0.85f;
             }();
-            static const char* const kChest[] = { "spine_01", "spine_02", "spine_03" };
+            static const int spine1 = boneNamed(m_rig, "spine_01"), chest = boneNamed(m_rig, "spine_03");
             const float wc = chestK * m_carryStill * m_carryStill * (3.0f - 2.0f * m_carryStill);
-            for (const char* name : kChest) {
-                const int b = boneNamed(m_rig, name);
-                if (b >= 0 && size_t(b) < pose.size() && size_t(b) < m_standPose.size())
-                    pose[size_t(b)].r = glm::slerp(pose[size_t(b)].r, m_standPose[size_t(b)].r, wc);
+            if (wc > 0.0f && spine1 >= 0 && chest >= 0 && size_t(chest) < pose.size()) {
+                if (m_standChest.w == 0.0f) {
+                    const std::vector<glm::mat4> stand = khy::poseToModel(m_rig, m_standPose);
+                    m_standChest = glm::quat_cast(glm::mat3(stand[size_t(chest)]));
+                }
+                const std::vector<glm::mat4> now = khy::poseToModel(m_rig, pose);
+                // the chest's turn off its standing turn, and of that the part about up (model y)
+                const glm::quat off = glm::quat_cast(glm::mat3(now[size_t(chest)])) * glm::inverse(m_standChest);
+                const glm::vec3 ahead = off * glm::vec3(0.0f, 0.0f, 1.0f);
+                if (ahead.x * ahead.x + ahead.z * ahead.z > 1e-4f) {
+                    const float yaw = std::atan2(ahead.x, ahead.z);
+                    const glm::quat undo = glm::angleAxis(-yaw * wc, glm::vec3(0.0f, 1.0f, 0.0f)); // model space
+                    const int parent = m_rig.bones[size_t(spine1)].parent;
+                    const glm::quat parentR = parent >= 0 ? glm::quat_cast(glm::mat3(now[size_t(parent)])) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+                    // turned in the model's space at spine_01: local' = parent^-1 * undo * parent * local
+                    pose[size_t(spine1)].r = glm::normalize(glm::inverse(parentR) * undo * parentR * pose[size_t(spine1)].r);
+                }
             }
         }
     }

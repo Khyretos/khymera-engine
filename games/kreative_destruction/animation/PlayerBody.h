@@ -732,6 +732,7 @@ private:
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
     float m_carryStill = 0.0f; // 0..1: how far the arms (shoulder to fingertips) keep the standing pose while carrying
+    glm::quat m_standChest{0.0f, 0.0f, 0.0f, 0.0f}; // the chest's turn in the stand pose (model space); w 0: not yet
     std::vector<int> m_armChain[2]; // clavicle and every bone under it, left and right
     khy::Pose m_standPose; // the idle's first frame: what a carried piece's arms keep
     float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
