@@ -3,6 +3,7 @@
 -- scripts/), KHY_OPTION_GIVE=crowbar KHY_OPTION_SAVE=off, --frames 360 (KHY_OPTION_SIDECAM=1: a side camera). TEST
 -- lines: a sweet-spot pry takes the plank off whole (its nails still in it), then a full-force pry off the sweet spot on
 -- another plank leaves it half loose; where the bar's tip ends up against the joint, and that it was held still.
+-- Runs on the plank hut: run with KHY_OPTION_HUT_MODEL=none (the level's Synty shed has other nails).
 local f, holding, a, b = 0, false, nil, nil
 shared.tools.fakeInput = { held = function(x) return x == "aim" and holding end, pressed = function() return false end }
 local N, P = shared.nails, shared.pry

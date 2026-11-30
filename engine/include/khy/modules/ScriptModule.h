@@ -1,6 +1,7 @@
 #pragma once
 // Credit: see khy/Wfc.h.
 
+#include "khy/ImpactFeedback.h"
 #include "khy/LiveWatch.h"
 #include "khy/ui/Element.h"
 #include "khy/AssetCatalog.h"
@@ -759,6 +760,15 @@ private:
     // A model copy is gone: its crowd agent walks on without it, and its ai entry, clips and facing are dropped.
     void forgetCreature(uint32_t instance);
     void bindCamera(); // ScriptCamera.cpp
+    void bindImpact(); // impact.*: ScriptImpact.cpp
+    // impact.*: the hit-stop (real seconds left, the speed during it and the one to go back to) and the speed lines.
+    void updateImpact(float dt);
+    void impactLines(float strength, float seconds);
+    ImpactFeedback m_impact;
+    float m_hitStopLeft = 0.0f, m_hitStopSpeed = 1.0f, m_hitStopRestore = 1.0f;
+    float m_linesLeft = 0.0f, m_linesSeconds = 0.0f, m_linesStrength = 0.0f;
+    bool m_linesShown = false;
+    ui::Document m_linesDoc;
     void bindNesting(); // models.parent/children/child/setParent, camera.use/using (ScriptNesting.cpp)
     void bindLocale();  // ScriptLocale.cpp: loc.*, subtitles.*, accessibility.*
     void bindSettings(); // ScriptSettings.cpp: settings.*, the shared Settings menu

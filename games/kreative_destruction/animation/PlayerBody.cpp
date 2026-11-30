@@ -3154,6 +3154,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     carryFingers(pose); // G155: open hands round a carried piece
     // G163: where the palms are now, as drawn: CarryModule puts the piece's grip slots on them.
     constexpr float kPalmFixMax = 0.2f; // m
+    constexpr float kPalmFixReach = 0.97f; // of the arm's length (shoulder to palm): past it, no palm fix
     if (!m_carryBox) {
         m_palmFix[0] = m_palmFix[1] = m_surfaceFix[0] = m_surfaceFix[1] = glm::vec3(0.0f);
         m_faceOutSet[0] = m_faceOutSet[1] = false;
@@ -3174,7 +3175,26 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                 // G163: the palm short of its slot (the wrist's turn kept in range): the next wrist target that much further.
                 // Eased and capped, so an unreachable slot never runs away.
                 const glm::vec3 err = m_carryHandAt[i] - m_carryPalm[i];
-                m_palmFix[i] += err * std::min(1.0f, 12.0f * m_dt);
+                // No wind-up past the arm's reach (the pick-up: the slot low by the feet while the body still bends, then
+                // rising): a palm short of a slot the arm can't reach is the reach, not the wrist, so the fix eases away
+                // there instead of growing to its cap and throwing the hand (and the piece) 17-25 cm in one frame when
+                // the slot comes back in reach. And the fix itself moves at most kPalmFixRate.
+                if (m_armBones[i][0] == -2) {
+                    m_armBones[i][0] = boneNamed(m_rig, i == 0 ? "upperarm_l" : "upperarm_r");
+                    m_armBones[i][1] = boneNamed(m_rig, i == 0 ? "lowerarm_l" : "lowerarm_r");
+                }
+                const int up = m_armBones[i][0];
+                bool beyond = false;
+                if (up >= 0 && static_cast<size_t>(up) < model.size() && m_armLength[i] > 0.0f) {
+                    const glm::vec3 shoulder(bodyToWorld * model[static_cast<size_t>(up)][3]);
+                    const float reach = m_armLength[i] + glm::length(glm::vec3(m_held->equip.hand(i).palm[3]));
+                    beyond = glm::length(m_carryHandAt[i] - shoulder) > kPalmFixReach * reach;
+                }
+                constexpr float kPalmFixRate = 0.6f; // m/s
+                glm::vec3 step = beyond ? -m_palmFix[i] * std::min(1.0f, 8.0f * m_dt) : err * std::min(1.0f, 12.0f * m_dt);
+                const float sl = glm::length(step);
+                if (sl > kPalmFixRate * m_dt && sl > 0.0f) step *= kPalmFixRate * m_dt / sl;
+                m_palmFix[i] += step;
                 const float l = glm::length(m_palmFix[i]);
                 if (l > kPalmFixMax) m_palmFix[i] *= kPalmFixMax / l;
             }

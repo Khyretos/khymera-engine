@@ -265,6 +265,7 @@ end
 -- model (level prop, or KHY_OPTION_HUT_MODEL): the hut is that model cut into its boards, posts, door and roof sheets
 -- (building.lua), drawn as the model while whole. The boxes above are the hut without one.
 HUT.model = (khy.option and khy.option("hut_model")) or HUT.model
+if HUT.model == "none" or HUT.model == "" then HUT.model = nil end -- KHY_OPTION_HUT_MODEL=none: the plank hut (its tests)
 local hutModel = HUT.model and models and models.load and models.load(HUT.model) or nil
 local hutPos = site.hut
 if HUT.model and not hutModel then print("hut.lua: WARNING: no model " .. tostring(HUT.model) .. " (is its Synty pack installed?): the plain plank hut instead") end
