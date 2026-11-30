@@ -116,6 +116,8 @@
       frame.title = player.dataset.title || "Khymera Engine demo";
       frame.allow = "cross-origin-isolated; fullscreen; gamepad; autoplay";
       frame.src = player.dataset.src;
+      // The keyboard goes to the game: without this it stays on the page around it until the game is clicked.
+      frame.addEventListener("load", function () { frame.focus(); });
       player.querySelector(".player-start").remove();
       player.prepend(frame);
       bar.hidden = false;

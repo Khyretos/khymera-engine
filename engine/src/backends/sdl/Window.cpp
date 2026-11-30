@@ -391,6 +391,10 @@ bool Window::pollEvents(const EventCallback& onEvent) {
                     m_shouldClose = true;
                 }
                 break;
+            case SDL_EVENT_WINDOW_FOCUS_LOST:
+                // A button let go outside the window (or a browser's frame) sends nothing: none stays held.
+                m_mouseState.leftButtonDown = m_mouseState.rightButtonDown = m_mouseState.middleButtonDown = false;
+                break;
             case SDL_EVENT_MOUSE_MOTION:
                 m_mouseState.deltaX += event.motion.xrel;
                 m_mouseState.deltaY += event.motion.yrel;

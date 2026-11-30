@@ -335,6 +335,7 @@ set(ENGINE_SOURCES
     src/Interactables.cpp
     src/backends/sdl/InputDevices.cpp
     src/backends/sdl/PadReader.cpp
+    src/backends/sdl/WebPads.cpp
     src/HeldKeys.cpp
     src/modules/InputModule.cpp
     src/Lobby.cpp

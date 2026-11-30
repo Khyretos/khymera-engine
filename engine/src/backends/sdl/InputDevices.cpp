@@ -8,6 +8,8 @@
 #include "PadReader.h"
 #include "SdlMouseIds.h"
 #include "TestHarness.h"
+#include "WebPads.h"
+#include "khy/DevTools.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
@@ -232,7 +234,13 @@ SubsystemStart startSubsystems(const InputDevices::Options& options) {
     // Hints must be set before the joystick subsystem starts.
     SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1"); // Windows: raw input on its own thread, no missed events
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM, options.steamControllerHidapi ? "1" : "0");
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, options.backgroundEvents ? "1" : "0");
+    bool background = options.backgroundEvents;
+#ifdef __EMSCRIPTEN__
+    // A browser gives pad data only to a page you can see. Inside a page that frames the game, the game can be on
+    // screen without the keyboard focus (a click beside it), and SDL would then drop what the controller does.
+    background = true;
+#endif
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, background ? "1" : "0");
     SubsystemStart r;
     // SDL3 returns true on success (SDL2 returned 0).
     r.pads = SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
@@ -240,6 +248,50 @@ SubsystemStart startSubsystems(const InputDevices::Options& options) {
     r.sensors = SDL_InitSubSystem(SDL_INIT_SENSOR);
     if (!r.sensors) r.sensorError = SDL_GetError();
     return r;
+}
+
+#ifdef __EMSCRIPTEN__
+// A pad the browser did not arrange the standard way would get SDL's one default mapping for browser pads, which
+// expects that way: give it the layout its shape and maker suggest instead (WebPads.h). SDL marks the standard ones
+// in the last byte of their id.
+void mapRawBrowserPad(SDL_JoystickID id) {
+    const SDL_GUID guid = SDL_GetJoystickGUIDForID(id);
+    if (guid.data[15] & 0x80) return;
+    SDL_Joystick* j = SDL_OpenJoystick(id);
+    if (!j) return;
+    webpads::Pad pad;
+    pad.vendor = SDL_GetJoystickVendor(j);
+    pad.buttons = SDL_GetNumJoystickButtons(j);
+    pad.axes = SDL_GetNumJoystickAxes(j);
+    pad.hats = SDL_GetNumJoystickHats(j);
+    const char* name = SDL_GetJoystickName(j);
+    std::string label = name && *name ? name : "Controller";
+    std::replace(label.begin(), label.end(), ',', ' ');
+    SDL_CloseJoystick(j);
+    const std::string mapping = guidString(guid) + "," + label + "," + webpads::fallbackMapping(pad);
+    if (SDL_AddGamepadMapping(mapping.c_str()) < 0) log::get("Input")->warn("could not map the controller '{}': {}", label, SDL_GetError());
+    else log::get("Input")->info("'{}' has no standard browser layout ({} buttons, {} axes, {} hats): mapped as {}", label, pad.buttons, pad.axes, pad.hats, mapping);
+}
+#endif
+
+// KHY_INPUT_LOG: each gamepad button that goes down or up, and each axis crossing half way, by SDL's names.
+void logPadChanges(uint32_t id, const uint8_t* buttons, size_t nb, const float* axes, size_t na) {
+    static std::map<uint32_t, std::pair<std::vector<int>, std::vector<int>>> last;
+    auto& [b, a] = last[id];
+    b.resize(nb, 0);
+    a.resize(na, 0);
+    for (size_t i = 0; i < nb; ++i)
+        if (b[i] != buttons[i]) {
+            b[i] = buttons[i];
+            log::get("Input")->info("input: pad button {} {}", SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(i)), buttons[i] ? "down" : "up");
+        }
+    for (size_t i = 0; i < na; ++i) {
+        const int now = axes[i] > 0.5f ? 1 : axes[i] < -0.5f ? -1 : 0;
+        if (a[i] != now) {
+            a[i] = now;
+            log::get("Input")->info("input: pad axis {} {}", SDL_GetGamepadStringForAxis(static_cast<SDL_GamepadAxis>(i)), now);
+        }
+    }
 }
 
 struct EarlyStart {
@@ -274,6 +326,13 @@ void releaseEarlyHandles(EarlyStart& e) {
 } // namespace
 
 void InputDevices::startEarly(const Options& options) {
+#ifdef __EMSCRIPTEN__
+    // Never on a worker in a browser: SDL asks to be told about pads by the thread that starts it, and a worker that
+    // has finished is told nothing. A browser shows a pad only once a button on it is pressed, after the start, so
+    // every controller stayed unseen.
+    (void)options;
+    return;
+#endif
     EarlyStart& e = early();
     if (e.thread.joinable() || e.done) return; // running, or its result not used yet
     if (const char* v = std::getenv("KHY_INPUT_EARLY"); v && std::string(v) == "0") return;
@@ -404,6 +463,9 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
         if (d.connected && d.sdlId == id && (d.kind == Kind::Gamepad || d.kind == Kind::Joystick)) return;
     Device d;
     d.sdlId = id;
+#ifdef __EMSCRIPTEN__
+    mapRawBrowserPad(id);
+#endif
     if (SDL_IsGamepad(id)) {
         d.gamepad = SDL_OpenGamepad(id);
         if (d.gamepad) d.joystick = SDL_GetGamepadJoystick(d.gamepad);
@@ -593,6 +655,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
     case SDL_EVENT_MOUSE_REMOVED: mouseFor(e.mdevice.which).connected = false; break;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
+        if (!e.key.repeat && dev::flag("KHY_INPUT_LOG")) log::get("Input")->info("input: key {} {}", SDL_GetScancodeName(e.key.scancode), e.key.down ? "down" : "up");
         Device& d = keyboardFor(e.key.which);
         if (e.key.scancode < d.keys.size()) {
             d.keys[e.key.scancode] = e.key.down ? 1 : 0;
@@ -659,6 +722,7 @@ void InputDevices::handleEvent(const SDL_Event& e) {
         break;
     }
     case SDL_EVENT_WINDOW_FOCUS_LOST:
+        if (dev::flag("KHY_INPUT_LOG")) log::get("Input")->info("input: focus lost, keys and mouse buttons let go");
         // No stuck keys after Alt+Tab.
         for (Device& d : m_devices) {
             std::fill(d.keys.begin(), d.keys.end(), 0);
@@ -763,6 +827,7 @@ void InputDevices::poll() {
         if (threaded) pollThreaded(d, active);
         else pollDirect(d, active);
         if (active) d.lastActivity = t;
+        if (d.gamepad && dev::flag("KHY_INPUT_LOG")) logPadChanges(d.sdlId, d.padButtons.data(), d.padButtons.size(), d.padAxes.data(), d.padAxes.size());
     }
     if (m_capture == CaptureStatus::Listening) captureTick();
 }
