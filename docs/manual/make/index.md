@@ -44,6 +44,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [developer tools (tuning sliders, debug panels, in-game editors)](imgui_demo.md) | `imgui_demo` | demo |
 | [fire, smoke, impacts, weather, magic and celebrations](particles_demo.md) | `particles_demo` | demo |
 | [lava, honey, mud, melting ice or chocolate, things that burn away](melt_demo.md) | `melt_demo` | demo |
+| [moving things that keep their holes and hollows when they touch (rings, cups, pipes)](physics_theory.md) | `physics_theory` | demo |
 | [planes, spacecraft, boats, any fast 3D vehicle](flying_demo.md) | `flying_demo` | demo |
 | [playing a clip made for one skeleton on a body with differently named bones](retarget_proof.md) | `retarget_proof` | demo |
 | [secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)](jiggle_demo.md) | `jiggle_demo` | demo |
