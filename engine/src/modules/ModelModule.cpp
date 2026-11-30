@@ -1531,6 +1531,12 @@ void ModelModule::syncTwins() {
         if (t.transform != inst.transform) setTransform(inst.twin, inst.transform);
         if (t.tint != inst.tint) setTint(inst.twin, inst.tint);
         if (t.textureOverridePath != inst.textureOverridePath) setTextureOverride(inst.twin, inst.textureOverridePath);
+        // the copy's own material colours (setMaterialColor: Chaos Buddies' team colours) go to the twin too; a twin made
+        // after the colours were set showed the model's own (the mannequin's orange) in the other player's view
+        if (t.materialColors != inst.materialColors) {
+            t.materialColors = inst.materialColors;
+            refreshDrawEntry(t);
+        }
         if (t.visible != inst.visible) setVisible(inst.twin, inst.visible);
         setBoneWorldOverride(inst.twin, inst.unmodified);
     }
