@@ -91,6 +91,8 @@ void ShowcaseModule::init(khy::Application& app) {
     m_app = &app;
     m_ui = app.getModule<khy::UiModule>();
     m_settings = app.getModule<khy::SettingsModule>();
+    // The menu screens are tapped: the touch stick and buttons show only on the game-like ones.
+    if (khy::InputModule* input = app.getModule<khy::InputModule>()) input->addTouchHider([this] { return m_screen != "hud" && m_screen != "input"; });
 
     buildNavModel();
     buildMenuModel();
