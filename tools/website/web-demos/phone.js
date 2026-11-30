@@ -51,6 +51,8 @@ const find = (prefix, tail) => `/ms-playwright/${fs.readdirSync("/ms-playwright"
             if (!menu() || played()) break;
           }
           if (menu()) menuLeft = played();
+          // No main menu: a local-play lobby waits for a tap on the first player's card, bottom left.
+          else await page.touchscreen.tap(size.width * 0.14, size.height * 0.86);
           await page.waitForTimeout(15000);
           await shot("-play");
           // A thumb pushed up on the left of the screen and held, as on a stick.

@@ -129,6 +129,14 @@ TEST(TouchControls, ButtonActionsSkipMenusAndSticks) {
     EXPECT_EQ(a, (std::vector<std::string>{ "jump", "fire", "crouch", "menu", "throttle" }));
 }
 
+TEST(TouchControls, NoButtonsForTheDroneCameraWhichHidesThemWhileItFlies) {
+    khy::InputMap map = characterMap();
+    map.defineAction({ "drone.exit", "Leave the drone", "Drone", "drone" });
+    map.addBinding(bind("drone.exit", pad(0)));
+    for (const std::string& action : TouchControls::buttonActions(map)) EXPECT_NE(action, "drone.exit");
+    EXPECT_EQ(find(TouchControls::autoLayout(map), TouchControl::Kind::Button, "drone.exit"), nullptr);
+}
+
 TEST(TouchControls, SaysHowFarDownATopCornersButtonsReach) {
     Rig r;
     const float right = r.touch.topCornerBottom(true); // the pause button at least

@@ -26,6 +26,9 @@ bool menuAction(const ActionDef& a) {
     auto starts = [&](const char* p) { return id.rfind(p, 0) == 0; };
     if (a.context == "ui" || a.context == "shell" || starts("ui.") || starts("shell.") || starts("pause.")) return true;
     if (id == "panels" || id == "voice.talk" || id == "audio.ping") return true;
+    // The drone camera's: the touch controls hide while it flies (it turns the game's context off), so its
+    // buttons would only sit dead beside the game's ("Leave the drone", "Up").
+    if (a.context == "drone") return true;
     std::string cat = a.category;
     std::transform(cat.begin(), cat.end(), cat.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return cat.find("debug") != std::string::npos || cat.find("developer") != std::string::npos;

@@ -4485,6 +4485,7 @@ constexpr ApiEntry kEntries[] = {
     { "folders", "std::vector<std::filesystem::path> folders()", "", "khy/Kit.h" },
     { "foldName", "std::string foldName(const std::string& name)", "Lower-cased ASCII, for comparing names.", "khy/server/ServerAccess.h" },
     { "foldNamed", "static void foldNamed(std::vector<NamedTotal>& list, bool measured)", "", "khy/BenchRecorder.h" },
+    { "foldNext", "static void foldNext()", "the next window starts folded to its title, once a run", "khy/ui/Panel.h" },
     { "foldPanels", "void foldPanels(const std::vector<std::string>& names)", "Folds the named tool panels and stacks them in the top left corner.", "khy/ui/Tools.h" },
     { "FoliagePart", "enum class khy::FoliagePart", "", "khy/AssetCatalog.h" },
     { "Follow", "khy::OrderKind::Follow", "stay with a leader (the player: \"come\", \"heel\")", "khy/Orders.h" },
