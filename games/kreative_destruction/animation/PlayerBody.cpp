@@ -147,6 +147,7 @@ struct PlayerBody::Held {
     // The pose those bones keep: the body's own as it last stood still holding it (the carry's arm, hanging), taken after the
     // hold and the gestures. Empty until it has stood once with it: the hold alone moves the arm until then.
     khy::Pose standing;
+    float stillW = 0.0f; // 0 standing (the hold's own arm) .. 1 moving (the kept pose), eased so stopping does not pop
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
@@ -3050,10 +3051,30 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // Round 5 PC video: the idle clip's first frame has the arm bent 75 degrees with the hammer up in front, and the hand,
     // posed for the arm the hold made, left the hammer floating off the fist. The pose kept is the body's own standing with
     // the thing in its hand (the hold's arm, hanging): taken while it stands, kept while it walks and runs.
+    // Round 6 PC video: kept straight down, the hammer went through the swinging legs (10 cm deep), and stopping popped the
+    // hand 16 cm as the kept pose let go at once. It eases in and out over a quarter second, and while moving the arm
+    // swings out from the body (up to 14 degrees, sideways) so the thing in the hand clears the thighs.
     if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f &&
         m_held->raise >= 1.0f && !m_held->handFrom) {
-        if (st == State::Ground && loco.groundSpeed() < 0.15f) m_held->standing = pose;
-        else if (!m_held->standing.empty()) khy::holdBonesStill(m_rig, pose, m_held->standing, m_held->still, 1.0f);
+        const bool moving = !(st == State::Ground && loco.groundSpeed() < 0.15f);
+        m_held->stillW = std::clamp(m_held->stillW + (moving ? dt : -dt) * 4.0f, 0.0f, 1.0f);
+        if (!moving && m_held->stillW <= 0.0f) m_held->standing = pose;
+        if (!m_held->standing.empty() && m_held->stillW > 0.0f) {
+            const float w = m_held->stillW * m_held->stillW * (3.0f - 2.0f * m_held->stillW);
+            khy::holdBonesStill(m_rig, pose, m_held->standing, m_held->still, w);
+            const int side = m_holdSide == 0 ? 0 : 1;
+            if (m_armBones[side][0] == -2) {
+                m_armBones[side][0] = boneNamed(m_rig, side == 0 ? "upperarm_l" : "upperarm_r");
+                m_armBones[side][1] = boneNamed(m_rig, side == 0 ? "lowerarm_l" : "lowerarm_r");
+            }
+            const int pelvis = boneNamed(m_rig, "pelvis");
+            if (pelvis >= 0 && m_armBones[side][0] >= 0 && m_handBone[side] >= 0) {
+                const glm::vec3 centre(khy::poseToModel(m_rig, pose)[static_cast<size_t>(pelvis)][3]);
+                khy::swingArmOut(m_rig, pose, m_armBones[side][0], m_handBone[side], centre, glm::vec3(0.0f, 0.0f, 1.0f), 14.0f * w);
+            }
+        }
+    } else if (m_held->model) {
+        m_held->stillW = 0.0f;
     }
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     // Kees 2026-11-30 (the PC run: the claw hammer's arm flailed 24 cm on average, 65 cm at most, when running): the limits

@@ -13025,6 +13025,7 @@ constexpr ApiEntry kEntries[] = {
     { "Swim", "khy::CrowdAction::Swim", "One of khy::CrowdAction: What a person (or an animal) does: each is one baked clip of the body (a body that lacks one does Idle instead).", "khy/BigCrowd.h" },
     { "Swing", "khy::Phase::Swing", "", "khy/PlayBlocks.h" },
     { "Swing", "struct khy::softlab::Swing", "---------------------------------------------------------------- swings A scripted swing of a held sword for the lab: the arm and blade turn about the should...", "khy/SoftBodyLab.h" },
+    { "swingArmOut", "bool swingArmOut(const ModelData& rig, Pose& pose, int upperArm, int hand, const glm::vec3& centre, const glm::vec3& axis, float degrees)", "Swings an arm out from the body by `degrees` about `axis` (model space, through the shoulder: the body's forward for a sideways swing), whichever way takes `...", "khy/AnimRig.h" },
     { "swingAt", "virtual bool swingAt(uint32_t thing)", "the bat swings through them", "khy/PlayScript.h" },
     { "swingFor", "Swing swingFor(const Person& person, Case c) const", "The sword swing a person makes for a case: back, raised and onto the target.", "khy/SoftBodyLabScene.h" },
     { "SwingFrom", "enum class khy::SwingFrom", "Where a swing comes from, as the attacker sees it (task 175, the For Honor / Chivalry 2 idea): a swing that starts on the attacker's right arrives on the tar...", "khy/Combat.h" },
