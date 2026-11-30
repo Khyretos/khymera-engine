@@ -216,6 +216,7 @@ TEST(DistanceMapBodies, AutomaticPicksByTheModel) {
 TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
     const TriMesh r = ring(0.18f, 0.06f);
     khy::RigidWorld::Settings s = quiet();
+    s.maxBodies = 65536; // Jolt keeps room for a quarter as many contacts: 256 bodies silently dropped touches here
     s.stepsPerFrame = 2;
     s.contactMemory = 0.005f;
     s.overlapAllowed = 0.001f;
@@ -223,7 +224,7 @@ TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
     floorOf(world);
     std::vector<khy::RigidWorld::BodyId> bodies;
     for (int i = 0; i < 6; ++i) {
-        khy::RigidWorld::BodyDesc d = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.05f * float(i % 2), 0.2f + 0.3f * float(i), 0.03f * float(i % 3)});
+        khy::RigidWorld::BodyDesc d = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.05f * float(i % 2), 0.3f + 0.55f * float(i), 0.03f * float(i % 3)});
         d.shareKey = "ring";
         d.mapPointSpacing = 0.02f; // this ring's corners are 7 cm apart: without points between them a tube sinks in between two
         d.rotation = glm::angleAxis(0.4f * float(i), glm::normalize(glm::vec3(1.0f, 0.3f, 0.2f)));
@@ -231,9 +232,9 @@ TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
         ASSERT_NE(bodies.back(), khy::RigidWorld::kNoBody);
     }
     EXPECT_EQ(world.sharedShapeCount(), 1u);
-    for (int i = 0; i < 600; ++i) world.step(1.0f / 60.0f);
     const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 32, 0.03f);
     const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(r.points, r.indices, 0.02f);
+    for (int i = 0; i < 600; ++i) world.step(1.0f / 60.0f);
     float deepest = 0.0f;
     for (size_t a = 0; a < bodies.size(); ++a) {
         EXPECT_LT(glm::length(world.velocity(bodies[a])), 0.05f) << "ring " << a << " still moves";
@@ -415,4 +416,51 @@ TEST(DistanceMapBodies, ACratesEdgeDoesNotSinkIntoARoundSide) {
             deepest = std::max(deepest, khy::DistanceMap::deepestInside(feel, world.transform(crates[i]), map, world.transform(rings[i])));
     }
     EXPECT_LT(deepest, 0.0055f) << "a crate's edge sat this deep (m) in a ring while landing on it";
+}
+
+// Rings dropped a little tilted over a pole land on one side, flip about it, and their far side swings into the ring
+// below. Before map bodies looked one step ahead that left 25 to 38 mm overlap in the landing frame (and sometimes two
+// rings hooked for good); with it 3 to 9.5 mm.
+TEST(DistanceMapBodies, ARingLandingOnARingDoesNotSwingIntoIt) {
+    const TriMesh r = ring(0.17f, 0.045f, 20, 12);
+    const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 48, 0.03f);
+    const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(r.points, r.indices, 0.025f);
+    for (uint32_t seed = 1; seed <= 4; ++seed) {
+        khy::RigidWorld::Settings s = quiet();
+        s.maxBodies = 65536;
+        s.stepsPerFrame = 2;
+        s.contactMemory = 0.005f;
+        s.overlapAllowed = 0.001f;
+        khy::RigidWorld world(s);
+        floorOf(world);
+        khy::RigidWorld::BodyDesc pole;
+        pole.shape = khy::RigidWorld::Shape::Box;
+        pole.motion = khy::RigidWorld::Motion::Static;
+        pole.halfExtents = {0.03f, 0.45f, 0.03f};
+        pole.position = {0.0f, 0.45f, 0.0f};
+        world.add(pole);
+        uint32_t rng = seed;
+        const auto rnd = [&] {
+            rng = rng * 1664525u + 1013904223u;
+            return float(rng >> 8) / float(1u << 24);
+        };
+        std::vector<khy::RigidWorld::BodyId> rings;
+        float worst = 0.0f;
+        for (int t = 0; t < 600; ++t) {
+            if (t % 99 == 30 && rings.size() < 5) {
+                const float dx = (rnd() - 0.5f) * 0.03f, dz = (rnd() - 0.5f) * 0.03f, tilt = (rnd() - 0.5f) * 0.2f;
+                khy::RigidWorld::BodyDesc d = bodyOf(r, khy::RigidWorld::Shape::Automatic, {dx, 1.5f, dz});
+                d.shareKey = "ring";
+                d.mapPointSpacing = 0.025f;
+                d.density = 1000.0f;
+                d.rotation = glm::angleAxis(tilt, glm::vec3(1, 0, 0));
+                rings.push_back(world.add(d));
+            }
+            world.step(1.0f / 60.0f);
+            for (size_t a = 0; a < rings.size(); ++a)
+                for (size_t b = 0; b < rings.size(); ++b)
+                    if (a != b) worst = std::max(worst, khy::DistanceMap::deepestInside(feel, world.transform(rings[a]), map, world.transform(rings[b])));
+        }
+        EXPECT_LT(worst, 0.015f) << "drop " << seed;
+    }
 }

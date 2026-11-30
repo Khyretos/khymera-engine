@@ -218,6 +218,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         }
     } rollers;
     bool rollersListening = false;
+    JoltMapLookAhead mapLookAhead; // map bodies look one step ahead (JoltDistanceMap.h)
     // CharacterDesc::solidToCharacters: those characters collide with each other (Jolt checks
     // every pair; characters step one at a time, which it needs).
     JPH::CharacterVsCharacterCollisionSimple solidCharacters;
@@ -369,6 +370,7 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.Init(settings.maxBodies, 0, settings.maxBodies, settings.maxBodies / 4, m->broadLayers, m->objectVsBroad, m->objectPairs);
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
+    m->system.SetSimShapeFilter(&m->mapLookAhead);
     if (settings.overlapAllowed != RigidWorld::Settings{}.overlapAllowed) {
         JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
         ps.mPenetrationSlop = std::clamp(settings.overlapAllowed, 0.0f, 0.05f);
@@ -1922,6 +1924,7 @@ void JoltWorld::step(float dt) {
         // (ClothSystem::beginStep).
         int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f))) * std::max(1, m->settings.stepsPerFrame);
         if (m->cloth) collisionSteps *= m->cloth->beginStep();
+        m->mapLookAhead.stepSeconds = dt / float(collisionSteps);
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         if (m->cloth) m->cloth->endStep();
     }

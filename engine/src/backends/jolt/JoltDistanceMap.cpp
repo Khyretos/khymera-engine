@@ -24,6 +24,7 @@
 
 #include "khy/DistanceMap.h"
 
+#include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollidePointResult.h>
 #include <Jolt/Physics/Collision/CollideShape.h>
@@ -237,6 +238,18 @@ void add(JPH::CollideShapeCollector& collector, const Touch& c, const JPH::SubSh
                                              JPH::TransformedShape::sGetBodyID(collector.GetContext())));
 }
 
+// How the two bodies of the pair under test move (JoltMapLookAhead writes it, collideMapMap takes it).
+struct PairMotion {
+    bool known = false;
+    glm::vec3 v1{0.0f}, w1{0.0f}, v2{0.0f}, w2{0.0f}; // m/s and rad/s, body 1 and body 2
+    float seconds = 0.0f;                           // one collision step
+};
+thread_local PairMotion t_motion;
+// How many steps ahead a point that is closing its gap already counts. One, "predict one frame": measured on rings
+// dropped over a pole, 0 steps leaves 25 to 38 mm overlap at the landing, 1 step 3 to 9.5 mm, 2 steps 2.5 to 7 mm but
+// a pile of 300 then costs about half more (report section 25).
+constexpr float kAhead = 1.0f;
+
 // The gap rule: not touching yet = the nearest point alone; touching = the touching points alone.
 void gapRule(std::vector<Touch>& f) {
     if (f.empty()) return;
@@ -256,8 +269,8 @@ void gapRule(std::vector<Touch>& f) {
 
 // One plane per pair, then to Jolt.
 void emit(std::vector<Touch>& f, const JoltMapRules& rules, JPH::CollideShapeCollector& collector, const JPH::SubShapeIDCreator& s1,
-          const JPH::SubShapeIDCreator& s2) {
-    if (rules.gapRule) gapRule(f);
+          const JPH::SubShapeIDCreator& s2, bool ruled = false) {
+    if (rules.gapRule && !ruled) gapRule(f);
     if (f.empty()) return;
     glm::vec3 n(0.0f);
     if (rules.onePlane)
@@ -346,14 +359,13 @@ void emit(std::vector<Touch>& f, const JoltMapRules& rules, JPH::CollideShapeCol
                 pick[3] = i;
             }
         }
-        Touch keep[4];
-        size_t k = 0;
+        const Touch keep[4] = {in[pick[0]], in[pick[1]], in[pick[2]], in[pick[3]]};
+        in.clear();
         for (size_t i = 0; i < 4; ++i) {
             bool again = false;
             for (size_t j = 0; j < i; ++j) again = again || pick[j] == pick[i];
-            if (!again) keep[k++] = in[pick[i]];
+            if (!again) in.push_back(keep[i]);
         }
-        in.assign(keep, keep + k);
     }
     for (Touch& c : in) {
         c.axis = n;
@@ -384,7 +396,15 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
     const MapShape* a = static_cast<const MapShape*>(shape1);
     const MapShape* b = static_cast<const MapShape*>(shape2);
     const Place ta(com1), tb(com2);
-    const float reach = reachOf(a->rules, settings);
+    float reach = reachOf(a->rules, settings);
+    // In a step of the world the pair's motion is known: look as far ahead as anything on either body can close in.
+    const PairMotion motion = t_motion;
+    t_motion.known = false;
+    const bool ahead = motion.known && a->rules.gapRule;
+    if (ahead) {
+        const float fastest = glm::length(motion.v1 - motion.v2) + glm::length(motion.w1) * a->radius + glm::length(motion.w2) * b->radius;
+        reach = std::max(reach, std::min(kTouch + kAhead * fastest * motion.seconds, a->radius + b->radius));
+    }
     const glm::vec3 apart = tb.t - ta.t;
     const float most = a->radius + b->radius + reach;
     if (glm::dot(apart, apart) > most * most) return;
@@ -419,10 +439,34 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
             least = near[i].d;
             nearest = i;
         }
-    const bool onlyNearest = a->rules.gapRule && least > kTouch; // the gap rule (emit applies it again, to the same end)
+    // The gap rule, with its look-ahead: a point counts when it touches, or when at the speed it closes its gap it will
+    // touch within kAhead steps. When no point counts, the nearest one alone does.
+    bool counted = false;
     for (size_t i = 0; i < near.size(); ++i) {
         const Near& c = near[i];
-        if (onlyNearest ? i != nearest : (a->rules.gapRule && c.d > kTouch)) continue;
+        if (a->rules.gapRule && c.d > kTouch) {
+            if (!ahead) continue;
+            // How fast a's matter passes b's at this spot (the same for a point of a and a point of b, but for its sign).
+            const glm::vec3 passing = motion.v1 + glm::cross(motion.w1, c.w - ta.t) - motion.v2 - glm::cross(motion.w2, c.w - tb.t);
+            const float most = kAhead * motion.seconds;
+            if (c.d > kTouch + glm::length(passing) * most) continue; // not even straight at it
+            const glm::vec3 out = c.aInB ? tb.dir(b->map.wayOut(c.q)) : -ta.dir(a->map.wayOut(c.q)); // from b towards a
+            if (c.d > kTouch - glm::dot(passing, out) * most) continue;
+            f.push_back(c.aInB ? Touch{c.w, c.w - out * c.d, -out, -c.d} : Touch{c.w + out * c.d, c.w, -out, -c.d});
+            counted = true;
+            continue;
+        }
+        if (c.aInB) {
+            const glm::vec3 out = tb.dir(b->map.wayOut(c.q));
+            f.push_back({c.w, c.w - out * c.d, -out, -c.d});
+        } else {
+            const glm::vec3 out = ta.dir(a->map.wayOut(c.q));
+            f.push_back({c.w - out * c.d, c.w, out, -c.d});
+        }
+        counted = true;
+    }
+    if (!counted) {
+        const Near& c = near[nearest];
         if (c.aInB) {
             const glm::vec3 out = tb.dir(b->map.wayOut(c.q));
             f.push_back({c.w, c.w - out * c.d, -out, -c.d});
@@ -431,7 +475,7 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
             f.push_back({c.w - out * c.d, c.w, out, -c.d});
         }
     }
-    emit(f, a->rules, collector, s1, s2);
+    emit(f, a->rules, collector, s1, s2, true);
 }
 
 // A map body against a box: its points against the box's sides.
@@ -881,6 +925,19 @@ void castMapOntoBox(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, c
 }
 
 } // namespace
+
+bool JoltMapLookAhead::ShouldCollide(const JPH::Body& body1, const JPH::Shape* shape1, const JPH::SubShapeID&, const JPH::Body& body2,
+                                     const JPH::Shape* shape2, const JPH::SubShapeID&) const {
+    if (shape1->GetSubType() == kMapType && shape2->GetSubType() == kMapType) {
+        t_motion.known = true;
+        t_motion.v1 = toG(body1.GetLinearVelocity());
+        t_motion.w1 = toG(body1.GetAngularVelocity());
+        t_motion.v2 = toG(body2.GetLinearVelocity());
+        t_motion.w2 = toG(body2.GetAngularVelocity());
+        t_motion.seconds = stepSeconds;
+    }
+    return true;
+}
 
 void registerJoltDistanceMap() {
     using JPH::CollisionDispatch;
