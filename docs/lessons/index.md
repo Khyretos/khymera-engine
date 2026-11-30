@@ -429,13 +429,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (10)
+### ui (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A node's words under its shape need room in the row pitch](ui/a-circles-words-need-their-own-row-height.md) | fix | 209f | In the Game process window the labels of circles one above the other overlapped (collect 5 coin, area exit). |
 | [A demo menu folds away with the button that opened it; a phone gets small buttons too](ui/a-demo-menu-folds-away-under-a-finger.md) | fix | rule | Kees (b42 on his phone): the demo menu could not be closed (the pause menu's Demo settings put it in the keyboard state, and only ui.back left that), its rows were too small to hit, and upright it covered almost the whole screen. |
 | [A HUD word is a key, and a unit belongs inside its sentence](ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence.md) | fix | rule | The showcase HUD showed Standing m/s 0.0 in Hebrew: English literals, and the unit apart from the number. |
+| [An accessibility overlay is opt-in in a demo too](ui/an-accessibility-overlay-is-opt-in-in-a-demo-too.md) | fix | rule | Kees 2026-11-30: when the showcase started, an orange "Impact" arc showed with nothing done. The showcase turned the sound visualizer on by default to show it off; the crates and stones settling at the start make impact sounds, so its arc and caption came up on a calm scene and read as a bug (it was taken for impact.hit's debug view). |
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the Khymera Showcase panel sat across the middle of the screen in every khy_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [Every scene has a name in the demo's bottom bar](ui/scene-bar-names.md) | fix | 218 | The destruction demo's bottom bar said "Breach a house" on the concrete slab scene, because the list of scene names had 7 entries for 8 scenes. |

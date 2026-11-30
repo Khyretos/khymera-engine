@@ -74,9 +74,10 @@ int main(int argc, char** argv) {
         // Voice chat: hold B to talk to players near you (KHY_VOICE=off: no microphone).
         panels.push_back(&app.addModule<khy::VoiceModule>());
 #endif
-        // Overlay stays on when panels are hidden; on by default here so the
-        // demo shows it (a saved accessibility.json wins).
-        app.addModule<khy::SoundVisualizerModule>().settings.enabled = true;
+        // The sound visualizer (accessibility): opt-in, as in every game. It was on by default here, and the crates and
+        // stones settling at the start showed an orange "Impact" arc with captions before anything was done (Kees
+        // 2026-11-30). Turn it on in the Sound visualizer panel; a saved accessibility.json wins.
+        app.addModule<khy::SoundVisualizerModule>();
 #if KHY_ENABLE_FEMFX
         auto& physics = app.addModule<khy::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0);
         physics.setDrawGround(false);
