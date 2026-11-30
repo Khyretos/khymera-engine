@@ -250,6 +250,7 @@ struct ShownEquip {
     glm::mat4 parent{ 1.0f };
     glm::mat4 own{ 1.0f };
 };
+// Says an item is shown right now (a game calls it every frame for each shown item).
 void reportShownEquip(const ShownEquip& shown);
 // The item last reported in that slot within the last half second, or false.
 bool shownEquip(const std::string& item, EquipSlot slot, ShownEquip& out);

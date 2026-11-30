@@ -65,6 +65,39 @@ functions:
   - {name: inst, type: InstanceId, doc: "The model"}
   returns: [{name: anims, type: table, doc: "The animations"}]
   errors: ["not a model instance"]
+- name: point
+  tip: One shape of a model where it is now, by its name or id (a grip, a slot, a drill's tip).
+  doc: A table {name, id, kind, pos, forward, up, part, impulse, radius}; part, impulse and radius only where set. It moves with the part it rides on and with the model's own animation. Nothing when the model has no such shape.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: shape, type: string, doc: "The shape's name or id"}
+  returns: [{name: shape, type: table, doc: "The shape, or nil"}]
+  errors: ["not a model instance"]
+- name: impacts
+  tip: A model's impact points where they are now, with their impulse and radius.
+  doc: |
+    The points marked "Impact point" in the Animation editor's Object tab (a drill's bit, a hammer's face), moving
+    with their parts. A game hits the world there (breakable.hit, rigid.impulse).
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  returns: [{name: points, type: table, doc: "{name, id, kind, pos, forward, up, impulse, radius} each"}]
+  errors: ["not a model instance"]
+- name: motor
+  tip: Runs or stops a part's own motion (a spinning bit, a stroking chisel, a wheel).
+  doc: The motion is set on the part in the Animation editor's Object tab. False when the part has none.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: part, type: string, doc: "The mesh part's name or id"}
+  - {name: "on", type: boolean, doc: "Run it (true) or stop it"}
+  returns: [{name: ok, type: boolean, doc: "The part has a motion"}]
+  errors: ["not a model instance", "physics moves this copy's shape already"]
+- name: parts
+  tip: A model's marked parts, their motion and whether it runs.
+  doc: Empty when nothing is marked on this model.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  returns: [{name: parts, type: table, doc: "{name, id, kind, motion, rate, travel, running} each"}]
+  errors: ["not a model instance"]
 - name: points
   tip: A model's shapes where they are now - name, kind, pos, forward, up, half size, hand.
   doc: |

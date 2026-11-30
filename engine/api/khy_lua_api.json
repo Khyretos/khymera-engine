@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1090,
-  "documented": 1086,
+  "documented": 1090,
   "draft": 0,
-  "missing": 4
+  "missing": 0
  },
  "tables": [
   {
@@ -17179,17 +17179,31 @@
      "id": "lua:interact.impacts",
      "name": "impacts",
      "qualified": "interact.impacts",
-     "signature": "interact.impacts()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.impacts(inst) -> points",
+     "tip": "A model's impact points where they are now, with their impulse and radius.",
+     "doc": "The points marked \"Impact point\" in the Animation editor's Object tab (a drill's bit, a hammer's face), moving\nwith their parts. A game hits the world there (breakable.hit, rigid.impulse).\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "points",
+       "type": "table",
+       "doc": "{name, id, kind, pos, forward, up, impulse, radius} each"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:407"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance"
+     ]
     },
     {
      "id": "lua:interact.inside",
@@ -17264,17 +17278,42 @@
      "id": "lua:interact.motor",
      "name": "motor",
      "qualified": "interact.motor",
-     "signature": "interact.motor()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.motor(inst, part, on) -> ok",
+     "tip": "Runs or stops a part's own motion (a spinning bit, a stroking chisel, a wheel).",
+     "doc": "The motion is set on the part in the Animation editor's Object tab. False when the part has none.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "part",
+       "type": "string",
+       "doc": "The mesh part's name or id"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Run it (true) or stop it"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The part has a motion"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:423"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance",
+      "physics moves this copy's shape already"
+     ]
     },
     {
      "id": "lua:interact.near",
@@ -17324,17 +17363,31 @@
      "id": "lua:interact.parts",
      "name": "parts",
      "qualified": "interact.parts",
-     "signature": "interact.parts()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.parts(inst) -> parts",
+     "tip": "A model's marked parts, their motion and whether it runs.",
+     "doc": "Empty when nothing is marked on this model.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "parts",
+       "type": "table",
+       "doc": "{name, id, kind, motion, rate, travel, running} each"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:433"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance"
+     ]
     },
     {
      "id": "lua:interact.play",
@@ -17423,17 +17476,36 @@
      "id": "lua:interact.point",
      "name": "point",
      "qualified": "interact.point",
-     "signature": "interact.point()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.point(inst, shape) -> shape",
+     "tip": "One shape of a model where it is now, by its name or id (a grip, a slot, a drill's tip).",
+     "doc": "A table {name, id, kind, pos, forward, up, part, impulse, radius}; part, impulse and radius only where set. It moves with the part it rides on and with the model's own animation. Nothing when the model has no such shape.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "shape",
+       "type": "string",
+       "doc": "The shape's name or id"
+      }
+     ],
+     "returns": [
+      {
+       "name": "shape",
+       "type": "table",
+       "doc": "The shape, or nil"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:396"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance"
+     ]
     },
     {
      "id": "lua:interact.points",

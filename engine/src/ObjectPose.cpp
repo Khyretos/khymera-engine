@@ -1,6 +1,7 @@
 // Object animations on a model's parts (khy/ObjectPose.h).
 #include "khy/ObjectPose.h"
 
+#include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>

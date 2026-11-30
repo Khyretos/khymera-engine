@@ -38,8 +38,11 @@ function interact.focus() end
 ---@return boolean has It has the tag
 function interact.has(inst, tag) end
 
----
-function interact.impacts() end
+--- The points marked "Impact point" in the Animation editor's Object tab (a drill's bit, a hammer's face), moving
+--- with their parts. A game hits the world there (breakable.hit, rigid.impulse).
+---@param inst InstanceId The model
+---@return table points {name, id, kind, pos, forward, up, impulse, radius} each
+function interact.impacts(inst) end
 
 --- The shape put where the model stands now (turned and scaled with it). A sit plane counts from it up to 0.3 m above.
 ---@param inst InstanceId The model
@@ -56,8 +59,12 @@ function interact.inside(inst, shape, pos) end
 ---@return boolean debug The debug view is on
 function interact.look(settings) end
 
----
-function interact.motor() end
+--- The motion is set on the part in the Animation editor's Object tab. False when the part has none.
+---@param inst InstanceId The model
+---@param part string The mesh part's name or id
+---@param on boolean Run it (true) or stop it
+---@return boolean ok The part has a motion
+function interact.motor(inst, part, on) end
 
 --- Looks at every model instance within the radius (at most 64 come back). Nothing in interactions.json gives an empty list at once.
 ---@param pos Vec Where to look from
@@ -66,8 +73,10 @@ function interact.motor() end
 ---@return table insts Instance ids, nearest first
 function interact.near(pos, radius, tag) end
 
----
-function interact.parts() end
+--- Empty when nothing is marked on this model.
+---@param inst InstanceId The model
+---@return table parts {name, id, kind, motion, rate, travel, running} each
+function interact.parts(inst) end
 
 --- Turns its parts on their pivots. A one-shot stays at its last key until interact.stop; a speed below 0 plays backwards from the end.
 ---@param inst InstanceId The model
@@ -83,8 +92,11 @@ function interact.play(inst, name, settings) end
 ---@return boolean finished A one-shot is at its end
 function interact.playing(inst) end
 
----
-function interact.point() end
+--- A table {name, id, kind, pos, forward, up, part, impulse, radius}; part, impulse and radius only where set. It moves with the part it rides on and with the model's own animation. Nothing when the model has no such shape.
+---@param inst InstanceId The model
+---@param shape string The shape's name or id
+---@return table shape The shape, or nil
+function interact.point(inst, shape) end
 
 --- A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit
 --- or use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);
