@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1092,
-  "documented": 1091,
+  "documented": 1092,
   "draft": 0,
-  "missing": 1
+  "missing": 0
  },
  "tables": [
   {
@@ -7619,23 +7619,28 @@
      "id": "lua:cblobby.rerolls",
      "name": "rerolls",
      "qualified": "cblobby.rerolls",
-     "signature": "cblobby.rerolls()",
-     "tip": "",
-     "doc": "",
+     "signature": "cblobby.rerolls() -> count",
+     "tip": "How many times \"Roll again\" was pressed in the lobby.",
+     "doc": "scripts/setup.lua rolls the Random map again each time this number goes up.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "count",
+       "type": "integer",
+       "doc": "presses since the game started"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/Versus.cpp:295"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
        "line": 320
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:cblobby.room",
