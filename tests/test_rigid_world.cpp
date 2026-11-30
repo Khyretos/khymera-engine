@@ -416,6 +416,34 @@ TEST(RigidWorld, CharacterKicksALightStoneAndStepsOnAHeavyOne) {
     EXPECT_LT(heavy, 0.2f) << "the heavy block is stepped onto, not kicked";
 }
 
+// Kees 2026-11-30 (Kreative Destruction: "launched infinitely far away to the top because I hit like a piece"): standing on a
+// loose piece that spins, the player took the piece's speed under its feet (Jolt's ground velocity) and was flung. A loose
+// piece carries the player at a walk's pace at most; a moving platform (kinematic) still carries it at its own speed.
+TEST(RigidWorld, ASpinningLoosePieceDoesNotFlingThePlayer) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(1.0f, 0.1f, 1.0f);
+    d.density = 2400.0f; // a 960 kg slab
+    d.position = glm::vec3(0.0f, 0.1f, 0.0f);
+    auto slab = w.add(d);
+    for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+    khy::RigidWorld::CharacterDesc cd;
+    cd.position = glm::vec3(0.6f, 0.22f, 0.0f);
+    auto ch = w.addCharacter(cd);
+    khy::RigidWorld::CharacterInput in;
+    for (int i = 0; i < 20; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
+    float fastest = 0.0f;
+    for (int i = 0; i < 30; ++i) {
+        w.setAngularVelocity(slab, glm::vec3(0.0f, 15.0f, 0.0f)); // 9 m/s under the feet
+        w.setCharacterInput(ch, in);
+        w.step(1.0f / 60.0f);
+        fastest = std::max(fastest, glm::length(w.characterVelocity(ch)));
+    }
+    std::printf("[ carry ] fastest the player went on the spinning slab: %.2f m/s\n", double(fastest));
+    EXPECT_LT(fastest, 3.0f) << "a loose piece carries the player at a walk at most";
+}
+
 // A network client's view of the server's crates: kinematic, they hold
 // still (no gravity), push what's in their way, and fall again once
 // handed back to the local simulation.

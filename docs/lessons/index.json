@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 19
+   "count": 20
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 441,
+ "count": 442,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1152,6 +1152,7 @@
    "feel/performance-first-60-fps",
    "feel/proof-tags",
    "network/a-body-put-somewhere-jumps-there",
+   "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/windows-drive-letters-are-not-protocols",
    "process/borrowed-ideas-name-their-source",
@@ -3028,7 +3029,7 @@
    ],
    "what": "Kees 2026-11-29: the stair gait held the feet planted and dragged them after the body. The body's weight shift and momentum should lead and call each step; the swing leg lifts first, then finds its tread within reach and plants; at least one leg can always hold the body straight.",
    "why": "A step timed only to the body's planned stride came late when the body sped up, so the body passed its standing foot and the hips sat down to reach back.",
-   "how": "StairGait::planStep: a step is also due once the capture point (speed x sqrt(hip height / g), Pratt et al. 2006) reaches captureMargin (0.05 m) short of the standing foot. The swing lifts before it travels (the foot goes up first, then along). The player's intent (stick x pace, PlayerBody::setIntent) sets the walk direction and keeps the pace from falling under it. Tried and dropped, measured on the stairs proof: choosing the landing again every frame until the foot was up at stepping height (squat frames 541 without, 877 with: the front foot landed two treads ahead walking up); taking the pace from the intent alone instead of the larger of intent and the capsule (1854).",
+   "how": "StairGait::planStep: a step is also due once the capture point (speed x sqrt(hip height / g), Pratt et al. 2006) reaches captureMargin past the standing foot (-0.3 m: at 0.05 m short of it, the motion suite's walk up sat the hips down; 541 squat frames on the proof but red tests, 868 with every test green). The swing lifts before it travels (the foot goes up first, then along). The player's intent (stick x pace, PlayerBody::setIntent) sets the walk direction and keeps the pace from falling under it. Tried and dropped, measured on the stairs proof: choosing the landing again every frame until the foot was up at stepping height (877 squat frames with it, 541 without: the front foot landed two treads ahead walking up); taking the pace from the intent alone instead of the larger of intent and the capsule (1854).",
    "source": "Pratt, Carff, Drakunov, Goswami, Capture Point: A Step toward Humanoid Push Recovery (Humanoids 2006); stairs proof runs 2026-11-29 (tools/anim_weight/stairs_proof.sh)",
    "path": "animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot.md",
    "words": 28
@@ -11970,6 +11971,33 @@
    ],
    "path": "physics/a-kinematic-hand-is-not-infinitely-strong.md",
    "words": 106
+  },
+  {
+   "id": "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
+   "title": "A loose piece under the feet carries the player at a walk at most, never flings it",
+   "area": "physics",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "character",
+    "controller",
+    "debris",
+    "launch",
+    "jolt",
+    "ground-velocity",
+    "kreative_destruction"
+   ],
+   "what": "Kees 2026-11-30, Kreative Destruction: hitting the house until splinters came off, then walking over them, launched the player 'infinitely far away to the top'.",
+   "why": "The character controller walked with the ground (Jolt CharacterVirtual::GetGroundVelocity: the ground body's speed at the contact point). On a loose piece that spins or was kicked that speed is metres a second, up too, and each step stood on the piece again.",
+   "how": "JoltWorld::Impl::groundCarry: a kinematic ground (a moving platform) carries the player at its own speed; a dynamic one at most 2 m/s across and 1 m/s up. Test RigidWorld.ASpinningLoosePieceDoesNotFlingThePlayer: a slab spinning 9 m/s under the feet flung the player at 8.98 m/s before, 2.01 m/s after.",
+   "purpose": "Walking over splinters or rubble never launches the player; moving platforms still carry it.",
+   "source": "tests/test_rigid_world.cpp; engine/src/backends/jolt/JoltWorld.cpp",
+   "path": "physics/a-loose-piece-carries-the-player-at-a-walk-at-most.md",
+   "words": 26
   },
   {
    "id": "physics/a-net-catches-like-a-pocket",

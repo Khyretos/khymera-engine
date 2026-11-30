@@ -180,6 +180,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     };
     void stepCharacter(Character& c, float dt);
     void kickLoosePieces(Character& c, const JPH::Vec3& move);
+    JPH::Vec3 groundCarry(const JPH::CharacterVirtual& ch);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
     // CharacterDesc::solidToCharacters: those characters collide with each other (Jolt checks
@@ -1604,6 +1605,21 @@ RigidWorld::ShapeHit JoltWorld::sweepCapsule(const glm::vec3& a0, const glm::vec
     return out;
 }
 
+// What the ground under the capsule carries it with. A moving platform (kinematic) carries it at its own speed. A loose
+// piece (dynamic) only up to a walk's pace across and never up faster than a hop: standing on a piece that spun or was
+// kicked, Jolt's ground velocity at the contact point flung the player up, and the next step stood on the same piece again
+// (Kees 2026-11-30, Kreative Destruction: "launched infinitely far away to the top because I hit like a piece").
+JPH::Vec3 JoltWorld::Impl::groundCarry(const JPH::CharacterVirtual& ch) {
+    const JPH::Vec3 g = ch.GetGroundVelocity();
+    if (g.IsNearZero()) return g;
+    const JPH::BodyID ground = ch.GetGroundBodyID();
+    if (ground.IsInvalid() || system.GetBodyInterfaceNoLock().GetMotionType(ground) != JPH::EMotionType::Dynamic) return g;
+    constexpr float kAcross = 2.0f, kUp = 1.0f; // m/s
+    JPH::Vec3 across(g.GetX(), 0.0f, g.GetZ());
+    if (across.Length() > kAcross) across = across.Normalized() * kAcross;
+    return across + JPH::Vec3(0.0f, std::min(g.GetY(), kUp), 0.0f);
+}
+
 void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     c.time += static_cast<double>(dt);
     if (c.kinematic) {
@@ -1620,7 +1636,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     const bool launched = !c.launch.IsNearZero();
     if (grounded) {
         // On the ground: walk with it (moving platforms), jump off it.
-        v = ch.GetGroundVelocity() + move;
+        v = groundCarry(ch) + move;
         if (c.input.jump) v += JPH::Vec3(0.0f, c.input.jumpSpeed, 0.0f);
     } else {
         // In the air: keep the fall, some steering (airSteer).
