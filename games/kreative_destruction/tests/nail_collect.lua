@@ -22,7 +22,7 @@ hook.Add("Think", "zz_collect", function()
   if holding and f < 200 and N.pulling() and N.pulling().t >= 0.65 then holding = false end
   -- out: he steps back 3 m at once, so the nail lands where he isn't (walking over it would take it)
   if a and a.gone and not steppedBack then steppedBack = true; player.teleport(player.position() + Vec(3, 0, 1.5), Vec(-1, 0, 0)) end
-  if f == 220 then
+  if f == 270 then
     local l = shared.looseNails[1]
     print(("TEST pulled: gone %s, nails lying %d%s"):format(tostring(a.gone), #shared.looseNails,
       l and (" at height %.2f m"):format(l.pos.y) or ""))
@@ -30,8 +30,8 @@ hook.Add("Think", "zz_collect", function()
     S.tools.magnet = true
     print("TEST magnet in hand: " .. tostring(shared.tools.equip("magnet")))
   end
-  if f == 230 then firing = true end
-  if f == 300 then
+  if f == 280 then firing = true end
+  if f == 350 then
     firing = false
     print(("TEST magnet: lying %d, toolbelt %d nails $%.2f"):format(#shared.looseNails, S.toolbelt and S.toolbelt.count or 0,
       S.toolbelt and S.toolbelt.pay or 0))
@@ -39,7 +39,7 @@ hook.Add("Think", "zz_collect", function()
     local lo, hi = shared.economy.bounds()
     player.teleport(Vec((lo.x + hi.x) / 2, 0, hi.z + 0.8), Vec(0, 0, -1))
   end
-  if f == 330 then
+  if f == 380 then
     print(("TEST skip: toolbelt %d, paid $%.2f"):format(S.toolbelt and S.toolbelt.count or 0, (S.money or 0) - (money0 or 0)))
   end
 end)
