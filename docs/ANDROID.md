@@ -220,7 +220,6 @@ Once, make the upload key (it never leaves your machine; back it up):
 ```
 python3 build-setup/android/upload_key.py          # makes it, prints its SHA-256 fingerprint
 python3 build-setup/android/upload_key.py --check  # later: is it there and private?
-python3 build-setup/android/upload_key.py --release  # release.keystore: signs public APK downloads
 ```
 
 It is kept in one place, outside the repository:

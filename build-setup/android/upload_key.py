@@ -4,9 +4,6 @@
     python3 build-setup/android/upload_key.py            make it, once
     python3 build-setup/android/upload_key.py --check    is it there, and readable only by you?
 
---release works on a second key beside it, release.keystore (and release.keystore.password): the one public APK
-downloads are signed with (build_apk.py --keystore <that file>), kept apart from Play's upload key.
-
 The key lives outside the repository, in one documented place:
 
     ~/.config/kk-engine/android/upload.keystore            the key (PKCS12)
@@ -60,20 +57,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="only check the key that is there")
     ap.add_argument("--name", default="Kreative Kompas", help="the certificate's name (CN); players never see it")
-    ap.add_argument("--release", action="store_true", help="the key public APK downloads are signed with (release.keystore), not Play's upload key")
     args = ap.parse_args()
 
     folder = key_dir()
-    keystore = folder / ("release.keystore" if args.release else "upload.keystore")
-    password_file = Path(str(keystore) + ".password")
+    keystore = folder / "upload.keystore"
+    password_file = folder / "upload.keystore.password"
 
     if args.check or keystore.exists():
         if not keystore.is_file() or not password_file.is_file():
-            die(f"no key at {keystore} (and {password_file}): run python3 build-setup/android/upload_key.py{' --release' if args.release else ''}")
+            die(f"no upload key at {keystore} (and {password_file}): run python3 build-setup/android/upload_key.py")
         for p in (keystore, password_file):
             if not private(p):
                 die(f"{p} can be read by other users: chmod 600 it")
-        print(f"{'release' if args.release else 'upload'} key: {keystore}\nSHA-256:    {fingerprint(keystore, password_file)}")
+        print(f"upload key: {keystore}\nSHA-256:    {fingerprint(keystore, password_file)}")
         if not args.check:
             print("(already there; nothing was changed)")
         return
@@ -94,7 +90,7 @@ def main():
         password_file.unlink(missing_ok=True)
         die(f"keytool failed:\n{r.stderr.strip()}")
     os.chmod(keystore, 0o600)
-    print(f"made the {'release' if args.release else 'upload'} key: {keystore}\npassword in:         {password_file} (not shown)\n"
+    print(f"made the upload key: {keystore}\npassword in:         {password_file} (not shown)\n"
           f"SHA-256:             {fingerprint(keystore, password_file)}\n"
           "Back up both files offline. Nothing was uploaded.")
 
