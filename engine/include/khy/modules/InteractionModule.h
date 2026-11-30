@@ -22,6 +22,10 @@
 // every frame they are there. Lua: interact.add / set / remove / focus
 // (ScriptModule), and every button.add button goes through here too.
 //
+// With a khy::CalloutModule added, a thing with one action is shown as the
+// pickup callout instead: a dot on its middle, a line to a label beside the
+// crosshair (name, condition, key and action). Lists keep the prompt below.
+//
 // The outline is the screen outline of the thing's box, drawn with RmlUi
 // boxes along its sides (every build, both renderers; no extra 3D pass:
 // nothing to cost frames). KHY_INTERACT_DEBUG=1 (or
@@ -41,6 +45,7 @@
 namespace khy {
 
 class InputModule;
+class CalloutModule;
 
 // The one interaction system every 3D game shares: things to use, grab or sit on.
 class InteractionModule : public Module {
@@ -60,6 +65,7 @@ public:
         int listRows = 5;            // at most this many rows of a list show at once (it scrolls)
         bool outline = true;
         bool prompt = true;          // off: a game draws its own from focused() / chosen()
+        bool callout = true;         // with a CalloutModule: a thing with one action shows as the pickup callout (dot, line, label), not the outline and prompt
         bool debug = false;          // every interactable near you outlined (grey), the focused one white
         float debugRadius = 12.0f;   // m
     };
@@ -120,6 +126,8 @@ private:
 
     Application* m_app = nullptr;
     InputModule* m_input = nullptr;
+    CalloutModule* m_callout = nullptr;
+    bool m_calloutOn = false; // this frame the focused thing is shown as a callout
     Interactables m_things;
     Settings m_settings;
     PlayerSource m_playerSource;

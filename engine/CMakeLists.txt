@@ -333,6 +333,7 @@ set(ENGINE_SOURCES
     src/DemoControls.cpp
     src/WorldButtons.cpp
     src/Interactables.cpp
+    src/Callout.cpp
     src/backends/sdl/InputDevices.cpp
     src/backends/sdl/PadReader.cpp
     src/HeldKeys.cpp
@@ -616,6 +617,7 @@ set(ENGINE_SOURCES
     src/modules/DemoPanelModule.cpp
     src/modules/GameShellModule.cpp
     src/modules/InteractionModule.cpp
+    src/modules/CalloutModule.cpp
     src/modules/GameShellDetail.cpp
     src/modules/MaterialGridModule.cpp
     src/modules/DebugControlModule.cpp
@@ -871,6 +873,7 @@ if(KHY_UNITY_BUILD)
         src/modules/EditorWorldBlueprintUi.cpp
         src/modules/GameShellModule.cpp
         src/modules/InteractionModule.cpp
+        src/modules/CalloutModule.cpp
         src/modules/LiveLinkModule.cpp
         src/modules/LoadingBarModule.cpp
         src/modules/LobbyModule.cpp

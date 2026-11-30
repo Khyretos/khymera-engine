@@ -53,6 +53,8 @@ struct Interactable {
     std::vector<std::string> tags; // from interactions.json (158-6) when it came from a model
     bool enabled = true;
     bool outline = true;           // draw the white outline when it has the focus
+    float condition = -1.0f;       // 0..1 how good a shape it is in (the callout shows "26%"); below 0 = not shown
+    std::string detail;            // a short extra the callout shows after the name ("x30", "12 kg")
     int priority = 0;              // a higher one wins over any nearer lower one (a script's button over a crate)
     bool inReach = false;          // the owner already found it in reach (a game's own test): no reach or facing rule here
     // The owner's answer to a press: (this thing, the action's id).
