@@ -226,9 +226,8 @@ void RacingModule::clearTrack() {
     for (khy::ModelModule::InstanceId i : m_props) m_models->remove(i);
     m_props.clear();
     // Frames still in flight draw these meshes: they go once those are done.
-    khy::Renderer& r = m_app->renderer();
     for (auto* mesh : { &m_ground, &m_road, &m_walls, &m_markings, &m_skidMesh })
-        if (*mesh) r.retire(std::move(*mesh));
+        if (*mesh) m_app->retire(std::move(*mesh));
     clearEffects();
     m_track.reset();
     m_builtTrack.clear();

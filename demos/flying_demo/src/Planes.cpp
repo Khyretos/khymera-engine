@@ -243,7 +243,7 @@ void FlyingModule::removeArt(Pilot& p) {
     p.dentedNormals.clear();
     p.blockDented.clear();
     p.dentsChanged = false;
-    if (p.blockPlane) m_app->renderer().retire(std::move(p.blockPlane)); // frames in flight still draw it
+    if (p.blockPlane) m_app->retire(std::move(p.blockPlane)); // frames in flight still draw it
 }
 
 // Every part where the plane is, turned on its hinge by the controls.

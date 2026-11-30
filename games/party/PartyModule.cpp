@@ -156,7 +156,7 @@ void PartyModule::removePart(int index) {
     p.alive = false;
     p.visible = false;
     // Frames still in flight draw its mesh: it goes once they're done.
-    if (p.mesh) m_app->renderer().retire(std::move(p.mesh));
+    if (p.mesh) m_app->retire(std::move(p.mesh));
 }
 
 void PartyModule::movePart(int index, const glm::vec3& pos, const glm::quat& rot, float dt) {
