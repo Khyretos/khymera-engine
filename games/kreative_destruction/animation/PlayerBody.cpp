@@ -144,6 +144,9 @@ struct PlayerBody::Held {
     float handoffSeconds = 0.35f;
     int support = -1;             // D-43: the lower hand's grip (item.grips), -1 = one hand
     std::vector<std::string> still; // bones that keep the standing pose while it is held (interactions.json "still", Kees 2026-11-30)
+    // The pose those bones keep: the body's own as it last stood still holding it (the carry's arm, hanging), taken after the
+    // hold and the gestures. Empty until it has stood once with it: the hold alone moves the arm until then.
+    khy::Pose standing;
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
     float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
@@ -633,9 +636,6 @@ bool PlayerBody::load(khy::ModelModule& models) {
     // Task 122c: how high the idle stands (its pelvis, averaged over the loop: what the walk is measured
     // against) and how high straight legs stand (the rest pose: as tall as the walk may go).
     if (const int pelvis = boneNamed(m_rig, "pelvis"); pelvis >= 0) m_restPelvisY = khy::computeRestPose(m_rig)[static_cast<size_t>(pelvis)][3].y;
-    // The standing pose the still bones of a held thing keep (the idle's first frame, else the rest pose).
-    if (const int idle = m_set->find("Idle_Loop"); idle >= 0) m_set->sample(idle, 0.0f, true, m_standPose);
-    else m_standPose = m_set->restPose();
     if (const int idle = p.findClip("Idle_Loop"), pelvis = boneNamed(m_rig, "pelvis"); idle >= 0 && pelvis >= 0) {
         const std::vector<glm::vec3> track = m_set->boneTrack(m_rig, pelvis, idle, 31);
         float sum = 0.0f;
@@ -2937,8 +2937,6 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // Kees 2026-11-30: "if you have something in your hand, mostly you try to keep that hand still". The bones the held thing
     // names as still (Animation Studio > Hold, interactions.json "still") keep the standing pose, not the walk's and run's
     // swing, as it comes up into the hand; a swing (strike, two-handed) moves them as it must.
-    if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && !m_standPose.empty())
-        khy::holdBonesStill(m_rig, pose, m_standPose, m_held->still, m_held->raise);
     poseHeld(loco, pose);
     const bool heldBefore = m_held->model != 0;
     // Task 122: reach, pick up, squeeze, balance, slope lean, wall touch, look.
@@ -3053,9 +3051,14 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // The still bones again after the hold and the gestures (round 4 PC video: set only before poseHeld, the hold solve and
     // the gestures still bent the elbow about 80 degrees once a stride and the hammer flipped round): last word before the
     // limits, so what the held thing names as still is still.
-    if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && !m_standPose.empty() &&
-        m_pinWeight <= 0.0f)
-        khy::holdBonesStill(m_rig, pose, m_standPose, m_held->still, m_held->raise);
+    // Round 5 PC video: the idle clip's first frame has the arm bent 75 degrees with the hammer up in front, and the hand,
+    // posed for the arm the hold made, left the hammer floating off the fist. The pose kept is the body's own standing with
+    // the thing in its hand (the hold's arm, hanging): taken while it stands, kept while it walks and runs.
+    if (m_held->model && !m_held->still.empty() && !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f &&
+        m_held->raise >= 1.0f && !m_held->handFrom) {
+        if (st == State::Ground && loco.groundSpeed() < 0.15f) m_held->standing = pose;
+        else if (!m_held->standing.empty()) khy::holdBonesStill(m_rig, pose, m_held->standing, m_held->still, 1.0f);
+    }
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     // Kees 2026-11-30 (the PC run: the claw hammer's arm flailed 24 cm on average, 65 cm at most, when running): the limits
     // held back the hold's arm against the run clip's arm swing, so the swing leaked through and the carry guard then
