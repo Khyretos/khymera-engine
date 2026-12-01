@@ -7,7 +7,7 @@
 --   shared.burn.stop(fire)                                     -- out at once (the shrinking starts now, 4 s)
 --   shared.burn.count()                                        -- fires still burning
 -- Started by itself where the meteorite came down (hook MeteorDown, meteor_house.lua) unless KHY_OPTION_BURN=off.
--- Uses the engine's flames (fx "fire": glow tongues with heat haze, docs/PARTICLE_EFFECTS.md "Flames"), fx
+-- Uses the engine's flames (fx "campfire": glow tongues with heat haze, docs/PARTICLE_EFFECTS.md "Flames"), fx
 -- "smoke_column", light.point and scorch decals: nothing here is specific to a house.
 
 local B = shared.balance
@@ -15,12 +15,14 @@ B.burn = B.burn or {
   seconds = 45,        -- how long the flames stand at full size
   fade = 14,           -- s from the first flame going out to the last
   smoke_after = 20,    -- s of smoke after the last flame
-  spots = 7,           -- flames on the wreck
+  spots = 11,          -- flames on the wreck
   radius = 3.2,        -- m round the centre they are put in
-  high = 3.0,          -- m: highest a flame is put (rafters, roof boards, furniture)
-  scale = { 0.9, 1.5 },-- each flame's size, random between
+  high = 3.0,          -- m: the flames inside start from this height (rafters, furniture, floor)
+  roof = 8.0,          -- m: every other flame starts from here, so it sits on top of what stands (the roof)
+  effect = "campfire", -- a flame that keeps burning ("fire" is a 1.5 s burst)
+  scale = { 1.6, 2.6 },-- each flame's size, random between
   light = { color = Vec(1.0, 0.45, 0.12), intensity = 5.0, range = 11, flicker = 0.35 },
-  soot = { walls = 12, ground = 4, size = { 1.0, 2.3 }, color = Vec(0.07, 0.06, 0.055), opacity = 0.9 },
+  soot = { walls = 24, ground = 4, size = { 1.4, 2.8 }, color = Vec(0.07, 0.06, 0.055), opacity = 0.9 },
   embers = true,       -- sparks drifting up from the biggest flame
 }
 local C = B.burn
@@ -40,8 +42,11 @@ local function soot(pos, radius)
   for k = 1, C.soot.walls do
     local a = k / C.soot.walls * math.pi * 2 + rnd() * 0.6
     local dir = Vec(math.cos(a), 0, math.sin(a))
-    local from = pos + Vec(0, 0.4 + rnd() * (C.high - 0.4), 0)
-    local hit = physics.raycast(from, dir, radius + 3)
+    local up = Vec(0, 0.4 + rnd() * (C.high - 0.4), 0)
+    -- every other mark comes from outside, so the walls you see from the yard are black too
+    local hit
+    if k % 2 == 0 then hit = physics.raycast(pos + up + dir * (radius + 3), dir * -1, radius + 3)
+    else hit = physics.raycast(pos + up, dir, radius + 3) end
     if hit then
       decal.place("scorch", hit.pos, { size = between(C.soot.size), angle = rnd() * 6.28, normal = hit.normal, depth = 0.5,
                                        color = C.soot.color, opacity = C.soot.opacity })
@@ -61,11 +66,12 @@ local function soot(pos, radius)
   return n
 end
 
--- A flame spot: the highest thing under a random point round the centre (a piece of the wreck, the floor).
-local function spot(pos, radius)
+-- A flame spot: the highest thing under a random point round the centre, looked for from `high` m up (a piece
+-- of the wreck, the roof, the floor).
+local function spot(pos, radius, high)
   local a, r = rnd() * math.pi * 2, radius * math.sqrt(rnd())
   local p = pos + Vec(math.cos(a) * r, 0, math.sin(a) * r)
-  local hit = physics.raycast(Vec(p.x, pos.y + C.high, p.z), Vec(0, -1, 0), C.high + 3)
+  local hit = physics.raycast(Vec(p.x, pos.y + high, p.z), Vec(0, -1, 0), high + 3)
   if hit then return hit.pos + Vec(0, 0.05, 0) end
   return Vec(p.x, pos.y, p.z)
 end
@@ -76,14 +82,14 @@ shared.burn.start = function(o)
   local radius = o.radius or C.radius
   local f = { pos = pos, born = khy.time(), seconds = o.seconds or C.seconds, flames = {}, out = 0 }
   for k = 1, o.spots or C.spots do
-    local at = spot(pos, radius)
+    local at = spot(pos, radius, k % 2 == 1 and C.roof or C.high)
     local scale = between(C.scale)
-    local id = fx.start("fire", at, { scale = scale })
+    local id = fx.start(C.effect, at, { scale = scale })
     if id then f.flames[#f.flames + 1] = { id = id, at = at, scale = scale, die = f.seconds + (k / C.spots) * C.fade, on = true } end
   end
   -- the light sits over the middle of them, a little up so it reaches the walls
   f.light = light and light.point and light.point{ pos = pos + Vec(0, 1.6, 0), color = C.light.color, intensity = C.light.intensity, range = C.light.range }
-  f.smoke = fx.start("smoke_column", pos + Vec(0, 0.5, 0), { scale = 1.3 })
+  f.smoke = fx.start("smoke_column", spot(pos, 0, C.roof), { scale = 1.3 })
   f.soot = soot(pos, radius)
   fires[#fires + 1] = f
   print(("burn.lua: fire at (%.1f %.1f %.1f): %d flames for %.0f s, %d soot marks"):format(pos.x, pos.y, pos.z, #f.flames, f.seconds, f.soot))
