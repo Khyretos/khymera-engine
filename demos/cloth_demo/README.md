@@ -67,6 +67,11 @@ KHY_BENCHMARK=1 ./demos/cloth_demo                              # tours every sc
 Rebindings are saved to `cloth_demo_input.json` (the name passed to
 `InputModule` in [main.cpp](src/main.cpp)).
 
+In the Fabrics scene a silk sheet also falls over a round tub in front of the tables. The tub is a loose body with
+an exact shape (`RigidWorld::Shape::DistanceMap`), so the sheet sinks into it and lies on its real faces
+(`Settings::mapClothOnFaces`, on by default). `KHY_CLOTH_ON_FACES=0 ./demos/cloth_demo` shows the usual way: the
+sheet lies flat across the tub, on its wrap.
+
 ## Controls
 
 Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:

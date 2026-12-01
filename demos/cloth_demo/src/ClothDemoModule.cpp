@@ -210,7 +210,12 @@ void ClothDemoModule::clear() {
     m_balls.clear();
     m_app->retire(std::shared_ptr<void>(std::move(last)));
     // A new world per scene: nothing of the last one lingers in Jolt.
-    m_world = std::make_unique<khy::RigidWorld>();
+    {
+        // KHY_CLOTH_ON_FACES=0: cloth on the wrap of an exact shape, as before (the tub in Fabrics: the before picture).
+        khy::RigidWorld::Settings settings;
+        if (const char* e = std::getenv("KHY_CLOTH_ON_FACES")) settings.mapClothOnFaces = e[0] != '0';
+        m_world = std::make_unique<khy::RigidWorld>(settings);
+    }
     khy::watch::add("Cloth demo", *m_world); // the editor's Cloth panel lists its cloth (the world takes itself off when it goes)
     m_world->setClothGpu(m_gpu); // Full protection's pair search on the GPU, when it has a queue for it
     m_world->setClothSubstepFocus(m_clothFocus);
@@ -271,6 +276,50 @@ void ClothDemoModule::addSolidSphere(const glm::vec3& centre, float radius, cons
     b.motion = khy::RigidWorld::Motion::Static;
     b.radius = radius;
     b.position = centre;
+    m_world->add(b);
+}
+
+void ClothDemoModule::addSolidTub(const glm::vec3& foot, float outer, float inner, float height, float bottom, const glm::vec3& color) {
+    // Its cut, from the middle of the underside round the outside, over the rim, down the inside to the middle of the
+    // inner floor, turned round the y axis: a closed mesh.
+    const glm::vec2 cut[6] = {{0.0f, 0.0f}, {outer, 0.0f}, {outer, height}, {inner, height}, {inner, bottom}, {0.0f, bottom}};
+    const int around = 32;
+    std::vector<glm::vec3> points;
+    std::vector<uint32_t> faces;
+    std::vector<khy::Vertex> v;
+    std::vector<uint32_t> idx;
+    const auto at = [&](int k, int s) {
+        const float a = 6.2831853f * float(s % around) / float(around);
+        return glm::vec3(cut[k].x * std::cos(a), cut[k].y, cut[k].x * std::sin(a));
+    };
+    for (int s = 0; s < around; ++s) {
+        for (int k = 0; k < 5; ++k) {
+            const glm::vec3 q[4] = {at(k, s), at(k + 1, s), at(k + 1, s + 1), at(k, s + 1)};
+            const glm::vec3 n = glm::cross(q[1] - q[0], q[3] - q[0]) + glm::cross(q[2] - q[1], q[0] - q[1]);
+            if (glm::dot(n, n) < 1e-16f) continue;
+            const uint32_t base = uint32_t(points.size());
+            for (const glm::vec3& p : q) {
+                points.push_back(p);
+                v.push_back({p + foot, color, glm::normalize(n), glm::vec2(0.0f)});
+            }
+            for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) {
+                faces.push_back(base + i);
+                idx.push_back(base + i);
+            }
+        }
+    }
+    Solid s;
+    s.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(s.mesh.get(), "Tub (cloth lies on its real faces)");
+    s.roughness = 0.5f;
+    s.mesh->upload(v, idx);
+    m_solids.push_back(std::move(s));
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::DistanceMap;
+    b.points = points;
+    b.indices = faces;
+    b.position = foot;
+    b.density = 4000.0f; // heavy: it stands where it is drawn
     m_world->add(b);
 }
 
@@ -350,6 +399,17 @@ void ClothDemoModule::buildFabrics() {
         for (int c = 0; c < banner.mesh.columns; ++c) banner.pinned.push_back(khy::clothGridIndex(banner.mesh, c, 0));
         banner.name = f.name + " banner";
         addCloth(banner, "");
+    }
+    // A sheet over a tub, between the tables and the camera: the tub is a loose body with an exact shape, so the
+    // sheet sinks into it (cloth on real faces, Settings::mapClothOnFaces; on the usual wrap it would lie flat across).
+    addSolidTub(glm::vec3(0.0f, 0.0f, 2.2f), 0.45f, 0.40f, 0.36f, 0.04f, glm::vec3(0.75f, 0.45f, 0.2f));
+    {
+        khy::ClothDesc sheet;
+        sheet.mesh = khy::clothGrid(glm::vec3(0.0f, 0.75f, 2.2f), 1.3f, 1.3f, 32, 32, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        sheet.fabric = khy::clothFabric("silk");
+        sheet.wind = 0.0f;
+        sheet.name = "sheet over the tub";
+        addCloth(sheet, "sheet over a tub");
     }
     addSolidBox(glm::vec3(0.0f, 3.02f, -1.8f), glm::vec3(5.4f, 0.03f, 0.03f), glm::vec3(0.35f, 0.25f, 0.15f), 0.6f, false); // the rod
     for (float x : { -5.4f, 5.4f }) addSolidBox(glm::vec3(x, 1.5f, -1.8f), glm::vec3(0.05f, 1.5f, 0.05f), glm::vec3(0.35f, 0.25f, 0.15f), 0.6f);
