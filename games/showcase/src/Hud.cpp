@@ -302,7 +302,7 @@ void ShowcaseModule::offerInteractions() {
         return;
     }
     if (const int f = flowerInReach(); f >= 0) {
-        khy::Interactable t = base(flowerName(f), "Pick the " + flowerName(f));
+        khy::Interactable t = base(flowerName(f), "Pick"); // the callout's name row already says which flower
         t.world = glm::translate(glm::mat4(1.0f), m_flowers[static_cast<size_t>(f)].at);
         t.center = glm::vec3(0.0f, 0.18f, 0.0f);
         t.half = glm::vec3(0.12f, 0.2f, 0.12f);

@@ -27,7 +27,8 @@ struct CalloutLayout {
 // in pixels, `panel` the panel's size, `gap` the room between the crosshair
 // and the panel, `scale` the pixels per 1080p pixel. The panel sits right
 // and below the crosshair, flips to the left when it would leave the view,
-// and the line ends where it meets the panel's near edge.
+// and the line ends where it meets the panel's near edge. When the thing would
+// be under the panel, the panel moves off it so the dot stays in sight.
 CalloutLayout layoutCallout(const glm::vec2& anchor, bool anchorVisible, const glm::vec2& cross, const glm::vec2& viewMin,
                             const glm::vec2& viewMax, const glm::vec2& panel, float gap, float scale);
 

@@ -4,6 +4,8 @@ What you can grab shows a **dot** on its middle, a thin **straight line** from t
 **label beside the crosshair**, and in the label its **name**, its **condition** ("26%" with a bar)
 and the **key with what it does** ("F  GRAB"). It is the same in every game, drawn with RmlUi (every
 build, both renderers), in Khymera's own look: a dark panel with an orange edge, the key as a cap.
+The label never covers the thing it names: when the dot would be under it, the label moves off the
+shortest way, staying in the view and off the crosshair.
 
 ```
    o                       dot on the thing's middle

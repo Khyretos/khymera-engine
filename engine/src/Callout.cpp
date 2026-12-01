@@ -17,10 +17,27 @@ CalloutLayout layoutCallout(const glm::vec2& anchor, bool anchorVisible, const g
     float y = cross.y + gap * 0.7f;
     x = std::clamp(x, viewMin.x + margin, std::max(viewMin.x + margin, viewMax.x - margin - panel.x));
     y = std::clamp(y, viewMin.y + margin, std::max(viewMin.y + margin, viewMax.y - margin - panel.y));
-    out.panelMin = { x, y };
-    out.panelMax = { x + panel.x, y + panel.y };
     out.dotOnScreen = anchorVisible && anchor.x >= viewMin.x && anchor.x <= viewMax.x && anchor.y >= viewMin.y && anchor.y <= viewMax.y;
     out.dot = anchor;
+    // The panel never covers the thing it names: with the dot under it (or right
+    // against it) it moves off the shortest way that stays in the view and off
+    // the crosshair.
+    const float keep = 14.0f * scale;
+    if (out.dotOnScreen && anchor.x > x - keep && anchor.x < x + panel.x + keep && anchor.y > y - keep && anchor.y < y + panel.y + keep) {
+        const glm::vec2 tries[] = { { anchor.x + keep, y }, { anchor.x - keep - panel.x, y }, { x, anchor.y + keep }, { x, anchor.y - keep - panel.y } };
+        glm::vec2 best{ x, y };
+        float cost = -1.0f;
+        for (const glm::vec2& t : tries) {
+            const bool inView = t.x >= viewMin.x + margin && t.x + panel.x <= viewMax.x - margin && t.y >= viewMin.y + margin && t.y + panel.y <= viewMax.y - margin;
+            const bool onCross = cross.x > t.x && cross.x < t.x + panel.x && cross.y > t.y && cross.y < t.y + panel.y;
+            const float c = std::abs(t.x - x) + std::abs(t.y - y);
+            if (inView && !onCross && (cost < 0.0f || c < cost)) best = t, cost = c;
+        }
+        x = best.x;
+        y = best.y;
+    }
+    out.panelMin = { x, y };
+    out.panelMax = { x + panel.x, y + panel.y };
     if (!out.dotOnScreen) return out;
     // Where the line meets the panel: its left edge (the name row) when the
     // dot is to the left, the right edge when to the right, else the top.
