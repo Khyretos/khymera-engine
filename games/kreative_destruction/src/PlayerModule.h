@@ -84,8 +84,8 @@ public:
     khy::Locomotion* locomotion() { return m_loco.get(); }
     const khy::Locomotion* locomotion() const { return m_loco.get(); }
     void setCrouch(bool on) { m_crouchToggle = on; }
-    // KD carrying in both arms (CarryModule): the crouch button (pad B) is a grip then, so it neither crouches nor stands
-    // (Kees's carry pad: B = the front grip). A low ceiling still crouches the body (updatePosture).
+    // KD carrying anything (CarryModule): on a pad the crouch button (B) is a grip then, so it neither crouches nor stands
+    // (Kees's carry pad: B = the front grip); the keyboard's C still crouches. A low ceiling still crouches the body.
     void crouchKeyBlocked(bool on) { m_crouchKeyBlocked = on; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.

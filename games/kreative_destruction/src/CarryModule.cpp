@@ -386,7 +386,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // The piece goes up and down and to and fro with the chest (Kees 2026-11-30 11:47, "the arms are still flailing"):
     // held still against the feet, the run's 18 cm bob of the shoulders folded and straightened the arms every step.
     // The chest's way off its own mean (eased over chestMeanTime) moves the piece with it.
-    player->crouchKeyBlocked(m_hands == 2); // pad B is the front grip while both arms carry (PlayerModule)
+    player->crouchKeyBlocked(true); // pad B is a grip while anything is carried (PlayerModule; the keyboard C still crouches)
     if (const std::optional<glm::vec3> chest = player->bonePosition("spine_03")) {
         const glm::vec3 rel = *chest - player->position();
         // Crouched (under something low), the piece comes down with the chest by as much as it dropped since standing: the

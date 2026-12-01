@@ -1153,7 +1153,9 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         // each change of its held state counts as one press.
         if (const bool c = in.held("crouch"); c != m_crouchHeld) {
             m_crouchHeld = c;
-            if (!m_crouchKeyBlocked) m_crouchToggle = !m_crouchToggle;
+            // carrying on a pad, B is a grip (crouchKeyBlocked); the keyboard's C still crouches
+            const bool padBlocked = m_crouchKeyBlocked && m_input->promptStyle(inputPlayer) != khy::PromptStyle::Keyboard;
+            if (!padBlocked) m_crouchToggle = !m_crouchToggle;
         }
         updatePosture(li, dt);
     }
