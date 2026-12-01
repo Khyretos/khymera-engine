@@ -27,6 +27,7 @@ struct CarryPart {
     bool mayCarry = false;          // a palm, a forearm, a shoulder, the top of the head: the thing may rest on it
 };
 
+// What counts as a clip or a touch, and what the score weighs.
 struct CarryFitOptions {
     float tolerance = 0.005f;       // m: deeper inside the thing than this is a clip
     float band = 0.008f;            // m: nearer its surface than this (and not clipping) is touching
@@ -42,6 +43,7 @@ struct CarryFitOptions {
     float overhangCounted = 0.25f;  // m: overhang beyond this adds nothing more to the score (it is as bad as it gets)
 };
 
+// The result of one grip: clip depth, rest spots, overhang and the score that sums them.
 struct CarryFit {
     // m: how far the worst part must move to be out of the thing. With pieces (CarryHull) this is exact for thin
     // things too; with a map it is the depth of the deepest point, at most half the thing's thickness there.
@@ -49,6 +51,7 @@ struct CarryFit {
     uint32_t clippedParts = 0;      // parts with a point deeper than the tolerance
     std::string worstPart;          // the part that goes deepest ("" when none is inside)
     float clipSum = 0.0f;           // m: depth past the tolerance summed over all clipping points (how much, roughly)
+    // One spot the thing rests on.
     struct Rest {
         glm::vec3 at{0.0f};         // world
         uint32_t part = 0;          // index into the parts
@@ -63,6 +66,7 @@ struct CarryFit {
     float score = 0.0f;
 };
 
+// Scores one pose of a thing given as a distance map against the body parts.
 CarryFit carryFit(const DistanceMap& thing, const glm::mat4& thingPlace, std::span<const CarryPart> parts, const CarryFitOptions& options = {});
 
 // The same for a thing made of bulging pieces (a plank, a crate, a breakable's chunks): exact at any size, where a
@@ -72,6 +76,7 @@ struct CarryHull {
     std::vector<glm::vec4> faces;   // (normal, d): a point p is inside when dot(normal, p) + d <= 0 for every face
     glm::vec3 lo{0.0f}, hi{0.0f};   // its box
 };
+// Builds a piece from a closed bulging mesh; carryBox from a box; carryFit scores pieces like the map version.
 CarryHull carryHull(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices);
 CarryHull carryBox(const glm::vec3& halfSize, const glm::vec3& centre = glm::vec3(0.0f));
 CarryFit carryFit(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const CarryPart> parts, const CarryFitOptions& options = {});
@@ -83,6 +88,7 @@ struct BodyCapsule {
     bool mayCarry = false;
     std::string name;
 };
+// Turns body capsules into parts with surface points about `spacing` apart.
 std::vector<CarryPart> carryParts(std::span<const BodyCapsule> capsules, float spacing = 0.015f);
 // One grip of one thing: call it for each grip and keep the lowest score.
 CarryFit fitGrip(const DistanceMap& thing, const glm::mat4& thingPlace, std::span<const BodyCapsule> body, const CarryFitOptions& options = {});

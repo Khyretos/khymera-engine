@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "khy/CarryFit.h"
 #include "khy/LowGap.h"
 #include "khy/JumpArms.h"
 #include "khy/AssetWarnings.h"
@@ -3067,6 +3068,9 @@ PlayerBody::CarryGrip PlayerBody::chooseCarryGrip(const glm::vec3& sortedHalf, c
             half = sortedHalf;
         }
         float worst = 0.0f;
+        std::vector<khy::BodyCapsule> body;
+        float reachShort = 0.0f;
+        static const bool noFit = std::getenv("KHY_NO_CARRY_FIT") != nullptr; // the old box check alone, for proofs
         // Bent forward under a piece on the back: the shoulders, chest and head too.
         const float lean = grip == CarryGrip::Back ? glm::radians(kBackLeanDegrees) : 0.0f;
         const glm::vec3 spine = up * std::cos(lean) + f * std::sin(lean);
@@ -3086,11 +3090,28 @@ PlayerBody::CarryGrip PlayerBody::chooseCarryGrip(const glm::vec3& sortedHalf, c
             worst = std::max(worst, capsuleDepth(box, half, shoulder, elbow, kUpperArmR));
             worst = std::max(worst, capsuleDepth(box, half, elbow, glm::mix(elbow, wrist, 0.85f), kForearmR));
             worst = std::max(worst, shortBy);
+            reachShort = std::max(reachShort, shortBy); // past reach: as bad as that deep a clip
+            const char* sideName = side == 0 ? "left " : "right ";
+            body.push_back({ shoulder, elbow, kUpperArmR, grip == CarryGrip::Under, std::string(sideName) + "upper arm" });
+            body.push_back({ elbow, glm::mix(elbow, wrist, 0.85f), kForearmR, true, std::string(sideName) + "forearm" });
+            body.push_back({ wrist, hand, 0.022f, true, std::string(sideName) + "palm" });
+            if (grip == CarryGrip::Back) body.push_back({ shoulder - right * (s * 0.08f), shoulder, 0.06f, true, std::string(sideName) + "shoulder" });
         }
         // The chest (hips to the base of the neck) and the head.
         worst = std::max(worst, capsuleDepth(box, half, hips, hips + spine * (m.shoulderY - 0.05f - m.hipY), m.chestHalf));
         worst = std::max(worst, capsuleDepth(box, half, hips + spine * (m.headTop - 0.12f - m.hipY), hips + spine * (m.headTop - 0.10f - m.hipY), 0.11f));
-        const float score = worst * 1000.0f + (grip == CarryGrip::Under ? kUnderCost : grip == CarryGrip::Top ? kTopCost
+        body.push_back({ hips, hips + spine * (m.shoulderY - 0.05f - m.hipY), m.chestHalf, false, "chest" });
+        body.push_back({ hips + spine * (m.headTop - 0.12f - m.hipY), hips + spine * (m.headTop - 0.10f - m.hipY), 0.11f, false, "head" });
+        // RIL's carry fit (khy/CarryFit.h, the contact theory thread): true depth in thin pieces, and the spots it rests on
+        // (palms, forearms; the upper arm under the arm, the shoulders on the back). Its score, plus the grip's own cost.
+        const khy::CarryHull hull = khy::carryBox(half);
+        glm::mat4 place = box;
+        for (int k = 0; k < 3; ++k) place[k] = glm::vec4(glm::normalize(glm::vec3(box[k])), 0.0f);
+        const khy::CarryFit fit = khy::fitGrip(std::span<const khy::CarryHull>(&hull, 1), place, body);
+        khy::log::get("Player")->info("carry fit {}: deepest {:.1f} mm ({}), {} parts clip, rests on {} parts, overhang {:.0f} mm, score {:.1f} (old box check {:.1f} mm)",
+                                      carryGripName(grip), fit.deepest * 1000.0f, fit.worstPart.empty() ? "-" : fit.worstPart, fit.clippedParts, fit.restParts,
+                                      fit.overhang * 1000.0f, fit.score, worst * 1000.0f);
+        const float score = (noFit ? worst * 1000.0f : fit.score + reachShort * 1000.0f) + (grip == CarryGrip::Under ? kUnderCost : grip == CarryGrip::Top ? kTopCost
                                                : grip == CarryGrip::Back ? kBackCost : 0.0f);
         if (scoresMm) scoresMm[g] = score;
         if (score < bestScore) {
@@ -4423,8 +4444,12 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     {
         const std::vector<glm::mat4> drawn = khy::poseToModel(m_rig, pose);
-        for (int i = 0; i < 2; ++i)
-            if (m_limb[i] >= 0) m_gestures.reportHand(i, glm::vec3(bodyToWorld * drawn[static_cast<size_t>(m_limb[i])][3]));
+        // contactIk looks the limbs up, but only once the feet follow the clips: until then (a swing straight after the
+        // spawn, CB's slap) the hands are found by name here, so player.hand() is never nil while the body is drawn.
+        for (int i = 0; i < 2; ++i) {
+            const int bone = m_limb[i] >= 0 ? m_limb[i] : m_limb[0] == -2 ? boneNamed(m_rig, i == 0 ? "hand_l" : "hand_r") : -1;
+            if (bone >= 0) m_gestures.reportHand(i, glm::vec3(bodyToWorld * drawn[static_cast<size_t>(bone)][3]));
+        }
     }
     // Task 122c: how deep the carried thing is in the body as drawn (stats).
     if (m_heldCapsule && m_held->model && (m_statsOn || m_popLog) && m_handBone[1] >= 0 && m_ik.bodyShape().valid()) {
