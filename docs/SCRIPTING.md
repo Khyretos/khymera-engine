@@ -254,7 +254,9 @@ Keep pose: idle, aim, dump_end): `interact.poses(inst)` → `{ {name, id}, ... }
 `{name, id, points = { hand_l = {name, id, kind, pos, forward, up}, stand = ..., ["bone:spine_02"] = ... }}` where each body
 point of that pose is now, or nil. The in-betweens: `interact.between(inst, from, to, t)` → the same table for the body part
 way (t 0..1) from key pose `from` to `to`: limbs lead and the body follows, turns take the short way, hands and elbows go round
-the body instead of through it (nil when the thing lacks either pose). The Key poses list's In-betweens row plays them.
+the body instead of through it (nil when the thing lacks either pose). The Key poses list's In-betweens row plays them. A body
+standing at a thing it rides with (a "stand" shape: a wheelbarrow) walks at the thing's speed while it holds on, its legs
+from the body's walk clip (Walk_Loop) under the held pose; the Animation editor's Walk row previews it.
 
 Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
 editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",

@@ -148,7 +148,12 @@ bool EditorModule::claimEvent(const InputEvent& e) {
     const bool overUi = gui::wantCaptureMouse() && !m_overHandle; // ImGuizmo asks for the mouse over a handle: that one is still ours
     switch (e.type) {
     case EventType::MouseDown: {
-        if (!inScene(e.x, e.y) || overUi) return false;
+        // A press must start inside the view, clear of its edges: the docked panels' splitters reach a few pixels into
+        // it (ImGui's hover padding), and a drag on one picked and turned a bone (BUILD's PC check, 2026-12-01).
+        const float edge = 6.0f;
+        const bool inside = e.x >= m_sceneUi.x + edge && e.y >= m_sceneUi.y + edge && e.x < m_sceneUi.x + m_sceneUi.z - edge &&
+                            e.y < m_sceneUi.y + m_sceneUi.w - edge;
+        if (!inside || overUi) return false;
         m_mouseHeld |= buttonBit(e.button);
         if (e.button == khy::MouseButton::Right) {
             m_rightDownAt = glm::vec2(e.x, e.y);

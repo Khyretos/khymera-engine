@@ -218,6 +218,14 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
     }
     const int pelvis = hips >= 0 ? hips : boneNamed(model, "pelvis");
     m_pelvis = pelvis;
+    for (const char* name : kDefaultWalkClips)
+        if (m_walkClip < 0) m_walkClip = named(name);
+    if (pelvis >= 0) m_legBones.push_back(pelvis);
+    for (int side = 0; side < 2; ++side)
+        if (m_leg[side].valid())
+            for (size_t k = 0; k < model.bones.size(); ++k)
+                if (hangsFrom(model, int(k), m_leg[side].upper) && std::find(m_legBones.begin(), m_legBones.end(), int(k)) == m_legBones.end())
+                    m_legBones.push_back(int(k));
     if (pelvis >= 0) m_hips = glm::vec3(poseToModel(model, first)[size_t(pelvis)][3]);
 }
 
@@ -239,6 +247,25 @@ glm::mat4 RiderRig::place(const VehicleRiderPoints& points) const {
 std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float time) const {
     Pose pose = m_clips->restPose();
     if (m_clip >= 0) m_clips->sample(m_clip, time, true, pose);
+    // Walking while it holds on: the hips and legs from the walk clip, played at the walking speed (backwards for a
+    // negative one), eased in over the first 0.3 m/s; the rest of the body keeps the standing clip, and the reach,
+    // the lean and the arms below work on top as when standing.
+    if (points.standing && std::abs(points.walk) > 0.01f && m_walkClip >= 0 && !m_legBones.empty()) {
+        const float length = m_clips->duration(m_walkClip);
+        if (length > 1e-3f) {
+            float t = std::fmod(time * glm::clamp(std::abs(points.walk) / kWalkClipSpeed, 0.3f, 2.0f), length);
+            if (points.walk < 0.0f) t = length - t;
+            Pose step = m_clips->restPose();
+            m_clips->sample(m_walkClip, t, true, step);
+            const float w = glm::clamp(std::abs(points.walk) / 0.3f, 0.0f, 1.0f);
+            for (const int b : m_legBones) {
+                BoneTRS& to = pose[size_t(b)];
+                const BoneTRS& from = step[size_t(b)];
+                to.r = glm::normalize(glm::slerp(to.r, from.r, w));
+                to.t = glm::mix(to.t, from.t, w);
+            }
+        }
+    }
     std::vector<glm::mat4> world = poseToModel(m_model, pose);
     const glm::mat4 inBody = glm::inverse(place(points));
     // A turn in the world as one in the body's (model) space.
@@ -332,8 +359,14 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
         // them, the back leans (up to 40 degrees) and the knees bend together, the hips going down (up to 0.35 m) and
         // back as the chest goes forward, so the body's weight stays over the feet, which stay where the clip has them.
         glm::vec3 ankles[2];
+        glm::quat soles[2]; // each foot's turn in the clip: it stays flat on the floor as the knees bend
         for (int side = 0; side < 2; ++side)
-            if (m_leg[side].valid()) ankles[side] = at(m_leg[side].end);
+            if (m_leg[side].valid()) {
+                ankles[side] = at(m_leg[side].end);
+                glm::mat3 f(world[size_t(m_leg[side].end)]);
+                for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
+                soles[side] = glm::quat_cast(f);
+            }
         const int above = m_model.bones[size_t(m_pelvis)].parent;
         const glm::mat4 toParent = above >= 0 ? glm::inverse(world[size_t(above)]) : glm::mat4(1.0f);
         const auto moveHips = [&](const glm::vec3& by) {
@@ -356,7 +389,21 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
             for (int side = 0; side < 2; ++side)
                 if (m_leg[side].valid() && !points.hasFoot[side]) {
                     const glm::vec3 knee = at(m_leg[side].lower);
-                    solveTwoBone(m_model, pose, m_leg[side], ankles[side], knee + glm::vec3(0.0f, 0.0f, 0.5f * front), 1.0f, world);
+                    // Twice: the first pass bends in the plane the knee had, which can fall short when the clip's knee
+                    // points away from the pole (BUILD's PC check: the back foot 3 cm into the floor, tipped); the second
+                    // bends in the pole's plane. The better of the two is kept.
+                    const glm::vec3 pole = knee + glm::vec3(0.0f, 0.0f, 0.5f * front);
+                    solveTwoBone(m_model, pose, m_leg[side], ankles[side], pole, 1.0f, world);
+                    const Pose once = pose;
+                    const float missOnce = glm::length(at(m_leg[side].end) - ankles[side]);
+                    solveTwoBone(m_model, pose, m_leg[side], ankles[side], pole, 1.0f, world);
+                    if (glm::length(at(m_leg[side].end) - ankles[side]) > missOnce) pose = once;
+                    world = poseToModel(m_model, pose);
+                    // The foot as the clip had it (BUILD's PC check: a bent leg tipped its foot off the floor).
+                    glm::mat3 f(world[size_t(m_leg[side].end)]);
+                    for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
+                    turnBone(m_model, pose, world, m_leg[side].end, glm::normalize(soles[side] * glm::inverse(glm::quat_cast(f))));
+                    world = poseToModel(m_model, pose);
                 }
             world = poseToModel(m_model, pose);
         }

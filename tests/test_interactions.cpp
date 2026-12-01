@@ -598,7 +598,18 @@ TEST(Interactions, InBetweensLeadWithTheLimbsAndGoRoundTheBody) {
     EXPECT_NEAR(glm::length(at(start, "hand_r").position - glm::vec3(-0.4f, 1.2f, 0)), 0.0f, 1e-5f);
     EXPECT_NEAR(glm::length(at(end, "hand_r").position - glm::vec3(0.4f, 1.2f, 0.2f)), 0.0f, 1e-5f);
     EXPECT_NEAR(at(end, "bone:spine_02").rotationDegrees.x, 30.0f, 1e-4f);
-    EXPECT_EQ(start.shapes.size(), 5u) << "a point only one pose has stays as that pose has it";
+    // Each end is exactly its pose: the knee only the second pose has is not in the first's end, the foot only the
+    // first has not in the second's.
+    auto has = [](const interact::KeyPose& k, const char* n) {
+        for (const interact::Shape& s : k.shapes)
+            if (s.name == n) return true;
+        return false;
+    };
+    EXPECT_TRUE(has(start, "foot_l"));
+    EXPECT_FALSE(has(start, "knee_l"));
+    EXPECT_TRUE(has(end, "knee_l"));
+    EXPECT_FALSE(has(end, "foot_l"));
+    EXPECT_EQ(start.shapes.size(), a.shapes.size());
     // Limbs lead, the body follows.
     const interact::KeyPose mid = interact::inBetween(a, b, 0.5f);
     const float handGone = (at(mid, "hand_r").position.z - 0.0f) / 0.2f;

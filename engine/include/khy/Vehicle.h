@@ -161,6 +161,10 @@ struct VehicleRiderPoints {
     // A standing body (a "stand" shape and no "seat": a wheelbarrow, a jackhammer, a mounted gun): `seat` is where the
     // feet stand and which way the body faces, and the clip is a standing one (khy::RiderRig::kDefaultStandClips).
     bool standing = false;
+    // A standing body walking while it holds on (Kees 2026-11-30: "the walk cycle on top"): metres a second along the
+    // way it faces (negative: backwards), the thing's own speed when a game pushes it (a wheelbarrow). Its legs walk
+    // (khy::RiderRig::kDefaultWalkClips) under the held pose; 0 stands.
+    float walk = 0.0f;
     // Per hand, from its grab shape: the handle the palm closes on (Kees 2026-11-30: fingers flush on the handle, a best
     // guess he then corrects). `handFrame` is the shape's turn in the world: its y runs along the handle and the palm
     // comes from its +z. `handTurned`: the shape was turned (in the editor, or by a guess that knows the handle's way);

@@ -483,12 +483,22 @@ KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t) {
     for (const std::string& name : names) {
         const Shape* a = poseShape(from, name);
         const Shape* b = poseShape(to, name);
-        if (!a || !b) {
-            out.shapes.push_back(a ? *a : *b);
-            continue;
-        }
         const bool limb = isLimbPoint(name);
         const float u = limb ? tl : tb;
+        if (!a || !b) {
+            // A point only one pose has. Each end is exactly its own pose (BUILD's PC check: the move began with the other
+            // pose's elbow point and clipped where the pose alone did not): a bone's turn grows from none or fades to
+            // none; another point (a hand, an elbow's pole) is there for the half of the move nearer its pose.
+            const Shape& only = a ? *a : *b;
+            if (name.rfind(kBoneRotationPrefix, 0) == 0) {
+                Shape s = only;
+                s.rotationDegrees = only.rotationDegrees * (a ? 1.0f - u : u);
+                out.shapes.push_back(s);
+            } else if ((a && u < 0.5f) || (b && u >= 0.5f)) {
+                out.shapes.push_back(only);
+            }
+            continue;
+        }
         Shape s = u < 0.5f ? *a : *b; // the settings that do not blend (hand, room, clip) switch half way
         s.uuid = u < 0.5f ? a->uuid : b->uuid;
         s.position = glm::mix(a->position, b->position, u);
