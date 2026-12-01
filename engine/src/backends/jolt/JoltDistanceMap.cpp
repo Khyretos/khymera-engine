@@ -997,9 +997,13 @@ void castMapOntoBox(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, c
 
 bool JoltMapLookAhead::ShouldCollide(const JPH::Body& body1, const JPH::Shape* shape1, const JPH::SubShapeID&, const JPH::Body& body2,
                                      const JPH::Shape* shape2, const JPH::SubShapeID&) const {
-    // Two map bodies only. Against boxes, wraps and balls the same look-ahead was tried and thrown away: six drops of a
-    // pile of 300 came out no better (deepest 3.9 to 9.6 mm against 3.9 to 6.6) and a crate's edge sat a little deeper.
-    if (shape1->GetSubType() == kMapType && shape2->GetSubType() == kMapType) {
+    // Two map bodies, and a map body with a wrap (a crate). A crate's edge landing across a cup's rim at 4 m/s went
+    // 20 mm into the 30 mm wall before anything counted it, and past half the wall it stays wedged (3 mm with the
+    // look-ahead; thirty drops of a pile of 300 then end no deeper than 9.5 mm, 11.6 without; report section 28).
+    // Not against boxes and balls: nothing gained there.
+    const bool map1 = shape1->GetSubType() == kMapType, map2 = shape2->GetSubType() == kMapType;
+    const bool wrap1 = shape1->GetSubType() == JPH::EShapeSubType::ConvexHull, wrap2 = shape2->GetSubType() == JPH::EShapeSubType::ConvexHull;
+    if ((map1 && (map2 || wrap2)) || (map2 && wrap1)) {
         t_motion.known = true;
         t_motion.first = shape1;
         t_motion.second = shape2;
