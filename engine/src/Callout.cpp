@@ -12,9 +12,12 @@ CalloutLayout layoutCallout(const glm::vec2& anchor, bool anchorVisible, const g
     CalloutLayout out;
     // The panel: right of and below the crosshair; left of it when no room on the right.
     const float margin = 12.0f * scale;
-    float x = cross.x + gap;
-    if (x + panel.x > viewMax.x - margin) x = cross.x - gap - panel.x;
-    float y = cross.y + gap * 0.7f;
+    // In a third-person view the character stands on the crosshair, so the label keeps a share of the view's
+    // width clear of it (a split screen's half is narrow: the fixed gap alone put it over the player's back).
+    const float side = std::max(gap, 0.085f * (viewMax.x - viewMin.x));
+    float x = cross.x + side;
+    if (x + panel.x > viewMax.x - margin) x = cross.x - side - panel.x;
+    float y = cross.y + gap * 0.4f;
     x = std::clamp(x, viewMin.x + margin, std::max(viewMin.x + margin, viewMax.x - margin - panel.x));
     y = std::clamp(y, viewMin.y + margin, std::max(viewMin.y + margin, viewMax.y - margin - panel.y));
     out.dotOnScreen = anchorVisible && anchor.x >= viewMin.x && anchor.x <= viewMax.x && anchor.y >= viewMin.y && anchor.y <= viewMax.y;

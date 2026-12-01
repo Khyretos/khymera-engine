@@ -496,10 +496,34 @@ if crateButton then
     return c.pos, Vec(SIZE / 2, HALF, SIZE / 2), c.yaw or 0, "Supply crate", "Pick up", c.hp and math.max(0, math.min(1, c.hp / HP)) or nil
   end
 end
+-- A yellow build crate in front of you (nothing to pick up: you break it, a slap or a swing): the pickup callout
+-- says "BUILD CRATE 66%  BREAK", the condition being what is left of it.
+local function nearestBuild(person)
+  local here, ahead = person.pos(), person.facing()
+  local best, bestD = nil, 2.2
+  for c in pairs(crates) do
+    if c.build and c.hp then
+      local off = c.pos - here
+      local flat = Vec(off.x, 0, off.z)
+      local d = flat:length()
+      if d < bestD and (d < 0.8 or flat:normalized():dot(ahead) > 0.3) and off.y < 2.2 then best, bestD = c, d end
+    end
+  end
+  return best
+end
 local function updateHighlight()
   local person = shared.cb.people.p1
   local st = carry[person.id]
   outlined = nil
+  if shared.cb.outline then
+    local b = person.playing() and not shared.cb.over and not (st and st.c) and nearestBuild(person) or nil
+    if b then
+      shared.cb.outline.set("buildcrate", b.pos, Vec(SIZE / 2, HALF, SIZE / 2), b.yaw or 0,
+        { name = "Build crate", action = "Break", input = "cb_slap", condition = math.max(0, math.min(1, b.hp / HP)) })
+    else
+      shared.cb.outline.set("buildcrate", nil)
+    end
+  end
   if person.playing() and not shared.cb.over and not (st and st.c) and not (shared.cb.isDown and shared.cb.isDown(person.id)) then
     outlined = nearestCrate(person)
   end

@@ -37,8 +37,15 @@ local doc = ui.open([[
 
 local boxes = {}        -- key -> { centre, half, yaw }
 local set = {}
-set.set = function(key, centre, half, yaw)
-  if centre then boxes[key] = { centre = centre, half = half, yaw = yaw or 0 } else boxes[key] = nil end
+-- info (optional) is what the pickup callout says: { name = "Build crate", action = "Break", input = "cb_slap", condition = 0..1 }
+set.set = function(key, centre, half, yaw, info)
+  if centre then
+    local b = { centre = centre, half = half, yaw = yaw or 0 }
+    for k, v in pairs(info or {}) do b[k] = v end
+    boxes[key] = b
+  else
+    boxes[key] = nil
+  end
 end
 shared.cb.outline = set
 
@@ -155,7 +162,7 @@ local function callOut(best)
   if not best then callout.hide("cb") return true end
   local split = shared.cb.count and shared.cb.count() > 1
   local ok = callout.show("cb", {
-    pos = best.centre, name = best.name or "Item", condition = best.condition, label = best.action or "Use", input = "interact",
+    pos = best.centre, name = best.name or "Item", condition = best.condition, label = best.action or "Use", input = best.input or "interact",
     cross = split and Vec(0.25, 0.5, 0) or nil, viewMax = split and Vec(0.5, 1, 0) or nil,
   })
   return ok == true

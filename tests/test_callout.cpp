@@ -26,7 +26,7 @@ TEST(Callout, LineEndsOnTheNearEdge) {
     const khy::CalloutLayout right = khy::layoutCallout({ 1700.0f, 420.0f }, true, kCross, kMin, kMax, kPanel, 46.0f, 1.0f);
     EXPECT_FLOAT_EQ(right.lineTo.x, right.panelMax.x);
     // A dot above the panel: the top edge, under the dot.
-    const khy::CalloutLayout above = khy::layoutCallout({ 1050.0f, 300.0f }, true, kCross, kMin, kMax, kPanel, 46.0f, 1.0f);
+    const khy::CalloutLayout above = khy::layoutCallout({ 1250.0f, 300.0f }, true, kCross, kMin, kMax, kPanel, 46.0f, 1.0f);
     EXPECT_FLOAT_EQ(above.lineTo.y, above.panelMin.y);
 }
 
