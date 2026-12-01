@@ -1,0 +1,45 @@
+// Spear, the middle guard: the rear hand by the hip near the butt, the front hand up the shaft, the point at
+// the other's chest. Everything is a thrust or a short cut with the point's end; the feet step less than a
+// sword's (the shaft gives the reach). Principles after the staff and pike lessons in the study's videos
+// (Meyer 1570, the half staff and the long spear); the numbers are our own (docs/WEAPON_FORMS.md).
+{
+  "name": "spear_middle_guard",
+  "title": "Spear, middle guard",
+  "source": "Principles: Joachim Meyer 1570 (half staff, long spear). Keys estimated from the study's polearm videos.",
+  "hands": 2,
+  "offHand": 0.45,
+  "aim": { "yaw": 40, "pitch": 35 },
+  "hipLead": 0.04,
+  "stance": { "width": 0.40, "depth": 0.55, "crouch": 0.10, "leadToe": 5, "rearToe": 70, "hipTurn": 35, "lift": 0.05, "lead": "left" },
+  "guard": { "hand": [0.05, -0.62, 0.02], "tip": [-0.12, 0.18, 0.97], "edge": [0, -0.98, 0.18], "twist": 30, "lean": 4 },
+  "attacks": {
+    // The thrust: the rear hand drives the shaft through the front hand, on a lunge.
+    "thrust": {
+      "step": "lunge", "stepLength": 0.7, "aim": [0.6, 1, 0.7],
+      "chamber": { "hand": [0.12, -0.60, -0.12], "tip": [-0.12, 0.18, 0.97], "edge": [0, -0.98, 0.18], "twist": 40, "lean": 2 },
+      "strike":  { "hand": [-0.22, -0.30, 0.62], "tip": [0, 0.06, 1], "edge": [0, -1, 0.06], "twist": -5, "lean": 12 },
+      "end":     { "hand": [0.0, -0.58, 0.12], "tip": [-0.10, 0.16, 0.98], "edge": [0, -0.98, 0.16], "twist": 22, "lean": 5 }
+    },
+    // From above: the point lifted and brought down on the head or the weapon, ending low.
+    "top": {
+      "step": "pass", "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [0.05, -0.30, 0.0], "tip": [-0.05, 0.80, 0.60], "edge": [0, -0.6, 0.8], "twist": 30, "lean": 0 },
+      "strike":  { "hand": [-0.12, -0.35, 0.45], "tip": [0, 0.10, 0.99], "edge": [0, -0.99, 0.10], "twist": 5, "lean": 10 },
+      "end":     { "hand": [-0.05, -0.45, 0.30], "tip": [0, -0.35, 0.94], "edge": [0, -0.94, -0.35], "twist": 5, "lean": 12 }
+    },
+    // From the right: the point swept across at chest height, right to left.
+    "right": {
+      "step": "pass", "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [0.15, -0.50, -0.05], "tip": [0.55, 0.20, 0.81], "edge": [-0.8, 0, 0.55], "twist": 40, "lean": 2 },
+      "strike":  { "hand": [-0.15, -0.42, 0.40], "tip": [-0.10, 0.12, 0.99], "edge": [-0.99, 0, -0.10], "twist": 0, "lean": 8 },
+      "end":     { "hand": [-0.30, -0.50, 0.25], "tip": [-0.55, 0.05, 0.83], "edge": [-0.83, 0, -0.55], "twist": -15, "lean": 8 }
+    },
+    // From the left: the same sweep back.
+    "left": {
+      "step": "pass", "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [-0.30, -0.50, 0.15], "tip": [-0.60, 0.20, 0.77], "edge": [0.77, 0, 0.6], "twist": -15, "lean": 2 },
+      "strike":  { "hand": [-0.12, -0.42, 0.42], "tip": [0.10, 0.12, 0.99], "edge": [0.99, 0, -0.10], "twist": 10, "lean": 8 },
+      "end":     { "hand": [0.10, -0.52, 0.15], "tip": [0.50, 0.05, 0.86], "edge": [0.86, 0, -0.5], "twist": 30, "lean": 6 }
+    }
+  }
+}

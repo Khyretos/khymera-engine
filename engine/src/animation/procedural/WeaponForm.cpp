@@ -206,7 +206,10 @@ std::vector<std::string> WeaponFormData::check() const {
         keyOk(a.chamber, std::string(label) + " chamber");
         keyOk(a.strike, std::string(label) + " strike");
         keyOk(a.end, std::string(label) + " end");
-        if (glm::length(a.strike.hand) < 0.7f) wrong.push_back(who + ": " + label + ": the strike does not reach out (the arm under 0.7 of its length)");
+        // A shafted weapon's main hand is the rear one (the other is up the shaft): it stays nearer the body.
+        const bool rearHand = hands >= 2 && offHand > 0.0f;
+        if (glm::length(a.strike.hand) < (rearHand ? 0.35f : 0.7f))
+            wrong.push_back(who + ": " + label + ": the strike does not reach out (the arm under " + (rearHand ? "0.35" : "0.7") + " of its length)");
         if (glm::length(a.chamber.hand - a.strike.hand) < 0.15f) wrong.push_back(who + ": " + label + ": the chamber is where the strike is (nothing to swing through)");
     }
     if (hands != 1 && hands != 2) wrong.push_back(who + ": hands is 1 or 2");

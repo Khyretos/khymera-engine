@@ -12,7 +12,11 @@
 --   FORM_STYLE=<weapon>   the new one's weapon (default longsword)
 --   FORM_OLD=<weapon>     the old one's (default greatsword)
 --   FORM_HAND=left        the new one left-handed: the whole style mirrored
---   FORM_CAM=side|front   the camera straight from the side or the front (default: three-quarter front)
+--   FORM_CAM=side|front   the camera straight from the side (the new one alone, head to toe) or the front
+--                         (default: three-quarter front, both head to toe)
+-- Both walk on together (the old one is carried along with the new one's passing steps, so the two stay side
+-- by side in the picture); the camera keeps its distance, stays out of walls (camera.clear), your own body is
+-- hidden while it runs, and two lamps travel with them (the hall is dark).
 local opt = khy.option or function() return nil end
 if not opt("form") or opt("form") == "0" then return end
 
@@ -90,14 +94,15 @@ local function add(name, pos, facing, tint, isNew)
   return f
 end
 
+local fill
 local function begin()
   started = true
   local pos, facing = player.position(), player.facing()
   facing = Vec(facing.x, 0, facing.z):normalized()
   local side = Vec(-facing.z, 0, facing.x)
-  local base = pos + facing * 2.5
-  add(oldName, base - side * 1.1, facing, Vec(0.35, 0.45, 0.85), false)
-  local new = add(styleName, base + side * 1.1, facing, Vec(0.95, 0.55, 0.2), true)
+  local base = pos + facing * 1.2
+  add(oldName, base - side * 0.95, facing, Vec(0.45, 0.6, 1.0), false)
+  local new = add(styleName, base + side * 0.95, facing, Vec(1.0, 0.75, 0.4), true)
   local info = combat.formInfo(new.id)
   if info then
     say(string.format("the new one's style: %s (%s)", info.title, info.name))
@@ -105,7 +110,20 @@ local function begin()
   else
     say("the new one's weapon has no style file: nothing to compare")
   end
-  lamp = light.point { pos = base + Vec(0, 2.8, 0), color = Vec(1.0, 0.78, 0.55), intensity = 12, range = 9, shadows = false, inverseSquare = true }
+  -- Your own body would stand in the picture behind them.
+  local mine = player.body and player.body()
+  if mine and models.opacity then models.opacity(mine, 0) end
+  -- From the side the old one would stand right behind the new one: that take shows the new one alone.
+  if cam == "side" and models.opacity then
+    for _, f in ipairs(fighters) do
+      if not f.isNew then
+        models.opacity(f.body, 0)
+        if f.item then models.opacity(f.item, 0) end
+      end
+    end
+  end
+  lamp = light.point { pos = base + Vec(0, 2.6, 0), color = Vec(1.0, 0.9, 0.78), intensity = 30, range = 12, shadows = false }
+  fill = light.point { pos = base + facing * 4 + Vec(0, 1.6, 0), color = Vec(1.0, 0.95, 0.9), intensity = 30, range = 14, shadows = false }
   t0 = khy.time()
 end
 
@@ -146,7 +164,6 @@ hook.Add("Think", "weapon_form_show", function(dt)
   end
   for _, f in ipairs(fighters) do combat.place(f.id, f.pos, f.facing) end
   combat.step(math.min(dt, 0.1))
-  local mid = Vec(0, 0, 0)
   for _, f in ipairs(fighters) do
     -- The old one: the clip of each swing as it starts (what a weapon without a style plays).
     local s = combat.started(f.id)
@@ -155,9 +172,6 @@ hook.Add("Think", "weapon_form_show", function(dt)
       if c then anim.play(f.body, c, { layer = 1, fade = 0.06, mode = "fromStart", loop = false, speed = s.rate or 1 }) end
     end
     if f.isNew then
-      -- The style's passing step carries the body forward; the planted foot stays where it stands.
-      local adv = combat.formAdvance(f.id)
-      if adv ~= 0 then f.pos = f.pos + f.facing * adv end
       local i = combat.formInfo(f.id)
       if i and i.drawn > 0.99 and not done then
         worst.frames = worst.frames + 1
@@ -168,16 +182,35 @@ hook.Add("Think", "weapon_form_show", function(dt)
         if i.feetInLine then worst.inLine = worst.inLine + 1 end
       end
     end
+  end
+  -- The style's passing step carries the body forward; the planted foot stays where it stands. The old one is
+  -- moved along by the same (only so both stay in the picture: its clips don't travel).
+  local adv = 0
+  for _, f in ipairs(fighters) do
+    if f.isNew then adv = combat.formAdvance(f.id) end
+  end
+  local mid, newPos = Vec(0, 0, 0), nil
+  for _, f in ipairs(fighters) do
+    if adv ~= 0 then f.pos = f.pos + f.facing * adv end
     models.move(f.body, f.pos, f.yaw)
     mid = mid + f.pos
+    if f.isNew then newPos = f.pos end
   end
   mid = mid * (1 / #fighters)
   local facing = fighters[1].facing
   local side = Vec(-facing.z, 0, facing.x)
-  local from
-  if cam == "side" then from = mid + side * 5.2 + Vec(0, 1.3, 0)
-  elseif cam == "front" then from = mid + facing * 5.2 + Vec(0, 1.3, 0)
-  else from = mid + facing * 4.4 + side * 2.6 + Vec(0, 1.5, 0) end
-  camera.hold(from, mid + Vec(0, 1.05, 0), { fov = 45, blend = 0 })
-  if lamp then light.move(lamp, mid + Vec(0, 2.8, 0)) end
+  -- fov 50 on 16:9: the picture is 0.93 x the distance tall. 5 m: 4.6 m tall, both head to toe with a raised blade.
+  local look, from = mid + Vec(0, 1.1, 0), nil
+  if cam == "side" then
+    look = (newPos or mid) + facing * 0.5 + Vec(0, 1.1, 0)
+    from = look + side * 4.2 + Vec(0, 0.2, 0)
+  elseif cam == "front" then
+    from = look + facing * 5.4 + Vec(0, 0.3, 0)
+  else
+    from = look + facing * 4.6 + side * 2.4 + Vec(0, 0.5, 0)
+  end
+  if camera.clear then from = camera.clear(look, from, { radius = 0.3 }) end
+  camera.hold(from, look, { fov = 50, blend = 0 })
+  if lamp then light.move(lamp, mid + Vec(0, 2.6, 0)) end
+  if fill then light.move(fill, mid + facing * 4 + side * 1.5 + Vec(0, 1.6, 0)) end
 end)

@@ -9,7 +9,9 @@ attack can go where the fighter points.
 - Code: `khy/WeaponForm.h`, `engine/src/animation/procedural/WeaponForm.cpp`
 - Files: `assets/combat/*.form.json` (or `.form.yml`), or a game's own
   `combat/` folder
-- First style: `assets/combat/longsword_high_guard.form.json`
+- Styles: `assets/combat/longsword_high_guard.form.json` (weapon `longsword`),
+  `assets/combat/spear_middle_guard.form.json` (weapon `spear`: made from
+  the file alone, the second hand up the shaft)
 - See it: `KHY_OPTION_FORM=1` in the dungeon demo
   (`demos/dungeon_demo/scripts/weapon_form_show.lua`): the clips on the
   left, the style on the right, the same orders, checks in the log

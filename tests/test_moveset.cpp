@@ -62,7 +62,7 @@ TEST(Moveset, EveryShippedWeaponLoadsAndItsTableHolds) {
     std::vector<std::string> errors;
     const std::vector<Weapon> all = khy::loadWeapons(combatDir(), &errors);
     for (const std::string& e : errors) ADD_FAILURE() << e;
-    ASSERT_EQ(all.size(), 6u); // sword_shield, greatsword, longsword, hammer, dual_blades, bow
+    ASSERT_EQ(all.size(), 7u); // sword_shield, greatsword, longsword, spear, hammer, dual_blades, bow
     for (const Weapon& w : all) {
         EXPECT_TRUE(w.check().empty()) << w.name;
         for (const auto& m : w.moves) {
@@ -350,7 +350,7 @@ TEST(ScriptCombat, AFightFromLua) {
       hurt = tostring(info.health < info.maxHealth)
       build = combat.info(a).build
     )")) << f.error();
-    EXPECT_EQ(f.str("weapons"), "bow,dual_blades,greatsword,hammer,longsword,sword_shield");
+    EXPECT_EQ(f.str("weapons"), "bow,dual_blades,greatsword,hammer,longsword,spear,sword_shield");
     // One hand (task 175b): each swing keeps its clip's own side; mirroring it onto "right" swung the
     // empty hand.
     EXPECT_EQ(f.str("chain"), "L1:right,L2:left,L3:top");
