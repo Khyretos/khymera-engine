@@ -5493,6 +5493,8 @@ constexpr ApiEntry kEntries[] = {
     { "held", "static Key held(glm::vec3 grip, glm::vec3 handle)", "Kees 2026-11-25 (reference pictures): how it is held depends on what the body does.", "khy/TwoHandTool.h" },
     { "Held", "struct khy::Held", "", "khy/AnimEdits.h" },
     { "heldBack", "bool heldBack(const std::string& name) const", "Whether the cell wants to load but waits for the maxLoaded budget.", "khy/WorldStream.h" },
+    { "heldBodyCount", "size_t heldBodyCount() const", "How many bodies are held still now (Settings::stillPartsRest); 0 with the setting off.", "khy/RigidWorld.h" },
+    { "heldBodyCount", "virtual size_t heldBodyCount() const", "RigidWorld::heldBodyCount: what it does is written there (khy/RigidWorld.h).", "khy/PhysicsBackend.h" },
     { "HeldKeys", "class khy::HeldKeys", "Remembers which keys are held, from the key events.", "khy/HeldKeys.h" },
     { "heldKeys", "std::vector<Key> heldKeys() const", "Every key held now.", "khy/InputDevices.h" },
     { "HeldMesh", "struct khy::softlab::HeldMesh", "---------------------------------------------------------------- held items A tet mesh in its own space plus the vertices a hand (or a strap) holds.", "khy/SoftBodyLab.h" },

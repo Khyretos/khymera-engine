@@ -63,3 +63,14 @@ grey were never asked. It is a view for pictures and tuning; a game does not nee
 - `./khy demo physics_theory`: the same drop three ways, side by side, with the numbers.
 - `physics_theory --bench`, or the button "Run the benchmark" in that demo: five tests on one processor core, no
   graphics card, the usual way against Kontact. Writes `kontact-bench.txt`.
+
+## A trial: the still part of a heap rests early
+
+In a big heap most pieces lie still long before the last one does, yet the solver keeps working on all of them
+until the whole heap is quiet. `RigidWorld::Settings::stillPartsRest` (off by default, `KHY_STILL_PARTS_REST=1`
+to try it in any game) holds a piece that has been still for half a second: it is no longer solved and what
+lies on it lies on it as on the floor. It is let go the moment something moving touches it, something fast
+comes near, what touched it leaves, or the game moves or removes it or its neighbour. Measured on the cloud
+machine, one core, a pile of 600 dented pieces: 7.5 ms a step becomes 2.4 ms and the heap is at rest after
+7.0 s instead of 14.7 s, with the heap the same height. With plain wraps the same pile goes from 1.5 to 0.5 ms.
+It works for any shape, not only exact ones. It stays a trial until it has been seen in the two games.

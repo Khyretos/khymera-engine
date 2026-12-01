@@ -374,6 +374,78 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     JPH::BodyInterface& bodies() { return system.GetBodyInterface(); }
     const JPH::BodyInterface& bodies() const { return system.GetBodyInterface(); }
 
+    // ---- The still part of a heap rests early (Settings::stillPartsRest). A held body is kinematic and asleep: Jolt
+    // wakes a sleeping dynamic body the moment an awake one touches it, and so keeps a whole heap awake for its last
+    // wobbling piece; a kinematic one it leaves alone and does not link into the heap's island.
+    struct Held {
+        float alone = 0.0f;             // s since something awake last touched it
+        std::vector<uint32_t> touchers; // the awake bodies that touched it in the last step, sorted
+    };
+    struct SeenHeld {
+        uint32_t held, other;
+        JPH::RVec3 at; // where they touch, at the point farthest from the other body's centre
+    };
+    std::unordered_map<uint32_t, Held> held;
+    std::unordered_map<uint32_t, float> stillFor; // s each awake loose body has been still
+    std::unordered_set<uint32_t> loose;           // the bodies add() made dynamic: only these are ever held
+    std::vector<uint8_t> heldFlag;                // by body index; the workers read it during a step, written between steps only
+    std::mutex seenMutex;
+    std::vector<SeenHeld> seenHeld; // what touched a held body this step (from the workers)
+    bool isHeld(const JPH::BodyID& id) const { return id.GetIndex() < heldFlag.size() && heldFlag[id.GetIndex()] != 0; }
+    bool jointed(uint32_t body) const {
+        for (const auto& [id, j] : joints)
+            if (j.a == body || j.b == body) return true;
+        return false;
+    }
+    void hold(const JPH::BodyID& id);
+    void letGo(const JPH::BodyID& id, bool wake);
+    void letGoIn(const JPH::AABox& box);
+    void restStillParts(float dt);
+    // Before a call moves, pushes or changes a body: a held one becomes the ordinary sleeping body it stands for.
+    // A body about to be removed: no longer loose or held, and what was held against it is let go (it may have
+    // stood on it).
+    void forgetLoose(const JPH::BodyID& id) {
+        const uint32_t key = id.GetIndexAndSequenceNumber();
+        loose.erase(key);
+        stillFor.erase(key);
+        if (held.erase(key)) heldFlag[id.GetIndex()] = 0;
+        if (held.empty()) return;
+        JPH::AABox box = system.GetBodyInterfaceNoLock().GetTransformedShape(id).GetWorldSpaceBounds();
+        box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
+        letGoIn(box);
+    }
+    // Everything held that touches where this body is now is let go: held bodies don't feel each other (or a body that
+    // is moved away at once, or removed), so what leans or stands on this one would stay hanging.
+    void letGoAround(const JPH::BodyID& id) {
+        if (held.empty() || !system.GetBodyInterfaceNoLock().IsAdded(id)) return;
+        JPH::AABox box = system.GetBodyInterfaceNoLock().GetTransformedShape(id).GetWorldSpaceBounds();
+        box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
+        letGoIn(box);
+    }
+    void unhold(BodyId body) {
+        if (held.empty() || body == kNoBody || !isHeld(JPH::BodyID(body))) return;
+        letGoAround(JPH::BodyID(body)); // this one too
+    }
+    // Called from worker threads during step(): an awake body touches a held one.
+    void noteHeld(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold) {
+        const bool h1 = isHeld(b1.GetID()), h2 = isHeld(b2.GetID());
+        if (h1 == h2) return;
+        const JPH::Body& other = h1 ? b2 : b1;
+        // Where, not how fast: during the step a body at rest already carries this step's gravity (0.16 m/s at 60 a second),
+        // which read as "something fast touches it" and let every held body go again. Its speed is read after the step.
+        JPH::RVec3 farthest = manifold.GetWorldSpaceContactPointOn1(0);
+        const JPH::RVec3 centre = other.GetCenterOfMassPosition();
+        for (JPH::uint i = 1; i < manifold.mRelativeContactPointsOn1.size(); ++i) {
+            const JPH::RVec3 at = manifold.GetWorldSpaceContactPointOn1(i);
+            if ((at - centre).LengthSq() > (farthest - centre).LengthSq()) farthest = at;
+        }
+        std::lock_guard<std::mutex> lock(seenMutex);
+        seenHeld.push_back({(h1 ? b1 : b2).GetID().GetIndexAndSequenceNumber(), other.GetID().GetIndexAndSequenceNumber(), farthest});
+    }
+    void OnContactPersisted(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::ContactSettings&) override {
+        if (!held.empty()) noteHeld(b1, b2, manifold);
+    }
+
     // Called from worker threads during step(): two bodies a joint lets pass through each other don't touch.
     JPH::ValidateResult OnContactValidate(const JPH::Body& b1, const JPH::Body& b2, JPH::RVec3Arg, const JPH::CollideShapeResult&) override {
         if (!passThrough.empty() && passThrough.count(pairKey(b1.GetID().GetIndexAndSequenceNumber(), b2.GetID().GetIndexAndSequenceNumber())))
@@ -382,6 +454,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     }
     // Called from worker threads during step().
     void OnContactAdded(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::ContactSettings&) override {
+        if (!held.empty()) noteHeld(b1, b2, manifold);
         JPH::RVec3 p = manifold.GetWorldSpaceContactPointOn1(0);
         JPH::Vec3 rel = b2.GetPointVelocity(p) - b1.GetPointVelocity(p);
         float speed = std::fabs(rel.Dot(manifold.mWorldSpaceNormal));
@@ -414,6 +487,8 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
     m->system.SetSimShapeFilter(&m->mapLookAhead);
+    if (const char* still = std::getenv("KHY_STILL_PARTS_REST")) m->settings.stillPartsRest = still[0] == '1';
+    if (m->settings.stillPartsRest) m->heldFlag.assign(settings.maxBodies, 0);
     setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
     {
         // The rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); to try values without
@@ -662,6 +737,8 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         }
         m->rollers.balls.push_back(id);
     }
+    if (!id.IsInvalid() && m->settings.stillPartsRest && bodyMotion == JPH::EMotionType::Dynamic && (layer == Layers::kMoving || layer == Layers::kDebris))
+        m->loose.insert(id.GetIndexAndSequenceNumber());
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
 
@@ -710,6 +787,7 @@ bool JoltWorld::touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& 
     for (size_t i = 0; i < points.size(); ++i) out[i] = {points[i].at, points[i].out, points[i].gap, static_cast<RigidWorld::TouchViewPoint::State>(points[i].state)};
     return true;
 }
+size_t JoltWorld::heldBodyCount() const { return m->held.size(); }
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
 size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
 
@@ -741,6 +819,10 @@ void JoltWorld::remove(BodyId body) {
     if (!m->joints.empty()) m->removeJointsOf(body);
     m->kinematic.forget(body);
     if (!m->rollers.balls.empty()) m->rollers.forget(id);
+    if (m->settings.stillPartsRest) {
+        m->letGoAround(id);
+        m->forgetLoose(id);
+    }
     m->bodies().RemoveBody(id);
     m->bodies().DestroyBody(id);
 }
@@ -760,6 +842,11 @@ void JoltWorld::remove(std::span<const BodyId> bodies) {
         for (const JPH::BodyID& id : ids) m->removeJointsOf(id.GetIndexAndSequenceNumber());
     if (!m->rollers.balls.empty()) // ids is sorted
         std::erase_if(m->rollers.balls, [&ids](const JPH::BodyID& ball) { return std::binary_search(ids.begin(), ids.end(), ball); });
+    if (m->settings.stillPartsRest)
+        for (const JPH::BodyID& id : ids) {
+            m->letGoAround(id);
+            m->forgetLoose(id);
+        }
     m->bodies().RemoveBodies(ids.data(), static_cast<int>(ids.size()));
     m->bodies().DestroyBodies(ids.data(), static_cast<int>(ids.size()));
 }
@@ -863,25 +950,34 @@ float JoltWorld::mass(BodyId body) const {
     JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), JPH::BodyID(body));
     if (!lock.Succeeded()) return 0.0f;
     const JPH::Body& b = lock.GetBody();
-    if (!b.IsDynamic()) return 0.0f;
-    const float inv = b.GetMotionProperties()->GetInverseMass();
+    if (!b.IsDynamic() && !m->isHeld(b.GetID())) return 0.0f; // a held body weighs what it did
+    const float inv = b.GetMotionProperties()->GetInverseMassUnchecked();
     return inv > 0.0f ? 1.0f / inv : 0.0f;
 }
-void JoltWorld::setVelocity(BodyId body, const glm::vec3& v) { m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v)); }
+void JoltWorld::setVelocity(BodyId body, const glm::vec3& v) {
+    m->unhold(body);
+    m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v));
+}
 glm::vec3 JoltWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
-void JoltWorld::setAngularVelocity(BodyId body, const glm::vec3& w) { m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w)); }
+void JoltWorld::setAngularVelocity(BodyId body, const glm::vec3& w) {
+    m->unhold(body);
+    m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w));
+}
 void JoltWorld::sleep(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    m->unhold(body);
     m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
     m->bodies().DeactivateBody(id);
 }
 void JoltWorld::addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& point) {
+    m->unhold(body);
     m->bodies().AddImpulse(JPH::BodyID(body), toJ(impulse), toJR(point));
 }
 void JoltWorld::addVelocity(BodyId body, const glm::vec3& dv) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    m->unhold(body);
     m->bodies().AddLinearVelocity(id, toJ(dv));
 }
 // Only the target is kept: step() moves the body over the physics step (khy/KinematicDriver.h, task 218-15). Moving it here with the
@@ -889,11 +985,13 @@ void JoltWorld::addVelocity(BodyId body, const glm::vec3& dv) {
 void JoltWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    m->unhold(body);
     m->kinematic.set(body, position, rotation, dt);
 }
 void JoltWorld::setMotion(BodyId body, Motion motion) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id) || motion == Motion::Static) return;
+    m->unhold(body);
     if (m->bodies().GetMotionType(id) == JPH::EMotionType::Static) return; // static bodies stay static (Jolt needs them created movable)
     m->bodies().SetMotionType(id, motion == Motion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic, JPH::EActivation::Activate);
 }
@@ -954,6 +1052,7 @@ void JoltWorld::setSurface(BodyId body, const Surface& s) {
 void JoltWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    m->letGoAround(id); // also when it was not held itself: what stood on it must fall
     m->bodies().SetPositionAndRotation(id, toJR(position), toJ(glm::normalize(rotation)), JPH::EActivation::Activate);
 }
 
@@ -1001,7 +1100,7 @@ void JoltWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vec
         if (shape->GetSubType() == JPH::EShapeSubType::Mesh) continue;
         BodyBox box;
         box.id = id.GetIndexAndSequenceNumber();
-        box.motion = b.IsStatic() ? Motion::Static : b.IsKinematic() ? Motion::Kinematic : Motion::Dynamic;
+        box.motion = b.IsStatic() ? Motion::Static : b.IsKinematic() && !m->isHeld(id) ? Motion::Kinematic : Motion::Dynamic;
         box.rotation = toG(b.GetRotation());
         if (shape->GetSubType() == JPH::EShapeSubType::Box) {
             box.center = toG(JPH::Vec3(b.GetCenterOfMassPosition()));
@@ -1014,7 +1113,7 @@ void JoltWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vec
         if (box.motion == Motion::Dynamic) {
             box.velocity = toG(b.GetLinearVelocity());
             box.angularVelocity = toG(b.GetAngularVelocity());
-            const float inv = b.GetMotionProperties()->GetInverseMass();
+            const float inv = b.GetMotionProperties()->GetInverseMassUnchecked(); // unchecked: it may be held still
             box.mass = inv > 0.0f ? 1.0f / inv : 0.0f;
         } else if (box.motion == Motion::Kinematic) {
             box.velocity = toG(b.GetLinearVelocity());
@@ -1031,15 +1130,18 @@ RigidWorld::RayHit JoltWorld::raycast(const glm::vec3& origin, const glm::vec3& 
 namespace {
 class AcceptBodies final : public JPH::BodyFilter {
 public:
-    explicit AcceptBodies(const std::function<bool(RigidWorld::BodyId, RigidWorld::Motion)>& accept) : m_accept(accept) {}
+    // held: the bodies held still by Settings::stillPartsRest, by body index; they are dynamic to whoever asks.
+    AcceptBodies(const std::function<bool(RigidWorld::BodyId, RigidWorld::Motion)>& accept, const std::vector<uint8_t>& held) : m_accept(accept), m_held(held) {}
     bool ShouldCollideLocked(const JPH::Body& body) const override {
+        const bool held = body.GetID().GetIndex() < m_held.size() && m_held[body.GetID().GetIndex()] != 0;
         const RigidWorld::Motion motion = body.IsStatic() ? RigidWorld::Motion::Static
-                                          : body.IsKinematic() ? RigidWorld::Motion::Kinematic : RigidWorld::Motion::Dynamic;
+                                          : body.IsKinematic() && !held ? RigidWorld::Motion::Kinematic : RigidWorld::Motion::Dynamic;
         return m_accept(body.GetID().GetIndexAndSequenceNumber(), motion);
     }
 
 private:
     const std::function<bool(RigidWorld::BodyId, RigidWorld::Motion)>& m_accept;
+    const std::vector<uint8_t>& m_held;
 };
 } // namespace
 
@@ -1067,7 +1169,7 @@ RigidWorld::RayHit JoltWorld::castRay(const glm::vec3& origin, const glm::vec3& 
     const JPH::ObjectLayer asks = debris ? Layers::kQueryDebris : Layers::kQuery;
     const auto broad = m->system.GetDefaultBroadPhaseLayerFilter(asks);
     const auto layers = m->system.GetDefaultLayerFilter(asks);
-    if (accept) m->system.GetNarrowPhaseQuery().CastRay(ray, settings, closest, broad, layers, AcceptBodies(accept));
+    if (accept) m->system.GetNarrowPhaseQuery().CastRay(ray, settings, closest, broad, layers, AcceptBodies(accept, m->heldFlag));
     else m->system.GetNarrowPhaseQuery().CastRay(ray, settings, closest, broad, layers);
     if (!closest.HadHit()) return out;
     const JPH::RayCastResult& r = closest.mHit;
@@ -1402,6 +1504,8 @@ RigidWorld::JointId JoltWorld::addJoint(const JointDesc& d) {
     // b first: Jolt measures body 2 against body 1, and a hinge's angle or
     // a slider's travel is a's. Invalid ids lock nothing: Jolt joins that
     // side to the world.
+    m->unhold(d.a); // a body with a joint is never held still (Settings::stillPartsRest)
+    m->unhold(d.b);
     JPH::TwoBodyConstraint* c = m->bodies().CreateConstraint(settings, d.b == kNoBody ? JPH::BodyID() : JPH::BodyID(d.b),
                                                              d.a == kNoBody ? JPH::BodyID() : JPH::BodyID(d.a));
     if (!c) return 0;
@@ -1769,7 +1873,7 @@ RigidWorld::ShapeHit JoltWorld::sweepCapsule(const glm::vec3& a0, const glm::vec
         JPH::ClosestHitCollisionCollector<JPH::CollideShapeCollector> hit;
         if (accept)
             m->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sReplicate(1.0f), at, settings, JPH::RVec3::sZero(), hit, broad, layers,
-                                                          AcceptBodies(accept));
+                                                          AcceptBodies(accept, m->heldFlag));
         else m->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sReplicate(1.0f), at, settings, JPH::RVec3::sZero(), hit, broad, layers);
         if (!hit.HadHit()) continue;
         const JPH::CollideShapeResult& h = hit.mHit;
@@ -1808,7 +1912,7 @@ RigidWorld::ShapeHit JoltWorld::castConvex(const std::vector<glm::vec3>& points,
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hit;
     const auto broad = m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery);
     const auto layers = m->system.GetDefaultLayerFilter(Layers::kQuery);
-    if (accept) m->system.GetNarrowPhaseQuery().CastShape(cast, cs, JPH::RVec3::sZero(), hit, broad, layers, AcceptBodies(accept));
+    if (accept) m->system.GetNarrowPhaseQuery().CastShape(cast, cs, JPH::RVec3::sZero(), hit, broad, layers, AcceptBodies(accept, m->heldFlag));
     else m->system.GetNarrowPhaseQuery().CastShape(cast, cs, JPH::RVec3::sZero(), hit, broad, layers);
     if (!hit.HadHit()) return out;
     const JPH::ShapeCastResult& h = hit.mHit;
@@ -1990,6 +2094,19 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     }
     if (onSleeper) ch.SetMass(mass); // after both moves: StickToFloor above is still this standing step
     c.input.jump = false; // one jump per press
+    if (!held.empty()) {
+        // A held body is let go by a character that walks into it or lands on it; one that walks over it leaves it
+        // (it is ground, as a sleeping body under a walker is).
+        const JPH::Vec3 v = ch.GetLinearVelocity();
+        if (v.Length() > 0.15f) {
+            const JPH::BodyID ground = ch.GetGroundBodyID();
+            for (const JPH::CharacterContact& k : ch.GetActiveContacts()) {
+                if (k.mCharacterB || !isHeld(k.mBodyB) || k.mDistance > 0.1f) continue;
+                if (k.mBodyB == ground && k.mContactNormal.GetY() > 0.75f && v.GetY() > -1.0f) continue;
+                letGo(k.mBodyB, true);
+            }
+        }
+    }
 }
 
 // CB 2026-11-26 (Kees: "the rocks never reacted to the player"): Jolt's push (mMaxStrength) only leans on
@@ -2052,6 +2169,107 @@ void JoltWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
     }
 }
 
+// ---- The still part of a heap rests early (Settings::stillPartsRest; research/contact-theory.md, section 43).
+
+namespace {
+constexpr float kStillSpeed = 0.03f; // m/s and
+constexpr float kStillSpin = 0.1f;   // rad/s: slower than both is still
+constexpr float kLetGoSpeed = 0.15f; // m/s where it touches a held body: faster lets that one go
+constexpr float kFastSpeed = 1.0f;   // m/s: what moves faster lets go what it is about to reach
+constexpr float kAloneFor = 1.0f;    // s with nothing awake touching it: an ordinary sleeping body again
+} // namespace
+
+void JoltWorld::Impl::hold(const JPH::BodyID& id) {
+    JPH::BodyInterface& bi = system.GetBodyInterfaceNoLock();
+    bi.SetMotionType(id, JPH::EMotionType::Kinematic, JPH::EActivation::DontActivate);
+    bi.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+    bi.DeactivateBody(id);
+    heldFlag[id.GetIndex()] = 1;
+    held[id.GetIndexAndSequenceNumber()] = {};
+}
+
+void JoltWorld::Impl::letGo(const JPH::BodyID& id, bool wake) {
+    if (!held.erase(id.GetIndexAndSequenceNumber())) return;
+    heldFlag[id.GetIndex()] = 0;
+    JPH::BodyInterface& bi = system.GetBodyInterfaceNoLock();
+    if (bi.IsAdded(id)) bi.SetMotionType(id, JPH::EMotionType::Dynamic, wake ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
+}
+
+void JoltWorld::Impl::letGoIn(const JPH::AABox& box) {
+    JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
+    system.GetBroadPhaseQuery().CollideAABox(box, hits, system.GetDefaultBroadPhaseLayerFilter(Layers::kQueryDebris), system.GetDefaultLayerFilter(Layers::kQueryDebris));
+    for (const JPH::BodyID& id : hits.mHits)
+        if (isHeld(id)) letGo(id, true);
+}
+
+void JoltWorld::Impl::restStillParts(float dt) {
+    JPH::BodyInterface& bi = system.GetBodyInterfaceNoLock();
+    const JPH::BodyLockInterface& locks = system.GetBodyLockInterfaceNoLock();
+    std::vector<SeenHeld> seen;
+    {
+        std::lock_guard<std::mutex> lock(seenMutex);
+        seen.swap(seenHeld);
+    }
+    if (!held.empty()) {
+        // What touched each held body this step, and how fast.
+        std::sort(seen.begin(), seen.end(), [](const SeenHeld& a, const SeenHeld& b) { return a.held != b.held ? a.held < b.held : a.other < b.other; });
+        std::vector<uint32_t> awake, asleep, touchers;
+        for (auto& [id, h] : held) {
+            touchers.clear();
+            float fastest = 0.0f;
+            for (auto s = std::lower_bound(seen.begin(), seen.end(), id, [](const SeenHeld& a, uint32_t key) { return a.held < key; }); s != seen.end() && s->held == id; ++s) {
+                if (touchers.empty() || touchers.back() != s->other) touchers.push_back(s->other);
+                if (const JPH::Body* other = locks.TryGetBody(JPH::BodyID(s->other))) fastest = std::max(fastest, other->GetPointVelocity(s->at).Length());
+            }
+            // Something that touched it is gone: removed, or moving and no longer touching (it may have stood on it).
+            bool left = false;
+            for (uint32_t was : h.touchers) {
+                if (std::binary_search(touchers.begin(), touchers.end(), was)) continue;
+                const JPH::BodyID other(was);
+                if (isHeld(other)) continue;
+                // Awake but still itself: the touch only flickered (two things a hair apart). Letting go for that woke
+                // a heap of boxes again and again, and it never slept.
+                if (!bi.IsAdded(other) || (bi.IsActive(other) && (bi.GetLinearVelocity(other).Length() > kStillSpeed || bi.GetAngularVelocity(other).Length() > kStillSpin))) {
+                    left = true;
+                    break;
+                }
+            }
+            h.alone = touchers.empty() ? h.alone + dt : 0.0f;
+            h.touchers = touchers;
+            if (left || fastest > kLetGoSpeed) awake.push_back(id);
+            else if (h.alone >= kAloneFor) asleep.push_back(id);
+        }
+        for (uint32_t id : awake) letGo(JPH::BodyID(id), true);
+        for (uint32_t id : asleep) letGo(JPH::BodyID(id), false);
+    }
+    JPH::BodyIDVector active;
+    system.GetActiveBodies(JPH::EBodyType::RigidBody, active);
+    std::unordered_map<uint32_t, float> stillNow;
+    std::vector<JPH::BodyID> toHold;
+    for (const JPH::BodyID& id : active) {
+        const JPH::Body* b = locks.TryGetBody(id);
+        if (!b) continue;
+        const float speed = b->GetLinearVelocity().Length(), spin = b->GetAngularVelocity().Length();
+        // What is fast, and what a game moves by hand (a kinematic body touches no held one, so it would pass through
+        // it): everything held on its way this step and the next is let go before it gets there.
+        if (!held.empty() && (b->IsKinematic() ? speed > 1e-4f || spin > 1e-4f : speed > kFastSpeed)) {
+            JPH::AABox box = b->GetWorldSpaceBounds(), ahead = box;
+            ahead.Translate(b->GetLinearVelocity() * (2.0f * dt));
+            box.Encapsulate(ahead);
+            box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
+            letGoIn(box);
+        }
+        const uint32_t key = id.GetIndexAndSequenceNumber();
+        if (!b->IsDynamic() || speed > kStillSpeed || spin > kStillSpin || !loose.count(key)) continue;
+        const auto was = stillFor.find(key);
+        const float still = (was == stillFor.end() ? 0.0f : was->second) + dt;
+        if (still >= settings.stillPartsRestAfter && !jointed(key)) toHold.push_back(id);
+        else stillNow.emplace(key, still);
+    }
+    stillFor.swap(stillNow);
+    for (const JPH::BodyID& id : toHold) hold(id);
+}
+
 void JoltWorld::step(float dt) {
     if (dt <= 0.0f) return;
     if (!m->kinematic.empty()) {
@@ -2106,6 +2324,7 @@ void JoltWorld::step(float dt) {
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
+        if (m->settings.stillPartsRest) m->restStillParts(dt);
     }
     parts.updateMs = lap.lapMs();
     m->lastDt = dt;

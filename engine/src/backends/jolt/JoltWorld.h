@@ -27,6 +27,7 @@ public:
     int solverSpeedRounds() const override;
     int solverPushRounds() const override;
     bool touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const override;
+    size_t heldBodyCount() const override;
     size_t sharedShapeCount() const override;
     size_t partHullCount() const override;
     bool hasSharedShape(const BodyDesc& desc) const override;

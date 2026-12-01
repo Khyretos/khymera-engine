@@ -166,6 +166,17 @@ public:
         // stay asleep under and around it); walking, jumping or landing wakes them as always. true = as before:
         // a standing character keeps everything it touches awake (a player standing in rubble: the whole heap).
         bool standingCharactersWakeSleepers = false;
+        // The still part of a heap rests early. Bodies that touch fall asleep only all together, so a heap of 600 is
+        // solved in full until its last piece lies still, though after 3 s nine in ten already do. With this on, a
+        // loose body that has been still for half a second is held still while its neighbours move on: it is no
+        // longer solved, and what lies on it lies on it as on the floor. It is let go at once when something that
+        // touches it moves faster than 15 cm/s there, when something fast is about to reach it, when a thing that
+        // touched it leaves or is removed, when a character walks into it or lands on it, and by every call that
+        // moves it. Once nothing awake has touched it for a second it is an ordinary sleeping body again. A body
+        // with a joint is never held. Off by default: a trial (research/contact-theory.md, section 43).
+        // KHY_STILL_PARTS_REST=0/1 overrides it.
+        bool stillPartsRest = false;
+        float stillPartsRestAfter = 0.5f; // s a body is still before it is held
         // DistanceMap bodies (khy/DistanceMap.h). mapOnePlane: the touching points of one pair become one flat patch
         // with one shared direction. Off (the default): every point is its own contact with its own direction. One
         // plane was the first rule and is cheaper for the solver, but two spots that push different ways (a cup's rim
@@ -323,6 +334,8 @@ public:
     };
     // The points the last step asked about for `body` against exact shapes, into `out` (TouchViewPoint).
     bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const;
+    // How many bodies are held still now (Settings::stillPartsRest); 0 with the setting off.
+    size_t heldBodyCount() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
     size_t partHullCount() const;     // compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)
