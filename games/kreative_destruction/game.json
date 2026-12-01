@@ -23,10 +23,12 @@
     "Stats",
     "GameShell",
     "Carry",
+    "Cart",
     "AssetWarning",
     "Thumbnails"
   ],
   "physics": {
-    "overlapAllowed": 0.01
+    "overlapAllowed": 0.01,
+    "solverPushRounds": 6
   }
 }

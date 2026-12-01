@@ -350,6 +350,15 @@ khy::ModelModule::InstanceId PlayerModule::heldInstance() const { return m_manne
 
 const khy::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
 
+void PlayerModule::limitTurn(float degreesPerSecond) {
+    if (!m_loco) return;
+    khy::Locomotion::Settings& st = m_loco->settings();
+    if (!m_baseTurns) m_baseTurns = glm::vec2(st.turnRate, st.sprintTurnRate);
+    const bool on = degreesPerSecond > 0.0f;
+    st.turnRate = on ? std::min(m_baseTurns->x, degreesPerSecond) : m_baseTurns->x;
+    st.sprintTurnRate = on ? std::min(m_baseTurns->y, degreesPerSecond) : m_baseTurns->y;
+}
+
 void PlayerModule::teleport(const glm::vec3& at) {
     if (m_loco) m_loco->teleport(at);
 }
@@ -1381,7 +1390,10 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // Task 196b (the 196 PC run: the player ended on hands and knees in the spar): a ceiling is the
     // level's (static or kinematic), never a moving body over you, such as a sparring partner's
     // ragdoll leaning in, a thrown crate or a swinging lamp.
-    const auto level = [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m != khy::RigidWorld::Motion::Dynamic; };
+    // Nor the cart he pushes and what rides in it (kinematic, ahead of his knees: he crawled up the ramp behind it).
+    const auto level = [this](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) {
+        return m != khy::RigidWorld::Motion::Dynamic && std::find(m_roomIgnore.begin(), m_roomIgnore.end(), b) == m_roomIgnore.end();
+    };
     const khy::LowGapProbe probe = khy::probeLowGap(world, feet, ahead, gap, level);
     const float ceiling = probe.room;
     m_ceiling = ceiling;

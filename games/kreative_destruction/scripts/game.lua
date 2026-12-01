@@ -305,7 +305,10 @@ for _, e in ipairs(lv.entities) do
       material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras,
       hollow = tonumber(pr.hollow) }
     local inst, size, body
-    if not looseProp(pr.model, e.pos, e.yaw or 0) then inst, size, body = place(pr.model, e.pos, e.yaw or 0, opts) end
+    if pr.cart == "true" then -- a cart you push: wheelbarrow.lua builds it here
+      shared.cartSpots = shared.cartSpots or {}
+      table.insert(shared.cartSpots, { pos = e.pos, yaw = e.yaw or 0, model = pr.model, extras = extras, color = opts.color })
+    elseif not looseProp(pr.model, e.pos, e.yaw or 0) then inst, size, body = place(pr.model, e.pos, e.yaw or 0, opts) end
     local _ = size
     -- The skip can be picked up and put down elsewhere (yard_kit.lua): it keeps how it was placed.
     if SITE.skip and (e.pos - SITE.skip):length() < 0.5 then

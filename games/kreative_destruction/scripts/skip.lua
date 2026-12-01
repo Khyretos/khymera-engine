@@ -315,4 +315,4 @@ hook.Add("Think", "economy", function(dt)
   end
 end)
 
-shared.economy = { skipMin = LO, skipMax = HI, bounds = function() bounds(); return LO, HI end, pile = pile, payOut = payOut }
+shared.economy = { over = SKIP.over, skipMin = LO, skipMax = HI, bounds = function() bounds(); return LO, HI end, pile = pile, payOut = payOut }

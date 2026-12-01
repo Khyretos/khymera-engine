@@ -1,6 +1,7 @@
 #include "CarryModule.h"
 #include "PlayerModule.h"
 #include "PlayerBody.h"
+#include "CartModule.h"
 
 #include "khy/Application.h"
 #include "khy/Log.h"
@@ -168,6 +169,7 @@ void CarryModule::push(lua_State* L, const Piece& p) {
 }
 
 constexpr float kHeldFaceCos = 0.6f; // a drawn face within about 53 degrees of the held face counts as it
+constexpr float kOneHandClear = 0.2f; // m between the ground and a piece held in one hand, crouched (about knee high)
 
 // Split by a hard hit (or a script): the hands keep the heaviest part that is still a loose piece. Run each frame and
 // by carry.held, so Lua never sees the hands empty for the frame of the split.
@@ -251,7 +253,11 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_gripChosen = false;
         if (player) player->crouchKeyBlocked(false);
         m_chestStandSet = false;
-        if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody); // dropped: it bumps the capsule again
+        // dropped: it bumps the capsule again (a barrow being pushed keeps the ignore: CartModule)
+        if (player && player->character() != 0) {
+            const CartModule* carts = m_app->getModule<CartModule>();
+            m_world->setCharacterIgnore(player->character(), carts ? carts->pushedBody() : RigidWorld::kNoBody);
+        }
         m_chestSet = false;
         m_pin = 0.0f;
         m_placedSet = false;
@@ -396,6 +402,9 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             m_chestStandSet = true;
         } else if (m_chestStandSet) {
             midAt.y -= std::max(0.0f, m_chestStand - rel.y);
+            // In one hand at the side it stays off the ground: the hand lifts it (BUILD 2026-12-01 Round 6c: crouched, a
+            // board in one hand hung down to the ground)
+            if (m_hands == 1) midAt.y = std::max(midAt.y, player->position().y + h[middle] + kOneHandClear);
         }
         const glm::vec3 inBody(glm::dot(rel, right), rel.y, glm::dot(rel, f));
         if (!m_chestSet) m_chestMean = inBody;

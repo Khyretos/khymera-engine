@@ -476,7 +476,8 @@ hook.Add("Think", "carry.input", function(dt)
     -- Use (E, pad Y) picks a piece up; carrying, Y is the top / back grip, so Use does not put it down
     -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
     local treeOpen = shared.skills and shared.skills.isOpen and shared.skills.isOpen() -- Y shuts the tree then (skills.lua)
-    if input.pressed("interact") and not treeOpen then pickUp() end
+    -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
+    if input.pressed("interact") and not treeOpen and not (shared.cartUse and shared.cartUse()) then pickUp() end
     return
   end
   local aimHeld = input.held("aim")
