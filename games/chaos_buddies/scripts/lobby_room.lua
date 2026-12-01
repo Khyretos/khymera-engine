@@ -112,6 +112,7 @@ end
 
 local dressing = {} -- the room's prop models (Kind prop)
 local friendsClear -- (below)
+local friends = {} -- online friends' bodies in the room: "by:i" -> {inst, pos, yaw, to, toYaw, sign, seen, by, i}
 local lineShiftFor = 0 -- the player id the line of people stands for now (see lineOffset)
 local function clear()
   if friendsClear then friendsClear() end
@@ -132,6 +133,14 @@ local function lineOffset(id)
   id = tonumber(id) or 0
   if id <= 0 then return 0 end
   return (id % 2 == 1 and 1 or -1) * 2.0 * math.ceil(id / 2)
+end
+-- Online the teams are the game's (DECISIONS D15, TeamColor.h): the host plays red, every joiner blue,
+-- so the room shows who is on which side (offline, each seat's own picked colours).
+local TEAM_RED, TEAM_BLUE = Vec(0.86, 0.13, 0.11), Vec(0.12, 0.34, 0.92)
+local function teamColour(id) return (tonumber(id) or 0) == 0 and TEAM_RED or TEAM_BLUE end
+local function paint(inst, c)
+  if not pcall(models.color, inst, "M_Main", c) then pcall(models.color, inst, nil, c) end
+  pcall(models.color, inst, "M_Joints", Vec(0.22, 0.22, 0.24))
 end
 local function lineSide()
   local r = math.rad((here.face or 0) + 90)
@@ -154,7 +163,9 @@ local function dress()
     local inst = models.spawn(body, { pos = p, yaw = yawHere + FRONT })
     if inst then
       local c = seats[i] or {}
-      if c.main then
+      local online = cbnet and select(2, cbnet.state())
+      if online then paint(inst, teamColour(cbnet.playerId(0))) -- online: the team's colour (see teamColour)
+      elseif c.main then
         if not pcall(models.color, inst, "M_Main", c.main) then pcall(models.color, inst, nil, c.main) end
         pcall(models.color, inst, "M_Joints", c.trim or Vec(0.22, 0.22, 0.24))
       end
@@ -393,6 +404,18 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
             print(string.format("lobby_room.lua: %s slaps %s in the %s", a.name, b.name, tostring(shown)))
           end
         end
+        -- online friends' bodies: their own PC staggers them (cb.lobbyslap); here only the spark and the smack
+        for _, f in pairs(friends) do
+          local off = f.pos - a.pos
+          off = Vec(off.x, 0, off.z)
+          if off:length() < SLAP_REACH + BODY_R and off:length() > 0.01 and off:normalized():dot(facing) > 0.3 then
+            local d = off:normalized()
+            net.send("cb.lobbyslap", { to = f.by, i = f.i, dx = d.x, dz = d.z, from = cbnet and cbnet.playerId(0) })
+            if audio and audio.impact then audio.impact(f.pos + Vec(0, 1.3, 0), "Flesh", 0.5) end
+            if fx and fx.play then fx.play("sparks", f.pos + Vec(0, 1.5, 0), { normal = d * -1, scale = 0.4 }) end
+            print(string.format("lobby_room.lua: %s slaps friend %s:%s in the %s (online)", a.name, tostring(f.by), tostring(f.i), tostring(shown)))
+          end
+        end
       end
     end
     -- bodies don't stand inside each other
@@ -415,7 +438,6 @@ end)
 -- "the joiner shows only as a name on the host, with no body in the room"). Each PC tells the others where its own
 -- players stand in the room (cb.lobbypos, 10 a second, with their colour and name); each draws the others' bodies
 -- there with their name over them, so both screens show everyone. Slaps stay local (a friend's body doesn't flinch).
-local friends = {} -- "by:i" -> {inst, pos, yaw, to, toYaw, sign, seen}
 function friendsClear()
   for _, f in pairs(friends) do
     pcall(models.remove, f.inst)
@@ -438,6 +460,7 @@ hook.Add("Think", "cb.lobbyroom.online", function(dt)
     for _, a in ipairs(actors) do
       a.pos = a.pos + move
       models.move(a.inst, a.pos, a.yaw + FRONT)
+      paint(a.inst, teamColour(me))
     end
     lineShiftFor = tonumber(me) or 0
   end
@@ -446,7 +469,7 @@ hook.Add("Think", "cb.lobbyroom.online", function(dt)
     local seats = cblobby and cblobby.seats() or {}
     local list = {}
     for i, a in ipairs(actors) do
-      local c = (seats[i] or {}).main or Vec(0.6, 0.6, 0.6)
+      local c = online and teamColour(me) or (seats[i] or {}).main or Vec(0.6, 0.6, 0.6)
       list[#list + 1] = { x = a.pos.x - ORIGIN.x, y = a.pos.y - ORIGIN.y, z = a.pos.z - ORIGIN.z, yaw = a.yaw, r = c.x, g = c.y, b = c.z }
     end
     net.send("cb.lobbypos", { by = cbnet.playerId(0), room = shown, list = list })
@@ -465,16 +488,43 @@ hook.Add("Think", "cb.lobbyroom.online", function(dt)
       local moving = (f.pos - was):length() > 0.3 * dt
       local want = moving and roamClip("walk", "Jog_Fwd_Loop", { "jog", "walk" }) or roamClip("idle", CLIPS.idle or "Idle_Loop", { "idle" })
       if want and f.playing ~= want then f.playing = want; models.play(f.inst, want, true, moving and 1.0 or 1) end
-      if f.sign and sign.move then sign.move(f.sign, f.pos + Vec(0, 2.2, 0)) end
+      if f.sign and sign.move then sign.move(f.sign, f.pos + Vec(0, 2.05, 0)) end
     end
   end
+end)
+-- The host passes each joiner's messages on to the others (net.send goes joiner -> host only), so with
+-- three or more PCs every room shows everyone. The sender skips its own (by / to).
+hook.Add("NetMessage", "cb.lobbyroom.relay", function(name, data, from)
+  if (name == "cb.lobbypos" or name == "cb.lobbyslap") and type(data) == "table" and cbnet and cbnet.state() == "host"
+     and from and tostring(from) ~= tostring(cbnet.playerId(0)) then
+    net.send(name, data)
+  end
+end)
+-- A friend's slap landed on one of ours (their PC saw its hand reach our body): we stagger here, and our
+-- spots, sent 10 times a second, show it on every screen.
+local function knocked(a, dir)
+  a.knock = dir * SLAP_PUSH
+  a.busyUntil = khy.time() + 0.5
+  playOnce(a, roamClip("hit", "Hit_Chest", { "hit", "react", "stagger" }), false, 1.2)
+  a.playing = nil
+  if audio and audio.impact then audio.impact(a.pos + Vec(0, 1.3, 0), "Flesh", 0.5) end
+  if fx and fx.play then fx.play("sparks", a.pos + Vec(0, 1.5, 0), { normal = dir * -1, scale = 0.4 }) end
+end
+hook.Add("NetMessage", "cb.lobbyroom.slap", function(name, data)
+  if name ~= "cb.lobbyslap" or type(data) ~= "table" or not shown or walking then return end
+  if not cbnet or tostring(data.to) ~= tostring(cbnet.playerId(0)) then return end
+  local a = actors[tonumber(data.i) or 0]
+  local dir = Vec(tonumber(data.dx) or 0, 0, tonumber(data.dz) or 0)
+  if not a or dir:length() < 0.01 then return end
+  knocked(a, dir:normalized())
+  print(string.format("lobby_room.lua: %s slaps our %s in the %s (online)", tostring(data.from or "a friend"), a.name, tostring(shown)))
 end)
 hook.Add("NetMessage", "cb.lobbyroom", function(name, data, from)
   if name ~= "cb.lobbypos" or type(data) ~= "table" or not shown or walking or not body then return end
   if data.room ~= shown then return end -- (the host picks the room; until a friend's card catches up)
   local by = tostring(data.by or from)
   if cbnet and tostring(cbnet.playerId(0)) == by then return end
-  local who = "Player " .. by
+  local who = by == "0" and "Host" or ("Friend " .. by) -- until the player list has their name
   for _, r in ipairs(cbnet and cbnet.remotes() or {}) do if tostring(r.id) == by and r.name and r.name ~= "" then who = r.name end end
   for i, p in ipairs(data.list or {}) do
     local key = by .. ":" .. i
@@ -486,13 +536,19 @@ hook.Add("NetMessage", "cb.lobbyroom", function(name, data, from)
         local c = Vec(tonumber(p.r) or 0.6, tonumber(p.g) or 0.6, tonumber(p.b) or 0.6)
         if not pcall(models.color, inst, "M_Main", c) then pcall(models.color, inst, nil, c) end
         pcall(models.color, inst, "M_Joints", Vec(0.22, 0.22, 0.24))
-        f = { inst = inst, pos = at, yaw = tonumber(p.yaw) or 0 }
-        if sign and sign.add then f.sign = sign.add { pos = at + Vec(0, 2.2, 0), title = who, text = "online", reach = 30 } end
+        f = { inst = inst, pos = at, yaw = tonumber(p.yaw) or 0, by = by, i = i }
+        if sign and sign.add then f.sign = sign.add { pos = at + Vec(0, 2.05, 0), title = who, text = by == "0" and "red team" or "blue team", reach = 30 } end
         friends[key] = f
         print(string.format("lobby_room.lua: %s is in the %s with us (online)", who, tostring(shown)))
       end
     end
-    if f then f.to, f.toYaw, f.seen = at, tonumber(p.yaw) or f.yaw, khy.time() end
+    if f then
+      f.to, f.toYaw, f.seen = at, tonumber(p.yaw) or f.yaw, khy.time()
+      if f.sign and f.who ~= who and sign.text then -- the player list caught up: their real name
+        f.who = who
+        sign.text(f.sign, who, by == "0" and "red team" or "blue team")
+      end
+    end
   end
 end)
 

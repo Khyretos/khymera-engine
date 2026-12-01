@@ -2691,7 +2691,9 @@ std::function<float(float, float)> ScriptModule::mistGround() {
 
 // button.*: which button is in reach, its prompt, and a press of its action.
 void ScriptModule::updateButtons() {
-    if (auto* ui = m_app->getModule<UiModule>()) m_signs.show(*ui, m_app->camera()); // sign.*: on the players' UI
+    // sign.*: on the players' UI, seen from the camera drawn last frame (a camera.hold shot such as the CB lobby
+    // room, not the gameplay camera far away: PC check 2026-12-01, friends' name signs never showed there)
+    if (auto* ui = m_app->getModule<UiModule>()) m_signs.show(*ui, shownCamera());
     m_buttonFocus = 0;
     if (m_worldButtons.size() > 0) {
         const glm::vec3 feet = m_playerFeet ? m_playerFeet() : m_app->camera().target;
