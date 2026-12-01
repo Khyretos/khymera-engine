@@ -385,7 +385,8 @@ TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
 // A crate dropped edge first on a ring: the edge lands between two of the ring's points with both its corners far
 // outside, so only the edge itself can be felt. Before the crate's edges were walked through the map (30 Nov 2026) the
 // demo's pile had crate edges 10 to 12 mm in round sides. In these twelve drops the deepest moment while landing was
-// 6.5 mm without the edges and is 4.8 mm with them.
+// 6.5 mm without the edges and was 4.8 mm with them; 5.9 mm since map bodies look a step ahead at wraps too (which
+// costs a millimetre here and saves 17 mm on a fast landing, see ACratesEdgeDoesNotCutIntoACupsRim).
 TEST(DistanceMapBodies, ACratesEdgeDoesNotSinkIntoARoundSide) {
     const TriMesh r = ring(0.17f, 0.045f, 20, 12);
     TriMesh crate;
@@ -425,7 +426,7 @@ TEST(DistanceMapBodies, ACratesEdgeDoesNotSinkIntoARoundSide) {
         for (size_t i = 0; i < rings.size(); ++i)
             deepest = std::max(deepest, khy::DistanceMap::deepestInside(feel, world.transform(crates[i]), map, world.transform(rings[i])));
     }
-    EXPECT_LT(deepest, 0.0055f) << "a crate's edge sat this deep (m) in a ring while landing on it";
+    EXPECT_LT(deepest, 0.0065f) << "a crate's edge sat this deep (m) in a ring while landing on it";
 }
 
 // Rings dropped a little tilted over a pole land on one side, flip about it, and their far side swings into the ring
@@ -473,4 +474,49 @@ TEST(DistanceMapBodies, ARingLandingOnARingDoesNotSwingIntoIt) {
         }
         EXPECT_LT(worst, 0.015f) << "drop " << seed;
     }
+}
+
+// A crate dropped edge first across the rim of a standing cup, from 1 m (4.4 m/s). The edge crosses the 3 cm wall with
+// both corners outside and moves more than the wall's thickness in a step: it sat 20.5 mm in the wall at the landing
+// frame before map bodies looked a step ahead at wraps, 3.3 mm since. Past half the wall the way out points sideways
+// and a loaded crate stays wedged, which is how a pile of 300 ended with a cup and a crate 12 to 20 mm in each other.
+TEST(DistanceMapBodies, ACratesEdgeDoesNotCutIntoACupsRim) {
+    const TriMesh cup = lathe({{0.0f, -0.13f}, {0.15f, -0.13f}, {0.15f, 0.13f}, {0.12f, 0.13f}, {0.12f, -0.10f}, {0.0f, -0.10f}}, false, 20);
+    TriMesh crate;
+    for (int i = 0; i < 8; ++i) crate.points.push_back({(i & 1) ? 0.13f : -0.13f, (i & 2) ? 0.10f : -0.10f, (i & 4) ? 0.16f : -0.16f});
+    crate.indices = {0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5};
+    const khy::DistanceMap cupMap = khy::DistanceMap::bake(cup.points, cup.indices, 48, 0.03f), crateMap = khy::DistanceMap::bake(crate.points, crate.indices, 48, 0.03f);
+    const std::vector<glm::vec3> crateFeel = khy::DistanceMap::shellPoints(crate.points, crate.indices, 0.01f);
+    const std::vector<glm::vec3> cupFeel = khy::DistanceMap::shellPoints(cup.points, cup.indices, 0.01f);
+    khy::RigidWorld::Settings s = quiet();
+    s.maxBodies = 65536;
+    s.stepsPerFrame = 2;
+    s.contactMemory = 0.005f;
+    s.overlapAllowed = 0.001f;
+    khy::RigidWorld world(s);
+    floorOf(world);
+    std::vector<khy::RigidWorld::BodyId> cups, crates;
+    for (int i = 0; i < 16; ++i) { // sixteen drops side by side, the edge turned and shifted a little each time
+        const glm::vec3 base(float(i) * 1.5f - 12.0f, 0.0f, 0.0f);
+        khy::RigidWorld::BodyDesc d = bodyOf(cup, khy::RigidWorld::Shape::Automatic, base + glm::vec3(0.0f, 0.131f, 0.0f));
+        d.shareKey = "cup";
+        d.mapPointSpacing = 0.025f;
+        d.density = 8000.0f;
+        cups.push_back(world.add(d));
+        khy::RigidWorld::BodyDesc c = bodyOf(crate, khy::RigidWorld::Shape::ConvexHull, base + glm::vec3(0.02f * float(i % 4) - 0.03f, 1.402f, 0.0f));
+        c.shareKey = "crate";
+        c.density = 3000.0f;
+        c.rotation = glm::angleAxis(0.4f * float(i), glm::vec3(0.0f, 1.0f, 0.0f)) * glm::angleAxis(0.7854f + 0.05f * float(i % 3), glm::vec3(0.0f, 0.0f, 1.0f));
+        crates.push_back(world.add(c));
+        ASSERT_NE(cups.back(), khy::RigidWorld::kNoBody);
+        ASSERT_NE(crates.back(), khy::RigidWorld::kNoBody);
+    }
+    float deepest = 0.0f;
+    for (int t = 0; t < 120; ++t) {
+        world.step(1.0f / 60.0f);
+        for (size_t i = 0; i < cups.size(); ++i)
+            deepest = std::max({deepest, khy::DistanceMap::deepestInside(crateFeel, world.transform(crates[i]), cupMap, world.transform(cups[i])),
+                                khy::DistanceMap::deepestInside(cupFeel, world.transform(cups[i]), crateMap, world.transform(crates[i]))});
+    }
+    EXPECT_LT(deepest, 0.010f) << "a crate's edge sat this deep (m) in a cup's rim while landing on it";
 }
