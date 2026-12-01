@@ -393,9 +393,9 @@ local function aimSweep(person, sw)
       sw.hitR = math.max(0.25, math.min(ARM, Vec(off.x, 0, off.z):length()))
       local dWall = Vec(hit.pos.x - base.x, 0, hit.pos.z - base.z):length()
       past = dWall - WALL_STAND
-      if past > 0.03 and not sw.lunging and not sw.hit then sw.lunging = true; sw.lungeDir = f; lunge(person, true, f) end
+      if past > 0.03 and not sw.lunging and not sw.hit then sw.lunging = true; lunge(person, true, f) end
       -- the steer runs on ~0.1 m after it is let go (PC 2026-12-01: ended 0.32 m off, the front foot in the wall)
-      -- (the stop and the slow-down are in swingStep, every frame)
+      if past <= 0.1 and sw.lunging then sw.lunging = false; lunge(person, false) end
       if not sw.wallAim then
         print(string.format("slap: %s goes for a wall %.2f m ahead%s", person.id, dWall, past > 0.03 and string.format(", stepping in %.2f m", past) or ""))
       end
@@ -452,31 +452,9 @@ local function swingStep(person, st, dt)
     local base = person.pos()
     local n = Vec(sw.wallHit.normal.x, 0, sw.wallHit.normal.z)
     local gap = n:length() > 0.1 and (base - sw.wallHit.pos):dot(n:normalized()) or 0
-    -- PC trace 2026-12-01: the fast step runs on ~0.2 m after it is let go, so it sprints only while far off,
-    -- walks the last part and is let go 0.12 m early (a walk runs on far less)
-    if gap <= WALL_STAND + 0.12 then sw.lunging = false; lunge(person, false)
-    elseif gap <= WALL_STAND + 0.35 and not sw.walkIn and person.id == "p1" and player.steer then
-      sw.walkIn = true
-      player.steer(sw.lungeDir or sw.dir) -- (no fast: a walk)
-    end
+    if gap <= WALL_STAND + 0.1 then sw.lunging = false; lunge(person, false) end
   end
-  if sw.wallAim and sw.t >= sw.pull then
-    -- going for a wall: the hand straight out to it. The reach overshoots a fast hand (PC: a tap's wrist aimed 0.19 m
-    -- off reached 0.05 m off), so a tap aims further off, and while the drawn wrist is past its mark the aim is
-    -- pulled back by as much (a damped target, not the wall)
-    local n = sw.wallHit and sw.wallHit.normal
-    if n then
-      local off = FINGERTIP + 0.12 * (1 - math.max(0, math.min(1, sw.k or 0)))
-      local drawn = person.hand and person.hand()
-      if drawn then
-        local gap = (drawn - sw.wallHit.pos):dot(n)
-        if gap < off then off = off + (off - gap) end
-      end
-      at = sw.wallHit.pos + n * off
-    else
-      at = sw.wallAim
-    end
-  end
+  if sw.wallAim and sw.t >= sw.pull then at = sw.wallAim end -- going for a wall: the hand straight out to it
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
   if sw.aimed and shared.cb.touch then
     -- the touch: the palm (the drawn hand where the engine tells it, else where it is sent)
@@ -528,7 +506,7 @@ local function swingStep(person, st, dt)
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
     at = shared.cb.pushOut(at, HAND_R + 0.02, others)
-    if sw.wallStop and not sw.wallHit then at = sw.wallStop end -- (going for a wall: the damped aim above holds it)
+    if sw.wallStop then at = sw.wallStop end
   elseif sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
     sw.hit = true
     if live then slap(person, sw.cs, sw.dir) end
