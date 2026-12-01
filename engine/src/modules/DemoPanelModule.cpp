@@ -1,4 +1,5 @@
 #include <chrono>
+#include "khy/Text.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/InputEvent.h"
 #include "khy/InputKeys.h"
@@ -909,7 +910,7 @@ void DemoPanelModule::refresh() {
                 r.culled = true;
                 ++culledNow;
                 r.shown.clear();
-                r.el.setProperty("height", std::to_string(r.measured) + "px");
+                r.el.setProperty("height", khy::floatText(r.measured) + "px");
                 r.el.setClass("culled", true);
             } else if (!far && r.culled) {
                 r.culled = false;

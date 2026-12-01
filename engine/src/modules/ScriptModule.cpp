@@ -1,4 +1,5 @@
 // Credit: see khy/Wfc.h.
+#include "khy/Text.h"
 #include "khy/GameManifest.h"
 #include "../AssetImage.h"
 #include "khy/modules/ScriptModule.h"
@@ -2124,15 +2125,15 @@ struct SlowScriptFrame {
         auto from = start;
         for (const auto& [what, at] : marks) {
             const double partMs = std::chrono::duration<double, std::milli>(at - from).count();
-            if (partMs >= 0.5) list += " " + std::string(what) + " " + std::to_string(int(partMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
+            if (partMs >= 0.5) list += " " + std::string(what) + " " + khy::floatText(int(partMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
             from = at;
         }
         if (!marks.empty()) {
             const double restMs = ms - std::chrono::duration<double, std::milli>(from - start).count();
-            if (restMs >= 0.5) list += " rest " + std::to_string(int(restMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
+            if (restMs >= 0.5) list += " rest " + khy::floatText(int(restMs * 10.0 + 0.5) / 10.0).substr(0, 4) + " ms;";
         }
         list += " scripts:";
-        for (size_t k = 0; k < per.size() && k < 5; ++k) list += " " + per[k].second + " " + std::to_string(int(per[k].first * 100.0 + 0.5) / 100.0).substr(0, 5) + " ms;";
+        for (size_t k = 0; k < per.size() && k < 5; ++k) list += " " + per[k].second + " " + khy::floatText(int(per[k].first * 100.0 + 0.5) / 100.0).substr(0, 5) + " ms;";
         // The heap shrinking means a garbage collection step freed a lot this frame (counted in whatever script ran).
         const double kb = (double(vm->memoryUsed()) - double(memBefore)) / 1024.0;
         log::get("Scripts")->info("slow script frame: {:.2f} ms:{} Lua heap {:+.0f} KB (now {} KB)", ms, list, kb, vm->memoryUsed() / 1024);

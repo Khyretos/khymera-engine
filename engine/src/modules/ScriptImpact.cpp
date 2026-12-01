@@ -1,5 +1,6 @@
 // impact.*: how a hit feels (khy/ImpactFeedback.h, docs/IMPACT.md): shake by force, hit-stop, speed lines, a flash,
 // particles and a sound from one call per hit, tuned per kind of hit by each game.
+#include "khy/Text.h"
 #include "khy/Accessibility.h"
 #include "khy/Application.h"
 #include "khy/LuaAux.h"
@@ -80,13 +81,13 @@ std::string linesRml() {
         // uneven angles and lengths, so it reads as motion and not as a sun
         const float a = 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines;
         const float in = 34.0f + 10.0f * (0.5f + 0.5f * std::sin(static_cast<float>(i) * 5.1f));
-        rml += "<div class=\"l\" id=\"l" + std::to_string(i) + "\" style=\"transform: rotate(" + std::to_string(a) + "deg) translateX(" +
-               std::to_string(in) + "%);\"></div>";
+        rml += "<div class=\"l\" id=\"l" + std::to_string(i) + "\" style=\"transform: rotate(" + khy::floatText(a) + "deg) translateX(" +
+               khy::floatText(in) + "%);\"></div>";
     }
     return rml + "</body></rml>";
 }
 
-std::string percent(float f) { return std::to_string(f * 100.0f) + "%"; }
+std::string percent(float f) { return khy::floatText(f * 100.0f) + "%"; }
 
 // Line i's turn (degrees) and where it starts, as a part of the way from the middle to the view's edge.
 float lineAngle(int i) { return 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines; }
@@ -102,8 +103,8 @@ void fitLines(ui::Document& doc, float w, float h) {
         const float c = std::abs(std::cos(a)), s = std::abs(std::sin(a));
         const float edge = std::min(c > 1e-4f ? 0.5f * w / c : 1e9f, s > 1e-4f ? 0.5f * h / s : 1e9f);
         const float from = edge * lineStart(i);
-        e.setProperty("width", std::to_string(std::max(1.0f, edge - from)) + "px");
-        e.setProperty("transform", "rotate(" + std::to_string(lineAngle(i)) + "deg) translateX(" + std::to_string(from) + "px)");
+        e.setProperty("width", khy::floatText(std::max(1.0f, edge - from)) + "px");
+        e.setProperty("transform", "rotate(" + khy::floatText(lineAngle(i)) + "deg) translateX(" + khy::floatText(from) + "px)");
     }
 }
 
@@ -175,7 +176,7 @@ void ScriptModule::updateImpact(float dt) {
             if (ui::Element e = doc.find("l" + std::to_string(i))) {
                 // each line flickers a little, as drawn ones do
                 const float a = alpha * (0.6f + 0.4f * std::abs(std::sin(static_cast<float>(i) * 1.7f + left * 40.0f)));
-                e.setProperty("opacity", std::to_string(a));
+                e.setProperty("opacity", khy::floatText(a));
             }
         doc.show();
         doc.toFront();

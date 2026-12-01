@@ -219,7 +219,7 @@ void MaterialGridModule::init(Application& app) {
     // actually is.
     if (ui::Element panel = m_document.find("material-grid-panel")) {
         panel.setProperty("left", khy::floatText(m_left / 1600.0f * 100.0f) + "%");
-        panel.setProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
+        panel.setProperty("top", khy::floatText(m_top / 900.0f * 100.0f) + "%");
         khy::log::get(name())->info("MaterialGrid panel repositioned to left={} top={}", m_left, m_top);
     } else {
         khy::log::get(name())->warn("MaterialGrid: could not find element 'material-grid-panel' to reposition");
