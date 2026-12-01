@@ -7919,6 +7919,7 @@ constexpr ApiEntry kEntries[] = {
     { "Neighbour", "struct khy::ai::Neighbour", "Neighbours for the group behaviours: positions and velocities of the others close enough to matter (the caller does the spatial query).", "khy/ai/Steering.h" },
     { "neighbour", "uint32_t neighbour(uint32_t tet, int face) const { return m_neighbour[tet][static_cast<size_t>(face)]; }", "UINT32_MAX = outside", "khy/BreakGraph.h" },
     { "neighbours", "void neighbours(const Agent& a, float radius, bool sameSpeciesOnly, std::vector<Neighbour>& out) const", "The enabled agents within `radius` of `a` (only its species when asked), for flocking and keeping clear.", "khy/ai/AiWorld.h" },
+    { "neighboursSlept", "size_t neighboursSlept() const { return m_neighboursSlept; }", "such bodies put to sleep so far", "khy/RigidBreakables.h" },
     { "Nerd", "khy::ui::Font::Nerd", "text + Nerd Fonts symbols", "khy/EditorUi.h" },
     { "Nerd", "khy::ui::IconSet::Nerd", "One of khy::ui::IconSet: Which icon set an icon comes from.", "khy/EditorUi.h" },
     { "NestedPrefab", "struct khy::NestedPrefab", "Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows under a loop's feet: the copy that owns the par...", "khy/modules/ScriptModule.h" },

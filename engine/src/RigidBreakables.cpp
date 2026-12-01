@@ -762,10 +762,67 @@ void RigidBreakables::settle(float dt) {
         // All of it to sleep at once (one awake piece would wake its neighbours),
         // all but what is still sliding or falling off the heap: that lands
         // and wakes only what it hits.
+        glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+        std::unordered_set<BodyId> ours;
         for (auto& [id, o] : m_objects) {
+            for (const Piece& p : o.bodies) ours.insert(p.body);
             if (o.options.settleAfter <= 0.0f || o.follower) continue;
             for (const Piece& p : o.bodies)
-                if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan) m_world.sleep(p.body);
+                if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan) {
+                    m_world.sleep(p.body);
+                    const glm::vec3 at = glm::vec3(m_world.transform(p.body)[3]);
+                    lo = glm::min(lo, at), hi = glm::max(hi, at);
+                }
+        }
+        // What lies on the heap and is not ours (a plank, a barrel, a crate) sleeps with it when it is as slow.
+        // Left awake it creeps on the spot for ever and wakes every piece it touches on the next step (CB
+        // 2026-12-01 on the PC: 2-3 barrels and 4 long planks at 0.005-0.09 m/s kept 115 pieces awake for good).
+        // Anything that hits it or the heap wakes it again like any sleeper.
+        if (settleWhatLiesOnIt && lo.x <= hi.x) {
+            std::vector<RigidWorld::BodyBox> near;
+            m_world.bodiesInBox(lo - glm::vec3(1.0f), hi + glm::vec3(1.0f), near, true);
+            auto reach = [](const RigidWorld::BodyBox& b, glm::vec3& bLo, glm::vec3& bHi) { // its box in the world, 2 cm wider
+                const glm::mat3 r = glm::mat3_cast(b.rotation);
+                const glm::vec3 e = glm::abs(r[0]) * b.halfExtents.x + glm::abs(r[1]) * b.halfExtents.y + glm::abs(r[2]) * b.halfExtents.z + glm::vec3(0.02f);
+                bLo = b.center - e, bHi = b.center + e;
+            };
+            // The sleepers so far: our pieces. A thing touching a sleeper joins them, and so does a thing lying on
+            // that thing (a barrel on a plank on the heap), until nothing more joins.
+            std::vector<size_t> asleep, waiting;
+            for (size_t i = 0; i < near.size(); ++i) {
+                const RigidWorld::BodyBox& b = near[i];
+                if (ours.count(b.id)) {
+                    if (!m_world.isActive(b.id)) asleep.push_back(i);
+                } else if (b.motion == RigidWorld::Motion::Dynamic && m_world.isActive(b.id) && glm::length(b.velocity) <= slowerThan &&
+                           glm::length(b.angularVelocity) <= 1.0f) {
+                    waiting.push_back(i);
+                }
+            }
+            for (bool joined = true; joined && !waiting.empty();) {
+                joined = false;
+                for (size_t w = 0; w < waiting.size();) {
+                    glm::vec3 bLo, bHi;
+                    reach(near[waiting[w]], bLo, bHi);
+                    bool touches = false;
+                    for (size_t s : asleep) {
+                        glm::vec3 pLo, pHi;
+                        reach(near[s], pLo, pHi);
+                        if (glm::any(glm::greaterThan(bLo, pHi)) || glm::any(glm::greaterThan(pLo, bHi))) continue;
+                        touches = true;
+                        break;
+                    }
+                    if (!touches) {
+                        ++w;
+                        continue;
+                    }
+                    m_world.sleep(near[waiting[w]].id);
+                    ++m_neighboursSlept;
+                    asleep.push_back(waiting[w]);
+                    waiting[w] = waiting.back();
+                    waiting.pop_back();
+                    joined = true;
+                }
+            }
         }
         m_settled = m_calming = m_down = m_sinceSettle = 0.0f;
         ++m_settles;
