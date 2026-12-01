@@ -13930,6 +13930,7 @@ constexpr ApiEntry kEntries[] = {
     { "toWorld", "glm::vec3 toWorld(const glm::vec3& local) const { return m_posed ? glm::vec3(m_toWorld * glm::vec4(local, 1.0f)) : local; }", "A grid-space position in the world (unchanged when no pose is set).", "khy/MeltVolume.h" },
     { "trace", "ProbeHit trace(const glm::vec3& origin, const glm::vec3& dir, float maxDistance) const", "The nearest triangle along the ray: its distance, normal and albedo. Const: any number of threads.", "khy/ProbeMeshScene.h" },
     { "traceJson", "std::string traceJson() const", "The trace as Chrome Trace Event JSON (what stopCapture writes), with the per-zone summary under \"khySummary\". Empty before a capture.", "khy/Profiler.h" },
+    { "traceTouch", "static bool traceTouch()", "Whether to log this press and who took it (the finger, SDL's mouse copy, the UI element under it): always with KHY_TOUCH_TRACE=1, and on Android for the firs...", "khy/modules/InputModule.h" },
     { "track", "TimelineTrack* track(size_t i) { return i < m_tracks.size() ? &m_tracks[i] : nullptr; }", "One track by number, or null.", "khy/Timeline.h" },
     { "track", "const WarpTrack* track() const { return m_track.get(); }", "", "khy/MotionWarp.h" },
     { "Track", "struct khy::Track", "", "khy/AnimCompress.h" },
