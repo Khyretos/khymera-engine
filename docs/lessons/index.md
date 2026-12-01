@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (72)
+### animation (73)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -191,6 +191,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |
 | [A carried piece has four grips, and a wide plank rests on the forearms](animation/a-carried-piece-has-four-grips.md) | technique | 158 | Kees: a wide plank clipped the forearms (54-63 mm in): it was held at the fingertips like a plate. People carry things in different ways: on level palms and forearms, overhead with the arms up, under the arm, on the back. The body should try them and keep the one that clips least, and a button changes the grip. |
 | [A hard hit bounces the swing back](animation/a-hard-hit-bounces-the-swing-back.md) | technique | 158 | Kees: hits should feel chunky; hitting something hard gives feedback, a mini bounce. A swing at a wall stopped dead (or bounced a fixed 12 degrees, whatever it hit). |
+| [A reach can turn the palm flat to a surface](animation/a-reach-can-turn-the-palm-flat.md) | technique | 158 | CB asked for a slap that lands with the palm flat on a wall: player.reach only moved the hand, and the clip's wrist turn put the knuckles or the edge of the hand on the wall. |
 | [A clip's blend shape weights play with the clip](animation/clips-carry-blend-shape-weights.md) | technique | F25 | glTF animations with weights channels were skipped, so a face animated with shape keys stayed still. |
 | [Locking planted feet in mocap, and a dead zone in IK](animation/foot-locking-and-ik-dead-zones.md) | technique | 121 | Captured feet slid while carrying the weight; after the lock they still slid 3.4 mm. |
 | [Limp bodies keep muscle tone: soft knees and elbows, curled fingers](animation/limp-bodies-keep-muscle-tone.md) | technique | 196 | A fallen ragdoll no longer lies like a plank or a rag: every joint keeps 7% of its muscle, springing toward its rest, knees 12 and elbows 15 degrees bent, fingers curled 0.35. |
@@ -635,7 +636,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (24)
+### process (25)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -647,6 +648,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A sent game talks to the friend, the export window talks to the maker](process/a-sent-game-shows-no-maker-notes.md) | fix | 223 | An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker. |
 | [A download shipped this PC's screenshots, saves and settings: pack by allow-list](process/downloads-ship-an-allow-list.md) | fix | 223 | The batch 60 editor download had 17 test screenshots, four save files, editor_cloth.json and a settings.json in runtime/; b52 Linux exports packed saves their own check run wrote. |
 | [Exported art could be lifted out: one sealed bundle, and no cooked art in caches](process/exported-art-is-sealed.md) | fix | 223 | In every export, CC0 art, fonts and sounds were ordinary files that tar, unzip, unsquashfs or 7z hand out; and exported games wrote the meshes of cooked (paid) FBX models into the player's model cache, unencrypted. |
+| [One player module for every game: a fix in one copy never reached the others](process/one-player-module-for-every-game.md) | fix | 158 | The starter game, Chaos Buddies and Kreative Destruction each had their own copy of PlayerModule (1254, 1796 and 1802 lines). Their Lua tables had drifted apart: player.push reached the starter game but not CB (BUILD copied it by hand), the starter's newer jump feel and stairs pace never reached KD or CB, and KD's evolved aimed swing lived beside an older copy in CB. |
 | [Lua's video.record writes only into the game's folder or user://, and only a .webm](process/scripts-write-only-inside-the-game.md) | fix | rule | video.record took any absolute path, so a script or a downloaded mod could write (overwrite) any file the player can, outside the game. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
 | [A game diagram runs as tokens that move only on the fixed tick](process/a-diagram-runs-as-tokens-on-a-fixed-tick.md) | technique | 209 | khy::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON. |

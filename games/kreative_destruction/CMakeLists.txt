@@ -3,7 +3,7 @@
 # start.
 set(GAME_NAME kreative_destruction)
 
-khy_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp src/CarryModule.cpp)
+khy_add_game(${GAME_NAME} src/main.cpp src/CarryModule.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

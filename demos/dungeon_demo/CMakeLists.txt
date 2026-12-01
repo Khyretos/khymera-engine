@@ -1,13 +1,11 @@
 # The dungeon by torchlight demo (README.md, task 133c): a Synty
 # POLYGON_Dungeon cellar in near-total darkness, lit by the torch you
 # carry. The level and its rules are Lua (scripts/dungeon.lua); the player
-# is the starter game's (games/template/src/PlayerModule.cpp and PlayerBody.cpp),
+# is the starter game's (games/template/animation, the khy_player library),
 # built from there so it keeps every improvement the starter game gets.
 set(GAME_NAME dungeon_demo)
 
-khy_add_game(${GAME_NAME} src/main.cpp src/Coop.cpp src/Online.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+khy_add_game(${GAME_NAME} src/main.cpp src/Coop.cpp src/Online.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

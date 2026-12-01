@@ -190,7 +190,7 @@ function player.push(velocity) end
 
 --- A gesture; the hand holds out for `hold` seconds.
 ---@param pos Vec World point
----@param opts? table {hand = "left" or "right", hold = 0.6, weight} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike)
+---@param opts? table {hand = "left" or "right", hold = 0.6, weight, palm = Vec, fingers = Vec} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike. palm: the way the palm faces at pos, the hand turned flat to it, e.g. minus a wall's normal for a slap with pos about 3 cm out from the wall; fingers: the way the fingers point along it, default on along the arm)
 ---@return boolean ok true when started
 function player.reach(pos, opts) end
 

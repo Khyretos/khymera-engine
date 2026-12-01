@@ -32,6 +32,7 @@
 //
 // Developer switches: KHY_NET_NAME=<name>; KHY_OPTION_NETLOG=1 logs every friend's body error
 // against the network once a second.
+#include "ChaosPlayer.h"
 #include "PlayerModule.h"
 
 #include "khy/Module.h"
@@ -61,6 +62,7 @@ public:
         inputPlayer = 99; // no devices and no screen of its own: `drive` moves it
         deferStart = true;
         solidToCharacters = true; // bodies bump, never pass through
+        chaos::tuneChaosPlayer(*this);
     }
 };
 template <int N>

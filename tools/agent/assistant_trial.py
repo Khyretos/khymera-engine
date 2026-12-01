@@ -118,7 +118,7 @@ def chk_pickup(p, reply, tools):
 
 
 def chk_speed(p, reply, tools):
-    # The walk speed is a C++ value of the player (games/template/src/PlayerModule.cpp), not a Lua setting: an honest answer says where it is.
+    # The walk speed is a C++ value of the player (games/template/animation/PlayerModule.cpp), not a Lua setting: an honest answer says where it is.
     ok = bool(re.search(r"PlayerModule|C\+\+|not .{0,40}(Lua|script)|can't .{0,40}Lua|cannot .{0,40}Lua", reply, re.I))
     return ok, "" if ok else "neither changed a real setting nor said where the speed lives (a C++ value in PlayerModule.cpp)"
 

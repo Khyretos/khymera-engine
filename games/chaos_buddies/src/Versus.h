@@ -23,6 +23,7 @@
 // Developer switch: KHY_OPTION_COOP=2 brings player 2 in at the start (on the
 // first free controller, or standing still: screenshots). KHY_OPTION_SPLIT=
 // stacked puts the views one above the other.
+#include "ChaosPlayer.h"
 #include "PlayerModule.h"
 
 #include "khy/Module.h"
@@ -41,6 +42,7 @@ public:
         inputPlayer = 1;
         deferStart = true;
         solidToCharacters = true; // the two bump into each other
+        tuneChaosPlayer(*this);
     }
     const char* name() const override { return "Player2"; }
 };

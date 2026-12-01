@@ -1,15 +1,18 @@
 #include "PlayerModule.h"
+#include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
 
 #include "PlayerBody.h"
 
+#include "khy/LowGap.h"
 #include "khy/LiveWatch.h"
 #include "khy/AnimRig.h"
 #include "khy/Application.h"
+#include "khy/CameraCutout.h"
 #include "khy/Footsteps.h"
+#include "khy/GameManifest.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/Log.h"
-#include "khy/LowGap.h"
 #include "khy/ModelShape.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/SphereImpostors.h"
@@ -21,7 +24,9 @@
 
 #include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include "khy/LuaAux.h"
+#include "khy/LuaCharge.h"
 
 #include <algorithm>
 #include <chrono>
@@ -52,9 +57,40 @@ bool gripFromInteractions(khy::Application* app, khy::ModelModule::ModelId model
     const float height = d ? d->boundsMax.y - d->boundsMin.y : 0.0f;
     if (!g || height <= 1e-4f) return false;
     grip = std::clamp((g->position.y - d->boundsMin.y) / height, 0.0f, 1.0f);
-    if (g->halfSize.x > 0.0f) radius = g->halfSize.x;
+    if (g->halfSize.x > 0.0f) radius = g->halfSize.x + g->fingerRoom; // Finger room: a looser hand (the editor's grab point)
     if (frame) *frame = g->local();
     return true;
+}
+
+// D-51: a two-handed tool's grips in the game's interactions.json, by name (each may be missing).
+struct ToolGrips {
+    const khy::interact::Shape* top = nullptr;
+    const khy::interact::Shape* bottom = nullptr;
+    const khy::interact::Shape* face = nullptr;
+};
+ToolGrips toolGrips(khy::Application* app, khy::ModelModule::ModelId model) {
+    auto* scripts = app ? app->getModule<khy::ScriptModule>() : nullptr;
+    const khy::interact::Entry* e = scripts ? scripts->interactionsOfModel(model) : nullptr;
+    ToolGrips out;
+    if (!e) return out;
+    auto named = [&](const char* n, khy::interact::ShapeKind kind) -> const khy::interact::Shape* {
+        const int i = e->find(n);
+        return i >= 0 && e->shapes[static_cast<size_t>(i)].kind == kind ? &e->shapes[static_cast<size_t>(i)] : nullptr;
+    };
+    out.top = named("top", khy::interact::ShapeKind::Grab);
+    out.bottom = named("bottom", khy::interact::ShapeKind::Grab);
+    out.face = named("face", khy::interact::ShapeKind::Use);
+    if (!out.top || !out.bottom) { // not named: the first two grips the editor gave it (Add grip), the top hand first
+        const khy::interact::Shape* grabs[2] = { nullptr, nullptr };
+        int n = 0;
+        for (const khy::interact::Shape& sh : e->shapes)
+            if (sh.kind == khy::interact::ShapeKind::Grab && n < 2) grabs[n++] = &sh;
+        if (n == 2) {
+            out.top = grabs[0];
+            out.bottom = grabs[1];
+        }
+    }
+    return out;
 }
 
 // One box as 24 vertices (flat-shaded faces), for the player's body.
@@ -72,10 +108,15 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
     }
 }
 
-// The grip hold() gives a model: see hold() (khy/ModelShape.h).
+// The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
+// that height, from the model's own vertices (khy/ModelShape.h): a torch's box middle can be off its
+// stick (task 133h, a flame beside the torch), and a piece lying on its side in its file is held by
+// its long side, head up (task 133j: TorchStick_01 showed nothing in the hand).
 glm::mat4 gripOf(const khy::ModelData& d, float grip) { return khy::modelHeldShape(d, grip).grip; }
 
-// The sledgehammer's head, as Kreative Destruction finds it (its PlayerModule headOf, D-43/D-46; same project):
+// Kreative Destruction D-43: the way a hammer head's striking face looks (model space, across
+// the handle): the head is longest that way. The vertices of the top sixth along the handle,
+// spread along the grip frame's x and z: the longer spread is the head's axis.
 // D-43/D-46: a two-handed tool's head: the way its striking face looks and how far its middle is from
 // the grip along the handle. The head is the wider end (a sledgehammer's block, not the handle's knob);
 // across the handle its longer side runs face to face.
@@ -183,6 +224,12 @@ void PlayerModule::init(khy::Application& app) {
         m_input->commitDefaults();
     }
     if (deferStart) return; // start() later: a player who joins during the game
+    // A project run by this program that has no player (Kees 2026-11-24: a Blank or 2D starter kit starts empty; its
+    // game.json "modules" leaves "Player" out): no character, no camera rig, nothing 3D of ours running.
+    if (!khy::currentProjectManifest({}).wants("Player")) {
+        khy::log::get("Player")->info("the project's game.json lists no Player module: no character");
+        return;
+    }
     start(spawn);
     if (inputPlayer == 0) {
         app.window().setQuitOnEscape(false); // Esc releases the mouse instead
@@ -220,16 +267,17 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
 
     // The body: the animated mannequin. Without it, a torso and a darker
     // "visor" on the front, so you can see which way the character faces.
-    // The game's own clips first (assets/animations here, kept outside git): the shared body looks there for UAL2.fbx.
-    PlayerBody::setOwnAnimations(std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations");
+    // The game's own clips first (Kreative Destruction: assets/animations in its folder, kept outside git): the shared body
+    // looks there for UAL2.fbx.
+    if (!ownAnimations.empty()) PlayerBody::setOwnAnimations(std::filesystem::path(ownAnimations));
     m_mannequin = std::make_unique<PlayerBody>();
     auto* models = app.getModule<khy::ModelModule>();
     if (!models || !m_mannequin->load(*models)) {
         m_mannequin.reset();
         std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;
-        appendBox({ 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f }, v, idx);
-        appendBox({ 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f }, v, idx);
+        khy::appendBox(v, idx, { 0.0f, 0.9f, 0.0f }, { 0.28f, 0.9f, 0.2f }, { 0.2f, 0.45f, 0.9f });
+        khy::appendBox(v, idx, { 0.0f, 1.55f, -0.2f }, { 0.2f, 0.08f, 0.03f }, { 0.1f, 0.1f, 0.15f });
         m_body = std::make_unique<khy::DynamicMeshRenderer>(app);
         m_body->upload(v, idx);
     }
@@ -239,13 +287,13 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     khy::Locomotion::Settings& ls = m_loco->settings();
     ls.traversal = khy::Locomotion::TraversalStyle::Als;
     ls.windup = true; // task 241: a tap skips, a hold squats (standing) or braces (running) before the jump
-    // No running up walls (Kees: the 4.5 m outer walls can't be mantled; the
-    // engine's wall climb reaches 4.3 m, so from rubble at the wall's foot it
-    // ran up and over the wire). A top no higher than the feet is never one.
-    ls.wallClimbMaxHeight = 0.0f;
-    // Walking into anything knee to waist high (rubble, the wall left under a
-    // blast hole) goes over or onto it without a jump (the b62 c4throw film).
-    ls.autoVaultHeight = 1.0f;
+    // Kees 2026-11-29 (web demo: "goes down a little bit and up as if it's floating, and it's not very responsive"):
+    // on the move a jump leaves the ground the frame it is pressed (at a sprint as the long jump), and it falls
+    // faster than it rises. Standing still, a jump still squats first.
+    ls.quickJumpSpeed = 0.5f;
+    ls.fallGravity = 1.7f;
+    ls.jumpSpeed = 4.6f; // the top 1.08 m over the ground (was 1.38 at 5.2): still up to the hang walls' edges (0.95 m)
+    if (tuneLocomotion) tuneLocomotion(ls); // a game's own walk (Chaos Buddies: no wall runs, knee-high vaults)
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
@@ -264,6 +312,47 @@ void PlayerModule::park() {
         models->setVisible(m_mannequin->instance(), false);
 }
 
+// D-46/D-51: a two-handed swing whose face meets `target` (world) looking `face`. The stance is square to the
+// way the face looks, the hands (the contact pose's grip) stanceReach in front of the feet at the hit. A short
+// step (0.2 to 0.5 m) is taken in the wind-up; further (`walk`, up to 3 m) the body walks there first and swings
+// on arriving (the motion verifier: a 1.3 m step in the wind-up was clamped to 1 m, the head fell short and the
+// body was still moving, off balance, at the hit). Under 0.2 m the arms take it up (aim() fits the reach).
+bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk) {
+    if (!m_mannequin || !m_loco || !m_rigid) return false;
+    const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
+    // The stance and the body-space target are the engine's (khy/TwoHandBody.h twoHandStance), shared with
+    // every game. Square to the way the face looks (D-51). Tried (2026-11-24): turning up to 40 degrees to
+    // walk less put the wind-up's head through the swinger's own head (the swing plane tilts with the turn).
+    const khy::TwoHandStance st = khy::twoHandStance(m_mannequin->twoHandSwing(), feet, m_loco->facing(), target, face,
+                                                     m_mannequin->twoHandLength(), m_mannequin->twoHandFaceOffset());
+    const float d = st.distance;
+    khy::log::get("Player")->info("aimed swing: the stance {:.2f} m from the feet ({})", d,
+                                  walk && d > 0.5f && d < 3.0f ? "walks there first" : d > 0.2f ? "steps in the wind-up" : "stays");
+    glm::vec3 faceUse = face;
+    if (!(std::isfinite(faceUse.x) && glm::dot(faceUse, faceUse) > 1e-6f)) faceUse = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
+    faceUse = glm::normalize(faceUse);
+    // Close and square enough to how you stand: swung from here, the arms taking up the difference (no step, no turn).
+    if (m_swingStay > 0.0f && d < m_swingStay) {
+        glm::vec3 now = m_loco->facing();
+        now.y = 0.0f;
+        if (glm::dot(now, now) > 1e-6f && glm::dot(glm::normalize(now), st.facing) >= std::cos(glm::radians(m_swingStayTurn))) {
+            now = glm::normalize(now);
+            const khy::TwoHandStance here = khy::twoHandStanceHere(feet, now, target, faceUse);
+            const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, here.targetBody, here.faceBody);
+            if (ok) m_stance = SwingStance{ now, feet, 0.0f, std::nullopt, target };
+            return ok;
+        }
+    }
+    if (walk && d > 0.5f && d < 3.0f) {
+        if (!m_mannequin->twoHands()) return false;
+        m_stance = SwingStance{ st.facing, st.stand, 0.0f, PendingSwing{ seconds, hitAt, target, faceUse, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f }, target };
+        return true;
+    }
+    const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, st.targetBody, st.faceBody);
+    if (ok) m_stance = SwingStance{ st.facing, st.stepTo, std::max(0.1f, hitAt * 0.6f), std::nullopt, target };
+    return ok;
+}
+
 bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, bool mirror, float hitAt, const std::vector<std::string>& mask) {
     if (!m_mannequin || !m_mannequin->loaded()) return false;
     for (const std::string& n : clips)
@@ -279,8 +368,9 @@ bool PlayerModule::windup(const std::vector<std::string>& clips, float windBack,
     return false;
 }
 
-bool PlayerModule::reach(const glm::vec3& at, int hand, float holdSeconds, float weight) {
-    return m_mannequin && m_mannequin->loaded() && m_mannequin->gestures().reach(at, hand, holdSeconds, weight);
+bool PlayerModule::reach(const glm::vec3& at, int hand, float holdSeconds, float weight, const std::optional<glm::vec3>& palm,
+                         const std::optional<glm::vec3>& fingers) {
+    return m_mannequin && m_mannequin->loaded() && m_mannequin->gestures().reach(at, hand, holdSeconds, weight, palm, fingers);
 }
 
 void PlayerModule::endStrike() {
@@ -334,7 +424,8 @@ namespace {
 // The camera's see-through, one for the game (player.seeThrough; every PlayerModule, player 2 too): on, the share of the
 // screen, and which collision layers it may hide (none until arena.lua names its walls' layer).
 struct SeeThroughSetting {
-    bool on = true;
+    bool set = false; // player.seeThrough was called: it overrides each player's own rig settings
+    bool on = false;
     float share = 0.8f;
     uint32_t layers = 0;
     float outside = 0.5f; // the rest of the wall in the way: half see-through (Kees 2026-11-26 12:24)
@@ -366,6 +457,11 @@ void PlayerModule::registerLua() {
     // player.teleport(pos [, facing]): `facing` (a Vec, flat) also turns the body that way and puts
     // the camera behind it, level (task 122h: after the walk demo's Reset the camera stayed where it
     // looked from at the vases, 47 m away, and swung back to the camp through a dune).
+    // player.motionResets() -> n: how many times the body forgot its motion state (every teleport counts, however short).
+    vm.registerFunction("player", "motionResets", [this](lua_State* L) {
+        lua_pushinteger(L, m_mannequin ? m_mannequin->motionResets() : 0);
+        return 1;
+    });
     // player.ride(vehicle [, {drive = true}]) -> true, or false + why: sits on a vehicle.spawn vehicle; player.ride() gets
     // off beside it. While driving, the move keys throttle, reverse and steer it and jump is the handbrake.
     // player.riding() -> the vehicle sat on, or nil
@@ -448,42 +544,43 @@ void PlayerModule::registerLua() {
             m_mannequin->setHeldWeight(1.5f);
         }
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
+        // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's
+        // grips come from the game's interactions.json when its entry has them: grab shapes "top" (the
+        // upper hand, its `hands` says which: right or left) and "bottom", and a use shape "face" (the
+        // striking face, looking along the shape's +z). Moved in the editor's Assets view, or by hand.
+        const bool twoHands = lua_istable(L, 2) && khy::ScriptVM::fieldBool(L, 2, "twoHands", false);
+        const ToolGrips tg = twoHands ? toolGrips(m_app, model) : ToolGrips{};
+        if (tg.top) {
+            grabFrame = tg.top->local();
+            if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x + tg.top->fingerRoom; // Finger room: a looser hand
+            if (m_mannequin) m_mannequin->holdHand(tg.top->hands == khy::interact::Hands::Left ? 0 : 1);
+        }
         m_grabFrame = grabFrame;
         const bool ok = hold(model, grip, radius, std::nullopt, low);
-        // twoHands = true (Kees 2026-11-25, the shared two-handed tool): both hands on the handle, the held
-        // hand at `grip` (the upper one), the other at `support` of the length (the handle's end).
-        if (ok && m_mannequin && lua_istable(L, 2) && khy::ScriptVM::fieldBool(L, 2, "twoHands", false)) {
+        // twoHands = true (Kreative Destruction D-43): both hands on the handle, the held hand at
+        // grip (the upper one), the other at `support` of the length (the end of the handle).
+        if (ok && twoHands && m_mannequin) {
             const float support = khy::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
             if (!std::isfinite(support)) return luaL_error(L, "player.hold: support must be a number");
             auto* mm = m_app->getModule<khy::ModelModule>();
-            // The editor's grips first (interactions.json, as Kreative Destruction D-51): grab shapes "top" (the
-            // upper hand, which hold() already took as the first grab point) and "bottom", and a use shape
-            // "face" (the striking face, along its +z); else the model's own shape at `grip` and `support`.
-            auto* scripts = m_app->getModule<khy::ScriptModule>();
-            const khy::interact::Entry* e = scripts ? scripts->interactionsOfModel(model) : nullptr;
-            auto named = [&](const char* n, khy::interact::ShapeKind kind) -> const khy::interact::Shape* {
-                const int i = e ? e->find(n) : -1;
-                return i >= 0 && e->shapes[static_cast<size_t>(i)].kind == kind ? &e->shapes[static_cast<size_t>(i)] : nullptr;
-            };
-            const khy::interact::Shape* top = named("top", khy::interact::ShapeKind::Grab);
-            const khy::interact::Shape* bottom = named("bottom", khy::interact::ShapeKind::Grab);
-            const khy::interact::Shape* faceShape = named("face", khy::interact::ShapeKind::Use);
             const khy::ModelData* dm = mm ? mm->model(carriedModel(model)) : nullptr;
-            if (top && bottom && (faceShape || dm)) {
-                const glm::mat4 t = top->local();
-                const glm::vec3 along = glm::normalize(glm::vec3(t[1])); // the handle, toward the head
-                if (faceShape) {
-                    const glm::mat4 f = faceShape->local();
-                    const glm::vec3 looks = glm::normalize(glm::vec3(f[2]));
-                    const glm::vec3 off = glm::vec3(f[3]) - glm::vec3(t[3]);
-                    m_mannequin->holdTwoHands(bottom->local(), radius, looks, glm::dot(off, along), glm::dot(off, looks));
-                } else {
-                    const HeadInfo head = headOf(*dm, t);
-                    m_mannequin->holdTwoHands(bottom->local(), radius, head.face, head.length);
+            m_gripSource = tg.top && tg.bottom ? (tg.face ? "interactions.json" : "interactions.json (head from the model)") : "the model's shape";
+            if (tg.top && tg.bottom && (tg.face || dm)) {
+                const glm::mat4 top = tg.top->local();
+                const glm::vec3 along = glm::normalize(glm::vec3(top[1])); // the handle, toward the head
+                if (tg.face) {
+                    const glm::mat4 face = tg.face->local();
+                    const glm::vec3 looks = glm::normalize(glm::vec3(face[2])); // the face looks this way
+                    const glm::vec3 off = glm::vec3(face[3]) - glm::vec3(top[3]);
+                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, looks, glm::dot(off, along), glm::dot(off, looks));
+                } else { // no face shape: the head found from the model's shape (D-43)
+                    const HeadInfo head = headOf(*dm, top);
+                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, head.face, head.length);
                 }
-            } else if (const khy::ModelData* d = dm) {
+            } else if (const khy::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
                 const glm::mat4 sg = khy::bladeFacedGrip(*d, gripOf(*d, std::clamp(support, 0.0f, 1.0f)));
-                const HeadInfo head = headOf(*d, gripOf(*d, grip)); // measured from the upper grip, where the swing turns it
+                // The length is measured from the upper grip (the held hand's), where the swing turns the tool.
+                const HeadInfo head = headOf(*d, gripOf(*d, grip));
                 m_mannequin->holdTwoHands(sg, radius, headOf(*d, sg).face, head.length);
             }
         }
@@ -492,11 +589,12 @@ void PlayerModule::registerLua() {
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
         return 2;
     });
-    // player.swing{seconds = 0.9, hitAt = 0.5, target = Vec, face = Vec, style = "side"} -> true: a swing of what
-    // both hands hold (the engine's khy::TwoHandSwing, as in Kreative Destruction); false when nothing is held
-    // in two hands. `target` (world, the crosshair's hit): the striking face meets it looking `face`
-    // (default: from the player to it). `style`: "side" (the level swing, fire) or "overhead" (alt fire).
-    // The body steps or walks to its stance first (aimedSwing); player.swinging() says "walking" meanwhile.
+    // player.swing{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec, style = "side"} -> true: a swing of what both
+    // hands hold (Kreative Destruction D-43, D-46); false when nothing is held in two hands. With
+    // `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into
+    // the surface; default: from the player to the target): the body turns to its stance and, in the
+    // wind-up, steps there (up to 1 m) so the head reaches. `style`: "side" (the level swing, fire) or
+    // "overhead" (up over the head and down, the back bowing at the hit: alt fire; Kees 2026-11-25).
     vm.registerFunction("player", "swing", [this](lua_State* L) {
         float seconds = 1.2f, hitAt = 0.6f;
         std::string style = "side";
@@ -507,33 +605,65 @@ void PlayerModule::registerLua() {
             target = khy::ScriptVM::fieldVec3(L, 1, "target", target);
             face = khy::ScriptVM::fieldVec3(L, 1, "face", face);
             style = khy::ScriptVM::fieldString(L, 1, "style", style);
+            m_swingStay = std::max(0.0f, khy::ScriptVM::fieldNumber(L, 1, "stay", 0.0f));
+            m_swingStayTurn = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "stayTurn", 20.0f), 0.0f, 90.0f);
         }
         if (!std::isfinite(seconds) || !std::isfinite(hitAt) || seconds <= 0.0f || hitAt <= 0.0f)
             return luaL_error(L, "player.swing: seconds and hitAt must be above 0");
         if (style != "side" && style != "overhead") return luaL_error(L, "player.swing: style is \"side\" or \"overhead\", not '%s'", style.c_str());
-        if (!m_mannequin || !m_loco || !m_rigid) {
+        if (m_mannequin) m_mannequin->setSwingStyle(style == "overhead" ? TwoHandSwing::Style::Overhead : TwoHandSwing::Style::Side);
+        if (!m_mannequin || !m_loco) {
             lua_pushboolean(L, 0);
             return 1;
         }
-        m_mannequin->setSwingStyle(style == "overhead" ? khy::TwoHandSwing::Style::Overhead : khy::TwoHandSwing::Style::Side);
         bool ok = false;
-        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) {
-            ok = aimedSwing(seconds, hitAt, target, face, true);
-        } else {
-            ok = m_mannequin->swingTwoHands(seconds, hitAt);
-        }
+        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) ok = aimedSwing(seconds, hitAt, target, face, true);
+        else ok = m_mannequin->swingTwoHands(seconds, hitAt);
         lua_pushboolean(L, ok ? 1 : 0);
         return 1;
     });
-    // player.swinging() -> nil (no two-handed swing) or the seconds into it: a script lands the hit when the head gets there.
+    // player.swinging() -> nil (no two-handed swing), "walking" (an aimed swing walks to its stance
+    // first) or the seconds into the swing. Lets a script land the hit when the head really gets
+    // there, also after a walk-up (D-51 (i)).
     vm.registerFunction("player", "swinging", [this](lua_State* L) {
-        if (m_stance && m_stance->pending) lua_pushstring(L, "walking");
-        else if (!m_mannequin || !m_mannequin->swinging()) lua_pushnil(L);
-        else lua_pushnumber(L, static_cast<lua_Number>(m_mannequin->swingTime()));
+        if (m_stance && m_stance->pending) {
+            lua_pushstring(L, "walking");
+            return 1;
+        }
+        if (!m_mannequin || !m_mannequin->swinging()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_pushnumber(L, static_cast<lua_Number>(m_mannequin->swingTime()));
         return 1;
     });
-    // player.verifyMotion(on): the motion verifier on or off (khy/MotionVerifier.h; KHY_VERIFY_MOTION=1 at the
-    // start; TASKS 1.42). player.motionReport([json]) -> what it found so far ("PASS: ..." / "FAIL: ...", or JSON).
+    // player.poseCheck(true) starts the pose check on the two-handed hold and swing (D-51,
+    // khy/PoseCheck.h); player.poseCheck() -> { frames = n, bad = frames with a fault, report =
+    // "rule part amount at t s" lines, worst first }. A test fails the swing when bad > 0.
+    vm.registerFunction("player", "poseCheck", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        PoseCheck& pc = m_mannequin->poseCheck();
+        if (lua_isboolean(L, 1)) {
+            if (lua_toboolean(L, 1)) pc.start();
+            else pc.on = false;
+            return 0;
+        }
+        lua_createtable(L, 0, 3);
+        lua_pushinteger(L, pc.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, pc.badFrames);
+        lua_setfield(L, -2, "bad");
+        const std::string r = pc.report();
+        lua_pushlstring(L, r.data(), r.size());
+        lua_setfield(L, -2, "report");
+        const std::string now = pc.report(true);
+        lua_pushlstring(L, now.data(), now.size());
+        lua_setfield(L, -2, "now");
+        return 1;
+    });
+    // player.verifyMotion(on): the engine's motion verifier on or off (khy/MotionVerifier.h; KHY_VERIFY_MOTION=1
+    // turns it on at the start). player.motionReport([json]) -> what it found so far ("PASS: ..." / "FAIL: ..."
+    // and a line a problem with the setting to tune). Bug 218-34; D-51 adds the sledgehammer's grips and the tool.
     vm.registerFunction("player", "verifyMotion", [this](lua_State* L) {
         if (m_mannequin) m_mannequin->verifyMotion(lua_toboolean(L, 1) != 0);
         return 0;
@@ -543,8 +673,127 @@ void PlayerModule::registerLua() {
         lua_pushlstring(L, r.data(), r.size());
         return 1;
     });
-    // player.stow(true | false): a two-handed tool on the back, the hands free, or back in them (TASKS 1.21);
-    // player.stowed() -> true while it is on the back.
+    // player.grips() -> where the two-handed tool's grips came from: "interactions.json" (the editor's grips,
+    // D-51) or "the model's shape" (the old shares of its length). For tests.
+    vm.registerFunction("player", "grips", [this](lua_State* L) {
+        lua_pushstring(L, m_gripSource.c_str());
+        return 1;
+    });
+    // Kees 2026-11-28, the charged swing (khy/ChargedStrike.h, shared with Chaos Buddies' slap): player.charge(block) sets the
+    // held tool's "charge" block (max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max},
+    // force_curve, radius {min, max}, tap_s; and for a two-handed swing wind_extra = 0.3, twist_extra = 0.25: how much
+    // further back and round the wind-up goes at a full charge); player.charge(nil) turns it off. -> true
+    vm.registerFunction("player", "charge", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            m_charge.reset();
+            if (m_mannequin) m_mannequin->holdWindUp(false, 0.0f);
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        khy::ChargeSettings cs;
+        const char* why = nullptr;
+        if (!khy::readChargeSettings(L, 1, cs, &why)) return luaL_error(L, "player.charge: %s", why ? why : "a bad charge block");
+        m_chargeWind = std::max(0.0f, static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "wind_extra", 0.0f)));
+        m_chargeTwist = std::max(0.0f, static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "twist_extra", 0.0f)));
+        m_charge.emplace(cs);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // player.chargeTick(dt, held) -> {charging, held, charge, sweet, windBack, released, tap, force, radius, damage}, or
+    // nil without a charge block: one frame of the charge (the button held or not). While charging, the swing or the
+    // strike waits in its wind-up, as far back as the charge; on the frame it is let go, released is true with the
+    // hit's force, radius and damage shares (times the tool's own numbers).
+    vm.registerFunction("player", "chargeTick", [this](lua_State* L) {
+        if (!m_charge) return 0;
+        const float dt = static_cast<float>(luaL_checknumber(L, 1));
+        m_charge->update(dt, lua_toboolean(L, 2) != 0);
+        const khy::ChargeState& st = m_charge->state();
+        if (m_mannequin) m_mannequin->holdWindUp(st.charging, st.windBack, m_chargeWind, m_chargeTwist);
+        khy::pushChargeState(L, st);
+        return 1;
+    });
+    // player.swingClearance(reset) -> {worst = mm, at = s into the swing, frames, inFrames, gripOff = mm the palms were off their grips at worst}: how deep the two-handed tool
+    // went into the body (head, neck, trunk, legs) while swinging, since the last reset (true resets after reading).
+    // player.gripRolls([n]) -> n: how many rolls round a two-handed tool's handle each palm tries for its best fit within
+    // the wrist's range (default 24, one every 15 degrees; the wrist range is the pose check's ArmLimits). Sets it with a number.
+    vm.registerFunction("player", "gripRolls", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        if (lua_isnumber(L, 1)) m_mannequin->setGripRolls(static_cast<int>(lua_tointeger(L, 1)));
+        lua_pushinteger(L, m_mannequin->gripRolls());
+        return 1;
+    });
+    // player.handsInPiece(reset) -> {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean),
+    // fingerUsMax, arm = mm (the deepest an upper arm or forearm went in)}: how deep the hands went into the carried piece as drawn, and the finger wrap's cost, since the last reset.
+    vm.registerFunction("player", "handsInPiece", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        const PlayerBody::CarryClearance c = m_mannequin->handsInPiece();
+        if (lua_toboolean(L, 1)) m_mannequin->resetHandsInPiece();
+        lua_createtable(L, 0, 6);
+        lua_pushnumber(L, c.worstMm);
+        lua_setfield(L, -2, "worst");
+        lua_pushlstring(L, c.worstPart.data(), c.worstPart.size());
+        lua_setfield(L, -2, "part");
+        lua_pushinteger(L, c.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, c.inFrames);
+        lua_setfield(L, -2, "inFrames");
+        lua_pushnumber(L, c.fingerCalls > 0 ? c.fingerUs / static_cast<float>(c.fingerCalls) : 0.0f);
+        lua_setfield(L, -2, "fingerUs");
+        lua_pushnumber(L, c.fingerUsMax);
+        lua_setfield(L, -2, "fingerUsMax");
+        lua_pushnumber(L, c.armMm);
+        lua_setfield(L, -2, "arm");
+        return 1;
+    });
+    vm.registerFunction("player", "swingClearance", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        const PlayerBody::SwingClearance c = m_mannequin->swingClearance();
+        if (lua_toboolean(L, 1)) m_mannequin->resetSwingClearance();
+        lua_createtable(L, 0, 4);
+        lua_pushnumber(L, c.worstMm);
+        lua_setfield(L, -2, "worst");
+        lua_pushnumber(L, c.worstAt);
+        lua_setfield(L, -2, "at");
+        lua_pushinteger(L, c.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, c.inFrames);
+        lua_setfield(L, -2, "inFrames");
+        lua_pushnumber(L, c.gripWorstMm);
+        lua_setfield(L, -2, "gripOff");
+        lua_pushnumber(L, c.topOffMm);
+        lua_setfield(L, -2, "topOff");
+        lua_pushnumber(L, c.lowOffMm);
+        lua_setfield(L, -2, "lowOff");
+        return 1;
+    });
+    // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
+    // takes it back into the hands. player.stowed() -> true while it is on the back. D-44.
+    // player.holster{slot = "hip" | "hip_left" | "back", swing = true, spring = 22, damping = 2.5, maxAngle = 40,
+    // loopBelowTop = 0.06, out = 0.09, tiltOut = 10}: where player.stow(true) puts the tool and, on a hip, how it swings there
+    // like keys on a ring (Kees 2026-11-28). Missing fields keep what they were. -> true
+    vm.registerFunction("player", "holster", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        luaL_checktype(L, 1, LUA_TTABLE);
+        PlayerBody::Holster h = m_mannequin->holster();
+        lua_getfield(L, 1, "slot");
+        if (lua_isstring(L, -1)) {
+            const std::string slot = lua_tostring(L, -1);
+            h.slot = slot == "hip" || slot == "hip_right" ? khy::EquipSlot::HipRight : slot == "hip_left" ? khy::EquipSlot::HipLeft : khy::EquipSlot::Back;
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "swing");
+        if (!lua_isnil(L, -1)) h.swing = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        h.spring = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "spring", h.spring));
+        h.damping = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "damping", h.damping));
+        h.maxDegrees = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "maxAngle", h.maxDegrees));
+        h.loopBelowTop = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "loopBelowTop", h.loopBelowTop));
+        h.out = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "out", h.out));
+        h.tiltOut = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "tiltOut", h.tiltOut));
+        m_mannequin->setHolster(h);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("player", "stow", [this](lua_State* L) {
         if (m_mannequin) m_mannequin->stow(lua_toboolean(L, 1) != 0);
         return 0;
@@ -555,6 +804,14 @@ void PlayerModule::registerLua() {
     });
     // player.body() -> the mannequin's model instance (models.*, combat.body: its hurt boxes), or nil.
     // player.heldItem() -> the held item's model instance (combat.wield {placed = true}: its blade), or nil. Task 175b.
+    // player.bone(name) -> pos | nil: where a bone of the player's body is drawn (world), e.g. "hand_r", "lowerarm_l",
+    // "middle_01_r": tests measure the arms and fingers against the body (Kees 2026-11-30, the carry's flailing arms).
+    vm.registerFunction("player", "bone", [this](lua_State* L) {
+        const std::optional<glm::vec3> at = bonePosition(luaL_checkstring(L, 1));
+        if (at) khy::ScriptVM::pushVec3(L, *at);
+        else lua_pushnil(L);
+        return 1;
+    });
     vm.registerFunction("player", "body", [this](lua_State* L) {
         if (m_mannequin && m_mannequin->instance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->instance()));
         else lua_pushnil(L);
@@ -575,6 +832,46 @@ void PlayerModule::registerLua() {
         }
         holdAdjust(m);
         return 0;
+    });
+    // player.pin({pos, point, forward, up, seconds}) | player.pin(nil [, seconds]): Kees 2026-11-29 (the crowbar wedged
+    // in a joint, "socketed grips so the hands stay stuck to it"): the two-handed tool held still with its own point
+    // `point` (item space, m) at `pos`, its +Z along `forward` and its +Y toward `up` (as models.aim), eased in over
+    // `seconds` (0.25); both hands stay on its grips. nil lets it go back to the hold. player.pinned() -> true once in.
+    // One-handed: the hand on its grip; past `reach` m (0.5) from the shoulder the body bows in, at most `bow` degrees (40);
+    // `reverse` = true turns the hand 180 degrees round the handle (the back of a hammer: the claw on a nail).
+    vm.registerFunction("player", "pin", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        if (!lua_istable(L, 1)) {
+            m_mannequin->pinItem(std::nullopt, static_cast<float>(luaL_optnumber(L, 2, 0.25)));
+            return 0;
+        }
+        const glm::vec3 pos = khy::ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(NAN));
+        const glm::vec3 point = khy::ScriptVM::fieldVec3(L, 1, "point", glm::vec3(0.0f));
+        glm::vec3 fwd = khy::ScriptVM::fieldVec3(L, 1, "forward", glm::vec3(0.0f, 0.0f, 1.0f));
+        const glm::vec3 up = khy::ScriptVM::fieldVec3(L, 1, "up", glm::vec3(0.0f, 1.0f, 0.0f));
+        const float seconds = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "seconds", 0.25));
+        if (!std::isfinite(pos.x + pos.y + pos.z) || !std::isfinite(point.x + point.y + point.z) || glm::length(fwd) < 1e-5f || !std::isfinite(seconds))
+            return luaL_error(L, "player.pin: pos (Vec), forward (not zero), point and seconds must be numbers");
+        fwd = glm::normalize(fwd);
+        glm::vec3 x = glm::cross(up, fwd);
+        if (glm::length(x) < 1e-5f) x = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), fwd);
+        if (glm::length(x) < 1e-5f) x = glm::vec3(1.0f, 0.0f, 0.0f);
+        x = glm::normalize(x);
+        const glm::vec3 y = glm::cross(fwd, x);
+        glm::mat4 m(1.0f);
+        m[0] = glm::vec4(x, 0.0f);
+        m[1] = glm::vec4(y, 0.0f);
+        m[2] = glm::vec4(fwd, 0.0f);
+        m[3] = glm::vec4(pos - glm::mat3(m) * point, 1.0f);
+        const float reach = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "reach", 0.5));
+        const float bow = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "bow", 40.0));
+        m_mannequin->pinItem(m, seconds, std::isfinite(reach) ? reach : 0.5f, std::isfinite(bow) ? bow : 40.0f, pos,
+                               khy::ScriptVM::fieldBool(L, 1, "reverse", false));
+        return 0;
+    });
+    vm.registerFunction("player", "pinned", [this](lua_State* L) {
+        lua_pushboolean(L, m_mannequin && m_mannequin->itemPinned());
+        return 1;
     });
     vm.registerFunction("player", "heldItem", [this](lua_State* L) {
         if (m_mannequin && m_mannequin->heldInstance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->heldInstance()));
@@ -610,7 +907,8 @@ void PlayerModule::registerLua() {
         m_onHeldSource = scripts->vm().currentSource();
         return 0;
     });
-    // player.steer(dir [, {slow = true} | {fast = true}]): walks (or sprints) that way while the stick is idle; player.steer(nil) stops.
+    // player.steer(dir [, {slow = true} or {fast = true}]): walks (or sprints, fast) him that way while the stick is idle;
+    // player.steer(nil) stops.
     vm.registerFunction("player", "steer", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             steer(std::nullopt);
@@ -618,26 +916,48 @@ void PlayerModule::registerLua() {
         }
         const glm::vec3 dir = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z)) return luaL_error(L, "player.steer: dir must be a Vec");
-        bool slow = false;
+        bool slow = false, fast = false;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "slow");
             slow = lua_toboolean(L, -1);
             lua_pop(L, 1);
-            m_steerFast = khy::ScriptVM::fieldBool(L, 2, "fast", false);
-        } else {
-            m_steerFast = false;
+            lua_getfield(L, 2, "fast");
+            fast = lua_toboolean(L, -1);
+            lua_pop(L, 1);
         }
-        steer(dir, slow);
+        steer(dir, slow, fast);
         return 0;
     });
     // player.push(velocity): a shove on top of the walk (m/s, horizontal; fades in about a quarter second), facing
-    // kept: the wall slap's bounce back. This game has its own player module, so it needs its own (BUILD's PC check:
-    // without it player 1 jumped back in one frame, the script's fallback).
+    // kept: a bounce back off a wall (Chaos Buddies' wall slap), a knock.
     vm.registerFunction("player", "push", [this](lua_State* L) {
         const glm::vec3 v = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(v.x) || !std::isfinite(v.z)) return luaL_error(L, "player.push: velocity must be a Vec");
         if (m_loco) m_loco->push(v);
         return 0;
+    });
+    // player.stand(feet, facing [, {seconds = 1.5}]): walks him to `feet` (a few slow steps) and turns him on the spot
+    // to face `facing`; player.stand(nil) lets go. player.standing() -> nil | "walking" | "turning" | "there".
+    vm.registerFunction("player", "stand", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            m_walkUp.reset();
+            return 0;
+        }
+        WalkUp w;
+        w.feet = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
+        glm::vec3 f = khy::ScriptVM::toVec3(L, 2, glm::vec3(0.0f, 0.0f, -1.0f));
+        f.y = 0.0f;
+        if (!std::isfinite(w.feet.x) || !std::isfinite(w.feet.z) || glm::dot(f, f) < 1e-6f || !std::isfinite(f.x) || !std::isfinite(f.z))
+            return luaL_error(L, "player.stand: feet and a flat facing Vec");
+        w.facing = glm::normalize(f);
+        w.walkLeft = lua_istable(L, 3) ? std::max(0.1f, khy::ScriptVM::fieldNumber(L, 3, "seconds", 1.5f)) : 1.5f;
+        m_walkUp = w;
+        return 0;
+    });
+    vm.registerFunction("player", "standing", [this](lua_State* L) {
+        if (!m_walkUp) return 0;
+        lua_pushstring(L, m_walkUp->there ? "there" : (m_walkUp->arrived ? "turning" : "walking"));
+        return 1;
     });
     // player.jump(): jumps (or vaults or climbs, whatever the way ahead offers) as the jump button does (task 122d's tour).
     vm.registerFunction("player", "jump", [this](lua_State* L) {
@@ -647,8 +967,21 @@ void PlayerModule::registerLua() {
         m_jumpHoldLeft = lua_istable(L, 1) ? std::max(0.0f, khy::ScriptVM::fieldNumber(L, 1, "hold", 0.0f)) : 0.0f;
         return 0;
     });
+    // player.captureMouse([on]) -> was it captured: on = the mouse turns the camera (the cursor hidden),
+    // off = a free cursor for clicking a panel (the shop, M7). A click in the view takes it back as usual.
+    vm.registerFunction("player", "captureMouse", [this](lua_State* L) {
+        const bool was = m_captured;
+        if (!lua_isnone(L, 1)) setCaptured(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, was);
+        return 1;
+    });
     // player.crouch(on): crouch (true) or stand where there is room (false), as the crouch button toggles it.
+    // player.crouch() alone -> whether the crouch is on (what one press of the button switches).
     vm.registerFunction("player", "crouch", [this](lua_State* L) {
+        if (lua_isnone(L, 1)) {
+            lua_pushboolean(L, m_crouchToggle);
+            return 1;
+        }
         m_crouchToggle = lua_toboolean(L, 1);
         return 0;
     });
@@ -682,8 +1015,14 @@ void PlayerModule::registerLua() {
         }
         return 0;
     });
+    // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's
+    // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now.
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
-        if (lua_gettop(L) >= 1) m_speedScale = std::clamp(float(luaL_checknumber(L, 1)), 0.1f, 1.0f);
+        if (lua_gettop(L) >= 1) {
+            const float k = static_cast<float>(luaL_checknumber(L, 1));
+            if (!std::isfinite(k) || k <= 0.0f) return luaL_error(L, "player.speedScale: needs a number above 0");
+            setSpeedScale(k);
+        }
         lua_pushnumber(L, lua_Number(m_speedScale));
         return 1;
     });
@@ -724,32 +1063,7 @@ void PlayerModule::registerLua() {
     registerGesturesLua();
 }
 
-// The aimed swing: the engine's stance (khy::twoHandStance, shared with Kreative Destruction), walked or stepped to.
-bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk) {
-    if (!m_mannequin || !m_loco || !m_rigid) return false;
-    const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
-    // The stance and the body-space target are the engine's (khy/TwoHandBody.h twoHandStance), shared with
-    // every game. Square to the way the face looks (D-51). Tried (2026-11-24): turning up to 40 degrees to
-    // walk less put the wind-up's head through the swinger's own head (the swing plane tilts with the turn).
-    const khy::TwoHandStance st = khy::twoHandStance(m_mannequin->twoHandSwing(), feet, m_loco->facing(), target, face,
-                                                     m_mannequin->twoHandLength(), m_mannequin->twoHandFaceOffset());
-    const float d = st.distance;
-    khy::log::get("Player")->info("aimed swing: the stance {:.2f} m from the feet ({})", d,
-                                  walk && d > 0.5f && d < 3.0f ? "walks there first" : d > 0.2f ? "steps in the wind-up" : "stays");
-    glm::vec3 faceUse = face;
-    if (!(std::isfinite(faceUse.x) && glm::dot(faceUse, faceUse) > 1e-6f)) faceUse = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
-    faceUse = glm::normalize(faceUse);
-    if (walk && d > 0.5f && d < 3.0f) {
-        if (!m_mannequin->twoHands()) return false;
-        m_stance = SwingStance{ st.facing, st.stand, 0.0f, PendingSwing{ seconds, hitAt, target, faceUse, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f }, target };
-        return true;
-    }
-    const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, st.targetBody, st.faceBody);
-    if (ok) m_stance = SwingStance{ st.facing, st.stepTo, std::max(0.1f, hitAt * 0.6f), std::nullopt, target };
-    return ok;
-}
-
-void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
+void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow, bool fast) {
     if (dir) {
         dir->y = 0.0f;
         const float len = glm::length(*dir);
@@ -757,6 +1071,7 @@ void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
     }
     m_steer = dir;
     m_steerSlow = slow;
+    m_steerFast = fast && !slow;
 }
 
 glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().characterPosition(m_player) : spawn; }
@@ -795,16 +1110,52 @@ const char* PlayerModule::slideState() const {
     return m_slideJumpAir ? "slidejump" : nullptr;
 }
 
+std::optional<glm::vec3> PlayerModule::bonePosition(const std::string& want) const {
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
+    const auto inst = m_mannequin ? m_mannequin->instance() : 0;
+    const khy::ModelData* d = models && inst ? models->model(models->instanceModel(inst)) : nullptr;
+    int bone = d ? d->findBone(want) : -1;
+    if (d && bone < 0) { // the rig's own names (mixamorig:RightHand...) by their canonical name (hand_r)
+        const std::string canonical = khy::canonicalBoneName(want);
+        for (size_t b = 0; b < d->bones.size() && bone < 0; ++b)
+            if (khy::canonicalBoneName(d->bones[b].name) == canonical) bone = int(b);
+    }
+    if (bone < 0) return std::nullopt;
+    const std::vector<glm::mat4> world = models->boneWorld(inst);
+    if (size_t(bone) >= world.size()) return std::nullopt;
+    return glm::vec3(models->transform(inst) * world[size_t(bone)][3]); // boneWorld is in the model's space
+}
+
+glm::vec3 PlayerModule::carryFace(int side) const {
+    return m_mannequin ? m_mannequin->carryFace(side) : glm::vec3(0.0f);
+}
+
+void PlayerModule::carryHands(int n) {
+    if (m_mannequin) m_mannequin->carryHands(n);
+}
+
+void PlayerModule::carryRegrip() {
+    if (m_mannequin) m_mannequin->carryRegrip();
+}
+
+void PlayerModule::carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half, float kg) {
+    if (m_mannequin) m_mannequin->carryBox(box, half, kg);
+}
+
+bool PlayerModule::carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides, glm::vec3* palmOut) const {
+    return m_mannequin && m_mannequin->carryContact(box, slotInBox, palm, slides, palmOut);
+}
+
+void PlayerModule::carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox) {
+    if (m_mannequin) m_mannequin->carrySurfaceMiss(side, miss, faceOutInBox);
+}
+
+void PlayerModule::carryHulls(std::vector<khy::GripSurface::Hull> boxLocal) {
+    if (m_mannequin) m_mannequin->carryHulls(std::move(boxLocal));
+}
+
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
 
-namespace {
-// The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
-// that height, from the model's own vertices (khy/ModelShape.h): a torch's box middle can be off its
-// stick (task 133h, a flame beside the torch), and a piece lying on its side in its file is held by
-// its long side, head up (task 133j: TorchStick_01 showed nothing in the hand).
-
-
-} // namespace
 
 khy::ModelModule::ModelId PlayerModule::carriedModel(khy::ModelModule::ModelId model) {
     // Task 133k: a wall piece is carried without its wall plate and bracket (khy::modelHeldTrim):
@@ -862,13 +1213,9 @@ bool PlayerModule::hold(khy::ModelModule::ModelId model, float grip, float radiu
     // shape, the palm on a blade's flat side so the edge leads.
     const glm::mat4 gripFrame = m_grabFrame ? *m_grabFrame : khy::bladeFacedGrip(*d, shape.grip);
     m_grabFrame.reset();
-    m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame);
-    // The editor's grip choices (the Inspector's hand: power, pinch or trigger, and its grip blocks) for
-    // this thing's interactions entry: the fingers close as set there (engine b41, khy::applyInteractionGrip).
-    if (auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr) {
-        if (const khy::interact::Entry* e = scripts->interactionsOfModel(model)) m_mannequin->applyEditorGrip(*e);
-        m_mannequin->followInteraction([scripts, model] { return scripts->interactionsOfModel(model); });
-    }
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
+    m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame, scripts ? scripts->interactionsOfModel(model) : nullptr);
+    if (scripts) m_mannequin->followInteraction([scripts, model] { return scripts->interactionsOfModel(model); });
     return true;
 }
 
@@ -900,8 +1247,11 @@ void PlayerModule::playStarted() {
 // it go.
 void PlayerModule::onInput(const khy::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
-    if (e.type == khy::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_mouseFreed && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left)
+    if (e.type == khy::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_mouseFreed && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left) {
         setCaptured(true);
+        m_grabClick = true;
+    }
+    if (e.type == khy::EventType::MouseUp && e.button == khy::MouseButton::Left) m_grabClick = false;
     if (e.type == khy::EventType::KeyDown && !e.repeat && e.key == khy::Key::Escape) setCaptured(false);
 }
 
@@ -1029,7 +1379,8 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // Move relative to where the camera looks. What "jump" turns into
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's
     // call, from what it sees in front of the character.
-    const glm::vec2 move = in.axis2("move");
+    const glm::vec2 move = m_controlsTaken ? glm::vec2(0.0f) : in.axis2("move");
+    if (m_controlsTaken) m_jumpQueued = false;
     khy::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
@@ -1041,7 +1392,6 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (m_steer && glm::length(move) < 0.1f && glm::length(*m_steer) > 1e-3f) {
         li.move = *m_steer;
         li.slow = li.slow || m_steerSlow;
-        li.fast = li.fast || m_steerFast;
         if (m_sinceLook > m_steerCameraWait) {
             const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
             const float diff = std::remainder(want - m_rig.yaw, 360.0f);
@@ -1070,18 +1420,25 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         const float base = li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed;
         const bool down = m_mannequin->stairsDown();
         const float pace = li.fast ? (down ? kStairSprintDown : kStairSprint) : li.slow ? (down ? kStairWalkDown : kStairWalk) : (down ? kStairRunDown : kStairRun);
-        if (base > pace) li.move *= pace / base;
+        // Fluidity (Kees 2026-11-24): no speed lost on stairs. The gait skips treads at speed, so the pace is the legs' limit
+        // (StairGait::speedLimit: two treads a step up, a tread a step down at a person's quickest cadence), not a fixed slow pace;
+        // the fixed paces stay as the fallback when the gait has not said yet.
+        const float legs = m_mannequin->stairSpeedLimit();
+        const float cap = legs > 0.0f ? legs : pace;
+        if (base > cap) li.move *= cap / base;
     }
-    // Chaos Buddies: carrying crates slows the player (player.speedScale, data/crates.json carry_speed);
-    // no sprinting with a crate.
-    // Carrying (Chaos Buddies): every gait a share slower; you can still run and sprint.
-    // (Scaling the stick instead read as a slow walk: 1 m/s on the PC, batch 25.)
-    {
+    // player.speedScale (Chaos Buddies' crates, Kreative Destruction's speed stat): every gait a share slower or faster, applied
+    // when the scale changes, so the walk's own settings changed meanwhile are not undone. (Scaling the stick instead read
+    // as a slow walk: 1 m/s on the PC, CB batch 25.)
+    if (m_speedScale != m_appliedScale) {
         khy::Locomotion::Settings& ls = m_loco->settings();
-        if (!m_baseSpeeds) m_baseSpeeds = glm::vec3(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed);
+        if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed, ls.crouchSpeed);
         ls.walkSpeed = m_baseSpeeds->x * m_speedScale;
         ls.runSpeed = m_baseSpeeds->y * m_speedScale;
         ls.sprintSpeed = m_baseSpeeds->z * m_speedScale;
+        ls.crouchSpeed = m_baseSpeeds->w * m_speedScale;
+        m_appliedScale = m_speedScale;
+        if (m_speedScale == 1.0f) m_baseSpeeds.reset(); // as made again: later changes are the new base
     }
     // Knocked out (Chaos Buddies, setDown): no walking, jumping or climbing until the script lets go.
     if (m_down) {
@@ -1102,26 +1459,69 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         // each change of its held state counts as one press.
         if (const bool c = in.held("crouch"); c != m_crouchHeld) {
             m_crouchHeld = c;
-            m_crouchToggle = !m_crouchToggle;
+            // carrying on a pad, B is a grip (crouchKeyBlocked); the keyboard's C still crouches
+            const bool padBlocked = m_crouchKeyBlocked && m_input->promptStyle(inputPlayer) != khy::PromptStyle::Keyboard;
+            if (!padBlocked) m_crouchToggle = !m_crouchToggle;
         }
         updatePosture(li, dt);
     }
-    if (m_rig.mode == khy::CameraRig::Mode::FirstPerson && !m_stance && m_fpTurnBack <= 0.0f) m_loco->setFacing(m_rig.forward());
-    // The aimed swing: walk up to the stance (then swing), or step there in the wind-up; faced its way.
-    if (m_stance && m_stance->pending) {
+    // In first person the body faces the view, except during an aimed swing (its stance faces the wall);
+    // after one it turns back to the view at most 240 degrees a second, not in one frame (D-51 (i)).
+    if (m_stance) m_fpTurnBack = 0.6f;
+    else if (m_rig.mode == khy::CameraRig::Mode::FirstPerson) {
+        glm::vec3 want = m_rig.forward();
+        want.y = 0.0f;
+        glm::vec3 now = m_loco->facing();
+        now.y = 0.0f;
+        if (m_fpTurnBack > 0.0f && glm::dot(want, want) > 1e-6f && glm::dot(now, now) > 1e-6f) {
+            m_fpTurnBack -= dt;
+            want = glm::normalize(want);
+            now = glm::normalize(now);
+            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
+            const float stepMax = glm::radians(240.0f) * dt;
+            m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
+        } else {
+            m_loco->setFacing(m_rig.forward());
+        }
+    } else if (m_faceCamera && !m_stance) {
+        const glm::vec3 f(m_rig.forward().x, 0.0f, m_rig.forward().z);
+        if (glm::length(f) > 1e-3f) m_loco->setFacing(glm::normalize(f));
+    }
+    m_faceCamera = false; // the game says so again next frame while it should
+    if (m_autoWalk) {
+        li.move = glm::vec3(m_autoMove.x, 0.0f, m_autoMove.z);
+        li.fast = false;
+        li.slow = true;
+        li.goUp = false;
+    }
+    // D-46: an aimed swing: the feet step to the stance in the wind-up, the body faces its way until the swing ends.
+    if (m_stance && m_stance->pending) { // D-51: walking up to the stance; the swing starts on arriving
         glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
         to.y = 0.0f;
         const float d = glm::length(to);
         m_stance->pending->walkLeft -= dt;
-        if ((d < 0.08f && m_loco->groundSpeed() < 0.25f) || m_stance->pending->walkLeft <= 0.0f || !(m_mannequin && m_mannequin->twoHands())) {
+        // Arrived and stopped (the verifier: starting the wind-up while still slowing put the centre of mass 12 cm off the feet).
+        // Then, both feet down, the body turns to the stance on the spot (its feet stepping round as a standing turn does), and
+        // the swing starts once it faces the stance with both feet down again. b59 film: the walk-up went diagonally and the
+        // body turned 45 degrees to the wall in the last frames of the walk, a foot still in the air; it came down half a metre
+        // out and forward, up on the hut's slab lip, and the hips sank 14 cm into a squat for the whole swing.
+        const bool settled = !m_mannequin || m_mannequin->feetSettled();
+        if (d < 0.08f && m_loco->groundSpeed() < 0.25f && settled) m_stance->pending->arrived = true;
+        glm::vec3 faceNow = m_loco->facing();
+        faceNow.y = 0.0f;
+        const bool square = glm::dot(faceNow, faceNow) < 1e-6f || glm::dot(glm::normalize(faceNow), m_stance->facing) > std::cos(glm::radians(8.0f));
+        if ((m_stance->pending->arrived && square && settled) || m_stance->pending->walkLeft <= 0.0f || !(m_mannequin && m_mannequin->twoHands())) {
             const PendingSwing p = *m_stance->pending;
             m_stance.reset();
             li.move = glm::vec3(0.0f);
             aimedSwing(p.seconds, p.hitAt, p.target, p.face, false);
+        } else if (m_stance->pending->arrived) {
+            li.move = glm::vec3(0.0f); // turning on the spot
         } else {
-            li.move = to / d * std::min(1.0f, d / 0.35f);
+            li.move = to / d * std::min(1.0f, d / 0.35f); // a walk, easing to a stop on the spot
             li.slow = true;
             li.fast = false;
+            li.goUp = li.upHeld = false;
         }
     } else if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
     if (m_stance && !m_stance->pending) {
@@ -1129,54 +1529,44 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         to.y = 0.0f;
         const float d = glm::length(to);
         li.move = glm::vec3(0.0f);
-        if (m_stance->stepLeft > 0.0f && d > 0.03f)
-            li.move = to / d * std::min(1.0f, (d / m_stance->stepLeft) / m_loco->settings().walkSpeed);
+        if (m_stance->stepLeft > 0.0f && d > 0.03f) {
+            // D-51 (the motion verifier: both feet up for 13 frames as the stance stepped in at a run's
+            // pace): a walking step, the feet down in turn.
+            const float speed = d / m_stance->stepLeft; // m/s to get there in time
+            li.move = to / d * std::min(1.0f, speed / m_loco->settings().walkSpeed);
+        }
         m_stance->stepLeft -= dt;
         li.fast = false;
         li.slow = true;
+        li.goUp = li.upHeld = false;
     }
-    if (m_stance) { // turned to the stance at most 240 degrees a second
-        glm::vec3 now = m_loco->facing();
-        now.y = 0.0f;
-        const glm::vec3 want = m_stance->facing;
-        if (glm::dot(now, now) > 1e-6f) {
-            now = glm::normalize(now);
-            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
-            const float stepMax = glm::radians(240.0f) * dt;
-            m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
+    if (m_walkUp && !m_stance) { // player.stand: walk up, then turn on the spot (eased: at most 240 deg/s)
+        glm::vec3 to = m_walkUp->feet - world.characterPosition(m_player);
+        to.y = 0.0f;
+        const float d = glm::length(to);
+        m_walkUp->walkLeft -= dt;
+        const bool settled = !m_mannequin || m_mannequin->feetSettled();
+        if (!m_walkUp->arrived && ((d < 0.08f && m_loco->groundSpeed() < 0.25f && settled) || m_walkUp->walkLeft <= 0.0f))
+            m_walkUp->arrived = true;
+        if (!m_walkUp->arrived) {
+            li.move = to / std::max(d, 1e-3f) * std::min(1.0f, d / 0.35f);
+            li.slow = true;
+            li.fast = false;
+            li.goUp = li.upHeld = false;
         } else {
-            m_loco->setFacing(want);
-        }
-        // TASKS 1.52 (KD D-51 (i)): the stance stands beside the aimed point, so in first person the view
-        // would turn with the body and the hit land out of sight: the eyes stay on the aimed point, at most
-        // 240 degrees a second.
-        if (m_rig.mode == khy::CameraRig::Mode::FirstPerson && m_rig.eyePoint) {
-            const glm::vec3 look = m_stance->target - *m_rig.eyePoint;
-            if (glm::dot(look, look) > 0.01f) {
-                const glm::vec3 dir = glm::normalize(look);
-                const float wantYaw = glm::degrees(std::atan2(dir.x, -dir.z));
-                const float wantPitch = glm::degrees(std::asin(std::clamp(dir.y, -1.0f, 1.0f)));
-                const float stepMax = 240.0f * dt;
-                m_rig.yaw += std::clamp(std::remainder(wantYaw - m_rig.yaw, 360.0f), -stepMax, stepMax);
-                m_rig.pitch = std::clamp(m_rig.pitch + std::clamp(wantPitch - m_rig.pitch, -stepMax, stepMax), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
-            }
-        }
-        m_fpTurnBack = 0.6f;
-    } else if (m_rig.mode == khy::CameraRig::Mode::FirstPerson && m_fpTurnBack > 0.0f) {
-        // after the swing the body turns back to the view at most 240 degrees a second, not in one frame
-        m_fpTurnBack -= dt;
-        glm::vec3 want = m_rig.forward(), now = m_loco->facing();
-        want.y = now.y = 0.0f;
-        if (glm::dot(want, want) > 1e-6f && glm::dot(now, now) > 1e-6f) {
-            want = glm::normalize(want);
-            now = glm::normalize(now);
-            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
-            const float stepMax = glm::radians(240.0f) * dt;
-            m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
+            li.move = glm::vec3(0.0f);
+            glm::vec3 now = m_loco->facing();
+            now.y = 0.0f;
+            if (glm::dot(now, now) > 1e-6f) {
+                now = glm::normalize(now);
+                const float angle = std::atan2(glm::dot(glm::cross(now, m_walkUp->facing), glm::vec3(0, 1, 0)), glm::dot(now, m_walkUp->facing));
+                const float stepMax = glm::radians(240.0f) * dt;
+                if (std::abs(angle) > glm::radians(3.0f)) m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
+                else m_walkUp->there = settled;
+            } else m_walkUp->there = true;
         }
     }
-    if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == khy::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed); // the two-handed hold for the pace
-    g_updateTiming.mark(0);
+    const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
     if (m_ride.riding()) {
         auto* scripts = m_app->getModule<khy::ScriptModule>();
@@ -1187,6 +1577,10 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         else world.teleportCharacter(m_player, seatFeet);
     }
     if (!m_ride.riding()) m_loco->update(li, dt);
+    if (m_autoWalk) { // after the update: it would turn to where it walks
+        if (glm::length(glm::vec2(m_autoFace.x, m_autoFace.z)) > 1e-3f) m_loco->setFacing(m_autoFace);
+        m_autoWalk = false;
+    }
     g_updateTiming.mark(1);
     if (m_loco->slideJumped()) m_slideJumpAir = true;
     else if (m_loco->state() != khy::Locomotion::State::Air) m_slideJumpAir = false;
@@ -1205,6 +1599,58 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             m_loco->setFacing(m_strikeFaceNow);
         }
     }
+    if (m_mannequin) m_mannequin->setCarryGuard(!m_stance); // B9: no lift while walking up to swing
+    if (m_mannequin) m_mannequin->setSwingStance(m_stance.has_value());
+    if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == khy::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed);
+    if (!m_stance) m_stanceTurn = 0.0f;
+    if (m_stance) {
+        // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
+        // degrees off): the body turns to the stance, not in one frame.
+        // B23 (the motion verifier: hands at 320 m/s^2 in the first frames of every swing): the walk up to the stance
+        // turned the body 48 degrees in 4 frames, and a turn at a constant 240 degrees a second starts and stops in
+        // one frame; the hands, held still in front of the chest, were flung round with it. So the turn, walking up
+        // and on the spot, speeds up and slows down: at most 240 degrees a second, and 2400 degrees a second
+        // squared (the hands, 0.35 m out, then accelerate at about 15 m/s^2).
+        glm::vec3 now = faceBefore;
+        now.y = 0.0f;
+        glm::vec3 want = m_stance->facing;
+        if (m_stance->pending && !m_stance->pending->arrived) { // walking up: the walk's own way
+            want = m_loco->facing();
+            want.y = 0.0f;
+        }
+        if (glm::dot(now, now) > 1e-6f && glm::dot(want, want) > 1e-6f) {
+            now = glm::normalize(now);
+            want = glm::normalize(want);
+            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
+            const float maxRate = glm::radians(240.0f), maxAccel = glm::radians(2400.0f);
+            const float stopRate = std::copysign(std::sqrt(2.0f * maxAccel * std::abs(angle)), angle); // still able to stop on it
+            const float aim = std::clamp(stopRate, -maxRate, maxRate);
+            m_stanceTurn += std::clamp(aim - m_stanceTurn, -maxAccel * dt, maxAccel * dt);
+            float turn = m_stanceTurn * dt;
+            if (std::abs(turn) >= std::abs(angle) && turn * angle >= 0.0f) { // there this frame
+                turn = angle;
+                m_stanceTurn = 0.0f;
+            }
+            m_loco->setFacing(glm::angleAxis(turn, glm::vec3(0, 1, 0)) * now);
+        } else if (glm::dot(want, want) > 1e-6f) {
+            m_loco->setFacing(glm::normalize(want));
+        }
+        // D-51 (i): the swing comes from the top hand's side, so the stance stands beside the aimed point
+        // (0.5 m to its left at a wall): in first person the view would turn with the body and the hit land
+        // far right of the crosshair, out of sight. The eyes stay on the aimed point instead, turning at
+        // most 240 degrees a second.
+        if (m_rig.mode == khy::CameraRig::Mode::FirstPerson && m_rig.eyePoint) {
+            const glm::vec3 look = m_stance->target - *m_rig.eyePoint;
+            if (glm::dot(look, look) > 0.01f) {
+                const glm::vec3 dir = glm::normalize(look);
+                const float wantYaw = glm::degrees(std::atan2(dir.x, -dir.z));
+                const float wantPitch = glm::degrees(std::asin(std::clamp(dir.y, -1.0f, 1.0f)));
+                const float stepMax = 240.0f * dt;
+                m_rig.yaw += std::clamp(std::remainder(wantYaw - m_rig.yaw, 360.0f), -stepMax, stepMax);
+                m_rig.pitch = std::clamp(m_rig.pitch + std::clamp(wantPitch - m_rig.pitch, -stepMax, stepMax), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
+            }
+        }
+    }
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
@@ -1216,14 +1662,30 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // round you (cutout below). The ray is only used if a game turns avoidWalls on.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
-    m_rig.settings.seeThrough = g_seeThrough.on; // the game's see-through, the same for every player (player.seeThrough)
-    m_rig.settings.cutoutScreenShare = g_seeThrough.share;
-    m_rig.settings.seeThroughLayers = g_seeThrough.layers;
-    m_rig.settings.cutoutOutside = g_seeThrough.outside;
+    if (g_seeThrough.set) { // the game's see-through, the same for every player (player.seeThrough); else the rig's own settings
+        m_rig.settings.seeThrough = g_seeThrough.on;
+        m_rig.settings.cutoutScreenShare = g_seeThrough.share;
+        m_rig.settings.seeThroughLayers = g_seeThrough.layers;
+        m_rig.settings.cutoutOutside = g_seeThrough.outside;
+    }
+    // Recoil (kick()): most of it comes back over about 0.2 s, so fast shots climb a little.
+    if (std::fabs(m_kickBack) > 1e-4f) {
+        const float back = m_kickBack * std::min(1.0f, dt * 9.0f);
+        m_rig.addLook(0.0f, -back);
+        m_kickBack -= back;
+    }
+    // Aiming (aimZoom): the view narrows and the camera comes closer, for this frame's camera only.
+    if (aimZoom) m_aimBlend = std::clamp(m_aimBlend + (in.held("aim") && !m_controlsTaken ? 1.0f : -1.0f) * dt * 8.0f, 0.0f, 1.0f);
+    const float fov = m_rig.settings.fovDegrees, arm = m_rig.settings.armLength;
+    m_rig.settings.fovDegrees = fov - 22.0f * m_aimBlend;
+    m_rig.settings.armLength = arm - 1.6f * m_aimBlend;
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m == khy::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
+    m_rig.settings.fovDegrees = fov;
+    m_rig.settings.armLength = arm;
+    sideAndShake(drawFeet, dt);
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     // A friend's body online (Online.cpp: inputPlayer 99, no screen of its own) cuts nothing away.
     if (inputPlayer < int(m_app->lighting().cutouts.size())) {
@@ -1235,7 +1697,13 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
-    if (m_mannequin && !m_down) m_mannequin->update(*m_loco, world, m_player, drawFeet, !m_ride.riding(), dt); // seated: the copy shows
+    const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows
+    if (m_mannequin && !m_down) {
+        // Where the player means to go (the stick times the pace asked for): the stair gait's steps lead with it.
+        const khy::Locomotion::Settings& ls = m_loco->settings();
+        m_mannequin->setIntent(li.move * (li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed));
+        m_mannequin->update(*m_loco, world, m_player, drawFeet, shown, dt);
+    }
     g_updateTiming.mark(3);
     updateSkin();
     playSteps(dt);
@@ -1260,6 +1728,46 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     g_updateTiming.mark(4);
     g_updateTiming.end();
 }
+
+// sideView() and shake(), over the rig's camera.
+void PlayerModule::sideAndShake(const glm::vec3& drawFeet, float dt) {
+    khy::Camera& cam = inputPlayer == 0 ? m_app->camera() : m_ownCamera;
+    const bool want = m_sideWanted && !firstPerson();
+    m_sideWanted = false;
+    const float before = m_side;
+    m_side = std::clamp(m_side + (want ? dt : -dt) * 3.5f, 0.0f, 1.0f);
+    if (m_side > 0.0f) {
+        const glm::vec3 f = m_loco->facing();
+        glm::vec3 face(f.x, 0.0f, f.z);
+        face = glm::length(face) > 1e-4f ? glm::normalize(face) : glm::vec3(0.0f, 0.0f, -1.0f);
+        const glm::vec3 right = glm::normalize(glm::cross(face, glm::vec3(0.0f, 1.0f, 0.0f)));
+        if (before <= 0.0f) m_sideSign = glm::dot(cam.position - drawFeet, right) < 0.0f ? -1.0f : 1.0f;
+        const float s = m_side * m_side * (3.0f - 2.0f * m_side); // smoothstep
+        const glm::vec3 eye = m_sideFocus + glm::vec3(0.0f, m_sideLift, 0.0f);
+        glm::vec3 out = (right * (m_sideSign * 2.4f) + face * 1.0f + glm::vec3(0.0f, 1.2f, 0.0f)) * m_sideDistance;
+        const float len = glm::length(out);
+        const auto hit = m_rigid->world().raycast(eye, out / len, len);
+        if (hit.hit) out *= std::max(0.25f, (hit.distance - 0.2f) / len);
+        cam.position = glm::mix(cam.position, eye + out, s);
+        cam.target = glm::mix(cam.target, eye, s);
+    }
+    if (m_shake > 1e-4f) { // a random nudge each frame, dying away in about 0.5 s
+        auto r = [this] {
+            m_shakeSeed ^= m_shakeSeed << 13;
+            m_shakeSeed ^= m_shakeSeed >> 17;
+            m_shakeSeed ^= m_shakeSeed << 5;
+            return float(m_shakeSeed >> 8) / 16777216.0f * 2.0f - 1.0f;
+        };
+        const glm::vec3 nudge(r() * m_shake, r() * m_shake, r() * m_shake);
+        cam.position += nudge;
+        cam.target += nudge * 0.5f;
+        m_shake *= std::exp(-dt * 6.0f);
+    }
+}
+
+glm::vec3 PlayerModule::feet() const { return m_loco ? m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha()) : spawn; }
+bool PlayerModule::moving() const { return groundSpeed() > 0.4f; }
+float PlayerModule::groundSpeed() const { return m_loco ? m_loco->groundSpeed() : 0.0f; }
 
 void PlayerModule::stopRiding() {
     if (!m_ride.riding()) return;
@@ -1364,9 +1872,10 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
         if (m_fpOn) models->setPoseModifier(m_fpOn, nullptr);
         m_fpOn = drawn;
         const khy::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
-        // the neck and collar fold away with the head, so a steep look down sees past the chest (Kees
-        // 2026-11-24). The engine's defaults hold the eye curve (229b: shared with Kreative Destruction).
+        // The neck and collar fold away with the head, so the eyes sit nearer the head joint and a steep
+        // look down sees past the chest to the legs and feet (FirstPersonBody::Settings::foldNeck; Kees B3).
         m_fp.settings.foldNeck = true;
+        if (tuneFirstPerson) tuneFirstPerson(m_fp.settings); // a game's own eyes (Kreative Destruction: further forward)
         const bool found = m_fp.attach(drawnRig);
         khy::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
                                       skinned ? "skin" : "mannequin");
@@ -1488,6 +1997,7 @@ void PlayerModule::registerGesturesLua() {
     // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
     // `outside` (0..1, 0.5 to start with): how see-through the rest of the wall in the way is, outside the circle.
     vm.registerFunction("player", "seeThrough", [](lua_State* L) {
+        g_seeThrough.set = true;
         if (lua_isboolean(L, 1)) g_seeThrough.on = lua_toboolean(L, 1) != 0;
         if (lua_isnumber(L, 2)) g_seeThrough.share = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
         if (lua_isnumber(L, 3)) g_seeThrough.layers = uint32_t(std::clamp(lua_tonumber(L, 3), 0.0, 4294967295.0));
@@ -1523,24 +2033,39 @@ void PlayerModule::registerGesturesLua() {
         lua_pushnumber(L, static_cast<lua_Number>(std::min(m_sinceLook, 1e6f)));
         return 1;
     });
-    // player.reach(pos [, {hand = "left"|"right", hold = 0.6, weight}]) -> true: a hand goes out to pos and back.
-    // weight 0..1 (an IK weight): how much of it shows over the clip; left out, a swing clip playing (player.strike)
-    // mostly wins (player.gestures reachOverStrike), so the clip's editor fixes show.
+    // player.reach(pos [, {hand = "left"|"right", hold = 0.6, weight, palm = Vec, fingers = Vec}]) -> true: a hand goes out to
+    // pos and back. weight 0..1 (an IK weight): how much of it shows over the clip; left out, a swing clip playing
+    // (player.strike) mostly wins (player.gestures reachOverStrike), so the clip's editor fixes show. palm (world): the way
+    // the palm faces there, the hand turned flat to it (a slap on a wall: minus the wall's normal; pos then a palm's
+    // thickness, about 3 cm, out from the wall); fingers: the way the fingers point along it (default: on along the arm).
     vm.registerFunction("player", "reach", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
         const glm::vec3 at = khy::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
         if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "player.reach: pos must be a Vec");
         int hand = -1;
         float holdFor = 0.6f, weight = -1.0f;
+        std::optional<glm::vec3> palm, fingers;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "hand");
             if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
             lua_pop(L, 1);
             holdFor = khy::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
             weight = khy::ScriptVM::fieldNumber(L, 2, "weight", weight);
+            auto vecField = [&](const char* name) -> std::optional<glm::vec3> {
+                lua_getfield(L, 2, name);
+                const bool has = !lua_isnil(L, -1);
+                lua_pop(L, 1);
+                if (!has) return std::nullopt;
+                return khy::ScriptVM::fieldVec3(L, 2, name, glm::vec3(NAN));
+            };
+            palm = vecField("palm");
+            fingers = vecField("fingers");
+            for (const auto* v : { &palm, &fingers })
+                if (*v && (!std::isfinite((**v).x + (**v).y + (**v).z) || glm::length(**v) < 1e-4f))
+                    return luaL_error(L, "player.reach: palm and fingers must be Vecs, not zero");
         }
         if (!std::isfinite(weight)) return luaL_error(L, "player.reach: weight must be 0..1");
-        lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight));
+        lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight, palm, fingers));
         return 1;
     });
     // player.pickUp(pos, {instance = id, model = id, grip = 0.25, radius = 0.02, low = false}) -> true: bends down, the
@@ -1556,6 +2081,7 @@ void PlayerModule::registerGesturesLua() {
         std::optional<glm::mat4> grabFrame;
         if (lua_istable(L, 2)) {
             low = khy::ScriptVM::fieldBool(L, 2, "low", false);
+            m_mannequin->setHeldWeight(khy::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34
             instance = static_cast<khy::ModelModule::InstanceId>(khy::ScriptVM::fieldNumber(L, 2, "instance", 0.0f));
             model = static_cast<khy::ModelModule::ModelId>(khy::ScriptVM::fieldNumber(L, 2, "model", 0.0f));
             lua_getfield(L, 2, "grip");

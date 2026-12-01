@@ -1,6 +1,8 @@
 #pragma once
 
 #include "khy/CameraRig.h"
+#include "khy/ChargedStrike.h"
+#include "khy/Equipment.h"
 #include "khy/FirstPersonBody.h"
 #include "khy/Locomotion.h"
 #include "khy/Module.h"
@@ -8,6 +10,8 @@
 #include "khy/VehicleRider.h"
 #include "khy/modules/ModelModule.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -89,6 +93,9 @@ public:
     khy::Locomotion* locomotion() { return m_loco.get(); }
     const khy::Locomotion* locomotion() const { return m_loco.get(); }
     void setCrouch(bool on) { m_crouchToggle = on; }
+    // KD carrying anything (CarryModule): on a pad the crouch button (B) is a grip then, so it neither crouches nor stands
+    // (Kees's carry pad: B = the front grip); the keyboard's C still crouches. A low ceiling still crouches the body.
+    void crouchKeyBlocked(bool on) { m_crouchKeyBlocked = on; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
     void setAim(bool on) { m_rig.aiming = on; }
@@ -107,15 +114,81 @@ public:
     // to its hit, the chest turned twistDeg x windBack (PlayerBody::windup). strike() with it is the release.
     bool windup(const std::vector<std::string>& clips, float windBack, float twistDeg = 0.0f, bool mirror = false,
                 const std::vector<std::string>& mask = {});
-    bool reach(const glm::vec3& at, int hand, float holdSeconds, float weight = -1.0f); // as Lua player.reach
+    bool reach(const glm::vec3& at, int hand, float holdSeconds, float weight = -1.0f, const std::optional<glm::vec3>& palm = std::nullopt,
+               const std::optional<glm::vec3>& fingers = std::nullopt); // as Lua player.reach
     void endStrike();
     khy::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
+    PlayerBody* body() const { return m_mannequin.get(); } // the mannequin itself (null when it is a block)
+
+    // For games with their own tools and cameras (the destruction demo). Nothing below changes the
+    // player until a game sets it.
+    // Aiming (the "aim" action) narrows the view and brings the camera closer, as in any shooter.
+    bool aimZoom = false;
+    // First person hides the body (a game that draws its own view of the tools), instead of showing
+    // your own body when you look down.
+    bool hideBodyInFirstPerson = false;
+    // A game's own tuning, applied once when the walk and the first-person eyes are set up (start()): Chaos Buddies turns
+    // wall runs off and vaults knee-high things; Kreative Destruction moves the eyes further forward.
+    std::function<void(khy::Locomotion::Settings&)> tuneLocomotion;
+    std::function<void(khy::FirstPersonBody::Settings&)> tuneFirstPerson;
+    std::string ownAnimations; // a folder of the game's own clips the body looks in first (set before start())
+    // The character turns to where the camera looks (aiming, throwing) instead of the way it walks.
+    // Set every frame it should.
+    void faceCamera(bool on) { m_faceCamera = on; }
+    // Something else has the sticks (a crane's cab): the character stands still, the camera turns.
+    void setControlsTaken(bool taken) { m_controlsTaken = taken; }
+    bool controlsTaken() const { return m_controlsTaken; }
+    // A view from the side, looking at `focus` (a tool the body hides from behind): the camera swings
+    // to the character's side. `distance` scales how far out it is, `lift` m it looks above the
+    // focus. Set every frame it should; it blends in and out over about 0.3 s.
+    void sideView(const glm::vec3& focus, float distance = 1.0f, float lift = 0.35f) {
+        m_sideWanted = true;
+        m_sideFocus = focus;
+        m_sideDistance = distance;
+        m_sideLift = lift;
+    }
+    // Walks this way (world, length up to 1) facing `face`, instead of the sticks, this frame only
+    // (headless runs).
+    void autoWalk(const glm::vec3& move, const glm::vec3& face) {
+        m_autoMove = move;
+        m_autoFace = face;
+        m_autoWalk = true;
+    }
+    // A gun's kick: the view jumps up `degrees` and mostly comes back.
+    void kick(float degrees) {
+        m_rig.addLook(0.0f, degrees);
+        m_kickBack += 0.8f * degrees;
+    }
+    // A blast's shake: `strength` m of camera shake, dying away.
+    void shake(float strength) { m_shake = std::max(m_shake, strength); }
+    // The left button is still down from the click that grabbed the mouse (so it is not a shot).
+    bool grabClickHeld() const { return m_grabClick; }
+    glm::vec3 feet() const;             // where the feet are drawn (between the physics steps)
+    bool moving() const;                // faster than 0.4 m/s over the ground
+    float groundSpeed() const;          // m/s over the ground (Locomotion::groundSpeed)
+    float lookPitch() const { return m_rig.pitch; } // degrees, up positive
+    bool firstPerson() const { return m_rig.mode == khy::CameraRig::Mode::FirstPerson; }
+    khy::CameraRig& cameraRig() { return m_rig; }
     khy::ModelModule::InstanceId heldInstance() const;  // what the hand carries (0: nothing)
+    // G155: a loose piece carried in both arms (CarryModule), the hands on its sides: its middle and axes
+    // (world), half size and weight; nullopt when nothing is carried. Every frame while carrying.
+    void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f);
+    // The hands take the carried piece again where it is now (carry.turn turned it).
+    void carryRegrip();
+    void carryHands(int n);
+    khy::RigidWorld::CharacterId character() const { return m_player; } // its capsule (RigidWorld::setCharacterIgnore)
+    glm::vec3 carryFace(int side) const; // the face of the carried piece a hand holds, out of it (world); 0 when none // 1: the right hand only (at the side), 2: both arms
+    // Where a bone of the body is now (world), by the rig's name or its canonical one (hand_r, spine_03).
+    std::optional<glm::vec3> bonePosition(const std::string& name) const;
+    // G163: this frame's grip slots (in the posed box's frame) and the palms (world); false without a carry posed (PlayerBody).
+    bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const;
+    void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox);
+    void carryHulls(std::vector<khy::GripSurface::Hull> boxLocal);
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().
     // Chaos Buddies: carrying slows you (player.speedScale, and p2.speedScale for player 2).
-    void setSpeedScale(float s) { m_speedScale = s < 0.1f ? 0.1f : (s > 1.0f ? 1.0f : s); }
+    void setSpeedScale(float s) { m_speedScale = s < 0.1f ? 0.1f : (s > 4.0f ? 4.0f : s); }
     float speedScale() const { return m_speedScale; }
     // Chaos Buddies' barbed wire: what the hands hold ("hang", "climb",
     // "vault", "leap", "wallrun"; nullptr on the ground or in the air) and
@@ -153,7 +226,8 @@ public:
     // Walks him along `dir` (world, horizontal, length up to 1) while no
     // one touches the move stick, the camera turning to look the way he
     // goes: a demo's tour, a cutscene's walk (task 133c). nullopt stops.
-    void steer(std::optional<glm::vec3> dir, bool slow = false);
+    // slow: as the walk button held; fast: as the sprint button held.
+    void steer(std::optional<glm::vec3> dir, bool slow = false, bool fast = false);
 
     // Task 122: a character model (a Synty SK_Character_*, any humanoid)
     // drawn instead of the mannequin, copying its pose every frame
@@ -172,10 +246,9 @@ private:
     void setCaptured(bool on);
 
     khy::Application* m_app = nullptr;
-    float m_speedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates)
+    float m_speedScale = 1.0f, m_appliedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates; KD: the speed stat)
     bool m_down = false;       // setDown (Chaos Buddies: knocked out)
     bool m_slideJumpAir = false; // jumped out of a slide, not landed yet (slideState)
-    std::optional<glm::vec3> m_baseSpeeds; // walk, run, sprint before the scale
     khy::RigidBodyModule* m_rigid = nullptr;
     khy::InputModule* m_input = nullptr;
     khy::RigidWorld::CharacterId m_player = 0;
@@ -201,30 +274,46 @@ private:
     std::optional<glm::mat4> m_grabFrame; // the next hold()'s grip from the editor's grab point (task 202b), model space
     khy::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
-    // The aimed two-handed swing's stance (as Kreative Destruction D-46/D-51): the body turns square to the
-    // way the face looks, steps (0.2..0.5 m in the wind-up) or walks (up to 3 m, then swings) to where the
-    // hands meet the target, and faces that way until the swing ends (PC MVP28: without it the head fell
-    // short and the tool ended sideways at the hip).
-    struct PendingSwing {
+    // D-46: an aimed two-handed swing turns the body to its stance and steps it there in the wind-up.
+    struct PendingSwing { // D-51: an aimed swing that starts once the body has walked to its stance
         float seconds = 0.0f, hitAt = 0.0f;
         glm::vec3 target{0.0f}, face{0.0f};
         float walkLeft = 0.0f; // s; past it the swing starts where the body is
+        bool arrived = false;  // at the stance with both feet down: the body turns to it on the spot, then swings (b59)
     };
     struct SwingStance {
         glm::vec3 facing{0.0f, 0.0f, -1.0f};
-        glm::vec3 feet{0.0f};
-        float stepLeft = 0.0f;
+        glm::vec3 feet{0.0f};   // where the feet go for the hit
+        float stepLeft = 0.0f;  // s left to get there
         std::optional<PendingSwing> pending;
-        glm::vec3 target{0.0f};
+        glm::vec3 target{0.0f}; // the aimed point (first person keeps the crosshair on it)
     };
     bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
+    // player.swing's stay / stayTurn (BUILD 29: the sledge stepped and turned on its own between hits): a stance this close
+    // (m) and this square (degrees) to how you stand is swung from where you stand; 0 = always step to it.
+    float m_swingStay = 0.0f, m_swingStayTurn = 0.0f;
     std::optional<SwingStance> m_stance;
+    // player.stand (Kees 2026-11-29, the nail clips): a few steps to where the hands reach a job (a nail), then a turn on
+    // the spot to face it, eased like the swing stance's; the script starts the hands once it is "there".
+    struct WalkUp {
+        glm::vec3 feet{0.0f}, facing{0.0f, 0.0f, -1.0f};
+        float walkLeft = 0.0f;
+        bool arrived = false, there = false;
+    };
+    std::optional<WalkUp> m_walkUp;
+    // Kees 2026-11-28: the held tool's charged swing (player.charge / player.chargeTick); off without a charge block.
+    std::optional<khy::ChargedStrike> m_charge;
+    float m_chargeWind = 0.0f;  // the two-handed wind-up this share further back at a full charge
+    float m_chargeTwist = 0.0f; // and the shoulders this share further round
+    float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
+    float m_stanceTurn = 0.0f; // rad/s: the body's turn to an aimed swing's stance, eased in and out (B23)
+    std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
+    std::string m_gripSource = "none";      // D-51: player.grips()
     // A strike aimed at the crosshair (TASKS 1.39): the body turns to `m_strikeFace` (flat) at 720 degrees a second
     // for `m_strikeFaceLeft` seconds, over what the walk would turn it to.
     glm::vec3 m_strikeFace{ 0.0f };
     float m_strikeFaceLeft = 0.0f;
     glm::vec3 m_strikeFaceNow{ 0.0f }; // where that turn has got to
-    float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
     // Full-body first person (Kees 2026-11-24, khy/FirstPersonBody.h): the eyes of the drawn body,
@@ -238,19 +327,27 @@ private:
     std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
     std::vector<glm::mat4> m_stepBones;
     bool m_steerSlow = false;
-    bool m_steerFast = false; // player.steer(dir, {fast = true}): sprinting
+    bool m_steerFast = false; // steer{fast = true}: as the sprint button held
     bool m_captured = false;
     bool m_mouseFreed = false;         // player.freeMouse: a menu has the pointer
     bool m_recaptureAfterMenu = false; // the camera had the mouse before the menu
     bool m_parked = false; // park(): out of the world until start()
     uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
     bool m_jumpQueued = false;
+    // The tools' switches (faceCamera, setControlsTaken, sideView, autoWalk, kick, shake).
+    bool m_faceCamera = false, m_controlsTaken = false, m_grabClick = false, m_sideWanted = false, m_autoWalk = false;
+    float m_aimBlend = 0.0f, m_kickBack = 0.0f, m_shake = 0.0f;
+    float m_side = 0.0f, m_sideSign = 1.0f, m_sideDistance = 1.0f, m_sideLift = 0.35f;
+    uint32_t m_shakeSeed = 0x9e3779b9u;
+    glm::vec3 m_sideFocus{0.0f}, m_autoMove{0.0f}, m_autoFace{0.0f, 0.0f, -1.0f};
+    void sideAndShake(const glm::vec3& drawFeet, float dt);
     float m_jumpHoldLeft = 0.0f; // s player.jump{hold} still holds the jump button down
     // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
     // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.
     void updatePosture(khy::Locomotion::Input& li, float dt);
     int m_posture = 0;
     bool m_crouchToggle = false;
+    bool m_crouchKeyBlocked = false; // crouchKeyBlocked
     bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
     float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f, m_headShare = 3.0f; // m_headShare: the duck, m the head bone may be over the floor (G120)
     float m_mouseSensitivity = 0.12f; // degrees per pixel
