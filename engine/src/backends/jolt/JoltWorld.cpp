@@ -201,7 +201,11 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         JPH::PhysicsSystem* system = nullptr;
         std::unordered_set<const JPH::CharacterVirtual*> resting;
         void quiet(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) const {
-            if (k.mMotionTypeB == JPH::EMotionType::Dynamic && resting.count(ch) && !system->GetBodyInterfaceNoLock().IsActive(k.mBodyB)) io.mCanReceiveImpulses = false;
+            if (k.mMotionTypeB != JPH::EMotionType::Dynamic || !resting.count(ch)) return;
+            // A sleeper is left asleep. An awake body is only pushed back when it comes at him (the normal points
+            // to the character): one he merely leans on would be nudged every step for ever, never settle, and
+            // wake everything round it (the barrel in CB's heap: a steady 0.6 m/s of push while hardly moving).
+            if (!system->GetBodyInterfaceNoLock().IsActive(k.mBodyB) || k.mLinearVelocity.Dot(k.mContactNormal) < 0.3f) io.mCanReceiveImpulses = false;
         }
         void OnContactAdded(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
         void OnContactPersisted(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
@@ -1875,8 +1879,12 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     }
     if (grounded) kickLoosePieces(c, move);
     // Standing still (RestingCharacters): on the ground, not asked to move, not jumping or thrown, hardly moving.
+    // Judged by what it is asked to do, not by its speed: standing on loose rubble against a barrel it creeps at
+    // 0.1 m/s for as long as it stands (PC trace 2026-12-01). Only a real shove (over 0.5 m/s sideways against
+    // what it stands on) counts as being moved.
+    const JPH::Vec3 slip = current - ch.GetGroundVelocity();
     const bool quiet = grounded && !c.input.jump && !launched && move.LengthSq() < 0.05f * 0.05f &&
-                       current.GetX() * current.GetX() + current.GetZ() * current.GetZ() < 0.1f * 0.1f; // sideways only: gravity presses it down every step
+                       slip.GetX() * slip.GetX() + slip.GetZ() * slip.GetZ() < 0.5f * 0.5f;
     c.still = quiet ? c.still + dt : 0.0f;
     const bool resting = c.still > 0.5f && !settings.standingCharactersWakeSleepers;
     if (resting) restingCharacters.resting.insert(&ch);
