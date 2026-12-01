@@ -448,8 +448,54 @@ void EditorModule::objectAnimBody() {
                     ui::tip("How hard it hits: the impulse given where it hits (newton seconds).");
                     gui::sameLine();
                     gui::setNextItemWidth(fs * 6.0f);
-                    e2 |= gui::dragFloat("##radius", &edit.impactRadius, 0.002f, 0.0f, 2.0f, "%.3f m");
-                    ui::tip("Over how wide it hits (metres).");
+                    e2 |= gui::dragFloat("##radius", &edit.impactRadius, 0.001f, 0.0f, 2.0f, "%.3f m");
+                    ui::tip(edit.impactForm == interact::ImpactForm::Line ? "How thick the edge is, half of it (metres): a chisel's 0.5 mm."
+                                                                         : "Over how wide it hits (metres): the face's or the tip's radius.");
+                    // Its form (Kees 2026-11-30: a line or a small disc, a chisel's edge), what it is made of and how
+                    // fast it lands: interact.blow reads them against the target's material.
+                    int form = int(edit.impactForm);
+                    gui::setNextItemWidth(fs * 6.0f);
+                    static const char* const kForms[] = { "point", "line", "disc" };
+                    if (gui::combo("##impactform", &form, kForms, 3)) {
+                        edit.impactForm = interact::ImpactForm(form);
+                        e2 = true;
+                    }
+                    ui::tip("Its shape: a point (a hammer's face), a line (a chisel's or an axe's edge, along the slot's x) or a disc "
+                            "(a drill bit's or a jackhammer's tip, facing the slot's z).");
+                    if (edit.impactForm == interact::ImpactForm::Line) {
+                        gui::sameLine();
+                        gui::setNextItemWidth(fs * 6.0f);
+                        e2 |= gui::dragFloat("##impactlength", &edit.impactLength, 0.001f, 0.001f, 2.0f, "%.3f m long");
+                        ui::tip("How long the edge is (metres).");
+                    }
+                    const std::vector<std::string> mats = MaterialLibrary::shared().names();
+                    int mat = int(std::find(mats.begin(), mats.end(), edit.impactMaterial) - mats.begin());
+                    gui::setNextItemWidth(fs * 6.0f);
+                    std::vector<const char*> matNames;
+                    for (const std::string& m : mats) matNames.push_back(m.c_str());
+                    if (gui::combo("##impactmaterial", &mat, matNames.data(), int(matNames.size())) && mat >= 0 && size_t(mat) < mats.size()) {
+                        edit.impactMaterial = mats[size_t(mat)];
+                        e2 = true;
+                    }
+                    ui::tip("What the hitting part is made of. It cuts what is softer than it (steel cuts stone); on something harder "
+                            "it glances off.");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 6.0f);
+                    e2 |= gui::dragFloat("##impactspeed", &edit.impactSpeed, 0.05f, 0.1f, 100.0f, "%.1f m/s");
+                    ui::tip("How fast it lands (m/s). With the impulse, the blow's mass and energy.");
+                    {
+                        // What it does to stone, at a glance.
+                        MaterialInfo::Response r;
+                        bool cuts = false;
+                        static const char* kKinds[] = { "nothing", "a chip", "a break", "a shatter", "a dent", "a tear" };
+                        if (interact::impactBlow(edit, "stone", 0.0f, 1.0f, r, &cuts)) {
+                            if (cuts)
+                                gui::textDisabled("On stone: %s, %.0f mm wide (contact %.1f mm).", kKinds[int(r.kind)], double(r.radius * 1000.0f),
+                                                  double(edit.impactContactRadius() * 1000.0f));
+                            else
+                                gui::textDisabled("On stone: glances off (softer than stone).");
+                        }
+                    }
                     if (e2) {
                         interact::Entry next = cur;
                         next.shapes[i] = edit;
@@ -752,6 +798,34 @@ void EditorModule::objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj
             line(p->pivot - ax, p->pivot + ax, ui::colour(ui::Colour::Cyan), 2.0f);
         }
     }
+    // Impact points as they hit (Kees 2026-11-30: a line or a small disc): a line as its edge, a disc as a ring facing
+    // its z, a point as a small cross, in red, where they are at rest.
+    if (e)
+        for (const interact::Shape& sh : e->shapes) {
+            if (!sh.impact) continue;
+            const glm::mat4 m = sh.local();
+            const glm::vec3 c(m[3]), x = glm::normalize(glm::vec3(m[0])), y = glm::normalize(glm::vec3(m[1])), z = glm::normalize(glm::vec3(m[2]));
+            const uint32_t red = ui::colour(ui::Colour::Bad);
+            if (sh.impactForm == interact::ImpactForm::Line) {
+                const glm::vec3 half = x * (0.5f * sh.impactLength);
+                line(c - half, c + half, red, 3.0f);
+                line(c - half - z * 0.01f, c - half, red, 1.5f);
+                line(c + half - z * 0.01f, c + half, red, 1.5f);
+            } else if (sh.impactForm == interact::ImpactForm::Disc) {
+                const float r = std::max(0.005f, sh.impactRadius);
+                constexpr int kSides = 20;
+                for (int k = 0; k < kSides; ++k) {
+                    const float a0 = 6.2831853f * float(k) / kSides, a1 = 6.2831853f * float(k + 1) / kSides;
+                    line(c + (x * std::cos(a0) + y * std::sin(a0)) * r, c + (x * std::cos(a1) + y * std::sin(a1)) * r, red, 2.0f);
+                }
+                line(c, c + z * r, red, 1.5f);
+            } else {
+                const float r = std::max(0.01f, sh.impactRadius);
+                line(c - x * r, c + x * r, red, 2.0f);
+                line(c - y * r, c + y * r, red, 2.0f);
+                line(c - z * r, c + z * r, red, 2.0f);
+            }
+        }
 }
 
 } // namespace khy

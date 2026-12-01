@@ -80,7 +80,19 @@ functions:
     with their parts. A game hits the world there (breakable.hit, rigid.impulse).
   params:
   - {name: inst, type: InstanceId, doc: "The model"}
-  returns: [{name: points, type: table, doc: "{name, id, kind, pos, forward, up, impulse, radius} each"}]
+  returns: [{name: points, type: table, doc: "{name, id, kind, pos, forward, up, impulse, radius, form, material, speed, contact} each; a line also a, b (its ends) and length"}]
+  errors: ["not a model instance"]
+- name: blow
+  tip: What one blow of a model's impact point does to a material (can a chisel cut rock).
+  doc: |
+    By the impact's form (a point, a chisel's line edge, a disc tip), impulse, speed and its own material against the
+    target's (materials.impact). A hitter softer than the target glances off: kind "none", cuts false.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: impact, type: string, doc: "The impact point's name or id"}
+  - {name: material, type: string, doc: "The target's material id (\"stone\")"}
+  - {name: opts, type: table, doc: "Optional {thickness, size} of the target (m)"}
+  returns: [{name: blow, type: table, doc: "{kind, radius, depth, energy, force, cuts}, or nil when there is no such impact point or material"}]
   errors: ["not a model instance"]
 - name: poses
   tip: A model's named key poses, in order.

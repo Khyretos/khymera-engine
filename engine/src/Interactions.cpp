@@ -149,6 +149,48 @@ const std::vector<std::string>& suggestedTags() {
     return tags;
 }
 
+const char* impactFormName(ImpactForm form) {
+    switch (form) {
+    case ImpactForm::Line: return "line";
+    case ImpactForm::Disc: return "disc";
+    case ImpactForm::Point: break;
+    }
+    return "point";
+}
+
+bool impactFormFromName(const std::string& name, ImpactForm& out) {
+    for (const ImpactForm f : { ImpactForm::Point, ImpactForm::Line, ImpactForm::Disc })
+        if (name == impactFormName(f)) {
+            out = f;
+            return true;
+        }
+    return false;
+}
+
+float Shape::impactContactRadius() const {
+    if (impactForm != ImpactForm::Line) return impactRadius;
+    // The edge's area (length x thickness, the thickness twice the radius) as a circle.
+    return std::sqrt(std::max(0.0f, impactLength) * 2.0f * std::max(0.0f, impactRadius) / 3.14159265f);
+}
+
+bool impactBlow(const Shape& tool, const std::string& targetMaterial, float thickness, float size, MaterialInfo::Response& out, bool* cuts) {
+    const MaterialInfo* target = MaterialLibrary::shared().find(targetMaterial);
+    const MaterialInfo* hitter = MaterialLibrary::shared().find(tool.impactMaterial);
+    if (!target || !hitter) return false;
+    out = MaterialInfo::Response{};
+    const bool harder = hitter->compression >= target->compression;
+    if (cuts) *cuts = harder;
+    if (!harder) return true; // it glances off: a wooden mallet on rock
+    MaterialInfo::Impact b;
+    b.speed = std::max(0.01f, tool.impactSpeed);
+    b.mass = std::max(0.0f, tool.impactImpulse) / b.speed;
+    b.radius = std::max(1e-4f, tool.impactContactRadius());
+    b.thickness = thickness;
+    b.size = size;
+    out = target->impact(b);
+    return true;
+}
+
 glm::mat4 Shape::local() const {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
     m = glm::rotate(m, glm::radians(rotationDegrees.y), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -268,6 +310,13 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
             s.impact = true;
             s.impactImpulse = std::max(0.0f, imp->value("impulse", s.impactImpulse));
             s.impactRadius = std::max(0.0f, imp->value("radius", s.impactRadius));
+            if (const auto form = imp->find("form"); form != imp->end()) {
+                if (!form->is_string() || !impactFormFromName(form->get<std::string>(), s.impactForm))
+                    return fail("\"" + where + "\" shape \"" + s.name + "\": \"impact\" \"form\" is \"point\", \"line\" or \"disc\"");
+            }
+            s.impactLength = std::max(0.0f, imp->value("length", s.impactLength));
+            s.impactMaterial = imp->value("material", s.impactMaterial);
+            s.impactSpeed = std::max(0.01f, imp->value("speed", s.impactSpeed));
         }
         return true;
     };
@@ -635,7 +684,14 @@ nlohmann::ordered_json shapeJson(const Shape& s) {
     if ((s.kind == ShapeKind::Sit || s.name == "stand") && !s.clip.empty()) sj["clip"] = s.clip;
     if (s.kind == ShapeKind::Slot && !s.fits.empty()) sj["fits"] = s.fits;
     if (!s.part.empty()) sj["part"] = s.part;
-    if (s.impact) sj["impact"] = { { "impulse", std::round(s.impactImpulse * 100.0f) / 100.0f }, { "radius", std::round(s.impactRadius * 10000.0f) / 10000.0f } };
+    if (s.impact) {
+        nlohmann::json ij = { { "impulse", std::round(s.impactImpulse * 100.0f) / 100.0f }, { "radius", std::round(s.impactRadius * 10000.0f) / 10000.0f } };
+        if (s.impactForm != ImpactForm::Point) ij["form"] = impactFormName(s.impactForm);
+        if (s.impactForm == ImpactForm::Line) ij["length"] = std::round(s.impactLength * 10000.0f) / 10000.0f;
+        if (s.impactMaterial != "steel") ij["material"] = s.impactMaterial;
+        if (s.impactSpeed != 5.0f) ij["speed"] = std::round(s.impactSpeed * 100.0f) / 100.0f;
+        sj["impact"] = std::move(ij);
+    }
     if (!s.uuid.empty()) sj["id"] = s.uuid;
     return sj;
 }

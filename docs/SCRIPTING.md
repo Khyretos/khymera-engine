@@ -257,6 +257,11 @@ way (t 0..1) from key pose `from` to `to`: limbs lead and the body follows, turn
 the body instead of through it (nil when the thing lacks either pose). The Key poses list's In-betweens row plays them. A body
 standing at a thing it rides with (a "stand" shape: a wheelbarrow) walks at the thing's speed while it holds on, its legs
 from the body's walk clip (Walk_Loop) under the held pose; the Animation editor's Walk row previews it.
+Impact points (the Object tab's Impact point: a hammer's face, a chisel's edge, a jackhammer's tip) have a form ("point",
+"line" along the slot's x, "disc" facing its z), the hitting part's material and the speed it lands at; `interact.impacts`
+gives them (a line also its ends `a`, `b`), and `interact.blow(inst, impact, material [, {thickness, size}])` →
+`{kind, radius, depth, energy, force, cuts}` says what one blow does to that material: a hitter softer than the target
+glances off (`cuts` false).
 
 Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
 editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",

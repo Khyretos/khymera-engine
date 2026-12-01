@@ -1,5 +1,7 @@
 #pragma once
 
+#include "khy/MaterialLibrary.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -80,6 +82,14 @@ const char* gripKindName(Hand hand);
 const std::vector<std::string>& suggestedTags();
 
 // A place on a thing where something happens: its name, kind, position and size.
+// An impact point's shape (Kees 2026-11-30: "a line or small disc, a chisel edge"): a point (a hammer's face, as a
+// round patch of `impactRadius`), a line (a chisel's or an axe's edge, `impactLength` long along the shape's x, its
+// edge `impactRadius` thick) or a disc (a drill bit's or a jackhammer's tip, `impactRadius` across, facing the
+// shape's +z). "form" in the file.
+enum class ImpactForm { Point, Line, Disc };
+const char* impactFormName(ImpactForm form);
+bool impactFormFromName(const std::string& name, ImpactForm& out);
+
 struct Shape {
     std::string name; // unique in its entry ("grip", "seat", "front")
     ShapeKind kind = ShapeKind::Grab;
@@ -115,6 +125,13 @@ struct Shape {
     std::string part;
     float impactImpulse = 50.0f;
     float impactRadius = 0.05f;
+    ImpactForm impactForm = ImpactForm::Point;
+    float impactLength = 0.04f;           // m, a line's length along the shape's x
+    std::string impactMaterial = "steel"; // what the hitting part is made of (a MaterialLibrary id): steel cuts rock, wood doesn't
+    float impactSpeed = 5.0f;             // m/s it lands at (with the impulse: the blow's mass and energy)
+    // The round patch that touches as much as this impact's form does (m): a point's or a disc's radius, a line's
+    // length times its edge as a circle (a 4 cm chisel edge 1 mm thick touches like a 4.5 mm round tip).
+    float impactContactRadius() const;
 
     glm::mat4 local() const; // place and turn in the model's space (no size)
     // Grab: y runs along the handle, the palm comes from +z (it faces -z, toward the object).
@@ -262,6 +279,14 @@ inline constexpr const char* kOwnTagsMarker = "=";
 Entry ownTagsEntry(const std::vector<std::string>& tags);
 // Reads a thing's own tags; false when it has none.
 bool ownTags(const Entry& entry, std::vector<std::string>* out = nullptr);
+
+// What one blow of a thing's impact point does to a material (Kees 2026-11-30: "destruction reads it against the
+// target's material: can it cut rock"): the hitting part's material must be at least as hard (compression strength)
+// as the target's to cut it; softer, the blow glances off (Blow::None, `cuts` false). Otherwise
+// MaterialInfo::impact with the impact's contact patch, its mass (impulse / speed) and speed. `thickness` and `size`
+// are the target's (MaterialInfo::Impact). False when either material is unknown.
+bool impactBlow(const Shape& tool, const std::string& targetMaterial, float thickness, float size, MaterialInfo::Response& out,
+                bool* cuts = nullptr);
 
 // Where a shape is in the world, from the thing's matrix.
 inline glm::mat4 shapeWorld(const glm::mat4& instance, const Shape& shape) { return instance * shape.local(); }
