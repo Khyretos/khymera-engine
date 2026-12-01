@@ -81,6 +81,9 @@ public:
     // Peers dropped for a failed handshake.
     size_t failedHandshakes() const { return m_failedHandshakes; }
     double handshakeTimeout = 5.0;                         // seconds a peer may take to finish it
+    // A gap between polls counts as at most this much handshake time, so a host
+    // that hitches (loading, a slow frame) doesn't drop the friend joining it.
+    double maxPollGap = 0.25;
     size_t maxBadPackets = 20;                             // per peer, then it's dropped
 
     // Hosts on `inner`; makes a throwaway identity first when none was set.
@@ -122,8 +125,9 @@ private:
         uint64_t receiveHighest[2] = { 0, 0 };
         uint64_t receiveWindow[2] = { 0, 0 };   // unreliable: which of the 64 below the highest arrived
         size_t bad = 0;
-        std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
+        double waited = 0.0;                    // handshake seconds so far, counted per poll
     };
+    std::optional<std::chrono::steady_clock::time_point> m_lastPoll;   // when poll last ran
     // A packet from a peer: the handshake while it runs, then decrypted and checked data.
     void onReceived(PeerId id, Peer& p, const NetEvent& e, std::vector<NetEvent>& out);
     // Server: answers a client hello; false when it is malformed or weak.

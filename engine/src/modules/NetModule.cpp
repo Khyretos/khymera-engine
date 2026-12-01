@@ -467,6 +467,10 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     };
     m_role = Role::Client;
     applyFollowers();
+    if (m_joinTry == 0 || m_joinAddress != address || m_joinPort != port) m_joinTry = 1; // a new join (a try again keeps its count)
+    m_joinAddress = address;
+    m_joinPort = port;
+    m_joinedOnce = false;
     m_status = m_relayJoin || m_tapeAwaitConnect ? "asking the relay" : "joining " + address + ":" + std::to_string(port);
     if (m_relayJoin || m_tapeAwaitConnect) log::get(name())->info("Joining {} as '{}'", address, playerName);
     else log::get(name())->info("Joining {}:{} as '{}'", address, port, playerName);
@@ -1157,6 +1161,7 @@ void NetModule::update(const UpdateContext& ctx) {
         const auto status = m_client->status();
         if (status == net::NetClient::Status::Connected) {
             if (before != status) log::get(name())->info("Connected as player {}", m_client->playerId());
+            m_joinedOnce = true;
             m_status = "connected as player " + std::to_string(m_client->playerId());
         } else if (status == net::NetClient::Status::Rejected || status == net::NetClient::Status::Disconnected) {
             std::string why = m_client->statusText();
@@ -1165,8 +1170,19 @@ void NetModule::update(const UpdateContext& ctx) {
                 if (m_client->endedByServer()) log::get(name())->info("Left the game: {}", why); // the host ended it or kicked us: not a fault
                 else log::get(name())->warn("Left the game: {}", why);
             }
+            const bool again = !m_joinedOnce && status == net::NetClient::Status::Disconnected && !m_client->endedByServer() &&
+                               !playingTape() && m_joinTry > 0 && m_joinTry < kJoinTries && !m_joinAddress.empty();
             leave();
             m_status = why.empty() ? "disconnected" : why;
+            if (again) {
+                ++m_joinTry;
+                const std::string address = m_joinAddress;
+                log::get(name())->info("Joining again (try {} of {})", m_joinTry, kJoinTries);
+                std::string error;
+                if (!join(address, m_joinPort, &error)) log::get(name())->warn("Can't join again: {}", error);
+            } else {
+                m_joinTry = 0;
+            }
         }
     }
     // Panel bandwidth, once a second.

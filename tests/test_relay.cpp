@@ -196,6 +196,35 @@ TEST(SecureTransport, APlainClientNeverGetsIn) {
     EXPECT_EQ(s.serverS.failedHandshakes(), 1u);
 }
 
+TEST(SecureTransport, AHitchingHostDoesNotDropAJoiningFriend) {
+    // A silent peer (it connects, never says hello) on a bare secure host.
+    LoopbackNetwork net;
+    LoopbackTransport serverT{ net };
+    SecureTransport serverS{ serverT };
+    serverS.handshakeTimeout = 0.05;
+    serverS.maxPollGap = 0.01;
+    ASSERT_TRUE(serverS.host(7001, 4));
+    LoopbackTransport silent{ net };
+    ASSERT_NE(silent.connect("localhost", 7001), kNoPeer);
+    std::vector<NetEvent> out, ignored;
+    auto pollBoth = [&] {
+        net.advance(1.0 / 60.0);
+        serverS.poll(out);
+        silent.poll(ignored);
+    };
+    pollBoth();
+    // One long stall (a level loading) counts as one short poll gap.
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    pollBoth();
+    EXPECT_EQ(serverS.failedHandshakes(), 0u) << "the host's own stall must not use up the friend's handshake time";
+    // Polled time does run out.
+    for (int i = 0; i < 20 && serverS.failedHandshakes() == 0; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        pollBoth();
+    }
+    EXPECT_EQ(serverS.failedHandshakes(), 1u) << "a peer that never finishes is still dropped";
+}
+
 TEST(SecureTransport, ServerKeyIsKeptAcrossRestarts) {
     const std::string dir = tempDir("key");
     ServerIdentity a, b;

@@ -65,30 +65,49 @@ local placePickupAt -- an item lying on the ground (pickups, below)
 -- A place you press E at: a computer, an item on a pad. Player 1 gets an
 -- engine button (its prompt shows); player 2's E is checked here.
 local spots = {}
+-- Player 1's engine buttons are made and removed in this script's own Think (below): a button belongs
+-- to the script whose hook placed it, and a spot can come and go from another script's hook (the rival
+-- taking an item, a friend's hit online delivering an order). A team's spot has its button on only for
+-- player 1's team (online, a joiner's player 1 plays blue).
+local function makeButton(spot)
+  -- (a computer's press is handled in the menu's Think, from "interact": the
+  -- engine button never saw the pad's Y, PC MVP26 "menu by pad" FAIL)
+  spot.button = button.add { pos = spot.pos, label = spot.label, reach = spot.reach,
+    press = function() if not spot.computer then spot.use(shared.cb.people.p1) end end }
+  -- its shape for the white outline while its prompt shows (outline.lua): spot.shape() -> centre, half, yaw
+  if spot.shape then
+    shared.cb.outlineShapes = shared.cb.outlineShapes or {}
+    shared.cb.outlineShapes[spot.button] = spot.shape
+  end
+end
 local function addSpot(spot)
   spots[#spots + 1] = spot
-  if button and (not spot.team or spot.team == shared.cb.people.p1.team) then
-    -- (a computer's press is handled in the menu's Think, from "interact": the
-    -- engine button never saw the pad's Y, PC MVP26 "menu by pad" FAIL)
-    spot.button = button.add { pos = spot.pos, label = spot.label, reach = spot.reach,
-      press = function() if not spot.computer then spot.use(shared.cb.people.p1) end end }
-    -- its shape for the white outline while its prompt shows (outline.lua): spot.shape() -> centre, half, yaw
-    if spot.shape then
-      shared.cb.outlineShapes = shared.cb.outlineShapes or {}
-      shared.cb.outlineShapes[spot.button] = spot.shape
-    end
-  end
   return spot
 end
+local deadButtons = {}
 local function removeSpot(spot)
   for i, s in ipairs(spots) do
     if s == spot then table.remove(spots, i) break end
   end
   if spot.button then
     if shared.cb.outlineShapes then shared.cb.outlineShapes[spot.button] = nil end
-    button.remove(spot.button)
+    deadButtons[#deadButtons + 1] = spot.button
+    spot.button = nil
   end
 end
+local function updateButtons()
+  if not button then return end
+  local dead = deadButtons
+  deadButtons = {}
+  for _, id in ipairs(dead) do button.remove(id) end
+  local p1 = shared.cb.people.p1
+  for _, spot in ipairs(spots) do
+    if not spot.button then makeButton(spot); spot.on = true end
+    local want = (not spot.team or (p1 ~= nil and spot.team == p1.team)) and not spot.hidden
+    if spot.on ~= want and button.enabled then button.enabled(spot.button, want); spot.on = want end
+  end
+end
+hook.Add("Think", "cb.items.buttons", updateButtons)
 local function spotNear(person)
   local here = person.pos()
   for _, s in ipairs(spots) do
@@ -199,7 +218,7 @@ local function setOpen(person, on)
   if person.id == "p1" then
     if player.freeMouse then player.freeMouse(on and true or false) end
     local spot = computerSpot[person.team]
-    if spot and spot.button and button.enabled then button.enabled(spot.button, not on) end
+    if spot then spot.hidden = on and true or nil end -- (its button follows in this script's Think)
   end
   if on then drawMenu(person) end
 end
@@ -229,7 +248,13 @@ local function restOn(at, m, scale)
   return Vec(at.x, y + lift + 0.01, at.z), y
 end
 
+-- Online (online.lua): every item put down or taken is told to the other PCs (hooks CbPickupPlaced,
+-- CbPickupTaken); its id starts with the PC's own tag, so two PCs never make the same one.
+local pickupCount = 0
 local function takeAway(p)
+  if p.gone then return end -- (its button can outlive it by a frame)
+  p.gone = true
+  hook.Run("CbPickupTaken", p.id)
   if p.body then physics.remove(p.body) end
   -- models.glow changes every copy of the model, the hammer in your hands too: a pickup taken while it
   -- pulsed left that glow on, and the held item stayed yellow (Kees 2026-11-27). Off before it goes.
@@ -255,12 +280,13 @@ local function itemBox(p)
   return centre, (hi - lo) * (0.5 * scale), p.spin
 end
 
-local function placePickup(team, key, where, left)
+local function placePickup(team, key, where, left, id)
   local it = items[key]
   local m = model(it.model)
   local scale = it.show_scale or 1
   local at, floor = restOn(where or bases[team].pad.centre, m, scale)
-  local p = { key = key, team = team, at = at, spin = 0, left = left }
+  if not id then pickupCount = pickupCount + 1; id = (shared.cb.netTag or "") .. pickupCount end
+  local p = { key = key, team = team, at = at, spin = 0, left = left, id = id }
   if m then
     p.inst = models.spawn(m, { pos = at, scale = scale })
   else
@@ -268,21 +294,49 @@ local function placePickup(team, key, where, left)
   end
   p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8,
     shape = function() return itemBox(p) end, use = function(person)
+    if p.gone then return end
     takeAway(p)
     shared.cb.equip(person, key, p.left)
   end }
   pickups[team] = pickups[team] or {}
   table.insert(pickups[team], p)
+  hook.Run("CbPickupPlaced", id, team, key, at, left)
 end
 -- Dropped items on the ground: at most LOOSE_MAX (each has a button, and a
 -- script has 32; a 30-minute soak hit that limit and equipping failed). The
 -- oldest one goes first.
 local LOOSE_MAX = 12
-placePickupAt = function(key, pos, left)
+placePickupAt = function(key, pos, left, id)
   local loose = pickups.loose
   while loose and #loose >= LOOSE_MAX do takeAway(loose[1]) end
-  placePickup("loose", key, pos, left)
+  placePickup("loose", key, pos, left, id)
 end
+-- online: another PC put an item down / took one. Done in this script's own hook (below): a pickup's
+-- button belongs to the script that placed it, and only that one can remove it.
+local netQueue = {}
+local function netApply(job)
+  if job.take then
+    for _, list in pairs(pickups) do
+      for _, p in ipairs(list) do if p.id == job.id then return takeAway(p) end end
+    end
+    return
+  end
+  if not items[job.key] then return end
+  for _, list in pairs(pickups) do for _, p in ipairs(list) do if p.id == job.id then return end end end
+  if job.team == "loose" then placePickupAt(job.key, job.at, job.left, job.id) else placePickup(job.team, job.key, job.at, job.left, job.id) end
+end
+shared.cb.netPickup = function(id, team, key, at, left)
+  netQueue[#netQueue + 1] = { id = id, team = team, key = key, at = at, left = left }
+end
+shared.cb.netTake = function(id) netQueue[#netQueue + 1] = { id = id, take = true } end
+hook.Add("Think", "cb.items.net", function()
+  if #netQueue == 0 then return end
+  local jobs = netQueue
+  netQueue = {}
+  shared.cb.netItemsMirroring = true -- (online.lua: these are a friend's, not sent back)
+  for _, job in ipairs(jobs) do netApply(job) end
+  shared.cb.netItemsMirroring = nil
+end)
 
 -- (the item you can take gets its white outline from its button's shape, placePickup / outline.lua)
 hook.Add("Think", "cb.items.spin", function(dt)
@@ -323,6 +377,16 @@ local function order(person, i)
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(person.team, it.summon) then
     if shared.cb.feed then shared.cb.feed(it.label .. ": your team already has one") end
     return drawMenu(person)
+  end
+  -- online, a joiner's order is the host's to build (its crates are the host's)
+  if shared.cb.hostDecides and shared.cb.sendOrder then
+    if shared.cb.padValue and shared.cb.padValue(person.team) < it.cost then return drawMenu(person) end
+    shared.cb.sendOrder(person.team, key)
+    if shared.cb.feed and person.id == "p1" then
+      shared.cb.feed(string.format("%s ordered: break the %d yellow crate%s on your pad, then pick it up with E",
+        it.label, it.cost, it.cost == 1 and "" or "s"))
+    end
+    return setOpen(person, false)
   end
   if not shared.cb.startBuild(person.team, it.cost, function(at)
     deliver(person.team, key, at)

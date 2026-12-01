@@ -166,7 +166,7 @@ void SecureTransport::sendClientHello(PeerId id, Peer& p) {
     hello.insert(hello.end(), p.ephemeralPublic.begin(), p.ephemeralPublic.end());
     m_inner.send(id, Channel::Reliable, hello);
     p.state = State::ClientSentHello;
-    p.since = std::chrono::steady_clock::now();
+    p.waited = 0.0;
 }
 
 bool SecureTransport::serverHandshake(PeerId id, Peer& p, const std::vector<uint8_t>& hello) {
@@ -342,11 +342,16 @@ void SecureTransport::poll(std::vector<NetEvent>& out) {
         }
     }
     // Handshakes that never finish (a scanner, a stuck client) hold no slot for long.
+    // Time counts per poll, capped, so only time this side was running counts.
     const auto now = std::chrono::steady_clock::now();
+    const double gap = m_lastPoll ? std::min(std::chrono::duration<double>(now - *m_lastPoll).count(), maxPollGap) : 0.0;
+    m_lastPoll = now;
     std::vector<PeerId> late;
-    for (const auto& [id, p] : m_peers)
-        if ((p.state == State::ServerWaiting || p.state == State::ClientSentHello) && std::chrono::duration<double>(now - p.since).count() > handshakeTimeout)
-            late.push_back(id);
+    for (auto& [id, p] : m_peers) {
+        if (p.state != State::ServerWaiting && p.state != State::ClientSentHello) continue;
+        p.waited += gap;
+        if (p.waited > handshakeTimeout) late.push_back(id);
+    }
     for (PeerId id : late) {
         ++m_failedHandshakes;
         const bool client = m_peers[id].state != State::ServerWaiting;

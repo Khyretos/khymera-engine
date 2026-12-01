@@ -354,6 +354,13 @@ private:
     net::NetConfig m_config;
     Role m_role = Role::Offline;
     std::string m_status = "offline";
+    // A join that drops before it is in (the joiner was busy loading its level, the host hitched)
+    // is tried again, up to kJoinTries times in all; a host's no or a kick is never tried again.
+    static constexpr int kJoinTries = 3;
+    std::string m_joinAddress;
+    uint16_t m_joinPort = 0;
+    int m_joinTry = 0;            // this join's try, from 1; 0 = not joining
+    bool m_joinedOnce = false;    // this join got in (a later drop is a real leave)
     std::string m_serverMessage; // the last kEventServerMessage (a dedicated server's MOTD, "say")
     std::unique_ptr<net::ConditionedTransport> m_transport;
     net::EnetTransport* m_enet = nullptr; // inside m_transport; null with another transport

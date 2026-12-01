@@ -77,6 +77,7 @@ local function set(team, open)
   -- made it, and set() is also called from rival.lua's hook
   d.replace = true
   if audio then audio.impact(d.base.door.pos, "Metal", 0.4) end
+  hook.Run("CbDoor", team, open) -- (online.lua: the same door on the other PCs)
 end
 
 for team, base in pairs(bases) do
@@ -89,8 +90,9 @@ for team, base in pairs(bases) do
   -- static bodies there at load time, and a door baked into it would stay
   -- shut for paths even when open (rival.lua blocks your shut door itself)
   timer.Simple(0.2, function() place(d) end)
-  -- player 1 (red) gets the engine button on the red door only: an enemy can't open it
-  if button and team == shared.cb.people.p1.team then
+  -- player 1 gets the engine button on its own team's door only: an enemy can't open it (both doors
+  -- have one, the other team's is off: online, a joiner's player 1 plays blue)
+  if button then
     d.button = button.add { pos = base.door.pos, label = label(d), reach = REACH, press = function() set(team, not d.open) end }
     -- its white outline while the prompt shows (outline.lua): the door where it is, shut or slid open
     shared.cb.outlineShapes = shared.cb.outlineShapes or {}
@@ -119,10 +121,11 @@ hook.Add("Think", "cb.door.p2", function()
   -- empty hands and a crate in reach: E picks the crate up (crates.lua), so the door's
   -- button steps aside; with a crate in your arms the door works and you keep the crate
   local p1 = shared.cb.people.p1
-  local rd = p1 and doors[p1.team]
-  if rd and rd.button and button.enabled then
-    local wanted = not (shared.cb.crateInReach and shared.cb.crateInReach(p1))
-    if rd.enabledNow ~= wanted then button.enabled(rd.button, wanted); rd.enabledNow = wanted end
+  for team, d in pairs(doors) do
+    if d.button and button.enabled then
+      local wanted = p1 ~= nil and team == p1.team and not (shared.cb.crateInReach and shared.cb.crateInReach(p1))
+      if d.enabledNow ~= wanted then button.enabled(d.button, wanted); d.enabledNow = wanted end
+    end
   end
   shared.cb.each(function(person)
     if person.id == "p1" or not person.pressed("interact") then return end
