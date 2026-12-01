@@ -371,6 +371,22 @@ local function aimSweep(person, sw)
     sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
     sw.hitR = math.max(0.3, math.min(ARM, d))
     past = d - ARM
+  else
+    -- no face in front but a wall within the arm's reach: the sweep ends with the palm flat on it
+    -- (PC check 2026-12-01: the knock came, the drawn hand stayed out to the side, 0.8 m short)
+    local from = sh + Vec(0, 0.18, 0)
+    local hit = physics.raycast(from, f, ARM + 0.06 + HAND_R + 0.05)
+    if hit and hit.normal and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then
+      local wrist = hit.pos + hit.normal * (HAND_R + 0.06) -- the palm on the wall, the wrist just off it
+      local off = wrist - sh
+      sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
+      sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
+      sw.hitR = math.max(0.25, math.min(ARM, Vec(off.x, 0, off.z):length()))
+      if not sw.wallAim then
+        print(string.format("slap: %s aims the palm at a wall %.2f m from the shoulder (arc radius %.2f, %.0f deg)", person.id, (hit.pos - from):length(), sw.hitR, sw.hitDeg))
+      end
+      sw.wallAim = wrist
+    end
   end
   if not sw.aimed then sw.followDeg = sw.hitDeg - mix(ARC.followDeg, sw.k) end
   sw.aimed = true
@@ -445,7 +461,10 @@ local function swingStep(person, st, dt)
       local missed = not c and not wall and sw.t >= sw.hitAt + sw.follow * 0.5 -- swept past, touched nothing
       if c or wall or missed then
         sw.hit, sw.contact = true, c
-        if wall then sw.wallStop = wall.pos + wall.normal * (HAND_R + 0.01) end -- the hand rests on the wall
+        if wall then
+          sw.wallStop = wall.pos + wall.normal * (HAND_R + 0.06) -- the hand (wrist) rests with the palm on the wall
+          sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) -- and stays there a moment, seen
+        end
         if sw.lunging then sw.lunging = false; lunge(person, false) end
         if live then slap(person, sw.cs, sw.dir, c, wall) end
       end
