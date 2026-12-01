@@ -1263,13 +1263,13 @@ void EditorModule::collisionLayersSettings() {
             gui::alignTextToFramePadding();
             gui::textUnformatted("Allowed overlap");
             gui::sameLine();
-            gui::setNextItemWidth(gui::fontSize() * 8.0f);
+            gui::setNextItemWidth(std::min(gui::fontSize() * 8.0f, gui::contentRegionAvail().x)); // never past the panel's edge
             const bool edited = gui::dragFloat("##overlapAllowed", &mm, 0.1f, 0.0f, 50.0f, "%.1f mm");
             const char* why = "How deep two things may sit in each other before physics pushes them apart. 1 mm keeps piles and the rubble of "
                               "broken walls within a few millimetres of each other; 20 mm (the engine's own) is a little cheaper and calmer, "
                               "and things may rest up to 2 cm inside each other. Scripts: physics.setOverlapAllowed(0.001).";
             ui::explain("Allowed overlap", why);
-            gui::sameLine();
+            // their own line: beside the field they fell outside the Inspector at its usual width, where nobody could press them
             const bool tight = ui::button(tb::ArrowsMinimize, "1 mm", "Tight: things stay out of each other.");
             gui::sameLine();
             const bool loose = ui::button(tb::ArrowsMaximize, "20 mm", "The engine's own: cheaper, things may rest 2 cm inside each other.");
