@@ -826,6 +826,33 @@ TEST(RigidWorld, ASolesHullCastDownLandsOnAStairsEdge) {
 // away with the ball and the floor no longer brakes it. Before balls were kept out of that memory (30 Nov 2026) this
 // ball rolled on for ever: at 0.06 m/s with Jolt's own memory of 1 mm, at 0.12 m/s with two steps per frame, at 0.3 to
 // 0.48 m/s with the 5 mm the physics theory demo uses, and a pile it lay under never went to sleep.
+// A ball nobody set a spin loss on (every ball a game spawns) lies still within seconds; one set to keep rolling does.
+TEST(RigidWorld, ABallLeftToItselfStopsRollingAndAMarbleKeepsRolling) {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    s.maxBodies = 256;
+    khy::RigidWorld world(s);
+    khy::RigidWorld::BodyDesc floor;
+    floor.shape = khy::RigidWorld::Shape::Box;
+    floor.halfExtents = {60.0f, 0.5f, 60.0f};
+    floor.position = {0.0f, -0.5f, 0.0f};
+    floor.motion = khy::RigidWorld::Motion::Static;
+    world.add(floor);
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Sphere;
+    b.radius = 0.15f;
+    b.position = {0.0f, 0.151f, 0.0f};
+    b.velocity = {3.0f, 0.0f, 0.0f};
+    const auto ball = world.add(b);
+    b.position = {0.0f, 0.151f, 5.0f};
+    b.spinLoss = 0.0f;
+    const auto marble = world.add(b);
+    for (int t = 0; t < 900; ++t) world.step(1.0f / 60.0f);
+    EXPECT_LT(glm::length(world.velocity(ball)), 0.01f) << "a ball still rolls after 15 s";
+    EXPECT_LT(world.position(ball).x, 8.0f);
+    EXPECT_GT(glm::length(world.velocity(marble)), 1.0f) << "a marble set to keep rolling stopped";
+}
+
 TEST(RigidWorld, ARollingBallSlowsDownAndStopsWhateverTheTouchMemory) {
     for (int variant = 0; variant < 4; ++variant) {
         khy::RigidWorld::Settings s;

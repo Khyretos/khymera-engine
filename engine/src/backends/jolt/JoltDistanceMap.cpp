@@ -42,6 +42,7 @@
 #include <cmath>
 #include <limits>
 
+
 namespace khy {
 namespace {
 
@@ -431,16 +432,24 @@ float reachOf(const JoltMapRules& rules, const JPH::CollideShapeSettings& settin
     return rules.gapRule ? settings.mMaxSeparationDistance : std::min(settings.mMaxSeparationDistance, kTouch);
 }
 
-// True when nothing within `within` of `q` (the map's space) can be nearer the body than the map answers for: `q` is
-// farther than that outside the map's box, or the map reads more than that there. The map's distance never changes
-// faster than the distance walked; a quarter cell is allowed for what its cells round off (they round a ridge down,
-// which only asks more points, and bulge up by far less than that near a face).
-bool tooFar(const DistanceMap& map, const glm::vec3& q, float within) {
+// True when no point within `radius` of `q` (the map's space) can be a touch within `reach`: the ball lies outside the
+// map's box, or the map reads more than radius + reach there. The map's distance never changes faster than the
+// distance walked; a quarter cell is allowed for what its cells round off (they round a ridge down, which only asks
+// more points, and bulge up by far less than that near a face). Skipping the balls outside the box took 40% off the
+// touch finding of two map bodies in the landing second of a pile of 600 (report section 26).
+bool tooFar(const DistanceMap& map, const glm::vec3& q, float radius, float reach) {
     const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
     const glm::vec3 out = glm::max(glm::max(lo - q, q - hi), glm::vec3(0.0f));
-    if (glm::dot(out, out) > within * within) return true;
+    const float outside = glm::dot(out, out);
+    // The map answers inside its box only, so points outside it are never touches: a ball wholly outside holds none.
+    if (outside > radius * radius) return true;
+    const float within = radius + reach + 0.25f * map.cellSize();
     float d = 0.0f;
-    return map.sample(q, d) && d > within + 0.25f * map.cellSize();
+    if (outside == 0.0f) return map.sample(q, d) && d > within;
+    // Middle outside, ball reaching in: read the map at the nearest spot inside. The distance never changes faster
+    // than the distance walked, so the ball's part inside is at least that reading less the walk from the faces.
+    const glm::vec3 edge(0.01f * map.cellSize());
+    return map.sample(glm::clamp(q, lo + edge, hi - edge), d) && d - std::sqrt(outside) - 0.02f * map.cellSize() > within;
 }
 
 void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
@@ -467,13 +476,13 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
     };
     thread_local std::vector<Near> near;
     near.clear();
-    a->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(b->map, tb.invPoint(ta.point(middle)), radius + reach); },
+    a->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(b->map, tb.invPoint(ta.point(middle)), radius, reach); },
                   [&](const glm::vec3& p) { // a's points in b's map
                       const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
                       float d = 0.0f;
                       if (b->map.sample(q, d) && d <= reach) near.push_back({w, q, d, true});
                   });
-    b->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(a->map, ta.invPoint(tb.point(middle)), radius + reach); },
+    b->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(a->map, ta.invPoint(tb.point(middle)), radius, reach); },
                   [&](const glm::vec3& p) { // b's points in a's map
                       const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
                       float d = 0.0f;
