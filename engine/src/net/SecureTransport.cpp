@@ -1,6 +1,7 @@
 #include "khy/net/SecureTransport.h"
 
 #include "khy/Index.h"
+#include "khy/Log.h"
 #include "khy/PackSeal.h"
 #include "khy/server/ServerFiles.h"
 
@@ -249,6 +250,8 @@ void SecureTransport::fail(PeerId id, const std::string& why, std::vector<NetEve
     if (it == m_peers.end()) return;
     const bool client = it->second.state == State::ClientWaiting || it->second.state == State::ClientSentHello;
     if (client) m_failure = why;
+    // Said on both sides: a join that fails shows on the host too, not only on the joiner's screen.
+    log::get("Network")->info("{} peer {}: the encryption handshake failed: {}", client ? "Server" : "Joining", id, why);
     wipe(it->second);
     m_peers.erase(it);
     m_inner.disconnect(id);
@@ -321,6 +324,7 @@ void SecureTransport::poll(std::vector<NetEvent>& out) {
         case NetEvent::Type::Connected:
             if (it == m_peers.end()) {
                 m_peers[e.peer] = Peer{}; // someone connected to us: wait for their hello
+                log::get("Network")->info("peer {} connected: waiting for its encryption hello", e.peer);
             } else if (it->second.state == State::ClientWaiting) {
                 sendClientHello(e.peer, it->second);
                 if (it->second.state != State::ClientSentHello) fail(e.peer, "no secure random numbers on this system: " + m_failure, out, true);
@@ -328,6 +332,9 @@ void SecureTransport::poll(std::vector<NetEvent>& out) {
             break;
         case NetEvent::Type::Disconnected:
             if (it == m_peers.end()) break;
+            if (it->second.state != State::Ready)
+                log::get("Network")->info("peer {}: the connection closed during the encryption handshake ({} side, {:.2f} s into it)", e.peer,
+                                          it->second.state == State::ServerWaiting ? "host" : "joining", it->second.waited);
             // Only peers the layers above know about are reported (a client always knows its own).
             if (it->second.state != State::ServerWaiting) {
                 if (it->second.state != State::Ready && m_failure.empty()) m_failure = "the connection closed during the encryption handshake";

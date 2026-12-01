@@ -512,6 +512,7 @@ std::string NetModule::joinCode() const { return m_relayHost ? m_relayHost->join
 }
 
 void NetModule::leave() {
+    m_joinAgainAt = -1.0; // (a try waiting is called off; the try-again path sets it after this)
     if (m_role == Role::Offline && !m_transport) return;
     if (m_client) m_client->disconnect();
     if (m_relayHost) m_relayHost->stop(); // the code frees at once
@@ -1065,6 +1066,12 @@ void NetModule::sendVoice(net::VoiceChannel channel, uint16_t seq, const std::ve
 }
 
 void NetModule::update(const UpdateContext& ctx) {
+    if (m_joinAgainAt >= 0.0 && now() >= m_joinAgainAt && m_role == Role::Offline) {
+        m_joinAgainAt = -1.0;
+        const std::string address = m_joinAddress;
+        std::string error;
+        if (!join(address, m_joinPort, &error)) log::get(name())->warn("Can't join again: {}", error);
+    }
     if (m_webBrowser && !m_webBrowser->done()) {
         m_webBrowser->update();
         if (m_webBrowser->done()) {
@@ -1175,11 +1182,11 @@ void NetModule::update(const UpdateContext& ctx) {
             leave();
             m_status = why.empty() ? "disconnected" : why;
             if (again) {
+                const double wait = std::min(8.0, double(1 << std::min(m_joinTry - 1, 3)));
                 ++m_joinTry;
-                const std::string address = m_joinAddress;
-                log::get(name())->info("Joining again (try {} of {})", m_joinTry, kJoinTries);
-                std::string error;
-                if (!join(address, m_joinPort, &error)) log::get(name())->warn("Can't join again: {}", error);
+                m_joinAgainAt = now() + wait;
+                m_status = "joining again in " + std::to_string(int(wait)) + " s";
+                log::get(name())->info("Joining again in {:.0f} s (try {} of {})", wait, m_joinTry, kJoinTries);
             } else {
                 m_joinTry = 0;
             }

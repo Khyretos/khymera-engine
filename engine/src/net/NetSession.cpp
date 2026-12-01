@@ -1,4 +1,5 @@
 #include "khy/net/NetSession.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <cmath>
@@ -191,6 +192,7 @@ void NetServer::bad(Client& c, const char* what) {
 // (erased at the end of update(), so pointers stay valid meanwhile).
 void NetServer::drop(Client& c, const std::string& reason) {
     if (c.peer == kNoPeer) return;
+    log::get("Network")->info("Dropped peer {} (player {}): {}", c.peer, c.id, reason);
     if (c.slot != 0) return dropGuest(c, reason, true); // the connection stays
     // Its guests go with it (they share the connection).
     for (Client& g : m_clients)

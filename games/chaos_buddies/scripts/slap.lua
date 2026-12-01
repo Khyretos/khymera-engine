@@ -177,6 +177,8 @@ local function slap(person, cs, aimed, contact)
     for _, c in ipairs(shared.cb.cratesNear(hard.pos, 0.9)) do if c.state == "rest" then hard = nil break end end
   end
   if hard then
+    print(string.format("slap: %s's hand hits something hard at %.2f %.2f %.2f (%s): dust, a knock, a bounce back",
+      person.id, hard.pos.x, hard.pos.y, hard.pos.z, tostring(hard.material)))
     if fx then
       fx.play("dust", hard.pos, { normal = hard.normal, scale = 0.35 + 0.5 * k })
       fx.play("stone_chips", hard.pos, { normal = hard.normal, scale = 0.25 + 0.35 * k })
@@ -184,7 +186,7 @@ local function slap(person, cs, aimed, contact)
     if audio and audio.impact then audio.impact(hard.pos, "Stone", 0.3 + 0.5 * k) end
     shared.cb.impact("cb_hard", hard.pos, hard.normal, 0.4 + 0.6 * k, person.id)
     local st = state[person.id]
-    st.missUntil = khy.time() + (S.hard_bounce_s or 0.22)
+    st.missUntil = khy.time() + (S.hard_bounce_s or 0.5) -- (the steer below runs until a quarter second before the end)
     st.stumble = Vec(-dir.x, 0, -dir.z) * (0.6 + 0.6 * k) -- back off the wall, harder slaps further
     person.speed(0.6)
   elseif not hitSomeone and not slide then -- (a slide carries on: no stumble)

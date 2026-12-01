@@ -355,8 +355,11 @@ private:
     Role m_role = Role::Offline;
     std::string m_status = "offline";
     // A join that drops before it is in (the joiner was busy loading its level, the host hitched)
-    // is tried again, up to kJoinTries times in all; a host's no or a kick is never tried again.
-    static constexpr int kJoinTries = 3;
+    // is tried again, up to kJoinTries times in all, waiting 1, 2, 4, 8 s between (a busy host or a slow
+    // first connect: three tries 2 s apart all failed on a loaded cloud machine, 2026-12-01); a host's no
+    // or a kick is never tried again.
+    static constexpr int kJoinTries = 5;
+    double m_joinAgainAt = -1.0;  // when the next try starts (now()); < 0: none waiting
     std::string m_joinAddress;
     uint16_t m_joinPort = 0;
     int m_joinTry = 0;            // this join's try, from 1; 0 = not joining
