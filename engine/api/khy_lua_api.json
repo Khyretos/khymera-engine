@@ -7245,6 +7245,10 @@
        "line": 53
       },
       {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 84
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 100
       }
@@ -7434,7 +7438,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 74
+       "line": 77
       },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
@@ -7574,6 +7578,10 @@
        "line": 33
       },
       {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 94
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 23
       },
@@ -7584,10 +7592,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
        "line": 27
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 38
       }
      ]
     },
@@ -29971,7 +29975,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 466
+       "line": 467
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
