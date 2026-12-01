@@ -216,14 +216,18 @@ void loadHistory(AssistantState& s) {
 
 void setUp(AssistantState& s, Application* app) {
     s.listed = true;
-    s.repo = projects::findRepo(programsRoot());
     s.project = currentProjectFolder();
     if (s.project.empty() && app)
         if (auto* scripts = app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) s.project = fs::path(scripts->gameFolder()).parent_path();
-    if (s.repo.empty() && !s.project.empty()) s.repo = projects::findRepo(s.project); // the build folder elsewhere: from the game's folder
+    // The assistant's tools: the source folder's, an install's or a download's own (its install/ payload), found from
+    // where the editor is (Kees's PC 2026-12-01: an installed editor said they were missing and asked for KHY_REPO).
+    std::vector<fs::path> looked;
+    s.repo = projects::findAgentTools(programsRoot(), s.project, &looked);
     if (s.repo.empty()) {
-        s.setupError = "The engine's tools were not found next to this program (KHY_REPO names the engine folder): the assistant runs "
-                       "tools/agent/khy_assistant.py.";
+        std::string where;
+        for (size_t i = 0; i < looked.size() && i < 3; ++i) where += (i ? ", " : "") + looked[i].string();
+        s.setupError = "The assistant's tools (tools/agent/khy_assistant.py) are not in this editor's folder or the ones above it (" + where +
+                       "...). Install Khymera Engine again, or keep the download's install/ folder next to its editor/ folder.";
         return;
     }
     std::vector<std::string> args = { "--models" };

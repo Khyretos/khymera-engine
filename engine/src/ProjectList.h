@@ -41,6 +41,12 @@ struct Project {
 // (the programs' folder) that holds demos/, games/ and engine/include/khy/. Empty when none.
 // A package without a source folder: its install/ payload (or the install folder above bin/). Empty when none.
 std::filesystem::path findRepo(const std::filesystem::path& from);
+// The folder the editor's AI assistant runs in: one with tools/agent/khy_assistant.py. KHY_REPO when it has them, else
+// findRepo(programs) when it has them, else the first folder up from `programs` that has them itself or in install/ (a
+// download's payload, an install whose games/ were moved), else the same from `project`. No environment variable is needed in an install or a download.
+// Empty when none has them; `looked` then lists the places tried (for the message).
+std::filesystem::path findAgentTools(const std::filesystem::path& programs, const std::filesystem::path& project,
+                                     std::vector<std::filesystem::path>* looked = nullptr);
 // The khy_add_game() target a CMakeLists.txt names ("${GAME_NAME}" read from its set()), or "".
 std::string targetOf(const std::string& cmakeText);
 // Every project under `repo`, demos then games, by name; `programs` is the bin/ folder.
