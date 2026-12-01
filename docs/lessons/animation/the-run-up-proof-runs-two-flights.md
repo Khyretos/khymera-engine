@@ -24,3 +24,7 @@ Round 2:
 - The rock is cleared: the scatter leaves the everyday steps and the shot's spot free.
 
 Whole run, cloud: squat 45 → 8, sunk 2, sole 4, jump 68 → 73. [theory] until the PC re-film.
+
+Round 3 (PC film 2, 5a125d611 matched the cloud: squat 8, the walk-over 0.67, the rock gone):
+- **The shot going over the runner at 22 s**: for the everyday steps the shot moves to the flight's other side, and the eased camera swept across through the runner (held 1.6 m off the look point, so high and close over the head). Now it cuts to the new side.
+- **The last second**: the tour ended and the camera let go back to the gameplay camera behind the body. A proof's film now keeps its last shot to the end.

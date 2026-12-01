@@ -801,6 +801,13 @@ local function directCamera(pos, dt)
     cam.free = true
     khy.log("walk: the camera is yours (the tour's shots stop)")
   end
+  -- A proof's film keeps its last shot to the end (the PC film of the run-up: the camera let go in the last second and
+  -- came in close behind the body).
+  local proofShot = { stairsproof = true, jumpproof = true, runproof = true }
+  if tour and tour.done and not cam.free and cam.pos and proofShot[cam.shot] then
+    camera.hold(cam.pos, pos + Vec(0, 1.0, 0), { fov = 50, blend = 0 })
+    return
+  end
   if not tour or tour.done or cam.free then
     if cam.shot then
       camera.release(cam.free and 0.4 or 2)
@@ -809,7 +816,7 @@ local function directCamera(pos, dt)
     return
   end
   if cam.behind and tour.station ~= "dunes" then cam.behind = nil end
-  local look, want
+  local look, want, off
   if cam.throw and khy.time() < cam.throw.untilT then
     -- Task 122h: the throw from over the thrower's shoulder, the vases in the frame (the bell's
     -- shot looked at the body from in front: the stone and the vases were behind it).
@@ -825,7 +832,7 @@ local function directCamera(pos, dt)
     want = clearShot(pos + Vec(0, 1.4, 0), pos - f * 3.4 + Vec(0, 1.8, 0))
   else
     cam.throw = nil
-    local off = SHOTS[tour.station or "dunes"]
+    off = SHOTS[tour.station or "dunes"]
     if not off then return end
     -- The run-up proof's everyday steps are left of the stone stairs: filmed from their left, not through the stone.
     local fromLeft = tour.station == "runproof" and pos.x < -2
@@ -847,6 +854,11 @@ local function directCamera(pos, dt)
     cam.pos = cam.pos or want
     cam.shot = tour.station
   end
+  -- The run-up proof's shot goes to the other side for the everyday steps: a cut there. Eased, it went across through
+  -- the runner and stayed high and close over it for a second (the PC film at 22 s).
+  local side = off and off.x < 0
+  if cam.side ~= nil and cam.side ~= side then cam.pos = want end
+  cam.side = side
   -- Jogging (RUN=1) the body outruns the eased camera and passes it: the body filled the frame (jog film, bell/narrow shots). The further the
   -- camera lags its spot the faster it comes, and it never stays nearer than 1.6 m to what it looks at.
   local lag = (want - cam.pos):length()

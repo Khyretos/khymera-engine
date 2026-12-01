@@ -1,7 +1,7 @@
 -- climb_high.lua: climbing a 2.1 m block (BUILD's PC check 2026-12-01: "KD climbing a 2.1 m block floats up bent over, hands
 -- never touch the edge", with the hammer and with empty hands; the same on KD before the shared player). --frames 400.
 -- A static block 2.1 m high and 3 m deep, its near face at z 9.5; he walks at it and jumps 0.75 m short of it
--- (KHY_OPTION_PACE=walk|run, KHY_OPTION_JUMPAT=m, KHY_OPTION_HOLD=1: a stand-in tool in hand, KHY_OPTION_TRACE=1: bones every 2 frames). TEST lines: each hand's
+-- (KHY_OPTION_PACE=walk|run, KHY_OPTION_JUMPAT=m, KHY_OPTION_HOLD=1: a stand-in tool in hand, =low: held low as the claw hammer, KHY_OPTION_TRACE=1: bones every 2 frames). TEST lines: each hand's
 -- nearest approach to the edge (the top's near line) while he rises, and the frames a hand is within 6 cm of it.
 local f = 0
 local EDGE_Y, EDGE_Z = 2.1, 9.5
@@ -20,7 +20,10 @@ hook.Add("Think", "zz_climb_high", function()
   if f == 20 then
     player.teleport(Vec(-6, 0, 13), Vec(0, 0, -1))
     -- KHY_OPTION_HOLD=1: something held in the right hand (the cloud has no Synty hammer: KD's magnet model stands in)
-    if khy.option("hold") == "1" then player.hold(models.load("models/magnet.obj"), { grab = true, kg = 1.5 }) end
+    -- KHY_OPTION_HOLD=low: held as KD holds the claw hammer (00_balance.lua: low, restTilt 110, grip 0.12), the arm hanging
+    local hold = khy.option("hold")
+    if hold == "1" then player.hold(models.load("models/magnet.obj"), { grab = true, kg = 1.5 }) end
+    if hold == "low" then player.hold(models.load("models/magnet.obj"), { grab = true, kg = 1.57, low = true, restTilt = 110, grip = 0.12 }) end
   end
   if f == 40 then print("TEST holding: " .. tostring(player.held and player.held())) end
   local pace = khy.option("pace") or "walk"

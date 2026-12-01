@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 75
+   "count": 76
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 465,
+ "count": 466,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1163,6 +1163,7 @@
   ],
   "rule": [
    "animation/a-body-getting-up-keeps-its-toes-straight",
+   "animation/a-held-things-still-arm-lets-go-to-climb",
    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
    "animation/a-sword-cut-starts-where-the-blade-is",
    "assets/one-lookup-for-asset-paths",
@@ -1486,6 +1487,51 @@
    ],
    "path": "animation/a-held-foot-settles-onto-the-ground.md",
    "words": 156
+  },
+  {
+   "id": "animation/a-held-things-still-arm-lets-go-to-climb",
+   "title": "A held thing's still arm lets go when the body climbs, hangs or vaults",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-01",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "climb",
+    "mantle",
+    "hold",
+    "still",
+    "tool",
+    "hammer",
+    "hands",
+    "edge",
+    "HoldInHand"
+   ],
+   "what": "Climbing a 2.1 m block with the claw hammer in hand, the hammer's arm stayed hanging at the hip the whole climb, 24-28 cm off the edge, while the other hand gripped the top. With a held thing that names no still bones the same climb put both hands on the edge.",
+   "why": "A climber reaches for the top with both hands. A hand left hanging reads as a broken climb, and the body is then pulled up by one arm.",
+   "how": "The held thing's 'still' bones (interactions.json, Animation Studio > Hold in hand) keep the standing arm only on the ground or in a jump, as the hold itself does (poseHeld). In a climb, a hang, a vault, a ladder or a wall run the arm is the clip's and the edge grip's; the tool stays in the hand and follows.",
+   "purpose": "Any layer that pins a limb for a held thing (still bones, hold poses, carry arms) is a ground layer. Moves that need the hands (climb, hang, vault, ladder) take the limb back.",
+   "kees": "(the KD 2.1 m climb asked for both hands against the edge)",
+   "source": "The PC run of KD tests/climb_high.lua, 2026-12-01 (claw 281 mm walking, 243 mm running; stand-in tool 31 mm)",
+   "settings": [
+    {
+     "name": "KHY_OPTION_HOLD (climb_high test)",
+     "default": "none",
+     "range": "1 or low",
+     "does": "holds the magnet stand-in in the right hand (1 up; low held low as the claw hammer, without its still bones)"
+    }
+   ],
+   "proof": [
+    "games/kreative_destruction/tests/climb_high.lua"
+   ],
+   "related": [
+    "animation/hold-a-tool-by-its-grips",
+    "animation/layers-must-not-pop-the-pose"
+   ],
+   "path": "animation/a-held-things-still-arm-lets-go-to-climb.md",
+   "words": 117
   },
   {
    "id": "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
@@ -4134,7 +4180,7 @@
     "process/one-player-module-for-every-game"
    ],
    "path": "animation/the-run-up-proof-runs-two-flights.md",
-   "words": 310
+   "words": 410
   },
   {
    "id": "animation/two-treads-a-step-only-where-two-treads-are-a-stride",
