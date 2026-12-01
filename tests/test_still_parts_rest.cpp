@@ -129,6 +129,30 @@ TEST(StillPartsRest, AHeldBodyIsKnockedAwayByAThrownOneAsWithoutTheSetting) {
     EXPECT_GT(moved[1], 0.6f * moved[0]); // the hit carries over: it is let go before the ball arrives
 }
 
+// A slow push is under the speed that lets a held body go at once, but it keeps coming: after half a second it counts.
+TEST(StillPartsRest, AHeldBodyGivesWayToASlowPush) {
+    float moved[2] = {0.0f, 0.0f};
+    for (int on = 0; on < 2; ++on) {
+        World w(early(on == 1));
+        ground(w);
+        const auto target = box(w, glm::vec3(0.0f, 0.25f, 0.0f));
+        World::BodyDesc d;
+        d.halfExtents = glm::vec3(0.25f);
+        d.position = glm::vec3(-0.6f, 0.25f, 0.0f);
+        d.density = 8000.0f;
+        d.friction = 0.0f; // slides, so the 10 cm/s it is given each step is what arrives
+        const auto pusher = w.add(d);
+        for (int i = 0; i < 60 * 6; ++i) { // 10 cm/s for 6 s: touches after 1 s
+            w.setVelocity(pusher, glm::vec3(0.1f, 0.0f, 0.0f));
+            w.step(1.0f / 60.0f);
+            if (on && i == 50) { ASSERT_EQ(w.heldBodyCount(), 1u); }
+        }
+        moved[on] = w.position(target).x;
+    }
+    EXPECT_GT(moved[0], 0.3f);
+    EXPECT_GT(moved[1], 0.7f * moved[0]);
+}
+
 // Held bodies don't feel each other: a tower of three held boxes whose lowest is shot out from under it must come down.
 TEST(StillPartsRest, ATowerOfHeldBodiesFallsWhenTheLowestIsShotAway) {
     World w(early());

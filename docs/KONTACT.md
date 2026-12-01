@@ -64,6 +64,24 @@ grey were never asked. It is a view for pictures and tuning; a game does not nee
 - `physics_theory --bench`, or the button "Run the benchmark" in that demo: five tests on one processor core, no
   graphics card, the usual way against Kontact. Writes `kontact-bench.txt`.
 
+## Hair and cloth on a character
+
+Hair guides and cloth are soft bodies; both read the exact shape of what they lie on. For a character, make the
+head (or the whole bust, an arm, the torso) one body with `Shape::DistanceMap`, `Motion::Kinematic` and
+`clothOnly = true`, and move it with the skeleton. Measured on a turning bust with nose, ears, chin and shoulders,
+1,000 long hair guides (18,000 points), one core, lower is better:
+
+| The head is | ms a step | Guide points inside the real head |
+|---|---|---|
+| a ball and two capsules (the usual way) | 2.8 | 1,909 (deepest 28 mm) |
+| its exact shape (Kontact) | 4.2 | 0 |
+| a triangle mesh (the usual exact way) | 34.3 | 1 |
+
+So it costs half more than capsules and removes the clipping; against the usual exact way it is 8 times cheaper.
+With 160 guides: 0.40, 0.58 and 5.4 ms. `KHY_HAIR_TABLE=1 khy_tests --gtest_filter=DistanceMap.HairOn*` prints
+the whole table. Capsules fitted by hand to one head would clip less than this ball and two capsules, but a
+nose, ears and a jaw are never capsules.
+
 ## A trial: the still part of a heap rests early
 
 In a big heap most pieces lie still long before the last one does, yet the solver keeps working on all of them

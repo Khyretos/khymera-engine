@@ -177,6 +177,10 @@ public:
         // KHY_STILL_PARTS_REST=0/1 overrides it.
         bool stillPartsRest = false;
         float stillPartsRestAfter = 0.5f; // s a body is still before it is held
+        // A body pressed into another deeper than overlapAllowed plus this is not held yet: it is still being pushed
+        // out, and held now the overlap would stay. Smaller: fewer overlaps left, less saved (pile of 600 exact
+        // shapes, pairs over 2 mm / ms a step: off 64 / 15.3; 0.3 mm 66 / 5.5; 1 mm 86 / 4.3; no limit 115 / 3.8).
+        float stillPartsRestPressedIn = 0.001f;
         // DistanceMap bodies (khy/DistanceMap.h). mapOnePlane: the touching points of one pair become one flat patch
         // with one shared direction. Off (the default): every point is its own contact with its own direction. One
         // plane was the first rule and is cheaper for the solver, but two spots that push different ways (a cup's rim

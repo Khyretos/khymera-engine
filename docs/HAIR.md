@@ -272,6 +272,12 @@ which is why the GPU builds them in the demo.
 - Every guide vertex is a ball of `thickness` that collides with the
   world: hair lies on the head and the
   shoulders instead of in them.
+- The head's real shape instead of a ball and capsules: give the head (with neck and shoulders, one closed
+  model) as one body with `shape = Shape::DistanceMap`, `motion = Kinematic`, `clothOnly = true`. Every guide
+  point then reads its distance to the real faces: nose, ears, chin and the slope of the shoulders count.
+  Measured with 1,000 long guides on a turning bust (one core): ball and capsules 2.8 ms a step with about
+  1,900 of 18,000 guide points inside the real head (up to 28 mm); the real shape 4.2 ms with none inside;
+  the same model as a triangle mesh 34 ms. See docs/KONTACT.md.
 - Tethers from the root: a strand can't be stretched more than
   `maxStretch` (5%) past its length along itself, so it can't be pulled
   through the head.

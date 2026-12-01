@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <utility>
@@ -684,4 +685,175 @@ TEST(DistanceMap, TheTouchViewShowsWhichPointsWereAskedAndWhichTouch) {
     for (const View& p : view) EXPECT_EQ(p.state, View::State::Skipped);
     EXPECT_FALSE(w.touchView(floor, view));
     EXPECT_TRUE(view.empty());
+}
+
+// Hair on the real faces of a head (research/contact-theory.md, section 46). Guide strands are Jolt soft bodies as
+// cloth is, so Settings::mapClothOnFaces covers them: every guide point reads the head's distance map.
+namespace {
+
+// A bust round its head's centre: skull (a ball of 0.1 m), neck, shoulders, with a nose, two ears and a chin.
+TriMesh bust(int around = 48) {
+    std::vector<glm::vec2> profile; // (from the axis, height), top to bottom, the two ends on the axis left out
+    for (int i = 1; i <= 20; ++i) { // skull, down to where the neck starts
+        const float a = glm::radians(150.0f * float(i) / 20.0f);
+        profile.push_back({0.1f * std::sin(a), 0.1f * std::cos(a)});
+    }
+    for (int i = 1; i <= 4; ++i) profile.push_back({0.05f, -0.0866f - 0.02f * float(i)}); // neck
+    for (int i = 1; i <= 8; ++i) { // out to the shoulders
+        const float a = glm::radians(90.0f * float(i) / 8.0f);
+        profile.push_back({0.05f + 0.15f * std::sin(a), -0.1666f - 0.06f * (1.0f - std::cos(a))});
+    }
+    profile.push_back({0.2f, -0.30f});
+    const int n = int(profile.size());
+    TriMesh m;
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < n; ++j) {
+            const float a = 6.2831853f * float(i) / float(around);
+            glm::vec3 p{profile[size_t(j)].x * std::sin(a), profile[size_t(j)].y, profile[size_t(j)].x * std::cos(a)};
+            if (p.y < -0.1666f) p.z *= glm::mix(1.0f, 0.4f, std::min(1.0f, (-0.1666f - p.y) / 0.03f)); // shoulders are wide, not deep
+            const auto bump = [&p](const glm::vec3& at, float width, const glm::vec3& push) {
+                const glm::vec3 d = p - at;
+                p += push * std::exp(-glm::dot(d, d) / (width * width));
+            };
+            bump({0.0f, -0.01f, 0.1f}, 0.022f, {0.0f, 0.0f, 0.03f});   // nose
+            bump({0.0f, -0.075f, 0.07f}, 0.03f, {0.0f, -0.01f, 0.025f}); // chin
+            bump({0.1f, 0.0f, 0.0f}, 0.025f, {0.025f, 0.0f, 0.0f});     // ears
+            bump({-0.1f, 0.0f, 0.0f}, 0.025f, {-0.025f, 0.0f, 0.0f});
+            m.points.push_back(p);
+        }
+    const uint32_t top = uint32_t(m.points.size());
+    m.points.push_back({0.0f, 0.1f, 0.0f});
+    const uint32_t bottom = uint32_t(m.points.size());
+    m.points.push_back({0.0f, -0.30f, 0.0f});
+    for (int i = 0; i < around; ++i) {
+        const uint32_t a = uint32_t(i * n), b = uint32_t(((i + 1) % around) * n);
+        for (uint32_t x : {top, a, b}) m.indices.push_back(x);
+        for (int j = 0; j + 1 < n; ++j)
+            for (uint32_t x : {a + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j), b + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j) + 1}) m.indices.push_back(x);
+        for (uint32_t x : {a + uint32_t(n - 1), bottom, b + uint32_t(n - 1)}) m.indices.push_back(x);
+    }
+    return m;
+}
+
+struct HairRun {
+    double ms = 0.0, worst = 0.0;
+    int inside = 0;       // most guide points inside the real bust by more than 1 mm in one frame
+    float deepest = 0.0f; // m
+    size_t points = 0;
+};
+
+// way 0: a ball for the head and capsules for the neck and the shoulders; 1: the bust's exact shape; 2: the bust's wrap.
+HairRun hairOnBust(const TriMesh& model, const khy::DistanceMap& truth, int way, int guides, const char* style, bool moving) {
+    const bool usual = way == 0;
+    khy::RigidWorld::Settings s = quiet();
+    
+    khy::RigidWorld w(s);
+    const glm::vec3 centre{0.0f, 1.62f, 0.0f}, neck{0.0f, 1.5f, 0.0f};
+    struct Part {
+        khy::RigidWorld::BodyId body;
+        glm::vec3 at;   // from the head's centre
+        glm::quat turn; // its own
+    };
+    std::vector<Part> parts;
+    const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
+        b.motion = khy::RigidWorld::Motion::Kinematic;
+        b.clothOnly = true;
+        b.position = centre + at;
+        b.rotation = turn;
+        parts.push_back({w.add(b), at, turn});
+    };
+    if (usual) {
+        khy::RigidWorld::BodyDesc head;
+        head.shape = khy::RigidWorld::Shape::Sphere;
+        head.radius = 0.1f;
+        add(head, glm::vec3(0.0f), glm::quat(1, 0, 0, 0));
+        khy::RigidWorld::BodyDesc throat;
+        throat.shape = khy::RigidWorld::Shape::Capsule;
+        throat.radius = 0.05f;
+        throat.halfHeight = 0.05f;
+        add(throat, {0.0f, -0.125f, 0.0f}, glm::quat(1, 0, 0, 0));
+        khy::RigidWorld::BodyDesc shoulders;
+        shoulders.shape = khy::RigidWorld::Shape::Capsule;
+        shoulders.radius = 0.06f;
+        shoulders.halfHeight = 0.14f;
+        add(shoulders, {0.0f, -0.235f, 0.0f}, glm::angleAxis(1.5708f, glm::vec3(0, 0, 1)));
+    } else {
+        // 1: the exact shape (cloth and hair read its map); 2: the same model as a triangle mesh, the usual exact way.
+        add(bodyOf(model, way == 1 ? khy::RigidWorld::Shape::DistanceMap : khy::RigidWorld::Shape::Mesh, centre), glm::vec3(0.0f), glm::quat(1, 0, 0, 0));
+    }
+    khy::HairDesc desc;
+    desc.style = khy::hairStyle(style);
+    khy::hairScalp(desc, centre, 0.1f, guides);
+    const auto hair = w.addHair(desc);
+    // Strands that grow out of an ear (the scalp is a ball, the ears stand out of it) start inside: not counted.
+    const int per = khy::hairStrandVertices(desc.style);
+    std::vector<char> counted(desc.roots.size(), 1);
+    for (size_t g = 0; g < desc.roots.size(); ++g) {
+        float distance = 0.0f;
+        if (truth.sample(desc.roots[g] - centre, distance) && distance < -0.002f) counted[g] = 0;
+    }
+    HairRun r;
+    std::vector<glm::vec3> p;
+    const int steps = 360;
+    float t = 0.0f;
+    for (int i = 0; i < steps; ++i) {
+        t += 1.0f / 60.0f;
+        glm::mat4 m(1.0f);
+        if (moving) { // turns and nods about the neck, wind from behind blows the hair at the face
+            const glm::quat q = glm::angleAxis(0.9f * std::sin(t * 2.5f), glm::vec3(0, 1, 0)) * glm::angleAxis(0.3f * std::sin(t * 1.7f), glm::vec3(1, 0, 0));
+            m = glm::translate(glm::mat4(1.0f), neck) * glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), -neck);
+            for (const Part& part : parts) w.moveKinematic(part.body, glm::vec3(m * glm::vec4(centre + part.at, 1.0f)), q * part.turn, 1.0f / 60.0f);
+            w.setHairJoint(hair, m);
+            w.setWind(glm::vec3(0.0f, 0.0f, 4.0f));
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        w.step(1.0f / 60.0f);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        r.ms += ms / double(steps);
+        r.worst = std::max(r.worst, ms);
+        if (i < 60) continue; // the hair falls into place first
+        w.hairPositions(hair, p);
+        r.points = p.size();
+        const glm::mat4 back = glm::inverse(m * glm::translate(glm::mat4(1.0f), centre));
+        int inside = 0;
+        for (size_t k = 0; k < p.size(); ++k) {
+            if (!counted[k / size_t(per)] || k % size_t(per) < 2) continue; // the root and the follicle sit in the skin
+            float distance = 0.0f;
+            if (!truth.sample(glm::vec3(back * glm::vec4(p[k], 1.0f)), distance) || distance >= -0.001f) continue;
+            ++inside;
+            r.deepest = std::max(r.deepest, -distance);
+        }
+        r.inside = std::max(r.inside, inside);
+    }
+    return r;
+}
+
+} // namespace
+
+// Hair on a bust three ways. Holds what section 46 showed: on the real faces no guide point ends inside the head, with
+// a ball and capsules hundreds do (nose, ears, chin, the slope of the shoulders). KHY_HAIR_TABLE=1 prints the whole
+// table of the section (two styles, 160 and 1000 guides, the triangle mesh as the usual exact way; about a minute).
+TEST(DistanceMap, HairOnTheRealFacesOfAHead) {
+    const TriMesh model = bust();
+    ASSERT_TRUE(khy::DistanceMap::closed(model.indices));
+    const khy::DistanceMap truth = khy::DistanceMap::bake(model.points, model.indices, 96);
+    for (int moving = 0; moving < 2; ++moving) {
+        const HairRun usual = hairOnBust(model, truth, 0, 160, "long", moving != 0);
+        const HairRun ours = hairOnBust(model, truth, 1, 160, "long", moving != 0);
+        EXPECT_LE(ours.inside, 2) << "moving " << moving << ", deepest " << ours.deepest;
+        EXPECT_LT(ours.deepest, 0.005f) << "moving " << moving;
+        EXPECT_GT(usual.inside, 100) << "the bust no longer shows what a ball and capsules miss: the test proves nothing";
+    }
+    if (!std::getenv("KHY_HAIR_TABLE")) return;
+    for (const char* style : {"long", "straight"})
+        for (int guides : {160, 1000})
+            for (int moving = 0; moving < 2; ++moving) {
+                std::printf("[hair] %-8s %4d guides %-6s", style, guides, moving ? "moving" : "still");
+                const char* names[3] = {"ball+capsules", "real faces", "triangle mesh"};
+                for (int way = 0; way < 3; ++way) {
+                    const HairRun r = hairOnBust(model, truth, way, guides, style, moving != 0);
+                    std::printf(" | %s %.3f ms (worst %.2f), %d of %zu points inside, deepest %.1f mm", names[way], r.ms, r.worst, r.inside, r.points, double(r.deepest) * 1000.0);
+                }
+                std::printf("\n");
+            }
 }
