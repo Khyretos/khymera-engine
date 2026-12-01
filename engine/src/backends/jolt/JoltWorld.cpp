@@ -185,6 +185,12 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         double time = 0.0;   // seconds simulated (characterTime)
         glm::vec3 drawFrom{0.0f}; // feet before the latest physics step (characterDrawPosition)
         float still = 0.0f;       // s it has stood on the ground without being asked to move (see RestingCharacters)
+        // The loose body under a standing character, where it was a second ago, and whether it has hardly moved
+        // since: then his weight leaves it alone too (see stepCharacter).
+        JPH::BodyID underId;
+        JPH::RVec3 underAt = JPH::RVec3::sZero();
+        float underFor = 0.0f;
+        bool underSettled = false;
     };
     // A character that just stands does not wake what sleeps under and around it. Jolt's character leans its weight
     // on the body it stands on every step and pushes every body it overlaps a little, each through AddImpulse, which
@@ -194,12 +200,14 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     struct RestingCharacters final : JPH::CharacterContactListener {
         JPH::PhysicsSystem* system = nullptr;
         std::unordered_set<const JPH::CharacterVirtual*> resting;
+        std::unordered_map<const JPH::CharacterVirtual*, JPH::BodyID> settledUnder; // the body under him that has come to rest
         void quiet(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) const {
             if (k.mMotionTypeB != JPH::EMotionType::Dynamic || !resting.count(ch)) return;
             // A sleeper is left asleep. An awake body is only pushed back when it comes at him (the normal points
             // to the character): one he merely leans on would be nudged every step for ever, never settle, and
             // wake everything round it (the barrel in CB's heap: a steady 0.6 m/s of push while hardly moving).
             if (!system->GetBodyInterfaceNoLock().IsActive(k.mBodyB) || k.mLinearVelocity.Dot(k.mContactNormal) < 0.3f) io.mCanReceiveImpulses = false;
+            if (auto it = settledUnder.find(ch); it != settledUnder.end() && it->second == k.mBodyB) io.mCanReceiveImpulses = false;
         }
         void OnContactAdded(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
         void OnContactPersisted(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
@@ -1484,6 +1492,7 @@ void JoltWorld::removeCharacter(CharacterId id) {
     if (it == m->characters.end()) return;
     if (it->second.desc.solidToCharacters) m->solidCharacters.Remove(it->second.ch.GetPtr());
     m->restingCharacters.resting.erase(it->second.ch.GetPtr());
+    m->restingCharacters.settledUnder.erase(it->second.ch.GetPtr());
     m->characters.erase(it);
 }
 
@@ -1852,8 +1861,28 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     else restingCharacters.resting.erase(&ch);
     // Its weight on a sleeper under its feet: Jolt adds it whenever the character has mass.
     const JPH::BodyID under = ch.GetGroundBodyID();
-    const bool onSleeper = resting && !under.IsInvalid() && system.GetBodyInterfaceNoLock().GetMotionType(under) == JPH::EMotionType::Dynamic &&
-                           !system.GetBodyInterfaceNoLock().IsActive(under);
+    const bool onLoose = resting && !under.IsInvalid() && system.GetBodyInterfaceNoLock().GetMotionType(under) == JPH::EMotionType::Dynamic;
+    // The body under him is awake but going nowhere: his weight, added every step, shows as speed on it (0.5 m/s
+    // a step on a 27 kg barrel, taken out again by the solver), so it never sleeps and slides a centimetre a
+    // second (PC 2026-12-01: 14 s awake, 13 cm). Judged by where it is, not its speed: under 2 cm in a second
+    // and his weight leaves it alone until he moves or stands on something else.
+    if (!onLoose || under != c.underId) {
+        c.underId = onLoose ? under : JPH::BodyID();
+        c.underFor = 0.0f;
+        c.underSettled = false;
+        if (onLoose) c.underAt = system.GetBodyInterfaceNoLock().GetCenterOfMassPosition(under);
+    } else if (!c.underSettled) {
+        c.underFor += dt;
+        if (c.underFor >= 1.0f) {
+            const JPH::RVec3 at = system.GetBodyInterfaceNoLock().GetCenterOfMassPosition(under);
+            c.underSettled = JPH::Vec3(at - c.underAt).Length() < 0.02f;
+            c.underAt = at;
+            c.underFor = 0.0f;
+        }
+    }
+    if (c.underSettled) restingCharacters.settledUnder[&ch] = under;
+    else restingCharacters.settledUnder.erase(&ch);
+    const bool onSleeper = onLoose && (c.underSettled || !system.GetBodyInterfaceNoLock().IsActive(under));
     const float mass = ch.GetMass();
     if (onSleeper) ch.SetMass(0.0f);
     JPH::CharacterVirtual::ExtendedUpdateSettings eus;
