@@ -37,6 +37,22 @@ B.impact = {
     plank = { shake = 0.3, shake_seconds = 0.25, hit_stop = 0.07, hit_stop_from = 0.2, lines = 0.35, sound = "break.wood" },
     c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false },
   },
+  -- What the hit lands on (Kees 2026-12-01: "hitting a cement wall giving out a little dust, it actually making contact
+  -- and a mini bounce since hitting things that are hard actually give feedback"). hard: x the hit's force for the shake
+  -- and hit-stop (a hard wall stops the blow, cardboard lets it through); dust: a puff of the material's dust off the
+  -- face, along its normal (fx "hit_dust", size x force; 0 none), every hit, even one that breaks nothing; ping: a few
+  -- sparks where steel meets something this hard (0..1). Each is for a blow that breaks nothing: what breaks takes the
+  -- blow (`give` broken pieces = half of the hardness gone).
+  materials = {
+    concrete = { hard = 1.5, dust = 1.0, ping = 0.35, dustColor = Vec(0.72, 0.71, 0.68) },
+    stone = { hard = 1.4, dust = 0.9, ping = 0.3, dustColor = Vec(0.66, 0.64, 0.6) },
+    brick = { hard = 1.3, dust = 0.9, ping = 0.2, dustColor = Vec(0.7, 0.45, 0.36) },
+    steel = { hard = 1.6, dust = 0, ping = 0 }, -- steel rings and sparks already (kind "ring")
+    wood = { hard = 0.9, dust = 0.35, ping = 0, dustColor = Vec(0.74, 0.62, 0.46) },
+    glass = { hard = 0.6, dust = 0, ping = 0 },
+    cardboard = { hard = 0.45, dust = 0.25, ping = 0, dustColor = Vec(0.62, 0.5, 0.36) },
+  },
+  give = 60,
 }
 -- Carrying a piece (carry.lua, CarryModule; Kees 2026-11-30): hold = where it sits in front of the body, live through
 -- carry.tune: ahead (m from the body's middle to its near side), chestUp (m from the feet to its middle), chestFollow (0..1,
@@ -60,7 +76,17 @@ B.carry = {
   -- up: how far up the throw goes for each metre forward. assist: m round the skip a throw is steered in (0 = off);
   -- overRim: m over its rim.
   throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 250, perStrength = 25, range = 5, superRange = 25,
-            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
+            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5, -- assist off (Kees 11:49: getting them in is the skill)
+            -- Kees 2026-12-01 ("straighter the longer you hold"): aimed with Aim, the way up goes from `up` at a tap to
+            -- upFull at a full charge, the camera's pitch added
+            upFull = 0.35 },
+  -- Place (Aim, then X to switch to place): no further than reach m from the body (a green box shows where)
+  place = { reach = 2.2 },
+  -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
+  dunk = { from = 2.5, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
+  -- The grip a piece starts in (carry.lua shared.carryGripFor; change it with X / B / Y / LB / RB): a long piece (armLong
+  -- m and up, at most armKg and armWide across) under the right arm; wide (wide m) or flat (flatWide m, thin) palms under it
+  gripPick = { armLong = 1.4, armKg = 25, armWide = 0.35, wide = 0.6, flatWide = 0.3 },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3

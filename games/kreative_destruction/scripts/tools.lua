@@ -131,6 +131,50 @@ local HIT = {
 }
 local HIT_DEFAULT = { sound = "impact.stone", chips = "stone_chips" }
 
+-- What the face is made of, felt (B.impact.materials; Kees 2026-12-01): a puff of its dust off the face along the
+-- normal on every hit, a few sparks off a hard one, and how much harder the blow stops (returned: x the hit's force).
+-- The harder it holds (the less broke), the more of it.
+local DUST = {
+  layers = {
+    { kind = "smoke", count = 10, speed = { 1.2, 3.0 }, spread = 35, jitter = 0.25, colors = { { 0.7, 0.69, 0.66 } },
+      radius = { 0.07, 0.15 }, growth = 1.1, opacity = 0.55, life = { 0.8, 1.4 }, drag = 4, rise = 0.05 },
+    { kind = "flake", collide = true, count = 8, speed = { 2, 4.5 }, spread = 40, colors = { { 0.6, 0.59, 0.56 } },
+      radius = { 0.008, 0.02 }, life = { 0.8, 1.4 }, drag = 0.4, rise = -9.81, spin = { -8, 8 }, flip = { -10, 10 }, shape = "shard" },
+  },
+}
+local dustMade = {}
+local function dustFor(name, color)
+  if not (fx and fx.define) then return nil end
+  local id = "hit_dust_" .. name
+  if not dustMade[id] then
+    local e = { layers = {} }
+    for i, l in ipairs(DUST.layers) do
+      local c = {}
+      for k, v in pairs(l) do c[k] = v end
+      if color then c.colors = { { color.x * (i == 1 and 1 or 0.85), color.y * (i == 1 and 1 or 0.85), color.z * (i == 1 and 1 or 0.85) } } end
+      e.layers[i] = c
+    end
+    dustMade[id] = fx.define(id, e) and true or false
+  end
+  return dustMade[id] and id or nil
+end
+local function materialFeel(raw, mat, hit, force, broken)
+  local M = (B.impact or {}).materials or {}
+  local m = M[raw] or M[mat]
+  if not m then return 1 end
+  local holds = 1 - 0.5 * math.min(1, (broken or 0) / math.max(1, B.impact.give or 60)) -- what breaks takes the blow
+  local hard = 1 + ((m.hard or 1) - 1) * holds
+  if (m.dust or 0) > 0 then
+    local id = dustFor(raw, m.dustColor)
+    if id then fx.play(id, hit.pos + hit.normal * 0.02, { normal = hit.normal, scale = m.dust * (0.5 + force) }) end
+  end
+  if (m.ping or 0) > 0 and force * holds > 0.3 then
+    fx.play("sparks", hit.pos, { normal = hit.normal, scale = m.ping * force * holds })
+  end
+  shared.tools.lastFeel = { material = raw, hard = hard, holds = holds, force = force }
+  return hard
+end
+
 -- The swing lands where it was aimed when it started (D-46): the crosshair's point, looked for again
 -- from the chest (the body stepped into the swing, and the wall may have lost pieces since).
 -- rel: a charged swing's release (player.chargeTick): its damage, force and radius shares scale the hit.
@@ -148,8 +192,8 @@ local function land(t, target, rel)
     return
   end
   -- a material like another (sheet steel, cladding: building.lua) takes its sound, chips and rules
-  local mat = materialAt(hit)
-  mat = (shared.materialFamily or {})[mat] or mat
+  local raw = materialAt(hit)
+  local mat = (shared.materialFamily or {})[raw] or raw
   local how = HIT[mat] or HIT_DEFAULT
   local loud = math.min(1, 0.4 + 0.15 * t.power)
   audio.event(how.sound, { pos = hit.pos, intensity = loud })
@@ -173,11 +217,13 @@ local function land(t, target, rel)
   -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
   local broken = breakable.blast(hit.pos - hit.normal * 0.01, radius, power, push)
   if broken > 40 then fx.play("dust", hit.pos, { normal = hit.normal, scale = 0.5 + 0.1 * t.power }) end
+  local force = B.impactForce(t, rel, broken)
+  local feel = materialFeel(raw, mat, hit, force, broken)
   if impact and impact.hit then
     -- the engine's impact feedback (B.impact): shake, hit-stop and speed lines by force; the material's chips and sound
-    -- above stay, the kind adds a heavier layer
+    -- above stay, the kind adds a heavier layer; a hard face that holds stops the blow harder (materialFeel)
     local kind = t.impact or (t.kind == "breaker" and "breaker") or "hammer"
-    impact.hit { at = hit.pos, normal = hit.normal, force = B.impactForce(t, rel, broken), kind = kind, fx = false }
+    impact.hit { at = hit.pos, normal = hit.normal, force = math.min(1, force * feel), kind = kind, fx = false }
   elseif t.shake > 0 and camera.shake then
     camera.shake(t.shake, 0.2)
   end
@@ -419,6 +465,9 @@ hook.Add("Think", "tools.input", function(dt)
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
   local cur = byId[S.tool]
+  if shared.carrying and shared.carrying() then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
+    cur = nil
+  end
   if not shared.panelOpen and cur and cur.kind == "magnet" then
     -- the magnet: hold fire and every loose nail within its reach flies into your toolbelt (nails.lua)
     if held("fire") and shared.magnetPull then
@@ -432,7 +481,7 @@ hook.Add("Think", "tools.input", function(dt)
     if input.held("fire") then breakerTick(cur) end
   elseif not shared.panelOpen and cur and cur.kind == "c4" then
     if input.pressed("fire") then stickCharge(cur) elseif input.pressed("aim") then detonate(cur) end
-  elseif not shared.panelOpen then -- a click on the shop is not a swing
+  elseif not shared.panelOpen and cur then -- a click on the shop is not a swing
     local t = byId[S.tool]
     -- The charge starts on the press itself (a tap let go before the next frame is still a tap: the build check at
     -- 30 fps, a 0.06 s click landed at full power with no release).

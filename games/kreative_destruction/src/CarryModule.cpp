@@ -244,6 +244,8 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_carrierSet = false;
         m_along = false;
         m_hands = 2;
+        m_grip = 0;
+        m_side = 0;
         m_chestSet = false;
         m_pin = 0.0f;
         m_placedSet = false;
@@ -303,11 +305,12 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     const glm::vec3 nowLong = glm::vec3(bodyNow[longest]), nowThin = glm::vec3(bodyNow[thinnest]);
     // Across the body, or end first along the facing (carry.turn: Kees 2026-11-30, "big planks should be thrown in a
     // specific way, a little puzzling and skill to get as much in as possible").
-    const glm::vec3 longWay = m_along || m_hands == 1 ? f : right;
+    const bool underArm = m_hands == 2 && m_grip == 3 && m_side != 0; // under the arm: along the body, on edge
+    const glm::vec3 longWay = m_along || m_hands == 1 || underArm ? f : right;
     want[longest] = glm::dot(nowLong, longWay) >= 0.0f ? longWay : -longWay; // the nearer way round: no half turn
     // In one hand at the side it stands on edge, its thin side across (the hand on its top edge, Kees 2026-11-30: "one
     // slot if hand-sized, or long but light"); in both arms it lies flat.
-    const glm::vec3 thinWay = m_hands == 1 ? right : up;
+    const glm::vec3 thinWay = m_hands == 1 || underArm ? right : up;
     want[thinnest] = glm::dot(nowThin, thinWay) >= 0.0f ? thinWay : -thinWay;
     want[middle] = glm::cross(want[(middle + 1) % 3], want[(middle + 2) % 3]);
     glm::quat err = glm::quat_cast(want) * glm::inverse(m_world->rotation(m_held));
@@ -320,9 +323,24 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // Held from under (the rule PlayerBody::poseCarry uses: two hands, across it wider than 0.60 m, or flat and wider
     // than 0.28 m): higher, so the forearms come up to the palms from below it.
     const float hAcross = m_along ? h[middle] : h[longest], hUp = h[thinnest];
-    const bool fromUnder = m_hands == 2 && (hAcross > 0.30f || (hAcross > 0.14f && hUp < 0.6f * hAcross));
+    const bool autoUnder = hAcross > 0.30f || (hAcross > 0.14f && hUp < 0.6f * hAcross);
+    const bool fromUnder = m_hands == 2 && (m_grip == 3 || (m_grip == 0 && autoUnder));
     glm::vec3 midAt = player->position() + glm::vec3(0.0f, chestUp + (fromUnder ? underUp : 0.0f) + lift, 0.0f) +
                       f * (ahead + (m_along ? h[longest] : h[middle]));
+    // The other grips (carry.grip). gripSide: m out to the side for LB / RB; the heights are from the feet of a 1.8 m body.
+    const float side = static_cast<float>(m_side);
+    if (m_hands == 2) {
+        if (m_grip == 2) // over the head: its underside a hand over the crown
+            midAt = player->position() + glm::vec3(0.0f, gripTopY + hUp + lift, 0.0f) + f * gripTopAhead + right * (side * gripSide);
+        else if (m_grip == 4) // across the shoulders behind the head
+            midAt = player->position() + glm::vec3(0.0f, gripBackY + hUp + lift, 0.0f) - f * (gripBackBehind + h[middle] * (m_along ? 0.0f : 1.0f)) +
+                    right * (side * gripSide);
+        else if (underArm) // its top edge under the armpit, along the body, its middle a little ahead
+            midAt = player->position() + right * (side * (gripArmOut + h[thinnest])) + glm::vec3(0.0f, gripArmY - h[middle] + lift, 0.0f) +
+                    f * gripArmAhead;
+        else if (m_side != 0)
+            midAt += right * (side * gripSide);
+    }
     if (m_hands == 1) // hanging from the right hand on its top edge, beside the right leg
         midAt = player->position() + right * (oneSide + h[thinnest]) + glm::vec3(0.0f, oneHandY - h[middle] + lift, 0.0f) + f * oneAhead;
     // The piece goes up and down and to and fro with the chest (Kees 2026-11-30 11:47, "the arms are still flailing"):
@@ -601,6 +619,14 @@ void CarryModule::registerLua() {
             rd("chestFollow", chestFollow, 0.0f, 1.0f);
             rd("guard", guard, 0.0f, 1000.0f);
             rd("underUp", underUp, -0.3f, 0.5f);
+            rd("gripTopY", gripTopY, 1.0f, 2.6f);
+            rd("gripTopAhead", gripTopAhead, -0.5f, 0.5f);
+            rd("gripBackY", gripBackY, 0.8f, 2.2f);
+            rd("gripBackBehind", gripBackBehind, 0.0f, 0.6f);
+            rd("gripArmY", gripArmY, 0.6f, 1.8f);
+            rd("gripArmOut", gripArmOut, 0.05f, 0.6f);
+            rd("gripArmAhead", gripArmAhead, -0.6f, 0.6f);
+            rd("gripSide", gripSide, 0.0f, 0.6f);
             rd("oneSide", oneSide, 0.1f, 0.8f);
             rd("oneHandY", oneHandY, 0.3f, 1.6f);
             rd("oneAhead", oneAhead, -0.5f, 0.5f);
@@ -610,7 +636,7 @@ void CarryModule::registerLua() {
         }
         lua_newtable(L);
         auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
-        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
+        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("gripTopY", gripTopY); put("gripTopAhead", gripTopAhead); put("gripBackY", gripBackY); put("gripBackBehind", gripBackBehind); put("gripArmY", gripArmY); put("gripArmOut", gripArmOut); put("gripArmAhead", gripArmAhead); put("gripSide", gripSide); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
         return 1;
     });
     // carry.turn([along]) -> along: the carried piece end first along the facing (true) or across the body (false);
@@ -625,6 +651,28 @@ void CarryModule::registerLua() {
         }
         lua_pushboolean(L, m_along);
         return 1;
+    });
+    // carry.grip([kind [, side]]) -> kind, side: how the piece is held (Kees 2026-12-01). kind "auto", "front", "top",
+    // "under" or "back"; side -1 (left), 0, 1 (right): under with a side is under that arm, along the body. Without
+    // arguments it only says the grip. The hands take it again when it changes.
+    vm.registerFunction("carry", "grip", [this](lua_State* L) {
+        static const char* kNames[] = { "auto", "front", "top", "under", "back" };
+        if (!lua_isnoneornil(L, 1)) {
+            const std::string want = luaL_checkstring(L, 1);
+            int g = -1;
+            for (int i = 0; i < 5; ++i)
+                if (want == kNames[i]) g = i;
+            if (g < 0) return luaL_error(L, "carry.grip: %s is not a grip (auto, front, top, under, back)", want.c_str());
+            const int sd = lua_isnoneornil(L, 2) ? m_side : std::clamp(static_cast<int>(luaL_checkinteger(L, 2)), -1, 1);
+            if (g != m_grip || sd != m_side) {
+                m_grip = g;
+                m_side = sd;
+                if (PlayerModule* player = m_app->getModule<PlayerModule>()) player->carryRegrip();
+            }
+        }
+        lua_pushstring(L, kNames[m_grip]);
+        lua_pushinteger(L, m_side);
+        return 2;
     });
     // carry.hands([n]) -> n: carried in one hand (1: at the side, by its top edge) or both arms (2, in front). carry.lua
     // chooses from the piece's size and weight and the player's strength (B.carry.grab) as it is picked up.

@@ -2,9 +2,11 @@
 -- carry.lua: picking up broken pieces and carrying them (docs/SPEC.md M4, D-44, D-48).
 --
 -- Look at a loose piece and press Use (E, pad Y): if it is under your carry limit (15 kg + 4 kg per
--- strength point) the tool goes on your back and the piece comes to your hands. Use again puts it
--- down, Throw (F, pad X) throws it. Swinging is off while you carry. The pieces are the engine's
--- own loose breakable bodies, reached through the game's C++ `carry` table (src/CarryModule.cpp).
+-- strength point) the tool goes on your back and the piece comes to your hands, in the grip its size suits.
+-- Carrying (Kees 2026-12-01): X / C under, B / V front, Y / T top and back, LB RB / [ ] the side, R end first,
+-- G drops it; hold Aim (LT, right mouse) and Fire (RT, left mouse) throws or places it, X / F switching which.
+-- Swinging is off while you carry. The pieces are the engine's own loose breakable bodies, reached through the
+-- game's C++ `carry` table (src/CarryModule.cpp).
 
 local B, S = shared.balance, shared.state
 B.carryLimit = B.carryLimit or function(strength) return 15 + 4 * strength end
@@ -24,7 +26,18 @@ local function handsFor(p)
 end
 shared.carryHandsFor = handsFor -- tests
 
-input.define("carry.throw", "Throw what you carry", "F", "x")
+-- The carry controls (Kees 2026-12-01). Carrying: X under (palms under it; with LB / RB under that arm), B front,
+-- Y over the head / on the back (press again to switch), LB / RB to the left / right side, R turns it end first.
+-- Hold Aim (LT, right mouse) to aim: X (F) switches between throw and place, Fire (RT, left mouse) does it. Place shows
+-- a green see-through box where it will go (red: out of reach); throw charges like a bow: a tap lobs it, holding
+-- longer throws it faster and flatter. G drops it where you stand.
+input.define("carry.under", "Carry: palms under it (under the arm with left / right side)", "C", "x")
+input.define("carry.front", "Carry: hands on its sides, in front", "V", "b")
+input.define("carry.top", "Carry: over the head / on the back", "T", "y")
+input.define("carry.left", "Carry: to the left side", "[", "lb")
+input.define("carry.right", "Carry: to the right side", "]", "rb")
+input.define("carry.mode", "Aiming with a piece: switch throw / place", "F", "x")
+input.define("carry.drop", "Drop what you carry", "G")
 input.define("carry.turn", "Turn what you carry: across you or end first", "R")
 
 local function chest() return player.position() + Vec(0, 1.2, 0) end
@@ -50,12 +63,26 @@ local function letGo()
   hook.Run("CarryDropped")
 end
 
+-- The grip a piece starts in, from its sides (Kees 2026-12-01: "you can determine best position through the
+-- dimensions, and if a player doesn't like the grip they change it"; B.carry.gripPick): long and light enough, under the
+-- right arm along the body; wide or flat, palms under it; else the hands on its sides in front.
+shared.carryGripFor = function(p)
+  local P = (B.carry or {}).gripPick or {}
+  local d = p.sides or p.size
+  local s = { d.x, d.y, d.z }
+  table.sort(s)
+  if s[3] >= (P.armLong or 1.4) and p.mass <= (P.armKg or 25) and s[2] <= (P.armWide or 0.35) then return "under", 1 end
+  if s[3] >= (P.wide or 0.6) or (s[2] >= (P.flatWide or 0.3) and s[1] < 0.6 * s[2]) then return "under", 0 end
+  return "front", 0
+end
+
 local pending = nil -- walking up to a piece to take it
 local function take(p)
   pending = nil
   if player.stand then player.stand(nil) end
   if carry.pickUp(p.body) then
     if carry.hands then carry.hands(handsFor(p)) end
+    if carry.grip then carry.grip(shared.carryGripFor(p)) end
     held = true
     hook.Run("CarryPicked", p)
   else
@@ -111,6 +138,7 @@ local prompt = ui.open([[
 ui.show(prompt, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "carry", function(on) ui.show(prompt, on) end)
 local tipWas, tipClock = nil, 0
+local aimMode = "throw" -- what Fire does while aiming with a piece: "throw" or "place" (carry.mode switches)
 local cal = nil -- the piece you can pick up, as the pickup callout says it (every frame: dot, line, label)
 local function showTip(dt)
   if cal and shared.hudShown() and callout then callout.show("carry", cal) end
@@ -120,7 +148,11 @@ local function showTip(dt)
   cal = nil
   local out = ""
   if held then
-    out = '<div class="tip held"><prompt action="interact" label="Put down"/> &nbsp; <prompt action="carry.throw" label="Throw (hold to throw further)"/> &nbsp; <prompt action="carry.turn" label="Turn"/></div>'
+    local g, sd = "auto", 0
+    if carry.grip then g, sd = carry.grip() end
+    local where = sd < 0 and " left" or (sd > 0 and " right" or "")
+    out = ('<div class="tip held">Grip: %s%s &nbsp; <prompt action="carry.under" label="Under"/> <prompt action="carry.front" label="Front"/> <prompt action="carry.top" label="Top / back"/> <prompt action="carry.left" label=""/><prompt action="carry.right" label="Side"/> &nbsp; <prompt action="aim" label="Aim"/>: <prompt action="carry.mode" label="%s"/> <prompt action="fire" label="Do it"/> &nbsp; <prompt action="carry.drop" label="Drop"/></div>')
+      :format(g, where, aimMode == "place" and "Place (switch)" or "Throw (switch)")
   elseif carry then
     local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
     if p then
@@ -239,12 +271,26 @@ local function endsOf(p, flat)
   local down = Vec(0, -size.y * 0.5, 0)
   return { flat * along + down * 0.5, flat * -along + down * 0.5, down }
 end
-local function plan(speed)
+-- The throw's way (Kees 2026-12-01: "a free throw just like bows ... straighter the longer you hold and less
+-- pronounced when tapping"): where the camera looks, its pitch added, and TH.up up for each metre forward at a tap,
+-- going to TH.upFull at a full charge (k 0..1; nil: the facing and TH.up, as before).
+local function throwDir(k)
+  local f = k and camera.forward() or player.facing()
+  local flat = Vec(f.x, 0, f.z)
+  if flat:length() < 1e-3 then flat = player.facing() end
+  flat = Vec(flat.x, 0, flat.z):normalized()
+  local up = TH.up
+  if k then
+    up = TH.up + ((TH.upFull or TH.up) - TH.up) * k
+    up = math.max(-0.3, math.min(2.5, up + f.y / math.max(0.2, Vec(f.x, 0, f.z):length())))
+  end
+  return flat, up
+end
+local function plan(speed, k)
   local p = carry.held()
   if not p then return nil end
-  local f = player.facing()
-  local flat = Vec(f.x, 0, f.z):normalized()
-  local vel = (flat + Vec(0, TH.up, 0)):normalized() * speed
+  local flat, up = throwDir(k)
+  local vel = (flat + Vec(0, up, 0)):normalized() * speed
   local ends = endsOf(p, flat)
   local landAt, dots = landing(p.pos, vel, ends, p.body)
   local eco = shared.economy
@@ -269,9 +315,9 @@ local function plan(speed)
   return p, vel, landAt, dots, false
 end
 shared.carryThrowPlan = plan -- tests
-local function drawArc(speed)
+local function drawArc(speed, k)
   if not speed then ui.rml(arcDoc, "root", ""); ui.show(arcDoc, false); return end
-  local p, _, landAt, dots, assisted = plan(speed)
+  local p, _, landAt, dots, assisted = plan(speed, k)
   if not p then return end
   local out = {}
   local colour = assisted and ' style="background-color: #7dff6add;' or ' style="'
@@ -287,52 +333,214 @@ local function drawArc(speed)
   ui.rml(arcDoc, "root", table.concat(out))
   ui.show(arcDoc, true)
 end
-local function throw(speed)
-  local _, vel = plan(speed)
+-- A dunk (Kees 2026-12-01: "a skill shot so players can shout things like KOBE"): a thrown piece that comes down in
+-- the skip from at least B.carry.dunk.from m away. A cheer, confetti over the skip, and the count (S.dunks, best m).
+local flying = {}
+local dunkDoc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; }
+  #dunk { position: absolute; left: 0; width: 100%; top: 30%; text-align: center; font-size: 46dp; font-weight: bold;
+          color: #ffd84a; font-effect: outline(3dp #14141a); }
+  #dunk span { font-size: 22dp; color: #f4f2ee; }
+</style></head><body><div id="dunk"></div></body></rml>]])
+local dunkClock = 0
+local function watchThrow(p, from)
+  flying[#flying + 1] = { body = p.body, from = Vec(from.x, 0, from.z), t = 0, mass = p.mass }
+end
+local function checkDunks(dt)
+  if dunkClock > 0 then
+    dunkClock = dunkClock - dt
+    if dunkClock <= 0 then ui.rml(dunkDoc, "dunk", "") end
+  end
+  if #flying == 0 then return end
+  local eco = shared.economy
+  local lo, hi = nil, nil
+  if eco and eco.bounds then lo, hi = eco.bounds() end
+  local D = (B.carry or {}).dunk or {}
+  for i = #flying, 1, -1 do
+    local fl = flying[i]
+    fl.t = fl.t + dt
+    local q = carry.piece and carry.piece(fl.body)
+    local done = fl.t > (D.watch or 4) or not q
+    if q and lo and hi and q.pos.x > lo.x and q.pos.x < hi.x and q.pos.z > lo.z and q.pos.z < hi.z and q.pos.y < hi.y + 0.2 then
+      local dist = Vec(q.pos.x - fl.from.x, 0, q.pos.z - fl.from.z):length()
+      if dist >= (D.from or 2.5) then
+        S.dunks = (S.dunks or 0) + 1
+        S.bestDunk = math.max(S.bestDunk or 0, dist)
+        local words = D.words or { "DUNK!" }
+        ui.rml(dunkDoc, "dunk", ('%s<br/><span>%.1f m</span>'):format(words[1 + (S.dunks - 1) % #words], dist))
+        dunkClock = D.show or 1.6
+        if fx and fx.play then fx.play("confetti", Vec((lo.x + hi.x) / 2, hi.y + 0.5, (lo.z + hi.z) / 2), { scale = 1 }) end
+        if D.sound and audio and audio.event then audio.event(D.sound, { intensity = 1 }) end
+        print(("carry.lua: dunk from %.1f m (%d so far)"):format(dist, S.dunks))
+        hook.Run("CarryDunk", dist, fl.mass)
+      end
+      done = true
+    end
+    if done then table.remove(flying, i) end
+  end
+end
+local function throw(speed, k)
+  local p, vel = plan(speed, k)
+  if p then watchThrow(p, player.position()) end
   carry.throw(speed, vel) -- the planned arc exactly (the same as carry.throw's own unless the assist took over)
 end
 shared.carryThrow = throw -- tests
 
+-- Place (Kees 2026-12-01: "a green transparent example of where the piece will be placed (useful for the
+-- wheelbarrow)"): where the camera looks, within B.carry.place.reach m of the body, the piece set down there on what
+-- is under it (a short soft toss from the hands, so it keeps the way it is held). Green: it can go there; red: too far,
+-- or nothing to put it on.
+local alongNow = false -- carry.turn's last answer: end first
+local ghostModel = models and models.load and models.load("models/ghost_box.obj") or nil
+local ghost = nil
+local function placeSpot()
+  local p = carry.held()
+  if not p then return nil end
+  local PL = (B.carry or {}).place or {}
+  local reach = PL.reach or 2.2
+  local me = player.position()
+  local from, fwd = camera.position(), camera.forward()
+  local hit = physics.raycast(from, fwd, 12)
+  local at = hit and hit.pos or (from + fwd * 6)
+  local flat = Vec(at.x - me.x, 0, at.z - me.z)
+  local ok = hit ~= nil
+  if flat:length() > reach then
+    ok = false
+    local near = me + flat:normalized() * reach
+    local down = physics.raycast(Vec(near.x, me.y + 2.0, near.z), Vec(0, -1, 0), 4)
+    if down then at, hit = down.pos, down; ok = true end
+  end
+  if hit and hit.normal and hit.normal.y < 0.5 then -- a wall: down onto the ground in front of it
+    local back = Vec(at.x, 0, at.z) - Vec(fwd.x, 0, fwd.z):normalized() * 0.4
+    local down = physics.raycast(Vec(back.x, me.y + 2.0, back.z), Vec(0, -1, 0), 4)
+    if down then at, hit = down.pos, down else ok = false end
+  end
+  local d = p.sides or p.size
+  local s = { d.x, d.y, d.z }
+  table.sort(s)
+  local f = player.facing()
+  local yaw = math.deg(math.atan(f.x, f.z))
+  local along = alongNow
+  local size = along and Vec(s[2], s[1], s[3]) or Vec(s[3], s[1], s[2])
+  return Vec(at.x, at.y + s[1] * 0.5 + 0.02, at.z), ok, yaw, size, p
+end
+local function showGhost(on)
+  if not ghostModel then return end
+  if not on then
+    if ghost then models.visible(ghost, false) end
+    return
+  end
+  local pos, ok, yaw, size = placeSpot()
+  if not pos then return end
+  if not ghost then ghost = models.spawn(ghostModel, { pos = pos, group = "carry/ghost" }) end
+  models.visible(ghost, true)
+  models.move(ghost, pos, yaw, size)
+  local c = ok and Vec(0.35, 1.0, 0.45) or Vec(1.0, 0.3, 0.25)
+  models.tint(ghost, c)
+  models.glow(ghost, "", c * 0.6)
+  models.opacity(ghost, 0.45)
+end
+local function place()
+  local pos, ok, _, _, p = placeSpot()
+  if not pos or not ok or not p then return false end
+  -- set down there as it is held: let go and put straight on the spot (physics.setPosition: still, awake, so it settles
+  -- on what is under it); if the engine will not move this body, a short soft toss onto the spot instead
+  carry.drop()
+  local moved = pcall(physics.setPosition, p.body, pos)
+  if not moved then
+    if carry.pickUp(p.body) then carry.throw(nil, into(p.pos, pos, math.max(p.pos.y, pos.y) + 0.12)) end
+  end
+  hook.Run("CarryPlaced", p, pos)
+  return true
+end
+shared.carryPlace = place -- tests
+shared.carryShowGhost = showGhost -- tests: the green box as Aim in place mode shows it
+shared.carryPlaceSpot = placeSpot -- tests
+
 hook.Add("Think", "carry.input", function(dt)
-  showTip(dt or 0.016)
+  dt = dt or 0.016
+  showTip(dt)
+  checkDunks(dt)
   if pending then -- walking up to it: taken once there (or given up after 3 s, or when the stick moves him off)
-    pending.clock = pending.clock + (dt or 0.016)
+    pending.clock = pending.clock + dt
     local st = player.standing and player.standing()
-    if st == "there" then take(pending.piece)
+    if st == "there" then take(pending.piece); alongNow = false
     elseif pending.clock > 3 or st == nil then pending = nil; if player.stand then player.stand(nil) end; letGo() end
   end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
-  if input.pressed("interact") then
-    if held then
+  local ring = shared.chargeRing
+  local function endAim()
+    if aiming then aiming = nil end
+    drawArc(nil)
+    showGhost(false)
+    if ring then ring(nil) end
+  end
+  if not held then
+    endAim()
+    -- Use (E, pad Y) picks a piece up; carrying, Y is the top / back grip, so Use does not put it down
+    if input.pressed("interact") then pickUp() end
+    return
+  end
+  local aimHeld = input.held("aim")
+  if not aimHeld then
+    -- the grips (carry.grip) and the side
+    if carry.grip then
+      local g, sd = carry.grip()
+      -- a grip is for both arms: one carried at the side by one hand goes into both
+      local any = input.pressed("carry.under") or input.pressed("carry.front") or input.pressed("carry.top") or
+                  input.pressed("carry.left") or input.pressed("carry.right")
+      if any and carry.hands and carry.hands() == 1 then carry.hands(2) end
+      if input.pressed("carry.under") then carry.grip("under", sd)
+      elseif input.pressed("carry.front") then carry.grip("front", sd)
+      elseif input.pressed("carry.top") then carry.grip(g == "top" and "back" or "top", sd)
+      elseif input.pressed("carry.left") then carry.grip(g, sd > 0 and 0 or -1)
+      elseif input.pressed("carry.right") then carry.grip(g, sd < 0 and 0 or 1)
+      end
+    end
+    if input.pressed("carry.turn") then alongNow = carry.turn() end
+    if input.pressed("carry.drop") then
+      endAim()
       carry.drop()
       letGo()
-    else
-      pickUp()
+      return
     end
-  elseif held and input.pressed("carry.throw") then
-    aiming = 0
-  elseif held and input.pressed("carry.turn") then
-    carry.turn()
+    if aiming then -- let go of Aim mid-charge: nothing thrown
+      endAim()
+    end
+    showGhost(false)
+    drawArc(nil)
+    return
   end
-  -- Hold Throw: a tap lets it drop, held past TH.tap it is a lob that charges into a throw; the arc and the ring round
-  -- the crosshair grow as it charges, let go to throw (Kees 2026-11-30).
-  local ring = shared.chargeRing
-  if aiming and held then
-    if input.held("carry.throw") then
-      aiming = aiming + (dt or 0.016)
-      local k = chargeOf(aiming)
-      if k then drawArc(throwSpeed(aiming)); if ring then ring(k) end end
-    else
-      local speed = throwSpeed(aiming)
-      if speed then throw(speed) else carry.drop() end
-      aiming = nil
-      drawArc(nil)
-      if ring then ring(nil) end
+  -- Aiming (LT, right mouse held): X (F) switches throw / place, Fire (RT, left mouse) does it
+  if input.pressed("carry.mode") then
+    aimMode = aimMode == "throw" and "place" or "throw"
+    aiming = nil
+    if ring then ring(nil) end
+  end
+  if aimMode == "place" then
+    drawArc(nil)
+    showGhost(true)
+    if input.pressed("fire") and place() then
+      endAim()
       letGo()
     end
+    return
+  end
+  showGhost(false)
+  -- Throw: Fire held charges (the arc straightens and goes further as it charges); let go to throw. A tap lobs it.
+  if input.pressed("fire") then aiming = 0 end
+  if aiming and input.held("fire") then
+    aiming = aiming + dt
+    local k = chargeOf(aiming) or 0
+    drawArc(throwSpeed(math.max(aiming, TH.tap or 0.05)), k)
+    if ring then ring(k) end
   elseif aiming then
-    aiming = nil
-    drawArc(nil)
-    if ring then ring(nil) end
+    local k = chargeOf(aiming) or 0
+    throw(throwSpeed(math.max(aiming, (TH.tap or 0.05) + 1e-3)), k)
+    endAim()
+    letGo()
+  else
+    drawArc(throwSpeed((TH.tap or 0.05) + 1e-3), 0) -- the lob it would be, while you aim
   end
 end)
