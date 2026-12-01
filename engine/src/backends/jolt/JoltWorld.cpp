@@ -204,8 +204,15 @@ struct JoltWorld::Impl : public JPH::ContactListener {
                 // 2.7 times as fast as its middle) the memory is left alone: the ball may then stick at that speed,
                 // slow enough to fall asleep, and a settled pile is spared the finding. At 2 cm/s it stuck too fast
                 // to sleep and piles stayed awake.
-                if (bodies.GetLinearVelocity(id).LengthSq() > 0.008f * 0.008f || bodies.GetAngularVelocity(id).LengthSq() > 0.08f * 0.08f)
+                const JPH::Vec3 v = bodies.GetLinearVelocity(id), w = bodies.GetAngularVelocity(id);
+                if (v.LengthSq() > 0.008f * 0.008f || w.LengthSq() > 0.08f * 0.08f)
                     bodies.InvalidateContactCache(id);
+                else
+                    // Below that it is braked to a stop (half its speed a step): left alone it crept on at about 6 mm/s
+                    // for ever on its remembered touch and kept nudging what it leaned on, and 3 of 18 piles of 300
+                    // then never fell asleep (0 of 18 with the brake; report section 27). On a slope of more than about
+                    // 3 degrees gravity wins and the ball rolls off as it should.
+                    bodies.SetLinearAndAngularVelocity(id, v * 0.5f, w * 0.5f);
             }
         }
         void forget(const JPH::BodyID& id) {
