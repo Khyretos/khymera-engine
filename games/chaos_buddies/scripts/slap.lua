@@ -247,10 +247,8 @@ local function arcPoint(sh, f, r, deg, radius, up)
   local a = math.rad(deg)
   return sh + (r * math.sin(a) + f * math.cos(a)) * radius + Vec(0, up, 0)
 end
--- weight: how much the reach shows over the swing clip (player.reach); nil leaves the engine's default
--- (the clip mostly wins), 1 makes the arm go where it is sent (a wall the palm must really touch).
-local function handTo(person, at, hold, weight)
-  if person.reach then person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight }) end
+local function handTo(person, at, hold)
+  if person.reach then person.reach(at, { hand = "right", hold = hold or 0.05 }) end
 end
 
 -- The face the slap goes for: the nearest person or rival in front, else nil.
@@ -379,7 +377,7 @@ local function aimSweep(person, sw)
     local from = sh + Vec(0, 0.18, 0)
     local hit = physics.raycast(from, f, ARM + 0.06 + HAND_R + 0.05)
     if hit and hit.normal and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then
-      local wrist = hit.pos + hit.normal * 0.06 -- the wrist a palm's length off the wall: the palm on it
+      local wrist = hit.pos + hit.normal * (HAND_R + 0.06) -- the palm on the wall, the wrist just off it
       local off = wrist - sh
       sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
       sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
@@ -434,14 +432,10 @@ local function swingStep(person, st, dt)
     end
   end
   local at = arcPoint(sh, f, r, deg, rad, up)
-  -- a wall in reach: from the end of the turn the hand goes straight out to it and the knock waits for the
-  -- drawn palm to touch it (PC check 2026-12-01: the arc's point and a timed knock left the hand 0.7 m short)
-  if sw.wallAim and sw.t >= sw.pull then at = sw.wallAim end
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
   if sw.aimed and shared.cb.touch then
     -- the touch: the palm (the drawn hand where the engine tells it, else where it is sent)
-    local drawn = person.hand and person.hand()
-    local wrist = drawn or at
+    local wrist = person.hand and person.hand() or at
     local out = wrist - sh
     local palm = out:length() > 0.01 and wrist + out:normalized() * 0.06 or wrist
     if not sw.hit then
@@ -459,18 +453,16 @@ local function swingStep(person, st, dt)
         end
         -- the hand at full stretch (hitAt): straight out along the aim from the shoulder, only as far as the arm
         -- reaches (PC check 2026-12-01: a longer ray knocked on walls the drawn hand never got to)
-        if not wall and not drawn and sw.t >= sw.hitAt then -- (with a drawn hand only the hand itself counts)
+        if not wall and sw.t >= sw.hitAt then
           local hit = physics.raycast(Vec(sh.x, palm.y, sh.z), sw.dir, ARM + 0.06 + HAND_R)
           if hit and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then wall = hit end
         end
       end
-      -- swept past, touched nothing; going for a wall: the drawn hand gets up to 0.6 s to arrive
-      local missed = not c and not wall and sw.t >= sw.hitAt + (sw.wallAim and 0.6 or sw.follow * 0.5)
-      if missed and sw.wallAim then sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.05) end
+      local missed = not c and not wall and sw.t >= sw.hitAt + sw.follow * 0.5 -- swept past, touched nothing
       if c or wall or missed then
         sw.hit, sw.contact = true, c
         if wall then
-          sw.wallStop = wall.pos + wall.normal * 0.06 -- the hand (wrist) rests with the palm on the wall
+          sw.wallStop = wall.pos + wall.normal * (HAND_R + 0.06) -- the hand (wrist) rests with the palm on the wall
           sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) -- and stays there a moment, seen
         end
         if sw.lunging then sw.lunging = false; lunge(person, false) end
@@ -487,8 +479,8 @@ local function swingStep(person, st, dt)
     sw.hit = true
     if live then slap(person, sw.cs, sw.dir) end
   end
-  handTo(person, at, 0.05, sw.wallAim and 1 or nil)
-  if sw.t >= sw.hitAt + sw.follow and (sw.hit or not sw.wallAim) then
+  handTo(person, at, 0.05)
+  if sw.t >= sw.hitAt + sw.follow then
     if sw.lunging then sw.lunging = false; lunge(person, false) end
     st.swing = nil
     st.stillUntil = 0.45 -- s: the arm eases back down, then the head may look about again
