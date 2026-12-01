@@ -1,6 +1,7 @@
 -- site_birds.lua: pigeons over the site (Kees 2026-11-30, level life: "animated birds"). They circle over the plot,
 -- come down on the fence and sit there looking about, and fly off when you hit something near them or walk up to them;
--- a hard hit close by sends the whole flock up. The bird is our own model (models/bird.obj): its wings beat by scaling
+-- a hard hit close by sends the whole flock up. The bird is our own model (models/bird.obj, the wings
+-- models/bird_wings.obj, PC check 2026-11-30: one wedge read as "flat dark paper"): the wings beat by scaling
 -- it up and down, and fold when it sits.
 --
 -- What you can edit, and where: B.birds in scripts/00_balance.lua (how many, speed, the circle, how long they fly and
@@ -10,7 +11,9 @@ local B = shared.balance
 local C = B.birds
 if not C or not models then return end
 local bird = models.load("models/bird.obj")
-if not bird then return end
+local wingsModel = models.load("models/bird_wings.obj")
+if not bird or not wingsModel then return end
+local FEET = 0.1 -- m from the body's middle down to its feet (models/bird.obj), times the scale
 
 local seed = 17
 local function rnd()
@@ -58,6 +61,7 @@ for i = 1, C.count do
               pos = middle + Vec(math.cos(a) * C.circle.radius, h, math.sin(a) * C.circle.radius), vel = Vec(0, 0, C.speed),
               mode = "fly", timer = between(C.fly), dir = rnd() < 0.5 and 1 or -1 }
   b.inst = models.spawn(bird, { pos = b.pos, scale = C.scale, group = "Life/Birds" })
+  b.wings = models.spawn(wingsModel, { pos = b.pos, scale = C.scale, group = "Life/Birds" })
   birds[i] = b
 end
 
@@ -67,11 +71,15 @@ local roost
 local function freePerch()
   if #perches == 0 then return nil end
   if next(taken) == nil or not roost then roost = 1 + math.floor(rnd() * #perches) end
-  for off = 0, #perches do
-    for _, k in ipairs({ roost + off, roost - off }) do
-      if k >= 1 and k <= #perches and not taken[k] and (perches[k].pos - perches[roost].pos):length() < 9 then return k end
-    end
+  local function fits(k)
+    return k >= 1 and k <= #perches and not taken[k] and (perches[k].pos - perches[roost].pos):length() < 9
   end
+  local off, found = 0, nil
+  while not found and off <= #perches do
+    if fits(roost + off) then found = roost + off elseif fits(roost - off) then found = roost - off end
+    off = off + 1
+  end
+  return found
 end
 
 local function flee(b, from)
@@ -127,7 +135,11 @@ hook.Add("Think", "site_birds.fly", function(dt)
       else
         if (b.lookAt or 0) < t then b.lookAt = t + 0.6 + rnd() * 2; b.look = (rnd() - 0.5) * 120 end
         local dip = math.max(0, math.sin(t * 9 + b.flap)) * (math.sin(t * 0.7 + b.flap) > 0.8 and 0.03 or 0)
-        models.move(b.inst, b.pos - Vec(0, dip, 0), (b.sitYaw or 0) + (b.look or 0), Vec(C.scale * wings, C.scale, C.scale))
+        -- sitting: feet on the rail, the wings folded along the body
+        local at = b.pos + Vec(0, FEET * C.scale - dip, 0)
+        local yawNow = (b.sitYaw or 0) + (b.look or 0)
+        models.move(b.inst, at, yawNow, C.scale)
+        models.move(b.wings, at, yawNow, Vec(C.scale * wings, C.scale * 0.3, C.scale * 0.9))
       end
     end
     if b.mode ~= "perch" then
@@ -167,7 +179,8 @@ hook.Add("Think", "site_birds.fly", function(dt)
       else
         beat = math.sin(t * 16 + b.flap)
       end
-      models.move(b.inst, b.pos, yaw, Vec(C.scale, C.scale * beat, C.scale))
+      models.move(b.inst, b.pos, yaw, C.scale)
+      models.move(b.wings, b.pos, yaw, Vec(C.scale, C.scale * beat, C.scale))
     end
   end
 end)

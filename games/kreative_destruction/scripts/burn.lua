@@ -4,6 +4,7 @@
 -- smoke is left, which stops too. Every number is B.burn (00_balance can override it).
 --
 --   shared.burn.start{ pos = Vec, radius = 3, seconds = 45 }  -> a fire (a table); fires of the same game run together
+--     (also spots, and high / roof: the heights the flames are looked for from, for a fire that stays low)
 --   shared.burn.stop(fire)                                     -- out at once (the shrinking starts now, 4 s)
 --   shared.burn.count()                                        -- fires still burning
 -- Started by itself where the meteorite came down (hook MeteorDown, meteor_house.lua) unless KHY_OPTION_BURN=off.
@@ -76,23 +77,29 @@ local function spot(pos, radius, high)
   return Vec(p.x, pos.y, p.z)
 end
 
-shared.burn.start = function(o)
-  if not (fx and fx.start) then return nil end
-  local pos = o.pos or Vec(0, 0, 0)
-  local radius = o.radius or C.radius
-  local f = { pos = pos, born = khy.time(), seconds = o.seconds or C.seconds, flames = {}, out = 0 }
+-- The flames, light and smoke are made on burn.lua's next Think, not inside start: an effect belongs to the script
+-- that started it (fx.stop from another script is refused), so a fire another script asks for (meteor_house.lua's
+-- wall fire) is still burn.lua's to put out.
+local function build(f, o)
+  local pos, radius = f.pos, o.radius or C.radius
   for k = 1, o.spots or C.spots do
-    local at = spot(pos, radius, k % 2 == 1 and C.roof or C.high)
+    local at = spot(pos, radius, k % 2 == 1 and (o.roof or C.roof) or (o.high or C.high))
     local scale = between(C.scale)
     local id = fx.start(C.effect, at, { scale = scale })
     if id then f.flames[#f.flames + 1] = { id = id, at = at, scale = scale, die = f.seconds + (k / C.spots) * C.fade, on = true } end
   end
   -- the light sits over the middle of them, a little up so it reaches the walls
   f.light = light and light.point and light.point{ pos = pos + Vec(0, 1.6, 0), color = C.light.color, intensity = C.light.intensity, range = C.light.range }
-  f.smoke = fx.start("smoke_column", spot(pos, 0, C.roof), { scale = 1.3 })
+  f.smoke = fx.start("smoke_column", spot(pos, 0, o.roof or C.roof), { scale = 1.3 })
   f.soot = soot(pos, radius)
-  fires[#fires + 1] = f
   print(("burn.lua: fire at (%.1f %.1f %.1f): %d flames for %.0f s, %d soot marks"):format(pos.x, pos.y, pos.z, #f.flames, f.seconds, f.soot))
+end
+
+shared.burn.start = function(o)
+  if not (fx and fx.start) then return nil end
+  local f = { pos = o.pos or Vec(0, 0, 0), born = khy.time(), seconds = o.seconds or C.seconds, flames = {}, out = 0,
+              pending = o }
+  fires[#fires + 1] = f
   return f
 end
 
@@ -109,6 +116,12 @@ hook.Add("Think", "burn", function()
   local now = khy.time()
   for i = #fires, 1, -1 do
     local f = fires[i]
+    if f.pending then
+      local o = f.pending
+      f.pending = nil
+      f.born = now
+      build(f, o)
+    end
     local t = now - f.born
     local alive = 0
     for _, fl in ipairs(f.flames) do

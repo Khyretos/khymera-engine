@@ -45,7 +45,7 @@ B.impact = {
 -- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
 -- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
 B.carry = {
-  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, guard = 60, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
+  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, guard = 60, underUp = 0.15, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
            oneSide = 0.30, oneHandY = 0.80, oneAhead = 0.05 },
   -- One hand or two (carry.lua handsFor; Kees 2026-11-30): one if its thickest side a hand closes round is at most wrap m
   -- and its next side at most handSized m, and it is short (a brick) under oneHandKg (+ perStrength a strength point)
@@ -375,7 +375,7 @@ B.scenery = {
   keepOut = { { -21, -10, -16, -2 }, { 16, -6, 21, 1 }, { 17, -15.5, 21, -8.5 } }, -- the containers and the pipe stack
 }
 B.birds = {
-  count = 9, speed = 7, turn = 2.2, scale = 1.3, -- m/s in the air, rad/s they turn
+  count = 9, speed = 7, turn = 2.2, scale = 1.0, -- m/s in the air, rad/s they turn
   circle = { radius = 26, height = { 11, 17 } }, -- round the site's middle while flying
   fly = { 12, 30 },         -- s in the air before they come down on the fence
   perch = { 10, 40 },       -- s on the fence before they fly again

@@ -75,10 +75,10 @@ function carry.take(body) end
 function carry.throw(speed, velocity) end
 
 --- The hold (Kees 2026-11-30: "keep it static in front, like the sledgehammer"): ahead (m in front of the chest),
---- chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), guard (N·s: a held piece's bumps lighter than this break neither it nor what it hits; a hard hit still splits it and the hands keep the biggest part), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
+--- chestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), underUp (m: a flat piece held from under sits this much higher, the forearms below it), guard (N·s: a held piece's bumps lighter than this break neither it nor what it hits; a hard hit still splits it and the hands keep the biggest part), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,
 --- how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from
 --- B.carry.hold in 00_balance.lua.
----@param opts? table {ahead, chestUp, chestFollow, guard, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}
+---@param opts? table {ahead, chestUp, chestFollow, guard, underUp, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}
 ---@return table values the values now in use
 function carry.tune(opts) end
 
