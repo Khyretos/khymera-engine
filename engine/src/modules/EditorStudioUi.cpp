@@ -165,9 +165,16 @@ struct StudioState {
     std::string betweenFrom, betweenTo;
     float betweenT = 0.0f;
     float betweenSeconds = 1.5f;
-    int betweenFrames = 0;        // frames played, and those that clipped
-    int betweenClipFrames = 0;
-    float betweenWorst = 0.0f;    // the deepest clip seen (share of the thinner capsule)
+    int betweenFrames = 0;        // frames played
+    // What the two key poses clip themselves (worked out when Play starts): those bone pairs are the poses' own, shown
+    // apart from what the move adds (BUILD's PC check: hands posed into the thighs read as the move clipping).
+    bool betweenEndsKnown = false;
+    std::map<std::pair<int, int>, float> betweenPosePairs; // bone pair -> how deep (m) the deeper pose clips it
+    float betweenPoseDeepest = 0.0f; // m
+    std::string betweenPoseWhere;    // "hand_l in thigh_l" of the deepest
+    int betweenMoveFrames = 0;       // frames where the move clips a pair the poses don't
+    float betweenMoveDeepest = 0.0f; // m
+    std::string betweenMoveWhere;
     float eventsSeenAt = -1.0f; // the time the last frame showed, so the events passed while it plays light up
     std::string eventFired;     // the last one passed...
     float eventFiredFor = 0.0f; // ...and how long it stays lit, seconds
@@ -740,10 +747,16 @@ bool EditorModule::studioPoseTick(bool advance) {
     const interact::Entry* own = scripts->interactionsOf(s.poseOn, &s.poseKey);
     // In-betweens: the body shows the pose part way between two key poses; the thing's own points are not changed.
     interact::Entry between;
+    const interact::KeyPose* betweenA = nullptr;
+    const interact::KeyPose* betweenB = nullptr;
+    const interact::Entry* ownReal = nullptr;
     if (s.betweenOn && own) {
         const interact::KeyPose* a = own->keyPose(s.betweenFrom);
         const interact::KeyPose* b = own->keyPose(s.betweenTo);
         if (a && b) {
+            betweenA = a;
+            betweenB = b;
+            ownReal = own;
             if (advance && s.betweenPlaying) {
                 s.betweenT = std::min(1.0f, s.betweenT + float(gui::deltaTime()) / std::max(0.1f, s.betweenSeconds));
                 if (s.betweenT >= 1.0f) s.betweenPlaying = false;
@@ -772,10 +785,41 @@ bool EditorModule::studioPoseTick(bool advance) {
     models->setBoneWorldOverride(s.instance, s.bones);
     const bool countClips = s.betweenOn && s.betweenPlaying;
     s.now = s.showClipping || countClips ? findBodyClipping(s.body, s.bones) : std::vector<BodyClip>{};
+    const auto pairOf = [](const BodyClip& c) { return std::make_pair(std::min(c.a, c.b), std::max(c.a, c.b)); };
+    const auto where = [&s](const BodyClip& c) {
+        const auto name = [&s](int b) { return b >= 0 && size_t(b) < s.rig->bones.size() ? s.rig->bones[size_t(b)].name : std::string("?"); };
+        return name(c.a) + " in " + name(c.b);
+    };
+    if (countClips && !s.betweenEndsKnown && betweenA && betweenB && ownReal) {
+        // The two key poses on their own, once: the pairs they clip are theirs, not the move's.
+        s.betweenEndsKnown = true;
+        for (const interact::KeyPose* k : { betweenA, betweenB }) {
+            interact::Entry e = *ownReal;
+            e.applyPose(*k);
+            const VehicleRiderPoints p = riderPoints(at, &e, s.guesses, top);
+            for (const BodyClip& c : findBodyClipping(s.body, s.rider->bones(p, s.time))) {
+                float& deepest = s.betweenPosePairs[pairOf(c)];
+                deepest = std::max(deepest, c.depth);
+                if (c.depth > s.betweenPoseDeepest) {
+                    s.betweenPoseDeepest = c.depth;
+                    s.betweenPoseWhere = k->name + ": " + where(c);
+                }
+            }
+        }
+    }
     if (countClips && advance) {
         ++s.betweenFrames;
-        if (!s.now.empty()) ++s.betweenClipFrames;
-        for (const BodyClip& c : s.now) s.betweenWorst = std::max(s.betweenWorst, c.share);
+        bool moveClips = false;
+        for (const BodyClip& c : s.now) {
+            // A pair the poses clip counts for the move only where the move goes 5 mm deeper than the poses do.
+            if (const auto pose = s.betweenPosePairs.find(pairOf(c)); pose != s.betweenPosePairs.end() && c.depth <= pose->second + 0.005f) continue;
+            moveClips = true;
+            if (c.depth > s.betweenMoveDeepest) {
+                s.betweenMoveDeepest = c.depth;
+                s.betweenMoveWhere = where(c);
+            }
+        }
+        if (moveClips) ++s.betweenMoveFrames;
     }
     if (!s.showClipping && countClips) s.now.clear(); // counted, not drawn
     return true;
@@ -2058,8 +2102,12 @@ void EditorModule::studioInBetweens(const interact::Entry& had) {
         } else {
             if (s.betweenT >= 1.0f || !s.betweenOn) s.betweenT = 0.0f;
             s.betweenOn = s.betweenPlaying = true;
-            s.betweenFrames = s.betweenClipFrames = 0;
-            s.betweenWorst = 0.0f;
+            s.betweenFrames = s.betweenMoveFrames = 0;
+            s.betweenEndsKnown = false;
+            s.betweenPosePairs.clear();
+            s.betweenPoseDeepest = s.betweenMoveDeepest = 0.0f;
+            s.betweenPoseWhere.clear();
+            s.betweenMoveWhere.clear();
         }
     }
     gui::sameLine();
@@ -2067,10 +2115,26 @@ void EditorModule::studioInBetweens(const interact::Entry& had) {
     if (ui::button(tb::ArrowBackUp, "Show the points", "Stop showing the in-between: the body shows the thing's points again.")) s.betweenOn = s.betweenPlaying = false;
     gui::endDisabled();
     if (s.betweenFrames > 0) {
-        if (s.betweenClipFrames == 0)
-            gui::textDisabled("Last play: %d frames, none clipped.", s.betweenFrames);
+        // Depths in mm (BUILD's PC check: "deepest 312%" read oddly). The poses' own clipping is told apart from the
+        // move's: a pose with its hands in its thighs is fixed in the pose, not in the in-betweens.
+        // Wrapped: the bone names make these lines long for a narrow panel.
+        char line[256];
+        const auto say = [&line](bool warn) {
+            gui::pushStyleColor(gui::StyleColor::Text, warn ? ui::colour(ui::Colour::Warn) : gui::colorU32(gui::StyleColor::TextDisabled));
+            gui::textWrapped("%s", line);
+            gui::popStyleColor();
+        };
+        if (s.betweenMoveFrames == 0)
+            std::snprintf(line, sizeof line, "Last play: %d frames; the move clips nowhere.", s.betweenFrames);
         else
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "Last play: %d of %d frames clipped (deepest %.0f%%).", s.betweenClipFrames, s.betweenFrames, s.betweenWorst * 100.0f);
+            std::snprintf(line, sizeof line, "Last play: the move clips in %d of %d frames (deepest %.0f mm, %s).", s.betweenMoveFrames, s.betweenFrames,
+                          double(s.betweenMoveDeepest * 1000.0f), s.betweenMoveWhere.c_str());
+        say(s.betweenMoveFrames > 0);
+        if (!s.betweenPosePairs.empty()) {
+            std::snprintf(line, sizeof line, "The poses clip themselves (deepest %.0f mm, %s): fix that in the pose.", double(s.betweenPoseDeepest * 1000.0f),
+                          s.betweenPoseWhere.c_str());
+            say(true);
+        }
     }
 }
 
