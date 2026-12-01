@@ -1252,6 +1252,42 @@ void EditorModule::collisionLayersSettings() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::string folder = scripts ? scripts->projectFolder() : std::string();
     if (folder.empty()) return;
+    // Physics: the world's settings a game may change (game.json "physics").
+    if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+        const float now = rb->world().overlapAllowed();
+        char physicsSummary[32];
+        std::snprintf(physicsSummary, sizeof physicsSummary, "overlap %.1f mm", double(now) * 1000.0);
+        if (ui::section(tb::Atom, "Physics", false,
+                        "Settings of the physics world, kept in the game's game.json as \"physics\". A change is used at once.", physicsSummary)) {
+            float mm = now * 1000.0f;
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Allowed overlap");
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 8.0f);
+            const bool edited = gui::dragFloat("##overlapAllowed", &mm, 0.1f, 0.0f, 50.0f, "%.1f mm");
+            const char* why = "How deep two things may sit in each other before physics pushes them apart. 1 mm keeps piles and the rubble of "
+                              "broken walls within a few millimetres of each other; 20 mm (the engine's own) is a little cheaper and calmer, "
+                              "and things may rest up to 2 cm inside each other. Scripts: physics.setOverlapAllowed(0.001).";
+            ui::explain("Allowed overlap", why);
+            gui::sameLine();
+            const bool tight = ui::button(tb::ArrowsMinimize, "1 mm", "Tight: things stay out of each other.");
+            gui::sameLine();
+            const bool loose = ui::button(tb::ArrowsMaximize, "20 mm", "The engine's own: cheaper, things may rest 2 cm inside each other.");
+            if (tight) mm = 1.0f;
+            if (loose) mm = 20.0f;
+            if (edited || tight || loose) {
+                const float metres = std::clamp(mm, 0.0f, 50.0f) / 1000.0f;
+                rb->world().setOverlapAllowed(metres);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["overlapAllowed"] = metres;
+                });
+                m_status = ok ? "Allowed overlap saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::endSection();
+        }
+    }
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[32];
     std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "layer" : "layers");

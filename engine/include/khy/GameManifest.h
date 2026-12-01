@@ -35,6 +35,10 @@ struct GameManifest {
     // Pairs of layers that never touch (game.json "layerPairsOff": [["Debris", "Player"]]): the project's who-touches-whom table,
     // edited in the editor's Game settings > Layers. A body that says nothing about "collidesWith" touches every layer but these.
     std::vector<std::pair<std::string, std::string>> layerPairsOff;
+    // How deep (m) two bodies may sit in each other before they are pushed apart (game.json "physics":
+    // {"overlapAllowed": 0.001}; RigidWorld::setOverlapAllowed), set in the editor's Game settings > Physics.
+    // Below 0: not said, the engine's own (RigidWorld::Settings::overlapAllowed).
+    float overlapAllowed = -1.0f;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

@@ -275,6 +275,11 @@ public:
     void remove(std::span<const BodyId> bodies);
     // How many bodies are in the world now, static ones included (characters and cloth not counted).
     size_t bodyCount() const;
+    // Settings::overlapAllowed while the world runs: how deep (m, 0 to 0.05) two bodies may sit in each other before
+    // they are pushed apart. 0.001 keeps a pile or a broken wall's rubble within a few millimetres; the default 0.02
+    // is cheaper and calmer (research/contact-theory.md, sections 14 and 31d). Takes effect from the next step.
+    void setOverlapAllowed(float metres);
+    float overlapAllowed() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
     size_t partHullCount() const;     // compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)

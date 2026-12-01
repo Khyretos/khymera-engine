@@ -921,3 +921,39 @@ TEST(RigidWorld, BallsRemovedTogetherAreForgottenAndNewOnesStillStop) {
     for (int t = 0; t < 1500; ++t) world.step(1.0f / 60.0f);
     EXPECT_LT(glm::length(world.velocity(last)), 0.005f);
 }
+
+// Kees: "never pass tolerance". How deep bodies may rest in each other is a setting of the world that a game can change
+// while it runs: a crate set 15 mm into the floor stays there with the engine's own 20 mm and is pushed out with 1 mm.
+TEST(RigidWorld, TheAllowedOverlapCanBeTightenedWhileTheWorldRuns) {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    s.maxBodies = 256;
+    khy::RigidWorld world(s);
+    EXPECT_FLOAT_EQ(world.overlapAllowed(), 0.02f);
+    khy::RigidWorld::BodyDesc floor;
+    floor.shape = khy::RigidWorld::Shape::Box;
+    floor.halfExtents = {10.0f, 0.5f, 10.0f};
+    floor.position = {0.0f, -0.5f, 0.0f};
+    floor.motion = khy::RigidWorld::Motion::Static;
+    world.add(floor);
+    khy::RigidWorld::BodyDesc crate;
+    crate.shape = khy::RigidWorld::Shape::Box;
+    crate.halfExtents = {0.2f, 0.2f, 0.2f};
+    crate.position = {0.0f, 0.2f - 0.015f, 0.0f};
+    const auto body = world.add(crate);
+    for (int i = 0; i < 120; ++i) world.step(1.0f / 60.0f);
+    const float sunk = 0.2f - world.position(body).y;
+    EXPECT_GT(sunk, 0.010f) << "with 20 mm allowed it stays in the floor";
+    world.setOverlapAllowed(0.001f);
+    EXPECT_FLOAT_EQ(world.overlapAllowed(), 0.001f);
+    world.addVelocity(body, glm::vec3(0.0f, 0.01f, 0.0f)); // wakes it
+    for (int i = 0; i < 120; ++i) world.step(1.0f / 60.0f);
+    EXPECT_LT(0.2f - world.position(body).y, 0.003f) << "with 1 mm allowed it is pushed out";
+    world.setOverlapAllowed(9.0f);
+    EXPECT_FLOAT_EQ(world.overlapAllowed(), 0.05f) << "never more than 5 cm";
+    // A world made with the setting uses it from the start, also when it is not the engine's own.
+    khy::RigidWorld::Settings tight = s;
+    tight.overlapAllowed = 0.001f;
+    khy::RigidWorld second(tight);
+    EXPECT_FLOAT_EQ(second.overlapAllowed(), 0.001f);
+}

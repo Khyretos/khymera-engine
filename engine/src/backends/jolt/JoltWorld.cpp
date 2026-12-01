@@ -378,11 +378,7 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
     m->system.SetSimShapeFilter(&m->mapLookAhead);
-    if (settings.overlapAllowed != RigidWorld::Settings{}.overlapAllowed) {
-        JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
-        ps.mPenetrationSlop = std::clamp(settings.overlapAllowed, 0.0f, 0.05f);
-        m->system.SetPhysicsSettings(ps);
-    }
+    setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
     if (settings.contactMemory != RigidWorld::Settings{}.contactMemory) {
         // The remembered touch: Jolt keeps a pair's contact while the two have moved less than this against each other.
         JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
@@ -626,6 +622,13 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
 
+void JoltWorld::setOverlapAllowed(float metres) {
+    JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+    ps.mPenetrationSlop = std::clamp(metres, 0.0f, 0.05f);
+    m->system.SetPhysicsSettings(ps);
+    m->settings.overlapAllowed = ps.mPenetrationSlop;
+}
+float JoltWorld::overlapAllowed() const { return m->system.GetPhysicsSettings().mPenetrationSlop; }
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
 size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
 

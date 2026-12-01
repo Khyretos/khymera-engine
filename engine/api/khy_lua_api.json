@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1096,
-  "documented": 1096,
+  "functions": 1098,
+  "documented": 1098,
   "draft": 0,
   "missing": 0
  },
@@ -26088,7 +26088,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1195"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1215"
      ],
      "stability": "stable"
     },
@@ -26120,7 +26120,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1185"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1205"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -26176,6 +26176,31 @@
        "path": "games/chaos_buddies/scripts/door.lua",
        "line": 63
       }
+     ]
+    },
+    {
+     "id": "lua:physics.overlapAllowed",
+     "name": "overlapAllowed",
+     "qualified": "physics.overlapAllowed",
+     "signature": "physics.overlapAllowed() -> metres",
+     "tip": "How deep two bodies may sit in each other now, in metres.",
+     "doc": "What physics.setOverlapAllowed or the game's game.json set; 0.02 when neither did.",
+     "params": [],
+     "returns": [
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "The allowed overlap"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1198"
+     ],
+     "stability": "stable",
+     "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
+     "errors": [
+      "no physics in this game"
      ]
     },
     {
@@ -26507,6 +26532,32 @@
       "a layer name the game doesn't have",
       "no layer at all",
       "a ragdoll's bone"
+     ]
+    },
+    {
+     "id": "lua:physics.setOverlapAllowed",
+     "name": "setOverlapAllowed",
+     "qualified": "physics.setOverlapAllowed",
+     "signature": "physics.setOverlapAllowed(metres)",
+     "tip": "How deep two bodies may sit in each other before they are pushed apart.",
+     "doc": "For the whole world, from the next step. 0.001 keeps a pile or a broken wall's rubble within a few millimetres; 0.02 (the engine's own) is cheaper and calmer. The game's default is game.json \"physics\": {\"overlapAllowed\": 0.001} (editor: Game settings > Physics).",
+     "params": [
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "From 0 to 0.05"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1189"
+     ],
+     "stability": "stable",
+     "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
+     "errors": [
+      "outside 0 to 0.05",
+      "no physics in this game"
      ]
     },
     {

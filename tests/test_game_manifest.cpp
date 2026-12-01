@@ -147,6 +147,18 @@ TEST_F(GameManifestTest, NoSettingsMeansNone) {
     EXPECT_TRUE(khy::loadGameManifest(root.string()).settingsJson.empty());
 }
 
+// A game says how deep its bodies may sit in each other (Game settings > Physics); without it the engine's own stands.
+TEST_F(GameManifestTest, AGamesAllowedOverlapIsReadAndKeptInRange) {
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"overlapAllowed": 0.001}})");
+    EXPECT_FLOAT_EQ(khy::loadGameManifest(root.string()).overlapAllowed, 0.001f);
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"overlapAllowed": 3}})");
+    EXPECT_FLOAT_EQ(khy::loadGameManifest(root.string()).overlapAllowed, 0.05f); // never more than 5 cm
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"overlapAllowed": "tight"}})");
+    EXPECT_LT(khy::loadGameManifest(root.string()).overlapAllowed, 0.0f); // not a number: not said
+    writeGameJson(R"({"id": "com.test.p", "title": "P"})");
+    EXPECT_LT(khy::loadGameManifest(root.string()).overlapAllowed, 0.0f);
+}
+
 // Kees 2026-11-26: layers named per project, and a table of which layers touch; any system checks a layer with one AND.
 TEST_F(GameManifestTest, LayersAndThePairsThatNeverTouch) {
     writeGameJson(R"({ "id": "com.test.layers", "title": "L", "collisionLayers": ["Default", "Player", "Walls", "Debris"], "layerPairsOff": [["Debris", "Player"], ["bad"]] })");
