@@ -377,6 +377,33 @@ void quitStep(const char* step, const char* module = nullptr) {
     g_quitStep.store(step);
 }
 
+// A line every few seconds that the main loop is still going: its frame, frames a second, paused or not, and the window
+// events since the last line. On Android every 10 s (a phone's logcat, tag khy, then tells a stuck loop from a paused
+// menu that a tap doesn't reach); elsewhere with KHY_HEARTBEAT=<seconds>.
+std::atomic<uint64_t> g_heartbeatEvents{ 0 };
+
+void heartbeat(bool paused) {
+    static const double every = [] {
+        if (const char* v = dev::env("KHY_HEARTBEAT"); v && *v) return std::max(0.0, std::atof(v));
+#if defined(__ANDROID__)
+        return 10.0;
+#else
+        return 0.0;
+#endif
+    }();
+    if (every <= 0.0) return;
+    using Clock = std::chrono::steady_clock;
+    static Clock::time_point last = Clock::now();
+    static uint64_t frame = 0, frameAtLast = 0;
+    ++frame;
+    const double seconds = std::chrono::duration<double>(Clock::now() - last).count();
+    if (seconds < every) return;
+    log::get("Engine")->info("heartbeat: frame {}, {:.1f} frames a second, {}, {} window events since the last", frame,
+                             static_cast<double>(frame - frameAtLast) / seconds, paused ? "paused" : "running", g_heartbeatEvents.exchange(0));
+    last = Clock::now();
+    frameAtLast = frame;
+}
+
 void startQuitWatchdog() {
     quitStep("finishing the last frame");
     std::thread([] {
@@ -1283,6 +1310,7 @@ void Application::run() {
         }
     };
     while (m_window.pollEvents([this](const SDL_Event& e) {
+        ++g_heartbeatEvents;
         if (m_harness && m_harness->recording) m_harness->tape.record(m_harness->frame, e);
         if (m_replay->record) m_replay->recording.tape.record(m_replay->frame, e);
         if (m_bench) {
@@ -1415,6 +1443,7 @@ void Application::run() {
         // Rendering below always runs regardless of m_paused — only
         // simulation (fixedUpdate/update/compute) is gated here.
         bool advancingThisFrame = !m_paused || m_stepRequested;
+        heartbeat(m_paused);
         if (m_cameraSwapped) { // last frame drew from the editor's camera: gameplay gets its own back first
             m_camera = m_cameraUnderOverride;
             m_cameraSwapped = false;

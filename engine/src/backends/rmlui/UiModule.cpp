@@ -1122,6 +1122,13 @@ void UiModule::onInput(const InputEvent& event) {
                 showScreenButtonPressed(~uint64_t{0}, screenButtonAt(event.x * ppp / m_frameSize.x, event.y * ppp / m_frameSize.y));
             int button = rmlButton(event.button);
             if (button >= 0) m_state->context->ProcessMouseButtonDown(button, modifiers);
+            if (InputModule::traceTouch()) { // which page's element took the press (a phone's tap that went nowhere: logcat tag khy)
+                const Rml::Element* hit = m_state->context->GetHoverElement();
+                const Rml::ElementDocument* doc = hit ? hit->GetOwnerDocument() : nullptr;
+                log::get(name())->info("touch trace: UI press{} at {:.0f},{:.0f} px on <{}{}{}> in '{}'", event.fromTouch ? " (from a finger)" : "",
+                                       event.x * ppp, event.y * ppp, hit ? hit->GetTagName() : "nothing", hit && !hit->GetId().empty() ? "#" : "",
+                                       hit ? hit->GetId() : "", doc ? (doc->GetTitle().empty() ? doc->GetSourceURL() : doc->GetTitle()) : "no page");
+            }
 
             // A real, working fix for a real, deeply-diagnosed RmlUi
             // quirk, not a guess: <input type="range">'s internal

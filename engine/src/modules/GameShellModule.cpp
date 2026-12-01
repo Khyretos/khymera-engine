@@ -1969,6 +1969,8 @@ void GameShellModule::onHover(ui::Element target) {
 }
 
 void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
+    if (!down && target && InputModule::traceTouch())
+        log::get(name())->info("touch trace: menu click on <{}>, page {}, capturing {}", target.id().empty() ? "?" : target.id(), static_cast<int>(m_page), m_capture.empty() ? "no" : "yes");
     if (!target || m_page == Page::None || !m_capture.empty()) return;
     for (ui::Element el = target; el && !down; el = el.parent()) {
         if (el.hasAttribute("data-confirm")) {
@@ -2017,6 +2019,7 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     if (index >= m_rows.size() || !m_rows[index].focusable()) return;
     m_focus = index;
     const Row::Kind kind = m_rows[index].kind;
+    if (!down && InputModule::traceTouch()) log::get(name())->info("touch trace: menu row '{}' chosen", m_rows[index].label);
     if (kind == Row::Kind::SliderF || kind == Row::Kind::SliderI) {
         if (down) {
             m_dragRow = static_cast<long long>(index);

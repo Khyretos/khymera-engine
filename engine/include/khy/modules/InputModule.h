@@ -155,6 +155,10 @@ public:
     int touchMostSeen() const { return m_touchMost; }
     // Whether the readout is shown over the game (KHY_TOUCH_COUNT=1 or KHY_TOUCH_TRACE=1 is set).
     static bool touchCountShown();
+    // Whether to log this press and who took it (the finger, SDL's mouse copy, the UI element under it): always with
+    // KHY_TOUCH_TRACE=1, and on Android for the first 80 presses of a run, so a phone's logcat (tag khy) shows why a
+    // tap went nowhere. Each true answer counts one press.
+    static bool traceTouch();
     // The first finger (the one SDL also turns into the mouse) is on the
     // controls: code reading the mouse state directly should ignore it.
     bool touchHasMouse() const { return m_touchMouse; }
