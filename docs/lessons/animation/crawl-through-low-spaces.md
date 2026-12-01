@@ -43,7 +43,7 @@ clips have no crawl.
 
 ## The fix
 
-- `games/template/src/PlayerModule.cpp` `updatePosture`: rays up from the feet and
+- `games/template/animation/PlayerModule.cpp` `updatePosture`: rays up from the feet and
   ahead pick standing, crouching or crawling, the capsule's height and the
   speed; C (pad B) toggles a crouch; Lua `player.crouch(on)`, `player.jump()`,
   `player.gesture().posture/crawl/ceiling/clearance`.

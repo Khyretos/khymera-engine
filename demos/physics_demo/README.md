@@ -73,7 +73,7 @@ Rebindings are saved to `physics_demo_input.json` (the name passed to
 The demo uses the layout every demo shares
 ([khy/DemoControls.h](../../engine/include/khy/DemoControls.h),
 `khy::DemoControlsModule`): the standard third-person layout. The
-character is the starter game's ([games/template/src/PlayerModule.cpp](../../games/template/src/PlayerModule.cpp)),
+character is the starter game's ([games/template/animation/PlayerModule.cpp](../../games/template/animation/PlayerModule.cpp)),
 compiled from that folder. `PhysicsDemoModule::init` hangs the demo's
 own actions on the shared buttons.
 
@@ -535,7 +535,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 | Debris budget, sleeping | `PhysicsModule::setDebrisBudget` | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md), [SCALING.md](../../docs/SCALING.md) |
 | Impact and break sounds | `khy/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) "FEMFX impacts" |
 | Sound visualizer | `khy/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
-| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/src/PlayerModule.h`, `khy/Locomotion.h`, `khy/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/animation/PlayerModule.h`, `khy/Locomotion.h`, `khy/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
 | Shared demo controls and their bar | `khy/modules/DemoControlsModule.h` | [INPUT.md](../../docs/INPUT.md) |
 | Touch controls (phones) | `khy/TouchControls.h` | [TOUCH.md](../../docs/TOUCH.md) |
 | Settings panel (RmlUi, pad + keyboard + mouse) | `khy/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |

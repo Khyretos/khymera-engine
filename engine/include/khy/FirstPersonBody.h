@@ -17,7 +17,7 @@
 // past the belly. The camera never ends up inside the body (task 229b,
 // measured on the mannequin: tests/test_first_person_body.cpp).
 //
-// Use (games/template/src/PlayerModule.cpp):
+// Use (games/template/animation/PlayerModule.cpp):
 //   fp.attach(skinModelData);                                   // finds the head
 //   models->setPoseModifier(skin, [&](auto& bones, float) { fp.modify(bones, firstPerson); });
 //   rig.eyePoint = fp.eye(models->transform(skin), feet, rig.yaw, rig.pitch, dt); // first person only

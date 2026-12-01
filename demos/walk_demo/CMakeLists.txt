@@ -1,13 +1,11 @@
 # The walking tour demo (README.md, task 122): a character
 # on a walk over dunes, stairs, ruins, a narrow wall and a tight hallway that
 # its body reacts to. The level and its rules are Lua (scripts/walk.lua); the player
-# is the starter game's (games/template/src/PlayerModule.cpp and PlayerBody.cpp),
+# is the starter game's (games/template/animation, the khy_player library),
 # built from there so it keeps every improvement the starter game gets.
 set(GAME_NAME walk_demo)
 
-khy_add_game(${GAME_NAME} main.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+khy_add_game(${GAME_NAME} main.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

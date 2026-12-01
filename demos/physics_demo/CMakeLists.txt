@@ -1,9 +1,7 @@
-# The player is the starter game's (games/template/src/PlayerModule.cpp and
-# PlayerBody.cpp), built from there so it keeps every improvement the
+# The player is the starter game's (games/template/animation, the khy_player
+# library), built from there so it keeps every improvement the
 # starter game gets (task 135).
-khy_add_game(physics_demo src/main.cpp src/PhysicsDemoModule.cpp src/BodiesLab.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
-target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+khy_add_game(physics_demo src/main.cpp src/PhysicsDemoModule.cpp src/BodiesLab.cpp)
 target_link_libraries(physics_demo PRIVATE khy_player khy_engine)
 
 # engine_copy_runtime_file is shared across every game's CMakeLists.txt

@@ -84,7 +84,7 @@ All rebindable (`input.define`, saved in `input.json`).
 ## 6. How it is built
 
 - **Lua first.** The level, rules, crates, pad, computer, items and HUD are Lua in `scripts/`. They reload while the game runs.
-- **C++ only where Lua can't:** `src/PlayerModule` (from the template: movement, camera) gets the three camera distances, aim zoom and `player.speedScale`; `src/ChaosData` reads `data/*.json` and hands it to Lua as `cb.data("items")`; `src/Versus` brings player 2 in (second controller, split screen) and gives Lua the `p2` table.
+- **C++ only where Lua can't:** the shared `PlayerModule` (games/template/animation: movement, camera) gets the three camera distances, aim zoom and `player.speedScale`; `src/ChaosData` reads `data/*.json` and hands it to Lua as `cb.data("items")`; `src/Versus` brings player 2 in (second controller, split screen) and gives Lua the `p2` table.
 - **Engine API only.** No library headers; `tools/ci/check_layer.py` must pass. Missing engine calls go to the engine thread as requests (D6).
 - **Data, not code:** `data/match.json` (match settings), `data/items.json` (items and their numbers), `data/crates.json` (drop zones, rates, tiers).
 

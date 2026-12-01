@@ -3,7 +3,7 @@
 # start.
 set(GAME_NAME starter_game)
 
-khy_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp)
+khy_add_game(${GAME_NAME} src/main.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

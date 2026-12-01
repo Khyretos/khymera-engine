@@ -1,13 +1,11 @@
 # The voxel demo (README.md, task 164): voxel worlds (khy/VoxelField.h,
 # khy/Isosurface.h, voxel.* in Lua) you dig and build in, next to the
 # heightfield terrain. Lua: scripts/voxels.lua; the player is the starter
-# game's (games/template/src/PlayerModule.cpp and PlayerBody.cpp), built from
+# game's (games/template/animation, the khy_player library), built from
 # there so it keeps every improvement the starter game gets.
 set(GAME_NAME voxel_demo)
 
-khy_add_game(${GAME_NAME} main.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+khy_add_game(${GAME_NAME} main.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

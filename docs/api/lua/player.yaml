@@ -13,7 +13,7 @@ functions:
     type: boolean
     doc: true aims, false stops
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: bone
   tip: Where a bone of the player's body is drawn, in the world, or nil.
@@ -28,7 +28,7 @@ functions:
   - name: pos
     type: Vec
     doc: its world position, nil for no such bone or no body
-  source: games/kreative_destruction/src/PlayerModule.cpp:724
+  source: games/template/animation/PlayerModule.cpp:809
   stability: experimental
 - name: body
   tip: The player's character model instance (for models.* and combat.body), or nil.
@@ -39,7 +39,7 @@ functions:
   - name: inst
     type: integer
     doc: Model instance id; nil without a body
-  source: games/chaos_buddies/src/PlayerModule.cpp:317
+  source: games/template/animation/PlayerModule.cpp:815
   stability: experimental
 - name: carry
   tip: Carries a crate in both arms (size, colour); nil lets go; no argument gives its centre.
@@ -64,7 +64,7 @@ functions:
   - name: centre
     type: Vec
     doc: The crate centre (world); only when called with no argument and carrying
-  source: games/chaos_buddies/src/PlayerModule.cpp:404
+  source: games/template/animation/PlayerModule.cpp:993
   returns_vary: true
   stability: experimental
 - name: charge
@@ -80,7 +80,7 @@ functions:
   - name: ok
     type: boolean
     doc: 'true'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: chargeTick
   tip: 'One frame of a charged swing. Returns the charge, and the hit numbers on release.'
@@ -97,7 +97,7 @@ functions:
   - name: state
     type: table
     doc: '{charging, held, charge, sweet, windBack, released, tap, force, radius, damage}; nil without a charge block'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: crouch
   tip: Crouches (true) or stands where there is room (false), as the crouch button toggles it.
@@ -108,7 +108,7 @@ functions:
     type: boolean
     doc: true crouches
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:395
+  source: games/template/animation/PlayerModule.cpp:980
   stability: experimental
 - name: down
   tip: Knocks the player out (no move, jump or climb) or wakes them; gives the state.
@@ -123,7 +123,7 @@ functions:
   - name: down
     type: boolean
     doc: Knocked out now
-  source: games/chaos_buddies/src/PlayerModule.cpp:431
+  source: games/template/animation/PlayerModule.cpp:1049
   stability: experimental
 - name: rebound
   tip: A hard hit bounces the swing or strike back a share of its wind-up, then to rest.
@@ -140,7 +140,7 @@ functions:
     optional: true
     doc: How long the bounce takes, in seconds (0.12 when left out)
   returns: []
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: endStrike
   tip: Stops the swing; the arms go back to the walk (a feint, a hit taken).
@@ -148,7 +148,7 @@ functions:
     Blends back in 0.1 s.
   params: []
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:1069
+  source: games/template/animation/PlayerModule.cpp:2226
   stability: experimental
 - name: facing
   tip: The way the player faces.
@@ -159,7 +159,7 @@ functions:
   - name: dir
     type: Vec
     doc: Facing direction
-  source: games/chaos_buddies/src/PlayerModule.cpp:441
+  source: games/template/animation/PlayerModule.cpp:1059
   stability: experimental
 - name: holster
   tip: Says where a stowed tool goes (hip or back) and how it swings there.
@@ -173,7 +173,7 @@ functions:
   - name: ok
     type: boolean
     doc: 'true'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: motionResets
   tip: How many times the body forgot its motion state (each teleport counts).
@@ -199,7 +199,7 @@ functions:
   - name: state
     type: table
     doc: '{squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight}: 0 to 1, lean in degrees'
-  source: games/chaos_buddies/src/PlayerModule.cpp:1117
+  source: games/template/animation/PlayerModule.cpp:2281
   stability: experimental
 - name: gestures
   tip: Turns the body's gestures on or off and tunes them.
@@ -210,7 +210,7 @@ functions:
     type: table
     doc: '{reach = true, squeeze = true, ..., squeezeTurn = 62, ...}'
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:1089
+  source: games/template/animation/PlayerModule.cpp:2252
   stability: experimental
 - name: grip
   tip: What the hands hold (hang, climb, vault, leap, wallrun) and the edge height.
@@ -224,7 +224,7 @@ functions:
   - name: edge
     type: number
     doc: Edge height, m
-  source: games/chaos_buddies/src/PlayerModule.cpp:420
+  source: games/template/animation/PlayerModule.cpp:1030
   returns_vary: true
   stability: experimental
 - name: grips
@@ -236,7 +236,7 @@ functions:
   - name: source
     type: string
     doc: The source
-  source: games/kreative_destruction/src/PlayerModule.cpp:545
+  source: games/template/animation/PlayerModule.cpp:678
   stability: experimental
 - name: hand
   tip: Where a hand was drawn last frame (world), or nil.
@@ -252,7 +252,7 @@ functions:
   - name: pos
     type: Vec
     doc: Hand position; nil without a body
-  source: games/chaos_buddies/src/PlayerModule.cpp:925
+  source: games/template/animation/PlayerModule.cpp:1982
   stability: experimental
 - name: held
   tip: The held item's top, head and how far it is raised; nil when nothing is held.
@@ -269,7 +269,7 @@ functions:
   - name: raise
     type: number
     doc: 0 to 1
-  source: games/chaos_buddies/src/PlayerModule.cpp:347
+  source: games/template/animation/PlayerModule.cpp:885
   returns_vary: true
   stability: experimental
 - name: heldItem
@@ -281,7 +281,7 @@ functions:
   - name: inst
     type: integer
     doc: Model instance id; nil when nothing is held
-  source: games/chaos_buddies/src/PlayerModule.cpp:338
+  source: games/template/animation/PlayerModule.cpp:876
   stability: experimental
 - name: hold
   tip: Puts a model in the player's hands; nil puts it away.
@@ -306,7 +306,7 @@ functions:
   errors_seen:
   - 'player.hold: hand must be \"left\" or \"right\"'
   - 'player.hold: grip and radius must be numbers'
-  source: games/chaos_buddies/src/PlayerModule.cpp:276
+  source: games/template/animation/PlayerModule.cpp:509
   returns_vary: true
   stability: experimental
 - name: holdAdjust
@@ -321,7 +321,7 @@ functions:
   returns: []
   errors_seen:
   - 'player.holdAdjust: 16 numbers'
-  source: games/chaos_buddies/src/PlayerModule.cpp:324
+  source: games/template/animation/PlayerModule.cpp:822
   stability: experimental
 - name: jump
   tip: Jumps, vaults or climbs, whatever the way ahead offers, as the jump button does.
@@ -329,7 +329,7 @@ functions:
     For scripted tours and tests.
   params: []
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:390
+  source: games/template/animation/PlayerModule.cpp:963
   stability: experimental
 - name: look
   tip: The head turns to a point; nil stops.
@@ -341,7 +341,7 @@ functions:
     doc: World point; nil stops
     optional: true
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:1081
+  source: games/template/animation/PlayerModule.cpp:2244
   stability: experimental
 - name: looking
   tip: Seconds since the player last turned the camera (mouse or stick).
@@ -352,7 +352,7 @@ functions:
   - name: seconds
     type: number
     doc: Seconds
-  source: games/chaos_buddies/src/PlayerModule.cpp:949
+  source: games/template/animation/PlayerModule.cpp:2030
   stability: experimental
 - name: loseGrip
   tip: The hands let go and the body falls.
@@ -363,7 +363,7 @@ functions:
   - name: ok
     type: boolean
     doc: true when they let go
-  source: games/chaos_buddies/src/PlayerModule.cpp:437
+  source: games/template/animation/PlayerModule.cpp:1055
   stability: experimental
 - name: motionReport
   tip: 'What the motion verifier found so far ("PASS: ..." or "FAIL: ...").'
@@ -379,7 +379,7 @@ functions:
   - name: report
     type: string
     doc: The report
-  source: games/kreative_destruction/src/PlayerModule.cpp:538
+  source: games/template/animation/PlayerModule.cpp:671
   stability: experimental
 - name: onHeld
   tip: Calls fn(top, head, raise) every frame something is held, after the body placed it.
@@ -390,7 +390,7 @@ functions:
     type: function
     doc: fn(top, head, raise); nil to stop
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:361
+  source: games/template/animation/PlayerModule.cpp:899
   stability: experimental
   returns_vary: true
 - name: pickUp
@@ -411,7 +411,7 @@ functions:
     doc: true when started
   errors_seen:
   - 'player.pickUp: pos must be a Vec'
-  source: games/chaos_buddies/src/PlayerModule.cpp:971
+  source: games/template/animation/PlayerModule.cpp:2071
   stability: experimental
 - name: poseCheck
   tip: Starts or reads the pose check on the two-handed hold and swing.
@@ -426,7 +426,7 @@ functions:
   - name: result
     type: table
     doc: '{frames, bad, report}: frames checked, frames with a fault, "rule part amount at t s" lines worst first'
-  source: games/kreative_destruction/src/PlayerModule.cpp:510
+  source: games/template/animation/PlayerModule.cpp:643
   stability: experimental
 - name: position
   tip: The player's feet position.
@@ -437,7 +437,7 @@ functions:
   - name: pos
     type: Vec
     doc: Feet position
-  source: games/chaos_buddies/src/PlayerModule.cpp:260
+  source: games/template/animation/PlayerModule.cpp:453
   stability: experimental
 - name: reach
   tip: A hand goes out to a point and back.
@@ -449,7 +449,7 @@ functions:
     doc: World point
   - name: opts
     type: table
-    doc: '{hand = "left" or "right", hold = 0.6, weight} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike)'
+    doc: '{hand = "left" or "right", hold = 0.6, weight, palm = Vec, fingers = Vec} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike. palm: the way the palm faces at pos, the hand turned flat to it, e.g. minus a wall''s normal for a slap with pos about 3 cm out from the wall; fingers: the way the fingers point along it, default on along the arm)'
     optional: true
   returns:
   - name: ok
@@ -457,7 +457,8 @@ functions:
     doc: true when started
   errors_seen:
   - 'player.reach: pos must be a Vec'
-  source: games/chaos_buddies/src/PlayerModule.cpp:954
+  - 'player.reach: palm and fingers must be Vecs, not zero'
+  source: games/template/animation/PlayerModule.cpp:2039
   stability: experimental
 - name: seeThrough
   tip: Turns the camera see-through on or off (walls between camera and you are hidden).
@@ -493,7 +494,7 @@ functions:
   - name: outside
     type: number
     doc: how see-through the rest of the wall in the way is now
-  source: games/chaos_buddies/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: skin
   tip: Uses a character model instead of the mannequin; nil goes back.
@@ -507,7 +508,7 @@ functions:
   - name: ok
     type: boolean
     doc: true when changed
-  source: games/chaos_buddies/src/PlayerModule.cpp:1149
+  source: games/template/animation/PlayerModule.cpp:2313
   stability: experimental
 - name: slide
   tip: '"slide" while sliding, "slidejump" in the air after jumping out of a slide, else nil.'
@@ -518,7 +519,7 @@ functions:
   - name: state
     type: string
     doc: '"slide", "slidejump" or nil'
-  source: games/chaos_buddies/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: speedScale
   tip: How fast the player moves, as a factor of normal.
@@ -533,7 +534,7 @@ functions:
   - name: scale
     type: number
     doc: The factor now
-  source: games/chaos_buddies/src/PlayerModule.cpp:414
+  source: games/template/animation/PlayerModule.cpp:1020
   returns_vary: true
   stability: experimental
 - name: steer
@@ -552,7 +553,7 @@ functions:
   returns: []
   errors_seen:
   - 'player.steer: dir must be a Vec'
-  source: games/chaos_buddies/src/PlayerModule.cpp:373
+  source: games/template/animation/PlayerModule.cpp:912
   stability: experimental
 - name: pin
   tip: Holds the two-handed tool still at a place (a crowbar wedged in a joint); nil lets it go.
@@ -576,7 +577,7 @@ functions:
   returns: []
   errors_seen:
   - 'player.pin: pos (Vec), forward (not zero), point and seconds must be numbers'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: pinned
   tip: Is the tool held still by player.pin, all the way in.
@@ -584,7 +585,7 @@ functions:
     True once player.pin has eased the tool all the way to its place; false while easing or let go.
   params: []
   returns: [{name: pinned, type: boolean, doc: "Held still"}]
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: stand
   tip: Walks the player to a spot in a few slow steps, then turns him on the spot to face a way.
@@ -598,7 +599,7 @@ functions:
   returns: []
   errors_seen:
   - 'player.stand: feet and a flat facing Vec'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: standing
   tip: How far player.stand got.
@@ -606,7 +607,7 @@ functions:
     nil (not standing anywhere), "walking", "turning" or "there".
   params: []
   returns: [{name: state, type: string, optional: true, doc: "nil, walking, turning or there"}]
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: stow
   tip: Puts the held tool on the back (true) or back into the hands (false).
@@ -617,7 +618,7 @@ functions:
     type: boolean
     doc: true stows
   returns: []
-  source: games/kreative_destruction/src/PlayerModule.cpp:565
+  source: games/template/animation/PlayerModule.cpp:797
   stability: experimental
 - name: stowed
   tip: Is the held tool on the back.
@@ -628,7 +629,7 @@ functions:
   - name: stowed
     type: boolean
     doc: true while stowed
-  source: games/kreative_destruction/src/PlayerModule.cpp:569
+  source: games/template/animation/PlayerModule.cpp:801
   stability: experimental
 - name: strike
   tip: Plays a swing clip on the arms; true when one played.
@@ -649,7 +650,7 @@ functions:
   errors_seen:
   - 'player.strike: rate must be above 0'
   - 'player.strike: hitAt must be 0 or more seconds'
-  source: games/chaos_buddies/src/PlayerModule.cpp:1042
+  source: games/template/animation/PlayerModule.cpp:2143
   stability: experimental
 - name: superpower
   tip: No human speed limits on the body for some seconds (a dash, a blink).
@@ -662,7 +663,7 @@ functions:
     optional: true
     default: '0.5'
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:1074
+  source: games/template/animation/PlayerModule.cpp:2237
   stability: experimental
 - name: swing
   tip: Starts the two-handed tool swing (sledgehammer), optionally aimed at a point.
@@ -681,7 +682,7 @@ functions:
     doc: true when a swing started
   errors_seen:
   - 'player.swing: seconds and hitAt must be above 0'
-  source: games/kreative_destruction/src/PlayerModule.cpp:471
+  source: games/template/animation/PlayerModule.cpp:598
   stability: experimental
 - name: swinging
   tip: Seconds into the swing, "walking" on the way to its stance, nil when none.
@@ -692,7 +693,7 @@ functions:
   - name: state
     type: number
     doc: Seconds into the swing, or the string "walking"; nil when not swinging
-  source: games/kreative_destruction/src/PlayerModule.cpp:495
+  source: games/template/animation/PlayerModule.cpp:628
   returns_vary: true
   stability: experimental
 - name: ride
@@ -730,7 +731,7 @@ functions:
     doc: The way they face
     optional: true
   returns: []
-  source: games/chaos_buddies/src/PlayerModule.cpp:267
+  source: games/template/animation/PlayerModule.cpp:498
   stability: experimental
 - name: verifyMotion
   tip: Turns the engine's motion verifier on or off.
@@ -741,7 +742,7 @@ functions:
     type: boolean
     doc: true turns it on
   returns: []
-  source: games/kreative_destruction/src/PlayerModule.cpp:534
+  source: games/template/animation/PlayerModule.cpp:667
   stability: experimental
 - name: view
   tip: First or third person (the V key); with a pitch it turns the view up or down.
@@ -766,7 +767,7 @@ functions:
     doc: The view now
   errors_seen:
   - 'player.view: \"first\" or \"third\", not ''%s'''
-  source: games/chaos_buddies/src/PlayerModule.cpp:938
+  source: games/template/animation/PlayerModule.cpp:2013
   stability: experimental
 - name: aim
   tip: Aims over the shoulder while on; the camera comes in to 2 m and the view narrows.
@@ -797,7 +798,7 @@ functions:
     type: boolean
     doc: true when a clip is held
   example: player.windup({"Melee_Hook"}, cs.windBack, {twist = 35})
-  source: games/chaos_buddies/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: gripRolls
   tip: How many rolls round a two-handed handle each palm tries for its best fit.
@@ -814,7 +815,7 @@ functions:
   - name: n
     type: number
     doc: The value now
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: handsInPiece
   tip: How deep the hands went into the carried piece, and what the finger wrap cost.
@@ -830,7 +831,7 @@ functions:
   - name: r
     type: table
     doc: '{worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: swingClearance
   tip: How deep the two-handed tool went into the body in a swing, and the palms off the handle.
@@ -846,7 +847,7 @@ functions:
   - name: r
     type: table
     doc: '{worst = mm, at = s into the swing, frames, inFrames (over 5 mm), gripOff, topOff, lowOff = mm palm skin to the handle axis}'
-  source: games/kreative_destruction/src/PlayerModule.cpp
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: push
   tip: A shove on top of the walk that fades in about a quarter second.

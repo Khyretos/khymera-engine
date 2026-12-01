@@ -137,8 +137,10 @@ rebuild and a restart.
 
 ### The player (PlayerModule)
 
-[PlayerModule.h](src/PlayerModule.h) / [PlayerModule.cpp](src/PlayerModule.cpp) is
-the only C++ that belongs to the game. It declares its dependencies
+[PlayerModule.h](animation/PlayerModule.h) / [PlayerModule.cpp](animation/PlayerModule.cpp) is
+the shared player: one copy in the khy_player library that every game and demo with the mannequin
+links (Kreative Destruction and Chaos Buddies too), so a fix to how the player moves reaches them
+all. A game tunes it from its main.cpp (`tuneLocomotion`, `tuneFirstPerson`, `ownAnimations`). It declares its dependencies
 (`RigidBodyModule` and `InputModule` required, `ScriptModule` optional)
 and in `init`:
 
@@ -334,8 +336,8 @@ Pitfalls:
 | File | What is in it |
 |---|---|
 | [main.cpp](src/main.cpp) | The modules the game is made of, the mood, where scripts are read from |
-| [PlayerModule.h](src/PlayerModule.h) | The player module's class: spawn point, look speeds |
-| [PlayerModule.cpp](src/PlayerModule.cpp) | Input, movement, camera, the `player.*` Lua functions |
+| [PlayerModule.h](animation/PlayerModule.h) | The player module's class: spawn point, look speeds |
+| [PlayerModule.cpp](animation/PlayerModule.cpp) | Input, movement, camera, the `player.*` Lua functions |
 | [PlayerBody.h](animation/PlayerBody.h), [PlayerBody.cpp](animation/PlayerBody.cpp) | The animated mannequin: which clip for what Locomotion does, feet and hands by `khy::CharacterIk` |
 | [scripts/game.lua](scripts/game.lua) | The level and the rules |
 | [scripts/guide.lua](scripts/guide.lua) | The card that says what this game is for (delete it when you like) |

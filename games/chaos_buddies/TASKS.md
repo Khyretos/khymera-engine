@@ -101,5 +101,5 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [x] hud.lua top: a banana badge per team (POLYGON_Prototype SM_Icon_Banana_01, greybox white so image-color tints it), the % beside it and a word (not a scratch / wrecked / nearly flat! / WRECKED!). It bobs; when the % changes it hops, squashes and shakes and the number pops. RCSS transform is accepted but not drawn by this UI renderer, so the motion uses top/left/width/height.
 - [x] Guns in items.lua gun(): Handgun (the pistol, renamed), SMG (auto, 45 rounds, wide spread), Shotgun (9 pellets, big knock, 8 rounds); numbers in data/items.json (pellets, spread_deg, knock, recoil, sound). Bazooka and grenade got launch / throw sounds. The menu has 10 cards (key 0 = 10) and sits below the badges. Grips for the SMG, shotgun and RPG in interactions.json.
 - [ ] Delete scripts/zz_tmp_check.lua (switched off; the assistant can't delete files).
-- [ ] Long guns hang upright in the hand when not aiming (level only while aiming): a two-hand rifle hold needs the player's C++ (src/PlayerModule.cpp).
+- [ ] Long guns hang upright in the hand when not aiming (level only while aiming): a two-hand rifle hold needs the player's C++ (games/template/animation/PlayerModule.cpp, the shared player).
 

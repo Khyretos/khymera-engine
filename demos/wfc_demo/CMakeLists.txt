@@ -1,13 +1,11 @@
 # The world builder demo (README.md, task 162): Wave Function Collapse builds a
 # dungeon from Synty POLYGON_Dungeon pieces and a town block from POLYGON_City
 # pieces, on a worker thread, and you watch it fill. Lua: scripts/wfc_world.lua; the player
-# is the starter game's (games/template/src/PlayerModule.cpp and PlayerBody.cpp),
+# is the starter game's (games/template/animation, the khy_player library),
 # built from there so it keeps every improvement the starter game gets.
 set(GAME_NAME wfc_demo)
 
-khy_add_game(${GAME_NAME} main.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src)
+khy_add_game(${GAME_NAME} main.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

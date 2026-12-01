@@ -116,7 +116,10 @@ public:
     // left, 1 right, -1 the one on that side. False when off or the rig has no arms.
     // weight 0..1: how much of the reach shows over the clip (an IK weight); below 0: settings().reachOverStrike while
     // a swing plays, else all of it.
-    bool reach(const glm::vec3& point, int hand = -1, float holdSeconds = 0.6f, float weight = -1.0f);
+    // `palm` (world, optional): the way the palm faces at the point (into a wall: minus its normal), the hand turned flat to
+    // it (CB's slap: the palm flat on the wall); `fingers` the way the fingers point along it (default: on along the arm).
+    bool reach(const glm::vec3& point, int hand = -1, float holdSeconds = 0.6f, float weight = -1.0f,
+               const std::optional<glm::vec3>& palm = std::nullopt, const std::optional<glm::vec3>& fingers = std::nullopt);
     // How much a swing clip shows on the arms now (0..1; the body sets it every frame before apply).
     void setStriking(float w) { m_strikeW = std::clamp(w, 0.0f, 1.0f); }
     // Bend down to `point` (world, on or near the ground) with the right
@@ -174,8 +177,13 @@ private:
         int hand = 1;
         float hold = 0.0f, t = 0.0f;
         float weight = -1.0f; // below 0: the default (reachOverStrike under a swing)
+        std::optional<glm::vec3> palm, fingers; // reach(): the hand turned flat to `palm`
         bool on = false;
     } m_reach;
+    // The hands' palm and fingers in the hand bone's space (khy::makeHandRig, as Equipment measures them): reach's palm turn.
+    glm::vec3 m_palmLocal[2]{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f) };
+    glm::vec3 m_fingersLocal[2]{ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
+    bool m_palmKnown[2] = { false, false };
     float m_strikeW = 0.0f;
     // The pick-up: down (bend), grab, up (rise).
     struct Pick {

@@ -3,9 +3,8 @@ set(GAME_NAME destruction_demo)
 
 # The player is the starter game's (games/template), built from there so it keeps every improvement the
 # starter game gets; the tools use its hooks for the hands, the spine and the camera.
-khy_add_game(${GAME_NAME} main.cpp DestructionDemoModule.cpp Demolition.cpp Arsenal.cpp Tools.cpp Sledge.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/games/template/src)
+khy_add_game(${GAME_NAME} main.cpp DestructionDemoModule.cpp Demolition.cpp Arsenal.cpp Tools.cpp Sledge.cpp)
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

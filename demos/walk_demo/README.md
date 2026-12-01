@@ -142,7 +142,7 @@ how far the arms go out for balance, the hand on walls, footprints.
   points at `Gestures::focus()` (what it picks up, what it reaches for, or
   `player.look(pos)`), eased, never faster than a head turns, and only
   as far as a neck goes. It runs last, after the IK and the rate limits.
-- [games/template/src/PlayerModule.cpp](../../games/template/src/PlayerModule.cpp)
+- [games/template/animation/PlayerModule.cpp](../../games/template/animation/PlayerModule.cpp)
   adds `player.reach`, `player.pickUp`, `player.look`, `player.gestures`,
   `player.gesture` (with `posture`, `crawl`, `ceiling`, `clearance`, `gaze`, `gazeOff`),
   `player.jump`, `player.crouch` and `player.skin`, holds the feet still while picking

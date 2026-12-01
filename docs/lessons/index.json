@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 72
+   "count": 73
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 24
+   "count": 25
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 460,
+ "count": 462,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -528,6 +528,7 @@
   "158": [
    "animation/a-carried-piece-has-four-grips",
    "animation/a-hard-hit-bounces-the-swing-back",
+   "animation/a-reach-can-turn-the-palm-flat",
    "animation/a-rider-leans-to-reach-far-grips",
    "animation/car-driver-sits-on-the-cushion",
    "animation/the-drawn-hands-are-known-from-the-first-frame",
@@ -554,6 +555,7 @@
    "editor/zoom-follows-what-you-look-at",
    "platforms/browser-demos-that-stop-or-show-sky",
    "platforms/the-gl-tier-has-no-vulkan-device",
+   "process/one-player-module-for-every-game",
    "world/an-editor-writes-where-the-user-keeps-things",
    "world/town-hand-edits-survive-regenerate"
   ],
@@ -1250,7 +1252,7 @@
    "purpose": "Any automatic posture (crouch, crawl, duck) driven by rays: test against the level, not against moving bodies.",
    "source": "Task 196 PC run 2026-11-16 (showcase/3d-gameplay/task196/spar-auto.mp4), task 196b brief: no crawl pose unless chosen",
    "proof": [
-    "games/template/src/PlayerModule.cpp"
+    "games/template/animation/PlayerModule.cpp"
    ],
    "related": [
     "animation/crawl-through-low-spaces",
@@ -1618,6 +1620,40 @@
    ],
    "path": "animation/a-kerb-is-not-a-flight-of-stairs.md",
    "words": 128
+  },
+  {
+   "id": "animation/a-reach-can-turn-the-palm-flat",
+   "title": "A reach can turn the palm flat to a surface",
+   "area": "animation",
+   "kind": "technique",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "hands",
+    "gestures",
+    "lua",
+    "chaos-buddies",
+    "slap",
+    "shared-player"
+   ],
+   "what": "CB asked for a slap that lands with the palm flat on a wall: player.reach only moved the hand, and the clip's wrist turn put the knuckles or the edge of the hand on the wall.",
+   "why": "Gestures::reach set the hand's position for the arm IK and left its rotation to the clip.",
+   "how": "player.reach{palm = Vec, fingers = Vec}: Gestures builds the world frame (palm normal, fingers along the arm or as given) and the hand bone's own frame from khy::makeHandRig (as Equipment measures the palm), turns the bone by world x local transposed, and eases from the clip's rotation with the reach's weight, through CharacterIk::hand's rotation.",
+   "purpose": "A hand put on a surface lies on it the way a person's would.",
+   "source": "CB thread request 2026-12-01",
+   "proof": [
+    "games/template/animation/PlayerGestures.cpp",
+    "games/template/animation/PlayerGestures.h",
+    "games/template/animation/PlayerModule.cpp"
+   ],
+   "related": [
+    "process/one-player-module-for-every-game"
+   ],
+   "path": "animation/a-reach-can-turn-the-palm-flat.md",
+   "words": 9
   },
   {
    "id": "animation/a-rider-leans-to-reach-far-grips",
@@ -14207,6 +14243,41 @@
    "source": "Kees 2026-11-14 18:08",
    "path": "process/move-to-bottom-means-good-enough.md",
    "words": 19
+  },
+  {
+   "id": "process/one-player-module-for-every-game",
+   "title": "One player module for every game: a fix in one copy never reached the others",
+   "area": "process",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "player",
+    "shared-player",
+    "chaos-buddies",
+    "kreative-destruction",
+    "lua",
+    "refactor"
+   ],
+   "what": "The starter game, Chaos Buddies and Kreative Destruction each had their own copy of PlayerModule (1254, 1796 and 1802 lines). Their Lua tables had drifted apart: player.push reached the starter game but not CB (BUILD copied it by hand), the starter's newer jump feel and stairs pace never reached KD or CB, and KD's evolved aimed swing lived beside an older copy in CB.",
+   "why": "The body (PlayerBody) had been shared since 18c2c3bcf, but the module that drives it was copied into each game when the game started, and every later fix went into one copy.",
+   "how": "One PlayerModule in khy_player (games/template/animation), the union of the three: KD's charge, pin, stand, carry hooks and swing stance; CB's aim, crate carry, knockout (setDown), slide and grip states, wind-up, freeMouse and the game-wide see-through; the starter's push, motionResets, steer{fast}, side view, kick, shake, autoWalk and the jump feel. Merged three ways with git merge-file (the starter as base), the 31 conflicts by hand, then the starter-only parts both games lacked put back. What was one game's own is now a setting the game makes in its main.cpp: tuneLocomotion (CB: no wall runs, knee-high vaults), tuneFirstPerson (KD: eyes further forward), ownAnimations (KD's clip folder). player.speedScale is one function (CB's getter, KD's crouch speed), applied when the scale changes. The see-through is game-wide only once player.seeThrough is called; otherwise each rig keeps its own settings.",
+   "purpose": "A fix to how the player moves or what Lua can ask of it reaches every game and demo with the mannequin at once.",
+   "source": "CB thread report 2026-12-01 (player.push missing in CB, da938818c)",
+   "proof": [
+    "games/template/animation/PlayerModule.cpp",
+    "games/template/animation/PlayerModule.h",
+    "games/chaos_buddies/src/ChaosPlayer.h",
+    "games/kreative_destruction/src/main.cpp"
+   ],
+   "related": [
+    "animation/the-drawn-hands-are-known-from-the-first-frame"
+   ],
+   "path": "process/one-player-module-for-every-game.md",
+   "words": 74
   },
   {
    "id": "process/remove-a-demo",

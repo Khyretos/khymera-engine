@@ -21,6 +21,7 @@
 #include "khy/modules/ThumbnailModule.h"
 
 #include "ChaosData.h"
+#include "ChaosPlayer.h"
 #include "PlayerModule.h"
 #include "Online.h"
 #include "Versus.h"
@@ -59,7 +60,7 @@ int main() {
         const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<chaos::ChaosDataModule>(); // cb.data("items"): data/*.json for the scripts
-        app.addModule<starter::PlayerModule>();
+        chaos::tuneChaosPlayer(app.addModule<starter::PlayerModule>());
         // Player 2 (blue) and split screen: a second controller presses A to join (Versus.h).
         app.addModule<khy::LobbyModule>("chaos_lobby.json");
         app.addModule<chaos::BlueModule>();

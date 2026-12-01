@@ -62,7 +62,14 @@ int main() {
         std::error_code ec;
         const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
-        app.addModule<starter::PlayerModule>();
+        auto& player = app.addModule<starter::PlayerModule>();
+        // The game's own clips first (assets/animations here, kept outside git): the shared body looks there for UAL2.fbx.
+        player.ownAnimations = (std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations").string();
+        // The eyes further forward (Kees B3): a steep look down sees past the chest to the legs and feet.
+        player.tuneFirstPerson = [](khy::FirstPersonBody::Settings& s) {
+            s.forward = 0.10f;
+            s.lookDownForward = 0.12f;
+        };
         app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
         app.addModule<khy::StatsModule>();
         app.run();

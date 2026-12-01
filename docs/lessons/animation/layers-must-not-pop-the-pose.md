@@ -93,7 +93,7 @@ the PC has (7.2 cm and 23.3 cm exactly), so each cause was measured, not guessed
   in (`baseUntil`, the crouch under it blended in).
 - `games/template/PlayerCrawl.{h,cpp}`: the still base frame, `shoulderReach`,
   the continuous blend, the steady fade, sin-squared lift.
-- `games/template/src/PlayerModule.cpp`: crawl at 0.42 m/s, no faster while still
+- `games/template/animation/PlayerModule.cpp`: crawl at 0.42 m/s, no faster while still
   getting up.
 - `engine/src/Inertialization.cpp`: carried velocities capped.
 - `engine/src/backends/sdl/TestHarness.cpp`, `Application.cpp`: `KHY_SHOTS=@file`, so

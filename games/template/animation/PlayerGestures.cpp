@@ -4,6 +4,7 @@
 #include "PlayerGestures.h"
 
 #include "khy/AnimRig.h"
+#include "khy/Equipment.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -57,6 +58,14 @@ Gestures::Gestures(const khy::ModelData& rig) {
     m_spine[2] = bone(rig, "spine_03");
     m_handBone[0] = bone(rig, "hand_l");
     m_handBone[1] = bone(rig, "hand_r");
+    for (int i = 0; i < 2; ++i) {
+        const khy::HandRig h = khy::makeHandRig(rig, i == 0);
+        m_palmKnown[i] = h.valid() && glm::length(h.palmNormal) > 1e-4f && glm::length(h.fingers) > 1e-4f;
+        if (m_palmKnown[i]) {
+            m_palmLocal[i] = glm::normalize(h.palmNormal);
+            m_fingersLocal[i] = glm::normalize(h.fingers);
+        }
+    }
     m_shoulder[0] = bone(rig, "upperarm_l");
     m_shoulder[1] = bone(rig, "upperarm_r");
     m_head = khy::LookAt::humanoid(rig);
@@ -82,9 +91,12 @@ Gestures::Gestures(const khy::ModelData& rig) {
     }
 }
 
-bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds, float weight) {
+bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds, float weight, const std::optional<glm::vec3>& palm,
+                     const std::optional<glm::vec3>& fingers) {
     if (!m_s.reach || !valid()) return false;
     m_reach.point = point;
+    m_reach.palm = palm && glm::length(*palm) > 1e-4f ? std::optional<glm::vec3>(glm::normalize(*palm)) : std::nullopt;
+    m_reach.fingers = fingers && glm::length(*fingers) > 1e-4f ? std::optional<glm::vec3>(glm::normalize(*fingers)) : std::nullopt;
     m_reach.weight = weight < 0.0f ? -1.0f : std::min(weight, 1.0f);
     m_reach.hand = hand;   // -1: picked in apply(), from the side it is on
     m_reach.hold = std::max(0.0f, holdSeconds);
@@ -385,7 +397,28 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         const glm::vec3 d = to - shoulder[i];
         const float len = glm::length(d);
         if (len > m_armLength * 1.02f) to = shoulder[i] + d * (m_armLength * 1.02f / len);
-        setHand(i, to, reachW, shoulder[i] + sideOf(i) * 0.4f - up * 0.35f);
+        // The palm flat to `palm` (CB 2026-12-01: a slap lands with the palm on the wall, not the knuckles): the hand bone
+        // turned so its palm normal goes that way and its fingers on along the arm (or `fingers`), eased in with the reach.
+        std::optional<glm::quat> rot;
+        if (m_reach.palm && m_palmKnown[i]) {
+            const glm::vec3 n = *m_reach.palm;
+            glm::vec3 f = m_reach.fingers ? *m_reach.fingers : to - shoulder[i];
+            f -= n * glm::dot(f, n);
+            if (glm::length(f) < 1e-3f) f = up - n * glm::dot(up, n);
+            if (glm::length(f) > 1e-3f) {
+                auto frame = [](const glm::vec3& a, const glm::vec3& b) {
+                    const glm::vec3 bb = glm::normalize(b - a * glm::dot(b, a));
+                    return glm::mat3(a, bb, glm::cross(a, bb));
+                };
+                const glm::mat3 world = frame(n, glm::normalize(f));
+                const glm::mat3 local = frame(m_palmLocal[i], m_fingersLocal[i]);
+                const glm::quat want = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
+                const std::vector<glm::mat4> m = khy::poseToModel(rig, pose);
+                const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[i])]);
+                rot = glm::slerp(clipRot, want, std::clamp(reachW, 0.0f, 1.0f));
+            }
+        }
+        setHand(i, to, reachW, shoulder[i] + sideOf(i) * 0.4f - up * 0.35f, rot);
     }
     // Balancing: arms out to the sides, slowly see-sawing.
     if (m_balanceW > 0.01f) {

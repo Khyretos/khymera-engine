@@ -201,8 +201,8 @@ class Assistant(unittest.TestCase):
         project = self.project / "host_game"
         project.mkdir()
         (project / "game.json").write_text('{"host": "chaos_buddies"}', encoding="utf-8")
-        self.assertTrue(khy_assistant.engine_code(khy_assistant.ROOT / "games/chaos_buddies/src/PlayerModule.cpp", project))
-        self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/src/PlayerModule.cpp", project))
+        self.assertTrue(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/animation/PlayerModule.cpp", project))
+        self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/animation/PlayerModule.cpp", project))
         self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "engine/CMakeLists.txt", project))
         with self.assertRaises(khy_assistant.Fail):  # never its own guard
             khy_assistant.run_engine_tool("edit", {"path": "tools/agent/khy_assistant.py", "old": "x", "new": "y"}, str(self.project), 0, guard)
