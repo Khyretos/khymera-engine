@@ -788,3 +788,38 @@ class HooksAndCheckerGate(unittest.TestCase):
             finally:
                 khy_assistant.khy_agent.call = real
             self.assertEqual(got, ["e.lua fails the Lua checker (line 25: accessing undefined variable 'enemy')"])
+
+
+class KeptChats(unittest.TestCase):
+    """New conversation keeps the old one; --chats lists them, --open-chat carries one on, --clear-chats deletes them."""
+
+    def run_main(self, project, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = khy_assistant.main(["--project", str(project), *args])
+        return code, [json.loads(line) for line in out.getvalue().splitlines() if line.startswith("{")]
+
+    def test_list_open_and_clear(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = pathlib.Path(tmp)
+            folder = project / ".khy" / "assistant"
+            folder.mkdir(parents=True)
+            old = [{"role": "user", "content": "make  the\\nhammer heavier"}, {"role": "assistant", "content": "done"},
+                   {"role": "user", "content": "reminder", "_internal": True}]
+            (folder / "chat-20261130-101500.json").write_text(json.dumps(old))
+            (folder / "chat.json").write_text(json.dumps([{"role": "user", "content": "open one"}]))
+            (folder / "totals.json").write_text("{}")
+            code, out = self.run_main(project, "--chats")
+            self.assertEqual(code, 0)
+            self.assertEqual(out[0]["chats"], [{"file": "chat-20261130-101500.json", "when": "2026-11-30 10:15",
+                                                "first": "make the\\nhammer heavier", "messages": 1}])
+            code, out = self.run_main(project, "--open-chat", "chat-20261130-101500.json")
+            self.assertEqual(out[0]["opened"], "chat-20261130-101500.json")
+            self.assertEqual(json.loads((folder / "chat.json").read_text()), old)
+            self.assertFalse((folder / "totals.json").exists())
+            self.assertEqual([c["first"] for c in out[0]["chats"]], ["open one"])  # the open one was kept in its place
+            code, out = self.run_main(project, "--open-chat", "../chat.json")
+            self.assertIn("error", out[0])
+            code, out = self.run_main(project, "--clear-chats")
+            self.assertEqual((out[0]["cleared"], out[0]["chats"]), (1, []))
+            self.assertTrue((folder / "chat.json").is_file())  # the open conversation stays

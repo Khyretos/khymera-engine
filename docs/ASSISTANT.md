@@ -121,6 +121,11 @@ rules:
   tool worked, and hovering shows the tool's answer. **Stop** ends a turn.
 - **New conversation:** the **+** button starts one. The old conversation
   is kept next to it (see "The conversation").
+- **Earlier conversations:** the clock button lists the kept ones (when,
+  the first words, how many messages). Click one to carry it on; the open
+  one is kept in its place. **Delete old conversations** (pressed twice)
+  deletes the kept ones; the open one stays. The circle at the end of the
+  pills shows how full the model's context is.
 - **Tryouts:** an empty chat offers a few questions to try.
 - **Making things you can see:** "add a spinning cube" adds a cube in the
   middle of the view (`add`) and gives it the **Spin** component
@@ -254,7 +259,9 @@ Each project keeps its conversation in
 `<project>/.khy/assistant/chat.json`, so it carries on after a restart.
 All of it is kept. When it no longer fits one request (the model's `contextTokens`), the assistant first writes a
 summary of the older part and sends that with the newest messages word for word, so nothing is silently forgotten.
-**+** renames the old one to `chat-<time>.json`.
+**+** renames the old one to `chat-<time>.json`. From the command line:
+`--chats` lists them as JSON, `--open-chat chat-<time>.json` carries one on and
+`--clear-chats` deletes them (each with `--project`).
 
 ## From the command line
 
