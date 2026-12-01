@@ -15,6 +15,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import khy_assistant  # noqa: E402
 
 
+@contextlib.contextmanager
+def other_games_function():
+    """player.cbOnly: a function only Chaos Buddies' own C++ registers (as a real one moves when games share code)."""
+    api = khy_assistant.api_index()
+    api.setdefault("player", {})["cbOnly"] = "games/chaos_buddies/src/Rules.cpp:1"
+    try:
+        yield "player.cbOnly"
+    finally:
+        api["player"].pop("cbOnly", None)
+
+
 class FakeModel(BaseHTTPRequestHandler):
     """An OpenAI-compatible server: first answer asks for the `docs` tool, the second one answers in words."""
     seen = []
@@ -201,8 +212,8 @@ class Assistant(unittest.TestCase):
         project = self.project / "host_game"
         project.mkdir()
         (project / "game.json").write_text('{"host": "chaos_buddies"}', encoding="utf-8")
-        self.assertTrue(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/animation/PlayerModule.cpp", project))
-        self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/animation/PlayerModule.cpp", project))
+        self.assertTrue(khy_assistant.engine_code(khy_assistant.ROOT / "games/chaos_buddies/src/Rules.cpp", project))  # the host's program
+        self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/src/Rules.cpp", project))  # another game's
         self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "engine/CMakeLists.txt", project))
         with self.assertRaises(khy_assistant.Fail):  # never its own guard
             khy_assistant.run_engine_tool("edit", {"path": "tools/agent/khy_assistant.py", "old": "x", "new": "y"}, str(self.project), 0, guard)
@@ -622,10 +633,13 @@ class OwnPaths(unittest.TestCase):
 
 class ApiCheck(unittest.TestCase):
     def test_made_up_and_other_game_functions_are_named(self):
-        got = {p["call"]: p for p in khy_assistant.api_problems("audio.PlayTone(1)\nplayer.speedScale(2)\naudio.play(1)\nphysics.box{}\nmath.floor(1)", "/x/proj")}
-        self.assertEqual(sorted(got), ["audio.PlayTone", "player.speedScale"])
+        with other_games_function():
+            got = {p["call"]: p for p in khy_assistant.api_problems("audio.PlayTone(1)\nplayer.cbOnly(2)\naudio.play(1)\nphysics.box{}\nmath.floor(1)", "/x/proj")}
+        self.assertEqual(sorted(got), ["audio.PlayTone", "player.cbOnly"])
         self.assertIn("audio.play", got["audio.PlayTone"]["did_you_mean"])
-        self.assertIn("chaos_buddies", got["player.speedScale"]["problem"])
+        self.assertIn("chaos_buddies", got["player.cbOnly"]["problem"])
+        # The starter game's player is every game's: its functions are never another game's (player.position).
+        self.assertEqual(khy_assistant.api_problems("player.position()", "/x/proj"), [])
         self.assertEqual(khy_assistant.api_problems("audio.play(1)\nphysics.box{}\nhook.Add('Init','x',function() end)\nVec(1,2,3)"), [])
 
     def test_a_write_reports_api_problems(self):
@@ -728,11 +742,12 @@ class StillBroken(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory(dir=khy_assistant.ROOT / "tools" / "agent") as tmp:
             f = pathlib.Path(tmp) / "a.lua"
-            f.write_text("-- player.speedScale(2) is only in a comment\nplayer.speedScale(1.5)\n")
+            f.write_text("-- player.cbOnly(2) is only in a comment\nplayer.cbOnly(1.5)\n")
             rel = f.relative_to(khy_assistant.ROOT).as_posix()
-            self.assertEqual(khy_assistant.still_broken(tmp, {rel}), ["a.lua still calls player.speedScale"])
-            f.write_text("-- player.speedScale(2) only here\nprint(1)\n")
-            self.assertEqual(khy_assistant.still_broken(tmp, {rel}), [])
+            with other_games_function():
+                self.assertEqual(khy_assistant.still_broken(tmp, {rel}), ["a.lua still calls player.cbOnly"])
+                f.write_text("-- player.cbOnly(2) only here\nprint(1)\n")
+                self.assertEqual(khy_assistant.still_broken(tmp, {rel}), [])
 
 
 class InsistOnce(unittest.TestCase):
@@ -744,9 +759,9 @@ class InsistOnce(unittest.TestCase):
             seen = []
             replies = iter([
                 {"content": "", "tool_calls": [{"id": "1", "function": {"name": "write", "arguments": json.dumps(
-                    {"path": "scripts/a.lua", "text": "player.speedScale(2)\n"})}}]},
+                    {"path": "scripts/a.lua", "text": "player.cbOnly(2)\n"})}}]},
                 {"content": "Done, it is faster."},
-                {"content": "It does not work here: speedScale is Chaos Buddies only."},
+                {"content": "It does not work here: cbOnly is Chaos Buddies only."},
             ])
 
             def fake(model, key, messages, specs):
@@ -757,12 +772,12 @@ class InsistOnce(unittest.TestCase):
             khy_assistant.khy_agent.call = lambda op, **k: {"ok": True} if op == "check" else real[1](op, **k)
             buf = io.StringIO()
             try:
-                with redirect_stdout(buf):
+                with redirect_stdout(buf), other_games_function():
                     khy_assistant.turn({"confirm": "never"}, {"provider": "openai", "model": "m", "apiBase": "http://x/v1"}, "faster", tmp, 0)
             finally:
                 khy_assistant.ask_openai, khy_assistant.khy_agent.call = real
             self.assertEqual(len(seen), 3)
-            self.assertIn("a.lua still calls player.speedScale", seen[2])
+            self.assertIn("a.lua still calls player.cbOnly", seen[2])
             events = [json.loads(x) for x in buf.getvalue().splitlines() if x.startswith("{")]
             self.assertIn("Chaos Buddies", [e for e in events if e["type"] == "reply"][-1]["text"])
 
@@ -812,7 +827,7 @@ class KeptChats(unittest.TestCase):
             code, out = self.run_main(project, "--chats")
             self.assertEqual(code, 0)
             self.assertEqual(out[0]["chats"], [{"file": "chat-20261130-101500.json", "when": "2026-11-30 10:15",
-                                                "first": "make the\\nhammer heavier", "messages": 1}])
+                                                "first": "make the\\nhammer heavier", "messages": 2}])
             code, out = self.run_main(project, "--open-chat", "chat-20261130-101500.json")
             self.assertEqual(out[0]["opened"], "chat-20261130-101500.json")
             self.assertEqual(json.loads((folder / "chat.json").read_text()), old)
