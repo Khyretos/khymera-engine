@@ -43,8 +43,9 @@ function player.charge(block) end
 ---@return table state {charging, held, charge, sweet, windBack, released, tap, force, radius, damage}; nil without a charge block
 function player.chargeTick(dt, held) end
 
---- Standing up waits until there is room above.
----@param on boolean true crouches
+--- Standing up waits until there is room above. With no argument it only reads whether the crouch is on.
+---@param on? boolean true crouches
+---@return boolean on With no argument, whether the crouch is on
 function player.crouch(on) end
 
 --- With an argument it sets the state; always returns it.

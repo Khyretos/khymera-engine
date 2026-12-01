@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1112,
-  "documented": 1112,
+  "functions": 1113,
+  "documented": 1113,
   "draft": 0,
   "missing": 0
  },
@@ -289,7 +289,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 473
+       "line": 524
       }
      ]
     },
@@ -5010,8 +5010,8 @@
        "line": 27
       },
       {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
-       "line": 27
+       "path": "games/kreative_destruction/tests/carry_hands.lua",
+       "line": 18
       }
      ]
     },
@@ -6334,7 +6334,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:812"
+      "engine/src/modules/ScriptInteractions.cpp:829"
      ],
      "stability": "stable",
      "examples": [
@@ -6372,7 +6372,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:818"
+      "engine/src/modules/ScriptInteractions.cpp:835"
      ],
      "stability": "stable"
     },
@@ -6469,7 +6469,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:786"
+      "engine/src/modules/ScriptInteractions.cpp:803"
      ],
      "stability": "stable",
      "example": "callout.show(\"crate\", { pos = crate.pos, name = \"Supply crate\", condition = 0.26, label = \"Grab\" })",
@@ -7249,10 +7249,6 @@
        "line": 84
       },
       {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
-       "line": 85
-      },
-      {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 100
       }
@@ -7315,10 +7311,6 @@
        "line": 35
       },
       {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
-       "line": 35
-      },
-      {
        "path": "games/kreative_destruction/tests/carry_poses.lua",
        "line": 24
       }
@@ -7362,10 +7354,6 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 36
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
        "line": 36
       },
       {
@@ -7470,12 +7458,12 @@
        "line": 77
       },
       {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
-       "line": 78
-      },
-      {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 20
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_place.lua",
+       "line": 7
       }
      ]
     },
@@ -7615,12 +7603,12 @@
        "line": 95
       },
       {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
-       "line": 96
-      },
-      {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 23
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 56
       }
      ]
     },
@@ -7657,10 +7645,6 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 31
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
        "line": 31
       },
       {
@@ -9101,7 +9085,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 529
+       "line": 580
       }
      ]
     },
@@ -17755,7 +17739,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:709"
+      "engine/src/modules/ScriptInteractions.cpp:726"
      ],
      "stability": "stable",
      "errors": [
@@ -17801,6 +17785,51 @@
      ]
     },
     {
+     "id": "lua:interact.between",
+     "name": "between",
+     "qualified": "interact.between",
+     "signature": "interact.between(inst, from, to, t) -> pose",
+     "tip": "The body part way from one key pose to another (the in-betweens).",
+     "doc": "Limbs lead and the body follows, turns take the short way, and hands and elbows go round the body, not through it.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "from",
+       "type": "string",
+       "doc": "The pose to start from, by name or id"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "doc": "The pose to end at, by name or id"
+      },
+      {
+       "name": "t",
+       "type": "number",
+       "doc": "How far along: 0 is from, 1 is to"
+      }
+     ],
+     "returns": [
+      {
+       "name": "pose",
+       "type": "table",
+       "doc": "The same table as interact.pose, or nil when the thing lacks either pose"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:464"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model instance"
+     ]
+    },
+    {
      "id": "lua:interact.focus",
      "name": "focus",
      "qualified": "interact.focus",
@@ -17827,7 +17856,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:771"
+      "engine/src/modules/ScriptInteractions.cpp:788"
      ],
      "stability": "stable"
     },
@@ -17935,7 +17964,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:540"
+      "engine/src/modules/ScriptInteractions.cpp:557"
      ],
      "stability": "stable",
      "errors": [
@@ -17967,7 +17996,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:837"
+      "engine/src/modules/ScriptInteractions.cpp:854"
      ],
      "stability": "stable"
     },
@@ -18004,7 +18033,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:461"
+      "engine/src/modules/ScriptInteractions.cpp:478"
      ],
      "stability": "stable",
      "errors": [
@@ -18046,7 +18075,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:552"
+      "engine/src/modules/ScriptInteractions.cpp:569"
      ],
      "stability": "stable",
      "examples": [
@@ -18079,7 +18108,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:471"
+      "engine/src/modules/ScriptInteractions.cpp:488"
      ],
      "stability": "stable",
      "errors": [
@@ -18233,7 +18262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:501"
+      "engine/src/modules/ScriptInteractions.cpp:518"
      ],
      "stability": "stable",
      "errors": [
@@ -18275,7 +18304,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:440"
+      "engine/src/modules/ScriptInteractions.cpp:453"
      ],
      "stability": "stable",
      "errors": [
@@ -18329,7 +18358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:762"
+      "engine/src/modules/ScriptInteractions.cpp:779"
      ],
      "stability": "stable",
      "errors": [
@@ -18358,7 +18387,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:753"
+      "engine/src/modules/ScriptInteractions.cpp:770"
      ],
      "stability": "stable",
      "errors": [
@@ -26741,7 +26770,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1215"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1218"
      ],
      "stability": "stable"
     },
@@ -26773,7 +26802,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1205"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1208"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -26848,7 +26877,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1198"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1201"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -27204,7 +27233,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1189"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1192"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -28641,7 +28670,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2025"
+      "games/template/animation/PlayerModule.cpp:2027"
      ],
      "stability": "stable",
      "examples": [
@@ -28893,17 +28922,24 @@
      "id": "lua:player.crouch",
      "name": "crouch",
      "qualified": "player.crouch",
-     "signature": "player.crouch(on)",
+     "signature": "player.crouch(on?) -> on",
      "tip": "Crouches (true) or stands where there is room (false), as the crouch button toggles it.",
-     "doc": "Standing up waits until there is room above.\n",
+     "doc": "Standing up waits until there is room above. With no argument it only reads whether the crouch is on.\n",
      "params": [
       {
        "name": "on",
        "type": "boolean",
-       "doc": "true crouches"
+       "doc": "true crouches",
+       "optional": true
       }
      ],
-     "returns": [],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "With no argument, whether the crouch is on"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/template/animation/PlayerModule.cpp:980"
@@ -28981,7 +29017,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2226"
+      "games/template/animation/PlayerModule.cpp:2228"
      ],
      "stability": "experimental",
      "examples": [
@@ -29092,7 +29128,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2281"
+      "games/template/animation/PlayerModule.cpp:2283"
      ],
      "stability": "experimental",
      "examples": [
@@ -29123,7 +29159,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2252"
+      "games/template/animation/PlayerModule.cpp:2254"
      ],
      "stability": "experimental",
      "examples": [
@@ -29251,7 +29287,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1982"
+      "games/template/animation/PlayerModule.cpp:1984"
      ],
      "stability": "experimental",
      "examples": [
@@ -29307,10 +29343,6 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 48
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
        "line": 48
       },
       {
@@ -29563,7 +29595,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2244"
+      "games/template/animation/PlayerModule.cpp:2246"
      ],
      "stability": "experimental",
      "examples": [
@@ -29590,7 +29622,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2030"
+      "games/template/animation/PlayerModule.cpp:2032"
      ],
      "stability": "experimental",
      "examples": [
@@ -29737,7 +29769,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2071"
+      "games/template/animation/PlayerModule.cpp:2073"
      ],
      "stability": "experimental",
      "examples": [
@@ -29945,7 +29977,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2039"
+      "games/template/animation/PlayerModule.cpp:2041"
      ],
      "stability": "experimental",
      "examples": [
@@ -29986,7 +30018,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2232"
+      "games/template/animation/PlayerModule.cpp:2234"
      ],
      "stability": "experimental",
      "examples": [
@@ -30125,7 +30157,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1997"
+      "games/template/animation/PlayerModule.cpp:1999"
      ],
      "stability": "experimental",
      "examples": [
@@ -30158,7 +30190,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2313"
+      "games/template/animation/PlayerModule.cpp:2315"
      ],
      "stability": "experimental",
      "examples": [
@@ -30289,10 +30321,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
        "line": 89
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_grips_settled.lua",
-       "line": 90
       }
      ]
     },
@@ -30382,7 +30410,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 293
+       "line": 300
       }
      ]
     },
@@ -30501,7 +30529,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2143"
+      "games/template/animation/PlayerModule.cpp:2145"
      ],
      "stability": "experimental",
      "examples": [
@@ -30542,7 +30570,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2237"
+      "games/template/animation/PlayerModule.cpp:2239"
      ],
      "stability": "experimental"
     },
@@ -30755,7 +30783,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2013"
+      "games/template/animation/PlayerModule.cpp:2015"
      ],
      "stability": "experimental",
      "examples": [
@@ -30807,7 +30835,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2187"
+      "games/template/animation/PlayerModule.cpp:2189"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
