@@ -42662,7 +42662,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:211"
+      "engine/src/modules/ScriptVehicles.cpp:216"
      ],
      "stability": "stable",
      "errors": [
@@ -42692,7 +42692,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:267"
+      "engine/src/modules/ScriptVehicles.cpp:272"
      ],
      "stability": "stable",
      "errors": [
@@ -42728,7 +42728,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:253"
+      "engine/src/modules/ScriptVehicles.cpp:258"
      ],
      "stability": "stable",
      "errors": [
@@ -42775,7 +42775,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:133"
+      "engine/src/modules/ScriptVehicles.cpp:138"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -42809,7 +42809,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:223"
+      "engine/src/modules/ScriptVehicles.cpp:228"
      ],
      "stability": "stable",
      "errors": [
