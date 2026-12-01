@@ -48,6 +48,18 @@ becomes a static box and the player starts on the player start. `blockout.proble
 
 [Download level_play.lua](recipes/level_play.lua){ .md-button }
 
+## Trying a thing's interaction
+
+The Animation Studio's **Interaction scene** button makes a scene with the thing and the start in front of it. Play there
+with this script in the game: next to any thing with interactions, 1-3 play its own animations, M runs its parts' motions,
+B tries one blow of each impact point on stone and P lists its key poses. ([The Animation Studio](../EDITOR.md#the-animation-studio-g157).)
+
+```lua title="interaction_try.lua"
+--8<-- "docs/cookbook/recipes/interaction_try.lua"
+```
+
+[Download interaction_try.lua](recipes/interaction_try.lua){ .md-button }
+
 ## Objects made from parts
 
 A thing is a name and parts: a model, a light, a trigger area, a body, some state, or a kind you describe yourself with

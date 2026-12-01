@@ -22,9 +22,11 @@
 #include "khy/EditorView.h"
 #include "khy/Gui.h"
 #include "khy/Interactions.h"
+#include "khy/Isolation.h"
 #include "khy/AnimEdits.h"
 #include "khy/LiveWatch.h"
 #include "khy/RiderPose.h"
+#include "khy/SceneFile.h"
 #include "khy/VehicleModel.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
@@ -176,10 +178,9 @@ struct StudioState {
     int betweenMoveFrames = 0;       // frames where the move clips a pair the poses don't
     float betweenMoveDeepest = 0.0f; // m
     std::string betweenMoveWhere;
-    // The body at both key poses, in the thing's space: the hands' paths go round it (interact::inBetween with KeepOut).
-    std::vector<interact::KeepOut> betweenKeepOut;
-    std::string betweenKeepFor; // the thing, poses and body it was worked out for
-    float betweenHandRadius = 0.05f;
+    // How the hands go round the body between the two poses (RiderRig::planBetween), worked out once per pair.
+    interact::HandDetours betweenPlan;
+    std::string betweenPlanFor; // the thing, poses and body it was worked out for
     float eventsSeenAt = -1.0f; // the time the last frame showed, so the events passed while it plays light up
     std::string eventFired;     // the last one passed...
     float eventFiredFor = 0.0f; // ...and how long it stays lit, seconds
@@ -766,26 +767,22 @@ bool EditorModule::studioPoseTick(bool advance) {
                 s.betweenT = std::min(1.0f, s.betweenT + float(gui::deltaTime()) / std::max(0.1f, s.betweenSeconds));
                 if (s.betweenT >= 1.0f) s.betweenPlaying = false;
             }
-            // The body at both ends (not the arms: they are what moves), once per pair of poses: the hands go round it.
+            // How the hands go round the body, planned once per pair of poses against the clipping check itself.
             const glm::mat4 thingAt = models->transform(s.poseOn) * objectAnimWhole(s.poseOn);
-            const std::string keepFor = std::to_string(s.poseOn) + "|" + s.betweenFrom + "|" + s.betweenTo + "|" +
+            const std::string planFor = std::to_string(s.poseOn) + "|" + s.betweenFrom + "|" + s.betweenTo + "|" +
                                         std::to_string(reinterpret_cast<uintptr_t>(s.rider.get()));
-            if (s.rider && s.betweenKeepFor != keepFor) {
-                s.betweenKeepFor = keepFor;
-                s.betweenKeepOut.clear();
+            if (s.rider && s.betweenPlanFor != planFor) {
+                s.betweenPlanFor = planFor;
                 const glm::vec3 lid(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
-                float hand = 0.04f;
-                for (const interact::KeyPose* k : { a, b }) {
-                    interact::Entry e = *own;
-                    e.applyPose(*k);
-                    const std::vector<interact::KeepOut> body = s.rider->keepOut(riderPoints(thingAt, &e, s.guesses, lid), s.time, glm::inverse(thingAt), &hand);
-                    s.betweenKeepOut.insert(s.betweenKeepOut.end(), body.begin(), body.end());
-                }
-                // The grip is in the palm: the hand around it is its own thickness plus a little more.
-                s.betweenHandRadius = hand + 0.02f;
+                const interact::Entry base = *own;
+                s.betweenPlan = s.rider->planBetween(*a, *b, [&](const interact::KeyPose& k) {
+                    interact::Entry e = base;
+                    e.applyPose(k);
+                    return riderPoints(thingAt, &e, s.guesses, lid);
+                }, s.time);
             }
             between = *own;
-            between.applyPose(interact::inBetween(*a, *b, s.betweenT, s.betweenKeepOut, s.betweenHandRadius));
+            between.applyPose(interact::inBetween(*a, *b, s.betweenT, s.betweenPlan));
             own = &between;
         } else {
             s.betweenOn = s.betweenPlaying = false;
@@ -1929,6 +1926,12 @@ void EditorModule::studioPoseBody() {
                    "hidden. Press it again (or Stop posing) and the thing is back where it was. The points are the thing's own, so they are "
                    "the same here and in the game; Save interactions keeps them."))
         studioStage(stage);
+    gui::sameLine();
+    if (ui::button(tb::Map, "Interaction scene",
+                   "A scene of its own for this thing (scenes/interaction_<thing>.scene.json): the thing where it stands and the game's "
+                   "start in front of it, at its stand. It opens at once (the open scene asks to be saved first when it has changes). "
+                   "Play (F5) there to try it in the game; the game's scripts run as in every scene."))
+        studioInteractionScene();
     // The clip it sits in: the seat's own (interactions.json "clip"), picked from the body's clips; none picked, the
     // first of RiderRig::kDefaultSitClips the body has. Nothing about the clip is fixed in code (pass 2026-11-29).
     if (s.rider) {
@@ -2076,6 +2079,77 @@ void EditorModule::studioKeyPoses() {
 // Pose on a thing > Walk (Kees 2026-11-30: "the walk cycle on top"): the standing body walks at this speed while it
 // holds on, its legs from the walk clip under the held pose or in-between, as a game's pushed wheelbarrow walks it
 // (VehicleRiderPoints::walk, from the thing's speed).
+void EditorModule::studioInteractionScene() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.poseOn || models->instanceModel(s.poseOn) == 0) return;
+    // What the scene places: the interactions' own key names the asset ("game/wheelbarrow_standin", "POLYGON_Dungeon/
+    // SM_Prop_Chest_01"); a prefab's or one copy's key does not, so then the model's file name.
+    std::string key;
+    const interact::Entry* own = scripts->interactionsOf(s.poseOn, &key);
+    SceneObject thing;
+    if (!key.empty() && key.rfind("prefab:", 0) != 0 && key.rfind("copy:", 0) != 0 && key.find('/') != std::string::npos) {
+        thing.pack = key.substr(0, key.rfind('/'));
+        thing.asset = key.substr(key.rfind('/') + 1);
+    } else {
+        thing.asset = fs::path(models->modelPath(models->instanceModel(s.poseOn))).stem().string();
+    }
+    // Where it stands in the scene (not on the plain stage, which only moves it while posing).
+    const glm::mat4 at = s.stage && s.stagedThing == s.poseOn ? s.stageFrom : models->transform(s.poseOn);
+    thing.position = glm::vec3(at[3]);
+    thing.yaw = glm::degrees(std::atan2(at[2].x, at[2].z));
+    thing.scale = glm::vec3(glm::length(glm::vec3(at[0])), glm::length(glm::vec3(at[1])), glm::length(glm::vec3(at[2])));
+    thing.collision = SceneObject::Collision::Box;
+    thing.label = thing.asset;
+    SceneFile scene;
+    std::string slug;
+    for (const char c : thing.asset) slug += std::isalnum(static_cast<unsigned char>(c)) ? char(std::tolower(static_cast<unsigned char>(c))) : '_';
+    scene.name = "interaction_" + slug.substr(0, 48);
+    scene.description = "Trying " + thing.asset + "'s interaction (made by the Animation Studio).";
+    // The start: on the thing's stand when it has one, else a metre in front of it; facing the thing.
+    glm::vec3 start(at * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    glm::vec3 lo(0.0f), hi(0.0f);
+    const bool sized = models->instanceBounds(s.poseOn, lo, hi);
+    start = sized ? glm::vec3(thing.position.x, lo.y, thing.position.z) + glm::normalize(glm::vec3(at[2].x, 0.0f, at[2].z) + glm::vec3(1e-6f)) *
+                                                                       (0.5f * std::max(hi.x - lo.x, hi.z - lo.z) + 1.0f)
+                  : thing.position + glm::vec3(0.0f, 0.0f, 1.5f);
+    if (own)
+        for (const interact::Shape& sh : own->shapes)
+            if (sh.name == "stand") start = glm::vec3(at * glm::vec4(sh.position, 1.0f));
+    scene.spawn = start;
+    const glm::vec3 look = thing.position - start;
+    scene.spawnYaw = glm::degrees(std::atan2(look.x, look.z));
+    // Placed in the editor, it belongs to the open scene and goes when another opens: the new scene places it again. A
+    // script's thing stays in every scene, so the scene only gets the start (else there would be two).
+    const std::string placed = scripts->placedKey(s.poseOn);
+    const bool byScript = !placed.empty() && placed.rfind("editor#", 0) != 0;
+    if (!byScript) scene.objects.push_back(thing);
+    scene.ensureIds();
+    const std::filesystem::path file = scripts->sceneFileOf(scene.name);
+    std::error_code ec;
+    if (std::filesystem::exists(file, ec)) {
+        // Made before: opened as it is (the edits made in it are kept).
+        s.note = "scenes/" + scene.name + ".scene.json is there already: opening it. Play (F5) to try it.";
+    } else {
+        std::string why;
+        if (!isolation::checkWrite(file, &why) || !isolation::makeFolders(file.parent_path(), ec)) {
+            s.note = "Interaction scene not made: " + (why.empty() ? ec.message() : why);
+            return;
+        }
+        try {
+            scene.save(file.string());
+        } catch (const std::exception& e) {
+            s.note = std::string("Interaction scene not made: ") + e.what();
+            return;
+        }
+        s.note = "Made scenes/" + scene.name + ".scene.json: " + (byScript ? thing.asset + " (its script places it), " : thing.asset + " where it stands, ") +
+                 "the start in front of it. Play (F5) to try it.";
+    }
+    studioStage(false);
+    sceneRequest("open", scene.name, true); // a scene to try the thing in, not the game's start
+}
+
 void EditorModule::studioWalk() {
     StudioState& s = studio();
     if (!s.points.standing) return;

@@ -228,17 +228,23 @@ bool isPosePoint(const std::string& shapeName);
 // end is exactly its pose: a point only one of them has is there for the half of the move nearer that pose (a bone's
 // turn grows from none, or fades to none, instead). Name and id of the result are empty.
 KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t);
-// A part of the body the hands go round on their way between two poses (a capsule: the segment a-b swept by `radius`),
-// in the thing's own space, as the key poses' points are. The editor gives the body at both ends (BUILD's PC check: a
-// chest lifted from low to high took the hands straight up through the sitter's thighs).
-struct KeepOut {
-    glm::vec3 a{ 0.0f }, b{ 0.0f };
-    float radius = 0.0f;
+// How a hand's path between two key poses bends out round the body (BUILD's PC check: a chest lifted from low to high
+// took the hands straight up through the sitter's thighs): `way` (in the thing's own space, as the poses' points) at
+// full between `from` and `to` (how far along the path, 0..1), easing in from the start and out to the end, so each end
+// is still exactly its pose. RiderRig::planBetween finds them against the body's own clipping check.
+struct HandDetour {
+    bool on = false;
+    float from = 0.15f, to = 0.85f;
+    glm::vec3 way{ 0.0f };
+    // How much of `way` at `u` along the path (0 at both ends).
+    float at(float u) const;
 };
-// The same, with each hand's path bent round `body`: where the straight path from one pose's hand to the other's would
-// pass within `handRadius` of a part, it bows out sideways (away from the middle of the body) just enough to clear it,
-// most at the closest point and not at all at the ends, so each end is still exactly its pose.
-KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const std::vector<KeepOut>& body, float handRadius = 0.05f);
+// hand_l's (0) and hand_r's (1).
+struct HandDetours {
+    HandDetour hand[2];
+};
+// The same, with each hand's path bent out by its detour.
+KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const HandDetours& detours);
 
 // What a thing is for: its tags, its shapes, its parts and its object animations.
 struct Entry {

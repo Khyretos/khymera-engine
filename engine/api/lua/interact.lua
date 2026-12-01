@@ -34,6 +34,15 @@ function interact.anims(inst) end
 ---@return table pose The same table as interact.pose, or nil when the thing lacks either pose
 function interact.between(inst, from, to, t) end
 
+--- By the impact's form (a point, a chisel's line edge, a disc tip), impulse, speed and its own material against the
+--- target's (materials.impact). A hitter softer than the target glances off: kind "none", cuts false.
+---@param inst InstanceId The model
+---@param impact string The impact point's name or id
+---@param material string The target's material id ("stone")
+---@param opts table Optional {thickness, size} of the target (m)
+---@return table blow {kind, radius, depth, energy, force, cuts}, or nil when there is no such impact point or material
+function interact.blow(inst, impact, material, opts) end
+
 --- Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
 ---@return integer id The thing, or nil
 ---@return string action The chosen action's id
@@ -49,7 +58,7 @@ function interact.has(inst, tag) end
 --- The points marked "Impact point" in the Animation editor's Object tab (a drill's bit, a hammer's face), moving
 --- with their parts. A game hits the world there (breakable.hit, rigid.impulse).
 ---@param inst InstanceId The model
----@return table points {name, id, kind, pos, forward, up, impulse, radius} each
+---@return table points {name, id, kind, pos, forward, up, impulse, radius, form, material, speed, contact} each; a line also a, b (its ends) and length
 function interact.impacts(inst) end
 
 --- The shape put where the model stands now (turned and scaled with it). A sit plane counts from it up to 0.3 m above.

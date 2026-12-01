@@ -653,9 +653,11 @@ void ScriptModule::bindModels() {
         return 2;
     });
     // models.bonePosition(inst, bone) -> Vec (task 46d-b): where a bone is in the world now, e.g. a foot for a foot-slide
-    // readout. `bone` is the file's name or the canonical one ("foot_l"). nil when the model has no such bone.
-    vm.registerFunction("models", "bonePosition", [models, owned](lua_State* L) {
-        const auto inst = owned(L, 1, "models.bonePosition");
+    // readout. `bone` is the file's name or the canonical one ("foot_l"). nil when the model has no such bone. Only reads,
+    // so any model counts, not only a script's (BUILD's PC check: the editor's posed copy in the Animation Studio).
+    vm.registerFunction("models", "bonePosition", [models](lua_State* L) {
+        const auto inst = ModelModule::InstanceId(checkId(L, 1, "models.bonePosition"));
+        if (models->instanceModel(inst) == 0) khy::luaError(L, "models.bonePosition: %d is not a model", int(inst));
         const std::string want = luaL_checkstring(L, 2);
         const ModelData* d = models->model(models->instanceModel(inst));
         int bone = d ? d->findBone(want) : -1;
