@@ -134,9 +134,11 @@ functions:
   params:
   - name: amount
     type: number
+    doc: How far back it bounces, as a share (0..1) of the wind-up's arc
   - name: seconds
     type: number
     optional: true
+    doc: How long the bounce takes, in seconds (0.12 when left out)
   returns: []
   source: games/kreative_destruction/src/PlayerModule.cpp
   stability: experimental
