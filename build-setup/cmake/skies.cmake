@@ -74,7 +74,7 @@ function(khy_add_moods TARGET)
         engine_copy_runtime_file(${TARGET} ${f} assets/moods/${n})
     endforeach()
     # The weapons and their combo tables (khy/Moveset.h, combat.* in Lua; task 175).
-    file(GLOB combat_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/combat/*.combo.json)
+    file(GLOB combat_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/combat/*.combo.json ${CMAKE_SOURCE_DIR}/assets/combat/*.form.json)
     foreach(f ${combat_files})
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/combat/${n})
