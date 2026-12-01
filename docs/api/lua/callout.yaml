@@ -33,7 +33,8 @@ functions:
     - {name: viewMin, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "The view's top-left, 0..1 of the window"}
     - {name: viewMax, type: Vec, optional: true, default: "Vec(1, 1, 0)", doc: "The view's bottom-right, 0..1 of the window"}
   returns:
-  - {name: ok, type: boolean, doc: "Shown"}
+  - {name: ok, type: boolean|nil, doc: "Shown; nil when the game has no CalloutModule"}
+  - {name: why, type: string, optional: true, doc: "Why not, when ok is nil"}
   example: callout.show("crate", { pos = crate.pos, name = "Supply crate", condition = 0.26, label = "Grab" })
 - name: hide
   tip: Takes a callout away at once.
