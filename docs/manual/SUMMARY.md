@@ -160,6 +160,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Equipment and body awareness](../EQUIPMENT.md)
 - [Gameplay and AI](../AI.md)
   - [Melee combat and crowds](../COMBAT.md)
+  - [Weapon forms: a fighting style as a file](../WEAPON_FORMS.md)
   - [Using things (interaction)](../INTERACTION.md)
   - [The pickup callout](../CALLOUT.md)
   - [Commands and orders](../COMMANDS.md)

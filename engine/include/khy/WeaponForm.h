@@ -56,6 +56,7 @@ enum class FormStep : uint8_t {
     Pass,  // the rear foot passes the front one: the body goes one stance forward and the lead changes side
     Lunge, // the front foot reaches out with the strike and comes back
 };
+// The step's name, for logs and the form's info.
 const char* toString(FormStep s);
 
 // One attack of a style: its three keys and its step.
@@ -97,6 +98,7 @@ struct WeaponFormData {
     float aimPitch = 35.0f; // degrees up/down
     float hipLead = 0.04f;  // seconds the hips turn ahead of the chest
 
+    // The attack for a swing from this side (the swing's own side, else the one for any side).
     const WeaponFormAttack& attack(SwingFrom from) const;
     // Everything wrong with it: an attack missing, a strike that doesn't reach out, an edge along its own blade.
     std::vector<std::string> check() const;
@@ -132,7 +134,9 @@ class WeaponForm {
 public:
     WeaponForm();
     explicit WeaponForm(std::shared_ptr<const WeaponFormData> data);
+    // Takes another form's data (nothing: the built-in sword form); the pose starts again from its guard.
     void setData(std::shared_ptr<const WeaponFormData> data);
+    // The form's data as set.
     const WeaponFormData& data() const { return *m_data; }
 
     // Takes the weapon up (into the guard) or puts it away, over `seconds`.
@@ -146,7 +150,9 @@ public:
     void toGuard(float seconds = 0.25f);
     void update(float dt);
 
+    // The whole-body pose now, as the last update left it.
     const WeaponFormPose& now() const { return m_pose; }
+    // True while a cut is under way (a strike has begun and not yet come back to the guard).
     bool cutting() const { return m_cutting; }
     // Metres (in stances: times the stance's depth) the body is to go forward since the last call: a passing
     // step carries the body with it. The game moves the body by it along its facing; the feet count on it.
@@ -175,9 +181,12 @@ struct WeaponFormRig {
     int pelvis = -1, spine[3] = { -1, -1, -1 }, neck = -1, head = -1;
     float armLength[2] = { 0.0f, 0.0f }, legLength[2] = { 0.0f, 0.0f }; // from the rest pose
     float ankleHeight = 0.0f; // the ankles above the soles in the rest pose
+    // True when both arms are found in the rig.
     bool valid() const { return arm[0].valid() && arm[1].valid(); }
+    // True when both legs and the pelvis are found in the rig.
     bool hasLegs() const { return leg[0].valid() && leg[1].valid() && pelvis >= 0; }
 };
+// Finds the arms, legs and pelvis of a rig by their bone names, with the lengths the form needs.
 WeaponFormRig weaponFormRig(const ModelData& rig);
 
 // What applyWeaponForm did, for the checks (tests, the motion verifier, the proof film's numbers).
