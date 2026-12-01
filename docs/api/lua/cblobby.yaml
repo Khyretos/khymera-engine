@@ -69,3 +69,56 @@ functions:
   params: []
   returns: []
   stability: experimental
+- name: roamAllowed
+  tip: Lets players walk about in the lobby room (Y on a pad, Tab on the keyboard).
+  doc: |
+    scripts/lobby_room.lua turns it on while a room is shown. Each player then toggles between their card and their body;
+    while walking, the left stick / WASD moves and A / F / Space acts, the d-pad and arrows still drive the card.
+  params:
+  - name: on
+    type: boolean
+    doc: true to allow walking about
+  returns: []
+  stability: experimental
+- name: roaming
+  tip: Whether a player walks about now.
+  doc: |
+    i is the joined player, from 1, in the order of cblobby.seats().
+  params:
+  - name: i
+    type: integer
+    doc: the joined player, from 1
+  returns:
+  - name: walking
+    type: boolean
+    doc: true while that player has their body
+  stability: experimental
+- name: move
+  tip: A walking player's stick.
+  doc: |
+    -1..1 each way with the dead zone taken out; y is forward (away from the camera). 0, 0 when not walking.
+  params:
+  - name: i
+    type: integer
+    doc: the joined player, from 1
+  returns:
+  - name: x
+    type: number
+    doc: right is positive
+  - name: y
+    type: number
+    doc: forward is positive
+  stability: experimental
+- name: act
+  tip: True once per press of a walking player's act button.
+  doc: |
+    A on a pad, F or Space on the keyboard; scripts/lobby_play.lua slaps or throws with it.
+  params:
+  - name: i
+    type: integer
+    doc: the joined player, from 1
+  returns:
+  - name: pressed
+    type: boolean
+    doc: true once for each press
+  stability: experimental
