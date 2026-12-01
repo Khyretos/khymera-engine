@@ -314,9 +314,14 @@ void DebugUi::processEvent(const InputEvent& e) {
         m_buttonsDown = down ? (m_buttonsDown | (1 << b)) : (m_buttonsDown & ~(1 << b));
         break;
     }
-    case EventType::TextInput: io.AddInputCharactersUTF8(e.text.c_str()); break;
+    // Hidden panels get no typing (PC check 2026-12-01: walking a game's lobby with Tab and WASD filled the hidden Lua
+    // console line, still submitted every frame, and Enter ran it): only key releases, so nothing stays held.
+    case EventType::TextInput:
+        if (m_visible) io.AddInputCharactersUTF8(e.text.c_str());
+        break;
     case EventType::KeyDown:
     case EventType::KeyUp:
+        if (!m_visible && e.type == EventType::KeyDown) break;
         addMods(io, e.mods);
         io.AddKeyEvent(gui::imguiKey(e.key), e.type == EventType::KeyDown);
         break;

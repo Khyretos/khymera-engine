@@ -183,6 +183,11 @@ function player.poseCheck(on) end
 ---@return Vec pos Feet position
 function player.position() end
 
+--- Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground
+--- and sliding only. Chaos Buddies bounces you back off a wall you slapped with it.
+---@param velocity Vec The shove, m/s (y ignored)
+function player.push(velocity) end
+
 --- A gesture; the hand holds out for `hold` seconds.
 ---@param pos Vec World point
 ---@param opts? table {hand = "left" or "right", hold = 0.6, weight} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike)

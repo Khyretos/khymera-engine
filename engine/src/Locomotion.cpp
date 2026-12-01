@@ -225,6 +225,8 @@ void Locomotion::update(const Input& in, float dt) {
     m_prevCrouch = in.crouch;
     m_slideCooldownLeft = std::max(0.0f, m_slideCooldownLeft - dt);
     m_stateTime += dt;
+    m_push *= std::max(0.0f, 1.0f - kPushDecay * dt); // a shove fades
+    if (glm::dot(m_push, m_push) < 1e-4f) m_push = glm::vec3(0.0f);
     // Speed from how far the feet really moved: running into a wall is
     // standing still (the controller's velocity still says "running").
     // Physics moves the feet on its own fixed tick, not once per frame, so
@@ -279,6 +281,7 @@ void Locomotion::update(const Input& in, float dt) {
 }
 
 void Locomotion::teleport(const glm::vec3& feet) {
+    m_push = glm::vec3(0.0f);
     m_world.setCharacterKinematic(m_id, false);
     // Feet put under the ground (a script's teleport to a fixed height over a
     // hill, task 166b: the player sat in the ground, legs in the terrain):
@@ -494,7 +497,7 @@ bool Locomotion::updateSlide(const Input& in, float dt, bool grounded, bool crou
     if (glm::length(wish) > 0.3f) m_moveDir = turnToward(m_moveDir, glm::normalize(wish), s.slideTurnRate * dt);
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
-    m_world.setCharacterInput(m_id, ci);
+    send(ci);
     m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
     return true;
 }
@@ -585,7 +588,7 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
 
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
-    m_world.setCharacterInput(m_id, ci);
+    send(ci);
     if (m_speed > 0.2f) m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
 }
 
@@ -1516,6 +1519,13 @@ void Locomotion::updateWallRun(const Input& in, float dt) {
     }
     m_facing = along;
     m_world.moveCharacter(m_id, next);
+}
+
+void Locomotion::push(const glm::vec3& velocity) { m_push += glm::vec3(velocity.x, 0.0f, velocity.z); }
+
+void Locomotion::send(RigidWorld::CharacterInput ci) {
+    if (glm::dot(m_push, m_push) > 1e-4f) ci.move += m_push;
+    m_world.setCharacterInput(m_id, ci);
 }
 
 } // namespace khy

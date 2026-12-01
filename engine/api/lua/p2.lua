@@ -72,6 +72,11 @@ function p2.position() end
 ---@return boolean pressed true on the frame it went down
 function p2.pressed(action) end
 
+--- Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground
+--- and sliding only. Chaos Buddies bounces you back off a wall you slapped with it.
+---@param velocity Vec The shove, m/s (y ignored)
+function p2.push(velocity) end
+
 --- As player.reach; the hand holds out for `hold` seconds. Call it again with a new point to move the hand along a path.
 ---@param pos Vec World point
 ---@param opts? table {hand = "left" or "right", hold = 0.6, weight}, as player.reach

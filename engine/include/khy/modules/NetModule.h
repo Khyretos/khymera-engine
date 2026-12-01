@@ -145,6 +145,9 @@ public:
     bool authority() const { return m_role != Role::Client; } // offline or host: this game's physics is the truth
     // True while hosting, or joined and connected.
     [[nodiscard]] bool connected() const;
+    // True while hosting, joining, connected or waiting to try a join again:
+    // the game must keep running (a frozen game never sends or tries again).
+    [[nodiscard]] bool busy() const { return m_role != Role::Offline || m_joinAgainAt >= 0.0; }
     // What the network is doing, in words (the panel's status line).
     const std::string& statusText() const { return m_status; }
     // This game's player id from the host (0: the host itself, or offline).

@@ -294,6 +294,11 @@ public:
     float ladderStepOff() const { return m_ladderExit; }
     // Respawn: cancels any vault/climb and puts the feet there, standing still.
     void teleport(const glm::vec3& feet);
+    // A shove (a bounce off a wall, a knock): adds this horizontal velocity (m/s) on top of the walk, fading out over
+    // about a quarter second (pushDecay). The body keeps facing where it faced: it is moved, not walked. On the
+    // ground and sliding only; a climb, hang or vault ignores it.
+    void push(const glm::vec3& velocity);
+    glm::vec3 pushVelocity() const { return m_push; }
     // Input replay (khy/net/InputReplay.h): a copy of a Locomotion is its
     // whole state; restore() puts a copy of this one back (same world and
     // character; the character's own state is RigidWorld::characterState).
@@ -463,6 +468,9 @@ private:
     bool m_haveLastFeet = false;
     float m_lastTurnSign = 1.0f;
     glm::vec3 m_facing{0.0f, 0.0f, -1.0f};
+    glm::vec3 m_push{0.0f};      // push(): extra horizontal velocity, fading
+    static constexpr float kPushDecay = 9.0f; // per second
+    void send(RigidWorld::CharacterInput ci); // setCharacterInput with the push added (on the ground)
 
     float m_sinceGrounded = 0.0f, m_buffer = 0.0f;
     float m_blockedFor = 0.0f; // s walking into something without moving (auto vault)

@@ -368,6 +368,12 @@ void VersusModule::registerLua() {
         m_p2->face(khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
         return 0;
     });
+    // p2.push(velocity): as player.push, for player 2
+    vm.registerFunction("p2", "push", [this](lua_State* L) {
+        if (!in() || !m_p2->locomotion()) return 0;
+        m_p2->locomotion()->push(khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f)));
+        return 0;
+    });
     auto map = [this]() -> const khy::InputMap* {
         const int p = m_p2->inputPlayer;
         if (!in() || p >= m_input->players()) return nullptr;
