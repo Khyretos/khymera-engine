@@ -188,7 +188,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 356
+       "line": 363
       }
      ]
     },
@@ -4770,7 +4770,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 397
+       "line": 430
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -5110,7 +5110,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 360
+       "line": 367
       }
      ]
     },
@@ -5340,7 +5340,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 259
+       "line": 266
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
@@ -7211,7 +7211,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:537"
+      "games/kreative_destruction/src/CarryModule.cpp:542"
      ],
      "stability": "experimental",
      "examples": [
@@ -7232,7 +7232,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:636"
+      "games/kreative_destruction/src/CarryModule.cpp:642"
      ],
      "stability": "experimental",
      "examples": [
@@ -7274,7 +7274,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:625"
+      "games/kreative_destruction/src/CarryModule.cpp:631"
      ],
      "stability": "experimental",
      "examples": [
@@ -7305,7 +7305,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:577"
+      "games/kreative_destruction/src/CarryModule.cpp:582"
      ],
      "stability": "experimental",
      "examples": [
@@ -7363,7 +7363,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:659"
+      "games/kreative_destruction/src/CarryModule.cpp:665"
      ],
      "stability": "experimental",
      "examples": [
@@ -7406,7 +7406,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:585"
+      "games/kreative_destruction/src/CarryModule.cpp:590"
      ],
      "stability": "experimental",
      "examples": [
@@ -7444,7 +7444,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:695"
+      "games/kreative_destruction/src/CarryModule.cpp:701"
      ],
      "stability": "experimental",
      "examples": [
@@ -7477,7 +7477,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:717"
+      "games/kreative_destruction/src/CarryModule.cpp:723"
      ],
      "stability": "experimental"
     },
@@ -7504,7 +7504,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:557"
+      "games/kreative_destruction/src/CarryModule.cpp:562"
      ],
      "stability": "experimental",
      "examples": [
@@ -7557,7 +7557,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:550"
+      "games/kreative_destruction/src/CarryModule.cpp:555"
      ],
      "stability": "experimental",
      "examples": [
@@ -7595,7 +7595,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:678"
+      "games/kreative_destruction/src/CarryModule.cpp:684"
      ],
      "stability": "experimental",
      "examples": [
@@ -7630,7 +7630,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:642"
+      "games/kreative_destruction/src/CarryModule.cpp:648"
      ],
      "stability": "experimental",
      "examples": [
@@ -7646,12 +7646,12 @@
      "qualified": "carry.tune",
      "signature": "carry.tune(opts?) -> values",
      "tip": "Sets how a carried piece is held (fields left out stay) and returns the current values.",
-     "doc": "The hold (Kees 2026-11-30: \"keep it static in front, like the sledgehammer\"): ahead (m in front of the chest),\nchestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), guard (N·s: a held piece's bumps lighter than this break neither it nor what it hits; a hard hit still splits it and the hands keep the biggest part), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,\nhow fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from\nB.carry.hold in 00_balance.lua.\n",
+     "doc": "The hold (Kees 2026-11-30: \"keep it static in front, like the sledgehammer\"): ahead (m in front of the chest),\nchestUp (m over the feet), chestFollow (0..1, how much of the chest's bob it goes with), underUp (m: a flat piece held from under sits this much higher, the forearms below it), guard (N·s: a held piece's bumps lighter than this break neither it nor what it hits; a hard hit still splits it and the hands keep the biggest part), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s,\nhow fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from\nB.carry.hold in 00_balance.lua.\n",
      "params": [
       {
        "name": "opts",
        "type": "table",
-       "doc": "{ahead, chestUp, chestFollow, guard, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}",
+       "doc": "{ahead, chestUp, chestFollow, guard, underUp, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}",
        "optional": true
       }
      ],
@@ -7664,7 +7664,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:591"
+      "games/kreative_destruction/src/CarryModule.cpp:596"
      ],
      "stability": "experimental",
      "examples": [
@@ -7702,7 +7702,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:612"
+      "games/kreative_destruction/src/CarryModule.cpp:618"
      ],
      "stability": "experimental",
      "examples": [
@@ -15106,7 +15106,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
-       "line": 123
+       "line": 136
       }
      ]
     },
@@ -15369,7 +15369,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
-       "line": 117
+       "line": 130
       }
      ]
     },
@@ -18641,7 +18641,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
-       "line": 138
+       "line": 151
       }
      ]
     },
@@ -19189,7 +19189,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 247
+       "line": 254
       }
      ]
     },
@@ -26864,7 +26864,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 349
+       "line": 356
       }
      ]
     },
@@ -27249,7 +27249,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 337
+       "line": 344
       }
      ]
     },
