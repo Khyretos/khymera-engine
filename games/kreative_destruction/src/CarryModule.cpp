@@ -691,6 +691,23 @@ void CarryModule::registerLua() {
         m_held = RigidWorld::kNoBody;
         return 0;
     });
+    // carry.place(pos) -> ok: lets go of the held piece with its middle (centre of mass) put straight at pos, turned as it
+    // is held, still (Kees 2026-12-01: place, "a green transparent example of where the piece will be placed"). It falls
+    // and settles from there; carry.lua puts pos half its height over what is under the spot.
+    vm.registerFunction("carry", "place", [this](lua_State* L) {
+        const glm::vec3 pos = khy::ScriptVM::toVec3(L, 1);
+        if (m_held == RigidWorld::kNoBody || !m_world || !m_world->exists(m_held) || !std::isfinite(pos.x + pos.y + pos.z)) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        const glm::vec3 offset = m_world->centerOfMass(m_held) - m_world->position(m_held);
+        m_world->setTransform(m_held, pos - offset, m_world->rotation(m_held));
+        m_world->setVelocity(m_held, glm::vec3(0.0f));
+        m_world->setAngularVelocity(m_held, glm::vec3(0.0f));
+        m_held = RigidWorld::kNoBody;
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     // carry.throw(speed = 6 [, velocity]): let go, thrown along the player's facing and a little up; or with exactly
     // `velocity` (m/s, a Vec): the arc carry.lua planned (its skip assist).
     vm.registerFunction("carry", "throw", [this](lua_State* L) {

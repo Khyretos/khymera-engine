@@ -35,6 +35,22 @@ functions:
   returns: []
   source: games/kreative_destruction/src/CarryModule.cpp:151
   stability: experimental
+- name: place
+  tip: Lets go of the held piece with its middle put straight at a spot, still.
+  doc: |
+    Kees 2026-12-01 (place: "a green transparent example of where the piece will be placed"). The piece keeps the way
+    it is held and falls and settles from there; KD's carry.lua puts the spot half the piece's height over what is under
+    where you look. False when nothing is held.
+  params:
+  - name: pos
+    type: Vec
+    doc: where its middle (centre of mass) goes
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when it was put there
+  source: games/kreative_destruction/src/CarryModule.cpp:697
+  stability: experimental
 - name: held
   tip: The piece in the hands, or nil.
   doc: |
