@@ -263,7 +263,10 @@ end
 -- wrist only ~0.40 m in front of the body, so the body steps in until the wall is WALL_STAND from its middle
 -- (the palm then lands on it); a wall farther than WALL_SEEN is out of the slap's way.
 local WALL_STAND, WALL_SEEN = 0.38, 1.05 -- (0.42 stopped 0.45 off: the fingertips 4-5 cm short at full stretch, cloud wall test)
-local FINGERTIP = 0.19 -- m: wrist to fingertips, the hand open (UAL mannequin)
+-- m off the wall the wrist is sent: player.reach places the hand bone there with the palm turned flat to the wall
+-- (palm = into it, fingers up), so it is a palm's thickness, as player.reach says (PC wall test 2026-12-01: sent 0.19 m
+-- off, as if the fingers pointed into the wall, the flat fingers stayed 13-19 cm short)
+local PALM_OFF = 0.03
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 local TIP_REST, HAND_EASE = 0.02, 10 -- m off the wall the fingertip joint rests; how fast (1/s) the hand eases onto it
 
@@ -393,9 +396,8 @@ local function aimSweep(person, sw)
     local from = Vec(base.x, sh.y + 0.18, base.z)
     local hit = physics.raycast(from, f, WALL_SEEN)
     if hit and hit.normal and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then
-      -- the fingertips on the wall, not the wrist: the hand is ~0.19 m wrist to fingertip (PC 2026-12-01: aiming the
-      -- wrist 0.09 m off, the fingers went 6-13 cm into the wall)
-      local wrist = hit.pos + hit.normal * FINGERTIP
+      -- the wrist a palm's thickness off: the palm is turned flat to the wall, fingers up (handTo)
+      local wrist = hit.pos + hit.normal * PALM_OFF
       local off = wrist - sh
       sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
       sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
@@ -505,11 +507,13 @@ local function swingStep(person, st, dt)
       if not sw.wallAt or (sw.t < sw.hitAt and TIP_REST - tipGap <= 0) then sw.wallAt = sw.wallAim end
       -- (from the sweep's end, while the hand has stopped coming; at once if a fingertip is already past its rest)
       local lack = TIP_REST - tipGap
-      if sw.t >= sw.hitAt or lack > 0 then
+      -- only near the wall (a tip farther than 0.12 m off is the arm still coming, or at full stretch), and at most
+      -- 0.10 m past the first aim or 0.20 m back from it: a far trim bent the drawn body over (PC wall test 2026-12-01)
+      if (sw.t >= sw.hitAt and tipGap < 0.12) or lack > 0 then
         sw.wallAt = sw.wallAt + n * (lack * math.min(1, HAND_EASE * math.max(dt, 1 / 120)))
       end
-      local g = (sw.wallAt - sw.wallHit.pos):dot(n)
-      if g < -0.05 then sw.wallAt = sw.wallAt + n * (-0.05 - g) elseif g > 0.45 then sw.wallAt = sw.wallAt - n * (g - 0.45) end
+      local g = (sw.wallAt - sw.wallAim):dot(n)
+      if g < -0.10 then sw.wallAt = sw.wallAt + n * (-0.10 - g) elseif g > 0.20 then sw.wallAt = sw.wallAt - n * (g - 0.20) end
       at = sw.wallAt
       if DEBUG_WALL then print(string.format("SLAPDBG t%.3f pull %.3f tip %.3f wristGap %.3f atGap %.3f", sw.t, sw.pull, tipGap, (drawn - sw.wallHit.pos):dot(n), (at - sw.wallHit.pos):dot(n))) end
     end
@@ -557,7 +561,7 @@ local function swingStep(person, st, dt)
       if c or wall or missed then
         sw.hit, sw.contact = true, c
         if wall then
-          sw.wallStop = wall.pos + wall.normal * FINGERTIP -- the hand rests with the fingertips on the wall
+          sw.wallStop = wall.pos + wall.normal * PALM_OFF -- the hand rests flat on the wall
           sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) -- and stays there a moment, seen
         end
         if sw.lunging then sw.lunging = false; lunge(person, false) end
