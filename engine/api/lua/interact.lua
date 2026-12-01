@@ -26,8 +26,13 @@ function interact.add(thing) end
 ---@return table anims The animations
 function interact.anims(inst) end
 
----
-function interact.between() end
+--- Limbs lead and the body follows, turns take the short way, and hands and elbows go round the body, not through it.
+---@param inst InstanceId The model
+---@param from string The pose to start from, by name or id
+---@param to string The pose to end at, by name or id
+---@param t number How far along: 0 is from, 1 is to
+---@return table pose The same table as interact.pose, or nil when the thing lacks either pose
+function interact.between(inst, from, to, t) end
 
 --- Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
 ---@return integer id The thing, or nil

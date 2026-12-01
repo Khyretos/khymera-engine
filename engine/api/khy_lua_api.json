@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1113,
-  "documented": 1112,
+  "documented": 1113,
   "draft": 0,
-  "missing": 1
+  "missing": 0
  },
  "tables": [
   {
@@ -17788,17 +17788,46 @@
      "id": "lua:interact.between",
      "name": "between",
      "qualified": "interact.between",
-     "signature": "interact.between()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "interact.between(inst, from, to, t) -> pose",
+     "tip": "The body part way from one key pose to another (the in-betweens).",
+     "doc": "Limbs lead and the body follows, turns take the short way, and hands and elbows go round the body, not through it.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "from",
+       "type": "string",
+       "doc": "The pose to start from, by name or id"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "doc": "The pose to end at, by name or id"
+      },
+      {
+       "name": "t",
+       "type": "number",
+       "doc": "How far along: 0 is from, 1 is to"
+      }
+     ],
+     "returns": [
+      {
+       "name": "pose",
+       "type": "table",
+       "doc": "The same table as interact.pose, or nil when the thing lacks either pose"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptInteractions.cpp:464"
      ],
      "stability": "stable",
-     "review": "missing"
+     "errors": [
+      "not a model instance"
+     ]
     },
     {
      "id": "lua:interact.focus",
