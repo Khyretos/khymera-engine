@@ -275,6 +275,14 @@ public:
         carryRegrip();
     }
     CarryGrip carryGrip() const { return m_carryGrip; }
+    // Under the arm: which arm holds it, 0 left or 1 right (the default); the piece goes to that side (carryPlace).
+    void carryUnderSide(int side) {
+        side = side == 0 ? 0 : 1;
+        if (side == m_carryUnderSide) return;
+        m_carryUnderSide = side;
+        carryRegrip();
+    }
+    int carryUnderSide() const { return m_carryUnderSide; }
     // Where a piece goes in `grip` (Top, Under, Back): its middle (world) for the body standing at `feet` facing
     // `facing` (flat), and the way (world) its longest, middle and thinnest sides lie along. `sortedHalf`: its half sizes
     // longest first. Front is the game's own place (CarryModule's).
@@ -935,6 +943,10 @@ private:
     // turning into the new grip's place, and a slot kept on its first frame stayed where the old grip held it.
     static constexpr int kCarryRegripFrames = 45;
     int m_carryRegripFrames = 0;
+    int m_carryUnderSide = 1; // carryUnderSide()
+    // The hands a carry poses, [from, to): both, or the one that holds (the right; under the arm carryUnderSide's).
+    int carryHandFrom() const { return !carryOneHand() ? 0 : (m_carryGrip == CarryGrip::Under && m_carryUnderSide == 0 ? 0 : 1); }
+    int carryHandTo() const { return !carryOneHand() ? 2 : carryHandFrom() + 1; }
     CarryGrip m_carryGrip = CarryGrip::Front; // carryGrip()
     bool carryOneHand() const { return m_carryHands == 1 || m_carryGrip == CarryGrip::Under; }
     // The body's own measures, from its standing pose (carryPlace, chooseCarryGrip), in metres in the world.
