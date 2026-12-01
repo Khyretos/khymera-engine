@@ -593,3 +593,31 @@ TEST(RiderPose, TheLegsWalkUnderAHeldPose) {
     const std::vector<glm::mat4> again = rig.bones(points, 0.4f);
     EXPECT_NEAR(glm::length(pos(again, foot[0]) - pos(still, foot[0])), 0.0f, 1e-5f) << "0 m/s stands as before";
 }
+
+// Bending to low grips the knees bend and the feet stay where the clip stands them, flat (BUILD's PC check 2026-12-01:
+// the back foot went 3 cm into the floor and tipped, reading as a leg bent with its foot off the floor).
+TEST(RiderPose, TheFeetStayFlatOnTheFloorAsTheKneesBend) {
+    NEED_UAL();
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"low": {"shapes": [{"name": "stand", "kind": "use", "pos": [0, 0, 0]},
+        {"name": "hand_l", "kind": "grab", "pos": [0.27, 0.55, 0.35], "rot": [0, 90, 90]},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.27, 0.55, 0.35], "rot": [0, -90, 90]}]},
+        "none": {"shapes": [{"name": "stand", "kind": "use", "pos": [0, 0, 0]}]}})",
+                                        all, &why))
+        << why;
+    const khy::RiderRig rig(ual(), "", true);
+    const khy::VehicleRiderPoints standing = khy::riderPoints(glm::mat4(1.0f), &all["none"], {});
+    const std::vector<glm::mat4> stand = rig.bones(standing);
+    for (const float height : { 0.4f, 0.55f, 0.7f }) {
+        for (khy::interact::Shape& s : all["low"].shapes)
+            if (s.name != "stand") s.position.y = height;
+        const khy::VehicleRiderPoints low = khy::riderPoints(glm::mat4(1.0f), &all["low"], {});
+        const std::vector<glm::mat4> bent = rig.bones(low);
+        for (const char* name : { "foot_l", "foot_r", "ball_l", "ball_r" }) {
+            const int b = ual().findBone(name);
+            if (b < 0) continue;
+            EXPECT_LT(glm::length(pos(bent, b) - pos(stand, b)), 0.01f) << name << " at grips " << height << " m";
+        }
+    }
+}
