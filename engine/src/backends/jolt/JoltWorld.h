@@ -27,6 +27,7 @@ public:
     int solverSpeedRounds() const override;
     int solverPushRounds() const override;
     bool touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const override;
+    bool dent(BodyId body, const glm::vec3& centre, float radius) override;
     size_t heldBodyCount() const override;
     size_t sharedShapeCount() const override;
     size_t partHullCount() const override;

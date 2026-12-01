@@ -82,6 +82,34 @@ With 160 guides: 0.40, 0.58 and 5.4 ms. `KHY_HAIR_TABLE=1 khy_tests --gtest_filt
 the whole table. Capsules fitted by hand to one head would clip less than this ball and two capsules, but a
 nose, ears and a jaw are never capsules.
 
+A sleeveless shirt (1,440 points, cotton, 10 solver rounds) on a body that twists and bends for 5 s, then stands:
+
+| The body is | ms a step while it moves | Shirt points inside the real body | Asleep after it stands |
+|---|---|---|---|
+| a ball and capsules | 0.97 | 172 (deepest 36 mm) | 1.1 s |
+| its exact shape (Kontact), `mapCells = 64` | 1.19 | 1 (4.5 mm) | 3.7 s |
+| a triangle mesh | 7.32 | 1 | 2.8 s |
+
+Once asleep the shirt costs nothing in all three (0.003 ms). With Full protection (cloth kept out of cloth): 4.6,
+8.9 and 16.6 ms while moving, asleep after 1.5, 3.0 and 2.5 s. Where it loses: the shirt takes longest to come
+to rest on the exact shape, and with Full protection it costs twice the capsules. Give a whole body
+`mapCells = 64` (1 MB): at the default 32 its cells are 2.8 cm and the shirt creeps over them for 10 s. A free garment needs more
+solver rounds than a sheet: at the fabric's 6 it stretches under its own weight and slides off, at 14 and more it
+jitters on an exact body; 10 held. `KHY_SHIRT_TABLE=1 khy_tests --gtest_filter=DistanceMap.AShirtOn*`.
+
+## Dents
+
+`world.dent(body, centre, radius)` presses a ball-shaped dent into a body with an exact shape, in place: what a
+hit leaves in metal. The grid of distances is changed where the ball is (one comparison per cell), and the body's
+surface points in the ball move to the dent's floor. Measured on a steel plate: 35 millionths of a second
+against 80 ms to bake the shape again (32 cells a side), 0.3 ms against 0.5 s at 64 cells. Afterwards a small
+box rests 4 cm lower, in the dent, and a silk sheet sags into it. A convex wrap cannot hold a dent at all, and a
+triangle mesh cannot be used on a body that moves.
+Limits today: other exact-shape bodies, boxes and cloth feel the dent; balls, capsules and wraps still meet the
+body's wrap. The drawn model is not changed (the game moves its vertices). The body must not share its shape
+(no `shareKey`). A plate with wide flat faces needs `mapPointSpacing` (2 cm) or small things fall between its
+points. Bending a whole thing (a bar that folds) is not covered: that changes the shape everywhere.
+
 ## A trial: the still part of a heap rests early
 
 In a big heap most pieces lie still long before the last one does, yet the solver keeps working on all of them

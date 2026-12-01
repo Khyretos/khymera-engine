@@ -212,6 +212,28 @@ bool DistanceMap::sample(const glm::vec3& p, float& distance) const {
     return true;
 }
 
+int DistanceMap::dent(const glm::vec3& centre, float radius) {
+    if (m_d.empty() || radius <= 0.0f) return 0;
+    // A cell changes where radius - |p - centre| is more than its distance: within the ball, and deeper inside the
+    // model as far beyond the ball as the cell is deep.
+    const float reach = radius + deepest();
+    const glm::ivec3 lo = glm::clamp(glm::ivec3(glm::floor((centre - glm::vec3(reach) - m_lo) * m_inv)), glm::ivec3(0), glm::ivec3(m_n - 1));
+    const glm::ivec3 hi = glm::clamp(glm::ivec3(glm::ceil((centre + glm::vec3(reach) - m_lo) * m_inv)), glm::ivec3(0), glm::ivec3(m_n - 1));
+    int changed = 0;
+    for (int z = lo.z; z <= hi.z; ++z)
+        for (int y = lo.y; y <= hi.y; ++y)
+            for (int x = lo.x; x <= hi.x; ++x) {
+                const glm::vec3 p = m_lo + glm::vec3(float(x), float(y), float(z)) * m_cell;
+                const float cut = radius - glm::length(p - centre);
+                float& d = m_d[(size_t(z) * size_t(m_n) + size_t(y)) * size_t(m_n) + size_t(x)];
+                if (cut > d) {
+                    d = cut;
+                    ++changed;
+                }
+            }
+    return changed;
+}
+
 float DistanceMap::deepest() const {
     float least = 0.0f;
     for (float d : m_d) least = std::min(least, d);

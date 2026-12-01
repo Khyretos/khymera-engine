@@ -44,6 +44,9 @@ JPH::ShapeRefC makeJoltDistanceMap(const std::vector<glm::vec3>& points, const s
                                    float pointSpacing, float density, const JoltMapRules& rules);
 // True for a shape makeJoltDistanceMap made.
 bool isJoltDistanceMap(const JPH::Shape* shape);
+// RigidWorld::dent: presses a ball-shaped dent into the shape, in place (`centre` relative to its centre of mass).
+// Between steps only, and only on a shape no other body uses. False when the ball does not reach it.
+bool joltMapDent(const JPH::Shape* shape, const glm::vec3& centre, float radius);
 
 // RigidWorld::touchView: what each surface point of map body `a` does against map body `b`, by the rules the touch
 // test of two map bodies uses (the same reach, look-ahead and counting). `io` holds one entry per point of `a`, in

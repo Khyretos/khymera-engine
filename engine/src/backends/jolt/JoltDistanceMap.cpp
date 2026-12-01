@@ -1219,4 +1219,24 @@ JPH::ShapeRefC makeJoltDistanceMap(const std::vector<glm::vec3>& points, const s
 
 bool isJoltDistanceMap(const JPH::Shape* shape) { return shape && shape->GetSubType() == kMapType; }
 
+bool joltMapDent(const JPH::Shape* shape, const glm::vec3& centre, float radius) {
+    if (!isJoltDistanceMap(shape) || radius <= 0.0f) return false;
+    MapShape& s = *const_cast<MapShape*>(static_cast<const MapShape*>(shape));
+    // The surface points inside the ball go to the ball's far side, along the way into the body where they were
+    // (read before the map changes): they are the dent's floor afterwards.
+    std::vector<std::pair<size_t, glm::vec3>> moved;
+    for (size_t i = 0; i < s.points.size(); ++i) {
+        const glm::vec3 q = s.points[i] - centre;
+        if (glm::dot(q, q) >= radius * radius) continue;
+        const glm::vec3 out = s.map.wayOut(s.points[i]);
+        const float along = glm::dot(q, out);
+        moved.push_back({i, s.points[i] - out * (along + std::sqrt(std::max(0.0f, along * along - glm::dot(q, q) + radius * radius)))});
+    }
+    if (s.map.dent(centre, radius) == 0) return false;
+    for (const auto& [i, to] : moved) s.points[i] = to;
+    if (!moved.empty()) s.makeGroups();
+    s.inner = std::min(s.inner, std::max(s.map.deepest(), s.map.cellSize()));
+    return true;
+}
+
 } // namespace khy

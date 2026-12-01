@@ -782,6 +782,21 @@ void JoltWorld::setSolverRounds(int speed, int push) {
 int JoltWorld::solverSpeedRounds() const { return int(m->system.GetPhysicsSettings().mNumVelocitySteps); }
 int JoltWorld::solverPushRounds() const { return int(m->system.GetPhysicsSettings().mNumPositionSteps); }
 
+bool JoltWorld::dent(BodyId body, const glm::vec3& centre, float radius) {
+    const JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return false;
+    const JPH::Body* b = m->system.GetBodyLockInterfaceNoLock().TryGetBody(id); // between steps, from the thread that steps
+    if (!b || !isJoltDistanceMap(b->GetShape()) || b->GetShape()->GetRefCount() != 1) return false;
+    const JPH::Vec3 local = b->GetCenterOfMassTransform().InversedRotationTranslation() * toJR(centre);
+    if (!joltMapDent(b->GetShape(), toG(local), radius)) return false;
+    // What rested on the spot rests on something else now.
+    JPH::AABox box = b->GetWorldSpaceBounds();
+    box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
+    m->letGoIn(box);
+    m->bodies().ActivateBodiesInAABox(box, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQueryDebris), m->system.GetDefaultLayerFilter(Layers::kQueryDebris));
+    return true;
+}
+
 bool JoltWorld::touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const {
     out.clear();
     const JPH::BodyID id(body);

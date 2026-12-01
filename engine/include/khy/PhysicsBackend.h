@@ -91,6 +91,7 @@ public:
     virtual int solverPushRounds() const = 0;
     // RigidWorld::touchView: what it does is written there (khy/RigidWorld.h).
     virtual bool touchView(RigidWorld::BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const = 0;
+    virtual bool dent(RigidWorld::BodyId body, const glm::vec3& centre, float radius) = 0;
     // RigidWorld::heldBodyCount: what it does is written there (khy/RigidWorld.h).
     virtual size_t heldBodyCount() const = 0;
     // RigidWorld::sharedShapeCount: what it does is written there (khy/RigidWorld.h).
@@ -411,6 +412,7 @@ inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { m->setSol
 inline auto RigidWorld::solverSpeedRounds() const -> int { return m->solverSpeedRounds(); }
 inline auto RigidWorld::solverPushRounds() const -> int { return m->solverPushRounds(); }
 inline auto RigidWorld::touchView(BodyId body, std::vector<TouchViewPoint>& out) const -> bool { return m->touchView(body, out); }
+inline auto RigidWorld::dent(BodyId body, const glm::vec3& centre, float radius) -> bool { return m->dent(body, centre, radius); }
 inline auto RigidWorld::heldBodyCount() const -> size_t { return m->heldBodyCount(); }
 inline auto RigidWorld::sharedShapeCount() const -> size_t { return m->sharedShapeCount(); }
 inline auto RigidWorld::partHullCount() const -> size_t { return m->partHullCount(); }

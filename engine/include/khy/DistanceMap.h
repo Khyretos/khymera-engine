@@ -51,6 +51,13 @@ public:
     // its wall, not half its width, which is what a fast body has to be checked against to not pass through it.
     float deepest() const;
 
+    // Presses a ball-shaped dent into the model, in place: what was inside the ball (model space, m) is outside
+    // afterwards. One comparison per cell near the ball instead of baking the map again (32 cells a side: about
+    // 35 us against 80 ms; 64 cells: 0.3 ms against 0.5 s; research/contact-theory.md section 48). Returns how many cells changed; 0 when the
+    // ball does not reach the model. Distances near the dent's rim are an upper estimate (never deeper than true),
+    // as usual when two distance fields are cut from each other.
+    int dent(const glm::vec3& centre, float radius);
+
     // True when every edge is used by exactly two faces: only then is "inside" defined everywhere. Corners are
     // compared by index, so a mesh with its corners split per face (for flat shading) must be welded first.
     static bool closed(const std::vector<uint32_t>& indices);

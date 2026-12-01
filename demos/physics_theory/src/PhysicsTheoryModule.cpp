@@ -501,6 +501,8 @@ void PhysicsTheoryModule::buildPanel() {
     top.choice("Scene", &m_sceneIndex, { "Through the hole", "Pile" }, again);
     top.text("{scene.next} scene  {reset} drop again  {use} what the physics sees  {jump} pause");
     top.toggle("Show what the physics sees", &m_showSeen, [this] { showSeen(); });
+    top.note("The pale shell over a thing is the shape the physics uses for it there: left its wrap, middle its convex pieces. Where the shell stands off the colour, the physics is wrong by that much. The right pane has no shell: there the physics uses the thing itself.");
+    top.showIf([this] { return m_showSeen; });
     top.toggle("Show the touch points (real faces)", &m_showTouch);
     top.button("Look closer at the real faces", [this] { lookCloser(); });
     top.text([this] {

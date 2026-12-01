@@ -338,6 +338,13 @@ public:
     };
     // The points the last step asked about for `body` against exact shapes, into `out` (TouchViewPoint).
     bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const;
+    // Presses a ball-shaped dent into a body with an exact shape (Shape::DistanceMap, or Automatic that chose it):
+    // what a hit leaves in metal. In place, one comparison per map cell near the ball (tens of millionths of a
+    // second; baking the shape again is a tenth of a second and more), and the body's surface points in the ball
+    // move to the dent's floor. Exact-shape bodies, boxes and cloth feel the dent; other shapes still meet the
+    // body's wrap. `centre` world, m. False: not such a body, its shape is shared with another body (give it no
+    // shareKey), or the ball does not reach it. Call it between steps. It and what touches it wake.
+    bool dent(BodyId body, const glm::vec3& centre, float radius);
     // How many bodies are held still now (Settings::stillPartsRest); 0 with the setting off.
     size_t heldBodyCount() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).

@@ -857,3 +857,315 @@ TEST(DistanceMap, HairOnTheRealFacesOfAHead) {
                 std::printf("\n");
             }
 }
+
+// A shirt on a body that moves and then stands (research/contact-theory.md, section 47).
+namespace {
+
+// How far the body's skin is from its axis at this height below the head's centre, before the flattening.
+const std::vector<glm::vec2>& bodyProfile() {
+    static const std::vector<glm::vec2> profile = [] {
+        std::vector<glm::vec2> p; // (from the axis, height), top to bottom
+        for (int i = 1; i <= 20; ++i) {
+            const float a = glm::radians(150.0f * float(i) / 20.0f);
+            p.push_back({0.1f * std::sin(a), 0.1f * std::cos(a)});
+        }
+        for (int i = 1; i <= 4; ++i) p.push_back({0.05f, -0.0866f - 0.02f * float(i)});
+        for (int i = 1; i <= 8; ++i) {
+            const float a = glm::radians(90.0f * float(i) / 8.0f);
+            p.push_back({0.05f + 0.15f * std::sin(a), -0.1666f - 0.06f * (1.0f - std::cos(a))});
+        }
+        for (const glm::vec2& q : {glm::vec2{0.2f, -0.30f}, {0.19f, -0.40f}, {0.165f, -0.50f}, {0.15f, -0.58f}, {0.16f, -0.66f}, {0.185f, -0.74f}, {0.185f, -0.80f}}) p.push_back(q);
+        return p;
+    }();
+    return profile;
+}
+float bodyRadius(float y) {
+    const std::vector<glm::vec2>& p = bodyProfile();
+    for (size_t i = 0; i + 1 < p.size(); ++i)
+        if (y <= p[i].y && y >= p[i + 1].y) return glm::mix(p[i].x, p[i + 1].x, (p[i].y - y) / std::max(1e-6f, p[i].y - p[i + 1].y));
+    return y > p.front().y ? p.front().x : p.back().x;
+}
+float bodyDepth(float y) { return y < -0.1666f ? glm::mix(1.0f, 0.55f, std::min(1.0f, (-0.1666f - y) / 0.03f)) : 1.0f; } // a chest is wide, not deep
+
+// Head, neck, shoulders, chest, waist and hips as one closed model round the head's centre.
+TriMesh body(int around = 48) {
+    const std::vector<glm::vec2>& profile = bodyProfile();
+    const int n = int(profile.size());
+    TriMesh m;
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < n; ++j) {
+            const float a = 6.2831853f * float(i) / float(around);
+            m.points.push_back({profile[size_t(j)].x * std::sin(a), profile[size_t(j)].y, profile[size_t(j)].x * bodyDepth(profile[size_t(j)].y) * std::cos(a)});
+        }
+    const uint32_t top = uint32_t(m.points.size());
+    m.points.push_back({0.0f, 0.1f, 0.0f});
+    const uint32_t bottom = uint32_t(m.points.size());
+    m.points.push_back({0.0f, profile.back().y, 0.0f});
+    for (int i = 0; i < around; ++i) {
+        const uint32_t a = uint32_t(i * n), b = uint32_t(((i + 1) % around) * n);
+        for (uint32_t x : {top, a, b}) m.indices.push_back(x);
+        for (int j = 0; j + 1 < n; ++j)
+            for (uint32_t x : {a + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j), b + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j) + 1}) m.indices.push_back(x);
+        for (uint32_t x : {a + uint32_t(n - 1), bottom, b + uint32_t(n - 1)}) m.indices.push_back(x);
+    }
+    return m;
+}
+
+// A sleeveless shirt as a tube 2 cm off the skin, from the neck to the hips.
+khy::ClothMesh shirt(const glm::vec3& centre, int around, int rows) {
+    khy::ClothMesh m;
+    for (int j = 0; j < rows; ++j) {
+        const float y = glm::mix(-0.13f, -0.72f, float(j) / float(rows - 1));
+        const float r = bodyRadius(y) + 0.02f;
+        for (int i = 0; i < around; ++i) {
+            const float a = 6.2831853f * float(i) / float(around);
+            m.positions.push_back(centre + glm::vec3(r * std::sin(a), y, (r * bodyDepth(y) + 0.008f) * std::cos(a)));
+        }
+    }
+    for (int j = 0; j + 1 < rows; ++j)
+        for (int i = 0; i < around; ++i) {
+            const uint32_t a = uint32_t(j * around + i), b = uint32_t(j * around + (i + 1) % around), c = a + uint32_t(around), d = b + uint32_t(around);
+            for (uint32_t x : {a, c, b, b, c, d}) m.indices.push_back(x);
+        }
+    return m;
+}
+
+struct ShirtRun {
+    double msMoving = 0.0, msStanding = 0.0, msLast = 0.0; // a step while the body moves, while it stands, in the last second
+    int inside = 0;          // most shirt points inside the real body by more than 1 mm in one frame
+    float deepest = 0.0f;
+    float asleepAfter = -1.0f; // s after the body stopped
+    size_t points = 0;
+    float top = 0.0f; // its highest point at the end: still on the shoulders?
+};
+
+// way 0: ball, capsules for neck, shoulders and trunk; 1: the body's exact shape; 2: the same model as a triangle mesh.
+ShirtRun shirtOnBody(const TriMesh& model, const khy::DistanceMap& truth, int way, int around, int rows, khy::ClothProtection protection, int standing) {
+    khy::RigidWorld w(quiet());
+    const glm::vec3 centre{0.0f, 1.62f, 0.0f}, hips{0.0f, 0.85f, 0.0f};
+    struct Part {
+        khy::RigidWorld::BodyId body;
+        glm::vec3 at;
+        glm::quat turn;
+    };
+    std::vector<Part> parts;
+    const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
+        b.motion = khy::RigidWorld::Motion::Kinematic;
+        b.clothOnly = true;
+        b.position = centre + at;
+        b.rotation = turn;
+        parts.push_back({w.add(b), at, turn});
+    };
+    const glm::quat upright(1, 0, 0, 0);
+    if (way == 0) {
+        const auto capsule = [&](float radius, float half, const glm::vec3& at, const glm::quat& turn) {
+            khy::RigidWorld::BodyDesc c;
+            c.shape = khy::RigidWorld::Shape::Capsule;
+            c.radius = radius;
+            c.halfHeight = half;
+            add(c, at, turn);
+        };
+        khy::RigidWorld::BodyDesc head;
+        head.shape = khy::RigidWorld::Shape::Sphere;
+        head.radius = 0.1f;
+        add(head, glm::vec3(0.0f), upright);
+        capsule(0.05f, 0.05f, {0.0f, -0.125f, 0.0f}, upright);
+        capsule(0.07f, 0.13f, {0.0f, -0.24f, 0.0f}, glm::angleAxis(1.5708f, glm::vec3(0, 0, 1))); // shoulders
+        capsule(0.1f, 0.2f, {0.08f, -0.52f, 0.0f}, upright);                                         // trunk, two side by side
+        capsule(0.1f, 0.2f, {-0.08f, -0.52f, 0.0f}, upright);
+    } else {
+        khy::RigidWorld::BodyDesc exact = bodyOf(model, way == 1 ? khy::RigidWorld::Shape::DistanceMap : khy::RigidWorld::Shape::Mesh, centre);
+        exact.mapCells = 64; // 1.4 cm cells on a body 0.9 m tall; at the default 32 the shirt creeps over 2.8 cm cells and takes 10 s to rest instead of 3.7
+        add(exact, glm::vec3(0.0f), upright);
+    }
+    khy::ClothDesc c;
+    c.mesh = shirt(centre, around, rows);
+    c.fabric = khy::clothFabric("cotton");
+    // 10 solver rounds, not the fabric's 6: at 6 a free garment carrying its own weight stretches (the collar went
+    // from 0.46 to 1.05 m round and the shirt slid off the shoulders, on every kind of body); at 14 and more it
+    // jitters on an exact body (section 47).
+    c.fabric.iterations = 10;
+    c.protection = protection;
+    const auto cloth = w.addCloth(c);
+    ShirtRun r;
+    std::vector<glm::vec3> p;
+    const int moving = 300;
+    float t = 0.0f;
+    glm::mat4 m(1.0f);
+    for (int i = 0; i < moving + standing; ++i) {
+        if (i < moving) { // twists and bends at the hips, eased in and out so it ends upright
+            t += 1.0f / 60.0f;
+            const float ease = std::sin(3.14159265f * float(i + 1) / float(moving));
+            const glm::quat q = glm::angleAxis(0.8f * ease * std::sin(t * 2.5f), glm::vec3(0, 1, 0)) * glm::angleAxis(0.35f * ease * std::sin(t * 1.7f), glm::vec3(1, 0, 0));
+            m = glm::translate(glm::mat4(1.0f), hips) * glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), -hips);
+            for (const Part& part : parts) w.moveKinematic(part.body, glm::vec3(m * glm::vec4(centre + part.at, 1.0f)), q * part.turn, 1.0f / 60.0f);
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        w.step(1.0f / 60.0f);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        (i < moving ? r.msMoving : r.msStanding) += ms / double(i < moving ? moving : standing);
+        if (i >= moving + standing - 60) r.msLast += ms / 60.0;
+        if (i >= moving && r.asleepAfter < 0.0f && w.clothStats(cloth).sleeping) r.asleepAfter = float(i - moving + 1) / 60.0f;
+        w.clothPositions(cloth, p);
+        if (i < 30) continue; // the shirt lands on the shoulders first
+        r.points = p.size();
+        r.top = -1e9f;
+        for (const glm::vec3& v : p) r.top = std::max(r.top, v.y);
+        const glm::mat4 back = glm::inverse(m * glm::translate(glm::mat4(1.0f), centre));
+        int inside = 0;
+        for (const glm::vec3& v : p) {
+            float distance = 0.0f;
+            if (!truth.sample(glm::vec3(back * glm::vec4(v, 1.0f)), distance) || distance >= -0.001f) continue;
+            ++inside;
+            r.deepest = std::max(r.deepest, -distance);
+        }
+        r.inside = std::max(r.inside, inside);
+    }
+    return r;
+}
+
+} // namespace
+
+// A shirt on a body three ways. Holds what section 47 showed: on the real faces the shirt stays on the shoulders and
+// out of the body, on a ball and capsules a tenth of it is inside the real body. KHY_SHIRT_TABLE=1 prints the section's
+// table (both protections, the triangle mesh as the usual exact way, 15 s standing; about a minute).
+TEST(DistanceMap, AShirtOnTheRealFacesOfABody) {
+    const TriMesh model = body();
+    ASSERT_TRUE(khy::DistanceMap::closed(model.indices));
+    const khy::DistanceMap truth = khy::DistanceMap::bake(model.points, model.indices, 96);
+    const ShirtRun usual = shirtOnBody(model, truth, 0, 48, 30, khy::ClothProtection::Basic, 60);
+    const ShirtRun ours = shirtOnBody(model, truth, 1, 48, 30, khy::ClothProtection::Basic, 60);
+    EXPECT_GT(ours.top, 1.62f - 0.25f) << "the shirt slid off the shoulders";
+    EXPECT_LE(ours.inside, 3);
+    EXPECT_LT(ours.deepest, 0.006f);
+    EXPECT_GT(usual.inside, 50) << "the body no longer shows what a ball and capsules miss: the test proves nothing";
+    if (!std::getenv("KHY_SHIRT_TABLE")) return;
+    const char* names[3] = {"ball+capsules", "real faces", "triangle mesh"};
+    for (khy::ClothProtection protection : {khy::ClothProtection::Basic, khy::ClothProtection::Full}) {
+        std::printf("[shirt] 48 x 30 points, protection %s\n", protection == khy::ClothProtection::Full ? "full" : "basic");
+        for (int way = 0; way < 3; ++way) {
+            const ShirtRun r = shirtOnBody(model, truth, way, 48, 30, protection, 900);
+            std::printf("[shirt]   %-14s moving %.3f ms, standing %.3f ms, last second %.3f ms, asleep after %.1f s, %d of %zu points inside, deepest %.1f mm\n", names[way], r.msMoving,
+                        r.msStanding, r.msLast, double(r.asleepAfter), r.inside, r.points, double(r.deepest) * 1000.0);
+        }
+    }
+}
+
+// A dent pressed into the map in place (research/contact-theory.md, section 48): what a hit leaves in metal.
+namespace {
+// A steel plate 1 x 0.1 x 1 m round its middle, finely faced so the bake has work to do as on a real model.
+TriMesh steelPlate() {
+    TriMesh plate;
+    const int n = 12;
+    const auto corner = [&](int face, int i, int j) {
+        const float u = float(i) / float(n) - 0.5f, v = float(j) / float(n) - 0.5f;
+        switch (face) {
+        case 0: return glm::vec3(u, 0.05f, v);
+        case 1: return glm::vec3(u, -0.05f, -v);
+        case 2: return glm::vec3(0.5f, 0.1f * u, v);
+        case 3: return glm::vec3(-0.5f, 0.1f * u, -v);
+        case 4: return glm::vec3(u, 0.1f * v, -0.5f);
+        default: return glm::vec3(u, -0.1f * v, 0.5f);
+        }
+    };
+    for (int face = 0; face < 6; ++face)
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < n; ++j) {
+                const uint32_t base = uint32_t(plate.points.size());
+                for (const glm::ivec2 c : {glm::ivec2{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}}) plate.points.push_back(corner(face, c.x, c.y));
+                for (uint32_t k : {0u, 2u, 1u, 0u, 3u, 2u}) plate.indices.push_back(base + k);
+            }
+    // One corner per spot, so that every edge is shared by two faces (DistanceMap::closed).
+    TriMesh welded;
+    std::vector<uint32_t> to(plate.points.size());
+    for (size_t i = 0; i < plate.points.size(); ++i) {
+        size_t k = 0;
+        while (k < welded.points.size() && glm::length(welded.points[k] - plate.points[i]) > 1e-5f) ++k;
+        if (k == welded.points.size()) welded.points.push_back(plate.points[i]);
+        to[i] = uint32_t(k);
+    }
+    for (uint32_t i : plate.indices) welded.indices.push_back(to[i]);
+    return welded;
+}
+} // namespace
+
+TEST(DistanceMap, ADentIsPressedIntoTheMapInPlace) {
+    const TriMesh plate = steelPlate();
+    ASSERT_TRUE(khy::DistanceMap::closed(plate.indices));
+    for (int cells : {32, 64}) {
+        auto t0 = std::chrono::steady_clock::now();
+        khy::DistanceMap map = khy::DistanceMap::bake(plate.points, plate.indices, cells);
+        const double bakeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        ASSERT_FALSE(map.empty());
+        float before = 0.0f, far = 0.0f, after = 0.0f, farAfter = 0.0f, under = 0.0f;
+        const glm::vec3 spot(0.1f, 0.03f, 0.05f), away(-0.35f, 0.0f, -0.3f), below(0.1f, -0.04f, 0.05f);
+        ASSERT_TRUE(map.sample(spot, before));
+        ASSERT_TRUE(map.sample(away, far));
+        EXPECT_LT(before, -0.01f); // inside the plate, 2 cm under its top
+        // A ball of 8 cm pressed 4 cm into the top.
+        const glm::vec3 ball(0.1f, 0.09f, 0.05f);
+        t0 = std::chrono::steady_clock::now();
+        int changed = 0;
+        const int rounds = 200;
+        for (int k = 0; k < rounds; ++k) changed = std::max(changed, map.dent(ball, 0.08f)); // again finds nothing new, costs the same walk
+        const double dentUs = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / double(rounds);
+        EXPECT_GT(changed, 0);
+        ASSERT_TRUE(map.sample(spot, after));
+        ASSERT_TRUE(map.sample(away, farAfter));
+        ASSERT_TRUE(map.sample(below, under));
+        EXPECT_GT(after, 0.0f);                // the spot is in the dent now: outside
+        EXPECT_NEAR(after, 0.08f - glm::length(spot - ball), 1.5f * map.cellSize());
+        EXPECT_FLOAT_EQ(farAfter, far);        // the rest of the plate is untouched
+        EXPECT_LT(under, 0.0f);                // 1 cm of steel is left under the dent
+        EXPECT_EQ(map.dent(glm::vec3(0.0f, 0.5f, 0.0f), 0.05f), 0); // a ball that does not reach the plate changes nothing
+        std::printf("[dent] %d cells a side: bake %.1f ms, one dent %.1f us (%d cells changed), %.0f times cheaper than baking again\n", cells, bakeMs, dentUs, changed, bakeMs * 1000.0 / dentUs);
+    }
+}
+
+// RigidWorld::dent: a small box and a cloth rest in the dent a hit left in a plate; before the dent they lie on its top.
+TEST(DistanceMap, ThingsRestInADentPressedIntoABody) {
+    const TriMesh model = steelPlate();
+    float boxAt[2] = {0.0f, 0.0f}, clothAt[2] = {0.0f, 0.0f};
+    for (int dented = 0; dented < 2; ++dented) {
+        khy::RigidWorld w(quiet());
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(10.0f, 0.5f, 10.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        w.add(g);
+        khy::RigidWorld::BodyDesc d = bodyOf(model, khy::RigidWorld::Shape::DistanceMap, {0.0f, 0.05f, 0.0f});
+        d.density = 7800.0f;
+        d.mapCells = 64;
+        d.mapPointSpacing = 0.02f; // its faces are 8 cm wide: without points on them a 4 cm box falls between its corners
+        const auto plate = w.add(d);
+        for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+        const float top = w.position(plate).y + 0.05f;
+        EXPECT_FALSE(w.dent(plate, glm::vec3(0.0f, top + 0.5f, 0.0f), 0.05f)); // out of reach
+        if (dented) {
+            ASSERT_TRUE(w.dent(plate, glm::vec3(0.2f, top + 0.04f, 0.1f), 0.08f));   // 4 cm deep, 14 cm wide
+            ASSERT_TRUE(w.dent(plate, glm::vec3(-0.2f, top + 0.04f, -0.1f), 0.08f)); // a second one for the cloth
+        }
+        khy::RigidWorld::BodyDesc b;
+        b.halfExtents = glm::vec3(0.02f);
+        b.position = glm::vec3(0.2f, top + 0.1f, 0.1f);
+        const auto box = w.add(b);
+        khy::ClothDesc c;
+        c.mesh = khy::clothGrid({-0.2f, top + 0.08f, -0.1f}, 0.3f, 0.3f, 13, 13, {1, 0, 0}, {0, 0, 1});
+        c.fabric = khy::clothFabric("silk");
+        c.protection = khy::ClothProtection::Basic;
+        const auto cloth = w.addCloth(c);
+        for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
+        boxAt[dented] = w.position(box).y - top;
+        std::vector<glm::vec3> p;
+        w.clothPositions(cloth, p);
+        clothAt[dented] = p[p.size() / 2].y - top; // the sheet's middle
+        EXPECT_NEAR(w.position(plate).y + 0.05f, top, 0.003f); // the plate itself lies as it lay
+    }
+    std::printf("[dent] above the plate's top: box %.1f mm before, %.1f mm in the dent; cloth middle %.1f mm before, %.1f mm in the dent\n", double(boxAt[0]) * 1000.0,
+                double(boxAt[1]) * 1000.0, double(clothAt[0]) * 1000.0, double(clothAt[1]) * 1000.0);
+    EXPECT_NEAR(boxAt[0], 0.02f, 0.005f);   // on the top
+    EXPECT_NEAR(boxAt[1], -0.02f, 0.008f);  // on the dent's floor, 4 cm lower
+    EXPECT_GT(clothAt[0], 0.0f);
+    EXPECT_LT(clothAt[1], clothAt[0] - 0.01f); // the sheet's middle sags into the dent
+}
