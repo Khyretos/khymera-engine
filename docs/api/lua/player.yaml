@@ -102,13 +102,18 @@ functions:
 - name: crouch
   tip: Crouches (true) or stands where there is room (false), as the crouch button toggles it.
   doc: |
-    Standing up waits until there is room above.
+    Standing up waits until there is room above. With no argument it only reads whether the crouch is on.
   params:
   - name: 'on'
     type: boolean
     doc: true crouches
-  returns: []
+    optional: true
+  returns:
+  - name: 'on'
+    type: boolean
+    doc: With no argument, whether the crouch is on
   source: games/template/animation/PlayerModule.cpp:980
+  returns_vary: true
   stability: experimental
 - name: down
   tip: Knocks the player out (no move, jump or climb) or wakes them; gives the state.
