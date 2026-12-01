@@ -325,7 +325,7 @@ shared.cb.canSummon = function(team, kind)
 end
 shared.cb.summon = function(team, kind, at)
   if kind ~= "ally" or not shared.cb.canSummon(team, kind) then return false end
-  if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true } end -- (as rival.lua: a door fits)
+  if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true, cell = 0.15 } end -- (navmesh.lua builds it; as there: a door fits)
   local pad = bases[team].pad
   local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
   pending[team] = true

@@ -3,6 +3,7 @@
   "kinds": {
     "cb_slap": { "shake": 0.4, "shake_seconds": 0.2, "hit_stop": 0.07, "hit_stop_from": 0.35, "lines": 0.45, "lines_seconds": 0.25 },
     "cb_slap_sweet": { "shake": 0.75, "shake_seconds": 0.3, "hit_stop": 0.13, "hit_stop_from": 0.0, "lines": 1.0, "lines_seconds": 0.4, "flash": 6, "flash_range": 3 },
+    "cb_hard": { "shake": 0.3, "shake_seconds": 0.15, "hit_stop": 0.06, "hit_stop_from": 0.0, "lines": 0.0, "lines_seconds": 0.1 },
     "cb_hammer": { "shake": 0.45, "shake_seconds": 0.2, "hit_stop": 0.07, "hit_stop_from": 0.2, "lines": 0.3, "lines_seconds": 0.2 },
     "cb_hammer_burst": { "shake": 0.85, "shake_seconds": 0.35, "hit_stop": 0.12, "hit_stop_from": 0.0, "lines": 0.8, "lines_seconds": 0.35 },
     "cb_bullet": { "shake": 0.12, "shake_seconds": 0.1, "hit_stop": 0.0, "lines": 0.0 },

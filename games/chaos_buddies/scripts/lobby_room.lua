@@ -7,6 +7,9 @@
 --   a brush named "table"     the board-game table: the camera looks at its middle
 --   an entity of Kind camera  where the camera stands (Kind is the entity's class in the side panel)
 --   anything else             a plain solid block in its Material's colour
+--   an entity of Kind prop, Model "PACK/NAME"  that model standing there (a desk, a poster, a tool rack: as in
+--                             Kreative Destruction's levels; Kees 2026-12-01: "have you decorated the lobbies, do they
+--                             have actual style"). A model not on this machine is a box of the prop's Stand size.
 -- On the table stands the board (G153 step 3): the match's map in miniature, its walls, houses, pads and
 -- drop zones, with a peg in the team colour where each team starts (data/lobby_rooms.json "board").
 --   an entity info_player_start  where the players stand, in their lobby colours (cblobby.seats)
@@ -107,8 +110,11 @@ local function clearActors()
   actors = {}
 end
 
+local dressing = {} -- the room's prop models (Kind prop)
 local function clear()
   for _, id in ipairs(built) do pcall(physics.remove, id) end
+  for _, inst in ipairs(dressing) do pcall(models.remove, inst) end
+  dressing = {}
   for _, l in ipairs(lamps) do pcall(light.remove, l) end
   lamps = {}
   built, shown, here = {}, nil, {}
@@ -165,6 +171,26 @@ local function show(room)
       exit = ORIGIN + Vec(b.pos.x, 0, b.pos.z)
       isDoor = b.cut and true or false
       ladder = (not b.cut) and b or nil
+    end
+  end
+  for _, e in ipairs(lv.entities) do
+    local pr = e.props or {}
+    if e.class == "prop" and pr.model then
+      local m = models.load(pr.model)
+      local at = ORIGIN + e.pos
+      local lo = m and models.bounds(m)
+      if m and lo then
+        dressing[#dressing + 1] = models.spawn(m, { pos = Vec(at.x, at.y - lo.y, at.z), yaw = e.yaw or 0 })
+      else
+        local st = Vec(0.5, 0.5, 0.5) -- Stand: "x y z" metres (the side panel's text) or {x, y, z}
+        if type(pr.stand) == "table" then st = Vec(pr.stand[1] or 0.5, pr.stand[2] or 0.5, pr.stand[3] or 0.5)
+        elseif type(pr.stand) == "string" then
+          local x, y, z = pr.stand:match("(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)")
+          if x then st = Vec(tonumber(x), tonumber(y), tonumber(z)) end
+        end
+        built[#built + 1] = physics.box { pos = at + Vec(0, st.y * 0.5, 0), size = st, yaw = e.yaw or 0, static = true,
+                                          color = COLOUR[(pr.material or ""):lower()] or GREY }
+      end
     end
   end
   local yaw, start = 0, nil
