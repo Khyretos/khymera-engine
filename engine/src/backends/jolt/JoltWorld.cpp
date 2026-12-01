@@ -66,6 +66,8 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cfloat>
 #include <climits>
 #include <chrono>
@@ -407,6 +409,18 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.SetContactListener(m.get());
     m->system.SetSimShapeFilter(&m->mapLookAhead);
     setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
+    {
+        // TRIAL: how many rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); for a
+        // trial without a rebuild KHY_SOLVER_ROUNDS="speed,push" (say "10,6") overrides both.
+        int speed = settings.solverSpeedRounds, push = settings.solverPushRounds;
+        if (const char* asked = std::getenv("KHY_SOLVER_ROUNDS")) std::sscanf(asked, "%d,%d", &speed, &push);
+        if (speed > 0 || push > 0) {
+            JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+            if (speed > 0) ps.mNumVelocitySteps = JPH::uint(std::clamp(speed, 2, 64));
+            if (push > 0) ps.mNumPositionSteps = JPH::uint(std::clamp(push, 1, 32));
+            m->system.SetPhysicsSettings(ps);
+        }
+    }
     if (settings.contactMemory != RigidWorld::Settings{}.contactMemory) {
         // The remembered touch: Jolt keeps a pair's contact while the two have moved less than this against each other.
         JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
