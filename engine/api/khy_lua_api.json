@@ -289,7 +289,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 487
+       "line": 564
       }
      ]
     },
@@ -9327,7 +9327,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 543
+       "line": 620
       }
      ]
     },
@@ -29091,7 +29091,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_wall_test.lua",
-       "line": 30
+       "line": 28
       },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
@@ -30784,7 +30784,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 572
+       "line": 309
       }
      ]
     },
