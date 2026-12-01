@@ -1633,3 +1633,109 @@ TEST(RigidBreakables, ACharacterInFreshRubbleDoesNotCreepUp) {
     EXPECT_GT(br.bodyCount(wall), 4u) << "the wall came down";
     EXPECT_LT(highest, heap + 0.1f) << "never higher than what is under the feet";
 }
+
+// CB 2026-12-01 on Kees's PC: thrown-out rubble never slept, 115 pieces awake for good at 0.5 ms a step. The rubble
+// sleep rule only knew its own pieces; 4 long planks and 2-3 barrels lying on the heap stayed awake, creeping at a
+// few mm a second, and woke every piece they touched on the step after each sleep. What lies on the heap, and what
+// lies on that, now sleeps with it.
+// A 3 x 2 x 0.25 m wall cut into about 200 small pieces (slab() stops at 40: too few to make a heap that rocks).
+khy::RigidFracture manyPieceWall(uint32_t seed) {
+    const glm::vec3 size(3.0f, 2.0f, 0.25f);
+    std::vector<glm::vec3> p;
+    for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
+    const std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+    const khy::TetMeshData mesh = khy::voxelizeToTets(p, idx, 0.05f, 100000).mesh;
+    khy::FractureSeedOptions o;
+    o.chunkSize = 0.1f;
+    o.seed = seed;
+    o.maxPieces = 200;
+    const khy::BakedFracture baked = khy::bakeFracture(mesh, o);
+    return khy::makeRigidFracture(baked.cut.mesh, baked.cut.chunkOfTet, 400.0f);
+}
+
+TEST(RigidBreakables, PlanksAndBarrelsLyingOnRubbleSleepWithIt) {
+    auto awakeAfter = [](bool lieWithIt, size_t& slept) {
+        khy::RigidWorld::Settings s = single();
+        s.overlapAllowed = 0.001f; // as CB ran it; at the default 20 mm the planks sink in and Jolt sleeps them itself
+        khy::RigidWorld w(s);
+        ground(w);
+        khy::RigidBreakables br(w);
+        br.maxDebris = 100000;
+        br.settleWhatLiesOnIt = lieWithIt;
+        khy::RigidBreakables::Options o;
+        o.density = 2000.0f;
+        o.strength = 50.0f;
+        o.solidAfter = 0.0f;
+        o.solidMinSize = 0.0f;
+        const auto wall = br.add(manyPieceWall(1u), glm::vec3(0.0f, 1.01f, 0.0f), glm::quat(1, 0, 0, 0), o);
+        (void)wall;
+        run(w, br, 40);
+        br.blast(glm::vec3(0.0f, 1.0f, 0.3f), 4000.0f, 4.0f, 3.0f);
+        run(w, br, 60);
+        for (int k = 0; k < 4; ++k) { // long planks across the heap, one on the other
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::Box;
+            d.halfExtents = glm::vec3(2.29f, 0.05f, 0.16f);
+            d.motion = khy::RigidWorld::Motion::Dynamic;
+            d.mass = 74.0f;
+            d.position = glm::vec3(0.0f, 1.2f + 0.25f * float(k), 0.3f + 0.25f * float(k % 3));
+            d.rotation = glm::angleAxis(0.5f * float(k), glm::vec3(0, 1, 0));
+            w.add(d);
+        }
+        for (int k = 0; k < 3; ++k) { // barrels on their side on top
+            khy::RigidWorld::BodyDesc d;
+            d.shape = khy::RigidWorld::Shape::Capsule;
+            d.radius = 0.35f;
+            d.halfHeight = 0.18f;
+            d.motion = khy::RigidWorld::Motion::Dynamic;
+            d.mass = 27.0f;
+            d.position = glm::vec3(-0.8f + 0.8f * float(k), 2.6f, 0.6f);
+            d.rotation = glm::angleAxis(1.5708f, glm::vec3(0, 0, 1));
+            w.add(d);
+        }
+        run(w, br, 800); // to 15 s
+        slept = br.neighboursSlept();
+        return w.activeBodies().size();
+    };
+    size_t sleptOff = 0, sleptOn = 0;
+    const size_t off = awakeAfter(false, sleptOff), on = awakeAfter(true, sleptOn);
+    std::printf("[rubble with planks and barrels] awake at 15 s: %zu without the rule, %zu with it (%zu things put to sleep with the heap)\n", off, on, sleptOn);
+    EXPECT_EQ(sleptOff, 0u);
+    EXPECT_GT(off, 10u) << "the fault this fixes no longer shows without the rule: the test proves nothing";
+    EXPECT_EQ(on, 0u);
+    EXPECT_GE(sleptOn, 7u);
+}
+
+// A sleeper is not frozen: a thing put to sleep with the heap wakes when something hits it.
+TEST(RigidBreakables, AThingSleptWithTheHeapWakesWhenHit) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidBreakables br(w);
+    br.maxDebris = 100000;
+    khy::RigidBreakables::Options o;
+    o.density = 2000.0f;
+    o.strength = 50.0f;
+    o.solidAfter = 0.0f;
+    o.solidMinSize = 0.0f;
+    br.add(manyPieceWall(1u), glm::vec3(0.0f, 1.01f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    run(w, br, 40);
+    br.blast(glm::vec3(0.0f, 1.0f, 0.3f), 4000.0f, 4.0f, 3.0f);
+    run(w, br, 60);
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.halfExtents = glm::vec3(2.29f, 0.05f, 0.16f);
+    d.motion = khy::RigidWorld::Motion::Dynamic;
+    d.mass = 74.0f;
+    d.position = glm::vec3(0.0f, 1.2f, 0.3f);
+    const khy::RigidWorld::BodyId plank = w.add(d);
+    run(w, br, 800);
+    ASSERT_FALSE(w.isActive(plank));
+    const glm::vec3 at = glm::vec3(w.transform(plank)[3]);
+    ball(w, at + glm::vec3(0.0f, 2.0f, 0.0f), glm::vec3(0.0f, -6.0f, 0.0f), 20.0f);
+    bool woke = false;
+    for (int i = 0; i < 60 && !woke; ++i) {
+        run(w, br, 1);
+        woke = w.isActive(plank);
+    }
+    EXPECT_TRUE(woke);
+}

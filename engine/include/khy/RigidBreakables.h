@@ -534,6 +534,10 @@ public:
     // a fire weakening a beam): x its own limits. Rechecked next step.
     void setStrengthScale(ObjectId object, float scale);
     size_t stressBreaksLastStep() const { return m_stressBreaks; } // bonds that gave under weight
+    // When the rubble is put to sleep, loose bodies that are not ours but lie on it (a plank, a barrel) and are as
+    // slow sleep with it; left awake they creep on the spot and wake the whole heap again on the next step.
+    bool settleWhatLiesOnIt = true;
+    size_t neighboursSlept() const { return m_neighboursSlept; } // such bodies put to sleep so far
     size_t settles() const { return m_settles; } // times the rubble was put to sleep (Options::settleAfter)
     size_t forcedSettles() const { return m_forcedSettles; } // of those, by Options::settleMax (still rocking)
     bool calming() const { return m_calming > 0.0f; } // Options::settleCalm is taking the rocking out of the rubble
@@ -666,6 +670,7 @@ private:
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
     size_t m_forcedSettles = 0, m_restsLastStep = 0, m_removedBelow = 0;
+    size_t m_neighboursSlept = 0;
     size_t m_fractures = 0, m_fracturePieces = 0;
     struct Bursting { // a piece of a directed burst, kept going (burstHold), no blow to its own object (burstQuiet)
         BodyId body;
