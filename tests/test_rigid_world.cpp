@@ -957,3 +957,67 @@ TEST(RigidWorld, TheAllowedOverlapCanBeTightenedWhileTheWorldRuns) {
     khy::RigidWorld second(tight);
     EXPECT_FLOAT_EQ(second.overlapAllowed(), 0.001f);
 }
+
+// CB 2026-12-01 on Kees's PC: a player standing in a slept rubble heap kept 150 pieces awake for as long as he stood
+// there: Jolt's character leans its weight on the body under its feet and nudges every body it touches, each step,
+// and that wakes a sleeper. A character that stands still now leaves sleepers asleep; walking wakes them as before.
+TEST(RigidWorld, ACharacterStandingStillLeavesSleepingBodiesAsleep) {
+    auto run = [](bool wakes, int& awake, bool& slabAsleep, bool& barrelAsleep, bool& wokeByWalking) {
+        khy::RigidWorld::Settings s;
+        s.threads = 0;
+        s.standingCharactersWakeSleepers = wakes;
+        khy::RigidWorld w(s);
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        w.add(g);
+        khy::RigidWorld::BodyDesc slab; // a loose slab to stand on
+        slab.shape = khy::RigidWorld::Shape::Box;
+        slab.motion = khy::RigidWorld::Motion::Dynamic;
+        slab.halfExtents = glm::vec3(0.8f, 0.1f, 0.8f);
+        slab.mass = 100.0f;
+        slab.position = glm::vec3(0.0f, 0.1f, 0.0f);
+        const auto slabId = w.add(slab);
+        khy::RigidWorld::BodyDesc barrel; // a barrel lying on the slab, against where he will stand
+        barrel.shape = khy::RigidWorld::Shape::Box;
+        barrel.motion = khy::RigidWorld::Motion::Dynamic;
+        barrel.halfExtents = glm::vec3(0.2f, 0.3f, 0.2f);
+        barrel.mass = 27.0f;
+        barrel.position = glm::vec3(0.48f, 0.5f, 0.0f); // 2 cm inside his 0.3 m capsule: he overlaps it a little
+        const auto barrelId = w.add(barrel);
+        khy::RigidWorld::CharacterDesc cd;
+        cd.radius = 0.3f;
+        cd.height = 1.8f;
+        cd.position = glm::vec3(0.0f, 0.2f, 0.0f);
+        const auto ch = w.addCharacter(cd);
+        int awakeSteps = 0; // of the last 8 of 10 s he stands
+        for (int i = 0; i < 600; ++i) {
+            w.step(1.0f / 60.0f);
+            if (i >= 120 && (w.isActive(slabId) || w.isActive(barrelId))) ++awakeSteps;
+        }
+        awake = awakeSteps;
+        slabAsleep = !w.isActive(slabId);
+        barrelAsleep = !w.isActive(barrelId);
+        khy::RigidWorld::CharacterInput in;
+        in.move = glm::vec3(1.4f, 0.0f, 0.0f); // he walks into the barrel
+        w.setCharacterInput(ch, in);
+        wokeByWalking = false;
+        for (int i = 0; i < 60 && !wokeByWalking; ++i) {
+            w.step(1.0f / 60.0f);
+            wokeByWalking = w.isActive(barrelId);
+        }
+    };
+    bool slabOld = false, barrelOld = false, walkOld = false, slabNow = false, barrelNow = false, walkNow = false;
+    int awakeOld = 0, awakeNow = 0;
+    run(true, awakeOld, slabOld, barrelOld, walkOld);
+    run(false, awakeNow, slabNow, barrelNow, walkNow);
+    std::printf("[standing character] steps (of 480) in which the slab or the barrel was awake while he stood: %d as before, %d now; walking into the barrel wakes it: %d\n", awakeOld,
+                awakeNow, int(walkNow));
+    EXPECT_GT(awakeOld, 240) << "the fault this fixes does not show the old way: the test proves nothing";
+    EXPECT_EQ(awakeNow, 0);
+    EXPECT_TRUE(slabNow);
+    EXPECT_TRUE(barrelNow);
+    EXPECT_TRUE(walkNow);
+}

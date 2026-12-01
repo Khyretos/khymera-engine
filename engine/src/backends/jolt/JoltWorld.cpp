@@ -78,6 +78,7 @@
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <cmath>
 
@@ -189,7 +190,22 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         bool manual = false; // stepped by stepCharacter() only (input replay)
         double time = 0.0;   // seconds simulated (characterTime)
         glm::vec3 drawFrom{0.0f}; // feet before the latest physics step (characterDrawPosition)
+        float still = 0.0f;       // s it has stood on the ground without being asked to move (see RestingCharacters)
     };
+    // A character that just stands does not wake what sleeps under and around it. Jolt's character leans its weight
+    // on the body it stands on every step and pushes every body it overlaps a little, each through AddImpulse, which
+    // wakes a sleeper; CB 2026-12-01 on the PC: a player standing in a slept rubble heap kept 150 pieces awake,
+    // woken again a step after every sleep. After half a second of standing still, sleeping bodies get neither the
+    // push nor the weight. Walking, jumping, landing or being moved ends it at once, and awake bodies always feel both.
+    struct RestingCharacters final : JPH::CharacterContactListener {
+        JPH::PhysicsSystem* system = nullptr;
+        std::unordered_set<const JPH::CharacterVirtual*> resting;
+        void quiet(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) const {
+            if (k.mMotionTypeB == JPH::EMotionType::Dynamic && resting.count(ch) && !system->GetBodyInterfaceNoLock().IsActive(k.mBodyB)) io.mCanReceiveImpulses = false;
+        }
+        void OnContactAdded(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
+        void OnContactPersisted(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
+    } restingCharacters;
     void stepCharacter(Character& c, float dt);
     void kickLoosePieces(Character& c, const JPH::Vec3& move);
     JPH::Vec3 groundCarry(const JPH::CharacterVirtual& ch);
@@ -1452,6 +1468,8 @@ RigidWorld::CharacterId JoltWorld::addCharacter(const CharacterDesc& d) {
     s.mInnerBodyLayer = Layers::kClothCollider;
     Impl::Character c;
     c.ch = new JPH::CharacterVirtual(&s, toJR(d.position), JPH::Quat::sIdentity(), 0, &m->system);
+    m->restingCharacters.system = &m->system;
+    c.ch->SetListener(&m->restingCharacters);
     c.desc = d;
     c.drawFrom = d.position;
     if (d.solidToCharacters) {
@@ -1467,6 +1485,7 @@ void JoltWorld::removeCharacter(CharacterId id) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return;
     if (it->second.desc.solidToCharacters) m->solidCharacters.Remove(it->second.ch.GetPtr());
+    m->restingCharacters.resting.erase(it->second.ch.GetPtr());
     m->characters.erase(it);
 }
 
@@ -1855,6 +1874,19 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
         }
     }
     if (grounded) kickLoosePieces(c, move);
+    // Standing still (RestingCharacters): on the ground, not asked to move, not jumping or thrown, hardly moving.
+    const bool quiet = grounded && !c.input.jump && !launched && move.LengthSq() < 0.05f * 0.05f &&
+                       current.GetX() * current.GetX() + current.GetZ() * current.GetZ() < 0.1f * 0.1f; // sideways only: gravity presses it down every step
+    c.still = quiet ? c.still + dt : 0.0f;
+    const bool resting = c.still > 0.5f && !settings.standingCharactersWakeSleepers;
+    if (resting) restingCharacters.resting.insert(&ch);
+    else restingCharacters.resting.erase(&ch);
+    // Its weight on a sleeper under its feet: Jolt adds it whenever the character has mass.
+    const JPH::BodyID under = ch.GetGroundBodyID();
+    const bool onSleeper = resting && !under.IsInvalid() && system.GetBodyInterfaceNoLock().GetMotionType(under) == JPH::EMotionType::Dynamic &&
+                           !system.GetBodyInterfaceNoLock().IsActive(under);
+    const float mass = ch.GetMass();
+    if (onSleeper) ch.SetMass(0.0f);
     JPH::CharacterVirtual::ExtendedUpdateSettings eus;
     eus.mWalkStairsStepUp = JPH::Vec3(0.0f, c.desc.stepUp, 0.0f);
     eus.mStickToFloorStepDown = JPH::Vec3(0.0f, -0.5f, 0.0f);
@@ -1872,6 +1904,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
         if (!ch.IsSupported())
             ch.StickToFloor(eus.mStickToFloorStepDown, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), system.GetDefaultLayerFilter(Layers::kQuery), bodies, {}, *temp);
     }
+    if (onSleeper) ch.SetMass(mass); // after both moves: StickToFloor above is still this standing step
     c.input.jump = false; // one jump per press
 }
 
