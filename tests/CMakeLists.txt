@@ -345,6 +345,7 @@ add_executable(khy_tests
     test_tool_wheel.cpp
     test_world_buttons.cpp
     test_interactables.cpp
+    test_callout.cpp
     test_handheld_fit.cpp
     test_weapon_sounds.cpp
     test_button_prompts.cpp

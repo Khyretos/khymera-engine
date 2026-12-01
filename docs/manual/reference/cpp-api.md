@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**571 headers, 12205 public declarations, 12200 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**573 headers, 12218 public declarations, 12213 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -56,6 +56,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Buoyancy.h` | Archimedes for a box in any physics engine (khy_demo's pool floats Jolt crates with it): the box is sampled by n x n x n points, each carry… | 4 | 4 |
 | `ButtonPrompts.h` | Button prompts: the picture of the button to press, drawn with Xelu's Free Controller & Key Prompts (CC0, assets/prompts/xelu/). | 26 | 26 |
 | `Bytes.h` | bytes(text): a string's bytes as unsigned char, for loops that hash text or ask <cctype> about it. | 3 | 3 |
+| `Callout.h` | The pickup callout's layout (docs/CALLOUT.md): a dot on the middle of a thing in the world, a thin straight line from it to a small label p… | 4 | 4 |
 | `CameraCutout.h` | One call that shows the player through what is in front of the camera (TASKS 1.41: one camera for Chaos Buddies, Kreative Destruction and t… | 1 | 1 |
 | `CameraDirector.h` | Credit: see khy/CameraRig.h. | 16 | 16 |
 | `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
@@ -496,6 +497,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/AssetWarningModule.h` | A red banner along the top while khy::assetwarn has reported a missing asset (task 46c): a game that falls back to stand-in poses or blocks… | 2 | 2 |
 | `modules/AudioModule.h` | Credit: see khy/SteamAudioSpatializer.h. | 46 | 46 |
 | `modules/BigCrowdModule.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people. | 19 | 19 |
+| `modules/CalloutModule.h` | The pickup callout (docs/CALLOUT.md): a thing you can grab, use or pick up gets a dot on its middle, a thin straight line from the dot to a… | 9 | 9 |
 | `modules/CharacterCreatorModule.h` | A character creator screen (docs/HUMANS.md "The creator screen"): a MakeHuman body in the middle, tabs of sliders on the right (body type,… | 12 | 12 |
 | `modules/DebugControlModule.h` | The ImGui front-end for Application's pause/step controls and its per-module fault isolation — see Application.h for the actual mechanics;… | 1 | 1 |
 | `modules/DebugDrawModule.h` | Immediate-mode debug lines: call line()/box()/grid() from update() and they're drawn this frame (and stay while the simulation is paused). | 7 | 7 |

@@ -40,6 +40,13 @@ function button.move(id, pos) end
 ---@return integer|nil id The button in reach, or nil
 function button.near() end
 
+--- For a game that says it itself, with the pickup callout (callout.show): the line goes, pressing the button
+--- still works. Without on, only reads it.
+---@param id integer From button.add
+---@param on? boolean Show the line or not
+---@return boolean shown Whether the line shows
+function button.prompt(id, on) end
+
 --- Takes the button away; its press function is let go.
 ---@param id integer From button.add
 function button.remove(id) end

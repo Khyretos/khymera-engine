@@ -4,6 +4,7 @@
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
+#include "khy/modules/CalloutModule.h"
 #include "khy/modules/InteractionModule.h"
 #include "khy/modules/ModelModule.h"
 #if KHY_ENABLE_NET
@@ -87,6 +88,7 @@ int main(int argc, char** argv) {
 #endif
         // Walk up to an item, a car, the plane, a flower or the range's stand:
         // a white outline and "F Pick up the rifle" low in the middle (task 208).
+        app.addModule<khy::CalloutModule>();     // the pickup callout: dot, line and label beside the crosshair (docs/CALLOUT.md)
         app.addModule<khy::InteractionModule>();
         auto& showcase = app.addModule<khy_showcase::ShowcaseModule>();
 #if KHY_ENABLE_LUA

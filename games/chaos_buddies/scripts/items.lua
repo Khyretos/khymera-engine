@@ -74,6 +74,7 @@ local function addSpot(spot)
       press = function() if not spot.computer then spot.use(shared.cb.people.p1) end end }
     -- its shape for the white outline while its prompt shows (outline.lua): spot.shape() -> centre, half, yaw
     if spot.shape then
+      if callout and button.prompt then button.prompt(spot.button, false) end -- the pickup callout says it
       shared.cb.outlineShapes = shared.cb.outlineShapes or {}
       shared.cb.outlineShapes[spot.button] = spot.shape
     end
@@ -267,7 +268,7 @@ local function placePickup(team, key, where, left)
     p.body = physics.box { pos = Vec(at.x, floor + 0.13, at.z), size = Vec(0.5, 0.25, 0.5), color = Vec(0.95, 0.8, 0.2), static = true }
   end
   p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8,
-    shape = function() return itemBox(p) end, use = function(person)
+    shape = function() local c, h, y = itemBox(p); return c, h, y, it.label, "Take" end, use = function(person)
     takeAway(p)
     shared.cb.equip(person, key, p.left)
   end }
@@ -363,7 +364,7 @@ end
 -- Each team's computer opens that team's menu.
 for team, base in pairs(bases) do
   -- its outline: the desk (0.9 m) and the computer on it, about 1.8 m tall
-  local deskBox = function() return base.computer + Vec(0, 0.9, 0), Vec(0.55, 0.9, 0.35), 0 end
+  local deskBox = function() return base.computer + Vec(0, 0.9, 0), Vec(0.55, 0.9, 0.35), 0, "Computer", "Use" end
   computerSpot[team] = addSpot { team = team, computer = true, pos = base.computer + Vec(0, 0.9, 0), label = "Use computer", reach = 2.2,
     shape = deskBox,
     use = function(person) setOpen(person, not open[person.id]) end }

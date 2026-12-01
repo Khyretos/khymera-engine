@@ -34,6 +34,7 @@ public:
         std::string label;    // what pressing it does now ("Start target practice")
         std::string action = "interact"; // the input action that presses it
         bool enabled = true;
+        bool prompt = true;   // false: no "E ..." line; the game says it itself (a pickup callout)
         int callback = 0;     // the owner's handle for what it does (a Lua reference)
     };
 

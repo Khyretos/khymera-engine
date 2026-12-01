@@ -38,6 +38,17 @@ functions:
   - {name: "on", type: boolean, optional: true, doc: "On or off"}
   returns: [{name: enabled, type: boolean, doc: "Whether it is on now"}]
   errors: ["not a button this script placed"]
+- name: prompt
+  tip: Shows or hides a button's "E ..." line; the button works the same.
+  doc: |
+    For a game that says it itself, with the pickup callout (callout.show): the line goes, pressing the button
+    still works. Without on, only reads it.
+  params:
+  - {name: id, type: integer, doc: "From button.add"}
+  - {name: "on", type: boolean, optional: true, doc: "Show the line or not"}
+  returns: [{name: shown, type: boolean, doc: "Whether the line shows"}]
+  errors: ["not a button this script placed"]
+  example: if callout then button.prompt(id, false) end
 - name: label
   tip: Changes what the button's prompt says.
   doc: Say what pressing it does now ("Stop target practice").

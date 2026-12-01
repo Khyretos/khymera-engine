@@ -160,6 +160,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Gameplay and AI](../AI.md)
   - [Melee combat and crowds](../COMBAT.md)
   - [Using things (interaction)](../INTERACTION.md)
+  - [The pickup callout](../CALLOUT.md)
   - [Commands and orders](../COMMANDS.md)
   - [Big crowds](../BIG_CROWDS.md)
   - [A living town](../LIVING_TOWN.md)

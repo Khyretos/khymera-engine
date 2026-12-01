@@ -388,6 +388,13 @@ local function highlight()
   end
   local x, y
   if nail then x, y = camera.toScreen(nail.pos) end
+  -- the pickup callout (engine CalloutModule) says what it is and how to pull it; the old text beside the ring then stays off
+  local calling = false
+  if nail and x and callout and callout.show then
+    calling = callout.show("nail", { pos = nail.pos, name = F(nail, "name") or nail.kind, label = t.pullsNails == "driver" and "Unscrew" or "Pull", input = "aim" }) == true
+  elseif callout and callout.hide then
+    callout.hide("nail")
+  end
   if not x then
     if hlShown then ui.property(hlDoc, "ring", "display", "none"); ui.property(hlDoc, "name", "display", "none"); hlShown = false end
     if hlNail and hlNail.inst then models.tint(hlNail.inst, F(hlNail, "tint")) end
@@ -399,13 +406,13 @@ local function highlight()
     if nail.inst then models.tint(nail.inst, hlColor) end
     hlNail = nail
     -- Kees 2026-11-30: the nail says how to pull it (hold aim with the claw hammer)
-    ui.rml(hlDoc, "name", HL.label == false and "" or ((F(nail, "name") or nail.kind) .. ' <prompt action="aim" label="Pull"/>'))
+    ui.rml(hlDoc, "name", (HL.label == false or calling) and "" or ((F(nail, "name") or nail.kind) .. ' <prompt action="aim" label="Pull"/>'))
   end
   ui.property(hlDoc, "ring", "left", ("%.2f%%"):format(x * 100))
   ui.property(hlDoc, "ring", "top", ("%.2f%%"):format(y * 100))
   ui.property(hlDoc, "name", "left", ("%.2f%%"):format(x * 100))
   ui.property(hlDoc, "name", "top", ("%.2f%%"):format(y * 100))
-  if not hlShown then ui.property(hlDoc, "ring", "display", "block"); ui.property(hlDoc, "name", "display", HL.label == false and "none" or "block"); hlShown = true end
+  if not hlShown then ui.property(hlDoc, "ring", "display", "block"); ui.property(hlDoc, "name", "display", (HL.label == false or calling) and "none" or "block"); hlShown = true end
 end
 shared.nailHighlight = function() return hlNail end -- tests
 
