@@ -30,6 +30,8 @@
 --   SPRINT=1      the tour sprints (as Shift held) instead of walking: stairs at a sprint
 --   START=stairsdown with TOUR=1: from the top of the stone stairs down them (not on the route)
 --   PROOFCAM=feet  the proofs' camera close on the feet from the side (stairs_proof.sh KHY_PROOF_CAM=feet)
+--   CAMSMOOTH=0    the tour's shots follow the body's height at once, as before the height spring
+--   CAMTRACE=1     logs the shot's look point every frame ("walk: cam t x y z")
 --   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
 --                 is beside the vases on the wall top)
 
@@ -729,7 +731,29 @@ local function clearShot(look, at)
   end
   return at
 end
+-- The tour's shots follow the body's height on a critically damped spring (Game Programming Gems 4, 1.10, as the
+-- engine's third person camera does: CameraRig verticalSmoothing): up a flight the capsule climbs in bursts, 5-8 cm
+-- in a frame, and the shot bobbed once a step (Kees 2026-11-30: "smooth out the camera following the character").
+local CAM_HEIGHT_TIME, CAM_HEIGHT_TRAIL = 0.25, 0.6
+local function smoothHeight(y, dt)
+  if opt("camsmooth") == "0" then return y end -- CAMSMOOTH=0: the shots as before (the camera proof's old run)
+  if not cam.y or dt <= 0 then
+    cam.y, cam.ySpeed = y, 0
+    return y
+  end
+  local omega = 2 / CAM_HEIGHT_TIME
+  local x = omega * dt
+  local decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x)
+  local change = cam.y - y
+  local temp = (cam.ySpeed + omega * change) * dt
+  cam.ySpeed = (cam.ySpeed - omega * temp) * decay
+  local trail = math.max(-CAM_HEIGHT_TRAIL, math.min(CAM_HEIGHT_TRAIL, (change + temp) * decay))
+  cam.y = y + trail
+  return cam.y
+end
+
 local function directCamera(pos, dt)
+  pos = Vec(pos.x, smoothHeight(pos.y, dt), pos.z)
   if not cam.free and player.looking and player.looking() < 0.25 then
     cam.free = true
     khy.log("walk: the camera is yours (the tour's shots stop)")
@@ -789,6 +813,8 @@ local function directCamera(pos, dt)
   -- The eased camera too: never under the sand on its way (task 122b).
   if not cam.throw then cam.pos = clearShot(look, cam.pos) end
   camera.hold(cam.pos, look, { fov = 50, blend = 0 })
+  -- CAMTRACE=1: the shot's look point every frame (the camera proof measures its bob up a flight).
+  if opt("camtrace") == "1" then khy.log(string.format("walk: cam %.3f %.4f %.4f %.4f", khy.time(), look.x, look.y, look.z)) end
 end
 
 -- ------------------------------------------------------------------ every frame

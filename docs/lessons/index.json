@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 11
+   "count": 12
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 21
+   "count": 22
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 453,
+ "count": 455,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -928,6 +928,10 @@
    "animation/two-treads-a-step-only-where-two-treads-are-a-stride",
    "feel/a-moving-jump-leaves-at-once-and-falls-heavier"
   ],
+  "243": [
+   "camera/the-camera-height-rides-a-gimbal",
+   "physics/a-step-up-keeps-the-walking-speed"
+  ],
   "B14": [
    "animation/carry-in-both-hands-keeps-the-chest-square"
   ],
@@ -1727,7 +1731,7 @@
    "title": "A standing body pulls its far foot back, whatever the wish says",
    "area": "animation",
    "kind": "fix",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-30",
    "tasks": [
     "241"
@@ -1754,7 +1758,7 @@
     "animation/two-treads-a-step-only-where-two-treads-are-a-stride"
    ],
    "path": "animation/a-standing-body-pulls-its-far-foot-back.md",
-   "words": 89
+   "words": 111
   },
   {
    "id": "animation/a-standing-step-starts-where-the-foot-is",
@@ -5075,6 +5079,49 @@
    ],
    "path": "camera/overview-sets-its-draw-distance.md",
    "words": 203
+  },
+  {
+   "id": "camera/the-camera-height-rides-a-gimbal",
+   "title": "The follow camera's height rides a gimbal: steps are one smooth rise",
+   "area": "camera",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "243"
+   ],
+   "tags": [
+    "camera",
+    "follow camera",
+    "stairs",
+    "smoothing",
+    "spring",
+    "third person",
+    "tour"
+   ],
+   "what": "Kees 2026-11-30: gimbal the camera, smooth out the camera following the character on stairs. The capsule climbs a flight in bursts (a step-up is 5-8 cm in one frame), and the camera followed the height as fast as the walk, so the view bobbed once a step.",
+   "why": "The third person rig smoothed its focus with one exponential lag on all three axes (14/s: a 20 cm step shown over about 0.07 s); the walking tour's shots looked straight at the body's height.",
+   "how": "CameraRig::Settings::verticalSmoothing (0.25 s) and verticalMaxTrail (0.6 m): the height follows a critically damped spring (the closed form of Game Programming Gems 4, 1.10, as Unity's SmoothDamp), the across lag stays; never more than verticalMaxTrail behind (a fall, a jump keep the body in view). The walk demo's tour does the same in Lua (CAMSMOOTH=0 shows it as before, CAMTRACE=1 logs the look point). Test: CameraRig.HeightFollowsStepsSmoothlyWithoutOvershoot (a run up nine 20 cm steps never shows more than 5 cm in a frame, settles exactly).",
+   "purpose": "Up stairs, slopes and bumps the view glides like a gimbal-held camera while the body steps.",
+   "source": "Game Programming Gems 4, 1.10 'Critically Damped Ease-In/Ease-Out Smoothing' (Lowe), idea only; Cinemachine's per-axis damping (docs.unity3d.com), idea only",
+   "settings": [
+    {
+     "name": "CameraRig::Settings::verticalSmoothing / verticalMaxTrail",
+     "does": "Seconds the height takes to catch up (0 = with the across lag), and the most it trails."
+    }
+   ],
+   "proof": [
+    "engine/src/CameraRig.cpp",
+    "engine/include/khy/CameraRig.h",
+    "tests/test_camera_rig.cpp",
+    "demos/walk_demo/scripts/walk.lua"
+   ],
+   "related": [
+    "physics/a-step-up-keeps-the-walking-speed",
+    "camera/walk-cameras-route-round-walls"
+   ],
+   "path": "camera/the-camera-height-rides-a-gimbal.md",
+   "words": 94
   },
   {
    "id": "camera/tours-hold-on-what-they-show",
@@ -12320,6 +12367,44 @@
    ],
    "path": "physics/a-script-moved-kinematic-body-moves-its-model.md",
    "words": 109
+  },
+  {
+   "id": "physics/a-step-up-keeps-the-walking-speed",
+   "title": "A step up keeps the walking speed across the step's edge",
+   "area": "physics",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "243"
+   ],
+   "tags": [
+    "stairs",
+    "character",
+    "capsule",
+    "step-up",
+    "speed",
+    "jolt",
+    "stairs-proof"
+   ],
+   "what": "Kees: running up stairs should look smoother and faster. Traced: up a flight the capsule's speed swung 0.6 to 2.75 m/s once a step (1.24 m/s average against a 1.76 m/s limit): a stall and a surge on every tread.",
+   "why": "Two causes. (1) Jolt's stair walk steps the capsule up only until its round bottom sits on the step's edge; the rest of the climb is the bottom riding that edge like a slope, and the controller slides the flat walk along it, losing the part that points into it (half the speed for 12 frames). (2) Locomotion's wall rule (a run into a wall builds no speed) read that stall as a wall and held the asked speed to the measured one, so it climbed back at the acceleration rate.",
+   "how": "RigidWorld::CharacterDesc::constantFloorSpeed (on by default, like Godot's CharacterBody3D floor_constant_speed): on the ground the walk gets the lift that keeps its speed across, from the ground and every walkable contact low on the capsule it walks into (a step's edge), never more than the walk itself; the lift is taken out of the velocity after the move and a body it carried off the ground is put back on it (StickToFloor), so it never hops a tread. Locomotion skips the wall rule for 0.15 s after the feet went up on the ground. Since the capsule now really runs at the stair gait's limit, StairGait::Settings::upPaceShare 0.85 holds the pace up a flight under the top cadence (at 1.0 the feet fell behind, hips 0.29 of standing) but never under a walk (upPaceFloor 1.2 m/s: MotionSuite's steep flight at 1 m/s kept only 91% at the share alone), and PlayerBody never wants the drawn body above the capsule while climbing (the hard stop there jerked the pelvis). Final stairs proof (640x360): walk up 4.3 to 3.6 s, run up 3.6 to 3.3 s, squat frames 33 to 5 (0 in the run ups), pelvis jumps 33 to 45. KHY_NO_FLOOR_SPEED=1 runs the old walk from the same build.",
+   "purpose": "Up stairs and slopes the body keeps the pace the player asks for, so a run up a flight is one steady motion.",
+   "source": "stairs proof 2026-12-01 (tools/anim_weight/stairs_proof.sh, KHY_STAIR_TRACE=1: cap, v, cmd per frame); Godot CharacterBody3D floor_constant_speed (docs.godotengine.org, idea only)",
+   "proof": [
+    "engine/src/backends/jolt/JoltWorld.cpp",
+    "engine/src/Locomotion.cpp",
+    "engine/include/khy/RigidWorld.h",
+    "engine/include/khy/StairGait.h",
+    "games/template/animation/PlayerBody.cpp"
+   ],
+   "related": [
+    "animation/steep-stairs-step-one-tread-at-a-time",
+    "animation/a-standing-body-pulls-its-far-foot-back"
+   ],
+   "path": "physics/a-step-up-keeps-the-walking-speed.md",
+   "words": 165
   },
   {
    "id": "physics/add-up-in-the-same-order",

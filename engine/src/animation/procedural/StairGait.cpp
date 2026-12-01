@@ -214,7 +214,11 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // (and two only where two treads are no longer than maxTwoTreads: the walk_demo's 0.4 m treads two at a time at a run were
     // 0.8 m lunges, the foot landing 0.8 m ahead of the standing one, the hips down to half of standing, the stairs proof 2026-11-30)
     const int most = 2.0f * depth > m_s.maxTwoTreads ? 1 : treadsUp(std::abs(m_treads[static_cast<size_t>(nextTread)].y - m_treads[static_cast<size_t>(frontTread)].y));
-    m_speedLimit = m_down ? depth * m_s.maxCadenceDown : most == 1 ? depth * m_s.maxCadenceSingle : 2.0f * depth * m_s.maxCadence; // (past it: a jump or a vault, not a step)
+    if (m_down) m_speedLimit = depth * m_s.maxCadenceDown; // (past it: a jump or a vault, not a step)
+    else {
+        const float full = most == 1 ? depth * m_s.maxCadenceSingle : 2.0f * depth * m_s.maxCadence;
+        m_speedLimit = std::max(full * m_s.upPaceShare, std::min(full, m_s.upPaceFloor));
+    }
     // Up, the step is timed for the pace the body will keep on the flight, not the run it comes in with: the controller holds
     // the body to speedLimit (2026-11-29, a sprint onto the starter's stairs: the first foot landed timed for 3.9 m/s, the body
     // then slowed to the flight's 1.3 and sat back 45 cm behind that foot, hips low, a squat on the first tread).

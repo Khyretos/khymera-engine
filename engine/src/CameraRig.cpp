@@ -80,8 +80,28 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
     if (!m_hasLagged || settings.positionLag <= 0.0f) {
         m_lagged = focus;
         m_hasLagged = true;
+        m_heightSpeed = 0.0f;
     } else {
+        const float y = m_lagged.y;
         m_lagged += (focus - m_lagged) * (1.0f - std::exp(-settings.positionLag * dt));
+        if (settings.verticalSmoothing > 0.0f) {
+            // Critically damped spring on the height (the closed form of Game Programming Gems 4,
+            // 1.10 "Critically Damped Ease-In/Ease-Out Smoothing", the same as Unity's SmoothDamp):
+            // frame-rate independent, it settles in about verticalSmoothing without overshooting.
+            const float omega = 2.0f / settings.verticalSmoothing;
+            const float x = omega * dt;
+            const float decay = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+            const float change = y - focus.y;
+            const float temp = (m_heightSpeed + omega * change) * dt;
+            m_heightSpeed = (m_heightSpeed - omega * temp) * decay;
+            float trail = (change + temp) * decay;
+            const float most = std::max(0.0f, settings.verticalMaxTrail);
+            if (std::abs(trail) > most) {
+                trail = std::copysign(most, trail);
+                m_heightSpeed = dt > 0.0f ? (focus.y + trail - y) / dt : 0.0f;
+            }
+            m_lagged.y = focus.y + trail;
+        }
     }
     const glm::vec3 dir = viewDirection();
     if (m_normalNear >= 0.0f && (mode != Mode::FirstPerson || !eyePoint)) {

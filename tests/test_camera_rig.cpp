@@ -382,3 +382,35 @@ TEST(CameraRig, SeeThroughHandsOnItsLayersOnlyWhileOn) {
     khy::showThroughWalls(lighting, 0, rig);
     EXPECT_EQ(lighting.seeThroughLayers, 0u) << "first person: none";
 }
+
+// Kees 2026-11-30 (stairs): the capsule climbs a flight in bursts; the third person camera's height follows a
+// critically damped spring, so a step-up is one smooth rise (no jump, no overshoot) and a long fall stays in view.
+TEST(CameraRig, HeightFollowsStepsSmoothlyWithoutOvershoot) {
+    khy::CameraRig rig;
+    rig.settings.shoulderOffset = 0.0f;
+    rig.pitch = 0.0f;
+    khy::Camera cam;
+    const float dt = 1.0f / 60.0f;
+    rig.update(dt, glm::vec3(0.0f), nothing, cam);
+    const float start = cam.position.y;
+    // Nine 20 cm step-ups, one every 15 frames (a run up a flight at 1.6 m/s).
+    float lastRise = 0.0f, biggestFrame = 0.0f, biggestChange = 0.0f, last = start, lastStep = 0.0f;
+    for (int f = 1; f <= 135; ++f) {
+        const float feet = 0.2f * static_cast<float>(f / 15);
+        rig.update(dt, glm::vec3(0.0f, feet, 0.0f), nothing, cam);
+        const float rise = cam.position.y - last;
+        biggestFrame = std::max(biggestFrame, rise);
+        if (f > 1) biggestChange = std::max(biggestChange, std::abs(rise - lastStep));
+        EXPECT_GE(rise, -1e-5f) << "frame " << f; // never goes back down on the way up
+        lastStep = rise;
+        last = cam.position.y;
+        lastRise = feet;
+    }
+    EXPECT_LT(biggestFrame, 0.05f);   // a 20 cm step never shows as more than 5 cm in a frame
+    EXPECT_LT(biggestChange, 0.03f);  // and its speed changes gently (no jerk)
+    for (int f = 0; f < 120; ++f) rig.update(dt, glm::vec3(0.0f, lastRise, 0.0f), nothing, cam);
+    EXPECT_NEAR(cam.position.y - start, lastRise, 1e-3f); // settles exactly, no overshoot left
+    // A 6 m drop in one frame: the camera trails at most verticalMaxTrail.
+    rig.update(dt, glm::vec3(0.0f, lastRise - 6.0f, 0.0f), nothing, cam);
+    EXPECT_LE(cam.position.y - start - (lastRise - 6.0f), rig.settings.verticalMaxTrail + 1e-4f);
+}

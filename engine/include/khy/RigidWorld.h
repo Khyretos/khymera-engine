@@ -221,6 +221,10 @@ public:
         // Loose bodies up to this mass (kg) the legs walk into are kicked along the walk (rubble that
         // reacts to the feet); heavier ones are stepped onto or climbed. 0: never kicked.
         float kickMass = 25.0f;
+        // Walking up a slope (or the round bottom riding a step's edge) keeps the walking speed across
+        // the ground instead of losing the part the slope turns upward, like Godot's floor_constant_speed.
+        // Without it a run up stairs stalls to half speed after every step and surges on the tread.
+        bool constantFloorSpeed = true;
         glm::vec3 position{0.0f};            // feet
         // Task 181b: solid to the other characters that say so too (players in co-op: two
         // bodies never pass through each other, and one that starts inside another is pushed

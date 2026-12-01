@@ -1755,6 +1755,10 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         const bool descending = !climbing && m_weight.stairBody && m_ik.onStairs() && m_ik.stairGait().goingDown() &&
                                 m_ik.stairGait().weight() > 0.5f && m_ik.leadFloor(lead) && std::abs(lead - feet.y) < kStepLag;
         if (climbing || descending) target = lead;
+        // Climbing, never wanted above the capsule (it is where the body is): since the capsule rides each step's edge up
+        // at the walk's speed (RigidWorld constantFloorSpeed) the lead foot's tread is often above it for a few frames,
+        // and the hard stop at the capsule below then jerked the pelvis +-90 m/s^2 (the stairs proof, 2026-12-01).
+        if (climbing) target = std::min(target, feet.y);
         if (m_weight.stairBody && dt > 0.0f && (m_ik.onStairs() || std::abs(m_drawnYVel) > 1e-3f)) {
             constexpr float kRiseHalfLife = 0.09f; // s
             const float y = 2.0f * 0.69314718f / kRiseHalfLife;
@@ -1964,6 +1968,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                 static const int pelvisBone = boneNamed(m_rig, "pelvis");
                 std::string line = fmt::format("stair trace: f {} cap {:.4f} drawn {:.4f} z {:.4f} v {:.2f} sw {:.2f}", m_pops.frames(), feet.y,
                                                toWorld[3].y, feet.z, loco.groundSpeed(), m_ik.stairGait().weight());
+                line += fmt::format(" lim {:.2f} lag {} cmd {:.2f} st {}", stairSpeedLimit(), m_ik.stairGait().lagging() ? 1 : 0, loco.commandedSpeed(), int(loco.state()));
                 if (pelvisBone >= 0) line += fmt::format(" pelvis {:.4f}", glm::vec3(toWorld * drawn[static_cast<size_t>(pelvisBone)][3]).y);
                 {
                     const khy::StairGait& sg = m_ik.stairGait();

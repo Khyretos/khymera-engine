@@ -457,6 +457,7 @@ private:
     glm::vec3 m_moveDir{0.0f, 0.0f, -1.0f}; // direction of travel (unit, horizontal)
     float m_speed = 0.0f;                   // commanded ground speed
     float m_measuredSpeed = 0.0f;
+    float m_climbedFor = 0.0f; // seconds since the feet last went up on the ground (a step, a slope): not a wall
     glm::vec3 m_lastFeet{0.0f};
     double m_lastSimTime = 0.0;
     bool m_haveLastFeet = false;
