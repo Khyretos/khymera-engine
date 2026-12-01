@@ -317,6 +317,49 @@ TEST(Projects, APackageFindsItsBundledGamesNextToThePrograms) {
     fs::remove_all(out, ec);
 }
 
+// The assistant's tools are found from where the editor is, with no KHY_REPO (Kees's PC 2026-12-01: an installed editor
+// said "the engine's tools were not found next to this program"): an install whose games/ moved, a download with its
+// install/ payload, and the game's folder as a last way in.
+TEST(Projects, TheAssistantsToolsAreFoundFromTheEditorsOwnFolder) {
+    const auto unique = [](const char* what) {
+        return fs::temp_directory_path() / (std::string(what) + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    };
+    const char* had = std::getenv("KHY_REPO");
+    const std::string keep = had ? had : "";
+#ifdef _WIN32
+    _putenv_s("KHY_REPO", "");
+#else
+    unsetenv("KHY_REPO");
+#endif
+    // An install: tools/ beside bin/, no games/ (a person moved them), so it is no "repo".
+    const fs::path install = unique("khy_inst_");
+    fs::create_directories(install / "bin" / "editor");
+    write(install / "tools" / "agent" / "khy_assistant.py", "# tool");
+    EXPECT_EQ(projects::findAgentTools(install / "bin" / "editor", {}), install);
+    // A download: editor/ and the payload in install/.
+    const fs::path pkg = unique("khy_dl_");
+    fs::create_directories(pkg / "editor");
+    write(pkg / "install" / "tools" / "agent" / "khy_assistant.py", "# tool");
+    EXPECT_EQ(projects::findAgentTools(pkg / "editor", {}), pkg / "install");
+    // An editor copied on its own: not found from it, but from the game's folder inside an install.
+    const fs::path alone = unique("khy_alone_");
+    fs::create_directories(alone / "editor");
+    std::vector<fs::path> looked;
+    EXPECT_TRUE(projects::findAgentTools(alone / "editor", {}, &looked).empty());
+    EXPECT_FALSE(looked.empty()) << "it says where it looked";
+    fs::create_directories(install / "games" / "mine");
+    EXPECT_EQ(projects::findAgentTools(alone / "editor", install / "games" / "mine"), install);
+    std::error_code ec;
+    for (const fs::path& d : { install, pkg, alone }) fs::remove_all(d, ec);
+    if (had) {
+#ifdef _WIN32
+        _putenv_s("KHY_REPO", keep.c_str());
+#else
+        setenv("KHY_REPO", keep.c_str(), 1);
+#endif
+    }
+}
+
 TEST(Projects, RecentProjectsNewestFirst) {
     TempRepo repo;
     const fs::path file = repo.root / "prefs" / "recent.json";

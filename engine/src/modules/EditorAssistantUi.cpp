@@ -92,6 +92,8 @@ struct AssistantState {
     std::vector<Line> lines;
     std::unique_ptr<platform::Process> process;
     std::string pending;
+    bool turnSaid = false;  // this turn has shown a reply, an error or a question (G224: a turn that ended silently says so)
+    std::string rawTail;    // the end of what the helper printed that was not an event (a Python error's traceback)
     std::unique_ptr<Recording> mic;
     bool scrollDown = false;
     bool envSaid = false;
@@ -216,14 +218,18 @@ void loadHistory(AssistantState& s) {
 
 void setUp(AssistantState& s, Application* app) {
     s.listed = true;
-    s.repo = projects::findRepo(programsRoot());
     s.project = currentProjectFolder();
     if (s.project.empty() && app)
         if (auto* scripts = app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) s.project = fs::path(scripts->gameFolder()).parent_path();
-    if (s.repo.empty() && !s.project.empty()) s.repo = projects::findRepo(s.project); // the build folder elsewhere: from the game's folder
+    // The assistant's tools: the source folder's, an install's or a download's own (its install/ payload), found from
+    // where the editor is (Kees's PC 2026-12-01: an installed editor said they were missing and asked for KHY_REPO).
+    std::vector<fs::path> looked;
+    s.repo = projects::findAgentTools(programsRoot(), s.project, &looked);
     if (s.repo.empty()) {
-        s.setupError = "The engine's tools were not found next to this program (KHY_REPO names the engine folder): the assistant runs "
-                       "tools/agent/khy_assistant.py.";
+        std::string where;
+        for (size_t i = 0; i < looked.size() && i < 3; ++i) where += (i ? ", " : "") + looked[i].string();
+        s.setupError = "The assistant's tools (tools/agent/khy_assistant.py) are not in this editor's folder or the ones above it (" + where +
+                       "...). Install Khymera Engine again, or keep the download's install/ folder next to its editor/ folder.";
         return;
     }
     std::vector<std::string> args = { "--models" };
@@ -289,82 +295,118 @@ bool setUpDone(AssistantState& s) {
     return true;
 }
 
-void readEvents(AssistantState& s) {
-    if (!s.process) return;
+// One line the helper printed: an event (JSON) or, when not, text kept for the end of the turn.
+void handleLine(AssistantState& s, const std::string& line) {
+    const nlohmann::json j = line.empty() || line.front() != '{' ? nlohmann::json() : nlohmann::json::parse(line, nullptr, false);
+    if (!j.is_object()) { // not an event: Python's own error text, kept to show if the turn ends without a word
+        if (!line.empty()) {
+            s.rawTail += line + "\n";
+            if (s.rawTail.size() > 1200) s.rawTail.erase(0, s.rawTail.size() - 1200);
+            log::get("Editor")->info("assistant: {}", line);
+        }
+        return;
+    }
+    const std::string type = j.value("type", std::string());
+    if (type == "heard" && s.dictating) { // what you said goes in the box, after what is typed there: Enter sends it
+        const std::string heard = j.value("text", std::string());
+        if (!s.input.empty() && !heard.empty() && !std::isspace(static_cast<unsigned char>(s.input.back()))) s.input += ' ';
+        s.input += heard;
+        s.focusInput = true;
+    } else if (type == "heard") s.lines.push_back({ Line::Kind::Heard, j.value("text", std::string()), {} });
+    else if (type == "delta" || type == "progress") { // words as they arrive: they grow the last line of their kind
+        const Line::Kind kind = type == "delta" ? Line::Kind::Reply : Line::Kind::Progress;
+        if (s.lines.empty() || !s.lines.back().streaming || s.lines.back().kind != kind) {
+            s.lines.push_back({ kind, {}, {} });
+            s.lines.back().streaming = true;
+        }
+        s.lines.back().text += j.value("text", std::string());
+    } else if (type == "cost") {
+        s.cost = j.value("usd", 0.0f);
+        s.steps = j.value("steps", 0);
+        s.context = j.value("context", 0);
+        s.window = j.value("window", 0);
+        s.spentTokens = j.value("spentTokens", s.spentTokens);
+        s.spentUsd = j.value("spentUsd", s.spentUsd);
+    } else if (type == "reply") {
+        const std::string text = j.value("text", std::string());
+        if (!s.lines.empty() && s.lines.back().streaming && s.lines.back().kind == Line::Kind::Reply) { // the same words, whole
+            s.lines.back().text = text;
+            s.lines.back().streaming = false;
+        } else {
+            s.lines.push_back({ Line::Kind::Reply, text, {} });
+        }
+    }
+    else if (type == "error") s.lines.push_back({ Line::Kind::Error, j.value("text", std::string()), {} });
+    else if (type == "unanswered") {
+        if (s.askId == j.value("id", 0)) s.askId = 0;
+        const char* meant = s.askPicture ? " minutes. It was not taken as a no; answer in your next message: " : " minutes, so it counted as no: ";
+        s.lines.push_back({ Line::Kind::Error, "No answer in " + std::to_string(j.value("minutes", 10)) + meant + s.askText, {} });
+    }
+    else if (type == "ask" || type == "picture" || type == "restart") {
+        s.askId = j.value("id", 0);
+        s.askText = j.value("text", std::string());
+        s.askRestart = type == "restart";
+        if (s.askRestart) s.askText = "Restart the editor now? " + s.askText;
+        s.askPicture = type == "picture";
+        s.chime = true; // it waits for you
+        if (s.askPicture) {
+            s.why[0] = '\0';
+            s.lines.push_back({ Line::Kind::Picture, j.value("path", std::string()), s.askText });
+        }
+    }
+    else if (type == "tool") {
+        std::string args;
+        if (j.contains("args") && j["args"].is_object())
+            for (const auto& [k, v] : j["args"].items()) args += (args.empty() ? "" : ", ") + k + "=" + (v.is_string() ? v.get<std::string>() : v.dump());
+        if (args.size() > 160) args = args.substr(0, 157) + "...";
+        const std::string tool = j.value("name", std::string());
+        if (tool == "point" && j.contains("args") && j["args"].is_object())
+            args = j["args"].value("control", std::string()) + kPointSplit + j["args"].value("note", std::string());
+        s.lines.push_back({ Line::Kind::Tool, tool, args });
+    } else if (type == "result" && j.value("name", std::string()) != "show") { // the picture and your answer say it
+        s.lines.push_back({ Line::Kind::Result, j.value("name", std::string()), j.value("text", std::string()), j.value("ok", true) });
+    }
+    if (type == "reply" || type == "error" || type == "unanswered" || type == "ask" || type == "picture" || type == "restart" || type == "heard")
+        s.turnSaid = true;
+    s.scrollDown = true;
+}
+
+// Everything printed so far, line by line; `all` takes a last line with no newline too (the helper has ended).
+void readAll(AssistantState& s, bool all) {
     char buf[4096];
     for (size_t n; (n = s.process->readOutput(buf, sizeof buf)) > 0;) {
         s.pending.append(buf, n);
         for (size_t nl; (nl = s.pending.find('\n')) != std::string::npos;) {
             const std::string line = s.pending.substr(0, nl);
             s.pending.erase(0, nl + 1);
-            const nlohmann::json j = line.empty() || line.front() != '{' ? nlohmann::json() : nlohmann::json::parse(line, nullptr, false);
-            if (!j.is_object()) continue;
-            const std::string type = j.value("type", std::string());
-            if (type == "heard" && s.dictating) { // what you said goes in the box, after what is typed there: Enter sends it
-                const std::string heard = j.value("text", std::string());
-                if (!s.input.empty() && !heard.empty() && !std::isspace(static_cast<unsigned char>(s.input.back()))) s.input += ' ';
-                s.input += heard;
-                s.focusInput = true;
-            } else if (type == "heard") s.lines.push_back({ Line::Kind::Heard, j.value("text", std::string()), {} });
-            else if (type == "delta" || type == "progress") { // words as they arrive: they grow the last line of their kind
-                const Line::Kind kind = type == "delta" ? Line::Kind::Reply : Line::Kind::Progress;
-                if (s.lines.empty() || !s.lines.back().streaming || s.lines.back().kind != kind) {
-                    s.lines.push_back({ kind, {}, {} });
-                    s.lines.back().streaming = true;
-                }
-                s.lines.back().text += j.value("text", std::string());
-            } else if (type == "cost") {
-                s.cost = j.value("usd", 0.0f);
-                s.steps = j.value("steps", 0);
-                s.context = j.value("context", 0);
-                s.window = j.value("window", 0);
-                s.spentTokens = j.value("spentTokens", s.spentTokens);
-                s.spentUsd = j.value("spentUsd", s.spentUsd);
-            } else if (type == "reply") {
-                const std::string text = j.value("text", std::string());
-                if (!s.lines.empty() && s.lines.back().streaming && s.lines.back().kind == Line::Kind::Reply) { // the same words, whole
-                    s.lines.back().text = text;
-                    s.lines.back().streaming = false;
-                } else {
-                    s.lines.push_back({ Line::Kind::Reply, text, {} });
-                }
-            }
-            else if (type == "error") s.lines.push_back({ Line::Kind::Error, j.value("text", std::string()), {} });
-            else if (type == "unanswered") {
-                if (s.askId == j.value("id", 0)) s.askId = 0;
-                const char* meant = s.askPicture ? " minutes. It was not taken as a no; answer in your next message: " : " minutes, so it counted as no: ";
-                s.lines.push_back({ Line::Kind::Error, "No answer in " + std::to_string(j.value("minutes", 10)) + meant + s.askText, {} });
-            }
-            else if (type == "ask" || type == "picture" || type == "restart") {
-                s.askId = j.value("id", 0);
-                s.askText = j.value("text", std::string());
-                s.askRestart = type == "restart";
-                if (s.askRestart) s.askText = "Restart the editor now? " + s.askText;
-                s.askPicture = type == "picture";
-                s.chime = true; // it waits for you
-                if (s.askPicture) {
-                    s.why[0] = '\0';
-                    s.lines.push_back({ Line::Kind::Picture, j.value("path", std::string()), s.askText });
-                }
-            }
-            else if (type == "tool") {
-                std::string args;
-                if (j.contains("args") && j["args"].is_object())
-                    for (const auto& [k, v] : j["args"].items()) args += (args.empty() ? "" : ", ") + k + "=" + (v.is_string() ? v.get<std::string>() : v.dump());
-                if (args.size() > 160) args = args.substr(0, 157) + "...";
-                const std::string tool = j.value("name", std::string());
-                if (tool == "point" && j.contains("args") && j["args"].is_object())
-                    args = j["args"].value("control", std::string()) + kPointSplit + j["args"].value("note", std::string());
-                s.lines.push_back({ Line::Kind::Tool, tool, args });
-            } else if (type == "result" && j.value("name", std::string()) != "show") { // the picture and your answer say it
-                s.lines.push_back({ Line::Kind::Result, j.value("name", std::string()), j.value("text", std::string()), j.value("ok", true) });
-            }
-            s.scrollDown = true;
+            handleLine(s, line);
         }
     }
+    if (all && !s.pending.empty()) {
+        const std::string line = s.pending;
+        s.pending.clear();
+        handleLine(s, line);
+    }
+}
+
+void readEvents(AssistantState& s) {
+    if (!s.process) return;
+    readAll(s, false);
     int code = 0;
     if (s.process->finished(&code)) {
+        // What it printed just before it ended is still in the pipe (G224, Kees's PC: the panel went green and the reply
+        // never showed): read it all before letting go of the program.
+        readAll(s, true);
         s.process.reset();
+        if (!s.turnSaid && !s.dictating) {
+            std::string why = "The assistant ended without an answer";
+            why += code != 0 ? " (it stopped with error " + std::to_string(code) + ")." : ".";
+            const size_t at = s.rawTail.find_last_not_of("\n");
+            if (at != std::string::npos) why += " It said:\n" + s.rawTail.substr(0, at + 1);
+            else why += " Try again, or press Test connection to check the model.";
+            s.lines.push_back({ Line::Kind::Error, why, {} });
+            s.scrollDown = true;
+        }
         s.restartNow = s.restartAfter && code == 0; // the chat is saved: the helper has ended
         if (s.restartAfter && code != 0) s.lines.push_back({ Line::Kind::Error, "The editor was not restarted: the task ended with an error.", {} });
         s.restartAfter = false;
@@ -464,6 +506,8 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     if (!m_prefs.assistantOff.empty()) args.insert(args.end(), { "--off", m_prefs.assistantOff });
     s.cost = 0.0f;
     s.steps = 0;
+    s.turnSaid = false;
+    s.rawTail.clear();
     if (s.alone && s.editorPort != 0) args.insert(args.end(), { "--live", std::to_string(s.editorPort) });
     else if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr; live && live->port() != 0)
         args.insert(args.end(), { "--live", std::to_string(live->port()) });

@@ -102,6 +102,28 @@ fs::path findRepo(const fs::path& from) {
     return {};
 }
 
+fs::path findAgentTools(const fs::path& programs, const fs::path& project, std::vector<fs::path>* looked) {
+    std::error_code ec;
+    const auto has = [&](const fs::path& d) {
+        if (d.empty()) return false;
+        if (looked) looked->push_back(d);
+        return fs::is_regular_file(d / "tools" / "agent" / "khy_assistant.py", ec);
+    };
+    if (const char* r = std::getenv("KHY_REPO"); r && *r && has(fs::path(r))) return fs::path(r);
+    if (const fs::path repo = findRepo(programs); has(repo)) return repo;
+    for (const fs::path& from : { programs, project }) {
+        if (from.empty()) continue;
+        const fs::path given = fs::absolute(from, ec).lexically_normal();
+        for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
+            for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+                if (has(d)) return d;
+                if (has(d / "install")) return d / "install";
+                if (d == d.root_path()) break;
+            }
+    }
+    return {};
+}
+
 std::string targetOf(const std::string& text) {
     static const std::regex add(R"(^\s*khy_add_game\(\s*([A-Za-z0-9_]+|\$\{GAME_NAME\}))", std::regex::multiline);
     static const std::regex name(R"(set\(\s*GAME_NAME\s+([A-Za-z0-9_]+)\s*\))");
