@@ -157,9 +157,11 @@ void SandboxModule::init(khy::Application& app) {
     }
     m_blockAssets.assign(m_blocks.size(), {});
     initGraphs(); // before a level loads: levels carry graphs
+    bool startWalking = false;
     if (const char* mode = std::getenv("KHY_SANDBOX_MODE")) {
         if (std::strcmp(mode, "build") == 0) m_mode = Mode::Build;
-        else if (std::strcmp(mode, "play") != 0) khy::log::get(name())->warn("KHY_SANDBOX_MODE='{}' is not 'play' or 'build'; starting in play", mode);
+        else if (std::strcmp(mode, "walk") == 0) startWalking = true; // play, as a person (checks of the walk without the title menu)
+        else if (std::strcmp(mode, "play") != 0) khy::log::get(name())->warn("KHY_SANDBOX_MODE='{}' is not 'play', 'walk' or 'build'; starting in play", mode);
     }
     if (const char* replay = std::getenv("KHY_SANDBOX_REPLAY"); replay && *replay) loadReplay(replay);
     const char* base = khy::runtimeBasePath();
@@ -193,6 +195,7 @@ void SandboxModule::init(khy::Application& app) {
     // round-trip check in tests/sandbox_roundtrip.sh).
     if (const char* save = std::getenv("KHY_SANDBOX_SAVE")) saveLayout(save);
     openLookFromEnv();
+    if (startWalking) setView(View::Walk);
     if (auto* ui = app.getModule<khy::UiModule>(); ui && ui->running()) {
         m_palette.attach(*ui);
         m_palette.onPress = [this](const std::string& id) {

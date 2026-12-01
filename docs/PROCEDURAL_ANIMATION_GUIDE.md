@@ -43,7 +43,7 @@ game gets it. Not part of the starter player yet: falling over and getting up, w
 | Jump wind-up and landing (task 241) | the game's `PlayerBody.cpp` and `khy::Locomotion` | The principles to follow (from GMB Fitness, gmb.io/jump): the jump-principles note in the project files |
 | Getting up after a ragdoll | `engine/include/khy/PoweredRagdoll.h` | `getUpLean`, `getUpStagger`, `getUpBaseWait` |
 | Holding things, a hand on a grip | `HeldArm.cpp`, `khy/TwoHandBody.h` | In the editor: the grab point's **Finger room** (see section 3) |
-| Sledgehammer swing (Kreative Destruction) | `games/kreative_destruction/animation/PlayerBody.cpp` | The swing's settings in that file |
+| Sledgehammer swing (Kreative Destruction) | `games/template/animation/PlayerBody.cpp` (the shared player, khy_player) | The swing's settings in that file |
 | Ducking and crouching under a low gap (G120, work in progress) | `engine/src/animation/procedural/LowGap.cpp` | `LowGapSettings` (`khy/LowGap.h`): the ray heights, `standRoom`, `duckRoom`, `crouchRoom` |
 | Crawling on hands and knees | `games/<game>/animation/PlayerCrawl.cpp` | `Crawl::Settings`: `stride`, `stance`, `minHipHeight` |
 

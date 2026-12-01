@@ -2,9 +2,13 @@
 
 #include <algorithm>
 
+#include <filesystem>
+#include <functional>
+
 #include "khy/AnimPlayer.h"
 #include "khy/CharacterIk.h"
 #include "khy/Equipment.h"
+#include "khy/Interactions.h"
 #include "khy/LiveWatch.h"
 #include "khy/Locomotion.h"
 #include "khy/Mantle.h"
@@ -13,19 +17,27 @@
 #include "khy/PosePops.h"
 #include "khy/ProceduralAnim.h"
 #include "khy/RigidWorld.h"
+#include "khy/TwoHandBody.h"
+#include "khy/TwoHandTool.h"
 #include "khy/modules/ModelModule.h"
 
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
+#include "khy/PoseCheck.h"
+#include "khy/TwoHandBody.h"
+#include "khy/TwoHandTool.h"
 
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace starter {
+
+// The two-handed tool's swing, holds and pose check are the engine's (shared with every game, 2026-11-25).
+using khy::PoseCheck;
+using khy::TwoHandSwing;
 
 // The player's body: Quaternius' CC0 mannequin (assets/animations/
 // UAL1_Standard.fbx, it ships with the engine) played by khy::AnimPlayer
@@ -79,10 +91,29 @@ public:
     // `from` (world): where the hand has it now (picked up off the ground,
     // task 122): the arm starts there instead of at the side. `low`: carried
     // low at the side with the arm hanging (a lantern), not held up.
+    // Chaos Buddies' crate: a cube `half` m each way round `centre` (world), turned with the body's flat `facing`, in both
+    // arms (the carry below: hands on its sides, fingers round it). nullopt lets go.
+    void carryBox(const std::optional<glm::vec3>& centre, float half, const glm::vec3& facing, float kg = 8.0f) {
+        if (!centre) {
+            carryBox(std::optional<glm::mat4>{});
+            return;
+        }
+        const glm::vec3 flat(facing.x, 0.0f, facing.z);
+        const glm::vec3 f = glm::length(flat) > 1e-4f ? glm::normalize(flat) : glm::vec3(0.0f, 0.0f, 1.0f);
+        glm::mat4 box(1.0f);
+        box[0] = glm::vec4(f.z, 0.0f, -f.x, 0.0f); // its x: the body's left
+        box[2] = glm::vec4(f, 0.0f);
+        box[3] = glm::vec4(*centre, 1.0f);
+        carryBox(box, glm::vec3(half), kg);
+    }
     void hold(khy::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f,
-              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt,
+              const khy::interact::Entry* interaction = nullptr);
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
+    // Where the held thing's editor settings ("still", "hold_pose") are read again while it is held, so saving them in
+    // the editor shows at once (khy::HoldInHand::follow).
+    void followInteraction(std::function<const khy::interact::Entry*()> source);
     void holdHand(int side);
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg.
@@ -98,6 +129,13 @@ public:
     // pose history, the verifier's last position) whatever the distance. Before, only a jump over 0.75 m did: a teleport to the same
     // spot, or a short one, carried the last scenario's stance into the next (KD B21).
     void noteTeleport() { m_teleported = true; }
+    // A game's own animations folder, looked in first for UAL2.fbx (a game that keeps its paid clips outside git). Set
+    // before load(); empty (the default) uses the engine's folders only.
+    static void setOwnAnimations(std::filesystem::path dir) { ownAnimationsDir() = std::move(dir); }
+    static std::filesystem::path& ownAnimationsDir() {
+        static std::filesystem::path dir;
+        return dir;
+    }
     int motionResets() const { return m_resets; } // how many times update() forgot its motion state (a teleport or a jump over 0.75 m)
     bool verifyingMotion() const { return m_verify != nullptr; }
     std::string motionReport(bool json = false) const;
@@ -108,6 +146,101 @@ public:
     // places it: combat's strike-surface aim (the edge leads the swing) and its keep-out (the blade
     // stays out of the body it hits). Identity = as the hand holds it. Lua: player.holdAdjust.
     void setHeldAdjust(const glm::mat4& itemSpace) { m_heldAdjust = itemSpace; }
+    // Kees 2026-11-29 (the crowbar wedged in a joint, the hands socketed on it; the claw on a nail): the held tool held
+    // still at a world transform, eased in over `seconds`, the hand(s) on its grip(s); nullopt lets it go back to the
+    // hold, eased out the same way. One-handed too (poseHeld).
+    // One-handed, the body bows forward (and the knees bend) when the hand's grip is over `reach` m from the shoulder,
+    // at most `maxBow` degrees (leaning in to a nail low on a wall).
+    // `pivot` (world): the point the tool is pinned by (the claw on the nail); one-handed, the tool turns about it as
+    // far as the wrist needs (at most 45 degrees), so the hand's turn on the grip is one the wrist reaches.
+    // `reverse` (Kees 2026-11-29: "using the back of the hammer you hold it in reverse ... the grip rotates 180 degrees"):
+    // one-handed, the hand turns 180 degrees round the handle as the tool goes to the pin, and back as it lets go.
+    void pinItem(const std::optional<glm::mat4>& world, float seconds, float reach = 0.5f, float maxBow = 40.0f,
+                 const glm::vec3& pivot = glm::vec3(0.0f), bool reverse = false) {
+        if (world) m_pinReverse = reverse;
+        m_pinReach = reach;
+        m_pinMaxBow = maxBow;
+        if (world && !m_pinOn && m_pinWeight <= 0.0f) m_pinFix = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        if (world) m_pinPivot = pivot;
+        if (world) m_itemPin = *world;
+        m_pinOn = world.has_value();
+        m_pinRate = seconds > 1e-3f ? 1.0f / seconds : 1000.0f;
+    }
+    bool itemPinned() const { return m_pinOn && m_pinWeight >= 1.0f; }
+    // Kreative Destruction D-43: a long tool in both hands (a sledgehammer). After hold():
+    // `support` is the lower hand's grip frame in the model (the end of the handle), the
+    // held hand's grip is the upper one; `face` (model space, across the handle) the way
+    // the head's striking face looks. Carried across the body, swung with swingTwoHands().
+    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f, float faceOffset = 0.0f);
+    bool twoHands() const;
+    // A two-handed swing (TwoHandSwing): `seconds` the whole of it, the head meets the target
+    // `hitAt` seconds in. With `target` (body space: x right, y up, z forward from where the feet
+    // will be at the hit) the face meets that point looking `face` (D-46); without, a swing at
+    // a point in front at chest height. False when nothing is held in two hands.
+    bool swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target = std::nullopt,
+                       const glm::vec3& face = glm::vec3(0.0f, 0.0f, 1.0f));
+    // Grip -> the middle of the head (m), for aiming a swing; 0 when nothing is held in two hands.
+    float twoHandLength() const;
+    float twoHandFaceOffset() const; // D-51: the striking face ahead of the handle (m)
+    // The contact pose's handle direction for a face (body space): where the hands go relative
+    // to the target (TwoHandSwing::aim), so the player can step to the right spot.
+    const TwoHandSwing& twoHandSwing() const { return m_twoHand; }
+    // D-51: the pose check on the two-handed hold and swing (animation/PoseCheck.h); start() it, read it after.
+    PoseCheck& poseCheck() { return m_poseCheck; }
+    bool swinging() const { return m_twoHand.active(); }
+    // b59 swing film: the body walks up to a two-handed swing's stance, or stands in it (PlayerModule). No stair gait
+    // then: walking up to a hut it took the concrete slab's 15 cm lip for a flight, stayed on standing and dropped the
+    // hips up to 20 cm (stairDrop) into a squat for the whole swing, the lead foot up on the lip half a metre out.
+    void setSwingStance(bool on) { m_swingStance = on; }
+    // Both feet down on the ground and neither taking a step (CharacterIk): the walk's last step has landed.
+    bool feetSettled() const {
+        return m_ik.footDown(khy::CharacterIk::Left) && m_ik.footDown(khy::CharacterIk::Right) && !m_ik.footStepping(khy::CharacterIk::Left) &&
+               !m_ik.footStepping(khy::CharacterIk::Right);
+    }
+    void setCarryGuard(bool on) { carryGuard = on; } // B9: off while an aimed swing walks up
+    // Kees 2026-11-25: the two-handed hold follows the pace (standing, walking, running); in first person
+    // the shoulder rest (the others fill the view). The next swing's style: side (fire) or overhead (alt fire).
+    void setHoldView(bool firstPerson, float walkSpeed, float runSpeed) { m_holdFirstPerson = firstPerson; m_holdWalk = walkSpeed; m_holdRun = runSpeed; }
+    void setSwingStyle(TwoHandSwing::Style st);
+    float swingTime() const { return m_twoHand.t; } // seconds into the two-handed swing, -1 = none
+    // Kees 2026-11-28 (the charged swing, khy/ChargedStrike.h): while `hold`, the two-handed swing or the strike clip
+    // stops in its wind-up at `windBack` (0..1) of it, and the two-handed wind-up reaches `extraWind` (share) further
+    // back with the shoulders `extraTwist` further round at windBack 1. Let go (hold false) and it plays on into the
+    // hit from there, the deeper wind-up kept for this swing (a faster head). The next swing starts from its own numbers.
+    void holdWindUp(bool hold, float windBack, float extraWind = 0.0f, float extraTwist = 0.0f);
+    bool windUpHeld() const { return m_windHold; }
+    // Kees 2026-11-28 (the sledge through the neck): how deep the held tool went into the body (not the arms) while
+    // swinging or winding up, since reset: worst mm, frames measured, frames it was in by more than 5 mm.
+    struct SwingClearance { float worstMm = 0.0f; int frames = 0, inFrames = 0; float worstAt = 0.0f; float gripWorstMm = 0.0f, topOffMm = 0.0f, lowOffMm = 0.0f; };
+    const SwingClearance& swingClearance() const { return m_swingClear; }
+    void resetSwingClearance() { m_swingClear = {}; }
+    // Kees 2026-11-28 ("I still see clipping"): how deep the hands' skin (each finger's segments, the thumb's, the palm) went
+    // into the carried piece's solids as drawn (khy::surfaceDepth), and what the finger wrap cost (microseconds a frame).
+    struct CarryClearance { float worstMm = 0.0f, frameMm = 0.0f; std::string worstPart; int frames = 0, inFrames = 0; float fingerUs = 0.0f, fingerUsMax = 0.0f; int fingerCalls = 0; };
+    const CarryClearance& handsInPiece() const { return m_carryClear; }
+    void resetHandsInPiece() { m_carryClear = {}; }
+    // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
+    // carry; false takes it back into the hands.
+    void stow(bool on);
+    bool stowed() const;
+    // Kees 2026-11-28 ("the claw hammer can be slotted to the hip since it's small ... a toolbelt to hang the hammer
+    // in to make it move like keys that are hanging"): where stow() puts the tool, and how it swings there.
+    struct Holster {
+        khy::EquipSlot slot = khy::EquipSlot::Back; // Back, HipLeft or HipRight
+        bool swing = true;      // on a hip: it hangs from the belt loop and swings with the body
+        float spring = 22.0f;   // 1/s^2: how hard it swings back to hanging straight
+        float damping = 2.5f;   // 1/s: how fast the swinging dies down
+        float maxDegrees = 40.0f; // it swings no further from hanging straight
+        float tiltOut = 10.0f;  // degrees: hanging, its bottom out from the leg (it clears the thigh as the leg swings)
+        float loopBelowTop = 0.06f; // m: the belt loop under the tool's top (the head rests on it)
+        float out = 0.09f;      // m: the loop out from the hip's skin
+    };
+    void setHolster(const Holster& h);
+    const Holster& holster() const { return m_holster; }
+    // The editor's grip for the held thing (its interactions entry: the grab point's hand as the grip kind,
+    // and the grip blocks the fingers stay out of; khy::applyInteractionGrip). Call after hold(); a
+    // two-handed tool's lower hand takes the same kind. Nothing changes when the entry says nothing.
+    void applyEditorGrip(const khy::interact::Entry& entry);
     // Where the right hand bone goes (world) to hold an item standing at
     // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
     // task 122b, the pick-up takes the handle instead of the middle.
@@ -115,6 +248,46 @@ public:
     // While picking something up: its body as a box (world frame, half
     // size) for the hand-inside measure (Stats::pickInsideWorstMm).
     void watchPick(const std::optional<glm::mat4>& box, const glm::vec3& half) { m_pickBox = box; m_pickHalf = half; }
+    // G155 / Kees 2026-11-28 ("I have a very big problem with clipping"): a loose piece carried in both
+    // arms (CarryModule): `box` its middle and axes (world), `half` its half size, `kg` its weight. The
+    // hands take its sides (under it when it is wider than the shoulders), the body leaning against
+    // it. nullopt: nothing carried, the hands go back to the clip. Set every frame while carrying.
+    // G163 (Kees 2026-11-28): the box is kept in the body's frame (it was given in world space as the body stands now), so the
+    // next frame's hands go to it wherever the body has moved, and the piece is then put where the hands are (carryContact).
+    // The hands choose where they hold the carried piece again (it was turned: carry.turn).
+    // 1: the carried piece hangs from the right hand at the side (CarryModule carry.hands), 2: held in both arms.
+    void carryHands(int n) { m_carryHands = n == 1 ? 1 : 2; }
+    void carryRegrip() {
+        m_carrySlotSet[0] = m_carrySlotSet[1] = false;
+        m_carryAcrossK = m_carryUpK = -1;
+    }
+    void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f) {
+        m_carryBox = box;
+        if (box && m_models && m_instance != 0) m_carryBoxLocal = glm::inverse(m_models->transform(m_instance)) * *box;
+        else m_carryBoxLocal.reset();
+        if (!box) m_carryContact = false;
+        m_carryHalf = half;
+        m_carryKg = kg;
+    }
+    // Where a hand goes on the carried box this frame (world), for the box's own placement and the tests.
+    // G163: this frame's grip slots, in the carried box's own frame (`box`, world, as the hands were posed to it), and where the
+    // palms really are (world), after the arm IK and the fingers. False when no carry was posed this frame.
+    // `slides`: the slots are on the piece's under side, the line between them along it, so they may slide along it (a
+    // board held from under is held wherever the hands are on it).
+    bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const {
+        if (!m_carryContact) return false;
+        if (slides) *slides = m_carryUnder;
+        if (palmOut) for (int i = 0; i < 2; ++i) palmOut[i] = m_carryPalmOut[i];
+        box = m_carryPosedBox;
+        for (int i = 0; i < 2; ++i) {
+            slotInBox[i] = m_carrySlotInBox[i];
+            palm[i] = m_carryPalm[i];
+        }
+        return true;
+    }
+    // The way out of the carried piece at a hand (world): the face it holds (up under a board held from under).
+    glm::vec3 carryFace(int side) const { return m_carryFace[side == 0 ? 0 : 1]; }
+    std::optional<glm::vec3> carryHand(int side) const { return m_carryBox ? std::optional<glm::vec3>(m_carryHandAt[side]) : std::nullopt; }
     bool holding() const;
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
     std::optional<glm::mat4> heldTransform() const;
@@ -246,6 +419,13 @@ public:
     bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f, float hitAt = 0.0f,
                 const std::vector<std::string>& mask = {});
     void endStrike(float fade = 0.1f);
+    // A charged strike's wind-up (khy/ChargedStrike.h, Kees 2026-11-28): the strike clip held at windBack (0..1) of
+    // the way to its wind-up's end (where the hand is furthest back, khy::boneWindUpAt), the chest turned twistDeg x windBack away
+    // with the hand going back. Call it every frame the button is held; strike() with the same clip plays on from
+    // there (the release). False without that clip.
+    bool windup(const std::string& clip, float windBack, float twistDeg = 0.0f, bool mirror = false,
+                const std::vector<std::string>& mask = {});
+    bool windingUp() const { return m_windClip >= 0; }
     bool striking() const { return m_strike != nullptr; }
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
     khy::PoseRateLimiter& limits() { return m_limiter; }
@@ -309,6 +489,8 @@ public:
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     khy::ModelModule::InstanceId instance() const { return m_instance; }
     const khy::ModelData& rig() const { return m_rig; }
+    int gripRolls() const { return m_gripRolls; }
+    void setGripRolls(int n) { m_gripRolls = std::clamp(n, 1, 360); }
     // Task 121c: how the fingers sit on a held edge while hanging (the
     // drawn pose; KHY_ANIM_STATS=1 logs it): hand frames, frames with a
     // finger more than 5 mm off the top, frames with one more than 3 mm in
@@ -348,9 +530,11 @@ private:
     // Task 122e: the crawl's hands and knees (planted slide, limb speed), for the stats.
     void measureCrawl(const glm::mat4& toWorld);
     // Task 122e: the carried thing's depth in the body as `pose` draws it (m), and the carry guard.
+    float toolInBody(const khy::Pose& pose, const glm::mat4& bodyToWorld, const glm::mat4& toolWorld) const;
     float heldInBody(const khy::Pose& pose) const;
     khy::Pose m_preLimit;
     std::vector<int> m_rightArm;
+    std::vector<int> m_leftArm; // the same for the left arm (a left-handed hold)
     uint64_t m_carryGuardFrames = 0;
     int m_crawlBone[4] = { -2, -2, -2, -2 };
     glm::vec3 m_crawlLast[4]{}, m_crawlVel[4]{};
@@ -400,9 +584,17 @@ private:
     khy::AnimState* m_crouchMove = nullptr; // Crouch_Idle_Loop .. Crouch_Fwd_Loop (task 122d)
     float m_crouchStride = 0.0f, m_crouchAt = 1.4f; // the crouch walk's own stride speed, and the controller's
     float m_wantCrouch = 0.0f, m_wantCrawl = 0.0f, m_headRoom = 3.0f;
+    bool m_swingStance = false; // setSwingStance
     float m_modelYaw = 0.0f; // turns the model to face -Z, like Locomotion's yaw 0
     // States (null = the clip isn't there).
     khy::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
+    // CB 1.33: the slide (Locomotion::sliding): leaning back on the left hip, the right leg
+    // out straight in front, the left folded under, the left hand trailing near the ground and
+    // the right arm forward. Procedural, on the crouch idle; m_slideW eases it in and out.
+    float m_slideW = 0.0f;
+    void slidePose(khy::Pose& pose, bool sliding, const glm::vec3& facing, float dt);
+    // Turns `bone` so the line to `child` points along `dir` (model space), by `w` of the way.
+    void aimBone(khy::Pose& pose, int bone, int child, const glm::vec3& dir, float w) const;
     khy::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     khy::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     khy::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
@@ -441,6 +633,21 @@ private:
     bool m_contactArrived[4] = { false, false, false, false }; // it has reached it once in this window: the approach is not a miss
     float m_restTilt = 0.0f;                 // setRestTilt
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
+    bool m_windHold = false;                 // holdWindUp: the swing waits in its wind-up
+    SwingClearance m_swingClear;
+    float m_windBack = 0.0f;
+    float m_windBaseDegrees = -1.0f;         // this swing's own wind-up before holdWindUp deepened it (-1: not deepened)
+    float m_windBaseTwist = 0.0f;
+    float m_strikeHitAt = 0.0f;              // the strike's hitAt (s) and clip rate, for holding it in its wind-up
+    float m_strikeRate = 1.0f;
+    int m_windClip = -1;                     // the clip windup() holds (-1: none)
+    float m_windHitS = 0.0f;                 // its wind-up's end (khy::boneWindUpAt), s
+    float m_twistWant = 0.0f, m_twistNow = 0.0f; // the wind-up's chest turn, radians (+ about up)
+    float m_armBackWant = 0.0f, m_armBackNow = 0.0f; // 0..1: the arm drawn back by hand (a clip with no wind-up)
+    bool m_windLeft = false;                         // the wind-up is the left hand's
+    float m_openWant = 0.0f, m_openNow = 0.0f;      // 0..1: that hand open (a slap), from the wind-up to the swing's end
+    float m_reachOutT = -1.0f, m_reachOutHitS = 0.2f; // the swing out after a wind-up: s since the release (-1 none), s to the hit
+    void twistPose(khy::Pose& pose, const glm::vec3& facing, float dt);
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     khy::EquipSlot holdSlot() const { return m_holdSide == 0 ? khy::EquipSlot::LeftHand : khy::EquipSlot::RightHand; }
     std::shared_ptr<const khy::WarpTrack> m_vaultWarp;
@@ -483,6 +690,9 @@ private:
     // The held item and the hands that hold it (hold(), khy/Equipment.h), in PlayerBody.cpp.
     struct Held;
     std::unique_ptr<Held> m_held;
+    bool m_holdFirstPerson = false;
+    float m_holdWalk = 1.6f, m_holdRun = 4.0f; // m/s (the locomotion's, set by the game)
+    float m_holdPace = 0.0f, m_holdPaceVel = 0.0f; // eased 0 standing .. 1 walking .. 2 running, and its rate (1/s)
     bool m_visible = true; // the body is drawn (not first person)
     Weight m_weight;
     bool m_statsOn = false, m_popLog = false;
@@ -495,6 +705,59 @@ private:
     glm::vec3 m_pushLastFoot[2]{};   // last frame's clip balls (model)
     bool m_pushHave = false;
     std::optional<glm::mat4> m_pickBox;
+    std::optional<glm::mat4> m_carryBox;   // carryBox(): the piece carried in both arms
+    glm::vec3 m_carryHalf{0.0f};
+    float m_carryBow = 0.0f;       // degrees the back bows to a carried piece that is still low (the pick-up)
+    float m_carryBowFrom = 0.75f;  // m: its middle under this over the feet starts the bow
+    float m_carryBowMax = 45.0f;   // degrees with it on the ground
+    float m_carryKg = 0.0f;
+    glm::vec3 m_carryHandAt[2]{};
+    std::optional<glm::mat4> m_carryBoxLocal; // G163: the box in the body's frame (carryBox)
+    bool m_carryContact = false;              // carryContact(): set after the fingers each frame a carry is posed
+    glm::mat4 m_carryPosedBox{ 1.0f };
+    glm::vec3 m_carrySlotInBox[2]{};
+    glm::vec3 m_carryPalm[2]{};
+    glm::vec3 m_carryPalmOut[2]{};            // the way out of each palm (its skin's normal), world
+public:
+    // G163: CarryModule's measure of each palm against the piece's drawn faces (m, world): moves the next frame's palm
+    // target onto the surface (the piece is a few hull pieces, not its box).
+    // `faceOutInBox`: the face the palm is on, its way out, in the carried box's frame: the palm turns flat onto it.
+    void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox) {
+        m_surfaceFix[side] += miss * std::min(1.0f, 36.0f * m_dt);
+        if (glm::dot(faceOutInBox, faceOutInBox) > 1e-6f) {
+            m_faceOut[side] = m_faceOutSet[side] ? glm::normalize(glm::mix(m_faceOut[side], faceOutInBox, std::min(1.0f, 10.0f * m_dt))) : faceOutInBox;
+            m_faceOutSet[side] = true;
+        }
+    }
+    // The carried piece's chunks as convex hulls in its box's frame: what the fingers bend onto (carryFingers).
+    void carryHulls(std::vector<khy::GripSurface::Hull> boxLocal) { m_carryHulls = std::move(boxLocal); }
+private:
+    glm::vec3 m_surfaceFix[2]{};
+    glm::vec3 m_faceOut[2]{};
+    bool m_faceOutSet[2]{ false, false };
+    std::vector<khy::GripSurface::Hull> m_carryHulls;
+    CarryClearance m_carryClear;
+    // Kees 2026-11-29 ("the thumbs are still pointing up, they're not really aligning themselves"): a carrying hand's
+    // thumb is brought in beside the index finger, this many degrees off the fingers, before it closes on the piece.
+    float m_carryThumbAlong = 25.0f;
+    glm::vec3 m_carrySlotEased[2]{};  // each hand's place on the carried piece, in its box, eased
+    bool m_carrySlotSet[2] = { false, false };
+    int m_carryUpK = -1;     // the carried box's axis taken as its height last frame (sticky, as across)
+    int m_carryAcrossK = -1; // the carried box's axis taken as across the body last frame (kept until another is clearly more so)
+    float m_carrySupination = 140.0f; // degrees a forearm may turn palm up under a carried piece (khy::ArmLimits::supination)
+    float m_carryUnderInward = 1.0f; // under a piece: the fingers point in this much for each 1 forward (1 = 45 degrees in)
+    float m_palmLift = 30.0f; // degrees a carrying wrist may bend back to take its open fingers out of the piece (wrist extension is about 70)
+    khy::GripSurface carrySurface() const; // the carried piece's solids, model space
+    bool m_carryUnder = false;                // held from under (the slots may slide along the piece)
+    glm::vec3 m_palmFix[2]{};                 // G163: where the palm ended against its target, fed back into the next frame's
+                                              // wrist target (the wrist's turn is kept within its range, so the palm lands off)
+    float m_carryLogClock = 0.0f;
+    void poseCarry(const khy::Locomotion& loco);
+    void carryFingers(khy::Pose& pose);
+    Holster m_holster;
+    glm::vec3 m_swingTip{0.0f}, m_swingVel{0.0f}; // the holstered tool's swing: its bottom, world
+    bool m_swingOn = false;
+    void holsterWorn(); // the hip's worn frame for the tool held now
     glm::vec3 m_pickHalf{0.0f};
     float m_pickWorst = 0.0f;
     uint64_t m_pickFrames = 0, m_limitedFrames = 0;
@@ -532,7 +795,67 @@ private:
     float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist
     int m_handBone[2] = { -1, -1 };
     std::optional<khy::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
+    TwoHandSwing m_twoHand;                     // D-43: the two-handed carry and swing
+    PoseCheck m_poseCheck;                      // D-51
+    glm::vec3 m_shoulderWorld[2]{};             // D-51: the shoulders as drawn last frame (the reach guard)
+    float m_armReach[2] = { 0.0f, 0.0f };       // and how far each arm reaches, m
+    int m_armBones[2][2] = { { -2, -2 }, { -2, -2 } }; // upper arm, forearm per side (-2: not looked up yet)
+    std::optional<khy::MotionVerifier::Limits> m_verifyLimits; // D-51: the verifier's own limits (a swing widens its twitch limits to its plan)
+    std::vector<int> m_fingerBones[2]; // D-51: each hand's finger and thumb bones (openFingers)
+    bool m_socketed[2] = { false, false };     // R11: each hand has arrived on its grip (the verifier's Socket check from then on)
+    bool m_forearmMeasured = false, m_forearmHint = true; // TwoHandFrame::forearmInHand (KHY_OLD_ELBOW_HINT=1 turns it off, for comparing)
+    glm::vec3 m_forearmDir[2]{};
+    float m_forearmLen[2] = { 0.0f, 0.0f };
+    float m_fitTurnDeg = 0.0f;                  // degrees the two-hand fit turned the tool off the top hand's plan this frame (KHY_GRIP_LOG)
+    int m_gripRolls = 24;                       // tries round a two-handed handle for each palm's best roll (player.gripRolls)
+    float m_gripSlideNow = 0.0f;                // R11: the lower hand's slide along the handle this frame (khy::itemFromHands)
+    PoseCheck::Wanted m_wanted;                 // D-51: what poseTwoHands asked for this frame
+    bool m_poseCheckFitted = false;
+    void checkTwoHandPose(const khy::Pose& pose);
+    void openFingers(khy::Pose& pose, int side);
+    void poseTwoHands(const khy::Locomotion& loco, khy::Pose& pose, const glm::mat4& toWorld);
+    void carryClearOfWalls(const khy::Locomotion& loco, khy::RigidWorld& world, const glm::vec3& feet, float dt);
+    bool carryGuard = true; // B9: off while an aimed swing walks up (PlayerModule): the swing starts from the plain carry
+    float carryClearance = 0.3f; // m past the head's middle along the handle that must be clear of walls (B9: the head is 0.2 m across, its faces 0.12 m off the axis)
+    glm::vec3 m_carryAwayWant{0.0f}, m_carryAwayNow{0.0f}; // B9: the way out of the wall, body axes
+    float m_steadyNow = 0.0f;  // 0..1, eased: how much of the walk/run clip's shoulder turn a two-handed hold takes out
+    float steadyShare = 0.85f; // of that turn taken out while carrying two-handed (1 = the shoulders stay square)
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
+    glm::mat4 m_itemPin{1.0f};                  // pinItem: where the tool is held still (world)
+    bool m_pinOn = false;
+    float m_pinWeight = 0.0f, m_pinRate = 4.0f; // eased in and out
+    glm::vec3 m_pinHandTarget{ 0.0f };         // the one hand's target on a pinned tool (KHY_PIN_LOG), its elbow hint and turn
+    glm::vec3 m_pinHandElbow{ 0.0f };
+    float m_pinReach = 0.5f, m_pinMaxBow = 40.0f; // pinItem: the reach the body bows forward past, at most this far (degrees)
+    glm::quat m_pinFix{ 1.0f, 0.0f, 0.0f, 0.0f };   // one-handed: the tool turned about the pivot to where the wrist reaches
+    glm::vec3 m_pinPivot{ 0.0f };
+    // Letting go (pinItem(nullopt)): the pin kept in the body's frame from then on, so the hand eases back to the hold as
+    // the body walks off (Kees 2026-11-29: the hammer flailing after the pull: it was eased toward a place left behind).
+    bool m_pinLetGo = false;
+    glm::mat4 m_pinLetGoLocal{ 1.0f };
+    glm::mat4 pinNow(const glm::mat4& toWorld) {
+        if (m_pinOn) {
+            m_pinLetGo = false;
+            return oneHandPin();
+        }
+        if (!m_pinLetGo) {
+            m_pinLetGoLocal = glm::inverse(toWorld) * oneHandPin();
+            m_pinLetGo = true;
+        }
+        return toWorld * m_pinLetGoLocal;
+    }
+    bool m_pinReverse = false;   // pinItem's reverse: the grip turned round the handle while pinned
+    float m_pinHandErr = 1.0f;   // m the hand bone was off its grip last frame (the tool is drawn at the pin only when on it)
+    // The item turned `t` x 180 degrees about its grip's handle axis (the reverse grip, pinItem).
+    glm::mat4 reverseGrip(float t) const;
+    // The one-handed pin as drawn: m_itemPin turned by m_pinFix about the pivot.
+    glm::mat4 oneHandPin() const {
+        glm::mat4 m = glm::mat4_cast(m_pinFix) * glm::mat4(glm::mat3(m_itemPin));
+        m[3] = glm::vec4(m_pinPivot + m_pinFix * (glm::vec3(m_itemPin[3]) - m_pinPivot), 1.0f);
+        return m;
+    }
+    float m_pinBow = 0.0f, m_pinExcess = 0.0f;      // the bow now; how far past the reach the grip was last frame (m)
+    glm::quat m_pinHandTurn{ 1.0f, 0.0f, 0.0f, 0.0f };
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;
@@ -547,6 +870,15 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
+    int m_carryHands = 2; // carryHands()
+    glm::vec3 m_carryFace[2]{}; // poseCarry: the face each hand holds, out of the piece (world)
+    glm::quat m_liftPrev[2]{}; // carryFingers: last frame's wrist lift off the piece (local), rate-limited
+    bool m_liftSet[2]{ false, false };
+    std::vector<glm::quat> m_fingerPrev[2]; // carryFingers: last frame's wrist and finger turns, eased toward each frame's wrap
+    float m_carryStill = 0.0f; // 0..1: how far the arms (shoulder to fingertips) keep the standing pose while carrying
+    glm::quat m_standChest{0.0f, 0.0f, 0.0f, 0.0f}; // the chest's turn in the stand pose (model space); w 0: not yet
+    std::vector<int> m_armChain[2]; // clavicle and every bone under it, left and right
+    khy::Pose m_standPose; // the idle's first frame: what a carried piece's arms keep
     float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
     float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)

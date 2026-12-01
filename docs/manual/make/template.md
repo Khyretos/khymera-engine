@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./khy game template`. The page that describes the game:
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `InGameCode`, `VirtualInput`, `AssetWarning`.
 - Lua scripts: `scripts/game.lua`, `scripts/guide.lua`.
-- 24 files in the folder; C++ of its own besides `main.cpp`.
+- 25 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `physics`, `light`, `mood`, `hook`, `timer`.
 - C++ headers worth reading: `khy/Locomotion.h`, `khy/CameraRig.h`, `khy/Mantle.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [tutorials/getting-started.md](../../tutorials/getting-started.md), [SCRIPTING.md](../../SCRIPTING.md), [cookbook/index.md](../../cookbook/index.md), [MOVEMENT.md](../../MOVEMENT.md), [skills/make-a-game/SKILL.md](../../skills/make-a-game/SKILL.md).

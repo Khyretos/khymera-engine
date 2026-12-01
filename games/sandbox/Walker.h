@@ -1,10 +1,11 @@
 #pragma once
 
-#include "khy/Animator.h"
 #include "khy/CameraRig.h"
 #include "khy/CharacterIk.h"
 #include "khy/Locomotion.h"
 #include "khy/ModelAsset.h"
+#include "khy/AnimRig.h"
+#include "khy/MotionLimits.h"
 #include "khy/RigidWorld.h"
 #include "khy/modules/ModelModule.h"
 
@@ -13,6 +14,10 @@
 #include <memory>
 #include <optional>
 #include <string>
+
+namespace starter {
+class PlayerBody;
+}
 
 namespace khy {
 class Application;
@@ -24,18 +29,16 @@ namespace khy_sandbox {
 // Walk mode's player (Kees, 2026-09-28: "a 3rd person one where you are a
 // character in a world"): a person you walk, run, jump and climb with on
 // Jolt's character controller (khy::Locomotion), seen over the shoulder
-// (khy::CameraRig, V for first person), animated from the Universal
-// Animation Library clips with khy::CharacterIk on top: feet on the
-// ground, and hands on whatever the sandbox puts in them (the bat's
-// handle, the gun's grip).
-//
-// The same pieces as khy_demo's player (games/showcase), cut down to what a
-// sandbox needs: no traversal clips, no split screen, no network.
+// (khy::CameraRig, V for first person). The body is the shared player
+// (khy_player's PlayerBody, games/template/animation): the same stairs,
+// jumps, mantles, vaults and hanging as every other game, with hands on
+// whatever the sandbox puts in them (the bat's handle, the gun's grip).
+// A Synty person chosen in the menu wears the body's pose (retargeted).
 // Without assets/animations/UAL1_Standard.fbx the body is a capsule drawn
 // by the sandbox (body() is 0).
 class Walker {
 public:
-    Walker() = default;
+    Walker();
     ~Walker();
     Walker(const Walker&) = delete;
     Walker& operator=(const Walker&) = delete;
@@ -88,14 +91,12 @@ public:
     bool palm(khy::CharacterIk::Side side, glm::mat4& out) const;
     khy::CameraRig& rig() { return m_rig; }
     bool firstPerson() const { return m_rig.mode == khy::CameraRig::Mode::FirstPerson; }
-    khy::ModelModule::InstanceId body() const { return m_instance; }
+    khy::ModelModule::InstanceId body() const; // what is drawn: the person (useCharacter) or the mannequin; 0 = a capsule
     khy::RigidWorld::CharacterId id() const { return m_id; }
 
 private:
-    void loadMannequin();
-    void buildAnimator();
-    void animate(float dt);
-    void applyIk(float dt);
+    void loadBody();
+    void updateSkin();
 
     khy::Application* m_app = nullptr;
     khy::RigidWorld* m_world = nullptr;
@@ -106,24 +107,20 @@ private:
     bool m_crouch = false;
     bool m_jump = false;
 
-    khy::ModelModule::ModelId m_ual = 0;    // the UAL1 mannequin (and its clips)
-    bool m_ualTried = false;
-    khy::ModelModule::ModelId m_model = 0;  // what is drawn: the mannequin or a Synty person
-    khy::ModelModule::InstanceId m_instance = 0;
+    std::unique_ptr<starter::PlayerBody> m_body; // the shared player's body (null: no mannequin, a capsule)
+    bool m_bodyTried = false;
     std::string m_character;
-    khy::ModelData m_rigData;                 // the drawn model's bones + the UAL clips for them
-    std::unique_ptr<khy::AnimationSet> m_set;
-    std::unique_ptr<khy::Animator> m_anim;
-    khy::CharacterIk m_ik;
-    float m_modelYaw = 0.0f;                // turns the model to face -Z
-    int m_stMove = -1, m_stCrouch = -1, m_stJump = -1, m_stFall = -1, m_stLand = -1;
-    int m_stOnce = -1, m_stHold = -1;
-    std::string m_onceClip, m_holdClip;
-    std::vector<glm::mat4> m_lastBones;     // model space, after IK
-    glm::mat4 m_lastWorld{1.0f};
+    // A Synty person wearing the body's pose (useCharacter): its model, instance and the retarget.
+    struct Skin {
+        khy::ModelModule::ModelId model = 0;
+        khy::ModelModule::InstanceId instance = 0;
+        const khy::ModelData* rig = nullptr;
+        khy::PoseRetarget retarget;
+        khy::RetargetPins pins;
+    };
+    std::unique_ptr<Skin> m_skin;
     struct HandGoal { glm::vec3 point{0.0f}; std::optional<glm::vec3> elbow; bool set = false; };
     HandGoal m_hands[2];
-    int m_handBone[2] = { -1, -1 };
 };
 
 } // namespace khy_sandbox
