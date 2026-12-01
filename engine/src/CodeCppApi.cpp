@@ -11580,7 +11580,7 @@ constexpr ApiEntry kEntries[] = {
     { "setOneWay", "void setOneWay(uint16_t tile, bool oneWay)", "Tiles one-way platforms: solid only from above (you jump up through them).", "khy/TwoD.h" },
     { "setOnlinePlayers", "void setOnlinePlayers(std::vector<OnlinePlayer> players)", "bumps revision() only when it changed", "khy/Lobby.h" },
     { "setOnWater", "void setOnWater(WaterAdded added) { m_onWater = std::move(added); }", "Sets what is called when water is added.", "khy/ScriptWater.h" },
-    { "setOpacity", "bool setOpacity(InstanceId instance, float opacity)", "1 solid .. 0 gone: drawn with that share of its pixels (a dither, no sorting), e.g. a character just respawned. False when there is no such instance.", "khy/modules/ModelModule.h" },
+    { "setOpacity", "bool setOpacity(InstanceId instance, float opacity)", "1 solid ..", "khy/modules/ModelModule.h" },
     { "setOpen", "virtual bool setOpen(uint32_t /*thing*/, bool /*open*/) { return false; }", "Doors (the \"door\" block): swing open or shut. False for anything else.", "khy/PlayScript.h" },
     { "setOpen", "void setOpen(bool open)", "Opens or closes the menu (every cursor goes back to the top).", "khy/Lobby.h" },
     { "setOpen", "void setOpen(bool open) { target = open ? openDegrees : 0.0f; }", "Opens or closes the door.", "khy/PlayBlocks.h" },

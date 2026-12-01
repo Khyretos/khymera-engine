@@ -82,6 +82,9 @@ public:
     void frameStart(const UpdateContext& ctx) override; // last frame's transforms, for motion vectors
     // Draws every visible copy for this view: instanced batches, shared-pose followers, singles and impostor cards.
     void render(const RenderContext& ctx) override;
+    // The see-through copies (setOpacity under 1) render() left out, after everything opaque: each copy's depth, then
+    // its colour blended over what is behind at its opacity, farthest first (G131: no dither pattern).
+    void renderTranslucent(const RenderContext& ctx) override;
     // Draws the copies that cast into this shadow pass (lamp bodies sit out their own point light).
     void renderShadow(const ShadowRenderContext& ctx) override;
     // ENG-G08: skins every visible skinned instance on the GPU (engine/shaders/skin.comp).
@@ -180,7 +183,8 @@ public:
     // its texture override. For a copy that stands in for a body, e.g. a rider on a seat (khy/VehicleRider.h): a
     // team-coloured player stays in its colours. Both should be copies of the same model. False when either is missing.
     bool copyLook(InstanceId from, InstanceId to);
-    // 1 solid .. 0 gone: drawn with that share of its pixels (a dither, no sorting), e.g. a character just respawned.
+    // 1 solid .. 0 gone: blended over what is behind at that opacity after everything opaque (renderTranslucent, sorted
+    // farthest first, its nearest surface only), e.g. a character just respawned.
     // False when there is no such instance.
     bool setOpacity(InstanceId instance, float opacity);
     // The layers a copy is on, as setLayers gave them (khy/Layers.h bits; 0: none, also for one that isn't there). For
@@ -794,6 +798,12 @@ private:
     // Uploads the per-copy data of pass `pass` into that pass's buffer for this frame slot (grown when it is too small).
     void uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data);
     std::vector<Instance*> m_singles; // render(): this view's non-instanced draws, reused
+    // render(): this view's see-through copies and their level, drawn in renderTranslucent (empty without m_fadePipeline).
+    std::vector<std::pair<Instance*, int>> m_seeThroughDraws;
+    // One copy's parts with `pipe` (bound, with its sets): outline > 0 is the outline pass; lod the level; keep the
+    // cross-fade's pixels (khy::lodFadeKeep). `bound` is the material set bound now (kept across calls).
+    void drawInstanceParts(const RenderContext& ctx, Instance& inst, Pipeline& pipe, float outline, int lod, glm::vec2 keep,
+                           rhi::BindGroup& bound);
     // Instances by model, texture override and overlay, kept between frames
     // (khy/DrawGroups.h, docs/OPTIMIZATION.md #56); buildBatches only walks them.
     DrawGroups<Instance> m_drawGroups;
@@ -1049,6 +1059,8 @@ private:
     Application* m_app = nullptr;
     std::unique_ptr<Pipeline> m_pipeline, m_shadowPipeline, m_bonePipeline;
     std::unique_ptr<Pipeline> m_toonPipeline, m_outlinePipeline; // made by the first setToon
+    // See-through copies (model_fade.frag): their depth only, then their colour blended over it (renderTranslucent).
+    std::unique_ptr<Pipeline> m_fadeDepthPipeline, m_fadePipeline;
     std::vector<Instance*> m_toons; // render(): this view's toon draws, reused
     std::unique_ptr<Mesh> m_boneMesh;
 

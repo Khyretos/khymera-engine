@@ -208,7 +208,8 @@ function models.move(inst, pos, yaw, scale) end
 ---@return string name The name now
 function models.name(inst, name) end
 
---- Draws that share of the instance's pixels in a fine pattern, so 0.5 looks half see-through; its shadow stays.
+--- Blends the instance over what is behind it after everything solid (no pattern, with or without anti-aliasing), so
+--- 0.5 is half see-through; only its nearest surface shows (no arms through the body); its shadow stays.
 --- Works on any model, also one the game made, such as player.body(). Call it every frame to pulse; set 1 to end.
 ---@param inst InstanceId Any model instance
 ---@param a number 0 to 1
