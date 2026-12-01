@@ -207,8 +207,49 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         JPH::PhysicsSystem* system = nullptr;
         std::unordered_set<const JPH::CharacterVirtual*> resting;
         std::unordered_map<const JPH::CharacterVirtual*, JPH::BodyID> settledUnder; // the body under him that has come to rest
-        void quiet(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) const {
+        // Every loose body a standing character touches, where it was at the start of this second, and whether it
+        // has hardly moved for a second: then it gets no push from him either, however fast the touch says it
+        // comes at him. CB on the PC 2026-12-01: the barrel he leans on showed 0.6 m/s at the touch while creeping
+        // 1 cm a second, was pushed every step, and kept 150 pieces awake for 12 s.
+        struct Touched {
+            JPH::RVec3 at;
+            float since = 0.0f;
+            bool settled = false, seen = true;
+        };
+        std::unordered_map<const JPH::CharacterVirtual*, std::unordered_map<JPH::BodyID, Touched>> touched;
+        // After a character's step: bodies no longer touched are forgotten, the others judged once a second.
+        void judgeTouched(const JPH::CharacterVirtual* ch, bool rests, float dt) {
+            const auto mine = touched.find(ch);
+            if (mine == touched.end()) return;
+            if (!rests) {
+                touched.erase(mine);
+                return;
+            }
+            for (auto it = mine->second.begin(); it != mine->second.end();) {
+                Touched& t = it->second;
+                if (!t.seen) {
+                    it = mine->second.erase(it);
+                    continue;
+                }
+                t.seen = false;
+                t.since += dt;
+                if (t.since >= 1.0f) {
+                    const JPH::RVec3 at = system->GetBodyInterfaceNoLock().GetCenterOfMassPosition(it->first);
+                    t.settled = JPH::Vec3(at - t.at).Length() < 0.02f;
+                    t.at = at;
+                    t.since = 0.0f;
+                }
+                ++it;
+            }
+        }
+        void quiet(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) {
             if (k.mMotionTypeB != JPH::EMotionType::Dynamic || !resting.count(ch)) return;
+            {
+                auto [it, fresh] = touched[ch].try_emplace(k.mBodyB);
+                if (fresh) it->second.at = system->GetBodyInterfaceNoLock().GetCenterOfMassPosition(k.mBodyB);
+                it->second.seen = true;
+                if (it->second.settled) io.mCanReceiveImpulses = false;
+            }
             // A sleeper is left asleep. An awake body is only pushed back when it comes at him (the normal points
             // to the character): one he merely leans on would be nudged every step for ever, never settle, and
             // wake everything round it (the barrel in CB's heap: a steady 0.6 m/s of push while hardly moving).
@@ -1499,6 +1540,7 @@ void JoltWorld::removeCharacter(CharacterId id) {
     if (it->second.desc.solidToCharacters) m->solidCharacters.Remove(it->second.ch.GetPtr());
     m->restingCharacters.resting.erase(it->second.ch.GetPtr());
     m->restingCharacters.settledUnder.erase(it->second.ch.GetPtr());
+    m->restingCharacters.touched.erase(it->second.ch.GetPtr());
     m->characters.erase(it);
 }
 
@@ -1942,6 +1984,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
             ch.StickToFloor(eus.mStickToFloorStepDown, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), system.GetDefaultLayerFilter(Layers::kQuery), bodies, {}, *temp);
     }
     if (onSleeper) ch.SetMass(mass); // after both moves: StickToFloor above is still this standing step
+    restingCharacters.judgeTouched(&ch, resting, dt);
     c.input.jump = false; // one jump per press
 }
 
