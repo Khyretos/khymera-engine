@@ -496,20 +496,45 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
         bool aInB;
     };
     thread_local std::vector<Near> near;
-    near.clear();
-    a->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(b->map, tb.invPoint(ta.point(middle)), radius, reach); },
-                  [&](const glm::vec3& p) { // a's points in b's map
-                      const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
-                      float d = 0.0f;
-                      if (b->map.sample(q, d) && d <= reach) near.push_back({w, q, d, true});
-                  });
-    b->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(a->map, ta.invPoint(tb.point(middle)), radius, reach); },
-                  [&](const glm::vec3& p) { // b's points in a's map
-                      const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
-                      float d = 0.0f;
-                      if (a->map.sample(q, d) && d <= reach) near.push_back({w, q, d, false});
-                  });
-    if (near.empty()) return;
+    // How far to look at one spot. The pair's `reach` is as far as its fastest point can close in, but a point counts
+    // only by how fast the two bodies pass each other where it is (the loop below): where a thing rolls or pivots on
+    // another that is next to nothing, and most of what is read lies there. So with the motion known, a ball of points
+    // is asked only as far as anything in it can count. The touches that come out are the same, bit for bit, with 41 to
+    // 43% fewer points read in piles of 100, 300 and 600 (report section 43).
+    const float spin = glm::length(motion.w1) + glm::length(motion.w2);
+    const float step = kAhead * motion.seconds;
+    const auto read = [&](bool tight) {
+        near.clear();
+        const auto within = [&](const glm::vec3& w, float radius) {
+            if (!tight) return reach;
+            const glm::vec3 passing = motion.v1 + glm::cross(motion.w1, w - ta.t) - motion.v2 - glm::cross(motion.w2, w - tb.t);
+            const float counts = kTouch + (glm::length(passing) + spin * radius) * step;
+            return std::min(reach, motion.hit ? std::max(counts, kHitNear) : counts);
+        };
+        a->pointsNear(
+            [&](const glm::vec3& middle, float radius) {
+                const glm::vec3 w = ta.point(middle);
+                return tooFar(b->map, tb.invPoint(w), radius, within(w, radius));
+            },
+            [&](const glm::vec3& p) { // a's points in b's map
+                const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
+                float d = 0.0f;
+                if (b->map.sample(q, d) && d <= within(w, 0.0f)) near.push_back({w, q, d, true});
+            });
+        b->pointsNear(
+            [&](const glm::vec3& middle, float radius) {
+                const glm::vec3 w = tb.point(middle);
+                return tooFar(a->map, ta.invPoint(w), radius, within(w, radius));
+            },
+            [&](const glm::vec3& p) { // b's points in a's map
+                const glm::vec3 w = tb.point(p), q = ta.invPoint(w);
+                float d = 0.0f;
+                if (a->map.sample(q, d) && d <= within(w, 0.0f)) near.push_back({w, q, d, false});
+            });
+    };
+    const bool tight = ahead && a->rules.gapRule;
+    read(tight);
+    if (near.empty() && !tight) return;
     float least = 1e30f;
     size_t nearest = 0;
     for (size_t i = 0; i < near.size(); ++i)
@@ -553,6 +578,17 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
         counted = true;
     }
     if (!counted) {
+        if (tight) { // nothing counts: the nearest point alone does, and that one is looked for as far as the pair reaches
+            read(false);
+            if (near.empty()) return;
+            least = 1e30f;
+            nearest = 0;
+            for (size_t i = 0; i < near.size(); ++i)
+                if (near[i].d < least) {
+                    least = near[i].d;
+                    nearest = i;
+                }
+        }
         const Near& c = near[nearest];
         if (c.aInB) {
             const glm::vec3 out = tb.dir(b->map.wayOut(c.q));
