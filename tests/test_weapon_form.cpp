@@ -1,0 +1,224 @@
+// The weapon form (khy/WeaponForm.h; Kees 2026-12-01, the weapon arts study): a style is a file with a guard and
+// four attacks; an attack is aimed where the fighter points; both hands stay on the weapon; the edge leads the
+// cut; the feet stand apart, never crossed or on one line, and a passing step carries the body one stance on.
+#include "khy/WeaponForm.h"
+
+#include "khy/ProceduralAnim.h"
+#include "khy/SwordForm.h"
+
+#include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <cmath>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace {
+
+// A plain humanoid, facing +Z (its left is +X), every bone unturned at rest.
+khy::ModelData human() {
+    khy::ModelData m;
+    auto add = [&](const std::string& name, int parent, glm::vec3 t) {
+        khy::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), t);
+        m.bones.push_back(b);
+        return static_cast<int>(m.bones.size()) - 1;
+    };
+    const int root = add("root", -1, { 0, 0, 0 });
+    const int pelvis = add("pelvis", root, { 0, 0.95f, 0 });
+    const int s1 = add("spine_01", pelvis, { 0, 0.12f, 0 });
+    const int s2 = add("spine_02", s1, { 0, 0.14f, 0 });
+    const int s3 = add("spine_03", s2, { 0, 0.14f, 0 });
+    const int neck = add("neck_01", s3, { 0, 0.14f, 0 });
+    add("head", neck, { 0, 0.10f, 0 });
+    for (int s = 0; s < 2; ++s) {
+        const float x = s == 0 ? 1.0f : -1.0f;
+        const std::string e = s == 0 ? "_l" : "_r";
+        const int cl = add("clavicle" + e, s3, { 0.04f * x, 0.08f, 0 });
+        const int ua = add("upperarm" + e, cl, { 0.15f * x, 0, 0 });
+        const int la = add("lowerarm" + e, ua, { 0.28f * x, 0, 0 });
+        add("hand" + e, la, { 0.26f * x, 0, 0 });
+        const int th = add("thigh" + e, pelvis, { 0.10f * x, -0.05f, 0 });
+        const int ca = add("calf" + e, th, { 0, -0.42f, 0 });
+        const int ft = add("foot" + e, ca, { 0, -0.40f, 0 });
+        add("ball" + e, ft, { 0, -0.06f, 0.13f });
+    }
+    return m;
+}
+
+khy::Pose restOf(const khy::ModelData& m) {
+    khy::Pose p(m.bones.size());
+    for (size_t b = 0; b < m.bones.size(); ++b) {
+        p[b].t = glm::vec3(m.bones[b].localRest[3]);
+        p[b].r = glm::quat(1, 0, 0, 0);
+        p[b].s = glm::vec3(1.0f);
+    }
+    return p;
+}
+
+bool longsword(khy::WeaponFormData& d) {
+    const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat/longsword_high_guard.form.json";
+    std::string why;
+    const bool ok = khy::loadWeaponFormFile(file, d, &why);
+    EXPECT_TRUE(ok) << why;
+    return ok;
+}
+
+const float kDt = 1.0f / 60.0f;
+
+TEST(WeaponForm, TheLongswordFileHasAGuardAndTheFourAttacks) {
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    EXPECT_EQ(d.name, "longsword_high_guard");
+    EXPECT_EQ(d.hands, 2);
+    EXPECT_TRUE(d.check().empty());
+    for (const khy::SwingFrom from : { khy::SwingFrom::Thrust, khy::SwingFrom::Top, khy::SwingFrom::Left, khy::SwingFrom::Right })
+        EXPECT_TRUE(d.attack(from).given) << khy::toString(from);
+    // The high guard: the blade up, the hilt by the shoulder.
+    EXPECT_GT(d.guard.tip.y, 0.8f);
+    // The overhead starts above the head and ends low; the side cuts cross the body; the thrust goes straight out.
+    EXPECT_GT(d.attack(khy::SwingFrom::Top).chamber.hand.y, 0.4f);
+    EXPECT_LT(d.attack(khy::SwingFrom::Top).end.hand.y, -0.5f);
+    EXPECT_GT(d.attack(khy::SwingFrom::Right).chamber.hand.x, d.attack(khy::SwingFrom::Right).end.hand.x + 0.4f);
+    EXPECT_LT(d.attack(khy::SwingFrom::Left).chamber.hand.x, d.attack(khy::SwingFrom::Left).end.hand.x - 0.4f);
+    EXPECT_GT(d.attack(khy::SwingFrom::Thrust).strike.tip.z, 0.95f);
+    EXPECT_EQ(d.attack(khy::SwingFrom::Thrust).step, khy::FormStep::Lunge);
+    EXPECT_EQ(d.attack(khy::SwingFrom::Top).step, khy::FormStep::Pass);
+}
+
+TEST(WeaponForm, ABadFileSaysWhy) {
+    khy::WeaponFormData d;
+    std::string why;
+    EXPECT_FALSE(khy::loadWeaponForm("{", d, &why));
+    EXPECT_FALSE(khy::loadWeaponForm(R"({"guard": {}})", d, &why));
+    EXPECT_NE(why.find("no name"), std::string::npos) << why;
+    EXPECT_FALSE(khy::loadWeaponForm(R"({"name": "x", "guard": {"hand": [0, 0, 0.3]}, "attacks": {"top": {"chamber": {}, "strike": {}, "end": {}}}})", d, &why));
+    EXPECT_NE(why.find("x:"), std::string::npos) << why; // names the form and what is wrong with it
+    EXPECT_FALSE(khy::loadWeaponForm(R"({"name": "x", "guard": {}, "attacks": {"sideways": {}}})", d, &why));
+    EXPECT_NE(why.find("sideways"), std::string::npos) << why;
+}
+
+TEST(WeaponForm, TheSwordFormAsAStyleIsTheSameKeys) {
+    const khy::WeaponFormData d = khy::swordFormData();
+    EXPECT_FALSE(d.stance.on) << "the one-handed sword form moves the arm only";
+    khy::SwordKey k[3];
+    khy::swordCut(khy::SwingFrom::Right, k);
+    EXPECT_LT(glm::length(d.attack(khy::SwingFrom::Right).strike.hand - k[1].hand), 1e-5f);
+    EXPECT_LT(glm::length(d.guard.hand - khy::swordGuard().hand), 1e-5f);
+}
+
+TEST(WeaponForm, AnAttackGoesWhereItIsAimed) {
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    auto strikeAt = [&](khy::SwingFrom from, float yaw, float pitch) {
+        khy::WeaponForm f(std::make_shared<const khy::WeaponFormData>(d));
+        f.start(from, 0.3f, 0.12f, 0.36f, yaw, pitch);
+        for (float t = 0.0f; t < 0.42f - 1e-4f; t += kDt) f.update(kDt);
+        return f.now().key;
+    };
+    const khy::WeaponFormKey ahead = strikeAt(khy::SwingFrom::Thrust, 0, 0), right = strikeAt(khy::SwingFrom::Thrust, 30, 0),
+                             up = strikeAt(khy::SwingFrom::Thrust, 0, 25), left = strikeAt(khy::SwingFrom::Thrust, -30, 0);
+    EXPECT_GT(ahead.tip.z, 0.97f);
+    EXPECT_NEAR(glm::degrees(std::atan2(right.tip.x, right.tip.z)) - glm::degrees(std::atan2(ahead.tip.x, ahead.tip.z)), 30.0f, 3.0f);
+    EXPECT_NEAR(glm::degrees(std::atan2(left.tip.x, left.tip.z)) - glm::degrees(std::atan2(ahead.tip.x, ahead.tip.z)), -30.0f, 3.0f);
+    EXPECT_NEAR(glm::degrees(std::asin(up.tip.y)) - glm::degrees(std::asin(ahead.tip.y)), 25.0f, 3.0f);
+    EXPECT_GT(right.hand.x, ahead.hand.x + 0.2f) << "the hands go with the point";
+    EXPECT_GT(up.hand.y, ahead.hand.y + 0.2f);
+    // More than the style allows is capped (the body turns for the rest).
+    const khy::WeaponFormKey far = strikeAt(khy::SwingFrom::Thrust, 170, 0);
+    const float farYaw = glm::degrees(std::atan2(far.tip.x, far.tip.z));
+    EXPECT_GT(farYaw, d.aimYaw - 8.0f);
+    EXPECT_LT(farYaw, d.aimYaw + 1.0f);
+    // The reach is kept: aiming turns the key about the shoulder.
+    EXPECT_NEAR(glm::length(right.hand), glm::length(ahead.hand), 1e-3f);
+}
+
+// Every attack on a body: what the checks of the proof film count, here on a plain skeleton.
+TEST(WeaponForm, OnABodyBothHandsHoldTheFeetStandApartAndTheEdgeLeads) {
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    const khy::ModelData rig = human();
+    const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+    ASSERT_TRUE(parts.valid());
+    ASSERT_TRUE(parts.hasLegs());
+    const khy::Pose rest = restOf(rig);
+    const glm::vec3 along(0, 0, 1), edge(0, -1, 0);
+    struct Act {
+        khy::SwingFrom from;
+        float yaw, pitch;
+    };
+    const Act acts[] = { { khy::SwingFrom::Thrust, 0, 0 }, { khy::SwingFrom::Top, 0, 0 },   { khy::SwingFrom::Right, 0, 0 },    { khy::SwingFrom::Left, 0, 0 },
+                         { khy::SwingFrom::Top, 35, 0 },   { khy::SwingFrom::Right, 0, -25 }, { khy::SwingFrom::Left, -30, 20 }, { khy::SwingFrom::Thrust, -30, 25 } };
+    for (const bool left : { false, true }) {
+        khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+        const float windup = 0.3f, active = 0.12f, recovery = 0.36f;
+        float rootZ = 0.0f, went = 0.0f;
+        const float stance = d.stance.depth * 0.5f * (parts.legLength[0] + parts.legLength[1]);
+        int passes = 0;
+        for (const Act& a : acts) {
+            form.start(a.from, windup, active, recovery, a.yaw, a.pitch);
+            if (d.attack(a.from).step == khy::FormStep::Pass) ++passes;
+            glm::vec3 bladeWas(0.0f);
+            bool have = false;
+            for (float t = 0.0f; t < windup + active + recovery + 0.2f; t += kDt) {
+                form.update(kDt);
+                const float adv = form.takeAdvance() * stance;
+                rootZ += adv;
+                went += adv;
+                std::vector<glm::mat4> bones = khy::poseToModel(rig, rest);
+                const khy::WeaponFormResult r = khy::applyWeaponForm(rig, bones, parts, d, form.now(), along, edge, left, 1.0f);
+                const int mainSide = left ? 0 : 1, offSide = 1 - mainSide;
+                ASSERT_TRUE(r.handUsed[mainSide] && r.handUsed[offSide]);
+                // Both hands on the weapon: the first where the key says, the second on the grip below it.
+                EXPECT_LT(glm::length(r.hand[mainSide] - r.handWant[mainSide]), 0.01f);
+                EXPECT_LT(glm::length(r.hand[offSide] - (r.hand[mainSide] + r.tip * d.offHand)), 0.01f);
+                // Balance (the hard rule): the hips over the feet, the feet apart, never crossed, never on one line.
+                EXPECT_LT(r.balance, 0.02f);
+                EXPECT_FALSE(r.feetCrossed);
+                EXPECT_FALSE(r.feetInLine);
+                // The edge leads the cut: while a cut's blade moves fast its edge is within 15 degrees of the way it goes.
+                const glm::vec3 blade = r.hand[mainSide] + r.tip * 0.6f + glm::vec3(0, 0, rootZ);
+                if (have && a.from != khy::SwingFrom::Thrust && t >= windup && t < windup + active + recovery / 3.0f) {
+                    glm::vec3 v = (blade - bladeWas) / kDt;
+                    v -= r.tip * glm::dot(v, r.tip);
+                    if (glm::length(v) > 5.0f) {
+                        const float off = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(v), r.edge), -1.0f, 1.0f)));
+                        EXPECT_LT(off, 15.0f) << khy::toString(a.from) << " at " << t << " s";
+                    }
+                }
+                bladeWas = blade;
+                have = true;
+            }
+            EXPECT_FALSE(form.cutting());
+        }
+        // A passing step carries the body exactly one stance forward; a lunge comes back.
+        EXPECT_NEAR(went, static_cast<float>(passes) * stance, 1e-3f);
+        EXPECT_EQ(form.leadLeft(), d.stance.leadLeft == (passes % 2 == 0));
+    }
+}
+
+TEST(WeaponForm, PutAwayTheClipsBodyIsLeftAlone) {
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    const khy::ModelData rig = human();
+    const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+    khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+    form.sheathe(0.0f);
+    form.update(kDt);
+    std::vector<glm::mat4> bones = khy::poseToModel(rig, restOf(rig));
+    const std::vector<glm::mat4> before = bones;
+    khy::applyWeaponForm(rig, bones, parts, d, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), false, 1.0f);
+    for (size_t b = 0; b < bones.size(); ++b) EXPECT_LT(glm::length(glm::vec3(bones[b][3]) - glm::vec3(before[b][3])), 1e-5f);
+    // Taken up, it eases into the guard.
+    form.draw(0.4f);
+    for (int i = 0; i < 12; ++i) form.update(kDt);
+    EXPECT_GT(form.now().drawn, 0.0f);
+    EXPECT_LT(form.now().drawn, 1.0f);
+    for (int i = 0; i < 30; ++i) form.update(kDt);
+    EXPECT_FLOAT_EQ(form.now().drawn, 1.0f);
+}
+
+} // namespace

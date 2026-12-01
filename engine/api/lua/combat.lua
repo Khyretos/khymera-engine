@@ -70,6 +70,33 @@ function combat.feint(id) end
 ---@return integer enemy The enemy locked now, nil without a hard lock
 function combat.flick(id, aim) end
 
+--- A style's passing step goes one stance forward with the cut. Move the body that far along its facing each
+--- frame, so the planted foot stays where it stands. 0 for a weapon without a style.
+---@param id integer The fighter
+---@return number metres How far to move the body forward
+function combat.formAdvance(id) end
+
+--- For a weapon with a style file ("form" in its combo file, docs/WEAPON_FORMS.md): every attack that starts after
+--- this call is turned to the aim, the strike all the way and the wind-up and the end part of it. The style caps
+--- both angles (the body turns for more). Nothing happens for a weapon without a style.
+---@param id integer The fighter
+---@param yaw? number Degrees to the fighter's right (negative: left), default 0
+---@param pitch? number Degrees up (negative: down), default 0
+function combat.formAim(id, yaw, pitch) end
+
+--- Put away, the clip's body shows again. Nothing happens for a weapon without a style.
+---@param id integer The fighter
+---@param drawn? boolean true (default) takes it up, false puts it away
+---@param seconds? number How long it takes, default 0.4
+function combat.formDraw(id, drawn, seconds) end
+
+--- gripGap is how far (m) the second hand is off its place on the weapon, handMiss how far the first hand is off
+--- its key, balance how far the hips are outside the line between the feet. tip and edge are the blade as held
+--- (the body's model space); keyTip and keyEdge what the style asked (x right, y up, z ahead).
+---@param id integer The fighter
+---@return table|nil info {name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style
+function combat.formInfo(id) end
+
 --- Once the ragdoll has settled, for example.
 ---@param id integer The fighter
 function combat.getUp(id) end

@@ -117,6 +117,10 @@ next move. Movement stays free outside the active part.
   the direction too: a move lists the sides it allows, so `L3` of the
   sword is an overhead or a sweep, never a thrust.
 - **Handedness**: `Hand::Left` mirrors every side and every clip.
+- **Weapon style** (`"form": "<name>"`, on `longsword`): the whole body
+  follows a style file (`assets/combat/<name>.form.json`): a guard and four
+  attacks, both hands on the weapon, aimed with `combat.formAim`, with the
+  stance and its passing step. See [WEAPON_FORMS.md](WEAPON_FORMS.md).
 - **Sword form** (`"form": "sword"`, on `sword_shield`): the clips keep the
   legs and the body, and the sword arm follows `khy/SwordForm.h` instead
   (Kees 2026-11-26: the clips' guard held the blade inward and every cut

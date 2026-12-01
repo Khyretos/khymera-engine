@@ -202,6 +202,7 @@ set(ENGINE_SOURCES
     src/animation/procedural/LowGap.cpp
     src/animation/procedural/MotionVerifier.cpp
     src/animation/procedural/SwordForm.cpp
+    src/animation/procedural/WeaponForm.cpp
     src/animation/procedural/MotionScenario.cpp
     src/Mantle.cpp
     src/MotionWarp.cpp
@@ -829,6 +830,7 @@ if(KHY_UNITY_BUILD)
         src/animation/procedural/LowGap.cpp
         src/animation/procedural/MotionVerifier.cpp
         src/animation/procedural/SwordForm.cpp
+        src/animation/procedural/WeaponForm.cpp
         src/animation/procedural/StairGait.cpp
         src/backends/enet/EnetTransport.cpp
         src/backends/jolt/JoltWorld.cpp

@@ -1,0 +1,803 @@
+// The weapon form (khy/WeaponForm.h): a weapon style's stance, guard and four attacks as data, aimed, on the
+// whole body. Credit: original; the principles and the sources are in the header and docs/WEAPON_FORMS.md.
+#include "khy/WeaponForm.h"
+
+#include "khy/DataFile.h"
+#include "khy/ProceduralAnim.h"
+#include "khy/SwordForm.h"
+
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <sstream>
+#include <system_error>
+
+namespace khy {
+namespace {
+
+constexpr float kPi = 3.14159265358979f;
+constexpr float kHipShare = 0.45f;   // of a key's chest turn the hips take
+constexpr float kHeadKeeps = 0.85f;  // of the chest's turn the head takes back (the eyes stay on the aim)
+constexpr float kFootHalf = 0.12f;   // m a foot supports the hips to either side of the line between the ankles
+
+glm::vec3 unit(const glm::vec3& v, const glm::vec3& fallback) {
+    const float l = glm::length(v);
+    return l > 1e-6f ? v / l : fallback;
+}
+
+// The blade's frame: z along the tip, y the edge square to it, x across.
+glm::quat bladeFrame(const glm::vec3& tip, const glm::vec3& edge) {
+    const glm::vec3 z = unit(tip, glm::vec3(0, 0, 1));
+    glm::vec3 y = edge - z * glm::dot(edge, z);
+    y = unit(y, std::abs(z.y) < 0.9f ? unit(glm::vec3(0, 1, 0) - z * z.y, glm::vec3(1, 0, 0)) : glm::vec3(1, 0, 0));
+    const glm::vec3 x = glm::cross(y, z);
+    return glm::normalize(glm::quat_cast(glm::mat3(x, y, z)));
+}
+
+glm::quat rotationOf(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int k = 0; k < 3; ++k) r[k] = unit(r[k], glm::vec3(k == 0, k == 1, k == 2));
+    return glm::normalize(glm::quat_cast(r));
+}
+
+// The shortest turn taking the way `a` onto the way `b` (both unit).
+glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
+    const float c = std::clamp(glm::dot(a, b), -1.0f, 1.0f);
+    if (c > 0.99999f) return glm::quat(1, 0, 0, 0);
+    glm::vec3 axis = glm::cross(a, b);
+    if (glm::length(axis) < 1e-6f) axis = std::abs(a.x) < 0.9f ? glm::cross(a, glm::vec3(1, 0, 0)) : glm::cross(a, glm::vec3(0, 1, 0));
+    return glm::angleAxis(std::acos(c), glm::normalize(axis));
+}
+
+float smooth(float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+
+WeaponFormKey fromSword(const SwordKey& k) { return WeaponFormKey{ k.hand, k.tip, k.edge, 0.0f, 0.0f }; }
+
+size_t slot(SwingFrom from) {
+    switch (from) {
+    case SwingFrom::Left: return 1;
+    case SwingFrom::Right: return 2;
+    case SwingFrom::Top: return 3;
+    case SwingFrom::Thrust:
+    case SwingFrom::Any: break;
+    }
+    return 4;
+}
+
+// ---- reading a file
+
+float num(const nlohmann::json& j, const char* name, float fallback) {
+    const auto it = j.find(name);
+    return it != j.end() && it->is_number() ? it->get<float>() : fallback;
+}
+
+std::string text(const nlohmann::json& j, const char* name, const std::string& fallback) {
+    const auto it = j.find(name);
+    return it != j.end() && it->is_string() ? it->get<std::string>() : fallback;
+}
+
+bool vec(const nlohmann::json& j, const char* name, glm::vec3& out) {
+    const auto it = j.find(name);
+    if (it == j.end()) return true; // not given: keeps what it has
+    if (!it->is_array() || it->size() != 3) return false;
+    for (int k = 0; k < 3; ++k) {
+        if (!(*it)[static_cast<size_t>(k)].is_number()) return false;
+        out[k] = (*it)[static_cast<size_t>(k)].get<float>();
+    }
+    return true;
+}
+
+bool readKey(const nlohmann::json& j, WeaponFormKey& out, std::string& why) {
+    if (!j.is_object()) {
+        why = "a key is an object {hand, tip, edge, twist, lean}";
+        return false;
+    }
+    if (!vec(j, "hand", out.hand) || !vec(j, "tip", out.tip) || !vec(j, "edge", out.edge)) {
+        why = "hand, tip and edge are three numbers each";
+        return false;
+    }
+    if (glm::length(out.tip) < 1e-4f || glm::length(out.edge) < 1e-4f) {
+        why = "tip and edge are directions, not zero";
+        return false;
+    }
+    out.tip = glm::normalize(out.tip);
+    out.edge = glm::normalize(out.edge);
+    out.twist = std::clamp(num(j, "twist", out.twist), -90.0f, 90.0f);
+    out.lean = std::clamp(num(j, "lean", out.lean), -30.0f, 60.0f);
+    return true;
+}
+
+// ---- the body: a pose and its model-space bones kept together
+
+struct Body {
+    const ModelData& rig;
+    Pose pose;
+    std::vector<glm::mat4>& world;
+
+    glm::vec3 at(int b) const { return glm::vec3(world[static_cast<size_t>(b)][3]); }
+    glm::quat parentTurn(int b) const {
+        const int p = rig.bones[static_cast<size_t>(b)].parent;
+        return p >= 0 ? rotationOf(world[static_cast<size_t>(p)]) : glm::quat(1, 0, 0, 0);
+    }
+    // The bone's turn in model space becomes `q` (its children follow).
+    void setTurn(int b, const glm::quat& q) {
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(parentTurn(b)) * q);
+        updateModelBelow(rig, pose, b, world);
+    }
+    // The bone turned by `q` (model space) about its own origin.
+    void turn(int b, const glm::quat& q) { setTurn(b, q * rotationOf(world[static_cast<size_t>(b)])); }
+    // The bone moved by `delta` (model space).
+    void move(int b, const glm::vec3& delta) {
+        const int p = rig.bones[static_cast<size_t>(b)].parent;
+        const glm::vec3 local = p >= 0 ? glm::vec3(glm::inverse(world[static_cast<size_t>(p)]) * glm::vec4(delta, 0.0f)) : delta;
+        pose[static_cast<size_t>(b)].t += local;
+        updateModelBelow(rig, pose, b, world);
+    }
+    // A two-bone chain's end onto `target`, its middle joint bent toward `bend` (law of cosines: exact whatever
+    // plane the clip bent it in). Returns where the end went (the target, or as far as the chain reaches).
+    glm::vec3 reach(const TwoBoneChain& c, const glm::vec3& target, const glm::vec3& bendWay, const glm::vec3& fallbackWay) {
+        const glm::vec3 S = at(c.upper);
+        const float lu = glm::length(at(c.lower) - S), lf = glm::length(at(c.end) - at(c.lower));
+        glm::vec3 d = target - S;
+        const float dist = std::clamp(glm::length(d), std::abs(lu - lf) + 1e-3f, lu + lf - 1e-3f);
+        d = unit(d, fallbackWay);
+        const float along = (lu * lu - lf * lf + dist * dist) / (2.0f * dist);
+        const float out = std::sqrt(std::max(0.0f, lu * lu - along * along));
+        glm::vec3 bend = bendWay - d * glm::dot(bendWay, d);
+        bend = unit(bend, unit(glm::cross(d, glm::vec3(0.31f, 0.89f, 0.33f)), glm::vec3(0, -1, 0)));
+        const glm::vec3 mid = S + d * along + bend * out, end = S + d * dist;
+        turn(c.upper, turnBetween(unit(at(c.lower) - S, fallbackWay), unit(mid - S, fallbackWay)));
+        turn(c.lower, turnBetween(unit(at(c.end) - at(c.lower), fallbackWay), unit(end - at(c.lower), fallbackWay)));
+        return end;
+    }
+};
+
+int boneOf(const ModelData& m, const char* canonical) {
+    for (size_t b = 0; b < m.bones.size(); ++b)
+        if (canonicalBoneName(m.bones[b].name) == canonical) return static_cast<int>(b);
+    return -1;
+}
+
+// How far `p` is from the segment a-b, on the ground (y ignored).
+float flatDistance(glm::vec3 p, glm::vec3 a, glm::vec3 b) {
+    p.y = a.y = b.y = 0.0f;
+    const glm::vec3 ab = b - a;
+    const float l2 = glm::dot(ab, ab);
+    const float t = l2 > 1e-8f ? std::clamp(glm::dot(p - a, ab) / l2, 0.0f, 1.0f) : 0.0f;
+    return glm::length(p - (a + ab * t));
+}
+
+} // namespace
+
+const char* toString(FormStep s) {
+    switch (s) {
+    case FormStep::None: return "none";
+    case FormStep::Pass: return "pass";
+    case FormStep::Lunge: return "lunge";
+    }
+    return "none";
+}
+
+const WeaponFormAttack& WeaponFormData::attack(SwingFrom from) const { return attacks[slot(from)]; }
+
+std::vector<std::string> WeaponFormData::check() const {
+    std::vector<std::string> wrong;
+    const std::string who = name.empty() ? std::string("the form") : name;
+    auto keyOk = [&](const WeaponFormKey& k, const std::string& what) {
+        if (std::abs(glm::dot(unit(k.tip, glm::vec3(0, 0, 1)), unit(k.edge, glm::vec3(0, 1, 0)))) > 0.9f)
+            wrong.push_back(who + ": " + what + ": the edge points along the blade (it faces across it)");
+        if (glm::length(k.hand) > 1.0f) wrong.push_back(who + ": " + what + ": the hand is further than the arm reaches (over 1 arm length)");
+    };
+    keyOk(guard, "guard");
+    static const std::pair<SwingFrom, const char*> kAll[] = {
+        { SwingFrom::Thrust, "thrust" }, { SwingFrom::Top, "top" }, { SwingFrom::Left, "left" }, { SwingFrom::Right, "right" } };
+    for (const auto& [from, label] : kAll) {
+        const WeaponFormAttack& a = attack(from);
+        if (!a.given) {
+            wrong.push_back(who + ": no " + label + " attack");
+            continue;
+        }
+        keyOk(a.chamber, std::string(label) + " chamber");
+        keyOk(a.strike, std::string(label) + " strike");
+        keyOk(a.end, std::string(label) + " end");
+        if (glm::length(a.strike.hand) < 0.7f) wrong.push_back(who + ": " + label + ": the strike does not reach out (the arm under 0.7 of its length)");
+        if (glm::length(a.chamber.hand - a.strike.hand) < 0.15f) wrong.push_back(who + ": " + label + ": the chamber is where the strike is (nothing to swing through)");
+    }
+    if (hands != 1 && hands != 2) wrong.push_back(who + ": hands is 1 or 2");
+    if (stance.on && (stance.width < 0.15f || stance.depth < 0.0f)) wrong.push_back(who + ": the stance's feet are on one line (width under 0.15 leg lengths)");
+    return wrong;
+}
+
+WeaponFormData swordFormData() {
+    WeaponFormData d;
+    d.name = "sword";
+    d.title = "One-handed sword, middle guard";
+    d.source = "khy/SwordForm.h";
+    d.hands = 1;
+    d.stance.on = false; // the arm only, as the sword form always was
+    d.guard = fromSword(swordGuard());
+    for (const SwingFrom from : { SwingFrom::Left, SwingFrom::Right, SwingFrom::Top, SwingFrom::Thrust }) {
+        SwordKey k[3];
+        swordCut(from, k);
+        WeaponFormAttack& a = d.attacks[slot(from)];
+        a.chamber = fromSword(k[0]);
+        a.strike = fromSword(k[1]);
+        a.end = fromSword(k[2]);
+        a.given = true;
+    }
+    return d;
+}
+
+bool loadWeaponForm(const std::string& textIn, WeaponFormData& out, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    nlohmann::json j;
+    std::string perr;
+    if (!datafile::parse(textIn, datafile::Format::Json, j, &perr) && !datafile::parse(textIn, datafile::Format::Yaml, j, nullptr))
+        return fail("not JSON or YAML: " + perr);
+    if (!j.is_object()) return fail("a form file is an object with name, guard and attacks");
+    WeaponFormData d;
+    d.name = text(j, "name", "");
+    if (d.name.empty()) return fail("the form has no name");
+    d.title = text(j, "title", d.name);
+    d.source = text(j, "source", "");
+    d.hands = static_cast<int>(num(j, "hands", 1.0f));
+    d.offHand = std::clamp(num(j, "offHand", d.offHand), -2.0f, 2.0f);
+    d.hipLead = std::clamp(num(j, "hipLead", d.hipLead), 0.0f, 0.2f);
+    if (const auto aim = j.find("aim"); aim != j.end() && aim->is_object()) {
+        d.aimYaw = std::clamp(num(*aim, "yaw", d.aimYaw), 0.0f, 90.0f);
+        d.aimPitch = std::clamp(num(*aim, "pitch", d.aimPitch), 0.0f, 80.0f);
+    }
+    if (const auto st = j.find("stance"); st != j.end()) {
+        if (st->is_boolean()) {
+            d.stance.on = st->get<bool>();
+        } else if (st->is_object()) {
+            WeaponFormStance& s = d.stance;
+            s.on = true;
+            s.width = std::clamp(num(*st, "width", s.width), 0.0f, 1.2f);
+            s.depth = std::clamp(num(*st, "depth", s.depth), 0.0f, 1.2f);
+            s.crouch = std::clamp(num(*st, "crouch", s.crouch), 0.0f, 0.4f);
+            s.leadToe = std::clamp(num(*st, "leadToe", s.leadToe), -30.0f, 60.0f);
+            s.rearToe = std::clamp(num(*st, "rearToe", s.rearToe), -30.0f, 100.0f);
+            s.hipTurn = std::clamp(num(*st, "hipTurn", s.hipTurn), 0.0f, 60.0f);
+            s.lift = std::clamp(num(*st, "lift", s.lift), 0.0f, 0.3f);
+            const std::string lead = text(*st, "lead", s.leadLeft ? "left" : "right");
+            if (lead != "left" && lead != "right") return fail(d.name + ": stance lead is left or right, not " + lead);
+            s.leadLeft = lead == "left";
+        } else {
+            return fail(d.name + ": stance is an object {width, depth, crouch, leadToe, rearToe, hipTurn, lift, lead} or false");
+        }
+    }
+    std::string why;
+    const auto guard = j.find("guard");
+    if (guard == j.end()) return fail(d.name + ": no guard");
+    if (!readKey(*guard, d.guard, why)) return fail(d.name + ": guard: " + why);
+    const auto attacks = j.find("attacks");
+    if (attacks == j.end() || !attacks->is_object()) return fail(d.name + ": attacks is an object {thrust, top, left, right}");
+    for (auto it = attacks->begin(); it != attacks->end(); ++it) {
+        SwingFrom from = SwingFrom::Any;
+        if (it.key() == "thrust") from = SwingFrom::Thrust;
+        else if (it.key() == "top") from = SwingFrom::Top;
+        else if (it.key() == "left") from = SwingFrom::Left;
+        else if (it.key() == "right") from = SwingFrom::Right;
+        else return fail(d.name + ": an attack is thrust, top, left or right, not " + it.key());
+        const nlohmann::json& a = it.value();
+        if (!a.is_object()) return fail(d.name + ": " + it.key() + " is an object {chamber, strike, end, step}");
+        WeaponFormAttack at;
+        at.chamber = at.strike = at.end = d.guard;
+        for (const auto& [label, target] : { std::pair<const char*, WeaponFormKey*>{ "chamber", &at.chamber }, { "strike", &at.strike }, { "end", &at.end } }) {
+            const auto k = a.find(label);
+            if (k == a.end()) return fail(d.name + ": " + it.key() + " has no " + label);
+            if (!readKey(*k, *target, why)) return fail(d.name + ": " + it.key() + " " + label + ": " + why);
+        }
+        const std::string step = text(a, "step", "none");
+        if (step == "none") at.step = FormStep::None;
+        else if (step == "pass") at.step = FormStep::Pass;
+        else if (step == "lunge") at.step = FormStep::Lunge;
+        else return fail(d.name + ": " + it.key() + ": step is none, pass or lunge, not " + step);
+        at.stepLength = std::clamp(num(a, "stepLength", at.stepLength), 0.0f, 2.0f);
+        if (const auto aim = a.find("aim"); aim != a.end()) {
+            if (!aim->is_array() || aim->size() != 3 || !(*aim)[0].is_number() || !(*aim)[1].is_number() || !(*aim)[2].is_number())
+                return fail(d.name + ": " + it.key() + ": aim is three numbers (the share of the aim the chamber, strike and end take)");
+            at.aimChamber = std::clamp((*aim)[0].get<float>(), 0.0f, 1.0f);
+            at.aimStrike = std::clamp((*aim)[1].get<float>(), 0.0f, 1.0f);
+            at.aimEnd = std::clamp((*aim)[2].get<float>(), 0.0f, 1.0f);
+        }
+        at.given = true;
+        d.attacks[slot(from)] = at;
+    }
+    const std::vector<std::string> wrong = d.check();
+    if (!wrong.empty()) return fail(wrong.front());
+    out = std::move(d);
+    return true;
+}
+
+bool loadWeaponFormFile(const std::filesystem::path& file, WeaponFormData& out, std::string* error) {
+    std::ifstream f(file);
+    if (!f) {
+        if (error) *error = file.filename().string() + ": can't be read";
+        return false;
+    }
+    std::stringstream ss;
+    ss << f.rdbuf();
+    std::string why;
+    if (!loadWeaponForm(ss.str(), out, &why)) {
+        if (error) *error = file.filename().string() + ": " + why;
+        return false;
+    }
+    return true;
+}
+
+std::vector<WeaponFormData> loadWeaponForms(const std::filesystem::path& folder, std::vector<std::string>* errors) {
+    std::vector<WeaponFormData> out;
+    std::error_code ec;
+    std::vector<std::filesystem::path> files;
+    for (const auto& e : std::filesystem::directory_iterator(folder, ec)) {
+        const std::string n = e.path().filename().string();
+        if (n.ends_with(".form.json") || n.ends_with(".form.yml") || n.ends_with(".form.yaml")) files.push_back(e.path());
+    }
+    std::sort(files.begin(), files.end());
+    for (const auto& p : files) {
+        WeaponFormData d;
+        std::string why;
+        if (loadWeaponFormFile(p, d, &why)) out.push_back(std::move(d));
+        else if (errors) errors->push_back(why);
+    }
+    return out;
+}
+
+WeaponFormKey mixFormKeys(const WeaponFormKey& a, const WeaponFormKey& b, float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    WeaponFormKey k;
+    // The hand on an arc about the shoulder: its way turned, its reach eased (a straight line between two keys
+    // either side of the body would go through it).
+    const float la = glm::length(a.hand), lb = glm::length(b.hand);
+    const glm::vec3 da = unit(a.hand, glm::vec3(0, 0, 1)), db = unit(b.hand, glm::vec3(0, 0, 1));
+    const float dp = std::clamp(glm::dot(da, db), -1.0f, 1.0f);
+    glm::vec3 dir;
+    if (dp > 0.9995f) {
+        dir = unit(glm::mix(da, db, t), da);
+    } else {
+        glm::vec3 axis = glm::cross(da, db);
+        if (glm::length(axis) < 1e-5f) axis = glm::vec3(0, 1, 0); // opposite: round the front of the body
+        dir = glm::angleAxis(std::acos(dp) * t, glm::normalize(axis)) * da;
+    }
+    k.hand = dir * glm::mix(la, lb, t);
+    const glm::quat q = glm::slerp(bladeFrame(a.tip, a.edge), bladeFrame(b.tip, b.edge), t);
+    k.tip = q * glm::vec3(0, 0, 1);
+    k.edge = q * glm::vec3(0, 1, 0);
+    k.twist = glm::mix(a.twist, b.twist, t);
+    k.lean = glm::mix(a.lean, b.lean, t);
+    return k;
+}
+
+WeaponFormKey aimFormKey(const WeaponFormKey& k, float yaw, float pitch) {
+    if (std::abs(yaw) < 1e-4f && std::abs(pitch) < 1e-4f) return k;
+    const float cp = std::cos(glm::radians(pitch)), sp = std::sin(glm::radians(pitch));
+    const float cy = std::cos(glm::radians(yaw)), sy = std::sin(glm::radians(yaw));
+    // Up first (ahead toward up), then round to the right (ahead toward the right), written out: the body's frame
+    // (x right, y up, z ahead) is the mirror of the model's, so no quaternion's handedness is trusted here.
+    auto turned = [&](const glm::vec3& v) {
+        const glm::vec3 p(v.x, v.y * cp + v.z * sp, -v.y * sp + v.z * cp);
+        return glm::vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+    };
+    WeaponFormKey out = k;
+    out.hand = turned(k.hand);
+    out.tip = turned(k.tip);
+    out.edge = turned(k.edge);
+    out.twist = k.twist + yaw * 0.5f; // the chest goes half the way round with it
+    return out;
+}
+
+// ---- WeaponForm
+
+WeaponForm::WeaponForm() : WeaponForm(std::make_shared<const WeaponFormData>(swordFormData())) {}
+
+WeaponForm::WeaponForm(std::shared_ptr<const WeaponFormData> data) { setData(std::move(data)); }
+
+void WeaponForm::setData(std::shared_ptr<const WeaponFormData> data) {
+    m_data = data ? std::move(data) : std::make_shared<const WeaponFormData>(swordFormData());
+    m_pose = WeaponFormPose{};
+    m_pose.key = m_data->guard;
+    m_from = m_data->guard;
+    m_leadLeft = m_data->stance.leadLeft;
+    m_pose.leadLeft = m_leadLeft;
+    m_cutting = false;
+    m_stepDone = true;
+    m_step = FormStep::None;
+    m_t = m_back = 0.0f;
+    m_advanced = m_advanceTaken = 0.0f;
+    m_drawn = m_drawTo = 1.0f;
+    m_drawRate = 0.0f;
+}
+
+void WeaponForm::draw(float seconds) {
+    m_drawTo = 1.0f;
+    m_drawRate = 1.0f / std::max(seconds, 1e-3f);
+}
+
+void WeaponForm::sheathe(float seconds) {
+    m_drawTo = 0.0f;
+    m_drawRate = 1.0f / std::max(seconds, 1e-3f);
+    if (m_cutting) toGuard(std::min(seconds, 0.25f));
+}
+
+void WeaponForm::start(SwingFrom from, float windup, float active, float recovery, float aimYaw, float aimPitch) {
+    const WeaponFormAttack* a = &m_data->attack(from);
+    if (!a->given) a = &m_data->attack(SwingFrom::Thrust);
+    m_from = m_pose.key;
+    const float yaw = std::clamp(aimYaw, -m_data->aimYaw, m_data->aimYaw), pitch = std::clamp(aimPitch, -m_data->aimPitch, m_data->aimPitch);
+    m_keys[0] = aimFormKey(a->chamber, yaw * a->aimChamber, pitch * a->aimChamber);
+    m_keys[1] = aimFormKey(a->strike, yaw * a->aimStrike, pitch * a->aimStrike);
+    m_keys[2] = aimFormKey(a->end, yaw * a->aimEnd, pitch * a->aimEnd);
+    m_windup = std::max(windup, 1e-3f);
+    m_active = std::max(active, 1e-3f);
+    m_recovery = std::max(recovery, 1e-3f);
+    m_t = 0.0f;
+    m_back = 0.0f;
+    m_cutting = true;
+    // The feet: one step at a time. A step still under way finishes; this attack then goes without its own.
+    if (m_stepDone && m_data->stance.on && a->step != FormStep::None) {
+        m_step = a->step;
+        m_stepLength = a->stepLength;
+        m_stepDone = false;
+        m_pose.leadLeft = m_leadLeft;
+        m_advanceTaken -= m_advanced; // the stances gone so far are counted from zero again
+        m_advanced = 0.0f;
+    } else if (m_stepDone) {
+        m_step = FormStep::None;
+    }
+}
+
+void WeaponForm::toGuard(float seconds) {
+    m_from = m_pose.key;
+    m_back = std::max(seconds, 1e-3f);
+    m_t = 0.0f;
+    m_cutting = false;
+}
+
+WeaponFormKey WeaponForm::keyAt(float t) const {
+    const WeaponFormKey& guard = m_data->guard;
+    if (!m_cutting) return m_back > 0.0f ? mixFormKeys(m_from, guard, smooth(t / m_back)) : guard;
+    const float w = m_windup, a = m_active, follow = m_recovery / 3.0f, back = m_recovery - follow;
+    if (t < w) return mixFormKeys(m_from, m_keys[0], smooth(t / w));
+    t -= w;
+    if (t < a) {
+        const float u = t / a;
+        return mixFormKeys(m_keys[0], m_keys[1], u * u); // gathering speed into the strike
+    }
+    t -= a;
+    if (t < follow) {
+        const float u = t / follow;
+        return mixFormKeys(m_keys[1], m_keys[2], 1.0f - (1.0f - u) * (1.0f - u)); // the follow-through slowing
+    }
+    t -= follow;
+    if (t < back) return mixFormKeys(m_keys[2], guard, smooth(t / back));
+    return guard;
+}
+
+void WeaponForm::update(float dt) {
+    dt = std::max(dt, 0.0f);
+    m_t += dt;
+    if (m_drawn != m_drawTo) {
+        const float step = m_drawRate * dt;
+        m_drawn = m_drawTo > m_drawn ? std::min(m_drawTo, m_drawn + step) : std::max(m_drawTo, m_drawn - step);
+    }
+    m_pose.drawn = smooth(m_drawn);
+    m_pose.key = keyAt(m_t);
+    // The edge leads the cut: through the strike and the follow-through the edge is turned into the way the blade
+    // is going (the keys give the cut's line; this keeps the edge in its plane on every line the aim turns it to).
+    // A thrust goes along its own blade, so nothing turns.
+    if (m_cutting && m_t >= m_windup && m_t < m_windup + m_active + m_recovery / 3.0f) {
+        constexpr float kAhead = 1.0f / 120.0f, kArm = 0.55f, kOut = 0.6f; // s; m an arm is, m up the blade
+        const WeaponFormKey next = keyAt(m_t + kAhead);
+        const glm::vec3 tip = unit(m_pose.key.tip, glm::vec3(0, 0, 1));
+        glm::vec3 v = ((next.hand * kArm + next.tip * kOut) - (m_pose.key.hand * kArm + m_pose.key.tip * kOut)) / kAhead;
+        v -= tip * glm::dot(v, tip);
+        const float speed = glm::length(v);
+        const float lead = smooth((speed - 1.0f) / 3.0f); // from 1 m/s, all of it by 4
+        if (lead > 0.0f) m_pose.key.edge = unit(glm::mix(m_pose.key.edge, v / speed, lead), m_pose.key.edge);
+    }
+    // The hips turn first: where the chest will be hipLead from now.
+    m_pose.hipTwist = keyAt(m_t + m_data->hipLead).twist;
+
+    // The step, on the attack's clock: the weapon moves first, the foot lands with the strike ("sword, arm, body").
+    const float w = m_windup, a = m_active, follow = m_recovery / 3.0f;
+    if (!m_stepDone) {
+        if (m_step == FormStep::Pass) {
+            // A pass goes on to its end even when the attack is cut short (a foot in the air comes down ahead).
+            const float from = w * 0.6f, to = w + a + follow * 0.5f;
+            const float clock = m_cutting ? m_t : to; // cut short: the foot lands now
+            const float p = smooth((clock - from) / std::max(to - from, 1e-3f));
+            m_pose.step = FormStep::Pass;
+            m_pose.stepT = p;
+            m_pose.stepLength = 1.0f;
+            m_advanced = p;
+            if (p >= 1.0f) {
+                m_leadLeft = !m_leadLeft;
+                m_stepDone = true;
+            }
+        } else if (m_step == FormStep::Lunge) {
+            const float out0 = w * 0.6f, out1 = w + a, back0 = w + a + follow, back1 = w + a + m_recovery;
+            float p = 0.0f;
+            if (!m_cutting) p = 0.0f; // cut short: the foot comes back with the weapon
+            else if (m_t < out1) p = smooth((m_t - out0) / std::max(out1 - out0, 1e-3f));
+            else if (m_t < back0) p = 1.0f;
+            else p = 1.0f - smooth((m_t - back0) / std::max(back1 - back0, 1e-3f));
+            m_pose.step = FormStep::Lunge;
+            m_pose.stepLength = m_stepLength;
+            if (!m_cutting) {
+                // Eased home over the way back to the guard.
+                m_pose.stepT = m_pose.stepT * (1.0f - smooth(m_back > 0.0f ? m_t / m_back : 1.0f));
+                if (m_pose.stepT < 1e-3f) m_stepDone = true;
+            } else {
+                m_pose.stepT = p;
+                if (m_t >= back1) m_stepDone = true;
+            }
+        }
+    }
+    if (m_stepDone) {
+        m_pose.step = FormStep::None;
+        m_pose.stepT = 0.0f;
+        m_pose.leadLeft = m_leadLeft;
+    }
+    if (m_cutting && m_t >= w + a + m_recovery) {
+        m_cutting = false;
+        m_back = 0.0f;
+    }
+}
+
+float WeaponForm::takeAdvance() {
+    const float d = m_advanced - m_advanceTaken;
+    m_advanceTaken = m_advanced;
+    return d;
+}
+
+// ---- the body
+
+WeaponFormRig weaponFormRig(const ModelData& rig) {
+    WeaponFormRig r;
+    r.arm[0] = TwoBoneChain{ boneOf(rig, "upperarm_l"), boneOf(rig, "lowerarm_l"), boneOf(rig, "hand_l") };
+    r.arm[1] = TwoBoneChain{ boneOf(rig, "upperarm_r"), boneOf(rig, "lowerarm_r"), boneOf(rig, "hand_r") };
+    r.leg[0] = TwoBoneChain{ boneOf(rig, "thigh_l"), boneOf(rig, "calf_l"), boneOf(rig, "foot_l") };
+    r.leg[1] = TwoBoneChain{ boneOf(rig, "thigh_r"), boneOf(rig, "calf_r"), boneOf(rig, "foot_r") };
+    r.ball[0] = boneOf(rig, "ball_l");
+    r.ball[1] = boneOf(rig, "ball_r");
+    r.pelvis = boneOf(rig, "pelvis");
+    r.spine[0] = boneOf(rig, "spine_01");
+    r.spine[1] = boneOf(rig, "spine_02");
+    r.spine[2] = boneOf(rig, "spine_03");
+    r.neck = boneOf(rig, "neck_01");
+    r.head = boneOf(rig, "head");
+    // Lengths from the rest pose.
+    std::vector<glm::mat4> rest(rig.bones.size(), glm::mat4(1.0f));
+    for (size_t b = 0; b < rig.bones.size(); ++b) {
+        const int p = rig.bones[b].parent;
+        rest[b] = p >= 0 ? rest[static_cast<size_t>(p)] * rig.bones[b].localRest : rig.bones[b].localRest;
+    }
+    auto length = [&](const TwoBoneChain& c) {
+        if (!c.valid()) return 0.0f;
+        const glm::vec3 a(rest[static_cast<size_t>(c.upper)][3]), b(rest[static_cast<size_t>(c.lower)][3]), e(rest[static_cast<size_t>(c.end)][3]);
+        return glm::length(b - a) + glm::length(e - b);
+    };
+    float ankle = 0.0f;
+    int ankles = 0;
+    for (int s = 0; s < 2; ++s) {
+        r.armLength[s] = length(r.arm[s]);
+        r.legLength[s] = length(r.leg[s]);
+        if (r.leg[s].valid()) {
+            ankle += rest[static_cast<size_t>(r.leg[s].end)][3].y;
+            ++ankles;
+        }
+    }
+    r.ankleHeight = ankles > 0 ? std::max(0.0f, ankle / static_cast<float>(ankles)) : 0.0f;
+    return r;
+}
+
+WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& bones, const WeaponFormRig& parts, const WeaponFormData& data,
+                                 const WeaponFormPose& form, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight) {
+    WeaponFormResult result;
+    weight = std::clamp(weight, 0.0f, 1.0f) * std::clamp(form.drawn, 0.0f, 1.0f);
+    if (!parts.valid() || bones.size() != rig.bones.size()) return result;
+    const int mainSide = left ? 0 : 1, offSide = 1 - mainSide;
+    // The body's frame: ahead the way the model faces (level), up, and its right.
+    const glm::vec3 F = unit(modelForward(rig) * glm::vec3(1, 0, 1), glm::vec3(0, 0, 1)), U(0, 1, 0);
+    const glm::vec3 R = glm::cross(F, U);
+    const float side = left ? -1.0f : 1.0f;
+    auto toModel = [&](const glm::vec3& v) { return R * (v.x * side) + U * v.y + F * v.z; };
+    // A turn about up by `degrees` to the body's right (the fighter's own right; a left-handed form's is mirrored).
+    const float rightSign = glm::dot(glm::cross(U, F), R * side) >= 0.0f ? 1.0f : -1.0f;
+    auto yaw = [&](float degrees) { return glm::angleAxis(glm::radians(degrees) * rightSign, U); };
+    const glm::vec3 bowAxis = unit(glm::cross(U, F), glm::vec3(1, 0, 0)); // + about it tips up toward ahead
+
+    auto report = [&](const std::vector<glm::mat4>& w) {
+        for (int s = 0; s < 2; ++s) {
+            result.hand[s] = glm::vec3(w[static_cast<size_t>(parts.arm[s].end)][3]);
+            if (parts.leg[s].valid()) result.foot[s] = glm::vec3(w[static_cast<size_t>(parts.leg[s].end)][3]);
+        }
+        if (parts.pelvis >= 0) result.pelvis = glm::vec3(w[static_cast<size_t>(parts.pelvis)][3]);
+        if (parts.hasLegs()) {
+            result.balance = std::max(0.0f, flatDistance(result.pelvis, result.foot[0], result.foot[1]) - kFootHalf);
+            // The fighter's own left foot against its right one, along its right.
+            const float across = glm::dot(result.foot[1] - result.foot[0], R);
+            const float legs = 0.5f * (parts.legLength[0] + parts.legLength[1]);
+            result.feetCrossed = across < 0.0f;
+            result.feetInLine = std::abs(across) < data.stance.width * legs / 3.0f;
+        }
+    };
+    if (weight <= 0.0f) {
+        report(bones);
+        return result;
+    }
+
+    const Pose clip = weight < 0.999f ? poseFromModel(rig, bones) : Pose{};
+    Body body{ rig, poseFromModel(rig, bones), bones };
+    const float legs = 0.5f * (parts.legLength[0] + parts.legLength[1]);
+
+    // 1. The feet and the hips.
+    const float stepT = std::clamp(form.stepT, 0.0f, 1.0f);
+    // +1 the fighter's left foot leads, -1 its right one; through a pass it goes from one to the other.
+    float lead = form.leadLeft ? 1.0f : -1.0f;
+    if (form.step == FormStep::Pass) lead *= 1.0f - 2.0f * stepT;
+    const float hipYaw = data.stance.on && parts.hasLegs() ? data.stance.hipTurn * lead + form.hipTwist * kHipShare : form.hipTwist * kHipShare;
+    if (data.stance.on && parts.hasLegs() && legs > 1e-3f) {
+        const WeaponFormStance& st = data.stance;
+        const float W = st.width * legs, D = st.depth * legs;
+        // Body frame (a right-handed fighter's): foot 0 its left (x = -W/2), foot 1 its right. Mirrored for a left-handed one
+        // by toModel, so the bones swap sides too.
+        glm::vec3 foot[2] = { { -0.5f * W, 0.0f, 0.0f }, { 0.5f * W, 0.0f, 0.0f } };
+        float toe[2] = { 0.0f, 0.0f }; // degrees each foot is turned out to its own side
+        const int leadFoot = form.leadLeft ? 0 : 1, rearFoot = 1 - leadFoot;
+        float hipsAhead = 0.1f * D, hipsDown = st.crouch * legs;
+        if (form.step == FormStep::Pass) {
+            // The lead foot stays where it stands (the body goes over it: in the body's frame it goes back), the rear one
+            // swings past on its own side and lands a stance ahead.
+            foot[leadFoot].z = 0.5f * D - stepT * D;
+            foot[rearFoot].z = -0.5f * D + stepT * D;
+            foot[rearFoot].y = st.lift * legs * std::sin(kPi * stepT);
+            toe[leadFoot] = glm::mix(st.leadToe, st.rearToe, stepT);
+            toe[rearFoot] = glm::mix(st.rearToe, st.leadToe, stepT);
+            hipsAhead = 0.1f * D * (1.0f - 2.0f * stepT) * (1.0f - 2.0f * stepT); // over the standing foot in the middle of it
+        } else {
+            foot[leadFoot].z = 0.5f * D;
+            foot[rearFoot].z = -0.5f * D;
+            toe[leadFoot] = st.leadToe;
+            toe[rearFoot] = st.rearToe;
+            if (form.step == FormStep::Lunge) {
+                const float reach = stepT * form.stepLength * D;
+                foot[leadFoot].z += reach;
+                foot[leadFoot].y = 0.3f * st.lift * legs * std::sin(kPi * stepT);
+                hipsAhead += 0.5f * reach; // the hips go with it, between the feet
+                hipsDown += 0.04f * legs * stepT;
+            }
+        }
+        // The hips: between the feet, a little toward the lead one, lowered so both knees bend; turned from the lead side.
+        const glm::vec3 hips = body.at(parts.pelvis);
+        const glm::vec3 between = toModel(glm::vec3(0.0f, 0.0f, 0.5f * (foot[0].z + foot[1].z) + hipsAhead));
+        glm::vec3 delta = between - hips;
+        delta.y = -hipsDown;
+        body.move(parts.pelvis, delta);
+        body.turn(parts.pelvis, yaw(hipYaw));
+        for (int s = 0; s < 2; ++s) {
+            const int bone = left ? 1 - s : s; // the fighter's own left / right leg
+            const TwoBoneChain& leg = parts.leg[bone];
+            const glm::quat footWas = rotationOf(body.world[static_cast<size_t>(leg.end)]);
+            const float out = s == 0 ? -toe[s] : toe[s]; // the left foot turns out to the left
+            const glm::vec3 toeWay = unit(toModel(glm::vec3(std::sin(glm::radians(out)), 0.0f, std::cos(glm::radians(out)))), F);
+            const glm::vec3 ankle = toModel(foot[s]) + U * parts.ankleHeight;
+            body.reach(leg, ankle, toeWay + U * 0.15f, F); // the knee over the toes
+            // The foot keeps the clip's flat sole, turned to its toe line.
+            glm::quat sole = footWas;
+            const int ball = parts.ball[bone];
+            glm::vec3 clipToe = F;
+            if (ball >= 0) {
+                // Where the clip's foot pointed: its ball from its ankle, as the foot was turned before the leg moved.
+                const glm::vec3 inFoot = glm::vec3(glm::inverse(body.world[static_cast<size_t>(leg.end)]) * glm::vec4(body.at(ball), 1.0f));
+                clipToe = unit((footWas * inFoot) * glm::vec3(1, 0, 1), F);
+            }
+            sole = turnBetween(clipToe, toeWay) * footWas;
+            body.setTurn(leg.end, sole);
+        }
+    } else if (parts.pelvis >= 0 && std::abs(hipYaw) > 1e-3f) {
+        // No stance: the hips still lead the chest; the thighs are turned back so the clip's feet stay put.
+        body.turn(parts.pelvis, yaw(hipYaw));
+        for (int s = 0; s < 2; ++s)
+            if (parts.leg[s].valid()) body.turn(parts.leg[s].upper, yaw(-hipYaw));
+    }
+
+    // 2. The chest: turned to the key's twist (the hips have their share already), bowed by its lean.
+    const float chestYaw = form.key.twist + (data.stance.on && parts.hasLegs() ? data.stance.hipTurn * lead * 0.5f : 0.0f);
+    int spines = 0;
+    for (const int b : parts.spine) spines += b >= 0 ? 1 : 0;
+    if (spines > 0) {
+        const float each = (chestYaw - hipYaw) / static_cast<float>(spines), bow = form.key.lean / static_cast<float>(spines);
+        for (const int b : parts.spine) {
+            if (b < 0) continue;
+            body.turn(b, yaw(each));
+            if (std::abs(bow) > 1e-3f) body.turn(b, glm::angleAxis(glm::radians(bow), yaw(chestYaw) * bowAxis));
+        }
+    }
+    // The head stays on the aim: most of the chest's turn and bow taken back.
+    {
+        const int headBones[2] = { parts.neck, parts.head };
+        int n = 0;
+        for (const int b : headBones) n += b >= 0 ? 1 : 0;
+        for (const int b : headBones) {
+            if (b < 0) continue;
+            body.turn(b, yaw(-chestYaw * kHeadKeeps / static_cast<float>(n)));
+            if (std::abs(form.key.lean) > 1e-3f) body.turn(b, glm::angleAxis(glm::radians(-form.key.lean * 0.7f / static_cast<float>(n)), bowAxis));
+        }
+    }
+
+    // 3. The main arm: the hand to the key, the blade along its tip, the edge leading.
+    const TwoBoneChain& mainArm = parts.arm[mainSide];
+    const float armLength = parts.armLength[mainSide] > 1e-3f ? parts.armLength[mainSide]
+                                                              : glm::length(body.at(mainArm.lower) - body.at(mainArm.upper)) + glm::length(body.at(mainArm.end) - body.at(mainArm.lower));
+    const glm::vec3 tipWay = unit(toModel(form.key.tip), F), edgeWay = toModel(form.key.edge);
+    const glm::quat blade = bladeFrame(tipWay, edgeWay);
+    glm::vec3 mainWant = body.at(mainArm.upper) + toModel(form.key.hand) * armLength;
+    const glm::vec3 mainBend = toModel(glm::vec3(0.45f, -0.85f, -0.1f)), offBend = toModel(glm::vec3(-0.45f, -0.85f, -0.1f));
+    const bool twoHands = data.hands >= 2 && parts.arm[offSide].valid();
+    if (twoHands) {
+        // Both hands are anchors on the weapon: where the other arm can't reach its grip, the whole weapon comes toward
+        // that shoulder until it can (the hands never leave it).
+        const TwoBoneChain& offArm = parts.arm[offSide];
+        const float offLength = parts.armLength[offSide] > 1e-3f ? parts.armLength[offSide] : armLength;
+        for (int pass = 0; pass < 2; ++pass) {
+            const glm::vec3 grip = mainWant + tipWay * data.offHand;
+            const glm::vec3 toShoulder = body.at(offArm.upper) - grip;
+            const float over = glm::length(toShoulder) - 0.97f * offLength;
+            if (over <= 0.0f) break;
+            mainWant += unit(toShoulder, F) * over;
+        }
+    }
+    result.handWant[mainSide] = mainWant;
+    result.handUsed[mainSide] = true;
+    body.reach(mainArm, mainWant, mainBend, F);
+    body.setTurn(mainArm.end, glm::normalize(blade * glm::inverse(bladeFrame(alongInHand, edgeInHand))));
+
+    // 4. The other hand onto the weapon: its grip mirrors the main hand's (from the rest pose, whatever way the rig's
+    // bone axes point), so its thumb is toward the blade and its knuckles to the edge as well.
+    if (twoHands) {
+        const TwoBoneChain& offArm = parts.arm[offSide];
+        const glm::vec3 grip = body.at(mainArm.end) + tipWay * data.offHand;
+        result.handWant[offSide] = grip;
+        result.handUsed[offSide] = true;
+        body.reach(offArm, grip, offBend, F);
+        std::vector<glm::mat4> rest(rig.bones.size(), glm::mat4(1.0f));
+        for (size_t b = 0; b < rig.bones.size(); ++b) {
+            const int p = rig.bones[b].parent;
+            rest[b] = p >= 0 ? rest[static_cast<size_t>(p)] * rig.bones[b].localRest : rig.bones[b].localRest;
+        }
+        const glm::quat restMain = rotationOf(rest[static_cast<size_t>(mainArm.end)]), restOff = rotationOf(rest[static_cast<size_t>(offArm.end)]);
+        const glm::vec3 across = unit(R, glm::vec3(1, 0, 0));
+        auto mirrored = [&](const glm::vec3& inMain) {
+            const glm::vec3 w = restMain * inMain;
+            return glm::inverse(restOff) * (w - across * (2.0f * glm::dot(w, across)));
+        };
+        body.setTurn(offArm.end, glm::normalize(blade * glm::inverse(bladeFrame(mirrored(alongInHand), mirrored(edgeInHand)))));
+    }
+
+    // 5. Part of the clip's body kept (taking the weapon up or putting it away).
+    if (weight < 0.999f && clip.size() == body.pose.size()) {
+        for (size_t b = 0; b < clip.size(); ++b) {
+            body.pose[b].t = glm::mix(clip[b].t, body.pose[b].t, weight);
+            body.pose[b].r = glm::slerp(clip[b].r, body.pose[b].r, weight);
+        }
+        bones = poseToModel(rig, body.pose);
+    }
+    result.tip = glm::normalize(glm::mat3(bones[static_cast<size_t>(mainArm.end)]) * alongInHand);
+    result.edge = glm::normalize(glm::mat3(bones[static_cast<size_t>(mainArm.end)]) * edgeInHand);
+    report(bones);
+    return result;
+}
+
+} // namespace khy

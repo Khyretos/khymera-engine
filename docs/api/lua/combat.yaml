@@ -279,6 +279,49 @@ functions:
   example: |
     local s = combat.started(hero)
     if s then anim.play(body, s.clips[1], { mode = "fromStart", loop = false, speed = s.rate }) end
+- name: formAim
+  tip: Where a fighter's next attacks go - degrees to its right and up of straight ahead.
+  doc: |
+    For a weapon with a style file ("form" in its combo file, docs/WEAPON_FORMS.md): every attack that starts after
+    this call is turned to the aim, the strike all the way and the wind-up and the end part of it. The style caps
+    both angles (the body turns for more). Nothing happens for a weapon without a style.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: yaw, type: number, optional: true, doc: "Degrees to the fighter's right (negative: left), default 0"}
+  - {name: pitch, type: number, optional: true, doc: "Degrees up (negative: down), default 0"}
+  returns: []
+  errors: ["not a fighter", "yaw or pitch not a number"]
+  example: |
+    combat.formAim(hero, 20, -10)
+    combat.press(hero, "light", "top")
+- name: formAdvance
+  tip: Metres a style's steps carried the fighter forward since the last call.
+  doc: |
+    A style's passing step goes one stance forward with the cut. Move the body that far along its facing each
+    frame, so the planted foot stays where it stands. 0 for a weapon without a style.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: metres, type: number, doc: "How far to move the body forward"}]
+  errors: ["not a fighter"]
+  example: |
+    heroPos = heroPos + heroFacing * combat.formAdvance(hero)
+- name: formDraw
+  tip: Takes the weapon up into its style's guard, or puts it away.
+  doc: Put away, the clip's body shows again. Nothing happens for a weapon without a style.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: drawn, type: boolean, optional: true, doc: "true (default) takes it up, false puts it away"}
+  - {name: seconds, type: number, optional: true, doc: "How long it takes, default 0.4"}
+  returns: []
+  errors: ["not a fighter", "seconds out of range"]
+- name: formInfo
+  tip: What a fighter's style came to last frame, for tests and films.
+  doc: |
+    gripGap is how far (m) the second hand is off its place on the weapon, handMiss how far the first hand is off
+    its key, balance how far the hips are outside the line between the feet. tip and edge are the blade as held
+    (the body's model space); keyTip and keyEdge what the style asked (x right, y up, z ahead).
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: info, type: table|nil, doc: "{name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style"}]
+  errors: ["not a fighter"]
 - name: shot
   tip: A bow's arrow speed if it let go in the last combat.step.
   doc: The arrow leaves as the draw (the wind-up) ends; nil otherwise.

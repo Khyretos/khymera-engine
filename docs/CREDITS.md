@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**258 files cited, 1 still to trace** (the list is in
+**260 files cited, 1 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2544,6 +2544,42 @@ Learned from, written anew (nothing copied):
 Closest point to p on triangle (a, b, c) (Ericson, Real-Time Collision Detection 5.1.5).
 ```
 
+## `engine/include/khy/WeaponForm.h`
+
+```text
+pragma once
+The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the
+left, from the right) as data, aimed where the fighter points, on the whole body: both hands on the
+weapon, the chest wound up and unwound, the feet in a fighting stance that steps with the cut.
+
+Kees 2026-12-01 (the weapon arts study): "your character unsheaths, or prepares himself to fight, because
+that is basically a position you take. And then you have different swings: a poke, an overhead, a left
+swing and a right swing ... each weapon will be unique"; "directional, where you are basically hitting
+towards where you're pointing at"; "there is an ideal movement, and then there's the adaptive part".
+
+It generalises the sword form (khy/SwordForm.h: one one-handed sword, its keys in code, the arm only).
+A style is a file (assets/combat/*.form.json, read by loadWeaponForm), so a game adds a weapon or a
+school without engine code. The ideal movement is the file's keys; the adaptive part is worked out per
+attack: the keys turned to the aim, the cut starting from wherever the blade is, the step taken or left.
+
+What the keys mean (the same frame as SwordKey): the main hand (the one nearest the blade) from its own
+shoulder, in arm lengths, in the body's frame (x to its right, y up, z ahead), for a right-handed
+fighter; the blade's tip and its leading edge as directions; and how far the chest is turned (+ to the
+right) and bowed forward at that moment. An attack is three keys: the chamber (the guard it is cocked
+in), the strike (the arms long, the blade through the aim's line: the "long point") and the end (the
+guard it stops in). A cut goes from guard to guard, so the next cut starts where this one ended.
+
+Principles and names follow the historical European sources the study's videos teach (Joachim Meyer,
+Gruendtliche Beschreibung der Kunst des Fechtens, 1570; the Liechtenauer tradition's four guards): cuts
+from guard to guard through the long point, the weapon moving before the body ("sword, arm, body"),
+the edge in the plane of the cut, the passing step on the side the cut comes from. The numbers are our
+own, measured from the videos (docs/WEAPON_FORMS.md); no source's text or code is copied.
+Hips before chest: the proximal-to-distal sequence (Leenen et al. 2022), as khy/TwoHandTool.h.
+include "khy/AnimRig.h"
+include "khy/Combat.h"
+include "khy/ModelAsset.h"
+```
+
 ## `engine/include/khy/Wfc.h`
 
 ```text
@@ -4061,6 +4097,14 @@ include "khy/MotionVerifier.h"
 The sword form (khy/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
 shoulder, each cut starting where the blade is. Credit: original (see the header).
 include "khy/SwordForm.h"
+```
+
+## `engine/src/animation/procedural/WeaponForm.cpp`
+
+```text
+The weapon form (khy/WeaponForm.h): a weapon style's stance, guard and four attacks as data, aimed, on the
+whole body. Credit: original; the principles and the sources are in the header and docs/WEAPON_FORMS.md.
+include "khy/WeaponForm.h"
 ```
 
 ## `engine/src/backends/femfx/PhysicsModuleRubble.cpp`

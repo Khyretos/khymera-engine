@@ -15,6 +15,7 @@
 #include "khy/Hitboxes.h"
 #include "khy/Moveset.h"
 #include "khy/SwordForm.h"
+#include "khy/WeaponForm.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -111,6 +112,8 @@ public:
     size_t fighters() const { return m_fighters.size(); }
     // A weapon by name (loaded once), null with the reason in `error`.
     const Weapon* weapon(const std::string& name, std::string* error = nullptr);
+    // The style file `name`.form.json|yml in the weapon folders (khy/WeaponForm.h), or null with the reason.
+    std::shared_ptr<const WeaponFormData> weaponForm(const std::string& name, std::string* error = nullptr);
 
 private:
     struct Fighter {
@@ -166,6 +169,14 @@ private:
         bool formOn = false;                 // this fighter put the form's pose modifier on its body
         TwoBoneChain formArm;                // the holding upper arm, forearm and hand
         glm::vec3 formAlong{0.0f, 1.0f, 0.0f}, formEdge{1.0f, 0.0f, 0.0f}; // the blade's length and its edge in the hand bone
+        // Weapon::form naming a style file (*.form.json, khy/WeaponForm.h): the whole body follows it (both hands, the
+        // chest, the stance and its steps), aimed where the game says (combat.formAim).
+        WeaponForm style;
+        bool styleOn = false;
+        WeaponFormRig styleRig;
+        float aimYaw = 0.0f, aimPitch = 0.0f; // degrees right / up of straight ahead the next attack is aimed
+        float advance = 0.0f;                 // m the style's steps have carried the body forward, not yet taken (combat.formAdvance)
+        WeaponFormResult styleResult;         // what the last frame's pose came to (combat.info's form table)
         float shot = 0.0f;
         // Task 184, free-flow targeting: the enemy chosen (the soft lock), the hard lock, and the numbers for both.
         targeting::Lock lock;
@@ -186,6 +197,7 @@ private:
     std::map<int, enemy::AttackTokens> m_tokens; // per team: who may strike now
     std::map<CombatantId, Fighter> m_fighters;
     std::map<std::string, Weapon> m_weapons;
+    std::map<std::string, std::shared_ptr<const WeaponFormData>> m_forms; // style files by name, read once
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once
     std::vector<std::filesystem::path> m_folders;
     std::function<ModelModule*()> m_models;

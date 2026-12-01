@@ -138,6 +138,28 @@ const Weapon* ScriptCombat::weapon(const std::string& name, std::string* error) 
     return nullptr;
 }
 
+std::shared_ptr<const WeaponFormData> ScriptCombat::weaponForm(const std::string& name, std::string* error) {
+    if (auto it = m_forms.find(name); it != m_forms.end()) return it->second;
+    std::string why = "no style file " + name + ".form.json in";
+    for (const auto& dir : m_folders) {
+        for (const char* ext : { ".form.json", ".form.yml", ".form.yaml" }) {
+            const std::filesystem::path p = dir / (name + ext);
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(p, ec)) continue;
+            WeaponFormData d;
+            std::string err;
+            if (!loadWeaponFormFile(p, d, &err)) {
+                if (error) *error = err;
+                return nullptr;
+            }
+            return m_forms.emplace(name, std::make_shared<const WeaponFormData>(std::move(d))).first->second;
+        }
+        why += " " + dir.string();
+    }
+    if (error) *error = why;
+    return nullptr;
+}
+
 void ScriptCombat::release(const std::string& source) {
     for (auto it = m_fighters.begin(); it != m_fighters.end();) {
         if (it->second.source == source) {
@@ -381,8 +403,8 @@ glm::vec3 strikeWideAxis(const ModelData& item, const WeaponGrip& grip, float fr
 }
 
 void ScriptCombat::formOff(Fighter& f) {
-    if (!f.formOn) return;
-    f.formOn = false;
+    if (!f.formOn && !f.styleOn) return;
+    f.formOn = f.styleOn = false;
     if (ModelModule* models = m_models ? m_models() : nullptr; models && f.body) models->setPoseModifier(f.body, nullptr);
 }
 
@@ -930,6 +952,27 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 const Fighter& ff = it->second;
                 applySwordForm(*rig, bones, ff.formArm, ff.form.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down);
             });
+        } else if (!w.form.empty() && w.form != "sword" && f->armChain.size() == 3 && !models->hasPoseModifier(body)) {
+            // A style file (khy/WeaponForm.h): the whole body follows it. The item stays in the hand that holds it
+            // (the style's main hand); the other hand comes onto the weapon when the style has two.
+            std::string why;
+            const std::shared_ptr<const WeaponFormData> data = weaponForm(w.form, &why);
+            if (!data) return luaL_error(L, "combat.wield: weapon %s: form \"%s\": %s", w.name.c_str(), w.form.c_str(), why.c_str());
+            f->styleRig = weaponFormRig(*rig);
+            if (f->styleRig.valid()) {
+                f->formAlong = glm::mat3(g) * f->held.along;
+                f->formEdge = glm::mat3(g) * f->wide;
+                f->style.setData(data);
+                f->styleOn = true;
+                f->advance = 0.0f;
+                const CombatantId fid = f->id;
+                models->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
+                    auto it = m_fighters.find(fid);
+                    if (it == m_fighters.end() || !it->second.styleOn) return;
+                    Fighter& ff = it->second;
+                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), ff.style.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down);
+                });
+            }
         }
         lua_pushstring(L, manual ? "placed" : (grabbed ? "grab point" : "shape")); // how the hand found the handle
         return 1;
@@ -1270,6 +1313,80 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         return 1;
     });
 
+    // combat.formAim(id, yaw, pitch): where the fighter's next attacks go, in degrees to its right and up of
+    // straight ahead (a weapon with a style file, khy/WeaponForm.h; the style caps both). Nothing without a style.
+    vm.registerFunction("combat", "formAim", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.formAim");
+        const float yaw = static_cast<float>(luaL_optnumber(L, 2, 0.0)), pitch = static_cast<float>(luaL_optnumber(L, 3, 0.0));
+        if (!std::isfinite(yaw) || !std::isfinite(pitch)) return luaL_error(L, "combat.formAim: yaw and pitch are numbers (degrees)");
+        f->aimYaw = std::clamp(yaw, -90.0f, 90.0f);
+        f->aimPitch = std::clamp(pitch, -80.0f, 80.0f);
+        return 0;
+    });
+
+    // combat.formAdvance(id) -> metres the style's steps carried the fighter forward since the last call (a passing
+    // step goes one stance forward): the game moves the body that far along its facing, so the planted foot stays put.
+    vm.registerFunction("combat", "formAdvance", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.formAdvance");
+        lua_pushnumber(L, static_cast<lua_Number>(f->advance));
+        f->advance = 0.0f;
+        return 1;
+    });
+
+    // combat.formDraw(id, drawn, seconds): takes the weapon up into the style's guard (drawn = true, the default)
+    // or puts it away (false: the clip's body comes back), over `seconds` (0.4).
+    vm.registerFunction("combat", "formDraw", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.formDraw");
+        const bool drawn = lua_isnoneornil(L, 2) || lua_toboolean(L, 2);
+        const float seconds = static_cast<float>(luaL_optnumber(L, 3, 0.4));
+        if (!(seconds >= 0.0f && seconds < 60.0f)) return luaL_error(L, "combat.formDraw: seconds is 0 to 60");
+        if (!f->styleOn) return 0;
+        if (drawn) f->style.draw(seconds);
+        else f->style.sheathe(seconds);
+        return 0;
+    });
+
+    // combat.formInfo(id) -> nil without a style, or {name, title, cutting, drawn, step, stepT, leadLeft, gripGap,
+    // handMiss, balance, feetCrossed, feetInLine, tip = {x,y,z}, edge = {x,y,z}, wantTip, wantEdge}: what the style's
+    // last frame came to, for tests and films (gripGap: m the other hand is off its place on the weapon; handMiss: m
+    // the main hand is off the key; balance: m the hips are outside the feet's support line).
+    vm.registerFunction("combat", "formInfo", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.formInfo");
+        if (!f->styleOn) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const WeaponFormData& d = f->style.data();
+        const WeaponFormPose& p = f->style.now();
+        const WeaponFormResult& r = f->styleResult;
+        const int mainSide = f->left ? 0 : 1, offSide = 1 - mainSide;
+        lua_createtable(L, 0, 16);
+        setField(L, "name", d.name.c_str());
+        setField(L, "title", d.title.c_str());
+        setBool(L, "cutting", f->style.cutting());
+        setField(L, "drawn", p.drawn);
+        setField(L, "step", toString(p.step));
+        setField(L, "stepT", p.stepT);
+        setBool(L, "leadLeft", f->style.leadLeft());
+        setField(L, "gripGap", r.handUsed[offSide] ? glm::length(r.hand[offSide] - r.handWant[offSide]) : 0.0f);
+        setField(L, "handMiss", r.handUsed[mainSide] ? glm::length(r.hand[mainSide] - r.handWant[mainSide]) : 0.0f);
+        setField(L, "balance", r.balance);
+        setBool(L, "feetCrossed", r.feetCrossed);
+        setBool(L, "feetInLine", r.feetInLine);
+        auto vec = [&](const char* name, const glm::vec3& v) {
+            lua_createtable(L, 0, 3);
+            setField(L, "x", v.x);
+            setField(L, "y", v.y);
+            setField(L, "z", v.z);
+            lua_setfield(L, -2, name);
+        };
+        vec("tip", r.tip);   // model space: the blade as held
+        vec("edge", r.edge);
+        vec("keyTip", p.key.tip); // the style's frame (x right, y up, z ahead): what the key asked
+        vec("keyEdge", p.key.edge);
+        return 1;
+    });
+
     // combat.shot(id) -> the arrow's speed (m/s) if a bow let go in the last combat.step, else nil
     vm.registerFunction("combat", "shot", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.shot");
@@ -1294,6 +1411,21 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 else if (f.form.cutting() && (c.state() == S::Stunned || c.state() == S::Dodging || c.state() == S::Knockdown || c.blocking()))
                     f.form.toGuard(0.2f);
                 if (!c.held()) f.form.update(dt); // hit stop holds the blade where it is
+            }
+            if (f.styleOn) {
+                // The same for a style: the attack starts from wherever the blade is, turned to the fighter's aim;
+                // its step carries the body (combat.formAdvance). A left-handed fighter's style is mirrored whole.
+                using S = Combatant::State;
+                if (f.started)
+                    f.style.start(f.left ? mirrored(f.start.from) : f.start.from, f.start.attack.windup, f.start.attack.active, f.start.attack.recovery,
+                                  f.left ? -f.aimYaw : f.aimYaw, f.aimPitch);
+                else if (f.style.cutting() && (c.state() == S::Stunned || c.state() == S::Dodging || c.state() == S::Knockdown || c.blocking()))
+                    f.style.toGuard(0.2f);
+                if (!c.held()) {
+                    f.style.update(dt);
+                    const WeaponFormData& d = f.style.data();
+                    f.advance += f.style.takeAdvance() * d.stance.depth * 0.5f * (f.styleRig.legLength[0] + f.styleRig.legLength[1]);
+                }
             }
             f.shot = f.combo->shot();
             placeHurtBoxes(f);
