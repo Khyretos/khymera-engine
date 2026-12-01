@@ -120,11 +120,15 @@ end
 -- contact: what the hand touched ({who, zone, at}, hurtboxes.lua), or nil for a miss.
 -- Without hurt boxes (hurtboxes.lua missing) the old cone decides, as before.
 -- cs: the charge's release (charge.update's state)
-local function slap(person, cs, aimed, contact, wall)
+local function slap(person, cs, aimed, contact, wall, stretch)
   local k, sweet = cs.charge, cs.sweet
-  local push = S.push_max * cs.force
+  -- a cut-down slap (the arm not straight at the hit: a close target) carries less: 60% bent to the shoulder, all of
+  -- it straight (Kees 2026-12-01)
+  local energy = stretch and (0.6 + 0.4 * math.max(0, math.min(1, stretch))) or 1
+  if contact and contact.fingers then energy = energy * 0.5 end -- only the fingers caught it: half a slap (the palm lands it)
+  local push = S.push_max * cs.force * energy
   -- damage grows with the charge; the engine's damage share over its force share is the sweet-spot bonus
-  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (cs.force > 0 and cs.damage / cs.force or 1)
+  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (cs.force > 0 and cs.damage / cs.force or 1) * energy
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = aimed or aimDir(person)
   local slide = slideOf(person)
@@ -143,8 +147,8 @@ local function slap(person, cs, aimed, contact, wall)
   else
     hitSomeone = anyoneThere(person, from, dir, reach)
   end
-  print(string.format("slap: %s, charge %.2f (push %.1f, reach %.2f, damage %.1f)%s%s%s%s", person.id, k, push, reach, damage, sweet and ", sweet spot" or "", air and ", in the air" or "",
-    slide == "slide" and ", a slide slap" or slide == "slidejump" and ", a slide-jump slap" or "", hitSomeone and "" or ", a miss"))
+  print(string.format("slap: %s, charge %.2f (push %.1f, reach %.2f, damage %.1f, arm %d%%)%s%s%s%s", person.id, k, push, reach, damage, math.floor(energy * 100 + 0.5), sweet and ", sweet spot" or "", air and ", in the air" or "",
+    slide == "slide" and ", a slide slap" or slide == "slidejump" and ", a slide-jump slap" or "", hitSomeone and (contact and contact.fingers and ", the fingers" or "") or ", a miss"))
   -- the hand lands: a smack, a puff of stars on the cheek, a jolt (the swing itself started at release)
   if hitSomeone then
     smackSound(hitSomeone, k)
@@ -224,7 +228,9 @@ local ARC = {                     -- { tap, full }
   windDeg   = { 65, 125 },        -- wind-up: degrees round from straight ahead to the right (90 = out to the side)
   windR     = { 0.45, 0.62 },     -- m from the shoulder (elbow a little bent for a tap, arm long for a full one)
   windUp    = { -0.03, -0.06 },   -- m above the shoulder (a little below: at shoulder height, not by the ear)
-  hitR      = 0.62,               -- at the face: the arm long
+  hitDeg    = -15,                -- the hit: just left of straight on from the right shoulder (in front of the face)
+  hitR      = { 0.52, 0.66 },     -- m: a tap cut short, a full charge as long as the arm goes (Kees 2026-12-01)
+  hitUp     = 0.18,               -- m above the shoulder (face height) when the crosshair isn't known
   followDeg = { 30, 50 },         -- follow-through: degrees on past the face, out to the left
   followR   = { 0.52, 0.56 },     -- the arm stays long (bent in, the forearm stood up by the chest)
   followUp  = { -0.08, -0.2 },    -- and drops as it slows
@@ -259,30 +265,13 @@ local function handTo(person, at, hold, weight, palm)
     person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight })
   end
 end
--- A wall slap (PC checks 2026-12-01): the drawn arm, reaching straight ahead over the swing clip, gets the
--- wrist only ~0.40 m in front of the body, so the body steps in until the wall is WALL_STAND from its middle
--- (the palm then lands on it); a wall farther than WALL_SEEN is out of the slap's way.
-local WALL_STAND, WALL_SEEN = 0.42, 1.05
-local FINGERTIP = 0.19 -- m: wrist to fingertips, the hand open (UAL mannequin)
+-- m off the wall the wrist is sent: player.reach places the hand bone there with the palm turned flat to the wall
+-- (palm = into it, fingers up), so it is a palm's thickness, as player.reach says (PC wall test 2026-12-01: sent 0.19 m
+-- off, as if the fingers pointed into the wall, the flat fingers stayed 13-19 cm short)
+local PALM_OFF = 0.03
+local FINGERS = 0.21 -- m: wrist to the open hand's fingertips
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
-local TIP_REST, HAND_EASE = 0.02, 10 -- m off the wall the fingertip joint rests; how fast (1/s) the hand eases onto it
-
--- The face the slap goes for: the nearest person or rival in front, else nil.
-local function faceInFront(person, dir, reach)
-  local best, bestD, bestWho
-  local function check(feet, who)
-    local off = feet - person.pos()
-    local flat = Vec(off.x, 0, off.z)
-    local d = flat:length()
-    if d < reach + 0.6 and d > 0.05 and flat:normalized():dot(dir) > 0.3 and (not bestD or d < bestD) then
-      best, bestD, bestWho = feet + Vec(0, 1.58, 0), d, who
-    end
-  end
-  shared.cb.each(function(other) if other.id ~= person.id then check(other.pos(), other.id) end end)
-  local rv = shared.cb.rival and shared.cb.rival()
-  if rv then check(rv.pos, "rival") end
-  return best, bestWho
-end
+local TIP_REST = 0.02 -- m off the wall the fingertip joint rests
 
 -- The body and the arm move together (2026-11-28, "the body should move with the arm"):
 -- the arc is always placed round the body's own shoulder, as the body faces NOW. Letting go
@@ -302,24 +291,6 @@ local function turnDeg(a, b)
   return math.deg(math.acos(math.max(-1, math.min(1, fa:dot(fb)))))
 end
 local function bodyFrame(person) return frame(person, flatDir(person.facing()) or Vec(0, 0, 1)) end
-
--- Player 1 steps in when the face is past the arm's reach (player 2 has no steer in the engine).
-local function lunge(person, on, dir)
-  if person.id ~= "p1" or not player.steer then return end
-  if on then player.steer(dir, { fast = true }) else player.steer(nil) end
-end
-
--- The face the slap goes for: the nearest body in front, its head's middle (hurt boxes) or
--- 1.58 m above its feet; and who it is.
-local function targetFace(person, dir, reach)
-  local face, who = faceInFront(person, dir, reach)
-  if who and shared.cb.hurtboxes then
-    for _, box in ipairs(shared.cb.hurtboxes(who) or {}) do
-      if box.zone == "head" then return (box.a + box.b) * 0.5, who end
-    end
-  end
-  return face, who
-end
 
 -- While F is held: the hand goes out to the side and back at shoulder height, wider the longer.
 -- It winds up round the body as it stands (the turn to the aim comes on letting go).
@@ -343,12 +314,9 @@ local function release(person, cs)
   local dir = aimDir(person)
   if not st.still then st.still = true; person.headStill(true) end
   local wound = st.wound ~= nil
-  -- someone in front of the aim: the body turns to their face, not only the camera's way
-  local face, who = targetFace(person, dir, S.reach_m * cs.radius)
-  if face and not slideOf(person) then dir = flatDir(face - person.pos()) or dir end
   local turn = turnDeg(person.facing(), dir)
   local sw = {
-    t = 0, k = k, dir = dir, cs = cs, hit = false, turn = turn, target = who, waited = 0,
+    t = 0, k = k, dir = dir, cs = cs, hit = false, turn = turn,
     windDeg = mix(ARC.windDeg, k), windR = mix(ARC.windR, k), windUp = mix(ARC.windUp, k),
     pull = wound and mix(ARC.pull, k) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
     sweep = mix(ARC.sweep, k), follow = mix(ARC.follow, k),
@@ -359,68 +327,61 @@ local function release(person, cs)
   st.swing, st.wound, st.raised = sw, nil, nil
   -- only the right arm takes the clip (the cast's open palm); the path places the hand
   person.strike(OPEN_HAND, { rate = 1, hitAt = sw.hitAt, mask = { "clavicle_r" }, face = dir })
-  -- out of arm's reach: step in from the start, while turning
-  if face then
-    local off = face - person.pos()
-    if Vec(off.x, 0, off.z):length() > ARM + 0.15 then sw.lunging = true; lunge(person, true, dir) end
-  end
   whoosh(person.pos() + Vec(0, 1.4, 0), k)
   st.ready = khy.time() + sw.hitAt + S.recover_s
 end
 
 -- Where the sweep goes, worked out when it starts (the body faces the aim by then):
 -- the arc passes through the target's head, so the palm meets the cheek on its way.
--- Called every frame of the sweep: the target moves and the body steps, so the arc is
--- aimed again at the face each frame. Returns how far the face is past the arm (m).
+-- The arc's aim, set when the sweep starts (Kees 2026-12-01: no aiming for anyone; you aim, and a slap that is
+-- too close or ducked under whiffs): straight on from the right shoulder, as long as the arm goes (a tap shorter),
+-- as high or low as the crosshair points there, within the arm's range.
 local function aimSweep(person, sw)
-  local sh, f, r = bodyFrame(person)
-  local face = sw.target and select(1, targetFace(person, sw.dir, S.reach_m + 0.6)) or nil
-  if not sw.aimed then
-    sw.hitDeg, sw.hitUp, sw.hitR = -15, 0.18, ARC.hitR
-    sw.followR, sw.followUp = mix(ARC.followR, sw.k), mix(ARC.followUp, sw.k)
+  if sw.aimed then return end
+  local sh = bodyFrame(person)
+  sw.hitDeg, sw.hitR = ARC.hitDeg, mix(ARC.hitR, sw.k)
+  sw.hitUp = ARC.hitUp
+  if not shared.cb.proofAim and person.eye then
+    local eye, look = person.eye()
+    local flat = look and Vec(look.x, 0, look.z):length() or 0
+    if eye and flat > 0.05 then sw.hitUp = math.max(-0.35, math.min(0.35, eye.y + look.y / flat * sw.hitR - sh.y)) end
   end
-  local past = 0
-  if face then
-    local off = face - sh
-    local d = Vec(off.x, 0, off.z):length()
-    sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
-    sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
-    sw.hitR = math.max(0.3, math.min(ARM, d))
-    past = d - ARM
-  else
-    -- no face in front but a wall ahead: the body steps in (player 1) and the palm goes flat onto it
-    local base = person.pos()
-    local from = Vec(base.x, sh.y + 0.18, base.z)
-    local hit = physics.raycast(from, f, WALL_SEEN)
-    if hit and hit.normal and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then
-      -- the fingertips on the wall, not the wrist: the hand is ~0.19 m wrist to fingertip (PC 2026-12-01: aiming the
-      -- wrist 0.09 m off, the fingers went 6-13 cm into the wall)
-      local wrist = hit.pos + hit.normal * FINGERTIP
-      local off = wrist - sh
-      sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
-      sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
-      sw.hitR = math.max(0.25, math.min(ARM, Vec(off.x, 0, off.z):length()))
-      local dWall = Vec(hit.pos.x - base.x, 0, hit.pos.z - base.z):length()
-      past = dWall - WALL_STAND
-      -- a walk, not the face lunge's sprint: the sprint runs on ~0.2 m after it is let go (into the wall)
-      if past > 0.03 and not sw.lunging and not sw.hit then
-        sw.lunging = true
-        if person.id == "p1" and player.steer then player.steer(f) end
-      end
-      -- swingStep eases the steer off over the last 0.35 m (it ran on ~0.2 m when let go at full walk)
-      if past <= 0.03 and sw.lunging then sw.lunging = false; lunge(person, false) end
-      if not sw.wallAim then
-        print(string.format("slap: %s goes for a wall %.2f m ahead%s", person.id, dWall, past > 0.03 and string.format(", stepping in %.2f m", past) or ""))
-      end
-      sw.wallAim, sw.wallHit = wrist, hit
-    end
-  end
-  if not sw.aimed then sw.followDeg = sw.hitDeg - mix(ARC.followDeg, sw.k) end
+  sw.followR, sw.followUp = mix(ARC.followR, sw.k), mix(ARC.followUp, sw.k) + (sw.hitUp - ARC.hitUp)
+  sw.followDeg = sw.hitDeg - mix(ARC.followDeg, sw.k)
   sw.aimed = true
-  return past
 end
 
--- Each frame of a swing: the hand's next point on the arc; the hit when the palm touches a body.
+-- How far the drawn fingertips are off a wall: the closest of the five last finger joints (nil without a drawn body)
+local TIPS = { "thumb_03_r", "index_03_r", "middle_03_r", "ring_03_r", "pinky_03_r" }
+local function fingertipGap(person, wall)
+  if not person.bone then return nil end
+  local best
+  for _, name in ipairs(TIPS) do
+    local b = person.bone(name)
+    if b then
+      local g = (b - wall.pos):dot(wall.normal)
+      if not best or g < best then best = g end
+    end
+  end
+  return best
+end
+
+-- Something hard between the shoulder and the arc's point (a wall, a post; not a crate or a body, those are hits):
+-- the arc stops there, it never goes through.
+local function wallOnArc(person, sh, at)
+  local d = at - sh
+  local len = d:length()
+  if len < 0.05 then return nil end
+  -- (on past the arc's point by the open hand's length: the drawn fingers reach ~0.2 m past the wrist, cloud wall test
+  -- 2026-12-01: a charged slap 0.75 m off put them 16 cm into a wall the wrist's arc stopped short of)
+  local hit = physics.raycast(sh, d / len, len + FINGERS)
+  if not hit or not hit.normal or math.abs(hit.normal.y) > 0.5 then return nil end
+  if shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0 then return nil end
+  if shared.cb.touch and shared.cb.touch(hit.pos, 0.25, person.id) then return nil end
+  return hit
+end
+
+-- Each frame of a swing: the hand's next point on the arc; the hit when the palm touches a body or a wall.
 local function ease(u, out) u = math.max(0, math.min(1, u)); return out and 1 - (1 - u) * (1 - u) or u * u end
 local function swingStep(person, st, dt)
   local sw = st.swing
@@ -429,131 +390,96 @@ local function swingStep(person, st, dt)
   sw.t = sw.t + dt
   local sh, f, r = bodyFrame(person) -- round the body as it faces now: the arm turns with it
   local deg, rad, up
-  if sw.t >= sw.pull then
-    -- the arc aimed at the face again (it moves, the body steps); the follow-through keeps its line
-    local past = (sw.t < sw.hitAt or not sw.aimed) and aimSweep(person, sw) or 0
-    if not sw.started and past > 0.1 and sw.waited < (sw.wallHit and 0.45 or 0.3) and sw.lunging then
-      -- still stepping in: the hand waits, wound up, until the face is in reach (at most 0.3 s)
-      sw.waited = sw.waited + dt
-      sw.pull, sw.hitAt = sw.pull + dt, sw.hitAt + dt
-      sw.t = math.min(sw.t, sw.pull - 1e-4)
-    else
-      sw.started = true
-    end
-  end
-  if sw.t < sw.pull then          -- out to the wind-up, beside the body while it turns (or steps in)
+  if sw.t >= sw.pull then aimSweep(person, sw) end
+  if sw.t < sw.pull then          -- out to the wind-up, beside the body while it turns
     local u = ease(sw.t / sw.pull, true)
     deg, rad, up = sw.windDeg, sw.windR, sw.windUp * u
-  else
-    if sw.t < sw.hitAt then       -- the sweep: speeding up into the face
-      local u = ease((sw.t - sw.pull) / sw.sweep, false)
-      deg = sw.windDeg + (sw.hitDeg - sw.windDeg) * u
-      rad = sw.windR + (sw.hitR - sw.windR) * u
-      -- up to face height early, so the palm comes in level with the cheek, over the shoulder
-      up = sw.windUp + (sw.hitUp - sw.windUp) * ease((sw.t - sw.pull) / sw.sweep * 1.6, true)
-    else                          -- the follow-through: slowing down past the face
-      local u = ease((sw.t - sw.hitAt) / sw.follow, true)
-      deg = sw.hitDeg + (sw.followDeg - sw.hitDeg) * u
-      rad = sw.hitR + (sw.followR - sw.hitR) * u
-      up = sw.hitUp + (sw.followUp - sw.hitUp) * u
-    end
+  elseif sw.t < sw.hitAt then     -- the sweep: speeding up, the palm leading
+    local u = ease((sw.t - sw.pull) / sw.sweep, false)
+    deg = sw.windDeg + (sw.hitDeg - sw.windDeg) * u
+    rad = sw.windR + (sw.hitR - sw.windR) * u
+    up = sw.windUp + (sw.hitUp - sw.windUp) * ease((sw.t - sw.pull) / sw.sweep * 1.6, true)
+  else                            -- the follow-through: slowing down, on across the body
+    local u = ease((sw.t - sw.hitAt) / sw.follow, true)
+    deg = sw.hitDeg + (sw.followDeg - sw.hitDeg) * u
+    rad = sw.hitR + (sw.followR - sw.hitR) * u
+    up = sw.hitUp + (sw.followUp - sw.hitUp) * u
   end
   local at = arcPoint(sh, f, r, deg, rad, up)
-  -- stepping in to a wall: let go of the steer each frame it is close enough, whatever the swing's phase
-  -- (PC 2026-12-01: a charged slap past its sweep kept sprinting, 0.3 m into the wall)
-  if sw.lunging and sw.wallHit then
-    local base = person.pos()
-    local n = Vec(sw.wallHit.normal.x, 0, sw.wallHit.normal.z)
-    local gap = n:length() > 0.1 and (base - sw.wallHit.pos):dot(n:normalized()) or 0
-    -- arrive, don't overrun: the steer eases off over the last 0.35 m like player.stand's walk up (cloud wall test:
-    -- a full-speed walk let go at 0.54 m still ran on to 0.32 m, the front foot in the wall on the PC)
-    local left = gap - WALL_STAND
-    if left <= 0.03 then
-      sw.lunging = false
-      lunge(person, false)
-    elseif person.id == "p1" and player.steer then
-      player.steer(n:normalized() * -math.max(0.15, math.min(1, left / 0.35)), { slow = true })
-    end
-  end
-  if sw.wallAim and sw.t >= sw.pull then
-    -- going for a wall: the hand straight out to it; near it the aim moves at most HAND_IN_MPS, so the drawn
-    -- fingertips come to rest on the wall instead of flying past it (cloud wall test: 3-4 cm in at the knock)
-    at = sw.wallAim
-    local tip = person.bone and person.bone("middle_03_r")
-    local drawn = person.hand and person.hand() or (person.bone and person.bone("hand_r"))
-    if tip and drawn and sw.wallHit then
-      local n = sw.wallHit.normal
-      local tipGap = (tip - sw.wallHit.pos):dot(n)
-      sw.tipGap = tipGap
-      if tipGap < 2 then -- (the whole way: the reach runs on past a far aim, PC and cloud traces)
-        -- the wrist moves by a part of what the fingertip lacks (or is past) each frame: it eases onto the wall
-        local lack = TIP_REST - tipGap
-        at = drawn + n * (lack * math.min(1, HAND_EASE * math.max(dt, 1 / 120)))
-      end
-      if DEBUG_WALL then print(string.format("SLAPDBG t%.3f pull %.3f tip %.3f wristGap %.3f atGap %.3f", sw.t, sw.pull, tipGap, (drawn - sw.wallHit.pos):dot(n), (at - sw.wallHit.pos):dot(n))) end
-    end
-  end
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
-  if sw.aimed and shared.cb.touch then
-    -- the touch: the palm (the drawn hand where the engine tells it, else where it is sent)
-    local drawn = person.hand and person.hand()
-    local wrist = drawn or at
-    local out = wrist - sh
-    local palm = out:length() > 0.01 and wrist + out:normalized() * 0.06 or wrist
-    if not sw.hit then
-      local c = shared.cb.touch(palm, HAND_R, person.id)
-      -- or the palm reaches something hard (a wall): a ray from beside the chest out to the palm
-      local wall
-      if not c and sw.t >= sw.pull then
-        local base = person.pos()
-        local out2 = Vec(palm.x - base.x, 0, palm.z - base.z)
-        if out2:length() > 0.4 then
-          local from = Vec(base.x, palm.y, base.z) + out2:normalized() * 0.35
-          local to = palm - from
-          local hit = to:length() > 0.01 and physics.raycast(from, to:normalized(), to:length() + HAND_R + (sw.wallAim and 0.08 or 0.02)) or nil
-          if hit and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then wall = hit end
+  local drawn = (person.bone and person.bone("hand_r")) or (person.hand and person.hand()) -- (the hand bone: what player.reach places)
+
+  -- a wall in the arc's way (from the sweep on): the palm turns flat to it and the arc stops on it
+  local palmTo
+  if sw.t >= sw.pull and not (sw.hit and not sw.wallHit) then
+    local hit = sw.wallHit or wallOnArc(person, sh, at)
+    if hit then
+      local n = hit.normal
+      sw.wallHit = hit
+      palmTo = n * -1
+      local onWall = at + n * (PALM_OFF - (at - hit.pos):dot(n)) -- the arc's point moved out onto the wall's face
+      if (at - hit.pos):dot(n) < PALM_OFF then at = onWall end
+      local tipGap = fingertipGap(person, hit)
+      if tipGap and drawn then
+        -- the first fingertip on the wall: the hand stays where it is drawn then (the reach eases after its aim, so an
+        -- aim on past the touch carries the fingers into the wall: PC and cloud traces 2026-12-01); a tip past its
+        -- rest is taken back out at once
+        if tipGap <= TIP_REST + 0.015 and not sw.tipTouchAt then
+          sw.tipTouchAt, sw.heldAt = sw.t, drawn + n * math.max(0, TIP_REST - tipGap + 0.005)
         end
-        -- the hand at full stretch (hitAt): straight out along the aim from the shoulder, only as far as the arm
-        -- reaches (PC check 2026-12-01: a longer ray knocked on walls the drawn hand never got to)
-        if not wall and not drawn and sw.t >= sw.hitAt then
-          local hit = physics.raycast(Vec(sh.x, palm.y, sh.z), sw.dir, ARM + 0.06 + HAND_R)
-          if hit and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then wall = hit end
+        if sw.heldAt then
+          if tipGap < TIP_REST then sw.heldAt = sw.heldAt + n * (TIP_REST - tipGap) end
+          at = sw.heldAt
         end
-        -- the drawn hand going for a wall: past the sweep's end with the wrist within 0.25 m of the wall counts
-        -- (the arm's reach over the swing clip stops a little short of a straight arm)
-        -- the drawn fingertips on the wall: the knock
-        if not wall and sw.tipGap and sw.wallHit and sw.tipGap <= TIP_REST + 0.015 then wall = sw.wallHit end
-        if not wall and drawn and sw.wallHit and sw.t >= sw.hitAt + 0.1 then
-          local gap = (drawn - sw.wallHit.pos):dot(sw.wallHit.normal)
-          if gap < 0.25 then wall = sw.wallHit end
-        end
-      end
-      -- swept past, touched nothing (going for a wall: the hand and the step get up to 0.4 s more)
-      local missed = not c and not wall and sw.t >= sw.hitAt + (sw.wallAim and 0.4 or sw.follow * 0.5)
-      if missed and sw.wallAim then sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.05) end
-      if c or wall or missed then
-        sw.hit, sw.contact = true, c
-        if wall then
-          sw.wallStop = wall.pos + wall.normal * FINGERTIP -- the hand rests with the fingertips on the wall
-          sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) -- and stays there a moment, seen
-        end
-        if sw.lunging then sw.lunging = false; lunge(person, false) end
-        if live then slap(person, sw.cs, sw.dir, c, wall) end
+        -- the palm landed: a fingertip on the wall and the wrist no longer coming in (PC probe 2026-12-01: knocking on
+        -- the first fingertip, the dust came ~0.13 s before the palm was on the wall)
+        local wristGap = (drawn - hit.pos):dot(n)
+        sw.palmLanded = sw.tipTouchAt ~= nil and (sw.t - sw.tipTouchAt >= 0.15
+          or (sw.lastWristGap and dt > 1e-4 and (sw.lastWristGap - wristGap) / dt < 0.05))
+        sw.lastWristGap = wristGap
+        if DEBUG_WALL then print(string.format("SLAPDBG t%.3f pull %.3f tip %.3f wristGap %.3f atGap %.3f", sw.t, sw.pull, tipGap, wristGap, (at - hit.pos):dot(n))) end
+      else
+        sw.palmLanded = (at - onWall):length() < 0.02 or (at - hit.pos):dot(n) <= PALM_OFF + 1e-3 -- (no drawn hand: the arc's point on the wall)
       end
     end
+  end
+
+  if sw.aimed and shared.cb.touch and not sw.hit then
+    -- the touch: the palm's face (the drawn hand where the engine tells it, else where it is sent); the fingers count
+    -- too, but less (Kees 2026-12-01: the palm is what lands a slap)
+    local hand = (person.hand and person.hand()) or at
+    local out = hand - sh
+    local palm = out:length() > 0.01 and hand + out:normalized() * 0.06 or hand
+    local c = shared.cb.touch(palm, HAND_R, person.id)
+    if not c and person.bone then
+      local tip = person.bone("middle_03_r")
+      local fc = tip and shared.cb.touch(tip, 0.03, person.id)
+      if fc then c = fc; c.fingers = true end
+    end
+    local wall = not c and sw.palmLanded and sw.wallHit or nil
+    -- swept past, touched nothing (a hand on its way onto a wall gets a little longer to land)
+    -- (a fingertip already on the wall: the palm gets its 0.15 s to land; PC 2026-12-01, a tap touched 0.03 s before
+    -- this deadline and pulled back without a knock)
+    local landing = sw.tipTouchAt and sw.t - sw.tipTouchAt < 0.16
+    local missed = not c and not wall and not landing and sw.t >= sw.hitAt + (sw.wallHit and 0.25 or sw.follow * 0.5)
+    if c or wall or missed then
+      sw.hit, sw.contact = true, c
+      if wall then sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) end -- the hand stays on the wall a moment, seen
+      if live then slap(person, sw.cs, sw.dir, c, wall, (math.min(ARM, (at - sh):length())) / ARM) end
+    end
+  elseif not shared.cb.touch and sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
+    sw.hit = true
+    if live then slap(person, sw.cs, sw.dir, nil, nil, sw.hitR / ARM) end
+  end
+  if shared.cb.pushOut then
     -- the hand stops on the skin: never into anyone's head or body
     local others = {}
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
     at = shared.cb.pushOut(at, HAND_R + 0.02, others)
-    if sw.wallStop and not sw.tipGap then at = sw.wallStop end -- (with the drawn fingertips the aim above holds them on it)
-  elseif sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
-    sw.hit = true
-    if live then slap(person, sw.cs, sw.dir) end
   end
-  handTo(person, at, 0.05, sw.wallAim and 1 or nil, sw.wallHit and sw.wallHit.normal * -1 or nil)
-  if sw.t >= sw.hitAt + sw.follow and (sw.hit or not sw.wallAim) then
-    if sw.lunging then sw.lunging = false; lunge(person, false) end
+  handTo(person, at, 0.05, sw.wallHit and 1 or nil, palmTo)
+  if sw.t >= sw.hitAt + sw.follow and sw.hit then
     st.swing = nil
     st.stillUntil = 0.45 -- s: the arm eases back down, then the head may look about again
   end
