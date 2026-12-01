@@ -1,0 +1,56 @@
+# Kontact: exact contact with no hand-made hitboxes
+
+Kontact is how Khymera gives a moving thing its collision shape. You do not build hitboxes. The engine makes an
+exact shape once when the model is imported and chooses per model what is cheapest and still exact.
+
+It is a set of rules on top of the Jolt physics library, not a new kind of physics. The measurements behind every
+claim here, the losses included, are in `research/contact-theory.md` and the Kontact research document.
+
+## What you get
+
+| You have | The usual way | With Kontact |
+|---|---|---|
+| A ring, a cup, a pipe, a chair | One convex wrap: the hole has an invisible lid | Balls fall into the cup, rings go over a pole |
+| A character | Hand-made boxes for hits | Hits and feet on the real body; a capsule for walking |
+| Cloth over a prop that can move | Cloth lies on the prop's wrap | Cloth sinks into a bowl and through a ring, and costs less |
+| Jelly | Knows the floor and balls | Rests on any model you give it |
+| Rubble and piles | Stay awake, sink into each other | Go to sleep together, stay within the allowed overlap |
+
+## How to use it
+
+**Bodies.** Ask for `RigidWorld::Shape::Automatic` and give the model's points and triangles. A model that fills at
+least 90 percent of its convex wrap keeps the wrap. One with dents or holes gets a distance map (its real surface).
+The mesh must be closed: every edge shared by exactly two faces.
+
+**The five rules** are always on for exact-shape bodies: predict one frame, never pass tolerance, a lasting touch
+is remembered, balanced groups rest, prepare at import.
+
+**Settings a game can change**: in the editor under Game settings > Physics, kept in `game.json`:
+
+```json
+"physics": { "overlapAllowed": 0.01, "solverSpeedRounds": 10, "solverPushRounds": 6 }
+```
+
+- `overlapAllowed` (m): how deep two things may sit in each other. 0.02 is the engine's own; 0.005 to 0.01 suits
+  games with rubble; 0.001 keeps piles within millimetres and costs more.
+- `solverPushRounds`: 2 is the engine's own. 6 frees pieces jammed deep into each other in a heavy wreck or pile at
+  next to no cost. `solverSpeedRounds` (10) makes tall stacks stiffer when raised, and costs more.
+
+**Cloth.** `RigidWorld::Settings::mapClothOnFaces` (on): cloth lies on the real surface of exact-shape bodies.
+
+**Jelly.** Give `JellyBody::step` a list of `JellyBody::Solid`: a model's `DistanceMap` and where it stands.
+
+**Carrying.** `khy/CarryFit.h` scores a grip by clipping depth and resting spots, to pick the pose that clips least.
+
+## What it costs, and where not to use it
+
+- A distance map is 128 KB per model at 32 cells a side. Details smaller than a cell are rounded.
+- A very large pile of exact-shape things costs about 3 times a pile of wraps per step, though it comes to rest
+  sooner.
+- Walking characters keep a capsule. Broken pieces keep one wrap per piece. Exact contact loses in both.
+
+## Try it and measure it
+
+- `./khy demo physics_theory`: the same drop three ways, side by side, with the numbers.
+- `physics_theory --bench`, or the button "Run the benchmark" in that demo: five tests on one processor core, no
+  graphics card, the usual way against Kontact. Writes `kontact-bench.txt`.

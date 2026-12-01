@@ -36,6 +36,13 @@ one core or all, and for real faces: one plane per pair (off by default: it lets
 
 For a scripted film: `KHY_THEORY_SCENE=pile`, `KHY_THEORY_COUNT=300`, `KHY_THEORY_SEEN=1`.
 
+## The benchmark
+
+`physics_theory --bench` runs without a window and without a graphics card, on one processor core, and prints the
+usual way against ours for a pile of 100 things, balls into a cup, a cloth sheet over a tub and jelly on a ring. It
+writes the same lines to `kontact-bench.txt` in the folder it was started from. The panel's "Run the benchmark" does
+the same inside the demo (for a phone) and shows the lines; the panes pause meanwhile. About 15 seconds on a desktop.
+
 ## Not in it yet
 
 A character walking through the pile, and real models from a pack (the shapes here are made in code so the demo needs

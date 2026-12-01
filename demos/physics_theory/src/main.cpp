@@ -10,12 +10,22 @@
 #include "khy/modules/UiModule.h"
 
 #include "PhysicsTheoryModule.h"
+#include "TheoryBench.h"
 
+#include <cstring>
+#include <fstream>
 #include <iostream>
 
 // The contact theory, to look at: the same drop three times side by side (README.md).
-int main() {
+// `physics_theory --bench`: the Kontact benchmark without a window (TheoryBench.h), written to kontact-bench.txt too.
+int main(int argc, char** argv) {
     try {
+        if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {
+            const std::vector<std::string> lines = khy_theory::runTheoryBench([](const std::string& line) { std::cout << line << std::endl; });
+            std::ofstream file("kontact-bench.txt");
+            for (const std::string& line : lines) file << line << '\n';
+            return 0;
+        }
         khy::Application app("Khymera Engine - Physics Theory", 1920, 1080);
         app.camera().farPlane = 100.0f;
         app.addModule<khy::InputModule>("physics_theory_input.json");
