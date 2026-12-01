@@ -523,6 +523,8 @@ local function updateCratePrompt()
   if label then
     button.move(crateButton, p1.pos())
     if label ~= crateButtonLabel then button.label(crateButton, label); crateButtonLabel = label end
+    -- picking up is said by the pickup callout; "put down" has no box to point at and keeps the line
+    if button.prompt then button.prompt(crateButton, not (callout and label == "Pick up crate")) end
   end
   local want = label ~= nil
   if want ~= crateButtonOn then button.enabled(crateButton, want); crateButtonOn = want end

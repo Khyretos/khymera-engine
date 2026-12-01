@@ -93,6 +93,7 @@ for team, base in pairs(bases) do
   if button and team == shared.cb.people.p1.team then
     d.button = button.add { pos = base.door.pos, label = label(d), reach = REACH, press = function() set(team, not d.open) end }
     -- its white outline while the prompt shows (outline.lua): the door where it is, shut or slid open
+    if callout and button.prompt then button.prompt(d.button, false) end -- the pickup callout says it
     shared.cb.outlineShapes = shared.cb.outlineShapes or {}
     shared.cb.outlineShapes[d.button] = function()
       local door = d.base.door

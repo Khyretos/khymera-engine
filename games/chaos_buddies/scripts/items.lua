@@ -74,6 +74,7 @@ local function addSpot(spot)
       press = function() if not spot.computer then spot.use(shared.cb.people.p1) end end }
     -- its shape for the white outline while its prompt shows (outline.lua): spot.shape() -> centre, half, yaw
     if spot.shape then
+      if callout and button.prompt then button.prompt(spot.button, false) end -- the pickup callout says it
       shared.cb.outlineShapes = shared.cb.outlineShapes or {}
       shared.cb.outlineShapes[spot.button] = spot.shape
     end

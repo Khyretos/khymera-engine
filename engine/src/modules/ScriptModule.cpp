@@ -1240,6 +1240,14 @@ void ScriptModule::bindAll() {
         lua_pushboolean(L, b.enabled);
         return 1;
     });
+    // button.prompt(id, on?) -> shown: whether the "E ..." line shows while it is in reach; off when the script
+    // says it itself (callout.show). The button works the same.
+    vm.registerFunction("button", "prompt", [ownButton](lua_State* L) {
+        WorldButtons::Button& b = ownButton(L, "button.prompt");
+        if (!lua_isnoneornil(L, 2)) b.prompt = lua_toboolean(L, 2) != 0;
+        lua_pushboolean(L, b.prompt);
+        return 1;
+    });
     vm.registerFunction("button", "move", [ownButton](lua_State* L) {
         ownButton(L, "button.move").position = ScriptVM::toVec3(L, 2);
         return 0;
@@ -2733,10 +2741,11 @@ void ScriptModule::updateButtons() {
     auto* ui = m_app->getModule<UiModule>();
     const auto* shell = m_app->getModule<GameShellModule>();
     const bool menu = shell && shell->menuOpen();
+    const bool line = b && !menu && b->prompt; // button.prompt(id, false): the game says it itself, the press still works
     std::string want;
-    if (b && !menu) want = "<prompt action=\"" + b->action + "\" label=\"\"/> " + b->label;
+    if (line) want = "<prompt action=\"" + b->action + "\" label=\"\"/> " + b->label;
     m_buttonPlain.clear();
-    if (b && !menu) {
+    if (line) {
         if (auto* input = m_app->getModule<InputModule>()) {
             const std::vector<ButtonPrompts::Glyph> g = input->prompts().actionGlyphs(input->promptStyle(0), input->map(0), b->action);
             if (!g.empty() && !g.back().text.empty()) m_buttonPlain = g.back().text + "  ";
