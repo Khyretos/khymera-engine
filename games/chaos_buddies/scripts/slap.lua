@@ -383,7 +383,7 @@ local function aimSweep(person, sw)
     local from = Vec(base.x, sh.y + 0.18, base.z)
     local hit = physics.raycast(from, f, WALL_SEEN)
     if hit and hit.normal and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then
-      local wrist = hit.pos + hit.normal * 0.06 -- the wrist a palm's length off the wall: the palm on it
+      local wrist = hit.pos + hit.normal * 0.09 -- a palm's length and a little off the wall: the palm on it, not in it (PC: taps went 5 cm in)
       local off = wrist - sh
       sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
       sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
@@ -391,7 +391,8 @@ local function aimSweep(person, sw)
       local dWall = Vec(hit.pos.x - base.x, 0, hit.pos.z - base.z):length()
       past = dWall - WALL_STAND
       if past > 0.03 and not sw.lunging and not sw.hit then sw.lunging = true; lunge(person, true, f) end
-      if past <= 0 and sw.lunging then sw.lunging = false; lunge(person, false) end
+      -- the steer runs on ~0.1 m after it is let go (PC 2026-12-01: ended 0.32 m off, the front foot in the wall)
+      if past <= 0.1 and sw.lunging then sw.lunging = false; lunge(person, false) end
       if not sw.wallAim then
         print(string.format("slap: %s goes for a wall %.2f m ahead%s", person.id, dWall, past > 0.03 and string.format(", stepping in %.2f m", past) or ""))
       end
@@ -482,7 +483,7 @@ local function swingStep(person, st, dt)
       if c or wall or missed then
         sw.hit, sw.contact = true, c
         if wall then
-          sw.wallStop = wall.pos + wall.normal * 0.06 -- the hand (wrist) rests with the palm on the wall
+          sw.wallStop = wall.pos + wall.normal * 0.09 -- the hand (wrist) rests with the palm on the wall
           sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) -- and stays there a moment, seen
         end
         if sw.lunging then sw.lunging = false; lunge(person, false) end
