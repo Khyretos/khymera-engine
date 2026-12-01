@@ -457,6 +457,7 @@ shared.carryPlace = place -- tests
 shared.carryShowGhost = showGhost -- tests: the green box as Aim in place mode shows it
 shared.carryPlaceSpot = placeSpot -- tests
 
+local ringOn = false
 hook.Add("Think", "carry.input", function(dt)
   dt = dt or 0.016
   showTip(dt)
@@ -468,7 +469,11 @@ hook.Add("Think", "carry.input", function(dt)
     elseif pending.clock > 3 or st == nil then pending = nil; if player.stand then player.stand(nil) end; letGo() end
   end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
-  local ring = shared.chargeRing
+  -- the charge ring (tools.lua draws it): hidden only by whoever showed it, so a swing's or a test's ring stays
+  local function ring(k)
+    if not shared.chargeRing then return end
+    if k then ringOn = true; shared.chargeRing(k) elseif ringOn then ringOn = false; shared.chargeRing(nil) end
+  end
   local function endAim()
     if aiming then aiming = nil end
     drawArc(nil)
