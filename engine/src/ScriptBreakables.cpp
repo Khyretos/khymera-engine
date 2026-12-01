@@ -1,5 +1,6 @@
 // Credit: see khy/VoronoiFracture.h.
 #include "khy/ScriptBreakables.h"
+#include "khy/ScriptBodySpawn.h"
 #include "khy/ScriptBullets.h"
 #include "khy/ShellTets.h"
 #include "khy/BreakablePin.h"
@@ -624,7 +625,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushboolean(L, 1);
         return 1;
     });
-    // breakable.box{pos, size, material = "stone", pattern, chunk, arm = 3, velocity, strength} -> id
+    // breakable.box{pos, size, material = "stone", pattern, chunk, arm = 3, velocity, strength, yaw | rot | quat} -> id
+    // (turned like physics.box: yaw degrees about up, rot = Vec of Euler degrees, or quat = {x, y, z, w})
     vm.registerFunction("breakable", "box", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         const std::string src = vm.currentSourceCopy(); // it changes when Lua calls back
@@ -657,6 +659,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         d.armSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 3.0f), 0.0f, 600.0f);
         d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0));
         d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
+        d.rotation = script_body::readRotation(L, 1);
         // model = the id models.load gave: drawn instead of the box while it is whole, fitted to the box, and its
         // pieces keep its pictures on their outer faces. Not sent to other players: they see the box.
         std::shared_ptr<const BreakableLook> model;
@@ -1219,7 +1222,7 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
         RigidFracture::Material m;
         if (structureMaterial(lookName, m)) ro.limits = m.limits; // ice and iron keep the defaults
     }
-    const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, standing ? glm::vec3(0.0f) : d.velocity);
+    const uint32_t id = m_rigid.add(std::move(fracture), d.position, standing ? glm::quat(1.0f, 0.0f, 0.0f, 0.0f) : d.rotation, ro, standing ? glm::vec3(0.0f) : d.velocity);
     if (!id) return 0;
     // A standing one isn't offered to the network (the description doesn't carry it).
     Item fresh;

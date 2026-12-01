@@ -3757,7 +3757,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 348
+       "line": 350
       }
      ]
     },
@@ -3881,7 +3881,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 911
+       "line": 913
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4293,7 +4293,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:988"
+      "engine/src/ScriptBreakables.cpp:991"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4312,7 +4312,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 951
+       "line": 953
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4429,7 +4429,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:628",
+      "engine/src/ScriptBreakables.cpp:630",
       "engine/src/modules/ScriptBindings.cpp:1301"
      ],
      "stability": "stable",
@@ -4488,7 +4488,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:712",
+      "engine/src/ScriptBreakables.cpp:715",
       "engine/src/modules/ScriptBindings.cpp:1382"
      ],
      "stability": "stable",
@@ -4502,7 +4502,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 560
+       "line": 562
       }
      ]
     },
@@ -4523,7 +4523,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:747",
+      "engine/src/ScriptBreakables.cpp:750",
       "engine/src/modules/ScriptBindings.cpp:1390"
      ],
      "stability": "stable",
@@ -4558,7 +4558,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1066"
+      "engine/src/ScriptBreakables.cpp:1069"
      ],
      "stability": "stable",
      "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
@@ -4596,7 +4596,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:743"
+      "engine/src/ScriptBreakables.cpp:746"
      ],
      "stability": "stable"
     },
@@ -4625,7 +4625,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1108"
+      "engine/src/ScriptBreakables.cpp:1111"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
@@ -4672,7 +4672,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1034"
+      "engine/src/ScriptBreakables.cpp:1037"
      ],
      "stability": "stable",
      "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
@@ -4714,7 +4714,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:769"
+      "engine/src/ScriptBreakables.cpp:772"
      ],
      "stability": "stable",
      "example": "local part = breakable.partOf(hut, hit.body, hit.pos)\n",
@@ -4748,7 +4748,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:716",
+      "engine/src/ScriptBreakables.cpp:719",
       "engine/src/modules/ScriptBindings.cpp:1386"
      ],
      "stability": "stable",
@@ -4945,7 +4945,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:728"
+      "engine/src/ScriptBreakables.cpp:731"
      ],
      "stability": "stable"
     },
@@ -4984,7 +4984,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:754"
+      "engine/src/ScriptBreakables.cpp:757"
      ],
      "stability": "stable",
      "example": "hook.Add(\"FastenerLetGo\", \"hut.release\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
@@ -5032,7 +5032,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:708",
+      "engine/src/ScriptBreakables.cpp:711",
       "engine/src/modules/ScriptBindings.cpp:1374"
      ],
      "stability": "stable",
@@ -5072,7 +5072,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:949"
+      "engine/src/ScriptBreakables.cpp:952"
      ],
      "stability": "experimental",
      "errors": [
@@ -5103,7 +5103,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:722"
+      "engine/src/ScriptBreakables.cpp:725"
      ],
      "stability": "stable",
      "example": "breakable.sleep(house)\n",
@@ -5142,7 +5142,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:973"
+      "engine/src/ScriptBreakables.cpp:976"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -5187,7 +5187,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:966"
+      "engine/src/ScriptBreakables.cpp:969"
      ],
      "stability": "experimental",
      "errors": [
@@ -5311,7 +5311,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:780"
+      "engine/src/ScriptBreakables.cpp:783"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -5370,7 +5370,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:958"
+      "engine/src/ScriptBreakables.cpp:961"
      ],
      "stability": "experimental",
      "errors": [
@@ -6963,7 +6963,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 804
+       "line": 806
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11044,7 +11044,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1178
+       "line": 1180
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11101,7 +11101,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1024
+       "line": 1026
       }
      ]
     },
@@ -11148,7 +11148,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1177
+       "line": 1179
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12002,7 +12002,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1137
+       "line": 1139
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -15364,7 +15364,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 453
+       "line": 455
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
@@ -15493,7 +15493,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1138
+       "line": 1140
       }
      ]
     },
@@ -15631,7 +15631,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 903
+       "line": 905
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -15666,7 +15666,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 338
+       "line": 340
       }
      ]
     }
@@ -17531,7 +17531,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 397
+       "line": 399
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -17750,7 +17750,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 933
+       "line": 935
       }
      ]
     },
@@ -18396,7 +18396,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1026
+       "line": 1028
       }
      ]
     },
@@ -18800,7 +18800,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 452
+       "line": 454
       }
      ]
     },
@@ -18944,7 +18944,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 902
+       "line": 904
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -19482,7 +19482,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:616"
+      "engine/src/ScriptBreakables.cpp:617"
      ],
      "stability": "stable",
      "examples": [
@@ -19531,7 +19531,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:514"
+      "engine/src/ScriptBreakables.cpp:515"
      ],
      "stability": "stable",
      "examples": [
@@ -19609,7 +19609,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:580"
+      "engine/src/ScriptBreakables.cpp:581"
      ],
      "stability": "stable",
      "example": "local r = materials.impact(\"steel\", { mass = 0.16, radius = 0.036, speed = 30, thickness = 0.002 }) -- a dent 9 cm wide"
@@ -19631,7 +19631,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:605"
+      "engine/src/ScriptBreakables.cpp:606"
      ],
      "stability": "stable"
     },
@@ -19658,7 +19658,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:571"
+      "engine/src/ScriptBreakables.cpp:572"
      ],
      "stability": "stable",
      "example": "local made = materials.of(\"POLYGON_Construction/SM_Prop_Cone_01\") -- \"plastic\""
@@ -19680,7 +19680,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:546"
+      "engine/src/ScriptBreakables.cpp:547"
      ],
      "stability": "stable",
      "example": "for pattern, s in pairs(materials.styles()) do print(pattern, s.levels) end"
@@ -19757,7 +19757,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:527"
+      "engine/src/ScriptBreakables.cpp:528"
      ],
      "stability": "stable",
      "example": "materials.stylize(\"*/ground/*\", { levels = 4, soften = 0.6, saturation = 1.25 })",
@@ -19972,7 +19972,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 340
+       "line": 342
       }
      ]
     },
@@ -20158,7 +20158,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1146
+       "line": 1148
       }
      ]
     },
@@ -20350,7 +20350,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 339
+       "line": 341
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -21847,7 +21847,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 411
+       "line": 413
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -22508,7 +22508,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 333
+       "line": 335
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -26565,7 +26565,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 395
+       "line": 397
       }
      ]
     },
@@ -26993,7 +26993,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 770
+       "line": 772
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
@@ -29068,7 +29068,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 819
+       "line": 821
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -29134,7 +29134,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1149
+       "line": 1151
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -29165,7 +29165,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 364
+       "line": 366
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -29293,7 +29293,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 529
+       "line": 531
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -29475,7 +29475,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 413
+       "line": 415
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -29569,7 +29569,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 984
+       "line": 986
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -29601,7 +29601,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 433
+       "line": 435
       }
      ]
     },
@@ -29628,7 +29628,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 798
+       "line": 800
       }
      ]
     },
@@ -29736,7 +29736,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 444
+       "line": 446
       }
      ]
     },
@@ -29775,7 +29775,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 404
+       "line": 406
       }
      ]
     },
@@ -29987,7 +29987,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 496
+       "line": 498
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -30196,7 +30196,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 376
+       "line": 378
       }
      ]
     },
@@ -30402,7 +30402,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 551
+       "line": 553
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -30539,7 +30539,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 492
+       "line": 494
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -31522,7 +31522,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 341
+       "line": 343
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -34877,7 +34877,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 351
+       "line": 353
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -34930,7 +34930,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 363
+       "line": 365
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -35035,7 +35035,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 874
+       "line": 876
       }
      ]
     },
@@ -35665,7 +35665,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 336
+       "line": 338
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -35727,7 +35727,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 335
+       "line": 337
       }
      ]
     },
@@ -36167,7 +36167,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 399
+       "line": 401
       }
      ]
     },
@@ -36832,7 +36832,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 765
+       "line": 767
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -37001,7 +37001,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 325
+       "line": 327
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -37390,7 +37390,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1135
+       "line": 1137
       }
      ]
     },
@@ -37814,7 +37814,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 319
+       "line": 321
       },
       {
        "path": "demos/worlds_demo/scripts/scene_01_land.lua",
@@ -45223,7 +45223,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 337
+       "line": 339
       }
      ]
     },

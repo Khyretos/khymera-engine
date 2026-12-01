@@ -493,7 +493,7 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
     };
     host.onGone = [&](uint16_t id) { gone.push_back(id); };
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
-    ASSERT_TRUE(vm.runString("wall = breakable.box{ pos = Vec(0, 0.6, 0), size = Vec(1.2, 1.2, 0.2), material = 'glass', seed = 7, chunk = 0.3 }",
+    ASSERT_TRUE(vm.runString("wall = breakable.box{ pos = Vec(0, 0.6, 0), size = Vec(1.2, 1.2, 0.2), material = 'glass', seed = 7, chunk = 0.3, yaw = 90 }",
                              "sv_level.lua"))
         << err();
     ASSERT_FALSE(desc.empty());
@@ -502,10 +502,15 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
     KHY_ASSERT_HAS_VALUE(d);
     EXPECT_EQ(d->look, 1); // glass
     EXPECT_EQ(d->seed, 7u);
+    // Turned (KD's rooms.fit places turned furniture): the turn goes over the network and the body stands turned.
+    EXPECT_NEAR(std::abs(glm::dot(d->rotation, glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 1, 0)))), 1.0f, 1e-4f);
     const uint32_t copy = client.make(*d, "(host)");
     ASSERT_NE(copy, 0u);
     EXPECT_EQ(client.rigid().breakableSeed(copy), host.rigid().breakableSeed(1));
     EXPECT_EQ(client.rigid().fracture(copy)->chunks.size(), host.rigid().fracture(1)->chunks.size());
+    khy::script_net::RigidBoxSpawn broken = *d;
+    broken.rotation = glm::quat(3.0f, 0.0f, 0.0f, 0.0f);
+    EXPECT_FALSE(khy::script_net::decodeRigidBox(khy::script_net::encode(broken)).has_value());
     // Damaged descriptions are refused, never built.
     std::vector<uint8_t> bad = desc;
     bad.resize(bad.size() / 2);
