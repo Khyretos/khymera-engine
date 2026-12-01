@@ -1052,6 +1052,85 @@ void castMapOntoBox(const JPH::ShapeCast& cast, const JPH::ShapeCastSettings&, c
 
 } // namespace
 
+void joltMapTouchView(const JPH::Shape* shapeA, JPH::Mat44Arg comA, const glm::vec3& vA, const glm::vec3& wA, const JPH::Shape* shapeB, JPH::Mat44Arg comB,
+                      const glm::vec3& vB, const glm::vec3& wB, float seconds, float reach, std::vector<JoltTouchViewPoint>& io) {
+    if (!isJoltDistanceMap(shapeA) || !isJoltDistanceMap(shapeB)) return;
+    const MapShape* a = static_cast<const MapShape*>(shapeA);
+    const MapShape* b = static_cast<const MapShape*>(shapeB);
+    const Place ta(comA), tb(comB);
+    if (io.size() != a->points.size()) {
+        io.assign(a->points.size(), {});
+        for (size_t i = 0; i < io.size(); ++i) io[i].at = ta.point(a->points[i]);
+    }
+    // As collideMapMap: the reach, widened to as far as anything on the pair can close in; the hit; how far to look at
+    // one spot; which points count.
+    const bool ahead = a->rules.gapRule;
+    if (!a->rules.gapRule) reach = std::min(reach, kTouch);
+    bool hit = false;
+    if (ahead) {
+        const float fastest = glm::length(vA - vB) + glm::length(wA) * a->radius + glm::length(wB) * b->radius;
+        reach = std::max(reach, std::min(kTouch + kAhead * fastest * seconds, a->radius + b->radius));
+        hit = reach > kHitTravel;
+    }
+    const glm::vec3 apart = tb.t - ta.t;
+    const float most = a->radius + b->radius + reach;
+    if (glm::dot(apart, apart) > most * most) return;
+    const float spin = glm::length(wA) + glm::length(wB), step = kAhead * seconds;
+    const auto passingAt = [&](const glm::vec3& w) { return vA + glm::cross(wA, w - ta.t) - vB - glm::cross(wB, w - tb.t); };
+    const auto within = [&](const glm::vec3& w, float radius) {
+        if (!ahead) return reach;
+        const float counts = kTouch + (glm::length(passingAt(w)) + spin * radius) * step;
+        return std::min(reach, hit ? std::max(counts, kHitNear) : counts);
+    };
+    bool counted = false;
+    size_t nearest = io.size();
+    float least = 1e30f;
+    a->pointsNear(
+        [&](const glm::vec3& middle, float radius) {
+            const glm::vec3 w = ta.point(middle);
+            return tooFar(b->map, tb.invPoint(w), radius, within(w, radius));
+        },
+        [&](const glm::vec3& p) {
+            JoltTouchViewPoint& o = io[size_t(&p - a->points.data())];
+            const glm::vec3 w = ta.point(p), q = tb.invPoint(w);
+            float d = 0.0f;
+            const bool inside = b->map.sample(q, d);
+            if (o.state < 1) {
+                o.state = 1;
+                o.gap = inside ? d : reach;
+            }
+            if (!inside || d > within(w, 0.0f)) return;
+            const glm::vec3 out = tb.dir(b->map.wayOut(q));
+            bool counts = !ahead || d <= kTouch || (hit && d <= kHitNear);
+            if (!counts) {
+                const glm::vec3 passing = passingAt(w);
+                counts = d <= kTouch + glm::length(passing) * step && d <= kTouch - glm::dot(passing, out) * step;
+            }
+            const uint8_t state = counts ? 3 : 2;
+            if (state > o.state || (state == o.state && d < o.gap)) {
+                o.state = state;
+                o.gap = d;
+                o.out = out;
+            }
+            counted = counted || counts;
+            if (d < least) {
+                least = d;
+                nearest = size_t(&p - a->points.data());
+            }
+        });
+    // Nothing counts: the nearest point alone does. The test takes the nearest of both bodies' points; here the nearest
+    // of a's is shown when none of b's is nearer.
+    if (!counted && nearest < io.size()) {
+        bool other = false;
+        b->pointsNear([&](const glm::vec3& middle, float radius) { return tooFar(a->map, ta.invPoint(tb.point(middle)), radius, reach); },
+                      [&](const glm::vec3& p) {
+                          float d = 0.0f;
+                          other = other || (a->map.sample(ta.invPoint(tb.point(p)), d) && d < least);
+                      });
+        if (!other) io[nearest].state = 3;
+    }
+}
+
 bool JoltMapLookAhead::ShouldCollide(const JPH::Body& body1, const JPH::Shape* shape1, const JPH::SubShapeID&, const JPH::Body& body2,
                                      const JPH::Shape* shape2, const JPH::SubShapeID&) const {
     // Two map bodies, and a map body with a wrap (a crate). A crate's edge landing across a cup's rim at 4 m/s went

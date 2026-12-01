@@ -49,6 +49,15 @@ is remembered, balanced groups rest, prepare at import.
   sooner.
 - Walking characters keep a capsule. Broken pieces keep one wrap per piece. Exact contact loses in both.
 
+## See what it does
+
+`RigidWorld::touchView(body, out)` tells what every surface point of an exact shape did in the touch test right now:
+never asked (its whole group was too far), read and too far, near but not counting, or counting as a touch, with the
+way it is pushed and how far it is from the other thing's faces. The physics theory demo draws it: tick "Show the
+touch points (real faces)" in its panel, or start it as `physics_theory --touch-points`; "Look closer at the real
+faces" brings the camera to the rings on the pole. Orange points count as a touch, yellow are near, white were read,
+grey were never asked. It is a view for pictures and tuning; a game does not need it.
+
 ## Try it and measure it
 
 - `./khy demo physics_theory`: the same drop three ways, side by side, with the numbers.

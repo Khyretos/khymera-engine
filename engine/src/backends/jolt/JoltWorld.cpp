@@ -675,6 +675,35 @@ void JoltWorld::setSolverRounds(int speed, int push) {
 }
 int JoltWorld::solverSpeedRounds() const { return int(m->system.GetPhysicsSettings().mNumVelocitySteps); }
 int JoltWorld::solverPushRounds() const { return int(m->system.GetPhysicsSettings().mNumPositionSteps); }
+
+bool JoltWorld::touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const {
+    out.clear();
+    const JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return false;
+    const JPH::BodyLockInterface& locks = m->system.GetBodyLockInterfaceNoLock(); // between steps, from the thread that steps
+    const JPH::Body* a = locks.TryGetBody(id);
+    if (!a || !isJoltDistanceMap(a->GetShape())) return false;
+    std::vector<JoltTouchViewPoint> points;
+    const float seconds = m->mapLookAhead.stepSeconds;
+    const float reach = m->system.GetPhysicsSettings().mSpeculativeContactDistance;
+    JPH::AABox box = a->GetWorldSpaceBounds();
+    box.ExpandBy(JPH::Vec3::sReplicate(reach + a->GetLinearVelocity().Length() * seconds));
+    JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
+    m->system.GetBroadPhaseQuery().CollideAABox(box, hits, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQueryDebris), m->system.GetDefaultLayerFilter(Layers::kQueryDebris));
+    const JPH::Mat44 comA = a->GetCenterOfMassTransform().ToMat44();
+    for (const JPH::BodyID& other : hits.mHits) {
+        if (other == id) continue;
+        const JPH::Body* b = locks.TryGetBody(other);
+        if (!b || !isJoltDistanceMap(b->GetShape())) continue;
+        joltMapTouchView(a->GetShape(), comA, toG(a->GetLinearVelocity()), toG(a->GetAngularVelocity()), b->GetShape(), b->GetCenterOfMassTransform().ToMat44(),
+                         toG(b->GetLinearVelocity()), toG(b->GetAngularVelocity()), seconds, reach, points);
+    }
+    if (points.empty()) // nothing exact near it: every point skipped, at its place
+        joltMapTouchView(a->GetShape(), comA, glm::vec3(0.0f), glm::vec3(0.0f), a->GetShape(), JPH::Mat44::sTranslation(JPH::Vec3(1e6f, 0.0f, 0.0f)), glm::vec3(0.0f), glm::vec3(0.0f), seconds, reach, points);
+    out.resize(points.size());
+    for (size_t i = 0; i < points.size(); ++i) out[i] = {points[i].at, points[i].out, points[i].gap, static_cast<RigidWorld::TouchViewPoint::State>(points[i].state)};
+    return true;
+}
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
 size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
 

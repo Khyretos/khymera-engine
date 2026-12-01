@@ -45,4 +45,17 @@ JPH::ShapeRefC makeJoltDistanceMap(const std::vector<glm::vec3>& points, const s
 // True for a shape makeJoltDistanceMap made.
 bool isJoltDistanceMap(const JPH::Shape* shape);
 
+// RigidWorld::touchView: what each surface point of map body `a` does against map body `b`, by the rules the touch
+// test of two map bodies uses (the same reach, look-ahead and counting). `io` holds one entry per point of `a`, in
+// its order; a call only ever raises an entry's state, so one list can be run against several bodies. First call:
+// pass it empty. v, w: m/s and rad/s of each body; seconds: one collision step.
+struct JoltTouchViewPoint {
+    glm::vec3 at{0.0f};  // world
+    glm::vec3 out{0.0f}; // the way out of the other body there (states 2 and 3)
+    float gap = 0.0f;    // m to the other body's faces, negative inside (states 1 to 3)
+    uint8_t state = 0;   // 0 skipped with its group, 1 read: too far, 2 near, does not count, 3 counts as a touch
+};
+void joltMapTouchView(const JPH::Shape* a, JPH::Mat44Arg comA, const glm::vec3& vA, const glm::vec3& wA, const JPH::Shape* b, JPH::Mat44Arg comB,
+                      const glm::vec3& vB, const glm::vec3& wB, float seconds, float reach, std::vector<JoltTouchViewPoint>& io);
+
 } // namespace khy

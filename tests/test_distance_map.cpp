@@ -641,3 +641,47 @@ TEST(ClothBench, DISABLED_SheetOnShapes) {
                                 grid, thing ? "ring" : "bowl", full ? "full" : "basic", names[kind], best.ms, best.worst, double(best.middle), best.inside, double(best.deepest * 1000.0f));
                 }
 }
+
+// RigidWorld::touchView: what each surface point of an exact shape does. A ring lying on another ring: a few points
+// touch, most were never asked; far from everything all are skipped; a body without an exact shape says so.
+TEST(DistanceMap, TheTouchViewShowsWhichPointsWereAskedAndWhichTouch) {
+    using View = khy::RigidWorld::TouchViewPoint;
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    khy::RigidWorld w(s);
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(5.0f, 0.5f, 5.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    const auto floor = w.add(g);
+    const TriMesh r = ring(0.30f, 0.08f);
+    const auto under = w.add(bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.0f, 0.09f, 0.0f}));
+    const auto top = w.add(bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {0.25f, 0.30f, 0.0f}));
+    const auto alone = w.add(bodyOf(r, khy::RigidWorld::Shape::DistanceMap, {3.0f, 0.09f, 0.0f}));
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+
+    std::vector<View> view;
+    ASSERT_TRUE(w.touchView(top, view));
+    ASSERT_GT(view.size(), 100u);
+    size_t count[4] = {0, 0, 0, 0};
+    for (const View& p : view) {
+        ++count[size_t(p.state)];
+        if (p.state == View::State::Touch) {
+            EXPECT_LT(p.gap, 0.03f);
+            EXPECT_NEAR(glm::length(p.out), 1.0f, 1e-3f);
+            EXPECT_LT(glm::distance(p.at, w.position(under)), 0.30f + 0.08f + 0.05f); // on the ring under it
+        }
+    }
+    EXPECT_GE(count[3], 1u);                    // it touches
+    EXPECT_LT(count[3], view.size() / 5);       // at a few spots
+    EXPECT_GT(count[0], view.size() / 2);       // and most points were never asked
+    const glm::vec3 first = view[0].at;
+    ASSERT_TRUE(w.touchView(top, view));
+    EXPECT_EQ(view[0].at, first); // the same order every call
+
+    ASSERT_TRUE(w.touchView(alone, view));
+    for (const View& p : view) EXPECT_EQ(p.state, View::State::Skipped);
+    EXPECT_FALSE(w.touchView(floor, view));
+    EXPECT_TRUE(view.empty());
+}

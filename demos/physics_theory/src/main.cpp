@@ -1,5 +1,6 @@
 #include "khy/Application.h"
 #include "khy/modules/DebugControlModule.h"
+#include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -12,12 +13,14 @@
 #include "PhysicsTheoryModule.h"
 #include "TheoryBench.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 
 // The contact theory, to look at: the same drop three times side by side (README.md).
 // `physics_theory --bench`: the Kontact benchmark without a window (TheoryBench.h), written to kontact-bench.txt too.
+// `physics_theory --touch-points` (or KHY_THEORY_TOUCH_POINTS=1): starts with the touch points shown (for pictures).
 int main(int argc, char** argv) {
     try {
         if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {
@@ -34,7 +37,8 @@ int main(int argc, char** argv) {
         app.addModule<khy::GameShellModule>("Physics theory", "The same drop three ways");
         app.addModule<khy::OrbitCameraModule>(/*distance=*/7.2f, /*pitch=*/-0.42f, /*yaw=*/0.0f, glm::vec3(0.0f, 0.5f, 0.0f));
         app.addModule<khy::ModelModule>();
-        app.addModule<khy_theory::PhysicsTheoryModule>();
+        app.addModule<khy::DebugDrawModule>(); // before the demo: it clears last frame's lines in its update
+        app.addModule<khy_theory::PhysicsTheoryModule>().showTouchPoints((argc > 1 && std::strcmp(argv[1], "--touch-points") == 0) || std::getenv("KHY_THEORY_TOUCH_POINTS") != nullptr);
         app.addModule<khy::DemoPanelModule>("Physics theory", khy::DemoPanelModule::Side::Right);
         app.addModule<khy::DebugControlModule>().setUiVisible(false);
         app.addModule<khy::StatsModule>();

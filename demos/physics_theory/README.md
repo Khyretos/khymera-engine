@@ -36,6 +36,15 @@ one core or all, and for real faces: one plane per pair (off by default: it lets
 
 For a scripted film: `KHY_THEORY_SCENE=pile`, `KHY_THEORY_COUNT=300`, `KHY_THEORY_SEEN=1`.
 
+## The touch points
+
+"Show the touch points (real faces)" draws, on every dented thing of the right pane, what each of its surface points
+did in the touch test (`RigidWorld::touchView`): orange counts as a touch (the short line is the way it is pushed),
+yellow is near but does not count, white was read and is too far, grey was never asked. The panel counts them. In a
+pile of more than 40 things the grey ones are left out. "Look closer at the real faces" moves the camera to the
+rings on the pole (or to the foot of the pile). From a script: `physics_theory --touch-points`, or
+`KHY_THEORY_TOUCH_POINTS=1`, and `KHY_THEORY_CLOSE=1` for the close camera.
+
 ## The benchmark
 
 `physics_theory --bench` runs without a window and without a graphics card, on one processor core, and prints the
