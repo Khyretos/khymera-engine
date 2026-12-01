@@ -289,7 +289,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 512
+       "line": 513
       }
      ]
     },
@@ -9085,7 +9085,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 568
+       "line": 569
       }
      ]
     },
