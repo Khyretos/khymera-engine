@@ -820,9 +820,19 @@ def hook_names():
     return set(re.findall(r"^- name:\s*(\w+)", f.read_text(encoding="utf-8", errors="replace"), re.M)) if f.is_file() else set()
 
 
+_TEMPLATE_CODE = []
+
+
+def template_registers(ns, fn):
+    """True when the starter game's own C++ registers ns.fn (registerFunction("player", "speedScale", ...))."""
+    if not _TEMPLATE_CODE:
+        _TEMPLATE_CODE.append("".join(f.read_text(encoding="utf-8", errors="replace") for f in (ROOT / "games" / "template").rglob("*.cpp")))
+    return re.search(rf'"{re.escape(ns)}"\s*,\s*"{re.escape(fn)}"', _TEMPLATE_CODE[0]) is not None
+
+
 def api_problems(lua, project=None):
     """Calls like audio.PlayTone( in `lua` that the API reference does not know (with the nearest real names), and calls that exist only in
-    another game's own code (player.speedScale is Chaos Buddies'). A model that guesses names is told at once, not after a failed run."""
+    another game's own code (p2.speedScale is Chaos Buddies'). A model that guesses names is told at once, not after a failed run."""
     import difflib
     lua = re.sub(r"--[^\n]*", "", lua)  # a call named in a comment is not a call
     api, out = api_index(), []
@@ -861,9 +871,9 @@ def api_problems(lua, project=None):
                                         or [f"{ns}.{x}" for x in list(funcs)[:6]]})
             continue
         m = re.match(r"games/(\w+)/(.+?)(?::\d+)?$", funcs[fn])
-        mine = ROOT / "games" / "template" / m.group(2) if m else None
-        # Only when the starter game has the same file and does NOT register this name (player.position is there, player.speedScale is not).
-        if m and m.group(1) not in {"template", *own} and mine.is_file() and f'"{fn}"' not in mine.read_text(encoding="utf-8", errors="replace"):
+        # Only when the starter game (whose code every game shares: its player) does NOT register this name too. Its files
+        # move (the shared player went from src/ to animation/), so every C++ file of it is looked through.
+        if m and m.group(1) not in {"template", *own} and not template_registers(ns, fn):
             out.append({"call": f"{ns}.{fn}", "problem": f"{ns}.{fn} exists only in the game '{m.group(1)}' (its own C++), not in the engine or the starter game: "
                                                          "it will fail here. Say so, or use something that is in every game."})
     return out
@@ -1092,7 +1102,8 @@ def kept_chats(project):
             when = time.strftime("%Y-%m-%d %H:%M", time.strptime(stamp, "%Y%m%d-%H%M%S"))
         except ValueError:
             when = stamp
-        out.append({"file": f.name, "when": when, "first": first, "messages": len(said)})
+        replies = [m for m in msgs if isinstance(m, dict) and m.get("role") == "assistant" and isinstance(m.get("content"), str) and m["content"].strip()]
+        out.append({"file": f.name, "when": when, "first": first, "messages": len(said) + len(replies)})  # questions and answers
     return out
 
 
