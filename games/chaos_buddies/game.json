@@ -35,6 +35,6 @@
     "Walls"
   ],
   "physics": {
-    "overlapAllowed": 0.010
+    "overlapAllowed": 0.005
   }
 }
