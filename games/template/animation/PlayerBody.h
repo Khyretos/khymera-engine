@@ -464,6 +464,10 @@ public:
     bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f, float hitAt = 0.0f,
                 const std::vector<std::string>& mask = {});
     void endStrike(float fade = 0.1f);
+    // A hard hit bounces the swing back (Kees 2026-12-01: "hitting things that are hard actually give feedback ... a mini
+    // bounce"): the two-handed swing, or the one-handed strike, goes back `amount` (0..1) of its wind-up's arc over
+    // `seconds`, easing out, then back to the carry or the walk. Call it at the hit; 0 = the head just stops (cardboard).
+    void rebound(float amount, float seconds = 0.12f);
     // A charged strike's wind-up (khy/ChargedStrike.h, Kees 2026-11-28): the strike clip held at windBack (0..1) of
     // the way to its wind-up's end (where the hand is furthest back, khy::boneWindUpAt), the chest turned twistDeg x windBack away
     // with the hand going back. Call it every frame the button is held; strike() with the same clip plays on from
@@ -685,6 +689,17 @@ private:
     float m_windBaseTwist = 0.0f;
     float m_strikeHitAt = 0.0f;              // the strike's hitAt (s) and clip rate, for holding it in its wind-up
     float m_strikeRate = 1.0f;
+    // rebound(): the one-handed strike played back from clip time `from` to `to` over `seconds` (t counts up); the
+    // two-handed swing's own recoil settings kept to put back when it ends.
+    struct Rebound {
+        bool strike = false;
+        float from = 0.0f, to = 0.0f, seconds = 0.12f, t = 0.0f;
+        bool swingSaved = false, solid = false;
+        float recoil = 0.0f, through = 0.0f;
+        // Called before the swing's hit (the game times its hit from the press; an aimed swing walks to its stance
+        // first): kept up to pendingFor s and applied when the swing reaches its hit.
+        float pendingAmount = -1.0f, pendingSeconds = 0.12f, pendingFor = 0.0f;
+    } m_rebound;
     int m_windClip = -1;                     // the clip windup() holds (-1: none)
     float m_windHitS = 0.0f;                 // its wind-up's end (khy::boneWindUpAt), s
     float m_twistWant = 0.0f, m_twistNow = 0.0f; // the wind-up's chest turn, radians (+ about up)

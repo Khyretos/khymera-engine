@@ -1795,6 +1795,18 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         const float holdAt = m_windBack * m_strikeHitAt * m_strikeRate;
         if (m_strike->time() > holdAt) m_strike->setTime(holdAt);
     }
+    if (m_rebound.strike) { // rebound(): the strike back toward its wind-up, easing out, then back to the walk
+        if (!m_strike) m_rebound.strike = false;
+        else {
+            m_rebound.t += dt;
+            const float x = std::min(1.0f, m_rebound.t / m_rebound.seconds);
+            m_strike->setTime(m_rebound.from + (m_rebound.to - m_rebound.from) * (1.0f - (1.0f - x) * (1.0f - x)));
+            if (x >= 1.0f) {
+                m_rebound.strike = false;
+                endStrike(0.2f);
+            }
+        }
+    }
     animate(loco, world, dt);
     g_bodyTiming.mark(0);
     // Task 175: a swing that has played out hands the arms back to the walk.
@@ -2263,8 +2275,59 @@ void PlayerBody::setSwingStyle(TwoHandSwing::Style st) {
     else khy::log::get("Player")->info("swing style not changed: a swing is still on (t {:.2f} of {:.2f} s)", m_twoHand.t, m_twoHand.seconds);
 }
 
+void PlayerBody::rebound(float amount, float seconds) {
+    amount = std::clamp(amount, 0.0f, 1.0f);
+    seconds = std::clamp(seconds, 0.04f, 0.6f);
+    khy::log::get("Player")->info("rebound {:.2f} over {:.2f} s: {}", amount, seconds,
+                                  m_twoHand.active() ? fmt::format("two-handed swing at {:.2f} s (hit {:.2f})", m_twoHand.t, m_twoHand.hitAt)
+                                  : m_strike ? fmt::format("strike at clip {:.2f} s", m_strike->time()) : std::string("nothing swinging"));
+    const bool beforeHit = m_twoHand.active() ? m_twoHand.t < m_twoHand.hitAt - 0.02f : !m_strike;
+    if (beforeHit) {
+        m_rebound.pendingAmount = amount;
+        m_rebound.pendingSeconds = seconds;
+        m_rebound.pendingFor = 1.5f;
+        return;
+    }
+    m_rebound.pendingAmount = -1.0f;
+    if (m_twoHand.active()) {
+        // The swing's own wall stop (TwoHandSwing solid: back recoilDegrees over throughSeconds, eased out by a quarter
+        // sine, then to the carry), sized by the hit: a share of the wind-up's arc.
+        if (!m_rebound.swingSaved) {
+            m_rebound.swingSaved = true;
+            m_rebound.solid = m_twoHand.solid;
+            m_rebound.recoil = m_twoHand.recoilDegrees;
+            m_rebound.through = m_twoHand.throughSeconds;
+        }
+        m_twoHand.solid = true;
+        m_twoHand.recoilDegrees = amount * m_twoHand.windupDegrees;
+        m_twoHand.throughSeconds = seconds;
+        if (m_twoHand.t > m_twoHand.hitAt) m_twoHand.hitAt = m_twoHand.t; // a late call: the bounce starts now
+        m_twoHand.seconds = std::max(m_twoHand.seconds, m_twoHand.hitAt + seconds + 0.3f);
+        m_limiter.unlimited(seconds + 0.05f); // faster than the walk's arm limits, as the swing itself
+        return;
+    }
+    if (m_strike && m_strikeHitAt > 0.0f) {
+        // The strike clip played backwards from where it is toward its wind-up's end (windup(): m_windHitS, else the
+        // clip's start), `amount` of the way, then handed back to the walk.
+        const float hitClip = m_strikeHitAt * m_strikeRate;
+        const float windClip = m_windHitS > 0.0f && m_windHitS < hitClip ? m_windHitS : 0.0f;
+        m_rebound.strike = true;
+        m_rebound.from = m_strike->time();
+        m_rebound.to = std::max(0.0f, std::min(m_rebound.from, hitClip) - amount * (hitClip - windClip));
+        m_rebound.seconds = seconds;
+        m_rebound.t = 0.0f;
+        m_strike->speed = 0.0f;
+        m_limiter.unlimited(seconds + 0.05f);
+    }
+}
+
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->stowed || m_held->lowering) return false;
+    if (m_rebound.swingSaved) { // the last swing's rebound settings back to the swing's own
+        m_twoHand.recoilDegrees = m_rebound.recoil;
+        m_twoHand.throughSeconds = m_rebound.through;
+        m_rebound.swingSaved = false;
+    }
     // D-46: aimed at the target (the crosshair's hit), else at a point ahead at chest height.
     if (m_windBaseDegrees >= 0.0f) { // the last charged swing's deeper wind-up back to the swing's own
         m_twoHand.windupDegrees = m_windBaseDegrees;
@@ -2387,6 +2450,17 @@ void PlayerBody::carryClearOfWalls(const khy::Locomotion& loco, khy::RigidWorld&
 // D-43: the tool posed in both hands (TwoHandSwing), the arms brought to it with IK.
 void PlayerBody::poseTwoHands(const khy::Locomotion& loco, khy::Pose& pose, const glm::mat4& toWorld) {
     m_twoHand.advance(m_dt);
+    if (m_rebound.pendingAmount >= 0.0f) { // rebound() called early: when the swing reaches its hit
+        m_rebound.pendingFor -= m_dt;
+        if (m_twoHand.active() && m_twoHand.t >= m_twoHand.hitAt) rebound(m_rebound.pendingAmount, m_rebound.pendingSeconds);
+        else if (m_rebound.pendingFor <= 0.0f) m_rebound.pendingAmount = -1.0f;
+    }
+    if (m_rebound.swingSaved && !m_twoHand.active()) { // the swing is over: its own wall stop back (rebound)
+        m_twoHand.solid = m_rebound.solid;
+        m_twoHand.recoilDegrees = m_rebound.recoil;
+        m_twoHand.throughSeconds = m_rebound.through;
+        m_rebound.swingSaved = false;
+    }
     if (m_windHold && m_twoHand.active()) {
         // Charging: the swing goes into its wind-up as far as the charge says and waits there (TwoHandSwing::at:
         // the wind-up is reached at 0.55 of hitAt), the arms' speed limits kept off while it waits.
