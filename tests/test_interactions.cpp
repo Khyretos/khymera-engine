@@ -675,3 +675,43 @@ TEST(Interactions, ImpactLinesAndDiscsCutWhatIsSofter) {
     EXPECT_LT(edge.impactContactRadius(), blunt.impactContactRadius());
     EXPECT_GE(int(steel.kind), int(MaterialInfo::Blow::Chip));
 }
+
+// A hand's path from one key pose to the other bends round the body it would go through (BUILD's PC check: a chest
+// lifted from low to high took the hands straight up through the sitter's thighs), and each end is still its pose.
+TEST(Interactions, InBetweensTakeTheHandsRoundTheThighs) {
+    using khy::interact::KeepOut;
+    using khy::interact::KeyPose;
+    using khy::interact::Shape;
+    KeyPose low, high;
+    Shape h;
+    h.name = "hand_l";
+    h.kind = khy::interact::ShapeKind::Grab;
+    h.position = glm::vec3(0.12f, 0.35f, 0.3f);
+    low.shapes.push_back(h);
+    h.position = glm::vec3(0.12f, 1.25f, 0.3f);
+    high.shapes.push_back(h);
+    // A seated body's left thigh, straight across the path, and the right one beside it.
+    const std::vector<KeepOut> body = { { glm::vec3(0.12f, 0.8f, -0.1f), glm::vec3(0.12f, 0.8f, 0.45f), 0.08f },
+                                        { glm::vec3(-0.12f, 0.8f, -0.1f), glm::vec3(-0.12f, 0.8f, 0.45f), 0.08f },
+                                        { glm::vec3(0.0f, 0.9f, -0.15f), glm::vec3(0.0f, 1.5f, -0.15f), 0.15f } };
+    const float hand = 0.05f;
+    const auto dist = [](const glm::vec3& p, const KeepOut& k) {
+        const glm::vec3 ab = k.b - k.a;
+        const float t = glm::clamp(glm::dot(p - k.a, ab) / glm::dot(ab, ab), 0.0f, 1.0f);
+        return glm::length(p - (k.a + ab * t)) - k.radius;
+    };
+    for (int i = 0; i <= 40; ++i) {
+        const float t = float(i) / 40.0f;
+        const KeyPose k = khy::interact::inBetween(low, high, t, body, hand);
+        ASSERT_EQ(k.shapes.size(), 1u);
+        const glm::vec3 p = k.shapes[0].position;
+        for (const KeepOut& part : body) EXPECT_GE(dist(p, part), hand - 0.002f) << "t " << t;
+        if (i == 0) {
+            EXPECT_LT(glm::length(p - low.shapes[0].position), 1e-4f);
+        } else if (i == 40) {
+            EXPECT_LT(glm::length(p - high.shapes[0].position), 1e-4f);
+        } else if (i == 20) {
+            EXPECT_GT(p.x, 0.12f + 0.08f) << "round the outside of the thigh, away from the body's middle";
+        }
+    }
+}

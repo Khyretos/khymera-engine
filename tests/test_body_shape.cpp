@@ -609,15 +609,125 @@ TEST(RiderPose, TheFeetStayFlatOnTheFloorAsTheKneesBend) {
     const khy::RiderRig rig(ual(), "", true);
     const khy::VehicleRiderPoints standing = khy::riderPoints(glm::mat4(1.0f), &all["none"], {});
     const std::vector<glm::mat4> stand = rig.bones(standing);
+    const std::vector<glm::mat4> rest = khy::poseToModel(ual(), khy::AnimationSet(ual()).restPose());
     for (const float height : { 0.4f, 0.55f, 0.7f }) {
         for (khy::interact::Shape& s : all["low"].shapes)
             if (s.name != "stand") s.position.y = height;
         const khy::VehicleRiderPoints low = khy::riderPoints(glm::mat4(1.0f), &all["low"], {});
         const std::vector<glm::mat4> bent = rig.bones(low);
+        // The ankles stay where the clip stands them (flat on the floor), the heels down: each foot and its ball at
+        // their rest height (BUILD's PC check: the back foot stood on its toes).
+        for (const char* name : { "foot_l", "foot_r" }) {
+            const int b = ual().findBone(name);
+            if (b < 0) continue;
+            const glm::vec3 d = pos(bent, b) - pos(stand, b);
+            EXPECT_LT(glm::length(glm::vec2(d.x, d.z)), 0.01f) << name << " at grips " << height << " m";
+        }
         for (const char* name : { "foot_l", "foot_r", "ball_l", "ball_r" }) {
             const int b = ual().findBone(name);
             if (b < 0) continue;
-            EXPECT_LT(glm::length(pos(bent, b) - pos(stand, b)), 0.01f) << name << " at grips " << height << " m";
+            EXPECT_NEAR(pos(bent, b).y, pos(rest, b).y, 0.015f) << name << " at grips " << height << " m";
+        }
+    }
+}
+
+// Low grips in front: the back leans first and the knees bend only for what it cannot reach (BUILD's PC check: grips at
+// 0.55 m walked a barrow in a deep squat).
+TEST(RiderPose, LowGripsLeanTheBackBeforeTheKneesBend) {
+    NEED_UAL();
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"low": {"shapes": [{"name": "stand", "kind": "use", "pos": [0, 0, 0]},
+        {"name": "hand_l", "kind": "grab", "pos": [0.27, 0.55, 0.45], "rot": [0, 90, 90]},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.27, 0.55, 0.45], "rot": [0, -90, 90]}]},
+        "none": {"shapes": [{"name": "stand", "kind": "use", "pos": [0, 0, 0]}]}})",
+                                        all, &why))
+        << why;
+    const khy::RiderRig rig(ual(), "", true);
+    const std::vector<glm::mat4> stand = rig.bones(khy::riderPoints(glm::mat4(1.0f), &all["none"], {}));
+    khy::VehicleRiderPoints low = khy::riderPoints(glm::mat4(1.0f), &all["low"], {});
+    const int pelvis = ual().findBone("pelvis");
+    ASSERT_GE(pelvis, 0);
+    for (const float walk : { 0.0f, 1.2f }) {
+        low.walk = walk;
+        for (const float time : { 0.0f, 0.3f, 0.6f }) {
+            const std::vector<glm::mat4> bent = rig.bones(low, time);
+            const float drop = pos(stand, pelvis).y - pos(bent, pelvis).y;
+            EXPECT_LT(drop, 0.2f) << "hips " << drop << " m down, walking " << walk << " at " << time << " s";
+            for (const char* hand : { "hand_l", "hand_r" }) {
+                const int b = ual().findBone(hand);
+                ASSERT_GE(b, 0);
+                const glm::vec3 at = glm::vec3(rig.place(low) * glm::vec4(pos(bent, b), 1.0f));
+                EXPECT_LT(glm::length(at - glm::vec3(hand[5] == 'l' ? 0.27f : -0.27f, 0.55f, 0.45f)), 0.12f) << hand;
+            }
+        }
+    }
+}
+
+// BUILD's PC check (2026-12-01): a body sitting on a chest, its hands moved from low on the chest's front to high,
+// went straight up through its own thighs. The in-betweens take the hands round the body at both key poses, so the
+// move clips nothing the poses don't (the low pose's own forearm-in-thigh stays the pose's to fix).
+TEST(RiderPose, InBetweensOnAChestGoRoundTheThighs) {
+    NEED_UAL();
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"chest": {"shapes": [
+        {"name": "hand_l", "kind": "grab", "pos": [0.1826, 1.2698, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 1.2696, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}],
+      "poses": [
+        {"name": "low", "shapes": [
+          {"name": "hand_l", "kind": "grab", "pos": [0.1826, 0.3751, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
+          {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 0.3545, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}]},
+        {"name": "high", "shapes": [
+          {"name": "hand_l", "kind": "grab", "pos": [0.1826, 1.2698, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
+          {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 1.2696, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}]}]}})",
+                                        all, &why))
+        << why;
+    const khy::interact::Entry& chest = all["chest"];
+    const khy::interact::KeyPose* low = chest.keyPose("low");
+    const khy::interact::KeyPose* high = chest.keyPose("high");
+    ASSERT_TRUE(low && high);
+    const glm::vec3 top(0.0f, 0.9f, 0.0f); // on the lid, as the editor sits a body on a thing without a seat
+    const khy::RiderRig rig(ual(), "", false);
+    const khy::BodyCapsules caps = khy::measureBodyCapsules(ual());
+    ASSERT_GT(caps.size(), 0u);
+    const auto pointsAt = [&](const khy::interact::KeyPose& k) {
+        khy::interact::Entry e = chest;
+        e.applyPose(k);
+        return khy::riderPoints(glm::mat4(1.0f), &e, {}, top);
+    };
+    std::vector<khy::interact::KeepOut> body;
+    float hand = 0.04f;
+    for (const khy::interact::KeyPose* k : { low, high }) {
+        const std::vector<khy::interact::KeepOut> b = rig.keepOut(pointsAt(*k), 0.0f, glm::mat4(1.0f), &hand);
+        body.insert(body.end(), b.begin(), b.end());
+    }
+    ASSERT_FALSE(body.empty());
+    const auto pairOf = [](const khy::BodyClip& c) { return std::make_pair(std::min(c.a, c.b), std::max(c.a, c.b)); };
+    std::map<std::pair<int, int>, float> poses;
+    for (const khy::interact::KeyPose* k : { low, high })
+        for (const khy::BodyClip& c : khy::findBodyClipping(caps, rig.bones(pointsAt(*k))))
+            poses[pairOf(c)] = std::max(poses[pairOf(c)], c.depth);
+    for (const bool round : { false, true }) {
+        int frames = 0;
+        float deepest = 0.0f;
+        std::string where;
+        for (int i = 0; i <= 60; ++i) {
+            const float t = float(i) / 60.0f;
+            const khy::interact::KeyPose k = round ? khy::interact::inBetween(*low, *high, t, body, hand + 0.02f) : khy::interact::inBetween(*low, *high, t);
+            bool clips = false;
+            for (const khy::BodyClip& c : khy::findBodyClipping(caps, rig.bones(pointsAt(k)))) {
+                const auto p = poses.find(pairOf(c));
+                if (p != poses.end() && c.depth <= p->second + 0.005f) continue;
+                clips = true;
+                if (c.depth > deepest) deepest = c.depth, where = ual().bones[size_t(c.a)].name + " in " + ual().bones[size_t(c.b)].name + " at " + std::to_string(t);
+            }
+            frames += clips ? 1 : 0;
+        }
+        if (round) {
+            EXPECT_EQ(frames, 0) << "deepest " << deepest * 1000.0f << " mm, " << where;
+        } else {
+            EXPECT_GT(frames, 0) << "the straight path no longer goes through the thighs: this test no longer shows the fix";
         }
     }
 }

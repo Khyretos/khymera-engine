@@ -176,6 +176,10 @@ struct StudioState {
     int betweenMoveFrames = 0;       // frames where the move clips a pair the poses don't
     float betweenMoveDeepest = 0.0f; // m
     std::string betweenMoveWhere;
+    // The body at both key poses, in the thing's space: the hands' paths go round it (interact::inBetween with KeepOut).
+    std::vector<interact::KeepOut> betweenKeepOut;
+    std::string betweenKeepFor; // the thing, poses and body it was worked out for
+    float betweenHandRadius = 0.05f;
     float eventsSeenAt = -1.0f; // the time the last frame showed, so the events passed while it plays light up
     std::string eventFired;     // the last one passed...
     float eventFiredFor = 0.0f; // ...and how long it stays lit, seconds
@@ -762,8 +766,26 @@ bool EditorModule::studioPoseTick(bool advance) {
                 s.betweenT = std::min(1.0f, s.betweenT + float(gui::deltaTime()) / std::max(0.1f, s.betweenSeconds));
                 if (s.betweenT >= 1.0f) s.betweenPlaying = false;
             }
+            // The body at both ends (not the arms: they are what moves), once per pair of poses: the hands go round it.
+            const glm::mat4 thingAt = models->transform(s.poseOn) * objectAnimWhole(s.poseOn);
+            const std::string keepFor = std::to_string(s.poseOn) + "|" + s.betweenFrom + "|" + s.betweenTo + "|" +
+                                        std::to_string(reinterpret_cast<uintptr_t>(s.rider.get()));
+            if (s.rider && s.betweenKeepFor != keepFor) {
+                s.betweenKeepFor = keepFor;
+                s.betweenKeepOut.clear();
+                const glm::vec3 lid(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
+                float hand = 0.04f;
+                for (const interact::KeyPose* k : { a, b }) {
+                    interact::Entry e = *own;
+                    e.applyPose(*k);
+                    const std::vector<interact::KeepOut> body = s.rider->keepOut(riderPoints(thingAt, &e, s.guesses, lid), s.time, glm::inverse(thingAt), &hand);
+                    s.betweenKeepOut.insert(s.betweenKeepOut.end(), body.begin(), body.end());
+                }
+                // The grip is in the palm: the hand around it is its own thickness plus a little more.
+                s.betweenHandRadius = hand + 0.02f;
+            }
             between = *own;
-            between.applyPose(interact::inBetween(*a, *b, s.betweenT));
+            between.applyPose(interact::inBetween(*a, *b, s.betweenT, s.betweenKeepOut, s.betweenHandRadius));
             own = &between;
         } else {
             s.betweenOn = s.betweenPlaying = false;

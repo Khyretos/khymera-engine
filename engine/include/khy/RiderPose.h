@@ -51,6 +51,10 @@ public:
     // elbows and knees at the points. With a grip further than an arm reaches, the back leans forward to it (up to 50
     // degrees), the neck keeping the head up.
     std::vector<glm::mat4> bones(const VehicleRiderPoints& points, float time = 0.0f) const;
+    // The body without its arms, as capsules where `points` put it (at `time`), taken into a space by `into` (the
+    // inverse of the thing's transform gives the thing's own space, as key poses keep their points): what the hands go
+    // round between two key poses (interact::inBetween). `handRadius`, when given, gets the hand's own thickness.
+    std::vector<interact::KeepOut> keepOut(const VehicleRiderPoints& points, float time, const glm::mat4& into, float* handRadius = nullptr) const;
     // The sitting clip used: the seat's, else the first of kDefaultSitClips the body has, else -1 (the rest pose).
     int clip() const { return m_clip; }
     // Every clip the body has, by name (for a picker).

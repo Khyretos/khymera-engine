@@ -356,16 +356,35 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
     }
     if (points.standing && m_pelvis >= 0) {
         // Standing at grips lower than the hanging hands (a wheelbarrow's handles on its legs): as a person bends to
-        // them, the back leans (up to 40 degrees) and the knees bend together, the hips going down (up to 0.35 m) and
-        // back as the chest goes forward, so the body's weight stays over the feet, which stay where the clip has them.
+        // them, the back leans first (a hinge at the hips, up to 60 degrees), the hips going back as the chest goes
+        // forward so the body's weight stays over the feet, which stay where the clip has them; only what the lean
+        // cannot reach bends the knees (the hips going down, up to 0.35 m). BUILD's PC check: lowering and leaning
+        // together walked a barrow in a deep squat.
         glm::vec3 ankles[2];
-        glm::quat soles[2]; // each foot's turn in the clip: it stays flat on the floor as the knees bend
+        glm::quat soles[2]; // each foot's turn: it stays on the floor as the knees bend
+        // Standing still, a foot is flat on the floor: its turn and ankle height as at rest (the model's own pose has
+        // its feet flat), only the way it points from the clip (BUILD's PC check: the clip's back foot stood on its
+        // toes with the heel up). Walking, the walk clip's feet roll heel to toe as it has them.
+        const float flatFeet = 1.0f - glm::clamp(std::abs(points.walk) / 0.3f, 0.0f, 1.0f);
+        const std::vector<glm::mat4> rest = flatFeet > 0.0f ? poseToModel(m_model, m_clips->restPose()) : std::vector<glm::mat4>{};
+        const auto turnOf = [](const glm::mat4& m) {
+            glm::mat3 f(m);
+            for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
+            return glm::quat_cast(f);
+        };
         for (int side = 0; side < 2; ++side)
             if (m_leg[side].valid()) {
                 ankles[side] = at(m_leg[side].end);
-                glm::mat3 f(world[size_t(m_leg[side].end)]);
-                for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
-                soles[side] = glm::quat_cast(f);
+                soles[side] = turnOf(world[size_t(m_leg[side].end)]);
+                if (flatFeet > 0.0f && size_t(m_leg[side].end) < rest.size()) {
+                    const glm::quat restSole = turnOf(rest[size_t(m_leg[side].end)]);
+                    const glm::quat delta = glm::normalize(soles[side] * glm::inverse(restSole));
+                    glm::quat yaw(delta.w, 0.0f, delta.y, 0.0f); // the part of the clip's turn about up
+                    yaw = glm::length(yaw) > 1e-4f ? glm::normalize(yaw) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+                    soles[side] = glm::normalize(glm::slerp(soles[side], glm::normalize(yaw * restSole), flatFeet));
+                    const float restY = glm::vec3(rest[size_t(m_leg[side].end)][3]).y;
+                    ankles[side].y = glm::mix(ankles[side].y, restY, flatFeet);
+                }
             }
         const int above = m_model.bones[size_t(m_pelvis)].parent;
         const glm::mat4 toParent = above >= 0 ? glm::inverse(world[size_t(above)]) : glm::mat4(1.0f);
@@ -373,14 +392,49 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
             pose[size_t(m_pelvis)].t += glm::vec3(toParent * glm::vec4(by, 0.0f));
             world = poseToModel(m_model, pose);
         };
-        constexpr float kDrop = 0.015f, kLowest = 0.35f, kStandLean = 40.0f, kTorso = 0.3f; // m, m, degrees, m
+        constexpr float kDrop = 0.015f, kLowest = 0.35f, kStandLean = 60.0f, kTorso = 0.2f; // m, m, degrees, m
         float lowered = 0.0f, back = 0.0f;
-        for (float reach = outOfReach(); reach > 0.0f && (lowered < kLowest || leant < kStandLean);) {
-            if (spines > 0 && leant < kStandLean) leanStep();
-            if (lowered < kLowest) moveHips(glm::vec3(0.0f, -kDrop, 0.0f)), lowered += kDrop;
-            const float wantBack = kTorso * std::sin(glm::radians(leant));
-            moveHips(glm::vec3(0.0f, 0.0f, -(wantBack - back) * front));
-            back = wantBack;
+        // 1. The lean: the least that reaches the grips, else the one that comes nearest (a small lean barely lowers
+        // the shoulders, so every step up to the most is tried, not only while each helps).
+        // The lean is toward the grips (worked out from where they are, not from which way the model faces).
+        glm::vec3 toGrips(0.0f);
+        for (int side = 0; side < 2; ++side)
+            if (points.hasHand[side] && m_arm[side].valid()) toGrips += local(points.hand[side]) - at(m_arm[side].upper);
+        toGrips.y = 0.0f;
+        if (spines > 0 && glm::length(toGrips) > 1e-3f && outOfReach() > 0.0f) {
+            toGrips = glm::normalize(toGrips);
+            const glm::vec3 leanAxis = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), toGrips); // a turn about it tips up toward the grips
+            // Most of it a hinge at the hips (the pelvis tips; the legs are bent back under it below), the rest along the
+            // spine: a back that only curls barely brings the shoulders down.
+            const glm::quat hinge = glm::angleAxis(glm::radians(kStep * 0.7f), leanAxis);
+            const glm::quat curl = glm::angleAxis(glm::radians(kStep * 0.3f / float(spines)), leanAxis);
+            const glm::vec3 hipsAt = glm::vec3(world[size_t(m_pelvis)][3]);
+            Pose best = pose;
+            float bestReach = outOfReach(), bestLeant = 0.0f, bestBack = 0.0f;
+            while (leant < kStandLean) {
+                turnBone(m_model, pose, world, m_pelvis, hinge);
+                world = poseToModel(m_model, pose);
+                for (const int b : m_spine) {
+                    turnBone(m_model, pose, world, b, curl);
+                    world = poseToModel(m_model, pose);
+                }
+                leant += kStep;
+                // The hips go back as the chest goes forward, so the weight stays over the feet.
+                back = kTorso * std::sin(glm::radians(leant));
+                moveHips(hipsAt - toGrips * back - glm::vec3(world[size_t(m_pelvis)][3]));
+                const float now = outOfReach();
+                if (now < bestReach - 1e-4f) best = pose, bestReach = now, bestLeant = leant, bestBack = back;
+                if (now <= 0.0f) break;
+            }
+            pose = best;
+            world = poseToModel(m_model, pose);
+            leant = bestLeant;
+            back = bestBack;
+        }
+        // 2. The knees, for what is still out of reach.
+        for (float reach = outOfReach(); reach > 0.0f && lowered < kLowest;) {
+            moveHips(glm::vec3(0.0f, -kDrop, 0.0f));
+            lowered += kDrop;
             const float now = outOfReach();
             if (now >= reach) break;
             reach = now;
@@ -507,6 +561,25 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
         }
     }
     return world;
+}
+
+std::vector<interact::KeepOut> RiderRig::keepOut(const VehicleRiderPoints& points, float time, const glm::mat4& into, float* handRadius) const {
+    std::vector<interact::KeepOut> out;
+    if (!m_body.valid()) return out;
+    const std::vector<glm::mat4> world = bones(points, time);
+    const glm::mat4 to = into * place(points);
+    const float scale = glm::length(glm::vec3(to[0]));
+    float hand = 0.0f;
+    for (const BodyShape::Part& part : m_body.parts()) {
+        if (isArmPart(part.part, true) || isArmPart(part.part, false)) {
+            if (part.part == BodyPart::HandL || part.part == BodyPart::HandR) hand = std::max(hand, part.radius);
+            continue;
+        }
+        const Capsule c = m_body.posed(part, world);
+        out.push_back({ glm::vec3(to * glm::vec4(c.a, 1.0f)), glm::vec3(to * glm::vec4(c.b, 1.0f)), c.radius * scale });
+    }
+    if (handRadius) *handRadius = (hand > 0.0f ? hand : 0.04f) * scale;
+    return out;
 }
 
 } // namespace khy

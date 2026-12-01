@@ -228,6 +228,17 @@ bool isPosePoint(const std::string& shapeName);
 // end is exactly its pose: a point only one of them has is there for the half of the move nearer that pose (a bone's
 // turn grows from none, or fades to none, instead). Name and id of the result are empty.
 KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t);
+// A part of the body the hands go round on their way between two poses (a capsule: the segment a-b swept by `radius`),
+// in the thing's own space, as the key poses' points are. The editor gives the body at both ends (BUILD's PC check: a
+// chest lifted from low to high took the hands straight up through the sitter's thighs).
+struct KeepOut {
+    glm::vec3 a{ 0.0f }, b{ 0.0f };
+    float radius = 0.0f;
+};
+// The same, with each hand's path bent round `body`: where the straight path from one pose's hand to the other's would
+// pass within `handRadius` of a part, it bows out sideways (away from the middle of the body) just enough to clear it,
+// most at the closest point and not at all at the ends, so each end is still exactly its pose.
+KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const std::vector<KeepOut>& body, float handRadius = 0.05f);
 
 // What a thing is for: its tags, its shapes, its parts and its object animations.
 struct Entry {
