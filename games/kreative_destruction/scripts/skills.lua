@@ -186,7 +186,8 @@ input.define("skills.open", "Skill tree", "K", "y")
 local wantOpen -- shared.skills.open from another script: done here (a UI document belongs to the script that opened it)
 hook.Add("Think", "skills", function()
   -- (carrying, pad Y is the top / back grip: carry.lua)
-  if input.pressed("skills.open") and not (shared.carrying and shared.carrying()) then setOpen(not open) end
+  local padBusy = input.style() ~= "keyboard" and shared.carryBusy and shared.carryBusy()
+  if input.pressed("skills.open") and not padBusy then setOpen(not open) end
   if wantOpen ~= nil then setOpen(wantOpen); wantOpen = nil end
   local show = S.skillPoints > 0 and not open and (not shared.hudShown or shared.hudShown())
   ui.property(doc, "nudge", "display", show and "block" or "none")

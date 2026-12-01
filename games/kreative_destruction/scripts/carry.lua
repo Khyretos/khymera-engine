@@ -3,7 +3,7 @@
 --
 -- Look at a loose piece and press Use (E, pad Y): if it is under your carry limit (15 kg + 4 kg per
 -- strength point) the tool goes on your back and the piece comes to your hands, in the grip its size suits.
--- Carrying (Kees 2026-12-01): X / C under, B / V front, Y / T top and back, LB RB / [ ] the side, R end first,
+-- Carrying (Kees 2026-12-01): X / 1 under, B / 2 front, Y / 3 top and back, LB RB / Z X the side, R end first,
 -- G drops it; hold Aim (LT, right mouse) and Fire (RT, left mouse) throws or places it, X / F switching which.
 -- Swinging is off while you carry. The pieces are the engine's own loose breakable bodies, reached through the
 -- game's C++ `carry` table (src/CarryModule.cpp).
@@ -31,11 +31,11 @@ shared.carryHandsFor = handsFor -- tests
 -- Hold Aim (LT, right mouse) to aim: X (F) switches between throw and place, Fire (RT, left mouse) does it. Place shows
 -- a green see-through box where it will go (red: out of reach); throw charges like a bow: a tap lobs it, holding
 -- longer throws it faster and flatter. G drops it where you stand.
-input.define("carry.under", "Carry: palms under it (under the arm with left / right side)", "C", "x")
-input.define("carry.front", "Carry: hands on its sides, in front", "V", "b")
-input.define("carry.top", "Carry: over the head / on the back", "T", "y")
-input.define("carry.left", "Carry: to the left side", "[", "lb")
-input.define("carry.right", "Carry: to the right side", "]", "rb")
+input.define("carry.under", "Carry: palms under it (under the arm with left / right side)", "1", "x")
+input.define("carry.front", "Carry: hands on its sides, in front", "2", "b")
+input.define("carry.top", "Carry: over the head / on the back", "3", "y")
+input.define("carry.left", "Carry: to the left side", "Z", "lb")
+input.define("carry.right", "Carry: to the right side", "X", "rb")
 input.define("carry.mode", "Aiming with a piece: switch throw / place", "F", "x")
 input.define("carry.drop", "Drop what you carry", "G")
 input.define("carry.turn", "Turn what you carry: across you or end first", "R")
@@ -63,18 +63,9 @@ local function letGo()
   hook.Run("CarryDropped")
 end
 
--- The grip a piece starts in, from its sides (Kees 2026-12-01: "you can determine best position through the
--- dimensions, and if a player doesn't like the grip they change it"; B.carry.gripPick): long and light enough, under the
--- right arm along the body; wide or flat, palms under it; else the hands on its sides in front.
-shared.carryGripFor = function(p)
-  local P = (B.carry or {}).gripPick or {}
-  local d = p.sides or p.size
-  local s = { d.x, d.y, d.z }
-  table.sort(s)
-  if s[3] >= (P.armLong or 1.4) and p.mass <= (P.armKg or 25) and s[2] <= (P.armWide or 0.35) then return "under", 1 end
-  if s[3] >= (P.wide or 0.6) or (s[2] >= (P.flatWide or 0.3) and s[1] < 0.6 * s[2]) then return "under", 0 end
-  return "front", 0
-end
+-- The grip a piece starts in: auto, the body tries each and keeps the one that clips least (ENGINE's PlayerBody
+-- chooseCarryGrip, Kees 2026-12-01: "you can determine best position through the dimensions, and if a player doesn't
+-- like the grip they change it"); carry.grip() then names the one it chose.
 
 local pending = nil -- walking up to a piece to take it
 local function take(p)
@@ -82,7 +73,7 @@ local function take(p)
   if player.stand then player.stand(nil) end
   if carry.pickUp(p.body) then
     if carry.hands then carry.hands(handsFor(p)) end
-    if carry.grip then carry.grip(shared.carryGripFor(p)) end
+    if carry.grip then carry.grip("auto", 0) end
     held = true
     hook.Run("CarryPicked", p)
   else
@@ -124,6 +115,10 @@ end
 shared.carryPickUp = pickUp -- tests: the whole pick-up, as E does it
 
 shared.carrying = function() return held end
+-- Carrying, walking up to a piece, a pickup callout up or by the wheelbarrow: pad Y is Use / a grip here, not the skill tree
+shared.carryBusy = function()
+  return held or pending ~= nil or cal ~= nil or (shared.cartNear and shared.cartNear()) or (shared.pushingCart and shared.pushingCart()) or false
+end
 
 -- B1 (Kees 20:05: "I was not able to pick up any wood"): say what E does. Over the piece you look at,
 -- "E  Pick up  2.5 kg wood" (or "Too heavy" in red); while carrying, "E  Put down   F  Throw" low in the middle.
@@ -453,6 +448,7 @@ shared.carryPlace = place -- tests
 shared.carryShowGhost = showGhost -- tests: the green box as Aim in place mode shows it
 shared.carryPlaceSpot = placeSpot -- tests
 
+local ringOn = false
 hook.Add("Think", "carry.input", function(dt)
   dt = dt or 0.016
   showTip(dt)
@@ -464,7 +460,11 @@ hook.Add("Think", "carry.input", function(dt)
     elseif pending.clock > 3 or st == nil then pending = nil; if player.stand then player.stand(nil) end; letGo() end
   end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
-  local ring = shared.chargeRing
+  -- the charge ring (tools.lua draws it): hidden only by whoever showed it, so a swing's or a test's ring stays
+  local function ring(k)
+    if not shared.chargeRing then return end
+    if k then ringOn = true; shared.chargeRing(k) elseif ringOn then ringOn = false; shared.chargeRing(nil) end
+  end
   local function endAim()
     if aiming then aiming = nil end
     drawArc(nil)
@@ -474,7 +474,8 @@ hook.Add("Think", "carry.input", function(dt)
   if not held then
     endAim()
     -- Use (E, pad Y) picks a piece up; carrying, Y is the top / back grip, so Use does not put it down
-    if input.pressed("interact") then pickUp() end
+    -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
+    if input.pressed("interact") and not (shared.cartUse and shared.cartUse()) then pickUp() end
     return
   end
   local aimHeld = input.held("aim")

@@ -35,7 +35,11 @@ int main() {
 
         app.addModule<khy::SettingsModule>("settings.json"); // graphics, audio, accessibility
         app.addModule<khy::InputModule>("kreative_destruction_input.json");       // rebindable controls
-        app.addModule<khy::RigidBodyModule>();                // Jolt physics
+        // Jolt physics. overlapAllowed 10 mm (RIL 2026-12-01, measured on the PC: the wreck's sunk piece pairs 79 -> 26, the
+        // house's 104 -> 59, none deeper, rubble still sleeps by 15 s). game.json has no "physics" block to set it from yet.
+        khy::RigidWorld::Settings physicsSettings;
+        physicsSettings.overlapAllowed = 0.010f;
+        app.addModule<khy::RigidBodyModule>(physicsSettings);
         app.addModule<khy::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<khy::UiModule>();                       // HUD and menus (ui.* in Lua)
         app.addModule<khy::CalloutModule>();                  // the pickup callout: callout.show in Lua (docs/CALLOUT.md)

@@ -72,7 +72,7 @@ hook.Add("Think", "zz_grips", function()
     print(("TEST placed: %s"):format(tostring(shared.carryPlace())))
     shared.carryShowGhost(false)
   end
-  if f == t0 + 120 and spot then
+  if f == t0 + 90 and spot then -- the walk up to it takes about 80 frames: picked by t0 + 195
     local p, best = nil, 9
     for _, q in ipairs(carry.inside(spot - Vec(1.5, 1, 1.5), spot + Vec(1.5, 1, 1.5)) or {}) do
       local d = (Vec(q.pos.x, 0, q.pos.z) - Vec(spot.x, 0, spot.z)):length()
@@ -86,6 +86,7 @@ hook.Add("Think", "zz_grips", function()
     lo, hi = shared.economy.bounds()
     local mid = (lo + hi) * 0.5
     local from = Vec(mid.x, 0, hi.z + 2.6)
+    if player.stand then player.stand(nil) end -- a walk still going would carry on after the teleport
     player.teleport(from, Vec(0, 0, -1))
     local s2 = breakable.structure { pos = Vec(from.x + 0.6, 0, from.z), ground = false, parts = {
       { pos = Vec(0, 0.03, 0), size = Vec(1.0, 0.04, 0.3), material = "wood", chunk = 1.0, grain = "x" } } }
@@ -98,6 +99,9 @@ hook.Add("Think", "zz_grips", function()
     local me = player.position()
     camera.hold(me + Vec(0.6, 1.8, 2.2), Vec(mid.x, hi.y, mid.z), { blend = 0 })
   end
+  -- the charge ring from another script (carry.lua's case): filled by t0 + 285, hidden at t0 + 289, no ui error
+  if f > t0 + 255 and f <= t0 + 285 and shared.chargeRing then shared.chargeRing((f - t0 - 255) / 30) end
+  if f == t0 + 289 and shared.chargeRing then shared.chargeRing(nil) end
   if f == t0 + 290 and lo then
     -- the charge whose arc comes down in the skip (as a player would hold it)
     local best

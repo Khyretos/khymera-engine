@@ -38,6 +38,6 @@ hook.Add("Think", "zz_material_feel", function()
   local lf = shared.tools.lastFeel
   if lf and not lf.told then
     lf.told = true
-    print(("TEST hit %s at frame %d: hard x%.2f, held %.2f, force %.2f"):format(lf.material, f, lf.hard, lf.holds, lf.force))
+    print(("TEST hit %s at frame %d: hard x%.2f, held %.2f, force %.2f, rebound %.2f"):format(lf.material, f, lf.hard, lf.holds, lf.force, lf.rebound or 0))
   end
 end)

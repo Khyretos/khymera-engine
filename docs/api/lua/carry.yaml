@@ -168,18 +168,19 @@ functions:
   returns_vary: true
   stability: experimental
 - name: grip
-  tip: How the piece is held (auto, front, top, under, back) and on which side.
+  tip: How the piece is held (auto, front, top, under, back, next) and on which side.
   doc: |
     Kees 2026-12-01: "4 grip types, front, top, underhand, back ... and if a player doesn't like the grip they change
-    it". front: the hands on its sides in front of the belly; top: over the head, the arms up; under: the palms under it
-    (with a side, under that arm along the body); back: across the shoulders behind the head. auto is the old way (from
-    under when it is wide or flat). side -1 moves it to the left, 1 to the right (carry.tune gripSide). The hands take it
-    again when it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua picks one from the piece's
-    size as it is picked up and binds X, B, Y, LB and RB to change it.
+    it". front: in both arms in front (a flat piece too wide for its sides lies flush on level forearms and palms); top:
+    over the head on the raised palms; under: on edge under the right arm along the body (side -1: the left arm); back:
+    bent forward, on the upper back. auto: the body tries each as it stands and keeps the one that clips least (the
+    shared PlayerBody's chooseCarryGrip, logged as "carry grip: front .. mm, top .. mm, ..."); next: the one after the
+    grip now. side -1 / 1 moves a top or back piece along its length (carry.tune gripSide). The hands take it again when
+    it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua binds X, B, Y, LB and RB to change it.
   params:
   - name: kind
     type: string
-    doc: auto, front, top, under or back; nil only asks
+    doc: auto, front, top, under, back or next; nil only asks
     optional: true
   - name: side
     type: integer
@@ -188,11 +189,14 @@ functions:
   returns:
   - name: kind
     type: string
-    doc: the grip now
+    doc: the grip now (on auto, the one the body chose)
   - name: side
     type: integer
     doc: its side now
-  source: games/kreative_destruction/src/CarryModule.cpp:658
+  - name: auto
+    type: boolean
+    doc: true when the body chose it
+  source: games/kreative_destruction/src/CarryModule.cpp:699
   stability: experimental
 - name: hands
   tip: Hold the piece in one hand at the side (1) or both arms in front (2); returns which.

@@ -17,15 +17,17 @@ function carry.aim(from, dir, max) end
 function carry.drop() end
 
 --- Kees 2026-12-01: "4 grip types, front, top, underhand, back ... and if a player doesn't like the grip they change
---- it". front: the hands on its sides in front of the belly; top: over the head, the arms up; under: the palms under it
---- (with a side, under that arm along the body); back: across the shoulders behind the head. auto is the old way (from
---- under when it is wide or flat). side -1 moves it to the left, 1 to the right (carry.tune gripSide). The hands take it
---- again when it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua picks one from the piece's
---- size as it is picked up and binds X, B, Y, LB and RB to change it.
----@param kind? string auto, front, top, under or back; nil only asks
+--- it". front: in both arms in front (a flat piece too wide for its sides lies flush on level forearms and palms); top:
+--- over the head on the raised palms; under: on edge under the right arm along the body (side -1: the left arm); back:
+--- bent forward, on the upper back. auto: the body tries each as it stands and keeps the one that clips least (the
+--- shared PlayerBody's chooseCarryGrip, logged as "carry grip: front .. mm, top .. mm, ..."); next: the one after the
+--- grip now. side -1 / 1 moves a top or back piece along its length (carry.tune gripSide). The hands take it again when
+--- it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua binds X, B, Y, LB and RB to change it.
+---@param kind? string auto, front, top, under, back or next; nil only asks
 ---@param side? integer -1 left, 0 the middle, 1 right (kept when left out)
----@return string kind the grip now
+---@return string kind the grip now (on auto, the one the body chose)
 ---@return integer side its side now
+---@return boolean auto true when the body chose it
 function carry.grip(kind, side) end
 
 --- Kees 2026-11-30: "one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier

@@ -41,16 +41,17 @@ B.impact = {
   -- and a mini bounce since hitting things that are hard actually give feedback"). hard: x the hit's force for the shake
   -- and hit-stop (a hard wall stops the blow, cardboard lets it through); dust: a puff of the material's dust off the
   -- face, along its normal (fx "hit_dust", size x force; 0 none), every hit, even one that breaks nothing; ping: a few
-  -- sparks where steel meets something this hard (0..1). Each is for a blow that breaks nothing: what breaks takes the
+  -- sparks where steel meets something this hard (0..1); rebound: the share of the wind-up the swing bounces back off
+  -- it (player.rebound, ENGINE: the mini bounce off a hard face). Each is for a blow that breaks nothing: what breaks takes the
   -- blow (`give` broken pieces = half of the hardness gone).
   materials = {
-    concrete = { hard = 1.5, dust = 1.0, ping = 0.35, dustColor = Vec(0.72, 0.71, 0.68) },
-    stone = { hard = 1.4, dust = 0.9, ping = 0.3, dustColor = Vec(0.66, 0.64, 0.6) },
-    brick = { hard = 1.3, dust = 0.9, ping = 0.2, dustColor = Vec(0.7, 0.45, 0.36) },
-    steel = { hard = 1.6, dust = 0, ping = 0 }, -- steel rings and sparks already (kind "ring")
-    wood = { hard = 0.9, dust = 0.35, ping = 0, dustColor = Vec(0.74, 0.62, 0.46) },
-    glass = { hard = 0.6, dust = 0, ping = 0 },
-    cardboard = { hard = 0.45, dust = 0.25, ping = 0, dustColor = Vec(0.62, 0.5, 0.36) },
+    concrete = { rebound = 0.35, hard = 1.5, dust = 1.0, ping = 0.35, dustColor = Vec(0.72, 0.71, 0.68) },
+    stone = { rebound = 0.3, hard = 1.4, dust = 0.9, ping = 0.3, dustColor = Vec(0.66, 0.64, 0.6) },
+    brick = { rebound = 0.25, hard = 1.3, dust = 0.9, ping = 0.2, dustColor = Vec(0.7, 0.45, 0.36) },
+    steel = { rebound = 0.45, hard = 1.6, dust = 0, ping = 0 }, -- steel rings and sparks already (kind "ring")
+    wood = { rebound = 0.1, hard = 0.9, dust = 0.35, ping = 0, dustColor = Vec(0.74, 0.62, 0.46) },
+    glass = { rebound = 0, hard = 0.6, dust = 0, ping = 0 },
+    cardboard = { rebound = 0, hard = 0.45, dust = 0.25, ping = 0, dustColor = Vec(0.62, 0.5, 0.36) },
   },
   give = 60,
 }
@@ -83,10 +84,7 @@ B.carry = {
   -- Place (Aim, then X to switch to place): no further than reach m from the body (a green box shows where)
   place = { reach = 2.2 },
   -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
-  dunk = { from = 2.5, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
-  -- The grip a piece starts in (carry.lua shared.carryGripFor; change it with X / B / Y / LB / RB): a long piece (armLong
-  -- m and up, at most armKg and armWide across) under the right arm; wide (wide m) or flat (flatWide m, thin) palms under it
-  gripPick = { armLong = 1.4, armKg = 25, armWide = 0.35, wide = 0.6, flatWide = 0.3 },
+  dunk = { from = 2.0, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
