@@ -305,10 +305,18 @@ local roomList = {}
 for room = 0, H.cols - 1 do
   local x0 = -w / 2 + room * g + (room > 0 and innerWall.hi or frameIn)
   local x1 = -w / 2 + (room + 1) * g - (room < H.cols - 1 and -innerWall.lo or frameIn)
-  local r = { id = "room" .. (room + 1), min = Vec(x0, 0, -d / 2 + frameIn), max = Vec(x1, 0, d / 2 - frameIn), keepClear = {} }
+  local r = { id = ({ "living room", "kitchen", "bedroom" })[room + 1] or ("room " .. (room + 1)), min = Vec(x0, 0, -d / 2 + frameIn), max = Vec(x1, 0, d / 2 - frameIn), keepClear = {} }
   for _, wx in ipairs({ -w / 2 + room * g, -w / 2 + (room + 1) * g }) do -- the doors in the inner walls either side
     if wx > -w / 2 + 0.01 and wx < w / 2 - 0.01 then
       table.insert(r.keepClear, { min = Vec(wx - H.doorClear, 0, d / 2 - g * 2 / 3), max = Vec(wx + H.doorClear, 0, d / 2 - g / 3) })
+    end
+  end
+  -- What the level already stands in this room (the rubble by the left wall) is kept clear too: the furniture fits round it
+  for _, fp in ipairs(shared.levelFootprints or {}) do
+    local lo, hi = fp.min - origin, fp.max - origin
+    if lo.x < r.max.x and hi.x > r.min.x and lo.z < r.max.z and hi.z > r.min.z then
+      table.insert(r.keepClear, { min = Vec(lo.x, 0, lo.z), max = Vec(hi.x, 0, hi.z) })
+      if khy.option("house_debug") == "1" then print(("meteor_house.lua: %s keeps clear of %s"):format(r.id, fp.name)) end
     end
   end
   roomList[#roomList + 1] = r

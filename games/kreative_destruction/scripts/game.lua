@@ -305,6 +305,11 @@ for _, e in ipairs(lv.entities) do
       material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras,
       hollow = tonumber(pr.hollow) }
     local inst, size, body
+    do -- where it stands, for what is placed later round it (meteor_house.lua keeps its furniture off these)
+      local mid, sz = footprint(pr.model, e.pos, e.yaw or 0, opts)
+      shared.levelFootprints = shared.levelFootprints or {}
+      table.insert(shared.levelFootprints, { name = pr.model, min = mid - sz * 0.5, max = mid + sz * 0.5 })
+    end
     if pr.cart == "true" then -- a cart you push: wheelbarrow.lua builds it here
       shared.cartSpots = shared.cartSpots or {}
       table.insert(shared.cartSpots, { pos = e.pos, yaw = e.yaw or 0, model = pr.model, extras = extras, color = opts.color })
