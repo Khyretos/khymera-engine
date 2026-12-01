@@ -4,9 +4,9 @@
  "counts": {
   "examples": 74,
   "functions_shown": 268,
-  "functions": 1113,
+  "functions": 1120,
   "tables_shown": 61,
-  "tables": 100
+  "tables": 101
  },
  "chapters": [
   {
@@ -2657,6 +2657,7 @@
    "example:cookbook/recipes/decals"
   ],
   "carry": [],
+  "cart": [],
   "cb": [],
   "cblobby": [],
   "cbnet": [],
@@ -4349,6 +4350,7 @@
   "button",
   "callout",
   "carry",
+  "cart",
   "cb",
   "cblobby",
   "cbnet",
