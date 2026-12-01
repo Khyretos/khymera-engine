@@ -27,6 +27,11 @@
 --   carriedBy(pid), dropCarried(pid [, push])
 --   padCrates(team), startBuild(team, n, done), building(team), hitCrates(...)
 --   crateSize()            -> width, height of a crate (m)
+--   crateNet               online (online.lua): the host's crates as a list, a joiner following that list
+--
+-- Online, the host's crates are the real ones (shared.cb.hostDecides on a joiner): a joiner drops,
+-- moves, stacks and breaks none itself. It shows the host's list (crateNet.follow), picks up and
+-- lets go at once on its own screen and tells the host (hooks CbCrateTake, CbCrateLetGo).
 
 local data = assert(cb.data("crates"))
 local match = assert(cb.data("match"))
@@ -73,7 +78,10 @@ local parachute = models and models.load(data.parachute_model or "POLYGON_Battle
 local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(4, 3.5, 4), "parachute model") or 1
 
 local crates = {}
+local dress -- a crate's tier light (below)
 shared.cb.crates = crates
+local function following() return shared.cb.hostDecides == true end -- a joiner: the host's crates
+local nextId = 0 -- every crate's number, the same on every PC (the host's)
 
 -- ---------------------------------------------------------------- tiers (2026-11-30)
 -- regular, rare, epic, legendary (data/crates.json "tiers"): each drop rolls one by its chance. A crate
@@ -126,6 +134,7 @@ end
 
 -- A carried crate's model at `centre`, turned `yaw` (its box is out of the world).
 local function showAt(c, centre, yaw)
+  c.shown, c.shownYaw = centre, yaw -- (online: where the others see it)
   if not c.inst then return end
   models.visible(c.inst, true)
   models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
@@ -141,8 +150,9 @@ local function remove(c)
   crates[c] = nil
 end
 
-local function newCrate(at, state)
-  local c = { pos = at, yaw = math.random(0, 3) * 90, state = state, vel = Vec(0, 0, 0) }
+local function newCrate(at, state, id)
+  if not id then nextId = nextId + 1; id = nextId end
+  local c = { pos = at, yaw = math.random(0, 3) * 90, state = state, vel = Vec(0, 0, 0), id = id }
   crates[c] = c
   place(c)
   return c
@@ -171,6 +181,14 @@ local function inZone(zone)
   return n
 end
 
+-- a higher tier's light
+dress = function(c)
+  local t = tierOf(c)
+  if not c.light and not c.build and (t.glow or 0) > 0 and light and light.point then
+    c.light = light.point { pos = c.pos, color = vecOf(t.tint, Vec(1, 1, 1)) * 0.5, intensity = t.glow, range = 3 }
+  end
+end
+
 local function drop(zone)
   local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * zone.radius
   local c = newCrate(zone.pos + Vec(math.cos(a) * r, 22, math.sin(a) * r), "fall")
@@ -178,9 +196,7 @@ local function drop(zone)
   -- its tier: colour, worth, a light for the higher ones, a banner for a legendary
   c.tier = pickTier()
   local t = tierOf(c)
-  if (t.glow or 0) > 0 and light and light.point then
-    c.light = light.point { pos = c.pos, color = vecOf(t.tint, Vec(1, 1, 1)) * 0.5, intensity = t.glow, range = 3 }
-  end
+  dress(c)
   place(c)
   if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
   if t.announce and shared.cb.announce then
@@ -193,7 +209,7 @@ end
 
 local since = preset.every_s * 0.5
 hook.Add("Tick", "cb.crates.drops", function(dt)
-  if shared.cb.over then return end
+  if shared.cb.over or following() then return end
   since = since + dt
   if since >= preset.every_s then
     since = 0
@@ -256,7 +272,10 @@ local function step(c, dt)
 end
 
 hook.Add("Tick", "cb.crates.move", function(dt)
-  for _, c in ipairs(all(function(c) return c.state == "fall" or c.state == "fly" end)) do step(c, dt) end
+  -- a joiner moves only the crate it just let go, until the host's list has it
+  local follow = following()
+  for _, c in ipairs(all(function(c) return (c.state == "fall" or c.state == "fly") and (not follow or c.thrown) end)) do step(c, dt) end
+  if follow then return end
   -- at rest on a pad: into the stack
   for _, c in ipairs(all(function(c) return c.state == "rest" end)) do
     for team in pairs(bases) do
@@ -330,12 +349,13 @@ shared.cb.padValue = function(team)
   return v
 end
 
-shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #stacks[c.team] end
+shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #(stacks[c.team] or {}) end
 
 -- n new crates straight into a team's stack (for proof runs and tests).
 -- Returns how many fit. F8 puts 4 on your own pad; KHY_OPTION_FILL_PAD=n
 -- fills both pads with n at the start.
 shared.cb.fillPad = function(team, n)
+  if following() then return 0 end -- the host's pads
   local put = 0
   for _ = 1, n or 1 do
     local c = newCrate(bases[team].pad.centre + Vec(0, 1, 0), "rest")
@@ -355,7 +375,7 @@ end
 
 -- ---------------------------------------------------------------- pushing, carrying
 shared.cb.push = function(c, velocity)
-  if c.state == "carried" or c.build then return end
+  if c.state == "carried" or c.build or following() then return end
   if c.state == "stack" then unstack(c) end
   c.state, c.vel = "fly", velocity
   if c.pos.y < HALF + 0.2 then c.pos = c.pos + Vec(0, 0.05, 0) end
@@ -404,6 +424,7 @@ local function pickUp(person, c)
   local st = stateOf(person)
   shared.cb.grab(c, person.id)
   st.c = c
+  hook.Run("CbCrateTake", c, person.id)
   if shared.cb.stow then shared.cb.stow(person.id, true) end -- hands free for the crate
   person.carry(SIZE, COLOR, crateModel == nil)
   person.speed(speeds[2])
@@ -418,6 +439,8 @@ local function letGo(person, velocity)
   person.speed(speeds[1])
   st.c, st.held = nil, false
   shared.cb.release(c, at + person.facing() * 0.08, yawOf(person.facing()), velocity)
+  if following() then c.thrown = true end -- it flies here until the host's list has it
+  hook.Run("CbCrateLetGo", c, person.id, velocity)
   if shared.cb.stow then shared.cb.stow(person.id, false) end -- the item comes back out
 end
 
@@ -429,7 +452,8 @@ end
 -- For bots and soak runs (zz_proof.lua): picks up crate `c` as E does (no reach check).
 shared.cb.pickUpAs = function(pid, c)
   local person = shared.cb.people[pid]
-  if not person or not c or c.state ~= "rest" or shared.cb.carriedBy(pid) then return false end
+  if not person or not c or c.build or shared.cb.carriedBy(pid) then return false end
+  if c.state ~= "rest" and not (c.state == "stack" and shared.cb.isTop(c)) then return false end
   pickUp(person, c)
   return true
 end
@@ -627,6 +651,7 @@ end
 
 local function breakCrate(c)
   local team, at = c.build, c.pos
+  if following() then return splinters(at) end -- the host breaks it; its list takes it away
   unstack(c)
   remove(c)
   splinters(at)
@@ -705,3 +730,130 @@ if fill and fill > 0 then
   for team in pairs(bases) do shared.cb.fillPad(team, fill) end
   print(string.format("crates: %d on each pad (KHY_OPTION_FILL_PAD)", fill))
 end
+
+-- ---------------------------------------------------------------- online (online.lua)
+-- The host's crates as a list, ten times a second; a joiner shows that list. A crate is one short
+-- line (a network message holds about 500 bytes): "id x y z yaw state tier team slot build carrier",
+-- state as a number, tier the tier's place in tier_order, team and build (the team it is yellow
+-- for) by name, carrier: who holds it ("-" for none of these).
+local STATES = { "fall", "fly", "rest", "stack", "carried" }
+local function indexOf(list, v) for i, x in ipairs(list) do if x == v then return i end end return 0 end
+local function byId(id) for c in pairs(crates) do if c.id == id then return c end end end
+local PENDING = 1.5 -- s a joiner waits for the host to agree to its pick-up or throw
+
+-- A joiner: let go of a crate the host gave someone else (no throw: it shows where the host has it).
+local function lose(pid, c)
+  local person, st = shared.cb.people[pid], carry[pid]
+  if st and st.c == c then
+    st.c, st.held = nil, false
+    if person then person.carry(nil); person.speed(speeds[1]) end
+    if shared.cb.stow then shared.cb.stow(pid, false) end
+  end
+end
+
+shared.cb.crateNet = {
+  -- host: the list (`name(carrier)` says who holds it, for the other PCs)
+  list = function(name)
+    local out = {}
+    for c in pairs(crates) do
+      local at, yaw = c.pos, c.yaw or 0
+      if c.state == "carried" and c.shown then at, yaw = c.shown, c.shownYaw or yaw end
+      out[#out + 1] = string.format("%d %.2f %.2f %.2f %d %d %d %s %d %s %s", c.id, at.x, at.y, at.z, math.floor(yaw + 0.5),
+        indexOf(STATES, c.state), indexOf(TIER_ORDER, c.tier or "regular"), c.team or "-", c.slot or 0,
+        c.build or "-", c.carrier and name(c.carrier) or "-")
+    end
+    local b = {}
+    for team, x in pairs(builds) do b[team] = x.left end
+    return out, b
+  end,
+  -- a joiner: shows the host's list; `mine(carrier)` is this PC's person id when it holds that crate
+  follow = function(list, b, mine)
+    local now, seen = khy.time(), {}
+    for _, line in ipairs(list) do
+      local e = {}
+      for w in tostring(line):gmatch("%S+") do e[#e + 1] = w end
+      local id = tonumber(e[1])
+      local carrier = e[11] ~= "-" and tostring(e[11] or "") or ""
+      local ours = carrier ~= "" and mine(carrier) or nil
+      local c = id and byId(id)
+      if id and not c then c = newCrate(Vec(tonumber(e[2]) or 0, tonumber(e[3]) or 0, tonumber(e[4]) or 0), "rest", id) end
+      if c then
+        seen[c] = true
+        -- my own pick-up or throw, until the host's list agrees (or it gave the crate to someone else)
+        local mineHere = c.state == "carried" and shared.cb.people[c.carrier or ""] ~= nil
+        local waiting = c.pendingUntil and now < c.pendingUntil
+        if mineHere and ours then
+          c.pendingUntil = nil -- the host agrees: ours
+        elseif (mineHere or c.thrown) and waiting and (mineHere or ours) then
+          -- (not yet: the host hasn't had our pick-up, or still has our throw in our arms)
+        else
+          if mineHere then lose(c.carrier, c) end
+          c.pendingUntil, c.thrown = nil, nil
+          local pos = Vec(tonumber(e[2]) or 0, tonumber(e[3]) or 0, tonumber(e[4]) or 0)
+          local state = STATES[tonumber(e[6]) or 3] or "rest"
+          local tier = TIER_ORDER[tonumber(e[7]) or 1] or "regular"
+          local build = bases[e[10] or "-"] and e[10] or nil
+          local moved = (c.pos - pos):length() > 0.001 or c.state ~= state or c.yaw ~= tonumber(e[5]) or c.build ~= build or c.tier ~= tier
+          c.pos, c.yaw, c.state, c.tier = pos, tonumber(e[5]) or 0, state, tier
+          c.team, c.slot = bases[e[8] or "-"] and e[8] or nil, (tonumber(e[9]) or 0) > 0 and tonumber(e[9]) or nil
+          if c.build ~= build then
+            c.build, c.hp = build, build and HP or nil
+            if build and c.light then light.remove(c.light); c.light = nil end
+          end
+          c.carrier = carrier ~= "" and carrier or nil
+          if state == "fall" and not c.chute and parachute then c.chute = models.spawn(parachute, { pos = pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+          if state ~= "fall" and c.chute then models.remove(c.chute); c.chute = nil end
+          dress(c)
+          if state == "carried" then
+            if c.body then physics.remove(c.body); c.body = nil end
+            showAt(c, pos, c.yaw)
+          elseif moved then
+            place(c)
+          end
+        end
+      end
+    end
+    for _, c in ipairs(all(function(c) return not seen[c] end)) do
+      local mineHere = c.state == "carried" and shared.cb.people[c.carrier or ""] ~= nil
+      if not (mineHere and c.pendingUntil and now < c.pendingUntil) then
+        if mineHere then lose(c.carrier, c) end
+        remove(c)
+      end
+    end
+    -- the pads' stacks, as the host has them (the HUD's counter, the computer's prices)
+    for team in pairs(bases) do
+      local list2 = {}
+      for c in pairs(crates) do if c.state == "stack" and c.team == team then list2[#list2 + 1] = c end end
+      table.sort(list2, function(a, x) return (a.slot or 0) < (x.slot or 0) end)
+      stacks[team] = list2
+      builds[team] = b and tonumber(b[team]) and { left = tonumber(b[team]), done = function() end } or nil
+    end
+  end,
+  -- a joiner picked one up / let one go here: wait for the host
+  pending = function(c) c.pendingUntil = khy.time() + PENDING end,
+  -- host: a friend picks crate `id` up (as `who`); false when it can't be had
+  take = function(id, who)
+    local c = byId(id)
+    if not c or c.build or not (c.state == "rest" or c.state == "fall" or (c.state == "stack" and shared.cb.isTop(c))) then return false end
+    shared.cb.grab(c, who)
+    return true
+  end,
+  -- host: a friend's crate in their arms, where their screen shows it
+  carried = function(id, who, pos, yaw)
+    local c = byId(id)
+    if c and c.carrier == who then showAt(c, pos, yaw) end
+  end,
+  -- host: crates still in the arms of a friend who has left (`here[who]` for those still here) go down
+  orphans = function(here)
+    for c in pairs(crates) do
+      if c.state == "carried" and type(c.carrier) == "string" and c.carrier:match("^net%d") and not here[c.carrier] then
+        shared.cb.release(c, c.shown or c.pos, c.shownYaw or c.yaw, nil)
+      end
+    end
+  end,
+  -- host: a friend lets go
+  letGo = function(id, who, pos, yaw, velocity)
+    local c = byId(id)
+    if c and c.carrier == who then shared.cb.release(c, pos, yaw, velocity) end
+  end,
+}

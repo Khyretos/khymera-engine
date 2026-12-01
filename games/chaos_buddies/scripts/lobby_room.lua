@@ -7,6 +7,9 @@
 --   a brush named "table"     the board-game table: the camera looks at its middle
 --   an entity of Kind camera  where the camera stands (Kind is the entity's class in the side panel)
 --   anything else             a plain solid block in its Material's colour
+--   an entity of Kind prop, Model "PACK/NAME"  that model standing there (a desk, a poster, a tool rack: as in
+--                             Kreative Destruction's levels; Kees 2026-12-01: "have you decorated the lobbies, do they
+--                             have actual style"). A model not on this machine is a box of the prop's Stand size.
 -- On the table stands the board (G153 step 3): the match's map in miniature, its walls, houses, pads and
 -- drop zones, with a peg in the team colour where each team starts (data/lobby_rooms.json "board").
 --   an entity info_player_start  where the players stand, in their lobby colours (cblobby.seats)
@@ -107,8 +110,11 @@ local function clearActors()
   actors = {}
 end
 
+local dressing = {} -- the room's prop models (Kind prop)
 local function clear()
   for _, id in ipairs(built) do pcall(physics.remove, id) end
+  for _, inst in ipairs(dressing) do pcall(models.remove, inst) end
+  dressing = {}
   for _, l in ipairs(lamps) do pcall(light.remove, l) end
   lamps = {}
   built, shown, here = {}, nil, {}
@@ -117,6 +123,8 @@ end
 
 -- the players standing in the room, side by side at its player start, in their lobby colours, facing the camera
 local function dress()
+  local was = {} -- where each stood (walking about): they stay there when dressed again (a join, Start)
+  for i, a in ipairs(actors) do was[i] = { pos = a.pos, yaw = a.yaw } end
   clearActors()
   if not body or not here.start then return end
   local seats = cblobby and cblobby.seats() or { {} }
@@ -126,8 +134,9 @@ local function dress()
   local side = Vec(math.sin(r), 0, math.cos(r))
   local idle = findClip(CLIPS.idle or "Idle_Loop", { "idle" })
   for i = 1, n do
-    local p = here.start + side * ((i - (n + 1) * 0.5) * 0.9)
-    local inst = models.spawn(body, { pos = p, yaw = face + FRONT })
+    local p = was[i] and was[i].pos or (here.start + side * ((i - (n + 1) * 0.5) * 0.9))
+    local yawHere = was[i] and was[i].yaw or face
+    local inst = models.spawn(body, { pos = p, yaw = yawHere + FRONT })
     if inst then
       local c = seats[i] or {}
       if c.main then
@@ -135,7 +144,7 @@ local function dress()
         pcall(models.color, inst, "M_Joints", c.trim or Vec(0.22, 0.22, 0.24))
       end
       if idle then models.play(inst, idle, true, 1) end
-      actors[#actors + 1] = { inst = inst, name = "p" .. i, pos = p, yaw = face }
+      actors[#actors + 1] = { inst = inst, name = "p" .. i, pos = p, yaw = yawHere }
     end
   end
 end
@@ -158,13 +167,38 @@ local function show(room)
     built[#built + 1] = physics.box { pos = ORIGIN + b.pos, size = b.size, yaw = b.yaw or 0, static = true,
                                       color = COLOUR[(src.material or ""):lower()] or GREY }
   end
+  local floorLo, floorHi
   for _, b in ipairs(lv.brushes) do
     local nm = (b.name or ""):lower()
     if nm == "table" and not b.cut then table_, tableSize = ORIGIN + b.pos, b.size end
+    if nm == "floor" and not b.cut then
+      floorLo = ORIGIN + b.pos - b.size * 0.5
+      floorHi = ORIGIN + b.pos + b.size * 0.5
+    end
     if (b.cut and (nm == "door" or nm == "roller door" or nm == "exit")) or (nm == "ladder" and not exit) then
       exit = ORIGIN + Vec(b.pos.x, 0, b.pos.z)
       isDoor = b.cut and true or false
       ladder = (not b.cut) and b or nil
+    end
+  end
+  for _, e in ipairs(lv.entities) do
+    local pr = e.props or {}
+    if e.class == "prop" and pr.model then
+      local m = models.load(pr.model)
+      local at = ORIGIN + e.pos
+      local lo = m and models.bounds(m)
+      if m and lo then
+        dressing[#dressing + 1] = models.spawn(m, { pos = Vec(at.x, at.y - lo.y, at.z), yaw = e.yaw or 0 })
+      else
+        local st = Vec(0.5, 0.5, 0.5) -- Stand: "x y z" metres (the side panel's text) or {x, y, z}
+        if type(pr.stand) == "table" then st = Vec(pr.stand[1] or 0.5, pr.stand[2] or 0.5, pr.stand[3] or 0.5)
+        elseif type(pr.stand) == "string" then
+          local x, y, z = pr.stand:match("(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)")
+          if x then st = Vec(tonumber(x), tonumber(y), tonumber(z)) end
+        end
+        built[#built + 1] = physics.box { pos = at + Vec(0, st.y * 0.5, 0), size = st, yaw = e.yaw or 0, static = true,
+                                          color = COLOUR[(pr.material or ""):lower()] or GREY }
+      end
     end
   end
   local yaw, start = 0, nil
@@ -211,13 +245,16 @@ local function show(room)
   end
   local toCam = eye - (start or ORIGIN)
   here = { doorLamp = here.doorLamp, eye = eye, via = via, heights = heights, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
-           table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line }
+           table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line,
+           look = look, floorLo = floorLo, floorHi = floorHi, tableAt = table_, tableSize = tableSize }
   dress()
+  if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(true) end
   print(string.format("lobby_room.lua: %s (%s), %d blocks, the board %d pieces", room, name, #built - pieces, pieces))
 end
 
 -- the end of the walk (or no room to walk out of): the room goes, the camera and the split screen come back
 local function done()
+  if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(false) end
   if walking then pcall(timeline.destroy, walking) end
   walking = nil
   clear()
@@ -227,6 +264,7 @@ local function done()
 end
 
 local function walkOut()
+  if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(false) end
   if not here.exit or #actors == 0 or not timeline.walkOut then return done() end
   local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = BEYOND, via = here.via, heights = here.heights,
                  clips = { stretch = findClip(CLIPS.stretch, { "stretch", "yawn" }), cheer = findClip(CLIPS.cheer, { "cheer", "celebrat", "victory", "fist" }),
@@ -259,6 +297,104 @@ hook.Add("TimelineEvent", "cb.lobbyroom", function(e)
   end
 end)
 hook.Add("TimelineDone", "cb.lobbyroom", function(e) if e.timeline == walking then done() end end)
+
+-- ---------------------------------------------------------------- walking about while picking (G153, Kees 2026-12-01:
+-- "do the lobbies ... feel like a fun interaction?"). Y on a pad / Tab on the keyboard hands a player their body
+-- (engine LobbyModule roam): the stick / WASD walks it round the room (camera-relative, kept on the floor and off the
+-- table), A / F / Space slaps whoever is in front, who staggers back. The card's d-pad / arrows still pick options.
+local ROAM = data.roam or {}
+local WALK_MPS, SLAP_REACH, SLAP_PUSH = ROAM.walk_mps or 2.2, ROAM.slap_reach_m or 1.0, ROAM.slap_push or 3.5
+local BODY_R = 0.32 -- m: how close two bodies come
+local roamClips = {}
+local function roamClip(key, name, words)
+  if roamClips[key] == nil then roamClips[key] = findClip(name, words) or false end
+  return roamClips[key] or nil
+end
+local function playOnce(a, clip, loop, speed)
+  if not clip or a.playing == clip then return end
+  a.playing = clip
+  models.play(a.inst, clip, loop, speed or 1)
+end
+local function keepInside(p)
+  local lo, hi = here.floorLo, here.floorHi
+  if lo and hi then
+    p = Vec(math.max(lo.x + 0.45, math.min(hi.x - 0.45, p.x)), p.y, math.max(lo.z + 0.45, math.min(hi.z - 0.45, p.z)))
+  end
+  local t, ts = here.tableAt, here.tableSize
+  if t and ts then -- pushed out of the table's footprint along the shallower side
+    local hx, hz = ts.x * 0.5 + BODY_R, ts.z * 0.5 + BODY_R
+    local dx, dz = p.x - t.x, p.z - t.z
+    if math.abs(dx) < hx and math.abs(dz) < hz then
+      if hx - math.abs(dx) < hz - math.abs(dz) then p = Vec(t.x + (dx < 0 and -hx or hx), p.y, p.z)
+      else p = Vec(p.x, p.y, t.z + (dz < 0 and -hz or hz)) end
+    end
+  end
+  return p
+end
+hook.Add("Think", "cb.lobbyroom.roam", function(dt)
+  dt = math.min(dt or 1 / 60, 0.1)
+  if not shown or walking or #actors == 0 or not (cblobby and cblobby.roaming) then return end
+  local fwd = here.look and here.eye and (here.look - here.eye) or Vec(0, 0, -1)
+  fwd = Vec(fwd.x, 0, fwd.z)
+  fwd = fwd:length() > 0.01 and fwd:normalized() or Vec(0, 0, -1)
+  local right = Vec(-fwd.z, 0, fwd.x)
+  local now = khy.time()
+  for i, a in ipairs(actors) do
+    local moved = false
+    if a.knock and a.knock:length() > 0.05 then
+      a.pos = keepInside(a.pos + a.knock * dt)
+      a.knock = a.knock * math.max(0, 1 - 5 * dt)
+      moved = true
+    end
+    if cblobby.roaming(i) and now >= (a.busyUntil or 0) then
+      local x, y = cblobby.move(i)
+      local dir = right * x + fwd * y
+      if dir:length() > 0.05 then
+        a.pos = keepInside(a.pos + dir * (WALK_MPS * dt))
+        local want = math.deg(math.atan(dir.x, dir.z))
+        local turn = ((want - a.yaw + 540) % 360) - 180
+        a.yaw = a.yaw + turn * math.min(1, 12 * dt)
+        playOnce(a, roamClip("walk", "Jog_Fwd_Loop", { "jog", "walk" }), true, 0.6 + 0.6 * math.min(1, dir:length()))
+        moved = true
+      elseif a.playing ~= nil and a.playing ~= roamClip("idle", CLIPS.idle or "Idle_Loop", { "idle" }) then
+        playOnce(a, roamClip("idle", CLIPS.idle or "Idle_Loop", { "idle" }), true, 1)
+      end
+      if cblobby.act(i) then
+        local r = math.rad(a.yaw)
+        local facing = Vec(math.sin(r), 0, math.cos(r))
+        playOnce(a, roamClip("slap", "Punch_Jab", { "punch", "jab", "slap" }), false, 1.4)
+        a.playing = nil -- the next move or rest starts its loop again
+        a.busyUntil = now + 0.35
+        for j, b in ipairs(actors) do
+          local off = b.pos - a.pos
+          off = Vec(off.x, 0, off.z)
+          if j ~= i and off:length() < SLAP_REACH + BODY_R and off:length() > 0.01 and off:normalized():dot(facing) > 0.3 then
+            b.knock = off:normalized() * SLAP_PUSH
+            b.busyUntil = now + 0.5
+            playOnce(b, roamClip("hit", "Hit_Chest", { "hit", "react", "stagger" }), false, 1.2)
+            b.playing = nil
+            if audio and audio.impact then audio.impact(b.pos + Vec(0, 1.3, 0), "Flesh", 0.5) end
+            if fx and fx.play then fx.play("sparks", b.pos + Vec(0, 1.5, 0), { normal = off:normalized() * -1, scale = 0.4 }) end
+            print(string.format("lobby_room.lua: %s slaps %s in the %s", a.name, b.name, tostring(shown)))
+          end
+        end
+      end
+    end
+    -- bodies don't stand inside each other
+    for j = i + 1, #actors do
+      local b = actors[j]
+      local off = Vec(b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z)
+      local d = off:length()
+      if d < BODY_R * 2 and d > 0.001 then
+        local push = off:normalized() * ((BODY_R * 2 - d) * 0.5)
+        a.pos, b.pos = keepInside(a.pos - push), keepInside(b.pos + push)
+        models.move(b.inst, b.pos, b.yaw + FRONT)
+        moved = true
+      end
+    end
+    if moved then models.move(a.inst, a.pos, a.yaw + FRONT) end
+  end
+end)
 
 hook.Add("CbLobbyOpen", "cb.lobbyroom", function(room) show(room) end)
 hook.Add("CbLobbyRoom", "cb.lobbyroom", function(room) show(room) end)

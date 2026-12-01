@@ -150,15 +150,15 @@ end
 local function goTo(a, p)
   if not p then return end
   a.goal, a.pathAt = p, khy.time()
-  local path, partial = nav.path(a.pos, p)
-  if partial then
-    -- (only when the door is between it and where it goes: else a partial path is something else, a crate up on the
-    -- middle stage, and going back to the door each repath had it pace outside its own gate; PC test 2026-11-30)
-    local dp, open, inside = doorPoint(a)
-    if dp and not open and inside ~= inBase(a, p) and flatDist(a.pos, dp) > 0.6 then
-      local viaDoor, short = nav.path(a.pos, dp)
-      if viaDoor and not short then path = viaDoor end
-    end
+  local path = nav.path(a.pos, p)
+  -- its own door shut between it and where it goes: to the door first (only then: going back to the door
+  -- for any partial path, a crate up on the middle stage, had it pace outside its own gate; PC test 2026-11-30).
+  -- Not only for a partial path: without the rival nobody puts the shut door in the navmesh, so the path runs
+  -- straight through it and the ally paced against it (BUILD's PC check 2026-11-30, no rival, 120 s).
+  local dp, open, inside = doorPoint(a)
+  if dp and not open and inside ~= inBase(a, p) and flatDist(a.pos, dp) > 0.6 then
+    local viaDoor, short = nav.path(a.pos, dp)
+    if viaDoor and not short then path = viaDoor end
   end
   a.path, a.corner = path, 2
 end
@@ -325,7 +325,7 @@ shared.cb.canSummon = function(team, kind)
 end
 shared.cb.summon = function(team, kind, at)
   if kind ~= "ally" or not shared.cb.canSummon(team, kind) then return false end
-  if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true } end -- (as rival.lua: a door fits)
+  if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true, cell = 0.15 } end -- (navmesh.lua builds it; as there: a door fits)
   local pad = bases[team].pad
   local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
   pending[team] = true

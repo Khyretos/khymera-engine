@@ -21,8 +21,17 @@
 --   the end    the host's meter goes to the joiners twice a second ("cb.meter": a joiner's walls follow the host's
 --              big pieces only, so its own measure reads less) and the host says when the match is over ("cb.over").
 --   colours    a joiner's own body turns blue, friends' bodies get their team's colour (src/Online.cpp).
--- Not yet shared (v1): the crates and the money (each PC has its own), the doors, a knocked-out
--- friend's ragdoll (their body stands still until they get up).
+--   crates     the host's (crates.lua crateNet): its list ten times a second ("cb.crates"); a joiner
+--              shows it, picks up and lets go at once on its own screen and tells the host ("cb.ctake",
+--              "cb.cdrop", where it holds it "cb.cat"); the host gives a crate to the first who asks.
+--              The pads (the money) are the host's stacks, so both PCs count the same crates.
+--   orders     a joiner's order at the computer goes to the host ("cb.order"), which turns the crates
+--              yellow; breaking them (hits, above) happens on the host.
+--   items      an item put down or taken on any PC (a delivered order, a dropped one) is put down or
+--              taken on every PC ("cb.pick", "cb.take"; items.lua).
+--   doors      opening or shutting a base's door ("cb.door").
+-- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up), an
+-- ally or a vehicle from an order (they come on the host only).
 
 if not cbnet or not net then return end
 
@@ -101,6 +110,88 @@ end
 local function mine(by)
   return by == myId(0) or (by ~= 0 and by == myId(1))
 end
+
+-- ------------------------------------------------------------------ crates, items, doors
+local crateNet = shared.cb.crateNet
+local SLOT = { p1 = 0, p2 = 1 }
+-- who holds a crate, as the other PCs say it: this PC's players by their network id
+local function netName(who)
+  local slot = SLOT[who]
+  if slot then return "net" .. tostring(myId(slot)) end
+  return tostring(who)
+end
+-- a crate a friend's list gives "net<id>": this PC's player when that id is ours
+local function localName(name)
+  if name == "net" .. tostring(myId(0)) then return "p1" end
+  if myId(1) ~= 0 and name == "net" .. tostring(myId(1)) then return "p2" end
+  return nil
+end
+-- running a friend's item or door here: not sent back (its own flag: a friend's hit that runs here may
+-- itself put an item down, a delivered order, and that one is ours to tell)
+local mirroring = false
+local carrying = {} -- a joiner's crates in its own players' arms (person id -> crate)
+hook.Add("CbCrateTake", "cb.online", function(c, pid)
+  if not isClient() or not crateNet then return end
+  crateNet.pending(c)
+  carrying[pid] = c
+  net.send("cb.ctake", { id = c.id, by = myId(SLOT[pid] or 0) })
+end)
+hook.Add("CbCrateLetGo", "cb.online", function(c, pid, velocity)
+  if not isClient() or not crateNet then return end
+  crateNet.pending(c)
+  carrying[pid] = nil
+  net.send("cb.cdrop", { id = c.id, pos = c.pos, yaw = c.yaw or 0, vel = velocity or Vec(0, 0, 0), by = myId(SLOT[pid] or 0) })
+end)
+shared.cb.sendOrder = function(team, key)
+  net.send("cb.order", { team = team, key = key, by = myId(0) })
+end
+hook.Add("CbPickupPlaced", "cb.online", function(id, team, key, at, left)
+  if mirroring or shared.cb.netItemsMirroring or not online() then return end
+  net.send("cb.pick", { id = id, team = team, key = key, at = at, left = left == true, by = myId(0) })
+end)
+hook.Add("CbPickupTaken", "cb.online", function(id)
+  if mirroring or shared.cb.netItemsMirroring or not online() or not id then return end
+  net.send("cb.take", { id = id, by = myId(0) })
+end)
+hook.Add("CbDoor", "cb.online", function(team, open)
+  if mirroring or not online() then return end
+  net.send("cb.door", { team = team, open = open == true, by = myId(0) })
+end)
+-- the host's crates, ten times a second; a joiner's arms, where its screen shows the crate
+local PART_CHARS = 360
+local crateSeq = 0
+local incoming = nil -- a joiner: the parts of the host's list so far
+timer.Create("cb.online.crates", 0.1, 0, function()
+  if not online() or not crateNet then return end
+  if isHost() then
+    local here = {}
+    for _, r in ipairs(cbnet.remotes()) do here["net" .. tostring(r.id)] = true end
+    crateNet.orphans(here)
+    -- in parts (a message holds about 500 bytes): the crates' lines joined with ";", up to PART_CHARS
+    -- a part; a joiner shows the list once it has every part
+    local list, builds = crateNet.list(netName)
+    crateSeq = crateSeq % 1000 + 1
+    local parts, cur = {}, {}
+    local size = 0
+    for _, line in ipairs(list) do
+      if size + #line + 1 > PART_CHARS and #cur > 0 then parts[#parts + 1] = table.concat(cur, ";"); cur, size = {}, 0 end
+      cur[#cur + 1] = line
+      size = size + #line + 1
+    end
+    parts[#parts + 1] = table.concat(cur, ";")
+    for i, text in ipairs(parts) do
+      net.send("cb.crates", { s = crateSeq, i = i, n = #parts, b = i == 1 and builds or nil, by = myId(0), l = text })
+    end
+  else
+    for pid, c in pairs(carrying) do
+      if c.state ~= "carried" or c.carrier ~= pid then
+        carrying[pid] = nil
+      elseif c.shown then
+        net.send("cb.cat", { id = c.id, pos = c.shown, yaw = c.shownYaw or 0, by = myId(SLOT[pid] or 0) })
+      end
+    end
+  end
+end)
 -- A Vec inside a table arrives as a plain table: a Vec again.
 local function vec(v)
   if type(v) ~= "table" then return v end
@@ -120,6 +211,36 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
   if name == "cb.brk" then
     -- a joiner's blast on the walls: the host does it, and everyone's pieces follow
     if isHost() then breakable.blast(unpackN(data)) end
+    return
+  end
+  -- a joiner's crates and orders: the host's to decide
+  if name == "cb.ctake" or name == "cb.cdrop" or name == "cb.cat" or name == "cb.order" then
+    if not isHost() or not crateNet then return end
+    local who = "net" .. tostring(by)
+    local id = tonumber(data.id)
+    if name == "cb.ctake" then
+      crateNet.take(id, who)
+    elseif name == "cb.cdrop" then
+      crateNet.letGo(id, who, vec(data.pos) or Vec(0, 0, 0), tonumber(data.yaw) or 0, vec(data.vel))
+    elseif name == "cb.cat" then
+      crateNet.carried(id, who, vec(data.pos) or Vec(0, 0, 0), tonumber(data.yaw) or 0)
+    elseif shared.cb.order and type(data.team) == "string" and bases and bases[data.team] and type(data.key) == "string" then
+      shared.cb.order(data.team, data.key)
+    end
+    return
+  end
+  if name == "cb.crates" then
+    if not isClient() or not crateNet or type(data.l) ~= "string" then return end
+    local seq, i, n = tonumber(data.s), tonumber(data.i) or 1, tonumber(data.n) or 1
+    if not incoming or incoming.s ~= seq then incoming = { s = seq, got = 0, parts = {} } end
+    if i == 1 then incoming.b = data.b end
+    if not incoming.parts[i] then incoming.parts[i] = data.l; incoming.got = incoming.got + 1 end
+    if incoming.got >= n then
+      local all = {}
+      for k = 1, n do for line in (incoming.parts[k] or ""):gmatch("[^;]+") do all[#all + 1] = line end end
+      crateNet.follow(all, incoming.b, localName)
+      incoming = nil
+    end
     return
   end
   if mine(by) then return end -- ours, back from the host
@@ -142,6 +263,18 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     shared.cb.hostMeter = { red = tonumber(data.red) or 0, blue = tonumber(data.blue) or 0 }
     for team, d in pairs(shared.cb.hostMeter) do shared.cb.demolished[team] = d end
     shared.cb.finish(data.loser == "blue" and "blue" or "red")
+  elseif name == "cb.pick" and shared.cb.netPickup and type(data.key) == "string" then
+    mirroring = true
+    shared.cb.netPickup(tostring(data.id), tostring(data.team), data.key, vec(data.at), data.left == true)
+    mirroring = false
+  elseif name == "cb.take" and shared.cb.netTake then
+    mirroring = true
+    shared.cb.netTake(tostring(data.id))
+    mirroring = false
+  elseif name == "cb.door" and shared.cb.door and type(data.team) == "string" then
+    mirroring = true
+    shared.cb.door.set(data.team, data.open == true)
+    mirroring = false
   elseif name == "cb.arms" and type(data.clips) == "table" then
     cbnet.strike(by, data.clips, { rate = tonumber(data.rate) or 1, mirror = data.mirror == true })
   end
@@ -169,6 +302,7 @@ hook.Add("Think", "cb.online", function()
   local on = online()
   if on ~= was then
     was = on
+    shared.cb.netTag = on and (tostring(myId(0)) .. ":") or nil
     if on and isClient() then
       -- a joiner plays blue: at the blue spawn, facing its gate, protected
       asJoiner(true)

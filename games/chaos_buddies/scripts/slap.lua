@@ -168,7 +168,28 @@ local function slap(person, cs, aimed, contact)
     hits = shared.cb.touch and { [contact and contact.who or "-"] = contact and true or nil } or nil,
     at = contact and contact.at, zone = contact and contact.zone })
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
-  if not hitSomeone and not slide then -- (a slide carries on: no stumble)
+  -- A slap into something hard (a wall, a column, the house; Kees 2026-12-01: "hitting a cement wall giving out a
+  -- little dust, it actually making contact and a mini bounce since hitting things that are hard actually give
+  -- feedback"): the hand lands on it with a knock, a puff of dust and a jolt, and the body bounces back a step.
+  -- (the ray starts 0.35 m out, past its own body; a loose crate is pushed below instead)
+  local hard = not hitSomeone and not slide and physics.raycast(from + dir * 0.35, dir, math.max(0.1, reach - 0.1))
+  if hard and shared.cb.cratesNear then
+    for _, c in ipairs(shared.cb.cratesNear(hard.pos, 0.9)) do if c.state == "rest" then hard = nil break end end
+  end
+  if hard then
+    print(string.format("slap: %s's hand hits something hard at %.2f %.2f %.2f (%s): dust, a knock, a bounce back",
+      person.id, hard.pos.x, hard.pos.y, hard.pos.z, tostring(hard.material)))
+    if fx then
+      fx.play("dust", hard.pos, { normal = hard.normal, scale = 0.35 + 0.5 * k })
+      fx.play("stone_chips", hard.pos, { normal = hard.normal, scale = 0.25 + 0.35 * k })
+    end
+    if audio and audio.impact then audio.impact(hard.pos, "Stone", 0.3 + 0.5 * k) end
+    shared.cb.impact("cb_hard", hard.pos, hard.normal, 0.4 + 0.6 * k, person.id)
+    local st = state[person.id]
+    st.missUntil = khy.time() + (S.hard_bounce_s or 0.5) -- (the steer below runs until a quarter second before the end)
+    st.stumble = Vec(-dir.x, 0, -dir.z) * (0.6 + 0.6 * k) -- back off the wall, harder slaps further
+    person.speed(0.6)
+  elseif not hitSomeone and not slide then -- (a slide carries on: no stumble)
     -- a miss: off balance, slowed and a stumble to the side the swing went
     local st = state[person.id]
     st.missUntil = khy.time() + (S.miss_slow_s or 0.5)

@@ -313,6 +313,35 @@ void VersusModule::registerLua() {
         openLobby();
         return 0;
     });
+    // Walking about in the lobby room (engine LobbyModule roam; scripts/lobby_play.lua moves the bodies). i: the
+    // joined player, from 1, as in cblobby.seats().
+    // cblobby.roamAllowed(on): Y / Tab toggles a player between the menu and their body (lobby_room.lua turns it on)
+    vm.registerFunction("cblobby", "roamAllowed", [this](lua_State* L) {
+        m_lobby->setRoamAllowed(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    auto seatAt = [this](lua_State* L) {
+        const std::vector<int> seats = m_lobby->lobby().joinedSeats();
+        const lua_Integer i = luaL_optinteger(L, 1, 1);
+        return i >= 1 && i <= static_cast<lua_Integer>(seats.size()) ? seats[static_cast<size_t>(i - 1)] : -1;
+    };
+    // cblobby.roaming(i) -> whether player i walks about now
+    vm.registerFunction("cblobby", "roaming", [this, seatAt](lua_State* L) {
+        lua_pushboolean(L, m_lobby->roaming(seatAt(L)));
+        return 1;
+    });
+    // cblobby.move(i) -> x, y: player i's walk stick (-1..1; y forward, away from the camera)
+    vm.registerFunction("cblobby", "move", [this, seatAt](lua_State* L) {
+        const glm::vec2 m = m_lobby->roamMove(seatAt(L));
+        lua_pushnumber(L, m.x);
+        lua_pushnumber(L, m.y);
+        return 2;
+    });
+    // cblobby.act(i) -> true once per press of player i's act button (A / F / Space) while walking
+    vm.registerFunction("cblobby", "act", [this, seatAt](lua_State* L) {
+        lua_pushboolean(L, m_lobby->takeRoamAction(seatAt(L)));
+        return 1;
+    });
     // cblobby.done(): the walk out of the lobby room is over: the match's own view (and split screen) from now
     vm.registerFunction("cblobby", "done", [this](lua_State*) {
         m_walkingOut = 0;

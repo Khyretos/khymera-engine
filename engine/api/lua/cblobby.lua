@@ -6,12 +6,23 @@
 --- Chaos Buddies' lobby (games/chaos_buddies/src/Versus.cpp, scripts/lobby_room.lua): the colours each joined player picked, and the end of the walk out of the lobby room. A game table, not the engine.
 cblobby = {}
 
+--- A on a pad, F or Space on the keyboard; scripts/lobby_play.lua slaps or throws with it.
+---@param i integer the joined player, from 1
+---@return boolean pressed true once for each press
+function cblobby.act(i) end
+
 --- scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).
 function cblobby.done() end
 
 --- A script loaded again while the lobby is open shows the room at once.
 ---@return boolean open true while the lobby is up
 function cblobby.isOpen() end
+
+--- -1..1 each way with the dead zone taken out; y is forward (away from the camera). 0, 0 when not walking.
+---@param i integer the joined player, from 1
+---@return number x right is positive
+---@return number y forward is positive
+function cblobby.move(i) end
 
 --- The win screen's "Back to the lobby" uses it.
 function cblobby.open() end
@@ -24,6 +35,16 @@ function cblobby.options() end
 --- The Random map's row shows a "Roll again" button; scripts/setup.lua rolls a new seed when this count changes.
 ---@return integer count Presses since the game started
 function cblobby.rerolls() end
+
+--- scripts/lobby_room.lua turns it on while a room is shown. Each player then toggles between their card and their body;
+--- while walking, the left stick / WASD moves and A / F / Space acts, the d-pad and arrows still drive the card.
+---@param on boolean true to allow walking about
+function cblobby.roamAllowed(on) end
+
+--- i is the joined player, from 1, in the order of cblobby.seats().
+---@param i integer the joined player, from 1
+---@return boolean walking true while that player has their body
+function cblobby.roaming(i) end
 
 --- "Site office", "Garage clubhouse" or "Treehouse"; "" when there is no room row.
 ---@return string room the room's name

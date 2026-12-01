@@ -8,6 +8,7 @@
 #include "khy/Lobby.h"
 #include "khy/Module.h"
 #include "khy/ui/Page.h"
+#include <array>
 
 #include <map>
 #include <memory>
@@ -88,6 +89,20 @@ public:
     // Whether another menu has the screen (see setSuspended).
     bool suspended() const { return m_suspended; }
 
+    // Walking about in the lobby (a game with a lobby room turns it on; Kees 2026-11-29 G153 "walk-around
+    // lobby room", 2026-12-01 "feel like a fun interaction"). Y on a pad / Tab on the keyboard toggles a seat
+    // between its menu and its body: while walking, the left stick / WASD moves (roamMove) and A / F / Space
+    // acts (takeRoamAction: a slap, a throw); the d-pad and the arrow keys still drive the menu, Enter still
+    // confirms. The game moves the bodies (scripts read these through its own binding).
+    void setRoamAllowed(bool allowed);
+    bool roamAllowed() const { return m_roamAllowed; }
+    bool roaming(int seat) const;
+    void setRoaming(int seat, bool on);
+    // The seat's walk stick, -1..1 each way (x right, y forward), dead zone taken out; zero when not walking.
+    glm::vec2 roamMove(int seat) const;
+    // Whether the seat pressed its act button since the last call (each press is taken once).
+    bool takeRoamAction(int seat);
+
     // One InputModule player per joined seat, in seat order, each on its
     // own devices; kept up to date as controllers come and go. Call it
     // when the game starts (players who join later are added the next
@@ -153,6 +168,12 @@ private:
     PromptStyle m_joinStyle = PromptStyle::Xbox; // the controller last plugged in or pressed
     bool m_flightSticks = false;
     bool m_suspended = false;
+    bool m_roamAllowed = false;
+    std::array<bool, Lobby::kMaxSeats> m_roam{};       // the seat walks about (setRoaming)
+    std::array<glm::vec2, Lobby::kMaxSeats> m_roamMove{};
+    std::array<int, Lobby::kMaxSeats> m_roamActs{};    // act presses not taken yet
+    std::array<bool, Lobby::kMaxSeats> m_roamActHeld{}, m_roamToggleHeld{};
+    void readRoam(int seat, glm::vec2 stick, bool act, bool toggle); // one seat's walk input, this frame
     int m_deafFrames = 0; // after a suspension: buttons still held from the other menu aren't presses
     void noteJoinDevice(const InputDevices::Device& d); // "press A" / "pull the trigger" for this one
     std::string m_title, m_subtitle;

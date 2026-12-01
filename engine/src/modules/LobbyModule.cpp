@@ -16,6 +16,7 @@
 #endif
 
 
+#include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -372,16 +373,19 @@ void LobbyModule::readDevices(float dt) {
         } else {
             auto button = [&](khy::PadButton b) { return devices.value({ SourceKind::GamepadButton, ref, static_cast<int32_t>(b), 0 }, nullptr) > 0.5f; };
             auto axis = [&](khy::PadAxis a) { return devices.value({ SourceKind::GamepadAxis, ref, static_cast<int32_t>(a), 0 }, nullptr); };
+            const int seat = m_lobby.seatOfPad(ref);
+            const float x = axis(khy::PadAxis::LeftX), y = axis(khy::PadAxis::LeftY);
+            if (seat >= 0 && open && !deaf) readRoam(seat, { x, -y }, button(khy::PadButton::South), button(khy::PadButton::North));
+            const bool walking = seat >= 0 && roaming(seat); // the stick walks and A acts; the d-pad keeps the menu
             if (open) {
-                const float x = axis(khy::PadAxis::LeftX), y = axis(khy::PadAxis::LeftY);
-                if (button(khy::PadButton::DpadUp) || y < -0.55f) now |= kUp;
-                if (button(khy::PadButton::DpadDown) || y > 0.55f) now |= kDown;
-                if (button(khy::PadButton::DpadLeft) || x < -0.55f) now |= kLeft;
-                if (button(khy::PadButton::DpadRight) || x > 0.55f) now |= kRight;
+                if (button(khy::PadButton::DpadUp) || (!walking && y < -0.55f)) now |= kUp;
+                if (button(khy::PadButton::DpadDown) || (!walking && y > 0.55f)) now |= kDown;
+                if (button(khy::PadButton::DpadLeft) || (!walking && x < -0.55f)) now |= kLeft;
+                if (button(khy::PadButton::DpadRight) || (!walking && x > 0.55f)) now |= kRight;
                 if (button(khy::PadButton::East)) now |= kBack;
                 if (button(khy::PadButton::Start)) now |= kStart;
             }
-            if (button(khy::PadButton::South)) now |= kConfirm;
+            if (button(khy::PadButton::South) && !walking) now |= kConfirm;
         }
         if (!open) m_tapped[ref] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[ref], m_tapped[ref], dt);
@@ -395,14 +399,22 @@ void LobbyModule::readDevices(float dt) {
     {
         auto key = [&](khy::Key sc) { return devices.value(InputModule::key(sc), nullptr) > 0.5f; };
         unsigned now = 0;
-        if (open) {
-            if (key(khy::Key::Up) || key(khy::Key::W)) now |= kUp;
-            if (key(khy::Key::Down) || key(khy::Key::S)) now |= kDown;
-            if (key(khy::Key::Left) || key(khy::Key::A)) now |= kLeft;
-            if (key(khy::Key::Right) || key(khy::Key::D)) now |= kRight;
-            if (key(khy::Key::Escape) || key(khy::Key::Backspace)) now |= kBack;
-            if (key(khy::Key::Space)) now |= kConfirm;
+        const int seat = m_lobby.seatOfKeyboard();
+        if (seat >= 0 && open && !deaf && !m_lobby.editing()) {
+            const glm::vec2 wasd{ (key(khy::Key::D) ? 1.0f : 0.0f) - (key(khy::Key::A) ? 1.0f : 0.0f),
+                                  (key(khy::Key::W) ? 1.0f : 0.0f) - (key(khy::Key::S) ? 1.0f : 0.0f) };
+            readRoam(seat, wasd, key(khy::Key::F) || key(khy::Key::Space), key(khy::Key::Tab));
         }
+        const bool walking = seat >= 0 && roaming(seat); // WASD walks, F / Space acts; the arrows keep the menu
+        if (open) {
+            if (key(khy::Key::Up) || (!walking && key(khy::Key::W))) now |= kUp;
+            if (key(khy::Key::Down) || (!walking && key(khy::Key::S))) now |= kDown;
+            if (key(khy::Key::Left) || (!walking && key(khy::Key::A))) now |= kLeft;
+            if (key(khy::Key::Right) || (!walking && key(khy::Key::D))) now |= kRight;
+            if (key(khy::Key::Escape) || key(khy::Key::Backspace)) now |= kBack;
+            if (key(khy::Key::Space) && !walking) now |= kConfirm;
+        }
+
         if (key(khy::Key::Return) || key(khy::Key::KeypadEnter)) now |= kConfirm;
         if (!open) m_tapped[0] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[0], m_tapped[0], dt);
@@ -441,16 +453,23 @@ void LobbyModule::onInput(const khy::InputEvent& e) {
         if (e.type == khy::EventType::KeyUp) return;
     }
     if (e.type == khy::EventType::KeyDown && !e.repeat) {
-        // The same keys as readDevices(); Space only confirms in the menu.
+        // The same keys as readDevices(); Space only confirms in the menu. Walking about, WASD and Space are the
+        // body's (readRoam), only the arrows and Enter drive the menu.
+        const int kb = m_lobby.seatOfKeyboard();
+        const bool walking = kb >= 0 && roaming(kb);
         unsigned bit = 0;
         switch (e.key) {
-        case khy::Key::Up: case khy::Key::W: bit = kUp; break;
-        case khy::Key::Down: case khy::Key::S: bit = kDown; break;
-        case khy::Key::Left: case khy::Key::A: bit = kLeft; break;
-        case khy::Key::Right: case khy::Key::D: bit = kRight; break;
+        case khy::Key::Up: bit = kUp; break;
+        case khy::Key::Down: bit = kDown; break;
+        case khy::Key::Left: bit = kLeft; break;
+        case khy::Key::Right: bit = kRight; break;
+        case khy::Key::W: bit = walking ? 0u : static_cast<unsigned>(kUp); break;
+        case khy::Key::S: bit = walking ? 0u : static_cast<unsigned>(kDown); break;
+        case khy::Key::A: bit = walking ? 0u : static_cast<unsigned>(kLeft); break;
+        case khy::Key::D: bit = walking ? 0u : static_cast<unsigned>(kRight); break;
         case khy::Key::Escape: case khy::Key::Backspace: bit = kBack; break;
         case khy::Key::Return: case khy::Key::KeypadEnter: bit = kConfirm; break;
-        case khy::Key::Space: bit = m_lobby.isOpen() ? static_cast<unsigned>(kConfirm) : 0u; break;
+        case khy::Key::Space: bit = m_lobby.isOpen() && !walking ? static_cast<unsigned>(kConfirm) : 0u; break;
         default: break;
         }
         m_tapped[0] |= bit;
@@ -467,7 +486,11 @@ void LobbyModule::onInput(const khy::InputEvent& e) {
         default: break;
         }
         for (const InputDevices::Device& d : m_input->devices().devices())
-            if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == e.device) m_tapped[d.ref] |= bit;
+            if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == e.device) {
+                const int seat = m_lobby.seatOfPad(d.ref);
+                const bool walking = seat >= 0 && roaming(seat); // A is the body's act then (readRoam)
+                m_tapped[d.ref] |= walking ? (bit & ~static_cast<unsigned>(kConfirm)) : bit;
+            }
     } else if (e.type == khy::EventType::JoystickButtonDown && m_flightSticks && e.joyButton <= 1) {
         // A flight stick's quick trigger pull (gamepads send their own events above).
         const unsigned bit = e.joyButton == 0 ? kConfirm : kBack;
@@ -611,10 +634,12 @@ void LobbyModule::refreshUi() {
     else if (oneDevice && oneDevice->kind == InputDevices::Kind::Joystick)
         v.hint = "Hat or stick: choose and change   ·   trigger: next   ·   button 2: leave   ·   player 1: the Start row begins";
     else if (isPadStyle(style))
-        v.hint = promptText(style, "{dpad_up}{dpad_down} choose   ·   {dpad_left}{dpad_right} change   ·   {a} next   ·   {b} leave   ·   "
+        v.hint = promptText(style, std::string("{dpad_up}{dpad_down} choose   ·   {dpad_left}{dpad_right} change   ·   {a} next   ·   {b} leave   ·   ") +
+                                   (m_roamAllowed ? (roaming(0) ? "{y} back to the menu   ·   " : "{y} walk about   ·   ") : "") +
                                    "player 1: {start} or the Start row begins");
     else
-        v.hint = promptText(style, "{key:Up}{key:Down} choose   ·   {key:Left}{key:Right} change   ·   {key:Return} next   ·   {key:Escape} leave   ·   "
+        v.hint = promptText(style, std::string("{key:Up}{key:Down} choose   ·   {key:Left}{key:Right} change   ·   {key:Return} next   ·   {key:Escape} leave   ·   ") +
+                                   (m_roamAllowed ? (roaming(0) ? "{key:Tab} back to the menu (WASD walk, F slap)   ·   " : "{key:Tab} walk about   ·   ") : "") +
                                    "player 1: the Start row begins");
     // The colour of a look field with swatches, for the card's top edge.
     int swatchField = -1;
@@ -774,6 +799,49 @@ void LobbyModule::refreshUi() {
         return o;
     }));
     m_page->set("toasts", listOf(w.toasts, [](const std::string& t) { return ui::Value(t); }));
+}
+
+// ---------------------------------------------------------------- walking about in the lobby room
+void LobbyModule::setRoamAllowed(bool allowed) {
+    m_roamAllowed = allowed;
+    if (!allowed) {
+        m_roam.fill(false);
+        m_roamMove.fill(glm::vec2(0.0f));
+        m_roamActs.fill(0);
+    }
+}
+bool LobbyModule::roaming(int seat) const {
+    return m_roamAllowed && seat >= 0 && seat < Lobby::kMaxSeats && m_roam[static_cast<size_t>(seat)] && m_lobby.seat(seat).joined;
+}
+void LobbyModule::setRoaming(int seat, bool on) {
+    if (seat < 0 || seat >= Lobby::kMaxSeats) return;
+    const auto i = static_cast<size_t>(seat);
+    m_roam[i] = on && m_roamAllowed;
+    if (!m_roam[i]) {
+        m_roamMove[i] = glm::vec2(0.0f);
+        m_roamActs[i] = 0;
+    }
+    m_shownRevision = 0; // the card says which it is: redraw
+}
+glm::vec2 LobbyModule::roamMove(int seat) const {
+    return roaming(seat) ? m_roamMove[static_cast<size_t>(seat)] : glm::vec2(0.0f);
+}
+bool LobbyModule::takeRoamAction(int seat) {
+    if (!roaming(seat) || m_roamActs[static_cast<size_t>(seat)] <= 0) return false;
+    --m_roamActs[static_cast<size_t>(seat)];
+    return true;
+}
+void LobbyModule::readRoam(int seat, glm::vec2 stick, bool act, bool toggle) {
+    if (!m_roamAllowed || seat < 0 || seat >= Lobby::kMaxSeats || !m_lobby.seat(seat).joined) return;
+    const auto i = static_cast<size_t>(seat);
+    if (toggle && !m_roamToggleHeld[i]) setRoaming(seat, !m_roam[i]);
+    m_roamToggleHeld[i] = toggle;
+    // a radial dead zone (a resting stick drifts a little), rescaled so a light push still starts slow
+    const float len = glm::length(stick);
+    constexpr float kDead = 0.2f;
+    m_roamMove[i] = m_roam[i] && len > kDead ? stick / len * std::min(1.0f, (len - kDead) / (1.0f - kDead)) : glm::vec2(0.0f);
+    if (m_roam[i] && act && !m_roamActHeld[i]) m_roamActs[i] = std::min(m_roamActs[i] + 1, 3);
+    m_roamActHeld[i] = act;
 }
 
 } // namespace khy

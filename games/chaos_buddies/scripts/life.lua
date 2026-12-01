@@ -49,16 +49,34 @@ end
 -- Apples falling from the trees in the field's corners ----------------------------------------------
 local CORNERS = { Vec(-54, 0, -34), Vec(-54, 0, 33), Vec(-4, 0, -33), Vec(54, 0, 34), Vec(54, 0, -33), Vec(4, 0, 33) }
 local apples = {}
+local APPLE_R = 0.09
+-- An apple isn't a ball: on the ground it stops in a moment. A ball body rolls on and on (BUILD's PC
+-- check 2026-11-30: 4 of 5 still creeping after 19 s), so once it has landed and slowed it is laid
+-- down where it is as a fixed one.
+local function settleApples()
+  local now = khy.time()
+  for _, a in ipairs(apples) do
+    if not a.still and now - a.born > 1.5 and physics.valid(a.id) then
+      local v = physics.velocity(a.id)
+      if v and v:length() < 0.35 then
+        local at = physics.position(a.id)
+        physics.remove(a.id)
+        a.id = physics.sphere { pos = at, radius = APPLE_R, static = true, color = a.color }
+        a.still = true
+      end
+    end
+  end
+end
 local function dropApple()
   local t = CORNERS[math.random(#CORNERS)]
   local a = math.random() * math.pi * 2
   local r = 0.8 + math.random() * 1.6
   local pos = Vec(t.x + math.cos(a) * r, 4.5 + math.random() * 1.5, t.z + math.sin(a) * r)
   local red = math.random() < 0.6
-  local id = physics.sphere { pos = pos, radius = 0.09, density = 700, bounce = 0.35, friction = 0.7,
-    color = red and Vec(0.78, 0.14, 0.1) or Vec(0.5, 0.7, 0.15),
+  local color = red and Vec(0.78, 0.14, 0.1) or Vec(0.5, 0.7, 0.15)
+  local id = physics.sphere { pos = pos, radius = APPLE_R, density = 700, bounce = 0.35, friction = 0.7, color = color,
     velocity = Vec(math.random() - 0.5, 0, math.random() - 0.5) }
-  apples[#apples + 1] = { id = id, born = khy.time() }
+  apples[#apples + 1] = { id = id, born = khy.time(), color = color }
   if #apples > 14 then physics.remove(table.remove(apples, 1).id) end
 end
 
@@ -83,6 +101,7 @@ timer.Create("life.apples", 7, 0, dropApple)
 
 hook.Add("Think", "life.move", function(dt)
   local now = khy.time()
+  settleApples()
   -- flags: a gentle wave about the pole, a little flutter
   for _, f in ipairs(flags) do
     local yaw = 15 * math.sin(now * 0.9 + f.phase) + 6 * math.sin(now * 3.1 + f.phase)

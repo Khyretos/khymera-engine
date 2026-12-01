@@ -57,108 +57,14 @@ RIVAL.carry = (crateData.carry_speed or {})[2] or RIVAL.carry
 
 local ME, FOE = "blue", "red"
 local home, enemy = bases[ME], bases[FOE]
-
--- ---------------------------------------------------------------- navmesh
--- radius 0.55 (was 0.4): paths keep a clear half metre round wall ends and
--- house corners, so it rounds them instead of scraping along (Kees
--- 2026-11-24: it hung at its own house corner for the first seconds). The
--- person door (1.56 m) still leaves a lane.
--- 2026-12: 0.45. At 0.55 the 1.56 m person door was too narrow for the mesh (the wall's standing parts are
--- static bodies, so the door frame is baked in): no path ran through any door, and the rival and the allies
--- stood pressed against the inside of their own wall. The 0.45 m margins round the wall obstacles still
--- keep it clear of corners.
-local NAV_RADIUS = 0.45
-local NAV_MARGIN = 0.45 -- metres kept clear of each wall part (the body is about 0.3 wide each side)
-local DOOR_PULL = 0.2   -- metres the leaves' obstacles stop short of a person door, so the eroded mesh keeps a lane
--- cell 0.15 (was the engine's 0.25): the mesh is cut back from every obstacle by the radius in whole cells, 4 x 0.15 =
--- 0.6 m here; at 0.25 it was 3 x 0.25 = 0.75 m a side and no lane was left through the 1.56 m person door (2026-11-28:
--- every path out of its base ended at its own door; 0.2 still shut it). Builds in about 175 ms on the cloud's CPU.
-local NAV_CELL = tonumber(khy.option("nav_cell") or "") or 0.15 -- KHY_OPTION_NAV_CELL: a test switch (Scripts time vs cell size)
-local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true, cell = NAV_CELL }
-if not navOk then
-  print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")
+-- ---------------------------------------------------------------- navmesh (navmesh.lua builds it and its walls)
+local blockers = shared.cb.navBlockers
+local navInfo = shared.cb.navInfo
+if not blockers then
+  print("rival.lua: no navmesh (navmesh.lua failed?), the rival stays home")
   return
 end
--- The walls and houses are breakable structures, which the navmesh doesn't
--- see (it is built from plain static bodies), so each wall panel, column and
--- gate leaf is a nav obstacle. A ray across the part's middle every 2 s:
--- when nothing is there any more, its obstacle goes and paths run through
--- the hole (cloud check 2026-11-23: paths ran straight through the walls).
--- The engine takes only a few new obstacles a frame ("too many obstacles
--- waiting"), so they queue and go in a few at a time until each is taken
--- (PC batch 26: most were refused and the rival walked through walls).
-local blockers, waiting = {}, {}
--- It waits until every wall is in the navmesh (they go in a few a frame):
--- a path made before that runs through walls that appear under its feet,
--- and it scraped along its house for the first seconds (Kees 2026-11-24).
-local wallsInAt = nil
-local function block(base, parts)
-  for _, part in ipairs(parts) do
-    local tall = part.kind == "panel" or part.kind == "column" or (part.kind == "gate" and part.size.y > 1.5)
-    -- only parts that start near the ground block the way (2026-12): the panel over each gate (2026-11-30, the
-    -- slot under the beam, 3 m up) and the wall over the house doors were obstacles from the floor up, so the
-    -- gate and its door were shut in the navmesh and the rival never left its yard after that change
-    local bottom = base.centre.y + part.pos.y - part.size.y / 2
-    if tall and bottom < 1.8 then
-      -- at least 0.6 m thick: a thinner box (a 0.12 m gate leaf) falls between the mesh cells
-      -- and down to the ground: a column starts on its 0.3 m footing, and a
-      -- box that doesn't reach the floor doesn't cut the mesh (a gap per column)
-      local sz, at = part.size, base.centre + part.pos
-      local top = at.y + sz.y / 2
-      -- plus a margin all round: the engine's nav obstacles cut only the box
-      -- itself (not widened by the agent radius like baked walls), so paths
-      -- ran 5 cm off the house wall and it scraped round the door jamb for
-      -- 5 s at the start (Kees 2026-11-24: "up the margin so they can have a
-      -- clean turn around the edge of the wall")
-      -- (the gate leaves either side of the 1.56 m person door get a thin margin: with the full one the lane
-      -- between them was 0.66 m, too narrow for its 0.55 m radius, and the door was shut in the navmesh, 2026-12)
-      local margin = part.kind == "gate" and 0.08 or NAV_MARGIN
-      local hx, hz = math.max(sz.x, 0.6) / 2 + margin, math.max(sz.z, 0.6) / 2 + margin
-      local lo, hi = { x = at.x - hx, z = at.z - hz }, { x = at.x + hx, z = at.z + hz } -- plain tables: indexed by axis below
-      -- ...but never into a person door's opening, and the leaves beside it end a little short of it: the
-      -- mesh is also cut back from every obstacle by the body's radius (NAV_CELL), and with the margins in
-      -- the door no lane was left (PC and cloud 2026-11-28: in Fetch from 20 s to the end)
-      for _, b in pairs(bases) do
-        local d = b.door
-        if d then
-          local along = d.slide.x ~= 0 and "x" or "z"
-          local across = along == "x" and "z" or "x"
-          local half = d.width / 2 + DOOR_PULL
-          local thin = math.min(d.size.x, d.size.z) / 2 + 0.6
-          local dp = { x = d.pos.x, z = d.pos.z }
-          local c = { x = at.x, z = at.z }
-          if lo[across] < dp[across] + thin and hi[across] > dp[across] - thin
-            and lo[along] < dp[along] + half and hi[along] > dp[along] - half then
-            if c[along] < dp[along] then hi[along] = math.min(hi[along], dp[along] - half)
-            else lo[along] = math.max(lo[along], dp[along] + half) end
-          end
-        end
-      end
-      local nav_size = Vec(hi.x - lo.x, top, hi.z - lo.z)
-      waiting[#waiting + 1] = { pos = Vec((lo.x + hi.x) / 2, top / 2, (lo.z + hi.z) / 2), size = nav_size, part = sz, at = at }
-    end
-  end
-end
-for _, team in ipairs({ ME, FOE }) do
-  block(bases[team], bases[team].wall.parts)
-  block(bases[team], bases[team].parts)
-end
-local wanted = #waiting
-hook.Add("Think", "cb.rival.blockers", function()
-  for _ = 1, 4 do
-    local b = waiting[1]
-    if not b then return end
-    local id = nav.obstacle { pos = b.pos, size = b.size }
-    if not id then return end -- full this frame: the rest next frame
-    b.id = id
-    blockers[#blockers + 1] = table.remove(waiting, 1)
-    if #waiting == 0 then
-      print(string.format("rival: %d walls in the navmesh", #blockers))
-      wallsInAt = khy.time()
-    end
-  end
-end)
-shared.cb.navWalls = function() return #blockers, wanted end
+local function wallsInAt() return shared.cb.navWallsInAt() end
 -- Your door (D42): a wall in its navmesh while it is shut, so it can only
 -- come in through an open door or a hole it blew. Its own door it opens as
 -- it reaches it and shuts behind itself.
@@ -173,29 +79,6 @@ timer.Create("cb.rival.doors", 0.3, 0, function()
   elseif not shut and foeDoor then
     nav.remove(foeDoor)
     foeDoor = nil
-  end
-end)
-
--- A slice each tick, a full pass about every 2 s (all at once was a 3-4 ms
--- frame every 2 s: cloud KHY_LUA_SLOW_MS, 2026-11-26).
-local navCursor, navFrom = 0, khy.time() + 2 -- the first look 2 s in, as the timer had it
-hook.Add("Think", "cb.rival.nav", function()
-  if khy.time() < navFrom then return end
-  for _ = 1, (shared.cb.scanShare and shared.cb.scanShare(#blockers) or math.ceil(#blockers / 120)) do
-    if #blockers == 0 then return end
-    navCursor = navCursor - 1
-    if navCursor < 1 or navCursor > #blockers then navCursor = #blockers end
-    local i = navCursor
-    local b = blockers[i]
-    -- across the thin side, at waist height
-    local sz = b.part or b.size
-    local across = sz.x < sz.z and Vec(1, 0, 0) or Vec(0, 0, 1)
-    local half = (sz.x < sz.z and sz.x or sz.z) * 0.5 + 0.3
-    local from = Vec(b.pos.x, 1.0, b.pos.z) - across * half
-    if not physics.raycast(from, across, half * 2) then
-      nav.remove(b.id)
-      table.remove(blockers, i)
-    end
   end
 end)
 
@@ -935,7 +818,7 @@ hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
   if not started then
     -- the walls settle a moment after the last one goes in; then a fresh path
-    if not wallsInAt or khy.time() - wallsInAt < 0.3 then return play("Idle_Loop") end
+    if not wallsInAt() or khy.time() - wallsInAt() < 0.3 then return play("Idle_Loop") end
     started = true
     if goal then goTo(goal) end
     if DEBUG then
@@ -1062,7 +945,7 @@ end)
 shared.cb.rivalDebug = function()
   local now = khy.time()
   return { path = path and #path or 0, corner = corner, goal = goal, parked = parkedUntil - now, react = reactUntil - now,
-           down = downAt and now - downAt or nil, stuck = stuckFor, started = started, wallsIn = wallsInAt ~= nil }
+           down = downAt and now - downAt or nil, stuck = stuckFor, started = started, wallsIn = wallsInAt() ~= nil }
 end
 shared.cb.rival = function()
   -- solid: whether its capsule is in the world now (not while it lies as a ragdoll)
