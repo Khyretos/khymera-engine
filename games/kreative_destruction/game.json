@@ -25,5 +25,8 @@
     "Carry",
     "AssetWarning",
     "Thumbnails"
-  ]
+  ],
+  "physics": {
+    "overlapAllowed": 0.01
+  }
 }
