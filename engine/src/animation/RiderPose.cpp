@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <map>
 
 namespace khy {
 namespace {
@@ -186,6 +187,7 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
     m_humanArm[0] = makeHumanArm(model, m_arm[0], m_arm[1]);
     m_humanArm[1] = makeHumanArm(model, m_arm[1], m_arm[0]);
     m_body = BodyShape::fit(model);
+    m_capsules = measureBodyCapsules(model);
     m_hand[0] = makeHandRig(model, true);
     m_hand[1] = makeHandRig(model, false);
     // Which way the body faces: its toes (the foot's child) point forward from its ankles. -Z (UAL's mannequin): turned round.
@@ -563,23 +565,84 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
     return world;
 }
 
-std::vector<interact::KeepOut> RiderRig::keepOut(const VehicleRiderPoints& points, float time, const glm::mat4& into, float* handRadius) const {
-    std::vector<interact::KeepOut> out;
-    if (!m_body.valid()) return out;
-    const std::vector<glm::mat4> world = bones(points, time);
-    const glm::mat4 to = into * place(points);
-    const float scale = glm::length(glm::vec3(to[0]));
-    float hand = 0.0f;
-    for (const BodyShape::Part& part : m_body.parts()) {
-        if (isArmPart(part.part, true) || isArmPart(part.part, false)) {
-            if (part.part == BodyPart::HandL || part.part == BodyPart::HandR) hand = std::max(hand, part.radius);
-            continue;
+interact::HandDetours RiderRig::planBetween(const interact::KeyPose& from, const interact::KeyPose& to,
+                                            const std::function<VehicleRiderPoints(const interact::KeyPose&)>& pointsOf, float time) const {
+    interact::HandDetours plan;
+    if (m_capsules.size() == 0) return plan;
+    const auto pairOf = [](const BodyClip& c) { return std::make_pair(std::min(c.a, c.b), std::max(c.a, c.b)); };
+    // What the poses clip themselves: those pairs count only deeper than that (as the Studio's report counts them).
+    std::map<std::pair<int, int>, float> own;
+    for (const interact::KeyPose* k : { &from, &to })
+        for (const BodyClip& c : findBodyClipping(m_capsules, bones(pointsOf(*k), time))) own[pairOf(c)] = std::max(own[pairOf(c)], c.depth);
+    constexpr int kSamples = 60; // as fine as the Studio's frames: a clip between coarser samples was still a clip
+    // How much the move clips past the poses, summed over its frames, and per frame (for where the detour must be out).
+    const auto score = [&](const interact::HandDetours& d, std::vector<float>* each) {
+        float sum = 0.0f;
+        for (int i = 1; i < kSamples; ++i) {
+            float frame = 0.0f;
+            for (const BodyClip& c : findBodyClipping(m_capsules, bones(pointsOf(interact::inBetween(from, to, float(i) / float(kSamples), d)), time))) {
+                const auto it = own.find(pairOf(c));
+                frame = std::max(frame, c.depth - (it != own.end() ? it->second + 0.005f : 0.0f));
+            }
+            sum += frame;
+            if (each) each->push_back(frame);
         }
-        const Capsule c = m_body.posed(part, world);
-        out.push_back({ glm::vec3(to * glm::vec4(c.a, 1.0f)), glm::vec3(to * glm::vec4(c.b, 1.0f)), c.radius * scale });
+        return sum;
+    };
+    std::vector<float> frames;
+    float now = score(plan, &frames);
+    if (now <= 0.0f) return plan;
+    // Each hand in turn, twice: the second pass fits each hand to the other's detour.
+    for (int pass = 0; pass < 4 && now > 0.0f; ++pass) {
+        const int side = pass % 2;
+        const char* name = side == 0 ? "hand_l" : "hand_r";
+        const interact::Shape *a = nullptr, *b = nullptr;
+        for (const interact::Shape& s : from.shapes)
+            if (s.name == name) a = &s;
+        for (const interact::Shape& s : to.shapes)
+            if (s.name == name) b = &s;
+        if (!a || !b || !a->bone.empty() || !b->bone.empty()) continue;
+        const glm::vec3 path = b->position - a->position;
+        if (glm::length(path) < 0.01f) continue;
+        const glm::vec3 dir = glm::normalize(path);
+        // Out over the stretch of the move that clips (in the limbs' own easing: t through limbT), with room to ease.
+        float first = 1.0f, last = 0.0f;
+        for (size_t i = 0; i < frames.size(); ++i)
+            if (frames[i] > 0.0f) {
+                const float x = std::clamp(float(i + 1) / float(kSamples) / 0.8f, 0.0f, 1.0f);
+                const float u = x * x * x * (x * (x * 6.0f - 15.0f) + 10.0f);
+                first = std::min(first, u), last = std::max(last, u);
+            }
+        glm::vec3 e1 = glm::cross(dir, glm::vec3(0.0f, 1.0f, 0.0f));
+        if (glm::length(e1) < 1e-3f) e1 = glm::cross(dir, glm::vec3(1.0f, 0.0f, 0.0f));
+        e1 = glm::normalize(e1);
+        const glm::vec3 e2 = glm::normalize(glm::cross(dir, e1));
+        interact::HandDetours best = plan;
+        float bestScore = now, bestFar = 1e9f;
+        for (int k = 0; k < 8; ++k) {
+            const float ang = float(k) * glm::quarter_pi<float>();
+            const glm::vec3 side3 = e1 * std::cos(ang) + e2 * std::sin(ang);
+            for (const float far : { 0.04f, 0.07f, 0.1f, 0.14f, 0.19f, 0.25f, 0.32f, 0.4f }) {
+                interact::HandDetours trial = plan;
+                interact::HandDetour& h = trial.hand[side];
+                h.on = true;
+                h.from = std::clamp(first - 0.12f, 0.05f, 0.9f);
+                h.to = std::clamp(last + 0.12f, h.from, 0.95f);
+                h.way = side3 * far;
+                const float sc = score(trial, nullptr);
+                if (sc < bestScore - 1e-5f || (sc <= bestScore + 1e-5f && sc <= 1e-5f && far < bestFar)) {
+                    best = trial;
+                    bestScore = sc;
+                    bestFar = far;
+                }
+                if (sc <= 1e-5f) break; // the least way out this way; further only goes further
+            }
+        }
+        plan = best;
+        frames.clear();
+        now = score(plan, &frames);
     }
-    if (handRadius) *handRadius = (hand > 0.0f ? hand : 0.04f) * scale;
-    return out;
+    return plan;
 }
 
 } // namespace khy

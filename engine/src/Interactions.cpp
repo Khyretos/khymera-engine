@@ -588,132 +588,23 @@ KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t) {
     return out;
 }
 
-namespace {
-// The closest points of segments p0-p1 and q0-q1: their parameters (0..1) along each.
-void closestOnSegments(const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& q0, const glm::vec3& q1, float& s, float& u) {
-    const glm::vec3 d1 = p1 - p0, d2 = q1 - q0, r = p0 - q0;
-    const float a = glm::dot(d1, d1), e = glm::dot(d2, d2), f = glm::dot(d2, r);
-    s = u = 0.0f;
-    if (a <= 1e-10f && e <= 1e-10f) return;
-    if (a <= 1e-10f) {
-        u = std::clamp(f / e, 0.0f, 1.0f);
-        return;
-    }
-    const float c = glm::dot(d1, r);
-    if (e <= 1e-10f) {
-        s = std::clamp(-c / a, 0.0f, 1.0f);
-        return;
-    }
-    const float b = glm::dot(d1, d2), denom = a * e - b * b;
-    s = denom > 1e-10f ? std::clamp((b * f - c * e) / denom, 0.0f, 1.0f) : 0.0f;
-    u = (b * s + f) / e;
-    if (u < 0.0f) {
-        u = 0.0f;
-        s = std::clamp(-c / a, 0.0f, 1.0f);
-    } else if (u > 1.0f) {
-        u = 1.0f;
-        s = std::clamp((b - c) / a, 0.0f, 1.0f);
-    }
+float HandDetour::at(float u) const {
+    if (!on || u <= 0.0f || u >= 1.0f) return 0.0f;
+    if (u < from) return smoother(u / std::max(from, 1e-3f));
+    if (u > to) return smoother((1.0f - u) / std::max(1.0f - to, 1e-3f));
+    return 1.0f;
 }
-float toSegment(const glm::vec3& p, const glm::vec3& a, const glm::vec3& b) {
-    const glm::vec3 ab = b - a;
-    const float l = glm::dot(ab, ab);
-    const float k = l > 1e-10f ? std::clamp(glm::dot(p - a, ab) / l, 0.0f, 1.0f) : 0.0f;
-    return glm::length(p - (a + ab * k));
-}
-// How far a hand's path is bent out at `u`: 0 at both ends, easing up to all of it over [from, to] (where the straight
-// path is in the body) and back down after.
-struct Detour {
-    float from = 0.5f, to = 0.5f; // the stretch it is fully out
-    glm::vec3 way{ 0.0f };          // how far and which way
-    float at(float u) const {
-        if (u <= 0.0f || u >= 1.0f) return 0.0f;
-        if (u < from) return smoother(u / from);
-        if (u > to) return smoother((1.0f - u) / (1.0f - to));
-        return 1.0f;
-    }
-};
-// How a hand's straight path a-b bends round the body: none when it clears it. One sideways detour per hand (several parts
-// each pushing it their own way added up and threw it far out): which way from the part it goes through deepest, round
-// its outside (away from the middle of the body) unless the path already passes well to one side of it; how far is
-// grown until every point of the path but the ends clears every part.
-std::optional<Detour> detourFor(const glm::vec3& a, const glm::vec3& b, const std::vector<KeepOut>& body, float handRadius) {
-    const glm::vec3 path = b - a;
-    const float len = glm::length(path);
-    if (len < 1e-3f || body.empty()) return std::nullopt;
-    const glm::vec3 dir = path / len;
-    glm::vec3 middle(0.0f);
-    for (const KeepOut& k : body) middle += (k.a + k.b) * 0.5f;
-    middle /= float(body.size());
-    // Where along it the straight path is in the body (the ends' own clips are the poses', left to them).
-    constexpr int kSamples = 48;
-    const auto inside = [&](const glm::vec3& p, const KeepOut& k) { return k.radius + handRadius - toSegment(p, k.a, k.b); };
-    const auto endsIn = [&](const KeepOut& k, float u) { return (u < 0.25f && inside(a, k) > 0.0f) || (u > 0.75f && inside(b, k) > 0.0f); };
-    float first = 2.0f, last = -1.0f, deepest = 0.0f;
-    const KeepOut* worst = nullptr;
-    for (int i = 1; i < kSamples; ++i) {
-        const float u = float(i) / float(kSamples);
-        for (const KeepOut& k : body) {
-            const float d = inside(a + path * u, k);
-            if (d <= 0.0f || endsIn(k, u)) continue;
-            first = std::min(first, u);
-            last = std::max(last, u);
-            if (d > deepest) deepest = d, worst = &k;
-        }
-    }
-    if (!worst) return std::nullopt;
-    float s = 0.0f, q = 0.0f;
-    closestOnSegments(a, b, worst->a, worst->b, s, q);
-    const glm::vec3 onPath = a + path * s, onPart = worst->a + (worst->b - worst->a) * q;
-    glm::vec3 off = onPath - onPart;
-    off -= dir * glm::dot(off, dir);
-    glm::vec3 side;
-    if (glm::length(off) > 0.5f * (worst->radius + handRadius)) {
-        side = glm::normalize(off); // well to one side already: on round that side
-    } else {
-        // Through or near the part's middle: round its outside, across the part and the path.
-        const glm::vec3 axis = worst->b - worst->a;
-        side = glm::cross(dir, glm::length(axis) > 1e-5f ? axis / glm::length(axis) : glm::vec3(0, 1, 0));
-        if (glm::length(side) < 1e-3f) side = glm::cross(dir, glm::vec3(1, 0, 0));
-        side = glm::normalize(side);
-        glm::vec3 out = onPart - middle;
-        out -= dir * glm::dot(out, dir);
-        if (glm::dot(side, out) < 0.0f) side = -side;
-    }
-    Detour d;
-    const float ramp = 0.12f;
-    d.from = std::clamp(first - ramp, 0.05f, 0.95f);
-    d.to = std::clamp(last + ramp, d.from, 0.95f);
-    float far = std::max(0.02f, worst->radius + handRadius - glm::dot(onPath - onPart, side));
-    for (int it = 0; it < 24; ++it) {
-        d.way = side * far;
-        bool clear = true;
-        for (int i = 1; i < kSamples && clear; ++i) {
-            const float u = float(i) / float(kSamples);
-            const glm::vec3 p = a + path * u + d.way * d.at(u);
-            for (const KeepOut& k : body)
-                if (inside(p, k) > 1e-4f && !endsIn(k, u)) {
-                    clear = false;
-                    break;
-                }
-        }
-        if (clear || far >= 0.6f) break;
-        far = std::min(0.6f, far * 1.15f + 0.005f);
-    }
-    return d;
-}
-} // namespace
 
-KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const std::vector<KeepOut>& body, float handRadius) {
+KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const HandDetours& detours) {
     KeyPose out = inBetween(from, to, t);
-    if (body.empty()) return out;
     const float u = limbT(std::clamp(t, 0.0f, 1.0f));
     for (Shape& s : out.shapes) {
-        if (s.name.rfind("hand_", 0) != 0) continue;
+        const int side = s.name == "hand_l" ? 0 : s.name == "hand_r" ? 1 : -1;
+        if (side < 0 || !detours.hand[side].on) continue;
         const Shape* a = poseShape(from, s.name);
         const Shape* b = poseShape(to, s.name);
         if (!a || !b || !a->bone.empty() || !b->bone.empty()) continue;
-        if (const std::optional<Detour> d = detourFor(a->position, b->position, body, handRadius)) s.position += d->way * d->at(u);
+        s.position += detours.hand[side].way * detours.hand[side].at(u);
     }
     return out;
 }

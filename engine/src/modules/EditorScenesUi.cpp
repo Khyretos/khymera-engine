@@ -27,7 +27,8 @@ constexpr const char* kNamePopup = "Scene name##sceneName";
 } // namespace
 
 // Opening or making another scene: first asks about unsaved changes to the open one.
-void EditorModule::sceneRequest(const std::string& action, const std::string& target) {
+void EditorModule::sceneRequest(const std::string& action, const std::string& target, bool keepStart) {
+    m_sceneKeepStart = keepStart;
     m_sceneAction = action;
     m_sceneTarget = target;
     m_sceneProblem.clear();
@@ -71,9 +72,11 @@ void EditorModule::sceneRun() {
         }
     }
     m_statusUntil = float(gui::time()) + 6.0f;
-    // A game's first scene starts the game unless it already starts in one.
+    // A game's first scene starts the game unless it already starts in one (not a scene to try a thing in).
+    const bool keepStart = m_sceneKeepStart;
+    m_sceneKeepStart = false;
     const std::filesystem::path project = scripts->projectFolder();
-    if (currentProjectManifest(project.string()).startScene.empty()) {
+    if (!keepStart && currentProjectManifest(project.string()).startScene.empty()) {
         std::string w2;
         if (projects::setManifestText(project, "startScene", scripts->openSceneName(), &w2))
             log::get("Editor")->info("game.json startScene: {}", scripts->openSceneName());

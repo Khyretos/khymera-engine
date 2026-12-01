@@ -556,10 +556,11 @@ private:
     void sceneBadge();                 // the open scene's name in the menu bar, * when it has unsaved changes
     void scenePopups();                // the Save changes? and name popups, and the window's title
     void aboutPopup();                 // Help > About: logo, name, motto and version (EditorShellUi.cpp)
-    void sceneRequest(const std::string& action, const std::string& target); // "open", "new", "saveas"
+    void sceneRequest(const std::string& action, const std::string& target, bool keepStart = false); // "open", "new", "saveas"; keepStart: game.json's startScene stays
     void sceneRun();                   // the asked open, new or save as, now
     void sceneChangedUnderUs();        // another scene opened: the undo steps and the selection go
     std::string m_sceneAction, m_sceneTarget, m_sceneProblem, m_scenePopup, m_sceneSeen, m_gameTitle, m_titleShown;
+    bool m_sceneKeepStart = false; // the asked open leaves game.json's startScene alone (a Studio interaction scene is for trying, not the game's start)
     char m_sceneName[64] = {};
     void projectPanel(); // the Project panel: filesView in its own dockable window
     void searchView(const std::vector<Item>& items);
@@ -1432,6 +1433,9 @@ private:
     void studioKeyPoses();
     void studioInBetweens(const interact::Entry& had);
     void studioWalk();
+    // The Studio's "Interaction scene" (Kees 2026-11-30: a thing that is more than a prop gets its own scene): a scene
+    // scenes/interaction_<thing>.scene.json with the thing where it stands and the start in front of it, then opened.
+    void studioInteractionScene();
     void studioBoneList();
     void studioFrameBone(int bone);
     // The gizmo on a picked "bone:<bone>" shape of the thing being posed on (false for any other shape).

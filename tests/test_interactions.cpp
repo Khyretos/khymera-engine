@@ -676,10 +676,9 @@ TEST(Interactions, ImpactLinesAndDiscsCutWhatIsSofter) {
     EXPECT_GE(int(steel.kind), int(MaterialInfo::Blow::Chip));
 }
 
-// A hand's path from one key pose to the other bends round the body it would go through (BUILD's PC check: a chest
-// lifted from low to high took the hands straight up through the sitter's thighs), and each end is still its pose.
-TEST(Interactions, InBetweensTakeTheHandsRoundTheThighs) {
-    using khy::interact::KeepOut;
+// A hand's detour (RiderRig::planBetween plans them against the body) bends its path out in the middle of the move and
+// not at all at the ends, which stay exactly their poses (BUILD's PC check: a chest lifted from low to high).
+TEST(Interactions, InBetweensBendTheHandsOutByTheirDetours) {
     using khy::interact::KeyPose;
     using khy::interact::Shape;
     KeyPose low, high;
@@ -690,28 +689,27 @@ TEST(Interactions, InBetweensTakeTheHandsRoundTheThighs) {
     low.shapes.push_back(h);
     h.position = glm::vec3(0.12f, 1.25f, 0.3f);
     high.shapes.push_back(h);
-    // A seated body's left thigh, straight across the path, and the right one beside it.
-    const std::vector<KeepOut> body = { { glm::vec3(0.12f, 0.8f, -0.1f), glm::vec3(0.12f, 0.8f, 0.45f), 0.08f },
-                                        { glm::vec3(-0.12f, 0.8f, -0.1f), glm::vec3(-0.12f, 0.8f, 0.45f), 0.08f },
-                                        { glm::vec3(0.0f, 0.9f, -0.15f), glm::vec3(0.0f, 1.5f, -0.15f), 0.15f } };
-    const float hand = 0.05f;
-    const auto dist = [](const glm::vec3& p, const KeepOut& k) {
-        const glm::vec3 ab = k.b - k.a;
-        const float t = glm::clamp(glm::dot(p - k.a, ab) / glm::dot(ab, ab), 0.0f, 1.0f);
-        return glm::length(p - (k.a + ab * t)) - k.radius;
-    };
+    khy::interact::HandDetours plan;
+    plan.hand[0].on = true;
+    plan.hand[0].from = 0.3f;
+    plan.hand[0].to = 0.6f;
+    plan.hand[0].way = glm::vec3(0.2f, 0.0f, 0.0f);
+    float before = 0.0f;
     for (int i = 0; i <= 40; ++i) {
         const float t = float(i) / 40.0f;
-        const KeyPose k = khy::interact::inBetween(low, high, t, body, hand);
-        ASSERT_EQ(k.shapes.size(), 1u);
-        const glm::vec3 p = k.shapes[0].position;
-        for (const KeepOut& part : body) EXPECT_GE(dist(p, part), hand - 0.002f) << "t " << t;
+        const glm::vec3 p = khy::interact::inBetween(low, high, t, plan).shapes.at(0).position;
+        const glm::vec3 straight = khy::interact::inBetween(low, high, t).shapes.at(0).position;
+        EXPECT_NEAR(p.y, straight.y, 1e-5f);
         if (i == 0) {
-            EXPECT_LT(glm::length(p - low.shapes[0].position), 1e-4f);
-        } else if (i == 40) {
-            EXPECT_LT(glm::length(p - high.shapes[0].position), 1e-4f);
-        } else if (i == 20) {
-            EXPECT_GT(p.x, 0.12f + 0.08f) << "round the outside of the thigh, away from the body's middle";
+            EXPECT_LT(glm::length(p - low.shapes[0].position), 1e-5f);
         }
+        if (i == 40) {
+            EXPECT_LT(glm::length(p - high.shapes[0].position), 1e-5f);
+        }
+        EXPECT_LT(std::abs((p.x - straight.x) - before), 0.06f) << "smooth, at t " << t;
+        before = p.x - straight.x;
     }
+    // Out in full along the stretch it would clip (t 0.4 is half way along the hand's eased path).
+    const float mid = khy::interact::inBetween(low, high, 0.4f, plan).shapes.at(0).position.x;
+    EXPECT_NEAR(mid, 0.12f + 0.2f, 1e-4f);
 }

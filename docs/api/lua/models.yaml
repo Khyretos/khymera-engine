@@ -141,12 +141,13 @@ functions:
   doc: |
     The bone's world position this frame, as posed by its animation, matcher or ragdoll. The
     bone is named as in the file or canonically ("foot_l", "hand_r"). The motion matching
-    recipe reads the planted foot with it to show how far it slides.
+    recipe reads the planted foot with it to show how far it slides. It only reads, so any model
+    instance works, also one the editor placed or posed (the Animation Studio's copy).
   params:
-  - {name: inst, type: InstanceId, doc: "An instance this script spawned"}
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
   - {name: bone, type: string, doc: "The bone, e.g. foot_l"}
   returns: [{name: pos, type: Vec|nil, doc: "World position; nil when the model has no such bone"}]
-  errors: ["not a model spawned by a script"]
+  errors: ["not a model"]
   example: local foot = models.bonePosition(man, "foot_l")
 - name: remove
   tip: Takes one of this script's instances, or a list of them, out of the world.

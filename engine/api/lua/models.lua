@@ -34,8 +34,9 @@ function models.boneNames(model, names) end
 
 --- The bone's world position this frame, as posed by its animation, matcher or ragdoll. The
 --- bone is named as in the file or canonically ("foot_l", "hand_r"). The motion matching
---- recipe reads the planted foot with it to show how far it slides.
----@param inst InstanceId An instance this script spawned
+--- recipe reads the planted foot with it to show how far it slides. It only reads, so any model
+--- instance works, also one the editor placed or posed (the Animation Studio's copy).
+---@param inst InstanceId Any model instance
 ---@param bone string The bone, e.g. foot_l
 ---@return Vec|nil pos World position; nil when the model has no such bone
 function models.bonePosition(inst, bone) end

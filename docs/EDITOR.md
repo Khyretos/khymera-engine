@@ -1909,6 +1909,18 @@ like Unreal's Persona or Unity's Animation window preview:
   The game's own UI (its HUD, the template's guide card) draws over the scene and can cover the body: **Hide the
   game's UI** in the section hides it (as the scene toolbar's eye does) and **Show the game's UI** brings it back.
   Like Unreal's Control Rig and Blender's pose mode: bones as lines, joints you grab, the reach solves the rest.
+- **Interaction scene**: next to **Plain stage**, it makes a scene of the thing's own,
+  `scenes/interaction_<thing>.scene.json`: the thing where it stands and the game's start in front of it (on its
+  `stand` when it has one), facing it, and opens it (the open scene asks to be saved first). A thing a script places is
+  in every scene already, so its scene gets only the start. Play (F5) there to try it in the game; with the cookbook's
+  `interaction_try.lua` in the game's scripts, 1-3 play the thing's animations, M its parts' motions, B a blow of each
+  impact point on stone and P lists its key poses. A scene made before is opened as it is.
+- **Moves between key poses**: the in-betweens plan each hand's way round the body with the same body check the
+  clipping report uses (a detour out past a thigh, tried in several directions), so a hand goes round rather than
+  through it. Standing at low grips the body hinges at the hips first (up to 60
+  degrees, the hips going back) and bends the knees only for what that cannot reach, with the feet flat when it stands
+  still. An impact point's row tries one blow on a test piece you set (**Try on**: material, thickness, size; the
+  editor's own, not saved) and **Look at it** flies the camera close to the point.
 
 The clipping check (khy/BodyClipping.h) builds a capsule per bone from the character's skin: the segment to the
 child bone, and the distance most of that bone's vertices lie from it. Neighbours in the skeleton never count, and

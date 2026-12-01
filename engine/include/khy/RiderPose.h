@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/AnimRig.h"
+#include "khy/BodyClipping.h"
 #include "khy/BodyShape.h"
 #include "khy/Animator.h"
 #include "khy/Equipment.h"
@@ -10,6 +11,7 @@
 
 #include <glm/glm.hpp>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,10 +53,13 @@ public:
     // elbows and knees at the points. With a grip further than an arm reaches, the back leans forward to it (up to 50
     // degrees), the neck keeping the head up.
     std::vector<glm::mat4> bones(const VehicleRiderPoints& points, float time = 0.0f) const;
-    // The body without its arms, as capsules where `points` put it (at `time`), taken into a space by `into` (the
-    // inverse of the thing's transform gives the thing's own space, as key poses keep their points): what the hands go
-    // round between two key poses (interact::inBetween). `handRadius`, when given, gets the hand's own thickness.
-    std::vector<interact::KeepOut> keepOut(const VehicleRiderPoints& points, float time, const glm::mat4& into, float* handRadius = nullptr) const;
+    // How each hand goes round the body between two key poses (interact::inBetween with HandDetours): for a hand whose
+    // straight path would clip the body deeper than the poses themselves do (khy/BodyClipping.h, the check the Studio's
+    // clip report makes), eight ways across the path, each pushed out step by step until the move clips no more than the
+    // poses (the least way out wins), else the one that clips least. `pointsOf` gives the body's points for a pose part
+    // way (the thing's entry with it applied, through riderPoints). Some hundred solves: once per pair of poses.
+    interact::HandDetours planBetween(const interact::KeyPose& from, const interact::KeyPose& to,
+                                      const std::function<VehicleRiderPoints(const interact::KeyPose&)>& pointsOf, float time = 0.0f) const;
     // The sitting clip used: the seat's, else the first of kDefaultSitClips the body has, else -1 (the rest pose).
     int clip() const { return m_clip; }
     // Every clip the body has, by name (for a picker).
@@ -71,6 +76,7 @@ private:
     TwoBoneChain m_arm[2], m_leg[2];
     HumanArm m_humanArm[2]; // the arms that reach a turned handle
     BodyShape m_body;       // the body those arms keep out of (an elbow swings out instead of into the chest)
+    BodyCapsules m_capsules; // the skin's capsules the clipping check uses (khy/BodyClipping.h): planBetween's hands go round these
     HandRig m_hand[2]; // closed on the hands' handles (VehicleRiderPoints::handRadius)
     // From the skeleton: the bones joining the hips to the shoulders (hips first), leant forward when the grips are out
     // of reach, and the neck above them that keeps the head up.
