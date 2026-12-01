@@ -1025,3 +1025,43 @@ TEST(RigidWorld, ACharacterStandingStillLeavesSleepingBodiesAsleep) {
     EXPECT_TRUE(barrelNow);
     EXPECT_TRUE(walkNow);
 }
+
+// PC 2026-12-01: a player standing ON a loose barrel kept it awake for 14 s (and the heap round it): his weight is
+// added to it every step. Once the body under a standing character has hardly moved for a second, the weight leaves
+// it alone, and it sleeps.
+TEST(RigidWorld, ALooseBodyUnderAStandingCharacterComesToRest) {
+    auto awakeSteps = [](bool wakes) {
+        khy::RigidWorld::Settings s;
+        s.threads = 0;
+        s.standingCharactersWakeSleepers = wakes;
+        khy::RigidWorld w(s);
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(20.0f, 0.5f, 20.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        w.add(g);
+        khy::RigidWorld::BodyDesc crate; // light, and on a slight slope of rubble it would creep under him
+        crate.shape = khy::RigidWorld::Shape::Box;
+        crate.motion = khy::RigidWorld::Motion::Dynamic;
+        crate.halfExtents = glm::vec3(0.5f, 0.25f, 0.5f);
+        crate.mass = 27.0f;
+        crate.position = glm::vec3(0.0f, 0.25f, 0.0f);
+        const auto crateId = w.add(crate);
+        khy::RigidWorld::CharacterDesc cd;
+        cd.radius = 0.3f;
+        cd.height = 1.8f;
+        cd.position = glm::vec3(0.1f, 0.5f, 0.0f);
+        w.addCharacter(cd);
+        int awake = 0;
+        for (int i = 0; i < 600; ++i) {
+            w.step(1.0f / 60.0f);
+            if (i >= 240 && w.isActive(crateId)) ++awake; // from 4 s on
+        }
+        return awake;
+    };
+    const int before = awakeSteps(true), now = awakeSteps(false);
+    std::printf("[standing on a loose crate] steps (of 360, from 4 s on) in which it was awake: %d as before, %d now\n", before, now);
+    EXPECT_GT(before, 180) << "the fault this fixes does not show the old way: the test proves nothing";
+    EXPECT_EQ(now, 0);
+}
