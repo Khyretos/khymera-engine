@@ -60,7 +60,11 @@ hook.Add("Think", "zz_barrow", function()
     else player.steer(d:normalized()) end
   elseif phase == "up" then
     local d = Vec(R.deck.x - me.x, 0, R.deck.z - me.z)
-    if d:length() < 0.3 or f > 1500 then
+    -- On the deck and held by its edge (the barrow's wheel at the far rim stops the feet: Round 7 "walks into the
+    -- handles") counts as there too.
+    local held = me.y > R.top - 0.05 and R.lastMe and (me - R.lastMe):length() < 0.01
+    R.lastMe = me
+    if d:length() < 0.3 or held or f > 1500 then
       player.steer(nil); phase = "turn"; R.turnAt = f
       log("on the deck f%d at %s, height %.2f, in the tray %d", f, tostring(me), me.y, #shared.cartLoad(c))
       player.stand(me, R.out * -1, { seconds = 1.5 })
@@ -98,6 +102,17 @@ hook.Add("Think", "zz_barrow", function()
     local p = cart.state(c.id).pos
     local st = cart.state(c.id)
     log("f%d %s: me %s cart %s up %s load %d", f, phase, tostring(me), tostring(p), tostring(st.up), #shared.cartLoad(c))
+  end
+  -- The hands on the grips (BUILD Round 7: the wrists stayed 0.43-0.79 m off them): hand and shoulder to grip, every
+  -- 30 frames while pushing.
+  if f > 130 and f % 30 == 0 and shared.pushingCart and shared.pushingCart() then
+    local st = cart.state(c.id)
+    local hl, hr, sl, me = player.bone("hand_l"), player.bone("hand_r"), player.bone("upperarm_l"), player.position()
+    if hl and hr and sl then
+      log("f%d hands to grips %.2f / %.2f m, left shoulder to grip %.2f m; grip %.2f m up, %.2f m ahead; shoulder %.2f m up",
+        f, (hl - st.grips.left):length(), (hr - st.grips.right):length(), (sl - st.grips.left):length(),
+        st.grips.left.y - me.y, Vec(st.grips.left.x - me.x, 0, st.grips.left.z - me.z):length(), sl.y - me.y)
+    end
   end
   if khy.option("barrowcam") and f > 20 then
     local p = cart.state(c.id).pos

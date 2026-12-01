@@ -61,6 +61,7 @@ local function letGo()
   cart.push(pushing.id, false)
   pushing = nil
   if player.speedScale then player.speedScale(1) end
+  if player.stowed and player.stowed() and not (shared.carrying and shared.carrying()) then player.stow(false) end -- the tool back in hand
   hook.Run("CartLetGo")
 end
 
@@ -187,14 +188,33 @@ hook.Add("Think", "wheelbarrow", function(dt)
   rampClock = rampClock + dt
   if rampClock > 1 then rampClock = 0; buildRamp() end
   for _, c in ipairs(carts) do drawModel(c) end
+  -- The prompt (BUILD Round 7: none showed): by the handles "Take the handles" (Use); pushing, "Tip" (Fire) and "Let go"
+  -- (Jump), as the engine's callout shows a pick-up (carry.lua).
+  if callout and callout.show then
+    local c = not pushing and not (shared.carrying and shared.carrying()) and near()
+    local st = pushing and cart.state(pushing.id)
+    if st and shared.hudShown() then
+      callout.show("barrow", { pos = st.pos + st.up * 0.5, name = "Wheelbarrow", detail = "Jump: let go", label = "Tip", input = "fire" })
+    elseif c and shared.hudShown() then
+      callout.show("barrow", { pos = shared.cartGripMid(c) + Vec(0, 0.1, 0), name = "Wheelbarrow", label = "Take the handles", input = "interact" })
+    elseif callout.hide then
+      callout.hide("barrow")
+    end
+  end
   if not pushing then return end
   local st = cart.state(pushing.id)
   if not st then pushing = nil; return end
   if input.pressed("jump") or input.pressed("carry.drop") then letGo(); return end
-  cart.tip(pushing.id, (shared.cartTip or input.held("fire")) and 1 or 0)
-  -- the hands on the grips
-  if player.reach then
-    player.reach(st.grips.left, { hand = "left", hold = 0.15, weight = 1 })
-    player.reach(st.grips.right, { hand = "right", hold = 0.15, weight = 1 })
+  local tipping = (shared.cartTip or input.held("fire")) and true or false
+  if tipping and not pushing.tipping then
+    -- What was in it when it tipped (the foreman counts what of it the skip pays for): hook "CartTipped" (bodies, n).
+    local bodies, n = {}, 0
+    for _, it in ipairs(shared.cartLoad(pushing)) do
+      if it.body then bodies[it.body] = true; n = n + 1 end
+    end
+    hook.Run("CartTipped", bodies, n)
   end
+  pushing.tipping = tipping
+  cart.tip(pushing.id, tipping and 1 or 0)
+  -- the hands stay on the grips by themselves (CartModule puts them there each frame)
 end)

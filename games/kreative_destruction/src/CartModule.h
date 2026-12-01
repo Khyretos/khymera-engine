@@ -35,7 +35,8 @@ public:
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
-    // The body the player is pushing (kNoBody: none): CarryModule leaves the capsule's ignore to it then.
+    // The body the player is pushing, or just let go and is still inside (kNoBody: none): CarryModule leaves the capsule's
+    // ignore to it then.
     khy::RigidWorld::BodyId pushedBody() const;
 
     struct Shape {
@@ -69,6 +70,8 @@ private:
     void registerLua();
     void placePushed(Cart& c, float dt);
     void letGo(Cart& c);
+    void stepOff(khy::RigidWorld::BodyId body);
+    khy::RigidWorld::BodyId pushedBodyNow() const;
     void releaseLoad(const glm::vec3& from, const glm::vec3& vel, const glm::vec3& spin);
     // from, vel, spin: where the body was and how it moves this step; rot, pos: where it goes.
     void holdLoad(const Cart& c, const glm::vec3& from, const glm::vec3& vel, const glm::vec3& spin, const glm::quat& rot,
@@ -87,6 +90,8 @@ private:
     static constexpr float kSolid = 0.08f;   // m: the floor and sides are at least this thick, outward
     static constexpr float kBodyTurn = 0.7f; // pushing, the body turns at this share of the cart's turn (it keeps up)
     static constexpr float kGuard = 40.0f;   // N s: lighter knocks by the cart break nothing
+    static constexpr float kStepOffMin = 0.3f;    // s his capsule passes through a cart let go, at least
+    static constexpr float kStepOffRadius = 0.35f; // m round his feet that must be clear of it then
     static constexpr float kCatch = 1.0f;    // m/s: a piece moving with the tray within this rides along
     static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
     std::vector<Cart> m_carts;
@@ -96,6 +101,8 @@ private:
         glm::vec3 at{0.0f};                   // where it lies in the cart's space
         glm::quat turn{1.0f, 0.0f, 0.0f, 0.0f}; // and how it lies
     };
+    khy::RigidWorld::BodyId m_stepOff = khy::RigidWorld::kNoBody; // the cart just let go (stepOff)
+    float m_stepOffFor = 0.0f;
     std::vector<Rider> m_riders; // the pieces riding in the pushed cart (kinematic, guarded)
     int m_nextId = 1;
     // cart.tune: the grips handleUp m over the feet and handleAhead m ahead of the body's middle (tipUp when tipped);
