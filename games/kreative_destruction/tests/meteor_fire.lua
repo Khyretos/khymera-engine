@@ -12,8 +12,8 @@ hook.Add("Think", "zz_meteor_fire", function()
   if not h then if f == 5 then print("TEST meteor fire: no house") end return end
   local o = h.pos
   if f == 5 and player and player.teleport then player.teleport(o + Vec(-14, 0, 6), Vec(1, 0, -0.4)) end
-  -- the side it comes in through (it comes from -x, a little +z): stand off that wall, a bit up
-  if f >= 6 then camera.hold(o + Vec(-11.5, 3.6, 5.5), o + Vec(-1.0, 1.4, 0.2), { blend = 0 }) end
+  -- the side it comes in through (it comes from -x, a little +z): off that wall toward -z, clear of the hut
+  if f >= 6 then camera.hold(o + Vec(-6.5, 2.0, -3.6), o + Vec(-2.2, 1.2, 0.2), { blend = 0 }) end
   if h.smashed and not smashedAt then
     smashedAt = f
     local at = h.hit or o

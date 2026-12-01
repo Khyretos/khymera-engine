@@ -70,11 +70,11 @@ local function spot(pos, radius)
   return Vec(p.x, pos.y, p.z)
 end
 
-shared.burn.start = function(o)
-  if not (fx and fx.start) then return nil end
-  local pos = o.pos or Vec(0, 0, 0)
-  local radius = o.radius or C.radius
-  local f = { pos = pos, born = khy.time(), seconds = o.seconds or C.seconds, flames = {}, out = 0 }
+-- The flames, light and smoke are made on burn.lua's next Think, not inside start: an effect belongs to the script
+-- that started it (fx.stop from another script is refused), so a fire another script asks for (meteor_house.lua's
+-- wall fire) is still burn.lua's to put out.
+local function build(f, o)
+  local pos, radius = f.pos, o.radius or C.radius
   for k = 1, o.spots or C.spots do
     local at = spot(pos, radius)
     local scale = between(C.scale)
@@ -85,8 +85,14 @@ shared.burn.start = function(o)
   f.light = light and light.point and light.point{ pos = pos + Vec(0, 1.6, 0), color = C.light.color, intensity = C.light.intensity, range = C.light.range }
   f.smoke = fx.start("smoke_column", pos + Vec(0, 0.5, 0), { scale = 1.3 })
   f.soot = soot(pos, radius)
-  fires[#fires + 1] = f
   print(("burn.lua: fire at (%.1f %.1f %.1f): %d flames for %.0f s, %d soot marks"):format(pos.x, pos.y, pos.z, #f.flames, f.seconds, f.soot))
+end
+
+shared.burn.start = function(o)
+  if not (fx and fx.start) then return nil end
+  local f = { pos = o.pos or Vec(0, 0, 0), born = khy.time(), seconds = o.seconds or C.seconds, flames = {}, out = 0,
+              pending = o }
+  fires[#fires + 1] = f
   return f
 end
 
@@ -103,6 +109,12 @@ hook.Add("Think", "burn", function()
   local now = khy.time()
   for i = #fires, 1, -1 do
     local f = fires[i]
+    if f.pending then
+      local o = f.pending
+      f.pending = nil
+      f.born = now
+      build(f, o)
+    end
     local t = now - f.born
     local alive = 0
     for _, fl in ipairs(f.flames) do

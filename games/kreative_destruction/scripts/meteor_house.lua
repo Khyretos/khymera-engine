@@ -54,7 +54,9 @@ B.meteorHouse = B.meteorHouse or {
   ball = { radius = 0.55, from = 30, speed = 60, x = -0.15, z = 0.0, approach = Vec(-1, 0.42, 0.18),
            step = 0.5, reach = 1.5, crush = 140000, push = 6,
            wait = 1.5, settle = 4.0, hold = 3, density = 8000 },
-  scorch = { count = 9, radius = 2.6, wall = 7 }, -- wall: burn marks round the hole it made in the side wall
+  -- wall: burn marks round the hole it made in the side wall; wallFire: a fire (burn.lua) at the foot of that wall,
+  -- outside, so the side of the house is seen burning (radius m, spots flames)
+  scorch = { count = 9, radius = 2.6, wall = 7, wallFire = { radius = 1.1, spots = 3 } },
   -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
   -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
   verge = { width = 0.28, thick = 0.22 },
@@ -408,6 +410,17 @@ hook.Add("Think", "meteorHouse.smash", function()
                                          color = Vec(0.18, 0.15, 0.13), opacity = 0.9 })
       end
     end
+  end
+  -- the wall it came through burns too, from outside (burn.lua's main fire is inside, round where it ended, and is
+  -- seen only through the hole): a small fire at the foot of the wall under the hole, flames up its face
+  if H.scorch.wallFire and shared.burn and shared.burn.start and khy.option("burn") ~= "off" then
+    local flat = Vec(dir.x, 0, dir.z):normalized()
+    local p = Vec(at.x, origin.y, at.z)
+    for _ = 1, 40 do
+      if math.abs(p.x - origin.x) > w / 2 + 0.4 or math.abs(p.z - origin.z) > d / 2 + 0.4 then break end
+      p = p - flat * 0.25
+    end
+    shared.burn.start { pos = p, radius = H.scorch.wallFire.radius, spots = H.scorch.wallFire.spots }
   end
   -- (burn.lua starts its own smoke with the fire and puts it out again; KHY_OPTION_BURN=off keeps this one running)
   if fx and fx.start and khy.option("burn") == "off" then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
