@@ -1,5 +1,6 @@
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
+#include "khy/BodyClipping.h"
 #include "khy/BodyShape.h"
 #include "khy/Equipment.h"
 #include "khy/Interactions.h"
@@ -518,5 +519,34 @@ TEST(RiderPose, AHandClosesOnATurnedGrabShape) {
         const glm::vec3 at = pos(w, b);
         EXPECT_LT(std::abs(at.y), 0.2f) << foot << " height " << height;
     }
+    }
+}
+
+// Both hands on a wheelbarrow's handles, from low (resting on its legs) to chest height: the shoulders square up to the
+// grips (the standing clip's chest is turned, which kept the right shoulder 12 cm back and its upper arm in the chest)
+// and the body clips nowhere (Kees: clipping is a bug).
+TEST(RiderPose, TwoHandGripsSquareTheShouldersAndNothingClips) {
+    NEED_UAL();
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"barrow": {"shapes": [
+        {"name": "stand", "kind": "use", "pos": [0, 0, -1.15]},
+        {"name": "hand_l", "kind": "grab", "pos": [0.27, 0.55, -0.8], "rot": [0, 90, 90], "half": [0.02, 0.08, 0.02]},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.27, 0.55, -0.8], "rot": [0, -90, 90], "half": [0.02, 0.08, 0.02]}]}})",
+                                        all, &why))
+        << why;
+    const khy::RiderRig rig(ual(), "", true);
+    const khy::BodyCapsules body = khy::measureBodyCapsules(ual());
+    const int shoulder[2] = { ual().findBone("upperarm_l"), ual().findBone("upperarm_r") };
+    ASSERT_GE(shoulder[0], 0);
+    ASSERT_GE(shoulder[1], 0);
+    for (const float height : { 0.55f, 0.7f, 0.85f, 1.0f }) {
+        for (khy::interact::Shape& shape : all["barrow"].shapes)
+            if (shape.name != "stand") shape.position.y = height;
+        const khy::VehicleRiderPoints points = khy::riderPoints(glm::mat4(1.0f), &all["barrow"], {});
+        const std::vector<glm::mat4> w = rig.bones(points);
+        EXPECT_LT(std::abs(pos(w, shoulder[0]).z - pos(w, shoulder[1]).z), 0.03f) << "the shoulders square to the grips, height " << height;
+        for (const khy::BodyClip& c : khy::findBodyClipping(body, w))
+            ADD_FAILURE() << ual().bones[size_t(c.a)].name << " clips " << ual().bones[size_t(c.b)].name << " by " << c.share << " at height " << height;
     }
 }

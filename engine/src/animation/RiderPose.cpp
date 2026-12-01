@@ -185,6 +185,7 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
     m_leg[1] = limbOf(model, rest, boneNamed(model, "foot_r"));
     m_humanArm[0] = makeHumanArm(model, m_arm[0], m_arm[1]);
     m_humanArm[1] = makeHumanArm(model, m_arm[1], m_arm[0]);
+    m_body = BodyShape::fit(model);
     m_hand[0] = makeHandRig(model, true);
     m_hand[1] = makeHandRig(model, false);
     // Which way the body faces: its toes (the foot's child) point forward from its ankles. -Z (UAL's mannequin): turned round.
@@ -306,6 +307,26 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
         }
         leant += kStep;
     };
+    // Standing with both hands on grips (a wheelbarrow's handles, a two-handed tool): the shoulders square up to them,
+    // the spine turning (up to 40 degrees, shared along it) until their line lies across the way to the grips. A
+    // standing clip with a turned chest (an idle's twist) otherwise keeps one shoulder back and pushes that upper arm
+    // into the chest (Kees: clipping is a bug).
+    if (points.standing && spines > 0 && points.hasHand[0] && points.hasHand[1] && m_arm[0].valid() && m_arm[1].valid()) {
+        const glm::vec3 up(0.0f, 1.0f, 0.0f);
+        const glm::vec3 l = at(m_arm[0].upper), r = at(m_arm[1].upper);
+        const glm::vec3 chest = 0.5f * (l + r), grips = 0.5f * (local(points.hand[0]) + local(points.hand[1]));
+        glm::vec3 across(l.x - r.x, 0.0f, l.z - r.z), to(grips.x - chest.x, 0.0f, grips.z - chest.z);
+        if (glm::length(across) > 1e-3f && glm::length(to) > 0.05f) {
+            across = glm::normalize(across);
+            const glm::vec3 want = glm::normalize(glm::cross(up, to)); // the body's left = up x forward
+            const float angle = glm::clamp(std::atan2(glm::dot(glm::cross(across, want), up), glm::dot(across, want)), glm::radians(-40.0f), glm::radians(40.0f));
+            const glm::quat step = glm::angleAxis(angle / float(spines), up);
+            for (const int b : m_spine) {
+                turnBone(m_model, pose, world, b, step);
+                world = poseToModel(m_model, pose);
+            }
+        }
+    }
     if (points.standing && m_pelvis >= 0) {
         // Standing at grips lower than the hanging hands (a wheelbarrow's handles on its legs): as a person bends to
         // them, the back leans (up to 40 degrees) and the knees bend together, the hips going down (up to 0.35 m) and
@@ -394,7 +415,16 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
                 goal.hand = wrist;
                 goal.handRotation = handWant;
                 if (points.hasElbow[side]) goal.elbowToward = pole;
-                solveHumanArm(m_model, pose, m_humanArm[side], goal, ArmLimits{}, world);
+                if (m_body.valid()) {
+                    // Round the body (Kees: clipping is a bug): the elbow swings out rather than the upper arm going
+                    // into the chest; the hand stays on its handle (it may give 2 cm at most).
+                    BodyAvoid avoid;
+                    avoid.maxShift = 0.02f;
+                    avoid.headTilt = 0.0f;
+                    solveHumanArm(m_model, pose, m_humanArm[side], goal, m_body, avoid, nullptr, ArmLimits{}, world);
+                } else {
+                    solveHumanArm(m_model, pose, m_humanArm[side], goal, ArmLimits{}, world);
+                }
             } else
                 solveTwoBone(m_model, pose, m_arm[side], wrist, pole, 1.0f, world);
             const TwoBoneChain& arm = m_arm[side];

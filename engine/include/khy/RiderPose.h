@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/AnimRig.h"
+#include "khy/BodyShape.h"
 #include "khy/Animator.h"
 #include "khy/Equipment.h"
 #include "khy/Interactions.h"
@@ -60,6 +61,7 @@ private:
     bool m_standing = false;
     TwoBoneChain m_arm[2], m_leg[2];
     HumanArm m_humanArm[2]; // the arms that reach a turned handle
+    BodyShape m_body;       // the body those arms keep out of (an elbow swings out instead of into the chest)
     HandRig m_hand[2]; // closed on the hands' handles (VehicleRiderPoints::handRadius)
     // From the skeleton: the bones joining the hips to the shoulders (hips first), leant forward when the grips are out
     // of reach, and the neck above them that keeps the head up.
