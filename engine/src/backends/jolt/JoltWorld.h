@@ -21,6 +21,8 @@ public:
     void remove(BodyId body) override;
     void remove(std::span<const BodyId> bodies) override;
     size_t bodyCount() const override;
+    void setOverlapAllowed(float metres) override;
+    float overlapAllowed() const override;
     size_t sharedShapeCount() const override;
     size_t partHullCount() const override;
     bool hasSharedShape(const BodyDesc& desc) const override;

@@ -70,6 +70,11 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
             if (pair.is_array() && pair.size() == 2 && pair[0].is_string() && pair[1].is_string())
                 manifest.layerPairsOff.emplace_back(pair[0].get<std::string>(), pair[1].get<std::string>());
     }
+    if (json.contains("physics") && json["physics"].is_object()) {
+        const auto& physics = json["physics"];
+        if (physics.contains("overlapAllowed") && physics["overlapAllowed"].is_number())
+            manifest.overlapAllowed = std::clamp(physics["overlapAllowed"].get<float>(), 0.0f, 0.05f);
+    }
     if (json.contains("seeThroughLayers") && json["seeThroughLayers"].is_array()) {
         for (const auto& layer : json["seeThroughLayers"])
             if (layer.is_string()) manifest.seeThroughLayers.push_back(layer.get<std::string>());

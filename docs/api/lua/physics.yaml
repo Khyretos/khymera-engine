@@ -418,6 +418,22 @@ functions:
   returns: [{name: mask, type: integer, doc: "The ticked layers' bits; 0 for none"}]
   example: |
     player.seeThrough(true, 0.8, physics.seeThroughLayers()) -- walls the editor ticked turn see-through, nothing else
+- name: setOverlapAllowed
+  tip: How deep two bodies may sit in each other before they are pushed apart.
+  doc: "For the whole world, from the next step. 0.001 keeps a pile or a broken wall's rubble within a few millimetres; 0.02 (the engine's own) is cheaper and calmer. The game's default is game.json \"physics\": {\"overlapAllowed\": 0.001} (editor: Game settings > Physics)."
+  params: [{name: metres, type: number, doc: "From 0 to 0.05"}]
+  returns: []
+  errors: ["outside 0 to 0.05", "no physics in this game"]
+  example: |
+    physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself
+- name: overlapAllowed
+  tip: How deep two bodies may sit in each other now, in metres.
+  doc: "What physics.setOverlapAllowed or the game's game.json set; 0.02 when neither did."
+  params: []
+  returns: [{name: metres, type: number, doc: "The allowed overlap"}]
+  errors: ["no physics in this game"]
+  example: |
+    print(physics.overlapAllowed() * 1000 .. " mm")
 - name: layersOf
   tip: The masks of the layers a body is on and the layers it bumps into.
   doc: "Bits as physics.layer gives them; a body that never had layers of its own is on 1 and bumps into everything."

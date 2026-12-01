@@ -96,6 +96,10 @@ function physics.layersOf(body) end
 ---@param maxForce? number N·m or N; default 0 = as strong as needed
 function physics.motor(joint, mode, target, maxForce) end
 
+--- What physics.setOverlapAllowed or the game's game.json set; 0.02 when neither did.
+---@return number metres The allowed overlap
+function physics.overlapAllowed() end
+
 --- The centre of any body (a script's, or a level body a contact reported).
 ---@param body BodyId Any body
 ---@return Vec pos World position, metres
@@ -139,6 +143,10 @@ function physics.setColor(body, color) end
 ---@param layers any The layers it is on: a name, a list of names or a mask
 ---@param collidesWith? any The layers it bumps into (left out: the game's table, Game settings > Layers)
 function physics.setLayer(body, layers, collidesWith) end
+
+--- For the whole world, from the next step. 0.001 keeps a pile or a broken wall's rubble within a few millimetres; 0.02 (the engine's own) is cheaper and calmer. The game's default is game.json "physics": {"overlapAllowed": 0.001} (editor: Game settings > Physics).
+---@param metres number From 0 to 0.05
+function physics.setOverlapAllowed(metres) end
 
 --- Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin
 --- become zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a
