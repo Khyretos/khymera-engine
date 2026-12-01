@@ -535,7 +535,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         if (dynamic) {
             if (d.scale != glm::vec3(1.0f)) return kNoBody;
             shape = makeJoltDistanceMap(d.points, d.indices, hullOf(d.points), d.mapCells, d.mapPointSpacing, d.density,
-                                        JoltMapRules{m->settings.mapOnePlane, m->settings.mapGapRule});
+                                        JoltMapRules{m->settings.mapOnePlane, m->settings.mapGapRule, m->settings.mapClothOnFaces});
         } else {
             shape = meshFromDesc(d);
         }

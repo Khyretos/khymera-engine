@@ -168,6 +168,9 @@ public:
         // mapGapRule: before two bodies touch only their nearest point counts.
         bool mapOnePlane = false;
         bool mapGapRule = true;
+        // TRIAL (contact theory, cloth): cloth lies on a DistanceMap body's real faces instead of on its hull, so a
+        // sheet sinks into a bowl and through a ring. Off: as before.
+        bool mapClothOnFaces = false;
         // While Full cloth is being kept from going through cloth, each
         // physics step is cut in this many so the protection runs between
         // the cloth solver's sub-steps (docs/CLOTH.md). 1 = never: cheaper,

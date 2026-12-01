@@ -28,6 +28,7 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollidePointResult.h>
 #include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollideSoftBodyVertexIterator.h>
 #include <Jolt/Physics/Collision/CollisionDispatch.h>
 #include <Jolt/Physics/Collision/PhysicsMaterial.h>
 #include <Jolt/Physics/Collision/RayCast.h>
@@ -216,7 +217,27 @@ public:
     }
     void CollideSoftBodyVertices(JPH::Mat44Arg com, JPH::Vec3Arg scale, const JPH::CollideSoftBodyVertexIterator& vertices, JPH::uint count,
                                  int index) const override {
-        hull->CollideSoftBodyVertices(com, scale, vertices, count, index); // cloth lies on its hull
+        if (!rules.clothOnFaces) {
+            hull->CollideSoftBodyVertices(com, scale, vertices, count, index); // cloth lies on its hull
+            return;
+        }
+        // Cloth on the real faces: every cloth point reads its distance in the map and gets the plane of the
+        // nearest face. A point outside the map's box reads at the nearest spot of the box and adds the way there.
+        const JPH::Mat44 back = com.InversedRotationTranslation();
+        const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
+        for (JPH::CollideSoftBodyVertexIterator v = vertices, end = vertices + count; v != end; ++v) {
+            if (v.GetInvMass() <= 0.0f) continue;
+            const JPH::Vec3 at = v.GetPosition();
+            const glm::vec3 p = toG(back * at), q = glm::clamp(p, lo, hi);
+            float distance = 0.0f;
+            if (!map.sample(q, distance)) continue;
+            const float outside = glm::length(p - q);
+            if (outside > 0.25f) continue; // far from the box: nothing to rest on this step
+            distance += outside;
+            if (!v.UpdatePenetration(-distance)) continue;
+            const JPH::Vec3 normal = com.Multiply3x3(toJ(map.wayOut(q))).NormalizedOr(JPH::Vec3::sAxisY());
+            v.SetCollision(JPH::Plane::sFromPointAndNormal(at - normal * distance, normal), index);
+        }
     }
     void GetTrianglesStart(GetTrianglesContext& context, const JPH::AABox& box, JPH::Vec3Arg position, JPH::QuatArg rotation, JPH::Vec3Arg scale) const override {
         hull->GetTrianglesStart(context, box, position, rotation, scale);

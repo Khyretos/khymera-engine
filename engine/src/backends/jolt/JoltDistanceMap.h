@@ -18,6 +18,7 @@ namespace khy {
 struct JoltMapRules {
     bool onePlane = false;
     bool gapRule = true;
+    bool clothOnFaces = false; // cloth lies on the real faces (the map) instead of on the hull
 };
 
 // The look-ahead of the gap rule ("predict one frame", Kees 2026-11-30). Jolt asks it about every pair just before the
