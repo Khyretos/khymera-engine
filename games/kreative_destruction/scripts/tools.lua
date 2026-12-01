@@ -465,6 +465,9 @@ hook.Add("Think", "tools.input", function(dt)
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
   local cur = byId[S.tool]
+  if shared.carrying and shared.carrying() then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
+    cur = nil
+  end
   if not shared.panelOpen and cur and cur.kind == "magnet" then
     -- the magnet: hold fire and every loose nail within its reach flies into your toolbelt (nails.lua)
     if held("fire") and shared.magnetPull then
@@ -478,7 +481,7 @@ hook.Add("Think", "tools.input", function(dt)
     if input.held("fire") then breakerTick(cur) end
   elseif not shared.panelOpen and cur and cur.kind == "c4" then
     if input.pressed("fire") then stickCharge(cur) elseif input.pressed("aim") then detonate(cur) end
-  elseif not shared.panelOpen then -- a click on the shop is not a swing
+  elseif not shared.panelOpen and cur then -- a click on the shop is not a swing
     local t = byId[S.tool]
     -- The charge starts on the press itself (a tap let go before the next frame is still a tap: the build check at
     -- 30 fps, a 0.06 s click landed at full power with no release).

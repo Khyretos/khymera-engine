@@ -151,6 +151,33 @@ functions:
   source: games/kreative_destruction/src/CarryModule.cpp:186
   returns_vary: true
   stability: experimental
+- name: grip
+  tip: How the piece is held (auto, front, top, under, back) and on which side.
+  doc: |
+    Kees 2026-12-01: "4 grip types, front, top, underhand, back ... and if a player doesn't like the grip they change
+    it". front: the hands on its sides in front of the belly; top: over the head, the arms up; under: the palms under it
+    (with a side, under that arm along the body); back: across the shoulders behind the head. auto is the old way (from
+    under when it is wide or flat). side -1 moves it to the left, 1 to the right (carry.tune gripSide). The hands take it
+    again when it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua picks one from the piece's
+    size as it is picked up and binds X, B, Y, LB and RB to change it.
+  params:
+  - name: kind
+    type: string
+    doc: auto, front, top, under or back; nil only asks
+    optional: true
+  - name: side
+    type: integer
+    doc: -1 left, 0 the middle, 1 right (kept when left out)
+    optional: true
+  returns:
+  - name: kind
+    type: string
+    doc: the grip now
+  - name: side
+    type: integer
+    doc: its side now
+  source: games/kreative_destruction/src/CarryModule.cpp:658
+  stability: experimental
 - name: hands
   tip: Hold the piece in one hand at the side (1) or both arms in front (2); returns which.
   doc: |

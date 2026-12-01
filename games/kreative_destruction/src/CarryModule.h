@@ -36,6 +36,9 @@ public:
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
+    // carry.grip as the player's arms read it: 0 auto, 1 front, 2 top, 3 under, 4 back; side -1 left, 0, 1 right.
+    int grip() const { return m_grip; }
+    int gripSideNow() const { return m_side; }
 
     float ahead = 0.28f;   // m from the body's middle to the piece's near side: by the belly, within the arms' reach (G155; 0.33 left the palms 12-17 cm short)
     float chestUp = 1.12f; // m above the feet: the piece's middle, between the hips and the chest
@@ -49,6 +52,13 @@ public:
     // than 0.28 m) at chestUp had the elbows above it, so the forearms rose through it from the palms under its near
     // edge. Held from under it sits `underUp` m higher (carry.tune), its underside over the elbows.
     float underUp = 0.15f;
+    // The grips (carry.grip, carry.tune): top: its underside gripTopY m up (over a 1.8 m head), gripTopAhead m ahead;
+    // back: its underside gripBackY m up, gripBackBehind m behind; under the arm: its top edge gripArmY m up, gripArmOut m
+    // out from the body's middle, gripArmAhead m ahead; gripSide: m to the side LB / RB moves the other grips.
+    float gripTopY = 1.92f, gripTopAhead = 0.05f;
+    float gripBackY = 1.5f, gripBackBehind = 0.12f;
+    float gripArmY = 1.32f, gripArmOut = 0.2f, gripArmAhead = 0.12f;
+    float gripSide = 0.25f;
     float chestFollow = 1.0f; // 0..1: how much of the chest's bob and sway the piece goes with (1: all, the arms keep still)
     float maxSpeed = 9.0f; // m/s the pull may reach
     float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk
@@ -111,6 +121,12 @@ private:
     bool m_chestSet = false;
     glm::vec3 m_chestMean{0.0f}; // the chest's eased place in the body (right, up, ahead), for its bob
     bool m_along = false; // carry.turn(): its longest side along the facing (end first, to aim a long plank), else across
+    // carry.grip() (Kees 2026-12-01: "4 grip types, front, top, underhand, back ... and if a player doesn't like the grip
+    // they change it"): 0 auto (the old way: from under when it is wide or flat), 1 front (the sides, in front), 2 top
+    // (over the head, the arms up), 3 under (palms under it; with a side: under the arm, along the body), 4 back (across
+    // the shoulders behind the head). m_side: -1 left, 0 middle, 1 right.
+    int m_grip = 0;
+    int m_side = 0;
     float m_logClock = 0.0f; // KHY_CARRY_LOG=1
     bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
     float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)

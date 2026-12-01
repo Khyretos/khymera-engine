@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1101,
-  "documented": 1101,
+  "functions": 1102,
+  "documented": 1102,
   "draft": 0,
   "missing": 0
  },
@@ -5002,16 +5002,16 @@
        "line": 27
       },
       {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 27
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 18
       },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 38
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_pickup.lua",
-       "line": 16
       }
      ]
     },
@@ -6480,7 +6480,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 116
+       "line": 144
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -7108,7 +7108,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 127
+       "line": 159
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -7211,13 +7211,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:542"
+      "games/kreative_destruction/src/CarryModule.cpp:560"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 68
+       "line": 95
       }
      ]
     },
@@ -7232,13 +7232,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:642"
+      "games/kreative_destruction/src/CarryModule.cpp:690"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 307
+       "line": 40
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -7247,6 +7247,55 @@
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 100
+      }
+     ]
+    },
+    {
+     "id": "lua:carry.grip",
+     "name": "grip",
+     "qualified": "carry.grip",
+     "signature": "carry.grip(kind?, side?) -> kind, side",
+     "tip": "How the piece is held (auto, front, top, under, back) and on which side.",
+     "doc": "Kees 2026-12-01: \"4 grip types, front, top, underhand, back ... and if a player doesn't like the grip they change\nit\". front: the hands on its sides in front of the belly; top: over the head, the arms up; under: the palms under it\n(with a side, under that arm along the body); back: across the shoulders behind the head. auto is the old way (from\nunder when it is wide or flat). side -1 moves it to the left, 1 to the right (carry.tune gripSide). The hands take it\nagain when it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua picks one from the piece's\nsize as it is picked up and binds X, B, Y, LB and RB to change it.\n",
+     "params": [
+      {
+       "name": "kind",
+       "type": "string",
+       "doc": "auto, front, top, under or back; nil only asks",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "type": "integer",
+       "doc": "-1 left, 0 the middle, 1 right (kept when left out)",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "kind",
+       "type": "string",
+       "doc": "the grip now"
+      },
+      {
+       "name": "side",
+       "type": "integer",
+       "doc": "its side now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/kreative_destruction/src/CarryModule.cpp:658"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 85
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 35
       }
      ]
     },
@@ -7274,13 +7323,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:631"
+      "games/kreative_destruction/src/CarryModule.cpp:679"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 58
+       "line": 84
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 36
       },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
@@ -7305,13 +7358,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:582"
+      "games/kreative_destruction/src/CarryModule.cpp:600"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 190
+       "line": 222
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -7326,12 +7379,12 @@
        "line": 39
       },
       {
-       "path": "games/kreative_destruction/tests/carry_hands.lua",
-       "line": 30
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 36
       },
       {
-       "path": "games/kreative_destruction/tests/carry_onehand.lua",
-       "line": 60
+       "path": "games/kreative_destruction/tests/carry_hands.lua",
+       "line": 30
       }
      ]
     },
@@ -7363,7 +7416,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:665"
+      "games/kreative_destruction/src/CarryModule.cpp:713"
      ],
      "stability": "experimental",
      "examples": [
@@ -7378,6 +7431,10 @@
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
        "line": 10
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 74
       },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
@@ -7406,7 +7463,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:590"
+      "games/kreative_destruction/src/CarryModule.cpp:608"
      ],
      "stability": "experimental",
      "examples": [
@@ -7444,7 +7501,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:701"
+      "games/kreative_destruction/src/CarryModule.cpp:749"
      ],
      "stability": "experimental",
      "examples": [
@@ -7477,7 +7534,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:723"
+      "games/kreative_destruction/src/CarryModule.cpp:771"
      ],
      "stability": "experimental"
     },
@@ -7504,13 +7561,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:562"
+      "games/kreative_destruction/src/CarryModule.cpp:580"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 57
+       "line": 83
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -7557,10 +7614,18 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:555"
+      "games/kreative_destruction/src/CarryModule.cpp:573"
      ],
      "stability": "experimental",
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 363
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 31
+      },
       {
        "path": "games/kreative_destruction/tests/carry_pickup.lua",
        "line": 21
@@ -7595,7 +7660,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:684"
+      "games/kreative_destruction/src/CarryModule.cpp:732"
      ],
      "stability": "experimental",
      "examples": [
@@ -7630,13 +7695,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:648"
+      "games/kreative_destruction/src/CarryModule.cpp:696"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 27
+       "line": 386
       }
      ]
     },
@@ -7664,13 +7729,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:596"
+      "games/kreative_destruction/src/CarryModule.cpp:614"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 32
+       "line": 45
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -7702,13 +7767,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:618"
+      "games/kreative_destruction/src/CarryModule.cpp:644"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 28
+       "line": 41
       },
       {
        "path": "games/kreative_destruction/tests/carry_throw.lua",
@@ -15023,6 +15088,10 @@
       {
        "path": "docs/cookbook/recipes/effects.lua",
        "line": 15
+      },
+      {
+       "path": "games/kreative_destruction/scripts/tools.lua",
+       "line": 157
       }
      ]
     },
@@ -16483,7 +16552,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 309
+       "line": 355
       }
      ]
     },
@@ -16607,7 +16676,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 162
+       "line": 206
       },
       {
        "path": "games/kreative_destruction/tests/impact_feel.lua",
@@ -20743,6 +20812,10 @@
        "line": 237
       },
       {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 441
+      },
+      {
        "path": "games/kreative_destruction/scripts/look.lua",
        "line": 118
       }
@@ -21333,6 +21406,12 @@
      "errors": [
       "there is no model",
       "a number from 0 to 1"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 442
+      }
      ]
     },
     {
@@ -21933,6 +22012,10 @@
        "line": 874
       },
       {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 440
+      },
+      {
        "path": "games/kreative_destruction/scripts/look.lua",
        "line": 119
       },
@@ -22016,6 +22099,10 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 914
+      },
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 431
       }
      ]
     },
@@ -28489,7 +28576,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 383
+       "line": 429
       }
      ]
     },
@@ -28913,6 +29000,10 @@
      ],
      "stability": "experimental",
      "examples": [
+      {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 48
+      },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 88
@@ -29844,7 +29935,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 56
+       "line": 82
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -29880,7 +29971,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 300
+       "line": 466
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -29976,7 +30067,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 49
+       "line": 62
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -29987,12 +30078,12 @@
        "line": 32
       },
       {
-       "path": "games/kreative_destruction/tests/carry_hands.lua",
-       "line": 23
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 30
       },
       {
-       "path": "games/kreative_destruction/tests/carry_onehand.lua",
-       "line": 54
+       "path": "games/kreative_destruction/tests/carry_hands.lua",
+       "line": 23
       }
      ]
     },
@@ -30024,7 +30115,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 49
+       "line": 62
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -30085,7 +30176,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 280
+       "line": 326
       }
      ]
     },
@@ -30149,7 +30240,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 271
+       "line": 317
       }
      ]
     },
@@ -30209,7 +30300,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 411
+       "line": 457
       }
      ]
     },
@@ -41424,7 +41515,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 349
+       "line": 395
       }
      ]
     },

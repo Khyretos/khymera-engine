@@ -76,7 +76,17 @@ B.carry = {
   -- up: how far up the throw goes for each metre forward. assist: m round the skip a throw is steered in (0 = off);
   -- overRim: m over its rim.
   throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 250, perStrength = 25, range = 5, superRange = 25,
-            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5 }, -- assist off (Kees 11:49: getting them in is the skill)
+            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5, -- assist off (Kees 11:49: getting them in is the skill)
+            -- Kees 2026-12-01 ("straighter the longer you hold"): aimed with Aim, the way up goes from `up` at a tap to
+            -- upFull at a full charge, the camera's pitch added
+            upFull = 0.35 },
+  -- Place (Aim, then X to switch to place): no further than reach m from the body (a green box shows where)
+  place = { reach = 2.2 },
+  -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
+  dunk = { from = 2.5, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
+  -- The grip a piece starts in (carry.lua shared.carryGripFor; change it with X / B / Y / LB / RB): a long piece (armLong
+  -- m and up, at most armKg and armWide across) under the right arm; wide (wide m) or flat (flatWide m, thin) palms under it
+  gripPick = { armLong = 1.4, armKg = 25, armWide = 0.35, wide = 0.6, flatWide = 0.3 },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3

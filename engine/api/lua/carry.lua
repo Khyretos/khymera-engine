@@ -16,6 +16,18 @@ function carry.aim(from, dir, max) end
 --- The held piece stays dynamic and falls. Does nothing when nothing is held.
 function carry.drop() end
 
+--- Kees 2026-12-01: "4 grip types, front, top, underhand, back ... and if a player doesn't like the grip they change
+--- it". front: the hands on its sides in front of the belly; top: over the head, the arms up; under: the palms under it
+--- (with a side, under that arm along the body); back: across the shoulders behind the head. auto is the old way (from
+--- under when it is wide or flat). side -1 moves it to the left, 1 to the right (carry.tune gripSide). The hands take it
+--- again when it changes. Resets to auto, side 0 when nothing is carried. KD's carry.lua picks one from the piece's
+--- size as it is picked up and binds X, B, Y, LB and RB to change it.
+---@param kind? string auto, front, top, under or back; nil only asks
+---@param side? integer -1 left, 0 the middle, 1 right (kept when left out)
+---@return string kind the grip now
+---@return integer side its side now
+function carry.grip(kind, side) end
+
 --- Kees 2026-11-30: "one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier
 --- pieces". In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase's
 --- handle; the left arm swings free. KD's carry.lua chooses as it picks a piece up (B.carry.grab). The hands take it
