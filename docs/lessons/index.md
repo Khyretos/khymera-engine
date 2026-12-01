@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (69)
+### animation (70)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -188,6 +188,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Two treads a step only where two treads are a stride, not a lunge](animation/two-treads-a-step-only-where-two-treads-are-a-stride.md) | fix | 241 | PC stairs proof (Kees's PC, 2026-11-30): running up the stairs still squatted badly, hips down to 0.03 of standing, sitting with one leg stuck forward (13.6 s, 33.9 s, 43.6 s). Cloud: 369 squat frames, most in the run and walk up. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | fix | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |
+| [A carried piece has four grips, and a wide plank rests on the forearms](animation/a-carried-piece-has-four-grips.md) | technique | 158 | Kees: a wide plank clipped the forearms (54-63 mm in): it was held at the fingertips like a plate. People carry things in different ways: on level palms and forearms, overhead with the arms up, under the arm, on the back. The body should try them and keep the one that clips least, and a button changes the grip. |
 | [A clip's blend shape weights play with the clip](animation/clips-carry-blend-shape-weights.md) | technique | F25 | glTF animations with weights channels were skipped, so a face animated with shape keys stayed still. |
 | [Locking planted feet in mocap, and a dead zone in IK](animation/foot-locking-and-ik-dead-zones.md) | technique | 121 | Captured feet slid while carrying the weight; after the lock they still slid 3.4 mm. |
 | [Limp bodies keep muscle tone: soft knees and elbows, curled fingers](animation/limp-bodies-keep-muscle-tone.md) | technique | 196 | A fallen ragdoll no longer lies like a plank or a rag: every joint keeps 7% of its muscle, springing toward its rest, knees 12 and elbows 15 degrees bent, fingers curled 0.35. |

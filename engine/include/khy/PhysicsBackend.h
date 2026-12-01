@@ -195,6 +195,8 @@ public:
     virtual void removeCharacter([[maybe_unused]] CharacterId id) {}
     // RigidWorld::setCharacterInput: what it does is written there (khy/RigidWorld.h).
     virtual void setCharacterInput([[maybe_unused]] CharacterId id, [[maybe_unused]] const CharacterInput& input) {}
+    // RigidWorld::setCharacterIgnore: what it does is written there (khy/RigidWorld.h).
+    virtual void setCharacterIgnore([[maybe_unused]] CharacterId id, [[maybe_unused]] BodyId body) {}
     // RigidWorld::characterPosition: what it does is written there (khy/RigidWorld.h).
     virtual glm::vec3 characterPosition([[maybe_unused]] CharacterId id) const { return {}; }
     // RigidWorld::characterDrawPosition: what it does is written there (khy/RigidWorld.h).
@@ -448,6 +450,7 @@ inline auto RigidWorld::jointCount() const -> size_t { return m->jointCount(); }
 inline auto RigidWorld::addCharacter(const CharacterDesc& desc) -> CharacterId { return m->addCharacter(desc); }
 inline auto RigidWorld::removeCharacter(CharacterId id) -> void { return m->removeCharacter(id); }
 inline auto RigidWorld::setCharacterInput(CharacterId id, const CharacterInput& input) -> void { return m->setCharacterInput(id, input); }
+inline auto RigidWorld::setCharacterIgnore(CharacterId id, BodyId body) -> void { return m->setCharacterIgnore(id, body); }
 inline auto RigidWorld::characterPosition(CharacterId id) const -> glm::vec3 { return m->characterPosition(id); }
 inline auto RigidWorld::characterDrawPosition(CharacterId id, float alpha) const -> glm::vec3 { return m->characterDrawPosition(id, alpha); }
 inline auto RigidWorld::characterVelocity(CharacterId id) const -> glm::vec3 { return m->characterVelocity(id); }
