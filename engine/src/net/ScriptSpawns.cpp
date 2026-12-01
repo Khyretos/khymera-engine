@@ -91,6 +91,10 @@ template <typename Stream> void serialize(Stream& s, RigidBoxSpawn& b) {
     rawFloat(s, b.armSeconds);
     rawFloat(s, b.strength);
     s.bits(b.seed, 32);
+    rawFloat(s, b.rotation.w);
+    rawFloat(s, b.rotation.x);
+    rawFloat(s, b.rotation.y);
+    rawFloat(s, b.rotation.z);
 }
 template <typename Stream> void serialize(Stream& s, BallSpawn& b) {
     rawFloat(s, b.radius);
@@ -174,6 +178,9 @@ std::optional<RigidBoxSpawn> decodeRigidBox(const std::vector<uint8_t>& data) {
     if (!b || !sane(b->size, 0.02f, 20.0f) || !sane(b->position, -kWorld, kWorld) || !sane(b->velocity, -1000.0f, 1000.0f) || b->look > 4 ||
         b->pattern > 4 || b->chunk < 0.05f || b->chunk > 20.0f || b->armSeconds < 0.0f || b->armSeconds > 600.0f || !(b->strength >= 1.0f))
         return std::nullopt;
+    const float len = glm::length(b->rotation); // a unit quaternion; one far from it was damaged on the way
+    if (!(len > 0.9f && len < 1.1f)) return std::nullopt;
+    b->rotation = b->rotation / len;
     return b;
 }
 

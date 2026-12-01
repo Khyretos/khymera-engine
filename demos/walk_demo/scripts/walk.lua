@@ -311,7 +311,9 @@ place(P.tent, Vec(5, terrain.height(5, 17) or 0, 17), -30, 1)
 place(P.stoneLantern, Vec(-2.5, 0, -102), 0, 1)
 -- Rocks, cacti and plants on the sand (they sway in the wind), clear of the path.
 local path = { { pos = Vec(0, 0, 8), radius = 3 }, { pos = Vec(0, 0, -2), radius = 3 }, { pos = Vec(0, 0, -38), radius = 28 },
-               { pos = Vec(0, 0, -84), radius = 26 }, { pos = Vec(5, 0, 17), radius = 4 } }
+               { pos = Vec(0, 0, -84), radius = 26 }, { pos = Vec(5, 0, 17), radius = 4 },
+               -- the everyday steps and the run-up proof's shot from their left (a rock there hid the body: PC film 2026-12-01)
+               { pos = Vec(NORMAL_X - 2.5, 0, -12), radius = 6.5 } }
 local function scatterAll(list, rule)
   for i, id in ipairs(list) do
     local r = { model = id, density = rule.density / #list, seed = rule.seed * 10 + i, clear = path, maxSlope = rule.maxSlope or 25,

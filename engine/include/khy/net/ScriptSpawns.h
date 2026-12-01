@@ -79,6 +79,7 @@ struct RigidBoxSpawn {
     float armSeconds = 3.0f;
     float strength = 400.0f;
     uint32_t seed = 1;
+    glm::quat rotation{ 1.0f, 0.0f, 0.0f, 0.0f }; // turned furniture (KD's rooms.fit)
 };
 
 // A ball a server script spawns.

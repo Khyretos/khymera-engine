@@ -21,6 +21,7 @@
     "DebugDraw",
     "Player",
     "DebugControl",
+    "DebugDraw",
     "Stats"
   ],
   "requirements": {
