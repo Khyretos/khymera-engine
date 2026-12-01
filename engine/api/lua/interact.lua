@@ -26,6 +26,9 @@ function interact.add(thing) end
 ---@return table anims The animations
 function interact.anims(inst) end
 
+---
+function interact.between() end
+
 --- Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
 ---@return integer id The thing, or nil
 ---@return string action The chosen action's id
