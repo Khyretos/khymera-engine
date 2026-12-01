@@ -127,7 +127,8 @@ function player.holdAdjust(m) end
 function player.holster(holster) end
 
 --- For scripted tours and tests.
-function player.jump() end
+---@param options? table {hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise
+function player.jump(options) end
 
 --- A gesture of the body; see player.gestures.
 ---@param pos? Vec World point; nil stops

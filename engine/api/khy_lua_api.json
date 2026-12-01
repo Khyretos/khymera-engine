@@ -29861,10 +29861,17 @@
      "id": "lua:player.jump",
      "name": "jump",
      "qualified": "player.jump",
-     "signature": "player.jump()",
+     "signature": "player.jump(options?)",
      "tip": "Jumps, vaults or climbs, whatever the way ahead offers, as the jump button does.",
      "doc": "For scripted tours and tests.\n",
-     "params": [],
+     "params": [
+      {
+       "name": "options",
+       "type": "table",
+       "doc": "{hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise",
+       "optional": true
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
