@@ -985,8 +985,12 @@ TEST(RigidWorld, ACharacterStandingStillLeavesSleepingBodiesAsleep) {
         barrel.motion = khy::RigidWorld::Motion::Dynamic;
         barrel.halfExtents = glm::vec3(0.2f, 0.3f, 0.2f);
         barrel.mass = 27.0f;
-        barrel.position = glm::vec3(0.48f, 0.5f, 0.0f); // 2 cm inside his 0.3 m capsule: he overlaps it a little
+        barrel.position = glm::vec3(0.45f, 0.5f, 0.0f); // 5 cm inside his 0.3 m capsule: he leans on it
         const auto barrelId = w.add(barrel);
+        khy::RigidWorld::BodyDesc post = g; // a fixed post behind the barrel: it is wedged between him and the post
+        post.halfExtents = glm::vec3(0.1f, 0.5f, 0.5f);
+        post.position = glm::vec3(0.45f + 0.2f + 0.1f, 0.7f, 0.0f);
+        w.add(post);
         khy::RigidWorld::CharacterDesc cd;
         cd.radius = 0.3f;
         cd.height = 1.8f;
