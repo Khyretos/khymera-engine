@@ -256,6 +256,7 @@ end
 -- wrist only ~0.40 m in front of the body, so the body steps in until the wall is WALL_STAND from its middle
 -- (the palm then lands on it); a wall farther than WALL_SEEN is out of the slap's way.
 local WALL_STAND, WALL_SEEN = 0.42, 1.05
+local FINGERTIP = 0.19 -- m: wrist to fingertips, the hand open (UAL mannequin)
 
 -- The face the slap goes for: the nearest person or rival in front, else nil.
 local function faceInFront(person, dir, reach)
@@ -383,7 +384,9 @@ local function aimSweep(person, sw)
     local from = Vec(base.x, sh.y + 0.18, base.z)
     local hit = physics.raycast(from, f, WALL_SEEN)
     if hit and hit.normal and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then
-      local wrist = hit.pos + hit.normal * 0.09 -- a palm's length and a little off the wall: the palm on it, not in it (PC: taps went 5 cm in)
+      -- the fingertips on the wall, not the wrist: the hand is ~0.19 m wrist to fingertip (PC 2026-12-01: aiming the
+      -- wrist 0.09 m off, the fingers went 6-13 cm into the wall)
+      local wrist = hit.pos + hit.normal * FINGERTIP
       local off = wrist - sh
       sw.hitDeg = math.max(-32, math.min(5, math.deg(math.atan(off:dot(r), off:dot(f)))))
       sw.hitUp = math.max(-0.08, math.min(0.24, off.y))
@@ -443,6 +446,14 @@ local function swingStep(person, st, dt)
     end
   end
   local at = arcPoint(sh, f, r, deg, rad, up)
+  -- stepping in to a wall: let go of the steer each frame it is close enough, whatever the swing's phase
+  -- (PC 2026-12-01: a charged slap past its sweep kept sprinting, 0.3 m into the wall)
+  if sw.lunging and sw.wallHit then
+    local base = person.pos()
+    local n = Vec(sw.wallHit.normal.x, 0, sw.wallHit.normal.z)
+    local gap = n:length() > 0.1 and (base - sw.wallHit.pos):dot(n:normalized()) or 0
+    if gap <= WALL_STAND + 0.1 then sw.lunging = false; lunge(person, false) end
+  end
   if sw.wallAim and sw.t >= sw.pull then at = sw.wallAim end -- going for a wall: the hand straight out to it
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
   if sw.aimed and shared.cb.touch then
@@ -483,7 +494,7 @@ local function swingStep(person, st, dt)
       if c or wall or missed then
         sw.hit, sw.contact = true, c
         if wall then
-          sw.wallStop = wall.pos + wall.normal * 0.09 -- the hand (wrist) rests with the palm on the wall
+          sw.wallStop = wall.pos + wall.normal * FINGERTIP -- the hand rests with the fingertips on the wall
           sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) -- and stays there a moment, seen
         end
         if sw.lunging then sw.lunging = false; lunge(person, false) end
