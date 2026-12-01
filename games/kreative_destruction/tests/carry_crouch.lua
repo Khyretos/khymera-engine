@@ -1,0 +1,35 @@
+-- carry_crouch.lua (test): a board held overhead comes down with the body when it crouches (BUILD 2026-12-01: crouched,
+-- the board floated at standing height above the hands). Board picked up, both arms, top grip; standing 60 frames,
+-- crouched 90, standing again. TEST lines: the board's middle height and how far the hands are in or off it.
+local f, body = 0, nil
+local function report(what)
+  local p = carry.held()
+  local c = player.handsInPiece()
+  print(("TEST %s: board middle %.2f m up, hands in it %.1f mm (%s), posture crouch %s"):format(what, p and p.pos.y or -1,
+    c and c.worst or -1, c and c.part or "-", tostring(player.crouch())))
+end
+hook.Add("Think", "zz_carry_crouch", function()
+  f = f + 1
+  if f == 10 and shared.look then shared.look.setHour(13) end
+  if f == 20 then
+    player.teleport(Vec(0, 0, 10), Vec(0, 0, -1))
+    local s = breakable.structure { pos = Vec(0, 0, 9.4), ground = false, parts = {
+      { pos = Vec(0, 0.03, 0), size = Vec(1.0, 0.04, 0.3), material = "wood", chunk = 1.0, grain = "x" } } }
+    body = (breakable.release(s, 1, Vec(0, 0, 0)) or {})[1]
+  end
+  if f == 40 and body then player.stow(true); carry.pickUp(body) end
+  if f == 100 then carry.hands(2); carry.grip("top", 0) end
+  if f == 160 then player.handsInPiece(true) end
+  if f == 199 then report("standing") end
+  if f == 200 then player.crouch(true) end
+  if f == 250 then player.handsInPiece(true) end
+  if f == 289 then report("crouched") end
+  if f == 290 then player.crouch(false) end
+  if f == 340 then player.handsInPiece(true) end
+  if f == 379 then report("standing again") end
+  if khy.option("sidecam") and f > 20 then
+    local me, fw = player.position(), player.facing()
+    local right = Vec(-fw.z, 0, fw.x)
+    camera.hold(me + right * 2.4 + fw * 0.6 + Vec(0, 1.4, 0), me + Vec(0, 1.3, 0), { blend = 0 })
+  end
+end)

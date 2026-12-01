@@ -1153,7 +1153,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         // each change of its held state counts as one press.
         if (const bool c = in.held("crouch"); c != m_crouchHeld) {
             m_crouchHeld = c;
-            m_crouchToggle = !m_crouchToggle;
+            if (!m_crouchKeyBlocked) m_crouchToggle = !m_crouchToggle;
         }
         updatePosture(li, dt);
     }

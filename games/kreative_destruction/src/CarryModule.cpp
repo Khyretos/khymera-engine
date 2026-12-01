@@ -249,6 +249,8 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_side = 0;
         m_autoGrip = 0;
         m_gripChosen = false;
+        if (player) player->crouchKeyBlocked(false);
+        m_chestStandSet = false;
         if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody); // dropped: it bumps the capsule again
         m_chestSet = false;
         m_pin = 0.0f;
@@ -384,8 +386,17 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // The piece goes up and down and to and fro with the chest (Kees 2026-11-30 11:47, "the arms are still flailing"):
     // held still against the feet, the run's 18 cm bob of the shoulders folded and straightened the arms every step.
     // The chest's way off its own mean (eased over chestMeanTime) moves the piece with it.
+    player->crouchKeyBlocked(m_hands == 2); // pad B is the front grip while both arms carry (PlayerModule)
     if (const std::optional<glm::vec3> chest = player->bonePosition("spine_03")) {
         const glm::vec3 rel = *chest - player->position();
+        // Crouched (under something low), the piece comes down with the chest by as much as it dropped since standing: the
+        // places above are for a standing body (BUILD 2026-12-01: crouched, a board overhead floated at standing height).
+        if (player->posture() == 0) {
+            m_chestStand = m_chestStandSet ? m_chestStand + (rel.y - m_chestStand) * std::min(1.0f, ctx.dt / 0.3f) : rel.y;
+            m_chestStandSet = true;
+        } else if (m_chestStandSet) {
+            midAt.y -= std::max(0.0f, m_chestStand - rel.y);
+        }
         const glm::vec3 inBody(glm::dot(rel, right), rel.y, glm::dot(rel, f));
         if (!m_chestSet) m_chestMean = inBody;
         m_chestSet = true;

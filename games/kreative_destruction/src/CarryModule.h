@@ -122,6 +122,8 @@ private:
     glm::vec3 m_chestMean{0.0f}; // the chest's eased place in the body (right, up, ahead), for its bob
     int m_autoGrip = 0;     // on auto (m_grip 0): the grip the body chose at the pick-up (1 front .. 4 back; 0 not yet)
     bool m_gripChosen = false;
+    float m_chestStand = 0.0f; // the chest (spine_03) over the feet standing, eased: a crouch lowers the piece by its drop
+    bool m_chestStandSet = false;
     bool m_along = false; // carry.turn(): its longest side along the facing (end first, to aim a long plank), else across
     // carry.grip() (Kees 2026-12-01: "4 grip types, front, top, underhand, back ... and if a player doesn't like the grip
     // they change it"): 0 auto (the old way: from under when it is wide or flat), 1 front (the sides, in front), 2 top

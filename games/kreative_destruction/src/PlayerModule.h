@@ -84,6 +84,9 @@ public:
     khy::Locomotion* locomotion() { return m_loco.get(); }
     const khy::Locomotion* locomotion() const { return m_loco.get(); }
     void setCrouch(bool on) { m_crouchToggle = on; }
+    // KD carrying in both arms (CarryModule): the crouch button (pad B) is a grip then, so it neither crouches nor stands
+    // (Kees's carry pad: B = the front grip). A low ceiling still crouches the body (updatePosture).
+    void crouchKeyBlocked(bool on) { m_crouchKeyBlocked = on; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.
     bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f,
@@ -223,6 +226,7 @@ private:
     void updatePosture(khy::Locomotion::Input& li, float dt);
     int m_posture = 0;
     bool m_crouchToggle = false;
+    bool m_crouchKeyBlocked = false; // crouchKeyBlocked
     bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
     float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f, m_headShare = 3.0f; // m_headShare: the duck, m the head bone may be over the floor (G120)
     float m_mouseSensitivity = 0.12f; // degrees per pixel
