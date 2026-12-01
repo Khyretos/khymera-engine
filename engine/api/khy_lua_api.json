@@ -26770,7 +26770,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1215"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1218"
      ],
      "stability": "stable"
     },
@@ -26802,7 +26802,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1205"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1208"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -26877,7 +26877,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1198"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1201"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -27233,7 +27233,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1189"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1192"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
