@@ -2691,7 +2691,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     fwd = glm::normalize(fwd);
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const glm::vec3 right = glm::cross(fwd, up);
-    constexpr float kSideMax = 0.30f;  // m: wider than this either side of the middle, the hands go under
+    constexpr float kSideMax = 0.42f;  // m: a box wider than this either side of the middle is held from under
     constexpr float kUnderApart = 0.21f; // m either side of the middle, held from under
     constexpr float kGrip = 0.09f;     // m in from the near end along the facing (further out the arms fall short: palms 12-17 cm off)
     // Kees 2026-11-29 ("the left hand has taken a completely different rotation, while it should have detected the
@@ -2728,7 +2728,11 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     // edges, the forearms cross the top). A flat piece (thinner than it is wide) wider than kFlatSide either side is
     // held from under; a box (as tall as wide) keeps its sides.
     constexpr float kFlatSide = 0.14f;
-    const bool under = m_carryHands == 2 && (hA > kSideMax || (hA > kFlatSide && hU < 0.6f * hA));
+    // A box (as tall as it is wide) is held by its sides up to kSideMax, the arms spread round it as a person carries a
+    // moving box (PC check 2026-12-01: with kSideMax 0.30 Chaos Buddies' 0.7 m crate was held from under, both hands on
+    // its near face); only a wider one goes under.
+    const bool flat = hU < 0.6f * hA;
+    const bool under = m_carryHands == 2 && (flat ? hA > kFlatSide : hA > kSideMax);
     const int faceK = !under ? acrossK : upK;
     for (int i = m_carryHands == 1 ? 1 : 0; i < 2; ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);
