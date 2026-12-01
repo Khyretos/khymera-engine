@@ -20,6 +20,7 @@
     "Scripts",
     "Player",
     "DebugControl",
+    "DebugDraw",
     "Stats"
   ],
   "requirements": {

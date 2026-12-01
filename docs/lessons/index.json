@@ -4127,13 +4127,14 @@
     "demos/walk_demo/scripts/walk.lua",
     "tools/anim_weight/stairs_proof.sh",
     "games/template/animation/PlayerModule.cpp",
-    "games/template/animation/PlayerBody.cpp"
+    "games/template/animation/PlayerBody.cpp",
+    "engine/src/animation/procedural/StairGait.cpp"
    ],
    "related": [
     "process/one-player-module-for-every-game"
    ],
    "path": "animation/the-run-up-proof-runs-two-flights.md",
-   "words": 75
+   "words": 310
   },
   {
    "id": "animation/two-treads-a-step-only-where-two-treads-are-a-stride",

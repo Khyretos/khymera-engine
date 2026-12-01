@@ -507,11 +507,25 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         if (m_jog) stairs = false;
         if (turned) m_jogDir = m_dir; // (kept between turns: the way to turn about from)
     }
-    const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;
+    // Two floors: heights apart by more than `above`, with a step between them, not a slope. On sloped sand every long step
+    // lands a few cm under the other foot, and the gait, kept "on two floors", stayed on for the whole walk away from the
+    // stairs: walking off sideways from the foot of the stone stairs, its 0.8 m steps on the slope left the hips 0.44 m down
+    // (0.23 of standing), the run-up proof 2026-12-01. The ground halfway between tells them apart: on a slope it is about
+    // halfway up, on stairs it is one of the two floors. (A slope allowance by distance instead cost the motion suite's
+    // step up from standing a both-feet-up frame: there a tread and the floor are 0.6 m apart.)
+    const auto twoFloors = [&](const glm::vec3& a, float ya, const glm::vec3& b, float yb, float above) {
+        const float diff = std::abs(ya - yb);
+        if (diff <= above) return false;
+        bool ok = false;
+        const float mid = floorUnder(0.5f * (a + b) + glm::vec3(0.0f, 0.5f * diff, 0.0f), m_dir, ground, &ok);
+        return !ok || std::abs(mid - 0.5f * (ya + yb)) > 0.25f * diff;
+    };
+    const bool feetApart = m_active && twoFloors(m_foot[0].at, m_foot[0].floor, m_foot[1].at, m_foot[1].floor, 0.5f * m_s.riserMin);
     // Kept while the feet are on two floors, or the foot in the air goes from one floor to another.
     const int air = swinging();
-    const bool keep = m_active && (feetApart || (air >= 0 && (std::abs(m_foot[air].to.y - (m_foot[air].from.y - m_foot[air].liftHeel)) > m_s.riserMin ||
-                                                              std::abs(m_foot[air].floor - m_foot[1 - air].floor) > 0.5f * m_s.riserMin)));
+    const bool keep = m_active && (feetApart || (air >= 0 && (twoFloors(m_foot[air].to, m_foot[air].to.y - m_s.ankleHeight, m_foot[air].from,
+                                                                        m_foot[air].from.y - m_foot[air].liftHeel - m_s.ankleHeight, m_s.riserMin) ||
+                                                              twoFloors(m_foot[air].to, m_foot[air].floor, m_foot[1 - air].at, m_foot[1 - air].floor, 0.5f * m_s.riserMin))));
 
     // Standing still for a moment with both feet on one floor: no stair gait (a lip or a flight's foot is no reason to
     // keep the hips lowered). Walking on starts it again.

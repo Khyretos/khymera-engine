@@ -1786,7 +1786,13 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
             m_drawnY += (target - m_drawnY) * (1.0f - std::exp(-kStepFollow * dt));
             m_drawnYVel = 0.0f;
         }
-        m_drawnY = std::clamp(m_drawnY, feet.y - kStepLag, feet.y + kStepLag);
+        // Sprinting up a flight the clip's legs run it (StairGait's jog), and they land two treads up while the capsule rides
+        // the edges: the body drawn on the stair spring hung 0.26-0.3 m under the capsule (the spring lags a 2 m/s climb by
+        // kStepLag), the landing foot 0.58 m over the drawn feet: hips at 0.27 of standing, a toe 195 mm in a step (the run-up
+        // proof's everyday steps, PC 2026-12-01). Then the body is kept within kJogLag of the capsule.
+        constexpr float kJogLag = 0.1f; // m
+        const bool clipJogUp = m_ik.onStairs() && m_ik.stairGait().weight() < 0.5f && !m_ik.stairGait().goingDown() && loco.groundSpeed() > 2.0f;
+        m_drawnY = std::clamp(m_drawnY, feet.y - (clipJogUp ? kJogLag : kStepLag), feet.y + kStepLag);
         drawnFeet.y = m_drawnY;
     } else {
         m_drawnY = feet.y;
