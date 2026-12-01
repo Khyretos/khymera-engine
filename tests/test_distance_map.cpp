@@ -564,7 +564,7 @@ struct SheetRun {
 // kind 0: cloth on the hull (as before), 1: on the real faces, 2: the same model as a static mesh.
 SheetRun sheetOver(const TriMesh& model, const khy::DistanceMap& truth, float top, int kind, int grid, khy::ClothProtection protection, int steps = 480) {
     khy::RigidWorld::Settings s = quiet();
-    s.mapClothOnFaces = kind == 1;
+    s.mapClothOnFaces = kind != 0;
     khy::RigidWorld w(s);
     khy::RigidWorld::BodyDesc g;
     g.shape = khy::RigidWorld::Shape::Box;

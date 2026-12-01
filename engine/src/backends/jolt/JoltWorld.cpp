@@ -410,16 +410,11 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.SetSimShapeFilter(&m->mapLookAhead);
     setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
     {
-        // TRIAL: how many rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); for a
-        // trial without a rebuild KHY_SOLVER_ROUNDS="speed,push" (say "10,6") overrides both.
+        // The rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); to try values without
+        // a rebuild KHY_SOLVER_ROUNDS="speed,push" (say "10,6") overrides both.
         int speed = settings.solverSpeedRounds, push = settings.solverPushRounds;
         if (const char* asked = std::getenv("KHY_SOLVER_ROUNDS")) std::sscanf(asked, "%d,%d", &speed, &push);
-        if (speed > 0 || push > 0) {
-            JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
-            if (speed > 0) ps.mNumVelocitySteps = JPH::uint(std::clamp(speed, 2, 64));
-            if (push > 0) ps.mNumPositionSteps = JPH::uint(std::clamp(push, 1, 32));
-            m->system.SetPhysicsSettings(ps);
-        }
+        setSolverRounds(speed, push);
     }
     if (settings.contactMemory != RigidWorld::Settings{}.contactMemory) {
         // The remembered touch: Jolt keeps a pair's contact while the two have moved less than this against each other.
@@ -671,6 +666,15 @@ void JoltWorld::setOverlapAllowed(float metres) {
     m->settings.overlapAllowed = ps.mPenetrationSlop;
 }
 float JoltWorld::overlapAllowed() const { return m->system.GetPhysicsSettings().mPenetrationSlop; }
+void JoltWorld::setSolverRounds(int speed, int push) {
+    if (speed <= 0 && push <= 0) return;
+    JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+    if (speed > 0) ps.mNumVelocitySteps = JPH::uint(std::clamp(speed, 2, 64));
+    if (push > 0) ps.mNumPositionSteps = JPH::uint(std::clamp(push, 1, 32));
+    m->system.SetPhysicsSettings(ps);
+}
+int JoltWorld::solverSpeedRounds() const { return int(m->system.GetPhysicsSettings().mNumVelocitySteps); }
+int JoltWorld::solverPushRounds() const { return int(m->system.GetPhysicsSettings().mNumPositionSteps); }
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
 size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
 

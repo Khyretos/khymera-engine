@@ -1285,6 +1285,37 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Allowed overlap saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            // The solver's rounds a step.
+            int speedRounds = rb->world().solverSpeedRounds(), pushRounds = rb->world().solverPushRounds();
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Solver rounds");
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 5.0f);
+            bool roundsEdited = gui::dragInt("##solverSpeedRounds", &speedRounds, 0.1f, 2, 64, "speed %d");
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 5.0f);
+            roundsEdited = gui::dragInt("##solverPushRounds", &pushRounds, 0.1f, 1, 32, "push %d") || roundsEdited;
+            ui::explain("Solver rounds",
+                        "How many rounds physics takes each step: speed rounds settle who pushes whom, push rounds move things that sit in each "
+                        "other apart. 10 and 2 are the engine's own. 6 push rounds free pieces jammed deep into each other in a heavy wreck or "
+                        "pile at next to no cost; more speed rounds make tall stacks stiffer and cost more.");
+            gui::sameLine();
+            const bool usual = ui::button(tb::ArrowsMinimize, "10, 2", "The engine's own.");
+            gui::sameLine();
+            const bool wreck = ui::button(tb::ArrowsMaximize, "10, 6", "For wrecks and piles: jammed pieces come apart.");
+            if (usual) speedRounds = 10, pushRounds = 2;
+            if (wreck) speedRounds = 10, pushRounds = 6;
+            if (roundsEdited || usual || wreck) {
+                speedRounds = std::clamp(speedRounds, 2, 64), pushRounds = std::clamp(pushRounds, 1, 32);
+                rb->world().setSolverRounds(speedRounds, pushRounds);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["solverSpeedRounds"] = speedRounds;
+                    j["physics"]["solverPushRounds"] = pushRounds;
+                });
+                m_status = ok ? "Solver rounds saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
             ui::endSection();
         }
     }

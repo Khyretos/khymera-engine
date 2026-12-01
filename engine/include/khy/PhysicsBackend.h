@@ -85,6 +85,10 @@ public:
     virtual void setOverlapAllowed(float metres) = 0;
     // RigidWorld::overlapAllowed: what it does is written there (khy/RigidWorld.h).
     virtual float overlapAllowed() const = 0;
+    // RigidWorld::setSolverRounds, solverSpeedRounds, solverPushRounds: what they do is written there (khy/RigidWorld.h).
+    virtual void setSolverRounds(int speed, int push) = 0;
+    virtual int solverSpeedRounds() const = 0;
+    virtual int solverPushRounds() const = 0;
     // RigidWorld::sharedShapeCount: what it does is written there (khy/RigidWorld.h).
     virtual size_t sharedShapeCount() const = 0;
     // RigidWorld::partHullCount: what it does is written there (khy/RigidWorld.h).
@@ -397,6 +401,9 @@ inline auto RigidWorld::remove(std::span<const BodyId> bodies) -> void { return 
 inline auto RigidWorld::bodyCount() const -> size_t { return m->bodyCount(); }
 inline auto RigidWorld::setOverlapAllowed(float metres) -> void { m->setOverlapAllowed(metres); }
 inline auto RigidWorld::overlapAllowed() const -> float { return m->overlapAllowed(); }
+inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { m->setSolverRounds(speed, push); }
+inline auto RigidWorld::solverSpeedRounds() const -> int { return m->solverSpeedRounds(); }
+inline auto RigidWorld::solverPushRounds() const -> int { return m->solverPushRounds(); }
 inline auto RigidWorld::sharedShapeCount() const -> size_t { return m->sharedShapeCount(); }
 inline auto RigidWorld::partHullCount() const -> size_t { return m->partHullCount(); }
 inline auto RigidWorld::hasSharedShape(const BodyDesc& desc) const -> bool { return m->hasSharedShape(desc); }
