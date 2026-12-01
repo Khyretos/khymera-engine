@@ -139,6 +139,7 @@ for _, d in ipairs(DUNES) do terrain.smooth(Vec(d[1], 0, d[2]), d[3] * 1.2, 0.5)
 -- Level under the ruins (z -12 .. -62) and the camp at the end.
 terrain.flatten(Vec(0, 0, -38), 30, 0)
 terrain.flatten(Vec(0, 0, -84), 26, 0) -- task 122d: the cave, the ditch and the brazier
+terrain.flatten(Vec(-4.5, 0, -11.5), 4, 0) -- the everyday steps' foot (the run-up proof): level sand, no dune
 terrain.paint(Vec(0, 0, -38), 26, "hardpan", 0.7)
 
 -- ------------------------------------------------------------------ stone (boxes the feet stand on)
@@ -154,6 +155,14 @@ local STEP_H, STEP_D = 0.2, 0.4
 for i = 1, 9 do
   local h = STEP_H * i
   solid(Vec(0, h * 0.5, -12 - STEP_D * (i - 0.5)), Vec(3, h, STEP_D))
+end
+-- A second flight on the left (Kees 2026-12-01, the run-up proof): everyday steps, 0.18 m up and 0.28 m deep
+-- (two of them make 0.56 m, so a run takes them two at a time; the stone stairs' 0.4 m treads never are), ten up
+-- to the terrace from z = -12.8 to -15.6, 2 m wide at x = -4.5.
+local NORMAL_X, NORMAL_H, NORMAL_D = -4.5, 0.18, 0.28
+for i = 1, 10 do
+  local h = NORMAL_H * i
+  solid(Vec(NORMAL_X, h * 0.5, -12.8 - NORMAL_D * (i - 0.5)), Vec(2, h, NORMAL_D))
 end
 -- The ruin wall along the left of the path (its face at x = -0.95), z -18 .. -26.
 local WALL_H = 2.4
@@ -589,7 +598,8 @@ local function stand(s) return { wait = s } end
 local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
                    narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
                    run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8),
-                   stairsdown = Vec(0, TOP, -16.4), stairsproof = Vec(0, 0, -10.6), jumpproof = Vec(0, 0, -10.6) }
+                   stairsdown = Vec(0, TOP, -16.4), stairsproof = Vec(0, 0, -10.6), jumpproof = Vec(0, 0, -10.6),
+                   runproof = Vec(0, 0, -10.6) }
 -- START=stairsproof (Kees 2026-11-29, tools/anim_weight/stairs_proof.sh): the stone stairs walked and run up
 -- and down, with stops, turns about at the top and the bottom, and quick turns on the flight while the pace
 -- changes between a walk and a run. Each part logs "walk: proof <what>" as it starts, for the report.
@@ -623,6 +633,36 @@ local function stairsProofSteps()
     proofMark("stand at the bottom"), stand(1.5), proofMark("end"),
   }
 end
+-- START=runproof (Kees 2026-12-01: "The only thing I haven't seen is running up the stairs"; stairs_proof.sh with
+-- KHY_PROOF_START=runproof KHY_PROOF_FRAMES=2600): jogging and sprinting up and back down, on the stone stairs (0.4 m
+-- treads: a tread a step) and on the everyday flight beside them (0.28 m: two treads a step at a run), with a stop
+-- at the top and the bottom of each.
+local function proofGo(x, z, pace) return { walk = Vec(x, 0, z), slow = false, fast = pace == "sprint" } end
+local function runProofSteps()
+  local steps = { { station = "runproof" }, stand(1.0) }
+  for _, flight in ipairs({ { x = 0, name = "stone stairs (0.4 m treads)" }, { x = NORMAL_X, name = "everyday steps (0.28 m treads)" } }) do
+    if flight.x ~= 0 then
+      steps[#steps + 1] = proofMark("walk over to the " .. flight.name)
+      steps[#steps + 1] = { walk = Vec(flight.x, 0, PROOF_BOTTOM), slow = true }
+      steps[#steps + 1] = { face = Vec(flight.x, 0, -20) }
+      steps[#steps + 1] = stand(0.8)
+    end
+    for _, pace in ipairs({ "jog", "sprint" }) do
+      steps[#steps + 1] = proofMark(pace .. " up the " .. flight.name)
+      steps[#steps + 1] = proofGo(flight.x, PROOF_TOP, pace)
+      steps[#steps + 1] = proofMark("stand at the top")
+      steps[#steps + 1] = stand(1.0)
+      steps[#steps + 1] = proofMark(pace .. " down the " .. flight.name)
+      steps[#steps + 1] = proofGo(flight.x, PROOF_BOTTOM, pace)
+      steps[#steps + 1] = proofMark("stand at the bottom")
+      steps[#steps + 1] = { face = Vec(flight.x, 0, -20) }
+      steps[#steps + 1] = stand(1.0)
+    end
+  end
+  steps[#steps + 1] = proofMark("end")
+  return steps
+end
+
 -- START=jumpproof (Kees 2026-11-30: "the jumping is still bad"; tools/anim_weight/stairs_proof.sh with
 -- KHY_PROOF_START=jumpproof): at the foot of the stone stairs, the three jumps (task 241: a tap skips, a standing hold
 -- squats, a running hold braces for a long jump) standing, walking and sprinting, a sprint's long jump onto the stairs
@@ -675,13 +715,13 @@ end
 local function stationAt(pos)
   local best, bestZ = "dunes", math.huge
   for name, at in pairs(STATIONS) do
-    if name ~= "stairsdown" and name ~= "stairsproof" and name ~= "jumpproof" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
+    if name ~= "stairsdown" and name ~= "stairsproof" and name ~= "jumpproof" and name ~= "runproof" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
   end
   return best
 end
 local function startTour(station, teleport)
   tour = { i = 1, t = 0, started = khy.time(), steps = station == "stairsdown" and stairsDownSteps() or station == "stairsproof" and stairsProofSteps()
-             or station == "jumpproof" and jumpProofSteps() or tourSteps() }
+             or station == "jumpproof" and jumpProofSteps() or station == "runproof" and runProofSteps() or tourSteps() }
   for i, st in ipairs(tour.steps) do
     if st.station == station then
       tour.i = i
@@ -709,7 +749,8 @@ end
 local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
                 narrow = Vec(2.6, 0.9, -3.4), cave = Vec(0.6, 1.5, 2.6), gap = Vec(0.0, 1.9, 2.0), crawl = Vec(0.25, 0.62, 1.7),
                 run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2),
-                stairsdown = Vec(4.2, 1.2, -0.6), stairsproof = Vec(4.6, 1.3, 0.0), jumpproof = Vec(4.6, 1.3, 0.0) }
+                stairsdown = Vec(4.2, 1.2, -0.6), stairsproof = Vec(4.6, 1.3, 0.0), jumpproof = Vec(4.6, 1.3, 0.0),
+                runproof = Vec(4.6, 1.3, 0.0) }
 -- Only the tour started with TOUR=1 (videos and checks) has them, and only until the player turns
 -- the camera (task 122g, Kees: "The camera in auto mode when it's walking, I cannot move the
 -- camera"): the first mouse or stick turn hands it back for good. Autoplay switched on in the game
@@ -784,6 +825,9 @@ local function directCamera(pos, dt)
     cam.throw = nil
     local off = SHOTS[tour.station or "dunes"]
     if not off then return end
+    -- The run-up proof's everyday steps are left of the stone stairs: filmed from their left, not through the stone.
+    local fromLeft = tour.station == "runproof" and pos.x < -2
+    if fromLeft then off = Vec(-off.x, off.y, off.z) end
     -- In the crawl the body is low and so is the roof: look at it from under the roof.
     look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
     want = clearShot(look, pos + off)
@@ -791,7 +835,7 @@ local function directCamera(pos, dt)
     -- feet from the side, low, so a sole on an edge shows.
     if opt("proofcam") == "feet" then
       look = pos + Vec(0, 0.2, 0)
-      want = pos + Vec(1.3, 0.45, 0.15)
+      want = pos + Vec(fromLeft and -1.3 or 1.3, 0.45, 0.15)
       cam.pos = want
       camera.hold(cam.pos, look, { fov = 40, blend = 0 })
       return

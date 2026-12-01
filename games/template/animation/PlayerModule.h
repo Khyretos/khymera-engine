@@ -65,6 +65,10 @@ public:
     // True: init() makes nothing; start() makes the character and its body later (a player who
     // joins during the game).
     bool deferStart = false;
+    // Draws how the feet find the ground (needs a khy::DebugDrawModule in the app): the points of each standing
+    // sole's heel half and ball half, orange where that half found a face, the face it found as a small square with
+    // its direction, white where it found nothing. KHY_SOLE_VIEW=1 turns it on from a script.
+    bool showSoles = false;
     // Task 181b: this body is solid to the other players' bodies that are too
     // (RigidWorld::CharacterDesc::solidToCharacters): players, friends and enemies bump, never pass through.
     bool solidToCharacters = true;
@@ -344,6 +348,7 @@ private:
     float m_jumpHoldLeft = 0.0f; // s player.jump{hold} still holds the jump button down
     // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
     // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.
+    void drawSoles();
     void updatePosture(khy::Locomotion::Input& li, float dt);
     int m_posture = 0;
     bool m_crouchToggle = false;

@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (74)
+### animation (75)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -187,6 +187,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Off the foot of a flight at a run, the feet catch up and come together, no split](animation/stopping-at-the-foot-of-the-stairs-the-feet-come-together.md) | fix | 122 | The stairs proof (tools/anim_weight/stairs_proof.sh) caught it: after the run down the body stood at the foot of the stairs in a split, both feet 0.9 m back, the hips 45 cm down, then walked up the stairs on its knees. The old build did the same. |
 | [The drawn hands are known from the first frame](animation/the-drawn-hands-are-known-from-the-first-frame.md) | fix | 158 | CB on the PC: player.hand() gave nil during a slap swing. |
 | [The racket face meets the ball, on the ball's own frame](animation/the-racket-meets-the-ball.md) | fix | 199 | The racket swung past the ball: the stroke was timed to the swing's own clock and posed in body space, so the face was centimetres to half a metre away when the ball left it. |
+| [Running up stairs is proved on deep and everyday steps, with the feet in view](animation/the-run-up-proof-runs-two-flights.md) | fix | 122i | Kees had not seen running up the stairs, and the walk demo's only flight has deep 0.4 m treads, which the stair gait never takes two at a time (maxTwoTreads 0.65): a run up everyday stairs, two treads a step, was never filmed. |
 | [Two treads a step only where two treads are a stride, not a lunge](animation/two-treads-a-step-only-where-two-treads-are-a-stride.md) | fix | 241 | PC stairs proof (Kees's PC, 2026-11-30): running up the stairs still squatted badly, hips down to 0.03 of standing, sitting with one leg stuck forward (13.6 s, 33.9 s, 43.6 s). Cloud: 369 squat frames, most in the run and walk up. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | fix | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |

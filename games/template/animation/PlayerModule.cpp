@@ -3,6 +3,7 @@
 #include "khy/CameraCutout.h"
 
 #include "PlayerBody.h"
+#include "khy/modules/DebugDrawModule.h"
 
 #include "khy/LowGap.h"
 #include "khy/LiveWatch.h"
@@ -1334,6 +1335,11 @@ void PlayerModule::setDown(bool down) {
 
 void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
+    if (m_mannequin) {
+        static const bool soleViewEnv = std::getenv("KHY_SOLE_VIEW") != nullptr;
+        m_mannequin->keepSoleView = showSoles || soleViewEnv;
+        if (m_mannequin->keepSoleView) drawSoles();
+    }
     // impact.hit in split screen (docs/IMPACT.md): a hit-stop freezes only the players it names, so this player's
     // movement and animation run at its own impact speed (1, or the stop's 0.05 for a moment)
     float impactSpeed = 1.0f;
@@ -1784,6 +1790,25 @@ void PlayerModule::stopRiding() {
 // ducks before its head gets there) picks standing, a crouch (the crouch walk, a shorter capsule)
 // or a crawl on hands and knees (PlayerCrawl.h, a capsule about as tall as the crawling body). It
 // stands up again only where the taller capsule fits (RigidWorld::setCharacterHeight says).
+// PlayerModule::showSoles: last frame's sole casts (PlayerBody::soleView), drawn over everything (RIL demo 25).
+void PlayerModule::drawSoles() {
+    auto* lines = m_app ? m_app->getModule<khy::DebugDrawModule>() : nullptr;
+    if (!lines) return;
+    const glm::vec3 orange(1.0f, 0.45f, 0.05f), white(0.9f);
+    for (const PlayerBody::SoleView& s : m_mannequin->soleView()) {
+        const bool stands = s.found && s.lift > 0.0f;
+        for (const glm::vec3& p : s.points) lines->cross(p, 0.008f, stands ? orange : white, true);
+        if (!s.found) continue;
+        // The face that stopped this half: a square of 8 cm in its plane, and the way it points.
+        const glm::vec3 n = glm::normalize(s.normal);
+        const glm::vec3 side = glm::normalize(glm::cross(n, std::abs(n.x) < 0.9f ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 0.0f, 1.0f)));
+        const glm::vec3 along = glm::cross(n, side);
+        const glm::vec3 corner[4] = {s.hit + (side + along) * 0.04f, s.hit + (side - along) * 0.04f, s.hit - (side + along) * 0.04f, s.hit - (side - along) * 0.04f};
+        for (int i = 0; i < 4; ++i) lines->line(corner[i], corner[(i + 1) % 4], orange, 0.004f, true);
+        lines->line(s.hit, s.hit + n * 0.06f, orange, 0.004f, true);
+    }
+}
+
 void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     khy::RigidWorld& world = m_rigid->world();
     // Task G120 (Kees 2026-11-26): the room over the way in, from his four forward rays (head, torso,
