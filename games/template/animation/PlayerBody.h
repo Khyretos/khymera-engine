@@ -8,6 +8,7 @@
 #include "khy/AnimPlayer.h"
 #include "khy/CharacterIk.h"
 #include "khy/Equipment.h"
+#include "khy/HoldClimbPose.h"
 #include "khy/Interactions.h"
 #include "khy/LiveWatch.h"
 #include "khy/Locomotion.h"
@@ -68,6 +69,18 @@ public:
     // Loads the mannequin. False: it isn't there (draw something else).
     bool load(khy::ModelModule& models);
     bool loaded() const { return m_instance != 0; }
+    // A look at the feet (PlayerModule::showSoles draws it): the sole casts of the last frame. Each standing foot's
+    // sole is cast down in two halves, heel and ball; a half says where its points ended up, whether it found something
+    // to stand on, where, and which way that face points.
+    struct SoleView {
+        std::vector<glm::vec3> points; // world, where the cast left them
+        bool found = false;
+        glm::vec3 hit{0.0f};                // on the face that stopped it
+        glm::vec3 normal{0.0f, 1.0f, 0.0f}; // of that face
+        float lift = 0.0f;                  // m the half has to go up from where the animation put it
+    };
+    const std::vector<SoleView>& soleView() const { return m_soleView; }
+    bool keepSoleView = false; // off: nothing is kept (the casts cost the same)
     // The mantles this body's clips were baked into: hand them to
     // Locomotion::Settings::mantles (null until load()).
     // With the editor's moved warp windows and contacts laid over (khy/AnimEdits.h editedWarp, task 46b).
@@ -222,6 +235,23 @@ public:
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
     void stow(bool on);
+
+    // On climbing holds (khy/HoldClimbPose.h, the climb race): the game's khy::Climber puts the hands, feet and
+    // hips; the body hangs from them (its hang clip, a crouch over the top) instead of following Locomotion, with
+    // `yaw` the way it faces (degrees, as Locomotion::facingYaw). Set it every frame before update(); nullopt hands
+    // the body back to Locomotion (the arms and legs let go over a few frames).
+    void climbHolds(const std::optional<khy::HoldClimbInput>& in, float yaw = 0.0f) {
+        m_holdIn = in;
+        m_holdYaw = yaw;
+    }
+    bool climbingHolds() const { return m_holdIn.has_value(); }
+    const khy::HoldClimbState& holdClimb() const { return m_holdState; }
+    const khy::HoldClimbRig& holdClimbRig() const { return m_holdRig; }
+    // A climber with this body's reach (its arms, hands and legs), on top of `base`.
+    khy::Climber::Settings climberProportions(khy::Climber::Settings base = {}) const;
+    // Draws the body with another model of the same skeleton (a tinted or dressed copy of the mannequin, the climb
+    // race's outfits). The pose carries on. 0 goes back to the body's own model.
+    void setModel(khy::ModelModule::ModelId model);
     bool stowed() const;
     // Kees 2026-11-28 ("the claw hammer can be slotted to the hip since it's small ... a toolbelt to hang the hammer
     // in to make it move like keys that are hanging"): where stow() puts the tool, and how it swings there.
@@ -569,6 +599,8 @@ private:
     void animate(const khy::Locomotion& loco, khy::RigidWorld& world, float dt);
     bool wallUnderEdge(const khy::Locomotion& loco, khy::RigidWorld& world) const;
     void pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::RigidWorld::CharacterId id, float dt);
+    void updateOnHolds(const glm::vec3& feet, float dt); // climbHolds(): the frame on the rock
+    void poseOnHolds(khy::Pose& pose, float dt);          // the arms and legs onto the holds (or letting go)
     // Hands and feet kept out of what the character climbs, hangs from or
     // vaults (sets CharacterIk contacts for this frame; `pose` is the clip's).
     void contactIk(const khy::Locomotion& loco, khy::RigidWorld& world, const khy::Pose& pose);
@@ -624,6 +656,15 @@ private:
 
     khy::ModelModule* m_models = nullptr;
     khy::ModelModule::ModelId m_model = 0;
+    khy::ModelModule::ModelId m_drawnModel = 0; // setModel(): drawn instead of m_model (0 none)
+    // climbHolds(): the input this frame, the way it faces, the limbs and the pose's state.
+    std::optional<khy::HoldClimbInput> m_holdIn;
+    khy::HoldClimbInput m_holdLast;
+    float m_holdYaw = 0.0f;
+    khy::HoldClimbRig m_holdRig;
+    khy::HoldClimbState m_holdState;
+    khy::AnimState* m_holdHang = nullptr; // the hang (Hang_Idle, else the idle's upright torso)
+    khy::AnimState* m_holdTop = nullptr;  // over the top: a crouch while the legs come up
     khy::ModelModule::InstanceId m_instance = 0;
     float m_airArmsVel = 0.0f; // (its spring's speed)
     float m_airArms = 0.0f; // G108: how far the arms are turned down in the air (0..1, eased)
@@ -634,6 +675,7 @@ private:
     std::unique_ptr<khy::AnimPlayer> m_player;
     std::shared_ptr<const khy::MantleSet> m_mantles;
     khy::CharacterIk m_ik;
+    std::vector<SoleView> m_soleView;
     Gestures m_gestures; // task 122
     Crawl m_crawl;       // task 122d
     khy::Gaze m_gaze;    // task 122d: the view turns to what an action is for

@@ -4,12 +4,13 @@
 -- under, under the right arm, under the left arm, top, back. Then it is placed 1.6 m ahead where the camera looks
 -- (the green box), picked up again, and thrown from 2.6 m off the skip's side into it on the charge whose arc lands in it (a dunk).
 -- TEST lines: each grip with where the board's middle sits from the feet (right, up, ahead, m) and the hands' worst
--- depth in it; the place spot and where the board came to rest; the throw's charge and the dunk.
+-- depth in it (the worst over the whole second, and "settled": from 30 frames in, once the grip change is over); the place spot and where the board came to rest; the throw's charge and the dunk.
 -- KHY_OPTION_GRIPCAM=1 keeps a side camera on him for the grips.
 local f, body = 0, nil
 local grips = { { "front", 0 }, { "under", 0 }, { "under", 1 }, { "under", -1 }, { "top", 0 }, { "back", 0 } }
 local gi = 0
 local spot, lo, hi, startGrip
+local early = -1 -- the hands' worst depth in the board over the grip change (the first 30 frames of each grip)
 local function rel(p)
   local me, fw = player.position(), player.facing()
   local right = Vec(-fw.z, 0, fw.x)
@@ -47,12 +48,18 @@ hook.Add("Think", "zz_grips", function()
     carry.grip(grips[gi][1], grips[gi][2])
     player.handsInPiece(true)
   end
+  -- 30 frames in the grip has settled: what follows is measured on its own (the "settled" number)
+  if f >= 120 and f < 120 + 60 * #grips and (f - 120) % 60 == 30 then
+    early = (player.handsInPiece() or {}).worst or -1
+    player.handsInPiece(true)
+  end
   if f >= 120 and f < 120 + 60 * #grips and (f - 120) % 60 == 50 then
     local p = carry.held()
     if p then
       local r, u, a = rel(p)
       local g, sd = carry.grip()
-      print(("TEST grip %s %d: middle right %.2f up %.2f ahead %.2f m, hands in it %.1f mm (%s)"):format(g, sd, r, u, a, (player.handsInPiece() or {}).worst or -1, tostring((player.handsInPiece() or {}).part)))
+      local settled = (player.handsInPiece() or {}).worst or -1
+      print(("TEST grip %s %d: middle right %.2f up %.2f ahead %.2f m, hands in it %.1f mm (%s), settled %.1f mm"):format(g, sd, r, u, a, math.max(early, settled), tostring((player.handsInPiece() or {}).part), settled))
     else
       print("TEST grip: nothing held")
     end

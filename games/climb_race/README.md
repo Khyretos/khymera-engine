@@ -49,8 +49,12 @@ when networking is on, so with `-DKHY_ENABLE_NET=OFF` the root
 CMakeLists.txt leaves Climb Race out of the build.
 
 The climbers' bodies are the UAL mannequin
-(`assets/animations/UAL1_Standard.fbx`, see "Assets"). Without it the game
-still runs and the climbers are grey blocks.
+(`assets/animations/UAL1_Standard.fbx`, see "Assets"), each one the shared
+player's body (`starter::PlayerBody` in `games/template/animation`, the
+same walk, run, jump and ledge hang as every game with the mannequin). On
+the rock the body hangs from what `khy::Climber` holds with the engine's
+pose on holds (`khy/HoldClimbPose.h`). Without the mannequin the game still
+runs and the climbers are grey blocks.
 
 ## Controls
 
@@ -346,8 +350,9 @@ race, without audio it is silent.
 1. reads the `KHY_CLIMB_*` switches;
 2. defines the input actions for all four player maps (see "Input");
 3. builds the small marker cubes and the fallback body block;
-4. `loadCharacter()` (Body.cpp): the mannequin, its IK chains and the body
-   proportions the climbing logic uses;
+4. `loadCharacter()` (Body.cpp): the grey mannequin to tint and dress, and
+   the body proportions the climbing logic uses (`khy::HoldClimbRig`);
+   `setupBody()` gives each racer a `starter::PlayerBody`;
 5. `buildScenery()`: the meadow, one static Jolt box;
 6. `loadMountainList()` and `loadProgress()`;
 7. `setupLobby()` and `setupNet()`: the menu rows;

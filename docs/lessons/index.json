@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 73
+   "count": 75
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -16,7 +16,7 @@
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
-   "count": 8
+   "count": 9
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 462,
+ "count": 465,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -281,7 +281,8 @@
   "122i": [
    "animation/stairs-body-rises-after-the-foot",
    "animation/stairs-feet-handed-over-in-the-air",
-   "animation/stairs-tread-by-tread-gait"
+   "animation/stairs-tread-by-tread-gait",
+   "animation/the-run-up-proof-runs-two-flights"
   ],
   "124": [
    "physics/nan-slips-through-range-checks"
@@ -526,6 +527,7 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "animation/a-body-on-holds-is-one-engine-pose",
    "animation/a-carried-piece-has-four-grips",
    "animation/a-hard-hit-bounces-the-swing-back",
    "animation/a-reach-can-turn-the-palm-flat",
@@ -1055,6 +1057,9 @@
   "G244": [
    "feel/pickup-callout-dot-line-label"
   ],
+  "G246": [
+   "cloth/satin-ties-are-too-fine-to-draw"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -1227,6 +1232,43 @@
    ],
    "path": "animation/a-body-getting-up-keeps-its-toes-straight.md",
    "words": 52
+  },
+  {
+   "id": "animation/a-body-on-holds-is-one-engine-pose",
+   "title": "A body on holds is one engine pose, not the climb race's own",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "climbing",
+    "holds",
+    "ik",
+    "shared-player",
+    "climb-race",
+    "refactor"
+   ],
+   "what": "The pose of a climber on a wall (pelvis at the climber's hips, frog legs kept out of the rock, arms with a person's ranges round the body, hands turned onto each hold and fingers wrapped on it) lived only in the climb race's Body.cpp, so the shared player could not climb holds.",
+   "why": "It was written for the climb race first and never moved when the shared body (khy_player) came; Kees chose one shared body for every human game (2026-12-01).",
+   "how": "khy/HoldClimbPose.h: gripOnHold (where the knuckles sit on a hold of a kind and size), HoldClimbRig::build (limbs, hands, body shape, rest hands from the skeleton) and proportions (the climber's reach from the bones), and applyHoldClimb(rig, body, state, pose, xf, input, dt) for the frame. The climb race fills a HoldClimbInput from its Climber (or the network pose) and calls it; the rock check comes in as intoRock(point). Same numbers before and after: the autopilot run's hands sit within 0.7 cm on average, 12.7 cm at worst, over 2162 samples, both times. Then each racer became the shared player's body (starter::PlayerBody): PlayerBody::climbHolds(input, yaw) each frame hands the body to the holds (its hang clip, a crouch over the top, applyHoldClimb) and nullopt gives it back to Locomotion, the arms and legs letting go over a few frames; setModel swaps in the racer's tinted or dressed mannequin; another machine's climber (and the ghost) feeds its Locomotion with Locomotion::show from the network. With the shared body: 0.7 cm on average, 12.0 cm at worst.",
+   "purpose": "Any body that climbs on holds (the shared player next) poses the same way, and a fix to the climbing pose reaches every game.",
+   "source": "Kees 2026-12-01: shared body for the human games (climb race first)",
+   "proof": [
+    "engine/include/khy/HoldClimbPose.h",
+    "engine/src/HoldClimbPose.cpp",
+    "games/climb_race/Body.cpp",
+    "games/template/animation/PlayerBody.h",
+    "tests/test_locomotion.cpp"
+   ],
+   "related": [
+    "process/one-player-module-for-every-game",
+    "animation/fingers-on-the-ledge-lip"
+   ],
+   "path": "animation/a-body-on-holds-is-one-engine-pose.md",
+   "words": 31
   },
   {
    "id": "animation/a-body-over-you-is-not-a-ceiling",
@@ -4058,6 +4100,42 @@
    "words": 65
   },
   {
+   "id": "animation/the-run-up-proof-runs-two-flights",
+   "title": "Running up stairs is proved on deep and everyday steps, with the feet in view",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "122i"
+   ],
+   "tags": [
+    "stairs",
+    "proof",
+    "run",
+    "sprint",
+    "feet",
+    "sole-view",
+    "walk-demo"
+   ],
+   "what": "Kees had not seen running up the stairs, and the walk demo's only flight has deep 0.4 m treads, which the stair gait never takes two at a time (maxTwoTreads 0.65): a run up everyday stairs, two treads a step, was never filmed.",
+   "why": "The stairs proof (START=stairsproof) walks and runs one flight; the feet view (RIL demo 25, PlayerBody::soleView) lived only in the old template PlayerModule.",
+   "how": "walk.lua: a second flight left of the stone stairs, 0.18 m up and 0.28 m deep (two treads 0.56 m: taken two at a time at a run), the sand levelled at its foot; START=runproof jogs and sprints up and down both flights with a stop at each end (stairs_proof.sh KHY_PROOF_START=runproof KHY_PROOF_FRAMES=2600), filmed from the flight's own side. The feet view is in the shared PlayerModule (showSoles, KHY_SOLE_VIEW=1) and the walk demo has the DebugDrawModule it draws with.",
+   "purpose": "One run shows every pace on both kinds of stairs, frame-checked, with what each sole found.",
+   "source": "Kees 2026-12-01: \"The only thing I haven't seen is running up the stairs\"",
+   "proof": [
+    "demos/walk_demo/scripts/walk.lua",
+    "tools/anim_weight/stairs_proof.sh",
+    "games/template/animation/PlayerModule.cpp",
+    "games/template/animation/PlayerBody.cpp"
+   ],
+   "related": [
+    "process/one-player-module-for-every-game"
+   ],
+   "path": "animation/the-run-up-proof-runs-two-flights.md",
+   "words": 75
+  },
+  {
    "id": "animation/two-treads-a-step-only-where-two-treads-are-a-stride",
    "title": "Two treads a step only where two treads are a stride, not a lunge",
    "area": "animation",
@@ -5569,6 +5647,36 @@
    "source": "thread lesson file clothes/lesson-cloth-rest.md",
    "path": "cloth/making-cloth-come-to-rest.md",
    "words": 543
+  },
+  {
+   "id": "cloth/satin-ties-are-too-fine-to-draw",
+   "title": "Satin's ties are too fine to draw: silk showed a grid of bright dots",
+   "area": "cloth",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "G246"
+   ],
+   "tags": [
+    "cloth",
+    "shader",
+    "silk",
+    "satin",
+    "weave",
+    "aliasing"
+   ],
+   "what": "Silk over the cloth demo's tub showed a grid of white dots wherever the sheet caught the light, in both cloth modes (wrap and real faces).",
+   "why": "cloth.frag drew satin's weave cell by cell: at silk's 140 threads a metre each cell is 7 mm, and one cell in five is a weft tie whose thread gloss turns the other way, so each tie lit up as its own dot. The weave also faded out only at 0.75 threads a pixel, past the Nyquist limit of 0.5.",
+   "how": "Satin and silk (weave 2) draw no ties: the floats lie side by side with their gloss along them, the way satin looks. Every weave now fades to its average by half a thread a pixel (smoothstep 0.2..0.5 of the footprint) instead of 0.35..0.75: frequency clamping (Ebert et al., Texturing and Modeling, ch. 2).",
+   "purpose": "Glossy fabrics stay smooth and glossy at any distance; woven ones keep their pattern only where it can be drawn.",
+   "source": "RIL film ril-cloth-tub-before-after (2026-12-01), coordinator report",
+   "proof": [
+    "engine/shaders/cloth.frag"
+   ],
+   "related": [],
+   "path": "cloth/satin-ties-are-too-fine-to-draw.md",
+   "words": 40
   },
   {
    "id": "cloth/sewing-panels-with-physics",

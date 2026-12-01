@@ -325,8 +325,9 @@ std::vector<ClimbRaceModule::Entry> ClimbRaceModule::wantedRoster() const {
 }
 
 void ClimbRaceModule::removeRacer(Racer& r) {
-    if (r.model) m_models->remove(r.model);
+    if (r.model) m_models->remove(r.model); // the body's instance (PlayerBody leaves it to its owner)
     r.model = 0;
+    r.body.reset();
     if (r.personModel) m_models->remove(r.personModel);
     r.personModel = 0;
     r.personShown = 0;

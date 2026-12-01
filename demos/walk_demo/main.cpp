@@ -11,6 +11,7 @@
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DebugControlModule.h"
+#include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
@@ -50,6 +51,7 @@ int main() {
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the camp on the dunes, facing the ruins (-Z);
         // walk.lua puts the feet on the sand once the dunes are made.
+        app.addModule<khy::DebugDrawModule>();                    // lines for PlayerModule::showSoles (KHY_SOLE_VIEW=1): how the feet find the ground
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 2.0f, 18.0f);
         app.addModule<khy::DebugControlModule>().setUiVisible(false); // F1 developer tools
         app.addModule<khy::StatsModule>();

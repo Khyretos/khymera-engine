@@ -316,6 +316,16 @@ void Locomotion::teleport(const glm::vec3& feet) {
     enter(State::Ground);
 }
 
+void Locomotion::show(const Shown& s) {
+    m_state = s.state;
+    m_stateTime = s.stateTime;
+    m_measuredSpeed = s.groundSpeed;
+    m_fallHeight = s.fallHeight;
+    m_jumped = s.jumped;
+    m_landed = s.landed;
+    if (glm::length(glm::vec2(s.facing.x, s.facing.z)) > 1e-4f) setFacing(s.facing);
+}
+
 void Locomotion::restore(const Locomotion& saved) {
     if (&saved == this || &saved.m_world != &m_world || saved.m_id != m_id) return;
     // All plain data but the world reference: rebuilt in place as a copy.

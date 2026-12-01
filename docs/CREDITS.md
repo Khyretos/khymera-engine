@@ -2943,6 +2943,14 @@ cube.vert by khy::DynamicMeshRenderer::drawCloth (khy/Cloth.h Fabric).
    diffuse) and scatter light at the silhouette.
 ```
 
+```text
+The weave, faded by how many threads fall in one pixel: gone by half a thread a pixel (a thread needs two
+pixels to be drawn at all, Nyquist). It used to fade out only at 0.75: from 0.5 on, satin's lone weft cells
+(one in five) and the thread gloss that turns with them came out as a grid of bright dots across silk at a
+metre or two (the cloth demo's tub, 2026-12-01). Frequency clamping, as in Ebert et al., "Texturing and
+Modeling: A Procedural Approach", ch. 2 (antialiasing procedural textures).
+```
+
 ## `engine/shaders/clouds.comp`
 
 ```text
