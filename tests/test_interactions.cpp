@@ -630,3 +630,48 @@ TEST(Interactions, InBetweensLeadWithTheLimbsAndGoRoundTheBody) {
     // Round the body: never nearer its upright line than the 0.4 m it starts and ends at.
     EXPECT_GT(closest, 0.4f - 1e-3f);
 }
+
+// An impact point's form, material and speed (Kees 2026-11-30: "a line or small disc, a chisel edge ... can it cut
+// rock"): kept in the file, a line touches as its edge's area, steel cuts stone and a wooden one glances off, and a
+// sharp edge does more to stone than a blunt face with the same blow.
+TEST(Interactions, ImpactLinesAndDiscsCutWhatIsSofter) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({"chisel": {"shapes": [
+        {"name": "edge", "kind": "grab", "pos": [0, 0, 0.2], "impact": {"impulse": 30, "radius": 0.0005, "form": "line", "length": 0.04, "speed": 6}},
+        {"name": "face", "kind": "grab", "pos": [0, 0, -0.2], "impact": {"impulse": 30, "radius": 0.03, "speed": 6, "material": "wood"}},
+        {"name": "tip", "kind": "grab", "pos": [0, 0, 0], "impact": {"impulse": 30, "radius": 0.01, "form": "disc"}}]}})",
+                                   all, &why))
+        << why;
+    const interact::Entry& e = all["chisel"];
+    const interact::Shape& edge = *e.shape("edge");
+    EXPECT_EQ(edge.impactForm, interact::ImpactForm::Line);
+    EXPECT_NEAR(edge.impactContactRadius(), std::sqrt(0.04f * 0.001f / 3.14159265f), 1e-6f);
+    EXPECT_EQ(e.shape("tip")->impactForm, interact::ImpactForm::Disc);
+    EXPECT_EQ(e.shape("face")->impactMaterial, "wood");
+    // Through the file and back.
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    EXPECT_EQ(again["chisel"].shape("edge")->impactForm, interact::ImpactForm::Line);
+    EXPECT_NEAR(again["chisel"].shape("edge")->impactLength, 0.04f, 1e-5f);
+    EXPECT_NEAR(again["chisel"].shape("edge")->impactSpeed, 6.0f, 1e-5f);
+    EXPECT_EQ(again["chisel"].shape("face")->impactMaterial, "wood");
+    // Steel cuts stone; wood glances off it.
+    MaterialInfo::Response steel, wood;
+    bool cuts = false;
+    ASSERT_TRUE(interact::impactBlow(edge, "stone", 0.0f, 1.0f, steel, &cuts));
+    EXPECT_TRUE(cuts);
+    EXPECT_NE(steel.kind, MaterialInfo::Blow::None);
+    ASSERT_TRUE(interact::impactBlow(*e.shape("face"), "stone", 0.0f, 1.0f, wood, &cuts));
+    EXPECT_FALSE(cuts);
+    EXPECT_EQ(wood.kind, MaterialInfo::Blow::None);
+    EXPECT_FALSE(interact::impactBlow(edge, "no_such_material", 0.0f, 1.0f, steel, &cuts));
+    // The same blow through a 1 mm edge against a steel face 3 cm wide: the edge's patch is the smaller.
+    interact::Shape blunt = edge;
+    blunt.impactForm = interact::ImpactForm::Point;
+    blunt.impactRadius = 0.03f;
+    MaterialInfo::Response flat;
+    ASSERT_TRUE(interact::impactBlow(blunt, "stone", 0.0f, 1.0f, flat, &cuts));
+    EXPECT_LT(edge.impactContactRadius(), blunt.impactContactRadius());
+    EXPECT_GE(int(steel.kind), int(MaterialInfo::Blow::Chip));
+}

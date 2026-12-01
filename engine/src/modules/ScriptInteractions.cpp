@@ -390,6 +390,24 @@ void ScriptModule::bindInteractions() {
             lua_setfield(L, -2, "impulse");
             lua_pushnumber(L, double(s.impactRadius));
             lua_setfield(L, -2, "radius");
+            lua_pushstring(L, interact::impactFormName(s.impactForm));
+            lua_setfield(L, -2, "form");
+            lua_pushstring(L, s.impactMaterial.c_str());
+            lua_setfield(L, -2, "material");
+            lua_pushnumber(L, double(s.impactSpeed));
+            lua_setfield(L, -2, "speed");
+            lua_pushnumber(L, double(s.impactContactRadius()));
+            lua_setfield(L, -2, "contact");
+            if (s.impactForm == interact::ImpactForm::Line) {
+                // The edge's two ends where they are now (along the shape's x).
+                const glm::vec3 along = glm::vec3(w[0]) * (0.5f * s.impactLength), at = glm::vec3(w[3]);
+                ScriptVM::pushVec3(L, at - along);
+                lua_setfield(L, -2, "a");
+                ScriptVM::pushVec3(L, at + along);
+                lua_setfield(L, -2, "b");
+                lua_pushnumber(L, double(s.impactLength));
+                lua_setfield(L, -2, "length");
+            }
         }
     };
     // interact.point(inst, name_or_id) -> {name, id, kind, pos, forward, up [, part, impulse, radius]} where that shape
@@ -470,6 +488,40 @@ void ScriptModule::bindInteractions() {
         interact::KeyPose k = interact::inBetween(*a, *b, float(luaL_checknumber(L, 4)));
         k.name = a->name + ">" + b->name;
         pushPose(L, inst, e, &k);
+        return 1;
+    });
+    // interact.blow(inst, impact, material [, {thickness, size}]) -> {kind, radius, depth, energy, force, cuts}: what one
+    // blow of the thing's impact point `impact` (name or id: a chisel's edge, a jackhammer's tip) does to `material`
+    // (a materials id: "stone"), as materials.impact says, with the impact's form, impulse, speed and its own material.
+    // A softer hitter than the target glances off: kind "none", cuts false (a wooden mallet on rock). nil when the
+    // thing has no such impact point or a material is unknown.
+    vm.registerFunction("interact", "blow", [this, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.blow");
+        const interact::Entry* e = interactionsOf(inst);
+        const interact::Shape* sh = e ? e->shape(luaL_checkstring(L, 2)) : nullptr;
+        if (!sh || !sh->impact) return 0;
+        float thickness = 0.0f, size = 1.0f;
+        if (lua_istable(L, 4)) {
+            thickness = ScriptVM::fieldNumber(L, 4, "thickness", thickness);
+            size = ScriptVM::fieldNumber(L, 4, "size", size);
+        }
+        MaterialInfo::Response r;
+        bool cuts = false;
+        if (!interact::impactBlow(*sh, luaL_checkstring(L, 3), thickness, size, r, &cuts)) return 0;
+        static const char* kKinds[] = { "none", "chip", "break", "shatter", "dent", "tear" };
+        lua_createtable(L, 0, 6);
+        lua_pushstring(L, kKinds[int(r.kind)]);
+        lua_setfield(L, -2, "kind");
+        lua_pushnumber(L, double(r.radius));
+        lua_setfield(L, -2, "radius");
+        lua_pushnumber(L, double(r.depth));
+        lua_setfield(L, -2, "depth");
+        lua_pushnumber(L, double(r.energy));
+        lua_setfield(L, -2, "energy");
+        lua_pushnumber(L, double(r.force));
+        lua_setfield(L, -2, "force");
+        lua_pushboolean(L, cuts);
+        lua_setfield(L, -2, "cuts");
         return 1;
     });
     // interact.motor(inst, part, on) -> boolean: runs (or stops) a part's own motion as its Object tab sets it (a drill's
