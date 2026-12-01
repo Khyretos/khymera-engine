@@ -975,6 +975,7 @@ bool PlayerBody::load(khy::ModelModule& models) {
         m_crawl.settings().on = crawl;
     }
     m_held->equip = khy::Equipment(*data); // the palms, measured on the mannequin's skin (hold())
+    m_holdRig = khy::HoldClimbRig::build(m_rig, m_set->restPose(), *data); // climbHolds()
     const glm::vec3 fwd = khy::modelForward(m_rig);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     m_instance = models.spawn(m_model);
@@ -1719,6 +1720,10 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         m_stance.skipNext();
         m_push = glm::vec3(0.0f);
         m_pushHave = false;
+    }
+    if (m_holdIn) {
+        updateOnHolds(feet, dt);
+        return;
     }
     const glm::vec3 capsuleMoved = m_haveFeet ? feet - m_lastFeet : glm::vec3(0.0f);
     m_lastFeet = feet;
@@ -4665,10 +4670,78 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         }
     
     }
+    poseOnHolds(pose, dt); // off the rock: the arms and legs let go of the holds
     if (m_statsOn || m_popLog) m_drawn = pose;
     verifyFrame(loco, world, pose, dt);
     khy::poseToLocals(pose, *locals);
     placeHeld(pose);
+}
+
+khy::Climber::Settings PlayerBody::climberProportions(khy::Climber::Settings base) const {
+    return m_set ? m_holdRig.proportions(m_rig, m_set->restPose(), base) : base;
+}
+
+void PlayerBody::setModel(khy::ModelModule::ModelId model) {
+    if (!m_instance || !m_models) return;
+    const khy::ModelModule::ModelId want = model ? model : m_model;
+    if (want == (m_drawnModel ? m_drawnModel : m_model)) return;
+    const glm::mat4 xf = m_models->transform(m_instance);
+    const std::vector<glm::mat4>* had = m_models->boneLocals(m_instance);
+    const std::vector<glm::mat4> locals = had ? *had : std::vector<glm::mat4>{};
+    m_models->remove(m_instance);
+    m_instance = m_models->spawn(want, xf);
+    m_models->setVisible(m_instance, m_visible);
+    if (std::vector<glm::mat4>* now = m_models->boneLocals(m_instance); now && now->size() == locals.size()) *now = locals;
+    m_drawnModel = model;
+    m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig);
+}
+
+// climbHolds(): the clip (hanging, or crouched over the top) and the limbs on the holds; Locomotion is not asked.
+void PlayerBody::updateOnHolds(const glm::vec3& feet, float dt) {
+    const khy::HoldClimbInput& in = *m_holdIn;
+    m_holdLast = in;
+    m_lastFeet = feet;
+    m_haveFeet = true;
+    m_haveDrawnY = false; // back on foot the body starts from the capsule
+    m_lastState = khy::Locomotion::State::Air;
+    const float yaw = m_modelYaw - m_holdYaw;
+    m_ik.turnTo(yaw, dt, false);
+    m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(yaw), glm::vec3(0, 1, 0)));
+    khy::AnimPlayer& p = *m_player;
+    if (!m_holdHang) {
+        int c = p.findClip("Hang_Idle");
+        if (c < 0) c = p.findClip("Idle_Loop");
+        m_holdHang = c >= 0 ? p.clipState(c, "holds_hang") : nullptr;
+        if (m_holdHang) m_holdHang->speed = 0.5f; // its breathing slowed
+        int t = p.findClip("Crouch_Idle_Loop");
+        if (t < 0) t = c;
+        m_holdTop = t >= 0 ? p.clipState(t, "holds_top") : nullptr;
+    }
+    khy::AnimState* want = in.mantle > 0.45f ? m_holdTop : m_holdHang;
+    if (want && p.layer(0).current() != want) {
+        khy::AnimPlay how;
+        how.fade = 0.15f;
+        how.inertialize = false;
+        p.play(*want, how);
+    }
+    p.update(dt);
+    std::vector<glm::mat4>* locals = m_models->boneLocals(m_instance);
+    if (!locals) return;
+    khy::Pose pose = p.pose();
+    poseOnHolds(pose, dt);
+    if (m_statsOn || m_popLog) m_drawn = pose;
+    khy::poseToLocals(pose, *locals);
+}
+
+void PlayerBody::poseOnHolds(khy::Pose& pose, float dt) {
+    if (!m_holdRig.valid()) return;
+    if (!m_holdIn && m_holdState.armWeight <= 0.01f && m_holdState.legWeight <= 0.01f) return;
+    khy::HoldClimbInput in = m_holdIn ? *m_holdIn : m_holdLast;
+    if (!m_holdIn) {
+        in.climbing = false;
+        in.ledgeHang = false;
+    }
+    khy::applyHoldClimb(m_rig, m_holdRig, m_holdState, pose, m_models->transform(m_instance), in, dt);
 }
 
 // A hand holding an edge grabs its corner: the palm on the top, the

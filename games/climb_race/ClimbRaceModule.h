@@ -16,6 +16,7 @@
 #include "khy/modules/ModelModule.h"
 
 #include "Ghost.h"
+#include "PlayerBody.h"
 #include "Mountains.h"
 #include "Progress.h"
 #include "NetRace.h"
@@ -119,14 +120,9 @@ private:
         std::unique_ptr<khy::ClimbBot> brain;
         khy::CameraRig rig;
         khy::Camera camera;
-        khy::ModelModule::InstanceId model = 0;
-        std::unique_ptr<khy::Animator> anim;
-        float footWeight = 0.0f;
-        khy::HoldClimbState hold; // the climbing pose's weights, grips and arms' way round the body (khy/HoldClimbPose.h)
-        // Its own feet on the ground: FootPlacer smooths frame to frame, so
-        // one shared by every climber carried one's jump (feet reaching for
-        // the ground far below) into the next one's hips and legs.
-        khy::FootPlacer feet;
+        std::unique_ptr<starter::PlayerBody> body; // the shared player's body (setupBody)
+        khy::ModelModule::InstanceId model = 0;    // its model instance (body->instance(), changes with the outfit)
+        bool shown = true;                          // drawn (a Synty person drawn over it hides it)
         struct { float worst = 0.0f, sum = 0.0f; int samples = 0; } gripError; // knuckles to hold, m
         float time = 0.0f;          // race clock
         bool finished = false;
@@ -389,11 +385,8 @@ private:
     std::map<std::string, khy::ModelModule::ModelId> m_outfits; // dressed copies, by outfit
     khy::ModelData m_rigData;
     std::unique_ptr<khy::AnimationSet> m_animSet;
-    float m_modelYaw = 0.0f;
     khy::HoldClimbRig m_climbRig; // limbs, hands and body shape for the pose on the rock (khy/HoldClimbPose.h)
-    khy::FootPlacer m_feet; // set up for the mannequin; each Racer climbs on a copy (Racer::feet)
     khy::Climber::Settings m_climbSettings; // proportions from the skeleton
-    int m_stMove = -1, m_stJump = -1, m_stFall = -1, m_stLand = -1, m_stHang = -1, m_stTop = -1;
     std::unique_ptr<khy::DynamicMeshRenderer> m_capsule; // no character model: a block
 
     // HUD: a panel per player (in the corner of their view), and the

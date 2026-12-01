@@ -12095,6 +12095,7 @@ constexpr ApiEntry kEntries[] = {
     { "show", "void show(UiModule& ui, const Camera& camera)", "Places the signs on the players' UI for this frame (a page of its own, under the menus).", "khy/WorldSigns.h" },
     { "show", "void show(bool focus = false) const", "Shows it (focus: true moves keyboard and pad focus onto it, for menus).", "khy/ui/Element.h" },
     { "show", "void show(bool on)", "Opens or closes the editor over the game.", "khy/modules/InGameCodeModule.h" },
+    { "show", "void show(const Shown& s)", "Takes what the body is doing from `s` (see Shown above).", "khy/Locomotion.h" },
     { "show", "void show(const std::string& key, const Callout& callout)", "Shows (or refreshes) the callout under `key`; it goes when not refreshed for `hold` seconds.", "khy/modules/CalloutModule.h" },
     { "show", "void show(const std::string& label, float fraction)", "Shows the bar with a label and how far it is.", "khy/modules/LoadingBarModule.h" },
     { "show", "void show(size_t i, uint32_t node)", "Out at `node` (its door), standing; the next sendTo or release says where to.", "khy/BigCrowd.h" },

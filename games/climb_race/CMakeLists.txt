@@ -1,7 +1,7 @@
 # Climb Race (games/climb_race/README.md): a generated mountain, climbed hold
 # by hold (khy::ClimbWall, khy::Climber), against a rival.
 khy_add_game(climb_race main.cpp ClimbRaceModule.cpp Body.cpp Hud.cpp Lobby.cpp Net.cpp NetRace.cpp Mountains.cpp Progress.cpp Modes.cpp Ghost.cpp)
-target_link_libraries(climb_race PRIVATE khy_engine)
+target_link_libraries(climb_race PRIVATE khy_player khy_engine)
 engine_copy_runtime_file(climb_race ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/climb_race/game.json)
 engine_copy_runtime_file(climb_race ${CMAKE_CURRENT_SOURCE_DIR}/ui/climb_hud.rml ui/climb_hud.rml)
 # The tour's mountains (Mountains.h): one data file each, read at startup.

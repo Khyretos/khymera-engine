@@ -1529,3 +1529,28 @@ TEST(Locomotion, ClimbsDownALadderAndJumpsOffIt) {
     c.world.teleportCharacter(c.player, { 0.0f, 0.01f, 4.0f });
     EXPECT_FALSE(loco.mountLadder(LadderCourse::ladder()));
 }
+
+// A body another machine moves (Locomotion::show): what it does comes from the network, for the animation.
+TEST(Locomotion, ShowTakesTheNetworksState) {
+    Course c;
+    c.spawn({ 0, 0, 0 });
+    Locomotion loco(c.world, c.player);
+    Locomotion::Shown s;
+    s.state = Locomotion::State::Hang;
+    s.stateTime = 0.4f;
+    s.groundSpeed = 2.5f;
+    s.fallHeight = 1.2f;
+    s.facing = glm::vec3(1, 0, 0);
+    s.jumped = true;
+    loco.show(s);
+    EXPECT_EQ(loco.state(), Locomotion::State::Hang);
+    EXPECT_FLOAT_EQ(loco.stateTime(), 0.4f);
+    EXPECT_FLOAT_EQ(loco.groundSpeed(), 2.5f);
+    EXPECT_FLOAT_EQ(loco.fallHeight(), 1.2f);
+    EXPECT_TRUE(loco.jumped());
+    EXPECT_FALSE(loco.landed());
+    EXPECT_NEAR(loco.facing().x, 1.0f, 1e-5f);
+    s.facing = glm::vec3(0.0f); // no facing sent: the last one stays
+    loco.show(s);
+    EXPECT_NEAR(loco.facing().x, 1.0f, 1e-5f);
+}

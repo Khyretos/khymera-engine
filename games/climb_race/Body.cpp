@@ -58,9 +58,6 @@ void ClimbRaceModule::loadCharacter() {
     // what these arms reach, so the IK can always put the hands on the holds.
     m_climbRig = khy::HoldClimbRig::build(m_rigData, m_animSet->restPose(), *d);
     const khy::HoldClimbRig& cr = m_climbRig;
-    m_feet = khy::FootPlacer(m_rigData, cr.leg[0], cr.leg[1], cr.pelvis);
-    const glm::vec3 fwd = khy::modelForward(m_rigData);
-    m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     if (cr.valid()) {
         khy::Climber::Settings& cs = m_climbSettings;
         cs = cr.proportions(m_rigData, m_animSet->restPose(), cs);
@@ -88,9 +85,8 @@ void ClimbRaceModule::dress(Racer& r) {
     const std::string key = khy::outfitKey(r.outfit);
     if (key != r.dressedAs) {
         if (const khy::ModelModule::ModelId id = outfitModel(r.outfit)) {
-            const glm::mat4 xf = m_models->transform(r.model);
-            m_models->remove(r.model);
-            r.model = m_models->spawn(id, xf);
+            r.body->setModel(id);
+            r.model = r.body->instance();
             m_models->setOverlayEnabled(r.model, false);
             r.dressedAs = key;
         }
@@ -107,39 +103,26 @@ void ClimbRaceModule::dress(Racer& r) {
         }
         r.personShown = person;
     }
-    m_models->setVisible(r.model, r.personModel == 0);
+    r.shown = r.personModel == 0;
+    m_models->setVisible(r.model, r.shown);
 }
 
+// Each climber is the shared player's body (games/template/animation, khy_player): the walk, run,
+// jump, landing and ledge hang of every game with the mannequin, and on the rock the engine's pose on
+// holds (khy/HoldClimbPose.h) from its khy::Climber.
 void ClimbRaceModule::setupBody(Racer& r) {
-    if (!m_charModel || !m_animSet) return;
-    r.model = m_models->spawn(m_charModel, glm::mat4(1.0f));
+    if (!m_charModel) return;
+    r.body = std::make_unique<starter::PlayerBody>();
+    if (!r.body->load(*m_models)) {
+        r.body.reset();
+        return;
+    }
+    r.body->setModel(m_charModel); // the grey mannequin the tint colours
+    r.model = r.body->instance();
     m_models->setOverlayEnabled(r.model, false);
     m_models->setTint(r.model, r.tint);
     r.dressedAs.clear();
     dress(r);
-    r.anim = std::make_unique<khy::Animator>(*m_animSet);
-    r.feet = m_feet; // its own: nobody else's steps move its hips
-    khy::Animator& a = *r.anim;
-    const khy::AnimationSet& s = *m_animSet;
-    auto pick = [&](std::initializer_list<const char*> names) {
-        for (const char* n : names)
-            if (int c = s.find(n); c >= 0) return c;
-        return -1;
-    };
-    // Same order on every animator, so the state numbers match.
-    m_stMove = a.addBlendState("move", { { { s.find("|Idle_Loop"), 0.0f },
-                                          { s.find("|Walk_Loop"), kWalkSpeed },
-                                          { s.find("Jog_Fwd_Loop"), kJogSpeed },
-                                          { s.find("Sprint_Loop"), kSprintSpeed } } });
-    m_stJump = a.addClipState("jump", s.find("Jump_Start"), false, 2.0f);
-    m_stFall = a.addClipState("fall", s.find("Jump_Loop"), true);
-    m_stLand = a.addClipState("land", s.find("Jump_Land"), false, 1.8f);
-    // On the rock: the idle's upright torso (its breathing slowed); IK puts
-    // the limbs on the holds.
-    m_stHang = a.addClipState("hang", pick({ "Hang_Idle", "|Idle_Loop" }), true, 0.5f);
-    // Over the top: a crouch while the legs come up under the body.
-    m_stTop = a.addClipState("top", pick({ "Crouch_Idle_Loop", "Idle_Loop" }), true);
-    a.play(m_stMove, 0.0f);
 }
 
 ClimbRaceModule::BodyInput ClimbRaceModule::bodyInput(const Racer& r) const {
@@ -240,105 +223,79 @@ ClimbRaceModule::BodyInput ClimbRaceModule::bodyInput(const Racer& r) const {
 }
 
 void ClimbRaceModule::animateBody(Racer& r, float dt) {
-    if (!r.model || !r.anim) return;
+    if (!r.body) return;
     khy::RigidWorld& w = m_rigid->world();
-    khy::Animator& a = *r.anim;
-    const khy::Climber& c = *r.climber; // for its hand geometry only: the state is in b
+    const khy::Climber& c = *r.climber; // for its wall only: the state is in b
     const BodyInput b = bodyInput(r);
     const bool climbing = b.climbing;
-    const glm::vec3 feet = b.feet;
-    const float yaw = b.yaw;
-    const glm::mat4 xf = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_modelYaw - yaw), glm::vec3(0, 1, 0));
-    m_models->setTransform(r.model, xf);
-
-    // The state machine: the rock, or khy::Locomotion's state.
-    using LS = khy::Locomotion::State;
-    const int cur = a.current();
-    if (climbing) {
-        const int want = b.mantle && b.mantleProgress > 0.45f ? m_stTop : m_stHang;
-        if (cur != want) a.play(want, 0.15f);
-    } else {
-        const LS st = b.loco;
-        if (b.jumped) a.play(m_stJump, 0.08f, true);
-        if (st == LS::Ground) {
-            if (b.landed && b.fallHeight > 0.6f) a.play(m_stLand, 0.06f);
-            const bool landing = a.current() == m_stLand && !a.finished();
-            const bool jumping = a.current() == m_stJump && a.stateTime() < 0.2f;
-            if (!landing && !jumping && a.current() != m_stMove) a.play(m_stMove, 0.2f);
-        } else if (st == LS::Hang) {
-            if (cur != m_stHang) a.play(m_stHang, 0.12f);
-        } else if (cur == m_stJump && a.finished()) {
-            a.play(m_stFall, 0.15f);
-        } else if (cur != m_stJump && cur != m_stFall && b.stateTime > 0.15f) {
-            a.play(m_stFall, 0.2f);
-        }
+    // Another machine's climber (or the ghost): what it does comes from there.
+    if (r.remote) {
+        khy::Locomotion::Shown shown;
+        shown.state = b.loco;
+        shown.stateTime = b.stateTime;
+        shown.groundSpeed = b.groundSpeed;
+        shown.fallHeight = b.fallHeight;
+        shown.facing = b.in;
+        shown.jumped = b.jumped;
+        shown.landed = b.landed;
+        r.loco->show(shown);
     }
-    a.setParameter(b.groundSpeed);
-    a.update(dt);
-
+    // On the rock: hands on their holds (or on their way), feet on theirs
+    // (khy/HoldClimbPose.h). Off it, the shared body follows Locomotion.
+    if (climbing) {
+        khy::HoldClimbInput h;
+        h.climbing = true;
+        h.mantle = b.mantle ? b.mantleProgress : 0.0f;
+        h.in = b.in;
+        h.hips = b.hips;
+        for (int s = 0; s < 2; ++s) {
+            h.grip[s] = b.grip[s];
+            h.normal[s] = b.normal[s];
+            h.closed[s] = b.closed[s];
+            h.onRock[s] = b.onRock[s];
+            h.held[s] = b.held[s];
+            h.holdKind[s] = b.holdKind[s];
+            h.holdSize[s] = b.holdSize[s];
+            h.foot[s] = b.foot[s];
+        }
+        h.fingerTilt = m_climbSettings.fingerTilt;
+        h.shoulderHalf = m_climbSettings.shoulderHalf;
+        h.kneeClear = kKneeClear;
+        const int lane = r.lane;
+        h.intoRock = [this, lane, &c](const glm::vec3& p) {
+            const glm::vec3 q = p - m_lanes[static_cast<size_t>(lane)]->offset;
+            return c.wall().surfaceZ(q.x, q.y) - q.z;
+        };
+        r.body->climbHolds(h, b.yaw);
+    } else {
+        r.body->climbHolds(std::nullopt);
+    }
+    r.body->update(*r.loco, w, r.id, b.feet, r.shown, dt);
     std::vector<glm::mat4>* locals = m_models->boneLocals(r.model);
     if (!locals) return;
-    khy::Pose pose = a.pose();
-    const glm::mat4 inv = glm::inverse(xf);
-    auto model = [&](const glm::vec3& p) { return glm::vec3(inv * glm::vec4(p, 1.0f)); };
-    const float k = 1.0f - std::exp(-12.0f * dt);
-
-    // Feet on the ground when walking about.
-    const bool ground = !climbing && b.loco == LS::Ground;
-    r.footWeight += ((ground ? 1.0f : 0.0f) - r.footWeight) * k;
-    auto groundQuery = [&](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
-        const glm::vec3 start = glm::vec3(xf * glm::vec4(from, 1.0f));
-        const khy::RigidWorld::RayHit h = w.raycast(start, glm::vec3(0, -1, 0), 1.2f);
-        if (!h.hit || h.normal.y < 0.5f) return false;
-        hit = model(h.point);
-        normal = glm::normalize(glm::mat3(inv) * h.normal);
-        return true;
-    };
-    if (r.feet.valid() && r.footWeight > 0.01f) r.feet.apply(m_rigData, pose, khy::FootPlacer::SurfaceQuery(groundQuery), dt, r.footWeight);
-
-    // On the rock: hands on their holds (or on their way), feet on theirs
-    // (khy/HoldClimbPose.h); in Locomotion's ledge hang, the hands on the edge.
-    khy::HoldClimbInput h;
-    h.climbing = climbing;
-    h.ledgeHang = !climbing && b.loco == LS::Hang;
-    h.mantle = b.mantle ? b.mantleProgress : 0.0f;
-    h.in = b.in;
-    h.hips = b.hips;
-    for (int s = 0; s < 2; ++s) {
-        h.grip[s] = b.grip[s];
-        h.normal[s] = b.normal[s];
-        h.closed[s] = b.closed[s];
-        h.onRock[s] = b.onRock[s];
-        h.held[s] = b.held[s];
-        h.holdKind[s] = b.holdKind[s];
-        h.holdSize[s] = b.holdSize[s];
-        h.foot[s] = b.foot[s];
-    }
-    h.fingerTilt = m_climbSettings.fingerTilt;
-    h.shoulderHalf = m_climbSettings.shoulderHalf;
-    h.kneeClear = kKneeClear;
-    h.intoRock = [&](const glm::vec3& p) {
-        const glm::vec3 q = toWall(r, p);
-        return c.wall().surfaceZ(q.x, q.y) - q.z;
-    };
-    khy::applyHoldClimb(m_rigData, m_climbRig, r.hold, pose, xf, h, dt);
+    const glm::mat4 xf = m_models->transform(r.model);
     // How well the hands sit on their holds: the knuckles against the
     // point the climber holds (logged by the KHY_CLIMB_QUIT report).
-    if (climbing && !r.remote && r.hold.armWeight > 0.98f) {
-        const std::vector<glm::mat4> final = khy::poseToModel(m_rigData, pose);
+    const khy::HoldClimbState& hold = r.body->holdClimb();
+    if (climbing && !r.remote && hold.armWeight > 0.98f) {
+        // The bones as drawn (model space), from their locals.
+        std::vector<glm::mat4> final(locals->size());
+        for (size_t i = 0; i < final.size() && i < m_rigData.bones.size(); ++i) {
+            const int parent = m_rigData.bones[i].parent;
+            final[i] = parent >= 0 ? final[static_cast<size_t>(parent)] * (*locals)[i] : (*locals)[i];
+        }
         for (int s = 0; s < 2; ++s) {
-            const int hold = c.handHold(s), knuckle = m_climbRig.hand[s].middleKnuckle;
-            if (hold < 0 || knuckle < 0 || r.hold.grip[s] < 0.95f || r.hold.handAim[s] < 0.95f) continue;
+            const int hold_i = c.handHold(s), knuckle = r.body->holdClimbRig().hand[s].middleKnuckle;
+            if (hold_i < 0 || knuckle < 0 || hold.grip[s] < 0.95f || hold.handAim[s] < 0.95f) continue;
             const glm::vec3 at = glm::vec3(xf * final[static_cast<size_t>(knuckle)][3]);
-            const khy::ClimbHold& hold_ = c.wall().holds()[static_cast<size_t>(hold)];
-            const glm::vec3 want = khy::gripOnHold(toWorld(r, c.grip(s)), hold_.normal, hold_.kind, hold_.size, m_climbRig.hands[s].fingerRadius * 1.3f).knuckles;
+            const khy::ClimbHold& hold_ = c.wall().holds()[static_cast<size_t>(hold_i)];
+            const glm::vec3 want = khy::gripOnHold(toWorld(r, c.grip(s)), hold_.normal, hold_.kind, hold_.size, r.body->holdClimbRig().hands[s].fingerRadius * 1.3f).knuckles;
             const float d = glm::length(at - want);
             r.gripError.worst = std::max(r.gripError.worst, d);
             r.gripError.sum += d;
             ++r.gripError.samples;
         }
     }
-    khy::poseToLocals(pose, *locals);
     if (r.personModel)
         if (const khy::PeopleLibrary::Body* body = m_people.body(r.personShown, *m_models, m_baseBody))
             khy::PeopleLibrary::follow(*m_models, r.personModel, *body, *locals, xf);
