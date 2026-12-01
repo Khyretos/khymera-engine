@@ -409,10 +409,16 @@ hook.Add("Contact", "cb.props.crash", function(c)
 end)
 
 -- walking into a loose prop nudges it out of the way (people are not physics bodies)
+-- Only a person who moves bumps (BUILD, PC 2026-12-01: someone standing still beside a slept rubble heap
+-- shoved it 0.6 m/s every tick and it never slept; skipping under 5 mm a tick it sleeps ~1 s after he stops)
+local was = {}
 hook.Add("Tick", "cb.props.bump", function()
   if not (shared.cb and shared.cb.each) then return end
   shared.cb.each(function(person)
     local me = person.pos()
+    local before = was[person.id]
+    was[person.id] = me
+    if before and Vec(me.x - before.x, 0, me.z - before.z):length() < 0.005 then return end
     each(function(p, at)
       local d = Vec(at.x - me.x, 0, at.z - me.z)
       local dist = d:length()
