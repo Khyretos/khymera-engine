@@ -120,7 +120,7 @@ end
 -- contact: what the hand touched ({who, zone, at}, hurtboxes.lua), or nil for a miss.
 -- Without hurt boxes (hurtboxes.lua missing) the old cone decides, as before.
 -- cs: the charge's release (charge.update's state)
-local function slap(person, cs, aimed, contact)
+local function slap(person, cs, aimed, contact, wall)
   local k, sweet = cs.charge, cs.sweet
   local push = S.push_max * cs.force
   -- damage grows with the charge; the engine's damage share over its force share is the sweet-spot bonus
@@ -170,11 +170,12 @@ local function slap(person, cs, aimed, contact)
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
   -- A slap into something hard (a wall, a column, the house; Kees 2026-12-01: "hitting a cement wall giving out a
   -- little dust, it actually making contact and a mini bounce since hitting things that are hard actually give
-  -- feedback"): the hand lands on it with a knock, a puff of dust and a jolt, and the body bounces back a step.
-  -- (the ray starts 0.35 m out, past its own body; a loose crate is pushed below instead)
-  local hard = not hitSomeone and not slide and physics.raycast(from + dir * 0.35, dir, math.max(0.1, reach - 0.1))
-  if hard and shared.cb.cratesNear then
-    for _, c in ipairs(shared.cb.cratesNear(hard.pos, 0.9)) do if c.state == "rest" then hard = nil break end end
+  -- feedback"): the hand lands on it with a knock, a puff of dust and a jolt, and the body bounces back off it.
+  -- wall: what the palm touched on its way (the swing below, at the moment it gets there; PC check 2026-12-01: a
+  -- ray at the release fired 0.4 s before the hand reached the wall). Without hurt boxes, the old ray at the hit.
+  local hard = wall
+  if not hard and not shared.cb.touch and not hitSomeone and not slide then
+    hard = physics.raycast(from + dir * 0.35, dir, math.max(0.1, reach - 0.1)) -- (from past its own body)
   end
   if hard then
     print(string.format("slap: %s's hand hits something hard at %.2f %.2f %.2f (%s): dust, a knock, a bounce back",
@@ -185,10 +186,12 @@ local function slap(person, cs, aimed, contact)
     end
     if audio and audio.impact then audio.impact(hard.pos, "Stone", 0.3 + 0.5 * k) end
     shared.cb.impact("cb_hard", hard.pos, hard.normal, 0.4 + 0.6 * k, person.id)
-    local st = state[person.id]
-    st.missUntil = khy.time() + (S.hard_bounce_s or 0.5) -- (the steer below runs until a quarter second before the end)
-    st.stumble = Vec(-dir.x, 0, -dir.z) * (0.6 + 0.6 * k) -- back off the wall, harder slaps further
-    person.speed(0.6)
+    -- straight back off the face it hit (its normal, flat), facing it still: a short slide, fast then easing
+    -- (a steered walk turned the body round and went off sideways, PC check 2026-12-01)
+    local n = Vec(hard.normal.x, 0, hard.normal.z)
+    n = n:length() > 0.1 and n:normalized() or Vec(-dir.x, 0, -dir.z)
+    state[person.id].bounce = { dir = n, dist = (S.hard_bounce_m or 0.22) + (S.hard_bounce_more_m or 0.2) * k,
+                                face = person.facing() }
   elseif not hitSomeone and not slide then -- (a slide carries on: no stumble)
     -- a miss: off balance, slowed and a stumble to the side the swing went
     local st = state[person.id]
@@ -421,11 +424,24 @@ local function swingStep(person, st, dt)
     local palm = out:length() > 0.01 and wrist + out:normalized() * 0.06 or wrist
     if not sw.hit then
       local c = shared.cb.touch(palm, HAND_R, person.id)
-      local missed = not c and sw.t >= sw.hitAt + sw.follow * 0.5 -- swept past, touched nobody
-      if c or missed then
+      -- or the palm reaches something hard (a wall): a ray from beside the chest out to the palm
+      local wall
+      if not c and sw.t >= sw.pull then
+        local base = person.pos()
+        local out2 = Vec(palm.x - base.x, 0, palm.z - base.z)
+        if out2:length() > 0.4 then
+          local from = Vec(base.x, palm.y, base.z) + out2:normalized() * 0.35
+          local to = palm - from
+          local hit = to:length() > 0.01 and physics.raycast(from, to:normalized(), to:length() + HAND_R) or nil
+          if hit and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then wall = hit end
+        end
+      end
+      local missed = not c and not wall and sw.t >= sw.hitAt + sw.follow * 0.5 -- swept past, touched nothing
+      if c or wall or missed then
         sw.hit, sw.contact = true, c
+        if wall then sw.wallStop = wall.pos + wall.normal * (HAND_R + 0.01) end -- the hand rests on the wall
         if sw.lunging then sw.lunging = false; lunge(person, false) end
-        if live then slap(person, sw.cs, sw.dir, c) end
+        if live then slap(person, sw.cs, sw.dir, c, wall) end
       end
     end
     -- the hand stops on the skin: never into anyone's head or body
@@ -433,6 +449,7 @@ local function swingStep(person, st, dt)
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
     at = shared.cb.pushOut(at, HAND_R + 0.02, others)
+    if sw.wallStop then at = sw.wallStop end
   elseif sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
     sw.hit = true
     if live then slap(person, sw.cs, sw.dir) end
@@ -519,6 +536,15 @@ hook.Add("Think", "cb.slap", function(dt)
   shared.cb.each(function(person)
     local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
+    local b = st.bounce
+    if b then -- off a wall: one shove straight back along the wall's normal (the walk keeps the body facing it)
+      st.bounce = nil
+      local speed = b.dist * 9 -- the shove fades at 9/s (Locomotion::kPushDecay): it travels about dist
+      if not (person.push and person.push(b.dir * speed)) then
+        local here = person.pos() -- (an older engine with no push: a small step back)
+        if not physics.raycast(here + Vec(0, 0.9, 0), b.dir, b.dist + 0.35) then person.teleport(here + b.dir * b.dist) end
+      end
+    end
     if st.missUntil then
       if khy.time() >= st.missUntil then
         st.missUntil = nil

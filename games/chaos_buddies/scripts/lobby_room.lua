@@ -111,7 +111,9 @@ local function clearActors()
 end
 
 local dressing = {} -- the room's prop models (Kind prop)
+local friendsClear -- (below)
 local function clear()
+  if friendsClear then friendsClear() end
   for _, id in ipairs(built) do pcall(physics.remove, id) end
   for _, inst in ipairs(dressing) do pcall(models.remove, inst) end
   dressing = {}
@@ -393,6 +395,82 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
       end
     end
     if moved then models.move(a.inst, a.pos, a.yaw + FRONT) end
+  end
+end)
+
+-- ---------------------------------------------------------------- online friends in the room (PC check 2026-12-01:
+-- "the joiner shows only as a name on the host, with no body in the room"). Each PC tells the others where its own
+-- players stand in the room (cb.lobbypos, 10 a second, with their colour and name); each draws the others' bodies
+-- there with their name over them, so both screens show everyone. Slaps stay local (a friend's body doesn't flinch).
+local friends = {} -- "by:i" -> {inst, pos, yaw, to, toYaw, sign, seen}
+function friendsClear()
+  for _, f in pairs(friends) do
+    pcall(models.remove, f.inst)
+    if f.sign and sign and sign.remove then pcall(sign.remove, f.sign) end
+  end
+  friends = {}
+end
+local sendAt = 0
+hook.Add("Think", "cb.lobbyroom.online", function(dt)
+  dt = math.min(dt or 1 / 60, 0.1)
+  local online = cbnet and net and select(2, cbnet.state())
+  if not shown or walking or not online then
+    if next(friends) then friendsClear() end
+    return
+  end
+  local now = khy.time()
+  if now >= sendAt and #actors > 0 then
+    sendAt = now + 0.1
+    local seats = cblobby and cblobby.seats() or {}
+    local list = {}
+    for i, a in ipairs(actors) do
+      local c = (seats[i] or {}).main or Vec(0.6, 0.6, 0.6)
+      list[#list + 1] = { x = a.pos.x - ORIGIN.x, y = a.pos.y - ORIGIN.y, z = a.pos.z - ORIGIN.z, yaw = a.yaw, r = c.x, g = c.y, b = c.z }
+    end
+    net.send("cb.lobbypos", { by = cbnet.playerId(0), room = shown, list = list })
+  end
+  for key, f in pairs(friends) do
+    if now - f.seen > 2 then -- gone (left, or in another room)
+      pcall(models.remove, f.inst)
+      if f.sign and sign and sign.remove then pcall(sign.remove, f.sign) end
+      friends[key] = nil
+    else
+      local was = f.pos
+      f.pos = f.pos + (f.to - f.pos) * math.min(1, 12 * dt)
+      local turn = ((f.toYaw - f.yaw + 540) % 360) - 180
+      f.yaw = f.yaw + turn * math.min(1, 12 * dt)
+      models.move(f.inst, f.pos, f.yaw + FRONT)
+      local moving = (f.pos - was):length() > 0.3 * dt
+      local want = moving and roamClip("walk", "Jog_Fwd_Loop", { "jog", "walk" }) or roamClip("idle", CLIPS.idle or "Idle_Loop", { "idle" })
+      if want and f.playing ~= want then f.playing = want; models.play(f.inst, want, true, moving and 1.0 or 1) end
+      if f.sign and sign.move then sign.move(f.sign, f.pos + Vec(0, 2.2, 0)) end
+    end
+  end
+end)
+hook.Add("NetMessage", "cb.lobbyroom", function(name, data, from)
+  if name ~= "cb.lobbypos" or type(data) ~= "table" or not shown or walking or not body then return end
+  if data.room ~= shown then return end -- (the host picks the room; until a friend's card catches up)
+  local by = tostring(data.by or from)
+  if cbnet and tostring(cbnet.playerId(0)) == by then return end
+  local who = "Player " .. by
+  for _, r in ipairs(cbnet and cbnet.remotes() or {}) do if tostring(r.id) == by and r.name and r.name ~= "" then who = r.name end end
+  for i, p in ipairs(data.list or {}) do
+    local key = by .. ":" .. i
+    local at = ORIGIN + Vec(tonumber(p.x) or 0, tonumber(p.y) or 0, tonumber(p.z) or 0)
+    local f = friends[key]
+    if not f then
+      local inst = models.spawn(body, { pos = at, yaw = (tonumber(p.yaw) or 0) + FRONT })
+      if inst then
+        local c = Vec(tonumber(p.r) or 0.6, tonumber(p.g) or 0.6, tonumber(p.b) or 0.6)
+        if not pcall(models.color, inst, "M_Main", c) then pcall(models.color, inst, nil, c) end
+        pcall(models.color, inst, "M_Joints", Vec(0.22, 0.22, 0.24))
+        f = { inst = inst, pos = at, yaw = tonumber(p.yaw) or 0 }
+        if sign and sign.add then f.sign = sign.add { pos = at + Vec(0, 2.2, 0), title = who, text = "online", reach = 30 } end
+        friends[key] = f
+        print(string.format("lobby_room.lua: %s is in the %s with us (online)", who, tostring(shown)))
+      end
+    end
+    if f then f.to, f.toYaw, f.seen = at, tonumber(p.yaw) or f.yaw, khy.time() end
   end
 end)
 

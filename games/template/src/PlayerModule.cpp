@@ -411,6 +411,14 @@ void PlayerModule::registerLua() {
         steer(dir, slow, fast);
         return 0;
     });
+    // player.push(velocity): a shove on top of the walk (m/s, horizontal; fades in about a quarter second), facing
+    // kept: a bounce back off a wall (Chaos Buddies' wall slap), a knock.
+    vm.registerFunction("player", "push", [this](lua_State* L) {
+        const glm::vec3 v = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
+        if (!std::isfinite(v.x) || !std::isfinite(v.z)) return luaL_error(L, "player.push: velocity must be a Vec");
+        if (m_loco) m_loco->push(v);
+        return 0;
+    });
     // player.jump(): jumps (or vaults or climbs, whatever the way ahead offers) as the jump button does (task 122d's tour).
     vm.registerFunction("player", "jump", [this](lua_State* L) {
         // player.jump{hold = seconds} (task 241): the button held that long, for a standing squat jump or a running

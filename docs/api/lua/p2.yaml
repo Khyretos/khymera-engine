@@ -311,3 +311,14 @@ functions:
   example: p2.windup({"Melee_Hook"}, cs.windBack, {twist = 35})
   source: games/chaos_buddies/src/Versus.cpp
   stability: experimental
+- name: push
+  tip: A shove on top of the walk that fades in about a quarter second.
+  doc: |
+    Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground
+    and sliding only. Chaos Buddies bounces you back off a wall you slapped with it.
+  params:
+  - name: velocity
+    type: Vec
+    doc: The shove, m/s (y ignored)
+  returns: []
+  stability: experimental

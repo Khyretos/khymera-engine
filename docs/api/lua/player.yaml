@@ -816,3 +816,14 @@ functions:
     doc: '{worst = mm, at = s into the swing, frames, inFrames (over 5 mm), gripOff, topOff, lowOff = mm palm skin to the handle axis}'
   source: games/kreative_destruction/src/PlayerModule.cpp
   stability: experimental
+- name: push
+  tip: A shove on top of the walk that fades in about a quarter second.
+  doc: |
+    Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground
+    and sliding only. Chaos Buddies bounces you back off a wall you slapped with it.
+  params:
+  - name: velocity
+    type: Vec
+    doc: The shove, m/s (y ignored)
+  returns: []
+  stability: experimental
