@@ -305,6 +305,23 @@ public:
     void setSolverRounds(int speed, int push);
     int solverSpeedRounds() const;
     int solverPushRounds() const;
+    // A look inside the touch test of an exact shape (a Shape::DistanceMap body, or a Shape::Automatic one that chose
+    // it): what each of its surface points does right now against the exact shapes near it. For pictures and for
+    // tuning; a game has no use for it. The points come in the shape's own order, so the list keeps its meaning from
+    // frame to frame. false: the body has no exact shape (`out` is left empty).
+    struct TouchViewPoint {
+        enum class State : uint8_t {
+            Skipped, // never asked: its whole group was too far
+            Read,    // asked, too far to matter
+            Near,    // within reach, but does not count (not touching and not closing in)
+            Touch,   // counts: handed to the solver
+        };
+        glm::vec3 at{0.0f};  // world
+        glm::vec3 out{0.0f}; // Near and Touch: the way out of the other body there
+        float gap = 0.0f;    // m to the other body's faces (negative: inside); Skipped: 0
+        State state = State::Skipped;
+    };
+    bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
     size_t partHullCount() const;     // compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)

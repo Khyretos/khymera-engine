@@ -116,6 +116,9 @@ private:
     Piece& addCloth(const khy::ClothDesc& desc, const std::string& label);
     void addSolidBox(const glm::vec3& centre, const glm::vec3& half, const glm::vec3& color, float roughness = 0.7f, bool collide = true);
     void addSolidSphere(const glm::vec3& centre, float radius, const glm::vec3& color, float roughness = 0.5f);
+    // A round tub standing on the floor at `foot`: a loose, heavy body with an exact shape (RigidWorld::Shape::DistanceMap),
+    // so cloth sinks into it and lies on its real faces instead of on a lid over it.
+    void addSolidTub(const glm::vec3& foot, float outer, float inner, float height, float bottom, const glm::vec3& color);
     void dropBall(const glm::vec3& at, const glm::vec3& velocity, float radius, const glm::vec3& color);
     void buildFabrics();
     void buildBed();

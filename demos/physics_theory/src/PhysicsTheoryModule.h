@@ -16,6 +16,10 @@
 #include "khy/RigidWorld.h"
 #include "khy/modules/ModelModule.h"
 
+namespace khy {
+class DebugDrawModule;
+}
+
 #include <array>
 #include <atomic>
 #include <memory>
@@ -38,6 +42,8 @@ public:
     void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
     void update(const khy::UpdateContext& ctx) override;
     void shutdown() override;
+    // The touch points of the real-faces pane, drawn on the things (RigidWorld::touchView).
+    void showTouchPoints(bool on) { m_showTouch = on; }
 
 private:
     enum class Way : uint8_t { Wrap, Pieces, Faces };
@@ -106,6 +112,13 @@ private:
     bool m_gapRule = true, m_onePlane = false, m_rememberLoosely = true;
     bool m_oneCore = true;
     bool m_showSeen = false;
+    bool m_showTouch = false;
+    khy::DebugDrawModule* m_lines = nullptr;
+    std::vector<khy::RigidWorld::TouchViewPoint> m_touchView;
+    size_t m_touchCount[4] = {0, 0, 0, 0}; // points skipped, read, near, touching in the last frame drawn
+    void drawTouchPoints();
+    void lookCloser();
+    bool m_closeUp = false;
     bool m_paused = false;
 
     float m_dropTimer = 0.0f;

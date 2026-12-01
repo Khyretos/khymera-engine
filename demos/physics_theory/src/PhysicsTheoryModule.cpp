@@ -5,6 +5,7 @@
 #include "khy/Application.h"
 #include "khy/ConvexPieces.h"
 #include "khy/DemoControls.h"
+#include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/OrbitCameraModule.h"
@@ -113,6 +114,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
     m_app = &app;
     m_models = app.getModule<khy::ModelModule>();
     m_camera = app.getModule<khy::OrbitCameraModule>();
+    m_lines = app.getModule<khy::DebugDrawModule>();
 
     m_setup = std::make_unique<khy::RigidWorld>();
     m_ring = addShape(makeRing(0.17f, 0.045f));
@@ -148,6 +150,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
     if (const char* e = std::getenv("KHY_THEORY_SCENE"); e && e[0] == 'p') m_sceneIndex = 1;
     if (const char* e = std::getenv("KHY_THEORY_COUNT")) m_count = std::clamp(std::atoi(e), 10, 600);
     if (const char* e = std::getenv("KHY_THEORY_SEEN")) m_showSeen = e[0] == '1';
+    if (const char* e = std::getenv("KHY_THEORY_CLOSE")) m_closeUp = e[0] == '1'; // the camera close to the real-faces pane
 
     restart();
     defineInput();
@@ -305,6 +308,7 @@ void PhysicsTheoryModule::restart() {
     if (m_camera) {
         if (m_sceneIndex == 0) m_camera->setView(glm::vec3(-1.9f, 0.4f, 0.0f), 10.5f, -0.42f, 0.0f); // off to one side: the panel covers the right of the screen
         else m_camera->setView(glm::vec3(-2.15f, 1.0f, 0.0f), 11.5f, -0.35f, 0.0f);
+        if (m_closeUp) lookCloser();
     }
 }
 
@@ -409,6 +413,47 @@ void PhysicsTheoryModule::update(const khy::UpdateContext&) {
             if (t.seen && m_showSeen) m_models->setTransform(t.seen, shown);
         }
     }
+    if (m_showTouch && m_lines) drawTouchPoints();
+}
+
+// What every surface point of the things in the real-faces pane did in the touch test, drawn on the thing:
+// orange with a short line the way it is pushed = counts as a touch; yellow = near but does not count; white = was
+// read, too far; grey = never asked (its whole group was too far). The grey ones are left out in a big pile.
+// The camera close to the real-faces pane: the pole and its rings, or the foot of the pile.
+void PhysicsTheoryModule::lookCloser() {
+    if (!m_camera) return;
+    const float x = m_panes.back().x;
+    if (m_sceneIndex == 0) m_camera->setView(glm::vec3(x + kPole.x - 0.35f, 0.22f, kPole.z), 2.0f, -0.45f, 0.35f);
+    else m_camera->setView(glm::vec3(x - 0.5f, 0.35f, 0.0f), 3.2f, -0.4f, 0.3f);
+}
+
+void PhysicsTheoryModule::drawTouchPoints() {
+    using State = khy::RigidWorld::TouchViewPoint::State;
+    const glm::vec3 grey(0.35f), white(0.9f), yellow(1.0f, 0.85f, 0.2f), orange(1.0f, 0.45f, 0.05f);
+    for (size_t& n : m_touchCount) n = 0;
+    for (Pane& pane : m_panes) {
+        if (pane.way != Way::Faces || !pane.world) continue;
+        const glm::vec3 shift(pane.x, 0.0f, 0.0f);
+        const bool all = pane.things.size() <= 40;
+        for (const Thing& t : pane.things) {
+            if (!pane.world->touchView(t.body, m_touchView)) continue;
+            for (const khy::RigidWorld::TouchViewPoint& p : m_touchView) {
+                ++m_touchCount[size_t(p.state)];
+                const glm::vec3 at = p.at + shift;
+                switch (p.state) {
+                case State::Skipped:
+                    if (all) m_lines->cross(at, 0.004f, grey, false);
+                    break;
+                case State::Read: m_lines->cross(at, 0.006f, white, false); break;
+                case State::Near: m_lines->cross(at, 0.010f, yellow, true); break;
+                case State::Touch:
+                    m_lines->cross(at, 0.016f, orange, true);
+                    m_lines->line(at, at + p.out * 0.05f, orange, 0.004f, true);
+                    break;
+                }
+            }
+        }
+    }
 }
 
 std::string PhysicsTheoryModule::numbers(const Pane& pane, int row) const {
@@ -456,6 +501,16 @@ void PhysicsTheoryModule::buildPanel() {
     top.choice("Scene", &m_sceneIndex, { "Through the hole", "Pile" }, again);
     top.text("{scene.next} scene  {reset} drop again  {use} what the physics sees  {jump} pause");
     top.toggle("Show what the physics sees", &m_showSeen, [this] { showSeen(); });
+    top.toggle("Show the touch points (real faces)", &m_showTouch);
+    top.button("Look closer at the real faces", [this] { lookCloser(); });
+    top.text([this] {
+        char line[200];
+        std::snprintf(line, sizeof line, "touching %zu, near %zu, read %zu, never asked %zu", m_touchCount[3], m_touchCount[2], m_touchCount[1], m_touchCount[0]);
+        return std::string(line);
+    });
+    top.showIf([this] { return m_showTouch; });
+    top.note("Touch points: orange counts as a touch (the line is the way it is pushed), yellow is near but does not count, white was read and is too far, grey was never asked.");
+    top.showIf([this] { return m_showTouch; });
     top.note("The same drop three times. Only the collision shape of the dented things differs: balls are balls and crates are their own wrap in every pane.");
 
     auto& n = panel->section("The numbers");

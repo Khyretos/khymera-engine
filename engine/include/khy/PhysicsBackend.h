@@ -89,6 +89,8 @@ public:
     virtual void setSolverRounds(int speed, int push) = 0;
     virtual int solverSpeedRounds() const = 0;
     virtual int solverPushRounds() const = 0;
+    // RigidWorld::touchView: what it does is written there (khy/RigidWorld.h).
+    virtual bool touchView(RigidWorld::BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const = 0;
     // RigidWorld::sharedShapeCount: what it does is written there (khy/RigidWorld.h).
     virtual size_t sharedShapeCount() const = 0;
     // RigidWorld::partHullCount: what it does is written there (khy/RigidWorld.h).
@@ -406,6 +408,7 @@ inline auto RigidWorld::overlapAllowed() const -> float { return m->overlapAllow
 inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { m->setSolverRounds(speed, push); }
 inline auto RigidWorld::solverSpeedRounds() const -> int { return m->solverSpeedRounds(); }
 inline auto RigidWorld::solverPushRounds() const -> int { return m->solverPushRounds(); }
+inline auto RigidWorld::touchView(BodyId body, std::vector<TouchViewPoint>& out) const -> bool { return m->touchView(body, out); }
 inline auto RigidWorld::sharedShapeCount() const -> size_t { return m->sharedShapeCount(); }
 inline auto RigidWorld::partHullCount() const -> size_t { return m->partHullCount(); }
 inline auto RigidWorld::hasSharedShape(const BodyDesc& desc) const -> bool { return m->hasSharedShape(desc); }
