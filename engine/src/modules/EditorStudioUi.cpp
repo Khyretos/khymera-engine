@@ -157,6 +157,17 @@ struct StudioState {
     std::string eventName = "footstep"; // what "Add event" names the next one
     std::string eventRename;    // the picked event's name while it is typed
     std::string keyPoseName = "idle"; // the name the next kept key pose gets (Pose on a thing > Key poses)
+    // Key poses > In-betweens: the body shown part way from one key pose to another (the thing's points stay as they
+    // are; only what the body shows changes). Play runs t from 0 to 1 over `betweenSeconds`; each frame's clipping is
+    // counted so the row says how deep the worst one went.
+    bool betweenOn = false;
+    bool betweenPlaying = false;
+    std::string betweenFrom, betweenTo;
+    float betweenT = 0.0f;
+    float betweenSeconds = 1.5f;
+    int betweenFrames = 0;        // frames played, and those that clipped
+    int betweenClipFrames = 0;
+    float betweenWorst = 0.0f;    // the deepest clip seen (share of the thinner capsule)
     float eventsSeenAt = -1.0f; // the time the last frame showed, so the events passed while it plays light up
     std::string eventFired;     // the last one passed...
     float eventFiredFor = 0.0f; // ...and how long it stays lit, seconds
@@ -727,6 +738,23 @@ bool EditorModule::studioPoseTick(bool advance) {
         if (splitVehicleModel(*thing, parts)) s.guesses = vehicleRiderShapes(parts);
     }
     const interact::Entry* own = scripts->interactionsOf(s.poseOn, &s.poseKey);
+    // In-betweens: the body shows the pose part way between two key poses; the thing's own points are not changed.
+    interact::Entry between;
+    if (s.betweenOn && own) {
+        const interact::KeyPose* a = own->keyPose(s.betweenFrom);
+        const interact::KeyPose* b = own->keyPose(s.betweenTo);
+        if (a && b) {
+            if (advance && s.betweenPlaying) {
+                s.betweenT = std::min(1.0f, s.betweenT + float(gui::deltaTime()) / std::max(0.1f, s.betweenSeconds));
+                if (s.betweenT >= 1.0f) s.betweenPlaying = false;
+            }
+            between = *own;
+            between.applyPose(interact::inBetween(*a, *b, s.betweenT));
+            own = &between;
+        } else {
+            s.betweenOn = s.betweenPlaying = false;
+        }
+    }
     // Where the thing stands, with its own animation's lean in the Animations screen's preview (G157 C): the body on it
     // follows a bike leaning onto its stand, a seat tipping back.
     const glm::mat4 at = models->transform(s.poseOn) * objectAnimWhole(s.poseOn);
@@ -742,7 +770,14 @@ bool EditorModule::studioPoseTick(bool advance) {
     models->setTransform(s.instance, s.rider->place(s.points));
     s.bones = s.rider->bones(s.points, s.time);
     models->setBoneWorldOverride(s.instance, s.bones);
-    s.now = s.showClipping ? findBodyClipping(s.body, s.bones) : std::vector<BodyClip>{};
+    const bool countClips = s.betweenOn && s.betweenPlaying;
+    s.now = s.showClipping || countClips ? findBodyClipping(s.body, s.bones) : std::vector<BodyClip>{};
+    if (countClips && advance) {
+        ++s.betweenFrames;
+        if (!s.now.empty()) ++s.betweenClipFrames;
+        for (const BodyClip& c : s.now) s.betweenWorst = std::max(s.betweenWorst, c.share);
+    }
+    if (!s.showClipping && countClips) s.now.clear(); // counted, not drawn
     return true;
 }
 
@@ -1965,6 +2000,77 @@ void EditorModule::studioKeyPoses() {
             return;
         }
         gui::popId();
+    }
+    studioInBetweens(*had);
+}
+
+// Key poses > In-betweens (Kees 2026-11-30: "Claude builds the in-betweens"): pick two key poses and play or scrub the
+// body between them, as interact.between makes it for a game. Only what the body shows changes, never the thing's
+// points; Keep pose keeps the one on screen as a new key pose. Played frames are checked for clipping.
+void EditorModule::studioInBetweens(const interact::Entry& had) {
+    StudioState& s = studio();
+    if (had.poses.size() < 2) {
+        s.betweenOn = s.betweenPlaying = false;
+        return;
+    }
+    ui::heading(tb::Route, "In-betweens");
+    const float em = gui::fontSize();
+    if (!had.keyPose(s.betweenFrom)) s.betweenFrom = had.poses[0].name;
+    if (!had.keyPose(s.betweenTo) || s.betweenTo == s.betweenFrom)
+        for (const interact::KeyPose& k : had.poses)
+            if (k.name != s.betweenFrom) {
+                s.betweenTo = k.name;
+                break;
+            }
+    auto pick = [&](const char* id, std::string& name) {
+        gui::setNextItemWidth(em * 6.0f);
+        if (gui::beginCombo(id, name.c_str())) {
+            for (const interact::KeyPose& k : had.poses)
+                if (gui::selectable(k.name.c_str(), k.name == name)) {
+                    name = k.name;
+                    s.betweenT = 0.0f;
+                    s.betweenPlaying = false;
+                }
+            gui::endCombo();
+        }
+    };
+    pick("##betweenfrom", s.betweenFrom);
+    ui::itemTip("The key pose the move starts from.");
+    gui::sameLine();
+    gui::textUnformatted("to");
+    gui::sameLine();
+    pick("##betweento", s.betweenTo);
+    ui::itemTip("The key pose the move ends on.");
+    gui::setNextItemWidth(em * 9.0f);
+    if (gui::sliderFloat("##betweent", &s.betweenT, 0.0f, 1.0f, "%.2f")) {
+        s.betweenOn = true;
+        s.betweenPlaying = false;
+    }
+    ui::itemTip("Scrub the move: 0 is the first pose, 1 the second. Limbs lead, the body follows; hands go round the body.");
+    gui::sameLine();
+    gui::setNextItemWidth(em * 4.0f);
+    gui::dragFloat("##betweensecs", &s.betweenSeconds, 0.05f, 0.2f, 10.0f, "%.1f s");
+    ui::itemTip("How long Play takes, seconds.");
+    if (ui::button(s.betweenPlaying ? tb::PlayerPause : tb::PlayerPlay, s.betweenPlaying ? "Pause" : "Play move",
+                   "Play the body from the first pose to the second, and check every frame for clipping.")) {
+        if (s.betweenPlaying) {
+            s.betweenPlaying = false;
+        } else {
+            if (s.betweenT >= 1.0f || !s.betweenOn) s.betweenT = 0.0f;
+            s.betweenOn = s.betweenPlaying = true;
+            s.betweenFrames = s.betweenClipFrames = 0;
+            s.betweenWorst = 0.0f;
+        }
+    }
+    gui::sameLine();
+    gui::beginDisabled(!s.betweenOn);
+    if (ui::button(tb::ArrowBackUp, "Show the points", "Stop showing the in-between: the body shows the thing's points again.")) s.betweenOn = s.betweenPlaying = false;
+    gui::endDisabled();
+    if (s.betweenFrames > 0) {
+        if (s.betweenClipFrames == 0)
+            gui::textDisabled("Last play: %d frames, none clipped.", s.betweenFrames);
+        else
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "Last play: %d of %d frames clipped (deepest %.0f%%).", s.betweenClipFrames, s.betweenFrames, s.betweenWorst * 100.0f);
     }
 }
 

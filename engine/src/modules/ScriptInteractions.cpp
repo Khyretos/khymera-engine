@@ -436,11 +436,7 @@ void ScriptModule::bindInteractions() {
         }
         return 1;
     });
-    vm.registerFunction("interact", "pose", [this, instanceArg, pushShape](lua_State* L) {
-        const auto inst = instanceArg(L, "interact.pose");
-        const interact::Entry* e = interactionsOf(inst);
-        const interact::KeyPose* k = e ? e->keyPose(luaL_checkstring(L, 2)) : nullptr;
-        if (!k) return 0;
+    auto pushPose = [pushShape](lua_State* L, ModelModule::InstanceId inst, const interact::Entry* e, const interact::KeyPose* k) {
         lua_createtable(L, 0, 3);
         lua_pushstring(L, k->name.c_str());
         lua_setfield(L, -2, "name");
@@ -452,6 +448,27 @@ void ScriptModule::bindInteractions() {
             lua_setfield(L, -2, sh.name.c_str());
         }
         lua_setfield(L, -2, "points");
+    };
+    vm.registerFunction("interact", "pose", [this, instanceArg, pushPose](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.pose");
+        const interact::Entry* e = interactionsOf(inst);
+        const interact::KeyPose* k = e ? e->keyPose(luaL_checkstring(L, 2)) : nullptr;
+        if (!k) return 0;
+        pushPose(L, inst, e, k);
+        return 1;
+    });
+    // interact.between(inst, from, to, t) -> the same table as interact.pose, for the body part way from key pose `from`
+    // to key pose `to` (names or ids; t 0..1): the in-betweens. Limbs lead and the body follows, turns take the short way,
+    // hands and elbows go round the body, not through it. nil when the thing lacks either pose.
+    vm.registerFunction("interact", "between", [this, instanceArg, pushPose](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.between");
+        const interact::Entry* e = interactionsOf(inst);
+        const interact::KeyPose* a = e ? e->keyPose(luaL_checkstring(L, 2)) : nullptr;
+        const interact::KeyPose* b = e ? e->keyPose(luaL_checkstring(L, 3)) : nullptr;
+        if (!a || !b) return 0;
+        interact::KeyPose k = interact::inBetween(*a, *b, float(luaL_checknumber(L, 4)));
+        k.name = a->name + ">" + b->name;
+        pushPose(L, inst, e, &k);
         return 1;
     });
     // interact.motor(inst, part, on) -> boolean: runs (or stops) a part's own motion as its Object tab sets it (a drill's

@@ -252,7 +252,9 @@ finished, `interact.anims(inst)` → `{ {name, length, loop, for = {"player", "n
 say who may use it (`interact.has(inst, "use:npc")`). Named key poses of an interaction (the Animation editor's Interactions tab,
 Keep pose: idle, aim, dump_end): `interact.poses(inst)` → `{ {name, id}, ... }`, `interact.pose(inst, name_or_id)` →
 `{name, id, points = { hand_l = {name, id, kind, pos, forward, up}, stand = ..., ["bone:spine_02"] = ... }}` where each body
-point of that pose is now, or nil.
+point of that pose is now, or nil. The in-betweens: `interact.between(inst, from, to, t)` → the same table for the body part
+way (t 0..1) from key pose `from` to `to`: limbs lead and the body follows, turns take the short way, hands and elbows go round
+the body instead of through it (nil when the thing lacks either pose). The Key poses list's In-betweens row plays them.
 
 Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
 editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",

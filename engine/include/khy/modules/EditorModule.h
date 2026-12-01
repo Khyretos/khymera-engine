@@ -1430,6 +1430,7 @@ private:
     void studioEventStrip(const std::string& clipName, float rate, int last);
     // Pose on a thing > Key poses: keep the body's points as a named key pose (with an id), put one back, forget one.
     void studioKeyPoses();
+    void studioInBetweens(const interact::Entry& had);
     void studioBoneList();
     void studioFrameBone(int bone);
     // The gizmo on a picked "bone:<bone>" shape of the thing being posed on (false for any other shape).

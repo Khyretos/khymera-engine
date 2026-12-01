@@ -568,3 +568,53 @@ TEST(Interactions, KeyPosesKeepAndPutBackTheBodysPoints) {
     // Two poses with one name are refused.
     EXPECT_FALSE(interact::fromJson(R"({"x": {"poses": [{"name": "a"}, {"name": "a"}]}})", again, &why));
 }
+
+// The in-betweens (Kees 2026-11-30: "Claude builds the in-betweens"): exact at both ends, limbs ahead of the body half
+// way, turns the short way, and a hand whose straight path crosses the body goes round it instead.
+TEST(Interactions, InBetweensLeadWithTheLimbsAndGoRoundTheBody) {
+    auto shape = [](const char* name, glm::vec3 pos, glm::vec3 rot = glm::vec3(0.0f)) {
+        interact::Shape s;
+        s.name = name;
+        s.position = pos;
+        s.rotationDegrees = rot;
+        return s;
+    };
+    interact::KeyPose a, b;
+    // The hand swaps sides straight through the body's line (from its right to its left at chest height), the stand
+    // steps forward, the hand's turn crosses +-180 and the spine bends.
+    a.shapes = { shape("stand", { 0, 0, 0 }), shape("hand_r", { -0.4f, 1.2f, 0 }, { 0, 170, 0 }), shape("bone:spine_02", {}, { 0, 0, 0 }),
+                 shape("foot_l", { 0.1f, 0, 0 }) };
+    b.shapes = { shape("stand", { 0, 0, 0.2f }), shape("hand_r", { 0.4f, 1.2f, 0.2f }, { 0, -170, 0 }), shape("bone:spine_02", {}, { 30, 0, 0 }),
+                 shape("knee_l", { 0.1f, 0.5f, 0.1f }) };
+    auto at = [](const interact::KeyPose& k, const std::string& n) -> const interact::Shape& {
+        for (const interact::Shape& s : k.shapes)
+            if (s.name == n) return s;
+        static interact::Shape none;
+        ADD_FAILURE() << "no " << n;
+        return none;
+    };
+    const interact::KeyPose start = interact::inBetween(a, b, 0.0f), end = interact::inBetween(a, b, 1.0f);
+    EXPECT_NEAR(glm::length(at(start, "hand_r").position - glm::vec3(-0.4f, 1.2f, 0)), 0.0f, 1e-5f);
+    EXPECT_NEAR(glm::length(at(end, "hand_r").position - glm::vec3(0.4f, 1.2f, 0.2f)), 0.0f, 1e-5f);
+    EXPECT_NEAR(at(end, "bone:spine_02").rotationDegrees.x, 30.0f, 1e-4f);
+    EXPECT_EQ(start.shapes.size(), 5u) << "a point only one pose has stays as that pose has it";
+    // Limbs lead, the body follows.
+    const interact::KeyPose mid = interact::inBetween(a, b, 0.5f);
+    const float handGone = (at(mid, "hand_r").position.z - 0.0f) / 0.2f;
+    const float bodyGone = at(mid, "stand").position.z / 0.2f;
+    EXPECT_GT(handGone, bodyGone + 0.1f);
+    EXPECT_NEAR(at(mid, "bone:spine_02").rotationDegrees.x / 30.0f, bodyGone, 1e-4f);
+    // The turn goes the short way through 180, not back through 0.
+    float worstYawFrom180 = 0.0f;
+    float closest = 1.0f;
+    for (int i = 0; i <= 20; ++i) {
+        const interact::KeyPose k = interact::inBetween(a, b, float(i) / 20.0f);
+        const glm::vec3 fwd = glm::mat3(at(k, "hand_r").local()) * glm::vec3(0, 0, 1);
+        worstYawFrom180 = std::max(worstYawFrom180, glm::degrees(std::acos(glm::clamp(-fwd.z, -1.0f, 1.0f))));
+        const glm::vec3 h = at(k, "hand_r").position, st = at(k, "stand").position;
+        closest = std::min(closest, glm::length(glm::vec2(h.x - st.x, h.z - st.z)));
+    }
+    EXPECT_LT(worstYawFrom180, 10.5f);
+    // Round the body: never nearer its upright line than the 0.4 m it starts and ends at.
+    EXPECT_GT(closest, 0.4f - 1e-3f);
+}
