@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <atomic>
 #include <algorithm>
 #include <string_view>
 #include <cstdio>
@@ -572,6 +573,17 @@ bool InputModule::touchCountShown() {
     return on;
 }
 
+bool InputModule::traceTouch() {
+    static const bool always = [] { const char* v = dev::env("KHY_TOUCH_TRACE"); return v && *v && std::string_view(v) != "0"; }();
+    if (always) return true;
+#if defined(__ANDROID__)
+    static std::atomic<int> left{ 80 };
+    return left.fetch_sub(1) > 0;
+#else
+    return false;
+#endif
+}
+
 bool InputModule::claimTouch(const khy::InputEvent& e) {
     // Every finger, claimed or not: how many are down, and the most at once (218-6a).
     if (e.type == khy::EventType::TouchDown) {
@@ -598,10 +610,9 @@ bool InputModule::claimTouch(const khy::InputEvent& e) {
     const bool claimed = claimTouchControls(e);
     if (!claimed || lookFinger) feedGesture(e);
     // KHY_TOUCH_TRACE=1: every finger, mouse copy and who took it, for a phone that loses a second finger (218-6).
-    static const bool trace = [] { const char* v = dev::env("KHY_TOUCH_TRACE"); return v && *v && std::string_view(v) != "0"; }();
-    if (trace && (e.type == khy::EventType::TouchDown || e.type == khy::EventType::TouchUp || e.type == khy::EventType::MouseDown || e.type == khy::EventType::MouseUp))
-        log::get(name())->info("touch trace: {} finger {} at {:.2f},{:.2f}{} {} (controls hold {} fingers)", e.type == khy::EventType::TouchDown ? "down" : e.type == khy::EventType::TouchUp ? "up" : e.type == khy::EventType::MouseDown ? "mouse down" : "mouse up",
-                               e.finger, e.x, e.y, e.fromTouch ? " (SDL's copy of a finger)" : "", claimed ? "taken by the touch controls" : "left to the game", m_touch.fingerCount());
+    if ((e.type == khy::EventType::TouchDown || e.type == khy::EventType::TouchUp || e.type == khy::EventType::MouseDown || e.type == khy::EventType::MouseUp) && traceTouch())
+        log::get(name())->info("touch trace: {} finger {} at {:.2f},{:.2f}{} {} (controls on {}, hold {} fingers)", e.type == khy::EventType::TouchDown ? "down" : e.type == khy::EventType::TouchUp ? "up" : e.type == khy::EventType::MouseDown ? "mouse down" : "mouse up",
+                               e.finger, e.x, e.y, e.fromTouch ? " (SDL's copy of a finger)" : "", claimed ? "taken by the touch controls" : "left to the game", touchEnabled() ? "yes" : "no", m_touch.fingerCount());
     return claimed;
 }
 
