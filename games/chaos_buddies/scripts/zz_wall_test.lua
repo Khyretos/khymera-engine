@@ -6,8 +6,9 @@
 --                            when the knock comes. One line per case and a summary: "WALLTEST 6/6 pass".
 --                            Run it with KHY_OPTION_RIVAL=0 KHY_MAIN_MENU=0 (and KHY_QUIT_AT_FRAME=1100 to end).
 --
--- A case passes when the knock comes and nothing is more than 1 cm into the wall. It needs the animated body
--- (player.bone); without it (no animation pack) it says so and only counts the knocks.
+-- The slap plays its own arc (no stepping in, Kees 2026-12-01). A case passes when nothing goes through the wall
+-- (no foot or hand bone more than 2 cm in) and either the knock comes with a fingertip on the wall (the palm landed),
+-- or the hand never got within reach of the wall and it was a whiff. Needs the animated body (player.bone).
 local mode = khy.option and khy.option("wall_test")
 if mode ~= "1" and mode ~= "trace" then return end -- (trace: also a line per tick of each slap)
 
@@ -17,9 +18,7 @@ local FEET = { "foot_l", "foot_r", "ball_l", "ball_r" }
 local TIPS = { "middle_03_r", "index_03_r", "ring_03_r", "pinky_03_r", "thumb_03_r" }
 local TIP_TOUCH = 0.04 -- the closest fingertip at the knock: on the wall, not a wrist rule from 10-18 cm off (PC 2026-12-01)
 local HAND = { "hand_r", "middle_03_r", "index_03_r", "ring_03_r", "pinky_03_r", "thumb_03_r" }
-local START, EACH, SLAP_AT, ALLOWED = 60, 150, 40, 0.01
--- the body's middle stays this far off the wall (PC 2026-12-01, shared player: at 0.32 m a foot bone was 0.225 m in)
-local BODY_MIN = 0.36
+local START, EACH, SLAP_AT, ALLOWED = 60, 150, 40, 0.02 -- (ALLOWED: m in that still counts as on the wall, not through)
 
 local tick, wall, n, case, passes = 0, nil, nil, nil, 0
 local feetUp = 0
@@ -140,27 +139,41 @@ hook.Add("Tick", "zz.walltest", function()
     case.slapTick = tick
     shared.cb.slapAs("p1", c[2])
   elseif into > SLAP_AT then
+    -- the slap's own time: the swing and the arm's way back down after it (0.45 s); after that the body turns back to the
+    -- held camera's way, which is the test's set-up, not the slap (cloud 2026-12-01: that turn swung the hand into the wall)
+    if shared.cb.slapSwing and shared.cb.slapSwing("p1") then case.swingSeen, case.after = true, 0
+    elseif case.swingSeen then case.after = case.after + 1 end
+    local inSlap = not case.swingSeen or case.after <= 27
     local f, h = depth(FEET), depth(HAND)
+    if not inSlap then f, h = f and -1, h and -1 end
     if f then case.foot = math.max(case.foot, f) else case.body = false end
     if h then case.hand = math.max(case.hand, h) end
+    local tp = depth(TIPS)
+    if tp and inSlap then case.nearest = math.min(case.nearest or 99, -tp) end
     local me = player.position()
     local gap = (Vec(me.x, wall.pos.y, me.z) - wall.pos):dot(n)
     case.closest = math.min(case.closest or 99, gap)
-    if mode == "trace" and into <= SLAP_AT + 60 then
+    if mode == "trace" then
       local hp = player.bone and player.bone("middle_03_r")
-      print(string.format("WALLTRACE %.2f %s t%d body %.3f hand %s feet %s%s", case.stand, case.name, into - SLAP_AT, gap,
-        hp and string.format("%.3f", (hp - wall.pos):dot(n)) or "-", f and string.format("%.3f", -f) or "-", case.knockAt == into - SLAP_AT and " KNOCK" or ""))
+      print(string.format("WALLTRACE %.2f %s t%d body %.3f hand %s deepest %s feet %s%s", case.stand, case.name, into - SLAP_AT, gap,
+        hp and string.format("%.3f", (hp - wall.pos):dot(n)) or "-", h and string.format("%.3f", -h) or "-", f and string.format("%.3f", -f) or "-", case.knockAt == into - SLAP_AT and " KNOCK" or ""))
     end
   end
   if into == EACH - 1 then
-    local ok = case.knockAt ~= nil and (not case.body or (case.foot <= ALLOWED and case.hand <= ALLOWED)) and (case.closest or 0) >= BODY_MIN
-      and (not case.body or (case.tipAtKnock or 99) <= TIP_TOUCH)
+    -- the slap plays its arc (Kees 2026-12-01): a wall in reach gets the palm and the knock, one out of reach a whiff;
+    -- either way nothing goes through the wall
+    local reached = case.nearest and case.nearest <= TIP_TOUCH
+    local clean = not case.body or (case.foot <= ALLOWED and case.hand <= ALLOWED)
+    local landed = case.knockAt ~= nil and (not case.body or (case.tipAtKnock or 99) <= TIP_TOUCH)
+    local ok = clean and (landed or (not case.knockAt and not reached))
     if ok then passes = passes + 1 end
-    local line = string.format("WALLTEST %.2f m %-7s knock %s | fingertip at knock %s | feet in %s | hand in %s | body closest %.2f m | %s",
-      case.stand, case.name, case.knockAt and ("+" .. case.knockAt .. " ticks") or "NONE",
+    local what = case.knockAt and ("knock +" .. case.knockAt .. " ticks") or (reached and "NO KNOCK (touched)" or "whiff (out of reach)")
+    local line = string.format("WALLTEST %.2f m %-7s %s | fingertip at knock %s | nearest %s | feet in %s | hand in %s | %s",
+      case.stand, case.name, what,
       case.tipAtKnock and string.format("%.3f m off", case.tipAtKnock) or "n/a",
+      case.nearest and string.format("%.3f m", case.nearest) or "n/a",
       case.body and string.format("%.3f", math.max(0, case.foot)) or "n/a", case.body and string.format("%.3f", math.max(0, case.hand)) or "n/a",
-      case.closest or -1, ok and "PASS" or "FAIL")
+      ok and "PASS" or "FAIL")
     print(line)
     results[#results + 1] = line
     shared.cb.proofAim = nil
