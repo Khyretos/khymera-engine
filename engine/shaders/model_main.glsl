@@ -106,12 +106,13 @@ void main() {
     // every character, what one holds; ModelModule::mayHide); the 4 comes off for the LOD test below.
     bool seeThrough = fragKeep.y < 3.0;
     vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
-    // A see-through copy (ModelModule::setOpacity) comes as keep.y = 8 + opacity. With MSAA it covers that share of each
-    // pixel's samples (steps of one sample), so it shows no pattern; without MSAA it takes whole pixels (Kees
-    // 2026-11-27: "I can visibly see squares").
+    // A see-through copy (ModelModule::setOpacity) comes as keep.y = 8 + opacity. It is drawn with model_fade.frag
+    // (KHY_MODEL_FADE) after everything opaque, alpha-blended: no pattern with or without MSAA (Kees 2026-11-27: "I can
+    // visibly see squares"; 2026-11-30: a protected body "dotted"). Only where that pipeline is missing does the share
+    // fall back to a share of each pixel's samples (MSAA) or whole pixels.
     float fade = fragKeep.y > 7.0 ? fragKeep.y - 8.0 : 1.0;
     if (fade < 1.0) keep = vec2(0.0, 2.0);
-#ifdef KHY_GL_TIER
+#if defined(KHY_GL_TIER) && !defined(KHY_MODEL_FADE)
     if (fade < 1.0) keep = vec2(0.0, fade);
 #endif
 #ifndef KHY_GL_TIER
@@ -158,6 +159,7 @@ void main() {
         sampleKeep &= int(mask);
         if (sampleKeep == 0) discard;
     }
+#ifndef KHY_MODEL_FADE
     if (fade < 1.0) {
         int samples = clamp(kSamples, 1, 16);
         if (samples == 1) {
@@ -174,6 +176,7 @@ void main() {
             if (sampleKeep == 0) discard;
         }
     }
+#endif
 #else
     if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
 #endif
@@ -186,7 +189,12 @@ void main() {
         albedo *= mix(vec3(1.0), overlay, pc.material.w);
     }
     if (pc.emissive.r + pc.emissive.g + pc.emissive.b > 0.0) surfaceEmissive = pc.emissive.rgb * texture(emissiveTexture, fragUV).rgb;
+#ifdef KHY_MODEL_FADE
+    // model_fade.frag: blended over what is behind at the copy's opacity (the pipeline keeps the target's alpha).
+    outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), fade);
+#else
     outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), reflectionMark(metallicRoughness.y));
+#endif
 #ifndef KHY_GL_TIER
     gl_SampleMask[0] = sampleKeep & gl_SampleMaskIn[0];
 #endif

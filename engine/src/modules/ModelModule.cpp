@@ -218,6 +218,24 @@ void ModelModule::init(Application& app) {
                                : app.textureStreamer().supported() ? "shaders/model_feedback.frag.spv" : "shaders/model.frag.spv";
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", modelFrag, config);
 
+    // See-through copies (G131): blended at their opacity after everything opaque, never a share of pixels. Optional:
+    // a game whose shader list predates model_fade.frag keeps the old share.
+    try {
+        const char* fadeFrag = gl ? "shaders/model_fade.gl.frag.spv" : "shaders/model_fade.frag.spv";
+        PipelineConfig depth = config;
+        depth.colorWriteEnable = false; // the nearest surface of the copy only: its own back and inner parts stay hidden
+        m_fadeDepthPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", fadeFrag, depth);
+        PipelineConfig blend = config;
+        blend.depthWriteEnable = false; // over its own depth (less or equal), so only that surface is blended
+        blend.blendEnable = true;       // colour = this * opacity + behind * (1 - opacity)
+        blend.alphaWriteEnable = false; // the scene's alpha is its reflection mark: left as it was
+        m_fadePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", fadeFrag, blend);
+    } catch (const std::exception& e) {
+        m_fadeDepthPipeline.reset();
+        m_fadePipeline.reset();
+        log::get(name())->info("no model_fade shader ({}): see-through copies use a share of the pixels", e.what());
+    }
+
     // Skeleton overlay: same shader, drawn on top of everything.
     config.cullMode = rhi::CullMode::None;
     config.depthTestEnable = false;
@@ -3052,6 +3070,77 @@ void ModelModule::buildPointBatches(const Frustum& f, const std::vector<PointCan
     }
 }
 
+// outline > 0: the outline pass (model_outline.vert reads its width from material.z).
+// lod: the level to draw; keep: the cross-fade's pixels (khy::lodFadeKeep).
+void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pipeline& pipe, float outline, int lod, glm::vec2 keep,
+                                    rhi::BindGroup& boundTexture) {
+    const uint32_t pcStages = rhi::kVertex | rhi::kFragment;
+    skinInstance(inst, ctx.frameIndex);
+    uploadDeformed(inst, ctx.frameIndex);
+    const LoadedModel& lm = *m_models[inst.model];
+    const bool deformed = !inst.deformed.empty();
+    const bool worldSpace = deformed && !inst.deformedInModelSpace;
+    size_t si = 0;
+    for (const GpuMesh& gm : lm.meshes) {
+        const GpuMaterial& mat = lm.materials[gm.material];
+        // A texture variant (e.g. Synty's _Texture_02) replaces the
+        // atlas of every textured material; untextured ones keep
+        // their plain color.
+        rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+        if (inst.textureOverride && mat.albedo) tex = inst.textureOverride;
+        if (tex != boundTexture) {
+            ctx.list->bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&tex, 1));
+            boundTexture = tex;
+        }
+        float tile = inst.overlay && !inst.toon ? m_overlayTile : 0.0f;
+        // Deformed parts are already in world space (identity
+        // model matrix) but their overlay positions are in model
+        // space: overlayScale carries the object's scale for them.
+        PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
+                          glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
+                          glm::vec4(baseColorOf(inst, gm.material, mat) * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
+                          glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
+                          glowPush(mat) }; // keep.z: a character (no snow); keep.w: streaming's slot
+        ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
+        if (deformed) {
+            SkinnedBuffers& sb = inst.deformed[gm.meshIndex];
+            if (sb.indexCount) {
+                ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                ctx.list->bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
+                ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
+            }
+        } else if (gm.skinned) {
+            SkinnedBuffers& sb = drawnSkin(inst, si++);
+            const GpuLod* level = lodIndices(gm, lod);
+            ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+            ctx.list->bindIndexBuffer((level ? level->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
+            ctx.list->drawIndexed(level ? level->count : sb.indexCount, 1, 0, 0, 0);
+        } else {
+            drawStatic(*ctx.list, gm, lod, 1);
+        }
+        ++m_drawCalls;
+    }
+}
+
+void ModelModule::renderTranslucent(const RenderContext& ctx) {
+    if (m_seeThroughDraws.empty() || !m_fadePipeline || !m_fadeDepthPipeline) return;
+    // Farthest first, so two see-through copies one behind the other blend in order (Unity's and Godot's transparent queue).
+    std::stable_sort(m_seeThroughDraws.begin(), m_seeThroughDraws.end(), [&](const auto& a, const auto& b) {
+        const glm::vec3 da = glm::vec3(a.first->transform[3]) - ctx.cameraPos, db = glm::vec3(b.first->transform[3]) - ctx.cameraPos;
+        return glm::dot(da, da) > glm::dot(db, db);
+    });
+    rhi::BindGroup overlay = m_overlaySet ? m_overlaySet : ctx.defaultMaterialGroup;
+    rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_defaultSurface, overlay };
+    for (const auto& [inst, lod] : m_seeThroughDraws)
+        for (Pipeline* pipe : { m_fadeDepthPipeline.get(), m_fadePipeline.get() }) {
+            pipe->bind(*ctx.list);
+            ctx.list->bindGroups(*pipe, 0, std::span<const rhi::BindGroup>(sets, 4));
+            rhi::BindGroup bound = m_defaultSurface;
+            drawInstanceParts(ctx, *inst, *pipe, 0.0f, lod, keepOf(*inst, lodKeepAll()), bound);
+        }
+    m_seeThroughDraws.clear();
+}
+
 void ModelModule::render(const RenderContext& ctx) {
     // Split screen (setModifierViews): the copies not drawn in this view sit it out.
     const std::vector<Instance*> sitOut = ctx.viewCount > 1 ? sitOutOfView(ctx.viewIndex) : std::vector<Instance*>{};
@@ -3204,6 +3293,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
         skinVisible(frustum, ctx.frameIndex);
         m_singles.clear();
         m_toons.clear();
+        m_seeThroughDraws.clear();
         std::vector<glm::vec3> singlePos;
         for (const auto& group : m_drawGroups.groups())
         for (size_t gi = 0; gi < group.members.size(); ++gi) {
@@ -3223,58 +3313,13 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 m_toons.push_back(&inst);
                 continue;
             }
+            if (inst.opacity < 1.0f && m_fadePipeline) { // see-through: blended after everything opaque (renderTranslucent)
+                if (inst.opacity > 0.0f) m_seeThroughDraws.push_back({ &inst, inst.lod });
+                continue;
+            }
             m_singles.push_back(&inst);
             singlePos.push_back(glm::vec3(inst.transform[3]));
         }
-        // outline > 0: the outline pass (model_outline.vert reads its width from material.z).
-        // lod: the level to draw; keep: the cross-fade's pixels (khy::lodFadeKeep).
-        auto drawParts = [&](Instance& inst, Pipeline& pipe, float outline, int lod, glm::vec2 keep) {
-            skinInstance(inst, ctx.frameIndex);
-            uploadDeformed(inst, ctx.frameIndex);
-            const LoadedModel& lm = *m_models[inst.model];
-            const bool deformed = !inst.deformed.empty();
-            const bool worldSpace = deformed && !inst.deformedInModelSpace;
-            size_t si = 0;
-            for (const GpuMesh& gm : lm.meshes) {
-                const GpuMaterial& mat = lm.materials[gm.material];
-                // A texture variant (e.g. Synty's _Texture_02) replaces the
-                // atlas of every textured material; untextured ones keep
-                // their plain color.
-                rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
-                if (inst.textureOverride && mat.albedo) tex = inst.textureOverride;
-                if (tex != boundTexture) {
-                    ctx.list->bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&tex, 1));
-                    boundTexture = tex;
-                }
-                float tile = inst.overlay && !inst.toon ? m_overlayTile : 0.0f;
-                // Deformed parts are already in world space (identity
-                // model matrix) but their overlay positions are in model
-                // space: overlayScale carries the object's scale for them.
-                PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
-                                  glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
-                                  glm::vec4(baseColorOf(inst, gm.material, mat) * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
-                                  glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
-                                  glowPush(mat) }; // keep.z: a character (no snow); keep.w: streaming's slot
-                ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
-                if (deformed) {
-                    SkinnedBuffers& sb = inst.deformed[gm.meshIndex];
-                    if (sb.indexCount) {
-                        ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                        ctx.list->bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
-                        ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
-                    }
-                } else if (gm.skinned) {
-                    SkinnedBuffers& sb = drawnSkin(inst, si++);
-                    const GpuLod* level = lodIndices(gm, lod);
-                    ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                    ctx.list->bindIndexBuffer((level ? level->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
-                    ctx.list->drawIndexed(level ? level->count : sb.indexCount, 1, 0, 0, 0);
-                } else {
-                    drawStatic(*ctx.list, gm, lod, 1);
-                }
-                ++m_drawCalls;
-            }
-        };
         // A level of a single instance: its mesh now, or its impostor card later.
         auto drawLevel = [&](Instance& inst, int lod, glm::vec2 keep) {
             if (lod == cardLod && m_models[inst.model]->impostor) {
@@ -3282,7 +3327,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 m_cardData.push_back({ inst.transform, glm::vec4(inst.tint, 0.0f), glm::vec4(keep, 0.0f, 0.0f) });
                 return;
             }
-            drawParts(inst, *m_pipeline, 0.0f, lod, keep);
+            drawInstanceParts(ctx, inst, *m_pipeline, 0.0f, lod, keep, boundTexture);
         };
         for (uint32_t idx : frontToBackOrder(singlePos, ctx.cameraPos)) {
             Instance& inst = *m_singles[idx];
@@ -3302,7 +3347,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 pipe->bind(*ctx.list);
                 ctx.list->bindGroups(*pipe, 0, std::span<const rhi::BindGroup>(sets, 4));
                 boundTexture = m_defaultSurface;
-                drawParts(*inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f, inst->lod, keepOf(*inst, lodKeepAll()));
+                drawInstanceParts(ctx, *inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f, inst->lod, keepOf(*inst, lodKeepAll()), boundTexture);
             }
     }
 

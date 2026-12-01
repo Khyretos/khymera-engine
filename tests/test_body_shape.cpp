@@ -672,6 +672,7 @@ TEST(RiderPose, InBetweensOnAChestGoRoundTheThighs) {
     std::map<std::string, khy::interact::Entry> all;
     std::string why;
     ASSERT_TRUE(khy::interact::fromJson(R"({"chest": {"shapes": [
+        {"name": "front", "kind": "use", "pos": [0, 0.9, 0.85], "rot": [0, 180, 0], "half": [0.5, 0.9, 0.3]},
         {"name": "hand_l", "kind": "grab", "pos": [0.1826, 1.2698, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
         {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 1.2696, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}],
       "poses": [
@@ -738,4 +739,42 @@ TEST(RiderPose, InBetweensOnAChestGoRoundTheThighs) {
     // frames the straight ones do.
     EXPECT_GT(straightFrames, 50);
     EXPECT_LE(roundFrames * 10, straightFrames);
+}
+
+// The Animation Studio keeps only the bones and clips of its body (the meshes are let go), so a rig made from that has no
+// capsules of its own and planned nothing: BUILD's PC kept 36 of 248 frames clipped (2026-12-01). It is given the clip
+// report's capsules, measured before the meshes went.
+TEST(RiderPose, ARigWithoutMeshesPlansWithTheCapsulesItIsGiven) {
+    NEED_UAL();
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"chest": {"shapes": [
+        {"name": "hand_l", "kind": "grab", "pos": [0.1826, 1.2698, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 1.2696, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}],
+      "poses": [
+        {"name": "low", "shapes": [
+          {"name": "hand_l", "kind": "grab", "pos": [0.1826, 0.3751, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
+          {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 0.3545, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}]},
+        {"name": "high", "shapes": [
+          {"name": "hand_l", "kind": "grab", "pos": [0.1826, 1.2698, 0.3401], "half": [0.02, 0.06, 0.02], "hand": "power"},
+          {"name": "hand_r", "kind": "grab", "pos": [-0.1766, 1.2696, 0.3425], "half": [0.02, 0.06, 0.02], "hand": "power"}]}]}})",
+                                        all, &why))
+        << why;
+    const khy::interact::Entry& chest = all["chest"];
+    const khy::BodyCapsules caps = khy::measureBodyCapsules(ual());
+    khy::ModelData bare = ual();
+    bare.meshes.clear(); // as the Studio keeps its body
+    khy::RiderRig rig(bare, "", false);
+    EXPECT_FALSE(rig.hasBodyCapsules());
+    const glm::vec3 top(0.0f, 0.6f, -0.2f); // BUILD's case: 115 mm hand_l in thigh_l
+    const auto pointsAt = [&](const khy::interact::KeyPose& k) {
+        khy::interact::Entry e = chest;
+        e.applyPose(k);
+        return khy::riderPoints(glm::mat4(1.0f), &e, {}, top);
+    };
+    const khy::interact::HandDetours none = rig.planBetween(*chest.keyPose("low"), *chest.keyPose("high"), pointsAt);
+    EXPECT_FALSE(none.hand[0].on || none.hand[1].on) << "no capsules, nothing to plan against";
+    rig.setBodyCapsules(caps);
+    const khy::interact::HandDetours plan = rig.planBetween(*chest.keyPose("low"), *chest.keyPose("high"), pointsAt);
+    EXPECT_TRUE(plan.hand[0].on) << "the left hand goes round the left thigh";
 }

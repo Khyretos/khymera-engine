@@ -798,6 +798,7 @@ bool EditorModule::studioPoseTick(bool advance) {
     // A new body, or the seat names another sitting clip: the rig sits in that one.
     if (s.riderFor != s.rig.get() || !s.rider || s.rider->clipName() != s.points.clip || s.rider->standing() != s.points.standing) {
         s.rider = std::make_unique<RiderRig>(*s.rig, s.points.clip, s.points.standing);
+        s.rider->setBodyCapsules(s.body); // s.rig has no meshes: the in-betweens plan against the clip report's own body
         s.riderFor = s.rig.get();
     }
     if (advance && (s.playing || s.points.walk != 0.0f)) s.time += float(gui::deltaTime()) * (s.playing ? s.speed : 1.0f);
@@ -2108,12 +2109,20 @@ void EditorModule::studioInteractionScene() {
     scene.name = "interaction_" + slug.substr(0, 48);
     scene.description = "Trying " + thing.asset + "'s interaction (made by the Animation Studio).";
     // The start: on the thing's stand when it has one, else a metre in front of it; facing the thing.
-    glm::vec3 start(at * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
-    glm::vec3 lo(0.0f), hi(0.0f);
-    const bool sized = models->instanceBounds(s.poseOn, lo, hi);
-    start = sized ? glm::vec3(thing.position.x, lo.y, thing.position.z) + glm::normalize(glm::vec3(at[2].x, 0.0f, at[2].z) + glm::vec3(1e-6f)) *
-                                                                       (0.5f * std::max(hi.x - lo.x, hi.z - lo.z) + 1.0f)
-                  : thing.position + glm::vec3(0.0f, 0.0f, 1.5f);
+    // Its box from the model's own bounds put where it stands (`at`): the live copy may be on the plain stage meanwhile
+    // (a chest at y 40 put its start at y 0, BUILD 2026-12-01).
+    glm::vec3 start = thing.position + glm::vec3(0.0f, 0.0f, 1.5f);
+    if (const ModelData* data = models->model(models->instanceModel(s.poseOn))) {
+        glm::vec3 lo(1e30f), hi(-1e30f);
+        for (int c = 0; c < 8; ++c) {
+            const glm::vec3 corner((c & 1) ? data->boundsMax.x : data->boundsMin.x, (c & 2) ? data->boundsMax.y : data->boundsMin.y,
+                                   (c & 4) ? data->boundsMax.z : data->boundsMin.z);
+            const glm::vec3 w(at * glm::vec4(corner, 1.0f));
+            lo = glm::min(lo, w), hi = glm::max(hi, w);
+        }
+        start = glm::vec3(thing.position.x, lo.y, thing.position.z) +
+                glm::normalize(glm::vec3(at[2].x, 0.0f, at[2].z) + glm::vec3(1e-6f)) * (0.5f * std::max(hi.x - lo.x, hi.z - lo.z) + 1.0f);
+    }
     if (own)
         for (const interact::Shape& sh : own->shapes)
             if (sh.name == "stand") start = glm::vec3(at * glm::vec4(sh.position, 1.0f));
@@ -2134,7 +2143,7 @@ void EditorModule::studioInteractionScene() {
     } else {
         std::string why;
         if (!isolation::checkWrite(file, &why) || !isolation::makeFolders(file.parent_path(), ec)) {
-            s.note = "Interaction scene not made: " + (why.empty() ? ec.message() : why);
+            s.note = "Interaction scene not made: " + (!why.empty() ? why : ec ? ec.message() : std::string("the scenes folder could not be made"));
             return;
         }
         try {

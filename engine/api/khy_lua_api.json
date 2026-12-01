@@ -21966,7 +21966,7 @@
      "qualified": "models.opacity",
      "signature": "models.opacity(inst, a)",
      "tip": "Makes an instance see-through (1 is solid, 0 is gone).",
-     "doc": "Draws that share of the instance's pixels in a fine pattern, so 0.5 looks half see-through; its shadow stays.\nWorks on any model, also one the game made, such as player.body(). Call it every frame to pulse; set 1 to end.\n",
+     "doc": "Blends the instance over what is behind it after everything solid (no pattern, with or without anti-aliasing), so\n0.5 is half see-through; only its nearest surface shows (no arms through the body); its shadow stays.\nWorks on any model, also one the game made, such as player.body(). Call it every frame to pulse; set 1 to end.\n",
      "params": [
       {
        "name": "inst",

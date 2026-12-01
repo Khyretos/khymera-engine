@@ -1074,6 +1074,63 @@ def chat_file(project):
     return base / ".khy" / "assistant" / "chat.json"
 
 
+def kept_chats(project):
+    """The conversations "New conversation" kept (chat-<time>.json), newest first: file, when, first words, messages."""
+    out = []
+    for f in sorted(chat_file(project).parent.glob("chat-*.json"), reverse=True):
+        try:
+            msgs = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(msgs, list):
+            continue
+        said = [m for m in msgs if isinstance(m, dict) and m.get("role") == "user" and not m.get("_internal")
+                and isinstance(m.get("content"), str)]
+        first = " ".join(said[0]["content"].split())[:80] if said else ""
+        stamp = f.stem[len("chat-"):]
+        try:
+            when = time.strftime("%Y-%m-%d %H:%M", time.strptime(stamp, "%Y%m%d-%H%M%S"))
+        except ValueError:
+            when = stamp
+        out.append({"file": f.name, "when": when, "first": first, "messages": len(said)})
+    return out
+
+
+def keep_open_chat(project):
+    """Keeps the open conversation as chat-<time>.json (a new name if that second is taken) and starts counting afresh."""
+    f = chat_file(project)
+    if f.is_file():
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        kept, n = f.with_name(f"chat-{stamp}.json"), 1
+        while kept.exists():
+            kept, n = f.with_name(f"chat-{stamp}-{n}.json"), n + 1
+        f.rename(kept)
+    f.with_name("totals.json").unlink(missing_ok=True)  # the new conversation counts from nothing
+
+
+def kept_chats_command(project, listing, open_name, clear):
+    """--chats, --open-chat and --clear-chats: one JSON answer {chats, opened, cleared, error}."""
+    if not project:
+        return {"error": "give --project (the chat is kept in the project's folder)"}
+    folder = chat_file(project).parent
+    answer = {}
+    if open_name:
+        old = folder / pathlib.Path(open_name).name  # only a kept conversation in this folder, never a path elsewhere
+        if not (old.name.startswith("chat-") and old.suffix == ".json" and old.is_file()):
+            return {"error": f"no kept conversation {old.name}"}
+        keep_open_chat(project)
+        old.rename(chat_file(project))
+        answer["opened"] = old.name
+    if clear:
+        gone = 0
+        for f in folder.glob("chat-*.json"):
+            f.unlink(missing_ok=True)
+            gone += 1
+        answer["cleared"] = gone
+    answer["chats"] = kept_chats(project)
+    return answer
+
+
 def load_chat(project):
     try:
         return trim_chat(json.loads(chat_file(project).read_text(encoding="utf-8")), keep=None)
@@ -1773,11 +1830,17 @@ def main(argv=None):
     ap.add_argument("--ask-panel", action="store_true", help="ask through the editor's panel (ask events, answer-<n> files)")
     ap.add_argument("--can-restart", action="store_true", help="the editor that asks can restart itself when you say yes (restart_editor)")
     ap.add_argument("--forget", action="store_true", help="start a new conversation (the old one is kept as chat-<time>.json)")
+    ap.add_argument("--chats", action="store_true", help="list the kept conversations as JSON, newest first")
+    ap.add_argument("--open-chat", default="", help="carry on a kept conversation (chat-<time>.json); the open one is kept in its place")
+    ap.add_argument("--clear-chats", action="store_true", help="delete every kept conversation (not the open one)")
     a = ap.parse_args(argv)
     a.project = a.project or project_from_here()  # G139: started inside a game's folder, that game is the project
     try:
         if a.project and not pathlib.Path(a.project).is_dir():
             raise Fail(f"--project {a.project}: no such folder (give a game's folder, games/<name>)")
+        if a.chats or a.open_chat or a.clear_chats:
+            print(json.dumps(kept_chats_command(a.project, a.chats, a.open_chat, a.clear_chats)))
+            return 0
         path = config_path(a.project)
         cfg = load_config(path)
         if a.models:
@@ -1792,10 +1855,7 @@ def main(argv=None):
             emit("done")
             return 0
         if a.forget:
-            f = chat_file(a.project)
-            if f.is_file():
-                f.rename(f.with_name(f"chat-{time.strftime('%Y%m%d-%H%M%S')}.json"))
-            f.with_name("totals.json").unlink(missing_ok=True)  # the new conversation counts from nothing
+            keep_open_chat(a.project)
             emit("done")
             return 0
         if a.tools:

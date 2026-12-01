@@ -107,6 +107,13 @@ struct AssistantState {
     bool restartNow = false;   // it has: the editor restarts this frame
     char why[512] = {};
     std::string enlarged;    // the picture shown big (a click on it)
+    // The conversations New conversation kept (khy_assistant.py --chats): listed when the History button opens.
+    struct KeptChat {
+        std::string file, when, first;
+        int messages = 0;
+    };
+    std::vector<KeptChat> kept;
+    bool clearAsked = false; // "Delete old conversations" was pressed once: the second press deletes
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
     std::future<std::string> testRun;  // the Test connection button's answer (khy_assistant.py --test), read on a worker
     std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
@@ -214,6 +221,19 @@ void loadHistory(AssistantState& s) {
         else if (role == "tool") s.lines.push_back({ Line::Kind::Tool, m.value("name", std::string("tool")), {} });
     }
     s.scrollDown = true;
+}
+
+// --chats / --open-chat / --clear-chats: the kept conversations, and what went wrong in plain words ("" when nothing).
+std::string keptChats(AssistantState& s, std::vector<std::string> args) {
+    if (s.project.empty()) return "Open a project first: its conversations are kept in its folder.";
+    args.insert(args.end(), { "--project", s.project.string() });
+    const nlohmann::json j = nlohmann::json::parse(runNow(s, args), nullptr, false);
+    if (!j.is_object()) return "The assistant's helper did not answer.";
+    s.kept.clear();
+    for (const auto& c : j.value("chats", nlohmann::json::array()))
+        if (c.is_object())
+            s.kept.push_back({ c.value("file", std::string()), c.value("when", std::string()), c.value("first", std::string()), c.value("messages", 0) });
+    return j.value("error", std::string());
 }
 
 void setUp(AssistantState& s, Application* app) {
@@ -856,6 +876,47 @@ void EditorModule::assistantPanel() {
         }
         s.lines.push_back({ Line::Kind::Reply, said, {} });
         s.scrollDown = true;
+    }
+    gui::sameLine();
+    // Earlier conversations (G133): every chat is saved as it goes (.khy/assistant/chat.json); New conversation keeps
+    // the old one beside it. Here they are listed, carried on, or deleted.
+    if (ui::iconButton(tb::History, "history", "Earlier conversations: carry one on, or delete the old ones. The open "
+                                               "conversation is saved as you go.")) {
+        s.clearAsked = false;
+        if (const std::string why = keptChats(s, { "--chats" }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+        gui::openPopup("assistantHistory");
+    }
+    if (gui::beginPopup("assistantHistory")) {
+        ui::heading(tb::History, "Earlier conversations");
+        const bool busy = s.process != nullptr;
+        gui::beginDisabled(busy);
+        std::string open;
+        for (const AssistantState::KeptChat& c : s.kept) {
+            const std::string label = c.when + "   " + (c.first.empty() ? std::string("(nothing said)") : c.first) + "   (" +
+                                      std::to_string(c.messages) + (c.messages == 1 ? " message)" : " messages)") + "##" + c.file;
+            if (gui::selectable(label.c_str())) open = c.file;
+        }
+        if (s.kept.empty()) gui::textDisabled("None yet: New conversation keeps the open one here.");
+        gui::separator();
+        if (!s.kept.empty()) {
+            const std::string clear = s.clearAsked ? "Press again to delete " + std::to_string(s.kept.size()) + " for good"
+                                                   : "Delete old conversations";
+            if (ui::button(tb::Trash, clear.c_str(), "Deletes every conversation listed here; the open one stays. Asks twice.")) {
+                if (!s.clearAsked) s.clearAsked = true;
+                else {
+                    s.clearAsked = false;
+                    if (const std::string why = keptChats(s, { "--clear-chats" }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+                }
+            }
+        }
+        gui::endDisabled();
+        if (busy) gui::textDisabled("Wait for the answer (or Stop) before you change conversations.");
+        if (!open.empty()) {
+            if (const std::string why = keptChats(s, { "--open-chat", open }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+            else loadHistory(s);
+            gui::closeCurrentPopup();
+        }
+        gui::endPopup();
     }
     gui::sameLine();
     if (ui::iconButton(tb::Settings, "config", "Assistant settings: how many steps a task may take, a spending cap, and the config file."))

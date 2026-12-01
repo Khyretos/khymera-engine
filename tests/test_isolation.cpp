@@ -208,6 +208,9 @@ TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
         EXPECT_TRUE(in.good());
     }
     EXPECT_TRUE(fs::exists(project / "dependencies.json"));
+    std::error_code made;
+    EXPECT_TRUE(isolation::makeFolders(project / "scenes", made)) << made.message();
+    EXPECT_TRUE(isolation::makeFolders(project / "scenes", made)) << "a folder already there is there: " << made.message();
     {
         isolation::ofstream out(program / "samples" / "dungeon-broken.json");
         out << "{}\n";

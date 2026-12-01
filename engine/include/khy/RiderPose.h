@@ -60,6 +60,11 @@ public:
     // way (the thing's entry with it applied, through riderPoints). Some hundred solves: once per pair of poses.
     interact::HandDetours planBetween(const interact::KeyPose& from, const interact::KeyPose& to,
                                       const std::function<VehicleRiderPoints(const interact::KeyPose&)>& pointsOf, float time = 0.0f) const;
+    // The capsules planBetween checks against, for a rig made from a model whose meshes were let go (the Studio keeps
+    // only bones and clips: measure them before, with measureBodyCapsules, as its clip report does). Without them and
+    // without meshes, planBetween plans nothing.
+    void setBodyCapsules(BodyCapsules capsules) { m_capsules = std::move(capsules); }
+    bool hasBodyCapsules() const { return m_capsules.size() > 0; }
     // The sitting clip used: the seat's, else the first of kDefaultSitClips the body has, else -1 (the rest pose).
     int clip() const { return m_clip; }
     // Every clip the body has, by name (for a picker).

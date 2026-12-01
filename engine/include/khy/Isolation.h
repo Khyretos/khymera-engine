@@ -78,6 +78,7 @@ bool checkWrite(const std::filesystem::path& file, std::string* why = nullptr);
 // Every refused write so far (each path once), in order.
 std::vector<std::string> refusedWrites();
 // std::filesystem::create_directories through the guard: a refused folder is not made (ec says permission denied).
+// True when the folder is there afterwards (made now, or there already); false with ec set otherwise.
 bool makeFolders(const std::filesystem::path& folder, std::error_code& ec);
 
 // std::filesystem::rename through the guard: both ends are checked (a file moved out of the project is a write too).
