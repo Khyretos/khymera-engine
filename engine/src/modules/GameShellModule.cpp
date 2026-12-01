@@ -801,6 +801,16 @@ bool GameShellModule::isOnline() const {
 #endif
 }
 
+bool GameShellModule::netBusy() const {
+    if (isOnline()) return true;
+#if KHY_SHELL_HAS_NET
+    NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
+    return net && net->busy();
+#else
+    return false;
+#endif
+}
+
 void GameShellModule::definePauseAction() {
     // Only for button prompts ("{shell.pause} menu" in a game's hints): the
     // menu itself listens to Start, Select and Esc directly.
@@ -1037,7 +1047,7 @@ void GameShellModule::setPage(Page page) {
         setFrozen(false);
         m_titleAt = -1.0f;
     } else if (root == Page::Pause) {
-        setFrozen(!isOnline());
+        setFrozen(!netBusy());
     } else if (root == Page::Title && was == Page::None) {
         m_titleAt = kTitleSettle;
     }
@@ -2233,7 +2243,8 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
             }
         }
     }
-    if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle()) setFrozen(true); // also while hidden: a project opens paused
+    if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle() && !netBusy()) setFrozen(true); // also while hidden: a project opens paused
+    if (m_frozen && netBusy()) setFrozen(false); // joining or online (KHY_NET=join behind the title): the game runs, or it never connects
     if (m_hidden) return;
     findFriends(ctx.dt);
     if (m_touchEditing) {
@@ -2262,7 +2273,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     if (m_panel) m_panel->setVisible(false); // a game may show it again meanwhile (online, the game runs)
     // A pause menu opened offline that went online meanwhile (a friend
     // joined): the game runs again.
-    if ((m_stack.empty() ? m_page : m_stack.front()) == Page::Pause) setFrozen(!isOnline());
+    if ((m_stack.empty() ? m_page : m_stack.front()) == Page::Pause) setFrozen(!netBusy());
     if (m_confirmLeft >= 0.0f && (m_confirmLeft -= ctx.dt) < 0.0f) {
         m_confirmLeft = 0.0f;
         confirmDisplay(false); // nobody said keep: the screen may be black

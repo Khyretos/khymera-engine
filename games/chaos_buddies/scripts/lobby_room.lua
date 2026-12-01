@@ -112,8 +112,10 @@ end
 
 local dressing = {} -- the room's prop models (Kind prop)
 local friendsClear -- (below)
+local lineShiftFor = 0 -- the player id the line of people stands for now (see lineOffset)
 local function clear()
   if friendsClear then friendsClear() end
+  lineShiftFor = 0
   for _, id in ipairs(built) do pcall(physics.remove, id) end
   for _, inst in ipairs(dressing) do pcall(models.remove, inst) end
   dressing = {}
@@ -124,6 +126,17 @@ local function clear()
 end
 
 -- the players standing in the room, side by side at its player start, in their lobby colours, facing the camera
+-- Online, each machine's players start along their own stretch of the line (host in the middle, then
+-- right, left, ...), or everyone's people stand on the same spots and hide each other.
+local function lineOffset(id)
+  id = tonumber(id) or 0
+  if id <= 0 then return 0 end
+  return (id % 2 == 1 and 1 or -1) * 2.0 * math.ceil(id / 2)
+end
+local function lineSide()
+  local r = math.rad((here.face or 0) + 90)
+  return Vec(math.sin(r), 0, math.cos(r))
+end
 local function dress()
   local was = {} -- where each stood (walking about): they stay there when dressed again (a join, Start)
   for i, a in ipairs(actors) do was[i] = { pos = a.pos, yaw = a.yaw } end
@@ -136,7 +149,7 @@ local function dress()
   local side = Vec(math.sin(r), 0, math.cos(r))
   local idle = findClip(CLIPS.idle or "Idle_Loop", { "idle" })
   for i = 1, n do
-    local p = was[i] and was[i].pos or (here.start + side * ((i - (n + 1) * 0.5) * 0.9))
+    local p = was[i] and was[i].pos or (here.start + side * ((i - (n + 1) * 0.5) * 0.9 + lineOffset(lineShiftFor)))
     local yawHere = was[i] and was[i].yaw or face
     local inst = models.spawn(body, { pos = p, yaw = yawHere + FRONT })
     if inst then
@@ -419,6 +432,15 @@ hook.Add("Think", "cb.lobbyroom.online", function(dt)
     return
   end
   local now = khy.time()
+  local me = cbnet.playerId(0)
+  if (tonumber(me) or 0) ~= lineShiftFor and #actors > 0 then -- went online after the room was dressed: step aside
+    local move = lineSide() * (lineOffset(me) - lineOffset(lineShiftFor))
+    for _, a in ipairs(actors) do
+      a.pos = a.pos + move
+      models.move(a.inst, a.pos, a.yaw + FRONT)
+    end
+    lineShiftFor = tonumber(me) or 0
+  end
   if now >= sendAt and #actors > 0 then
     sendAt = now + 0.1
     local seats = cblobby and cblobby.seats() or {}

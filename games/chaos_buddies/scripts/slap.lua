@@ -432,7 +432,13 @@ local function swingStep(person, st, dt)
         if out2:length() > 0.4 then
           local from = Vec(base.x, palm.y, base.z) + out2:normalized() * 0.35
           local to = palm - from
-          local hit = to:length() > 0.01 and physics.raycast(from, to:normalized(), to:length() + HAND_R) or nil
+          local hit = to:length() > 0.01 and physics.raycast(from, to:normalized(), to:length() + HAND_R + 0.15) or nil
+          if hit and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then wall = hit end
+        end
+        -- the hand at full stretch (hitAt): straight out along the aim from the chest, an arm's length past the body
+        if not wall and sw.t >= sw.hitAt then
+          local chest = Vec(base.x, palm.y, base.z) + sw.dir * 0.35
+          local hit = physics.raycast(chest, sw.dir, ARM + HAND_R + 0.1)
           if hit and not (shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0) then wall = hit end
         end
       end

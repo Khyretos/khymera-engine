@@ -246,6 +246,8 @@ public:
     bool play();
     // True when connected or hosting (or what the game's `online` says).
     bool isOnline() const;
+    // isOnline(), or still joining / waiting to try the join again: a menu never freezes the game then.
+    bool netBusy() const;
 
     // The settings in use (shared with SettingsModule when the game has
     // one) and saving them.
