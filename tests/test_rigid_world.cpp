@@ -848,7 +848,7 @@ TEST(RigidWorld, ABallLeftToItselfStopsRollingAndAMarbleKeepsRolling) {
     b.spinLoss = 0.0f;
     const auto marble = world.add(b);
     for (int t = 0; t < 900; ++t) world.step(1.0f / 60.0f);
-    EXPECT_LT(glm::length(world.velocity(ball)), 0.01f) << "a ball still rolls after 15 s";
+    EXPECT_LT(glm::length(world.velocity(ball)), 0.0005f) << "a ball still creeps after 15 s";
     EXPECT_LT(world.position(ball).x, 8.0f);
     EXPECT_GT(glm::length(world.velocity(marble)), 1.0f) << "a marble set to keep rolling stopped";
 }
