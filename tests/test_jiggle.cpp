@@ -5,7 +5,9 @@
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <algorithm>
 
@@ -374,4 +376,101 @@ TEST(Jiggle, JellyNeverSwallowsBalls) {
             }
         }
     }
+}
+
+// Jelly on a thing's real faces (JellyBody::Solid, contact theory): a block of jelly dropped on a ring that lies on
+// the floor rests on the ring, sags into its hole, and no particle ends up inside the ring.
+namespace {
+
+struct RingMesh {
+    std::vector<glm::vec3> points;
+    std::vector<uint32_t> indices;
+};
+// A ring lying flat on the floor: R to the middle of its tube, r the tube's radius.
+RingMesh ringOnFloor(float R, float r, int around = 32, int tube = 16) {
+    RingMesh m;
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < tube; ++j) {
+            const float a = 6.2831853f * float(i) / float(around), b = 6.2831853f * float(j) / float(tube);
+            m.points.push_back({(R + r * std::cos(b)) * std::cos(a), r + r * std::sin(b), (R + r * std::cos(b)) * std::sin(a)});
+        }
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < tube; ++j) {
+            const uint32_t p00 = uint32_t(i * tube + j), p10 = uint32_t(((i + 1) % around) * tube + j);
+            const uint32_t p01 = uint32_t(i * tube + (j + 1) % tube), p11 = uint32_t(((i + 1) % around) * tube + (j + 1) % tube);
+            for (uint32_t x : {p00, p01, p10, p10, p01, p11}) m.indices.push_back(x);
+        }
+    return m;
+}
+
+struct JellyRun {
+    double us = 0.0; // per step of 1/60 s
+    int inside = 0;
+    float deepest = 0.0f, middle = 0.0f, rim = 0.0f;
+};
+// what 0: floor only, 1: on the ring's real faces, 2: sixteen loose balls laid in a circle (the only obstacle before).
+JellyRun jellyOn(int what, int cells, const khy::DistanceMap& ring, const khy::DistanceMap& truth, int frames = 240) {
+    khy::JellyBody::Params p;
+    p.min = glm::vec3(-0.4f, 0.4f, -0.4f);
+    p.max = glm::vec3(0.4f, 0.8f, 0.4f);
+    p.cells = glm::ivec3(cells, cells * 2 / 3, cells);
+    p.pinBottom = false;
+    khy::JellyBody jelly(p);
+    std::vector<khy::JellyBody::Ball> balls;
+    if (what == 2)
+        for (int i = 0; i < 16; ++i) {
+            khy::JellyBody::Ball b;
+            b.radius = 0.08f;
+            b.mass = 50.0f;
+            b.pos = glm::vec3(0.3f * std::cos(6.2831853f * float(i) / 16.0f), 0.08f, 0.3f * std::sin(6.2831853f * float(i) / 16.0f));
+            balls.push_back(b);
+        }
+    std::vector<khy::JellyBody::Solid> solids;
+    if (what == 1) solids.push_back({&ring, glm::mat4(1.0f), 0.5f});
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int f = 0; f < frames; ++f) jelly.step(1.0f / 60.0f, balls, solids);
+    JellyRun r;
+    r.us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / double(frames);
+    float lowMiddle = 1e9f, lowRim = 1e9f;
+    for (const glm::vec3& x : jelly.particles()) {
+        float d = 0.0f;
+        if (truth.sample(x, d) && d < 0.0f) ++r.inside, r.deepest = std::max(r.deepest, -d);
+        const float out = std::sqrt(x.x * x.x + x.z * x.z);
+        if (out < 0.1f) lowMiddle = std::min(lowMiddle, x.y);
+        if (out > 0.25f && out < 0.35f) lowRim = std::min(lowRim, x.y);
+    }
+    r.middle = lowMiddle, r.rim = lowRim;
+    return r;
+}
+
+} // namespace
+
+TEST(Jiggle, JellyLiesOnARingsRealFaces) {
+    const RingMesh m = ringOnFloor(0.3f, 0.08f);
+    const khy::DistanceMap ring = khy::DistanceMap::bake(m.points, m.indices, 32, 0.08f), truth = khy::DistanceMap::bake(m.points, m.indices, 96, 0.08f);
+    const JellyRun floor = jellyOn(0, 6, ring, truth), on = jellyOn(1, 6, ring, truth);
+    std::printf("[jelly on a ring] lowest jelly over the tube %.3f m (tube top 0.160), in the hole %.3f m; particles inside the ring %d (deepest %.1f mm); floor only: %d inside\n",
+                double(on.rim), double(on.middle), on.inside, double(on.deepest * 1000.0f), floor.inside);
+    EXPECT_GT(floor.inside, 0) << "without the ring as a solid the jelly should fall through it: the test proves nothing";
+    EXPECT_EQ(on.inside, 0);
+    EXPECT_GT(on.rim, 0.15f) << "the jelly rests on the tube";
+    EXPECT_LT(on.middle, on.rim - 0.01f) << "and sags into the hole";
+}
+
+// Measures, checks nothing: khy_tests --gtest_also_run_disabled_tests --gtest_filter='JiggleBench.DISABLED_JellyOnShapes'
+TEST(JiggleBench, DISABLED_JellyOnShapes) {
+    const RingMesh m = ringOnFloor(0.3f, 0.08f);
+    const khy::DistanceMap ring = khy::DistanceMap::bake(m.points, m.indices, 32, 0.08f), truth = khy::DistanceMap::bake(m.points, m.indices, 96, 0.08f);
+    const char* names[3] = {"floor only", "ring, real faces", "16 loose balls"};
+    for (int cells : {6, 12, 18})
+        for (int what = 0; what < 3; ++what) {
+            JellyRun best;
+            best.us = 1e12;
+            for (int go = 0; go < 5; ++go) {
+                const JellyRun run = jellyOn(what, cells, ring, truth);
+                if (run.us < best.us) best = run;
+            }
+            std::printf("[jelly %d particles on %-16s] %.1f us a step; particles inside the ring %d (deepest %.1f mm); lowest over the tube %.3f m, in the hole %.3f m\n",
+                        (cells + 1) * (cells * 2 / 3 + 1) * (cells + 1), names[what], best.us, best.inside, double(best.deepest * 1000.0f), double(best.rim), double(best.middle));
+        }
 }

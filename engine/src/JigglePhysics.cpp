@@ -726,15 +726,20 @@ void JellyBody::poke(const glm::vec3& at, const glm::vec3& impulse, float radius
 }
 
 void JellyBody::step(float dt, std::vector<Ball>& balls) {
+    static const std::vector<Solid> none;
+    step(dt, balls, none);
+}
+
+void JellyBody::step(float dt, std::vector<Ball>& balls, const std::vector<Solid>& solids) {
     const float h = 1.0f / m_p.stepHz;
     m_accum += std::min(dt, 0.1f);
     while (m_accum >= h) {
-        substep(h, balls);
+        substep(h, balls, solids);
         m_accum -= h;
     }
 }
 
-void JellyBody::substep(float h, std::vector<Ball>& balls) {
+void JellyBody::substep(float h, std::vector<Ball>& balls, const std::vector<Solid>& solids) {
     const glm::vec3 g(0.0f, m_p.gravity, 0.0f);
     // Integrate.
     for (size_t i = 0; i < m_x.size(); ++i) {
@@ -845,6 +850,25 @@ void JellyBody::substep(float h, std::vector<Ball>& balls) {
             const glm::vec3 moved = b.pos - ballPrev[static_cast<size_t>(&b - balls.data())];
             b.pos.x -= moved.x * 0.02f;
             b.pos.z -= moved.z * 0.02f;
+        }
+        // Solids, on their real faces: a particle closer to one than its own radius is put that far out along
+        // the way out its map gives there.
+        for (const Solid& s : solids) {
+            if (!s.map || s.map->empty()) continue;
+            const glm::mat4 back = glm::inverse(s.place);
+            const glm::mat3 turn(s.place);
+            const glm::vec3 lo = s.map->boxMin() - glm::vec3(particleRadius), hi = s.map->boxMax() + glm::vec3(particleRadius);
+            for (size_t i = 0; i < m_x.size(); ++i) {
+                if (m_pinned[i]) continue;
+                const glm::vec3 p = glm::vec3(back * glm::vec4(m_x[i], 1.0f));
+                if (glm::any(glm::lessThan(p, lo)) || glm::any(glm::greaterThan(p, hi))) continue;
+                float distance = 0.0f;
+                if (!s.map->sample(p, distance) || distance >= particleRadius) continue;
+                const glm::vec3 n = glm::normalize(turn * s.map->wayOut(p));
+                const glm::vec3 moved = m_x[i] - m_prev[i];
+                m_x[i] += n * (particleRadius - distance);
+                m_x[i] -= (moved - n * glm::dot(moved, n)) * s.friction; // what slid along it is braked
+            }
         }
         // Floor.
         for (size_t i = 0; i < m_x.size(); ++i) {
