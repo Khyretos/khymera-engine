@@ -81,6 +81,10 @@ struct ObjectAnimState {
     bool playing = false;
     bool preview = false;  // the model in the scene shows the animation at `time`
     uint32_t previewOn = 0; // the instance the preview deformed (cleared when it stops)
+    // The test piece an impact point's blow is tried on in its row (not saved: the editor's own).
+    std::string tryMaterial = "stone";
+    float tryThickness = 0.3f; // m
+    float trySize = 1.0f;      // m across
     std::string hotPart;   // a part row under the mouse: its box drawn in the scene
     std::string newName;   // the name box for a new animation
     // A field being dragged: one undo step for the whole drag.
@@ -484,16 +488,64 @@ void EditorModule::objectAnimBody() {
                     e2 |= gui::dragFloat("##impactspeed", &edit.impactSpeed, 0.05f, 0.1f, 100.0f, "%.1f m/s");
                     ui::tip("How fast it lands (m/s). With the impulse, the blow's mass and energy.");
                     {
-                        // What it does to stone, at a glance.
+                        // What one blow does to a test piece, at a glance (BUILD's PC check: "1000 mm wide" read as a cap;
+                        // it was the whole 1 m piece shattering, the piece being 5 cm thick by default). The piece is
+                        // the editor's, not the file's: its material, thickness and size are set here.
+                        ObjectAnimState& o = objState();
+                        gui::textDisabled("Try on");
+                        gui::sameLine();
+                        int tm = int(std::find(mats.begin(), mats.end(), o.tryMaterial) - mats.begin());
+                        gui::setNextItemWidth(fs * 6.0f);
+                        if (gui::combo("##trymaterial", &tm, matNames.data(), int(matNames.size())) && tm >= 0 && size_t(tm) < mats.size())
+                            o.tryMaterial = mats[size_t(tm)];
+                        ui::tip("A test piece to try one blow on: what it is made of.");
+                        gui::sameLine();
+                        gui::setNextItemWidth(fs * 6.0f);
+                        gui::dragFloat("##trythick", &o.tryThickness, 0.005f, 0.005f, 5.0f, "%.2f m thick");
+                        ui::tip("How thick the test piece is where it is hit (metres): a paving slab 0.05, a block 0.3.");
+                        gui::sameLine();
+                        gui::setNextItemWidth(fs * 6.5f);
+                        gui::dragFloat("##trysize", &o.trySize, 0.01f, 0.05f, 20.0f, "%.2f m across");
+                        ui::tip("How big the test piece is (metres across): a blow that breaks a quarter of it shatters it all.");
                         MaterialInfo::Response r;
                         bool cuts = false;
                         static const char* kKinds[] = { "nothing", "a chip", "a break", "a shatter", "a dent", "a tear" };
-                        if (interact::impactBlow(edit, "stone", 0.0f, 1.0f, r, &cuts)) {
-                            if (cuts)
-                                gui::textDisabled("On stone: %s, %.0f mm wide (contact %.1f mm).", kKinds[int(r.kind)], double(r.radius * 1000.0f),
-                                                  double(edit.impactContactRadius() * 1000.0f));
+                        const std::string what = o.tryMaterial + " " + std::to_string(int(std::lround(o.tryThickness * 100.0f))) + " cm thick";
+                        if (interact::impactBlow(edit, o.tryMaterial, o.tryThickness, o.trySize, r, &cuts)) {
+                            char line[256];
+                            if (!cuts)
+                                std::snprintf(line, sizeof(line), "On %s: glances off (softer than %s).", what.c_str(), o.tryMaterial.c_str());
+                            else if (r.kind == MaterialInfo::Blow::Shatter)
+                                std::snprintf(line, sizeof(line), "On %s: shatters the whole piece (%.2f m across; contact %.1f mm).", what.c_str(),
+                                              double(o.trySize), double(edit.impactContactRadius() * 1000.0f));
+                            else if (r.kind == MaterialInfo::Blow::Dent || r.kind == MaterialInfo::Blow::Tear)
+                                std::snprintf(line, sizeof(line), "On %s: %s %.0f mm wide, %.1f mm deep (contact %.1f mm).", what.c_str(), kKinds[int(r.kind)],
+                                              double(r.radius * 2000.0f), double(r.depth * 1000.0f), double(edit.impactContactRadius() * 1000.0f));
                             else
-                                gui::textDisabled("On stone: glances off (softer than stone).");
+                                std::snprintf(line, sizeof(line), "On %s: %s, %.0f mm wide (contact %.1f mm).", what.c_str(), kKinds[int(r.kind)],
+                                              double(r.radius * 2000.0f), double(edit.impactContactRadius() * 1000.0f));
+                            gui::pushTextWrapPos(0.0f);
+                            gui::textDisabled("%s", line);
+                            gui::popTextWrapPos();
+                        }
+                    }
+                    if (ui::button(tb::Target, "Look at it", "Fly the camera close to the impact point: a line from its side, a point or disc "
+                                                             "from its face.")) {
+                        if (auto* mm = m_app ? m_app->getModule<ModelModule>() : nullptr) {
+                            const glm::mat4 at = mm->transform(m_objAnimOf) * objectAnimWhole(m_objAnimOf) * edit.local();
+                            const glm::vec3 centre(at[3]), x = glm::normalize(glm::vec3(at[0])), z = glm::normalize(glm::vec3(at[2]));
+                            glm::vec3 look = -z; // into the face
+                            if (edit.impactForm == interact::ImpactForm::Line) {
+                                look = glm::cross(x, glm::vec3(0.0f, 1.0f, 0.0f)); // across the edge, level
+                                if (glm::length(look) < 1e-3f) look = -z;
+                            }
+                            look = glm::normalize(look + glm::vec3(0.0f, -0.35f, 0.0f)); // a little from above
+                            if (!m_freeCam) setFreeCamera(true);
+                            m_fly.yaw = std::atan2(look.x, -look.z);
+                            m_fly.pitch = std::asin(std::clamp(look.y, -0.99f, 0.99f));
+                            const float half = std::max({ 0.06f, edit.impactRadius * 3.0f, edit.impactForm == interact::ImpactForm::Line ? edit.impactLength : 0.0f });
+                            const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+                            m_fly.frameTight(centre - glm::vec3(half), centre + glm::vec3(half), m_app->gameCamera().fovDegrees, aspect, 0.8f);
                         }
                     }
                     if (e2) {
