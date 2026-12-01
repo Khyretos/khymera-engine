@@ -108,8 +108,12 @@ public:
         float mass = 0.0f;                   // kg; > 0 overrides density (inertia still from the shape)
         float friction = 0.6f, restitution = 0.1f;
         // How fast spinning dies out by itself, per second (0.05 = 5% a second, Jolt's own; Godot's angular_damp, Unity's
-        // angularDamping). A true ball has no rolling resistance and rolls on for ever on a flat floor: give it 0.5 or more.
-        float spinLoss = 0.05f;
+        // angularDamping). Below 0 = automatic: 0.05, and 2 for a moving Shape::Sphere. A true ball has no rolling
+        // resistance and rolls on for ever on a flat floor (balls in a game's yard still crept at 0.05 to 0.18 m/s after
+        // 19 s on Kees's PC, 30 Nov 2026). A rolling ball slows at 2/7 of its spin loss (the rest of its motion is not
+        // spin), so at 2 a ball kicked at 3 m/s rolls about 5 m and lies still within 8 s. Set 0 to 0.05 for a ball that
+        // should keep rolling (a marble run).
+        float spinLoss = -1.0f;
         uint32_t material = 0;               // game-defined id, reported in contacts (sounds, effects)
         bool clothOnly = false;              // seen only by cloth: a moving mannequin's arms, a cape's body proxy
         bool debris = false;                 // falling rubble (not Static): lands on the level, bodies and other debris, but

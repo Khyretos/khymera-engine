@@ -587,7 +587,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     JPH::BodyCreationSettings bcs(shape, toJR(d.position), toJ(glm::normalize(d.rotation)), bodyMotion, layer);
     bcs.mFriction = d.friction;
     bcs.mRestitution = d.restitution;
-    bcs.mAngularDamping = d.spinLoss;
+    bcs.mAngularDamping = d.spinLoss >= 0.0f ? d.spinLoss : (dynamic && d.shape == Shape::Sphere ? 2.0f : 0.05f);
     bcs.mLinearVelocity = toJ(d.velocity);
     bcs.mAngularVelocity = toJ(d.angularVelocity);
     bcs.mUserData = d.material;
