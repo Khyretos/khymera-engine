@@ -13061,6 +13061,7 @@ constexpr ApiEntry kEntries[] = {
     { "studioStageScene", "bool studioStageScene(uint32_t instance)", "", "khy/modules/EditorModule.h" },
     { "studioTick", "void studioTick()", "Each frame: a staged file that finished loading, the copy's pose, the clipping.", "khy/modules/EditorModule.h" },
     { "studioUseClips", "int studioUseClips(const ModelData& source, const std::string& path, bool matchRest)", "Makes `source`'s clips playable by the copy (as made when the bones match by name, else retargeted); the first one's index.", "khy/modules/EditorModule.h" },
+    { "studioWalk", "void studioWalk()", "", "khy/modules/EditorModule.h" },
     { "studioWriteItem", "bool studioWriteItem(const ItemDef& next)", "its hold and worn places into the items file (or tried in memory, below)", "khy/modules/EditorModule.h" },
     { "stun", "void stun(float seconds)", "Stuns it for `seconds` (not while down or dead).", "khy/Combat.h" },
     { "Stunned", "khy::State::Stunned", "One of khy::State: What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead.", "khy/Combat.h" },

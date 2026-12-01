@@ -36,6 +36,9 @@ public:
     static constexpr const char* kDefaultSitClips[] = { "Driving_Loop", "Sitting_Idle_Loop" };
     // Standing (VehicleRiderPoints::standing): the idle tried when the stand names no clip.
     static constexpr const char* kDefaultStandClips[] = { "Idle_Loop", "Idle" };
+    // Walking (VehicleRiderPoints::walk): the legs' clip, and the speed (m/s) it walks at played at its own pace.
+    static constexpr const char* kDefaultWalkClips[] = { "Walk_Loop", "Walk_Fwd_Loop", "Walk" };
+    static constexpr float kWalkClipSpeed = 1.4f;
     // `clip`: the seat's own sitting clip (VehicleRiderPoints::clip); empty or missing: kDefaultSitClips (standing:
     // kDefaultStandClips, else the rest pose).
     explicit RiderRig(const ModelData& model, const std::string& clip = std::string(), bool standing = false);
@@ -57,6 +60,8 @@ private:
     const ModelData& m_model;
     std::unique_ptr<AnimationSet> m_clips;
     int m_clip = -1;
+    int m_walkClip = -1; // kDefaultWalkClips: the legs while walking
+    std::vector<int> m_legBones; // the pelvis and both legs down to the toes: what the walk clip moves
     std::string m_clipName;
     bool m_standing = false;
     TwoBoneChain m_arm[2], m_leg[2];

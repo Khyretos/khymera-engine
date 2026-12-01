@@ -63,6 +63,11 @@ bool ScriptModule::vehicleRiderPoints(int id, VehicleRiderPoints& out) {
     if (!own) own = interactions().get(v->asset);
     // With the lean of an animation its body plays (interact.play: a bike parked on its stand), so the rider leans along.
     out = riderPoints(rb->world().transform(rb->world().vehicleBody(v->vehicle)) * objectWhole(v->body), own, v->guesses, v->seat);
+    // A body standing at it (a wheelbarrow pushed along) walks at its speed, along the way the stand faces.
+    if (out.standing) {
+        const glm::vec3 ahead(out.seat[2]);
+        if (glm::length(ahead) > 1e-4f) out.walk = glm::dot(rb->world().velocity(rb->world().vehicleBody(v->vehicle)), glm::normalize(ahead));
+    }
     return true;
 }
 

@@ -218,6 +218,14 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
     }
     const int pelvis = hips >= 0 ? hips : boneNamed(model, "pelvis");
     m_pelvis = pelvis;
+    for (const char* name : kDefaultWalkClips)
+        if (m_walkClip < 0) m_walkClip = named(name);
+    if (pelvis >= 0) m_legBones.push_back(pelvis);
+    for (int side = 0; side < 2; ++side)
+        if (m_leg[side].valid())
+            for (size_t k = 0; k < model.bones.size(); ++k)
+                if (hangsFrom(model, int(k), m_leg[side].upper) && std::find(m_legBones.begin(), m_legBones.end(), int(k)) == m_legBones.end())
+                    m_legBones.push_back(int(k));
     if (pelvis >= 0) m_hips = glm::vec3(poseToModel(model, first)[size_t(pelvis)][3]);
 }
 
@@ -239,6 +247,25 @@ glm::mat4 RiderRig::place(const VehicleRiderPoints& points) const {
 std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float time) const {
     Pose pose = m_clips->restPose();
     if (m_clip >= 0) m_clips->sample(m_clip, time, true, pose);
+    // Walking while it holds on: the hips and legs from the walk clip, played at the walking speed (backwards for a
+    // negative one), eased in over the first 0.3 m/s; the rest of the body keeps the standing clip, and the reach,
+    // the lean and the arms below work on top as when standing.
+    if (points.standing && std::abs(points.walk) > 0.01f && m_walkClip >= 0 && !m_legBones.empty()) {
+        const float length = m_clips->duration(m_walkClip);
+        if (length > 1e-3f) {
+            float t = std::fmod(time * glm::clamp(std::abs(points.walk) / kWalkClipSpeed, 0.3f, 2.0f), length);
+            if (points.walk < 0.0f) t = length - t;
+            Pose step = m_clips->restPose();
+            m_clips->sample(m_walkClip, t, true, step);
+            const float w = glm::clamp(std::abs(points.walk) / 0.3f, 0.0f, 1.0f);
+            for (const int b : m_legBones) {
+                BoneTRS& to = pose[size_t(b)];
+                const BoneTRS& from = step[size_t(b)];
+                to.r = glm::normalize(glm::slerp(to.r, from.r, w));
+                to.t = glm::mix(to.t, from.t, w);
+            }
+        }
+    }
     std::vector<glm::mat4> world = poseToModel(m_model, pose);
     const glm::mat4 inBody = glm::inverse(place(points));
     // A turn in the world as one in the body's (model) space.

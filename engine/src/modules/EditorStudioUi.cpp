@@ -160,6 +160,7 @@ struct StudioState {
     // Key poses > In-betweens: the body shown part way from one key pose to another (the thing's points stay as they
     // are; only what the body shows changes). Play runs t from 0 to 1 over `betweenSeconds`; each frame's clipping is
     // counted so the row says how deep the worst one went.
+    float walkSpeed = 0.0f;       // Pose on a thing > Walk: m/s the standing body walks while it holds on (0 stands)
     bool betweenOn = false;
     bool betweenPlaying = false;
     std::string betweenFrom, betweenTo;
@@ -774,12 +775,13 @@ bool EditorModule::studioPoseTick(bool advance) {
     // Without a seat or guesses: on top of the thing, in the middle.
     const glm::vec3 top(0.5f * (thing->boundsMin.x + thing->boundsMax.x), thing->boundsMax.y, 0.5f * (thing->boundsMin.z + thing->boundsMax.z));
     s.points = riderPoints(at, own, s.guesses, top);
+    s.points.walk = s.points.standing ? s.walkSpeed : 0.0f;
     // A new body, or the seat names another sitting clip: the rig sits in that one.
     if (s.riderFor != s.rig.get() || !s.rider || s.rider->clipName() != s.points.clip || s.rider->standing() != s.points.standing) {
         s.rider = std::make_unique<RiderRig>(*s.rig, s.points.clip, s.points.standing);
         s.riderFor = s.rig.get();
     }
-    if (advance && s.playing) s.time += float(gui::deltaTime()) * s.speed;
+    if (advance && (s.playing || s.points.walk != 0.0f)) s.time += float(gui::deltaTime()) * (s.playing ? s.speed : 1.0f);
     models->setTransform(s.instance, s.rider->place(s.points));
     s.bones = s.rider->bones(s.points, s.time);
     models->setBoneWorldOverride(s.instance, s.bones);
@@ -1964,6 +1966,7 @@ void EditorModule::studioPoseBody() {
     gui::textWrapped("%s", "Click a point: the gizmo moves it in the scene and the copy follows. The Inspector shows its numbers.");
     gui::popStyleColor();
     studioKeyPoses();
+    studioWalk();
     studioBoneList();
     // The game's own UI (a HUD, a guide card) draws over the scene view and can cover the body: one press hides it, as
     // the scene toolbar's eye does (the editor never hides it by itself).
@@ -2046,6 +2049,23 @@ void EditorModule::studioKeyPoses() {
         gui::popId();
     }
     studioInBetweens(*had);
+}
+
+// Pose on a thing > Walk (Kees 2026-11-30: "the walk cycle on top"): the standing body walks at this speed while it
+// holds on, its legs from the walk clip under the held pose or in-between, as a game's pushed wheelbarrow walks it
+// (VehicleRiderPoints::walk, from the thing's speed).
+void EditorModule::studioWalk() {
+    StudioState& s = studio();
+    if (!s.points.standing) return;
+    ui::heading(tb::Walk, "Walk");
+    gui::setNextItemWidth(gui::fontSize() * 6.0f);
+    gui::dragFloat("##walkspeed", &s.walkSpeed, 0.02f, -2.0f, 3.0f, "%.2f m/s");
+    ui::itemTip("The body walks at this speed while it holds on (negative: backwards), legs from the walk clip under the pose. 0 stands. "
+                "In a game it walks at the speed the thing is pushed.");
+    gui::sameLine();
+    if (ui::button(tb::PlayerStop, "Stand", "Stop walking.")) s.walkSpeed = 0.0f;
+    gui::sameLine();
+    if (ui::button(tb::Walk, "Walk 1.2 m/s", "A steady walk, as pushing a loaded wheelbarrow.")) s.walkSpeed = 1.2f;
 }
 
 // Key poses > In-betweens (Kees 2026-11-30: "Claude builds the in-betweens"): pick two key poses and play or scrub the

@@ -550,3 +550,46 @@ TEST(RiderPose, TwoHandGripsSquareTheShouldersAndNothingClips) {
             ADD_FAILURE() << ual().bones[size_t(c.a)].name << " clips " << ual().bones[size_t(c.b)].name << " by " << c.share << " at height " << height;
     }
 }
+
+// The walk on top of a held pose (Kees 2026-11-30: "the walk cycle on top"): pushing a wheelbarrow along, the legs walk
+// (the feet pass each other), the hands stay on the handles, nothing clips, and 0 m/s stands as before.
+TEST(RiderPose, TheLegsWalkUnderAHeldPose) {
+    NEED_UAL();
+    std::map<std::string, khy::interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(khy::interact::fromJson(R"({"barrow": {"shapes": [
+        {"name": "stand", "kind": "use", "pos": [0, 0, -1.1]},
+        {"name": "hand_l", "kind": "grab", "pos": [0.27, 0.85, -0.82], "rot": [0, 90, 90], "half": [0.02, 0.08, 0.02]},
+        {"name": "hand_r", "kind": "grab", "pos": [-0.27, 0.85, -0.82], "rot": [0, -90, 90], "half": [0.02, 0.08, 0.02]}]}})",
+                                        all, &why))
+        << why;
+    khy::VehicleRiderPoints points = khy::riderPoints(glm::mat4(1.0f), &all["barrow"], {});
+    const khy::RiderRig rig(ual(), "", true);
+    const khy::BodyCapsules body = khy::measureBodyCapsules(ual());
+    const glm::mat4 inBody = glm::inverse(rig.place(points));
+    const int foot[2] = { ual().findBone("foot_l"), ual().findBone("foot_r") };
+    ASSERT_GE(foot[0], 0);
+    ASSERT_GE(foot[1], 0);
+    const std::vector<glm::mat4> still = rig.bones(points, 0.4f);
+    points.walk = 1.2f;
+    float ahead = -1.0f, behind = 1.0f; // left foot's lead over the right, along the walk (model z)
+    for (int i = 0; i < 24; ++i) {
+        const float t = 0.05f * float(i);
+        const std::vector<glm::mat4> w = rig.bones(points, t);
+        const float lead = pos(w, foot[0]).z - pos(w, foot[1]).z;
+        ahead = std::max(ahead, lead);
+        behind = std::min(behind, lead);
+        for (int s = 0; s < 2; ++s) {
+            const khy::HandRig h = khy::makeHandRig(ual(), s == 0);
+            const glm::vec3 grip = glm::vec3(inBody * glm::vec4(points.hand[s], 1.0f));
+            const glm::vec3 palm = glm::vec3((w[static_cast<size_t>(h.hand)] * h.palm)[3]);
+            EXPECT_LT(glm::length(palm - grip), 0.06f) << "side " << s << " at " << t << " s: the hand stays on its handle";
+        }
+        for (const khy::BodyClip& c : khy::findBodyClipping(body, w))
+            ADD_FAILURE() << ual().bones[size_t(c.a)].name << " clips " << ual().bones[size_t(c.b)].name << " by " << c.share << " at " << t << " s";
+    }
+    EXPECT_GT(ahead - behind, 0.3f) << "the feet pass each other: a stride";
+    points.walk = 0.0f;
+    const std::vector<glm::mat4> again = rig.bones(points, 0.4f);
+    EXPECT_NEAR(glm::length(pos(again, foot[0]) - pos(still, foot[0])), 0.0f, 1e-5f) << "0 m/s stands as before";
+}
