@@ -321,6 +321,7 @@ public:
         float gap = 0.0f;    // m to the other body's faces (negative: inside); Skipped: 0
         State state = State::Skipped;
     };
+    // The points the last step asked about for `body` against exact shapes, into `out` (TouchViewPoint).
     bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;

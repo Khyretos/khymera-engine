@@ -81,7 +81,6 @@ const char* gripKindName(Hand hand);
 // The tag names offered first in the editor; any other word works too.
 const std::vector<std::string>& suggestedTags();
 
-// A place on a thing where something happens: its name, kind, position and size.
 // An impact point's shape (Kees 2026-11-30: "a line or small disc, a chisel edge"): a point (a hammer's face, as a
 // round patch of `impactRadius`), a line (a chisel's or an axe's edge, `impactLength` long along the shape's x, its
 // edge `impactRadius` thick) or a disc (a drill bit's or a jackhammer's tip, `impactRadius` across, facing the
@@ -90,6 +89,7 @@ enum class ImpactForm { Point, Line, Disc };
 const char* impactFormName(ImpactForm form);
 bool impactFormFromName(const std::string& name, ImpactForm& out);
 
+// A place on a thing where something happens: its name, kind, position and size.
 struct Shape {
     std::string name; // unique in its entry ("grip", "seat", "front")
     ShapeKind kind = ShapeKind::Grab;
