@@ -163,7 +163,7 @@ local function callOut(best)
   local split = shared.cb.count and shared.cb.count() > 1
   local ok = callout.show("cb", {
     pos = best.centre, name = best.name or "Item", condition = best.condition, label = best.action or "Use", input = best.input or "interact",
-    cross = split and Vec(0.25, 0.5, 0) or nil, viewMax = split and Vec(0.5, 1, 0) or nil,
+    viewMax = split and Vec(0.5, 1, 0) or nil, -- (cross is measured across that view: its middle is the default)
   })
   return ok == true
 end
