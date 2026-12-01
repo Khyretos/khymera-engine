@@ -246,6 +246,7 @@ set(ENGINE_SOURCES
     src/Isolation.cpp
     src/GameNodes.cpp
     src/Climber.cpp
+    src/HoldClimbPose.cpp
     src/Combat.cpp
     src/CombatTargeting.cpp
     src/EnemyBrain.cpp

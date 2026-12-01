@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 73
+   "count": 74
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 462,
+ "count": 463,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -526,6 +526,7 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "animation/a-body-on-holds-is-one-engine-pose",
    "animation/a-carried-piece-has-four-grips",
    "animation/a-hard-hit-bounces-the-swing-back",
    "animation/a-reach-can-turn-the-palm-flat",
@@ -1227,6 +1228,41 @@
    ],
    "path": "animation/a-body-getting-up-keeps-its-toes-straight.md",
    "words": 52
+  },
+  {
+   "id": "animation/a-body-on-holds-is-one-engine-pose",
+   "title": "A body on holds is one engine pose, not the climb race's own",
+   "area": "animation",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "climbing",
+    "holds",
+    "ik",
+    "shared-player",
+    "climb-race",
+    "refactor"
+   ],
+   "what": "The pose of a climber on a wall (pelvis at the climber's hips, frog legs kept out of the rock, arms with a person's ranges round the body, hands turned onto each hold and fingers wrapped on it) lived only in the climb race's Body.cpp, so the shared player could not climb holds.",
+   "why": "It was written for the climb race first and never moved when the shared body (khy_player) came; Kees chose one shared body for every human game (2026-12-01).",
+   "how": "khy/HoldClimbPose.h: gripOnHold (where the knuckles sit on a hold of a kind and size), HoldClimbRig::build (limbs, hands, body shape, rest hands from the skeleton) and proportions (the climber's reach from the bones), and applyHoldClimb(rig, body, state, pose, xf, input, dt) for the frame. The climb race fills a HoldClimbInput from its Climber (or the network pose) and calls it; the rock check comes in as intoRock(point). Same numbers before and after: the autopilot run's hands sit within 0.7 cm on average, 12.7 cm at worst, over 2162 samples, both times.",
+   "purpose": "Any body that climbs on holds (the shared player next) poses the same way, and a fix to the climbing pose reaches every game.",
+   "source": "Kees 2026-12-01: shared body for the human games (climb race first)",
+   "proof": [
+    "engine/include/khy/HoldClimbPose.h",
+    "engine/src/HoldClimbPose.cpp",
+    "games/climb_race/Body.cpp"
+   ],
+   "related": [
+    "process/one-player-module-for-every-game",
+    "animation/fingers-on-the-ledge-lip"
+   ],
+   "path": "animation/a-body-on-holds-is-one-engine-pose.md",
+   "words": 31
   },
   {
    "id": "animation/a-body-over-you-is-not-a-ceiling",

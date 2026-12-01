@@ -7,6 +7,7 @@
 #include "khy/ClimbWall.h"
 #include "khy/Climber.h"
 #include "khy/Equipment.h"
+#include "khy/HoldClimbPose.h"
 #include "khy/Locomotion.h"
 #include "khy/Module.h"
 #include "khy/Outfit.h"
@@ -120,15 +121,12 @@ private:
         khy::Camera camera;
         khy::ModelModule::InstanceId model = 0;
         std::unique_ptr<khy::Animator> anim;
-        float armWeight = 0.0f, legWeight = 0.0f, footWeight = 0.0f;
-        float armSide[2] = { 1.0f, 1.0f }; // each arm's IK (a free hand hangs as animated)
+        float footWeight = 0.0f;
+        khy::HoldClimbState hold; // the climbing pose's weights, grips and arms' way round the body (khy/HoldClimbPose.h)
         // Its own feet on the ground: FootPlacer smooths frame to frame, so
         // one shared by every climber carried one's jump (feet reaching for
         // the ground far below) into the next one's hips and legs.
         khy::FootPlacer feet;
-        float grip[2] = {};         // fingers closed on a hold (0 open .. 1 closed)
-        float handAim[2] = {};      // hand turned to its hold (0 = as animated)
-        khy::BodyAvoidState avoid[2]; // each arm's way round the body, frame to frame
         struct { float worst = 0.0f, sum = 0.0f; int samples = 0; } gripError; // knuckles to hold, m
         float time = 0.0f;          // race clock
         bool finished = false;
@@ -392,23 +390,8 @@ private:
     khy::ModelData m_rigData;
     std::unique_ptr<khy::AnimationSet> m_animSet;
     float m_modelYaw = 0.0f;
-    khy::TwoBoneChain m_arm[2], m_leg[2];
-    khy::HumanArm m_human[2]; // the arms with a person's joint ranges (khy::solveHumanArm)
+    khy::HoldClimbRig m_climbRig; // limbs, hands and body shape for the pose on the rock (khy/HoldClimbPose.h)
     khy::FootPlacer m_feet; // set up for the mannequin; each Racer climbs on a copy (Racer::feet)
-    int m_pelvis = -1;
-    // Each hand as it is in the rest pose: which way the fingers point and
-    // which way the thumb side faces (model space), to turn it onto a hold;
-    // the finger bones, to close them around it.
-    struct HandRig {
-        glm::quat restModel{1.0f, 0.0f, 0.0f, 0.0f};
-        glm::vec3 fingers{0.0f, 1.0f, 0.0f}, thumbSide{1.0f, 0.0f, 0.0f};
-        float knuckles = 0.09f;     // m from the wrist to the knuckles
-        int segment[4][3] = { { -1, -1, -1 }, { -1, -1, -1 }, { -1, -1, -1 }, { -1, -1, -1 } }; // index, middle, ring, pinky
-        int thumb[3] = { -1, -1, -1 };
-    };
-    HandRig m_handRig[2];
-    khy::HandRig m_hands[2];                // palms and fingers (khy/Equipment.h): the fingers close on the hold
-    khy::BodyShape m_bodyShape;             // the body the arms keep out of (khy/BodyShape.h)
     khy::Climber::Settings m_climbSettings; // proportions from the skeleton
     int m_stMove = -1, m_stJump = -1, m_stFall = -1, m_stLand = -1, m_stHang = -1, m_stTop = -1;
     std::unique_ptr<khy::DynamicMeshRenderer> m_capsule; // no character model: a block
