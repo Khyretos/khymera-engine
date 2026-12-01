@@ -192,8 +192,8 @@ function player.reach(pos, opts) end
 --- Call it at the hit (or a little before: it waits for the swing to reach its hit). amount 0..1 is the share of the
 --- wind-up's arc it goes back (KD: concrete 0.35, steel 0.45, wood 0.1, cardboard 0), over seconds (0.12 by default),
 --- easing out.
----@param amount number
----@param seconds? number
+---@param amount number How far back it bounces, as a share (0..1) of the wind-up's arc
+---@param seconds? number How long the bounce takes, in seconds (0.12 when left out)
 function player.rebound(amount, seconds) end
 
 --- player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
