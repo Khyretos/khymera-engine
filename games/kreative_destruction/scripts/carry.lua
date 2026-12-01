@@ -115,6 +115,7 @@ end
 shared.carryPickUp = pickUp -- tests: the whole pick-up, as E does it
 
 shared.carrying = function() return held end
+local cal = nil -- the piece you can pick up, as the pickup callout says it (every frame: dot, line, label)
 -- Carrying, walking up to a piece, a pickup callout up or by the wheelbarrow: pad Y is Use / a grip here, not the skill tree
 shared.carryBusy = function()
   return held or pending ~= nil or cal ~= nil or (shared.cartNear and shared.cartNear()) or (shared.pushingCart and shared.pushingCart()) or false
@@ -134,7 +135,6 @@ ui.show(prompt, shared.hudShown()) -- steps aside under a menu or a screen (01_s
 hook.Add("HudShown", "carry", function(on) ui.show(prompt, on) end)
 local tipWas, tipClock = nil, 0
 local aimMode = "throw" -- what Fire does while aiming with a piece: "throw" or "place" (carry.mode switches)
-local cal = nil -- the piece you can pick up, as the pickup callout says it (every frame: dot, line, label)
 local function showTip(dt)
   if cal and shared.hudShown() and callout then callout.show("carry", cal) end
   tipClock = tipClock + dt
