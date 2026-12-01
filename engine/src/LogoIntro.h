@@ -51,7 +51,8 @@ private:
     struct Art {
         std::unique_ptr<Texture> texture;
         rhi::BindGroup set{};
-        glm::vec2 size{0.0f}; // pixels
+        glm::vec2 size{0.0f}; // pixels (the picture as given, without the clear border makeArt adds)
+        float border = 0.0f;  // the transparent pixels makeArt put round it, on each side
         float capHeight = 0.0f; // a line of text: its capitals' height in those pixels
     };
 

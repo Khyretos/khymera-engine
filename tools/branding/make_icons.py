@@ -90,6 +90,17 @@ def masked(image, circle):
     return out
 
 
+def framed(image, border=4):
+    """A clear border round a picture cut tight to its artwork. A program draws these with a texture that wraps and
+    filters: at a tight edge the filter took the far edge's pixels (the signature's orange top ring showed under its
+    violet bottom one, the logo's right edge before "A product of", Kees 2026-12-01)."""
+    from PIL import Image
+    src = image.convert("RGBA")
+    out = Image.new("RGBA", (src.width + 2 * border, src.height + 2 * border), (0, 0, 0, 0))
+    out.paste(src, (border, border))
+    return out
+
+
 def save(image, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, optimize=True)
@@ -148,7 +159,7 @@ def signatures():
     """The maker's signature, for the loading screen, the editor's About, the manual and the badges; and the logo
     itself for the website."""
     for dark, kind in ((True, "dark"), (False, "light")):
-        save(signature("A product of", dark), OUT / f"kk-signature-{kind}.png")
+        save(framed(signature("A product of", dark)), OUT / f"kk-signature-{kind}.png")
     web = ROOT / "docs/website/static/images"
     shutil.copyfile(MAKER / "logo-horizontal-white-text.svg", web / "kreative-kompas-dark.svg")
     shutil.copyfile(MAKER / "logo-horizontal.svg", web / "kreative-kompas-light.svg")
@@ -279,7 +290,7 @@ def make():
     # The whole vertical logo for the editor's About window, light and dark themes.
     for kind, art in (("dark", "vertical_negativo"), ("light", "vertical_positivo")):
         logo = Image.open(LOGOS / f"{art}.png").convert("RGBA") if kind == "dark" else light_logo(art)
-        save(resized(logo, 512, round(512 * logo.height / logo.width)), OUT / f"logo-{kind}.png")
+        save(framed(resized(logo, 512, round(512 * logo.height / logo.width))), OUT / f"logo-{kind}.png")
     banner()
     badges()
     signatures()

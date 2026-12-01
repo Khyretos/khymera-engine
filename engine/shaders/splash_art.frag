@@ -1,7 +1,7 @@
 #version 450
 
 // The intro's pictures (khy::LogoIntro): the logo as drawn, or white text
-// coverage, times a tint. The tint is sRGB; the picture arrives linear (an
+// coverage, premultiplied by alpha, times a tint. The tint is sRGB; the picture arrives linear (an
 // sRGB texture) or white. Never recolours the logo (its tint is white).
 
 layout(location = 0) in vec2 inUV;
@@ -20,7 +20,6 @@ vec3 srgbToLinear(vec3 c) {
 }
 
 void main() {
-    vec4 t = texture(art, inUV);
-    float a = t.a * pc.tint.a;
-    outColor = vec4(t.rgb * srgbToLinear(pc.tint.rgb) * a, a); // premultiplied
+    vec4 t = texture(art, inUV); // premultiplied by its alpha (LogoIntro::makeArt), so the filter adds no fringe
+    outColor = vec4(t.rgb * srgbToLinear(pc.tint.rgb), t.a) * pc.tint.a; // premultiplied
 }

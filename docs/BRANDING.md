@@ -36,7 +36,7 @@ Everything is in `assets/branding/`:
 | `generated/` | Every size and format made from the sources: never edit by hand |
 | `banner.png` | The README banner |
 | `kreative-kompas/` | The company's own logo files (its README names the source files): `logo-horizontal.svg` from `Kreative_Kompas_Mesa de trabajo 1 copia 2.svg`, `logo-horizontal-white-text.svg` from `Kreative_Kompas (texto blanco)_Mesa de trabajo 1 copia 2.svg`, `logo.svg` from `Kreative_Kompas_Mesa de trabajo 1.svg` |
-| `generated/kk-signature-*.png` | "A product of" with that logo: the loading screen, About, the manual, the badges and the banner (the website uses the SVGs) |
+| `generated/kk-signature-*.png` | "A product of" with that logo: the loading screen, About, the manual, the badges and the banner (the website uses the SVGs). With a 4 px clear border, as `logo-*.png`: a picture cut tight to its art showed its far edge at the near one when drawn (the top ring's orange under the violet, a mark before "A", Kees 2026-12-01) |
 | `kreative-kompas-logo.svg` | The company's logo (`khy/LogoMesh.h` builds a 3D mesh from it) |
 
 ### Swapping the app icon
