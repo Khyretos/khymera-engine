@@ -2,11 +2,12 @@
 -- the board floated at standing height above the hands). Board picked up, both arms, top grip; standing 60 frames,
 -- crouched 90, standing again. TEST lines: the board's middle height and how far the hands are in or off it.
 local f, body = 0, nil
+local down = false -- what the test last asked for (player.crouch() alone is not in the Lua API: the checker flags it)
 local function report(what)
   local p = carry.held()
   local c = player.handsInPiece()
-  print(("TEST %s: board middle %.2f m up, hands in it %.1f mm (%s), posture crouch %s"):format(what, p and p.pos.y or -1,
-    c and c.worst or -1, c and c.part or "-", tostring(player.crouch())))
+  print(("TEST %s: board middle %.2f m up, hands in it %.1f mm (%s), asked to crouch %s"):format(what, p and p.pos.y or -1,
+    c and c.worst or -1, c and c.part or "-", tostring(down)))
 end
 hook.Add("Think", "zz_carry_crouch", function()
   f = f + 1
@@ -21,10 +22,10 @@ hook.Add("Think", "zz_carry_crouch", function()
   if f == 100 then carry.hands(2); carry.grip("top", 0) end
   if f == 160 then player.handsInPiece(true) end
   if f == 199 then report("standing") end
-  if f == 200 then player.crouch(true) end
+  if f == 200 then down = true; player.crouch(down) end
   if f == 250 then player.handsInPiece(true) end
   if f == 289 then report("crouched") end
-  if f == 290 then player.crouch(false) end
+  if f == 290 then down = false; player.crouch(down) end
   if f == 340 then player.handsInPiece(true) end
   if f == 379 then report("standing again") end
   if khy.option("sidecam") and f > 20 then
