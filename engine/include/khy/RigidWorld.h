@@ -156,6 +156,10 @@ public:
         // stepsPerFrame 2 ended a pile of 1 000 with no pair deeper than 7 mm; tighter without the second step and
         // the pile does not come to rest (research/contact-theory.md, section 14).
         float overlapAllowed = 0.02f;
+        // A character that has stood still for half a second no longer leans on or pushes sleeping bodies (they
+        // stay asleep under and around it); walking, jumping or landing wakes them as always. true = as before:
+        // a standing character keeps everything it touches awake (a player standing in rubble: the whole heap).
+        bool standingCharactersWakeSleepers = false;
         // DistanceMap bodies (khy/DistanceMap.h). mapOnePlane: the touching points of one pair become one flat patch
         // with one shared direction. Off (the default): every point is its own contact with its own direction. One
         // plane was the first rule and is cheaper for the solver, but two spots that push different ways (a cup's rim
