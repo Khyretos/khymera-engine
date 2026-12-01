@@ -78,6 +78,7 @@ public:
     CharacterId addCharacter(const CharacterDesc& desc) override;
     void removeCharacter(CharacterId id) override;
     void setCharacterInput(CharacterId id, const CharacterInput& input) override;
+    void setCharacterIgnore(CharacterId id, BodyId body) override;
     glm::vec3 characterPosition(CharacterId id) const override;
     glm::vec3 characterDrawPosition(CharacterId id, float alpha) const override;
     glm::vec3 characterVelocity(CharacterId id) const override;

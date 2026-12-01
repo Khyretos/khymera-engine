@@ -28027,7 +28027,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:558",
-      "games/kreative_destruction/src/PlayerModule.cpp:735",
+      "games/kreative_destruction/src/PlayerModule.cpp:737",
       "games/template/src/PlayerModule.cpp:324"
      ],
      "stability": "experimental",
@@ -28069,7 +28069,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:729"
+      "games/kreative_destruction/src/PlayerModule.cpp:731"
      ],
      "stability": "experimental",
      "examples": [
@@ -28107,7 +28107,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:880"
+      "games/kreative_destruction/src/PlayerModule.cpp:882"
      ],
      "stability": "stable",
      "examples": [
@@ -28267,7 +28267,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:642",
-      "games/kreative_destruction/src/PlayerModule.cpp:888",
+      "games/kreative_destruction/src/PlayerModule.cpp:890",
       "games/template/src/PlayerModule.cpp:423"
      ],
      "stability": "experimental",
@@ -28340,7 +28340,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1693",
-      "games/kreative_destruction/src/PlayerModule.cpp:1707",
+      "games/kreative_destruction/src/PlayerModule.cpp:1709",
       "games/template/src/PlayerModule.cpp:1153"
      ],
      "stability": "experimental",
@@ -28370,7 +28370,7 @@
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:711",
       "games/cookbook/animation/CookbookPlayer.cpp:178",
-      "games/kreative_destruction/src/PlayerModule.cpp:896",
+      "games/kreative_destruction/src/PlayerModule.cpp:898",
       "games/showcase/src/Weather.cpp:169",
       "games/template/src/PlayerModule.cpp:427"
      ],
@@ -28455,7 +28455,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1742",
-      "games/kreative_destruction/src/PlayerModule.cpp:1755",
+      "games/kreative_destruction/src/PlayerModule.cpp:1757",
       "games/template/src/PlayerModule.cpp:1201"
      ],
      "stability": "experimental",
@@ -28488,7 +28488,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1713",
-      "games/kreative_destruction/src/PlayerModule.cpp:1727",
+      "games/kreative_destruction/src/PlayerModule.cpp:1729",
       "games/template/src/PlayerModule.cpp:1173"
      ],
      "stability": "experimental",
@@ -28618,7 +28618,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1466",
-      "games/kreative_destruction/src/PlayerModule.cpp:1554",
+      "games/kreative_destruction/src/PlayerModule.cpp:1556",
       "games/template/src/PlayerModule.cpp:983"
      ],
      "stability": "experimental",
@@ -28707,7 +28707,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:588",
-      "games/kreative_destruction/src/PlayerModule.cpp:805",
+      "games/kreative_destruction/src/PlayerModule.cpp:807",
       "games/template/src/PlayerModule.cpp:368"
      ],
      "stability": "experimental",
@@ -28740,7 +28740,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:579",
-      "games/kreative_destruction/src/PlayerModule.cpp:796",
+      "games/kreative_destruction/src/PlayerModule.cpp:798",
       "games/template/src/PlayerModule.cpp:359"
      ],
      "stability": "experimental",
@@ -28832,7 +28832,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:565",
-      "games/kreative_destruction/src/PlayerModule.cpp:742",
+      "games/kreative_destruction/src/PlayerModule.cpp:744",
       "games/template/src/PlayerModule.cpp:331"
      ],
      "stability": "experimental",
@@ -28870,7 +28870,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:694"
+      "games/kreative_destruction/src/PlayerModule.cpp:696"
      ],
      "stability": "experimental",
      "examples": [
@@ -28892,7 +28892,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:634",
-      "games/kreative_destruction/src/PlayerModule.cpp:871",
+      "games/kreative_destruction/src/PlayerModule.cpp:873",
       "games/template/src/PlayerModule.cpp:415"
      ],
      "stability": "experimental",
@@ -28926,7 +28926,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1705",
-      "games/kreative_destruction/src/PlayerModule.cpp:1719",
+      "games/kreative_destruction/src/PlayerModule.cpp:1721",
       "games/template/src/PlayerModule.cpp:1165"
      ],
      "stability": "experimental",
@@ -28955,7 +28955,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1513",
-      "games/kreative_destruction/src/PlayerModule.cpp:1578",
+      "games/kreative_destruction/src/PlayerModule.cpp:1580",
       "games/template/src/PlayerModule.cpp:1023"
      ],
      "stability": "experimental",
@@ -29063,7 +29063,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:602",
-      "games/kreative_destruction/src/PlayerModule.cpp:819",
+      "games/kreative_destruction/src/PlayerModule.cpp:821",
       "games/template/src/PlayerModule.cpp:382"
      ],
      "stability": "experimental",
@@ -29108,7 +29108,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1539",
-      "games/kreative_destruction/src/PlayerModule.cpp:1600",
+      "games/kreative_destruction/src/PlayerModule.cpp:1602",
       "games/template/src/PlayerModule.cpp:1045"
      ],
      "stability": "experimental",
@@ -29143,7 +29143,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:762"
+      "games/kreative_destruction/src/PlayerModule.cpp:764"
      ],
      "stability": "experimental",
      "examples": [
@@ -29174,7 +29174,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:792"
+      "games/kreative_destruction/src/PlayerModule.cpp:794"
      ],
      "stability": "experimental",
      "examples": [
@@ -29293,7 +29293,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1520",
-      "games/kreative_destruction/src/PlayerModule.cpp:1583",
+      "games/kreative_destruction/src/PlayerModule.cpp:1585",
       "games/template/src/PlayerModule.cpp:1028"
      ],
      "stability": "experimental",
@@ -29480,7 +29480,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1774",
-      "games/kreative_destruction/src/PlayerModule.cpp:1787",
+      "games/kreative_destruction/src/PlayerModule.cpp:1789",
       "games/template/src/PlayerModule.cpp:1233"
      ],
      "stability": "experimental",
@@ -29594,7 +29594,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:849"
+      "games/kreative_destruction/src/PlayerModule.cpp:851"
      ],
      "stability": "experimental",
      "examples": [
@@ -29630,7 +29630,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:865"
+      "games/kreative_destruction/src/PlayerModule.cpp:867"
      ],
      "stability": "experimental",
      "examples": [
@@ -29673,7 +29673,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:614",
-      "games/kreative_destruction/src/PlayerModule.cpp:831",
+      "games/kreative_destruction/src/PlayerModule.cpp:833",
       "games/template/src/PlayerModule.cpp:395"
      ],
      "stability": "experimental",
@@ -29722,7 +29722,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:548",
-      "games/kreative_destruction/src/PlayerModule.cpp:717"
+      "games/kreative_destruction/src/PlayerModule.cpp:719"
      ],
      "stability": "experimental",
      "examples": [
@@ -29770,7 +29770,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:552",
-      "games/kreative_destruction/src/PlayerModule.cpp:721"
+      "games/kreative_destruction/src/PlayerModule.cpp:723"
      ],
      "stability": "experimental",
      "examples": [
@@ -29822,7 +29822,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1610",
-      "games/kreative_destruction/src/PlayerModule.cpp:1671",
+      "games/kreative_destruction/src/PlayerModule.cpp:1673",
       "games/template/src/PlayerModule.cpp:1117"
      ],
      "stability": "experimental",
@@ -29865,7 +29865,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1698",
-      "games/kreative_destruction/src/PlayerModule.cpp:1712",
+      "games/kreative_destruction/src/PlayerModule.cpp:1714",
       "games/template/src/PlayerModule.cpp:1158"
      ],
      "stability": "experimental"
@@ -29933,7 +29933,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:668"
+      "games/kreative_destruction/src/PlayerModule.cpp:670"
      ],
      "stability": "experimental"
     },
@@ -30086,7 +30086,7 @@
      "side": "client",
      "sources": [
       "games/chaos_buddies/src/PlayerModule.cpp:1496",
-      "games/kreative_destruction/src/PlayerModule.cpp:1567",
+      "games/kreative_destruction/src/PlayerModule.cpp:1569",
       "games/template/src/PlayerModule.cpp:1012"
      ],
      "stability": "experimental",

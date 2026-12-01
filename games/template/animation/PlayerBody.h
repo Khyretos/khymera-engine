@@ -216,7 +216,7 @@ public:
     void resetSwingClearance() { m_swingClear = {}; }
     // Kees 2026-11-28 ("I still see clipping"): how deep the hands' skin (each finger's segments, the thumb's, the palm) went
     // into the carried piece's solids as drawn (khy::surfaceDepth), and what the finger wrap cost (microseconds a frame).
-    struct CarryClearance { float worstMm = 0.0f, frameMm = 0.0f; std::string worstPart; int frames = 0, inFrames = 0; float fingerUs = 0.0f, fingerUsMax = 0.0f; int fingerCalls = 0; };
+    struct CarryClearance { float worstMm = 0.0f, frameMm = 0.0f, armMm = 0.0f; std::string worstPart; int frames = 0, inFrames = 0; float fingerUs = 0.0f, fingerUsMax = 0.0f; int fingerCalls = 0; };
     const CarryClearance& handsInPiece() const { return m_carryClear; }
     void resetHandsInPiece() { m_carryClear = {}; }
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
@@ -257,8 +257,53 @@ public:
     // The hands choose where they hold the carried piece again (it was turned: carry.turn).
     // 1: the carried piece hangs from the right hand at the side (CarryModule carry.hands), 2: held in both arms.
     void carryHands(int n) { m_carryHands = n == 1 ? 1 : 2; }
+    // Kees 2026-12-01 (with photos: a board under the arm, a poster held up in front, a plank overhead): a person carries a
+    // piece the way that fits it. Front: in both arms in front (on its sides, or from under on the palms and forearms);
+    // Top: flat over the head on the raised palms, the wrists turned back; Under: on edge along the right side, its top
+    // under the armpit, the arm down over its outer face and the hand under its bottom edge. The game places the piece
+    // (carryPlace says where for all but Front); chooseCarryGrip tries each and keeps the one that clips least.
+    // Back (Kees 2026-12-01, photos of a sack and a stone carried so): bent forward, the piece on the upper back, the hands
+    // over the shoulders on its top edge.
+    enum class CarryGrip : uint8_t { Front, Top, Under, Back };
+    static constexpr int kCarryGrips = 4;
+    static constexpr float kBackLeanDegrees = 35.0f; // the trunk bent forward under a piece on the back
+    static const char* carryGripName(CarryGrip g);
+    static std::optional<CarryGrip> carryGripNamed(const std::string& name);
+    void carryGrip(CarryGrip g) {
+        if (g == m_carryGrip) return;
+        m_carryGrip = g;
+        carryRegrip();
+    }
+    CarryGrip carryGrip() const { return m_carryGrip; }
+    // Where a piece goes in `grip` (Top, Under, Back): its middle (world) for the body standing at `feet` facing
+    // `facing` (flat), and the way (world) its longest, middle and thinnest sides lie along. `sortedHalf`: its half sizes
+    // longest first. Front is the game's own place (CarryModule's).
+    struct CarryPlace {
+        bool set = false; // false: the game's own place (Front, unless the piece is cradled on the forearms)
+        glm::vec3 middle{0.0f};
+        glm::vec3 way[3] = { glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
+    };
+    // Front gives a place only for a flat piece too wide to hold by its sides (Kees 2026-12-01: "align the palms and
+    // forearms ... so that the plank rests flush on both and make 4 contact points"): flat on both forearms, level from
+    // the elbows forward, its near edge just ahead of the belly.
+    CarryPlace carryPlace(CarryGrip grip, const glm::vec3& sortedHalf, const glm::vec3& feet, const glm::vec3& facing) const;
+    // Where the elbow sits under a piece cradled on level forearms whose bottom face is `bottomY` up from the feet
+    // (cradleElbow): how far ahead of the shoulder, and its height; false when the bottom is out of a level forearm's reach.
+    bool cradleElbow(float bottomY, float& ahead, float& height) const;
+    // The cradled piece's bottom face, up from the feet: on level forearms from elbows kCradleElbowAhead ahead of the
+    // shoulders (the belly's front, so the near edge clears it).
+    float cradleBottomY() const;
+    static constexpr float kCradleElbowAhead = 0.13f; // m
+    static constexpr float kFlatSide = 0.14f; // m: a flat piece wider than this either side of its middle is held from under
+    // Each grip tried on the body as it stands (two-bone arms to where poseCarry puts the hands, the chest and the head as
+    // capsules): how deep the arms, chest and head would be in the piece, in mm, a reach the arm falls short of counted
+    // as depth too. `frontBox`, `frontHalf`: the piece's box (world, its axes) and half sizes on them where the game holds
+    // it in front. The least wins; Front on a tie.
+    CarryGrip chooseCarryGrip(const glm::vec3& sortedHalf, const glm::mat4& frontBox, const glm::vec3& frontHalf, const glm::vec3& feet, const glm::vec3& facing,
+                              float scoresMm[kCarryGrips]) const;
     void carryRegrip() {
         m_carrySlotSet[0] = m_carrySlotSet[1] = false;
+        m_carryRegripFrames = kCarryRegripFrames;
         m_carryAcrossK = m_carryUpK = -1;
     }
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f) {
@@ -871,6 +916,21 @@ private:
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
     int m_carryHands = 2; // carryHands()
+    // After a regrip the hands follow the grip's slots for this many frames before they keep them: the piece is still
+    // turning into the new grip's place, and a slot kept on its first frame stayed where the old grip held it.
+    static constexpr int kCarryRegripFrames = 45;
+    int m_carryRegripFrames = 0;
+    CarryGrip m_carryGrip = CarryGrip::Front; // carryGrip()
+    bool carryOneHand() const { return m_carryHands == 1 || m_carryGrip == CarryGrip::Under; }
+    // The body's own measures, from its standing pose (carryPlace, chooseCarryGrip), in metres in the world.
+    struct BodyMeasures {
+        float shoulderY = 1.42f, shoulderHalf = 0.18f, chestHalf = 0.15f, upperArm = 0.28f, forearm = 0.27f, headTop = 1.80f, hipY = 0.95f;
+    };
+    BodyMeasures bodyMeasures() const;
+    // Where poseCarry puts the hand of `side` for `grip` on the piece `box` (world, half `half`): the palm point, the face
+    // it holds (out of the piece) and the elbow's pole; false when that hand holds nothing in this grip.
+    bool gripHand(CarryGrip grip, int side, const glm::mat4& box, const glm::vec3& half, const glm::vec3& feet, const glm::vec3& fwd,
+                  glm::vec3& hand, glm::vec3& face, glm::vec3& pole) const;
     glm::vec3 m_carryFace[2]{}; // poseCarry: the face each hand holds, out of the piece (world)
     glm::quat m_liftPrev[2]{}; // carryFingers: last frame's wrist lift off the piece (local), rate-limited
     bool m_liftSet[2]{ false, false };

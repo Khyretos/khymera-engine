@@ -645,7 +645,7 @@ void PlayerModule::registerLua() {
         return 1;
     });
     // player.handsInPiece(reset) -> {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean),
-    // fingerUsMax}: how deep the hands went into the carried piece as drawn, and the finger wrap's cost, since the last reset.
+    // fingerUsMax, arm = mm (the deepest an upper arm or forearm went in)}: how deep the hands went into the carried piece as drawn, and the finger wrap's cost, since the last reset.
     vm.registerFunction("player", "handsInPiece", [this](lua_State* L) {
         if (!m_mannequin) return 0;
         const PlayerBody::CarryClearance c = m_mannequin->handsInPiece();
@@ -663,6 +663,8 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "fingerUs");
         lua_pushnumber(L, c.fingerUsMax);
         lua_setfield(L, -2, "fingerUsMax");
+        lua_pushnumber(L, c.armMm);
+        lua_setfield(L, -2, "arm");
         return 1;
     });
     vm.registerFunction("player", "swingClearance", [this](lua_State* L) {
