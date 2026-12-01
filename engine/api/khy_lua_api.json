@@ -188,7 +188,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 356
+       "line": 363
       }
      ]
     },
@@ -4770,7 +4770,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 397
+       "line": 429
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -5110,7 +5110,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 360
+       "line": 367
       }
      ]
     },
@@ -5340,7 +5340,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 259
+       "line": 266
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
@@ -15041,7 +15041,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
-       "line": 117
+       "line": 129
       }
      ]
     },
@@ -15304,7 +15304,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
-       "line": 111
+       "line": 123
       }
      ]
     },
@@ -18576,7 +18576,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
-       "line": 132
+       "line": 144
       }
      ]
     },
@@ -19124,7 +19124,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 247
+       "line": 254
       }
      ]
     },
@@ -26799,7 +26799,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 349
+       "line": 356
       }
      ]
     },
@@ -27184,7 +27184,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 337
+       "line": 344
       }
      ]
     },
