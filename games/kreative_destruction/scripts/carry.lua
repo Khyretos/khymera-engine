@@ -455,6 +455,7 @@ local function place()
   return true
 end
 shared.carryPlace = place -- tests
+shared.carryShowGhost = showGhost -- tests: the green box as Aim in place mode shows it
 shared.carryPlaceSpot = placeSpot -- tests
 
 hook.Add("Think", "carry.input", function(dt)

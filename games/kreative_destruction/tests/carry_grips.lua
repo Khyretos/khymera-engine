@@ -62,13 +62,15 @@ hook.Add("Think", "zz_grips", function()
   if f > t0 and f < t0 + 60 then -- look at the ground 1.6 m ahead: the place spot
     local me, fw = player.position(), player.facing()
     local right = Vec(-fw.z, 0, fw.x)
-    camera.hold(me + Vec(0, 2.1, 0) + right * 1.6 - fw * 0.6, me + fw * 1.6, { blend = 0 })
+    camera.hold(me + Vec(0, 2.1, 0) + right * 1.6 - fw * 0.6, me + fw * 1.9, { blend = 0 })
+    if f < t0 + 40 then shared.carryShowGhost(true) end
   end
   if f == t0 + 40 then
     local pos, ok = shared.carryPlaceSpot()
     spot = pos
     print(("TEST place spot %s, ok %s"):format(tostring(pos), tostring(ok)))
     print(("TEST placed: %s"):format(tostring(shared.carryPlace())))
+    shared.carryShowGhost(false)
   end
   if f == t0 + 120 and spot then
     local p, best = nil, 9
@@ -79,19 +81,24 @@ hook.Add("Think", "zz_grips", function()
     print(("TEST at rest %.2f m from the spot"):format(p and best or -1))
     if p then shared.carryPickUp(p) end
   end
-  if f == t0 + 195 then print(("TEST picked up again: %s"):format(tostring(carry.held() ~= nil))) end
-  if f == t0 + 200 then
+  if f == t0 + 195 then print(("TEST picked up again: %s"):format(tostring(carry.held() ~= nil))); carry.drop() end
+  if f == t0 + 200 then -- a teleport leaves a held piece behind: a fresh board by the skip, picked up there
     lo, hi = shared.economy.bounds()
     local mid = (lo + hi) * 0.5
     local from = Vec(mid.x, 0, hi.z + 2.6)
     player.teleport(from, Vec(0, 0, -1))
+    local s2 = breakable.structure { pos = Vec(from.x + 0.6, 0, from.z), ground = false, parts = {
+      { pos = Vec(0, 0.03, 0), size = Vec(1.0, 0.04, 0.3), material = "wood", chunk = 1.0, grain = "x" } } }
+    body = (breakable.release(s2, 1, Vec(0, 0, 0)) or {})[1]
   end
-  if f > t0 + 200 and f < t0 + 330 and lo then
+  if f == t0 + 215 and body then player.stow(true); carry.pickUp(body) end
+  if f == t0 + 255 then print(("TEST holding the fresh board: %s"):format(tostring(carry.held() ~= nil))) end
+  if f > t0 + 200 and f < t0 + 400 and lo then
     local mid = (lo + hi) * 0.5
     local me = player.position()
     camera.hold(me + Vec(0.6, 1.8, 2.2), Vec(mid.x, hi.y, mid.z), { blend = 0 })
   end
-  if f == t0 + 260 and lo then
+  if f == t0 + 290 and lo then
     -- the charge whose arc comes down in the skip (as a player would hold it)
     local best
     for _, k in ipairs({ 0, 0.5, 1 }) do
@@ -113,7 +120,7 @@ hook.Add("Think", "zz_grips", function()
       print("TEST throw: no charge lands it in the skip from here")
     end
   end
-  if f == t0 + 380 then
+  if f == t0 + 410 then
     print(("TEST dunks %d, best %.1f m"):format(shared.state.dunks or 0, shared.state.bestDunk or 0))
   end
 end)
