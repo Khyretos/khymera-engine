@@ -57,7 +57,7 @@ constexpr float kLogoCentre = 0.46f;
 constexpr float kArtWidthPx = 1024.0f, kMarginPx = 32.0f;
 constexpr float kClearSpace = 74.0f / 552.0f; // of the logo's width
 constexpr float kTaglineCap = 0.030f; // capital height
-constexpr float kSignature = 0.085f;  // the maker's signature picture's height
+constexpr float kSignature = 0.0895f; // the maker's signature picture's height (0.085 for the art, plus its 4 px clear border)
 // The brand's heading face (docs/BRANDING.md), next to every program (engine/CMakeLists.txt).
 constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.ttf";
 
@@ -103,8 +103,24 @@ LogoIntro::~LogoIntro() {
 }
 
 void LogoIntro::makeArt(Art& art, const unsigned char* rgba, int width, int height) {
+    // A clear border round the picture, and its colours premultiplied by alpha. Kreative Kompas's signature is cut tight
+    // to its artwork: the texture wraps (Texture: REPEAT), so the filter at its bottom edge took the orange ring at the
+    // top, under the violet one, and at its left the logo's right edge, a mark before "A product of" (Kees 2026-12-01).
+    // Straight alpha also averaged the clear pixels' colour into the edges in the filter and the mips; premultiplied
+    // averages only what is there (splash_art.frag takes it so).
+    constexpr int kBorder = 16; // still a pixel at the mip the signature is drawn from (about a sixteenth)
+    const int w = width + 2 * kBorder, h = height + 2 * kBorder;
+    std::vector<unsigned char> padded(static_cast<size_t>(w) * static_cast<size_t>(h) * 4, 0);
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x) {
+            const unsigned char* from = rgba + (static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4;
+            unsigned char* to = padded.data() + (static_cast<size_t>(y + kBorder) * static_cast<size_t>(w) + static_cast<size_t>(x + kBorder)) * 4;
+            for (int c = 0; c < 3; ++c) to[c] = static_cast<unsigned char>((from[c] * from[3] + 127) / 255);
+            to[3] = from[3];
+        }
     art.size = { static_cast<float>(width), static_cast<float>(height) };
-    art.texture = std::make_unique<Texture>(m_app.gpu(), rgba, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
+    art.border = static_cast<float>(kBorder);
+    art.texture = std::make_unique<Texture>(m_app.gpu(), padded.data(), static_cast<uint32_t>(w), static_cast<uint32_t>(h));
     art.set = m_app.gpu().createBindGroup(m_app.materialTextureLayout());
     const rhi::BindingWrite write{ .binding = 0, .texture = art.texture->ref() };
     m_app.gpu().writeBindGroup(art.set, m_app.materialTextureLayout(), { &write, 1 });
@@ -187,9 +203,11 @@ bool LogoIntro::update(float dt) {
 void LogoIntro::draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint) {
     if (!art.texture || tint.a <= 0.0f) return;
     const float aspect = m_app.renderer().aspectRatio();
-    const float halfW = height * art.size.x / art.size.y / std::max(aspect, 1e-3f); // NDC: 2 units = one screen height
+    // The picture fills `height`; its clear border (makeArt) lies outside that.
+    const float halfH = height * (art.size.y + 2.0f * art.border) / std::max(art.size.y, 1.0f);
+    const float halfW = height * (art.size.x + 2.0f * art.border) / std::max(art.size.y, 1.0f) / std::max(aspect, 1e-3f); // NDC: 2 units = one screen height
     const float mid = centre * 2.0f - 1.0f;
-    const ArtPush push{ { -halfW, mid - height, halfW, mid + height }, tint };
+    const ArtPush push{ { -halfW, mid - halfH, halfW, mid + halfH }, tint };
     list.bindPipeline(*m_picture);
     list.bindGroups(*m_picture, 0, std::span<const rhi::BindGroup>(&art.set, 1));
     list.pushConstants(*m_picture, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
