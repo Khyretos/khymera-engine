@@ -33,5 +33,8 @@
   "collisionLayers": [
     "Default",
     "Walls"
-  ]
+  ],
+  "physics": {
+    "overlapAllowed": 0.010
+  }
 }
