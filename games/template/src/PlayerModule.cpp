@@ -1154,6 +1154,12 @@ void PlayerModule::registerGesturesLua() {
         if (m_mannequin) m_mannequin->endStrike(0.1f);
         return 0;
     });
+    // player.rebound(amount 0..1, seconds ~0.12): a hard hit bounces the swing or strike back that share of its wind-up,
+    // easing out, then to rest (PlayerBody::rebound). Call it at the hit, per material (concrete 0.35, steel 0.45).
+    vm.registerFunction("player", "rebound", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->rebound(static_cast<float>(luaL_checknumber(L, 1)), static_cast<float>(luaL_optnumber(L, 2, 0.12)));
+        return 0;
+    });
     // player.superpower(seconds): no human speed limits on the body for that long (a dash, a blink; task 122b).
     vm.registerFunction("player", "superpower", [this](lua_State* L) {
         if (!m_mannequin) return 0;

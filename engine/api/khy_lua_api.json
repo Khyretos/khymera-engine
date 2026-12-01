@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1097,
-  "documented": 1097,
+  "functions": 1098,
+  "documented": 1098,
   "draft": 0,
   "missing": 0
  },
@@ -28454,9 +28454,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1742",
-      "games/kreative_destruction/src/PlayerModule.cpp:1757",
-      "games/template/src/PlayerModule.cpp:1201"
+      "games/chaos_buddies/src/PlayerModule.cpp:1748",
+      "games/kreative_destruction/src/PlayerModule.cpp:1763",
+      "games/template/src/PlayerModule.cpp:1207"
      ],
      "stability": "experimental",
      "examples": [
@@ -28487,9 +28487,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1713",
-      "games/kreative_destruction/src/PlayerModule.cpp:1729",
-      "games/template/src/PlayerModule.cpp:1173"
+      "games/chaos_buddies/src/PlayerModule.cpp:1719",
+      "games/kreative_destruction/src/PlayerModule.cpp:1735",
+      "games/template/src/PlayerModule.cpp:1179"
      ],
      "stability": "experimental",
      "examples": [
@@ -28925,9 +28925,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1705",
-      "games/kreative_destruction/src/PlayerModule.cpp:1721",
-      "games/template/src/PlayerModule.cpp:1165"
+      "games/chaos_buddies/src/PlayerModule.cpp:1711",
+      "games/kreative_destruction/src/PlayerModule.cpp:1727",
+      "games/template/src/PlayerModule.cpp:1171"
      ],
      "stability": "experimental",
      "examples": [
@@ -29313,6 +29313,33 @@
      ]
     },
     {
+     "id": "lua:player.rebound",
+     "name": "rebound",
+     "qualified": "player.rebound",
+     "signature": "player.rebound(amount, seconds?)",
+     "tip": "A hard hit bounces the swing or strike back a share of its wind-up, then to rest.",
+     "doc": "Call it at the hit (or a little before: it waits for the swing to reach its hit). amount 0..1 is the share of the\nwind-up's arc it goes back (KD: concrete 0.35, steel 0.45, wood 0.1, cardboard 0), over seconds (0.12 by default),\neasing out.\n",
+     "params": [
+      {
+       "name": "amount",
+       "type": "number"
+      },
+      {
+       "name": "seconds",
+       "type": "number",
+       "optional": true
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/PlayerModule.cpp:1699",
+      "games/kreative_destruction/src/PlayerModule.cpp:1715",
+      "games/template/src/PlayerModule.cpp:1159"
+     ],
+     "stability": "experimental"
+    },
+    {
      "id": "lua:player.ride",
      "name": "ride",
      "qualified": "player.ride",
@@ -29479,9 +29506,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1774",
-      "games/kreative_destruction/src/PlayerModule.cpp:1789",
-      "games/template/src/PlayerModule.cpp:1233"
+      "games/chaos_buddies/src/PlayerModule.cpp:1780",
+      "games/kreative_destruction/src/PlayerModule.cpp:1795",
+      "games/template/src/PlayerModule.cpp:1239"
      ],
      "stability": "experimental",
      "examples": [
@@ -29864,9 +29891,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1698",
-      "games/kreative_destruction/src/PlayerModule.cpp:1714",
-      "games/template/src/PlayerModule.cpp:1158"
+      "games/chaos_buddies/src/PlayerModule.cpp:1704",
+      "games/kreative_destruction/src/PlayerModule.cpp:1720",
+      "games/template/src/PlayerModule.cpp:1164"
      ],
      "stability": "experimental"
     },
