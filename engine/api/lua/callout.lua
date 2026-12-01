@@ -26,6 +26,7 @@ function callout.look(settings) end
 --- a split screen's half. nil and why when the game has no CalloutModule.
 ---@param key string Which callout (one per thing; the nearest to the crosshair show, at most three)
 ---@param opts {pos: Vec, name: string, condition?: number, detail?: string, input?: string, label?: string, cross?: Vec, viewMin?: Vec, viewMax?: Vec} The callout
----@return boolean ok Shown
+---@return boolean|nil ok Shown; nil when the game has no CalloutModule
+---@return string why Why not, when ok is nil
 function callout.show(key, opts) end
 

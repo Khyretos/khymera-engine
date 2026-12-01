@@ -4,9 +4,9 @@
  "counts": {
   "examples": 74,
   "functions_shown": 268,
-  "functions": 1097,
+  "functions": 1101,
   "tables_shown": 61,
-  "tables": 99
+  "tables": 100
  },
  "chapters": [
   {
@@ -2637,6 +2637,7 @@
    "example:cookbook/recipes/bullets"
   ],
   "button": [],
+  "callout": [],
   "camera": [
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/roll_ball",
@@ -4346,6 +4347,7 @@
  "tablesWithoutExamples": [
   "asset",
   "button",
+  "callout",
   "carry",
   "cb",
   "cblobby",
