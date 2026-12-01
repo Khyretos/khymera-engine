@@ -100,7 +100,7 @@ B.cart = {
   handleUp = 0.85, handleAhead = 0.42, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
-  ramp = { over = 0.05, landing = 2.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24) },
+  ramp = { over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24) },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3

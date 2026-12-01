@@ -2,7 +2,7 @@
 -- to switch sides ... hold LT (aim) and you can switch between throw or place ... a green transparent example").
 -- A 1.0 m board is freed and picked up (its starting grip from its size), then held in each grip for a second: front,
 -- under, under the right arm, under the left arm, top, back. Then it is placed 1.6 m ahead where the camera looks
--- (the green box), picked up again, and thrown from 2.6 m off the skip's side into it on the charge whose arc lands in it (a dunk).
+-- (the green box), picked up again, and thrown from 2.6 m off the skip's far side into it on the charge whose arc lands in it (a dunk).
 -- TEST lines: each grip with where the board's middle sits from the feet (right, up, ahead, m) and the hands' worst
 -- depth in it (the worst over the whole second, and "settled": from 30 frames in, once the grip change is over); the place spot and where the board came to rest; the throw's charge and the dunk.
 -- KHY_OPTION_GRIPCAM=1 keeps a side camera on him for the grips.
@@ -92,10 +92,12 @@ hook.Add("Think", "zz_grips", function()
   if f == t0 + 200 then -- a teleport leaves a held piece behind: a fresh board by the skip, picked up there
     lo, hi = shared.economy.bounds()
     local mid = (lo + hi) * 0.5
-    local from = Vec(mid.x, 0, hi.z + 2.6)
+    -- off the skip's far long side: its +z side has the wheelbarrow's ramp now (Round 7), which caught the arcs
+    -- (BUILD 2026-12-01: 0 dunks, landing at z 1.1-1.8 on the ramp); from the short end the arcs hit its end wall
+    local from = Vec(mid.x, 0, lo.z - 2.6)
     if player.stand then player.stand(nil) end -- a walk still going would carry on after the teleport
-    player.teleport(from, Vec(0, 0, -1))
-    local s2 = breakable.structure { pos = Vec(from.x + 0.6, 0, from.z), ground = false, parts = {
+    player.teleport(from, Vec(0, 0, 1))
+    local s2 = breakable.structure { pos = Vec(from.x, 0, from.z + 0.6), ground = false, parts = {
       { pos = Vec(0, 0.03, 0), size = Vec(1.0, 0.04, 0.3), material = "wood", chunk = 1.0, grain = "x" } } }
     body = (breakable.release(s2, 1, Vec(0, 0, 0)) or {})[1]
   end
@@ -104,7 +106,7 @@ hook.Add("Think", "zz_grips", function()
   if f > t0 + 200 and f < t0 + 400 and lo then
     local mid = (lo + hi) * 0.5
     local me = player.position()
-    camera.hold(me + Vec(0.6, 1.8, 2.2), Vec(mid.x, hi.y, mid.z), { blend = 0 })
+    camera.hold(me + Vec(0.6, 1.8, -2.2), Vec(mid.x, hi.y, mid.z), { blend = 0 })
   end
   -- the charge ring from another script (carry.lua's case): filled by t0 + 285, hidden at t0 + 289, no ui error
   if f > t0 + 255 and f <= t0 + 285 and shared.chargeRing then shared.chargeRing((f - t0 - 255) / 30) end

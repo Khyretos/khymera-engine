@@ -1594,8 +1594,12 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         li.move = glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now * k;
     }
     if (m_blockAhead) {
+        const float was = glm::length(li.move);
         const float ahead = glm::dot(li.move, *m_blockAhead);
         if (ahead > 0.0f) li.move -= *m_blockAhead * ahead;
+        // Mostly ahead: he stands (what is left is a sliver sideways, and walking it turned him, and the cart, round and
+        // round at the skip's rim: he went back down the ramp).
+        if (ahead > 0.0f && glm::length(li.move) < 0.5f * was) li.move = glm::vec3(0.0f);
     }
     const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.

@@ -71,9 +71,17 @@ hook.Add("Think", "zz_barrow", function()
     else player.steer(d:normalized()) end
   elseif phase == "turn" then
     if player.standing() == "there" or f > R.turnAt + 120 then
-      player.stand(nil); phase = "tip"; R.tipAt = f
+      player.stand(nil); phase = "edge"; R.edgeAt = f; R.lastMe = nil
       log("facing the skip f%d, in the tray %d, cart at %s", f, #shared.cartLoad(c), tostring(cart.state(c.id).pos))
     end
+  elseif phase == "edge" then
+    -- up to the rim, as a player does before tipping: walk on toward the skip until the barrow's wheel holds you
+    local held = R.lastMe and (me - R.lastMe):length() < 0.005
+    R.lastMe = me
+    if (held and f > R.edgeAt + 10) or f > R.edgeAt + 120 then
+      player.steer(nil); phase = "tip"; R.tipAt = f
+      log("at the rim f%d, cart at %s", f, tostring(cart.state(c.id).pos))
+    else player.steer(R.out * -1) end
   elseif phase == "tip" then
     shared.cartTip = true
     if f == R.tipAt + 150 then
@@ -98,7 +106,7 @@ hook.Add("Think", "zz_barrow", function()
     log("f%d load ids %s", f, table.concat(ids, " "))
     log("f%d boards in cart space (right up forward) %s; cart up %s speed %.2f me %s", f, table.concat(t, " "), tostring(st.up), st.speed, tostring(player.position()))
   end
-  if f % (phase == "up" and 10 or 60) == 0 and phase ~= "done" then
+  if f % ((phase == "up" or phase == "edge") and 10 or 60) == 0 and phase ~= "done" then
     local p = cart.state(c.id).pos
     local st = cart.state(c.id)
     log("f%d %s: me %s cart %s up %s load %d", f, phase, tostring(me), tostring(p), tostring(st.up), #shared.cartLoad(c))

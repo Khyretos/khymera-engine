@@ -27,7 +27,9 @@ B.meteorHouse = B.meteorHouse or {
   insertHold = 0.4,    -- m^2 of bond between a window or door and its wall
   -- plasterboard: light, weak, crumbles (like concrete, a fifth of its strength; ESTIMATES by feel)
   drywall = { like = "concrete", label = "Drywall", density = 700, compression = 4, tension = 0.5, shear = 0.8, hit_strength = 250, color = { 0.92, 0.91, 0.88 } },
-  furnitureGap = 0.25, -- m kept clear of the walls (the windows' frames stand 0.14 m into the room)
+  furnitureGap = 0.25, -- m kept clear of the walls' faces (and the windows' frames, 0.14 m into the room)
+  tight = 0.005,       -- m at least, for a piece that only just fits across its room (under overlapAllowed)
+  doorClear = 0.9,     -- m of floor kept clear either side of an inner wall's door
   innerChunk = 0.5,    -- m, the inner walls and ceilings (0.5 x 0.5 x 0.2 m of drywall: 35 kg)
   roofChunk = 0.7,     -- m, the roof (0.7 x 0.7 m of it: 32 kg)
   -- The roof is a slab along each slope (`thick` m), not its model's whole box (that was 8 t of solid wood a module):
@@ -238,12 +240,23 @@ end
 
 -- The furniture: each piece its own breakable (its model fitted to its box), where a family would have it.
 local FURNITURE = {
-  -- model, x, z (from the house's middle; the room is the module across it falls in), material
-  { "Couch_01", -2.9, -1.4, "furniture" }, { "CoffeeTable_01", -2.5, 0.3, "furniture" }, { "TVCabinet_01", -2.5, 2.0, "furniture" },
-  { "Bookshelf_01", -3.3, 1.0, "furniture" }, { "PotPlant_01", -1.6, -2.1, "plastic" }, { "Lamp_01", -1.6, 1.9, "plastic" },
-  { "DiningTable_01", 0.0, 0.7, "furniture" }, { "DiningChair_01", -0.75, 0.7, "furniture" }, { "DiningChair_01", 0.75, 0.7, "furniture" },
-  { "Kitchen_Fridge_01", -0.6, -2.0, "appliance" }, { "Kitchen_Counter_01", 0.6, -2.0, "furniture" },
-  { "Bed_Double_01", 2.5, -0.9, "furniture" }, { "BedsideTable_01", 3.5, -2.1, "furniture" }, { "Wardrobe_01", 2.5, 2.0, "furniture" },
+  -- id (UUID), model, x, z (from the house's middle: where it should go; rooms.fit keeps it in the room holding that
+  -- spot), material, against a wall. In the order they go in: what stands against the walls before what stands free.
+  { "0981c981-013e-40ae-93cd-539d795a6241", "Couch_01", -2.9, -1.4, "furniture", true },
+  { "4e284c86-5e56-49b7-b2f8-b20903c41885", "TVCabinet_01", -2.5, 2.0, "furniture", true },
+  { "646af3b0-7655-4016-829e-b802976b9f75", "Bookshelf_01", -3.3, 1.0, "furniture", true },
+  { "b0768a50-6834-4dc5-ad70-fef8ec691464", "CoffeeTable_01", -2.5, 0.3, "furniture" },
+  { "4d29b679-f92b-4b3c-ae2f-7bd7fc796aab", "PotPlant_01", -1.6, -2.1, "plastic" },
+  { "cdf085f7-a467-4851-bf7a-7e4ff8598827", "Lamp_01", -1.6, 1.9, "plastic" },
+  { "abbf8e5c-373f-40ed-bf60-f9002bc2c79e", "Kitchen_Fridge_01", -0.6, -2.0, "appliance", true },
+  { "85ab741f-3970-44c5-94ce-e1ca3d396da1", "Kitchen_Counter_01", 0.6, -2.0, "furniture", true },
+  { "a74d7fe2-71e4-4a21-8ef0-341ac000ce11", "DiningTable_01", 0.0, 0.7, "furniture" },
+  -- the chairs at the table's long sides (its box is 2.1 x 1.3 m: they stand clear of it, not in it)
+  { "ba0b7847-d0be-499b-9da2-293dcff09d1f", "DiningChair_01", 0.0, -0.3, "furniture" },
+  { "629e0b13-89a8-4e8d-9708-066c0a3f8201", "DiningChair_01", 0.0, 1.7, "furniture" },
+  { "df60b668-5a46-4a71-9ce9-e21209b09155", "Bed_Double_01", 2.5, -0.9, "furniture", true },
+  { "864873ac-ce92-4500-a82f-f32ab98c3908", "BedsideTable_01", 3.5, -2.1, "furniture", true },
+  { "8b2dfab3-dda3-4a24-a288-bae1f638e4d6", "Wardrobe_01", 2.5, 2.0, "furniture", true },
 }
 
 -- Plasterboard for the inner walls and ceilings (light, weak, crumbles); roofing, frames, furniture and appliances:
@@ -266,53 +279,64 @@ end
 local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05 }
 if not id then print("meteor_house.lua: " .. tostring(err)) return end
 local furniture = {}
-local placed = {}
-local only = khy.option("house_furniture") -- tests: "off", or "a-b" (only those of the list)
-local fa, fb = (only or ""):match("^(%d+)-(%d+)$")
-for i, f in ipairs(only == "off" and {} or FURNITURE) do
-  if fa and (i < tonumber(fa) or i > tonumber(fb)) then goto next end
-  local m = models.load(H.props .. f[1])
+-- The rooms, wall face to wall face (Kees 2026-12-01: "you also need to define your own walls"): the modules across,
+-- an inner wall standing on the +x side of its grid line (its models reach innerWall.lo before it and innerWall.hi
+-- past it), the outer walls' window frames frameIn into a room. Each inner wall's door is in its front module: the
+-- floor a door's width either side of it there stays clear (ESTIMATE: the opening's middle third of the module).
+-- rooms.fit (the engine's shared fitting, khy/RoomFit.h) puts each piece in by its box, turned if it only fits so,
+-- and says which can't go in: nothing is ever placed into a wall (BUILD 2026-12-01: the 2.9 m TV cabinet stood 0.64 m
+-- through a 2.3 m room's wall, and one prop more or less in the level threw its pieces 50-137 mm into it).
+local innerWall, frameIn = { lo = 0, hi = 0.2 }, 0.14
+for _, n in ipairs({ "InteriorWall_01", "InteriorWall_Door_01" }) do
+  local m = models.load(H.kit .. n)
   if m then
     local lo, hi = models.bounds(m)
-    local size = hi - lo
-    -- kept inside its room (the rooms are the modules across, the inner walls between them) with a little room to
-    -- spare: a piece spawned into a wall or a window frame is pushed out of it, through the roof
-    local g, w, d = H.grid, H.cols * H.grid, H.rows * H.grid
-    local room = math.max(0, math.min(H.cols - 1, math.floor((f[2] + w / 2) / g)))
-    local x0, x1 = -w / 2 + room * g + (room > 0 and 0.2 or 0), -w / 2 + (room + 1) * g
-    local mx, mz = size.x / 2 + H.furnitureGap, size.z / 2 + H.furnitureGap
-    local x = math.max(x0 + mx, math.min(x1 - mx, f[2]))
-    local z = math.max(-d / 2 + mz, math.min(d / 2 - mz, f[3]))
-    -- not into a piece already standing there either (spawned overlapping, both are thrown apart): moved along
-    -- the room's width, then its depth, until it is clear, or left out
-    local function clear(cx, cz)
-      for _, b in ipairs(placed) do
-        if math.abs(cx - b.x) < (size.x + b.sx) / 2 + 0.03 and math.abs(cz - b.z) < (size.z + b.sz) / 2 + 0.03 then return false, b end
-      end
-      return true
-    end
-    local ok, other = clear(x, z)
-    if not ok then
-      for _, step in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
-        local nx = step[1] == 0 and x or other.x + step[1] * ((size.x + other.sx) / 2 + 0.05)
-        local nz = step[2] == 0 and z or other.z + step[2] * ((size.z + other.sz) / 2 + 0.05)
-        if nx >= x0 + mx and nx <= x1 - mx and nz >= -d / 2 + mz and nz <= d / 2 - mz and clear(nx, nz) then
-          x, z, ok = nx, nz, true
-          break
-        end
-      end
-    end
-    if ok then
-      local fid = breakable.box { pos = origin + Vec(x, size.y / 2 + 0.03, z), size = size, model = m, material = f[4] or "wood" }
-      if fid then
-        furniture[#furniture + 1] = fid
-        placed[#placed + 1] = { x = x, z = z, sx = size.x, sz = size.z }
-      end
-    else
-      print(("meteor_house.lua: no room for %s"):format(f[1]))
+    innerWall.lo, innerWall.hi = math.min(innerWall.lo, lo.z), math.max(innerWall.hi, hi.z)
+  end
+end
+do
+  local m = models.load(H.kit .. "Window_01")
+  if m then frameIn = math.max(frameIn, -select(1, models.bounds(m)).z) end
+end
+local only = khy.option("house_furniture") -- tests: "off", or "a-b" (only those of the list)
+local fa, fb = (only or ""):match("^(%d+)-(%d+)$")
+local g, w, d = H.grid, H.cols * H.grid, H.rows * H.grid
+local roomList = {}
+for room = 0, H.cols - 1 do
+  local x0 = -w / 2 + room * g + (room > 0 and innerWall.hi or frameIn)
+  local x1 = -w / 2 + (room + 1) * g - (room < H.cols - 1 and -innerWall.lo or frameIn)
+  local r = { id = "room" .. (room + 1), min = Vec(x0, 0, -d / 2 + frameIn), max = Vec(x1, 0, d / 2 - frameIn), keepClear = {} }
+  for _, wx in ipairs({ -w / 2 + room * g, -w / 2 + (room + 1) * g }) do -- the doors in the inner walls either side
+    if wx > -w / 2 + 0.01 and wx < w / 2 - 0.01 then
+      table.insert(r.keepClear, { min = Vec(wx - H.doorClear, 0, d / 2 - g * 2 / 3), max = Vec(wx + H.doorClear, 0, d / 2 - g / 3) })
     end
   end
-  ::next::
+  roomList[#roomList + 1] = r
+end
+local items, modelOf = {}, {}
+local turns = khy.option("house_turns") ~= "off" -- turned pieces need breakable.box's yaw (tests on an older engine: off)
+for i, f in ipairs(only == "off" and {} or FURNITURE) do
+  if not fa or (i >= tonumber(fa) and i <= tonumber(fb)) then
+    local m = models.load(H.props .. f[2])
+    if m then
+      local lo, hi = models.bounds(m)
+      modelOf[f[1]] = { m = m, size = hi - lo, name = f[2], material = f[5] or "wood" }
+      items[#items + 1] = { id = f[1], size = hi - lo, at = Vec(f[3], 0, f[4]), againstWall = f[6] == true, turns = turns }
+    end
+  end
+end
+local fitted = rooms and rooms.fit and rooms.fit { rooms = roomList, items = items, gap = H.furnitureGap, tight = H.tight, clearance = 0.03 }
+if not fitted then print("meteor_house.lua: no rooms.fit in this build: the house stands empty") end
+for _, p in ipairs(fitted and fitted.placed or {}) do
+  local it = modelOf[p.id]
+  if khy.option("house_debug") == "1" then
+    print(("furniture %s in %s at (%.2f, %.2f) turned %d, %.2f x %.2f m"):format(it.name, p.room, p.pos.x, p.pos.z, p.quarter, it.size.x, it.size.z))
+  end
+  local fid = breakable.box { pos = origin + Vec(p.pos.x, it.size.y / 2 + 0.03, p.pos.z), size = it.size, yaw = p.yaw, model = it.m, material = it.material }
+  if fid then furniture[#furniture + 1] = fid end
+end
+for _, r in ipairs(fitted and fitted.rejected or {}) do
+  print(("meteor_house.lua: %s left out: %s"):format(modelOf[r.id] and modelOf[r.id].name or r.id, r.why))
 end
 shared.meteorHouse = { id = id, pos = origin, parts = #parts, furniture = furniture, smashed = false }
 shared.structures = shared.structures or {}
