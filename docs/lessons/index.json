@@ -4,7 +4,7 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 13
+   "count": 14
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 25
+   "count": 26
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 457,
+ "count": 459,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1049,6 +1049,9 @@
    "destruction/rubble-at-rest-is-solid",
    "performance/vrs-leaves-blended-and-see-through-draws-alone"
   ],
+  "G244": [
+   "feel/pickup-callout-dot-line-label"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -1168,6 +1171,7 @@
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
    "physics/signal-an-event-under-its-lock",
    "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
    "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build",
@@ -9547,6 +9551,60 @@
    "words": 116
   },
   {
+   "id": "feel/pickup-callout-dot-line-label",
+   "title": "What you can grab shows a dot, a thin line and a label: name, condition, key",
+   "area": "feel",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-01",
+   "tasks": [
+    "G244"
+   ],
+   "tags": [
+    "pickup",
+    "callout",
+    "highlight",
+    "label",
+    "dot",
+    "line",
+    "prompt",
+    "interaction",
+    "crosshair",
+    "split screen"
+   ],
+   "what": "A thing you can grab, use or pick up shows a dot on its middle, a thin straight line from the dot to a small label beside the crosshair, and in the label its name, its condition (26% and a bar) and the key with the action (F GRAB). Not a white outline and a prompt at the bottom.",
+   "why": "Kees 2026-11-30: you see at once what is on the ground and what the button does, from the thing itself to where you look. The old outline and the prompt low in the middle were two places to read.",
+   "how": "khy::CalloutModule (khy/modules/CalloutModule.h, layout in khy/Callout.h, docs/CALLOUT.md). Games with the shared InteractionModule get it for any thing with one action when the module is added (Interactable::condition and detail fill the label); any game calls callout.show(key, {pos, name, condition, label, input}) every frame the thing is in reach. The label never covers the dot (it moves off the shortest way) and keeps a share of the view's width clear of the crosshair, because in third person the character stands there.",
+   "purpose": "Every pickup, door, computer, crate, nail or tool in reach in any game: say its name, how good a shape it is in, and the button, in one label tied to the thing by a line.",
+   "kees": "A line in the center of the object, then a straight line towards you, and it shows the item on the ground.",
+   "source": "Kees 2026-11-30 22:02",
+   "settings": [
+    {
+     "name": "callout.look accent",
+     "default": "Vec(1, 0.55, 0.12)",
+     "does": "the label's edge and the dot's core (Khymera orange)"
+    },
+    {
+     "name": "callout.look gap",
+     "default": "46 px at 1080p",
+     "does": "least distance between the crosshair and the label (at least 8.5% of the view's width)"
+    },
+    {
+     "name": "callout.look hold",
+     "default": "0.18 s",
+     "does": "how long a callout stays after the last callout.show"
+    }
+   ],
+   "proof": [
+    "tests/test_callout.cpp"
+   ],
+   "related": [
+    "feel/doors-you-open-on-purpose"
+   ],
+   "path": "feel/pickup-callout-dot-line-label.md",
+   "words": 43
+  },
+  {
    "id": "feel/proof-tags",
    "title": "Proof tags: theory, proven, refactor",
    "area": "feel",
@@ -13202,6 +13260,43 @@
    "proof": [],
    "path": "platforms/let-tag-files-through-the-art-guard.md",
    "words": 158
+  },
+  {
+   "id": "platforms/no-controller-in-the-browser",
+   "title": "Browser controllers: start pads on the main thread, map raw ones",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-30",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "web",
+    "gamepad",
+    "controller",
+    "8bitdo",
+    "playstation",
+    "xbox",
+    "input",
+    "focus",
+    "iframe"
+   ],
+   "what": "No controller worked in any browser demo, and keys were not read until the game was clicked.",
+   "why": "A device coming or going has no InputEvent, so since the InputEvent change no module passed it to the input devices: only pads present at the start were opened, and a browser shows a pad later. The web start also ran on a worker, raw pads had scrambled buttons, and a framed game had no keyboard focus.",
+   "how": "The application hands unmapped events to the input devices; no early start on the web; allow pad events without window focus there; give pads whose mapping is not 'standard' a layout by shape and maker (WebPads); focus the demo page's game frame when it loads.",
+   "purpose": "Any game exported for the web.",
+   "settings": [
+    {
+     "name": "KHY_INPUT_LOG",
+     "default": "off",
+     "range": "0 or 1 (in a browser: ?KHY_INPUT_LOG=1)",
+     "does": "Logs every key and every gamepad button or axis the engine sees."
+    }
+   ],
+   "proof": [],
+   "path": "platforms/no-controller-in-the-browser.md",
+   "words": 226
   },
   {
    "id": "platforms/openxr-headless-monado",
