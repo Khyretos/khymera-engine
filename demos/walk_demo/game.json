@@ -18,6 +18,7 @@
     "GameShell",
     "Audio",
     "Scripts",
+    "DebugDraw",
     "Player",
     "DebugControl",
     "Stats"

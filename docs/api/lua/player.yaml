@@ -332,7 +332,11 @@ functions:
   tip: Jumps, vaults or climbs, whatever the way ahead offers, as the jump button does.
   doc: |
     For scripted tours and tests.
-  params: []
+  params:
+  - name: options
+    type: table
+    doc: "{hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise"
+    optional: true
   returns: []
   source: games/template/animation/PlayerModule.cpp:963
   stability: experimental
