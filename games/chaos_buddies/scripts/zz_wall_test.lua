@@ -1,14 +1,13 @@
 -- zz_wall_test.lua: the wall slap, measured frame by frame (PC checks 2026-12-01). Off unless asked for:
 --
---   KHY_OPTION_WALL_TEST=1 (or =trace: also a line a tick)   player 1 slaps a clean flat wall near it six times: standing 0.60, 0.75 and 1.00 m from
+--   KHY_OPTION_WALL_TEST=1 (or =trace: also a line a tick)   player 1 slaps the red yard's wall six times: standing 0.60, 0.75 and 1.00 m from
 --                            it, a tap and a full charge each. Every tick it measures, against the wall's plane,
 --                            how far the feet and toes and the right hand and fingertips go into the wall, and
 --                            when the knock comes. One line per case and a summary: "WALLTEST 6/6 pass".
 --                            Run it with KHY_OPTION_RIVAL=0 KHY_MAIN_MENU=0 (and KHY_QUIT_AT_FRAME=1100 to end).
 --
--- The slap plays its own arc (no stepping in, Kees 2026-12-01). A case passes when nothing goes through the wall
--- (no foot or hand bone more than 2 cm in) and either the knock comes with a fingertip on the wall (the palm landed),
--- or the hand never got within reach of the wall and it was a whiff. Needs the animated body (player.bone).
+-- A case passes when the knock comes and nothing is more than 1 cm into the wall. It needs the animated body
+-- (player.bone); without it (no animation pack) it says so and only counts the knocks.
 local mode = khy.option and khy.option("wall_test")
 if mode ~= "1" and mode ~= "trace" then return end -- (trace: also a line per tick of each slap)
 
@@ -18,10 +17,11 @@ local FEET = { "foot_l", "foot_r", "ball_l", "ball_r" }
 local TIPS = { "middle_03_r", "index_03_r", "ring_03_r", "pinky_03_r", "thumb_03_r" }
 local TIP_TOUCH = 0.04 -- the closest fingertip at the knock: on the wall, not a wrist rule from 10-18 cm off (PC 2026-12-01)
 local HAND = { "hand_r", "middle_03_r", "index_03_r", "ring_03_r", "pinky_03_r", "thumb_03_r" }
-local START, EACH, SLAP_AT, ALLOWED = 60, 150, 40, 0.02 -- (ALLOWED: m in that still counts as on the wall, not through)
+local START, EACH, SLAP_AT, ALLOWED = 60, 150, 40, 0.01
+-- the body's middle stays this far off the wall (PC 2026-12-01, shared player: at 0.32 m a foot bone was 0.225 m in)
+local BODY_MIN = 0.36
 
 local tick, wall, n, case, passes = 0, nil, nil, nil, 0
-local feetUp = 0
 local results = {}
 
 local function depth(names) -- deepest point of these bones into the wall (m; <= 0 is outside)
@@ -45,63 +45,13 @@ shared.cb.onWallKnock = function(id)
   end
 end
 
--- A clean, flat wall near player 1: rays at five heights and three spots across all meet one upright plane, the floor in
--- front is open and level for 1.4 m, and nothing hangs over it (PC 2026-12-01: a fixed ray found a scaffold beam
--- under a roof on the PC's map, so the hand went past it and the camera saw beams)
-local function flatWall(from, dir)
-  local hit = physics.raycast(from, dir, 8)
-  if not hit or not hit.normal or math.abs(hit.normal.y) > 0.05 then return nil end
-  local nn = Vec(hit.normal.x, 0, hit.normal.z):normalized()
-  if nn:dot(dir) > -0.95 then return nil end -- square on
-  local side = Vec(-nn.z, 0, nn.x)
-  local base = hit.pos + nn * 1.6
-  local ground = physics.raycast(Vec(base.x, from.y + 1.5, base.z), Vec(0, -1, 0), 4)
-  if not ground then return nil end
-  local floor = ground.pos.y
-  for _, dy in ipairs({ 0.25, 0.7, 1.1, 1.65, 2.1 }) do
-    for _, dx in ipairs({ -0.45, 0, 0.45 }) do
-      local o = Vec(hit.pos.x, floor + dy, hit.pos.z) + nn * 1.6 + side * dx
-      local h = physics.raycast(o, nn * -1, 1.7)
-      if not h or not h.normal or Vec(h.normal.x, 0, h.normal.z):normalized():dot(nn) < 0.99 then return nil end
-      if math.abs((h.pos - hit.pos):dot(nn)) > 0.02 then return nil end
-    end
-  end
-  for _, d in ipairs({ 0.3, 0.6, 1.0, 1.4 }) do
-    local o = Vec(hit.pos.x, floor, hit.pos.z) + nn * d
-    local g = physics.raycast(o + Vec(0, 1.2, 0), Vec(0, -1, 0), 1.6)
-    if not g or math.abs(g.pos.y - floor) > 0.05 then return nil end -- level floor, nothing on it
-    if physics.raycast(o + Vec(0, 0.2, 0), Vec(0, 1, 0), 3.5) then return nil end -- open overhead
-  end
-  return Vec(hit.pos.x, floor + 1.1, hit.pos.z), nn
-end
-
-local function findWall()
-  local me = player.position()
-  for ring = 0, 3 do
-    for k = 0, (ring == 0 and 0 or 7) do
-      local a = k * math.pi / 4
-      local at = Vec(me.x + math.cos(a) * ring * 4, me.y + 1.1, me.z + math.sin(a) * ring * 4)
-      for j = 0, 15 do
-        local b = j * math.pi / 8
-        local dir = Vec(math.cos(b), 0, math.sin(b))
-        local pos, nn = flatWall(at + dir * 0.5, dir)
-        if pos then return pos, nn end
-      end
-    end
-  end
-end
-
 hook.Add("Tick", "zz.walltest", function()
   tick = tick + 1
   if tick == START then
-    local pos, nn = findWall()
-    if not pos then print("WALLTEST: no clean flat wall with open floor near player 1"); return end
-    local hit = { pos = pos, normal = nn }
-    wall, n = hit, nn
-    local me = player.position()
-    local under = physics.raycast(me + Vec(0, 0.5, 0), Vec(0, -1, 0), 3)
-    feetUp = under and (me.y - under.pos.y) or 0 -- player.position() above the floor
-    print(string.format("WALLTEST: wall at %.2f %.2f %.2f, normal %.2f %.2f (flat 0.25-2.1 m high, 0.9 m wide, open floor 1.4 m)", pos.x, pos.y, pos.z, n.x, n.z))
+    local hit = physics.raycast(Vec(-36, 1.1, -6), Vec(1, 0, 0), 20)
+    if not hit then print("WALLTEST: no wall found in the red yard"); return end
+    wall, n = hit, Vec(hit.normal.x, 0, hit.normal.z):normalized()
+    print(string.format("WALLTEST: wall at %.2f %.2f %.2f, normal %.2f %.2f", hit.pos.x, hit.pos.y, hit.pos.z, n.x, n.z))
     -- the camera beside the slap, from the first spot with a clear line to the feet, the chest and above the head
     -- (PC 2026-12-01: the first spot sat under a roof that hid half the picture)
     local look = hit.pos + n * 0.5 + Vec(0, 0.4, 0)
@@ -133,47 +83,33 @@ hook.Add("Tick", "zz.walltest", function()
   if into == 0 then
     case = { stand = c[1], hold = c[2], name = c[3], foot = -1, hand = -1, body = true }
     local at = Vec(wall.pos.x, 0, wall.pos.z) + n * c[1]
-    player.teleport(Vec(at.x, wall.pos.y - 1.1 + feetUp, at.z), n * -1)
+    player.teleport(Vec(at.x, player.position().y, at.z), n * -1)
   elseif into == SLAP_AT then
     shared.cb.proofAim = n * -1
     case.slapTick = tick
     shared.cb.slapAs("p1", c[2])
   elseif into > SLAP_AT then
-    -- the slap's own time: the swing and the arm's way back down after it (0.45 s); after that the body turns back to the
-    -- held camera's way, which is the test's set-up, not the slap (cloud 2026-12-01: that turn swung the hand into the wall)
-    if shared.cb.slapSwing and shared.cb.slapSwing("p1") then case.swingSeen, case.after = true, 0
-    elseif case.swingSeen then case.after = case.after + 1 end
-    local inSlap = not case.swingSeen or case.after <= 27
     local f, h = depth(FEET), depth(HAND)
-    if not inSlap then f, h = f and -1, h and -1 end
     if f then case.foot = math.max(case.foot, f) else case.body = false end
     if h then case.hand = math.max(case.hand, h) end
-    local tp = depth(TIPS)
-    if tp and inSlap then case.nearest = math.min(case.nearest or 99, -tp) end
     local me = player.position()
     local gap = (Vec(me.x, wall.pos.y, me.z) - wall.pos):dot(n)
     case.closest = math.min(case.closest or 99, gap)
-    if mode == "trace" then
+    if mode == "trace" and into <= SLAP_AT + 60 then
       local hp = player.bone and player.bone("middle_03_r")
-      print(string.format("WALLTRACE %.2f %s t%d body %.3f hand %s deepest %s feet %s%s", case.stand, case.name, into - SLAP_AT, gap,
-        hp and string.format("%.3f", (hp - wall.pos):dot(n)) or "-", h and string.format("%.3f", -h) or "-", f and string.format("%.3f", -f) or "-", case.knockAt == into - SLAP_AT and " KNOCK" or ""))
+      print(string.format("WALLTRACE %.2f %s t%d body %.3f hand %s feet %s%s", case.stand, case.name, into - SLAP_AT, gap,
+        hp and string.format("%.3f", (hp - wall.pos):dot(n)) or "-", f and string.format("%.3f", -f) or "-", case.knockAt == into - SLAP_AT and " KNOCK" or ""))
     end
   end
   if into == EACH - 1 then
-    -- the slap plays its arc (Kees 2026-12-01): a wall in reach gets the palm and the knock, one out of reach a whiff;
-    -- either way nothing goes through the wall
-    local reached = case.nearest and case.nearest <= TIP_TOUCH
-    local clean = not case.body or (case.foot <= ALLOWED and case.hand <= ALLOWED)
-    local landed = case.knockAt ~= nil and (not case.body or (case.tipAtKnock or 99) <= TIP_TOUCH)
-    local ok = clean and (landed or (not case.knockAt and not reached))
+    local ok = case.knockAt ~= nil and (not case.body or (case.foot <= ALLOWED and case.hand <= ALLOWED)) and (case.closest or 0) >= BODY_MIN
+      and (not case.body or (case.tipAtKnock or 99) <= TIP_TOUCH)
     if ok then passes = passes + 1 end
-    local what = case.knockAt and ("knock +" .. case.knockAt .. " ticks") or (reached and "NO KNOCK (touched)" or "whiff (out of reach)")
-    local line = string.format("WALLTEST %.2f m %-7s %s | fingertip at knock %s | nearest %s | feet in %s | hand in %s | %s",
-      case.stand, case.name, what,
+    local line = string.format("WALLTEST %.2f m %-7s knock %s | fingertip at knock %s | feet in %s | hand in %s | body closest %.2f m | %s",
+      case.stand, case.name, case.knockAt and ("+" .. case.knockAt .. " ticks") or "NONE",
       case.tipAtKnock and string.format("%.3f m off", case.tipAtKnock) or "n/a",
-      case.nearest and string.format("%.3f m", case.nearest) or "n/a",
       case.body and string.format("%.3f", math.max(0, case.foot)) or "n/a", case.body and string.format("%.3f", math.max(0, case.hand)) or "n/a",
-      ok and "PASS" or "FAIL")
+      case.closest or -1, ok and "PASS" or "FAIL")
     print(line)
     results[#results + 1] = line
     shared.cb.proofAim = nil
