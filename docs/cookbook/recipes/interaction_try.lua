@@ -1,17 +1,16 @@
 -- interaction_try.lua: try what the thing in front of you can do, in any game. Made for the Animation Studio's
 -- "Interaction scene" (a scene with the thing and the start in front of it), it works next to any thing with
--- interactions: 1-3 play its own animations, M runs or stops its parts' motions, B tries one blow of each impact point
--- on 30 cm of stone, P lists its key poses.
+-- interactions: J plays its next own animation, V runs or stops its parts' motions, C tries one blow of each impact
+-- point on 30 cm of stone, U lists its key poses. Keys no shipped game or the showcase uses (rebind them in Controls).
 -- (docs/EDITOR.md "The Animation Studio", docs/SCRIPTING.md interact)
 
-input.define("try.anim1", "Play the thing's 1st animation", "1")
-input.define("try.anim2", "Play the thing's 2nd animation", "2")
-input.define("try.anim3", "Play the thing's 3rd animation", "3")
-input.define("try.motors", "Run or stop its parts' motions", "M")
-input.define("try.blow", "Try each impact point on stone", "B")
-input.define("try.poses", "List its key poses", "P")
+input.define("try.anim", "Play the thing's next animation", "J")
+input.define("try.motors", "Run or stop its parts' motions", "V")
+input.define("try.blow", "Try each impact point on stone", "C")
+input.define("try.poses", "List its key poses", "U")
 
 local running = false
+local nextAnim = 1
 
 -- The nearest thing with interactions within 3 m of the player, or nil.
 local function nearest()
@@ -22,11 +21,15 @@ end
 hook.Add("Think", "interaction_try.keys", function()
   local inst = nearest()
   if not inst then return end
-  local anims = interact.anims(inst)
-  for i = 1, 3 do
-    if input.pressed("try.anim" .. i) and anims[i] then
-      interact.play(inst, anims[i].name)
-      print("playing " .. anims[i].name)
+  if input.pressed("try.anim") then
+    local anims = interact.anims(inst)
+    if #anims == 0 then
+      print("this thing has no animations of its own")
+    else
+      local a = anims[(nextAnim - 1) % #anims + 1]
+      nextAnim = nextAnim + 1
+      interact.play(inst, a.name)
+      print("playing " .. a.name)
     end
   end
   if input.pressed("try.motors") then

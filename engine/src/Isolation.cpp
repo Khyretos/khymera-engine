@@ -250,7 +250,10 @@ bool makeFolders(const fs::path& folder, std::error_code& ec) {
         ec = std::make_error_code(std::errc::permission_denied);
         return false;
     }
-    return fs::create_directories(folder, ec);
+    // True when the folder is there afterwards, made now or before: create_directories says false for one that
+    // already existed, which read as a failure ("Interaction scene not made: Success", BUILD 2026-12-01).
+    fs::create_directories(folder, ec);
+    return !ec;
 }
 
 bool rename(const fs::path& from, const fs::path& to, std::error_code& ec) {

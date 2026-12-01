@@ -1913,8 +1913,8 @@ like Unreal's Persona or Unity's Animation window preview:
   `scenes/interaction_<thing>.scene.json`: the thing where it stands and the game's start in front of it (on its
   `stand` when it has one), facing it, and opens it (the open scene asks to be saved first). A thing a script places is
   in every scene already, so its scene gets only the start. Play (F5) there to try it in the game; with the cookbook's
-  `interaction_try.lua` in the game's scripts, 1-3 play the thing's animations, M its parts' motions, B a blow of each
-  impact point on stone and P lists its key poses. A scene made before is opened as it is.
+  `interaction_try.lua` in the game's scripts, J plays the thing's next animation, V its parts' motions, C a blow of
+  each impact point on stone and U lists its key poses. A scene made before is opened as it is.
 - **Moves between key poses**: the in-betweens plan each hand's way round the body with the same body check the
   clipping report uses (a detour out past a thigh, tried in several directions), so a hand goes round rather than
   through it. Standing at low grips the body hinges at the hips first (up to 60
