@@ -39,6 +39,10 @@ struct GameManifest {
     // {"overlapAllowed": 0.001}; RigidWorld::setOverlapAllowed), set in the editor's Game settings > Physics.
     // Below 0: not said, the engine's own (RigidWorld::Settings::overlapAllowed).
     float overlapAllowed = -1.0f;
+    // The rounds the physics solver takes each step (game.json "physics": {"solverSpeedRounds": 10,
+    // "solverPushRounds": 6}; RigidWorld::setSolverRounds), set in the editor's Game settings > Physics. 0: not said,
+    // the engine's own.
+    int solverSpeedRounds = 0, solverPushRounds = 0;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

@@ -71,6 +71,8 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cfloat>
 #include <climits>
 #include <chrono>
@@ -413,6 +415,13 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.SetContactListener(m.get());
     m->system.SetSimShapeFilter(&m->mapLookAhead);
     setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
+    {
+        // The rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); to try values without
+        // a rebuild KHY_SOLVER_ROUNDS="speed,push" (say "10,6") overrides both.
+        int speed = settings.solverSpeedRounds, push = settings.solverPushRounds;
+        if (const char* asked = std::getenv("KHY_SOLVER_ROUNDS")) std::sscanf(asked, "%d,%d", &speed, &push);
+        setSolverRounds(speed, push);
+    }
     if (settings.contactMemory != RigidWorld::Settings{}.contactMemory) {
         // The remembered touch: Jolt keeps a pair's contact while the two have moved less than this against each other.
         JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
@@ -541,7 +550,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         if (dynamic) {
             if (d.scale != glm::vec3(1.0f)) return kNoBody;
             shape = makeJoltDistanceMap(d.points, d.indices, hullOf(d.points), d.mapCells, d.mapPointSpacing, d.density,
-                                        JoltMapRules{m->settings.mapOnePlane, m->settings.mapGapRule});
+                                        JoltMapRules{m->settings.mapOnePlane, m->settings.mapGapRule, m->settings.mapClothOnFaces});
         } else {
             shape = meshFromDesc(d);
         }
@@ -663,6 +672,15 @@ void JoltWorld::setOverlapAllowed(float metres) {
     m->settings.overlapAllowed = ps.mPenetrationSlop;
 }
 float JoltWorld::overlapAllowed() const { return m->system.GetPhysicsSettings().mPenetrationSlop; }
+void JoltWorld::setSolverRounds(int speed, int push) {
+    if (speed <= 0 && push <= 0) return;
+    JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+    if (speed > 0) ps.mNumVelocitySteps = JPH::uint(std::clamp(speed, 2, 64));
+    if (push > 0) ps.mNumPositionSteps = JPH::uint(std::clamp(push, 1, 32));
+    m->system.SetPhysicsSettings(ps);
+}
+int JoltWorld::solverSpeedRounds() const { return int(m->system.GetPhysicsSettings().mNumVelocitySteps); }
+int JoltWorld::solverPushRounds() const { return int(m->system.GetPhysicsSettings().mNumPositionSteps); }
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
 size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
 

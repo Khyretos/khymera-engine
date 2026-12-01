@@ -1,4 +1,4 @@
-khy_add_game(physics_theory src/main.cpp src/PhysicsTheoryModule.cpp src/TheoryShapes.cpp)
+khy_add_game(physics_theory src/main.cpp src/PhysicsTheoryModule.cpp src/TheoryShapes.cpp src/TheoryBench.cpp)
 target_link_libraries(physics_theory PRIVATE khy_engine)
 engine_copy_runtime_file(physics_theory ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/physics_theory/game.json)
 foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag impostor.vert impostor.frag shadow.vert shadow.frag)

@@ -74,6 +74,10 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
         const auto& physics = json["physics"];
         if (physics.contains("overlapAllowed") && physics["overlapAllowed"].is_number())
             manifest.overlapAllowed = std::clamp(physics["overlapAllowed"].get<float>(), 0.0f, 0.05f);
+        if (physics.contains("solverSpeedRounds") && physics["solverSpeedRounds"].is_number_integer())
+            manifest.solverSpeedRounds = std::clamp(physics["solverSpeedRounds"].get<int>(), 0, 64);
+        if (physics.contains("solverPushRounds") && physics["solverPushRounds"].is_number_integer())
+            manifest.solverPushRounds = std::clamp(physics["solverPushRounds"].get<int>(), 0, 32);
     }
     if (json.contains("seeThroughLayers") && json["seeThroughLayers"].is_array()) {
         for (const auto& layer : json["seeThroughLayers"])

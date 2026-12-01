@@ -2,6 +2,7 @@
 // real faces. The tests are the claims: a ring keeps its hole (a ball falls through it; with a hull it lands on an
 // invisible lid), rings come to rest on each other without sinking in, a ray goes through the hole, and a model's
 // map knows inside from outside.
+#include "khy/Cloth.h"
 #include "khy/DistanceMap.h"
 #include "khy/RigidWorld.h"
 
@@ -11,7 +12,9 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <string>
 #include <utility>
@@ -519,4 +522,122 @@ TEST(DistanceMapBodies, ACratesEdgeDoesNotCutIntoACupsRim) {
                                 khy::DistanceMap::deepestInside(cupFeel, world.transform(cups[i]), crateMap, world.transform(crates[i]))});
     }
     EXPECT_LT(deepest, 0.010f) << "a crate's edge sat this deep (m) in a cup's rim while landing on it";
+}
+
+// Cloth on the real faces (Settings::mapClothOnFaces): a sheet laid over a bowl or a ring. On the hull it lies on an
+// invisible lid; on the real faces it sinks in as it does on a static mesh.
+namespace {
+
+// A bowl standing on the floor: half a hollow ball of radius R with a wall this thick, open at the top (y = R).
+TriMesh bowl(float R, float wall, int around = 32, int arc = 12) {
+    TriMesh m;
+    std::vector<glm::vec2> profile; // (distance from the axis, height), a closed loop
+    for (int i = 0; i <= arc; ++i) { // outside, bottom to rim
+        const float a = glm::radians(-88.0f + 88.0f * float(i) / float(arc));
+        profile.push_back({R * std::cos(a), R * std::sin(a)});
+    }
+    for (int i = 0; i <= arc; ++i) { // inside, rim to bottom
+        const float a = glm::radians(0.0f - 88.0f * float(i) / float(arc));
+        profile.push_back({(R - wall) * std::cos(a), (R - wall) * std::sin(a)});
+    }
+    const int n = int(profile.size());
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < n; ++j) {
+            const float a = 6.2831853f * float(i) / float(around);
+            m.points.push_back({profile[size_t(j)].x * std::cos(a), profile[size_t(j)].y + R, profile[size_t(j)].x * std::sin(a)});
+        }
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < n; ++j) {
+            const uint32_t p00 = uint32_t(i * n + j), p10 = uint32_t(((i + 1) % around) * n + j);
+            const uint32_t p01 = uint32_t(i * n + (j + 1) % n), p11 = uint32_t(((i + 1) % around) * n + (j + 1) % n);
+            for (uint32_t x : {p00, p01, p10, p10, p01, p11}) m.indices.push_back(x);
+        }
+    return m;
+}
+
+struct SheetRun {
+    double ms = 0.0, worst = 0.0;
+    float middle = 0.0f, deepest = 0.0f;
+    int inside = 0;
+};
+
+// kind 0: cloth on the hull (as before), 1: on the real faces, 2: the same model as a static mesh.
+SheetRun sheetOver(const TriMesh& model, const khy::DistanceMap& truth, float top, int kind, int grid, khy::ClothProtection protection, int steps = 480) {
+    khy::RigidWorld::Settings s = quiet();
+    s.mapClothOnFaces = kind != 0;
+    khy::RigidWorld w(s);
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(10.0f, 0.5f, 10.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(g);
+    khy::RigidWorld::BodyDesc d = bodyOf(model, kind == 2 ? khy::RigidWorld::Shape::Mesh : khy::RigidWorld::Shape::DistanceMap, {0.0f, 0.0f, 0.0f});
+    d.motion = kind == 2 ? khy::RigidWorld::Motion::Static : khy::RigidWorld::Motion::Dynamic;
+    d.density = 3000.0f;
+    const auto body = w.add(d);
+    khy::ClothDesc c;
+    c.mesh = khy::clothGrid({0.0f, top + 0.1f, 0.0f}, 1.2f, 1.2f, grid, grid, {1, 0, 0}, {0, 0, 1});
+    c.fabric = khy::clothFabric("cotton");
+    c.protection = protection;
+    const auto cloth = w.addCloth(c);
+    SheetRun r;
+    for (int i = 0; i < steps; ++i) {
+        const auto t0 = std::chrono::steady_clock::now();
+        w.step(1.0f / 60.0f);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        r.ms += ms / double(steps);
+        r.worst = std::max(r.worst, ms);
+    }
+    std::vector<glm::vec3> p;
+    w.clothPositions(cloth, p);
+    const glm::mat4 back = glm::inverse(w.transform(body));
+    for (const glm::vec3& v : p) {
+        float distance = 0.0f;
+        if (!truth.sample(glm::vec3(back * glm::vec4(v, 1.0f)), distance) || distance >= 0.0f) continue;
+        ++r.inside;
+        r.deepest = std::max(r.deepest, -distance);
+    }
+    r.middle = p[size_t(grid * (grid / 2) + grid / 2)].y;
+    return r;
+}
+
+} // namespace
+
+TEST(DistanceMap, ASheetSinksIntoABowlOnItsRealFaces) {
+    const float R = 0.4f;
+    const TriMesh b = bowl(R, 0.04f);
+    ASSERT_TRUE(khy::DistanceMap::closed(b.indices));
+    const khy::DistanceMap truth = khy::DistanceMap::bake(b.points, b.indices, 96, 0.1f);
+    const SheetRun hull = sheetOver(b, truth, R, 0, 25, khy::ClothProtection::Basic, 300), faces = sheetOver(b, truth, R, 1, 25, khy::ClothProtection::Basic, 300),
+                   mesh = sheetOver(b, truth, R, 2, 25, khy::ClothProtection::Basic, 300);
+    std::printf("[sheet over a bowl, rim at %.2f m] its middle: on the hull %.3f m, on the real faces %.3f, on a static mesh %.3f; points inside the bowl's wall: %d / %d / %d\n",
+                double(R), double(hull.middle), double(faces.middle), double(mesh.middle), hull.inside, faces.inside, mesh.inside);
+    EXPECT_GT(hull.middle, R - 0.01f) << "on the hull the sheet should lie on the lid: the test proves nothing";
+    EXPECT_LT(faces.middle, R - 0.03f) << "the sheet should sink into the bowl";
+    EXPECT_NEAR(faces.middle, mesh.middle, 0.02f) << "as deep as on the bowl's own faces";
+    EXPECT_LT(faces.deepest, 0.002f) << "and not into its wall";
+}
+
+// Measures, checks nothing: khy_tests --gtest_also_run_disabled_tests --gtest_filter='ClothBench.DISABLED_SheetOnShapes'
+TEST(ClothBench, DISABLED_SheetOnShapes) {
+    const float R = 0.4f;
+    const TriMesh b = bowl(R, 0.04f);
+    TriMesh r = ring(0.35f, 0.06f, 32, 16);
+    for (glm::vec3& p : r.points) p.y += 0.06f;
+    const khy::DistanceMap truthB = khy::DistanceMap::bake(b.points, b.indices, 128, 0.1f), truthR = khy::DistanceMap::bake(r.points, r.indices, 128, 0.1f);
+    const char* names[3] = {"hull (as before)", "real faces", "static mesh"};
+    for (int thing = 0; thing < 2; ++thing)
+        for (int full = 0; full < 2; ++full)
+            for (int grid : {25, 49})
+                for (int kind = 0; kind < 3; ++kind) {
+                    SheetRun best;
+                    best.ms = 1e9;
+                    for (int go = 0; go < 3; ++go) { // the quietest of three runs
+                        const SheetRun run = sheetOver(thing ? r : b, thing ? truthR : truthB, thing ? 0.12f : R, kind, grid, full ? khy::ClothProtection::Full : khy::ClothProtection::Basic);
+                        if (run.ms < best.ms) best = run;
+                    }
+                    std::printf("[sheet %dx%d over a %s, protection %s] cloth on %-16s: %.3f ms a step (worst %.2f), middle at %.3f m, points inside the thing %d (deepest %.1f mm)\n", grid,
+                                grid, thing ? "ring" : "bowl", full ? "full" : "basic", names[kind], best.ms, best.worst, double(best.middle), best.inside, double(best.deepest * 1000.0f));
+                }
 }

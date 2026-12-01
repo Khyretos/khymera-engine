@@ -151,6 +151,10 @@ TEST_F(GameManifestTest, NoSettingsMeansNone) {
 TEST_F(GameManifestTest, AGamesAllowedOverlapIsReadAndKeptInRange) {
     writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"overlapAllowed": 0.001}})");
     EXPECT_FLOAT_EQ(khy::loadGameManifest(root.string()).overlapAllowed, 0.001f);
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"solverSpeedRounds": 10, "solverPushRounds": 6}})");
+    EXPECT_EQ(khy::loadGameManifest(root.string()).solverSpeedRounds, 10);
+    EXPECT_EQ(khy::loadGameManifest(root.string()).solverPushRounds, 6);
+    EXPECT_FLOAT_EQ(khy::loadGameManifest(root.string()).overlapAllowed, -1.0f); // not said
     writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"overlapAllowed": 3}})");
     EXPECT_FLOAT_EQ(khy::loadGameManifest(root.string()).overlapAllowed, 0.05f); // never more than 5 cm
     writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"overlapAllowed": "tight"}})");

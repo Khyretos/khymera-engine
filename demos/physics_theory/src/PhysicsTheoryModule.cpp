@@ -1,5 +1,7 @@
 #include "PhysicsTheoryModule.h"
 
+#include "TheoryBench.h"
+
 #include "khy/Application.h"
 #include "khy/ConvexPieces.h"
 #include "khy/DemoControls.h"
@@ -153,6 +155,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
 }
 
 void PhysicsTheoryModule::shutdown() {
+    if (m_bench.joinable()) m_bench.join();
     for (Pane& pane : m_panes) {
         clearPane(pane);
         pane.world.reset();
@@ -475,6 +478,34 @@ void PhysicsTheoryModule::buildPanel() {
     r.toggle("Gap rule", &m_gapRule, again);
     r.toggle("Remember touches loosely", &m_rememberLoosely, again);
     r.note("Every change drops everything again. Looking at the next frame (the path check) is always on, in every pane.");
+
+    auto& b = panel->section("Benchmark");
+    b.button("Run the benchmark", [this] { runBench(); });
+    b.note("The same tests on every machine, one core, no graphics card: the usual way against ours. Takes seconds on a desktop, a few minutes on a phone; the panes pause meanwhile.");
+    for (size_t row = 0; row < 12; ++row)
+        b.text([this, row] {
+            std::lock_guard<std::mutex> lock(m_benchLock);
+            if (row < m_benchLines.size()) return m_benchLines[row];
+            return std::string(row == m_benchLines.size() && m_benchRunning ? "working..." : "");
+        });
+}
+
+void PhysicsTheoryModule::runBench() {
+    if (m_benchRunning.exchange(true)) return;
+    if (m_bench.joinable()) m_bench.join();
+    {
+        std::lock_guard<std::mutex> lock(m_benchLock);
+        m_benchLines.clear();
+    }
+    m_paused = true;
+    m_bench = std::thread([this] {
+        runTheoryBench([this](const std::string& line) {
+            std::printf("%s\n", line.c_str());
+            std::lock_guard<std::mutex> lock(m_benchLock);
+            m_benchLines.push_back(line);
+        });
+        m_benchRunning = false;
+    });
 }
 
 } // namespace khy_theory

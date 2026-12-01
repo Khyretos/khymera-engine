@@ -40,6 +40,7 @@ pages, searchable, are at <https://khyretos.github.io/khymera-engine/>. Start wi
 | [LIVING_TOWN.md](LIVING_TOWN.md) | A living town (khy::LifeSim): homes, jobs, shifts and a plan for every day for a crowd's people, the clock and the sky, what's next (needs, shops, friends, wildlife) |
 | [WILDLIFE.md](WILDLIFE.md) | Wildlife round the crowd demo's town: species, their hours and feelings, grazing that eats the grass, hunting and kills dragged home, burrows |
 | [CLOTH.md](CLOTH.md) | Cloth: capes, flags, blankets, nets; fabric presets, no-clipping protection levels, what it costs |
+| [KONTACT.md](KONTACT.md) | Kontact: exact contact with no hand-made hitboxes; how to use it, its settings, what it costs, the benchmark |
 | [HAIR.md](HAIR.md) | Hair: guide strands on Jolt soft bodies, styles, drawn on the GPU, no clipping into the head, what it costs |
 | [VEHICLES.md](VEHICLES.md) | Cars and other wheeled vehicles on Jolt: suspension, tyres, engine, gearbox, drifting, damage |
 | [PARTICLE_EFFECTS.md](PARTICLE_EFFECTS.md) | Smoke and sparks: tyre smoke, engine fires, sparks off metal |

@@ -48,7 +48,11 @@ void RigidBodyModule::init(Application& app) {
     if (const char* t = std::getenv("KHY_RIGID_THREADS")) m_settings.threads = khy::toInt(t);
     m_world = std::make_unique<RigidWorld>(m_settings);
     // The game's own allowed overlap (game.json "physics": {"overlapAllowed": 0.001}; Game settings > Physics).
-    if (const GameManifest manifest = currentProjectManifest({}); manifest.overlapAllowed >= 0.0f) m_world->setOverlapAllowed(manifest.overlapAllowed);
+    {
+        const GameManifest manifest = currentProjectManifest({});
+        if (manifest.overlapAllowed >= 0.0f) m_world->setOverlapAllowed(manifest.overlapAllowed);
+        m_world->setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
+    }
     watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
     // Full cloth protection searches its pairs on the GPU when the GPU has
     // a queue of its own for it (khy/ClothGpu.h); otherwise on the CPU.

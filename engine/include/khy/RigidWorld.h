@@ -156,6 +156,12 @@ public:
         // stepsPerFrame 2 ended a pile of 1 000 with no pair deeper than 7 mm; tighter without the second step and
         // the pile does not come to rest (research/contact-theory.md, section 14).
         float overlapAllowed = 0.02f;
+        // Rounds the solver takes each step. Speed rounds settle who pushes whom (Jolt: 10); push rounds move
+        // overlapping bodies apart (Jolt: 2). A piece jammed between heavy neighbours is pushed into one while being
+        // pushed out of another: more push rounds let that settle (KD wreck on the PC, 2026-12-01: 6 push rounds,
+        // no pair over 50 mm any more, same cost). 0 = Jolt's own. A game sets it in game.json "physics".
+        int solverSpeedRounds = 0;
+        int solverPushRounds = 0;
         // A character that has stood still for half a second no longer leans on or pushes sleeping bodies (they
         // stay asleep under and around it); walking, jumping or landing wakes them as always. true = as before:
         // a standing character keeps everything it touches awake (a player standing in rubble: the whole heap).
@@ -168,6 +174,10 @@ public:
         // mapGapRule: before two bodies touch only their nearest point counts.
         bool mapOnePlane = false;
         bool mapGapRule = true;
+        // Cloth lies on a DistanceMap body's real faces, so a sheet sinks into a bowl and through a ring; cheaper
+        // than the hull and than a static mesh (research/contact-theory.md, sections 40 and 40b). false: on its
+        // hull, as before 2026-12-01.
+        bool mapClothOnFaces = true;
         // While Full cloth is being kept from going through cloth, each
         // physics step is cut in this many so the protection runs between
         // the cloth solver's sub-steps (docs/CLOTH.md). 1 = never: cheaper,
@@ -288,6 +298,13 @@ public:
     // is cheaper and calmer (research/contact-theory.md, sections 14 and 31d). Takes effect from the next step.
     void setOverlapAllowed(float metres);
     float overlapAllowed() const;
+    // Settings::solverSpeedRounds and solverPushRounds while the world runs: the rounds the solver takes each step
+    // (speed 2 to 64, push 1 to 32; Jolt's own are 10 and 2; 0 leaves that one as it is). Six push rounds freed the
+    // pieces jammed 50 to 95 mm into each other in a wreck at no measurable cost (research/contact-theory.md,
+    // section 38n). Takes effect from the next step.
+    void setSolverRounds(int speed, int push);
+    int solverSpeedRounds() const;
+    int solverPushRounds() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
     size_t partHullCount() const;     // compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)

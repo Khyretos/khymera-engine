@@ -23,6 +23,9 @@ public:
     size_t bodyCount() const override;
     void setOverlapAllowed(float metres) override;
     float overlapAllowed() const override;
+    void setSolverRounds(int speed, int push) override;
+    int solverSpeedRounds() const override;
+    int solverPushRounds() const override;
     size_t sharedShapeCount() const override;
     size_t partHullCount() const override;
     bool hasSharedShape(const BodyDesc& desc) const override;

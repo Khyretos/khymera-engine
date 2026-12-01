@@ -17,7 +17,10 @@
 #include "khy/modules/ModelModule.h"
 
 #include <array>
+#include <atomic>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <string>
 #include <vector>
 
@@ -111,6 +114,13 @@ private:
     float m_measureTimer = 0.0f;
     int m_measurePane = 0;
     double m_simSeconds = 0.0;
+
+    // The benchmark (TheoryBench.h), run from the panel on its own thread while the panes are paused.
+    void runBench();
+    std::thread m_bench;
+    std::mutex m_benchLock;
+    std::vector<std::string> m_benchLines;
+    std::atomic<bool> m_benchRunning{false};
 };
 
 } // namespace khy_theory

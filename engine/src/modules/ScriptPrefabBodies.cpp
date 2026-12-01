@@ -1182,8 +1182,11 @@ void ScriptModule::bindPrefabComponents() {
         return 0;
     });
     // The game's own allowed overlap (game.json "physics": {"overlapAllowed": 0.001}), each time its scripts start.
-    if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr)
-        if (const GameManifest manifest = currentProjectManifest(gameFolder()); manifest.overlapAllowed >= 0.0f) rbm->world().setOverlapAllowed(manifest.overlapAllowed);
+    if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr) {
+        const GameManifest manifest = currentProjectManifest(gameFolder());
+        if (manifest.overlapAllowed >= 0.0f) rbm->world().setOverlapAllowed(manifest.overlapAllowed);
+        rbm->world().setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
+    }
     // physics.setOverlapAllowed(metres): how deep two bodies may sit in each other before they are pushed apart, for the
     // whole world, from the next step (RigidWorld::setOverlapAllowed). 0.001 keeps rubble and piles within millimetres.
     vm.registerFunction("physics", "setOverlapAllowed", [this](lua_State* L) {

@@ -5,6 +5,7 @@
 //   JellyBody's shape matching.
 
 #include "khy/Animator.h"
+#include "khy/DistanceMap.h"
 #include "khy/ModelAsset.h"
 
 #include <glm/glm.hpp>
@@ -348,8 +349,18 @@ public:
     // A jelly from `p`, at rest.
     explicit JellyBody(const Params& p);
 
+    // Something solid the jelly lies on or squeezes against, on its real faces: the model's distance map
+    // (khy/DistanceMap.h, baked once) and where the model stands. It is not moved by the jelly.
+    struct Solid {
+        const DistanceMap* map = nullptr;
+        glm::mat4 place{1.0f};
+        float friction = 0.5f; // 0..1: sliding motion lost where a particle touches it
+    };
+
     // Moves the jelly and the balls by dt seconds.
     void step(float dt, std::vector<Ball>& balls);
+    // The same, with solids: no particle ends a step inside one.
+    void step(float dt, std::vector<Ball>& balls, const std::vector<Solid>& solids);
     // Pushes the jelly at a point.
     void poke(const glm::vec3& at, const glm::vec3& impulse, float radius);
 
@@ -387,7 +398,7 @@ private:
     // A particle's index in the lattice.
     size_t id(int x, int y, int z) const { return (static_cast<size_t>(z) * (static_cast<size_t>(m_p.cells.y + 1)) + static_cast<size_t>(y)) * (static_cast<size_t>(m_p.cells.x + 1)) + static_cast<size_t>(x); }
     // One step of `h` seconds: integrate, shape-match the cells, collide with the floor and the balls.
-    void substep(float h, std::vector<Ball>& balls);
+    void substep(float h, std::vector<Ball>& balls, const std::vector<Solid>& solids);
     Params m_p;
     std::vector<glm::vec3> m_rest, m_x, m_prev, m_goal;
     std::vector<float> m_goalW;
