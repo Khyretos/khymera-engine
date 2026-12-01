@@ -180,6 +180,7 @@ local function slap(person, cs, aimed, contact, wall)
   if hard then
     print(string.format("slap: %s's hand hits something hard at %.2f %.2f %.2f (%s): dust, a knock, a bounce back",
       person.id, hard.pos.x, hard.pos.y, hard.pos.z, tostring(hard.material)))
+    if shared.cb.onWallKnock then shared.cb.onWallKnock(person.id, hard) end -- (zz_wall_test.lua counts the knocks)
     if fx then
       fx.play("dust", hard.pos, { normal = hard.normal, scale = 0.35 + 0.5 * k })
       fx.play("stone_chips", hard.pos, { normal = hard.normal, scale = 0.25 + 0.35 * k })
@@ -249,14 +250,22 @@ local function arcPoint(sh, f, r, deg, radius, up)
 end
 -- weight: how much the reach shows over the swing clip (player.reach); nil leaves the engine's default
 -- (the clip mostly wins), 1 makes the arm go where it is sent (a wall the palm must really touch).
-local function handTo(person, at, hold, weight)
-  if person.reach then person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight }) end
+-- palm: the way the palm faces (a wall slap: into the wall, fingers up, player.reach's hand turn)
+local function handTo(person, at, hold, weight, palm)
+  if not person.reach then return end
+  if palm then
+    person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight, palm = palm, fingers = Vec(0, 1, 0) })
+  else
+    person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight })
+  end
 end
 -- A wall slap (PC checks 2026-12-01): the drawn arm, reaching straight ahead over the swing clip, gets the
 -- wrist only ~0.40 m in front of the body, so the body steps in until the wall is WALL_STAND from its middle
 -- (the palm then lands on it); a wall farther than WALL_SEEN is out of the slap's way.
 local WALL_STAND, WALL_SEEN = 0.42, 1.05
 local FINGERTIP = 0.19 -- m: wrist to fingertips, the hand open (UAL mannequin)
+local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
+local TIP_REST, HAND_EASE = 0.02, 10 -- m off the wall the fingertip joint rests; how fast (1/s) the hand eases onto it
 
 -- The face the slap goes for: the nearest person or rival in front, else nil.
 local function faceInFront(person, dir, reach)
@@ -393,9 +402,13 @@ local function aimSweep(person, sw)
       sw.hitR = math.max(0.25, math.min(ARM, Vec(off.x, 0, off.z):length()))
       local dWall = Vec(hit.pos.x - base.x, 0, hit.pos.z - base.z):length()
       past = dWall - WALL_STAND
-      if past > 0.03 and not sw.lunging and not sw.hit then sw.lunging = true; lunge(person, true, f) end
-      -- the steer runs on ~0.1 m after it is let go (PC 2026-12-01: ended 0.32 m off, the front foot in the wall)
-      if past <= 0.1 and sw.lunging then sw.lunging = false; lunge(person, false) end
+      -- a walk, not the face lunge's sprint: the sprint runs on ~0.2 m after it is let go (into the wall)
+      if past > 0.03 and not sw.lunging and not sw.hit then
+        sw.lunging = true
+        if person.id == "p1" and player.steer then player.steer(f) end
+      end
+      -- swingStep eases the steer off over the last 0.35 m (it ran on ~0.2 m when let go at full walk)
+      if past <= 0.03 and sw.lunging then sw.lunging = false; lunge(person, false) end
       if not sw.wallAim then
         print(string.format("slap: %s goes for a wall %.2f m ahead%s", person.id, dWall, past > 0.03 and string.format(", stepping in %.2f m", past) or ""))
       end
@@ -419,7 +432,7 @@ local function swingStep(person, st, dt)
   if sw.t >= sw.pull then
     -- the arc aimed at the face again (it moves, the body steps); the follow-through keeps its line
     local past = (sw.t < sw.hitAt or not sw.aimed) and aimSweep(person, sw) or 0
-    if not sw.started and past > 0.1 and sw.waited < 0.3 and sw.lunging then
+    if not sw.started and past > 0.1 and sw.waited < (sw.wallHit and 0.45 or 0.3) and sw.lunging then
       -- still stepping in: the hand waits, wound up, until the face is in reach (at most 0.3 s)
       sw.waited = sw.waited + dt
       sw.pull, sw.hitAt = sw.pull + dt, sw.hitAt + dt
@@ -452,9 +465,34 @@ local function swingStep(person, st, dt)
     local base = person.pos()
     local n = Vec(sw.wallHit.normal.x, 0, sw.wallHit.normal.z)
     local gap = n:length() > 0.1 and (base - sw.wallHit.pos):dot(n:normalized()) or 0
-    if gap <= WALL_STAND + 0.1 then sw.lunging = false; lunge(person, false) end
+    -- arrive, don't overrun: the steer eases off over the last 0.35 m like player.stand's walk up (cloud wall test:
+    -- a full-speed walk let go at 0.54 m still ran on to 0.32 m, the front foot in the wall on the PC)
+    local left = gap - WALL_STAND
+    if left <= 0.03 then
+      sw.lunging = false
+      lunge(person, false)
+    elseif person.id == "p1" and player.steer then
+      player.steer(n:normalized() * -math.max(0.15, math.min(1, left / 0.35)), { slow = true })
+    end
   end
-  if sw.wallAim and sw.t >= sw.pull then at = sw.wallAim end -- going for a wall: the hand straight out to it
+  if sw.wallAim and sw.t >= sw.pull then
+    -- going for a wall: the hand straight out to it; near it the aim moves at most HAND_IN_MPS, so the drawn
+    -- fingertips come to rest on the wall instead of flying past it (cloud wall test: 3-4 cm in at the knock)
+    at = sw.wallAim
+    local tip = person.bone and person.bone("middle_03_r")
+    local drawn = person.hand and person.hand() or (person.bone and person.bone("hand_r"))
+    if tip and drawn and sw.wallHit then
+      local n = sw.wallHit.normal
+      local tipGap = (tip - sw.wallHit.pos):dot(n)
+      sw.tipGap = tipGap
+      if tipGap < 2 then -- (the whole way: the reach runs on past a far aim, PC and cloud traces)
+        -- the wrist moves by a part of what the fingertip lacks (or is past) each frame: it eases onto the wall
+        local lack = TIP_REST - tipGap
+        at = drawn + n * (lack * math.min(1, HAND_EASE * math.max(dt, 1 / 120)))
+      end
+      if DEBUG_WALL then print(string.format("SLAPDBG t%.3f pull %.3f tip %.3f wristGap %.3f atGap %.3f", sw.t, sw.pull, tipGap, (drawn - sw.wallHit.pos):dot(n), (at - sw.wallHit.pos):dot(n))) end
+    end
+  end
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
   if sw.aimed and shared.cb.touch then
     -- the touch: the palm (the drawn hand where the engine tells it, else where it is sent)
@@ -483,6 +521,8 @@ local function swingStep(person, st, dt)
         end
         -- the drawn hand going for a wall: past the sweep's end with the wrist within 0.25 m of the wall counts
         -- (the arm's reach over the swing clip stops a little short of a straight arm)
+        -- the drawn fingertips on the wall: the knock
+        if not wall and sw.tipGap and sw.wallHit and sw.tipGap <= TIP_REST + 0.015 then wall = sw.wallHit end
         if not wall and drawn and sw.wallHit and sw.t >= sw.hitAt + 0.1 then
           local gap = (drawn - sw.wallHit.pos):dot(sw.wallHit.normal)
           if gap < 0.25 then wall = sw.wallHit end
@@ -506,12 +546,12 @@ local function swingStep(person, st, dt)
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
     at = shared.cb.pushOut(at, HAND_R + 0.02, others)
-    if sw.wallStop then at = sw.wallStop end
+    if sw.wallStop and not sw.tipGap then at = sw.wallStop end -- (with the drawn fingertips the aim above holds them on it)
   elseif sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
     sw.hit = true
     if live then slap(person, sw.cs, sw.dir) end
   end
-  handTo(person, at, 0.05, sw.wallAim and 1 or nil)
+  handTo(person, at, 0.05, sw.wallAim and 1 or nil, sw.wallHit and sw.wallHit.normal * -1 or nil)
   if sw.t >= sw.hitAt + sw.follow and (sw.hit or not sw.wallAim) then
     if sw.lunging then sw.lunging = false; lunge(person, false) end
     st.swing = nil

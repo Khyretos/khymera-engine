@@ -62,6 +62,8 @@ local p1 = {
   eye = function() return camera.position(), camera.forward() end,
   -- where the drawn hand is (the slap's touch, hurtboxes.lua); player 2 has none in the engine
   hand = function(side) if player.hand then return player.hand(side or "right") end end,
+  -- where a bone of the drawn body is (player.bone: "middle_03_r", a fingertip's last joint); nil without one
+  bone = function(name) if player.bone then return player.bone(name) end end,
   aim = function(on) if player.aim then player.aim(on) end end,
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
   push = function(v) if player.push then player.push(v); return true end end,
