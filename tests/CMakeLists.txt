@@ -351,6 +351,7 @@ add_executable(khy_tests
     test_ui_profile.cpp
     test_input_devices.cpp
     test_input_devices_events.cpp
+    test_web_pads.cpp # browser controllers without the standard layout (engine/src/backends/sdl/WebPads.h)
     test_input_event_map.cpp
     test_floating_bodies.cpp
     test_audio.cpp

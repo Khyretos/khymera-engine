@@ -523,6 +523,25 @@ SDL's lock for pads. A press is at most ~2 ms old when the frame reads it.
   holds SDL's joystick lock for 50 ms on another thread and checks that
   `poll()` stays under 5 ms.
 
+## Controllers in a browser
+
+A web export reads controllers through the browser's Gamepad API (SDL's Emscripten driver).
+
+- A browser shows a pad only after one of its buttons has been pressed on the page, so it always arrives after the
+  start, like a pad plugged in late. The engine starts the joystick subsystem on the main thread there (no early
+  start), so it hears about the pad.
+- A pad the browser arranges the standard way (Xbox, PlayStation, 8BitDo in X-input mode) works as it is. One it does
+  not (`mapping` empty: 8BitDo in D-input mode, some Bluetooth, raw PlayStation or DirectInput pads) gets a layout
+  from its maker and what it reports: `engine/src/backends/sdl/WebPads.cpp`. The log names the pad and the mapping it
+  got. Those layouts are the common ones, not a database of every device: a pad with swapped buttons can be rebound in
+  the controls menu.
+- Pads are read while the game is on screen, also when the keyboard focus is on the page around its frame. Keys need
+  the focus: the website's demo page gives it to the game when it loads.
+- Browser shortcuts (Ctrl+W, Ctrl+T, F11, Esc leaving pointer lock) stay the browser's.
+- `index.html?KHY_INPUT_LOG=1` logs every key, pad button and stick the engine sees (the browser's console).
+- Test: `tools/website/web-demos/pads.sh <site address>` (Chromium and Firefox with emulated pads) and
+  `tests/test_web_pads.cpp`.
+
 ## Testing without hardware
 
 `KHY_VIRTUAL_INPUT=hosas,pad` attaches two identical virtual flight sticks

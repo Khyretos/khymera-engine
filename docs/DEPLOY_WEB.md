@@ -44,6 +44,9 @@ plays each one in Firefox for a couple of minutes (menus, walking, actions, scen
 start (`results/deep.jsonl`). A demo that stops:
 `tools/website/web-demos/trace.sh crowd_demo` relinks it with function names and prints the error's stack.
 
+Controllers and keys: `tools/website/web-demos/pads.sh <address of the preview>` plays emulated Xbox, PlayStation and
+8BitDo pads and the demo page's keyboard focus in Chromium and Firefox (`results/pads-*.jsonl`, `results/pads/`).
+
 Only offer a demo on the site when this shows it running **and** its picture shows the game. Then write
 `docs/website/data/demo_web.yaml`, which says which are playable (`url`) and why the others are not (`blocked`):
 
