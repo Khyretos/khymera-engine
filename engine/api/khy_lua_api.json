@@ -3881,7 +3881,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 913
+       "line": 925
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4312,7 +4312,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 953
+       "line": 965
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -6963,7 +6963,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 806
+       "line": 813
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11044,7 +11044,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1180
+       "line": 1192
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11101,7 +11101,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1026
+       "line": 1038
       }
      ]
     },
@@ -11148,7 +11148,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1179
+       "line": 1191
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12002,7 +12002,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1139
+       "line": 1151
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -15493,7 +15493,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1140
+       "line": 1152
       }
      ]
     },
@@ -15631,7 +15631,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 905
+       "line": 917
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -17750,7 +17750,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 935
+       "line": 947
       }
      ]
     },
@@ -18396,7 +18396,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1028
+       "line": 1040
       }
      ]
     },
@@ -18944,7 +18944,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 904
+       "line": 916
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -20158,7 +20158,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1148
+       "line": 1160
       }
      ]
     },
@@ -28749,6 +28749,10 @@
       {
        "path": "games/kreative_destruction/tests/carry_walk.lua",
        "line": 54
+      },
+      {
+       "path": "games/kreative_destruction/tests/climb_high.lua",
+       "line": 40
       }
      ]
     },
@@ -29068,7 +29072,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 821
+       "line": 828
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -29134,7 +29138,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1151
+       "line": 1163
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -29395,6 +29399,10 @@
        "line": 913
       },
       {
+       "path": "games/kreative_destruction/tests/climb_high.lua",
+       "line": 28
+      },
+      {
        "path": "games/kreative_destruction/tests/hold_run.lua",
        "line": 24
       }
@@ -29484,6 +29492,10 @@
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 50
+      },
+      {
+       "path": "games/kreative_destruction/tests/climb_high.lua",
+       "line": 25
       }
      ]
     },
@@ -29569,11 +29581,15 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 986
+       "line": 998
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 413
+      },
+      {
+       "path": "games/kreative_destruction/tests/climb_high.lua",
+       "line": 35
       }
      ]
     },
@@ -35035,7 +35051,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 876
+       "line": 888
       }
      ]
     },
@@ -36837,6 +36853,10 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 405
+      },
+      {
+       "path": "games/kreative_destruction/tests/climb_high.lua",
+       "line": 14
       }
      ]
     },
@@ -37390,7 +37410,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1137
+       "line": 1149
       }
      ]
     },

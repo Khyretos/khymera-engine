@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo walk`. The page that describes the demo: [wa
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `Interaction`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `Stats`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `Interaction`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `DebugDraw`, `Stats`.
 - Lua scripts: `scripts/walk.lua`.
 - 7 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - C++ headers worth reading: `khy/ProceduralAnim.h`, `khy/CharacterIk.h` ([all headers](../reference/cpp-api.md)).

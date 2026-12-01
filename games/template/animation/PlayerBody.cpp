@@ -2225,6 +2225,8 @@ void PlayerBody::hold(khy::ModelModule::ModelId model, const glm::mat4& grip, fl
     // entry in interactions.json has any (Assets view, "Where a hand holds it").
     if (interaction) khy::applyInteractionGrip(*interaction, g);
     m_held->arm.set(m_rig, interaction, m_holdSide == 0 ? 0 : 1);
+    if (!m_held->arm.still().empty())
+        khy::log::get("Player")->info("held: {} bones kept still on the ground (interactions.json \"still\")", m_held->arm.still().size());
     m_held->item = khy::Equippable{};
     m_held->item.name = "held";
     m_held->item.slots = khy::slotBit(holdSlot());
@@ -4366,7 +4368,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // hand 16 cm as the kept pose let go at once. It eases in and out over a quarter second, and while moving the arm
     // swings out from the body (up to 14 degrees, sideways) so the thing in the hand clears the thighs.
     if (m_held->model && m_held->arm.active()) {
-        const bool allowed = !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f && m_held->raise >= 1.0f &&
+        // Only on the ground or in a jump, as poseHeld: a climb, a hang, a vault or a ladder needs the hand (the KD climb test on the
+        // PC: the claw hammer's still arm stayed hanging at the hip all through a 2.1 m climb, 24-28 cm off the edge).
+        static const bool stillEverywhere = std::getenv("KHY_HELD_STILL_CLIMB") && std::getenv("KHY_HELD_STILL_CLIMB")[0] == '1'; // =1: the old way, to compare
+        const bool handFree = stillEverywhere || st == State::Ground || st == State::Air;
+        const bool allowed = handFree && !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f && m_held->raise >= 1.0f &&
                              !m_held->handFrom;
         const bool moving = !(st == State::Ground && loco.groundSpeed() < 0.15f);
         m_held->arm.apply(m_rig, pose, dt, moving, allowed, [this](const khy::Pose& trial) { return heldInBody(trial); });
