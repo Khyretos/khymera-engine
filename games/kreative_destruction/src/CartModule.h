@@ -1,0 +1,106 @@
+#pragma once
+
+#include "khy/Module.h"
+#include "khy/RigidWorld.h"
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <vector>
+
+namespace khy {
+class ScriptModule;
+} // namespace khy
+
+namespace starter {
+
+// Carts you push: KD's wheelbarrow (Kees 2026-12-01, "the wheelbarrow, with a ramp, and place things into it").
+// One body (a compound: the tray's floor and four sides, two legs and the wheel), lying on its legs and wheel as a
+// dynamic body; pushed, it is kinematic and placed each step from the hands and the ground under its wheel, as
+// engines move a pushed cart or a lift (Godot AnimatableBody3D, Unity's kinematic Rigidbody.MovePosition): what comes
+// to rest in it rides along, held where it lies, and slides out when it tips (holdLoad). Its wheel stops at an edge; the
+// player turns no faster than it; his capsule passes through the cart he pushes. Lua:
+//   cart.spawn(pos, yaw [, shape]) -> id      pos: the ground under its origin; shape: CartModule::Shape's fields by
+//                                             name (tray = Vec(w, t, l), side, wall, floorY, wheelR, gripAt, ...)
+//   cart.push(id, on)                         take the handles (true) or let go (false)
+//   cart.tip(id, k)                           0 the handles at the waist .. 1 up high: it tips over its wheel
+//   cart.tune{handleUp, handleAhead, tipUp, turn}   how it is held (m, degrees a second)
+//   cart.state(id) -> {pos, forward, up, right, wheel, spin, pushing, grips = {left, right}, speed}
+//   cart.remove(id) / cart.clear()
+// pos: the floor's middle; wheel: the axle; spin: the wheel's turn (radians) for its model.
+class CartModule : public khy::Module {
+public:
+    const char* name() const override { return "Cart"; }
+    bool drawsOnGlTier() const override { return true; }
+    std::vector<khy::ModuleDependency> dependencies() const override;
+    void init(khy::Application& app) override;
+    void update(const khy::UpdateContext& ctx) override;
+    // The body the player is pushing (kNoBody: none): CarryModule leaves the capsule's ignore to it then.
+    khy::RigidWorld::BodyId pushedBody() const;
+
+    struct Shape {
+        glm::vec3 tray{0.66f, 0.03f, 0.90f}; // the floor: width, thickness, length
+        float side = 0.34f, wall = 0.025f;   // the sides' height and thickness
+        float floorY = 0.52f;                // the floor's middle over the ground, standing on its legs
+        float trayAhead = 0.0f;              // the floor's middle ahead of the cart's origin
+        float wheelR = 0.19f, wheelAhead = 0.62f;
+        float legsX = 0.22f, legsAt = -0.30f;
+        float gripX = 0.27f, gripY = 0.55f, gripAt = -0.96f; // the handles' ends (where the hands go)
+        float density = 700.0f, friction = 0.8f;
+    };
+
+private:
+    struct Cart {
+        int id = 0;
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
+        Shape shape;
+        bool pushing = false;
+        bool guarded = false; // its knocks don't break what it carries (RigidBreakables::guardBody)
+        float tip = 0.0f;
+        glm::vec3 heading{0.0f, 0.0f, 1.0f};
+        float spin = 0.0f;
+        glm::vec3 lastAxle{0.0f};
+        bool lastAxleSet = false;
+        glm::vec3 lastPos{0.0f};
+        float speed = 0.0f;
+        float lift = 1.0f, liftFrom = 0.0f; // taking the handles: 0..1, and the grips' height over the feet then
+    };
+    Cart* find(int id);
+    void registerLua();
+    void placePushed(Cart& c, float dt);
+    void letGo(Cart& c);
+    void releaseLoad(const glm::vec3& from, const glm::vec3& vel, const glm::vec3& spin);
+    // from, vel, spin: where the body was and how it moves this step; rot, pos: where it goes.
+    void holdLoad(const Cart& c, const glm::vec3& from, const glm::vec3& vel, const glm::vec3& spin, const glm::quat& rot,
+                  const glm::vec3& pos, float dt);
+    // In the cart's own space (the floor's middle is its origin): the axle, the grips' middle.
+    static glm::vec3 axleLocal(const Shape& s);
+    static glm::vec3 gripLocal(const Shape& s, int side);
+
+    khy::Application* m_app = nullptr;
+    khy::RigidWorld* m_world = nullptr;
+    khy::ScriptModule* m_scripts = nullptr;
+    static constexpr float kMaxSpeed = 6.0f; // m/s a pushed cart is moved at most
+    static constexpr float kMaxSpin = 5.0f;  // rad/s it is turned at most
+    static constexpr float kLiftTime = 0.6f; // s the grips take to come up when taken
+    static constexpr float kEdgeDrop = 0.35f; // m: ground this far under the feet ahead of the wheel is an edge it stops at
+    static constexpr float kSolid = 0.08f;   // m: the floor and sides are at least this thick, outward
+    static constexpr float kBodyTurn = 0.7f; // pushing, the body turns at this share of the cart's turn (it keeps up)
+    static constexpr float kGuard = 40.0f;   // N s: lighter knocks by the cart break nothing
+    static constexpr float kCatch = 1.0f;    // m/s: a piece moving with the tray within this rides along
+    static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
+    std::vector<Cart> m_carts;
+    std::vector<khy::RigidWorld::BodyBox> m_near;
+    struct Rider {
+        khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
+        glm::vec3 at{0.0f};                   // where it lies in the cart's space
+        glm::quat turn{1.0f, 0.0f, 0.0f, 0.0f}; // and how it lies
+    };
+    std::vector<Rider> m_riders; // the pieces riding in the pushed cart (kinematic, guarded)
+    int m_nextId = 1;
+    // cart.tune: the grips handleUp m over the feet and handleAhead m ahead of the body's middle (tipUp when tipped);
+    // the heading turns toward the facing at most turn degrees a second.
+    float m_handleUp = 0.78f, m_handleAhead = 0.52f, m_tipUp = 1.45f, m_turn = 110.0f;
+};
+
+} // namespace starter

@@ -86,6 +86,22 @@ B.carry = {
   -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
   dunk = { from = 2.0, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
 }
+-- The wheelbarrow (wheelbarrow.lua, KD CartModule; Kees 2026-12-01 "a cart you push, with a ramp up to the skip, place
+-- things into it"). One body: a tray (floor and four sides), two legs and a wheel. Sizes in m in its own space (z toward
+-- the wheel, y up), as CartModule::Shape: the floor's middle floorY over the ground on its legs, the handles' ends (the
+-- grips) gripX either side, gripY up, gripAt along. Pushed: Use by the grips (within reach m) takes them; they go to
+-- handleUp m over your feet and handleAhead m ahead, the barrow turning toward where you face at most turn degrees a
+-- second, its wheel on the ground; you walk at slow x your speed. Hold Fire to tip it: the grips go up to tipUp m.
+-- Use again, Drop or Jump lets go.
+B.cart = {
+  shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
+            wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.27, gripY = 0.55, gripAt = -0.96, density = 300,
+            friction = 0.8 },
+  handleUp = 0.78, handleAhead = 0.52, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
+  -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
+  -- top, the slope width m wide rising slope m per m
+  ramp = { over = 0.05, landing = 2.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24) },
+}
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
 -- force 0..1 of a swing that landed: power share + the charge's force + what broke

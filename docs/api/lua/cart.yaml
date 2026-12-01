@@ -1,0 +1,103 @@
+table: cart
+module: ''
+tip: Carts you push in Kreative Destruction (the wheelbarrow)
+doc: |
+  A cart is one physics body (its tray, legs and wheel). Lying about it is a dynamic body; pushed, it is kinematic and
+  placed each step from the player's hands and the ground under its wheel (as engines move a pushed cart: Godot
+  AnimatableBody3D, Unity's kinematic Rigidbody). What comes to rest in its tray rides along with it, held where it lies
+  (a moving platform's load), until it is tipped: then it slides out over the wheel. Its wheel stops at an edge (a
+  ramp's deck over a skip), the player turns no faster than the cart while pushing, and the player's capsule passes
+  through the cart it pushes. A game table of the Kreative Destruction game (src/CartModule.h), not the engine; KD's
+  wheelbarrow.lua draws the model on it and takes the input.
+functions:
+- name: spawn
+  tip: Makes a cart standing at pos, turned yaw degrees; returns its id.
+  doc: |
+    Its sizes (m, in its own space: z toward the wheel, y up) are CartModule::Shape's fields by name: tray (Vec: width,
+    thickness, length), side, wall, floorY (the floor's middle over the ground), trayAhead, wheelR, wheelAhead, legsX,
+    legsAt, gripX, gripY, gripAt (the handles' ends), density, friction. Fields left out keep the wheelbarrow's.
+  params:
+  - name: pos
+    type: Vec
+    doc: The ground under its origin
+  - name: yaw
+    type: number
+    doc: Degrees; 0 has the wheel toward +z
+    optional: true
+  - name: shape
+    type: table
+    doc: Its sizes (see above)
+    optional: true
+  returns:
+  - name: id
+    type: integer
+    doc: The cart; nil when it could not be made
+  source: games/kreative_destruction/src/CartModule.cpp:279
+  stability: experimental
+- name: push
+  tip: Takes the cart's handles (true) or lets go (false).
+  doc: |
+    Pushed, it goes where the hands are: its grips handleUp m over the player's feet and handleAhead m ahead, turning
+    toward where the player faces at most turn degrees a second (cart.tune), its wheel on the ground. Let go, it falls
+    onto its legs with the speed it had.
+  params:
+  - name: id
+    type: integer
+    doc: The cart
+  - name: on
+    type: boolean
+    doc: true takes it, false lets go
+  returns:
+  - name: pushing
+    type: boolean
+    doc: Whether it is pushed now
+  source: games/kreative_destruction/src/CartModule.cpp:325
+  stability: experimental
+- name: tip
+  tip: How far the pushed cart is tipped, 0 (grips at the waist) to 1 (grips at tipUp).
+  doc: Raising the grips turns the tray over its wheel, so what lies in it slides out ahead.
+  params:
+  - name: id
+    type: integer
+    doc: The cart
+  - name: k
+    type: number
+    doc: 0..1
+  source: games/kreative_destruction/src/CartModule.cpp:360
+  stability: experimental
+- name: tune
+  tip: How pushed carts are held (handleUp, handleAhead, tipUp in m; turn in degrees a second).
+  doc: Fields left out keep their value. Defaults 0.78, 0.52, 1.45 and 110.
+  params:
+  - name: settings
+    type: table
+    doc: '{handleUp, handleAhead, tipUp, turn}'
+  source: games/kreative_destruction/src/CartModule.cpp:364
+  stability: experimental
+- name: state
+  tip: Where the cart is and how it lies.
+  doc: 'For drawing a model on it and for tests: pos (the floor''s middle), forward, up, right, wheel (the axle), spin (the wheel''s turn in radians), pushing, speed (m/s), body, grips = {left, right}.'
+  params:
+  - name: id
+    type: integer
+    doc: The cart
+  returns:
+  - name: state
+    type: table
+    doc: '{pos, forward, up, right, wheel, spin, pushing, speed, body, grips}; nil when there is no such cart'
+  source: games/kreative_destruction/src/CartModule.cpp:373
+  stability: experimental
+- name: remove
+  tip: Takes a cart out of the world.
+  doc: Its body goes too.
+  params:
+  - name: id
+    type: integer
+    doc: The cart
+  source: games/kreative_destruction/src/CartModule.cpp:399
+  stability: experimental
+- name: clear
+  tip: Takes every cart out (a script reload makes them again).
+  doc: Their bodies go too.
+  source: games/kreative_destruction/src/CartModule.cpp:410
+  stability: experimental

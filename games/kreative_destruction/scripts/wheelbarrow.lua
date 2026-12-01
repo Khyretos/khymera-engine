@@ -1,0 +1,200 @@
+-- The wheelbarrow (Kees 2026-12-01: "the wheelbarrow, with a ramp, and place things into it"). A cart you push: Use
+-- (E, pad Y) by its handles takes them, you walk and it rolls on its wheel in front of you, pieces put or thrown in ride
+-- along, hold Fire (left mouse, RT) to tip it out, Use / Drop / Jump lets go. A ramp stands beside the skip so it is
+-- pushed up to the rim and tipped in.
+-- The body is KD's CartModule (cart.* in Lua, src/CartModule.h): one compound body, kinematic while pushed (placed each
+-- step from the hands and the ground under its wheel, so what lies in it rides along) and dynamic when let go, as
+-- engines move a pushed cart (Godot AnimatableBody3D, Unity's kinematic Rigidbody.MovePosition). This script draws the
+-- Synty model on it, takes the input and builds the ramp. Sizes and the feel: B.cart (00_balance.lua). The level's
+-- barrow: a prop with "cart": "true" (game.lua leaves it here: shared.cartSpots). Test: tests/wheelbarrow.lua.
+local B, S = shared.balance, shared.state
+local C = B.cart
+local A = shared.assets
+
+if not cart then print("wheelbarrow.lua: no cart module in this build"); return end
+cart.clear() -- a reload makes them again
+cart.tune { handleUp = C.handleUp, handleAhead = C.handleAhead, tipUp = C.tipUp, turn = C.turn }
+
+local carts = {} -- each {id, spot, inst, wheelInst, wheelAt}
+local pushing = nil -- the cart in your hands
+
+local function build(spot)
+  local c = { spot = spot }
+  local rad = math.rad(spot.yaw or 0)
+  local fw = Vec(math.sin(rad), 0, math.cos(rad))
+  -- the placed model's wheel is 0.03 m behind its origin: the cart's origin goes so its wheel is there too
+  local origin = spot.pos + fw * (-0.03 - C.shape.wheelAhead + C.shape.trayAhead)
+  c.id = cart.spawn(origin, spot.yaw or 0, C.shape)
+  local model = spot.model and A and A.path(spot.model)
+  local m = model and models.load(model)
+  if m then
+    c.inst = models.spawn(m, { pos = spot.pos, yaw = spot.yaw or 0, group = "site" })
+    local extra = spot.extras and spot.extras[1]
+    local ep = extra and A.path(extra[1])
+    local em = ep and models.load(ep)
+    if em then c.wheelInst = models.spawn(em, { pos = spot.pos, yaw = spot.yaw or 0, group = "site" }); c.wheelAt = extra[2] end
+  else
+    print("wheelbarrow.lua: " .. tostring(spot.model) .. " is not on this machine: the barrow is there but not drawn")
+  end
+  carts[#carts + 1] = c
+  return c
+end
+
+-- The model follows the body: its +Z toward the wheel like the cart's, its origin wheelAt below and behind the axle (the
+-- level's extras: the wheel 0.19 up, 0.03 back); the wheel model turns with the cart's spin.
+local function drawModel(c)
+  if not c.inst then return end
+  local st = cart.state(c.id)
+  if not st then return end
+  local off = c.wheelAt or Vec(0, 0.19, -0.03)
+  models.aim(c.inst, st.wheel - st.up * off.y - st.forward * off.z, st.forward, st.up)
+  if c.wheelInst then
+    local a = st.spin
+    local up = st.up * math.cos(a) + st.forward * math.sin(a)
+    local fwd = st.forward * math.cos(a) - st.up * math.sin(a)
+    models.aim(c.wheelInst, st.wheel, fwd, up)
+  end
+end
+
+local function letGo()
+  if not pushing then return end
+  cart.push(pushing.id, false)
+  pushing = nil
+  if player.speedScale then player.speedScale(1) end
+  hook.Run("CartLetGo")
+end
+
+local function take(c)
+  pushing = c
+  if player.stow then player.stow(true) end
+  cart.push(c.id, true)
+  if player.speedScale then player.speedScale(C.slow) end
+  hook.Run("CartTaken")
+end
+
+-- The cart whose grips are within reach (nil: none)
+local function near()
+  local me = player.position()
+  local best, bd = nil, C.reach
+  for _, c in ipairs(carts) do
+    local st = cart.state(c.id)
+    if st then
+      local mid = (st.grips.left + st.grips.right) * 0.5
+      local d = (Vec(mid.x - me.x, 0, mid.z - me.z)):length()
+      if d < bd then best, bd = c, d end
+    end
+  end
+  return best
+end
+
+-- Use: take the handles of the cart in reach, or let go of the one pushed. true when Use was taken here (carry.lua asks
+-- first, so it does not also pick a piece up).
+shared.cartUse = function()
+  if pushing then letGo(); return true end
+  if shared.carrying and shared.carrying() then return false end
+  local c = near()
+  if c then take(c); return true end
+  return false
+end
+shared.pushingCart = function() return pushing ~= nil end
+shared.cartNear = function() return not pushing and near() ~= nil end
+-- tests
+shared.carts = carts
+shared.cartTake = function(c) take(c or carts[1]) end
+shared.cartLetGo = letGo
+shared.cartTip = nil -- tests: true holds Fire
+shared.cartGripMid = function(c)
+  local st = cart.state((c or carts[1]).id)
+  return (st.grips.left + st.grips.right) * 0.5
+end
+
+-- The pieces lying in a cart's tray now: their middles inside the tray, in its own space (it tilts as it is pushed)
+shared.cartLoad = function(c)
+  c = c or carts[1]
+  local st = c and cart.state(c.id)
+  if not (st and carry and carry.inside) then return {} end
+  local T = C.shape.tray
+  local r = math.max(T.x, T.z) * 0.8
+  local out = {}
+  for _, it in ipairs(carry.inside(st.pos - Vec(r, r, r), st.pos + Vec(r, r, r)) or {}) do
+    local d = it.pos - st.pos
+    local x, y, z = d:dot(st.right), d:dot(st.up), d:dot(st.forward)
+    if math.abs(x) < T.x / 2 and math.abs(z) < T.z / 2 and y > -0.02 and y < C.shape.side + 0.25 then out[#out + 1] = it end
+  end
+  return out
+end
+
+-- The ramp up to the skip's side nearest the cart's spot (rebuilt when the skip moves: yard_kit.lua)
+local ramp = { bodies = {}, at = nil }
+local function buildRamp()
+  local E = shared.economy
+  if not (E and E.bounds) then return end
+  local lo, hi = E.bounds()
+  if not lo then
+    for _, b in ipairs(ramp.bodies) do physics.remove(b) end
+    ramp.bodies, ramp.at = {}, nil
+    return
+  end
+  local key = ("%.2f %.2f %.2f"):format(lo.x, lo.z, hi.x)
+  if ramp.at == key then return end
+  for _, b in ipairs(ramp.bodies) do physics.remove(b) end
+  ramp.bodies, ramp.at = {}, key
+  local R = C.ramp
+  local rim = hi.y - (E.over or 0) -- bounds reach `over` past the rim (skip.lua)
+  local top = rim + R.over
+  local mid = (lo + hi) * 0.5
+  -- Along a long side of the skip (the one nearest where the barrow starts): the slope runs beside it, rising toward
+  -- its far end, and a deck at the top against its side, where you turn to face the skip and tip it in. Square out from
+  -- the side it would need more room than a site has (5 m for a 1.9 m rim; KD's fence is 6 m off).
+  local from = carts[1] and carts[1].spot and carts[1].spot.pos or Vec(mid.x - 10, 0, mid.z + 10)
+  local alongX = (hi.x - lo.x) >= (hi.z - lo.z)
+  local run, out -- the way up the slope (along the side), the way out from the side
+  if alongX then
+    out = Vec(0, 0, from.z >= mid.z and 1 or -1); run = Vec(from.x <= mid.x and 1 or -1, 0, 0)
+  else
+    out = Vec(from.x >= mid.x and 1 or -1, 0, 0); run = Vec(0, 0, from.z <= mid.z and 1 or -1)
+  end
+  local half = alongX and (hi.x - lo.x) / 2 or (hi.z - lo.z) / 2
+  local sideAt = alongX and (out.z > 0 and hi.z or lo.z) or (out.x > 0 and hi.x or lo.x)
+  local edge = alongX and Vec(mid.x, 0, sideAt) or Vec(sideAt, 0, mid.z) -- the side's middle, on the ground
+  local len = top / R.slope
+  local farEnd = edge + run * half
+  local deck = farEnd - run * (R.landing / 2) + out * (R.deckWide / 2)
+  local function size(alongRun, alongOut)
+    local sx = math.abs(run.x) * alongRun + math.abs(out.x) * alongOut
+    local sz = math.abs(run.z) * alongRun + math.abs(out.z) * alongOut
+    return Vec(sx, top, sz)
+  end
+  ramp.bodies[#ramp.bodies + 1] = physics.box { pos = Vec(deck.x, top / 2, deck.z), size = size(R.landing, R.deckWide), static = true, color = R.color, friction = 0.9 }
+  -- the slope (a wedge rises toward its own +z: turned so +z is the way up)
+  local w = farEnd - run * (R.landing + len / 2) + out * (R.width / 2)
+  local yaw = math.deg(math.atan(run.x, run.z))
+  ramp.bodies[#ramp.bodies + 1] = physics.wedge { pos = Vec(w.x, top / 2, w.z), size = Vec(R.width, top, len), yaw = yaw, static = true, color = R.color, friction = 0.9 }
+  ramp.top, ramp.out, ramp.run = top, out, run
+  ramp.foot = farEnd - run * (R.landing + len + 1.2) + out * (R.width / 2) -- a step before the slope, on its line
+  ramp.deck = Vec(deck.x, top, deck.z)
+  ramp.tipFrom = Vec(deck.x, top, deck.z) + out * (R.deckWide / 2 - 0.45) -- where you stand to tip it: the deck's outer half
+end
+
+shared.cartRamp = function() buildRamp(); return ramp end
+
+for _, spot in ipairs(shared.cartSpots or {}) do build(spot) end
+buildRamp()
+
+local rampClock = 0
+hook.Add("Think", "wheelbarrow", function(dt)
+  dt = dt or 0.016
+  rampClock = rampClock + dt
+  if rampClock > 1 then rampClock = 0; buildRamp() end
+  for _, c in ipairs(carts) do drawModel(c) end
+  if not pushing then return end
+  local st = cart.state(pushing.id)
+  if not st then pushing = nil; return end
+  if input.pressed("jump") or input.pressed("carry.drop") then letGo(); return end
+  cart.tip(pushing.id, (shared.cartTip or input.held("fire")) and 1 or 0)
+  -- the hands on the grips
+  if player.reach then
+    player.reach(st.grips.left, { hand = "left", hold = 0.15, weight = 1 })
+    player.reach(st.grips.right, { hand = "right", hold = 0.15, weight = 1 })
+  end
+end)

@@ -1,0 +1,420 @@
+#include "CartModule.h"
+#include "PlayerModule.h"
+
+#include "khy/Application.h"
+#include "khy/LuaAux.h"
+#include "khy/RigidBreakables.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
+
+#include <glm/gtc/constants.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <typeindex>
+
+namespace starter {
+
+using khy::RigidWorld;
+using BodyId = RigidWorld::BodyId;
+
+std::vector<khy::ModuleDependency> CartModule::dependencies() const {
+    return { { std::type_index(typeid(khy::RigidBodyModule)), true, "a cart is a physics body" },
+             { std::type_index(typeid(khy::ScriptModule)), true, "the cart.* Lua table" },
+             { std::type_index(typeid(PlayerModule)), true, "the hands that push it" } };
+}
+
+void CartModule::init(khy::Application& app) {
+    m_app = &app;
+    m_world = &app.getModule<khy::RigidBodyModule>()->world();
+    m_scripts = app.getModule<khy::ScriptModule>();
+    registerLua();
+}
+
+CartModule::Cart* CartModule::find(int id) {
+    for (Cart& c : m_carts)
+        if (c.id == id) return &c;
+    return nullptr;
+}
+
+RigidWorld::BodyId CartModule::pushedBody() const {
+    for (const Cart& c : m_carts)
+        if (c.pushing) return c.body;
+    return RigidWorld::kNoBody;
+}
+
+glm::vec3 CartModule::axleLocal(const Shape& s) { return { 0.0f, s.wheelR - s.floorY, s.wheelAhead - s.trayAhead }; }
+
+// side 1: the right grip, -1 the left. The cart's +x is the pusher's left (its +z is ahead).
+glm::vec3 CartModule::gripLocal(const Shape& s, int side) {
+    return { -static_cast<float>(side) * s.gripX, s.gripY - s.floorY, s.gripAt - s.trayAhead };
+}
+
+namespace {
+
+// A box's 8 corners round `mid` (half sizes h), for a compound part.
+std::vector<glm::vec3> boxPart(const glm::vec3& mid, const glm::vec3& h) {
+    std::vector<glm::vec3> pts;
+    for (int i = 0; i < 8; ++i)
+        pts.push_back(mid + glm::vec3((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, (i & 4) ? h.z : -h.z));
+    return pts;
+}
+
+// A wheel: a 16-sided disc round `axle`, its faces across x, `halfW` thick.
+std::vector<glm::vec3> wheelPart(const glm::vec3& axle, float r, float halfW) {
+    std::vector<glm::vec3> pts;
+    for (int i = 0; i < 16; ++i) {
+        const float a = glm::two_pi<float>() * static_cast<float>(i) / 16.0f;
+        for (const float x : { -halfW, halfW }) pts.push_back(axle + glm::vec3(x, r * std::sin(a), r * std::cos(a)));
+    }
+    return pts;
+}
+
+glm::quat yawQuat(const glm::vec3& heading) { return glm::angleAxis(std::atan2(heading.x, heading.z), glm::vec3(0.0f, 1.0f, 0.0f)); }
+
+} // namespace
+
+void CartModule::placePushed(Cart& c, float dt) {
+    PlayerModule* player = m_app->getModule<PlayerModule>();
+    if (!player) return;
+    const Shape& s = c.shape;
+    const glm::vec3 feet = player->position();
+    // The heading swings toward the way he faces at most m_turn degrees a second: a barrow turns round its wheel, it is
+    // not whipped round with the body.
+    glm::vec3 f = player->facing();
+    f.y = 0.0f;
+    if (glm::length(f) > 1e-4f) {
+        f = glm::normalize(f);
+        const float cross = c.heading.x * f.z - c.heading.z * f.x;
+        const float ang = std::acos(std::clamp(glm::dot(c.heading, f), -1.0f, 1.0f));
+        const float step = glm::radians(m_turn) * dt;
+        if (ang <= step) {
+            c.heading = f;
+        } else {
+            // turned about up by step toward f (the sign from the cross product: + turns +z toward +x)
+            const float a = cross >= 0.0f ? -step : step;
+            c.heading = glm::normalize(glm::vec3(glm::angleAxis(a, glm::vec3(0.0f, 1.0f, 0.0f)) * c.heading));
+        }
+    }
+    float up = m_handleUp + (m_tipUp - m_handleUp) * std::clamp(c.tip, 0.0f, 1.0f);
+    // Taken: the grips come up from where they lay over kLiftTime s, eased, so what lies in it stays.
+    c.lift = std::min(1.0f, c.lift + dt / kLiftTime);
+    const float e = c.lift * c.lift * (3.0f - 2.0f * c.lift);
+    up = c.liftFrom + (up - c.liftFrom) * e;
+    glm::vec3 hands = feet + c.heading * m_handleAhead + glm::vec3(0.0f, up, 0.0f);
+    const glm::vec3 grip = (gripLocal(s, -1) + gripLocal(s, 1)) * 0.5f;
+    const glm::vec3 d = axleLocal(s) - grip; // grip to axle, in its own space (y up, z ahead)
+    const float len = glm::length(d);
+    const float tiltLocal = std::atan2(d.y, d.z);
+    // The wheel stands on what is under it (the level, a ramp; static bodies only): where it is depends on the tilt, so
+    // three rounds.
+    float lh = len;
+    float tiltWorld = tiltLocal;
+    auto onlyStatic = [](BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; };
+    const float rayFrom = std::max(hands.y, feet.y) + 1.0f;
+    auto groundAt = [&](const glm::vec3& at) {
+        const RigidWorld::RayHit hit = m_world->raycast(glm::vec3(at.x, rayFrom, at.z), glm::vec3(0.0f, -1.0f, 0.0f), 4.0f, onlyStatic);
+        return hit.hit ? hit.point.y : feet.y;
+    };
+    // An edge ahead (the ramp's deck over the skip, a drop off a wall): the wheel stops on it and the barrow with it,
+    // as a real one rolls up to a skip's rim and is tipped over it; how far back from the hands that puts it.
+    // (Measured from the ground under the feet, not the feet: just taken, or jumping, they are off it.)
+    const float underFeet = groundAt(feet);
+    float back = 0.0f;
+    for (int round = 0; round < 3; ++round) {
+        const glm::vec3 wheelAt = hands + c.heading * (lh - back);
+        float ground = groundAt(wheelAt);
+        if (round == 2 && ground < underFeet - kEdgeDrop) {
+            float b = 0.0f;
+            while (b < lh && groundAt(wheelAt - c.heading * b) < underFeet - kEdgeDrop) b += 0.02f;
+            back += b;
+            ground = groundAt(wheelAt - c.heading * b);
+        }
+        const float axleY = ground + s.wheelR;
+        tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -0.95f, 0.95f));
+        lh = len * std::cos(tiltWorld);
+    }
+    hands -= c.heading * back;
+    // Turned about its own x by tiltLocal - tiltWorld, so grip-to-axle points down to the wheel, then to the heading.
+    const glm::quat want = yawQuat(c.heading) * glm::angleAxis(tiltLocal - tiltWorld, glm::vec3(1.0f, 0.0f, 0.0f));
+    const glm::vec3 wantPos = hands - want * grip;
+    // There at most kMaxSpeed m/s and kMaxSpin rad/s (taking the handles lifts it smoothly; a sudden jump would throw
+    // what lies in it out).
+    const glm::vec3 nowPos = m_world->position(c.body);
+    glm::quat nowRot = m_world->rotation(c.body);
+    if (glm::dot(nowRot, want) < 0.0f) nowRot = -nowRot;
+    const float step = std::max(dt, 1e-4f);
+    glm::vec3 pos = wantPos;
+    const glm::vec3 move = wantPos - nowPos;
+    if (glm::length(move) > kMaxSpeed * step) pos = nowPos + glm::normalize(move) * (kMaxSpeed * step);
+    const float angle = 2.0f * std::acos(std::clamp(glm::dot(nowRot, want), -1.0f, 1.0f));
+    const glm::quat rot = angle > kMaxSpin * step ? glm::slerp(nowRot, want, kMaxSpin * step / angle) : want;
+    m_world->moveKinematic(c.body, pos, rot, step);
+    // the wheel's turn, from how far its axle went along the heading
+    const glm::vec3 axle = pos + rot * axleLocal(s);
+    if (c.lastAxleSet) c.spin += glm::dot(axle - c.lastAxle, c.heading) / s.wheelR;
+    c.lastAxle = axle;
+    c.lastAxleSet = true;
+    c.speed = dt > 1e-4f ? glm::length(pos - c.lastPos) / dt : 0.0f;
+    c.lastPos = pos;
+    // Its motion this step, as moveKinematic gives it (the body's own velocity is last step's): what its load is held to.
+    glm::quat dq = rot * glm::inverse(nowRot);
+    if (dq.w < 0.0f) dq = -dq;
+    const float dAngle = 2.0f * std::acos(std::clamp(dq.w, -1.0f, 1.0f));
+    const glm::vec3 dAxis(dq.x, dq.y, dq.z);
+    const glm::vec3 spinNow = glm::length(dAxis) > 1e-6f ? glm::normalize(dAxis) * (dAngle / step) : glm::vec3(0.0f);
+    holdLoad(c, nowPos, (pos - nowPos) / step, spinNow, rot, pos, dt);
+    std::vector<BodyId> notRoof{ c.body };
+    for (const Rider& r : m_riders) notRoof.push_back(r.body);
+    player->roomIgnore(std::move(notRoof));
+}
+
+// What lies in the tray of a pushed cart rides along with it, held where it lies (as games carry what stands on a
+// moving platform: Unity parents it to the platform, Godot's AnimatableBody3D carries it; a held piece is made
+// kinematic and moved with its holder, Unity's isKinematic while grabbed). Physics alone dropped it: a game's cart turns
+// and climbs as fast as the stick, and the boards slid out over its back in the tests (2026-12-01). A piece that comes
+// to rest in it is taken along (moving with it within kCatch m/s); one picked up (carry) is let go; tipped past
+// kLetSlide, or let go, all of it is loose again with the cart's motion, and slides out over the wheel.
+void CartModule::holdLoad(const Cart& c, const glm::vec3& from, const glm::vec3& vel, const glm::vec3& cartSpin, const glm::quat& rot,
+                          const glm::vec3& pos, float dt) {
+    if (dt <= 0.0f) return;
+    if (c.tip > kLetSlide) {
+        releaseLoad(from, vel, cartSpin);
+        return;
+    }
+    khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr;
+    // The riders: moved with it; one someone took (dynamic again: mass above 0) is no longer one.
+    for (auto r = m_riders.begin(); r != m_riders.end();) {
+        if (!m_world->exists(r->body) || m_world->mass(r->body) > 0.0f) {
+            if (sb && m_world->exists(r->body)) sb->rigid().guardBody(r->body, 0.0f);
+            r = m_riders.erase(r);
+            continue;
+        }
+        m_world->moveKinematic(r->body, pos + rot * r->at, rot * r->turn, dt);
+        ++r;
+    }
+    const Shape& s = c.shape;
+    const glm::vec3 half(s.tray.x * 0.5f - s.wall, (s.side + 0.3f) * 0.5f, s.tray.z * 0.5f - s.wall);
+    const glm::vec3 mid(0.0f, s.tray.y * 0.5f + half.y, 0.0f); // the tray's inside, from the floor up past the sides
+    glm::vec3 lo(1e9f), hi(-1e9f);
+    for (int i = 0; i < 8; ++i) {
+        const glm::vec3 k((i & 1) ? half.x : -half.x, (i & 2) ? half.y : -half.y, (i & 4) ? half.z : -half.z);
+        const glm::vec3 w = from + rot * (mid + k);
+        lo = glm::min(lo, w);
+        hi = glm::max(hi, w);
+    }
+    m_near.clear();
+    m_world->bodiesInBox(lo, hi, m_near, true);
+    const glm::quat inv = glm::inverse(rot);
+    for (const RigidWorld::BodyBox& b : m_near) {
+        if (b.id == c.body || b.motion != RigidWorld::Motion::Dynamic) continue;
+        if (std::any_of(m_riders.begin(), m_riders.end(), [&](const Rider& r) { return r.body == b.id; })) continue;
+        const glm::vec3 l = inv * (b.center - from) - mid;
+        if (std::abs(l.x) > half.x || std::abs(l.y) > half.y || std::abs(l.z) > half.z) continue;
+        const glm::vec3 vCart = vel + glm::cross(cartSpin, b.center - from);
+        if (glm::length(b.velocity - vCart) > kCatch) continue; // still falling in, or bouncing
+        const glm::vec3 bodyAt = m_world->position(b.id);
+        Rider r;
+        r.body = b.id;
+        r.at = inv * (bodyAt - from);
+        r.turn = inv * m_world->rotation(b.id);
+        m_world->setMotion(b.id, RigidWorld::Motion::Kinematic);
+        m_world->moveKinematic(b.id, pos + rot * r.at, rot * r.turn, dt);
+        if (sb) sb->rigid().guardBody(b.id, kGuard); // its knocks while it rides break nothing
+        m_riders.push_back(r);
+    }
+}
+
+// The riders are loose again, moving as the cart did, and can break again (tipped out, let go).
+void CartModule::releaseLoad(const glm::vec3& from, const glm::vec3& vel, const glm::vec3& spin) {
+    khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr;
+    for (const Rider& r : m_riders) {
+        if (!m_world->exists(r.body)) continue;
+        if (m_world->mass(r.body) <= 0.0f) {
+            m_world->setMotion(r.body, RigidWorld::Motion::Dynamic);
+            m_world->setVelocity(r.body, vel + glm::cross(spin, m_world->position(r.body) - from));
+            m_world->setAngularVelocity(r.body, spin);
+        }
+        if (sb) sb->rigid().guardBody(r.body, 0.0f);
+    }
+    m_riders.clear();
+}
+
+// A cart that goes while pushed (removed, cleared): the player's capsule and turning are his own again.
+void CartModule::letGo(Cart& c) {
+    if (!c.pushing) return;
+    c.pushing = false;
+    if (m_world->exists(c.body)) releaseLoad(m_world->position(c.body), m_world->velocity(c.body), m_world->angularVelocity(c.body));
+    else releaseLoad(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f));
+    if (PlayerModule* player = m_app->getModule<PlayerModule>()) {
+        if (player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody);
+        player->limitTurn(0.0f);
+        player->roomIgnore({});
+    }
+}
+
+void CartModule::update(const khy::UpdateContext& ctx) {
+    if (!m_world) return;
+    for (Cart& c : m_carts) {
+        if (!m_world->exists(c.body)) {
+            letGo(c);
+            continue;
+        }
+        // A barrow carries breakable pieces: its knocks on them (taking the handles, a turn, the ramp) break nothing, as
+        // CarryModule guards a carried piece (RigidBreakables::guardBody); a real crash, over kGuard N s, still does.
+        if (!c.guarded)
+            if (khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr) {
+                sb->rigid().guardBody(c.body, kGuard);
+                c.guarded = true;
+            }
+        if (c.pushing) placePushed(c, ctx.dt);
+        else c.lastAxleSet = false;
+    }
+}
+
+void CartModule::registerLua() {
+    if (!m_scripts) return;
+    khy::ScriptVM& vm = m_scripts->vm();
+    vm.registerFunction("cart", "spawn", [this](lua_State* L) {
+        const glm::vec3 at = khy::ScriptVM::toVec3(L, 1);
+        const float yaw = glm::radians(static_cast<float>(luaL_optnumber(L, 2, 0.0)));
+        Shape s;
+        if (lua_istable(L, 3)) {
+            auto num = [L](const char* k, float& v) { v = khy::ScriptVM::fieldNumber(L, 3, k, v); };
+            s.tray = khy::ScriptVM::fieldVec3(L, 3, "tray", s.tray);
+            num("side", s.side); num("wall", s.wall); num("floorY", s.floorY); num("trayAhead", s.trayAhead);
+            num("wheelR", s.wheelR); num("wheelAhead", s.wheelAhead); num("legsX", s.legsX); num("legsAt", s.legsAt);
+            num("gripX", s.gripX); num("gripY", s.gripY); num("gripAt", s.gripAt); num("density", s.density); num("friction", s.friction);
+        }
+        // Its parts in its own space (the floor's middle is the origin), a hair apart.
+        RigidWorld::BodyDesc desc;
+        desc.shape = RigidWorld::Shape::Compound;
+        const glm::vec3 T = s.tray * 0.5f;
+        // The floor and sides are solid kSolid thick at least, grown outward (the inside stays the tray's): a thin side
+        // moved fast as a kinematic body steps through a thin board instead of pushing it.
+        const float fy = std::max(T.y, kSolid * 0.5f);
+        desc.parts.push_back(boxPart(glm::vec3(0.0f, T.y - fy, 0.0f), glm::vec3(T.x, fy, T.z)));
+        const float sideY = T.y + s.side * 0.5f + 0.002f, w = s.wall * 0.5f, cw = std::max(w, kSolid * 0.5f);
+        const float inX = T.x - 2.0f * w, inZ = T.z - 2.0f * w; // the inner faces
+        desc.parts.push_back(boxPart(glm::vec3(inX + cw, sideY, 0.0f), glm::vec3(cw, s.side * 0.5f, T.z)));
+        desc.parts.push_back(boxPart(glm::vec3(-(inX + cw), sideY, 0.0f), glm::vec3(cw, s.side * 0.5f, T.z)));
+        desc.parts.push_back(boxPart(glm::vec3(0.0f, sideY, inZ + cw), glm::vec3(inX - 0.003f, s.side * 0.5f, cw)));
+        desc.parts.push_back(boxPart(glm::vec3(0.0f, sideY, -(inZ + cw)), glm::vec3(inX - 0.003f, s.side * 0.5f, cw)));
+        const float legH = s.floorY - T.y - 0.004f;
+        for (const float x : { -s.legsX, s.legsX })
+            desc.parts.push_back(boxPart(glm::vec3(x, -T.y - 0.002f - legH * 0.5f, s.legsAt - s.trayAhead), glm::vec3(0.02f, legH * 0.5f, 0.02f)));
+        desc.parts.push_back(wheelPart(axleLocal(s), s.wheelR, 0.04f));
+        desc.motion = RigidWorld::Motion::Dynamic;
+        desc.rotation = glm::angleAxis(yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+        desc.position = at + desc.rotation * glm::vec3(0.0f, s.floorY + 0.01f, s.trayAhead);
+        desc.density = s.density;
+        desc.friction = s.friction;
+        desc.hullRadius = 0.005f;
+        const BodyId body = m_world->add(desc);
+        if (body == RigidWorld::kNoBody) return 0;
+        Cart c;
+        c.id = m_nextId++;
+        c.body = body;
+        c.shape = s;
+        c.heading = desc.rotation * glm::vec3(0.0f, 0.0f, 1.0f);
+        m_carts.push_back(c);
+        lua_pushinteger(L, c.id);
+        return 1;
+    });
+    vm.registerFunction("cart", "push", [this](lua_State* L) {
+        Cart* c = find(static_cast<int>(luaL_checkinteger(L, 1)));
+        if (!c || !m_world->exists(c->body)) return 0;
+        const bool on = lua_toboolean(L, 2);
+        PlayerModule* player = m_app->getModule<PlayerModule>();
+        if (on && !c->pushing) {
+            glm::vec3 f = m_world->rotation(c->body) * glm::vec3(0.0f, 0.0f, 1.0f);
+            f.y = 0.0f;
+            c->heading = glm::length(f) > 1e-4f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f);
+            c->tip = 0.0f;
+            c->lastPos = m_world->position(c->body);
+            c->lift = 0.0f;
+            if (player) {
+                const glm::quat r = m_world->rotation(c->body);
+                const glm::vec3 g = (gripLocal(c->shape, -1) + gripLocal(c->shape, 1)) * 0.5f;
+                c->liftFrom = (c->lastPos + r * g).y - player->position().y;
+            }
+            m_world->setMotion(c->body, RigidWorld::Motion::Kinematic);
+            if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), c->body);
+            if (player) player->limitTurn(m_turn * kBodyTurn);
+        } else if (!on && c->pushing) {
+            const glm::vec3 v = m_world->velocity(c->body);
+            m_world->setMotion(c->body, RigidWorld::Motion::Dynamic);
+            m_world->setVelocity(c->body, v);
+            if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody);
+            if (player) {
+                player->limitTurn(0.0f);
+                player->roomIgnore({});
+            }
+            releaseLoad(m_world->position(c->body), v, m_world->angularVelocity(c->body));
+        }
+        c->pushing = on;
+        lua_pushboolean(L, c->pushing);
+        return 1;
+    });
+    vm.registerFunction("cart", "tip", [this](lua_State* L) {
+        if (Cart* c = find(static_cast<int>(luaL_checkinteger(L, 1)))) c->tip = std::clamp(static_cast<float>(luaL_checknumber(L, 2)), 0.0f, 1.0f);
+        return 0;
+    });
+    vm.registerFunction("cart", "tune", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            m_handleUp = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "handleUp", m_handleUp), 0.3f, 1.5f);
+            m_handleAhead = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "handleAhead", m_handleAhead), 0.2f, 1.2f);
+            m_tipUp = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "tipUp", m_tipUp), 0.5f, 2.2f);
+            m_turn = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "turn", m_turn), 10.0f, 720.0f);
+        }
+        return 0;
+    });
+    vm.registerFunction("cart", "state", [this](lua_State* L) {
+        Cart* c = find(static_cast<int>(luaL_checkinteger(L, 1)));
+        if (!c || !m_world->exists(c->body)) return 0;
+        const glm::vec3 pos = m_world->position(c->body);
+        const glm::quat rot = m_world->rotation(c->body);
+        lua_newtable(L);
+        auto vec = [L](const char* k, const glm::vec3& v) { khy::ScriptVM::pushVec3(L, v); lua_setfield(L, -2, k); };
+        vec("pos", pos);
+        vec("forward", rot * glm::vec3(0.0f, 0.0f, 1.0f));
+        vec("up", rot * glm::vec3(0.0f, 1.0f, 0.0f));
+        vec("right", rot * glm::vec3(-1.0f, 0.0f, 0.0f));
+        vec("wheel", pos + rot * axleLocal(c->shape));
+        lua_pushnumber(L, c->spin);
+        lua_setfield(L, -2, "spin");
+        lua_pushboolean(L, c->pushing);
+        lua_setfield(L, -2, "pushing");
+        lua_pushnumber(L, c->speed);
+        lua_setfield(L, -2, "speed");
+        lua_pushinteger(L, static_cast<lua_Integer>(c->body));
+        lua_setfield(L, -2, "body");
+        lua_newtable(L);
+        vec("left", pos + rot * gripLocal(c->shape, -1));
+        vec("right", pos + rot * gripLocal(c->shape, 1));
+        lua_setfield(L, -2, "grips");
+        return 1;
+    });
+    vm.registerFunction("cart", "remove", [this](lua_State* L) {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        for (auto it = m_carts.begin(); it != m_carts.end(); ++it)
+            if (it->id == id) {
+                letGo(*it);
+                if (m_world->exists(it->body)) m_world->remove(it->body);
+                m_carts.erase(it);
+                break;
+            }
+        return 0;
+    });
+    vm.registerFunction("cart", "clear", [this](lua_State*) {
+        for (Cart& c : m_carts) {
+            letGo(c);
+            if (m_world->exists(c.body)) m_world->remove(c.body);
+        }
+        m_carts.clear();
+        return 0;
+    });
+}
+
+} // namespace starter

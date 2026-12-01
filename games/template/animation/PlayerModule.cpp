@@ -439,6 +439,15 @@ void PlayerModule::face(const glm::vec3& dir) {
     m_rig.pitch = -12.0f;
 }
 
+void PlayerModule::limitTurn(float degreesPerSecond) {
+    if (!m_loco) return;
+    khy::Locomotion::Settings& st = m_loco->settings();
+    if (!m_baseTurns) m_baseTurns = glm::vec2(st.turnRate, st.sprintTurnRate);
+    const bool on = degreesPerSecond > 0.0f;
+    st.turnRate = on ? std::min(m_baseTurns->x, degreesPerSecond) : m_baseTurns->x;
+    st.sprintTurnRate = on ? std::min(m_baseTurns->y, degreesPerSecond) : m_baseTurns->y;
+}
+
 void PlayerModule::teleport(const glm::vec3& at) {
     if (m_loco) m_loco->teleport(at);
     if (m_mannequin) m_mannequin->noteTeleport(); // a respawn: the body starts afresh
@@ -1800,9 +1809,11 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // dynamic bodies held by their bonds, so the wall over the hole was no ceiling and the body never ducked under it.
     // A heavy body (a wall piece, kHeavy and up) counts as the level here; a ragdoll's limbs and loose stones never
     // weigh that much.
+    // Nor the cart he pushes and what rides in it (kinematic, ahead of his knees: he crawled up the ramp behind it).
     constexpr float kHeavy = 80.0f;
-    const auto level = [&world](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) {
-        return m != khy::RigidWorld::Motion::Dynamic || world.mass(b) >= kHeavy;
+    const auto level = [this, &world](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) {
+        return (m != khy::RigidWorld::Motion::Dynamic || world.mass(b) >= kHeavy) &&
+               std::find(m_roomIgnore.begin(), m_roomIgnore.end(), b) == m_roomIgnore.end();
     };
     const khy::LowGapProbe probe = khy::probeLowGap(world, feet, ahead, gap, level);
     const float ceiling = probe.room;

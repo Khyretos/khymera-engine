@@ -17,6 +17,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace khy {
 class DynamicMeshRenderer;
@@ -96,6 +97,11 @@ public:
     // KD carrying anything (CarryModule): on a pad the crouch button (B) is a grip then, so it neither crouches nor stands
     // (Kees's carry pad: B = the front grip); the keyboard's C still crouches. A low ceiling still crouches the body.
     void crouchKeyBlocked(bool on) { m_crouchKeyBlocked = on; }
+    // KD pushing a cart (CartModule): the body turns at most this many degrees a second, walking, running or sprinting, so
+    // a barrow is taken round a wide turn instead of swung round him; 0 gives back the turns as made.
+    void limitTurn(float degreesPerSecond);
+    // Bodies that are no low ceiling to duck under (the pushed cart and its load, CartModule); empty: none.
+    void roomIgnore(std::vector<khy::RigidWorld::BodyId> bodies) { m_roomIgnore = std::move(bodies); }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
     void setAim(bool on) { m_rig.aiming = on; }
@@ -307,6 +313,8 @@ private:
     float m_chargeTwist = 0.0f; // and the shoulders this share further round
     float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     float m_stanceTurn = 0.0f; // rad/s: the body's turn to an aimed swing's stance, eased in and out (B23)
+    std::vector<khy::RigidWorld::BodyId> m_roomIgnore; // roomIgnore
+    std::optional<glm::vec2> m_baseTurns;  // turnRate, sprintTurnRate before limitTurn
     std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
     std::string m_gripSource = "none";      // D-51: player.grips()
     // A strike aimed at the crosshair (TASKS 1.39): the body turns to `m_strikeFace` (flat) at 720 degrees a second

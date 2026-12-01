@@ -20,6 +20,7 @@
 #include "khy/modules/ThumbnailModule.h"
 
 #include "CarryModule.h"
+#include "CartModule.h"
 #include "PlayerModule.h"
 
 #include <filesystem>
@@ -71,6 +72,7 @@ int main() {
             s.lookDownForward = 0.12f;
         };
         app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
+        app.addModule<starter::CartModule>();  // cart.* in Lua: the wheelbarrow you push
         app.addModule<khy::StatsModule>();
         app.run();
     } catch (const std::exception& e) {
