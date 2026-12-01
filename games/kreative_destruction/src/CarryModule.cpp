@@ -1,5 +1,6 @@
 #include "CarryModule.h"
 #include "PlayerModule.h"
+#include "PlayerBody.h"
 
 #include "khy/Application.h"
 #include "khy/Log.h"
@@ -246,6 +247,9 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_hands = 2;
         m_grip = 0;
         m_side = 0;
+        m_autoGrip = 0;
+        m_gripChosen = false;
+        if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody); // dropped: it bumps the capsule again
         m_chestSet = false;
         m_pin = 0.0f;
         m_placedSet = false;
@@ -313,12 +317,6 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     const glm::vec3 thinWay = m_hands == 1 || underArm ? right : up;
     want[thinnest] = glm::dot(nowThin, thinWay) >= 0.0f ? thinWay : -thinWay;
     want[middle] = glm::cross(want[(middle + 1) % 3], want[(middle + 2) % 3]);
-    glm::quat err = glm::quat_cast(want) * glm::inverse(m_world->rotation(m_held));
-    if (err.w < 0.0f) err = -err;
-    const float angle = 2.0f * std::acos(std::clamp(err.w, -1.0f, 1.0f));
-    const glm::vec3 axis(err.x, err.y, err.z);
-    glm::vec3 spin(0.0f);
-    if (glm::length(axis) > 1e-5f) spin = glm::normalize(axis) * std::min(angle / std::max(turnTime, ctx.dt), 12.0f);
     // Where its middle goes: its reach along the facing is its middle side's half once turned.
     // Held from under (the rule PlayerBody::poseCarry uses: two hands, across it wider than 0.60 m, or flat and wider
     // than 0.28 m): higher, so the forearms come up to the palms from below it.
@@ -343,6 +341,46 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     }
     if (m_hands == 1) // hanging from the right hand on its top edge, beside the right leg
         midAt = player->position() + right * (oneSide + h[thinnest]) + glm::vec3(0.0f, oneHandY - h[middle] + lift, 0.0f) + f * oneAhead;
+    // The body's own places for the grips (ENGINE's PlayerBody, Kees 2026-12-01): on auto the body tries each grip as it
+    // stands and keeps the one that clips least (chooseCarryGrip, once a pick-up); then Top, Under (right arm) and Back,
+    // and Front for a flat piece too wide for its sides (cradled on level forearms), come from carryPlace: the piece's
+    // middle and the ways its longest, middle and thinnest sides lie. LB / RB move a Top or Back piece along its length;
+    // under the left arm stays this module's own place until the body has a left Under. CarryGrip = m_grip - 1.
+    if (PlayerBody* body = player->body(); body && m_hands == 2) {
+        const glm::vec3 sorted(h[longest], h[middle], h[thinnest]);
+        if (m_grip == 0 && !m_gripChosen) {
+            glm::mat4 frontBox(want);
+            frontBox[3] = glm::vec4(midAt, 1.0f);
+            float scores[PlayerBody::kCarryGrips] = {};
+            const PlayerBody::CarryGrip g = body->chooseCarryGrip(sorted, frontBox, h, player->position(), f, scores);
+            m_autoGrip = static_cast<int>(g) + 1;
+            m_gripChosen = true;
+            khy::log::get("Carry")->info("carry grip: front {:.0f} mm, top {:.0f} mm, under {:.0f} mm, back {:.0f} mm in the body or past reach: {}",
+                                         scores[0], scores[1], scores[2], scores[3], PlayerBody::carryGripName(g));
+        }
+        const int eg = m_grip != 0 ? m_grip : m_autoGrip;
+        const bool leftUnder = eg == 3 && m_side < 0;
+        if (eg >= 1 && eg <= 4 && !leftUnder) {
+            const auto grip = static_cast<PlayerBody::CarryGrip>(eg - 1);
+            body->carryGrip(grip);
+            if (const PlayerBody::CarryPlace place = body->carryPlace(grip, sorted, player->position(), f); place.set) {
+                const int which[3] = { longest, middle, thinnest };
+                for (int n = 0; n < 3; ++n) {
+                    const glm::vec3 way = place.way[n];
+                    want[which[n]] = glm::dot(glm::vec3(bodyNow[which[n]]), way) >= 0.0f ? way : -way; // the nearer way round
+                }
+                if (glm::dot(glm::cross(want[0], want[1]), want[2]) < 0.0f) want[thinnest] = -want[thinnest]; // not a mirror
+                midAt = place.middle + glm::vec3(0.0f, lift, 0.0f);
+                if (m_side != 0 && (eg == 2 || eg == 4)) midAt += place.way[0] * (side * gripSide);
+            }
+        }
+    }
+    glm::quat err = glm::quat_cast(want) * glm::inverse(m_world->rotation(m_held));
+    if (err.w < 0.0f) err = -err;
+    const float angle = 2.0f * std::acos(std::clamp(err.w, -1.0f, 1.0f));
+    const glm::vec3 axis(err.x, err.y, err.z);
+    glm::vec3 spin(0.0f);
+    if (glm::length(axis) > 1e-5f) spin = glm::normalize(axis) * std::min(angle / std::max(turnTime, ctx.dt), 12.0f);
     // The piece goes up and down and to and fro with the chest (Kees 2026-11-30 11:47, "the arms are still flailing"):
     // held still against the feet, the run's 18 cm bob of the shoulders folded and straightened the arms every step.
     // The chest's way off its own mean (eased over chestMeanTime) moves the piece with it.
@@ -513,6 +551,9 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_placedMid = mid;
         pinned = true;
     }
+    // What it carries passes through its capsule (under the arm or on the back it sits inside it; the capsule pushed it
+    // off the hands as it went there), as engines let a held object pass through its holder (RigidWorld::setCharacterIgnore).
+    if (player->character() != 0) m_world->setCharacterIgnore(player->character(), m_held);
     // Where the hands go next frame: the piece's box where it should be (square to the body, at midAt).
     glm::mat4 boxWant(want);
     boxWant[3] = glm::vec4(midAt, 1.0f);
@@ -662,7 +703,8 @@ void CarryModule::registerLua() {
             int g = -1;
             for (int i = 0; i < 5; ++i)
                 if (want == kNames[i]) g = i;
-            if (g < 0) return luaL_error(L, "carry.grip: %s is not a grip (auto, front, top, under, back)", want.c_str());
+            if (want == "next") g = (m_grip != 0 ? m_grip : std::max(1, m_autoGrip)) % 4 + 1; // front, top, under, back, front...
+            if (g < 0) return luaL_error(L, "carry.grip: %s is not a grip (auto, front, top, under, back, next)", want.c_str());
             const int sd = lua_isnoneornil(L, 2) ? m_side : std::clamp(static_cast<int>(luaL_checkinteger(L, 2)), -1, 1);
             if (g != m_grip || sd != m_side) {
                 m_grip = g;
@@ -670,9 +712,11 @@ void CarryModule::registerLua() {
                 if (PlayerModule* player = m_app->getModule<PlayerModule>()) player->carryRegrip();
             }
         }
-        lua_pushstring(L, kNames[m_grip]);
+        // on auto: the grip the body chose, and true
+        lua_pushstring(L, kNames[m_grip != 0 ? m_grip : m_autoGrip]);
         lua_pushinteger(L, m_side);
-        return 2;
+        lua_pushboolean(L, m_grip == 0);
+        return 3;
     });
     // carry.hands([n]) -> n: carried in one hand (1: at the side, by its top edge) or both arms (2, in front). carry.lua
     // chooses from the piece's size and weight and the player's strength (B.carry.grab) as it is picked up.

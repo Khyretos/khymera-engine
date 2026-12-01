@@ -173,7 +173,10 @@ local function materialFeel(raw, mat, hit, force, broken)
   if (m.ping or 0) > 0 and force * holds > 0.3 then
     fx.play("sparks", hit.pos, { normal = hit.normal, scale = m.ping * force * holds })
   end
-  shared.tools.lastFeel = { material = raw, hard = hard, holds = holds, force = force }
+  -- the mini bounce off a hard face (player.rebound: the swing goes back that share of its wind-up), less what broke
+  local back = (m.rebound or 0) * holds
+  if back > 0 and player.rebound then player.rebound(back) end
+  shared.tools.lastFeel = { material = raw, hard = hard, holds = holds, force = force, rebound = back }
   return hard
 end
 

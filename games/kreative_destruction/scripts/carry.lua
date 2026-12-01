@@ -63,18 +63,9 @@ local function letGo()
   hook.Run("CarryDropped")
 end
 
--- The grip a piece starts in, from its sides (Kees 2026-12-01: "you can determine best position through the
--- dimensions, and if a player doesn't like the grip they change it"; B.carry.gripPick): long and light enough, under the
--- right arm along the body; wide or flat, palms under it; else the hands on its sides in front.
-shared.carryGripFor = function(p)
-  local P = (B.carry or {}).gripPick or {}
-  local d = p.sides or p.size
-  local s = { d.x, d.y, d.z }
-  table.sort(s)
-  if s[3] >= (P.armLong or 1.4) and p.mass <= (P.armKg or 25) and s[2] <= (P.armWide or 0.35) then return "under", 1 end
-  if s[3] >= (P.wide or 0.6) or (s[2] >= (P.flatWide or 0.3) and s[1] < 0.6 * s[2]) then return "under", 0 end
-  return "front", 0
-end
+-- The grip a piece starts in: auto, the body tries each and keeps the one that clips least (ENGINE's PlayerBody
+-- chooseCarryGrip, Kees 2026-12-01: "you can determine best position through the dimensions, and if a player doesn't
+-- like the grip they change it"); carry.grip() then names the one it chose.
 
 local pending = nil -- walking up to a piece to take it
 local function take(p)
@@ -82,7 +73,7 @@ local function take(p)
   if player.stand then player.stand(nil) end
   if carry.pickUp(p.body) then
     if carry.hands then carry.hands(handsFor(p)) end
-    if carry.grip then carry.grip(shared.carryGripFor(p)) end
+    if carry.grip then carry.grip("auto", 0) end
     held = true
     hook.Run("CarryPicked", p)
   else
