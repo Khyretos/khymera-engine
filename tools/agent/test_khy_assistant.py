@@ -455,6 +455,39 @@ class DeleteTest(unittest.TestCase):
             self.assertEqual(f.read_text(), "x = 1")
 
 
+
+class ThinkingAndSilentEnds(unittest.TestCase):
+    """G224 (Kees's PC: the panel went green and never answered): a thinking model's reasoning shows as progress, and a
+    bug in the helper says so in the panel instead of ending without a word."""
+
+    def test_reasoning_is_progress(self):
+        def chunk(delta, finish=None):
+            return ("data: " + json.dumps({"choices": [{"delta": delta, "finish_reason": finish}]})).encode()
+        got = []
+        reply = khy_assistant.read_openai_stream(
+            [chunk({"reasoning": "Let me think"}), chunk({"content": "<think>mo"}), chunk({"content": "re</think>"}), chunk({"content": "Hi"}, "stop"),
+             b"data: [DONE]"],
+            lambda kind, text: got.append((kind, text)))
+        self.assertIn(("progress", "Let me think"), got)
+        self.assertIn(("progress", "mo"), got)
+        self.assertEqual([t for k, t in got if k == "delta"], ["Hi"])
+        self.assertTrue(reply["choices"][0]["message"]["content"].endswith("Hi"))
+
+    def test_a_bug_is_said(self):
+        out = io.StringIO()
+        real = khy_assistant.load_config
+        khy_assistant.load_config = lambda path: (_ for _ in ()).throw(KeyError("models"))
+        try:
+            with redirect_stdout(out):
+                code = khy_assistant.main(["--say", "hello"])
+        finally:
+            khy_assistant.load_config = real
+        self.assertEqual(code, 1)
+        events = [json.loads(l) for l in out.getvalue().splitlines() if l.startswith("{")]
+        errors = [e for e in events if e.get("type") == "error"]
+        self.assertTrue(errors and "KeyError" in errors[0]["text"], out.getvalue())
+        self.assertEqual(events[-1]["type"], "done")
+
 if __name__ == "__main__":
     unittest.main()
 

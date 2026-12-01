@@ -45,6 +45,7 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.request
 import uuid
@@ -1298,8 +1299,9 @@ def read_stream(lines, on_delta):
 
 def read_openai_stream(lines, on_delta):
     """A streamed chat completion put back together as a whole answer; the text is passed on as it arrives, anything a
-    thinking model writes before </think> kept back."""
-    message, calls, text, shown = {"role": "assistant"}, {}, "", 0
+    thinking model writes before </think> (or in its own reasoning field, as Ollama and vLLM send it) passed on as
+    progress, so the panel shows it working (G224: a local thinking model looked as if it never answered)."""
+    message, calls, text, shown, thought = {"role": "assistant"}, {}, "", 0, 0
     finished = False
     for raw in lines:
         line = raw.decode("utf-8", errors="replace").strip()
@@ -1311,9 +1313,17 @@ def read_openai_stream(lines, on_delta):
             break
         choice = (json.loads(data).get("choices") or [{}])[0]
         d = choice.get("delta") or {}
+        reasoning = d.get("reasoning") or d.get("reasoning_content") or ""
+        if reasoning:
+            on_delta("progress", reasoning)
         if d.get("content"):
             text += d["content"]
             thinking = text.lstrip().startswith("<think>") and "</think>" not in text
+            if thinking:
+                inner = text.lstrip()[len("<think>"):]
+                if len(inner) > thought:
+                    on_delta("progress", inner[thought:])
+                    thought = len(inner)
             visible = "" if thinking else text.split("</think>")[-1]
             if len(visible) > shown:
                 on_delta("delta", visible[shown:])
@@ -1826,6 +1836,12 @@ def main(argv=None):
              off=[x.strip() for x in a.off.split(",") if x.strip()], attach=a.attach)
     except Fail as e:
         emit("error", text=str(e))
+        emit("done")
+        return 1
+    except Exception as e:  # noqa: BLE001  (a bug in the helper: said in the panel, not only on a console nobody sees, G224)
+        emit("error", text=f"The assistant's helper failed ({type(e).__name__}: {e}). The editor's log has the details.")
+        traceback.print_exc(file=sys.stdout)
+        sys.stdout.flush()
         emit("done")
         return 1
     emit("done")
