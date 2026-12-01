@@ -629,11 +629,11 @@
    "id": "example:cookbook/recipes/interaction_try",
    "file": "docs/cookbook/recipes/interaction_try.lua",
    "title": "Try what the thing in front of you can do, in any game",
-   "summary": "Made for the Animation Studio's \"Interaction scene\" (a scene with the thing and the start in front of it), it works next to any thing with interactions: 1-3 play its own animations, M runs or stops its parts' motions, B tries one blow of each impact point on 30 cm of stone, P lists its key poses.",
+   "summary": "Made for the Animation Studio's \"Interaction scene\" (a scene with the thing and the start in front of it), it works next to any thing with interactions: J plays its next own animation, V runs or stops its parts' motions, C tries one blow of each impact point on 30 cm of stone, U lists its key poses. Keys no shipped game or the showcase uses (rebind them in Controls).",
    "chapter": "Gameplay",
    "page": "docs/cookbook/gameplay.md",
    "picture": "",
-   "lines": 48,
+   "lines": 51,
    "functions": [
     "Vec",
     "hook.Add",

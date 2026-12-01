@@ -18124,7 +18124,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 41
+       "line": 44
       }
      ]
     },
@@ -18232,7 +18232,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 40
+       "line": 43
       }
      ]
     },
@@ -18348,7 +18348,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 35
+       "line": 38
       }
      ]
     },
@@ -18392,7 +18392,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 19
+       "line": 18
       },
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
@@ -18432,7 +18432,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 34
+       "line": 37
       }
      ]
     },
@@ -18481,7 +18481,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 28
+       "line": 31
       }
      ]
     },
@@ -18670,7 +18670,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/interaction_try.lua",
-       "line": 46
+       "line": 49
       }
      ]
     },
