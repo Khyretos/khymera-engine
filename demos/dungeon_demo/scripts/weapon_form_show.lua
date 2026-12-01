@@ -1,0 +1,183 @@
+-- weapon_form_show.lua: the longsword style next to the clips it replaces (the weapon arts study,
+-- Kees 2026-12-01; docs/WEAPON_FORMS.md).
+--
+-- KHY_OPTION_FORM=1 stands two mannequins side by side in the hall and gives both the same orders, the
+-- same every run: take the weapon up, a poke, an overhead, a cut from the right, one from the left, the
+-- same four aimed off to a side and up or down, and three chained. The blue one is the old way (the
+-- greatsword: UAL's sword clips, one for every side); the orange one the new (the longsword's style
+-- file: both hands on the weapon, the chest and hips turning, the feet in a stance that steps with the
+-- cut, aimed). Every frame of the new one is checked (combat.formInfo) and the log says the worst of
+-- each at the end: how far the second hand was off the grip, the first hand off its key, the hips
+-- outside the feet, and any frame the feet crossed or stood in one line.
+--   FORM_STYLE=<weapon>   the new one's weapon (default longsword)
+--   FORM_OLD=<weapon>     the old one's (default greatsword)
+--   FORM_HAND=left        the new one left-handed: the whole style mirrored
+--   FORM_CAM=side|front   the camera straight from the side or the front (default: three-quarter front)
+local opt = khy.option or function() return nil end
+if not opt("form") or opt("form") == "0" then return end
+
+local man = models.load("assets/animations/UAL1_Standard.fbx")
+if not man then
+  khy.log("weapon_form_show: assets/animations/UAL1_Standard.fbx not found")
+  return
+end
+local ual2 = models.load("assets/animations/UAL2.fbx")
+if ual2 then models.retarget(man, ual2) end
+local FRONT = models.front(man) or 0
+local clipSet = {}
+for _, n in ipairs(models.clips(man) or {}) do clipSet[n] = true end
+local function clipFor(list)
+  for _, c in ipairs(list or {}) do
+    for n in pairs(clipSet) do
+      if n == c or n:sub(-(#c + 1)) == "|" .. c then return n end
+    end
+  end
+  return nil
+end
+local weaponInfo = {}
+for _, w in ipairs(combat.weapons()) do weaponInfo[w.name] = w end
+local function firstModel(list)
+  for name in string.gmatch(list or "", "[^|]+") do
+    local id = models.load(name)
+    if id then return id, name end
+  end
+  return models.load("torch"), "torch"
+end
+local function say(text) khy.log("weapon_form_show: " .. text) end
+
+local styleName, oldName = opt("form_style") or "longsword", opt("form_old") or "greatsword"
+local hand = opt("form_hand") == "left" and "left" or "right"
+local cam = opt("form_cam") or "quarter"
+
+-- {seconds from the start, what, side, degrees to the right, degrees up}
+local ORDERS = {
+  { 1.0, "draw" },
+  { 3.0, "light", "thrust", 0, 0 },
+  { 5.0, "light", "top", 0, 0 },
+  { 7.0, "light", "right", 0, 0 },
+  { 9.0, "light", "left", 0, 0 },
+  { 11.5, "light", "thrust", -30, 25 },   -- the same four, aimed: up to the left,
+  { 13.5, "light", "top", 35, 0 },        -- off to the right,
+  { 15.5, "light", "right", 0, -25 },     -- low,
+  { 17.5, "light", "left", -30, 20 },     -- high to the left
+  { 20.0, "light", "right", 0, 0 }, { 20.45, "light", "left", 0, 0 }, { 20.9, "light", "top", 0, 0 }, -- chained
+  { 23.5, "sheathe" },
+  { 25.5, "end" },
+}
+
+local fighters, started, t0, at, done = {}, false, nil, 1, false
+local worst = { gripGap = 0, handMiss = 0, balance = 0, crossed = 0, inLine = 0, frames = 0 }
+local lamp
+
+local function add(name, pos, facing, tint, isNew)
+  local f = { name = name, pos = pos, facing = facing, isNew = isNew }
+  f.id = combat.add({ team = 0, weapon = name, build = "medium", hand = isNew and hand or "right", pos = pos, facing = facing })
+  f.yaw = math.deg(math.atan(facing.x, facing.z)) + FRONT
+  f.body = models.spawn(man, { pos = pos, yaw = f.yaw, tint = tint })
+  anim.layer(f.body, 1, { mask = { "spine_01" } })
+  anim.play(f.body, "Idle_Loop", 0.2)
+  local w = weaponInfo[name]
+  local wid, wn = nil, nil
+  if w then wid, wn = firstModel(w.model) end
+  if wid then
+    f.item = models.spawn(wid, { pos = pos })
+    local how = combat.wield(f.id, f.body, f.item, { bone = (isNew and hand == "left") and "hand_l" or "hand_r", grip = 0.12, length = w.length })
+    say(string.format("%s: %s held by its %s", name, tostring(wn), tostring(how)))
+  else
+    say(name .. ": no weapon file or model")
+  end
+  fighters[#fighters + 1] = f
+  return f
+end
+
+local function begin()
+  started = true
+  local pos, facing = player.position(), player.facing()
+  facing = Vec(facing.x, 0, facing.z):normalized()
+  local side = Vec(-facing.z, 0, facing.x)
+  local base = pos + facing * 2.5
+  add(oldName, base - side * 1.1, facing, Vec(0.35, 0.45, 0.85), false)
+  local new = add(styleName, base + side * 1.1, facing, Vec(0.95, 0.55, 0.2), true)
+  local info = combat.formInfo(new.id)
+  if info then
+    say(string.format("the new one's style: %s (%s)", info.title, info.name))
+    combat.formDraw(new.id, false, 0) -- it starts with the weapon not taken up
+  else
+    say("the new one's weapon has no style file: nothing to compare")
+  end
+  lamp = light.point { pos = base + Vec(0, 2.8, 0), color = Vec(1.0, 0.78, 0.55), intensity = 12, range = 9, shadows = false, inverseSquare = true }
+  t0 = khy.time()
+end
+
+local function order(o)
+  local what = o[2]
+  for _, f in ipairs(fighters) do
+    if what == "draw" then
+      if f.isNew then combat.formDraw(f.id, true, 0.6) end
+      local c = clipFor({ "Sword_Idle" })
+      if not f.isNew and c then anim.play(f.body, c, { layer = 1, fade = 0.4, loop = true }) end
+    elseif what == "sheathe" then
+      if f.isNew then combat.formDraw(f.id, false, 0.6) end
+      if not f.isNew then anim.play(f.body, "Idle_Loop", { layer = 1, fade = 0.4, loop = true }) end
+    elseif what == "light" or what == "heavy" then
+      if f.isNew then combat.formAim(f.id, o[4] or 0, o[5] or 0) end
+      combat.press(f.id, what, o[3])
+    end
+  end
+  if what == "end" then
+    done = true
+    local ok = worst.gripGap < 0.02 and worst.handMiss < 0.02 and worst.balance < 0.05 and worst.crossed == 0 and worst.inLine == 0
+    say(string.format("%s over %d frames: second hand off the grip at most %.1f cm (limit 2), first hand off its key %.1f cm (2), hips outside the feet %.1f cm (5), frames the feet crossed %d (0), in one line %d (0)",
+      ok and "PASS" or "FAIL", worst.frames, worst.gripGap * 100, worst.handMiss * 100, worst.balance * 100, worst.crossed, worst.inLine))
+  else
+    say(string.format("%.1f s: %s %s%s", o[1], what, o[3] or "", (o[4] and (o[4] ~= 0 or o[5] ~= 0)) and string.format(" aimed %d right %d up", o[4], o[5]) or ""))
+  end
+end
+
+hook.Add("Think", "weapon_form_show", function(dt)
+  if not started then
+    if player and player.position then begin() end
+    return
+  end
+  local now = khy.time() - t0
+  while not done and ORDERS[at] and now >= ORDERS[at][1] do
+    order(ORDERS[at])
+    at = at + 1
+  end
+  for _, f in ipairs(fighters) do combat.place(f.id, f.pos, f.facing) end
+  combat.step(math.min(dt, 0.1))
+  local mid = Vec(0, 0, 0)
+  for _, f in ipairs(fighters) do
+    -- The old one: the clip of each swing as it starts (what a weapon without a style plays).
+    local s = combat.started(f.id)
+    if s and not f.isNew then
+      local c = clipFor(s.clips)
+      if c then anim.play(f.body, c, { layer = 1, fade = 0.06, mode = "fromStart", loop = false, speed = s.rate or 1 }) end
+    end
+    if f.isNew then
+      -- The style's passing step carries the body forward; the planted foot stays where it stands.
+      local adv = combat.formAdvance(f.id)
+      if adv ~= 0 then f.pos = f.pos + f.facing * adv end
+      local i = combat.formInfo(f.id)
+      if i and i.drawn > 0.99 and not done then
+        worst.frames = worst.frames + 1
+        worst.gripGap = math.max(worst.gripGap, i.gripGap)
+        worst.handMiss = math.max(worst.handMiss, i.handMiss)
+        worst.balance = math.max(worst.balance, i.balance)
+        if i.feetCrossed then worst.crossed = worst.crossed + 1 end
+        if i.feetInLine then worst.inLine = worst.inLine + 1 end
+      end
+    end
+    models.move(f.body, f.pos, f.yaw)
+    mid = mid + f.pos
+  end
+  mid = mid * (1 / #fighters)
+  local facing = fighters[1].facing
+  local side = Vec(-facing.z, 0, facing.x)
+  local from
+  if cam == "side" then from = mid + side * 5.2 + Vec(0, 1.3, 0)
+  elseif cam == "front" then from = mid + facing * 5.2 + Vec(0, 1.3, 0)
+  else from = mid + facing * 4.4 + side * 2.6 + Vec(0, 1.5, 0) end
+  camera.hold(from, mid + Vec(0, 1.05, 0), { fov = 45, blend = 0 })
+  if lamp then light.move(lamp, mid + Vec(0, 2.8, 0)) end
+end)

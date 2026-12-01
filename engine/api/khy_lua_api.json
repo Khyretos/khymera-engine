@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1121,
-  "documented": 1121,
+  "functions": 1125,
+  "documented": 1125,
   "draft": 0,
   "missing": 0
  },
@@ -2081,6 +2081,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 285
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 77
       }
      ]
     },
@@ -2437,6 +2441,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 222
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 78
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -10237,7 +10245,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:658"
+      "engine/src/ScriptCombat.cpp:680"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -10249,6 +10257,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 243
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 74
       }
      ]
     },
@@ -10280,7 +10292,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1024"
+      "engine/src/ScriptCombat.cpp:1067"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -10317,7 +10329,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:746"
+      "engine/src/ScriptCombat.cpp:768"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -10360,7 +10372,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:783"
+      "engine/src/ScriptCombat.cpp:805"
      ],
      "stability": "stable",
      "errors": [
@@ -10397,7 +10409,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1053"
+      "engine/src/ScriptCombat.cpp:1096"
      ],
      "stability": "stable",
      "errors": [
@@ -10427,7 +10439,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:759"
+      "engine/src/ScriptCombat.cpp:781"
      ],
      "stability": "stable",
      "errors": [
@@ -10463,7 +10475,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:739"
+      "engine/src/ScriptCombat.cpp:761"
      ],
      "stability": "stable",
      "errors": [
@@ -10504,11 +10516,171 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1013"
+      "engine/src/ScriptCombat.cpp:1056"
      ],
      "stability": "stable",
      "errors": [
       "not a fighter"
+     ]
+    },
+    {
+     "id": "lua:combat.formAdvance",
+     "name": "formAdvance",
+     "qualified": "combat.formAdvance",
+     "signature": "combat.formAdvance(id) -> metres",
+     "tip": "Metres a style's steps carried the fighter forward since the last call.",
+     "doc": "A style's passing step goes one stance forward with the cut. Move the body that far along its facing each\nframe, so the planted foot stays where it stands. 0 for a weapon without a style.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter"
+      }
+     ],
+     "returns": [
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "How far to move the body forward"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptCombat.cpp:1329"
+     ],
+     "stability": "stable",
+     "example": "heroPos = heroPos + heroFacing * combat.formAdvance(hero)\n",
+     "errors": [
+      "not a fighter"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 159
+      }
+     ]
+    },
+    {
+     "id": "lua:combat.formAim",
+     "name": "formAim",
+     "qualified": "combat.formAim",
+     "signature": "combat.formAim(id, yaw?, pitch?)",
+     "tip": "Where a fighter's next attacks go - degrees to its right and up of straight ahead.",
+     "doc": "For a weapon with a style file (\"form\" in its combo file, docs/WEAPON_FORMS.md): every attack that starts after\nthis call is turned to the aim, the strike all the way and the wind-up and the end part of it. The style caps\nboth angles (the body turns for more). Nothing happens for a weapon without a style.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter"
+      },
+      {
+       "name": "yaw",
+       "type": "number",
+       "optional": true,
+       "doc": "Degrees to the fighter's right (negative: left), default 0"
+      },
+      {
+       "name": "pitch",
+       "type": "number",
+       "optional": true,
+       "doc": "Degrees up (negative: down), default 0"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptCombat.cpp:1318"
+     ],
+     "stability": "stable",
+     "example": "combat.formAim(hero, 20, -10)\ncombat.press(hero, \"light\", \"top\")\n",
+     "errors": [
+      "not a fighter",
+      "yaw or pitch not a number"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 123
+      }
+     ]
+    },
+    {
+     "id": "lua:combat.formDraw",
+     "name": "formDraw",
+     "qualified": "combat.formDraw",
+     "signature": "combat.formDraw(id, drawn?, seconds?)",
+     "tip": "Takes the weapon up into its style's guard, or puts it away.",
+     "doc": "Put away, the clip's body shows again. Nothing happens for a weapon without a style.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter"
+      },
+      {
+       "name": "drawn",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true (default) takes it up, false puts it away"
+      },
+      {
+       "name": "seconds",
+       "type": "number",
+       "optional": true,
+       "doc": "How long it takes, default 0.4"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptCombat.cpp:1338"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a fighter",
+      "seconds out of range"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 104
+      }
+     ]
+    },
+    {
+     "id": "lua:combat.formInfo",
+     "name": "formInfo",
+     "qualified": "combat.formInfo",
+     "signature": "combat.formInfo(id) -> info",
+     "tip": "What a fighter's style came to last frame, for tests and films.",
+     "doc": "gripGap is how far (m) the second hand is off its place on the weapon, handMiss how far the first hand is off\nits key, balance how far the hips are outside the line between the feet. tip and edge are the blade as held\n(the body's model space); keyTip and keyEdge what the style asked (x right, y up, z ahead).\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter"
+      }
+     ],
+     "returns": [
+      {
+       "name": "info",
+       "type": "table|nil",
+       "doc": "{name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptCombat.cpp:1353"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a fighter"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 101
+      }
      ]
     },
     {
@@ -10528,7 +10700,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:773"
+      "engine/src/ScriptCombat.cpp:795"
      ],
      "stability": "stable",
      "errors": [
@@ -10564,7 +10736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:941"
+      "engine/src/ScriptCombat.cpp:984"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -10601,7 +10773,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1214"
+      "engine/src/ScriptCombat.cpp:1257"
      ],
      "stability": "stable",
      "errors": [
@@ -10649,7 +10821,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1002"
+      "engine/src/ScriptCombat.cpp:1045"
      ],
      "stability": "stable",
      "errors": [
@@ -10742,7 +10914,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:977"
+      "engine/src/ScriptCombat.cpp:1020"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -10777,7 +10949,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:718"
+      "engine/src/ScriptCombat.cpp:740"
      ],
      "stability": "stable",
      "errors": [
@@ -10788,6 +10960,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 415
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 147
       }
      ]
     },
@@ -10819,7 +10995,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:727"
+      "engine/src/ScriptCombat.cpp:749"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -10831,6 +11007,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 440
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 124
       }
      ]
     },
@@ -10851,7 +11031,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:706"
+      "engine/src/ScriptCombat.cpp:728"
      ],
      "stability": "stable",
      "errors": [
@@ -10881,7 +11061,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:766"
+      "engine/src/ScriptCombat.cpp:788"
      ],
      "stability": "stable",
      "errors": [
@@ -10917,7 +11097,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1274"
+      "engine/src/ScriptCombat.cpp:1391"
      ],
      "stability": "stable",
      "errors": [
@@ -10953,7 +11133,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1263"
+      "engine/src/ScriptCombat.cpp:1306"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -10964,6 +11144,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 571
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 152
       }
      ]
     },
@@ -10990,7 +11174,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1282"
+      "engine/src/ScriptCombat.cpp:1399"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -11001,6 +11185,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 912
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 148
       }
      ]
     },
@@ -11032,7 +11220,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1195"
+      "engine/src/ScriptCombat.cpp:1238"
      ],
      "stability": "stable",
      "errors": [
@@ -11068,7 +11256,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:993"
+      "engine/src/ScriptCombat.cpp:1036"
      ],
      "stability": "stable",
      "errors": [
@@ -11109,7 +11297,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1113"
+      "engine/src/ScriptCombat.cpp:1156"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -11153,7 +11341,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1101"
+      "engine/src/ScriptCombat.cpp:1144"
      ],
      "stability": "stable"
     },
@@ -11174,7 +11362,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:601"
+      "engine/src/ScriptCombat.cpp:623"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -11182,6 +11370,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 88
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 38
       }
      ]
     },
@@ -11226,7 +11418,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:818"
+      "engine/src/ScriptCombat.cpp:840"
      ],
      "stability": "stable",
      "errors": [
@@ -11238,6 +11430,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 264
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 84
       }
      ]
     }
@@ -19132,8 +19328,8 @@
        "line": 338
       },
       {
-       "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 454
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 182
       }
      ]
     },
@@ -21320,16 +21516,16 @@
        "line": 109
       },
       {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 26
+      },
+      {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
        "line": 22
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
        "line": 58
-      },
-      {
-       "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 36
       }
      ]
     },
@@ -22298,6 +22494,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 118
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 25
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -29422,12 +29622,12 @@
        "line": 242
       },
       {
-       "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 828
+       "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
+       "line": 95
       },
       {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 30
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 828
       }
      ]
     },

@@ -1,0 +1,46 @@
+// Longsword, the high guard (Vom Tag), after Joachim Meyer's 1570 longsword as taught in the study's
+// Hammaborg videos: every cut goes from one guard through the long point into another, the sword moves
+// first and the passing step lands with the strike. The numbers are measured from those videos
+// (docs/WEAPON_FORMS.md); hands are in arm lengths from the right shoulder (x right, y up, z ahead).
+{
+  "name": "longsword_high_guard",
+  "title": "Longsword, high guard (Meyer)",
+  "source": "Principles: Joachim Meyer 1570, Liechtenauer's four guards. Keys measured from the Hammaborg Meyer classes.",
+  "hands": 2,
+  "offHand": -0.2,
+  "aim": { "yaw": 45, "pitch": 35 },
+  "hipLead": 0.04,
+  "stance": { "width": 0.42, "depth": 0.48, "crouch": 0.09, "leadToe": 8, "rearToe": 60, "hipTurn": 20, "lift": 0.07, "lead": "left" },
+  // Vom Tag: the hilt by the right shoulder, the blade up and a little back, the long edge ahead.
+  "guard": { "hand": [-0.05, -0.10, 0.32], "tip": [0.10, 0.92, -0.30], "edge": [0, 0.3, 0.95], "twist": 20, "lean": 2 },
+  "attacks": {
+    // The poke: down into the plough by the hip, then the point straight out on a lunge.
+    "thrust": {
+      "step": "lunge", "stepLength": 0.6, "aim": [0.5, 1, 0.6],
+      "chamber": { "hand": [0.0, -0.55, 0.15], "tip": [-0.12, 0.28, 0.95], "edge": [0, -0.95, 0.28], "twist": 15, "lean": 4 },
+      "strike":  { "hand": [-0.28, -0.12, 0.86], "tip": [0, 0.05, 1], "edge": [0, -1, 0.05], "twist": -15, "lean": 10 },
+      "end":     { "hand": [-0.15, -0.45, 0.45], "tip": [-0.08, 0.25, 0.96], "edge": [0, -0.96, 0.25], "twist": 0, "lean": 5 }
+    },
+    // The overhead (Oberhau / Scheitelhau): from over the head through the long point down into the fool's guard.
+    "top": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [-0.25, 0.55, 0.05], "tip": [0, 0.75, -0.65], "edge": [0, 0.65, 0.75], "twist": 10, "lean": 0 },
+      "strike":  { "hand": [-0.28, 0.10, 0.85], "tip": [0, 0.30, 0.95], "edge": [0, -0.95, 0.30], "twist": -5, "lean": 8 },
+      "end":     { "hand": [-0.28, -0.72, 0.42], "tip": [0, -0.55, 0.83], "edge": [0, -0.83, -0.55], "twist": -5, "lean": 14 }
+    },
+    // From the right (Zornhau): the wrath cut, shoulder to opposite hip, ending low on the left.
+    "right": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [0.02, 0.05, 0.22], "tip": [0.25, 0.85, -0.45], "edge": [-0.3, 0.3, 0.9], "twist": 30, "lean": 0 },
+      "strike":  { "hand": [-0.32, 0.0, 0.85], "tip": [-0.25, 0.25, 0.93], "edge": [-0.65, -0.72, 0.2], "twist": -10, "lean": 8 },
+      "end":     { "hand": [-0.58, -0.62, 0.30], "tip": [-0.50, -0.75, 0.35], "edge": [-0.5, -0.6, -0.6], "twist": -25, "lean": 12 }
+    },
+    // From the left: the same cut from the other shoulder (the arms cross), ending low on the right.
+    "left": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [-0.58, 0.05, 0.25], "tip": [-0.25, 0.85, -0.45], "edge": [0.3, 0.3, 0.9], "twist": -30, "lean": 0 },
+      "strike":  { "hand": [-0.25, 0.0, 0.86], "tip": [0.25, 0.25, 0.93], "edge": [0.65, -0.72, 0.2], "twist": 10, "lean": 8 },
+      "end":     { "hand": [0.10, -0.66, 0.32], "tip": [0.50, -0.75, 0.35], "edge": [0.5, -0.6, -0.6], "twist": 25, "lean": 12 }
+    }
+  }
+}

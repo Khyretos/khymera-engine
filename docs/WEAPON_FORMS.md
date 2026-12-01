@@ -1,0 +1,116 @@
+# Weapon forms: a fighting style as a file
+
+A weapon form is one way of fighting with one weapon: the ready stance the
+fighter takes when the weapon comes up (the guard), and four attacks from
+it: a thrust, an overhead, a cut from the left and a cut from the right.
+The body is posed by the engine every frame, not by clips, so the same
+attack can go where the fighter points.
+
+- Code: `khy/WeaponForm.h`, `engine/src/animation/procedural/WeaponForm.cpp`
+- Files: `assets/combat/*.form.json` (or `.form.yml`), or a game's own
+  `combat/` folder
+- First style: `assets/combat/longsword_high_guard.form.json`
+- See it: `KHY_OPTION_FORM=1` in the dungeon demo
+  (`demos/dungeon_demo/scripts/weapon_form_show.lua`): the clips on the
+  left, the style on the right, the same orders, checks in the log
+- Tests: `tests/test_weapon_form.cpp`
+
+## The ideal movement and the adaptive part
+
+The file is the ideal movement: a handful of keys. The engine works out the
+rest for each attack:
+
+| Adaptive part | How |
+|---|---|
+| Aim | Every key is turned about the shoulder to the aim (`combat.formAim(id, yaw, pitch)`, degrees right and up). The strike takes all of the turn, the chamber and the end part of it (`"aim": [0.35, 1, 0.6]`), so the blade passes through the aimed line. Capped per style (`aim.yaw`, `aim.pitch`); the body turns for more. |
+| Where it starts | An attack starts from wherever the blade is, so a second cut continues from the first one's end guard. |
+| The edge | Through the strike the edge is turned into the way the blade travels, on whatever line the aim put the cut. |
+| Both hands | The second hand is placed on the weapon below (or above) the first. Where it cannot reach, the whole weapon comes toward that shoulder, so neither hand ever leaves it. |
+| Chest and hips | Each key says how far the chest is turned and bowed. The hips take their share a moment earlier (`hipLead`), the head stays on the aim. |
+| Feet | The stance puts the feet apart (never crossed, never on one line), knees bent, hips between them. A passing step takes the rear foot past the front one with the cut and carries the body one stance forward (`combat.formAdvance(id)` tells the game how far to move the body, so the planted foot does not slide). A lunge reaches out with the front foot and comes back. |
+| Timing | The wind-up, strike and recovery times are the weapon's moves (`*.combo.json`), scaled by the fighter's build as always. |
+
+## The file
+
+Hands are measured from the main hand's shoulder in arm lengths, in the
+body's frame: x to the fighter's right, y up, z ahead, for a right-handed
+fighter (a left-handed one gets the mirror image). `tip` is the way the
+blade points, `edge` the way its leading edge faces, `twist` the chest's
+turn in degrees (+ to the right), `lean` its bow forward.
+
+```json
+{
+  "name": "longsword_high_guard",
+  "hands": 2,
+  "offHand": -0.2,
+  "stance": { "width": 0.42, "depth": 0.48, "crouch": 0.09, "leadToe": 8, "rearToe": 60, "hipTurn": 20, "lead": "left" },
+  "guard": { "hand": [-0.05, -0.10, 0.32], "tip": [0.10, 0.92, -0.30], "edge": [0, 0.3, 0.95], "twist": 20 },
+  "attacks": {
+    "top": {
+      "step": "pass",
+      "chamber": { "hand": [-0.25, 0.55, 0.05], "tip": [0, 0.75, -0.65], "edge": [0, 0.65, 0.75] },
+      "strike":  { "hand": [-0.28, 0.10, 0.85], "tip": [0, 0.30, 0.95], "edge": [0, -0.95, 0.30], "lean": 8 },
+      "end":     { "hand": [-0.28, -0.72, 0.42], "tip": [0, -0.55, 0.83], "edge": [0, -0.83, -0.55], "lean": 14 }
+    }
+  }
+}
+```
+
+An attack is three keys: the chamber (the guard it is cocked in), the strike
+(arms long, blade through the aimed line) and the end (the guard it stops
+in). `step` is `none`, `pass` or `lunge`. Stance lengths are in leg lengths.
+`offHand` is where the second hand holds, in metres along the weapon from
+the first (negative: toward the pommel). A weapon uses a style by naming it:
+`"form": "longsword_high_guard"` in its `.combo.json`. `"form": "sword"`
+stays the one-handed sword form (`khy/SwordForm.h`).
+
+`WeaponFormData::check()` says what is wrong with a style (an attack
+missing, a strike that does not reach out, an edge along its own blade);
+loading a file fails with that sentence.
+
+## Lua
+
+```lua
+combat.formAim(hero, yawDegrees, pitchDegrees)   -- where the next attacks go
+combat.press(hero, "light", "top")               -- thrust, top, left, right as always
+heroPos = heroPos + heroFacing * combat.formAdvance(hero)  -- the passing step carries the body
+combat.formDraw(hero, false)                     -- put the weapon away; true takes it up
+local i = combat.formInfo(hero)                  -- gripGap, handMiss, balance, feetCrossed, feetInLine, ...
+```
+
+## Where the numbers come from
+
+Principles: the cuts go from one guard through the long point into another;
+the weapon moves first and the foot lands with the strike; the edge stays in
+the plane of the cut; the step is on the side the cut comes from. These are
+the teachings of Joachim Meyer (*Gründtliche Beschreibung der Kunst des
+Fechtens*, 1570) and the Liechtenauer tradition's four guards (vom Tag,
+Ochs, Pflug, Alber), as shown in the Hammaborg Meyer classes in the study's
+videos. Hips before chest before arms is the proximal-to-distal sequence
+(Leenen et al. 2022, as `khy/TwoHandTool.h`). No text or code is copied.
+
+Numbers: measured on those videos with body-line tracking (about 6,100
+frames of longsword drills; ratios, about 15 percent either way):
+
+| What | Measured | In the style |
+|---|---|---|
+| Feet apart | 0.6 to 0.7 leg lengths | width 0.42, depth 0.48 (0.64 together) |
+| Knee angle | 125 to 150 degrees | crouch 0.09 leg lengths |
+| Trunk lean | 6 to 17 degrees, at most 21 | 2 in guard, 8 to 14 through a cut |
+| Shoulders against hips | about 30 degrees either way | twist 30 to -25 |
+| Hands at the strike | 0.7 to 0.85 arm lengths out | 0.85 to 0.9 |
+| A cut, top to bottom | 0.27 to 0.37 s at its fastest | wind-up 0.26, strike 0.12 |
+
+## Adding a weapon
+
+Copy the longsword file, set `hands` and `offHand` (a spear: 2 and a
+positive number, the second hand up the shaft), move the guard and the
+twelve keys, name it in the weapon's `.combo.json`, and watch it with
+`KHY_OPTION_FORM=1 KHY_OPTION_FORM_STYLE=<weapon>`.
+
+## Not yet
+
+Contact (the blade stopping in what it hits, binds, parries by blade
+position), walking in guard (the stance holds the feet while the style is
+up), fingers closing on the grip, and an editor tool to pose the keys with
+the gizmo.
