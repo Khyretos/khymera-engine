@@ -145,6 +145,7 @@ glm::vec3 handsOnEdge(const khy::Locomotion::Settings& s, bool fixes) {
 
 // The arms' skin round the bone line, estimated for an adult (a forearm about 7.5 cm thick, an upper arm about 9.5),
 // for the carried piece's clearance and the carry grips' fit (Kees 2026-12-01: the forearms clip a carried plank).
+constexpr float kChestDepthHalf = 0.11f; // m: half a chest front to back (adult, about 22 cm)
 constexpr float kForearmR = 0.038f, kUpperArmR = 0.048f;
 
 int boneNamed(const khy::ModelData& m, const char* canonical) {
@@ -3100,7 +3101,16 @@ PlayerBody::CarryGrip PlayerBody::chooseCarryGrip(const glm::vec3& sortedHalf, c
         // The chest (hips to the base of the neck) and the head.
         worst = std::max(worst, capsuleDepth(box, half, hips, hips + spine * (m.shoulderY - 0.05f - m.hipY), m.chestHalf));
         worst = std::max(worst, capsuleDepth(box, half, hips + spine * (m.headTop - 0.12f - m.hipY), hips + spine * (m.headTop - 0.10f - m.hipY), 0.11f));
-        body.push_back({ hips, hips + spine * (m.shoulderY - 0.05f - m.hipY), m.chestHalf, false, "chest" });
+        // The chest is wider than it is deep: two capsules side by side, each as thick as the chest front to back
+        // (kChestDepthHalf), together as wide as chestHalf. One capsule of radius chestHalf bulged 5 cm out in front.
+        {
+            const float r = std::min(kChestDepthHalf, m.chestHalf);
+            const glm::vec3 chestTop = hips + spine * (m.shoulderY - 0.05f - m.hipY);
+            for (const float s : { -1.0f, 1.0f }) {
+                const glm::vec3 off = right * (s * (m.chestHalf - r));
+                body.push_back({ hips + off, chestTop + off, r, false, s < 0.0f ? "chest left" : "chest right" });
+            }
+        }
         body.push_back({ hips + spine * (m.headTop - 0.12f - m.hipY), hips + spine * (m.headTop - 0.10f - m.hipY), 0.11f, false, "head" });
         // RIL's carry fit (khy/CarryFit.h, the contact theory thread): true depth in thin pieces, and the spots it rests on
         // (palms, forearms; the upper arm under the arm, the shoulders on the back). Its score, plus the grip's own cost.
