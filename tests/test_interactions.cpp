@@ -4,6 +4,7 @@
 #include "khy/ObjectPose.h"
 #include "khy/RiderPose.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
 

@@ -99,6 +99,17 @@ functions:
   - {name: pose, type: string, doc: "The pose's name or id"}
   returns: [{name: pose, type: table, doc: "{name, id, points = {hand_l = {name, id, kind, pos, forward, up}, ...}}, or nil"}]
   errors: ["not a model instance"]
+- name: between
+  tip: The body part way from one key pose to another (the in-betweens).
+  doc: |
+    Limbs lead and the body follows, turns take the short way, and hands and elbows go round the body, not through it.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: from, type: string, doc: "The pose to start from, by name or id"}
+  - {name: to, type: string, doc: "The pose to end at, by name or id"}
+  - {name: t, type: number, doc: "How far along: 0 is from, 1 is to"}
+  returns: [{name: pose, type: table, doc: "The same table as interact.pose, or nil when the thing lacks either pose"}]
+  errors: ["not a model instance"]
 - name: motor
   tip: Runs or stops a part's own motion (a spinning bit, a stroking chisel, a wheel).
   doc: The motion is set on the part in the Animation editor's Object tab. False when the part has none.
