@@ -99,11 +99,19 @@ void main() {
     T = T - N * dot(N, T);
     T = length(T) > 1e-8 ? normalize(T) : normalize(cross(N, abs(N.y) < 0.9 ? vec3(0, 1, 0) : vec3(1, 0, 0)));
 
-    // The weave, faded by how many threads fall in one pixel.
+    // The weave, faded by how many threads fall in one pixel: gone by half a thread a pixel (a thread needs two
+    // pixels to be drawn at all, Nyquist). It used to fade out only at 0.75: from 0.5 on, satin's lone weft cells
+    // (one in five) and the thread gloss that turns with them came out as a grid of bright dots across silk at a
+    // metre or two (the cloth demo's tub, 2026-12-01). Frequency clamping, as in Ebert et al., "Texturing and
+    // Modeling: A Procedural Approach", ch. 2 (antialiasing procedural textures).
     vec2 t = fragUV * scale;
     vec2 footprint = fwidth(t);
-    float fade = clamp(1.0 - (max(footprint.x, footprint.y) - 0.35) / 0.4, 0.0, 1.0);
+    float fade = 1.0 - smoothstep(0.2, 0.5, max(footprint.x, footprint.y));
     vec2 w = (kind == 4 || kind == 5 || scale <= 0.0) ? vec2(0.5, 0.5) : weavePattern(t, kind);
+    // Satin and silk: the floats lie side by side and the weft that ties them down is too fine to see; what shows is
+    // the gloss along the floats. Drawn cell by cell (one weft cell in five) at these thread sizes, the ties came out
+    // as a grid of bright dots wherever the sheet caught the light (the cloth demo's silk over the tub, 2026-12-01).
+    if (kind == 2) w = vec2(mix(0.75, 1.0, 1.0 - pow(abs(fract(t.y) * 2.0 - 1.0), 2.0)), 1.0);
     float height = mix(0.5, w.x, fade);
     float warpTop = mix(0.5, w.y, fade);
     float speck = mix(0.5, clothNoise(t * 0.37), fade); // slub: thicker and thinner threads

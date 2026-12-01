@@ -4291,12 +4291,23 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     // KHY_NO_SOLE_CAST=1: the feet as before the sole cast (the stairs proof's old run, same build).
     static const bool noSoleCast = std::getenv("KHY_NO_SOLE_CAST") != nullptr;
     if (noSoleCast) m_ik.setSoleCast({});
-    else m_ik.setSoleCast([&world](const std::vector<glm::vec3>& points, float above) {
+    else m_ik.setSoleCast([this, &world](const std::vector<glm::vec3>& points, float above) {
         std::vector<glm::vec3> from(points);
         for (glm::vec3& p : from) p.y += above;
         const khy::RigidWorld::ShapeHit h = world.castConvex(from, glm::vec3(0.0f, -above, 0.0f),
                                                              [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m != khy::RigidWorld::Motion::Dynamic; });
-        return h.hit && h.when > 0.0f ? above * (1.0f - h.when) : 0.0f;
+        const float lift = h.hit && h.when > 0.0f ? above * (1.0f - h.when) : 0.0f;
+        if (keepSoleView) {
+            SoleView view;
+            view.points = points;
+            for (glm::vec3& p : view.points) p.y += lift;
+            view.found = h.hit;
+            view.hit = h.point;
+            view.normal = h.normal;
+            view.lift = lift;
+            m_soleView.push_back(std::move(view));
+        }
+        return lift;
     });
     // A tool pinned in one hand out of the arm's reach (the claw on a nail low on a wall, the slab's edge between
     // you and it): the body bows in to it, eased; back up as the pin lets go (pinItem's reach and maxBow).
@@ -4318,6 +4329,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         if (m_carryBow > 0.05f) khy::bowSpine(m_rig, pose, loco.facing(), bodyToWorld, m_carryBow, m_carryBow * 0.004f);
     }
     g_bodyTiming.mark(7);
+    m_soleView.clear();
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     g_bodyTiming.mark(8);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e

@@ -16,7 +16,7 @@
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
-   "count": 8
+   "count": 9
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 463,
+ "count": 464,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1055,6 +1055,9 @@
   ],
   "G244": [
    "feel/pickup-callout-dot-line-label"
+  ],
+  "G246": [
+   "cloth/satin-ties-are-too-fine-to-draw"
   ],
   "M2": [
    "feel/game-vision"
@@ -5607,6 +5610,36 @@
    "source": "thread lesson file clothes/lesson-cloth-rest.md",
    "path": "cloth/making-cloth-come-to-rest.md",
    "words": 543
+  },
+  {
+   "id": "cloth/satin-ties-are-too-fine-to-draw",
+   "title": "Satin's ties are too fine to draw: silk showed a grid of bright dots",
+   "area": "cloth",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "G246"
+   ],
+   "tags": [
+    "cloth",
+    "shader",
+    "silk",
+    "satin",
+    "weave",
+    "aliasing"
+   ],
+   "what": "Silk over the cloth demo's tub showed a grid of white dots wherever the sheet caught the light, in both cloth modes (wrap and real faces).",
+   "why": "cloth.frag drew satin's weave cell by cell: at silk's 140 threads a metre each cell is 7 mm, and one cell in five is a weft tie whose thread gloss turns the other way, so each tie lit up as its own dot. The weave also faded out only at 0.75 threads a pixel, past the Nyquist limit of 0.5.",
+   "how": "Satin and silk (weave 2) draw no ties: the floats lie side by side with their gloss along them, the way satin looks. Every weave now fades to its average by half a thread a pixel (smoothstep 0.2..0.5 of the footprint) instead of 0.35..0.75: frequency clamping (Ebert et al., Texturing and Modeling, ch. 2).",
+   "purpose": "Glossy fabrics stay smooth and glossy at any distance; woven ones keep their pattern only where it can be drawn.",
+   "source": "RIL film ril-cloth-tub-before-after (2026-12-01), coordinator report",
+   "proof": [
+    "engine/shaders/cloth.frag"
+   ],
+   "related": [],
+   "path": "cloth/satin-ties-are-too-fine-to-draw.md",
+   "words": 40
   },
   {
    "id": "cloth/sewing-panels-with-physics",

@@ -69,6 +69,18 @@ public:
     // Loads the mannequin. False: it isn't there (draw something else).
     bool load(khy::ModelModule& models);
     bool loaded() const { return m_instance != 0; }
+    // A look at the feet (PlayerModule::showSoles draws it): the sole casts of the last frame. Each standing foot's
+    // sole is cast down in two halves, heel and ball; a half says where its points ended up, whether it found something
+    // to stand on, where, and which way that face points.
+    struct SoleView {
+        std::vector<glm::vec3> points; // world, where the cast left them
+        bool found = false;
+        glm::vec3 hit{0.0f};                // on the face that stopped it
+        glm::vec3 normal{0.0f, 1.0f, 0.0f}; // of that face
+        float lift = 0.0f;                  // m the half has to go up from where the animation put it
+    };
+    const std::vector<SoleView>& soleView() const { return m_soleView; }
+    bool keepSoleView = false; // off: nothing is kept (the casts cost the same)
     // The mantles this body's clips were baked into: hand them to
     // Locomotion::Settings::mantles (null until load()).
     // With the editor's moved warp windows and contacts laid over (khy/AnimEdits.h editedWarp, task 46b).
@@ -663,6 +675,7 @@ private:
     std::unique_ptr<khy::AnimPlayer> m_player;
     std::shared_ptr<const khy::MantleSet> m_mantles;
     khy::CharacterIk m_ik;
+    std::vector<SoleView> m_soleView;
     Gestures m_gestures; // task 122
     Crawl m_crawl;       // task 122d
     khy::Gaze m_gaze;    // task 122d: the view turns to what an action is for
