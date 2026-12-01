@@ -387,6 +387,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         uint32_t held, other;
         JPH::RVec3 at; // where they touch, at the point farthest from the other body's centre
         JPH::Vec3 into; // from the other body into the held one there
+        bool deep;      // pressed into each other deeper than a body may be to be held
     };
     std::unordered_map<uint32_t, Held> held;
     std::unordered_map<uint32_t, float> stillFor; // s each awake loose body has been still
@@ -453,7 +454,8 @@ struct JoltWorld::Impl : public JPH::ContactListener {
             if ((at - centre).LengthSq() > (farthest - centre).LengthSq()) farthest = at;
         }
         std::lock_guard<std::mutex> lock(seenMutex);
-        seenHeld.push_back({(h1 ? b1 : b2).GetID().GetIndexAndSequenceNumber(), other.GetID().GetIndexAndSequenceNumber(), farthest, h1 ? -manifold.mWorldSpaceNormal : manifold.mWorldSpaceNormal});
+        seenHeld.push_back({(h1 ? b1 : b2).GetID().GetIndexAndSequenceNumber(), other.GetID().GetIndexAndSequenceNumber(), farthest, h1 ? -manifold.mWorldSpaceNormal : manifold.mWorldSpaceNormal,
+                            manifold.mPenetrationDepth > settings.overlapAllowed + settings.stillPartsRestPressedIn});
     }
     void OnContactPersisted(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::ContactSettings&) override {
         notePressed(b1, b2, manifold);
@@ -2268,8 +2270,10 @@ void JoltWorld::Impl::restStillParts(float dt) {
         for (auto& [id, h] : held) {
             touchers.clear();
             float fastest = 0.0f, pushing = 0.0f;
+            bool deep = false;
             for (auto s = std::lower_bound(seen.begin(), seen.end(), id, [](const SeenHeld& a, uint32_t key) { return a.held < key; }); s != seen.end() && s->held == id; ++s) {
                 if (touchers.empty() || touchers.back() != s->other) touchers.push_back(s->other);
+                deep = deep || s->deep;
                 if (const JPH::Body* other = locks.TryGetBody(JPH::BodyID(s->other))) {
                     const JPH::Vec3 speed = other->GetPointVelocity(s->at);
                     fastest = std::max(fastest, speed.Length());
@@ -2293,7 +2297,9 @@ void JoltWorld::Impl::restStillParts(float dt) {
             h.touchers = touchers;
             // A slow push (a cart leaned on, a thing sinking in) is no jitter: it keeps coming the same way.
             h.pushed = pushing > kStillSpeed ? h.pushed + dt : 0.0f;
-            if (left || fastest > kLetGoSpeed || h.pushed >= kPushedFor) awake.push_back(id);
+            // Something awake is pressed into it: held, it cannot give way, and the other one is squeezed against it for
+            // good (one piece of 600 stayed awake for ever, and more pairs were left deeper than 2 mm).
+            if (left || deep || fastest > kLetGoSpeed || h.pushed >= kPushedFor) awake.push_back(id);
             else if (h.alone >= kAloneFor) {
                 // An ordinary sleeper is woken by the lightest touch and wakes its neighbours in turn: with something
                 // restless near, a heap of them woke in waves (446 of 600 a second after 2 were awake). It stays held
