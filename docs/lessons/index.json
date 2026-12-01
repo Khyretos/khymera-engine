@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 69
+   "count": 71
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -526,6 +526,8 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "animation/a-carried-piece-has-four-grips",
+   "animation/a-hard-hit-bounces-the-swing-back",
    "animation/a-rider-leans-to-reach-far-grips",
    "animation/car-driver-sits-on-the-cushion",
    "editor/dependency-view-lays-itself-out",
@@ -1257,6 +1259,41 @@
    "words": 151
   },
   {
+   "id": "animation/a-carried-piece-has-four-grips",
+   "title": "A carried piece has four grips, and a wide plank rests on the forearms",
+   "area": "animation",
+   "kind": "technique",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "carry",
+    "grips",
+    "arms",
+    "clipping",
+    "plank",
+    "kreative-destruction",
+    "shared-player"
+   ],
+   "what": "Kees: a wide plank clipped the forearms (54-63 mm in): it was held at the fingertips like a plate. People carry things in different ways: on level palms and forearms, overhead with the arms up, under the arm, on the back. The body should try them and keep the one that clips least, and a button changes the grip.",
+   "why": "Three bugs on the way. (1) The body was measured from the game's idle clip, whose bones come from another skeleton: the shoulders 0.86 m up instead of 1.46, so every grip but the front one missed the piece. (2) poseCarry took the way to the piece as forward: under the arm the piece is to the right, so the hands aimed a quarter turn round, 1 m out. (3) The game's drawn-face fix (G163) measures its own front hold and threw the hands 0.14-0.5 m off a piece held any other way.",
+   "how": "PlayerBody::CarryGrip Front/Top/Under/Back, carryGrip(), carryPlace() (where the piece goes and which way each side lies), chooseCarryGrip() (two-bone arms, chest and head capsules against the piece's box; least depth wins, small costs keep front on a tie), bodyMeasures() from the rest pose, gripHand() per grip. Front cradle: a flat piece too wide for its sides goes on level forearms from the elbows (just ahead of the belly) with the palms flush under it (cradleElbow), 4 contacts. Under: on edge along the right side, its top in the armpit, the arm over it, palm flat on its outer face. Top: on raised palms. Back: the trunk bends 35 degrees. Slots re-chosen for 45 frames after a regrip. RigidWorld::setCharacterIgnore: the carried piece passes through its carrier's capsule. KHY_NO_CRADLE=1 gives the old front hold.",
+   "purpose": "Any piece is carried in the way a person would, and the player can pick the grip that feels right.",
+   "source": "Kees's reference photos 2026-12-01 (carrying planks, sacks, boards); KD tests/carry_poses.lua (local) with player.handsInPiece",
+   "proof": [
+    "games/template/animation/PlayerBody.cpp",
+    "games/template/animation/PlayerBody.h",
+    "engine/src/backends/jolt/JoltWorld.cpp"
+   ],
+   "related": [
+    "physics/a-step-up-keeps-the-walking-speed"
+   ],
+   "path": "animation/a-carried-piece-has-four-grips.md",
+   "words": 86
+  },
+  {
    "id": "animation/a-fast-spin-steps-round-after-the-hips",
    "title": "A fast spin: the hips turn first, the feet step round after, never crossed",
    "area": "animation",
@@ -1314,6 +1351,41 @@
    "source": "the starter game, a 180 degree sprint reversal and a 150 deg/s circle (scratch repro)",
    "path": "animation/a-fast-turn-steadies-the-swinging-arms.md",
    "words": 70
+  },
+  {
+   "id": "animation/a-hard-hit-bounces-the-swing-back",
+   "title": "A hard hit bounces the swing back",
+   "area": "animation",
+   "kind": "technique",
+   "status": "open",
+   "date": "2026-12-01",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "swing",
+    "strike",
+    "impact",
+    "rebound",
+    "hit-feel",
+    "kreative-destruction",
+    "shared-player"
+   ],
+   "what": "Kees: hits should feel chunky; hitting something hard gives feedback, a mini bounce. A swing at a wall stopped dead (or bounced a fixed 12 degrees, whatever it hit).",
+   "why": "The two-handed swing's wall stop (TwoHandSwing solid, recoilDegrees) was one size for every material, and a one-handed strike played on through the hit.",
+   "how": "PlayerBody::rebound(amount 0..1, seconds): a two-handed swing goes back amount x its wind-up's arc over seconds (the wall stop's quarter-sine ease out, then to the carry; the swing's own settings put back when it ends); a one-handed strike's clip plays backwards that share of the way to its wind-up's end, easing out, then hands the arms back to the walk. Called before the hit (the game times its hit from the press; an aimed swing walks to its stance first) it waits up to 1.5 s for the swing to reach it. Lua player.rebound(amount, seconds) in KD, CB and the template. The game picks the amount per material (KD: concrete 0.35, steel 0.45, wood 0.1, cardboard 0).",
+   "purpose": "Hard things push the tool back, so a hit reads as a real contact.",
+   "source": "Kees 2026-12-01 (hit feel questions); TwoHandSwing D-51 wall stop (ours)",
+   "proof": [
+    "games/template/animation/PlayerBody.cpp",
+    "games/template/animation/PlayerBody.h",
+    "engine/include/khy/TwoHandTool.h"
+   ],
+   "related": [
+    "animation/a-carried-piece-has-four-grips"
+   ],
+   "path": "animation/a-hard-hit-bounces-the-swing-back.md",
+   "words": 57
   },
   {
    "id": "animation/a-held-foot-settles-onto-the-ground",

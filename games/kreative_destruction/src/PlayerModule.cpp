@@ -645,7 +645,7 @@ void PlayerModule::registerLua() {
         return 1;
     });
     // player.handsInPiece(reset) -> {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean),
-    // fingerUsMax}: how deep the hands went into the carried piece as drawn, and the finger wrap's cost, since the last reset.
+    // fingerUsMax, arm = mm (the deepest an upper arm or forearm went in)}: how deep the hands went into the carried piece as drawn, and the finger wrap's cost, since the last reset.
     vm.registerFunction("player", "handsInPiece", [this](lua_State* L) {
         if (!m_mannequin) return 0;
         const PlayerBody::CarryClearance c = m_mannequin->handsInPiece();
@@ -663,6 +663,8 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "fingerUs");
         lua_pushnumber(L, c.fingerUsMax);
         lua_setfield(L, -2, "fingerUsMax");
+        lua_pushnumber(L, c.armMm);
+        lua_setfield(L, -2, "arm");
         return 1;
     });
     vm.registerFunction("player", "swingClearance", [this](lua_State* L) {
@@ -1706,6 +1708,12 @@ void PlayerModule::registerGesturesLua() {
     // player.endStrike(): the swing stops and the arms go back to the walk (a feint, a hit taken).
     vm.registerFunction("player", "endStrike", [this](lua_State*) {
         if (m_mannequin) m_mannequin->endStrike(0.1f);
+        return 0;
+    });
+    // player.rebound(amount 0..1, seconds ~0.12): a hard hit bounces the swing or strike back that share of its wind-up,
+    // easing out, then to rest (PlayerBody::rebound). Call it at the hit, per material (concrete 0.35, steel 0.45).
+    vm.registerFunction("player", "rebound", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->rebound(static_cast<float>(luaL_checknumber(L, 1)), static_cast<float>(luaL_optnumber(L, 2, 0.12)));
         return 0;
     });
     // player.superpower(seconds): no human speed limits on the body for that long (a dash, a blink; task 122b).

@@ -97,6 +97,8 @@ public:
     // The hands take the carried piece again where it is now (carry.turn turned it).
     void carryRegrip();
     void carryHands(int n);
+    khy::RigidWorld::CharacterId character() const { return m_player; } // its capsule (RigidWorld::setCharacterIgnore)
+    PlayerBody* body() const { return m_mannequin.get(); } // the animated body (nullptr without the mannequin): its carry grips
     glm::vec3 carryFace(int side) const; // the face of the carried piece a hand holds, out of it (world); 0 when none // 1: the right hand only (at the side), 2: both arms
     // Where a bone of the body is now (world), by the rig's name or its canonical one (hand_r, spine_03).
     std::optional<glm::vec3> bonePosition(const std::string& name) const;

@@ -125,6 +125,21 @@ functions:
     doc: Knocked out now
   source: games/chaos_buddies/src/PlayerModule.cpp:431
   stability: experimental
+- name: rebound
+  tip: A hard hit bounces the swing or strike back a share of its wind-up, then to rest.
+  doc: |
+    Call it at the hit (or a little before: it waits for the swing to reach its hit). amount 0..1 is the share of the
+    wind-up's arc it goes back (KD: concrete 0.35, steel 0.45, wood 0.1, cardboard 0), over seconds (0.12 by default),
+    easing out.
+  params:
+  - name: amount
+    type: number
+  - name: seconds
+    type: number
+    optional: true
+  returns: []
+  source: games/kreative_destruction/src/PlayerModule.cpp
+  stability: experimental
 - name: endStrike
   tip: Stops the swing; the arms go back to the walk (a feint, a hit taken).
   doc: |

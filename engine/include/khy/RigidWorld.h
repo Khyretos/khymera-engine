@@ -480,6 +480,9 @@ public:
     void removeCharacter(CharacterId id);
     // Sets what the character should do on the next step.
     void setCharacterInput(CharacterId id, const CharacterInput& input);
+    // The one body the character neither bumps nor pushes, nor stands on (kNoBody: none): what it carries (a plank under
+    // the arm or on the back sits inside its capsule), as engines let a held object pass through its holder.
+    void setCharacterIgnore(CharacterId id, BodyId body);
     glm::vec3 characterPosition(CharacterId id) const; // feet
     // Where to draw it: the feet between the last two physics steps, by
     // `alpha` (UpdateContext::alpha). Characters step at the physics rate;

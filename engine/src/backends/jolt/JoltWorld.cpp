@@ -185,6 +185,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         CharacterInput input;
         bool kinematic = false;
         JPH::Vec3 launch = JPH::Vec3::sZero(); // launchCharacter: added at the next step, ground or not
+        JPH::BodyID ignore;                    // setCharacterIgnore: what it carries
         bool manual = false; // stepped by stepCharacter() only (input replay)
         double time = 0.0;   // seconds simulated (characterTime)
         glm::vec3 drawFrom{0.0f}; // feet before the latest physics step (characterDrawPosition)
@@ -1501,6 +1502,11 @@ std::vector<RigidWorld::CharacterId> JoltWorld::characterIds() const {
     return ids;
 }
 
+void JoltWorld::setCharacterIgnore(CharacterId id, BodyId body) {
+    auto it = m->characters.find(id);
+    if (it != m->characters.end()) it->second.ignore = body == kNoBody ? JPH::BodyID() : JPH::BodyID(body);
+}
+
 void JoltWorld::setCharacterInput(CharacterId id, const CharacterInput& input) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return;
@@ -1849,8 +1855,11 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     JPH::CharacterVirtual::ExtendedUpdateSettings eus;
     eus.mWalkStairsStepUp = JPH::Vec3(0.0f, c.desc.stepUp, 0.0f);
     eus.mStickToFloorStepDown = JPH::Vec3(0.0f, -0.5f, 0.0f);
+    const JPH::IgnoreSingleBodyFilter carried(c.ignore); // what it carries passes through it (setCharacterIgnore)
+    const JPH::BodyFilter noFilter;
+    const JPH::BodyFilter& bodies = c.ignore.IsInvalid() ? noFilter : static_cast<const JPH::BodyFilter&>(carried);
     ch.ExtendedUpdate(dt, gravity, eus, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
-                      system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *temp);
+                      system.GetDefaultLayerFilter(Layers::kQuery), bodies, {}, *temp);
     if (lifted) {
         // The lift only follows the ground: where the slope (a step's edge) ends under the capsule it
         // would carry on upward and throw the body over the next tread, so it is taken out of the
@@ -1858,7 +1867,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
         JPH::Vec3 after = ch.GetLinearVelocity();
         if (after.GetY() > 0.0f) ch.SetLinearVelocity(JPH::Vec3(after.GetX(), 0.0f, after.GetZ()));
         if (!ch.IsSupported())
-            ch.StickToFloor(eus.mStickToFloorStepDown, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *temp);
+            ch.StickToFloor(eus.mStickToFloorStepDown, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), system.GetDefaultLayerFilter(Layers::kQuery), bodies, {}, *temp);
     }
     c.input.jump = false; // one jump per press
 }
