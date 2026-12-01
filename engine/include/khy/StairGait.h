@@ -228,6 +228,7 @@ private:
     glm::vec3 m_origin{0.0f};           // where along-the-walk distances are measured from
     float m_speed = 0.0f;               // the pace along the walk the steps are planned for (body or intent), smoothed
     float m_bodySpeed = 0.0f;           // the body's own pace along the walk now (where a landing foot must reach from)
+    float m_bodyStillFor = 0.0f;        // s the body has stood (its own pace under 5 cm/s)
     glm::vec3 m_intent{0.0f};           // setIntent
     float m_sinceLanding = 1.0f;        // s since a foot last landed
     unsigned m_landings = 0;
