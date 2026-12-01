@@ -19,6 +19,8 @@ for i, t in ipairs(B.tools) do
   byId[t.id] = t
 end
 
+-- The hands are full: carrying a piece (carry.lua) or pushing the wheelbarrow (wheelbarrow.lua)
+local function handsFull() return (shared.carrying and shared.carrying()) or (shared.pushingCart and shared.pushingCart()) or false end
 input.define("tool.next", "Next tool", "Q", "dpad_right")
 input.define("tool.prev", "Previous tool", "Z", "dpad_left")
 for i = 1, 9 do input.define("tool." .. i, "Tool bar slot " .. i, tostring(i)) end -- tools_bar.lua reads them
@@ -236,7 +238,7 @@ local sinceSwing = 9 -- for the stamina refill
 
 -- kind "breaker" (the breakers, the grinder): held fire hits where you aim every t.every s, no swing.
 local function breakerTick(t)
-  if ready > 0 or (shared.carrying and shared.carrying()) then return end
+  if ready > 0 or handsFull() then return end
   if S.energy < t.stamina then
     hook.Run("ToolTired", t)
     return
@@ -292,7 +294,7 @@ end
 local function swing(style)
   local t = byId[S.tool]
   if not t or ready > 0 then return false end
-  if shared.carrying and shared.carrying() then return false end -- the hands are full (carry.lua)
+  if handsFull() then return false end -- the hands are full (carry.lua)
   if S.energy < t.stamina then
     hook.Run("ToolTired", t)
     return false
@@ -400,9 +402,13 @@ end
 -- The same ring for other charges (carry.lua's throw): shared.chargeRing(0..1) shows it filled that far, no sweet spot;
 -- shared.chargeRing(nil) hides it.
 local NO_SWEET = { charge = { sweet = { 2, 2 } } }
-shared.chargeRing = function(k)
-  if k then showMeter({ charging = true, windBack = 1, charge = k }, NO_SWEET) else showMeter(nil) end
-end
+-- Kept and drawn in this script's Think: the ring is this script's document, and carry.lua calls from its own script.
+local ringWant, ringDrawn = nil, false
+shared.chargeRing = function(k) ringWant = k end
+hook.Add("Think", "tools.chargeRing", function()
+  if ringWant then showMeter({ charging = true, windBack = 1, charge = ringWant }, NO_SWEET); ringDrawn = true
+  elseif ringDrawn then showMeter(nil); ringDrawn = false end
+end)
 ui.show(meter, not shared.hudShown or shared.hudShown())
 hook.Add("HudShown", "tools.meter", function(on) ui.show(meter, on) end)
 
@@ -465,7 +471,7 @@ hook.Add("Think", "tools.input", function(dt)
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
   local cur = byId[S.tool]
-  if shared.carrying and shared.carrying() then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
+  if handsFull() then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
     cur = nil
   end
   if not shared.panelOpen and cur and cur.kind == "magnet" then
@@ -505,6 +511,9 @@ hook.Add("Think", "tools.input", function(dt)
     showMeter(pm and pm.st, pm and pm.t)
     pullShown = pm ~= nil
   end
-  if input.pressed("tool.next") then cycle(1) end
-  if input.pressed("tool.prev") then cycle(-1) end
+  -- carrying, the tool is put away and Z / X turn the piece to a side (carry.lua)
+  if not handsFull() then
+    if input.pressed("tool.next") then cycle(1) end
+    if input.pressed("tool.prev") then cycle(-1) end
+  end
 end)

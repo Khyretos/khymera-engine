@@ -83,7 +83,7 @@ B.carry = {
   -- Place (Aim, then X to switch to place): no further than reach m from the body (a green box shows where)
   place = { reach = 2.2 },
   -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
-  dunk = { from = 2.5, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
+  dunk = { from = 2.0, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
   -- The grip a piece starts in (carry.lua shared.carryGripFor; change it with X / B / Y / LB / RB): a long piece (armLong
   -- m and up, at most armKg and armWide across) under the right arm; wide (wide m) or flat (flatWide m, thin) palms under it
   gripPick = { armLong = 1.4, armKg = 25, armWide = 0.35, wide = 0.6, flatWide = 0.3 },
