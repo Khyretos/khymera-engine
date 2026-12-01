@@ -20,7 +20,7 @@ import argparse
 import re
 import sys
 
-LINE = re.compile(r"stair trace: f (\d+) cap (\S+) drawn (\S+) z (\S+) v (\S+)(?: sw \S+)?(?: pelvis (\S+))?(?: drop \S+ t \S+ \S+ heel \S+ \S+)?(.*)")
+LINE = re.compile(r"stair trace: f (\d+) cap (\S+) drawn (\S+) z (\S+) v (\S+)(?: sw \S+)?(?: lim \S+ lag \S+(?: cmd \S+ st \S+)?)?(?: pelvis (\S+))?(?: drop \S+ t \S+ \S+ heel \S+ \S+)?(.*)")
 FOOT = re.compile(r"\| ([LR]) a (\S+) (\S+) (\S+) b (\S+) (\S+) t (\S+) (\S+) g (\S+) d (\d) L (\d)")
 
 

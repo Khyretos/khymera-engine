@@ -3,7 +3,7 @@ id: animation/a-standing-body-pulls-its-far-foot-back
 title: "A standing body pulls its far foot back, whatever the wish says"
 area: animation
 kind: fix
-status: open
+status: merged
 date: 2026-11-30
 tasks: [241]
 tags: [stairs, stair-gait, turn, settle, squat, stairs-proof]
@@ -16,4 +16,4 @@ source: "stairs proof 2026-11-30 (tools/anim_weight/stairs_proof.sh, part 14, f1
 related: [animation/a-turn-about-on-stairs-plans-the-new-way-at-once, animation/two-treads-a-step-only-where-two-treads-are-a-stride]
 ---
 
-[theory] until a PC run (cloud, 320x180). Measured alone: the far-foot settle only (turn 38, the run up after it 26 to 0), plus the standing-body clause and the put-down (turn 2). A variant planning the in-air foot at the body's own pace instead of putting it down gave fewer squats (31) but 9 sunk-foot frames in a quick turn, so it was not kept. Left: the walk up after the turns squats 7-9 frames, the run up 21 (these numbers swing with any change: the run is chaotic).
+Confirmed on the PC 2026-11-30 (integration 40620d7d5, stairs proof on the GPU): the sit at the bottom gone, squat 84 to 42, jump 71 to 52. Cloud first (320x180). Measured alone: the far-foot settle only (turn 38, the run up after it 26 to 0), plus the standing-body clause and the put-down (turn 2). A variant planning the in-air foot at the body's own pace instead of putting it down gave fewer squats (31) but 9 sunk-foot frames in a quick turn, so it was not kept. Left: the walk up after the turns squats 7-9 frames, the run up 21 (these numbers swing with any change: the run is chaotic).

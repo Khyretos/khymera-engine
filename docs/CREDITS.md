@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**257 files cited, 0 still to trace** (the list is in
+**258 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4215,6 +4215,30 @@ Spatial hash of items by cell (counting sort, Teschner et al. 2003).
 endif
 A ray walks through the map in steps of the distance it reads there (sphere tracing, Hart 1996) until it is on the
 surface or out of the box.
+```
+
+## `engine/src/backends/jolt/JoltWorld.cpp`
+
+```text
+Jolt Physics backend of khy::RigidWorld: bodies, characters, cloth, hair, ragdolls and queries.
+
+Learned from (ideas only, no code copied): Godot's CharacterBody3D floor_constant_speed
+(https://docs.godotengine.org/en/stable/classes/class_characterbody3d.html): a walk up a slope or over a step's
+edge keeps its speed across (stepCharacter, RigidWorld::CharacterDesc::constantFloorSpeed).
+include "JoltWorld.h"
+include "JoltDistanceMap.h"
+include "khy/DistanceMap.h"
+include "JoltLayerFilter.h"
+include "khy/RigidWorld.h"
+include "khy/Profiler.h"
+include "khy/KinematicDriver.h"
+include "khy/BenchRecorder.h"
+include "khy/ClothEdits.h"
+include "khy/HairEdits.h"
+include "khy/LiveWatch.h"
+include "khy/DevTools.h"
+include "khy/Log.h"
+include "khy/Platform.h"
 ```
 
 ## `engine/src/backends/render/vulkan/VirtualTexture.h`

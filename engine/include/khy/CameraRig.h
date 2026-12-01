@@ -66,6 +66,13 @@ public:
         // round you, up to swingMaxDegrees either way, to the side that has room; 0 turns that off.
         float swingMaxDegrees = 70.0f;
         float positionLag = 14.0f;      // 1/s; 0 = rigid
+        // Height on its own, like a camera gimbal (Kees 2026-11-30: "smooth out the camera following the character" on
+        // stairs): the capsule climbs a flight in bursts (a step-up is 5-8 cm in one frame), which the across lag shows
+        // as a bob a step. The height follows a critically damped spring instead (no overshoot, no jerk at the start)
+        // taking about verticalSmoothing seconds, and never trails more than verticalMaxTrail metres (a fall or a jump
+        // keeps the body in view). 0 = with the across lag. Third person only; positionLag 0 keeps it rigid too.
+        float verticalSmoothing = 0.25f;
+        float verticalMaxTrail = 0.6f;
         float orbitDistance = 6.0f;
         float pitchMin = -80.0f, pitchMax = 80.0f;
         float fovDegrees = 60.0f;
@@ -133,6 +140,7 @@ private:
     float m_normalNear = -1.0f; // the camera's own near plane while firstPersonNear stands in
     glm::vec3 m_lagged{0.0f};
     bool m_hasLagged = false;
+    float m_heightSpeed = 0.0f; // m/s, the height spring's (Settings::verticalSmoothing)
     std::vector<Keyframe> m_keys;
     bool m_loop = false;
     float m_cinematicTime = 0.0f;

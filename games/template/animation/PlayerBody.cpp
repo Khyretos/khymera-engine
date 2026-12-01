@@ -1755,6 +1755,10 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         const bool descending = !climbing && m_weight.stairBody && m_ik.onStairs() && m_ik.stairGait().goingDown() &&
                                 m_ik.stairGait().weight() > 0.5f && m_ik.leadFloor(lead) && std::abs(lead - feet.y) < kStepLag;
         if (climbing || descending) target = lead;
+        // Climbing, never wanted above the capsule (it is where the body is): since the capsule rides each step's edge up
+        // at the walk's speed (RigidWorld constantFloorSpeed) the lead foot's tread is often above it for a few frames,
+        // and the hard stop at the capsule below then jerked the pelvis +-90 m/s^2 (the stairs proof, 2026-12-01).
+        if (climbing) target = std::min(target, feet.y);
         if (m_weight.stairBody && dt > 0.0f && (m_ik.onStairs() || std::abs(m_drawnYVel) > 1e-3f)) {
             constexpr float kRiseHalfLife = 0.09f; // s
             const float y = 2.0f * 0.69314718f / kRiseHalfLife;
@@ -1964,6 +1968,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                 static const int pelvisBone = boneNamed(m_rig, "pelvis");
                 std::string line = fmt::format("stair trace: f {} cap {:.4f} drawn {:.4f} z {:.4f} v {:.2f} sw {:.2f}", m_pops.frames(), feet.y,
                                                toWorld[3].y, feet.z, loco.groundSpeed(), m_ik.stairGait().weight());
+                line += fmt::format(" lim {:.2f} lag {} cmd {:.2f} st {}", stairSpeedLimit(), m_ik.stairGait().lagging() ? 1 : 0, loco.commandedSpeed(), int(loco.state()));
                 if (pelvisBone >= 0) line += fmt::format(" pelvis {:.4f}", glm::vec3(toWorld * drawn[static_cast<size_t>(pelvisBone)][3]).y);
                 {
                     const khy::StairGait& sg = m_ik.stairGait();
@@ -2691,7 +2696,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     fwd = glm::normalize(fwd);
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const glm::vec3 right = glm::cross(fwd, up);
-    constexpr float kSideMax = 0.30f;  // m: wider than this either side of the middle, the hands go under
+    constexpr float kSideMax = 0.42f;  // m: a box wider than this either side of the middle is held from under
     constexpr float kUnderApart = 0.21f; // m either side of the middle, held from under
     constexpr float kGrip = 0.09f;     // m in from the near end along the facing (further out the arms fall short: palms 12-17 cm off)
     // Kees 2026-11-29 ("the left hand has taken a completely different rotation, while it should have detected the
@@ -2728,7 +2733,11 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     // edges, the forearms cross the top). A flat piece (thinner than it is wide) wider than kFlatSide either side is
     // held from under; a box (as tall as wide) keeps its sides.
     constexpr float kFlatSide = 0.14f;
-    const bool under = m_carryHands == 2 && (hA > kSideMax || (hA > kFlatSide && hU < 0.6f * hA));
+    // A box (as tall as it is wide) is held by its sides up to kSideMax, the arms spread round it as a person carries a
+    // moving box (PC check 2026-12-01: with kSideMax 0.30 Chaos Buddies' 0.7 m crate was held from under, both hands on
+    // its near face); only a wider one goes under.
+    const bool flat = hU < 0.6f * hA;
+    const bool under = m_carryHands == 2 && (flat ? hA > kFlatSide : hA > kSideMax);
     const int faceK = !under ? acrossK : upK;
     for (int i = m_carryHands == 1 ? 1 : 0; i < 2; ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);

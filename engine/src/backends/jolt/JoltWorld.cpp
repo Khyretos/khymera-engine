@@ -1,3 +1,8 @@
+// Jolt Physics backend of khy::RigidWorld: bodies, characters, cloth, hair, ragdolls and queries.
+//
+// Learned from (ideas only, no code copied): Godot's CharacterBody3D floor_constant_speed
+// (https://docs.godotengine.org/en/stable/classes/class_characterbody3d.html): a walk up a slope or over a step's
+// edge keeps its speed across (stepCharacter, RigidWorld::CharacterDesc::constantFloorSpeed).
 #include "JoltWorld.h"
 #include "JoltDistanceMap.h"
 #include "khy/DistanceMap.h"
@@ -1760,10 +1765,38 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     const JPH::Vec3 current = ch.GetLinearVelocity();
     JPH::Vec3 move(c.input.move.x, 0.0f, c.input.move.z);
     JPH::Vec3 v;
+    bool lifted = false; // the walk was turned up a slope this step (constantFloorSpeed)
     const bool launched = !c.launch.IsNearZero();
     if (grounded) {
         // On the ground: walk with it (moving platforms), jump off it.
-        v = groundCarry(ch) + move;
+        JPH::Vec3 walk = move;
+        // KHY_NO_FLOOR_SPEED=1: the walk as before (the stairs proof's old run, same build).
+        static const bool noFloorSpeed = [] { const char* e = dev::env("KHY_NO_FLOOR_SPEED"); return e && *e && *e != '0'; }();
+        if (c.desc.constantFloorSpeed && !noFloorSpeed) {
+            // Uphill the walk follows the ground plane at the asked speed across (Godot's
+            // floor_constant_speed): Jolt would slide the flat move along the slope and lose the
+            // part that points into it, which after every stair step-up (the capsule's round bottom
+            // riding the edge) halved a run's speed for a third of a second.
+            // The ground and every other contact low on the capsule it walks into (a step's edge
+            // touches the round bottom ahead of the ground contact) set the lift: the most any of
+            // them needs, never more than the walk itself (a riser is too steep: a step-up, not a ramp).
+            const float feetY = float(ch.GetPosition().GetY());
+            const float speed = move.Length();
+            float lift = 0.0f;
+            auto need = [&](const JPH::Vec3& n) {
+                const float into = n.GetX() * move.GetX() + n.GetZ() * move.GetZ();
+                if (into < 0.0f && n.GetY() > 0.0f) lift = std::max(lift, std::min(-into / n.GetY(), speed));
+            };
+            if (!ch.IsSlopeTooSteep(ch.GetGroundNormal())) need(ch.GetGroundNormal());
+            for (const JPH::CharacterContact& k : ch.GetActiveContacts())
+                if (k.mHadCollision && !k.mIsSensorB && !k.mWasDiscarded && float(k.mPosition.GetY()) < feetY + c.desc.stepUp && !ch.IsSlopeTooSteep(k.mContactNormal))
+                    need(k.mContactNormal);
+            if (lift > 0.0f && !c.input.jump) {
+                walk += JPH::Vec3(0.0f, lift, 0.0f);
+                lifted = true;
+            }
+        }
+        v = groundCarry(ch) + walk;
         if (c.input.jump) v += JPH::Vec3(0.0f, c.input.jumpSpeed, 0.0f);
     } else {
         // In the air: keep the fall, some steering (airSteer).
@@ -1818,6 +1851,15 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     eus.mStickToFloorStepDown = JPH::Vec3(0.0f, -0.5f, 0.0f);
     ch.ExtendedUpdate(dt, gravity, eus, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
                       system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *temp);
+    if (lifted) {
+        // The lift only follows the ground: where the slope (a step's edge) ends under the capsule it
+        // would carry on upward and throw the body over the next tread, so it is taken out of the
+        // velocity again and a body that left the ground this way is put back down on it.
+        JPH::Vec3 after = ch.GetLinearVelocity();
+        if (after.GetY() > 0.0f) ch.SetLinearVelocity(JPH::Vec3(after.GetX(), 0.0f, after.GetZ()));
+        if (!ch.IsSupported())
+            ch.StickToFloor(eus.mStickToFloorStepDown, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *temp);
+    }
     c.input.jump = false; // one jump per press
 }
 

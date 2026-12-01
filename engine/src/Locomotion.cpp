@@ -1,5 +1,6 @@
 // Credit: see khy/Locomotion.h.
 #include "khy/Locomotion.h"
+#include "khy/DevTools.h"
 #include "khy/Steps.h"
 
 #include <glm/gtc/constants.hpp>
@@ -239,6 +240,9 @@ void Locomotion::update(const Input& in, float dt) {
     const float over = scripted ? dt : moved;
     if (scripted) m_inJump = false; // a jump that became a vault, a hang or a wall run is over
     if (m_haveLastFeet && over > 0.0f) m_measuredSpeed = glm::length(glm::vec2(feetNow.x - m_lastFeet.x, feetNow.z - m_lastFeet.z)) / over;
+    // A step up stalls the feet for a frame or two while the capsule climbs it: that is not a wall.
+    if (m_haveLastFeet && m_state == State::Ground && feetNow.y - m_lastFeet.y > 0.004f) m_climbedFor = 0.0f;
+    else m_climbedFor += dt;
     m_lastFeet = feetNow;
     m_lastSimTime = simNow;
     m_haveLastFeet = true;
@@ -574,8 +578,10 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
     }
     const float rate = (target > m_speed ? s.acceleration : s.deceleration) * dt;
     m_speed += std::clamp(target - m_speed, -rate, rate);
-    // Pushing into a wall doesn't build up speed that isn't there.
-    m_speed = std::min(m_speed, std::max(m_measuredSpeed + s.acceleration * dt * 2.0f, target * 0.25f));
+    // Pushing into a wall doesn't build up speed that isn't there; climbing a step (the feet went up
+    // in the last 0.15 s) isn't a wall, or every stair would cut a run's speed for a third of a second.
+    static const bool noFloorSpeed = [] { const char* e = dev::env("KHY_NO_FLOOR_SPEED"); return e && *e && *e != '0'; }(); // the old run
+    if (m_climbedFor > 0.15f || noFloorSpeed) m_speed = std::min(m_speed, std::max(m_measuredSpeed + s.acceleration * dt * 2.0f, target * 0.25f));
 
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;

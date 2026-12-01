@@ -69,6 +69,14 @@ public:
         bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
         float maxCadence = 3.4f;  // the most steps a second a person takes on stairs (speedLimit)
         float maxCadenceSingle = 4.4f; // up a flight one tread a step (maxStepRise), the most steps a second: short quick steps (speedLimit)
+        // Up a flight the pace is held to this share of what the top cadence would allow (2026-12-01): since the capsule
+        // keeps its speed over each step's edge (RigidWorld constantFloorSpeed) it really runs at the limit, and at the
+        // full cadence the feet fell behind (the run up squatted to 0.29 of standing); at 0.85 no squat frame, at 0.72 the
+        // run up after a turn squats again (stairs proof, three paces side by side).
+        float upPaceShare = 0.85f;
+        // ... but a walk is never held back (Kees: no speed lost on stairs): the limit stays at least this, or the top
+        // cadence's if that is lower (MotionSuite stairs-8, a steep flight at 1 m/s, kept only 91% at the share alone).
+        float upPaceFloor = 1.2f; // m/s
         // The body ahead of its feet (Kees 2026-11-29, the stairs proof: off the foot of the flight at a run the body sped up to
         // the run's 2.8 m/s while both feet were still 0.9 m back on the last treads, the hips 44 cm down to reach them): while the
         // front foot too is more than catchUpLag of the leg's length behind the body, speedLimit() is at most catchUpSpeed.
@@ -163,6 +171,7 @@ public:
     float weight() const { return m_weight; }
     // The quickest body speed (m/s) the legs can follow on these stairs (steps a second x the treads a step x the tread's depth); 0 when
     // not known. A game's controller keeps the body under it: faster than the feet can step, the legs stretch past their range.
+    bool lagging() const { return m_lagging; } // the feet more than catchUpLag behind the body (speedLimit is catchUpSpeed at most)
     float speedLimit() const { return m_lagging ? (m_speedLimit > 0.0f ? std::min(m_speedLimit, m_s.catchUpSpeed) : m_s.catchUpSpeed) : m_speedLimit; }
     // Treads a step going up a flight with risers this high: 2 where two risers stay within maxStepRise, else 1.
     int treadsUp(float riser) const { return riser > 0.0f && 2.0f * riser > m_s.maxStepRise + 1e-3f ? 1 : 2; }
