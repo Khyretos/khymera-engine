@@ -2582,7 +2582,7 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
     }
     const auto t0 = std::chrono::steady_clock::now();
     const khy::GripSurface surface = carrySurface();
-    for (int side = carryOneHand() ? 1 : 0; side < 2; ++side) {
+    for (int side = carryHandFrom(); side < carryHandTo(); ++side) {
         const khy::HandRig& hand = m_held->equip.hand(side);
         if (!hand.valid()) continue;
         openFingers(pose, side);
@@ -2700,7 +2700,7 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
     const std::vector<glm::mat4> world = khy::poseToModel(m_rig, pose);
     const auto at = [&](int b) { return glm::vec3(world[static_cast<size_t>(b)][3]); };
     static const bool inLog = std::getenv("KHY_CARRY_LOG") != nullptr;
-    for (int side = carryOneHand() ? 1 : 0; side < 2; ++side) {
+    for (int side = carryHandFrom(); side < carryHandTo(); ++side) {
         const khy::HandRig& hand = m_held->equip.hand(side);
         if (!hand.valid()) continue;
         const auto chain = [&](const int* bones, float tip, const char* name) {
@@ -2732,7 +2732,7 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
     }
     // Kees 2026-12-01 ("the forearms clip ... you are not letting the plank rest well on it"): the arms too, the upper arm
     // and the forearm as capsules (kForearmR, kUpperArmR: this mannequin's skin round the bone line) against the piece.
-    for (int side = carryOneHand() ? 1 : 0; side < 2; ++side) {
+    for (int side = carryHandFrom(); side < carryHandTo(); ++side) {
         const int arms[2][3] = { { boneNamed(m_rig, "upperarm_l"), boneNamed(m_rig, "lowerarm_l"), boneNamed(m_rig, "hand_l") },
                                  { boneNamed(m_rig, "upperarm_r"), boneNamed(m_rig, "lowerarm_r"), boneNamed(m_rig, "hand_r") } };
         const int* a = arms[side];
@@ -2865,25 +2865,26 @@ bool PlayerBody::gripHand(CarryGrip grip, int side, const glm::mat4& box, const 
         return true;
     }
     case CarryGrip::Under: {
-        if (side == 0) return false; // the right arm holds it; the left swings free
+        if (side != m_carryUnderSide) return false; // that arm holds it (carryUnderSide); the other swings free
+        const glm::vec3 outW = right * s; // out of the body on that side
         // The upper arm down its outer face, a little out, the forearm forward along it, the palm flat on that face ahead of
         // the hip: the piece pinned between the arm and the ribs. Never through it: the hand and the elbow stay an arm's
         // thickness outside the outer face.
         const glm::mat4 inv = glm::inverse(glm::mat4(glm::vec4(glm::normalize(glm::vec3(box[0])), 0.0f), glm::vec4(glm::normalize(glm::vec3(box[1])), 0.0f),
                                                      glm::vec4(glm::normalize(glm::vec3(box[2])), 0.0f), box[3]));
-        const glm::vec3 outLocal = glm::vec3(inv * glm::vec4(right, 0.0f));
+        const glm::vec3 outLocal = glm::vec3(inv * glm::vec4(outW, 0.0f));
         int outK = 0;
         for (int k = 1; k < 3; ++k)
             if (std::abs(outLocal[k]) > std::abs(outLocal[outK])) outK = k;
         const float outFace = half[outK]; // the outer face's distance from the middle
-        const glm::vec3 outer = c + right * outFace; // on the outer face, level with the middle
+        const glm::vec3 outer = c + outW * outFace; // on the outer face, level with the middle
         const float elbowDrop = 0.85f * m.upperArm;
         const float handY = m.shoulderY - elbowDrop - 0.04f; // the forearm about level, a little down
         const float ahead = std::min(0.85f * m.forearm, 0.24f);
-        hand = glm::vec3(outer.x, feet.y + handY, outer.z) + right * (kForearmR + 0.02f) + fwd * (ahead + 0.02f);
+        hand = glm::vec3(outer.x, feet.y + handY, outer.z) + outW * (kForearmR + 0.02f) + fwd * (ahead + 0.02f);
         hand.y = std::max(hand.y, c.y - hU + 0.04f); // on the piece, never under it
-        face = -right; // the palm in, flat on the face
-        pole = shoulder + right * (outFace + 0.8f) - up * elbowDrop - fwd * 0.10f; // the elbow out and a little back
+        face = -outW; // the palm in, flat on the face
+        pole = shoulder + outW * (outFace + 0.8f) - up * elbowDrop - fwd * 0.10f; // the elbow out and a little back
         return true;
     }
     case CarryGrip::Back: {
@@ -2978,7 +2979,9 @@ PlayerBody::CarryPlace PlayerBody::carryPlace(CarryGrip grip, const glm::vec3& s
         p.way[1] = up;
         p.way[2] = right;
         const float top = m.shoulderY - 0.18f;
-        p.middle = feet + right * (m.chestHalf - 0.02f + hThin) + up * (top - hMid) + f * 0.05f;
+        const glm::vec3 out = m_carryUnderSide == 0 ? -right : right; // under the arm carryUnderSide says
+        p.way[2] = out;
+        p.middle = feet + out * (m.chestHalf - 0.02f + hThin) + up * (top - hMid) + f * 0.05f;
     } else if (grip == CarryGrip::Top) {
         // Flat over the head: the longest side across, the thinnest up; its bottom on the palms of arms nearly straight up,
         // never lower than a hand over the head.
@@ -3174,7 +3177,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     const bool flat = hU < 0.6f * hA;
     const bool under = m_carryHands == 2 && (flat ? hA > kFlatSide : hA > kSideMax);
     const int faceK = !under ? acrossK : upK;
-    for (int i = carryOneHand() ? 1 : 0; i < 2; ++i) {
+    for (int i = carryHandFrom(); i < carryHandTo(); ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);
         const float s = side == khy::CharacterIk::Left ? -1.0f : 1.0f;
         const glm::vec3 toSide = acrossAx * (glm::dot(acrossAx, right) * s >= 0.0f ? 1.0f : -1.0f);
@@ -4123,7 +4126,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         const bool carryingArms = stillOn && m_carryBox && !(m_held->model && !m_held->stowed);
         m_carryStill = std::clamp(m_carryStill + (carryingArms ? 1.0f : -1.0f) * kCarryStillRate * dt, 0.0f, 1.0f);
         if (m_carryStill > 0.0f && !m_standPose.empty()) {
-            for (int side = carryOneHand() ? 1 : 0; side < 2; ++side) { // one hand: the left arm swings free
+            for (int side = carryHandFrom(); side < carryHandTo(); ++side) { // one hand: the left arm swings free
                 std::vector<int>& chain = m_armChain[side];
                 if (chain.empty()) {
                     const int top = boneNamed(m_rig, side == 0 ? "clavicle_l" : "clavicle_r");
