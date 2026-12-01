@@ -73,6 +73,13 @@ function carry.pickUp(body) end
 ---@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece
 function carry.piece(body) end
 
+--- Kees 2026-12-01 (place: "a green transparent example of where the piece will be placed"). The piece keeps the way
+--- it is held and falls and settles from there; KD's carry.lua puts the spot half the piece's height over what is under
+--- where you look. False when nothing is held.
+---@param pos Vec where its middle (centre of mass) goes
+---@return boolean ok true when it was put there
+function carry.place(pos) end
+
 --- Takes the piece out of its breakable (a pick-up that keeps the wood or stone in your pocket). Drops it from your hands first when held. Gives nothing when the body is not a loose piece.
 ---@param body integer A physics body id
 ---@return number mass Mass in kg

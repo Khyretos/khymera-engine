@@ -444,13 +444,8 @@ end
 local function place()
   local pos, ok, _, _, p = placeSpot()
   if not pos or not ok or not p then return false end
-  -- set down there as it is held: let go and put straight on the spot (physics.setPosition: still, awake, so it settles
-  -- on what is under it); if the engine will not move this body, a short soft toss onto the spot instead
-  carry.drop()
-  local moved = pcall(physics.setPosition, p.body, pos)
-  if not moved then
-    if carry.pickUp(p.body) then carry.throw(nil, into(p.pos, pos, math.max(p.pos.y, pos.y) + 0.12)) end
-  end
+  -- set down there as it is held: put straight on the spot, still, and let go (it settles on what is under it)
+  if not (carry.place and carry.place(pos)) then carry.throw(nil, into(p.pos, pos, math.max(p.pos.y, pos.y) + 0.12)) end
   hook.Run("CarryPlaced", p, pos)
   return true
 end

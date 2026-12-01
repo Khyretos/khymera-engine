@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1102,
-  "documented": 1102,
+  "functions": 1103,
+  "documented": 1103,
   "draft": 0,
   "missing": 0
  },
@@ -7245,6 +7245,10 @@
        "line": 53
       },
       {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 84
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 100
       }
@@ -7416,7 +7420,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:713"
+      "games/kreative_destruction/src/CarryModule.cpp:730"
      ],
      "stability": "experimental",
      "examples": [
@@ -7434,15 +7438,15 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 74
+       "line": 77
       },
       {
        "path": "games/kreative_destruction/tests/carry_onehand.lua",
        "line": 20
       },
       {
-       "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 69
+       "path": "games/kreative_destruction/tests/carry_place.lua",
+       "line": 7
       }
      ]
     },
@@ -7501,7 +7505,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:749"
+      "games/kreative_destruction/src/CarryModule.cpp:766"
      ],
      "stability": "experimental",
      "examples": [
@@ -7534,7 +7538,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:771"
+      "games/kreative_destruction/src/CarryModule.cpp:788"
      ],
      "stability": "experimental"
     },
@@ -7574,6 +7578,10 @@
        "line": 33
       },
       {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 94
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 23
       },
@@ -7582,12 +7590,8 @@
        "line": 56
       },
       {
-       "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 27
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_walk.lua",
-       "line": 38
+       "path": "games/kreative_destruction/tests/carry_place.lua",
+       "line": 21
       }
      ]
     },
@@ -7633,6 +7637,39 @@
      ]
     },
     {
+     "id": "lua:carry.place",
+     "name": "place",
+     "qualified": "carry.place",
+     "signature": "carry.place(pos) -> ok",
+     "tip": "Lets go of the held piece with its middle put straight at a spot, still.",
+     "doc": "Kees 2026-12-01 (place: \"a green transparent example of where the piece will be placed\"). The piece keeps the way\nit is held and falls and settles from there; KD's carry.lua puts the spot half the piece's height over what is under\nwhere you look. False when nothing is held.\n",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "where its middle (centre of mass) goes"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true when it was put there"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/kreative_destruction/src/CarryModule.cpp:697"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 448
+      }
+     ]
+    },
+    {
      "id": "lua:carry.take",
      "name": "take",
      "qualified": "carry.take",
@@ -7660,7 +7697,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:732"
+      "games/kreative_destruction/src/CarryModule.cpp:749"
      ],
      "stability": "experimental",
      "examples": [
@@ -7695,7 +7732,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:696"
+      "games/kreative_destruction/src/CarryModule.cpp:713"
      ],
      "stability": "experimental",
      "examples": [
@@ -29971,7 +30008,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 466
+       "line": 462
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
