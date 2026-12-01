@@ -3,6 +3,11 @@
 #include "khy/Uuid.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+#ifndef GLM_ENABLE_EXPERIMENTAL
+#define GLM_ENABLE_EXPERIMENTAL
+#endif
+#include <glm/gtx/euler_angles.hpp>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -423,6 +428,104 @@ bool isPosePoint(const std::string& shapeName) {
     for (const char* p : kPoints)
         if (shapeName == p) return true;
     return shapeName.rfind(kBoneRotationPrefix, 0) == 0;
+}
+
+namespace {
+float smoother(float x) {
+    x = std::clamp(x, 0.0f, 1.0f);
+    return x * x * x * (x * (x * 6.0f - 15.0f) + 10.0f);
+}
+// Limbs lead (done by 80% of the way), the body follows (starts at 20%).
+float limbT(float t) { return smoother(t / 0.8f); }
+float bodyT(float t) { return smoother((t - 0.2f) / 0.8f); }
+bool isLimbPoint(const std::string& n) {
+    return n.rfind("hand_", 0) == 0 || n.rfind("foot_", 0) == 0 || n.rfind("elbow_", 0) == 0 || n.rfind("knee_", 0) == 0;
+}
+// Shape::local's turn: yaw, then pitch, then roll.
+glm::quat shapeTurn(const glm::vec3& deg) {
+    const glm::vec3 r = glm::radians(deg);
+    return glm::normalize(glm::angleAxis(r.y, glm::vec3(0, 1, 0)) * glm::angleAxis(r.x, glm::vec3(1, 0, 0)) * glm::angleAxis(r.z, glm::vec3(0, 0, 1)));
+}
+glm::vec3 shapeDegrees(const glm::quat& q) {
+    float yaw = 0.0f, pitch = 0.0f, roll = 0.0f;
+    glm::extractEulerAngleYXZ(glm::mat4_cast(glm::normalize(q)), yaw, pitch, roll);
+    return glm::degrees(glm::vec3(pitch, yaw, roll));
+}
+float shortAngle(float a, float b, float t) {
+    float d = std::fmod(b - a, 360.0f);
+    if (d > 180.0f) d -= 360.0f;
+    if (d < -180.0f) d += 360.0f;
+    return a + d * t;
+}
+const Shape* poseShape(const KeyPose& k, const std::string& name) {
+    for (const Shape& s : k.shapes)
+        if (s.name == name) return &s;
+    return nullptr;
+}
+// The point the body stands or sits on in a pose (its upright line goes through it), or null.
+const Shape* bodyPoint(const KeyPose& k) {
+    if (const Shape* s = poseShape(k, "stand")) return s;
+    return poseShape(k, "seat");
+}
+glm::vec2 flat(const glm::vec3& v) { return { v.x, v.z }; }
+} // namespace
+
+KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    const float tl = limbT(t), tb = bodyT(t);
+    KeyPose out;
+    std::vector<std::string> names;
+    for (const KeyPose* k : { &from, &to })
+        for (const Shape& s : k->shapes)
+            if (std::find(names.begin(), names.end(), s.name) == names.end()) names.push_back(s.name);
+    const Shape* bodyA = bodyPoint(from);
+    const Shape* bodyB = bodyPoint(to);
+    for (const std::string& name : names) {
+        const Shape* a = poseShape(from, name);
+        const Shape* b = poseShape(to, name);
+        if (!a || !b) {
+            out.shapes.push_back(a ? *a : *b);
+            continue;
+        }
+        const bool limb = isLimbPoint(name);
+        const float u = limb ? tl : tb;
+        Shape s = u < 0.5f ? *a : *b; // the settings that do not blend (hand, room, clip) switch half way
+        s.uuid = u < 0.5f ? a->uuid : b->uuid;
+        s.position = glm::mix(a->position, b->position, u);
+        s.halfSize = glm::mix(a->halfSize, b->halfSize, u);
+        if (name.rfind(kBoneRotationPrefix, 0) == 0) {
+            // A bone's own turn (degrees about its axes, on top of the pose): each angle the short way.
+            for (int i = 0; i < 3; ++i) s.rotationDegrees[i] = shortAngle(a->rotationDegrees[i], b->rotationDegrees[i], u);
+        } else {
+            s.rotationDegrees = shapeDegrees(glm::slerp(shapeTurn(a->rotationDegrees), shapeTurn(b->rotationDegrees), u));
+        }
+        // Round the body, not through it: a hand or elbow keeps at least the distance from the upright line it has at
+        // the ends (blended), measured flat, from the body point as it is now.
+        const bool aroundBody = name.rfind("hand_", 0) == 0 || name.rfind("elbow_", 0) == 0;
+        if (aroundBody && bodyA && bodyB && a->bone.empty() && b->bone.empty()) {
+            const glm::vec2 axis = glm::mix(flat(bodyA->position), flat(bodyB->position), tb);
+            const float ra = glm::length(flat(a->position) - flat(bodyA->position));
+            const float rb = glm::length(flat(b->position) - flat(bodyB->position));
+            const float want = glm::mix(ra, rb, u);
+            glm::vec2 off = flat(s.position) - axis;
+            const float have = glm::length(off);
+            if (have < want) {
+                glm::vec2 dir;
+                if (have > 1e-4f) {
+                    dir = off / have;
+                } else {
+                    // Straight through the line: go round on the side the hand started on, turned a quarter toward its end.
+                    const glm::vec2 da = flat(a->position) - flat(bodyA->position);
+                    dir = glm::length(da) > 1e-4f ? glm::normalize(glm::vec2(-da.y, da.x)) : glm::vec2(1.0f, 0.0f);
+                }
+                const glm::vec2 p = axis + dir * want;
+                s.position.x = p.x;
+                s.position.z = p.y;
+            }
+        }
+        out.shapes.push_back(s);
+    }
+    return out;
 }
 
 const KeyPose* Entry::keyPose(const std::string& nameOrId) const {

@@ -204,6 +204,12 @@ struct KeyPose {
 };
 // True for the shapes a key pose holds: seat, stand, hand_l/_r, foot_l/_r, elbow_l/_r, knee_l/_r and bone rotations.
 bool isPosePoint(const std::string& shapeName);
+// The body between two key poses at `t` (0: `from`, 1: `to`), the in-betweens Kees asked for (2026-11-30: "Claude builds
+// the in-betweens"). Limbs lead and the body follows: hands, feet, elbows and knees ease ahead, the seat or stand and
+// the bone turns ease after them. Turns take the short way. A hand or elbow whose straight path would pass closer to
+// the body's upright line (through the seat or stand) than it is at either end bows out around the body instead. A
+// point only one of the poses has stays as that pose has it. Name and id of the result are empty.
+KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t);
 
 // What a thing is for: its tags, its shapes, its parts and its object animations.
 struct Entry {
