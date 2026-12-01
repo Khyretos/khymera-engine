@@ -143,6 +143,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Jiggle physics](../JIGGLE.md)
   - [Vehicles](../VEHICLES.md)
   - [Hitboxes](../HITBOXES.md)
+  - [Kontact: exact contact, no hand-made hitboxes](../KONTACT.md)
   - [Things made of parts](../PARTS.md)
 - [Animation and characters](animation.md)
   - [Animation player](../ANIMATION_PLAYER.md)
