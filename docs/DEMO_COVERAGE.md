@@ -114,7 +114,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
 | pet_companion | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Pet, Stats, GameShell |
 | physics_demo | 9 of 40 | 0 | 0 | 31 | RigidBodies, Models, PhysicsBridge, Player, DemoControls, Physics, UI, Stats, Audio, DebugControl, DemoPanel, GameShell, Input, PhysicsDemo, BodiesLab, DebugDraw, SoundVisualizer |
-| physics_theory | 5 of 40 | 0 | 0 | 35 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, PhysicsTheory, Stats, DemoControls |
+| physics_theory | 5 of 40 | 0 | 0 | 35 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, PhysicsTheory, DebugDraw, Stats, DemoControls |
 | platoon | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Platoon, Stats, DemoPanel, GameShell |
 | procedural_demo | 9 of 40 | 0 | 0 | 31 | Settings, RigidBodies, OrbitCamera, ProceduralDemo, Stats, Audio, DemoPanel, GameShell, Input, UI, DemoControls |
 | racing | 14 of 40 | 1 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Racing, Stats, GameShell, Physics |

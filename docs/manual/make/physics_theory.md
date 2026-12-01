@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo physics_theory`. The page that describes the
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Models`, `OrbitCamera`, `UI`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `PhysicsTheory`, `Stats`, `DemoControls`.
+- Engine modules (from its `game.json`): `Models`, `OrbitCamera`, `UI`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `PhysicsTheory`, `DebugDraw`, `Stats`, `DemoControls`.
 - 10 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/DistanceMap.h`, `khy/RigidWorld.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI_GUIDE.md](../../AI_GUIDE.md).
