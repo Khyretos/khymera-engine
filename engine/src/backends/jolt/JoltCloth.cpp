@@ -636,6 +636,10 @@ uint32_t ClothSystem::addHairPart(const HairDesc& d, const std::vector<glm::vec3
     c.wind = std::max(0.0f, d.wind);
     c.thickness = st.thickness;
     c.rest = rest;
+    // Hair has no triangles, so no vertex has neighbours through one: an empty table, not a missing one. The GPU
+    // pair search packs every active cloth's table, and hair lying on a Full cloth is active (it crashed there on
+    // the first step of a scene with both: a read through an empty vector).
+    c.ringStart.assign(n + 1, 0);
     c.bindPose = { d.bindPose };
     c.hairOnCloth = d.onCloth;
 
