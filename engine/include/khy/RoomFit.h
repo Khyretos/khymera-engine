@@ -40,18 +40,23 @@ class ScriptVM;
 
 namespace roomfit {
 
+// A rectangle on the floor plan: x and z, metres.
 struct Rect {
     glm::vec2 min{ 0.0f }, max{ 0.0f }; // x and z, m
+    // Its width (x) and depth (z).
     glm::vec2 size() const { return max - min; }
+    // True when the point (x, z) is inside it, edges included.
     bool holds(glm::vec2 p) const { return p.x >= min.x && p.x <= max.x && p.y >= min.y && p.y <= max.y; }
 };
 
+// A room: the floor between its wall faces, and the areas to keep clear.
 struct Room {
     std::string id;
     Rect floor;                  // wall face to wall face (what sticks out of a wall, a window frame, already taken off)
     std::vector<Rect> keepClear; // doorways, a path: nothing is placed over them
 };
 
+// A piece to place: its box from above, where it should stand and how it may be turned.
 struct Item {
     std::string id;           // the piece's UUID (what the result is keyed by)
     glm::vec2 size{ 0.0f };   // its box from above: x, z (m) standing as given
@@ -61,6 +66,7 @@ struct Item {
     bool againstWall = false; // its back to the nearest wall (a wardrobe, a bed's head): `tight` from that wall's face
 };
 
+// How tightly pieces are packed (metres).
 struct Settings {
     float gap = 0.25f;       // m kept to the walls where there is room for it
     float tight = 0.005f;    // m at least, for a piece that only just fits across
@@ -68,21 +74,25 @@ struct Settings {
     float step = 0.05f;      // m: the grid the free spot is looked for on
 };
 
+// Where a piece ended up: the room, its centre and its quarter turns.
 struct Placed {
     std::string id, room;
     glm::vec2 centre{ 0.0f }; // x, z
     int quarter = 0;          // quarter turns about up, +z turning toward +x (0..3; free-standing pieces 0 or 1)
 };
 
+// A piece that could not be placed, and why.
 struct Rejected {
     std::string id, why;
 };
 
+// Everything placed, and everything rejected.
 struct Result {
     std::vector<Placed> placed;
     std::vector<Rejected> rejected;
 };
 
+// Fits each item into a room by its box: never through a wall, never over a keep-clear area or another piece.
 Result fit(const std::vector<Room>& rooms, const std::vector<Item>& items, const Settings& settings = {});
 
 // rooms.fit{rooms = {{id, min, max, keepClear = {{min, max}...}}...}, items = {{id, size, at, room, turns}...},
