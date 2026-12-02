@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**578 headers, 12366 public declarations, 12361 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**578 headers, 12367 public declarations, 12362 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -378,7 +378,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScriptZones.h` | ScriptZones: the zone.* Lua API over khy::ZoneSet (docs/ZONES.md): trigger areas with onEnter / onLeave / inside callbacks and the ZoneEnte… | 18 | 18 |
 | `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 29 | 29 |
 | `ShaderInfo.h` | What a GLSL shader takes, read from its source (the Material Editor's Shaders tab, docs/EDITOR.md): its stage, the files it includes, and e… | 4 | 4 |
-| `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 21 | 21 |
+| `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 22 | 22 |
 | `ShadowMap.h` | Learned from, written anew (nothing copied): Reeves, Salesin, Cook 1987, "Rendering Antialiased Shadows with Depth Maps" (SIGGRAPH 1987): p… | 18 | 18 |
 | `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 6 |
 | `ShapeFit.h` | Credit: A. | 13 | 13 |
