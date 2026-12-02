@@ -142,9 +142,13 @@ body both ways and checks every answer against the drawn triangles. Cloud run, o
 
 A strike costs 0.22 millionths of a second on the hit boxes and 0.53 on the real faces (`physics_theory --raid`,
 last lines): 72 fighters striking twice a second is under a ten-thousandth of a second of work each second, so the
-price does not matter. Nobody has to build hit boxes: the model is the hit box. Limit today: one exact shape is one
-rigid piece. A character that bends at every joint needs a piece per bone, each moved with its bone; that is not
-built yet.
+price does not matter. Nobody has to build hit boxes: the model is the hit box.
+
+A character that bends gets one exact piece per bone, moved with the bone as hit boxes are (a Kinematic body per
+piece, `setTransform` or `moveKinematic`). The test `DistanceMap.HitsOnALimbThatBendsOnePiecePerBone` bends an arm of
+two pieces through three poses: of 687 strikes that should land, a capsule per bone puts 174 on the skin (16 go
+through, 108 others hit thin air); a piece per bone puts all 687 on the skin. Not built yet: cutting a skinned
+character's model into its pieces by bone at import. The test's pieces are made by hand.
 
 ## Dents
 

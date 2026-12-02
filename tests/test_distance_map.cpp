@@ -1209,3 +1209,126 @@ TEST(DistanceMap, ABallAndACapsuleOverADent) {
                 double(w.position(b).y - top) * 1000.0, double(w.position(c).y - top) * 1000.0);
     EXPECT_NEAR(w.position(b).y - top, -0.01f, 0.005f); // 3 cm ball on the floor of a dent 4 cm deep
 }
+
+// ---- Hits on a limb that bends: one exact piece per bone ----------------------------------------------
+namespace {
+
+// A limb piece along +y from the joint at the origin: thick at the joint, thin at the far end, a muscle's belly on
+// one side, flatter than it is wide. Not a capsule.
+TriMesh limbPiece(float length, float thick, float thin, int around = 20, int rings = 24) {
+    TriMesh m;
+    for (int j = 0; j <= rings; ++j) {
+        const float u = float(j) / float(rings);
+        const float cap = std::sqrt(std::max(0.0f, 1.0f - std::pow(std::abs(2.0f * u - 1.0f), 6.0f))); // rounded ends
+        const float r = glm::mix(thick, thin, u) * cap;
+        for (int i = 0; i < around; ++i) {
+            const float a = 6.2831853f * float(i) / float(around);
+            const float belly = 1.0f + 0.35f * std::exp(-std::pow((u - 0.3f) / 0.18f, 2.0f)) * std::max(0.0f, std::cos(a)); // on +x
+            m.points.push_back({r * belly * std::cos(a), u * length, 0.75f * r * std::sin(a)});
+        }
+    }
+    for (int j = 0; j < rings; ++j)
+        for (int i = 0; i < around; ++i) {
+            const uint32_t a = uint32_t(j * around + i), b = uint32_t(j * around + (i + 1) % around), c = a + uint32_t(around), d = b + uint32_t(around);
+            for (uint32_t x : {a, c, b, b, c, d}) m.indices.push_back(x);
+        }
+    return m;
+}
+
+float rayOnTriangles(const TriMesh& m, const glm::mat4& placed, const glm::vec3& from, const glm::vec3& dir) {
+    float best = -1.0f;
+    for (size_t k = 0; k + 2 < m.indices.size(); k += 3) {
+        const glm::vec3 a = glm::vec3(placed * glm::vec4(m.points[m.indices[k]], 1.0f));
+        const glm::vec3 e1 = glm::vec3(placed * glm::vec4(m.points[m.indices[k + 1]], 1.0f)) - a, e2 = glm::vec3(placed * glm::vec4(m.points[m.indices[k + 2]], 1.0f)) - a;
+        const glm::vec3 p = glm::cross(dir, e2);
+        const float det = glm::dot(e1, p);
+        if (std::abs(det) < 1e-12f) continue;
+        const glm::vec3 t = from - a;
+        const float u = glm::dot(t, p) / det;
+        if (u < 0.0f || u > 1.0f) continue;
+        const glm::vec3 q = glm::cross(t, e1);
+        const float v = glm::dot(dir, q) / det;
+        if (v < 0.0f || u + v > 1.0f) continue;
+        const float d = glm::dot(e2, q) / det;
+        if (d > 0.0f && (best < 0.0f || d < best)) best = d;
+    }
+    return best;
+}
+
+} // namespace
+
+// An arm of two bones that bends at the elbow. Each bone carries its own piece of the model as an exact shape, moved
+// with the bone, exactly as a game moves hit boxes. The same strikes are judged on a capsule a bone (the usual hit
+// boxes) and on the pieces, in three poses, against the triangles themselves.
+TEST(DistanceMap, HitsOnALimbThatBendsOnePiecePerBone) {
+    const TriMesh upper = limbPiece(0.30f, 0.055f, 0.045f), fore = limbPiece(0.27f, 0.045f, 0.03f);
+    int landed[2] = {0, 0}, onSkin[2] = {0, 0}, air[2] = {0, 0}, through[2] = {0, 0};
+    float worst[2] = {0.0f, 0.0f};
+    for (int exact = 0; exact < 2; ++exact) {
+        khy::RigidWorld world(quiet());
+        khy::RigidWorld::BodyId bones[2];
+        for (int b = 0; b < 2; ++b) {
+            const TriMesh& piece = b == 0 ? upper : fore;
+            khy::RigidWorld::BodyDesc d = bodyOf(piece, exact ? khy::RigidWorld::Shape::DistanceMap : khy::RigidWorld::Shape::Capsule, glm::vec3(0.0f));
+            d.motion = khy::RigidWorld::Motion::Kinematic;
+            d.mapCells = 48;
+            if (!exact) { // a capsule round the bone, as thick as the piece in the middle; its own middle is the bone's middle
+                d.points.clear();
+                d.indices.clear();
+                d.radius = b == 0 ? 0.05f : 0.0375f;
+                d.halfHeight = (b == 0 ? 0.30f : 0.27f) * 0.5f - d.radius;
+            }
+            bones[b] = world.add(d);
+            ASSERT_NE(bones[b], khy::RigidWorld::kNoBody);
+        }
+        uint32_t rng = 0x00c0ffeeu;
+        const auto random01 = [&rng] {
+            rng = rng * 1664525u + 1013904223u;
+            return float(rng >> 8) / float(1u << 24);
+        };
+        for (float bend : {0.0f, 0.8f, 1.6f}) {
+            // The shoulder at (0, 1.4, 0), the upper arm hanging and swung forward a little, the elbow bent by `bend`.
+            const glm::quat q0 = glm::angleAxis(glm::pi<float>() - 0.3f, glm::vec3(1, 0, 0));
+            const glm::vec3 shoulder(0.0f, 1.4f, 0.0f);
+            const glm::vec3 elbow = shoulder + q0 * glm::vec3(0.0f, 0.30f, 0.0f);
+            const glm::quat q1 = q0 * glm::angleAxis(-bend, glm::vec3(1, 0, 0));
+            const glm::mat4 placed[2] = {glm::translate(glm::mat4(1.0f), shoulder) * glm::mat4_cast(q0), glm::translate(glm::mat4(1.0f), elbow) * glm::mat4_cast(q1)};
+            for (int b = 0; b < 2; ++b) {
+                const glm::quat q = b == 0 ? q0 : q1;
+                const glm::vec3 joint = b == 0 ? shoulder : elbow;
+                // The exact piece's own zero is the joint; a capsule's is the bone's middle.
+                world.setTransform(bones[b], exact ? joint : joint + q * glm::vec3(0.0f, (b == 0 ? 0.30f : 0.27f) * 0.5f, 0.0f), q);
+            }
+            world.step(1.0f / 60.0f);
+            const glm::vec3 middle = (shoulder + elbow + q1 * glm::vec3(0.0f, 0.27f, 0.0f)) * 0.5f;
+            for (int i = 0; i < 1500; ++i) {
+                const float a = 6.2831853f * random01(), h = 2.0f * random01() - 1.0f, s = std::sqrt(1.0f - h * h);
+                const glm::vec3 from = middle + glm::vec3(s * std::cos(a), h, s * std::sin(a)) * 1.0f;
+                const glm::vec3 to = middle + glm::vec3(random01() - 0.5f, random01() - 0.5f, random01() - 0.5f) * 0.5f;
+                const glm::vec3 dir = glm::normalize(to - from);
+                const float t0 = rayOnTriangles(upper, placed[0], from, dir), t1 = rayOnTriangles(fore, placed[1], from, dir);
+                const float truth = t0 < 0.0f ? t1 : t1 < 0.0f ? t0 : std::min(t0, t1);
+                const khy::RigidWorld::RayHit hit = world.raycast(from, dir, 2.0f);
+                if (truth < 0.0f) {
+                    if (hit.hit) ++air[exact];
+                    continue;
+                }
+                ++landed[exact];
+                if (!hit.hit) {
+                    ++through[exact];
+                    continue;
+                }
+                const float away = std::abs(hit.distance - truth);
+                worst[exact] = std::max(worst[exact], away);
+                if (away <= 0.005f) ++onSkin[exact];
+            }
+        }
+    }
+    for (int exact = 0; exact < 2; ++exact)
+        std::printf("[limb] %-22s of %d strikes that should land: %d on the skin (within 5 mm), worst %.1f cm off, %d went through, %d hit thin air\n",
+                    exact ? "a piece per bone" : "a capsule per bone", landed[exact], onSkin[exact], double(worst[exact]) * 100.0, through[exact], air[exact]);
+    EXPECT_EQ(landed[0], landed[1]);
+    EXPECT_GT(onSkin[1], landed[1] * 95 / 100); // the pieces put a blow on the skin, in every pose
+    EXPECT_LT(air[1], landed[1] / 50);
+    EXPECT_GT(onSkin[1], onSkin[0]);
+}
