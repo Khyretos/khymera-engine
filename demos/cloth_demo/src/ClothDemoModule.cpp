@@ -36,8 +36,9 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
 
-const char* kSceneNames[] = { "Fabrics", "Bed", "Nets", "Cape", "Stress", "Hair", "Tailor" };
-constexpr int kSceneCount = 7;
+const char* kSceneNames[] = { "Fabrics", "Bed", "Nets", "Cape", "Stress", "Hair", "Tailor", "Faces", "Dent" };
+constexpr int kSceneCount = 9;
+constexpr int kTourScenes = 7; // the benchmark's tour stays as it was: Faces is a comparison, not a load
 constexpr float kTourSeconds = 14.0f;
 
 // The hair catalog's pages: which heads (hairstyleOnHead names).
@@ -194,7 +195,8 @@ void ClothDemoModule::clear() {
         std::vector<Solid> solids;
         std::unique_ptr<Runner> runner;
         std::vector<std::unique_ptr<Head>> heads;
-        std::unique_ptr<khy::DynamicMeshRenderer> mannequin;
+        std::unique_ptr<khy::DynamicMeshRenderer> mannequin, plate;
+        std::vector<Block> blocks;
     };
     if (m_world) m_sewing.end(*m_world);
     m_mannequin.clear();
@@ -204,6 +206,12 @@ void ClothDemoModule::clear() {
     last->runner = std::move(m_runner);
     last->heads = std::move(m_heads);
     last->mannequin = std::move(m_mannequinMesh);
+    last->plate = std::move(m_plateMesh);
+    last->blocks = std::move(m_blocks);
+    m_blocks.clear();
+    m_dents.clear();
+    m_dentsMade = 0;
+    m_hammerShown = 0.0f;
     m_cloth.clear();
     m_solids.clear();
     m_heads.clear();
@@ -346,7 +354,7 @@ void ClothDemoModule::setScene(Scene s) {
     clear();
     // Each windy scene's own breeze (KHY_CLOTH_WIND overrides): the cape
     // gets its air from the running, so only a light wind on top.
-    if (!std::getenv("KHY_CLOTH_WIND")) m_windSpeed = s == Scene::Cape ? 1.0f : s == Scene::Hair ? 3.0f : 4.0f;
+    if (!std::getenv("KHY_CLOTH_WIND")) m_windSpeed = s == Scene::Cape ? 1.0f : s == Scene::Faces ? 1.5f : s == Scene::Hair ? 3.0f : 4.0f;
     switch (s) {
     case Scene::Fabrics: buildFabrics(); break;
     case Scene::Bed: buildBed(); break;
@@ -355,6 +363,8 @@ void ClothDemoModule::setScene(Scene s) {
     case Scene::Stress: buildStress(); break;
     case Scene::Hair: buildHair(); break;
     case Scene::Tailor: buildTailor(); break;
+    case Scene::Faces: buildFaces(); break;
+    case Scene::Dent: buildDent(); break;
     }
     // KHY_CLOTH_VIEW=x,y,z,distance,pitch,yaw: a fixed view (screenshots, look checks).
     if (const char* e = std::getenv("KHY_CLOTH_VIEW"); e && m_camera) {
@@ -724,6 +734,402 @@ void ClothDemoModule::buildHair() {
     if (m_camera) m_camera->setView(glm::vec3(0.1f * float(count), 1.5f, 0.0f), 0.8f + 0.55f * float(count), -0.1f, glm::pi<float>() + 0.15f); // the panel is on the right
 }
 
+// ---------------------------------------------------------------------
+// Faces: the same body twice, in the same shirt and hair, moving the same. On the grey stand cloth and hair feel a
+// ball and capsules, as a character usually has; on the orange stand they feel the body's real faces (one exact
+// shape, RigidWorld::Shape::DistanceMap, that only cloth feels). Red dots mark every shirt and hair point that is
+// inside the drawn body. docs/KONTACT.md, "Hair and cloth on a character"; the tests
+// DistanceMap.HairOnTheRealFacesOfAHead and AShirtOnTheRealFacesOfABody measure the same figure.
+namespace {
+
+// (from the axis, height) from the top of the head to the hips, round the head's centre.
+const std::vector<glm::vec2>& figureProfile() {
+    static const std::vector<glm::vec2> profile = [] {
+        std::vector<glm::vec2> p;
+        for (int i = 1; i <= 20; ++i) { // skull
+            const float a = glm::radians(150.0f * float(i) / 20.0f);
+            p.push_back({ 0.1f * std::sin(a), 0.1f * std::cos(a) });
+        }
+        for (int i = 1; i <= 4; ++i) p.push_back({ 0.05f, -0.0866f - 0.02f * float(i) }); // neck
+        for (int i = 1; i <= 8; ++i) { // out to the shoulders
+            const float a = glm::radians(90.0f * float(i) / 8.0f);
+            p.push_back({ 0.05f + 0.15f * std::sin(a), -0.1666f - 0.06f * (1.0f - std::cos(a)) });
+        }
+        for (const glm::vec2& q : { glm::vec2{ 0.2f, -0.30f }, { 0.19f, -0.40f }, { 0.165f, -0.50f }, { 0.15f, -0.58f }, { 0.16f, -0.66f }, { 0.185f, -0.74f }, { 0.185f, -0.80f } })
+            p.push_back(q);
+        return p;
+    }();
+    return profile;
+}
+float figureRadius(float y) {
+    const std::vector<glm::vec2>& p = figureProfile();
+    for (size_t i = 0; i + 1 < p.size(); ++i)
+        if (y <= p[i].y && y >= p[i + 1].y) return glm::mix(p[i].x, p[i + 1].x, (p[i].y - y) / std::max(1e-6f, p[i].y - p[i + 1].y));
+    return y > p.front().y ? p.front().x : p.back().x;
+}
+float figureDepth(float y) { return y < -0.1666f ? glm::mix(1.0f, 0.55f, std::min(1.0f, (-0.1666f - y) / 0.03f)) : 1.0f; } // a chest is wide, not deep
+
+// Head with a nose, a chin and ears, neck, shoulders, chest, waist and hips as one closed model.
+void figureModel(std::vector<glm::vec3>& points, std::vector<uint32_t>& indices, int around = 64) {
+    const std::vector<glm::vec2>& profile = figureProfile();
+    const int n = int(profile.size());
+    for (int i = 0; i < around; ++i)
+        for (int j = 0; j < n; ++j) {
+            const float a = glm::two_pi<float>() * float(i) / float(around);
+            const glm::vec2 q = profile[size_t(j)];
+            glm::vec3 p{ q.x * std::sin(a), q.y, q.x * figureDepth(q.y) * std::cos(a) };
+            const auto bump = [&p](const glm::vec3& at, float width, const glm::vec3& push) {
+                const glm::vec3 d = p - at;
+                p += push * std::exp(-glm::dot(d, d) / (width * width));
+            };
+            bump({ 0.0f, -0.01f, 0.1f }, 0.022f, { 0.0f, 0.0f, 0.03f });    // nose
+            bump({ 0.0f, -0.075f, 0.07f }, 0.03f, { 0.0f, -0.01f, 0.025f }); // chin
+            bump({ 0.1f, 0.0f, 0.0f }, 0.025f, { 0.025f, 0.0f, 0.0f });      // ears
+            bump({ -0.1f, 0.0f, 0.0f }, 0.025f, { -0.025f, 0.0f, 0.0f });
+            points.push_back(p);
+        }
+    const uint32_t top = uint32_t(points.size());
+    points.push_back({ 0.0f, 0.1f, 0.0f });
+    const uint32_t bottom = uint32_t(points.size());
+    points.push_back({ 0.0f, profile.back().y, 0.0f });
+    for (int i = 0; i < around; ++i) {
+        const uint32_t a = uint32_t(i * n), b = uint32_t(((i + 1) % around) * n);
+        for (uint32_t x : { top, a, b }) indices.push_back(x);
+        for (int j = 0; j + 1 < n; ++j)
+            for (uint32_t x : { a + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j), b + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j) + 1 }) indices.push_back(x);
+        for (uint32_t x : { a + uint32_t(n - 1), bottom, b + uint32_t(n - 1) }) indices.push_back(x);
+    }
+}
+
+// A sleeveless shirt as a tube 2 cm off the skin, from the neck to the hips.
+khy::ClothMesh figureShirt(const glm::vec3& centre, int around, int rows) {
+    khy::ClothMesh m;
+    for (int j = 0; j < rows; ++j) {
+        const float y = glm::mix(-0.13f, -0.72f, float(j) / float(rows - 1));
+        const float r = figureRadius(y) + 0.02f;
+        for (int i = 0; i < around; ++i) {
+            const float a = glm::two_pi<float>() * float(i) / float(around);
+            m.positions.push_back(centre + glm::vec3(r * std::sin(a), y, (r * figureDepth(y) + 0.008f) * std::cos(a)));
+        }
+    }
+    for (int j = 0; j + 1 < rows; ++j)
+        for (int i = 0; i < around; ++i) {
+            const uint32_t a = uint32_t(j * around + i), b = uint32_t(j * around + (i + 1) % around), c = a + uint32_t(around), d = b + uint32_t(around);
+            for (uint32_t x : { a, c, b, b, c, d }) m.indices.push_back(x);
+        }
+    return m;
+}
+
+constexpr float kFigureHips = 0.85f; // the figures twist and bend about this height
+
+} // namespace
+
+void ClothDemoModule::buildFaces() {
+    std::vector<glm::vec3> points;
+    std::vector<uint32_t> faces;
+    figureModel(points, faces);
+    m_figureTruth = khy::DistanceMap::bake(points, faces, 96);
+    m_insideMarks.clear();
+    const glm::vec3 skin(0.72f, 0.56f, 0.4f);
+    for (int i = 0; i < 2; ++i) {
+        const bool exact = i == 1;
+        auto h = std::make_unique<Head>();
+        const float x = exact ? 0.45f : -0.45f;
+        const glm::vec3 centre(x, 1.62f, 0.0f);
+        h->figure = true;
+        h->centre = centre;
+        h->neck = glm::vec3(x, kFigureHips, 0.0f);
+        h->label = exact ? "Real faces" : "Ball and capsules";
+        // The stand tells them apart: grey the usual way, orange the real faces.
+        addSolidBox(glm::vec3(x, 0.4f, 0.0f), glm::vec3(0.06f, 0.4f, 0.06f), exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.4f), 0.6f, false);
+        addSolidBox(glm::vec3(x, 0.02f, 0.0f), glm::vec3(0.3f, 0.02f, 0.3f), exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.4f), 0.6f, false);
+        const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
+            b.motion = khy::RigidWorld::Motion::Kinematic;
+            b.clothOnly = true;
+            b.position = centre + at;
+            b.rotation = turn;
+            h->parts.push_back({ m_world->add(b), centre + at, turn });
+        };
+        const glm::quat upright(1, 0, 0, 0);
+        if (exact) {
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::DistanceMap;
+            b.points = points;
+            b.indices = faces;
+            b.mapCells = 64; // 1.4 cm cells on a body 0.9 m tall (at 32 a shirt creeps for 10 s before it rests)
+            add(b, glm::vec3(0.0f), upright);
+        } else {
+            const auto capsule = [&](float radius, float half, const glm::vec3& at, const glm::quat& turn) {
+                khy::RigidWorld::BodyDesc b;
+                b.shape = khy::RigidWorld::Shape::Capsule;
+                b.radius = radius;
+                b.halfHeight = half;
+                add(b, at, turn);
+            };
+            khy::RigidWorld::BodyDesc head;
+            head.shape = khy::RigidWorld::Shape::Sphere;
+            head.radius = 0.1f;
+            add(head, glm::vec3(0.0f), upright);
+            capsule(0.05f, 0.05f, { 0.0f, -0.125f, 0.0f }, upright);                                               // neck
+            capsule(0.07f, 0.13f, { 0.0f, -0.24f, 0.0f }, glm::angleAxis(glm::half_pi<float>(), glm::vec3(0, 0, 1))); // shoulders
+            capsule(0.1f, 0.2f, { 0.08f, -0.52f, 0.0f }, upright);                                                 // trunk, two side by side
+            capsule(0.1f, 0.2f, { -0.08f, -0.52f, 0.0f }, upright);
+        }
+        // The body as it is drawn: the same on both stands.
+        h->mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        khy::editor::watch::name(h->mesh.get(), "Body: " + h->label);
+        {
+            std::vector<glm::vec3> normals(points.size(), glm::vec3(0.0f));
+            for (size_t k = 0; k + 2 < faces.size(); k += 3) {
+                const glm::vec3 n = glm::cross(points[faces[k + 1]] - points[faces[k]], points[faces[k + 2]] - points[faces[k]]);
+                for (size_t c = 0; c < 3; ++c) normals[faces[k + c]] += n;
+            }
+            std::vector<khy::Vertex> v;
+            v.reserve(points.size());
+            for (size_t k = 0; k < points.size(); ++k) {
+                const float l = glm::length(normals[k]);
+                v.push_back({ points[k] + centre, skin, l > 1e-12f ? normals[k] / l : glm::vec3(0, 1, 0), glm::vec2(0.0f) });
+            }
+            std::vector<uint32_t> idx = faces;
+            for (float side : { -1.0f, 1.0f }) // eyes
+                addCapsule(v, idx, centre + glm::vec3(side * 0.035f, 0.015f, 0.09f), centre + glm::vec3(side * 0.035f, 0.015f, 0.09f), 0.012f, glm::vec3(0.1f), 8);
+            h->mesh->upload(v, idx);
+        }
+        // The shirt. 10 solver rounds, not the fabric's 6: a garment that carries its own weight stretches at 6 and
+        // slides off the shoulders; at 14 and more it jitters on an exact body.
+        khy::ClothDesc c;
+        c.mesh = figureShirt(centre, 48, 30);
+        c.fabric = khy::clothFabric("cotton");
+        c.fabric.color = glm::vec3(0.16f, 0.36f, 0.62f);
+        c.fabric.iterations = 10;
+        h->shirt = m_cloth.size();
+        addCloth(c, exact ? "shirt on real faces" : "shirt on capsules");
+        // The hair.
+        khy::HairDesc d;
+        d.style = khy::hairStyle("long");
+        d.style.rootColor = glm::vec3(0.09f, 0.05f, 0.03f);
+        d.style.tipColor = glm::vec3(0.2f, 0.12f, 0.07f);
+        khy::hairScalp(d, centre, 0.1f, m_hairGuides);
+        if (m_hairsPerGuide > 0) {
+            d.style.hairsPerGuide = m_hairsPerGuide;
+            d.style.hairsPerCm2 = 0.0f;
+        }
+        d.name = "hair: " + h->label;
+        h->perGuide = khy::hairStrandVertices(d.style);
+        h->counted.assign(d.roots.size(), 1);
+        for (size_t g = 0; g < d.roots.size(); ++g) { // a strand that grows out of an ear starts inside: not counted
+            float distance = 0.0f;
+            if (m_figureTruth.sample(d.roots[g] - centre, distance) && distance < -0.002f) h->counted[g] = 0;
+        }
+        h->hair = m_world->addHair(d);
+        h->drawn = std::make_unique<khy::HairRenderer>(*m_app);
+        h->drawn->build(d);
+        m_heads.push_back(std::move(h));
+    }
+    m_gusts = true;
+    applyHairSettings();
+    stepFigures(0.0f);
+    // KHY_CLOTH_FACES_MARKS=0: without the red dots.
+    if (const char* e = std::getenv("KHY_CLOTH_FACES_MARKS")) m_markInside = e[0] != '0';
+    if (m_camera) m_camera->setView(glm::vec3(0.0f, 1.25f, 0.0f), 2.3f, -0.05f, 0.25f); // from the front, the panel on the right
+}
+
+// The two figures twist and bend at the hips for 6 s, eased in and out, then stand for 4 s so the shirts can come
+// to rest: both the same.
+void ClothDemoModule::stepFigures(float dt) {
+    if (m_scene != Scene::Faces) return;
+    const float cycle = std::fmod(m_sceneTime, 10.0f);
+    const float ease = cycle < 6.0f ? std::sin(glm::pi<float>() * cycle / 6.0f) : 0.0f;
+    const glm::quat q = glm::angleAxis(m_headMotion * 0.8f * ease * std::sin(cycle * 2.5f), glm::vec3(0, 1, 0)) *
+                        glm::angleAxis(m_headMotion * 0.35f * ease * std::sin(cycle * 1.7f), glm::vec3(1, 0, 0));
+    for (auto& hp : m_heads) {
+        Head& h = *hp;
+        if (!h.figure) continue;
+        h.now = glm::translate(glm::mat4(1.0f), h.neck) * glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), -h.neck);
+        for (const Head::Part& part : h.parts) {
+            const glm::vec3 at = glm::vec3(h.now * glm::vec4(part.at, 1.0f));
+            if (dt > 0.0f) m_world->moveKinematic(part.body, at, q * part.turn, dt);
+            else m_world->setTransform(part.body, at, q * part.turn);
+        }
+        m_world->setHairJoint(h.hair, h.now);
+    }
+}
+
+void ClothDemoModule::countInside() {
+    m_insideMarks.clear();
+    for (auto& hp : m_heads) {
+        Head& h = *hp;
+        if (!h.figure) continue;
+        const glm::mat4 back = glm::translate(glm::mat4(1.0f), -h.centre) * glm::inverse(h.now);
+        h.inside = 0;
+        const auto check = [&](const glm::vec3& p) {
+            float distance = 0.0f;
+            if (!m_figureTruth.sample(glm::vec3(back * glm::vec4(p, 1.0f)), distance) || distance >= -0.001f) return;
+            ++h.inside;
+            if (m_insideMarks.size() < 2000) m_insideMarks.push_back(p);
+        };
+        if (h.shirt < m_cloth.size() && m_world->clothPositions(m_cloth[h.shirt]->id, m_figureScratch))
+            for (const glm::vec3& p : m_figureScratch) check(p);
+        if (m_world->hairPositions(h.hair, m_figureScratch) && h.perGuide > 0)
+            for (size_t k = 0; k < m_figureScratch.size(); ++k) {
+                const size_t guide = k / size_t(h.perGuide);
+                if (guide >= h.counted.size() || !h.counted[guide] || k % size_t(h.perGuide) < 2) continue; // the root and the follicle sit in the skin
+                check(m_figureScratch[k]);
+            }
+        if (m_sceneTime > 1.0f) h.mostInside = std::max(h.mostInside, h.inside); // the shirt and the hair fall into place first
+    }
+}
+
+// ---------------------------------------------------------------------
+// Dent: RigidWorld::dent presses a ball-shaped dent into a body's exact shape in place (docs/KONTACT.md, "Dents").
+// A silk sheet and small blocks lie on a steel plate; a ball comes down four times and what lies there sinks in.
+namespace {
+constexpr float kPlateHalf = 0.5f, kPlateThick = 0.05f, kPlateTop = 0.9f; // half its side, half its thickness, its top above the floor
+// Where the ball lands (x, z on the plate) and when (s).
+constexpr glm::vec3 kDentPlan[] = { { -0.2f, -0.1f, 2.5f }, { 0.2f, 0.12f, 4.0f }, { -0.1f, -0.2f, 5.5f }, { 0.25f, -0.15f, 7.0f } };
+constexpr float kDentBall = 0.1f, kDentDeep = 0.035f;
+} // namespace
+
+void ClothDemoModule::buildDent() {
+    addSolidBox(glm::vec3(0.0f, (kPlateTop - 2.0f * kPlateThick) * 0.5f, 0.0f), glm::vec3(0.45f, (kPlateTop - 2.0f * kPlateThick) * 0.5f, 0.45f), glm::vec3(0.3f, 0.22f, 0.15f), 0.7f);
+    // The plate as the physics has it: a closed box, finely faced, one corner per spot.
+    std::vector<glm::vec3> points;
+    std::vector<uint32_t> faces;
+    {
+        const int n = 12;
+        const auto corner = [&](int face, int i, int j) {
+            const float u = float(i) / float(n) - 0.5f, v = float(j) / float(n) - 0.5f, t = 2.0f * kPlateThick;
+            switch (face) {
+            case 0: return glm::vec3(u, kPlateThick, v);
+            case 1: return glm::vec3(u, -kPlateThick, -v);
+            case 2: return glm::vec3(0.5f, t * u, v);
+            case 3: return glm::vec3(-0.5f, t * u, -v);
+            case 4: return glm::vec3(u, t * v, -0.5f);
+            default: return glm::vec3(u, -t * v, 0.5f);
+            }
+        };
+        const auto at = [&](const glm::vec3& p) {
+            for (size_t k = 0; k < points.size(); ++k)
+                if (glm::distance(points[k], p) < 1e-5f) return uint32_t(k);
+            points.push_back(p);
+            return uint32_t(points.size() - 1);
+        };
+        for (int face = 0; face < 6; ++face)
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j) {
+                    const uint32_t q[4] = { at(corner(face, i, j)), at(corner(face, i + 1, j)), at(corner(face, i + 1, j + 1)), at(corner(face, i, j + 1)) };
+                    for (int k : { 0, 2, 1, 0, 3, 2 }) faces.push_back(q[k]);
+                }
+    }
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::DistanceMap;
+    b.points = points;
+    b.indices = faces;
+    b.position = glm::vec3(0.0f, kPlateTop - kPlateThick, 0.0f);
+    b.density = 7800.0f;
+    b.mapCells = 64;
+    b.mapPointSpacing = 0.02f; // its faces are 8 cm wide: without points on them a small block falls between its corners
+    m_plate = m_world->add(b);
+    m_plateMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(m_plateMesh.get(), "Steel plate (dents are pressed into its real faces)");
+    drawPlate();
+    khy::ClothDesc sheet;
+    sheet.mesh = khy::clothGrid(glm::vec3(-0.15f, kPlateTop + 0.1f, -0.12f), 0.5f, 0.5f, 26, 26, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    sheet.fabric = khy::clothFabric("silk");
+    sheet.fabric.color = glm::vec3(0.75f, 0.1f, 0.15f);
+    addCloth(sheet, "silk on the plate");
+    const glm::vec3 colors[] = { { 0.95f, 0.6f, 0.1f }, { 0.2f, 0.6f, 0.9f }, { 0.3f, 0.8f, 0.4f } };
+    for (int i = 0; i < 6; ++i) {
+        Block block;
+        block.half = glm::vec3(0.02f + 0.005f * float(i % 3));
+        khy::RigidWorld::BodyDesc d;
+        d.halfExtents = block.half;
+        d.position = glm::vec3(0.2f + 0.06f * float(i % 3 - 1), kPlateTop + 0.05f + 0.06f * float(i / 3), 0.12f + 0.05f * float(i % 2));
+        d.density = 700.0f;
+        block.body = m_world->add(d);
+        block.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        std::vector<khy::Vertex> v;
+        std::vector<uint32_t> idx;
+        for (int face = 0; face < 6; ++face) {
+            glm::vec3 n(0.0f), u(0.0f);
+            n[face / 2] = face % 2 ? -1.0f : 1.0f;
+            u[(face / 2 + 1) % 3] = 1.0f;
+            const glm::vec3 w = glm::cross(n, u);
+            const uint32_t base = uint32_t(v.size());
+            for (const glm::vec2 c : { glm::vec2{ -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } })
+                v.push_back({ (n + u * c.x + w * c.y) * block.half, colors[i % 3], n, glm::vec2(0.0f) });
+            for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
+        }
+        block.mesh->upload(v, idx);
+        m_blocks.push_back(std::move(block));
+    }
+    m_gusts = false;
+    if (m_camera) m_camera->setView(glm::vec3(0.0f, kPlateTop, 0.0f), 1.9f, -0.6f, 0.5f);
+}
+
+void ClothDemoModule::stepDent(float dt) {
+    if (m_scene != Scene::Dent) return;
+    m_hammerShown = std::max(0.0f, m_hammerShown - dt);
+    const int planned = int(sizeof(kDentPlan) / sizeof(kDentPlan[0]));
+    if (m_dentsMade >= planned || m_sceneTime < kDentPlan[m_dentsMade].z) return;
+    // The ball's middle in the plate's own space, then in the world as the plate lies now.
+    const glm::vec3 local(kDentPlan[m_dentsMade].x, kPlateThick + kDentBall - kDentDeep, kDentPlan[m_dentsMade].y);
+    const glm::vec3 world = m_world->position(m_plate) + m_world->rotation(m_plate) * local;
+    const auto t0 = Clock::now();
+    const bool made = m_world->dent(m_plate, world, kDentBall);
+    m_dentMicros = msSince(t0) * 1000.0;
+    ++m_dentsMade;
+    if (!made) {
+        khy::log::get(name())->warn("dent {} not made (the plate has no exact shape of its own)", m_dentsMade);
+        return;
+    }
+    m_dents.push_back(glm::vec4(local, kDentBall));
+    m_hammerAt = world;
+    m_hammerShown = 0.35f;
+    drawPlate();
+    khy::log::get(name())->info("dent {}: {:.0f} millionths of a second", m_dentsMade, m_dentMicros);
+}
+
+void ClothDemoModule::drawPlate() {
+    // The top as a fine grid lowered into every dent (the ball's underside); the sides and the underside plain.
+    const int n = 100;
+    std::vector<khy::Vertex> v;
+    std::vector<uint32_t> idx;
+    const glm::vec3 steel(0.55f, 0.57f, 0.6f);
+    const auto height = [this](float x, float z) {
+        float y = kPlateThick;
+        for (const glm::vec4& d : m_dents) {
+            const float away2 = (x - d.x) * (x - d.x) + (z - d.z) * (z - d.z);
+            if (away2 < d.w * d.w) y = std::min(y, d.y - std::sqrt(d.w * d.w - away2));
+        }
+        return y;
+    };
+    for (int j = 0; j <= n; ++j)
+        for (int i = 0; i <= n; ++i) {
+            const float x = (float(i) / float(n) - 0.5f) * 2.0f * kPlateHalf, z = (float(j) / float(n) - 0.5f) * 2.0f * kPlateHalf;
+            const float e = 0.004f;
+            const glm::vec3 normal = glm::normalize(glm::vec3(height(x - e, z) - height(x + e, z), 2.0f * e, height(x, z - e) - height(x, z + e)));
+            v.push_back({ glm::vec3(x, height(x, z), z), steel, normal, glm::vec2(0.0f) });
+        }
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const uint32_t a = uint32_t(j * (n + 1) + i), b = a + 1, c = a + uint32_t(n + 1), d = c + 1;
+            for (uint32_t k : { a, c, b, b, c, d }) idx.push_back(k);
+        }
+    for (int face = 1; face < 6; ++face) { // the underside and the four sides
+        glm::vec3 nrm(0.0f), u(0.0f);
+        const int axis = face == 1 ? 1 : face < 4 ? 0 : 2;
+        nrm[axis] = face == 1 || face % 2 ? -1.0f : 1.0f;
+        u[(axis + 1) % 3] = 1.0f;
+        const glm::vec3 w = glm::cross(nrm, u);
+        const glm::vec3 half(kPlateHalf, kPlateThick, kPlateHalf);
+        const uint32_t base = uint32_t(v.size());
+        for (const glm::vec2 c : { glm::vec2{ -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) v.push_back({ (nrm + u * c.x + w * c.y) * half, steel, nrm, glm::vec2(0.0f) });
+        for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) idx.push_back(base + k);
+    }
+    m_plateMesh->upload(v, idx);
+}
+
 // The heads look around: slow turns and nods, now and then a quick shake.
 void ClothDemoModule::stepHeads(float dt) {
     if (m_hairLodOn) {
@@ -732,6 +1138,7 @@ void ClothDemoModule::stepHeads(float dt) {
     }
     for (auto& hp : m_heads) {
         Head& h = *hp;
+        if (h.figure) continue; // stepFigures()
         const float t = m_sceneTime + h.phase;
         const float shake = std::pow(std::max(0.0f, std::sin(t * 0.45f)), 12.0f) * std::sin(t * 9.0f) * 0.3f;
         const float yaw = m_headMotion * (0.7f * std::sin(t * 0.8f) + shake);
@@ -749,8 +1156,8 @@ void ClothDemoModule::stepHeads(float dt) {
 }
 
 void ClothDemoModule::redrop() {
-    if (m_scene == Scene::Tailor) {
-        setScene(Scene::Tailor); // sew it again
+    if (m_scene == Scene::Tailor || m_scene == Scene::Dent) {
+        setScene(m_scene); // sew it again; a plate without dents again
         return;
     }
     for (auto& p : m_cloth) m_world->resetCloth(p->id);
@@ -940,13 +1347,13 @@ void ClothDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     // m_sceneTime over, and the tour stayed there for good.)
     m_tourTime += dt;
     if (m_tour && m_tourTime > kTourSeconds) {
-        setScene(Scene((int(m_scene) + 1) % kSceneCount));
+        setScene(Scene((int(m_scene) + 1) % kTourScenes));
         return;
     }
     // Wind: steady, or gusting (two slow waves and a flutter).
     float speed = m_windSpeed;
     if (m_gusts) speed *= 0.55f + 0.3f * std::sin(m_time * 0.7f) + 0.15f * std::sin(m_time * 2.3f + 1.0f);
-    const bool windy = m_scene == Scene::Fabrics || m_scene == Scene::Cape || m_scene == Scene::Hair;
+    const bool windy = m_scene == Scene::Fabrics || m_scene == Scene::Cape || m_scene == Scene::Hair || m_scene == Scene::Faces;
     m_world->setWind(windy ? glm::vec3(std::sin(m_windYaw), 0.0f, std::cos(m_windYaw)) * speed : glm::vec3(0.0f));
 
     if (m_scene == Scene::Bed) {
@@ -991,7 +1398,10 @@ void ClothDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     if (m_scene == Scene::Stress && m_sceneTime > 5.0f) redrop();
     if (m_scene == Scene::Tailor) stepTailor(dt);
     stepHeads(dt);
+    stepFigures(dt);
+    stepDent(dt);
     m_world->step(dt);
+    if (m_scene == Scene::Faces) countInside();
     // Where the step went, by stage (PF3): the benchmark report's parts.
     if (khy::BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) m_world->reportClothParts(*bench);
     if (m_runner && std::getenv("DBGCAPE")) {
@@ -1185,6 +1595,9 @@ void ClothDemoModule::update(const khy::UpdateContext& ctx) {
         } else {
             khy::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms", m_stepMs, m_protectMs, m_meshMs);
         }
+        if (m_scene == Scene::Faces)
+            for (const auto& h : m_heads)
+                khy::log::get(name())->info("faces: {}: {} shirt and hair points inside the body now, {} at most", h->label, h->inside, h->mostInside);
     }
 }
 
@@ -1207,12 +1620,17 @@ void ClothDemoModule::render(const khy::RenderContext& ctx) {
     for (auto& p : m_cloth) p->mesh3d->drawCloth(ctx, p->fabric);
     if (m_runner) m_runner->body->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     if (m_mannequinMesh) m_mannequinMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.55f);
+    if (m_plateMesh) m_plateMesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->position(m_plate)) * glm::mat4_cast(m_world->rotation(m_plate)), 0.9f, 0.35f);
+    for (Block& b : m_blocks) b.mesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->position(b.body)) * glm::mat4_cast(m_world->rotation(b.body)), 0.0f, 0.6f);
     for (auto& h : m_heads) {
         h->mesh->draw(ctx, h->now * glm::inverse(h->bind), 0.0f, 0.6f);
         h->drawn->draw(ctx);
     }
     m_sphereScratch.clear();
     for (const Ball& b : m_balls) m_sphereScratch.push_back({ m_world->position(b.body), b.radius, b.color, 0.0f, 0.45f });
+    if (m_scene == Scene::Dent && m_hammerShown > 0.0f) m_sphereScratch.push_back({ m_hammerAt, 0.1f, glm::vec3(0.75f, 0.75f, 0.8f), 0.0f, 0.25f });
+    if (m_scene == Scene::Faces && m_markInside)
+        for (const glm::vec3& p : m_insideMarks) m_sphereScratch.push_back({ p, 0.007f, glm::vec3(1.0f, 0.05f, 0.05f), 0.0f, 0.4f });
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 }
 
@@ -1221,6 +1639,8 @@ void ClothDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     for (auto& p : m_cloth) p->mesh3d->drawShadow(ctx);
     if (m_runner) m_runner->body->drawShadow(ctx);
     if (m_mannequinMesh) m_mannequinMesh->drawShadow(ctx);
+    if (m_plateMesh) m_plateMesh->drawShadow(ctx, glm::translate(glm::mat4(1.0f), m_world->position(m_plate)) * glm::mat4_cast(m_world->rotation(m_plate)));
+    for (Block& b : m_blocks) b.mesh->drawShadow(ctx, glm::translate(glm::mat4(1.0f), m_world->position(b.body)) * glm::mat4_cast(m_world->rotation(b.body)));
     const glm::vec3 towardsLight = -m_app->lighting().lights[0].direction;
     for (auto& h : m_heads) {
         h->mesh->drawShadow(ctx, h->now * glm::inverse(h->bind));
@@ -1274,6 +1694,22 @@ void ClothDemoModule::buildPanel() {
         case Scene::Cape: return std::string("A satin cape on a runner, through a linen curtain.");
         case Scene::Stress: return std::string("Sheets of cotton over balls, dropped again every 5 s.");
         case Scene::Tailor: return std::string("A T-shirt from its pattern: sewn shut on the mannequin, then worn. ") + m_tailorNote;
+        case Scene::Dent: {
+            char buf[240];
+            std::snprintf(buf, sizeof(buf), "A steel plate with its real faces. A ball presses dents into it; the silk and the blocks sink into them. %d dents, the last one took %.0f millionths of a second.",
+                          m_dentsMade, m_dentMicros);
+            return std::string(buf);
+        }
+        case Scene::Faces: {
+            // The same body, shirt, hair and movement twice; only what the cloth and the hair feel differs.
+            std::string line = "Grey stand: a ball and capsules (the usual). Orange stand: the body's real faces (Kontact).";
+            for (const auto& h : m_heads) {
+                char buf[120];
+                std::snprintf(buf, sizeof(buf), " %s: %d points inside the body now, %d at most.", h->label.c_str(), h->inside, h->mostInside);
+                line += buf;
+            }
+            return line;
+        }
         case Scene::Hair: {
             std::string names;
             for (const auto& h : m_heads) names += (names.empty() ? "" : ", ") + h->label;
@@ -1307,6 +1743,7 @@ void ClothDemoModule::buildPanel() {
     top.toggle("Tour the scenes", &m_tour);
 
     // First under the scene picker in the hair scene (it was below Wind and easy to miss).
+    top.toggle("Red dots where cloth or hair is inside the body", Panel::Ref<bool>([this] { return m_scene == Scene::Faces ? &m_markInside : nullptr; }), [] {});
     auto& hair = panel->section("Hair");
     hair.sectionIf(is(Scene::Hair));
     std::vector<std::string> pages;
@@ -1341,7 +1778,7 @@ void ClothDemoModule::buildPanel() {
     });
 
     auto& wind = panel->section("Wind");
-    wind.sectionIf([this] { return m_scene == Scene::Fabrics || m_scene == Scene::Cape || m_scene == Scene::Hair; });
+    wind.sectionIf([this] { return m_scene == Scene::Fabrics || m_scene == Scene::Cape || m_scene == Scene::Hair || m_scene == Scene::Faces; });
     wind.slider("Wind", &m_windSpeed, 0.0f, 15.0f, "%.1f m/s", {}, 0.5f);
     wind.slider("Wind from", &m_windDegrees, -180.0f, 180.0f, "%.0f deg", [this] { m_windYaw = glm::radians(m_windDegrees); }, 5.0f);
     wind.toggle("Gusts", &m_gusts);

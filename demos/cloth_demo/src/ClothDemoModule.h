@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/Cloth.h"
+#include "khy/DistanceMap.h"
 #include "khy/Garment.h"
 #include "khy/HairRenderer.h"
 #include "khy/Module.h"
@@ -52,7 +53,7 @@ public:
     void render(const khy::RenderContext& ctx) override;
     void renderShadow(const khy::ShadowRenderContext& ctx) override;
 
-    enum class Scene : uint8_t { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor };
+    enum class Scene : uint8_t { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor, Faces, Dent };
 
 private:
     struct Piece {
@@ -99,6 +100,19 @@ private:
         std::vector<glm::vec3> guides;
         std::unique_ptr<khy::HairRenderer> drawn;
         std::unique_ptr<khy::DynamicMeshRenderer> mesh; // bind pose; drawn with now * inverse(bind)
+        // The Faces scene's two figures: a whole upper body that twists and bends at the hips.
+        struct Part {
+            khy::RigidWorld::BodyId body{};
+            glm::vec3 at{0.0f};              // where it stands at rest
+            glm::quat turn{1, 0, 0, 0};      // its own
+        };
+        bool figure = false;
+        std::vector<Part> parts;             // what cloth and hair feel: a ball and capsules, or one exact shape
+        glm::vec3 centre{0.0f};              // the head's centre at rest (the body's model is round it)
+        size_t shirt = 0;                    // its shirt in m_cloth
+        std::vector<char> counted;           // per guide: 0 when it grows out of an ear (starts inside)
+        int perGuide = 0;                    // vertices per guide strand
+        int inside = 0, mostInside = 0;      // shirt and hair points inside the drawn body now, and the most so far
     };
 
     void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx,
@@ -128,6 +142,12 @@ private:
     void buildHair();
     void applyHairLodEnv(); // KHY_HAIR_LOD and its settings
     void buildTailor();
+    void buildFaces();
+    void buildDent();
+    void stepDent(float dt);
+    void drawPlate(); // the plate as drawn, with its dents
+    void stepFigures(float dt);
+    void countInside(); // the Faces scene: which shirt and hair points are inside the drawn body
     void stepTailor(float dt);
     void finishSewing();
     void stepHeads(float dt);
@@ -149,6 +169,23 @@ private:
     std::vector<Ball> m_balls;
     std::unique_ptr<Runner> m_runner;
     std::vector<std::unique_ptr<Head>> m_heads;
+    khy::DistanceMap m_figureTruth;              // the Faces scene: the drawn body, to tell what is inside it
+    // The Dent scene: a steel plate with an exact shape, dents pressed into it while a silk sheet and small blocks lie on it.
+    struct Block {
+        khy::RigidWorld::BodyId body{};
+        glm::vec3 half{0.0f};
+        std::unique_ptr<khy::DynamicMeshRenderer> mesh; // round its own middle, drawn where the body is
+    };
+    khy::RigidWorld::BodyId m_plate{};
+    std::unique_ptr<khy::DynamicMeshRenderer> m_plateMesh;
+    std::vector<glm::vec4> m_dents;              // in the plate's own space: the ball's centre and radius
+    std::vector<Block> m_blocks;
+    int m_dentsMade = 0;
+    float m_hammerShown = 0.0f;                  // s the ball that made the last dent is still drawn
+    glm::vec3 m_hammerAt{0.0f};
+    double m_dentMicros = 0.0;                   // what the last dent cost
+    bool m_markInside = true;                    // red dots on the points that are inside it
+    std::vector<glm::vec3> m_insideMarks, m_figureScratch;
     int m_hairGuides = 160, m_hairsPerGuide = 0; // 0 = as many as the style draws
     float m_costLogSeconds = 0.0f; // the Cost numbers go to the log every 5 s
     int m_hairShow = 0;                          // the catalog's page (kHairPages)

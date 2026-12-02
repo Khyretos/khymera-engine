@@ -1,6 +1,6 @@
 # Cloth and hair
 
-Six scenes of things that are soft and thin:
+Scenes of things that are soft and thin:
 
 - six fabrics falling on tables and flying as banners
 - a bed made of three layers of cloth
@@ -10,6 +10,13 @@ Six scenes of things that are soft and thin:
   high-top fade, a twist-out, bantu knots, box braids, cornrows, locs and
   two-strand twists, on heads turning in the wind
 - a stress test that shows what cloth costs
+- Faces: the same body in the same shirt and long hair twice, moving the
+  same. On the grey stand cloth and hair feel a ball and capsules (the
+  usual way), on the orange stand the body's real faces (one exact shape).
+  Red dots mark every shirt and hair point that is inside the drawn body,
+  and the panel counts them
+- Dent: a ball presses dents into a steel plate while a silk sheet and
+  small blocks lie on it, and they sink into the dents
 
 Cloth never passes through cloth, not even through itself, and hair never
 goes into the head. That is the engine's default, and a panel switches it
@@ -45,7 +52,8 @@ KHY_BENCHMARK=1 ./demos/cloth_demo                              # tours every sc
 
 | Variable | Effect |
 |---|---|
-| `KHY_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor` | Start in that scene |
+| `KHY_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor\|faces\|dent` | Start in that scene |
+| `KHY_CLOTH_FACES_MARKS=0` | Faces scene: without the red dots |
 | `KHY_CLOTH_PROTECTION=full\|basic\|off` | Start with that protection |
 | `KHY_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
 | `KHY_CLOTH_COUNT`, `KHY_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |
