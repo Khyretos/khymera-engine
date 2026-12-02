@@ -73,7 +73,9 @@ Walk walk(float speed, float dir, float seconds) {
         return true;
     };
     float z = dir < 0.0f ? kZ0 + 1.5f : kZ0 - kDepth * float(kCount) - 1.4f;
-    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f + heightAt(z), z), glm::vec3(0.1f, 0.08f + heightAt(z), z - 0.3f * dir)};
+    // (the left foot on the body's left whichever way it walks: facing +z the right is -x; set the other way the feet started
+    // crossed, which the gait now lets go of, 2026-12-02)
+    glm::vec3 ankles[2] = {glm::vec3(0.1f * dir, 0.08f + heightAt(z), z), glm::vec3(-0.1f * dir, 0.08f + heightAt(z), z - 0.3f * dir)};
     Walk w;
     bool planted[2] = {true, true};
     int lastTread[2] = {treadAt(ankles[0].z), treadAt(ankles[1].z)};

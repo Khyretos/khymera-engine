@@ -1002,7 +1002,9 @@ local pressedOnce = {} -- RESETAT / AUTOPLAYAT, once each
 -- again from a couple of steps back). player.balance() is the body as drawn: the feet crossed, or the centre of mass outside
 -- the feet standing still, for FALL_AFTER s. The powered ragdoll takes the body (ragdoll.limp: loose at once, up by itself
 -- after), as Chaos Buddies' knockout does; the tour waits, then does its step again. KHY_OPTION_FALL=0 turns it off.
-local FALL_AFTER = 0.25
+-- (KHY_OPTION_FALLAFTER: the proofs set 0, any frame off balance falls, so every loss is filmed: Kees, any balance loss in a
+-- test shows the fall)
+local FALL_AFTER = tonumber(opt("fallafter") or "") or 0.25
 local fall = { body = nil, down = nil, guard = 0 }
 local function ragdollInfo(body)
   local ok, info = pcall(ragdoll.info, body)
@@ -1024,7 +1026,7 @@ local function updateFall(now)
   end
   if opt("fall") == "0" or not ragdoll or not player.balance or now < fall.guard then return false end
   local b = player.balance()
-  if not b or b.bad < FALL_AFTER then return false end
+  if not b or b.bad <= 0 or b.bad < FALL_AFTER then return false end
   local body = player.body()
   if not body then return false end
   if fall.body ~= body or not ragdollInfo(body) then

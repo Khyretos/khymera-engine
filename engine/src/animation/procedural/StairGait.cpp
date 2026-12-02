@@ -550,14 +550,30 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     if (m_stillFor >= 0.5f && !feetApart && !keep) stairs = false;
     // Sooner with both feet ahead of the body: stopped at the top of the everyday steps after the jog up the feet stood on the
     // landing 15-40 cm ahead and the body behind them, the centre of mass 14 cm behind the heels for a second (the run proof
-    // 2026-12-01: it fell). Let go, the plain feet stand under the body.
+    // 2026-12-01: it fell). Let go, the plain feet stand under the body. (Both ankles 5 cm ahead: at 12 cm it still stood 5-10 cm
+    // behind them, 2026-12-02.)
     else if (m_stillFor >= 0.15f && !feetApart && !keep &&
-             std::min(along(m_foot[0].at, m_origin, m_dir), along(m_foot[1].at, m_origin, m_dir)) > 0.12f) stairs = false;
+             std::min(along(m_foot[0].at, m_origin, m_dir), along(m_foot[1].at, m_origin, m_dir)) > 0.05f) stairs = false;
     // At once when the body has turned over its feet so far that the right foot is no longer to its right (a turn about right
     // after arriving at the foot of the flight: no half second to wait, the legs would cross meanwhile).
     // (Also on two floors: the gait moves no foot for a turn, the plain feet step round on any ground. On the dune at the
     // stone stairs' foot the sand under the two feet was 11 cm apart and counted as two floors: the gait kept both feet.)
     bool turnedOver = false;
+    // Slow, the body turned off the way the steps go (more than 45 degrees): a foot in the air was planned for the old way and
+    // lands across the new one (arriving at a jog at the stone stairs' foot and turning to the flight, the right foot came down
+    // 9 cm left of the left one, the balance proof 2026-12-02). Let go; the plain feet step round.
+    if (m_active && !feetApart && m_bodySpeed < m_s.stepToSpeed && vlen < m_s.stepToSpeed && swinging() >= 0) {
+        const glm::vec3 f(facing.x, 0.0f, facing.z);
+        if (glm::dot(f, f) > 1e-6f && glm::dot(glm::normalize(f), m_dir) < 0.7f) stairs = keep = false, turnedOver = true;
+    }
+    // Below a jog, feet crossed against the body's facing are let go at once, a foot in the air or not and on one floor or
+    // two (walking off from a turn back at the stone stairs' foot the gait took the feet still set for the other way, the
+    // balance proof 2026-12-02 with falls on: crossed 30 cm).
+    if (m_active && vlen < 1.0f && m_bodySpeed < 1.0f) {
+        glm::vec3 across = m_foot[1].at - m_foot[0].at;
+        across.y = 0.0f;
+        if (glm::dot(across, glm::vec3(-facing.z, 0.0f, facing.x)) < 0.0f) stairs = keep = false, turnedOver = true;
+    }
     if (m_active && vlen < m_s.stepToSpeed && swinging() < 0) {
         const glm::vec3 rightOfBody(-facing.z, 0.0f, facing.x);
         glm::vec3 across = m_foot[1].at - m_foot[0].at;
@@ -583,7 +599,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     // Nor from crossed feet: it would hold them crossed. Slowing into a turn at the stone stairs' foot after the jog back, the gait
     // let go of the turned-over feet, then took them again still crossed, three times over (balance proof 2026-12-01). The plain feet
     // step round first.
-    if (!m_active && stairs && vlen < m_s.stepToSpeed) {
+    if (!m_active && stairs && vlen < 1.0f) {
         glm::vec3 across = ankles[1] - ankles[0];
         across.y = 0.0f;
         if (glm::dot(across, glm::vec3(-facing.z, 0.0f, facing.x)) < 0.05f) stairs = false;
@@ -752,7 +768,10 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         !m_down) {
         const int back = 1 - flying;
         if (!planStep(back, m_speed) && -along(m_foot[back].at, m_origin, m_dir) > 0.5f * m_s.legLength) planStep(back, m_speed, true);
-    } else if (flying < 0 && m_sinceLanding > pause && m_speed > 0.05f) {
+    } else if (flying < 0 && m_sinceLanding > pause && m_speed > 0.05f && m_bodyStillFor < 0.1f) {
+        // (not once the body has stopped: the eased pace takes a third of a second to fall, and stopped at the top of the
+        // everyday steps the feet went on stepping 25 cm past the body, its centre of mass 8 cm behind the heels, the run
+        // proof 2026-12-02. Standing, the settle below brings a foot left far behind up beside the other.)
         const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
         int back = s0 < s1 - 0.05f ? 0 : (s1 < s0 - 0.05f ? 1 : (m_lastStepper == 0 ? 1 : 0));
         // A body that has gone on so far that no step is in reach any more (pushed, a stall): the

@@ -15,6 +15,7 @@
 # sprinting, onto and off the stairs; KHY_PROOF_FRAMES=1400 covers it); the report then lists each landing too.
 # KHY_PROOF_START=runproof (KHY_PROOF_FRAMES=2600): jog and sprint up and down the stone stairs (0.4 m treads) and the everyday
 # steps beside them (0.28 m treads); KHY_SOLE_VIEW=1 adds the feet view (what each sole found).
+# Falls: the walk falls (ragdoll) on any frame off balance (KHY_PROOF_FALL_AFTER=0, the default; walk.lua FALL_AFTER), so every loss is filmed.
 # KHY_PROOF_CAM=feet films close on the feet from the side (a sole on a stair's edge), without the panels. The third argument may also be a
 # script that sets an env switch and runs the same walk_demo (e.g. KHY_NO_SOLE_CAST=1) for an old run from one build.
 # Needs ffmpeg, Xvfb (headless) and python3 with Pillow. KHY_WINDOW (default 960x540) sets the size; KHY_PROOF_FRAMES
@@ -64,7 +65,7 @@ record() { # record NAME PROGRAM
     for ((f = 2; f < frames; f += 2)); do printf '%d:%s/%05d.png,' "$f" "$dir-frames" "$f" >> "$dir.shots"; done
     local run=(env KHY_FIXED_DT=60 KHY_WINDOW="$size" KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_QUIT_AT_FRAME="$frames" KHY_SHOTS="@$dir.shots"
                KHY_OPTION_TOUR=1 KHY_OPTION_START="${KHY_PROOF_START:-stairsproof}" KHY_OPTION_SKIN="${KHY_OPTION_SKIN:-0}" KHY_OPTION_PROOFCAM="${KHY_PROOF_CAM:-}" KHY_HIDE_UI="${KHY_PROOF_CAM:+1}"
-               KHY_VERIFY_MOTION=1 KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1 "$exe")
+               KHY_OPTION_FALLAFTER="${KHY_PROOF_FALL_AFTER:-0}" KHY_VERIFY_MOTION=1 KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1 "$exe")
     if [ -n "${KHY_PROOF_WINDOWED:-}" ]; then
         (cd "$(dirname "$exe")/.." && "${run[@]}") > "$dir.log" 2>&1 || true
     else

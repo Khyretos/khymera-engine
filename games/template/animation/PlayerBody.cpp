@@ -2171,9 +2171,28 @@ glm::vec3 PlayerBody::measureBalance(const std::vector<glm::mat4>& drawn, const 
     static const int pelvisBone = boneNamed(m_rig, "pelvis"), chestBone = boneNamed(m_rig, "spine_03"), headBone = boneNamed(m_rig, "head");
     static const int ankleBone[2] = { boneNamed(m_rig, "foot_l"), boneNamed(m_rig, "foot_r") };
     const auto at = [&](int b) { return b >= 0 ? glm::vec3(toWorld * drawn[static_cast<size_t>(b)][3]) : glm::vec3(toWorld[3]); };
-    // A centre of mass from the trunk (pelvis, chest and head by weight: the trunk carries most of the body's mass, the legs
-    // under it share the support).
-    const glm::vec3 com = 0.5f * at(pelvisBone) + 0.35f * at(chestBone) + 0.15f * at(headBone);
+    // The centre of mass from every segment by its share of the body's mass (Winter, Biomechanics and Motor Control of Human
+    // Movement, table 4.1: head and neck 0.081, trunk 0.497, upper arm 0.028, forearm 0.016, hand 0.006, thigh 0.100, leg
+    // 0.0465, foot 0.0145), each at its middle. (The trunk alone, as before, put it 2-3 cm further off the feet than the
+    // whole body: the legs and feet, a third of the mass, stand over the feet. Turning on the spot and standing at the top of
+    // the everyday steps that read as off balance, the proofs 2026-12-02.)
+    static const int segBones[][2] = {
+        { boneNamed(m_rig, "pelvis"), boneNamed(m_rig, "spine_03") },     { boneNamed(m_rig, "head"), boneNamed(m_rig, "head") },
+        { boneNamed(m_rig, "upperarm_l"), boneNamed(m_rig, "lowerarm_l") }, { boneNamed(m_rig, "upperarm_r"), boneNamed(m_rig, "lowerarm_r") },
+        { boneNamed(m_rig, "lowerarm_l"), boneNamed(m_rig, "hand_l") },   { boneNamed(m_rig, "lowerarm_r"), boneNamed(m_rig, "hand_r") },
+        { boneNamed(m_rig, "hand_l"), boneNamed(m_rig, "hand_l") },       { boneNamed(m_rig, "hand_r"), boneNamed(m_rig, "hand_r") },
+        { boneNamed(m_rig, "thigh_l"), boneNamed(m_rig, "calf_l") },      { boneNamed(m_rig, "thigh_r"), boneNamed(m_rig, "calf_r") },
+        { boneNamed(m_rig, "calf_l"), boneNamed(m_rig, "foot_l") },       { boneNamed(m_rig, "calf_r"), boneNamed(m_rig, "foot_r") },
+        { boneNamed(m_rig, "foot_l"), boneNamed(m_rig, "ball_l") },       { boneNamed(m_rig, "foot_r"), boneNamed(m_rig, "ball_r") } };
+    static constexpr float segMass[] = { 0.497f, 0.081f, 0.028f, 0.028f, 0.016f, 0.016f, 0.006f, 0.006f, 0.100f, 0.100f, 0.0465f, 0.0465f, 0.0145f, 0.0145f };
+    glm::vec3 com(0.0f);
+    float mass = 0.0f;
+    for (size_t k = 0; k < std::size(segMass); ++k) {
+        if (segBones[k][0] < 0 || segBones[k][1] < 0) continue;
+        com += segMass[k] * 0.5f * (at(segBones[k][0]) + at(segBones[k][1]));
+        mass += segMass[k];
+    }
+    com = mass > 0.5f ? com / mass : 0.5f * at(pelvisBone) + 0.35f * at(chestBone) + 0.15f * at(headBone);
     if (comOut) *comOut = com;
     // The pelvis's own forward as drawn (the controller's facing turns at once; the body follows at the hips' pace).
     if (m_restModel.empty() && m_set) m_restModel = khy::poseToModel(m_rig, m_set->restPose());

@@ -581,6 +581,12 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
         target = targetSpeed(in) * amount;
         if (m_speed < 0.2f) {
             m_moveDir = wish; // from standing: just face it
+            // (turned on the spot first when it is far round: the body walked off backwards while still facing the old way,
+            // the walk's legs crossed, the balance proof 2026-12-02)
+            if (s.turnOnSpotAngle > 0.0f && std::abs(angleBetween(yawOf(m_facing), yawOf(wish))) > s.turnOnSpotAngle) {
+                target = 0.0f;
+                m_facing = turnToward(m_facing, wish, s.turnOnSpotRate * dt);
+            }
         } else {
             float diff = angleBetween(yawOf(m_moveDir), yawOf(wish));
             // A near-180 reversal keeps turning the way it started instead
