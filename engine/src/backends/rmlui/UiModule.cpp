@@ -1083,10 +1083,14 @@ void UiModule::onInput(const InputEvent& event) {
     const auto cx = [&](float x) { return x * ppp - m_origin.x; };
     const auto cy = [&](float y) { return y * ppp - m_origin.y; };
 
+    // The pointer to (x, y) in context pixels, as a move: the hover RmlUi presses follows it.
+    const auto pointAt = [&](float x, float y, int mods) {
+        yieldBareBodies(*m_state->context, Rml::Vector2f(x, y));
+        m_state->context->ProcessMouseMove(static_cast<int>(x), static_cast<int>(y), mods);
+    };
     switch (event.type) {
         case EventType::MouseMove:
-            yieldBareBodies(*m_state->context, Rml::Vector2f(cx(event.x), cy(event.y)));
-            m_state->context->ProcessMouseMove(static_cast<int>(cx(event.x)), static_cast<int>(cy(event.y)), modifiers);
+            pointAt(cx(event.x), cy(event.y), modifiers);
             // Real slider dragging -- see this class's own header
             // comment on m_state->draggingSlider for why this exists. Every
             // motion event while a range input is being dragged
@@ -1121,6 +1125,10 @@ void UiModule::onInput(const InputEvent& event) {
             if (!event.fromTouch && event.button == MouseButton::Left && m_frameSize.x > 0.0f && m_frameSize.y > 0.0f)
                 showScreenButtonPressed(~uint64_t{0}, screenButtonAt(event.x * ppp / m_frameSize.x, event.y * ppp / m_frameSize.y));
             int button = rmlButton(event.button);
+            // The press lands where it is, whatever the last move said. RmlUi presses whatever is hovered, and the
+            // hover only follows moves: a finger's mouse copy on a phone can come without one (the mouse was held by
+            // the game a moment before), so a tap on Play pressed the empty spot of the last move (phone 2026-12-01).
+            pointAt(cx(event.x), cy(event.y), modifiers);
             if (button >= 0) m_state->context->ProcessMouseButtonDown(button, modifiers);
             if (InputModule::traceTouch()) { // which page's element took the press (a phone's tap that went nowhere: logcat tag khy)
                 const Rml::Element* hit = m_state->context->GetHoverElement();
@@ -1200,6 +1208,7 @@ void UiModule::onInput(const InputEvent& event) {
         case EventType::MouseUp: {
             if (!event.fromTouch && event.button == MouseButton::Left) showScreenButtonPressed(~uint64_t{0}, nullptr);
             int button = rmlButton(event.button);
+            pointAt(cx(event.x), cy(event.y), modifiers); // a click is a press and a release on the same element
             if (button >= 0) m_state->context->ProcessMouseButtonUp(button, modifiers);
             // Ends the drag unconditionally on any button-up, even if
             // the mouse has moved off the slider by then (a real,
