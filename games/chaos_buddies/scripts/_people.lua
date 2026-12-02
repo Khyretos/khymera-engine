@@ -23,6 +23,8 @@
 
 shared.cb = shared.cb or {}
 
+-- A test aim (shared.cb.testAim) only counts in a test run: never in play, so it can't be used to aim for you.
+local TEST_AIM_ALLOWED = khy.option and (khy.option("slap_test") or khy.option("wall_test") or khy.option("proof")) and true or false
 local p1 = {
   id = "p1", team = "red", n = 1,
   playing = function() return player ~= nil end,
@@ -46,6 +48,7 @@ local p1 = {
     return player.carry(...)
   end,
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
+  endStrike = function() if player.endStrike then player.endStrike() end end,
   windup = function(c, w, o) if player.windup then player.windup(c, w, o) end end,
   -- a hand out to a point (call each frame with a new point: it follows the path)
   reach = function(at, o) if player.reach then return player.reach(at, o) end end,
@@ -59,7 +62,15 @@ local p1 = {
   -- (items.lua then hides the item instead)
   stow = player and player.stow and function(on) player.stow(on) end or nil,
   stowed = player and player.stowed and function() return player.stowed() end or nil,
-  eye = function() return camera.position(), camera.forward() end,
+  -- the aim: the camera's look, or in a test run (KHY_OPTION_*_TEST / PROOF only) the test aim, split from the view
+  -- camera that films it (Kees 2026-12-01: the actions go where you point, so a test aims on its own)
+  eye = function()
+    if TEST_AIM_ALLOWED and shared.cb.testAim then
+      local at, look = shared.cb.testAim()
+      if at and look then return at, look end
+    end
+    return camera.position(), camera.forward()
+  end,
   -- where the drawn hand is (the slap's touch, hurtboxes.lua); player 2 has none in the engine
   hand = function(side) if player.hand then return player.hand(side or "right") end end,
   -- where a bone of the drawn body is (player.bone: "middle_03_r", a fingertip's last joint); nil without one
