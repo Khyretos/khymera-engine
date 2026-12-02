@@ -4534,8 +4534,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         // PC: the claw hammer's still arm stayed hanging at the hip all through a 2.1 m climb, 24-28 cm off the edge).
         static const bool stillEverywhere = std::getenv("KHY_HELD_STILL_CLIMB") && std::getenv("KHY_HELD_STILL_CLIMB")[0] == '1'; // =1: the old way, to compare
         const bool handFree = stillEverywhere || st == State::Ground || st == State::Air;
-        const bool allowed = handFree && !m_held->lowering && !m_strike && !m_twoHand.active() && m_pinWeight <= 0.0f && m_held->raise >= 1.0f &&
-                             !m_held->handFrom;
+        // Nor put away (stowed on the back) or with the hands placed by the game this frame (hand(): a barrow's grips): the KD
+        // wheelbarrow on the PC kept the claw hammer's still right arm at the hip, its hand 0.43-0.70 m off the grip, the
+        // hammer on the back all the while (Round 7b, 2026-12-02).
+        const bool allowed = handFree && !m_held->stowed && !m_handsPlaced && !m_held->lowering && !m_strike && !m_twoHand.active() &&
+                             m_pinWeight <= 0.0f && m_held->raise >= 1.0f && !m_held->handFrom;
         const bool moving = !(st == State::Ground && loco.groundSpeed() < 0.15f);
         m_held->arm.apply(m_rig, pose, dt, moving, allowed, [this](const khy::Pose& trial) { return heldInBody(trial); });
     }
