@@ -1118,7 +1118,7 @@ TEST(DistanceMap, ADentIsPressedIntoTheMapInPlace) {
         EXPECT_FLOAT_EQ(farAfter, far);        // the rest of the plate is untouched
         EXPECT_LT(under, 0.0f);                // 1 cm of steel is left under the dent
         EXPECT_EQ(map.dent(glm::vec3(0.0f, 0.5f, 0.0f), 0.05f), 0); // a ball that does not reach the plate changes nothing
-        std::printf("[dent] %d cells a side: bake %.1f ms, one dent %.1f us (%d cells changed), %.0f times cheaper than baking again\n", cells, bakeMs, dentUs, changed, bakeMs * 1000.0 / dentUs);
+        std::printf("[dent] %d cells a side: bake %.1f ms; the grid alone, one walk of the dent's cells %.1f us (%d cells changed). The whole call on a body is the line below\n", cells, bakeMs, dentUs, changed);
     }
 }
 
@@ -1143,7 +1143,10 @@ TEST(DistanceMap, ThingsRestInADentPressedIntoABody) {
         const float top = w.position(plate).y + 0.05f;
         EXPECT_FALSE(w.dent(plate, glm::vec3(0.0f, top + 0.5f, 0.0f), 0.05f)); // out of reach
         if (dented) {
+            const auto t0 = std::chrono::steady_clock::now();
             ASSERT_TRUE(w.dent(plate, glm::vec3(0.2f, top + 0.04f, 0.1f), 0.08f));   // 4 cm deep, 14 cm wide
+            std::printf("[dent] RigidWorld::dent on the body (map, surface points and their groups): %.0f us\n",
+                        std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
             ASSERT_TRUE(w.dent(plate, glm::vec3(-0.2f, top + 0.04f, -0.1f), 0.08f)); // a second one for the cloth
         }
         khy::RigidWorld::BodyDesc b;

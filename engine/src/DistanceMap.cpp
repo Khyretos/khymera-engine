@@ -227,6 +227,7 @@ int DistanceMap::dent(const glm::vec3& centre, float radius) {
                 const float cut = radius - glm::length(p - centre);
                 float& d = m_d[(size_t(z) * size_t(m_n) + size_t(y)) * size_t(m_n) + size_t(x)];
                 if (cut > d) {
+                    if (d <= -m_deepest + 1e-6f) m_deepest = -1.0f; // the deepest spot itself is cut: looked for again when asked
                     d = cut;
                     ++changed;
                 }
@@ -235,9 +236,11 @@ int DistanceMap::dent(const glm::vec3& centre, float radius) {
 }
 
 float DistanceMap::deepest() const {
+    if (m_deepest >= 0.0f) return m_deepest; // kept: a dent only ever makes cells shallower
     float least = 0.0f;
     for (float d : m_d) least = std::min(least, d);
-    return -least;
+    m_deepest = -least;
+    return m_deepest;
 }
 
 glm::vec3 DistanceMap::wayOut(const glm::vec3& p) const {

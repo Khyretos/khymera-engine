@@ -128,8 +128,10 @@ and nothing finer pays.
 
 `world.dent(body, centre, radius)` presses a ball-shaped dent into a body with an exact shape, in place: what a
 hit leaves in metal. The grid of distances is changed where the ball is (one comparison per cell), and the body's
-surface points in the ball move to the dent's floor. Measured on a steel plate: 35 millionths of a second
-against 80 ms to bake the shape again (32 cells a side), 0.3 ms against 0.5 s at 64 cells. Afterwards a small
+surface points in the ball move to the dent's floor. Measured on a steel plate of 64 cells a side
+with points every 2 cm, the whole call on the body: 0.6 ms on the cloud machine, against 0.44 s to bake the shape
+again (about 700 times cheaper). The grid alone is a few millionths of a second; fitting the balls round the moved
+points and finding the plate's thickest part again are the rest. Afterwards a small
 box rests 4 cm lower, in the dent, and a silk sheet sags into it. A convex wrap cannot hold a dent at all, and a
 triangle mesh cannot be used on a body that moves.
 Limits today: other exact-shape bodies, boxes and cloth feel the dent; balls, capsules and wraps still meet the

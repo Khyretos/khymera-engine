@@ -76,6 +76,7 @@ private:
     float m_cell = 0.0f, m_inv = 0.0f;
     int m_n = 0;
     std::vector<float> m_d;
+    mutable float m_deepest = -1.0f; // deepest(), kept once asked (< 0: not known); read and written between steps only
 };
 
 } // namespace khy

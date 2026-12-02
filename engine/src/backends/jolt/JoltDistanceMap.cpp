@@ -105,6 +105,22 @@ public:
         groups.push_back({});
         makeGroup(0, 0, uint32_t(points.size()));
     }
+    // After points moved a little (a dent): every ball that holds a moved point is fitted again round its points. The
+    // points stay in their groups, so nothing is sorted and most balls are left alone.
+    void refitGroups(const std::vector<uint32_t>& moved) { // the moved points, lowest first
+        for (Group& g : groups) {
+            const auto next = std::lower_bound(moved.begin(), moved.end(), g.first);
+            if (next == moved.end() || *next >= g.first + g.count) continue; // none of its points moved
+            glm::vec3 lo(1e30f), hi(-1e30f);
+            for (uint32_t i = g.first; i < g.first + g.count; ++i) {
+                lo = glm::min(lo, points[i]);
+                hi = glm::max(hi, points[i]);
+            }
+            g.middle = (lo + hi) * 0.5f;
+            g.radius = 0.0f;
+            for (uint32_t i = g.first; i < g.first + g.count; ++i) g.radius = std::max(g.radius, glm::length(points[i] - g.middle));
+        }
+    }
     // far(middle, radius): true when nothing within `radius` of `middle` can touch. each(point): one point to test.
     template <class Far, class Each>
     void pointsNear(const Far& far, const Each& each) const {
@@ -1235,7 +1251,12 @@ bool joltMapDent(const JPH::Shape* shape, const glm::vec3& centre, float radius)
     }
     if (s.map.dent(centre, radius) == 0) return false;
     for (const auto& [i, to] : moved) s.points[i] = to;
-    if (!moved.empty()) s.makeGroups();
+    if (!moved.empty()) {
+        std::vector<uint32_t> which;
+        which.reserve(moved.size());
+        for (const auto& entry : moved) which.push_back(uint32_t(entry.first)); // in rising order: the loop above walked the points in order
+        s.refitGroups(which);
+    }
     s.inner = std::min(s.inner, std::max(s.map.deepest(), s.map.cellSize()));
     return true;
 }
