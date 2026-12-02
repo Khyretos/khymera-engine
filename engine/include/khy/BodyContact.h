@@ -38,9 +38,11 @@ struct BodyContactOptions {
     float restSlack = 0.003f; // extra allowed on top of the rest pose's overlap, as a share of the model's height
 };
 
+// The cut and baked body of one model: asks how deep its pieces are inside each other for a pose.
 class BodyContact {
 public:
     // One piece inside another, in model space.
+    // The result of a depth query: the deepest overlap, its place and the way out.
     struct Touch {
         int bone = -1, inBone = -1; // the piece that is inside (by its bone) and the piece it is inside
         float depth = 0.0f;         // how deep (model units, > 0), beyond what the rest pose allows
