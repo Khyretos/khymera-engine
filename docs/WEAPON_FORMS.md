@@ -24,6 +24,11 @@ attack can go where the fighter points.
 - See it: `KHY_OPTION_FORM=1` in the dungeon demo
   (`demos/dungeon_demo/scripts/weapon_form_show.lua`): the clips on the
   left, the style on the right, the same orders, checks in the log
+- Try it yourself: `KHY_OPTION_FORM_TRY=1` in the dungeon demo
+  (`demos/dungeon_demo/scripts/weapon_form_try.lua`): a trainee in front of
+  you and a panel; F the next weapon, E the next style, 1-4 the side, left
+  click the attack aimed where you look, C it follows you walking in its
+  guard
 - Tests: `tests/test_weapon_form.cpp`
 
 ## The ideal movement and the adaptive part
