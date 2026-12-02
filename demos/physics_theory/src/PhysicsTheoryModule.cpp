@@ -5,6 +5,8 @@
 #include "khy/Application.h"
 #include "khy/ConvexPieces.h"
 #include "khy/DemoControls.h"
+#include "khy/Log.h"
+#include "khy/UserData.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/DemoPanelModule.h"
@@ -17,6 +19,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <typeindex>
 
 namespace khy_theory {
@@ -155,6 +158,8 @@ void PhysicsTheoryModule::init(khy::Application& app) {
     restart();
     defineInput();
     buildPanel();
+    // KHY_THEORY_BENCH=1: the benchmark starts by itself (a phone driven over adb cannot press the panel's button).
+    if (const char* e = std::getenv("KHY_THEORY_BENCH"); e && e[0] == '1') runBench();
 }
 
 void PhysicsTheoryModule::shutdown() {
@@ -556,11 +561,20 @@ void PhysicsTheoryModule::runBench() {
     }
     m_paused = true;
     m_bench = std::thread([this] {
-        runTheoryBench([this](const std::string& line) {
+        // Every line to the engine's log as well (on a phone: logcat), and all of them to a file: KHY_THEORY_BENCH_FILE,
+        // or kontact-bench.txt in this user's data folder for the demo.
+        const std::vector<std::string> lines = runTheoryBench([this](const std::string& line) {
             std::printf("%s\n", line.c_str());
+            khy::log::get("Kontact")->info("{}", line);
             std::lock_guard<std::mutex> lock(m_benchLock);
             m_benchLines.push_back(line);
         });
+        const char* named = std::getenv("KHY_THEORY_BENCH_FILE");
+        const std::string path = named ? std::string(named) : khy::userDataFolder("physics_theory") + "kontact-bench.txt";
+        std::ofstream file(path);
+        for (const std::string& line : lines) file << line << '\n';
+        if (file) khy::log::get("Kontact")->info("benchmark written to {}", path);
+        else khy::log::get("Kontact")->warn("benchmark not written: {} cannot be opened (the lines are in this log)", path);
         m_benchRunning = false;
     });
 }
