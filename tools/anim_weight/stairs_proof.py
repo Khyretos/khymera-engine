@@ -23,6 +23,13 @@ The checks, per frame on the ground:
   what is under it (a heel through a stair's edge; Kees allows half a millimetre of "pressure").
 - jump: the pelvis moving more than 4 cm up or down in one frame, or its vertical acceleration
   over 60 m/s^2 (a pop).
+- crossed: the feet crossed (Kees 2026-12-01: "never cross your legs"): the right foot's middle (ankle to ball) left
+  of the left foot's, seen along the facing, by more than 2 cm, 2 frames or more, on the ground.
+- lined up: both feet standing within 5 cm of one line along the facing (one behind the other), 6 frames or more.
+- narrow: standing still (both feet down, not moving, 0.5 s into the stand) with the feet closer than 12 cm apart
+  sideways (about half a body width is the rest stance).
+- off balance: standing still with the centre of mass (pelvis, chest, head) more than 3 cm outside the feet
+  (the hull of both ankles and balls): no lean with the feet together.
 - verifier: every problem the engine's motion verifier (khy/MotionVerifier.h) logged: joints
   past a person's range, balance lost, both feet up without a jump, twitches.
 
@@ -39,9 +46,11 @@ TRACE = re.compile(r"stair trace: f (\d+) cap (\S+) drawn (\S+) z (\S+) v (\S+) 
 FOOT = re.compile(r"\| ([LR]) a (\S+) (\S+) (\S+) b (\S+) (\S+) t (\S+) (\S+) g (\S+) d (\d)(?: L \d+ sole (\S+) (\S+))?")
 MARK = re.compile(r"walk: proof (.+) at ([0-9.]+) s")
 SHOT = re.compile(r"frame (\d+): screenshot")
+BAL = re.compile(r"\| bal (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+)")
 VERIFY = re.compile(r"motion verifier at ([0-9.]+) s \([^)]*\): (.*) \[frame")
 SQUAT_SHARE, SQUAT_FRAMES = 0.82, 6
 SUNK_M, JUMP_M, ACCEL = 0.02, 0.04, 60.0
+CROSS_M, CROSS_FRAMES, LINE_M, LINE_FRAMES, NARROW_M, OFF_M = 0.02, 2, 0.05, 6, 0.12, 0.03
 # A standing sole deeper than this in what is under it (Kees 2026-11-30: half a millimetre of "pressure" is fine; past it a
 # heel through a stair's edge). Every sole vertex of the mesh.
 SOLE_M = 0.005
@@ -81,10 +90,81 @@ def parse(path):
                 # Standing: the clip has it down and, on stairs, the stair gait has it planted (a clip's
                 # foot-down under a stepped swing is a foot in the air).
                 down = fm.group(10) == "1" and (sw < 0.5 or swing[side] < 0.0)
-                f["feet"][side] = {"ay": float(fm.group(3)), "by": float(fm.group(5)), "g": float(fm.group(9)), "down": down,
+                f["feet"][side] = {"ax": float(fm.group(2)), "az": float(fm.group(4)), "bz": float(fm.group(6)),
+                                   "ay": float(fm.group(3)), "by": float(fm.group(5)), "g": float(fm.group(9)), "down": down,
                                    "sole": float(fm.group(11)) if fm.group(11) else 0.0, "soleAt": float(fm.group(12)) if fm.group(12) else -1.0}
+            b = BAL.search(m.group(10))
+            if b and len(f["feet"]) == 2:
+                v = [float(x) for x in b.groups()]
+                f["bal"] = {"fwd": (v[0], v[1]), "com": (v[4], v[5])}
+                f["feet"]["L"]["bx"], f["feet"]["R"]["bx"] = v[6], v[7]
             frames.append(f)
     return frames
+
+
+def hull(points):
+    pts = sorted(set(points))
+    if len(pts) < 3:
+        return pts
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0:
+            hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def outside(p, poly):
+    """How far point p is outside the convex polygon poly (0 inside)."""
+    if len(poly) < 3:
+        return 0.0
+    inside = all((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0 for a, b in zip(poly, poly[1:] + poly[:1]))
+    if inside:
+        return 0.0
+    best = 1e9
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / max(dx * dx + dy * dy, 1e-12)))
+        best = min(best, ((p[0] - a[0] - t * dx) ** 2 + (p[1] - a[1] - t * dy) ** 2) ** 0.5)
+    return best
+
+
+def balance(f, runs):
+    """Kees 2026-12-01: feet apart, never crossed or lined up, the body over its feet standing still."""
+    if "bal" not in f or f["air"] or "bx" not in f["feet"]["L"]:
+        runs["cross"] = runs["line"] = 0
+        return
+    fx, fz = f["bal"]["fwd"]
+    n = (fx * fx + fz * fz) ** 0.5
+    if n < 1e-3:
+        return
+    fx, fz = fx / n, fz / n
+    rx, rz = -fz, fx  # the body's right (facing x up)
+    mid = {k: ((ft["ax"] + ft["bx"]) / 2, (ft["az"] + ft["bz"]) / 2) for k, ft in f["feet"].items()}
+    sep = (mid["R"][0] - mid["L"][0]) * rx + (mid["R"][1] - mid["L"][1]) * rz
+    f["sep"] = sep
+    runs["cross"] = runs["cross"] + 1 if sep < -CROSS_M else 0
+    if runs["cross"] >= CROSS_FRAMES:
+        f["problems"].append(f"crossed: the right foot {100 * -sep:.0f} cm left of the left one")
+    both = all(ft["down"] for ft in f["feet"].values())
+    runs["line"] = runs["line"] + 1 if both and abs(sep) < LINE_M else 0
+    if runs["line"] >= LINE_FRAMES:
+        f["problems"].append(f"lined up: both feet down {100 * abs(sep):.0f} cm apart sideways")
+    still = both and abs(f["v"]) < 0.05
+    runs["still"] = runs["still"] + 1 if still else 0
+    if runs["still"] >= 30:
+        if sep < NARROW_M:
+            f["problems"].append(f"narrow: standing with the feet {100 * sep:.0f} cm apart")
+        pts = [(ft["ax"], ft["az"]) for ft in f["feet"].values()] + [(ft["bx"], ft["bz"]) for ft in f["feet"].values()]
+        off = outside(f["bal"]["com"], hull(pts))
+        if off > OFF_M:
+            f["problems"].append(f"off balance: the centre of mass {100 * off:.0f} cm outside the feet, standing")
 
 
 def check(frames):
@@ -94,8 +174,10 @@ def check(frames):
     ref = ref[len(ref) // 3:] if len(ref) > 6 else ref
     stand = statistics.median(ref) if ref else 0.80
     run = 0
+    runs = {"cross": 0, "line": 0, "still": 0}
     for i, f in enumerate(frames):
         f["problems"] = []
+        balance(f, runs)
         shares = [(f["pelvis"] - ft["ay"]) / stand for ft in f["feet"].values() if ft["down"]]
         f["share"] = max(shares) if shares else None
         if f["share"] is not None and f["share"] < SQUAT_SHARE:
@@ -153,8 +235,9 @@ def write(frames, stand, out):
         rows.append((curName, cur))
     lines = ["# Stairs proof", "",
              f"Standing on flat ground, the pelvis is {stand:.3f} m over the ankles (the reference for squat).", "",
-             "| # | part | frames | time | lowest hips share | squat | sunk | sole | jump | verifier |", "|---|---|---|---|---|---|---|---|---|---|"]
-    total = {"squat": 0, "sunk": 0, "sole": 0, "jump": 0, "verifier": 0}
+             "| # | part | frames | time | lowest hips share | squat | sunk | sole | jump | crossed | lined up | narrow | off balance | verifier |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    total = {"squat": 0, "sunk": 0, "sole": 0, "jump": 0, "crossed": 0, "lined up": 0, "narrow": 0, "off balance": 0, "verifier": 0}
     for n, (name, fs) in enumerate(rows, 1):
         if name == "start":
             continue
@@ -163,7 +246,7 @@ def write(frames, stand, out):
             total[k] += c[k]
         low = min((f["share"] for f in fs if f["share"] is not None), default=None)
         lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / 60:.1f}-{(fs[-1]['f'] - first) / 60:.1f} s | "
-                     f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['sole']} | {c['jump']} | {c['verifier']} |")
+                     f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['sole']} | {c['jump']} | {c['crossed']} | {c['lined up']} | {c['narrow']} | {c['off balance']} | {c['verifier']} |")
     # Jumps (the jump proof): each time the controller is off the ground for 8 frames or more, the landing after it. The GMB
     # landing (gmb.io/jump: absorb with the knees and hips, the landing looks like the start position): the hips come down
     # to between 0.65 and 0.92 of standing in the 0.5 s after touch-down. Over 0.92: a stiff landing; under 0.65: a collapse.
@@ -187,7 +270,7 @@ def write(frames, stand, out):
         lines += ["", "## Landings", "", "| frame | time | part | in the air | lowest hips share after | verdict |", "|---|---|---|---|---|---|"]
         for f, n, low, verdict in land:
             lines.append(f"| {f['f']} | {(f['f'] - first) / 60:.2f} s | {f['part']} | {n} frames | {'' if low is None else f'{low:.2f}'} | {verdict} |")
-    lines += ["", f"Frames with a problem (after the start): squat {total['squat']}, sunk {total['sunk']}, sole {total['sole']}, jump {total['jump']}, verifier {total['verifier']}.", "",
+    lines += ["", "Frames with a problem (after the start): " + ", ".join(f"{k} {v}" for k, v in total.items()) + ".", "",
               "## Every problem", ""]
     for f in frames:
         if f["part"] != "start" and f["problems"]:

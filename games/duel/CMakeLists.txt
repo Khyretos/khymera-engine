@@ -1,7 +1,7 @@
 # Duel (games/duel/README.md): a one-on-one fist fight on khy::Combatant,
 # against a sparring bot or a second player.
 khy_add_game(duel src/main.cpp src/DuelModule.cpp src/SparringBot.cpp animation/Body.cpp src/Hud.cpp)
-target_link_libraries(duel PRIVATE khy_engine)
+target_link_libraries(duel PRIVATE khy_player khy_engine)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/duel/game.json)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/ui/duel_hud.rml ui/duel_hud.rml)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/data/boxer.yml data/boxer.yml)

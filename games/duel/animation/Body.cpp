@@ -1,10 +1,12 @@
 // The fighters' bodies: Quaternius' Universal Animation Library mannequin
 // (CC0, assets/animations/UAL1_Standard.fbx), with UAL 2's melee clips
 // (hook, uppercut, knee, knockback, getting up) added when UAL2.fbx is
-// found. khy::Combatant's state picks the clip; two-bone IK raises the
-// guard (hands to the chin, higher when blocking); a knockdown hands the
-// skeleton to a Jolt ragdoll and blends back out of it.
+// found, on the shared player's body (games/template/animation): khy::Combatant's
+// state picks the move it plays, its stance and hands are the guard (higher
+// when blocking); a knockdown hands the skeleton to a Jolt ragdoll and blends
+// back out of it.
 
+#include <array>
 #include "DuelModule.h"
 #include "khy/AssetWarnings.h"
 #include "khy/RuntimeFolder.h"
@@ -15,6 +17,7 @@
 #include "khy/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <array>
 
 #include <algorithm>
 #include <cmath>
@@ -22,12 +25,6 @@
 #include <unordered_map>
 
 namespace duel {
-
-namespace {
-
-constexpr float kGetUpTime = 0.9f; // s of the get-up clip (Combatant's knockdown covers it)
-
-} // namespace
 
 void DuelModule::loadCharacter() {
     if (!m_models) return;
@@ -65,86 +62,72 @@ void DuelModule::loadCharacter() {
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
 }
 
+bool DuelModule::play(Fighter& f, std::initializer_list<const char*> clips, float seconds, bool wholeBody, float fade) {
+    if (!f.shared || !m_animSet) return false;
+    for (const char* n : clips) {
+        const int c = m_animSet->find(std::string("|") + n) >= 0 ? m_animSet->find(std::string("|") + n) : m_animSet->find(n);
+        const float rate = c >= 0 && seconds > 0.0f ? m_animSet->duration(c) / seconds : 1.0f;
+        // Upper body: from the spine up, the legs keep the footwork under it. Whole: the hips and legs too (a knee, a
+        // kick, a knockback, a dodge, getting up).
+        if (f.shared->strike(n, rate, false, fade, 0.0f, { wholeBody ? "pelvis" : "spine_01" })) return true;
+    }
+    return false;
+}
+
 void DuelModule::setupBody(Fighter& f) {
     if (!m_charModel || !m_animSet) return;
-    f.model = m_models->spawn(m_charModel, glm::mat4(1.0f));
+    f.shared = std::make_unique<starter::PlayerBody>();
+    // The melee clips: UAL 2's hook, uppercut, knee and knockback, and the whole UAL 1 (a kick, dodges, the hits).
+    f.shared->setExtraClips({ { "Melee_", "Hit_Knockback", "LayToIdle", "KipUp" }, true });
+    if (!f.shared->load(*m_models)) {
+        f.shared.reset();
+        return;
+    }
+    f.shared->setModel(m_charModel); // the grey mannequin the tint colours
+    // Facing the other fighter, stepping any way; without UAL1.fbx's side and back walks the fighter turns its forward walk.
+    if (!f.shared->setStrafe(true))
+        khy::log::get(name())->info("no side or back walk clips (Walk_L/R/Bwd_Loop, UAL1.fbx): the fighters step with the forward walk");
+    f.model = f.shared->instance();
     m_models->setOverlayEnabled(f.model, false);
     m_models->setTint(f.model, f.tint);
-    f.anim = std::make_unique<khy::Animator>(*m_animSet);
-    khy::Animator& a = *f.anim;
-    const khy::AnimationSet& s = *m_animSet;
-    auto pick = [&](std::initializer_list<const char*> names) {
-        for (const char* n : names)
-            if (int c = s.find(n); c >= 0) return c;
-        return -1;
+    f.loco = std::make_unique<khy::Locomotion>(m_rigid->world(), f.body);
+    m_hasKick = m_animSet->find("|Kick") >= 0;
+    // When each strike's clip actually lands: where the fists (the knees for the knee, the feet for the kick) are
+    // furthest out. The attack's active window goes there (attackNamed), its length stays the rules'.
+    // Plain arrays: an initializer_list kept inside a pair would point at a temporary that is gone after this line.
+    struct Strike {
+        const char* attack;
+        std::array<const char*, 3> clips; // the first one found plays; unused slots are null
     };
-    // A clip state that lasts exactly `seconds` (a move's timing is the
-    // combat rules', the clip is stretched to it).
-    auto timed = [&](const char* state, int clip, float seconds) {
-        const float speed = clip >= 0 && seconds > 0.0f ? s.duration(clip) / seconds : 1.0f;
-        return a.addClipState(state, clip, false, speed);
+    static constexpr Strike strikes[] = {
+        { "jab", { "|Punch_Jab" } }, { "cross", { "|Punch_Cross", "|Punch_Jab" } }, { "hook", { "|Melee_Hook", "|Punch_Cross" } },
+        { "uppercut", { "|Melee_Uppercut", "|Punch_Cross" } }, { "knee", { "|Melee_Knee", "|Kick", "|Punch_Cross" } }, { "kick", { "|Kick" } }
     };
-    auto strike = [&](const char* state, std::initializer_list<const char*> clips, const char* attack) {
-        const khy::AttackDesc d = attackNamed(attack);
-        const int clip = pick(clips);
-        // When the clip actually strikes: where the fists (the knees for
-        // the knee, the feet for the kick) are furthest out. The attack's
-        // active window goes there (attackNamed), its length stays the rules'.
-        if (clip >= 0 && !m_strikeTiming.count(attack)) {
-            const std::string n = attack;
-            const char* limb = n == "knee" ? "calf" : n == "kick" ? "foot" : "hand";
-            const std::vector<int> bones = { khy::findRagdollBone(m_rigData, std::string(limb) + "_l"),
-                                             khy::findRagdollBone(m_rigData, std::string(limb) + "_r") };
-            // An uppercut comes up under the chin: measured forward and up,
-            // or the wind-up's dip and lean would read as the punch.
-            glm::vec3 along = khy::modelForward(m_rigData);
-            if (n == "uppercut") along = glm::normalize(along * 0.5f + glm::vec3(0.0f, 1.0f, 0.0f));
-            const khy::StrikeTiming t = khy::strikeTiming(s, clip, m_rigData, bones, along);
-            if (t.found) {
-                m_strikeTiming[attack] = t;
-                const khy::AttackDesc timedAttack = attackNamed(attack);
-                khy::log::get(name())->info("{}: lands at {:.0f}-{:.0f}% of its clip ({:.2f}-{:.2f} s; the fixed rules said {:.2f}-{:.2f} s)", attack,
-                                            t.from * 100.0f, t.to * 100.0f, timedAttack.windup, timedAttack.windup + timedAttack.active, d.windup,
-                                            d.windup + d.active);
-            }
+    for (const auto& [attack, clips] : strikes) {
+        if (m_strikeTiming.count(attack)) continue;
+        int clip = -1;
+        for (const char* n : clips)
+            if (n && clip < 0) clip = m_animSet->find(n);
+        if (clip < 0) continue;
+        const std::string n = attack;
+        const char* limb = n == "knee" ? "calf" : n == "kick" ? "foot" : "hand";
+        const std::vector<int> bones = { khy::findRagdollBone(m_rigData, std::string(limb) + "_l"), khy::findRagdollBone(m_rigData, std::string(limb) + "_r") };
+        // An uppercut comes up under the chin: measured forward and up, or the wind-up's dip and lean would read as the punch.
+        glm::vec3 along = khy::modelForward(m_rigData);
+        if (n == "uppercut") along = glm::normalize(along * 0.5f + glm::vec3(0.0f, 1.0f, 0.0f));
+        const khy::AttackDesc fixed = attackNamed(attack);
+        const khy::StrikeTiming t = khy::strikeTiming(*m_animSet, clip, m_rigData, bones, along);
+        if (t.found) {
+            m_strikeTiming[attack] = t;
+            const khy::AttackDesc timed = attackNamed(attack);
+            khy::log::get(name())->info("{}: lands at {:.0f}-{:.0f}% of its clip ({:.2f}-{:.2f} s; the fixed rules said {:.2f}-{:.2f} s)", attack, t.from * 100.0f,
+                                        t.to * 100.0f, timed.windup, timed.windup + timed.active, fixed.windup, fixed.windup + fixed.active);
         }
-        return timed(state, clip, d.windup + d.active + d.recovery);
-    };
-    const khy::CombatStats stats = khy::CombatStats::fighter();
-    // Same order on both animators, so the state numbers match.
-    m_st.idle = a.addClipState("idle", pick({ "|Idle_Loop" }), true);
-    m_st.fwd = a.addClipState("fwd", pick({ "|Walk_Fwd_Loop", "|Walk_Loop" }), true, 1.4f);
-    m_st.back = a.addClipState("back", pick({ "|Walk_Bwd_Loop", "|Walk_Loop" }), true, 1.4f);
-    m_st.left = a.addClipState("left", pick({ "|Walk_L_Loop", "|Walk_Loop" }), true, 1.4f);
-    m_st.right = a.addClipState("right", pick({ "|Walk_R_Loop", "|Walk_Loop" }), true, 1.4f);
-    // Each strike its own clip, the best one there is (UAL 2, then UAL 1).
-    m_st.jab = strike("jab", { "|Punch_Jab" }, "jab");
-    m_st.cross = strike("cross", { "|Punch_Cross", "|Punch_Jab" }, "cross");
-    m_st.hook = strike("hook", { "|Melee_Hook", "|Punch_Cross" }, "hook");
-    m_st.heavy = strike("uppercut", { "|Melee_Uppercut", "|Punch_Cross" }, "uppercut");
-    m_st.knee = strike("knee", { "|Melee_Knee", "|Kick", "|Punch_Cross" }, "knee");
-    m_st.kick = s.find("|Kick") >= 0 ? strike("kick", { "|Kick" }, "kick") : -1; // only with the whole UAL 1
-    m_st.dodge = timed("dodge", pick({ "|Walk_Bwd_Loop", "|Jump_Start" }), stats.dodgeTime + 0.15f);
-    m_st.dodgeL = timed("dodge_l", pick({ "|Dodge_Left", "|Walk_L_Loop", "|Walk_Bwd_Loop" }), stats.dodgeTime + 0.25f);
-    m_st.dodgeR = timed("dodge_r", pick({ "|Dodge_Right", "|Walk_R_Loop", "|Walk_Bwd_Loop" }), stats.dodgeTime + 0.25f);
-    const float stun = khy::AttackDesc::light().hitStun;
-    m_st.hitHigh = timed("hit_high", pick({ "|Hit_Head", "|Hit_Chest" }), stun);
-    m_st.hitLow = timed("hit_low", pick({ "|Hit_Chest" }), stun);
-    m_st.hitStomach = timed("hit_stomach", pick({ "|Hit_Stomach", "|Hit_Chest" }), khy::AttackDesc::kick().hitStun);
-    m_st.hitHard = timed("hit_hard", pick({ "|Hit_Knockback", "|Hit_Chest" }), khy::AttackDesc::heavy().hitStun);
-    m_st.getUp = timed("get_up", pick({ "|LayToIdle", "|KipUp", "|Crouch_Idle_Loop" }), kGetUpTime);
-    m_st.win = a.addClipState("win", pick({ "|Celebration", "|Dance_Loop", "|Yes", "|Idle_Loop" }), true);
-    // Feet on the canvas, the lean into footwork, the guard's hands (a
-    // human arm that stays out of its own body: khy::CharacterIk).
-    const khy::ModelData* skinned = m_models->model(m_charModel);
-    f.ik = std::make_unique<khy::CharacterIk>(m_rigData, skinned);
-    a.play(m_st.idle, 0.0f);
+    }
 }
 
 void DuelModule::animateBody(Fighter& f, const Fighter& other, float dt) {
-    if (!f.model || !f.anim) return;
-    const khy::ModelData* d = m_models->model(m_charModel);
-    if (!d) return;
+    if (!f.model || !f.shared) return;
     khy::RigidWorld& w = m_rigid->world();
     const khy::Combatant& c = m_combat.get(f.id);
 
@@ -153,177 +136,128 @@ void DuelModule::animateBody(Fighter& f, const Fighter& other, float dt) {
         std::vector<glm::mat4> bodies;
         if (m_ragdolls->ragdollBodyTransforms(f.ragdoll, bodies))
             m_models->setBoneWorldOverride(f.model, khy::poseFromRagdoll(m_rigData, f.binding, bodies, glm::inverse(m_models->transform(f.model))));
-        if (f.ik) f.ik->reset();
         return;
     }
 
     const glm::vec3 feet = w.characterDrawPosition(f.body, m_app->fixedAlpha()); // between physics steps: no 60 Hz shake
-    const float yaw = m_modelYaw - glm::degrees(std::atan2(f.facing.x, -f.facing.z));
-    const glm::mat4 xf = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(yaw), glm::vec3(0, 1, 0));
-    m_models->setTransform(f.model, xf);
     const glm::vec3 velocity = dt > 0.0f ? (feet - f.lastFeet) / dt : glm::vec3(0.0f);
     f.lastFeet = feet;
 
-    // The state machine: khy::Combatant's state picks the clip.
+    // What the body is doing, for the shared body's clips: on the canvas, facing the other fighter, at this pace.
+    khy::Locomotion::Shown shown;
+    shown.state = khy::Locomotion::State::Ground;
+    shown.stateTime = 1.0f;
+    shown.groundSpeed = glm::length(glm::vec2(velocity.x, velocity.z));
+    shown.facing = f.facing;
+    f.loco->show(shown);
+
+    // The moves: khy::Combatant's state picks the clip, timed to the rules.
     using S = khy::Combatant::State;
-    khy::Animator& a = *f.anim;
     const int state = static_cast<int>(c.state());
     const bool entered = state != f.lastState;
     f.lastState = state;
     const bool gettingUp = f.getUpAge >= 0.0f;
+    const khy::AttackDesc& atk = c.currentAttack();
+    const float moveTime = atk.windup + atk.active + atk.recovery;
     switch (c.state()) {
     case S::Windup:
         if (entered) {
-            const std::string& n = c.currentAttack().name;
-            int st = m_st.jab;
-            if (n == "cross") st = m_st.cross;
-            else if (n == "hook") st = m_st.hook;
-            else if (n == "uppercut") st = m_st.heavy;
-            else if (n == "knee") st = m_st.knee;
-            else if (n == "kick") st = m_st.kick >= 0 ? m_st.kick : m_st.knee;
-            a.play(st, 0.06f, true);
+            const std::string& n = atk.name;
+            if (n == "cross") play(f, { "Punch_Cross", "Punch_Jab" }, moveTime, false);
+            else if (n == "hook") play(f, { "Melee_Hook", "Punch_Cross" }, moveTime, false);
+            else if (n == "uppercut") play(f, { "Melee_Uppercut", "Punch_Cross" }, moveTime, false);
+            else if (n == "knee") play(f, { "Melee_Knee", "Kick", "Punch_Cross" }, moveTime, true);
+            else if (n == "kick") play(f, { "Kick", "Melee_Knee" }, moveTime, true);
+            else play(f, { "Punch_Jab" }, moveTime, false);
         }
         break;
     case S::Stunned:
         if (entered) {
-            // The reaction fits the blow: the head snaps back from a punch,
-            // a knee folds the body, an uppercut throws it.
-            int st = f.leftHand ? m_st.hitHigh : m_st.hitLow;
-            if (c.stateLength() > 0.5f || f.lastHit == "uppercut") st = m_st.hitHard;
-            else if (f.lastHit == "knee" || f.lastHit == "kick") st = m_st.hitStomach;
-            else if (f.lastHit == "jab" || f.lastHit == "cross" || f.lastHit == "hook") st = m_st.hitHigh;
-            a.play(st, 0.05f, true);
+            // The reaction fits the blow: the head snaps back from a punch, a knee folds the body, an uppercut throws it.
+            const float stun = c.stateLength();
+            if (stun > 0.5f || f.lastHit == "uppercut") play(f, { "Hit_Knockback", "Hit_Chest" }, stun, true, 0.05f);
+            else if (f.lastHit == "knee" || f.lastHit == "kick") play(f, { "Hit_Stomach", "Hit_Chest" }, stun, false, 0.05f);
+            else if (f.lastHit == "jab" || f.lastHit == "cross" || f.lastHit == "hook" || f.leftHand) play(f, { "Hit_Head", "Hit_Chest" }, stun, false, 0.05f);
+            else play(f, { "Hit_Chest" }, stun, false, 0.05f);
             f.leftHand = !f.leftHand;
         }
         break;
     case S::Dodging:
-        if (entered) a.play(f.dodgeSide < 0.0f ? m_st.dodgeL : f.dodgeSide > 0.0f ? m_st.dodgeR : m_st.dodge, 0.05f, true);
+        if (entered) {
+            const float t = c.stateLength() + 0.2f;
+            if (f.dodgeSide < 0.0f) play(f, { "Dodge_Left", "Walk_L_Loop" }, t, true, 0.05f);
+            else if (f.dodgeSide > 0.0f) play(f, { "Dodge_Right", "Walk_R_Loop" }, t, true, 0.05f);
+            // Back: the footwork steps it (the capsule goes back fast); the arms stay up.
+        }
         break;
-    case S::Knockdown: // the get-up clip plays (set by getUp())
+    case S::Knockdown: // the get-up clip plays (getUp())
     case S::Dead:
         break;
     case S::Idle:
     case S::Active:
     case S::Recovery:
-        if (c.state() == S::Idle && !gettingUp) {
-            if (m_phase == Phase::MatchOver && other.wins < f.wins) {
-                if (a.current() != m_st.win) a.play(m_st.win, 0.4f);
-                break;
-            }
-            // Footwork: the walk clip for the way the fighter is moving.
-            const glm::vec3 v = w.characterVelocity(f.body);
-            const glm::vec3 right = glm::normalize(glm::cross(f.facing, glm::vec3(0, 1, 0)));
-            const float fwd = glm::dot(v, f.facing), side = glm::dot(v, right);
-            int want = m_st.idle;
-            if (std::max(std::abs(fwd), std::abs(side)) > 0.35f)
-                want = std::abs(fwd) >= std::abs(side) ? (fwd > 0.0f ? m_st.fwd : m_st.back) : (side > 0.0f ? m_st.right : m_st.left);
-            // Let a strike or a flinch finish blending out first.
-            const bool busyClip = (a.current() != m_st.idle && a.current() != m_st.fwd && a.current() != m_st.back && a.current() != m_st.left &&
-                                   a.current() != m_st.right && a.current() != m_st.win && !a.finished());
-            if (!busyClip && a.current() != want) a.play(want, 0.2f);
-        }
+        if (c.state() == S::Idle && !gettingUp && m_phase == Phase::MatchOver && other.wins < f.wins && !f.won)
+            f.won = play(f, { "Celebration", "Dance_Loop", "Yes" }, 0.0f, true, 0.4f);
         break;
     }
-    a.update(c.held() ? 0.0f : dt); // hit stop: the pose holds
 
-    std::vector<glm::mat4>* locals = m_models->boneLocals(f.model);
-    if (!locals) return;
-    khy::Pose pose = a.pose();
-
-    // A boxer's stance on top of the clip (the mannequin's idle and walks
-    // stand up straight): knees bent, the body bladed (lead shoulder
-    // forward), leaning in, chin down, hands up. Off while a strike, a
-    // flinch or a dodge moves the body.
+    // The guard: a boxer's stance on the body (knees bent, the lead shoulder forward, leaning in, chin down) and the hands
+    // to the face, the lead (left) one a little out; blocking, both up and in. Off while a strike, a flinch or a dodge
+    // moves the body.
     const bool free = c.state() == S::Idle && !gettingUp && m_phase != Phase::MatchOver;
     const float guardGoal = !free ? 0.0f : c.blocking() ? 1.0f : 0.7f;
     f.guard += (guardGoal - f.guard) * (1.0f - std::exp(-(guardGoal > f.guard ? 22.0f : 8.0f) * dt));
-    const glm::vec3 up(0.0f, 1.0f, 0.0f);
-    const glm::vec3 fwdM = khy::modelForward(m_rigData);
-    const glm::vec3 rightM = glm::normalize(glm::cross(fwdM, up));
     const float stance = std::min(1.0f, f.guard / 0.7f);
-    if (stance > 0.01f) {
-        auto turn = [&](const char* bone, const glm::vec3& axis, float degrees) {
-            const int b = m_rigData.findBone(bone);
-            if (b < 0) return;
-            const std::vector<glm::mat4> world = khy::poseToModel(m_rigData, pose);
-            glm::mat3 m(world[static_cast<size_t>(b)]);
-            for (int i = 0; i < 3; ++i) m[i] = glm::normalize(m[i]);
-            const glm::quat boneWorld = glm::quat_cast(m);
-            const glm::quat delta = glm::angleAxis(glm::radians(degrees * stance), axis);
-            pose[static_cast<size_t>(b)].r = glm::normalize(pose[static_cast<size_t>(b)].r * (glm::inverse(boneWorld) * delta * boneWorld));
-        };
-        // Hips down (the feet stay on the canvas below: the knees bend).
-        if (const int pelvis = m_rigData.findBone("pelvis"); pelvis >= 0) {
-            const std::vector<glm::mat4> world = khy::poseToModel(m_rigData, pose);
-            const int parent = m_rigData.bones[static_cast<size_t>(pelvis)].parent;
-            const glm::mat4 parentWorld = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f);
-            const glm::vec3 drop = glm::vec3(glm::inverse(parentWorld) * glm::vec4(-up * (0.08f * stance) - fwdM * (0.02f * stance), 0.0f));
-            pose[static_cast<size_t>(pelvis)].t += drop;
+    f.shared->setStance({ 0.08f, 14.0f, 12.0f, 6.0f, stance });
+    const std::vector<glm::mat4>& bones = f.shared->bones(); // as drawn last frame (model space)
+    if (f.guard > 0.01f && bones.size() == m_rigData.bones.size()) {
+        const glm::vec3 up(0.0f, 1.0f, 0.0f);
+        const glm::vec3 fwdM = khy::modelForward(m_rigData);
+        const glm::vec3 rightM = glm::normalize(glm::cross(fwdM, up));
+        const glm::mat4& xf = f.shared->toWorld();
+        const int head = m_rigData.findBone("Head");
+        const glm::vec3 chin = head >= 0 ? glm::vec3(bones[static_cast<size_t>(head)][3]) : glm::vec3(0.0f, 1.55f, 0.0f);
+        const float high = c.blocking() ? 1.0f : 0.0f;
+        for (int s = 0; s < 2; ++s) {
+            const float side = s == 0 ? -1.0f : 1.0f;
+            const float lead = s == 0 ? 1.0f : 0.0f;
+            const glm::vec3 handM = chin + fwdM * (0.22f + 0.1f * lead + 0.03f * high) + rightM * (side * (0.11f - 0.04f * high)) +
+                                    up * (-0.05f + 0.08f * high - 0.03f * lead * (1.0f - high));
+            const glm::vec3 shoulder = handM - fwdM * 0.3f + rightM * (0.18f * side) - up * 0.15f;
+            const glm::vec3 elbowM = shoulder - up * 0.45f + rightM * (0.12f * side) + fwdM * 0.05f; // elbows down, tucked
+            // From where the clip had the hand (a fading guard never pops).
+            const int handBone = m_rigData.findBone(s == 0 ? "hand_l" : "hand_r");
+            const glm::vec3 clipHand = handBone >= 0 ? glm::vec3(bones[static_cast<size_t>(handBone)][3]) : handM;
+            const glm::vec3 goal = glm::mix(clipHand, handM, stance);
+            f.shared->hand(s, glm::vec3(xf * glm::vec4(goal, 1.0f)), glm::vec3(xf * glm::vec4(elbowM, 1.0f)));
         }
-        turn("spine_01", up, -14.0f);     // bladed: the left (lead) shoulder forward
-        turn("spine_02", -rightM, 7.0f);  // leaning in
-        turn("spine_03", -rightM, 5.0f);
-        turn("neck_01", -rightM, 6.0f);   // chin down
     }
-    if (f.ik) {
-        // Hands to the face, the lead (left) one a little out in front;
-        // blocking, both come up and in to cover it.
-        if (f.guard > 0.01f) {
-            const std::vector<glm::mat4> bones = khy::poseToModel(m_rigData, pose);
-            const int head = m_rigData.findBone("Head");
-            const glm::vec3 chin = head >= 0 ? glm::vec3(bones[static_cast<size_t>(head)][3]) : glm::vec3(0.0f, 1.55f, 0.0f);
-            const float high = c.blocking() ? 1.0f : 0.0f;
-            for (int s = 0; s < 2; ++s) {
-                const float side = s == 0 ? -1.0f : 1.0f;
-                const float lead = s == 0 ? 1.0f : 0.0f;
-                const glm::vec3 handM = chin + fwdM * (0.22f + 0.1f * lead + 0.03f * high) + rightM * (side * (0.11f - 0.04f * high)) +
-                                        up * (-0.05f + 0.08f * high - 0.03f * lead * (1.0f - high));
-                const glm::vec3 shoulder = handM - fwdM * 0.3f + rightM * (0.18f * side) - up * 0.15f;
-                const glm::vec3 elbowM = shoulder - up * 0.45f + rightM * (0.12f * side) + fwdM * 0.05f; // elbows down, tucked
-                // Blend from where the clip has the hand (a fading guard never pops).
-                const int handBone = m_rigData.findBone(s == 0 ? "hand_l" : "hand_r");
-                const glm::vec3 clipHand = handBone >= 0 ? glm::vec3(bones[static_cast<size_t>(handBone)][3]) : handM;
-                const glm::vec3 goal = glm::mix(clipHand, handM, std::min(1.0f, f.guard / 0.7f));
-                f.ik->hand(s == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right, glm::vec3(xf * glm::vec4(goal, 1.0f)),
-                           glm::vec3(xf * glm::vec4(elbowM, 1.0f)));
-            }
-        }
-        // The canvas is flat at y = 0 inside the ropes.
-        const auto ground = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
-            if (from.y < 0.0f) return false;
-            hit = glm::vec3(from.x, 0.0f, from.z);
-            normal = glm::vec3(0.0f, 1.0f, 0.0f);
-            return true;
-        };
-        f.ik->feetOnGround(c.state() != S::Dodging || f.dodgeSide == 0.0f);
-        f.ik->apply(m_rigData, pose, xf, ground, velocity, dt);
-    }
+    // Hit stop: the pose holds.
+    if (!c.held()) f.shared->update(*f.loco, w, f.body, feet, true, dt);
 
-    // Getting up: blend from where the ragdoll left the body into the clip.
+    // Getting up: from where the ragdoll left the body into the clip.
     if (gettingUp) {
         f.getUpAge += dt;
         const float t = khy::blendWeight(f.getUpAge, 0.45f);
-        std::vector<glm::mat4> animated = khy::poseToModel(m_rigData, pose);
         if (t >= 1.0f || f.getUpFrom.empty()) {
             f.getUpAge = -1.0f;
             f.getUpFrom.clear();
             m_models->setBoneWorldOverride(f.model, {});
-        } else {
-            m_models->setBoneWorldOverride(f.model, khy::blendPoses(f.getUpFrom, animated, t));
+        } else if (f.shared->bones().size() == f.getUpFrom.size()) {
+            m_models->setBoneWorldOverride(f.model, khy::blendPoses(f.getUpFrom, f.shared->bones(), t));
         }
-        if (a.finished() && f.getUpAge < 0.0f) a.play(m_st.idle, 0.3f);
     }
-    khy::poseToLocals(pose, *locals);
+    if (f.gotUp && !f.shared->striking()) f.gotUp = false;
 }
 
 void DuelModule::updateHitboxes(Fighter& f) {
-    if (!f.model || !f.ik) return;
+    if (!f.model || !f.shared) return;
     const std::vector<glm::mat4> bones = m_models->boneWorld(f.model);
     if (bones.size() != m_rigData.bones.size()) return;
     if (!m_hitboxesReady) {
         // Once, for the mannequin: its body as BodyShape fitted it to the
         // mesh, and the fists, knees and feet from the first pose.
-        m_hitboxes = khy::hitboxesFromBodyShape(f.ik->bodyShape());
+        m_hitboxes = khy::hitboxesFromBodyShape(f.shared->ik().bodyShape());
         // Boxing: a punch to the head hurts more and staggers more. One on
         // the arms met the raised guard: a partial block, a third of the
         // damage and a short stun, so punches have to get round the guard.

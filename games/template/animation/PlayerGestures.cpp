@@ -289,6 +289,10 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     if (m_s.slope) {
         lean = m_slope > 0.0f ? m_slope * m_s.slopeLean : m_slope * m_s.slopeLean * 0.5f;
         lean = std::clamp(lean, -m_s.slopeMaxLean, m_s.slopeMaxLean);
+        // Only walking: standing still, a body stands upright over its feet on a slope (Kees 2026-12-01, no leaning with the feet
+        // together). By the side of the walk_demo's stairs the ray ahead found a tread: 3 degrees forward standing, the centre
+        // of mass 6 cm past the toes (the balance proof).
+        lean *= smooth01((speed - 0.2f) / 0.6f);
     }
     m_lean += (lean - m_lean) * fade(dt, 5.0f);
     m_state.lean = m_lean;

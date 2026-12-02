@@ -601,7 +601,7 @@ local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(
                    narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
                    run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8),
                    stairsdown = Vec(0, TOP, -16.4), stairsproof = Vec(0, 0, -10.6), jumpproof = Vec(0, 0, -10.6),
-                   runproof = Vec(0, 0, -10.6) }
+                   runproof = Vec(0, 0, -10.6), balanceproof = Vec(0, 0, -10.6), runproof2 = Vec(NORMAL_X, 0, -10.6) }
 -- START=stairsproof (Kees 2026-11-29, tools/anim_weight/stairs_proof.sh): the stone stairs walked and run up
 -- and down, with stops, turns about at the top and the bottom, and quick turns on the flight while the pace
 -- changes between a walk and a run. Each part logs "walk: proof <what>" as it starts, for the report.
@@ -640,10 +640,16 @@ end
 -- treads: a tread a step) and on the everyday flight beside them (0.28 m: two treads a step at a run), with a stop
 -- at the top and the bottom of each.
 local function proofGo(x, z, pace) return { walk = Vec(x, 0, z), slow = false, fast = pace == "sprint" } end
-local function runProofSteps()
-  local steps = { { station = "runproof" }, stand(1.0) }
-  for _, flight in ipairs({ { x = 0, name = "stone stairs (0.4 m treads)" }, { x = NORMAL_X, name = "everyday steps (0.28 m treads)" } }) do
-    if flight.x ~= 0 then
+-- START=runproof2: the everyday flight's part alone (from its foot), for quick checks.
+local function runProofSteps(everydayOnly)
+  local steps = { { station = everydayOnly and "runproof2" or "runproof" }, stand(1.0) }
+  local flights = { { x = 0, name = "stone stairs (0.4 m treads)" }, { x = NORMAL_X, name = "everyday steps (0.28 m treads)" } }
+  if everydayOnly then
+    flights = { flights[2] }
+    steps[#steps + 1] = { face = Vec(NORMAL_X, 0, -20) }
+  end
+  for _, flight in ipairs(flights) do
+    if flight.x ~= 0 and not everydayOnly then
       steps[#steps + 1] = proofMark("walk over to the " .. flight.name)
       steps[#steps + 1] = { walk = Vec(flight.x, 0, PROOF_BOTTOM), slow = true }
       steps[#steps + 1] = { face = Vec(flight.x, 0, -20) }
@@ -663,6 +669,23 @@ local function runProofSteps()
   end
   steps[#steps + 1] = proofMark("end")
   return steps
+end
+
+-- START=balanceproof (Kees 2026-12-01, the run-up film: "never cross your legs"; a leg went through the other turning about
+-- at the foot of the flight, and both legs swung to one side walking over to the everyday steps): the turns and the walk
+-- over on their own, short, for the balance checks (stairs_proof.sh KHY_PROOF_START=balanceproof KHY_PROOF_FRAMES=1500).
+local function balanceProofSteps()
+  return {
+    { station = "balanceproof" }, { face = Vec(0, 0, -20) }, stand(1.0),
+    proofMark("turn about, standing"), { face = Vec(0, 0, 0) }, stand(1.0),
+    proofMark("turn back, standing"), { face = Vec(0, 0, -20) }, stand(1.0),
+    proofMark("walk over to the everyday steps"), { walk = Vec(NORMAL_X, 0, PROOF_BOTTOM), slow = true },
+    proofMark("turn to the flight"), { face = Vec(NORMAL_X, 0, -20) }, stand(1.0),
+    proofMark("turn about, standing"), { face = Vec(NORMAL_X, 0, 0) }, stand(1.0),
+    proofMark("jog back to the stone stairs"), { walk = Vec(0, 0, PROOF_BOTTOM), slow = false },
+    proofMark("turn to the flight"), { face = Vec(0, 0, -20) }, stand(1.0),
+    proofMark("end"),
+  }
 end
 
 -- START=jumpproof (Kees 2026-11-30: "the jumping is still bad"; tools/anim_weight/stairs_proof.sh with
@@ -717,13 +740,14 @@ end
 local function stationAt(pos)
   local best, bestZ = "dunes", math.huge
   for name, at in pairs(STATIONS) do
-    if name ~= "stairsdown" and name ~= "stairsproof" and name ~= "jumpproof" and name ~= "runproof" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
+    if name ~= "stairsdown" and name ~= "stairsproof" and name ~= "jumpproof" and name ~= "runproof" and name ~= "balanceproof" and name ~= "runproof2" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
   end
   return best
 end
 local function startTour(station, teleport)
   tour = { i = 1, t = 0, started = khy.time(), steps = station == "stairsdown" and stairsDownSteps() or station == "stairsproof" and stairsProofSteps()
-             or station == "jumpproof" and jumpProofSteps() or station == "runproof" and runProofSteps() or tourSteps() }
+             or station == "jumpproof" and jumpProofSteps() or station == "runproof" and runProofSteps()
+             or station == "balanceproof" and balanceProofSteps() or station == "runproof2" and runProofSteps(true) or tourSteps() }
   for i, st in ipairs(tour.steps) do
     if st.station == station then
       tour.i = i
@@ -752,7 +776,7 @@ local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = 
                 narrow = Vec(2.6, 0.9, -3.4), cave = Vec(0.6, 1.5, 2.6), gap = Vec(0.0, 1.9, 2.0), crawl = Vec(0.25, 0.62, 1.7),
                 run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2),
                 stairsdown = Vec(4.2, 1.2, -0.6), stairsproof = Vec(4.6, 1.3, 0.0), jumpproof = Vec(4.6, 1.3, 0.0),
-                runproof = Vec(4.6, 1.3, 0.0) }
+                runproof = Vec(4.6, 1.3, 0.0), balanceproof = Vec(4.6, 1.3, 0.0), runproof2 = Vec(4.6, 1.3, 0.0) }
 -- Only the tour started with TOUR=1 (videos and checks) has them, and only until the player turns
 -- the camera (task 122g, Kees: "The camera in auto mode when it's walking, I cannot move the
 -- camera"): the first mouse or stick turn hands it back for good. Autoplay switched on in the game
@@ -803,7 +827,7 @@ local function directCamera(pos, dt)
   end
   -- A proof's film keeps its last shot to the end (the PC film of the run-up: the camera let go in the last second and
   -- came in close behind the body).
-  local proofShot = { stairsproof = true, jumpproof = true, runproof = true }
+  local proofShot = { stairsproof = true, jumpproof = true, runproof = true, balanceproof = true, runproof2 = true }
   if tour and tour.done and not cam.free and cam.pos and proofShot[cam.shot] then
     camera.hold(cam.pos, pos + Vec(0, 1.0, 0), { fov = 50, blend = 0 })
     return
@@ -835,7 +859,7 @@ local function directCamera(pos, dt)
     off = SHOTS[tour.station or "dunes"]
     if not off then return end
     -- The run-up proof's everyday steps are left of the stone stairs: filmed from their left, not through the stone.
-    local fromLeft = tour.station == "runproof" and pos.x < -2
+    local fromLeft = (tour.station == "runproof" or tour.station == "balanceproof" or tour.station == "runproof2") and pos.x < -2
     if fromLeft then off = Vec(-off.x, off.y, off.z) end
     -- In the crawl the body is low and so is the roof: look at it from under the roof.
     look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
@@ -974,6 +998,53 @@ end
 local nextLog = 0
 local started = nil -- the first frame (RESETAT, AUTOPLAYAT count from it)
 local pressedOnce = {} -- RESETAT / AUTOPLAYAT, once each
+-- Losing balance falls (Kees 2026-12-01: "make the character lose balance... he just ragdolls", then he gets up and tries
+-- again from a couple of steps back). player.balance() is the body as drawn: the feet crossed, or the centre of mass outside
+-- the feet standing still, for FALL_AFTER s. The powered ragdoll takes the body (ragdoll.limp: loose at once, up by itself
+-- after), as Chaos Buddies' knockout does; the tour waits, then does its step again. KHY_OPTION_FALL=0 turns it off.
+local FALL_AFTER = 0.25
+local fall = { body = nil, down = nil, guard = 0 }
+local function ragdollInfo(body)
+  local ok, info = pcall(ragdoll.info, body)
+  return ok and info or nil
+end
+local function updateFall(now)
+  if fall.down then
+    local info = ragdollInfo(fall.down.body)
+    if info and info.physical and now - fall.down.at < 8 then
+      player.teleport(info.feet) -- the feet (and the camera) stay with the body: it gets up where it lies
+      return true
+    elseif now - fall.down.at > 0.2 then
+      player.down(false)
+      khy.log(string.format("walk: up again after %.1f s", now - fall.down.at))
+      fall.down, fall.guard = nil, now + 3
+      if tour and tour.steps[tour.i] then tour.i, tour.t = math.max(1, tour.i - 1), 0 end -- back a step, and again
+    end
+    return fall.down ~= nil
+  end
+  if opt("fall") == "0" or not ragdoll or not player.balance or now < fall.guard then return false end
+  local b = player.balance()
+  if not b or b.bad < FALL_AFTER then return false end
+  local body = player.body()
+  if not body then return false end
+  if fall.body ~= body or not ragdollInfo(body) then
+    local ok, why = ragdoll.add(body, { mass = 75 })
+    if not ok then
+      khy.log("walk: no ragdoll to fall with (" .. tostring(why) .. ")")
+      fall.guard = now + 1e9
+      return false
+    end
+    fall.body = body
+  end
+  player.steer(nil)
+  player.down(true)
+  ragdoll.limp(body)
+  fall.down = { at = now, body = body }
+  khy.log(string.format("walk: lost balance and fell (%s, %.0f cm) at %.2f s", b.crossed and "feet crossed" or "centre of mass off the feet",
+    100 * (b.crossed and -b.sep or b.off), tour and now - tour.started or now))
+  return true
+end
+
 hook.Add("Think", "walk.frame", function(dt)
   local now = khy.time()
   local pos, facing = player.position(), player.facing()
@@ -982,7 +1053,10 @@ hook.Add("Think", "walk.frame", function(dt)
 
   -- The tour presses the buttons by itself.
   local act, actStep = nil, nil
-  if tour and tour.steps[tour.i] then
+  local fallen = updateFall(now)
+  if fallen then
+    -- (down: the tour waits)
+  elseif tour and tour.steps[tour.i] then
     local s = tour.steps[tour.i]
     tour.t = tour.t + dt
     if s.station then

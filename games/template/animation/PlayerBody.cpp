@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "khy/Mannequin.h"
 #include "khy/CarryFit.h"
 #include "khy/LowGap.h"
 #include "khy/JumpArms.h"
@@ -702,6 +703,12 @@ bool PlayerBody::load(khy::ModelModule& models) {
         addUal2(ual2rm.empty() ? ual2 : ual2rm, kUal2RootMotionClips, std::size(kUal2RootMotionClips));
         addUal2(ual2.empty() ? ual2rm : ual2, kUal2InPlaceClips, std::size(kUal2InPlaceClips));
     }
+    if (!m_extraClips.ual2.empty() && !(ual2.empty() && ual2rm.empty())) {
+        std::vector<const char*> keep;
+        for (const std::string& k : m_extraClips.ual2) keep.push_back(k.c_str());
+        addUal2(ual2.empty() ? ual2rm : ual2, keep.data(), keep.size());
+    }
+    if (m_extraClips.ual1Full) khy::appendMissingClips(m_rig, khy::findMannequinFiles(exeDir).ual1Full, "Player");
     loadHangClips(exeDir);
     // The vault on the other foot: GASP-style, the lead foot picks the clip.
     for (const khy::ModelAnimation& a : m_rig.animations)
@@ -794,6 +801,27 @@ bool PlayerBody::load(khy::ModelModule& models) {
                                      { "Walk_Loop", walkAt },
                                      { "Jog_Fwd_Loop", jogAt },
                                      { "Sprint_Loop", sprintAt } });
+    // Footwork facing one way and stepping another (setStrafe): each walk at the controller's walk speed, played as
+    // fast as its own stride needs to cover the ground (animate()); the side and back jogs where the rig has them.
+    if (p.findClip("Walk_L_Loop") >= 0 && p.findClip("Walk_R_Loop") >= 0 && p.findClip("Walk_Bwd_Loop") >= 0) {
+        std::vector<khy::AnimPlayer::Child2D> pts = { { "Idle_Loop", { 0.0f, 0.0f } },        { "Walk_Loop", { 0.0f, walkAt } },
+                                                      { "Walk_Bwd_Loop", { 0.0f, -walkAt } }, { "Walk_L_Loop", { -walkAt, 0.0f } },
+                                                      { "Walk_R_Loop", { walkAt, 0.0f } } };
+        const char* const walks[4] = { "Walk_Loop", "Walk_Bwd_Loop", "Walk_L_Loop", "Walk_R_Loop" };
+        for (int k = 0; k < 4; ++k) {
+            const float st = khy::clipStrideSpeed(m_rig, *m_set, m_set->find(walks[k]));
+            m_strafeStride[k] = st > 0.3f ? st : (m_stride[1] > 0.3f ? m_stride[1] : walkAt); // (a side step's feet may not go "back")
+        }
+        if (p.findClip("Jog_Fwd_Loop") >= 0 && p.findClip("Jog_Bwd_Loop") >= 0 && p.findClip("Jog_Left_Loop") >= 0 && p.findClip("Jog_Right_Loop") >= 0) {
+            m_strafeJogAt = jogAt;
+            for (auto& [clip, at] : { std::pair<const char*, glm::vec2>{ "Jog_Fwd_Loop", { 0.0f, jogAt } }, { "Jog_Bwd_Loop", { 0.0f, -jogAt } },
+                                      { "Jog_Left_Loop", { -jogAt, 0.0f } }, { "Jog_Right_Loop", { jogAt, 0.0f } } })
+                pts.push_back({ clip, at });
+        }
+        m_strafeMove = p.mixer2D("strafe", pts, true);
+        khy::log::get("Player")->info("strafe footwork: walks' strides forward {:.2f}, back {:.2f}, left {:.2f}, right {:.2f} m/s{}", m_strafeStride[0],
+                                      m_strafeStride[1], m_strafeStride[2], m_strafeStride[3], m_strafeJogAt > 0.0f ? ", with side and back jogs" : "");
+    }
     // Task 122d: the crouch walk for low spaces (and, made over from it, the crawl: PlayerCrawl.h).
     m_crouchAt = speeds.crouchSpeed;
     if (p.findClip("Crouch_Fwd_Loop") >= 0) {
@@ -1240,6 +1268,29 @@ void PlayerBody::hand(int side, const glm::vec3& point, const std::optional<glm:
 }
 
 // Bent over from the waist: spread over the spine, each bone turned round the body's right, forward.
+void PlayerBody::stancePose(khy::Pose& pose) {
+    const float w = std::clamp(m_stanceSet.weight, 0.0f, 1.0f);
+    if (w <= 0.001f) return;
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 fwd = khy::modelForward(m_rig);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    std::vector<glm::mat4> now = khy::poseToModel(m_rig, pose);
+    // A bone turned `degrees` about a model-space axis, what hangs from it with it.
+    const auto turn = [&](const char* name, const glm::vec3& axis, float degrees) {
+        const int b = boneNamed(m_rig, name);
+        if (b < 0 || std::fabs(degrees) < 1e-3f) return;
+        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
+        const glm::quat parentW = parent >= 0 ? glm::quat_cast(glm::mat3(now[static_cast<size_t>(parent)])) : glm::quat(1, 0, 0, 0);
+        const glm::quat boneW = glm::quat_cast(glm::mat3(now[static_cast<size_t>(b)]));
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(parentW) * glm::angleAxis(glm::radians(degrees * w), axis) * boneW);
+        khy::updateModelBelow(m_rig, pose, b, now);
+    };
+    turn("spine_01", up, -m_stanceSet.blade);
+    turn("spine_02", -right, m_stanceSet.lean * 0.6f);
+    turn("spine_03", -right, m_stanceSet.lean * 0.4f);
+    turn("neck_01", -right, m_stanceSet.chin);
+}
+
 void PlayerBody::bendSpine(khy::Pose& pose, const glm::mat4& toWorld) {
     m_bendDrawn = 0.0f;
     if (std::fabs(m_bend) <= 0.01f || m_spine[0] < 0) return;
@@ -1727,6 +1778,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     }
     const glm::vec3 capsuleMoved = m_haveFeet ? feet - m_lastFeet : glm::vec3(0.0f);
     m_lastFeet = feet;
+    if (dt > 0.0f) m_capsuleVel = glm::vec3(capsuleMoved.x, 0.0f, capsuleMoved.z) / dt; // (setStrafe's way of stepping)
     m_haveFeet = true;
     using State = khy::Locomotion::State;
     const State st = loco.state();
@@ -1965,6 +2017,8 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                 down[i] = m_ik.footDown(static_cast<khy::CharacterIk::Side>(i));
             }
             m_stance.feed(foot, down, dt);
+            glm::vec3 balCom(0.0f);
+            const glm::vec3 balFwd = measureBalance(drawn, toWorld, foot, down, loco.facing(), loco.groundSpeed(), dt, &balCom);
             // Task 122c: the walk's height, knees and soles.
             auto ground = [&world](const glm::vec3& from, glm::vec3& hit) {
                 const khy::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, -1, 0), 1.2f);
@@ -2034,6 +2088,11 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                                         m_ik.footLocked(static_cast<khy::CharacterIk::Side>(i)) ? 1 : 0, soleIn, soleAt);
                 }
                 line += fmt::format(" | state {} carry {} drawnY {:.4f} onStairs {} down {} wf {:.2f} {:.2f} sp {} {} act {}", static_cast<int>(st), m_stairWalkPrev ? 1 : 0, m_drawnY, m_ik.onStairs() ? 1 : 0, m_ik.stairGait().goingDown() ? 1 : 0, m_ik.stairFootWeight(khy::CharacterIk::Left), m_ik.stairFootWeight(khy::CharacterIk::Right), m_ik.stairGait().foot(0).planted ? 1 : 0, m_ik.stairGait().foot(1).planted ? 1 : 0, m_ik.stairGait().active() ? 1 : 0);
+                // Balance (Kees 2026-12-01): the pelvis's facing, the pelvis, the centre of mass, both balls.
+                {
+                    const glm::vec3 pel = pelvisBone >= 0 ? glm::vec3(toWorld * drawn[static_cast<size_t>(pelvisBone)][3]) : glm::vec3(toWorld[3]);
+                    line += fmt::format(" | bal {:.3f} {:.3f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f}", balFwd.x, balFwd.z, pel.x, pel.z, balCom.x, balCom.z, foot[0].x, foot[1].x);
+                }
                 khy::log::get("Player")->info("{}", line);
                 static int stepsSeen = 0;
                 const khy::StairGait& sg = m_ik.stairGait();
@@ -2048,6 +2107,8 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
             }
         } else {
             m_stance.skipNext();
+            m_balance = {};
+            m_balanceStill = 0.0f;
         }
         m_limitedFrames += m_limiter.stats().limited > 0 ? 1 : 0;
         m_limitWorst = std::max(m_limitWorst, m_limiter.stats().worstLagDeg);
@@ -2075,6 +2136,80 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
 // Task 122e: the crawl's hands and knees, as drawn. A limb the crawl has down
 // should stay where it was put (it is not a standing foot: the stance meter
 // does not see it); and no limb should move faster than a person's.
+// How far point p (x, z) lies outside the convex hull of pts (0 inside): the hull by Andrew's monotone chain (A. M. Andrew,
+// "Another efficient algorithm for convex hulls in two dimensions", 1979), as tools/anim_weight/stairs_proof.py measures it.
+static float outsideHull(glm::vec2 p, std::vector<glm::vec2> pts) {
+    std::sort(pts.begin(), pts.end(), [](glm::vec2 a, glm::vec2 b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    if (pts.size() < 3) return 0.0f;
+    const auto cross = [](glm::vec2 o, glm::vec2 a, glm::vec2 b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); };
+    std::vector<glm::vec2> h(2 * pts.size());
+    size_t k = 0;
+    for (size_t i = 0; i < pts.size(); ++i) {
+        while (k >= 2 && cross(h[k - 2], h[k - 1], pts[i]) <= 0.0f) --k;
+        h[k++] = pts[i];
+    }
+    for (size_t i = pts.size() - 1, t = k + 1; i-- > 0;) {
+        while (k >= t && cross(h[k - 2], h[k - 1], pts[i]) <= 0.0f) --k;
+        h[k++] = pts[i];
+    }
+    h.resize(k - 1);
+    if (h.size() < 3) return 0.0f;
+    bool inside = true;
+    float best = 1e9f;
+    for (size_t i = 0; i < h.size(); ++i) {
+        const glm::vec2 a = h[i], b = h[(i + 1) % h.size()];
+        if (cross(a, b, p) < 0.0f) inside = false;
+        const glm::vec2 d = b - a;
+        const float t = std::clamp(glm::dot(p - a, d) / std::max(glm::dot(d, d), 1e-12f), 0.0f, 1.0f);
+        best = std::min(best, glm::length(p - a - t * d));
+    }
+    return inside ? 0.0f : best;
+}
+
+glm::vec3 PlayerBody::measureBalance(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld, const glm::vec3 (&ball)[2], const bool (&down)[2],
+                                     const glm::vec3& facing, float speed, float dt, glm::vec3* comOut) {
+    static const int pelvisBone = boneNamed(m_rig, "pelvis"), chestBone = boneNamed(m_rig, "spine_03"), headBone = boneNamed(m_rig, "head");
+    static const int ankleBone[2] = { boneNamed(m_rig, "foot_l"), boneNamed(m_rig, "foot_r") };
+    const auto at = [&](int b) { return b >= 0 ? glm::vec3(toWorld * drawn[static_cast<size_t>(b)][3]) : glm::vec3(toWorld[3]); };
+    // A centre of mass from the trunk (pelvis, chest and head by weight: the trunk carries most of the body's mass, the legs
+    // under it share the support).
+    const glm::vec3 com = 0.5f * at(pelvisBone) + 0.35f * at(chestBone) + 0.15f * at(headBone);
+    if (comOut) *comOut = com;
+    // The pelvis's own forward as drawn (the controller's facing turns at once; the body follows at the hips' pace).
+    if (m_restModel.empty() && m_set) m_restModel = khy::poseToModel(m_rig, m_set->restPose());
+    glm::vec3 fwd = facing;
+    if (pelvisBone >= 0 && static_cast<size_t>(pelvisBone) < m_restModel.size()) {
+        const glm::mat3 turn = glm::mat3(drawn[static_cast<size_t>(pelvisBone)]) * glm::inverse(glm::mat3(m_restModel[static_cast<size_t>(pelvisBone)]));
+        fwd = glm::mat3(toWorld) * (turn * khy::modelForward(m_rig));
+    }
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : facing;
+    const glm::vec3 right(-fwd.z, 0.0f, fwd.x);
+    glm::vec3 mid[2];
+    std::vector<glm::vec2> pts;
+    for (int i = 0; i < 2; ++i) {
+        const glm::vec3 a = at(ankleBone[i]);
+        mid[i] = 0.5f * (a + ball[i]);
+        // The sole: from the heel (behind the ankle) to the toe tip (past the ball), as the stair trace's tip.
+        glm::vec3 along = ball[i] - a;
+        along.y = 0.0f;
+        const glm::vec3 heel = a - along * 0.45f, tip = ball[i] + along * 0.4f;
+        pts.emplace_back(heel.x, heel.z);
+        pts.emplace_back(tip.x, tip.z);
+    }
+    glm::vec3 across = mid[1] - mid[0];
+    across.y = 0.0f;
+    m_balance.sep = glm::dot(across, right);
+    m_balance.crossed = m_balance.sep < -0.02f; // (2 cm: the proof's own bound)
+    const bool still = down[0] && down[1] && speed < 0.05f;
+    m_balanceStill = still ? m_balanceStill + dt : 0.0f;
+    // Standing still half a second, the centre of mass over the feet (walking is a controlled fall: not measured then).
+    m_balance.off = m_balanceStill >= 0.5f ? outsideHull(glm::vec2(com.x, com.z), pts) : 0.0f;
+    const bool bad = m_balance.crossed || m_balance.off > 0.03f;
+    m_balance.badFor = bad ? m_balance.badFor + dt : 0.0f;
+    return fwd;
+}
+
 void PlayerBody::measureCrawl(const glm::mat4& toWorld) {
     if (m_crawlBone[0] == -2) {
         const char* names[4] = { "hand_l", "hand_r", "calf_l", "calf_r" }; // a calf's root is the knee
@@ -3883,7 +4018,7 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;
         // Task 122d: under something low, the crouch walk (the crawl is made from it).
         // CB 1.33: a slide poses on the crouch idle (slidePose).
-        khy::AnimState* walk = m_crouchMove && (std::max(m_wantCrouch, m_wantCrawl) > 0.5f || loco.sliding()) ? m_crouchMove : m_move;
+        khy::AnimState* walk = m_crouchMove && (std::max(m_wantCrouch, m_wantCrawl) > 0.5f || loco.sliding()) ? m_crouchMove : strafing() ? m_strafeMove : m_move;
         if (!landing && !jumping && cur != walk) play(walk, loco.landed() ? 0.12f : 0.3f);
         break;
     }
@@ -3911,6 +4046,25 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         m_move->setParameter(speed);
         m_move->speed = strideRate(speed, &m_strideWarp);
     }
+    if (strafing() && p.layer(0).current() == m_strafeMove) {
+        // The way the body moves against its facing, eased (half-life 0.08 s: a change of step reads, a frame's jitter
+        // doesn't), at the eased speed above; each walk played so its stride covers the ground, blended by direction.
+        const glm::vec3 fwd = loco.facing(), right(-fwd.z, 0.0f, fwd.x);
+        const glm::vec2 local(glm::dot(m_capsuleVel, right), glm::dot(m_capsuleVel, fwd));
+        if (dt > 0.0f) m_strafeVel += (local - m_strafeVel) * (1.0f - std::exp(-0.69314718f / 0.08f * dt));
+        const float len = glm::length(m_strafeVel);
+        const glm::vec2 dir = len > 1e-3f ? m_strafeVel / len : glm::vec2(0.0f, 1.0f);
+        m_strafeMove->setParameter2(dir * speed);
+        const float cx = std::abs(dir.x), cy = std::abs(dir.y);
+        const float stride = (cy * (dir.y >= 0.0f ? m_strafeStride[0] : m_strafeStride[1]) + cx * (dir.x < 0.0f ? m_strafeStride[2] : m_strafeStride[3])) /
+                             std::max(1e-3f, cx + cy);
+        const float walkAt = m_strideAt[1] > 0.0f ? m_strideAt[1] : 1.6f;
+        const float t = std::clamp(speed / walkAt, 0.0f, 1.0f);
+        float rate = 1.0f + (walkAt / std::max(0.3f, stride) - 1.0f) * (t * t * (3.0f - 2.0f * t));
+        if (speed > walkAt && m_strafeJogAt <= 0.0f) rate *= speed / walkAt; // no side jogs: the walks step faster
+        m_strafeMove->speed = m_weight.strideMatch ? std::clamp(rate, 0.5f, 2.5f) : 1.0f;
+        m_strideWarp = 1.0f;
+    }
     if (m_crouchMove) {
         // Its stride covers the ground, the way the walk's does (task 122b).
         m_crouchMove->setParameter(speed);
@@ -3924,6 +4078,11 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
 // clips' stride speed covers the ground. Between two clips their strides
 // blend as the mixer blends them; from standing to walking the idle adds
 // no stride, so the rate eases in from 1 with the walk's weight.
+bool PlayerBody::setStrafe(bool on) {
+    m_strafeOn = on;
+    return !on || m_strafeMove != nullptr;
+}
+
 float PlayerBody::strideRate(float speed, float* warp) const {
     if (warp) *warp = 1.0f;
     if (!m_weight.strideMatch || !m_strideOk || speed <= 0.0f) return 1.0f;
@@ -4293,6 +4452,9 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             return true;
         });
     }
+    stancePose(pose);
+    if (const float w = std::clamp(m_stanceSet.weight, 0.0f, 1.0f); w > 0.0f && st == State::Ground)
+        m_ik.settings().tall.height = std::max(0.3f, m_ik.settings().tall.height - m_stanceSet.hipDrop * w); // the knees bend, the feet stay
     bendSpine(pose, bodyToWorld);
     if (beforeIk) beforeIk(khy::poseToModel(m_rig, pose), bodyToWorld);
     // The soles on top of what they stand on (Kees 2026-11-30): the sole's hull cast down onto the level (not loose pieces).
@@ -4603,7 +4765,9 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     if (afterIk) afterIk(m_rig, pose, bodyToWorld);
     m_toWorld = bodyToWorld;
-    if (m_armsUsed || beforeIk || afterIk) m_bones = khy::poseToModel(m_rig, pose);
+    // Also for a game placing the hands or setting a stance itself (the duel's guard is measured off last frame's head
+    // and hands: without them it never started and the fighters boxed with their arms hanging).
+    if (m_armsUsed || beforeIk || afterIk || m_handsPlaced || m_stanceSet.weight > 0.0f) m_bones = khy::poseToModel(m_rig, pose);
     m_handsPlaced = false;
     // B23 (2026-11-25): KHY_JOINT_LOG=1 logs both arms each frame of a two-handed swing, drawn and as the clip has it
     // (model space, metres): what the motion verifier's twitches are checked against.

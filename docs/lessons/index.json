@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 76
+   "count": 77
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 466,
+ "count": 467,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1166,6 +1166,7 @@
    "animation/a-held-things-still-arm-lets-go-to-climb",
    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
    "animation/a-sword-cut-starts-where-the-blade-is",
+   "animation/losing-balance-falls-and-crossed-feet-are-never-held",
    "assets/one-lookup-for-asset-paths",
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
@@ -3339,6 +3340,63 @@
    ],
    "path": "animation/look-at-what-you-act-on.md",
    "words": 286
+  },
+  {
+   "id": "animation/losing-balance-falls-and-crossed-feet-are-never-held",
+   "title": "Crossed feet are never held, a standing body stands upright, and losing balance falls",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-01",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "balance",
+    "feet",
+    "crossed",
+    "turn",
+    "stairs",
+    "StairGait",
+    "lean",
+    "slope",
+    "ragdoll",
+    "fall",
+    "stance",
+    "proof"
+   ],
+   "what": "The run-up film v2: turning about at the foot of the stairs one leg passed through the other, the feet ended crossed or one behind the other, and standing beside the stairs the body leaned forward with its feet together. The stair gait held the feet wherever they were when it came on, crossed too.",
+   "why": "An unbalanced pose reads as broken at once; two legs leave little margin. Kees wants the body always over its feet, and when it truly is not, a fall you can see.",
+   "how": "StairGait: a turn on the spot (the facing turning over 45 degrees a second, the body slow) does not start the gait; it lets go at once (fade 20/s, no hold) of feet that are crossed (the right foot not 5 cm to the body's right) or, turning on the spot for 0.25 s, more than 40 degrees off the body's across line; it never starts from crossed feet. The plain feet (FootLock turn steps, G119) step round instead. Gestures: the slope lean only walking (smooth from 0.2 to 0.8 m/s): standing still a body stands upright over its feet. PlayerBody measures balance every frame on the ground as drawn (PlayerBody::Balance, Lua player.balance()): the feet's gap across the pelvis's facing, and standing still the centre of mass (pelvis, chest and head by weight) against the soles' hull. walk_demo falls (ragdoll.limp) after 0.25 s of crossed feet or the centre of mass 3 cm off the feet, gets up, and does its step again (KHY_OPTION_FALL=0 turns it off).",
+   "purpose": "Every humanoid with the starter body. A foot placer (stairs, turns, steps round) never keeps feet that are crossed; a lean or a sway never takes the centre of mass off the feet standing still. A game can make any body fall on player.balance().",
+   "kees": "your feet should be at least half your body width apart ... legs never cross unless an action asks for it ... make the character lose balance, he just ragdolls",
+   "source": "Kees's review of the run-up film v2, 2026-12-01. Andrew's monotone chain for the hull (A. M. Andrew, 1979). Support polygon and centre of mass: Winter, Biomechanics and Motor Control of Human Movement.",
+   "settings": [
+    {
+     "name": "walk_demo FALL_AFTER",
+     "default": "0.25",
+     "range": "s",
+     "does": "how long the feet may stay crossed (or the body off its feet standing) before it falls"
+    },
+    {
+     "name": "KHY_OPTION_FALL",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 keeps walk_demo standing whatever its balance"
+    }
+   ],
+   "proof": [
+    "tools/anim_weight/stairs_proof.py",
+    "demos/walk_demo/scripts/walk.lua",
+    "engine/src/animation/procedural/StairGait.cpp"
+   ],
+   "related": [
+    "animation/a-fast-spin-steps-round-after-the-hips",
+    "animation/balance-rules-feet-hips-held-arms",
+    "animation/a-turn-about-on-stairs-plans-the-new-way-at-once"
+   ],
+   "path": "animation/losing-balance-falls-and-crossed-feet-are-never-held.md",
+   "words": 277
   },
   {
    "id": "animation/low-blows-bend-the-body",
@@ -14432,7 +14490,7 @@
     "animation/the-drawn-hands-are-known-from-the-first-frame"
    ],
    "path": "process/one-player-module-for-every-game.md",
-   "words": 74
+   "words": 258
   },
   {
    "id": "process/remove-a-demo",
