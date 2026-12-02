@@ -94,8 +94,10 @@ function combat.formDraw(id, drawn, seconds) end
 --- its key, handsApart how far apart (m) the two hands are (the style asks offHand), balance how far the hips
 --- are outside the line between the feet. unitsPerMetre is the body model's units in a metre. tip and edge are the blade as held
 --- (the body's model space); keyTip and keyEdge what the style asked (x right, y up, z ahead).
+--- footLeft and footRight are where the body's feet are in the world, footLeftDown and footRightDown whether each
+--- is on the floor (not lifted in a walking step): walking in the guard, a foot on the floor stays where it is.
 ---@param id integer The fighter
----@return table|nil info {name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, handsApart, offHand, unitsPerMetre, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style
+---@return table|nil info {name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, handsApart, offHand, unitsPerMetre, balance, feetCrossed, feetInLine, footLeft, footRight, footLeftDown, footRightDown, tip, edge, keyTip, keyEdge}; nil without a style
 function combat.formInfo(id) end
 
 --- A weapon can have several styles (docs/WEAPON_FORMS.md): the longsword's high guard, plough and ox. The blade

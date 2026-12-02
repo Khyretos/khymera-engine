@@ -965,6 +965,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 f->style.setData(data);
                 f->styleOn = true;
                 f->advance = 0.0f;
+                f->walkHave = false;
+                f->walkOwed = 0.0f;
                 const CombatantId fid = f->id;
                 models->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
                     auto it = m_fighters.find(fid);
@@ -1367,7 +1369,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     });
 
     // combat.formInfo(id) -> nil without a style, or {name, title, cutting, drawn, step, stepT, leadLeft, gripGap,
-    // handMiss, handsApart, offHand, balance, feetCrossed, feetInLine, tip = {x,y,z}, edge = {x,y,z}, wantTip, wantEdge}: what the style's
+    // handMiss, handsApart, offHand, balance, feetCrossed, feetInLine, footLeft = {x,y,z}, footRight, footLeftDown, footRightDown,
+    // tip = {x,y,z}, edge = {x,y,z}, wantTip, wantEdge}: what the style's
     // last frame came to, for tests and films (gripGap: m the other hand is off its place on the weapon; handMiss: m
     // the main hand is off the key; balance: m the hips are outside the feet's support line).
     vm.registerFunction("combat", "formInfo", [this](lua_State* L) {
@@ -1403,6 +1406,17 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             setField(L, "z", v.z);
             lua_setfield(L, -2, name);
         };
+        // Walking in the guard: where each foot is in the world (the body's own left one, then its right) and whether
+        // it is on the floor (not in a walking step's lift), for a film's check that a foot on the floor stays put.
+        {
+            ModelModule* mm = m_models ? m_models() : nullptr;
+            const glm::mat4 world = mm && f->body ? mm->transform(f->body) : glm::mat4(1.0f);
+            vec("footLeft", glm::vec3(world * glm::vec4(r.foot[0], 1.0f)));
+            vec("footRight", glm::vec3(world * glm::vec4(r.foot[1], 1.0f)));
+            // (A left-handed fighter's style is mirrored: its foot 0 is the body's right one.)
+            setBool(L, "footLeftDown", p.footLift[f->left ? 1 : 0] == 0.0f);
+            setBool(L, "footRightDown", p.footLift[f->left ? 0 : 1] == 0.0f);
+        }
         vec("tip", r.tip);   // model space: the blade as held
         vec("edge", r.edge);
         vec("keyTip", p.key.tip); // the style's frame (x right, y up, z ahead): what the key asked
@@ -1445,12 +1459,39 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 else if (f.style.cutting() && (c.state() == S::Stunned || c.state() == S::Dodging || c.state() == S::Knockdown || c.blocking()))
                     f.style.toGuard(0.2f);
                 if (!c.held()) {
-                    f.style.update(dt);
                     const WeaponFormData& d = f.style.data();
                     // (The legs are measured in the model's units: times the instance's scale they are metres.)
                     ModelModule* mm = m_models ? m_models() : nullptr;
                     const float scale = mm && f.body ? glm::length(glm::vec3(mm->transform(f.body)[0])) : 1.0f;
-                    f.advance += f.style.takeAdvance() * d.stance.depth * 0.5f * (f.styleRig.legLength[0] + f.styleRig.legLength[1]) * scale;
+                    const float depth = d.stance.depth * 0.5f * (f.styleRig.legLength[0] + f.styleRig.legLength[1]) * scale; // m
+                    // Walking in the guard: how the game moved and turned the body since the last step, in the body's
+                    // own frame, less what the style's own steps asked for (combat.formAdvance: that is the step's).
+                    glm::vec3 ahead = c.facing() * glm::vec3(1, 0, 1);
+                    ahead = glm::length(ahead) > 1e-4f ? glm::normalize(ahead) : glm::vec3(0, 0, 1);
+                    if (f.walkHave && dt > 1e-5f && depth > 1e-4f) {
+                        const glm::vec3 right = glm::cross(ahead, glm::vec3(0, 1, 0));
+                        const glm::vec3 went = (c.feet() - f.walkFeet) * glm::vec3(1, 0, 1);
+                        float wentAhead = glm::dot(went, ahead);
+                        const float wentRight = glm::dot(went, right);
+                        if (f.walkOwed > 0.0f && wentAhead > 0.0f) {
+                            const float take = std::min(f.walkOwed, wentAhead);
+                            wentAhead -= take;
+                            f.walkOwed -= take;
+                        }
+                        // (A turn to the right: the facing goes toward `right`.)
+                        const float turned = std::asin(std::clamp(-glm::cross(f.walkFacing, ahead).y, -1.0f, 1.0f));
+                        const float speed = std::sqrt(wentAhead * wentAhead + wentRight * wentRight) / dt;
+                        if (speed < 8.0f) f.style.walk(wentAhead / dt / depth, (f.left ? -wentRight : wentRight) / dt / depth, (f.left ? -turned : turned) / dt);
+                        else f.style.walk(0.0f, 0.0f, 0.0f); // set down somewhere else: not a walk
+                    }
+                    f.walkFeet = c.feet();
+                    f.walkFacing = ahead;
+                    f.walkHave = true;
+                    f.walkOwed *= std::exp(-dt / 0.5f); // (a game that never takes the advance: forgotten in a second)
+                    f.style.update(dt);
+                    const float advanced = f.style.takeAdvance() * depth;
+                    f.advance += advanced;
+                    f.walkOwed += advanced;
                 }
             }
             f.shot = f.combo->shot();

@@ -334,8 +334,10 @@ functions:
     its key, handsApart how far apart (m) the two hands are (the style asks offHand), balance how far the hips
     are outside the line between the feet. unitsPerMetre is the body model's units in a metre. tip and edge are the blade as held
     (the body's model space); keyTip and keyEdge what the style asked (x right, y up, z ahead).
+    footLeft and footRight are where the body's feet are in the world, footLeftDown and footRightDown whether each
+    is on the floor (not lifted in a walking step): walking in the guard, a foot on the floor stays where it is.
   params: [{name: id, type: integer, doc: "The fighter"}]
-  returns: [{name: info, type: table|nil, doc: "{name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, handsApart, offHand, unitsPerMetre, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style"}]
+  returns: [{name: info, type: table|nil, doc: "{name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, handsApart, offHand, unitsPerMetre, balance, feetCrossed, feetInLine, footLeft, footRight, footLeftDown, footRightDown, tip, edge, keyTip, keyEdge}; nil without a style"}]
   errors: ["not a fighter"]
 - name: shot
   tip: A bow's arrow speed if it let go in the last combat.step.

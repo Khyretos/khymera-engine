@@ -71,10 +71,31 @@ local ORDERS = {
   { 17.5, "light", "left", -30, 20 },     -- high to the left
   { 20.0, "light", "right", 0, 0 }, { 20.45, "light", "left", 0, 0 }, { 20.9, "light", "top", 0, 0 }, -- chained
 }
+-- FORM_WALK=1: walking in the guard instead: ahead, back, to each side, turning, a cut walked into. {seconds, "walk",
+-- metres a second ahead, to the right, degrees a second turning right}; the body is moved over the floor by this
+-- script (as a game's movement would) and the style's feet follow it. The old one is moved the same and plays its
+-- walk clip (or slides, where the clips have none).
+local walking = opt("form_walk") == "1"
+if walking then
+  ORDERS = {
+    { 1.0, "draw" },
+    { 3.0, "walk", 1.0, 0, 0 },   { 5.5, "walk", 0, 0, 0 },  -- ahead
+    { 6.5, "walk", -0.8, 0, 0 },  { 8.5, "walk", 0, 0, 0 },  -- back
+    { 9.0, "walk", 0, 0.7, 0 },   { 11.0, "walk", 0, 0, 0 }, -- to the right
+    { 11.5, "walk", 0, -0.7, 0 }, { 13.5, "walk", 0, 0, 0 }, -- to the left
+    { 14.0, "walk", 0, 0, 60 },   { 15.5, "walk", 0, 0, 0 }, -- turning on the spot
+    { 16.0, "walk", 0, 0, -60 },  { 17.5, "walk", 0, 0, 0 },
+    { 18.0, "walk", 0.8, 0.5, 0 }, { 19.5, "walk", 0, 0, 0 }, -- on a slant
+    { 20.0, "walk", 1.0, 0, 0 },  { 20.8, "light", "top", 0, 0 }, { 21.0, "walk", 0, 0, 0 }, -- a cut walked into
+    { 23.0, "walk", -0.8, 0, 0 }, { 23.6, "light", "thrust", 0, 0 }, { 24.0, "walk", 0, 0, 0 }, -- a thrust backing off
+  }
+end
+local walkNow = { 0, 0, 0 }
+
 -- The weapon's other styles (combat.formStyle), each with a thrust, a cut from each side and an overhead. The
 -- longsword has two more; FORM_STYLES=<name,name> names others ("" for none).
-local more = opt("form_styles") or (styleName == "longsword" and "longsword_plough,longsword_ox" or "")
-local last = 22.5
+local more = opt("form_styles") or ((styleName == "longsword" and not walking) and "longsword_plough,longsword_ox" or "")
+local last = walking and 25.5 or 22.5
 for name in string.gmatch(more, "[^,%s]+") do
   ORDERS[#ORDERS + 1] = { last + 0.5, "style", name }
   ORDERS[#ORDERS + 1] = { last + 1.5, "light", "thrust", 0, 0 }
@@ -87,7 +108,8 @@ ORDERS[#ORDERS + 1] = { last + 1.0, "sheathe" }
 ORDERS[#ORDERS + 1] = { last + 3.0, "end" }
 
 local fighters, started, t0, at, done = {}, false, nil, 1, false
-local worst = { gripGap = 0, handMiss = 0, balance = 0, crossed = 0, inLine = 0, frames = 0, spacing = 0, apart = 0 }
+local worst = { gripGap = 0, handMiss = 0, balance = 0, crossed = 0, inLine = 0, frames = 0, spacing = 0, apart = 0, slide = 0, slid = 0, steps = 0 }
+local footWas -- the new one's feet last frame: { left = Vec, right = Vec, leftDown, rightDown, walking }
 local lamp
 
 local function add(name, pos, facing, tint, isNew)
@@ -165,6 +187,13 @@ local function order(o)
         local i = combat.formInfo(f.id)
         say(string.format("the new one changes style: %s (%s)", i and i.title or "?", o[3]))
       end
+    elseif what == "walk" then
+      -- The old one: its walk clip while it is moved, its sword idle standing.
+      if not f.isNew then
+        local moving = o[3] ~= 0 or o[4] ~= 0
+        local c = clipFor(moving and { "Walk_Loop", "Walk_Fwd_Loop", "Walking", "Walk" } or { "Sword_Idle" })
+        if c then anim.play(f.body, c, { layer = 1, fade = 0.2, loop = true }) end
+      end
     elseif what == "sheathe" then
       if f.isNew then combat.formDraw(f.id, false, 0.6) end
       if not f.isNew then anim.play(f.body, "Idle_Loop", { layer = 1, fade = 0.4, loop = true }) end
@@ -173,12 +202,21 @@ local function order(o)
       combat.press(f.id, what, o[3])
     end
   end
+  if what == "walk" then walkNow = { o[3] or 0, o[4] or 0, o[5] or 0 } end
   if what == "end" then
     done = true
     local ok = worst.gripGap < 0.02 and worst.handMiss < 0.02 and worst.spacing < 0.03 and worst.balance < 0.05 and worst.crossed == 0 and worst.inLine == 0
+    if walking then
+      -- A foot on the floor stays where it is: at most 2 frames may move one more than 5 mm (and it took steps).
+      ok = ok and worst.slid <= 2 and worst.steps >= 10
+      say(string.format("walking in the guard: %d steps taken, a foot on the floor moved at most %.1f mm in a frame, frames it moved over 5 mm: %d (limit 2)",
+        worst.steps, worst.slide * 1000, worst.slid))
+    end
     say(string.format("%s over %d frames: second hand off the grip at most %.1f cm (limit 2), first hand off its key %.1f cm (2), hands %.0f cm apart on the weapon and off that by at most %.1f cm (3), hips outside the feet %.1f cm (5), frames the feet crossed %d (0), in one line %d (0)",
       ok and "PASS" or "FAIL", worst.frames, worst.gripGap * 100, worst.handMiss * 100, worst.apart * 100, worst.spacing * 100, worst.balance * 100, worst.crossed, worst.inLine))
     say(string.format("the body model has %.3g of its units in a metre", worst.units or 1))
+  elseif what == "walk" then
+    say(string.format("%.1f s: walk %.1f m/s ahead, %.1f to the right, turning %d degrees a second", o[1], o[3] or 0, o[4] or 0, o[5] or 0))
   else
     say(string.format("%.1f s: %s %s%s", o[1], what, o[3] or "", (o[4] and (o[4] ~= 0 or o[5] ~= 0)) and string.format(" aimed %d right %d up", o[4], o[5]) or ""))
   end
@@ -193,6 +231,17 @@ hook.Add("Think", "weapon_form_show", function(dt)
   while not done and ORDERS[at] and now >= ORDERS[at][1] do
     order(ORDERS[at])
     at = at + 1
+  end
+  -- Walking: the script moves and turns both over the floor, as a game's movement would.
+  if not done and (walkNow[1] ~= 0 or walkNow[2] ~= 0 or walkNow[3] ~= 0) then
+    local step = math.min(dt, 0.1)
+    for _, f in ipairs(fighters) do
+      local right = Vec(-f.facing.z, 0, f.facing.x)
+      f.pos = f.pos + (f.facing * walkNow[1] + right * walkNow[2]) * step
+      local a = math.rad(walkNow[3]) * step
+      f.facing = (f.facing * math.cos(a) + right * math.sin(a)):normalized()
+      f.yaw = math.deg(math.atan(f.facing.x, f.facing.z)) + FRONT
+    end
   end
   for _, f in ipairs(fighters) do combat.place(f.id, f.pos, f.facing) end
   combat.step(math.min(dt, 0.1))
@@ -216,6 +265,24 @@ hook.Add("Think", "weapon_form_show", function(dt)
         worst.balance = math.max(worst.balance, i.balance)
         if i.feetCrossed then worst.crossed = worst.crossed + 1 end
         if i.feetInLine then worst.inLine = worst.inLine + 1 end
+        -- Walking in the guard: a foot on the floor this frame and the last has not moved (outside an attack's own
+        -- step, which carries the body); a foot newly on the floor is a step taken.
+        if i.footLeft and i.footRight then
+          local now = { left = Vec(i.footLeft.x, i.footLeft.y, i.footLeft.z), right = Vec(i.footRight.x, i.footRight.y, i.footRight.z),
+                        leftDown = i.footLeftDown, rightDown = i.footRightDown, walking = i.step == "none" }
+          if footWas and now.walking and footWas.walking then
+            for _, k in ipairs({ "left", "right" }) do
+              if now[k .. "Down"] and footWas[k .. "Down"] then
+                local moved = (now[k] - footWas[k]):length()
+                worst.slide = math.max(worst.slide, moved)
+                if moved > 0.005 then worst.slid = worst.slid + 1 end
+              elseif now[k .. "Down"] then
+                worst.steps = worst.steps + 1
+              end
+            end
+          end
+          footWas = now
+        end
       end
     end
   end

@@ -131,6 +131,12 @@ struct WeaponFormPose {
     bool leadLeft = true;      // the lead foot when the step began (a Pass ends on the other one)
     float stepLength = 1.0f;
     float drawn = 1.0f;        // 0 the weapon away (the clip's body) .. 1 in the guard
+    // Walking in the guard (WeaponForm::walk): each foot's place off its stance place, in stance depths in the
+    // body's frame (x to its right, y ahead; foot 0 its left), how far through its lift it is (0 on the floor, 1 at
+    // the top), and where the hips are off the stance's middle (between the feet).
+    glm::vec2 footShift[2] = { glm::vec2(0.0f), glm::vec2(0.0f) };
+    float footLift[2] = { 0.0f, 0.0f };
+    glm::vec2 hipsShift{ 0.0f };
 };
 
 // Where a style is: the guard, or an attack's phases.
@@ -157,6 +163,13 @@ public:
     // Back to the guard from where it is (a block, a stagger, a cancelled attack), over `seconds`.
     void toGuard(float seconds = 0.25f);
     void update(float dt);
+    // The body is being moved over the floor by the game (walking, strafing, backing off, turning) while the style
+    // is up: its speed in stance depths a second in its own frame (`ahead`, `right`) and its turn in radians a
+    // second to its right. Set every frame before update(); the feet then stay where they stand on the floor and
+    // step after the body one at a time, each on its own side (they never cross), the lead foot first going ahead,
+    // the rear one first going back; standing still they step home into the stance. An attack's own step
+    // (pass, lunge) takes the feet over while it lasts.
+    void walk(float ahead, float right, float turn = 0.0f);
 
     // The whole-body pose now, as the last update left it.
     const WeaponFormPose& now() const { return m_pose; }
@@ -178,6 +191,10 @@ private:
     float m_stepLength = 1.0f;
     // The step keeps the clock and the times of the attack it began with: an attack chained onto it does not start
     // the foot over (a step under way finishes).
+    void stepWalk(float dt);
+    glm::vec2 m_walkV{ 0.0f }, m_walkShift[2] = { glm::vec2(0.0f), glm::vec2(0.0f) }, m_walkFrom[2] = { glm::vec2(0.0f), glm::vec2(0.0f) },
+              m_walkTo[2] = { glm::vec2(0.0f), glm::vec2(0.0f) }, m_walkHips{ 0.0f };
+    float m_walkTurn = 0.0f, m_walkSwing[2] = { -1.0f, -1.0f }, m_walkTime = 0.2f; // (swing: -1 on the floor, else 0..1)
     float m_stepClock = 0.0f, m_stepWindup = 0.0f, m_stepActive = 0.0f, m_stepRecovery = 0.0f;
     float m_advanced = 0.0f, m_advanceTaken = 0.0f; // stances gone forward in this attack / handed out
     bool m_cutting = false, m_leadLeft = true, m_stepDone = true;

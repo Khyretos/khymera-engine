@@ -292,6 +292,80 @@ TEST(WeaponForm, OneHandTheFreeHandGoesWhereTheStyleKeepsItAndAChainedLungeDoesN
     }
 }
 
+TEST(WeaponForm, WalkingInTheGuardTheFeetStayOnTheFloorStepOneAtATimeAndNeverCross) {
+    const khy::ModelData rig = human();
+    const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+    const khy::Pose rest = restOf(rig);
+    const float legs = 0.5f * (parts.legLength[0] + parts.legLength[1]);
+    for (const char* name : { "longsword_high_guard", "longsword_ox", "sabre_hanging_guard", "spear_middle_guard", "montante_sweep", "halberd_high_guard" }) {
+        khy::WeaponFormData d;
+        std::string why;
+        ASSERT_TRUE(khy::loadWeaponFormFile(std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat" / (std::string(name) + ".form.json"), d, &why)) << why;
+        const float depth = d.stance.depth * legs; // m
+        for (const bool left : { false, true }) {
+            khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+            // Metres a second ahead and to the body's right, radians a second turning right, for how long.
+            struct Leg {
+                float ahead, right, turn, seconds;
+            };
+            const Leg legsOfIt[] = { { 1.2f, 0, 0, 2.0f },  { 0, 0, 0, 1.0f },    { -0.9f, 0, 0, 1.5f }, { 0, 0.9f, 0, 1.5f },   { 0, -0.9f, 0, 1.5f },
+                                     { 0.7f, 0.7f, 0, 1.5f }, { 0, 0, 1.5f, 1.5f }, { 0.8f, 0, -1.0f, 1.5f }, { 2.0f, 0, 0, 1.0f }, { 0, 0, 0, 1.2f } };
+            glm::vec3 at(0.0f);
+            float facing = 0.0f; // radians turned to the right
+            glm::vec3 footWas[2]{};
+            bool onFloorWas[2] = { false, false }, have = false;
+            int steps = 0, bothUp = 0;
+            float worstSlide = 0.0f, worstBalance = 0.0f, worstOff = 0.0f;
+            int slidFrames = 0;
+            for (const Leg& l : legsOfIt) {
+                for (float t = 0.0f; t < l.seconds; t += kDt) {
+                    // The body's frame in the world (the model faces +Z, its left is +X): turned right by `facing`.
+                    const glm::vec3 F(-std::sin(facing), 0.0f, std::cos(facing)), R(-std::cos(facing), 0.0f, -std::sin(facing));
+                    at += (F * l.ahead + R * l.right) * kDt;
+                    facing += l.turn * kDt;
+                    // A left-handed fighter's style is the mirror: its "right" is the body's left.
+                    form.walk(l.ahead / depth, (left ? -l.right : l.right) / depth, left ? -l.turn : l.turn);
+                    form.update(kDt);
+                    std::vector<glm::mat4> bones = khy::poseToModel(rig, rest);
+                    const khy::WeaponFormResult r = khy::applyWeaponForm(rig, bones, parts, d, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), left, 1.0f);
+                    const glm::vec3 F2(-std::sin(facing), 0.0f, std::cos(facing)), R2(-std::cos(facing), 0.0f, -std::sin(facing));
+                    int up = 0;
+                    for (int f = 0; f < 2; ++f) {
+                        // Model space (x the body's left, z ahead) to the world.
+                        const glm::vec3 w = at - R2 * r.foot[f].x + glm::vec3(0, r.foot[f].y, 0) + F2 * r.foot[f].z;
+                        const bool onFloor = form.now().footLift[left ? 1 - f : f] == 0.0f; // (a left-handed style's feet are mirrored)
+                        if (!onFloor) ++up;
+                        if (onFloor) worstOff = std::max(worstOff, r.foot[f].y - parts.ankleHeight);
+                        if (have && onFloor && onFloorWas[f]) {
+                            const float slid = glm::length(w - footWas[f]);
+                            worstSlide = std::max(worstSlide, slid);
+                            if (slid > 0.004f) ++slidFrames;
+                        }
+                        if (have && onFloor && !onFloorWas[f]) ++steps;
+                        footWas[f] = w;
+                        onFloorWas[f] = onFloor;
+                    }
+                    if (up == 2) ++bothUp;
+                    have = true;
+                    worstBalance = std::max(worstBalance, r.balance);
+                    ASSERT_FALSE(r.feetCrossed) << name << " the feet crossed, " << l.ahead << " " << l.right << " " << l.turn << " at " << t;
+                    ASSERT_FALSE(r.feetInLine) << name << " the feet in one line, " << l.ahead << " " << l.right << " " << l.turn << " at " << t;
+                }
+            }
+            // A foot on the floor stays where it is. (The one exception: the body thrown the other way at once, 0.9 m/s
+            // to the right to 0.9 to the left in one frame, draws a foot along for a frame or two.)
+            EXPECT_LE(slidFrames, 2) << name << ": frames a foot on the floor went more than 4 mm";
+            EXPECT_LT(worstSlide, 0.016f) << name;
+            EXPECT_LT(worstOff, 0.004f) << name << ": a foot on the floor is on the floor (the legs reach)";
+            EXPECT_LT(worstBalance, 0.05f) << name << ": the hips stay over the feet";
+            EXPECT_EQ(bothUp, 0) << name << ": one foot at a time";
+            EXPECT_GT(steps, 20) << name;
+            // Stood still at the end: back in the stance.
+            EXPECT_LT(glm::length(form.now().footShift[0]) + glm::length(form.now().footShift[1]), 0.1f) << name;
+        }
+    }
+}
+
 TEST(WeaponForm, PutAwayTheClipsBodyIsLeftAlone) {
     khy::WeaponFormData d;
     ASSERT_TRUE(longsword(d));

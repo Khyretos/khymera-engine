@@ -423,6 +423,12 @@ void WeaponForm::setData(std::shared_ptr<const WeaponFormData> data) {
     m_t = m_back = 0.0f;
     m_advanced = m_advanceTaken = 0.0f;
     m_drawn = m_drawTo = 1.0f;
+    m_walkV = m_walkHips = glm::vec2(0.0f);
+    m_walkTurn = 0.0f;
+    for (int i = 0; i < 2; ++i) {
+        m_walkShift[i] = glm::vec2(0.0f);
+        m_walkSwing[i] = -1.0f;
+    }
     m_drawRate = 0.0f;
 }
 
@@ -574,6 +580,120 @@ void WeaponForm::update(float dt) {
         m_cutting = false;
         m_back = 0.0f;
     }
+    stepWalk(dt);
+}
+
+void WeaponForm::walk(float ahead, float right, float turn) {
+    m_walkV = glm::vec2(std::isfinite(right) ? right : 0.0f, std::isfinite(ahead) ? ahead : 0.0f);
+    m_walkTurn = std::isfinite(turn) ? turn : 0.0f;
+}
+
+// Walking in the guard. Everything is in stance depths in the body's frame (x to its right, y ahead). A foot on
+// the floor stays where it is in the world, so in the body's frame it goes back as the body goes on; when it is
+// too far from its place in the stance it steps after the body, one foot at a time. (Fencing's advance and
+// retreat, and the gathering side step, come out of this rule; the feet keep their own sides.)
+void WeaponForm::stepWalk(float dt) {
+    const WeaponFormStance& st = m_data->stance;
+    if (!st.on || dt <= 0.0f) return;
+    const float ratio = st.depth > 1e-3f ? st.width / st.depth : 1.0f;
+    const int lead = m_pose.leadLeft ? 0 : 1;
+    glm::vec2 home[2];
+    for (int i = 0; i < 2; ++i) home[i] = glm::vec2(i == 0 ? -0.5f * ratio : 0.5f * ratio, i == lead ? 0.5f : -0.5f);
+    float lift[2] = { 0.0f, 0.0f };
+    if (!m_stepDone || m_drawn <= 0.0f) {
+        // An attack's own step has the feet (or the weapon is away: the clip's legs): what walking left eases out.
+        const float keep = std::exp(-12.0f * dt);
+        for (int i = 0; i < 2; ++i) {
+            m_walkShift[i] *= keep;
+            m_walkSwing[i] = -1.0f;
+        }
+    } else {
+        const glm::vec2 v = m_walkV;
+        // (A turn moves the feet's places too: about 0.7 stance depths from the middle.)
+        const float speed = glm::length(v) + 0.7f * std::abs(m_walkTurn);
+        const float c = std::cos(m_walkTurn * dt), sn = std::sin(m_walkTurn * dt);
+        for (int i = 0; i < 2; ++i) {
+            if (m_walkSwing[i] >= 0.0f) continue;
+            // (A turn to the right by a: a point of the floor goes to the left in the body's frame.)
+            const glm::vec2 was = home[i] + m_walkShift[i];
+            const glm::vec2 now(was.x * c - was.y * sn, was.x * sn + was.y * c);
+            m_walkShift[i] = now - v * dt - home[i];
+        }
+        // How far a foot may be left behind before it steps, and how long the step takes: longer, quicker steps the
+        // faster the body goes. Sideways counts more (the feet must not close up).
+        const float limit = std::clamp(0.14f + 0.12f * speed, 0.14f, 0.36f);
+        const float swing = std::clamp(0.28f - 0.06f * speed, 0.12f, 0.28f);
+        auto off = [](const glm::vec2& s) { return glm::length(glm::vec2(s.x * 1.25f, s.y)); };
+        // Faster than the feet can follow (about 2.5 stance depths a second: a walk, not a run), a foot left too far
+        // behind is drawn along the floor rather than the leg pulled straight.
+        for (int i = 0; i < 2; ++i) {
+            if (m_walkSwing[i] < 0.0f && off(m_walkShift[i]) > 0.6f) m_walkShift[i] *= 0.6f / off(m_walkShift[i]);
+        }
+        if (m_walkSwing[0] < 0.0f && m_walkSwing[1] < 0.0f) {
+            const bool still = speed < 0.1f;
+            // A foot steps early enough that the other, which waits on the floor meanwhile, is not left behind
+            // further than the limit.
+            const float most = still ? 0.04f : std::max(0.06f, limit - speed * swing);
+            // How far a foot is behind: a foot ahead of its place the way the body goes is not (it has just stepped).
+            const glm::vec2 way = glm::length(v) > 1e-4f ? glm::normalize(v) : glm::vec2(0.0f);
+            auto behind = [&](int i) { return off(m_walkShift[i] - way * std::max(0.0f, glm::dot(m_walkShift[i], way))); };
+            int pick = -1;
+            for (int i = 0; i < 2; ++i) {
+                if (behind(i) <= most) continue;
+                if (pick < 0) {
+                    pick = i;
+                    continue;
+                }
+                const float d = behind(i) - behind(pick);
+                // Both as far behind (setting off from the stance): the foot on the side the body goes steps first.
+                if (d > 1e-3f || (d > -1e-3f && glm::dot(home[i], v) > glm::dot(home[pick], v))) pick = i;
+            }
+            if (pick >= 0) {
+                // (Hurried when the other foot, waiting on the floor, would be left too far behind meanwhile: a sudden
+                // change of direction.)
+                const float room = (0.5f - behind(1 - pick)) / std::max(speed * 1.25f, 1e-3f);
+                m_walkTime = std::clamp(std::min(swing, room), 0.08f, swing);
+                glm::vec2 to(0.0f);
+                if (!still && glm::length(v) > 1e-4f) {
+                    to = way * std::min(0.85f * limit, glm::length(v) * 0.45f);
+                    to.x /= 1.25f;
+                }
+                if (!still) {
+                    // Turning: the foot lands where its place will be in a fifth of a second (ahead of the turn).
+                    const float a = std::clamp(m_walkTurn * 0.2f, -0.5f, 0.5f);
+                    to += glm::vec2(home[pick].x * std::cos(a) + home[pick].y * std::sin(a), -home[pick].x * std::sin(a) + home[pick].y * std::cos(a)) - home[pick];
+                }
+                // It lands no nearer the other foot than six tenths of the stance's width (that one goes on back
+                // while this one is in the air).
+                const int other = 1 - pick;
+                const float otherX = home[other].x + m_walkShift[other].x - v.x * m_walkTime;
+                const float gap = 0.6f * ratio;
+                if (pick == 0) to.x = std::min(to.x, otherX - gap - home[0].x);
+                else to.x = std::max(to.x, otherX + gap - home[1].x);
+                m_walkFrom[pick] = m_walkShift[pick];
+                m_walkTo[pick] = to;
+                m_walkSwing[pick] = 0.0f;
+            }
+        }
+        for (int i = 0; i < 2; ++i) {
+            if (m_walkSwing[i] < 0.0f) continue;
+            m_walkSwing[i] += dt / std::max(m_walkTime, 1e-3f);
+            const float p = smooth(std::min(m_walkSwing[i], 1.0f));
+            m_walkShift[i] = glm::mix(m_walkFrom[i], m_walkTo[i], p);
+            lift[i] = std::sin(kPi * std::min(m_walkSwing[i], 1.0f));
+            if (m_walkSwing[i] >= 1.0f) {
+                m_walkSwing[i] = -1.0f;
+                lift[i] = 0.0f;
+            }
+        }
+    }
+    // The hips stay between the feet, eased (a tenth of a second) so they do not stop and go with every step.
+    m_walkHips += (0.5f * (m_walkShift[0] + m_walkShift[1]) - m_walkHips) * (1.0f - std::exp(-dt / 0.10f));
+    for (int i = 0; i < 2; ++i) {
+        m_pose.footShift[i] = m_walkShift[i];
+        m_pose.footLift[i] = lift[i];
+    }
+    m_pose.hipsShift = m_walkHips;
 }
 
 float WeaponForm::takeAdvance() {
@@ -705,11 +825,34 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
                 hipsDown += 0.04f * legs * stepT;
             }
         }
+        // Walking in the guard: each foot where it stands on the floor (WeaponForm::walk), the hips between them.
+        for (int s = 0; s < 2; ++s) {
+            foot[s].x += form.footShift[s].x * D;
+            foot[s].z += form.footShift[s].y * D;
+            foot[s].y += st.lift * legs * std::clamp(form.footLift[s], 0.0f, 1.0f);
+        }
         // The hips: between the feet, a little toward the lead one, lowered so both knees bend; turned from the lead side.
         const glm::vec3 hips = body.at(parts.pelvis);
-        const glm::vec3 between = toModel(glm::vec3(0.0f, 0.0f, 0.5f * (foot[0].z + foot[1].z) + hipsAhead));
+        const glm::vec3 between = toModel(glm::vec3(form.hipsShift.x * D, 0.0f, 0.5f * (foot[0].z + foot[1].z) - 0.5f * (form.footShift[0].y + form.footShift[1].y) * D + form.hipsShift.y * D + hipsAhead));
         glm::vec3 delta = between - hips;
         delta.y = -hipsDown;
+        // Feet further apart than the legs reach from this height (a long step while walking in the guard): the hips
+        // sink until both feet are on the floor, as a wide stance does.
+        float sink = 0.0f;
+        for (int s = 0; s < 2; ++s) {
+            const int bone = left ? 1 - s : s;
+            const TwoBoneChain& leg = parts.leg[bone];
+            const float reach = 0.985f * parts.legLength[bone];
+            if (!leg.valid() || !(reach > 1e-4f)) continue;
+            const glm::vec3 hip = body.at(leg.upper) + delta;
+            const glm::vec3 ankle = toModel(foot[s]) + U * parts.ankleHeight;
+            const glm::vec3 flat = (ankle - hip) - U * glm::dot(ankle - hip, U);
+            const float up = hip.y - ankle.y, far = glm::length(flat);
+            if (far * far + up * up <= reach * reach || up <= 0.0f) continue;
+            const float can = std::sqrt(std::max(reach * reach - far * far, 0.0f));
+            sink = std::max(sink, up - can);
+        }
+        delta.y -= std::min(sink, 0.25f * legs);
         body.move(parts.pelvis, delta);
         body.turn(parts.pelvis, yaw(hipYaw));
         for (int s = 0; s < 2; ++s) {

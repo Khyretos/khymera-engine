@@ -89,6 +89,26 @@ worked out during the strike; the keys only have to say which side.
 missing, a strike that does not reach out, an edge along its own blade);
 loading a file fails with that sentence.
 
+## Walking in the guard
+
+While a style is up, the feet follow the body over the floor. The game
+moves and turns the fighter as it likes (`combat.place`); the engine sees
+how far it went since the last step and the style's feet do the rest
+(`WeaponForm::walk`): a foot on the floor stays where it is in the world,
+and when it is left too far from its place in the stance it steps after
+the body, one foot at a time, each on its own side. Going ahead the lead
+foot steps first, going back the rear one, to a side the foot on that
+side (fencing's advance, retreat and gathering side step come out of the
+one rule); turning, each foot steps round; standing still, the feet step
+home into the stance. The hips stay between the feet and sink when the
+feet are far apart. An attack's own step (pass, lunge) takes the feet over
+while it lasts.
+
+It is a walk, not a run: clean up to about 1.2 m/s (tested to 2 m/s ahead).
+Thrown the other way in one frame (0.9 m/s right to 0.9 m/s left), a foot
+is drawn along the floor for a frame or two, 1.5 cm at most. See it:
+`KHY_OPTION_FORM=1 KHY_OPTION_FORM_WALK=1`.
+
 ## Lua
 
 ```lua
@@ -133,6 +153,6 @@ twelve keys, name it in the weapon's `.combo.json`, and watch it with
 ## Not yet
 
 Contact (the blade stopping in what it hits, binds, parries by blade
-position), walking in guard (the stance holds the feet while the style is
-up), fingers closing on the grip, and an editor tool to pose the keys with
+position), a walk carried on through an attack's step (the feet ease to the
+step's places as it starts), fingers closing on the grip, and an editor tool to pose the keys with
 the gizmo.
