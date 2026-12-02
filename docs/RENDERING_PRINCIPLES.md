@@ -1065,7 +1065,8 @@ win. F1 > Performance shows the share of shading work left and colours the
 coarse tiles over the picture (`KHY_VRS_TILES=1` or `shading.rate{tiles=true}`
 draws them with the panel hidden, for pictures). `KHY_VRS=0` builds the 3D pass exactly as
 before (no attachment); `KHY_VRS_MODE` / `KHY_VRS_STRENGTH` stand in for the
-player's setting in benchmarks. Recipe: `docs/cookbook/recipes/shading_rate.lua`.
+player's setting in benchmarks; `KHY_VRS_STATS=1` logs the shares every 60
+frames (demos with no Lua and no panel). Recipe: `docs/cookbook/recipes/shading_rate.lua`.
 Where the GPU lacks it (lavapipe, older GPUs, the GL tier) it is simply off.
 
 The analysis must cost less than it saves. The first version ran one

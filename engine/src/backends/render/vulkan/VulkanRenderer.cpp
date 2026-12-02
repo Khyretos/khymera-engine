@@ -777,7 +777,9 @@ VkImageView VulkanRenderer::flatShadingRateView() { return m_device->shadingRate
 // (ENG-F06): last frame's views and finished colour, this frame's settings.
 void VulkanRenderer::recordShadingRate(VkCommandBuffer cmd) {
     ShadingRatePass& pass = shadingRatePass();
-    const bool keepStats = m_shadingRateKeepStats || m_shadingRatePanelStats || m_shadingRateTiles;
+    // KHY_VRS_STATS=1: the shares in the log every 60 frames, for demos with no Lua and no panel (BUILD's silk stills, 2026-12-02).
+    static const bool logStats = [] { const char* e = std::getenv("KHY_VRS_STATS"); return e && e[0] == '1'; }();
+    const bool keepStats = m_shadingRateKeepStats || m_shadingRatePanelStats || m_shadingRateTiles || logStats;
     if (keepStats) {
         // This slot's rates from two frames ago (its fence was waited for in beginFrame).
         const ShadingRatePass::Stats& st = pass.stats(m_currentFrame);
@@ -790,6 +792,10 @@ void VulkanRenderer::recordShadingRate(VkCommandBuffer cmd) {
             m_shadingRateStats.tiles = { st.tiles.width, st.tiles.height };
             { const VkExtent2D t = m_device->shadingRateTexel(); m_shadingRateStats.texel = { t.width, t.height }; }
             m_shadingRateStats.rates = st.rates;
+            static uint64_t logged = 0;
+            if (logStats && ++logged % 60 == 0)
+                log::get("VRS")->info("shading rate stats: shaded {:.3f} full {:.3f} half {:.3f} quarter {:.3f} ({} x {} tiles)", st.shaded, st.full, st.half,
+                                      st.quarter, st.tiles.width, st.tiles.height);
         }
     } else {
         m_shadingRateStats.valid = false;

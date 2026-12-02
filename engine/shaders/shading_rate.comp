@@ -5,10 +5,12 @@
 // reference): foveated rings round the gaze point of the view the tile is
 // in, and/or the mean brightness step between neighbouring pixels of last
 // frame's picture over the tile (flat tiles shade coarser per axis). Both:
-// per axis the coarser. A tile with one step as big as an edge (a
-// silhouette, a fold's rim) in any colour channel, inside it or across its
-// border, stays at full rate (shadingrate::edgeStep), and per axis a tile
-// shades no wider than its strongest step allows without bands (blockStep). Encoding: log2(width) << 2 | log2(height).
+// per axis the coarser. A tile whose colour changes across it as an edge
+// does (a silhouette, a fold's rim: its halves apart, or two of its 2 x 2
+// blocks) stays at full rate (shadingrate::edgeStep), and per axis a tile on
+// a colour ramp shades no wider than the ramp allows without bands
+// (blockStep). Texture (grass, a weave) changes back and forth and counts
+// as neither (shadingrate::tileShape). Encoding: log2(width) << 2 | log2(height).
 layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(set = 0, binding = 0) uniform sampler2D lastFrame; // last frame's scene light (single sample), when flags & 4
@@ -54,103 +56,149 @@ uint foveated(vec2 pixel) {
     return encodeRate(2u, 2u);
 }
 
-// The tile's pixels are shared by its 64 invocations: the tile and a ring
-// of one pixel round it (up to 18 x 18) are fetched once, each invocation
-// takes the steps of its pixels to the left and upper neighbour, and the
-// sums and the strongest step meet in a tree. Was one invocation walking
-// all of a tile's pixels: 0.33 ms at 3420 x 1384 on an RX 9070 XT.
-shared vec4 luma[18][18]; // x: perceivedLuma (the mean), yzw: perceivedColour (the edge)
-shared vec4 partial[64]; // xy: summed steps inside the tile, zw: the strongest colour step touching it, across x and y
+// The tile's pixels are shared by its 64 invocations: each fetches up to
+// 2 x 2 of them once (tiles up to 16 x 16 pixels), takes its steps to the
+// left and upper neighbour, and the sums meet in a tree. Was one invocation
+// walking all of a tile's pixels: 0.33 ms at 3420 x 1384 on an RX 9070 XT.
+// Then each invocation averages one 2 x 2 block's colour, and the first
+// reads the tile's shape from those blocks (shapeOf).
+shared vec4 luma[16][16]; // x: perceivedLuma (the mean), yzw: perceivedColour (the shape)
+shared vec2 partial[64];
+shared vec4 blk[8][8]; // a 2 x 2 block's mean perceivedColour, w = 1 when it has a pixel in the picture
 
-uint capped(uint l, float m) {
-    // shadingrate::blockStep (in flags.w): a block 2^l wide shows 2^l times the strongest step as a band.
-    while (l > 0u && !(float(1u << l) * m < uintBitsToFloat(pc.flags.w))) --l;
+uint capped(uint l, float g) {
+    // shadingrate::blockStep (in flags.w): a block 2^l wide on a ramp of g a pixel shows a 2^l g band.
+    while (l > 0u && !(float(1u << l) * g < uintBitsToFloat(pc.flags.w))) --l;
     return l;
 }
 
-uint rateOf(float stepX, float stepY, vec2 maxStep) {
-    if (!(max(maxStep.x, maxStep.y) < uintBitsToFloat(pc.flags.z))) return encodeRate(0u, 0u); // an edge: full rate
+// shadingrate::tileShape over the blocks in blk (nb of them a side): xy = the tile's colour gradient a pixel (its halves'
+// means apart over half the tile), zw = the strongest step between neighbouring blocks.
+vec4 shapeOf(ivec2 nb, ivec2 inside) {
+    vec3 l = vec3(0.0), r = vec3(0.0), t = vec3(0.0), b = vec3(0.0);
+    float nl = 0.0, nr = 0.0, nt = 0.0, nbt = 0.0;
+    vec2 m = vec2(0.0);
+    for (int y = 0; y < nb.y; ++y)
+        for (int x = 0; x < nb.x; ++x) {
+            vec4 c = blk[y][x];
+            if (c.w < 0.5) continue;
+            if (2 * x < nb.x) { l += c.rgb; nl += 1.0; } else { r += c.rgb; nr += 1.0; }
+            if (2 * y < nb.y) { t += c.rgb; nt += 1.0; } else { b += c.rgb; nbt += 1.0; }
+            if (x > 0 && blk[y][x - 1].w > 0.5) m.x = max(m.x, colourStep(c.rgb, blk[y][x - 1].rgb));
+            if (y > 0 && blk[y - 1][x].w > 0.5) m.y = max(m.y, colourStep(c.rgb, blk[y - 1][x].rgb));
+        }
+    vec2 g = vec2(0.0);
+    if (nl > 0.0 && nr > 0.0 && inside.x > 1) g.x = colourStep(l / nl, r / nr) / (0.5 * float(inside.x));
+    if (nt > 0.0 && nbt > 0.0 && inside.y > 1) g.y = colourStep(t / nt, b / nbt) / (0.5 * float(inside.y));
+    return vec4(g, m);
+}
+
+uint rateOf(float stepX, float stepY, vec4 shape, ivec2 inside) {
+    // An edge (shadingrate::edgeStep in flags.z): the tile's halves half an edge apart, or two neighbouring blocks a whole one.
+    float e = uintBitsToFloat(pc.flags.z);
+    vec2 halves = shape.xy * 0.5 * vec2(inside);
+    if (!(max(halves.x, halves.y) < 0.5 * e) || !(max(shape.z, shape.w) < e)) return encodeRate(0u, 0u);
     float t = pc.adapt.x;
     uint lw = stepX < t ? (pc.adapt.z > 0.5 && stepX < 0.25 * t ? 2u : 1u) : 0u;
     uint lh = stepY < t ? (pc.adapt.z > 0.5 && stepY < 0.25 * t ? 2u : 1u) : 0u;
-    return encodeRate(capped(lw, maxStep.x), capped(lh, maxStep.y));
+    return encodeRate(capped(lw, shape.x), capped(lh, shape.y));
 }
 
 uint adaptive(uvec2 tile) {
     ivec2 last = textureSize(lastFrame, 0) - 1;
     ivec2 origin = ivec2(tile * pc.size.zw);
     ivec2 tileSize = ivec2(min(pc.size.zw, uvec2(16u)));
-    ivec2 ring = tileSize + 2; // the tile and its border pixels; q = -1 .. tileSize
-    uint li = gl_LocalInvocationIndex;
-    for (int k = int(li); k < ring.x * ring.y; k += 64) {
-        ivec2 q = ivec2(k % ring.x, k / ring.x) - 1;
-        vec3 light = texelFetch(lastFrame, clamp(origin + q, ivec2(0), last), 0).rgb * pc.adapt.y;
-        luma[q.y + 1][q.x + 1] = vec4(perceivedLuma(light), perceivedColour(light));
-    }
-    barrier();
     ivec2 local = ivec2(gl_LocalInvocationID.xy);
-    vec2 s = vec2(0.0);
-    vec2 m = vec2(0.0);
-    for (int j = 0; j < 3; ++j)
-        for (int i = 0; i < 3; ++i) {
-            ivec2 q = local + 8 * ivec2(i, j) - 1, p = origin + q; // -1 .. tileSize
-            if (q.x > tileSize.x || q.y > tileSize.y || p.x > last.x || p.y > last.y || p.x < 0 || p.y < 0) continue;
-            vec4 v = luma[q.y + 1][q.x + 1];
-            bool inX = q.y >= 0 && q.y < tileSize.y, inY = q.x >= 0 && q.x < tileSize.x;
-            // Steps to the left: inside the tile they count to the mean; any touching it (the border's too) to the edge.
-            if (q.x >= 0 && p.x > 0 && inX) {
-                vec4 n = luma[q.y + 1][q.x];
-                if (q.x > 0 && q.x < tileSize.x) s.x += abs(v.x - n.x);
-                m.x = max(m.x, colourStep(v.yzw, n.yzw));
-            }
-            if (q.y >= 0 && p.y > 0 && inY) {
-                vec4 n = luma[q.y][q.x + 1];
-                if (q.y > 0 && q.y < tileSize.y) s.y += abs(v.x - n.x);
-                m.y = max(m.y, colourStep(v.yzw, n.yzw));
+    for (int j = 0; j < 2; ++j)
+        for (int i = 0; i < 2; ++i) {
+            ivec2 q = local + 8 * ivec2(i, j), p = origin + q;
+            if (q.x < tileSize.x && q.y < tileSize.y && p.x <= last.x && p.y <= last.y) {
+                vec3 light = texelFetch(lastFrame, p, 0).rgb * pc.adapt.y;
+                luma[q.y][q.x] = vec4(perceivedLuma(light), perceivedColour(light));
             }
         }
-    partial[li] = vec4(s, m);
+    barrier();
+    vec2 s = vec2(0.0);
+    for (int j = 0; j < 2; ++j)
+        for (int i = 0; i < 2; ++i) {
+            ivec2 q = local + 8 * ivec2(i, j), p = origin + q;
+            if (q.x >= tileSize.x || q.y >= tileSize.y || p.x > last.x || p.y > last.y) continue;
+            float v = luma[q.y][q.x].x;
+            if (q.x > 0) s.x += abs(v - luma[q.y][q.x - 1].x);
+            if (q.y > 0) s.y += abs(v - luma[q.y - 1][q.x].x);
+        }
+    uint li = gl_LocalInvocationIndex;
+    partial[li] = s;
+    // This invocation's 2 x 2 block (the tile clipped to the picture).
+    ivec2 inside = max(min(tileSize, last + 1 - origin), ivec2(0));
+    ivec2 nb = (inside + 1) / 2;
+    if (local.x < nb.x && local.y < nb.y) {
+        vec3 c = vec3(0.0);
+        float n = 0.0;
+        for (int j = 0; j < 2; ++j)
+            for (int i = 0; i < 2; ++i) {
+                ivec2 q = 2 * local + ivec2(i, j);
+                if (q.x < inside.x && q.y < inside.y) { c += luma[q.y][q.x].yzw; n += 1.0; }
+            }
+        blk[local.y][local.x] = vec4(n > 0.0 ? c / n : vec3(0.0), n > 0.0 ? 1.0 : 0.0);
+    }
     barrier();
     for (uint stride = 32u; stride > 0u; stride >>= 1u) {
-        if (li < stride) partial[li] = vec4(partial[li].xy + partial[li + stride].xy, max(partial[li].zw, partial[li + stride].zw));
+        if (li < stride) partial[li] += partial[li + stride];
         barrier();
     }
-    // Pairs inside the picture: the tile clipped to it.
-    ivec2 inside = max(min(tileSize, last + 1 - origin), ivec2(0));
+    if (li != 0u) return 0u; // (only the first's answer is stored)
     int nx = max(inside.x - 1, 0) * inside.y, ny = inside.x * max(inside.y - 1, 0);
-    vec4 sum = partial[0];
-    return rateOf(nx > 0 ? sum.x / float(nx) : 0.0, ny > 0 ? sum.y / float(ny) : 0.0, sum.zw);
+    vec2 sum = partial[0];
+    return rateOf(nx > 0 ? sum.x / float(nx) : 0.0, ny > 0 ? sum.y / float(ny) : 0.0, shapeOf(nb, inside), inside);
 }
 
 // The first way (KHY_VRS_ANALYSIS=serial, for comparing on hardware): one
-// invocation walks all of a tile's pixels (and its border); 8 x 8 tiles per workgroup.
+// invocation walks all of a tile's pixels; 8 x 8 tiles per workgroup. (Its
+// blocks in its own array: the shared one is the workgroup's.)
 uint adaptiveSerial(uvec2 tile) {
     ivec2 last = textureSize(lastFrame, 0) - 1;
     ivec2 origin = ivec2(tile * pc.size.zw);
     int w = int(pc.size.z), h = int(pc.size.w);
+    float above[16];
     float sx = 0.0, sy = 0.0;
-    vec2 m = vec2(0.0);
     int nx = 0, ny = 0;
-    // The tile and its one-pixel border: steps inside count to the mean, any touching the tile to the edge.
-    for (int y = -1; y <= h; ++y)
-        for (int x = -1; x <= w; ++x) {
+    vec4 own[8][8];
+    for (int y = 0; y < 8; ++y)
+        for (int x = 0; x < 8; ++x) own[y][x] = vec4(0.0);
+    for (int y = 0; y < h; ++y) {
+        float left = 0.0;
+        for (int x = 0; x < w; ++x) {
             ivec2 p = origin + ivec2(x, y);
-            if (p.x < 0 || p.y < 0 || p.x > last.x || p.y > last.y) continue;
+            if (p.x > last.x || p.y > last.y) continue;
             vec3 light = texelFetch(lastFrame, p, 0).rgb * pc.adapt.y;
             float v = perceivedLuma(light);
-            vec3 c = perceivedColour(light);
-            if (x >= 0 && p.x > 0 && y >= 0 && y < h) {
-                vec3 n = texelFetch(lastFrame, p - ivec2(1, 0), 0).rgb * pc.adapt.y;
-                if (x > 0 && x < w) { sx += abs(v - perceivedLuma(n)); ++nx; }
-                m.x = max(m.x, colourStep(c, perceivedColour(n)));
-            }
-            if (y >= 0 && p.y > 0 && x >= 0 && x < w) {
-                vec3 n = texelFetch(lastFrame, p - ivec2(0, 1), 0).rgb * pc.adapt.y;
-                if (y > 0 && y < h) { sy += abs(v - perceivedLuma(n)); ++ny; }
-                m.y = max(m.y, colourStep(c, perceivedColour(n)));
-            }
+            if (x > 0 && p.x - 1 <= last.x) { sx += abs(v - left); ++nx; }
+            if (y > 0) { sy += abs(v - above[x]); ++ny; }
+            left = v;
+            above[x] = v;
+            if (x < 16 && y < 16) own[y / 2][x / 2] += vec4(perceivedColour(light), 1.0);
         }
-    return rateOf(nx > 0 ? sx / float(nx) : 0.0, ny > 0 ? sy / float(ny) : 0.0, m);
+    }
+    ivec2 inside = max(min(ivec2(min(w, 16), min(h, 16)), last + 1 - origin), ivec2(0));
+    ivec2 nb = (inside + 1) / 2;
+    // The same shape as shapeOf, from this invocation's own blocks.
+    vec3 l = vec3(0.0), r = vec3(0.0), t = vec3(0.0), b = vec3(0.0);
+    float nl = 0.0, nr = 0.0, nt = 0.0, nbt = 0.0;
+    vec2 m = vec2(0.0);
+    for (int y = 0; y < nb.y; ++y)
+        for (int x = 0; x < nb.x; ++x) {
+            if (own[y][x].w < 0.5) continue;
+            vec3 c = own[y][x].rgb / own[y][x].w;
+            if (2 * x < nb.x) { l += c; nl += 1.0; } else { r += c; nr += 1.0; }
+            if (2 * y < nb.y) { t += c; nt += 1.0; } else { b += c; nbt += 1.0; }
+            if (x > 0 && own[y][x - 1].w > 0.5) m.x = max(m.x, colourStep(c, own[y][x - 1].rgb / own[y][x - 1].w));
+            if (y > 0 && own[y - 1][x].w > 0.5) m.y = max(m.y, colourStep(c, own[y - 1][x].rgb / own[y - 1][x].w));
+        }
+    vec2 g = vec2(0.0);
+    if (nl > 0.0 && nr > 0.0 && inside.x > 1) g.x = colourStep(l / nl, r / nr) / (0.5 * float(inside.x));
+    if (nt > 0.0 && nbt > 0.0 && inside.y > 1) g.y = colourStep(t / nt, b / nbt) / (0.5 * float(inside.y));
+    return rateOf(nx > 0 ? sx / float(nx) : 0.0, ny > 0 ? sy / float(ny) : 0.0, vec4(g, m), inside);
 }
 
 // 0: a workgroup per tile (adaptive()), 1: an invocation per tile (adaptiveSerial()). Same rates either way.
