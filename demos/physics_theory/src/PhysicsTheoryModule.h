@@ -14,6 +14,7 @@
 #include "khy/DistanceMap.h"
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
+#include "khy/WorldSigns.h"
 #include "khy/modules/ModelModule.h"
 
 namespace khy {
@@ -56,6 +57,8 @@ private:
     struct Pane {
         Way way = Way::Wrap;
         const char* title = "";
+        const char* shortTitle = "";           // on the sign over it
+        uint32_t sign = 0;
         float x = 0.0f; // where its floor's middle is drawn; every pane simulates round its own zero
         std::unique_ptr<khy::RigidWorld> world;
         std::vector<Thing> things;
@@ -104,6 +107,8 @@ private:
     khy::ModelModule::ModelId m_boxModel = 0;
     std::array<Pane, 3> m_panes;
     int m_sceneIndex = 0;
+    khy::WorldSigns m_signs;   // over each pane: what it is and what it costs now
+    float m_signTimer = 0.0f;
 
     // The rules, the same for every pane (the last three only mean something for real faces).
     int m_count = 150;

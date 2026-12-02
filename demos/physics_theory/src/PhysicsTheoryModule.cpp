@@ -11,6 +11,7 @@
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -147,6 +148,9 @@ void PhysicsTheoryModule::init(khy::Application& app) {
     m_panes[1].title = "MIDDLE: automatic pieces (the engine today)";
     m_panes[2].way = Way::Faces;
     m_panes[2].title = "RIGHT: automatic (the theory)";
+    m_panes[0].shortTitle = "Usual: one wrap";
+    m_panes[1].shortTitle = "Engine today: pieces";
+    m_panes[2].shortTitle = "Kontact: real faces";
     for (size_t i = 0; i < m_panes.size(); ++i) m_panes[i].x = (1.0f - float(i)) * kPaneStep; // the camera looks along -z: +x is the left of the screen
 
     // For films and screenshots from a script: KHY_THEORY_SCENE=pile, KHY_THEORY_COUNT=<bodies>, KHY_THEORY_SEEN=1.
@@ -163,6 +167,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
 }
 
 void PhysicsTheoryModule::shutdown() {
+    m_signs.closePage(); // while the UI still runs
     if (m_bench.joinable()) m_bench.join();
     for (Pane& pane : m_panes) {
         clearPane(pane);
@@ -180,11 +185,15 @@ void PhysicsTheoryModule::clearPane(Pane& pane) {
     pane.scenery.clear();
     const Way way = pane.way;
     const char* title = pane.title;
+    const char* shortTitle = pane.shortTitle;
+    const uint32_t sign = pane.sign;
     const float x = pane.x;
     pane.world.reset();
     pane = Pane{};
     pane.way = way;
     pane.title = title;
+    pane.shortTitle = shortTitle;
+    pane.sign = sign;
     pane.x = x;
 }
 
@@ -409,7 +418,7 @@ void PhysicsTheoryModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     }
 }
 
-void PhysicsTheoryModule::update(const khy::UpdateContext&) {
+void PhysicsTheoryModule::update(const khy::UpdateContext& ctx) {
     for (Pane& pane : m_panes) {
         const glm::mat4 shift = glm::translate(glm::mat4(1.0f), glm::vec3(pane.x, 0.0f, 0.0f));
         for (Thing& t : pane.things) {
@@ -419,6 +428,26 @@ void PhysicsTheoryModule::update(const khy::UpdateContext&) {
         }
     }
     if (m_showTouch && m_lines) drawTouchPoints();
+    // The signs over the panes: what each is, what a step costs there now, and in the pile why the real faces cost more.
+    auto* ui = m_app->getModule<khy::UiModule>();
+    if (!ui) return;
+    m_signTimer -= ctx.dt;
+    if (m_signTimer <= 0.0f) {
+        m_signTimer = 0.5f;
+        for (Pane& pane : m_panes) {
+            const glm::vec3 over(pane.x, m_sceneIndex == 0 ? 1.9f : 3.2f, 0.0f);
+            if (!pane.sign) pane.sign = m_signs.add({ over, pane.shortTitle, "", 60.0f });
+            m_signs.move(pane.sign, over);
+            char line[256];
+            if (m_sceneIndex == 0)
+                std::snprintf(line, sizeof line, "A step costs %.2f ms. Rings over the pole: %d of %d. Balls inside: %d of %d.", pane.msAverage, pane.ringsOnPole, pane.rings, pane.ballsInside, pane.balls);
+            else
+                std::snprintf(line, sizeof line, "A step costs %.2f ms. Awake: %zu of %zu. Touching pairs: %zu.%s", pane.msAverage, pane.awake, pane.things.size(), pane.touching,
+                              pane.way == Way::Faces ? " Slower here: every real touch in the pile is worked out; a wrap has far fewer." : "");
+            m_signs.setText(pane.sign, pane.shortTitle, line);
+        }
+    }
+    m_signs.show(*ui, m_app->camera());
 }
 
 // What every surface point of the things in the real-faces pane did in the touch test, drawn on the thing:

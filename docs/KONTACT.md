@@ -124,6 +124,28 @@ So dressing 8 players costs about 5 ms here whichever way, Kontact costs 5% more
 seventh of the clipping. The enemies are capsules in every row: a walking body touches the floor and its neighbour,
 and nothing finer pays.
 
+To watch it: the cloth demo's **Raid** scene (`KHY_CLOTH_SCENE=raid cloth_demo`), scaled down to 8 players and 24
+enemies: four players in blue shirts are dressed the usual way, four in orange on their real faces, with red dots
+and a sign that counts both.
+
+### Hits: where a blow lands
+
+A sword, an arrow or a fist asks the physics what it hit and where (`RigidWorld::raycast`). On hit boxes the answer
+is a point on a ball or a capsule; on an exact shape it is a point on the model's own faces. The cloth demo's
+**Hits** scene (`KHY_CLOTH_SCENE=hits cloth_demo`) sends the same 2,940 strikes, straight from the front, at the same
+body both ways and checks every answer against the drawn triangles. Cloud run, of the strikes that should land:
+
+| | On the skin (within 5 mm) | Off the skin | Hit thin air | Went through |
+|---|---|---|---|---|
+| hit boxes (a ball and four capsules) | 367 | 965, worst 7.8 cm | 64 | 51 |
+| the body's real faces | 1,377 | 0 | 0 | 6 (grazing an edge) |
+
+A strike costs 0.22 millionths of a second on the hit boxes and 0.53 on the real faces (`physics_theory --raid`,
+last lines): 72 fighters striking twice a second is under a ten-thousandth of a second of work each second, so the
+price does not matter. Nobody has to build hit boxes: the model is the hit box. Limit today: one exact shape is one
+rigid piece. A character that bends at every joint needs a piece per bone, each moved with its bone; that is not
+built yet.
+
 ## Dents
 
 `world.dent(body, centre, radius)` presses a ball-shaped dent into a body with an exact shape, in place: what a
@@ -139,8 +161,9 @@ body's wrap. The drawn model is not changed (the game moves its vertices). The b
 (no `shareKey`). A plate with wide flat faces needs `mapPointSpacing` (2 cm) or small things fall between its
 points. Bending a whole thing (a bar that folds) is not covered: that changes the shape everywhere.
 
-To see it: the cloth demo's **Dent** scene (`KHY_CLOTH_SCENE=dent cloth_demo`): a ball presses four dents into a
-steel plate, and the silk and the blocks lying on it sink into them.
+To see it: the cloth demo's **Dent** scene (`KHY_CLOTH_SCENE=dent cloth_demo`): the same steel plate twice. A ball
+presses the same four dents into both. On the usual plate (one wrap) the dents are only drawn and the silk and the
+blocks stay on the old top; on the plate with its real faces they sink in.
 
 ## A trial: the still part of a heap rests early
 

@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <thread>
 
 // The raid: Kees's question in game terms. Eight players in a pillared hall fight 64 enemies for 20 s. Every player
@@ -118,6 +119,7 @@ struct RaidResult {
     size_t clothPoints = 0;  // all the players' shirt and hair points
     float lowestCollar = 0.0f; // the lowest any shirt's top got above its player's feet (a shirt on the floor shows here)
     size_t bodies = 0;
+    uint64_t solidHash = 0, softHash = 0; // every fighter, prop and stone at the end, to the bit; every shirt and hair point
 };
 
 // way 0: bare, 1: usual, 2: Kontact, 3: Kontact with early rest.
@@ -350,6 +352,24 @@ RaidResult raid(int way, const std::vector<glm::vec3>& model, const std::vector<
     for (double ms : times) r.ms += ms / double(times.size());
     r.worst = times.back();
     r.p99 = times[size_t(double(times.size()) * 0.99)];
+    // The end of the fight to the bit: two machines that agree on this need only send each other what the players did.
+    const auto mix = [](uint64_t& h, const glm::vec3& v) {
+        for (int k = 0; k < 3; ++k) {
+            uint32_t bits = 0;
+            std::memcpy(&bits, &v[k], sizeof bits);
+            h = (h ^ bits) * 1099511628211ull;
+        }
+    };
+    r.solidHash = r.softHash = 1469598103934665603ull;
+    for (const Fighter& f : fighters) mix(r.solidHash, w.characterPosition(f.id));
+    for (const khy::RigidWorld::BodyId b : propBodies) mix(r.solidHash, w.position(b));
+    for (const Rubble& b : rubble) mix(r.solidHash, w.position(b.body));
+    for (const Dress& d : dressed) {
+        if (w.clothPositions(d.shirt, p))
+            for (const glm::vec3& v : p) mix(r.softHash, v);
+        if (w.hairPositions(d.hair, p))
+            for (const glm::vec3& v : p) mix(r.softHash, v);
+    }
     r.bodies = w.bodyCount();
     return r;
 }
@@ -383,15 +403,80 @@ std::vector<std::string> runRaidBench(const std::function<void(const std::string
     const char* names[] = {"bare (no shirts, no hair)", "usual (capsules, wraps)", "Kontact (real faces)", "Kontact + early rest"};
     for (int way = 0; way < 4; ++way) {
         if (const char* only = std::getenv("KHY_RAID_WAY"); only && std::atoi(only) != way) continue;
-        RaidResult best;
+        RaidResult best, first;
         best.ms = 1e12;
+        bool twice = false;
         for (int go = 0; go < 2; ++go) {
             const RaidResult r = raid(way, model, faces, truth, props);
             if (std::getenv("KHY_RAID_ONCE")) { best = r; break; }
+            if (go == 0) first = r;
+            else twice = true;
             if (r.ms < best.ms) best = r;
+            if (go == 1) best.solidHash = r.solidHash, best.softHash = r.softHash;
         }
         std::snprintf(line, sizeof(line), "%-26s ms a step %.2f | 99 of 100 steps under %.2f | worst %.2f | shirt and hair points inside a body, most at once %d of %zu | lowest collar above the feet %.2f m | bodies %zu",
                       names[way], best.ms, best.p99, best.worst, best.inside, best.clothPoints, way == 0 ? 0.0 : double(best.lowestCollar), best.bodies);
+        out(line);
+        if (twice) {
+            // The two numbers name the end of the fight: the same numbers on another machine mean the same fight there.
+            std::snprintf(line, sizeof(line), "%-26s the same fight twice ends the same to the bit: fighters, props and stones %s (%016llx) | shirts and hair %s (%016llx)", names[way],
+                          first.solidHash == best.solidHash ? "yes" : "NO", static_cast<unsigned long long>(best.solidHash), way == 0 ? "-" : first.softHash == best.softHash ? "yes" : "NO",
+                          static_cast<unsigned long long>(way == 0 ? 0 : best.softHash));
+            out(line);
+        }
+    }
+    // What a blow costs to judge: the same 20,000 strikes at one body as hit boxes and at its real faces.
+    for (int exact = 0; exact < 2; ++exact) {
+        khy::RigidWorld w;
+        const glm::vec3 centre(0.0f, 1.62f, 0.0f);
+        const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
+            b.motion = khy::RigidWorld::Motion::Static;
+            b.position = centre + at;
+            b.rotation = turn;
+            w.add(b);
+        };
+        const glm::quat upright(1, 0, 0, 0);
+        if (exact) {
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::DistanceMap;
+            b.points = model;
+            b.indices = faces;
+            b.mapCells = 64;
+            add(b, glm::vec3(0.0f), upright);
+        } else {
+            const auto capsule = [&](float radius, float half, const glm::vec3& at, const glm::quat& turn) {
+                khy::RigidWorld::BodyDesc b;
+                b.shape = khy::RigidWorld::Shape::Capsule;
+                b.radius = radius;
+                b.halfHeight = half;
+                add(b, at, turn);
+            };
+            khy::RigidWorld::BodyDesc head;
+            head.shape = khy::RigidWorld::Shape::Sphere;
+            head.radius = 0.1f;
+            add(head, glm::vec3(0.0f), upright);
+            capsule(0.05f, 0.05f, {0.0f, -0.125f, 0.0f}, upright);
+            capsule(0.07f, 0.13f, {0.0f, -0.24f, 0.0f}, glm::angleAxis(glm::half_pi<float>(), glm::vec3(0, 0, 1)));
+            capsule(0.1f, 0.2f, {0.08f, -0.52f, 0.0f}, upright);
+            capsule(0.1f, 0.2f, {-0.08f, -0.52f, 0.0f}, upright);
+        }
+        w.step(1.0f / 60.0f);
+        uint32_t rng = 0x0badf00du;
+        const auto random01 = [&rng] {
+            rng = rng * 1664525u + 1013904223u;
+            return float(rng >> 8) / float(1u << 24);
+        };
+        const int strikes = 20000;
+        int landed = 0;
+        const auto t0 = Clock::now();
+        for (int i = 0; i < strikes; ++i) {
+            const float a = glm::two_pi<float>() * random01();
+            const glm::vec3 from = centre + glm::vec3(1.2f * std::cos(a), -0.8f * random01() + 0.1f, 1.2f * std::sin(a));
+            const glm::vec3 to = centre + glm::vec3(0.3f * (random01() - 0.5f), -0.8f * random01() + 0.1f, 0.3f * (random01() - 0.5f));
+            if (w.raycast(from, glm::normalize(to - from), 2.5f).hit) ++landed;
+        }
+        const double micros = std::chrono::duration<double, std::micro>(Clock::now() - t0).count() / double(strikes);
+        std::snprintf(line, sizeof(line), "a strike judged on %-22s %.2f millionths of a second each (%d of %d landed)", exact ? "the body's real faces" : "hit boxes", micros, landed, strikes);
         out(line);
     }
     out("done");

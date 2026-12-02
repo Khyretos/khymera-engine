@@ -16,6 +16,7 @@
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/UiModule.h"
 
 #include <filesystem>
 #include <glm/gtc/constants.hpp>
@@ -36,8 +37,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
 
-const char* kSceneNames[] = { "Fabrics", "Bed", "Nets", "Cape", "Stress", "Hair", "Tailor", "Faces", "Dent" };
-constexpr int kSceneCount = 9;
+const char* kSceneNames[] = { "Fabrics", "Bed", "Nets", "Cape", "Stress", "Hair", "Tailor", "Faces", "Dent", "Hits", "Raid" };
+constexpr int kSceneCount = 11;
 constexpr int kTourScenes = 7; // the benchmark's tour stays as it was: Faces is a comparison, not a load
 constexpr float kTourSeconds = 14.0f;
 
@@ -187,7 +188,12 @@ void ClothDemoModule::init(khy::Application& app) {
     buildPanel();
 }
 
+void ClothDemoModule::shutdown() {
+    m_signs.closePage(); // while the UI still runs
+}
+
 void ClothDemoModule::clear() {
+    m_signs.clear();
     // The last scene's meshes and hair may still be in use by frames in
     // flight: the renderer frees them once those frames are done.
     struct Last {
@@ -197,6 +203,7 @@ void ClothDemoModule::clear() {
         std::vector<std::unique_ptr<Head>> heads;
         std::unique_ptr<khy::DynamicMeshRenderer> mannequin, plate;
         std::vector<Block> blocks;
+        std::vector<Fighter> fighters;
     };
     if (m_world) m_sewing.end(*m_world);
     m_mannequin.clear();
@@ -209,6 +216,8 @@ void ClothDemoModule::clear() {
     last->plate = std::move(m_plateMesh);
     last->blocks = std::move(m_blocks);
     m_blocks.clear();
+    last->fighters = std::move(m_fighters);
+    m_fighters.clear();
     m_dents.clear();
     m_dentsMade = 0;
     m_hammerShown = 0.0f;
@@ -243,7 +252,9 @@ ClothDemoModule::Piece& ClothDemoModule::addCloth(const khy::ClothDesc& desc, co
     p->label = label;
     khy::ClothDesc d = desc;
     if (d.name.empty()) d.name = label; // the editor's Cloth panel lists it by this, and saves its edits by it
-    d.protection = m_protection;
+    // The raid's shirts get Basic, as a game dresses a crowd: Full (cloth against cloth and itself) on eight shirts
+    // under long hair costs more than the whole fight.
+    d.protection = m_scene == Scene::Raid ? khy::ClothProtection::Basic : m_protection;
     p->id = m_world->addCloth(d);
     p->mesh3d = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     khy::editor::watch::name(p->mesh3d.get(), "Cloth: " + label); // what the editor's scene tree calls it
@@ -365,6 +376,8 @@ void ClothDemoModule::setScene(Scene s) {
     case Scene::Tailor: buildTailor(); break;
     case Scene::Faces: buildFaces(); break;
     case Scene::Dent: buildDent(); break;
+    case Scene::Hits: buildHits(); break;
+    case Scene::Raid: buildRaid(); break;
     }
     // KHY_CLOTH_VIEW=x,y,z,distance,pitch,yaw: a fixed view (screenshots, look checks).
     if (const char* e = std::getenv("KHY_CLOTH_VIEW"); e && m_camera) {
@@ -824,107 +837,118 @@ constexpr float kFigureHips = 0.85f; // the figures twist and bend about this he
 
 } // namespace
 
+// One figure of the Faces and Raid scenes: what cloth and hair feel of it (a ball and capsules, or its real faces),
+// the body as drawn, its shirt and its hair.
+void ClothDemoModule::addFigure(std::unique_ptr<Head> h, const glm::vec3& centre, bool exact, const std::vector<glm::vec3>& points, const std::vector<uint32_t>& faces, bool raid) {
+    const glm::vec3 skin(0.72f, 0.56f, 0.4f);
+    const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
+        b.motion = khy::RigidWorld::Motion::Kinematic;
+        b.clothOnly = true;
+        b.position = centre + at;
+        b.rotation = turn;
+        h->parts.push_back({ m_world->add(b), centre + at, turn });
+    };
+    const glm::quat upright(1, 0, 0, 0);
+    if (exact) {
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::DistanceMap;
+        b.points = points;
+        b.indices = faces;
+        b.mapCells = 64; // 1.4 cm cells on a body 0.9 m tall (at 32 a shirt creeps for 10 s before it rests)
+        add(b, glm::vec3(0.0f), upright);
+    } else {
+        const auto capsule = [&](float radius, float half, const glm::vec3& at, const glm::quat& turn) {
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::Capsule;
+            b.radius = radius;
+            b.halfHeight = half;
+            add(b, at, turn);
+        };
+        khy::RigidWorld::BodyDesc head;
+        head.shape = khy::RigidWorld::Shape::Sphere;
+        head.radius = 0.1f;
+        add(head, glm::vec3(0.0f), upright);
+        capsule(0.05f, 0.05f, { 0.0f, -0.125f, 0.0f }, upright);                                               // neck
+        capsule(0.07f, 0.13f, { 0.0f, -0.24f, 0.0f }, glm::angleAxis(glm::half_pi<float>(), glm::vec3(0, 0, 1))); // shoulders
+        capsule(0.1f, 0.2f, { 0.08f, -0.52f, 0.0f }, upright);                                                 // trunk, two side by side
+        capsule(0.1f, 0.2f, { -0.08f, -0.52f, 0.0f }, upright);
+    }
+    // The body as it is drawn: the same on both stands.
+    h->mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    khy::editor::watch::name(h->mesh.get(), "Body: " + h->label);
+    {
+        std::vector<glm::vec3> normals(points.size(), glm::vec3(0.0f));
+        for (size_t k = 0; k + 2 < faces.size(); k += 3) {
+            const glm::vec3 n = glm::cross(points[faces[k + 1]] - points[faces[k]], points[faces[k + 2]] - points[faces[k]]);
+            for (size_t c = 0; c < 3; ++c) normals[faces[k + c]] += n;
+        }
+        std::vector<khy::Vertex> v;
+        v.reserve(points.size());
+        for (size_t k = 0; k < points.size(); ++k) {
+            const float l = glm::length(normals[k]);
+            v.push_back({ points[k] + centre, skin, l > 1e-12f ? normals[k] / l : glm::vec3(0, 1, 0), glm::vec2(0.0f) });
+        }
+        std::vector<uint32_t> idx = faces;
+        for (float side : { -1.0f, 1.0f }) // eyes
+            addCapsule(v, idx, centre + glm::vec3(side * 0.035f, 0.015f, 0.09f), centre + glm::vec3(side * 0.035f, 0.015f, 0.09f), 0.012f, glm::vec3(0.1f), 8);
+        h->mesh->upload(v, idx);
+    }
+    // The shirt. 10 solver rounds, not the fabric's 6: a garment that carries its own weight stretches at 6 and
+    // slides off the shoulders; at 14 and more it jitters on an exact body.
+    khy::ClothDesc c;
+    c.mesh = figureShirt(centre, 48, 30);
+    c.fabric = khy::clothFabric("cotton");
+    c.fabric.color = raid && exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.16f, 0.36f, 0.62f);
+    c.fabric.iterations = 10;
+    // In a fight the shirt is sewn to the body at the collar, as a game dresses a character: a loose tube is thrown
+    // off the first time its fighter is shoved.
+    if (raid)
+        for (uint32_t k = 0; k < 48; ++k) c.pinned.push_back(k);
+    h->shirt = m_cloth.size();
+    addCloth(c, raid ? std::string() : exact ? "shirt on real faces" : "shirt on capsules");
+    // The hair.
+    khy::HairDesc d;
+    d.style = khy::hairStyle("long");
+    d.style.rootColor = glm::vec3(0.09f, 0.05f, 0.03f);
+    d.style.tipColor = glm::vec3(0.2f, 0.12f, 0.07f);
+    khy::hairScalp(d, centre, 0.1f, raid ? 160 : m_hairGuides);
+    if (m_hairsPerGuide > 0) {
+        d.style.hairsPerGuide = m_hairsPerGuide;
+        d.style.hairsPerCm2 = 0.0f;
+    }
+    d.name = "hair: " + h->label;
+    h->perGuide = khy::hairStrandVertices(d.style);
+    h->counted.assign(d.roots.size(), 1);
+    for (size_t g = 0; g < d.roots.size(); ++g) { // a strand that grows out of an ear starts inside: not counted
+        float distance = 0.0f;
+        if (m_figureTruth.sample(d.roots[g] - centre, distance) && distance < -0.002f) h->counted[g] = 0;
+    }
+    h->hair = m_world->addHair(d);
+    h->drawn = std::make_unique<khy::HairRenderer>(*m_app);
+    h->drawn->build(d);
+    m_heads.push_back(std::move(h));
+}
+
 void ClothDemoModule::buildFaces() {
     std::vector<glm::vec3> points;
     std::vector<uint32_t> faces;
     figureModel(points, faces);
     m_figureTruth = khy::DistanceMap::bake(points, faces, 96);
     m_insideMarks.clear();
-    const glm::vec3 skin(0.72f, 0.56f, 0.4f);
     for (int i = 0; i < 2; ++i) {
         const bool exact = i == 1;
         auto h = std::make_unique<Head>();
-        const float x = exact ? 0.45f : -0.45f;
+        const float x = exact ? -0.45f : 0.45f; // the usual way on the left of the screen, Kontact on the right
         const glm::vec3 centre(x, 1.62f, 0.0f);
         h->figure = true;
         h->centre = centre;
         h->neck = glm::vec3(x, kFigureHips, 0.0f);
         h->label = exact ? "Real faces" : "Ball and capsules";
+        h->sign = m_signs.add({ centre + glm::vec3(0.0f, 0.32f, 0.0f), exact ? "Kontact: the body's real faces" : "Usual: a ball and capsules", "", 30.0f });
         // The stand tells them apart: grey the usual way, orange the real faces.
         addSolidBox(glm::vec3(x, 0.4f, 0.0f), glm::vec3(0.06f, 0.4f, 0.06f), exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.4f), 0.6f, false);
         addSolidBox(glm::vec3(x, 0.02f, 0.0f), glm::vec3(0.3f, 0.02f, 0.3f), exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.4f), 0.6f, false);
-        const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
-            b.motion = khy::RigidWorld::Motion::Kinematic;
-            b.clothOnly = true;
-            b.position = centre + at;
-            b.rotation = turn;
-            h->parts.push_back({ m_world->add(b), centre + at, turn });
-        };
-        const glm::quat upright(1, 0, 0, 0);
-        if (exact) {
-            khy::RigidWorld::BodyDesc b;
-            b.shape = khy::RigidWorld::Shape::DistanceMap;
-            b.points = points;
-            b.indices = faces;
-            b.mapCells = 64; // 1.4 cm cells on a body 0.9 m tall (at 32 a shirt creeps for 10 s before it rests)
-            add(b, glm::vec3(0.0f), upright);
-        } else {
-            const auto capsule = [&](float radius, float half, const glm::vec3& at, const glm::quat& turn) {
-                khy::RigidWorld::BodyDesc b;
-                b.shape = khy::RigidWorld::Shape::Capsule;
-                b.radius = radius;
-                b.halfHeight = half;
-                add(b, at, turn);
-            };
-            khy::RigidWorld::BodyDesc head;
-            head.shape = khy::RigidWorld::Shape::Sphere;
-            head.radius = 0.1f;
-            add(head, glm::vec3(0.0f), upright);
-            capsule(0.05f, 0.05f, { 0.0f, -0.125f, 0.0f }, upright);                                               // neck
-            capsule(0.07f, 0.13f, { 0.0f, -0.24f, 0.0f }, glm::angleAxis(glm::half_pi<float>(), glm::vec3(0, 0, 1))); // shoulders
-            capsule(0.1f, 0.2f, { 0.08f, -0.52f, 0.0f }, upright);                                                 // trunk, two side by side
-            capsule(0.1f, 0.2f, { -0.08f, -0.52f, 0.0f }, upright);
-        }
-        // The body as it is drawn: the same on both stands.
-        h->mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
-        khy::editor::watch::name(h->mesh.get(), "Body: " + h->label);
-        {
-            std::vector<glm::vec3> normals(points.size(), glm::vec3(0.0f));
-            for (size_t k = 0; k + 2 < faces.size(); k += 3) {
-                const glm::vec3 n = glm::cross(points[faces[k + 1]] - points[faces[k]], points[faces[k + 2]] - points[faces[k]]);
-                for (size_t c = 0; c < 3; ++c) normals[faces[k + c]] += n;
-            }
-            std::vector<khy::Vertex> v;
-            v.reserve(points.size());
-            for (size_t k = 0; k < points.size(); ++k) {
-                const float l = glm::length(normals[k]);
-                v.push_back({ points[k] + centre, skin, l > 1e-12f ? normals[k] / l : glm::vec3(0, 1, 0), glm::vec2(0.0f) });
-            }
-            std::vector<uint32_t> idx = faces;
-            for (float side : { -1.0f, 1.0f }) // eyes
-                addCapsule(v, idx, centre + glm::vec3(side * 0.035f, 0.015f, 0.09f), centre + glm::vec3(side * 0.035f, 0.015f, 0.09f), 0.012f, glm::vec3(0.1f), 8);
-            h->mesh->upload(v, idx);
-        }
-        // The shirt. 10 solver rounds, not the fabric's 6: a garment that carries its own weight stretches at 6 and
-        // slides off the shoulders; at 14 and more it jitters on an exact body.
-        khy::ClothDesc c;
-        c.mesh = figureShirt(centre, 48, 30);
-        c.fabric = khy::clothFabric("cotton");
-        c.fabric.color = glm::vec3(0.16f, 0.36f, 0.62f);
-        c.fabric.iterations = 10;
-        h->shirt = m_cloth.size();
-        addCloth(c, exact ? "shirt on real faces" : "shirt on capsules");
-        // The hair.
-        khy::HairDesc d;
-        d.style = khy::hairStyle("long");
-        d.style.rootColor = glm::vec3(0.09f, 0.05f, 0.03f);
-        d.style.tipColor = glm::vec3(0.2f, 0.12f, 0.07f);
-        khy::hairScalp(d, centre, 0.1f, m_hairGuides);
-        if (m_hairsPerGuide > 0) {
-            d.style.hairsPerGuide = m_hairsPerGuide;
-            d.style.hairsPerCm2 = 0.0f;
-        }
-        d.name = "hair: " + h->label;
-        h->perGuide = khy::hairStrandVertices(d.style);
-        h->counted.assign(d.roots.size(), 1);
-        for (size_t g = 0; g < d.roots.size(); ++g) { // a strand that grows out of an ear starts inside: not counted
-            float distance = 0.0f;
-            if (m_figureTruth.sample(d.roots[g] - centre, distance) && distance < -0.002f) h->counted[g] = 0;
-        }
-        h->hair = m_world->addHair(d);
-        h->drawn = std::make_unique<khy::HairRenderer>(*m_app);
-        h->drawn->build(d);
-        m_heads.push_back(std::move(h));
+        addFigure(std::move(h), centre, exact, points, faces, false);
     }
     m_gusts = true;
     applyHairSettings();
@@ -978,6 +1002,16 @@ void ClothDemoModule::countInside() {
             }
         if (m_sceneTime > 1.0f) h.mostInside = std::max(h.mostInside, h.inside); // the shirt and the hair fall into place first
     }
+    // The signs' counts, four times a second (steadier to read than every frame).
+    m_signTimer += 1.0f / 60.0f;
+    if (m_signTimer < 0.25f) return;
+    m_signTimer = 0.0f;
+    for (auto& hp : m_heads) {
+        if (!hp->figure || m_scene != Scene::Faces) continue;
+        const bool exact = hp->label == "Real faces";
+        m_signs.setText(hp->sign, exact ? "Kontact: the body's real faces" : "Usual: a ball and capsules",
+                        std::to_string(hp->inside) + " points of shirt and hair inside the body (red). Most so far: " + std::to_string(hp->mostInside) + ".");
+    }
 }
 
 // ---------------------------------------------------------------------
@@ -988,10 +1022,12 @@ constexpr float kPlateHalf = 0.5f, kPlateThick = 0.05f, kPlateTop = 0.9f; // hal
 // Where the ball lands (x, z on the plate) and when (s).
 constexpr glm::vec3 kDentPlan[] = { { -0.2f, -0.1f, 2.5f }, { 0.2f, 0.12f, 4.0f }, { -0.1f, -0.2f, 5.5f }, { 0.25f, -0.15f, 7.0f } };
 constexpr float kDentBall = 0.1f, kDentDeep = 0.035f;
+constexpr float kPlateApart = 0.65f; // the usual plate stands this far to one side of the middle, the exact one to the other
 } // namespace
 
 void ClothDemoModule::buildDent() {
-    addSolidBox(glm::vec3(0.0f, (kPlateTop - 2.0f * kPlateThick) * 0.5f, 0.0f), glm::vec3(0.45f, (kPlateTop - 2.0f * kPlateThick) * 0.5f, 0.45f), glm::vec3(0.3f, 0.22f, 0.15f), 0.7f);
+    for (float x : { -kPlateApart, kPlateApart })
+        addSolidBox(glm::vec3(x, (kPlateTop - 2.0f * kPlateThick) * 0.5f, 0.0f), glm::vec3(0.45f, (kPlateTop - 2.0f * kPlateThick) * 0.5f, 0.45f), glm::vec3(0.3f, 0.22f, 0.15f), 0.7f);
     // The plate as the physics has it: a closed box, finely faced, one corner per spot.
     std::vector<glm::vec3> points;
     std::vector<uint32_t> faces;
@@ -1025,26 +1061,35 @@ void ClothDemoModule::buildDent() {
     b.shape = khy::RigidWorld::Shape::DistanceMap;
     b.points = points;
     b.indices = faces;
-    b.position = glm::vec3(0.0f, kPlateTop - kPlateThick, 0.0f);
+    b.position = glm::vec3(-kPlateApart, kPlateTop - kPlateThick, 0.0f); // -x is the right of the screen in this view
     b.density = 7800.0f;
     b.mapCells = 64;
     b.mapPointSpacing = 0.02f; // its faces are 8 cm wide: without points on them a small block falls between its corners
     m_plate = m_world->add(b);
+    // The same plate the usual way: one convex wrap. A dent can be drawn on it, but the shape cannot hold one.
+    b.shape = khy::RigidWorld::Shape::ConvexHull;
+    b.position.x = kPlateApart;
+    m_plateWrap = m_world->add(b);
+    m_signs.add({ glm::vec3(kPlateApart, kPlateTop + 0.45f, 0.0f), "Usual: one wrap", "The dents are only drawn. The silk and the blocks stay on the old top, over them.", 30.0f });
+    m_signs.add({ glm::vec3(-kPlateApart, kPlateTop + 0.45f, 0.0f), "Kontact: real faces", "The dents are in the shape. The silk and the blocks sink into them.", 30.0f });
     m_plateMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     khy::editor::watch::name(m_plateMesh.get(), "Steel plate (dents are pressed into its real faces)");
     drawPlate();
-    khy::ClothDesc sheet;
-    sheet.mesh = khy::clothGrid(glm::vec3(-0.15f, kPlateTop + 0.1f, -0.12f), 0.5f, 0.5f, 26, 26, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
-    sheet.fabric = khy::clothFabric("silk");
-    sheet.fabric.color = glm::vec3(0.75f, 0.1f, 0.15f);
-    addCloth(sheet, "silk on the plate");
+    for (float x : { -kPlateApart, kPlateApart }) {
+        khy::ClothDesc sheet;
+        sheet.mesh = khy::clothGrid(glm::vec3(x - 0.15f, kPlateTop + 0.1f, -0.12f), 0.5f, 0.5f, 26, 26, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        sheet.fabric = khy::clothFabric("silk");
+        sheet.fabric.color = glm::vec3(0.75f, 0.1f, 0.15f);
+        addCloth(sheet, x > 0.0f ? "silk on the wrap" : "silk on the real faces");
+    }
     const glm::vec3 colors[] = { { 0.95f, 0.6f, 0.1f }, { 0.2f, 0.6f, 0.9f }, { 0.3f, 0.8f, 0.4f } };
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 12; ++i) {
+        const float x = i < 6 ? -kPlateApart : kPlateApart;
         Block block;
         block.half = glm::vec3(0.02f + 0.005f * float(i % 3));
         khy::RigidWorld::BodyDesc d;
         d.halfExtents = block.half;
-        d.position = glm::vec3(0.2f + 0.06f * float(i % 3 - 1), kPlateTop + 0.05f + 0.06f * float(i / 3), 0.12f + 0.05f * float(i % 2));
+        d.position = glm::vec3(x + 0.2f + 0.06f * float(i % 3 - 1), kPlateTop + 0.05f + 0.06f * float((i % 6) / 3), 0.12f + 0.05f * float(i % 2));
         d.density = 700.0f;
         block.body = m_world->add(d);
         block.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
@@ -1064,7 +1109,302 @@ void ClothDemoModule::buildDent() {
         m_blocks.push_back(std::move(block));
     }
     m_gusts = false;
-    if (m_camera) m_camera->setView(glm::vec3(0.0f, kPlateTop, 0.0f), 1.9f, -0.6f, 0.5f);
+    if (m_camera) m_camera->setView(glm::vec3(0.0f, kPlateTop, 0.0f), 3.0f, -0.6f, 0.25f);
+}
+
+// ---- Hits: the same strikes on hit boxes and on the body's real faces -----------------------------------
+//
+// A game's sword, arrow or fist asks the physics "what did I hit, and where?". The usual answer comes from hit
+// boxes: a ball and capsules round the bones. Kontact answers from the body's own faces. Here the same grid of
+// strikes, straight from the front, goes at the same body twice; each answer is checked against the drawn
+// triangles themselves (not against either shape) and marked where it landed.
+namespace {
+
+constexpr int kHitColumns = 49, kHitRows = 60, kHitsAFrame = 4;
+constexpr float kHitApart = 0.45f, kHitFrom = 0.8f, kHitReach = 1.6f, kHitOnSkin = 0.005f;
+const glm::vec3 kHitCentre(0.0f, 1.62f, 0.0f);
+
+// Where a ray first meets the triangles: the distance along it, or a negative number.
+float rayOnModel(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& faces, const glm::vec3& from, const glm::vec3& dir) {
+    float best = -1.0f;
+    for (size_t k = 0; k + 2 < faces.size(); k += 3) {
+        const glm::vec3 a = points[faces[k]], e1 = points[faces[k + 1]] - a, e2 = points[faces[k + 2]] - a;
+        const glm::vec3 p = glm::cross(dir, e2);
+        const float det = glm::dot(e1, p);
+        if (std::abs(det) < 1e-12f) continue;
+        const glm::vec3 t = from - a;
+        const float u = glm::dot(t, p) / det;
+        if (u < 0.0f || u > 1.0f) continue;
+        const glm::vec3 q = glm::cross(t, e1);
+        const float v = glm::dot(dir, q) / det;
+        if (v < 0.0f || u + v > 1.0f) continue;
+        const float d = glm::dot(e2, q) / det;
+        if (d > 0.0f && (best < 0.0f || d < best)) best = d;
+    }
+    return best;
+}
+
+} // namespace
+
+void ClothDemoModule::buildHits() {
+    m_hitPoints.clear();
+    m_hitFaces.clear();
+    m_hitMarks.clear();
+    m_hitNext = 0;
+    figureModel(m_hitPoints, m_hitFaces);
+    const glm::vec3 skin(0.72f, 0.56f, 0.4f);
+    std::vector<glm::vec3> normals(m_hitPoints.size(), glm::vec3(0.0f));
+    for (size_t k = 0; k + 2 < m_hitFaces.size(); k += 3) {
+        const glm::vec3 n = glm::cross(m_hitPoints[m_hitFaces[k + 1]] - m_hitPoints[m_hitFaces[k]], m_hitPoints[m_hitFaces[k + 2]] - m_hitPoints[m_hitFaces[k]]);
+        for (size_t c = 0; c < 3; ++c) normals[m_hitFaces[k + c]] += n;
+    }
+    std::vector<khy::Vertex> v;
+    for (size_t k = 0; k < m_hitPoints.size(); ++k) {
+        const float l = glm::length(normals[k]);
+        v.push_back({ m_hitPoints[k], skin, l > 1e-12f ? normals[k] / l : glm::vec3(0, 1, 0), glm::vec2(0.0f) });
+    }
+    for (int i = 0; i < 2; ++i) {
+        const bool exact = i == 1;
+        HitSide& side = m_hitSides[i];
+        side = HitSide{};
+        side.x = exact ? kHitApart : -kHitApart;
+        const glm::vec3 centre = kHitCentre + glm::vec3(side.x, 0.0f, 0.0f);
+        side.sign = m_signs.add({ centre + glm::vec3(0.0f, 0.32f, 0.0f), exact ? "Kontact: the body's real faces" : "Usual: hit boxes", "", 30.0f });
+        addSolidBox(glm::vec3(side.x, 0.4f, 0.0f), glm::vec3(0.06f, 0.4f, 0.06f), exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.4f), 0.6f, false);
+        addSolidBox(glm::vec3(side.x, 0.02f, 0.0f), glm::vec3(0.3f, 0.02f, 0.3f), exact ? glm::vec3(0.95f, 0.45f, 0.05f) : glm::vec3(0.4f), 0.6f, false);
+        Block drawn; // the body as it is drawn: the same on both stands
+        const auto add = [&](khy::RigidWorld::BodyDesc b, const glm::vec3& at, const glm::quat& turn) {
+            b.motion = khy::RigidWorld::Motion::Static;
+            b.position = centre + at;
+            b.rotation = turn;
+            const khy::RigidWorld::BodyId id = m_world->add(b);
+            if (drawn.body == khy::RigidWorld::BodyId{}) drawn.body = id; // the first part stands at the centre
+        };
+        const glm::quat upright(1, 0, 0, 0);
+        if (exact) {
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::DistanceMap;
+            b.points = m_hitPoints;
+            b.indices = m_hitFaces;
+            b.mapCells = 64;
+            add(b, glm::vec3(0.0f), upright);
+        } else { // the same ball and capsules as the Faces scene
+            const auto capsule = [&](float radius, float half, const glm::vec3& at, const glm::quat& turn) {
+                khy::RigidWorld::BodyDesc b;
+                b.shape = khy::RigidWorld::Shape::Capsule;
+                b.radius = radius;
+                b.halfHeight = half;
+                add(b, at, turn);
+            };
+            khy::RigidWorld::BodyDesc head;
+            head.shape = khy::RigidWorld::Shape::Sphere;
+            head.radius = 0.1f;
+            add(head, glm::vec3(0.0f), upright);
+            capsule(0.05f, 0.05f, { 0.0f, -0.125f, 0.0f }, upright);
+            capsule(0.07f, 0.13f, { 0.0f, -0.24f, 0.0f }, glm::angleAxis(glm::half_pi<float>(), glm::vec3(0, 0, 1)));
+            capsule(0.1f, 0.2f, { 0.08f, -0.52f, 0.0f }, upright);
+            capsule(0.1f, 0.2f, { -0.08f, -0.52f, 0.0f }, upright);
+        }
+        drawn.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        khy::editor::watch::name(drawn.mesh.get(), exact ? "Body: real faces" : "Body: hit boxes");
+        drawn.mesh->upload(v, m_hitFaces);
+        m_blocks.push_back(std::move(drawn));
+    }
+    if (m_camera) m_camera->setView(glm::vec3(0.0f, 1.3f, 0.0f), 2.3f, -0.05f, 0.45f + glm::pi<float>()); // from the front, where the strikes come from
+}
+
+void ClothDemoModule::stepHits() {
+    if (m_scene != Scene::Hits || m_sceneTime < 1.0f) return;
+    const int all = kHitColumns * kHitRows;
+    bool changed = false;
+    for (int n = 0; n < kHitsAFrame && m_hitNext < all; ++n, ++m_hitNext) {
+        const int row = m_hitNext / kHitColumns, column = m_hitNext % kHitColumns;
+        // Row by row from the top of the head to the hips, each row from left to right.
+        const glm::vec3 local(glm::mix(-0.3f, 0.3f, float(column) / float(kHitColumns - 1)), glm::mix(0.11f, -0.79f, float(row) / float(kHitRows - 1)), kHitFrom);
+        const glm::vec3 dir(0.0f, 0.0f, -1.0f);
+        const float truth = rayOnModel(m_hitPoints, m_hitFaces, local, dir);
+        for (HitSide& side : m_hitSides) {
+            const glm::vec3 from = kHitCentre + glm::vec3(side.x, 0.0f, 0.0f) + local;
+            const khy::RigidWorld::RayHit hit = m_world->raycast(from, dir, kHitReach);
+            if (!hit.hit && truth < 0.0f) continue; // a miss that is a miss
+            changed = true;
+            if (!hit.hit) {
+                ++side.through;
+                m_hitMarks.push_back(glm::vec4(from + dir * truth, 2.0f));
+                continue;
+            }
+            const float away = truth < 0.0f ? -1.0f : std::abs(hit.distance - truth);
+            if (truth < 0.0f) ++side.air;
+            else if (away > kHitOnSkin) ++side.off;
+            else ++side.right;
+            if (truth >= 0.0f) side.worst = std::max(side.worst, away);
+            m_hitMarks.push_back(glm::vec4(hit.point + glm::vec3(0.0f, 0.0f, 0.004f), away >= 0.0f && away <= kHitOnSkin ? 0.0f : 1.0f));
+        }
+    }
+    if (!changed) return;
+    for (int i = 0; i < 2; ++i) {
+        const HitSide& side = m_hitSides[i];
+        char buf[240];
+        std::snprintf(buf, sizeof(buf), "On the skin: %d. Off the skin: %d (worst %.1f cm). Hit thin air: %d. Went through: %d.", side.right, side.off, side.worst * 100.0f, side.air, side.through);
+        m_signs.setText(side.sign, i == 1 ? "Kontact: the body's real faces" : "Usual: hit boxes", buf);
+    }
+}
+
+// ---- Raid: a fight to watch ----------------------------------------------------------------------------
+//
+// The fight of `physics_theory --raid` (research/contact-theory.md, section 49) scaled down to watch: eight players
+// in shirts and long hair circle and swing among 24 enemies and crates, and every blow throws rubble. Four players
+// (blue shirts) are dressed the usual way, on a ball and capsules; four (orange shirts) on their real faces. Walking
+// bodies are capsules for everyone: a fighter touches the floor and the fighter next to it, nothing finer.
+namespace {
+constexpr int kRaidPlayers = 8, kRaidEnemies = 24, kRaidCrates = 12;
+constexpr float kRaidHead = 1.62f; // a player's head centre above the feet
+}
+
+void ClothDemoModule::buildRaid() {
+    std::vector<glm::vec3> points;
+    std::vector<uint32_t> faces;
+    figureModel(points, faces);
+    m_figureTruth = khy::DistanceMap::bake(points, faces, 96);
+    m_insideMarks.clear();
+    m_raidRng = 0x51f15eedu;
+    m_raidStep = 0;
+    m_raidMs = 0.0;
+    const auto random01 = [this] {
+        m_raidRng = m_raidRng * 1664525u + 1013904223u;
+        return float(m_raidRng >> 8) / float(1u << 24);
+    };
+    for (int i = 0; i < 8; ++i) { // pillars in a ring
+        const float a = glm::two_pi<float>() * (float(i) + 0.5f) / 8.0f;
+        addSolidBox(glm::vec3(7.0f * std::cos(a), 1.5f, 7.0f * std::sin(a)), glm::vec3(0.3f, 1.5f, 0.3f), glm::vec3(0.45f, 0.43f, 0.4f), 0.9f);
+    }
+    for (int i = 0; i < kRaidCrates; ++i) {
+        const float a = glm::two_pi<float>() * float(i) / float(kRaidCrates) + 0.1f;
+        Block block;
+        block.half = glm::vec3(0.22f);
+        khy::RigidWorld::BodyDesc d;
+        d.halfExtents = block.half;
+        d.position = glm::vec3(5.6f * std::cos(a), 0.22f, 5.6f * std::sin(a));
+        d.density = 500.0f;
+        block.body = m_world->add(d);
+        block.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        khy::editor::watch::name(block.mesh.get(), "Crate");
+        std::vector<khy::Vertex> v;
+        std::vector<uint32_t> idx;
+        addBox(v, idx, glm::mat4(1.0f), block.half, glm::vec3(0.5f, 0.33f, 0.16f));
+        block.mesh->upload(v, idx);
+        m_blocks.push_back(std::move(block));
+    }
+    for (int i = 0; i < kRaidPlayers + kRaidEnemies; ++i) {
+        const bool player = i < kRaidPlayers;
+        Fighter f;
+        f.angle = glm::two_pi<float>() * (player ? float(i) / float(kRaidPlayers) : random01());
+        f.ring = player ? 1.8f : 3.0f + 1.2f * random01();
+        f.speed = player ? 0.4f : (random01() < 0.5f ? -0.35f : 0.35f) * (0.6f + random01()); // rad/s round the fight
+        khy::RigidWorld::CharacterDesc c;
+        c.position = glm::vec3(f.ring * std::cos(f.angle), 0.0f, f.ring * std::sin(f.angle));
+        c.solidToCharacters = true;
+        c.clothFeelsIt = !player; // a player's shirt and hair feel its body, not the capsule round it (which squeezes a shirt off)
+        f.id = m_world->addCharacter(c);
+        f.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        khy::editor::watch::name(f.mesh.get(), player ? "Player's legs" : "Enemy");
+        std::vector<khy::Vertex> v;
+        std::vector<uint32_t> idx;
+        if (player) {
+            for (float side : { -1.0f, 1.0f }) addCapsule(v, idx, glm::vec3(side * 0.09f, 0.08f, 0.0f), glm::vec3(side * 0.09f, 0.82f, 0.0f), 0.08f, glm::vec3(0.2f, 0.2f, 0.25f), 10);
+        } else {
+            const glm::vec3 hide(0.45f + 0.2f * random01(), 0.12f, 0.1f);
+            addCapsule(v, idx, glm::vec3(0.0f, 0.3f, 0.0f), glm::vec3(0.0f, 1.3f, 0.0f), 0.3f, hide, 12);
+            addCapsule(v, idx, glm::vec3(0.0f, 1.62f, 0.0f), glm::vec3(0.0f, 1.62f, 0.0f), 0.14f, hide * 1.2f, 10);
+        }
+        f.mesh->upload(v, idx);
+        if (player) {
+            const bool exact = i % 2 == 1;
+            auto h = std::make_unique<Head>();
+            const glm::vec3 centre = c.position + glm::vec3(0.0f, kRaidHead, 0.0f);
+            h->figure = true;
+            h->centre = centre;
+            h->neck = c.position + glm::vec3(0.0f, kFigureHips, 0.0f);
+            h->label = (exact ? "Real faces " : "Capsules ") + std::to_string(i / 2 + 1);
+            f.head = int(m_heads.size());
+            addFigure(std::move(h), centre, exact, points, faces, true);
+        }
+        m_fighters.push_back(std::move(f));
+    }
+    m_raidSign = m_signs.add({ glm::vec3(0.0f, 2.6f, 0.0f), "Raid: 8 players, 24 enemies", "", 60.0f });
+    m_gusts = false;
+    applyHairSettings();
+    stepRaid(0.0f);
+    if (const char* e = std::getenv("KHY_CLOTH_FACES_MARKS")) m_markInside = e[0] != '0';
+    if (m_camera) m_camera->setView(glm::vec3(0.0f, 1.0f, 0.0f), 8.5f, -0.75f, 0.5f); // from above: the enemies stand round the players
+}
+
+void ClothDemoModule::stepRaid(float dt) {
+    if (m_scene != Scene::Raid) return;
+    const float t = m_sceneTime;
+    const auto random01 = [this] {
+        m_raidRng = m_raidRng * 1664525u + 1013904223u;
+        return float(m_raidRng >> 8) / float(1u << 24);
+    };
+    // Everyone circles the fight; the enemies press in and fall back.
+    for (size_t i = 0; i < m_fighters.size(); ++i) {
+        Fighter& f = m_fighters[i];
+        f.angle += f.speed * dt;
+        const float ring = f.ring + (f.head < 0 ? 0.6f * std::sin(t * 0.9f + float(i)) : 0.0f);
+        const glm::vec3 want(ring * std::cos(f.angle), 0.0f, ring * std::sin(f.angle));
+        const glm::vec3 at = m_world->characterPosition(f.id);
+        khy::RigidWorld::CharacterInput in;
+        in.move = glm::vec3(want.x - at.x, 0.0f, want.z - at.z) * 4.0f;
+        const float speed = glm::length(in.move);
+        if (speed > 3.0f) in.move *= 3.0f / speed;
+        m_world->setCharacterInput(f.id, in);
+        if (f.head < 0) continue;
+        // A player's body follows its feet, facing out and twisting with each swing (eased in over the first two seconds).
+        Head& h = *m_heads[size_t(f.head)];
+        const float ease = std::min(1.0f, t * 0.5f);
+        const glm::quat q = glm::angleAxis(0.7f * ease * std::sin(t * 3.0f + float(i)), glm::vec3(0, 1, 0)) * glm::angleAxis(0.25f * ease * std::sin(t * 2.1f + float(i)), glm::vec3(1, 0, 0));
+        const glm::vec3 hips = at + glm::vec3(0.0f, kFigureHips, 0.0f);
+        h.now = glm::translate(glm::mat4(1.0f), hips) * glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), -h.neck); // from where it was dressed to where it is
+        for (const Head::Part& part : h.parts) {
+            const glm::vec3 to = glm::vec3(h.now * glm::vec4(part.at, 1.0f));
+            if (dt > 0.0f) m_world->moveKinematic(part.body, to, q * part.turn, dt);
+            else m_world->setTransform(part.body, to, q * part.turn);
+        }
+        m_world->setHairJoint(h.hair, h.now);
+        m_world->setClothJoints(m_cloth[h.shirt]->id, { h.now });
+    }
+    if (dt <= 0.0f) return;
+    // Every third of a second a blow lands: a crate is knocked away and stones fly.
+    if (++m_raidStep % 20 == 10) {
+        const Block& crate = m_blocks[size_t(m_raidStep / 20) % m_blocks.size()];
+        m_world->addImpulse(crate.body, glm::vec3(random01() - 0.5f, 0.6f, random01() - 0.5f) * 60.0f, m_world->position(crate.body) + glm::vec3(0.0f, 0.1f, 0.0f));
+        const float a = glm::two_pi<float>() * random01();
+        const glm::vec3 hit(2.4f * std::cos(a), 1.2f, 2.4f * std::sin(a));
+        for (int k = 0; k < 8; ++k) {
+            khy::RigidWorld::BodyDesc b;
+            b.shape = khy::RigidWorld::Shape::Sphere;
+            b.radius = 0.04f + 0.04f * random01();
+            b.position = hit + glm::vec3(random01() - 0.5f, random01() - 0.5f, random01() - 0.5f) * 0.4f;
+            b.velocity = glm::vec3(random01() - 0.5f, random01(), random01() - 0.5f) * 5.0f;
+            b.density = 2200.0f;
+            m_balls.push_back({ m_world->add(b), b.radius, glm::vec3(0.5f, 0.48f, 0.45f), 0.0f });
+        }
+    }
+    // The sign: what the physics costs and how many points are inside a body, each way.
+    const double ms = m_world->lastStepMs();
+    m_raidMs = m_raidMs <= 0.0 ? ms : m_raidMs + (ms - m_raidMs) * 0.05;
+    if (m_raidStep % 15 != 0) return;
+    int usual = 0, usualMost = 0, ours = 0, oursMost = 0;
+    for (const Fighter& f : m_fighters) {
+        if (f.head < 0) continue;
+        const Head& h = *m_heads[size_t(f.head)];
+        (h.label[0] == 'R' ? ours : usual) += h.inside;
+        (h.label[0] == 'R' ? oursMost : usualMost) += h.mostInside;
+    }
+    char buf[300];
+    std::snprintf(buf, sizeof(buf), "The physics takes %.1f ms a step. Points of shirt and hair inside a body: blue shirts (usual) %d now, orange shirts (Kontact) %d now. Most so far: %d and %d.",
+                  m_raidMs, usual, ours, usualMost, oursMost);
+    m_signs.setText(m_raidSign, "Raid: 8 players, 24 enemies", buf);
 }
 
 void ClothDemoModule::stepDent(float dt) {
@@ -1156,7 +1496,7 @@ void ClothDemoModule::stepHeads(float dt) {
 }
 
 void ClothDemoModule::redrop() {
-    if (m_scene == Scene::Tailor || m_scene == Scene::Dent) {
+    if (m_scene == Scene::Tailor || m_scene == Scene::Dent || m_scene == Scene::Hits || m_scene == Scene::Raid) {
         setScene(m_scene); // sew it again; a plate without dents again
         return;
     }
@@ -1400,8 +1740,10 @@ void ClothDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     stepHeads(dt);
     stepFigures(dt);
     stepDent(dt);
+    stepRaid(dt);
     m_world->step(dt);
-    if (m_scene == Scene::Faces) countInside();
+    stepHits();
+    if (m_scene == Scene::Faces || m_scene == Scene::Raid) countInside();
     // Where the step went, by stage (PF3): the benchmark report's parts.
     if (khy::BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) m_world->reportClothParts(*bench);
     if (m_runner && std::getenv("DBGCAPE")) {
@@ -1577,6 +1919,7 @@ void ClothDemoModule::update(const khy::UpdateContext& ctx) {
     m_app->window().getFramebufferSize(w, h);
     m_pixelAngle = 2.0f * std::tan(glm::radians(cam.fovDegrees) * 0.5f) / float(std::max(h, 1));
     updateMeshes(cam.position);
+    if (auto* ui = m_app->getModule<khy::UiModule>()) m_signs.show(*ui, cam);
     const auto t0 = Clock::now();
     for (auto& head : m_heads) {
         m_world->hairPositions(head->hair, head->guides);
@@ -1620,16 +1963,24 @@ void ClothDemoModule::render(const khy::RenderContext& ctx) {
     for (auto& p : m_cloth) p->mesh3d->drawCloth(ctx, p->fabric);
     if (m_runner) m_runner->body->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     if (m_mannequinMesh) m_mannequinMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.55f);
-    if (m_plateMesh) m_plateMesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->position(m_plate)) * glm::mat4_cast(m_world->rotation(m_plate)), 0.9f, 0.35f);
+    if (m_plateMesh)
+        for (const auto plate : { m_plate, m_plateWrap })
+            m_plateMesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->position(plate)) * glm::mat4_cast(m_world->rotation(plate)), 0.9f, 0.35f);
     for (Block& b : m_blocks) b.mesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->position(b.body)) * glm::mat4_cast(m_world->rotation(b.body)), 0.0f, 0.6f);
+    for (Fighter& f : m_fighters) f.mesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->characterPosition(f.id)), 0.0f, 0.7f);
     for (auto& h : m_heads) {
         h->mesh->draw(ctx, h->now * glm::inverse(h->bind), 0.0f, 0.6f);
         h->drawn->draw(ctx);
     }
     m_sphereScratch.clear();
     for (const Ball& b : m_balls) m_sphereScratch.push_back({ m_world->position(b.body), b.radius, b.color, 0.0f, 0.45f });
-    if (m_scene == Scene::Dent && m_hammerShown > 0.0f) m_sphereScratch.push_back({ m_hammerAt, 0.1f, glm::vec3(0.75f, 0.75f, 0.8f), 0.0f, 0.25f });
-    if (m_scene == Scene::Faces && m_markInside)
+    if (m_scene == Scene::Dent && m_hammerShown > 0.0f)
+        for (float x : { 0.0f, 2.0f * kPlateApart }) m_sphereScratch.push_back({ m_hammerAt + glm::vec3(x, 0.0f, 0.0f), 0.1f, glm::vec3(0.75f, 0.75f, 0.8f), 0.0f, 0.25f });
+    if (m_scene == Scene::Hits) {
+        static const glm::vec3 colors[] = { { 0.1f, 0.85f, 0.2f }, { 1.0f, 0.05f, 0.05f }, { 1.0f, 0.8f, 0.0f } };
+        for (const glm::vec4& m : m_hitMarks) m_sphereScratch.push_back({ glm::vec3(m), 0.006f, colors[int(m.w)], 0.0f, 0.4f });
+    }
+    if ((m_scene == Scene::Faces || m_scene == Scene::Raid) && m_markInside)
         for (const glm::vec3& p : m_insideMarks) m_sphereScratch.push_back({ p, 0.007f, glm::vec3(1.0f, 0.05f, 0.05f), 0.0f, 0.4f });
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 }
@@ -1639,8 +1990,11 @@ void ClothDemoModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     for (auto& p : m_cloth) p->mesh3d->drawShadow(ctx);
     if (m_runner) m_runner->body->drawShadow(ctx);
     if (m_mannequinMesh) m_mannequinMesh->drawShadow(ctx);
-    if (m_plateMesh) m_plateMesh->drawShadow(ctx, glm::translate(glm::mat4(1.0f), m_world->position(m_plate)) * glm::mat4_cast(m_world->rotation(m_plate)));
+    if (m_plateMesh)
+        for (const auto plate : { m_plate, m_plateWrap })
+            m_plateMesh->drawShadow(ctx, glm::translate(glm::mat4(1.0f), m_world->position(plate)) * glm::mat4_cast(m_world->rotation(plate)));
     for (Block& b : m_blocks) b.mesh->drawShadow(ctx, glm::translate(glm::mat4(1.0f), m_world->position(b.body)) * glm::mat4_cast(m_world->rotation(b.body)));
+    for (Fighter& f : m_fighters) f.mesh->drawShadow(ctx, glm::translate(glm::mat4(1.0f), m_world->characterPosition(f.id)));
     const glm::vec3 towardsLight = -m_app->lighting().lights[0].direction;
     for (auto& h : m_heads) {
         h->mesh->drawShadow(ctx, h->now * glm::inverse(h->bind));
@@ -1696,10 +2050,16 @@ void ClothDemoModule::buildPanel() {
         case Scene::Tailor: return std::string("A T-shirt from its pattern: sewn shut on the mannequin, then worn. ") + m_tailorNote;
         case Scene::Dent: {
             char buf[240];
-            std::snprintf(buf, sizeof(buf), "A steel plate with its real faces. A ball presses dents into it; the silk and the blocks sink into them. %d dents, the last one took %.0f millionths of a second.",
+            std::snprintf(buf, sizeof(buf), "The same steel plate twice. Left: one wrap, the dents are only drawn. Right: real faces, the silk and the blocks sink into the dents. %d dents, the last one took %.0f millionths of a second.",
                           m_dentsMade, m_dentMicros);
             return std::string(buf);
         }
+        case Scene::Raid:
+            return std::string("Eight players fight 24 enemies; every blow throws rubble. Blue shirts: cloth and hair feel a ball and capsules (the usual). "
+                               "Orange shirts: they feel the body's real faces (Kontact). Red dots: shirt or hair inside the body. The sign in the middle counts both.");
+        case Scene::Hits:
+            return std::string("The same strikes, straight from the front, on the same body twice. Left: hit boxes (a ball and capsules). Right: the body's real faces. "
+                               "Green: the hit landed on the skin. Red: it landed in the air or inside the body. Yellow: it should have hit and went through.");
         case Scene::Faces: {
             // The same body, shirt, hair and movement twice; only what the cloth and the hair feel differs.
             std::string line = "Grey stand: a ball and capsules (the usual). Orange stand: the body's real faces (Kontact).";
@@ -1743,7 +2103,7 @@ void ClothDemoModule::buildPanel() {
     top.toggle("Tour the scenes", &m_tour);
 
     // First under the scene picker in the hair scene (it was below Wind and easy to miss).
-    top.toggle("Red dots where cloth or hair is inside the body", Panel::Ref<bool>([this] { return m_scene == Scene::Faces ? &m_markInside : nullptr; }), [] {});
+    top.toggle("Red dots where cloth or hair is inside the body", Panel::Ref<bool>([this] { return m_scene == Scene::Faces || m_scene == Scene::Raid ? &m_markInside : nullptr; }), [] {});
     auto& hair = panel->section("Hair");
     hair.sectionIf(is(Scene::Hair));
     std::vector<std::string> pages;

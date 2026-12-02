@@ -67,6 +67,16 @@ capsules with one wrap a prop; real faces; real faces with early rest): ms a phy
 points are inside a player's body at once, and how low a collar got (a shirt that fell off shows there). The lines go
 to `kontact-raid.txt` too. `KHY_RAID_ONCE=1` runs each way once instead of taking the better of two.
 
+Under each way a second line says whether the two runs ended the same to the last bit, with two numbers that name the
+end of the fight (fighters, props and stones; shirts and hair). The same numbers on another machine mean the same
+fight there: what a game needs to send only the players' moves over the network. The last two lines time a strike
+(`RigidWorld::raycast`) on a body of hit boxes and on its real faces.
+
+## On screen
+
+A sign hangs over each pane: what it is, what a step costs there now, and in the Pile scene why the real faces cost
+more.
+
 ## Not in it yet
 
 A character walking through the pile, and real models from a pack (the shapes here are made in code so the demo needs

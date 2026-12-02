@@ -8,6 +8,7 @@
 #include "khy/RigidWorld.h"
 #include "khy/SphereImpostors.h"
 #include "khy/TaskPool.h"
+#include "khy/WorldSigns.h"
 
 #include <cstdint>
 #include <memory>
@@ -47,13 +48,14 @@ public:
     const char* name() const override { return "ClothDemo"; }
     bool drawsOnGlTier() const override { return true; } // cloth meshes through DynamicMeshRenderer; no hair strands there (compute)
     void init(khy::Application& app) override;
+    void shutdown() override;
     void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
     void update(const khy::UpdateContext& ctx) override;
     void onCompute(const khy::ComputeContext& ctx) override;
     void render(const khy::RenderContext& ctx) override;
     void renderShadow(const khy::ShadowRenderContext& ctx) override;
 
-    enum class Scene : uint8_t { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor, Faces, Dent };
+    enum class Scene : uint8_t { Fabrics, Bed, Nets, Cape, Stress, Hair, Tailor, Faces, Dent, Hits, Raid };
 
 private:
     struct Piece {
@@ -113,6 +115,7 @@ private:
         std::vector<char> counted;           // per guide: 0 when it grows out of an ear (starts inside)
         int perGuide = 0;                    // vertices per guide strand
         int inside = 0, mostInside = 0;      // shirt and hair points inside the drawn body now, and the most so far
+        uint32_t sign = 0;                   // the sign over it (m_signs)
     };
 
     void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx,
@@ -143,7 +146,12 @@ private:
     void applyHairLodEnv(); // KHY_HAIR_LOD and its settings
     void buildTailor();
     void buildFaces();
+    void addFigure(std::unique_ptr<Head> h, const glm::vec3& centre, bool exact, const std::vector<glm::vec3>& points, const std::vector<uint32_t>& faces, bool raid);
     void buildDent();
+    void buildHits();
+    void buildRaid();
+    void stepRaid(float dt);
+    void stepHits();
     void stepDent(float dt);
     void drawPlate(); // the plate as drawn, with its dents
     void stepFigures(float dt);
@@ -176,10 +184,37 @@ private:
         glm::vec3 half{0.0f};
         std::unique_ptr<khy::DynamicMeshRenderer> mesh; // round its own middle, drawn where the body is
     };
-    khy::RigidWorld::BodyId m_plate{};
+    khy::RigidWorld::BodyId m_plate{};           // the plate with its real faces
+    khy::RigidWorld::BodyId m_plateWrap{};       // the same plate the usual way: one wrap, which cannot hold a dent
+    khy::WorldSigns m_signs;                     // what each side of a comparison is, written over it
+    float m_signTimer = 0.0f;
     std::unique_ptr<khy::DynamicMeshRenderer> m_plateMesh;
     std::vector<glm::vec4> m_dents;              // in the plate's own space: the ball's centre and radius
     std::vector<Block> m_blocks;
+    // The Hits scene: the same strikes on a body of hit boxes and on the body's real faces.
+    struct HitSide {
+        float x = 0.0f;                          // where it stands
+        int right = 0, off = 0, air = 0, through = 0;
+        float worst = 0.0f;                      // m, the furthest a hit landed from the skin
+        uint32_t sign = 0;
+    };
+    HitSide m_hitSides[2];
+    std::vector<glm::vec3> m_hitPoints;          // the drawn body, to tell where a strike really lands
+    std::vector<uint32_t> m_hitFaces;
+    std::vector<glm::vec4> m_hitMarks;           // where each strike landed; w: 0 on the skin, 1 wrong, 2 went through
+    int m_hitNext = 0;                           // the next strike of the plan
+    // The Raid scene: eight dressed players (four the usual way, four on their real faces) among enemies and rubble.
+    struct Fighter {
+        khy::RigidWorld::CharacterId id{};
+        float angle = 0.0f, ring = 0.0f, speed = 0.0f;
+        int head = -1;                           // a player's figure in m_heads
+        std::unique_ptr<khy::DynamicMeshRenderer> mesh; // round its feet: an enemy's whole body, a player's legs
+    };
+    std::vector<Fighter> m_fighters;
+    uint32_t m_raidSign = 0;
+    uint32_t m_raidRng = 0;
+    int m_raidStep = 0;
+    double m_raidMs = 0.0;                       // a physics step, smoothed
     int m_dentsMade = 0;
     float m_hammerShown = 0.0f;                  // s the ball that made the last dent is still drawn
     glm::vec3 m_hammerAt{0.0f};

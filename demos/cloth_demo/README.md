@@ -15,8 +15,18 @@ Scenes of things that are soft and thin:
   usual way), on the orange stand the body's real faces (one exact shape).
   Red dots mark every shirt and hair point that is inside the drawn body,
   and the panel counts them
-- Dent: a ball presses dents into a steel plate while a silk sheet and
-  small blocks lie on it, and they sink into the dents
+- Dent: the same steel plate twice, a ball presses the same dents into
+  both. Left the usual way (one wrap): the dents are only drawn, the silk
+  and the blocks stay on the old top. Right with its real faces: they sink
+  into the dents
+- Hits: the same grid of strikes at the same body twice. Left it answers
+  from hit boxes (a ball and capsules), right from its real faces. Each
+  answer is checked against the drawn triangles: green landed on the skin,
+  red landed in the air or inside the body, yellow went through
+- Raid: eight players in shirts and long hair fight 24 enemies among
+  crates and flying stones. Four players (blue shirts) are dressed the
+  usual way, four (orange shirts) on their real faces; red dots and the
+  sign in the middle count the shirt and hair points inside a body
 
 Cloth never passes through cloth, not even through itself, and hair never
 goes into the head. That is the engine's default, and a panel switches it
@@ -52,7 +62,7 @@ KHY_BENCHMARK=1 ./demos/cloth_demo                              # tours every sc
 
 | Variable | Effect |
 |---|---|
-| `KHY_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor\|faces\|dent` | Start in that scene |
+| `KHY_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor\|faces\|dent\|hits\|raid` | Start in that scene |
 | `KHY_CLOTH_FACES_MARKS=0` | Faces scene: without the red dots |
 | `KHY_CLOTH_PROTECTION=full\|basic\|off` | Start with that protection |
 | `KHY_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
