@@ -267,6 +267,10 @@ public:
         // bodies never pass through each other, and one that starts inside another is pushed
         // out). Off by default: crowds and replayed inputs keep stepping on their own.
         bool solidToCharacters = false;
+        // Cloth and hair feel the character's capsule (walking into a curtain pushes it aside). False for a
+        // character that wears cloth of its own: the capsule is wider than the body and squeezes a shirt off it
+        // within seconds; give its body to the cloth as clothOnly bodies instead (docs/KONTACT.md).
+        bool clothFeelsIt = true;
     };
     // What a character is asked to do this step: the speed to move at, whether to jump, to crouch.
     struct CharacterInput {

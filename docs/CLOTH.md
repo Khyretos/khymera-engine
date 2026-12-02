@@ -58,7 +58,9 @@ world.clothPositions(id, positions);          // one per mesh vertex, world spac
 - `RigidWorld::BodyDesc::clothOnly` makes a body only cloth sees: the arms
   and legs of a mannequin, a cape's body proxy.
 - Characters (`addCharacter`) carry a collider only cloth sees, so walking
-  into a curtain pushes it aside. Rays and character queries ignore cloth.
+  into a curtain pushes it aside. Rays and character queries ignore cloth. `CharacterDesc::clothFeelsIt = false`
+  turns it off for a character that wears cloth of its own (the capsule is wider than the body and pushes a shirt
+  off it); give its body to the cloth as `clothOnly` bodies instead (docs/KONTACT.md).
 
 Drawing: `DynamicMeshRenderer::drawCloth(ctx, fabric)` (in
 `khy/SphereImpostors.h`) draws the mesh two-sided with the fabric's look

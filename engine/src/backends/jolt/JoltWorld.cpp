@@ -1667,8 +1667,10 @@ RigidWorld::CharacterId JoltWorld::addCharacter(const CharacterDesc& d) {
     s.mSupportingVolume = JPH::Plane(JPH::Vec3::sAxisY(), -d.radius); // only the bottom sphere counts as feet
     // An inner body only cloth collides with: walking into a curtain
     // pushes it aside (nothing else sees it, see Layers).
-    s.mInnerBodyShape = s.mShape;
-    s.mInnerBodyLayer = Layers::kClothCollider;
+    if (d.clothFeelsIt) {
+        s.mInnerBodyShape = s.mShape;
+        s.mInnerBodyLayer = Layers::kClothCollider;
+    }
     Impl::Character c;
     c.ch = new JPH::CharacterVirtual(&s, toJR(d.position), JPH::Quat::sIdentity(), 0, &m->system);
     m->restingCharacters.system = &m->system;
@@ -1705,7 +1707,7 @@ bool JoltWorld::setCharacterHeight(CharacterId id, float height) {
     if (!c.ch->SetShape(characterShape(height, c.desc.radius), tolerance, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
                         m->system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *m->temp))
         return false;
-    c.ch->SetInnerBodyShape(c.ch->GetShape());
+    if (c.desc.clothFeelsIt) c.ch->SetInnerBodyShape(c.ch->GetShape());
     c.desc.height = height;
     return true;
 }
@@ -1860,7 +1862,7 @@ void JoltWorld::setCharacterState(CharacterId id, const CharacterState& state) {
     if (std::abs(state.height - c.desc.height) >= 1e-4f) {
         c.ch->SetShape(characterShape(state.height, c.desc.radius), FLT_MAX, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
                        m->system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *m->temp);
-        c.ch->SetInnerBodyShape(c.ch->GetShape());
+        if (c.desc.clothFeelsIt) c.ch->SetInnerBodyShape(c.ch->GetShape());
         c.desc.height = state.height;
     }
     JPH::StateRecorderImpl rec;

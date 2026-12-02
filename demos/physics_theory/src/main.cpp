@@ -20,12 +20,19 @@
 
 // The contact theory, to look at: the same drop three times side by side (README.md).
 // `physics_theory --bench`: the Kontact benchmark without a window (TheoryBench.h), written to kontact-bench.txt too.
+// `physics_theory --raid`: eight players against 64 enemies, the usual way and ours (TheoryRaid.cpp), to kontact-raid.txt too.
 // `physics_theory --touch-points` (or KHY_THEORY_TOUCH_POINTS=1): starts with the touch points shown (for pictures).
 int main(int argc, char** argv) {
     try {
         if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {
             const std::vector<std::string> lines = khy_theory::runTheoryBench([](const std::string& line) { std::cout << line << std::endl; });
             std::ofstream file("kontact-bench.txt");
+            for (const std::string& line : lines) file << line << '\n';
+            return 0;
+        }
+        if (argc > 1 && std::strcmp(argv[1], "--raid") == 0) {
+            const std::vector<std::string> lines = khy_theory::runRaidBench([](const std::string& line) { std::cout << line << std::endl; });
+            std::ofstream file("kontact-raid.txt");
             for (const std::string& line : lines) file << line << '\n';
             return 0;
         }

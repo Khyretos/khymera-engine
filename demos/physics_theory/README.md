@@ -52,6 +52,21 @@ usual way against ours for a pile of 100 things, balls into a cup, a cloth sheet
 writes the same lines to `kontact-bench.txt` in the folder it was started from. The panel's "Run the benchmark" does
 the same inside the demo (for a phone) and shows the lines; the panes pause meanwhile. About 15 seconds on a desktop.
 
+`KHY_THEORY_BENCH=1` starts the benchmark by itself when the demo opens (for a phone driven over adb, where the
+button cannot be pressed). Every line then goes to the engine's log too (on Android: `adb logcat`, lines with
+`Kontact`), and all of them to `kontact-bench.txt` in the user's data folder for the demo, or to the file named by
+`KHY_THEORY_BENCH_FILE`.
+
+## The raid
+
+`physics_theory --raid` answers "does it hold in a real fight": eight players in a pillared hall against 64 enemies
+for 20 s, without a window, on all cores. Every player wears a shirt (1,440 points) and long hair (160 guide
+strands); 32 pots, hoops, pipes and crates stand about, one is knocked away every third of a second, and each blow
+throws a dozen pieces of rubble. It prints one line for each of four ways (no shirts and no hair; the usual ball and
+capsules with one wrap a prop; real faces; real faces with early rest): ms a physics step, how many shirt and hair
+points are inside a player's body at once, and how low a collar got (a shirt that fell off shows there). The lines go
+to `kontact-raid.txt` too. `KHY_RAID_ONCE=1` runs each way once instead of taking the better of two.
+
 ## Not in it yet
 
 A character walking through the pile, and real models from a pack (the shapes here are made in code so the demo needs

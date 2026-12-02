@@ -15,4 +15,8 @@ namespace khy_theory {
 // as soon as it is known.
 std::vector<std::string> runTheoryBench(const std::function<void(const std::string&)>& say = {});
 
+// The raid (TheoryRaid.cpp): eight players in shirts and hair against 64 enemies in a hall with props and rubble, the
+// usual way and ours, as ms a physics step. `physics_theory --raid` prints the lines and writes kontact-raid.txt.
+std::vector<std::string> runRaidBench(const std::function<void(const std::string&)>& say = {});
+
 } // namespace khy_theory

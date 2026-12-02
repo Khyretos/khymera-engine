@@ -97,6 +97,33 @@ to rest on the exact shape, and with Full protection it costs twice the capsules
 solver rounds than a sheet: at the fabric's 6 it stretches under its own weight and slides off, at 14 and more it
 jitters on an exact body; 10 held. `KHY_SHIRT_TABLE=1 khy_tests --gtest_filter=DistanceMap.AShirtOn*`.
 
+On a character made with `addCharacter`, set `CharacterDesc::clothFeelsIt = false` when it wears cloth of its own.
+A character's capsule is felt by cloth (it pushes curtains aside), and it is wider than the body: it squeezes a shirt
+down off the shoulders within seconds. With the switch off its clothes feel the bodies you give them instead. Sew a
+garment to the body where it would be sewn or held (`ClothDesc::pinned` on the collar, moved with
+`setClothJoints`): a loose tube is thrown off the first time its fighter is shoved or steps onto rubble.
+
+To see it: the cloth demo's **Faces** scene (`KHY_CLOTH_SCENE=faces cloth_demo`) shows the same body in the same
+shirt and hair twice, on capsules and on its real faces, with a red dot on every point inside the body and the count
+in the panel.
+
+### In a fight
+
+`physics_theory --raid` (demos/physics_theory/README.md): 8 players in a shirt and long hair each (34,560 points
+together), 64 enemies, 32 props, rubble from a blow every third of a second, 20 s, all cores. On the cloud machine
+(4 slow cores), ms a physics step, lower is better:
+
+| | ms a step | 99 of 100 steps under | Shirt and hair points inside a body, worst moment |
+|---|---|---|---|
+| no shirts, no hair (fighters, props, rubble alone) | 2.5 | 3.2 | |
+| the usual way (capsules, one wrap a prop) | 7.3 | 9.1 | 4,825 |
+| Kontact (real faces) | 7.7 | 9.8 | 676 |
+| Kontact with early rest | 7.7 | 11.0 | 695 |
+
+So dressing 8 players costs about 5 ms here whichever way, Kontact costs 5% more than capsules, and it leaves a
+seventh of the clipping. The enemies are capsules in every row: a walking body touches the floor and its neighbour,
+and nothing finer pays.
+
 ## Dents
 
 `world.dent(body, centre, radius)` presses a ball-shaped dent into a body with an exact shape, in place: what a
@@ -109,6 +136,9 @@ Limits today: other exact-shape bodies, boxes and cloth feel the dent; balls, ca
 body's wrap. The drawn model is not changed (the game moves its vertices). The body must not share its shape
 (no `shareKey`). A plate with wide flat faces needs `mapPointSpacing` (2 cm) or small things fall between its
 points. Bending a whole thing (a bar that folds) is not covered: that changes the shape everywhere.
+
+To see it: the cloth demo's **Dent** scene (`KHY_CLOTH_SCENE=dent cloth_demo`): a ball presses four dents into a
+steel plate, and the silk and the blocks lying on it sink into them.
 
 ## A trial: the still part of a heap rests early
 

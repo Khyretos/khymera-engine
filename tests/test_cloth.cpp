@@ -679,6 +679,30 @@ TEST(Cloth, CharactersPushCurtainsAsideAndRaysIgnoreCloth) {
     EXPECT_GT(pushed, 0.1f);
 }
 
+// CharacterDesc::clothFeelsIt: a sheet dropped on a standing character lies on its capsule; on one that says its
+// clothes feel its own body instead (a dressed player), it falls to the floor through where the capsule was.
+TEST(Cloth, ADressedCharactersCapsuleIsNotFeltByCloth) {
+    float lowest[2] = {0.0f, 0.0f};
+    for (int felt = 0; felt < 2; ++felt) {
+        khy::RigidWorld w(single());
+        ground(w);
+        khy::RigidWorld::CharacterDesc cd;
+        cd.clothFeelsIt = felt != 0;
+        const auto ch = w.addCharacter(cd);
+        khy::ClothDesc d;
+        d.mesh = khy::clothGrid(glm::vec3(0.0f, 2.0f, 0.0f), 0.4f, 0.4f, 9, 9, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+        d.fabric = khy::clothFabric("cotton");
+        const auto sheet = w.addCloth(d);
+        run(w, 3.0f);
+        std::vector<glm::vec3> p;
+        w.clothPositions(sheet, p);
+        EXPECT_NEAR(w.characterPosition(ch).y, 0.0f, 0.02f);
+        lowest[felt] = p[p.size() / 2].y; // the sheet's middle
+    }
+    EXPECT_GT(lowest[1], 1.6f); // on the head of the capsule, 1.8 m tall
+    EXPECT_LT(lowest[0], 0.1f); // on the floor
+}
+
 TEST(Cloth, AsleepOverAMattressNoEdgePokesThrough) {
     // Jolt keeps the vertices off the mattress, not the triangles between
     // them: draped over its edge, the edge pokes up through triangles whose
