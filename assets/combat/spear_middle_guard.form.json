@@ -1,4 +1,5 @@
-// Spear, the middle guard: the rear hand by the hip near the butt, the front hand up the shaft, the point at
+// Spear, the middle guard: the rear hand by the hip, the front hand 65 cm up the shaft (a middle guard holds the
+// hands 60 to 80 cm apart: wider than the shoulders, so the front hand steers and the rear one drives), the point at
 // the other's chest. Everything is a thrust or a short cut with the point's end; the feet step less than a
 // sword's (the shaft gives the reach). Principles after the staff and pike lessons in the study's videos
 // (Meyer 1570, the half staff and the long spear); the numbers are our own (docs/WEAPON_FORMS.md).
@@ -7,7 +8,7 @@
   "title": "Spear, middle guard",
   "source": "Principles: Joachim Meyer 1570 (half staff, long spear). Keys estimated from the study's polearm videos.",
   "hands": 2,
-  "offHand": 0.45,
+  "offHand": 0.65,
   "aim": { "yaw": 40, "pitch": 35 },
   "hipLead": 0.04,
   "stance": { "width": 0.40, "depth": 0.55, "crouch": 0.10, "leadToe": 5, "rearToe": 70, "hipTurn": 35, "lift": 0.05, "lead": "left" },

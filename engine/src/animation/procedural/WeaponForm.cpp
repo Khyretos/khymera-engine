@@ -762,7 +762,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
         for (int pass = 0; pass < 2; ++pass) {
             const glm::vec3 grip = mainWant + tipWay * offHand;
             const glm::vec3 toShoulder = body.at(offArm.upper) - grip;
-            const float over = glm::length(toShoulder) - 0.97f * offLength;
+            const float over = glm::length(toShoulder) - 0.90f * offLength; // (0.9: that elbow keeps a bend, about 130 degrees)
             if (over <= 0.0f) break;
             mainWant += unit(toShoulder, F) * over;
         }
