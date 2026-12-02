@@ -2138,16 +2138,13 @@ include <vector>
 ## `engine/include/khy/ShadingRate.h`
 
 ```text
-The colour change across a tile that is an edge (a silhouette, a fold's
-rim, a highlight's border): the tile's two halves half of this apart, or
-two neighbouring 2 x 2 blocks of it this apart, keep it at full rate
-whatever its mean (Kees saw the silk's rim drawn in 8 x 8 blocks,
-2026-12-02). Texture changes back and forth (grass, a weave): its halves
-and its blocks stay close, and it shades coarse as before. (A first try
-took the strongest single step: the grass of Crazy Brawl's field counted
-as edges everywhere, 46% of its tiles full rate instead of 2%.) After the
-edge test of Gears 5's tier 2 VRS (van Rhyn, "Moving Gears to Tier 2
-Variable Rate Shading", Microsoft DirectX blog, 2020).
+One step between neighbours this big is an edge (a silhouette, a fold's
+rim, a highlight's border): a tile holding one, or touching one across
+its border, stays at full rate whatever its mean (Kees saw the silk's
+rim drawn in 8 x 8 blocks, 2026-12-02). The idea is the edge test of
+Gears 5's tier 2 VRS (van Rhyn, "Moving Gears to Tier 2 Variable Rate
+Shading", Microsoft DirectX blog, 2020): flat tiles shade coarse, edges
+never. Strength does not change it: an edge shows at any strength.
 ```
 
 ## `engine/include/khy/ShadowMap.h`

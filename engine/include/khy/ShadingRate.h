@@ -86,33 +86,30 @@ uint8_t adaptiveRate(float stepX, float stepY, float strength);
 // The mean steps of a `width` x `height` tile of perceivedLuma values (row major).
 glm::vec2 tileSteps(const float* luma, uint32_t width, uint32_t height);
 
-// The colour change across a tile that is an edge (a silhouette, a fold's
-// rim, a highlight's border): the tile's two halves half of this apart, or
-// two neighbouring 2 x 2 blocks of it this apart, keep it at full rate
-// whatever its mean (Kees saw the silk's rim drawn in 8 x 8 blocks,
-// 2026-12-02). Texture changes back and forth (grass, a weave): its halves
-// and its blocks stay close, and it shades coarse as before. (A first try
-// took the strongest single step: the grass of Crazy Brawl's field counted
-// as edges everywhere, 46% of its tiles full rate instead of 2%.) After the
-// edge test of Gears 5's tier 2 VRS (van Rhyn, "Moving Gears to Tier 2
-// Variable Rate Shading", Microsoft DirectX blog, 2020).
+// One step between neighbours this big is an edge (a silhouette, a fold's
+// rim, a highlight's border): a tile holding one, or touching one across
+// its border, stays at full rate whatever its mean (Kees saw the silk's
+// rim drawn in 8 x 8 blocks, 2026-12-02). The idea is the edge test of
+// Gears 5's tier 2 VRS (van Rhyn, "Moving Gears to Tier 2 Variable Rate
+// Shading", Microsoft DirectX blog, 2020): flat tiles shade coarse, edges
+// never. Strength does not change it: an edge shows at any strength.
 float edgeStep();
-// A block 2 or 4 wide repeats one colour, so on a ramp it shows a band 2 or
-// 4 times the ramp's change a pixel (the silk's fold, white to red, in 8 px
-// bands). An axis shades 2 (4) wide only while 2 (4) times the tile's
-// colour gradient on it stays under this.
-float blockStep();
-// Each channel squeezed as perceivedLuma squeezes brightness: the shape
+// Each channel squeezed as perceivedLuma squeezes brightness: the edge test
 // looks at colour too (red silk on a grey floor is one brightness).
 glm::vec3 perceivedColour(glm::vec3 light);
-// The shape of a `width` x `height` tile of perceivedColour values (row
-// major), in 2 x 2 blocks: x, y = its gradient a pixel across x and y (its
-// halves' mean colours apart, strongest channel, over half the tile); z, w =
-// the strongest step between neighbouring blocks across x and y.
-glm::vec4 tileShape(const glm::vec3* colour, uint32_t width, uint32_t height);
-// adaptiveRate, then full rate when the shape is an edge, and per axis no
-// coarser than blockStep allows on its gradient.
-uint8_t adaptiveRate(float stepX, float stepY, glm::vec4 shape, uint32_t width, uint32_t height, float strength);
+// One coarse block repeats one colour over 2 or 4 pixels, so next to the
+// following block it shows a step 2 or 4 times its neighbours' step: on a
+// soft ramp (a fold going from lit to shaded) the ramp turns into 8 px bands
+// (BUILD's silk still after the edge fix, 2026-12-02). An axis shades 2 (4)
+// wide only while 2 (4) times its strongest colour step stays under this.
+float blockStep();
+// The strongest single step, in any channel, between neighbours of a
+// `width` x `height` tile of perceivedColour values (row major): x between
+// horizontal neighbours, y between vertical ones.
+glm::vec2 tileMaxSteps(const glm::vec3* colour, uint32_t width, uint32_t height);
+// adaptiveRate, but full rate when the tile's strongest step is an edge,
+// and per axis no coarser than blockStep allows for its strongest step.
+uint8_t adaptiveRate(float stepX, float stepY, glm::vec2 maxSteps, float strength);
 
 // Both modes: per axis the coarser of the two.
 uint8_t coarsest(uint8_t a, uint8_t b);
