@@ -445,6 +445,7 @@ void PlayerModule::limitTurn(float degreesPerSecond) {
     khy::Locomotion::Settings& st = m_loco->settings();
     if (!m_baseTurns) m_baseTurns = glm::vec2(st.turnRate, st.sprintTurnRate);
     const bool on = degreesPerSecond > 0.0f;
+    m_turnLimit = on ? degreesPerSecond : 0.0f;
     st.turnRate = on ? std::min(m_baseTurns->x, degreesPerSecond) : m_baseTurns->x;
     st.sprintTurnRate = on ? std::min(m_baseTurns->y, degreesPerSecond) : m_baseTurns->y;
 }
@@ -1581,6 +1582,25 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             } else m_walkUp->there = true;
         }
     }
+    // KD pushing a cart (limitTurn, blockAhead): the way he walks turns from the way he faces at most the limit a second,
+    // from standing too (Locomotion faces a new way at once from standing: BUILD Round 7 saw a 108 degree snap), and
+    // he walks no further ahead than the cart can go (its wheel stopped at an edge: he walked into its handles).
+    if (m_turnLimit > 0.0f && glm::length(li.move) > 0.05f) {
+        const glm::vec3 now = m_loco->facing();
+        const float k = glm::length(li.move);
+        const glm::vec3 wish = li.move / k;
+        const float angle = std::atan2(glm::dot(glm::cross(now, wish), glm::vec3(0, 1, 0)), glm::dot(now, wish));
+        const float stepMax = glm::radians(m_turnLimit) * dt;
+        li.move = glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now * k;
+    }
+    if (m_blockAhead) {
+        const float was = glm::length(li.move);
+        const float ahead = glm::dot(li.move, *m_blockAhead);
+        if (ahead > 0.0f) li.move -= *m_blockAhead * ahead;
+        // Mostly ahead: he stands (what is left is a sliver sideways, and walking it turned him, and the cart, round and
+        // round at the skip's rim: he went back down the ramp).
+        if (ahead > 0.0f && glm::length(li.move) < 0.5f * was) li.move = glm::vec3(0.0f);
+    }
     const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
     if (m_ride.riding()) {
@@ -1711,6 +1731,32 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
+    // Hands on a cart's grips (handsOn): the arms near straight, the elbows back and a little out and down, as a
+    // barrow's pusher holds them (not winged out).
+    if (glm::vec3 l, r; m_mannequin && !m_down && m_handsOn && m_handsOn(l, r)) {
+        const glm::vec3 fwd = m_loco->facing();
+        const glm::vec3 up(0.0f, 1.0f, 0.0f);
+        const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+        m_mannequin->hand(0, l, l - fwd * 0.4f - up * 0.05f - right * 0.08f);
+        m_mannequin->hand(1, r, r - fwd * 0.4f - up * 0.05f + right * 0.08f);
+        // Grips further than the arms reach (a walk carries the shoulders up and back): the body bows from the waist
+        // just enough, as a barrow's pusher leans into it; eased at kHandsBowSpeed degrees a second, at most kHandsBow.
+        constexpr float kHandsBow = 35.0f, kHandsBowSpeed = 90.0f, kHandsSlack = 0.02f;
+        const glm::vec3 grip[2] = { l, r };
+        float past = -1.0f;
+        for (int i = 0; i < 2; ++i)
+            past = std::max(past, glm::length(grip[i] - m_mannequin->shoulder(i)) - (m_mannequin->armLength(i) - kHandsSlack));
+        const float lever = std::max(0.2f, glm::length(m_mannequin->shoulder(0) - m_mannequin->bendPivot()));
+        const float want = std::clamp(m_mannequin->bendNow() + glm::degrees(past / lever), 0.0f, kHandsBow);
+        const float stepMax = kHandsBowSpeed * dt;
+        m_handsBow += std::clamp(want - m_handsBow, -stepMax, stepMax);
+        m_mannequin->bend(m_handsBow, right);
+        m_handsBowing = true;
+    } else if (m_handsBowing && m_mannequin) {
+        m_handsBow = std::max(0.0f, m_handsBow - 90.0f * dt);
+        m_mannequin->bend(m_handsBow, glm::normalize(glm::cross(m_loco->facing(), glm::vec3(0.0f, 1.0f, 0.0f))));
+        m_handsBowing = m_handsBow > 0.0f;
+    }
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
     const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows
     if (m_mannequin && !m_down) {

@@ -106,6 +106,11 @@ public:
     void limitTurn(float degreesPerSecond);
     // Bodies that are no low ceiling to duck under (the pushed cart and its load, CartModule); empty: none.
     void roomIgnore(std::vector<khy::RigidWorld::BodyId> bodies) { m_roomIgnore = std::move(bodies); }
+    // He walks no further along `dir` (world, flat, unit): the pushed cart stopped at an edge (CartModule); nullopt: free.
+    void blockAhead(const std::optional<glm::vec3>& dir) { m_blockAhead = dir; }
+    // KD pushing a cart: both palms on world points (left, right) each frame, asked for just before the body is posed
+    // (where the grips are then); `where` returns false for a frame with none. nullptr: the hands are the body's own.
+    void handsOn(std::function<bool(glm::vec3& left, glm::vec3& right)> where) { m_handsOn = std::move(where); }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
     void setAim(bool on) { m_rig.aiming = on; }
@@ -318,6 +323,11 @@ private:
     float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     float m_stanceTurn = 0.0f; // rad/s: the body's turn to an aimed swing's stance, eased in and out (B23)
     std::vector<khy::RigidWorld::BodyId> m_roomIgnore; // roomIgnore
+    float m_turnLimit = 0.0f;                           // limitTurn: degrees a second, 0 none
+    std::optional<glm::vec3> m_blockAhead;              // blockAhead
+    std::function<bool(glm::vec3&, glm::vec3&)> m_handsOn; // handsOn
+    float m_handsBow = 0.0f;                            // degrees bowed to reach handsOn's points
+    bool m_handsBowing = false;                         // the bow is ours (eased out after handsOn ends)
     std::optional<glm::vec2> m_baseTurns;  // turnRate, sprintTurnRate before limitTurn
     std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
     std::string m_gripSource = "none";      // D-51: player.grips()

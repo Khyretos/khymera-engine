@@ -1,0 +1,41 @@
+table: rooms
+module: ''
+tip: Fits furniture and other pieces into rooms by their boxes, never into a wall
+doc: |
+  Every game's shared interior placement (khy/RoomFit.h): a room is its floor from wall face to wall face (what sticks
+  out of a wall, a window frame, already taken off), with keep-clear areas such as the floor in front of a door. Each
+  piece is its box seen from above. Pieces go in in the order given, so what one gets depends only on the rooms and the
+  pieces before it, never on anything else in the level. A piece against a wall turns its back to the wall nearest
+  where it should go; a free-standing one stays as given and is turned a quarter only when it fits no other way. What
+  can't fit is left out and the result says why. Ideas from interior layout work (Merrell, Schkufza and Koltun 2011,
+  "Interactive Furniture Layout Using Interior Design Guidelines": clearance, walkways, pieces facing away from walls;
+  Yu et al. 2011, "Make It Home"); written anew.
+functions:
+- name: fit
+  tip: Places pieces in rooms by their boxes; says where each went and why any can't go in.
+  doc: |
+    rooms: a list of {id, min, max (Vecs: the floor's corners, x and z used), keepClear = {{min, max}...}}.
+    items: a list of {id (the piece's UUID), size (Vec: its box, x and z used), at (Vec: where it should go), room (an
+    id; left out: the room holding `at`), turns (true: quarter turns may be tried), againstWall (its back to a wall)}.
+    gap (0.25 m) is kept to the walls where there is room for it, down to tight (0.005 m) for a piece that only just
+    fits; clearance (0.03 m) between pieces and to a keep-clear area; step (0.05 m) is the grid a free spot is looked
+    for on. Each placed piece: {id, room, pos (its centre, at `at`'s height), quarter (0..3), yaw (90 x quarter
+    degrees, +z turning toward +x, as breakable.box{yaw} takes it)}.
+  params:
+  - name: spec
+    type: table
+    doc: '{rooms, items, gap, tight, clearance, step}'
+  returns:
+  - name: result
+    type: table
+    doc: '{placed = {{id, room, pos, quarter, yaw}...}, rejected = {{id, why}...}}'
+  errors: ["rooms should be a list of {id, min, max}", "items should be a list of {id, size, at}", "items[n] has no id (its UUID)", "items[n].size should be above 0 across (x and z)"]
+  example: |
+    local r = rooms.fit {
+      rooms = { { id = "living", min = Vec(-3.6, 0, -2.3), max = Vec(-1.3, 0, 2.3),
+                  keepClear = { { min = Vec(-2.2, 0, 0.8), max = Vec(-1.3, 0, 1.7) } } } },
+      items = { { id = "0981c981-013e-40ae-93cd-539d795a6241", size = Vec(1.83, 1.06, 1.13), at = Vec(-2.9, 0, -1.4), againstWall = true } } }
+    for _, p in ipairs(r.placed) do print(p.id, p.pos, p.yaw) end
+    for _, x in ipairs(r.rejected) do print(x.id .. " left out: " .. x.why) end
+  source: engine/src/RoomFit.cpp:159
+  stability: experimental

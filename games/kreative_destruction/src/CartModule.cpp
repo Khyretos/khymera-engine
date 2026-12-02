@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <typeindex>
 
 namespace starter {
@@ -39,6 +40,12 @@ CartModule::Cart* CartModule::find(int id) {
 }
 
 RigidWorld::BodyId CartModule::pushedBody() const {
+    for (const Cart& c : m_carts)
+        if (c.pushing) return c.body;
+    return m_stepOff; // just let go: still passed through until he is clear of it
+}
+
+RigidWorld::BodyId CartModule::pushedBodyNow() const {
     for (const Cart& c : m_carts)
         if (c.pushing) return c.body;
     return RigidWorld::kNoBody;
@@ -136,6 +143,7 @@ void CartModule::placePushed(Cart& c, float dt) {
         lh = len * std::cos(tiltWorld);
     }
     hands -= c.heading * back;
+    player->blockAhead(back > 0.01f ? std::optional<glm::vec3>(c.heading) : std::nullopt);
     // Turned about its own x by tiltLocal - tiltWorld, so grip-to-axle points down to the wheel, then to the heading.
     const glm::quat want = yawQuat(c.heading) * glm::angleAxis(tiltLocal - tiltWorld, glm::vec3(1.0f, 0.0f, 0.0f));
     const glm::vec3 wantPos = hands - want * grip;
@@ -248,14 +256,41 @@ void CartModule::letGo(Cart& c) {
     if (m_world->exists(c.body)) releaseLoad(m_world->position(c.body), m_world->velocity(c.body), m_world->angularVelocity(c.body));
     else releaseLoad(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f));
     if (PlayerModule* player = m_app->getModule<PlayerModule>()) {
-        if (player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody);
+        stepOff(c.body);
         player->limitTurn(0.0f);
+        player->handsOn(nullptr);
+        player->blockAhead(std::nullopt);
         player->roomIgnore({});
     }
 }
 
+// Let go of (a jump, G, Use): his capsule still passes through the cart until he is clear of it, or he would stand inside
+// it (BUILD Round 7: jumping off, he landed on the barrow and sank into it).
+void CartModule::stepOff(BodyId body) {
+    m_stepOff = body;
+    m_stepOffFor = 0.0f;
+}
+
 void CartModule::update(const khy::UpdateContext& ctx) {
     if (!m_world) return;
+    if (m_stepOff != RigidWorld::kNoBody) {
+        m_stepOffFor += ctx.dt;
+        PlayerModule* player = m_app->getModule<PlayerModule>();
+        bool clear = !m_world->exists(m_stepOff) || !player;
+        if (!clear && m_stepOffFor > kStepOffMin) {
+            // clear: his capsule (feet to head, kStepOffRadius round) is outside the cart's bounds
+            m_near.clear();
+            const glm::vec3 feet = player->position();
+            const glm::vec3 r(kStepOffRadius, 0.0f, kStepOffRadius);
+            m_world->bodiesInBox(feet - r, feet + r + glm::vec3(0.0f, 1.8f, 0.0f), m_near, true);
+            clear = std::none_of(m_near.begin(), m_near.end(), [&](const RigidWorld::BodyBox& b) { return b.id == m_stepOff; });
+        }
+        if (clear) {
+            if (player && player->character() != 0 && pushedBodyNow() == RigidWorld::kNoBody)
+                m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody);
+            m_stepOff = RigidWorld::kNoBody;
+        }
+    }
     for (Cart& c : m_carts) {
         if (!m_world->exists(c.body)) {
             letGo(c);
@@ -341,14 +376,30 @@ void CartModule::registerLua() {
             }
             m_world->setMotion(c->body, RigidWorld::Motion::Kinematic);
             if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), c->body);
-            if (player) player->limitTurn(m_turn * kBodyTurn);
+            m_stepOff = RigidWorld::kNoBody;
+            if (player) {
+                player->limitTurn(m_turn * kBodyTurn);
+                player->handsOn([this](glm::vec3& l, glm::vec3& r) {
+                    for (const Cart& p : m_carts)
+                        if (p.pushing && m_world->exists(p.body)) {
+                            const glm::vec3 at = m_world->position(p.body);
+                            const glm::quat turn = m_world->rotation(p.body);
+                            l = at + turn * gripLocal(p.shape, -1);
+                            r = at + turn * gripLocal(p.shape, 1);
+                            return true;
+                        }
+                    return false;
+                });
+            }
         } else if (!on && c->pushing) {
             const glm::vec3 v = m_world->velocity(c->body);
             m_world->setMotion(c->body, RigidWorld::Motion::Dynamic);
             m_world->setVelocity(c->body, v);
-            if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), RigidWorld::kNoBody);
+            stepOff(c->body);
             if (player) {
                 player->limitTurn(0.0f);
+                player->handsOn(nullptr);
+                player->blockAhead(std::nullopt);
                 player->roomIgnore({});
             }
             releaseLoad(m_world->position(c->body), v, m_world->angularVelocity(c->body));

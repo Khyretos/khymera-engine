@@ -97,10 +97,10 @@ B.cart = {
   shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
             wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.27, gripY = 0.55, gripAt = -0.96, density = 300,
             friction = 0.8 },
-  handleUp = 0.78, handleAhead = 0.52, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
+  handleUp = 0.85, handleAhead = 0.42, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
-  ramp = { over = 0.05, landing = 2.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24) },
+  ramp = { over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24) },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -458,6 +458,6 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
 B.save = { slot = "progress", every = 60,
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "delivered", "hotbar" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar" } }
 
 shared.balance = B

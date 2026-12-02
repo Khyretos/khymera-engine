@@ -163,6 +163,7 @@ add_executable(khy_tests
     test_depgraph.cpp
     test_depscene.cpp
     test_deplayout.cpp
+    test_room_fit.cpp # khy/RoomFit.h: furniture fitted into rooms by their boxes
     test_roomchoice.cpp
     test_missiongrammar.cpp
     test_missionspace.cpp
