@@ -124,6 +124,13 @@ So dressing 8 players costs about 5 ms here whichever way, Kontact costs 5% more
 seventh of the clipping. The enemies are capsules in every row: a walking body touches the floor and its neighbour,
 and nothing finer pays.
 
+Dress a fighter with `ClothProtection::Basic`. `Full` (cloth against cloth and against itself) is for layers that
+can cross: a cape over a coat, sheets on a bed. On a shirt worn on a body there is nothing to cross, and it costs:
+the same raid on the cloud machine is 7.6 ms a step with Basic, 50 ms with Full on the eight shirts, and over 1.6 s
+with Full and long hair lying on the shirts (the pass that undoes crossings, `ClothSystem::failSafe`, runs its
+rounds out on one thread every sub-step). The cloth demo's Faces scene shows it in small: two figures, 22 ms a step
+on the main PC, 21 of them that pass.
+
 To watch it: the cloth demo's **Raid** scene (`KHY_CLOTH_SCENE=raid cloth_demo`), scaled down to 8 players and 24
 enemies: four players in blue shirts are dressed the usual way, four in orange on their real faces, with red dots
 and a sign that counts both.
