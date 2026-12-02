@@ -4396,6 +4396,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         };
         const bool toolInHands = m_upper != Upper::None || m_once != nullptr; // setUpper: no wall touch takes a hand
         m_gestures.setStriking(m_strike ? m_player->layer(1).weight() : 0.0f);
+        m_gestures.setHandsPlaced(m_handsPlaced);
         m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground,
                          (m_held->model != 0 && !m_held->lowering) || toolInHands, m_ik, ray, dt);
         // The hand took something just now (the pick-up's grab calls hold()):

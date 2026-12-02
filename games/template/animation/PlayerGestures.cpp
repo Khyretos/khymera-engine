@@ -346,7 +346,9 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         ik.handKeepOut(static_cast<khy::CharacterIk::Side>(i), box, glm::vec3(0.5f, depth, 0.5f));
     };
     auto setHand = [&](int i, const glm::vec3& to, float w, const glm::vec3& elbow, const std::optional<glm::quat>& rotation = std::nullopt) {
-        if (used[i] || w < 0.01f) return;
+        // KD's barrow, 2026-12-02: the wall touch took the left hand off its grip on the ramp (to the barrow's side by the
+        // hip), 0.43-0.52 m for half a second, 0.71 m on the PC in a hard turn.
+        if (used[i] || w < 0.01f || m_handsPlaced) return;
         used[i] = true;
         glm::vec3 at = glm::mix(clipHand[i], to, std::clamp(w, 0.0f, 1.0f));
         // Something between the shoulder and where the hand is sent: it

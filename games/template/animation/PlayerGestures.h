@@ -122,6 +122,9 @@ public:
                const std::optional<glm::vec3>& palm = std::nullopt, const std::optional<glm::vec3>& fingers = std::nullopt);
     // How much a swing clip shows on the arms now (0..1; the body sets it every frame before apply).
     void setStriking(float w) { m_strikeW = std::clamp(w, 0.0f, 1.0f); }
+    // The game placed both hands this frame (PlayerBody::hand: a barrow's grips): no gesture takes one (the body sets it
+    // every frame before apply).
+    void setHandsPlaced(bool on) { m_handsPlaced = on; }
     // Bend down to `point` (world, on or near the ground) with the right
     // hand; `onGrab` runs when the hand is there. False when off, busy picking, or out of reach later (it gives up).
     bool pickUp(const glm::vec3& point, OnGrab onGrab);
@@ -185,6 +188,7 @@ private:
     glm::vec3 m_fingersLocal[2]{ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
     bool m_palmKnown[2] = { false, false };
     float m_strikeW = 0.0f;
+    bool m_handsPlaced = false;
     // The pick-up: down (bend), grab, up (rise).
     struct Pick {
         glm::vec3 point{0.0f};
