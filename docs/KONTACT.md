@@ -144,11 +144,41 @@ A strike costs 0.22 millionths of a second on the hit boxes and 0.53 on the real
 last lines): 72 fighters striking twice a second is under a ten-thousandth of a second of work each second, so the
 price does not matter. Nobody has to build hit boxes: the model is the hit box.
 
-A character that bends gets one exact piece per bone, moved with the bone as hit boxes are (a Kinematic body per
-piece, `setTransform` or `moveKinematic`). The test `DistanceMap.HitsOnALimbThatBendsOnePiecePerBone` bends an arm of
-two pieces through three poses: of 687 strikes that should land, a capsule per bone puts 174 on the skin (16 go
-through, 108 others hit thin air); a piece per bone puts all 687 on the skin. Not built yet: cutting a skinned
-character's model into its pieces by bone at import. The test's pieces are made by hand.
+A character that bends gets one piece of its own model per bone, moved with the bone as hit boxes are
+(`khy/BonePieces.h`):
+
+```cpp
+auto pieces = khy::cutBonePieces(model);                      // once per model, at import
+khy::BonePieceColliders hits;
+hits.create(world, pieces, modelToWorld, skinMatrices);       // BonePieceUse::Hits: rays only, nothing is pushed
+// every fixed step, after the animation, before world.step(dt):
+hits.update(world, modelToWorld, skinMatrices, dt);
+// a blow:
+auto hit = world.raycast(from, dir, reach);
+int bone = hits.boneOf(hit.body);                             // which part of the body it was
+```
+
+Every face goes to the bone that moves most of its corners, a bone with under a hundredth of the model's faces
+gives them to its parent (fingers join the hand), and every cut is closed with a cap. `BonePieceUse::ClothAndHair`
+makes the same pieces exact shapes that only cloth and hair feel; `Solid` lets props and stones meet the real skin.
+
+Measured (tests `BonePieces.*`, cloud machine):
+
+| | Strikes that should land | On the skin (within 5 mm) | Within 2 cm | Went through |
+|---|---|---|---|---|
+| an arm of two bones, straight | 230 | 230 | 230 | 0 |
+| the arm bent 0.8 rad | 226 | 218 | 226 | 0 |
+| the arm bent 1.6 rad | 230 | 220 | 227 | 0 |
+| a whole body (80,213 triangles, 53 bones, 29 pieces), rest pose | 193 | 193 | 193 | 0 |
+| the body with every bone turned up to 0.25 rad | 182 | 142 | 174 | 1 |
+
+The truth in every row is the skin as it is drawn, blended between its bones. The misses are at the joints: the real
+skin stretches from one bone to the next and the pieces do not, so a blow on an elbow or an armpit can land up to a
+few centimetres off. For comparison, a capsule per bone on the hand-made arm of the test
+`DistanceMap.HitsOnALimbThatBendsOnePiecePerBone` puts 174 of 687 on the skin. Cutting the body takes 0.2 s, its
+shapes for hits 0.04 s, its shapes for cloth and hair 4.4 s (once, at import). Limits: a piece whose model has an
+edge three faces share (one finger of this body) has no inside and is left out for cloth; a scale in `modelToWorld`
+is not carried.
 
 ## Dents
 
