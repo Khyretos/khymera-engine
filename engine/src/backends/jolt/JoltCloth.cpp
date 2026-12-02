@@ -1272,11 +1272,16 @@ void ClothSystem::failSafe() {
             m_safeCarried[ci] = 1;
         }
     };
+    // Did this round put any vertex back, or further back? When it did not, the next round would find the same
+    // pairs crossed and do the same nothing: pairs whose vertices are all held (pinned, hair roots) or all the way
+    // back already. Hair lying on a worn shirt on a twisting body ran all 32 rounds every sub-step for that.
+    bool moved = false;
     auto join = [&](uint32_t ci, uint32_t v, int carrier, uint32_t round, uint32_t& group) {
         Cloth& c = *m_active[ci];
         if (c.invMass[v] <= 0.0f) return;
         const uint32_t g = m_vertBase[ci] + v;
         if (m_safeGroup[g] == UINT32_MAX) {
+            moved = true;
             m_safeGroup[g] = g;
             ++c.stats.failSafe;
             ++m_safeVerts;
@@ -1300,6 +1305,7 @@ void ClothSystem::failSafe() {
             const glm::vec3 back = carried && stage <= kSafeSteps ? glm::vec3(m_safeCarry[size_t(m_safeBy[g])] * glm::vec4(c.prev[v], 1.0f)) : c.prev[v];
             c.pos[v] = stage < kSafeSteps ? glm::mix(m_safeFrom[g], back, float(stage) / float(kSafeSteps)) : back;
             c.movedIn[v] = pass;
+            moved = true;
         }
         const uint32_t r = find(g);
         if (group == UINT32_MAX) group = r;
@@ -1308,6 +1314,7 @@ void ClothSystem::failSafe() {
     // Up to 7 vertices of a pair: cloth, vertex.
     uint32_t pc[7], pv[7];
     for (uint32_t round = 0; round < kSafeRounds; ++round) {
+        moved = false;
         shapeTriangles();
         parallel(pairCount, [&](uint32_t begin, uint32_t end, Worker&) {
             for (uint32_t i = begin; i < end; ++i) m_look[i] = narrowPair<true>(i) ? 1 : 0;
@@ -1361,7 +1368,10 @@ void ClothSystem::failSafe() {
         }
         ++m_safeRounds;
         if (crossed == 0) break;
-        if (round + 1 == kSafeRounds) m_safeLeft += crossed;
+        if (round + 1 == kSafeRounds || !moved) {
+            m_safeLeft += crossed;
+            break;
+        }
     }
     if (any) {
         // Each group on with its mass-weighted mean velocity.
