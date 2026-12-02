@@ -109,24 +109,31 @@ glm::vec3 perceivedColour(glm::vec3 light) {
     return out;
 }
 
-float tileMaxStep(const glm::vec3* colour, uint32_t width, uint32_t height) {
+float blockStep() { return 0.016f; }
+
+glm::vec2 tileMaxSteps(const glm::vec3* colour, uint32_t width, uint32_t height) {
     auto step = [](glm::vec3 a, glm::vec3 b) {
         const glm::vec3 d = glm::abs(a - b);
         return std::max(d.x, std::max(d.y, d.z));
     };
-    float m = 0.0f;
+    glm::vec2 m(0.0f);
     for (uint32_t y = 0; y < height; ++y)
         for (uint32_t x = 0; x < width; ++x) {
             const glm::vec3 v = colour[size_t(y) * width + x];
-            if (x + 1 < width) m = std::max(m, step(colour[size_t(y) * width + x + 1], v));
-            if (y + 1 < height) m = std::max(m, step(colour[size_t(y + 1) * width + x], v));
+            if (x + 1 < width) m.x = std::max(m.x, step(colour[size_t(y) * width + x + 1], v));
+            if (y + 1 < height) m.y = std::max(m.y, step(colour[size_t(y + 1) * width + x], v));
         }
     return m;
 }
 
-uint8_t adaptiveRate(float stepX, float stepY, float maxStep, float strength) {
-    if (!(maxStep < edgeStep())) return kFull; // also NaN
-    return adaptiveRate(stepX, stepY, strength);
+uint8_t adaptiveRate(float stepX, float stepY, glm::vec2 maxSteps, float strength) {
+    if (!(std::max(maxSteps.x, maxSteps.y) < edgeStep())) return kFull; // also NaN
+    const uint8_t r = adaptiveRate(stepX, stepY, strength);
+    auto cap = [](uint32_t l, float m) {
+        while (l > 0 && !(float(1u << l) * m < blockStep())) --l;
+        return l;
+    };
+    return encode(cap(log2Width(r), maxSteps.x), cap(log2Height(r), maxSteps.y));
 }
 
 uint8_t coarsest(uint8_t a, uint8_t b) {

@@ -7,7 +7,8 @@
 // frame's picture over the tile (flat tiles shade coarser per axis). Both:
 // per axis the coarser. A tile with one step as big as an edge (a
 // silhouette, a fold's rim) in any colour channel, inside it or across its
-// border, stays at full rate (shadingrate::edgeStep). Encoding: log2(width) << 2 | log2(height).
+// border, stays at full rate (shadingrate::edgeStep), and per axis a tile
+// shades no wider than its strongest step allows without bands (blockStep). Encoding: log2(width) << 2 | log2(height).
 layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(set = 0, binding = 0) uniform sampler2D lastFrame; // last frame's scene light (single sample), when flags & 4
@@ -16,7 +17,7 @@ layout(std430, set = 0, binding = 2) writeonly buffer Stats { uint statRates[]; 
 
 layout(push_constant) uniform Push {
     uvec4 size;   // xy = the rate image, zw = pixels per texel
-    uvec4 flags;  // x: 1 foveated, 2 adaptive, 4 lastFrame is this frame's size, 8 write statRates; y = views (1..4); z = edge step (float bits)
+    uvec4 flags;  // x: 1 foveated, 2 adaptive, 4 lastFrame is this frame's size, 8 write statRates; y = views (1..4); z = edge step, w = block step (float bits)
     vec4 adapt;   // x = threshold, y = exposure, z = 1: 4x allowed, w = gaze x (where the player looks in each view, 0..1)
     vec4 fovea;   // x = full-rate radius, y = 2x2 radius (half view heights), z = 1: 4x4 past it, w = gaze y
     vec4 views[4]; // x, y, width, height in pixels (at least one: the whole image)
@@ -59,14 +60,20 @@ uint foveated(vec2 pixel) {
 // sums and the strongest step meet in a tree. Was one invocation walking
 // all of a tile's pixels: 0.33 ms at 3420 x 1384 on an RX 9070 XT.
 shared vec4 luma[18][18]; // x: perceivedLuma (the mean), yzw: perceivedColour (the edge)
-shared vec4 partial[64]; // xy: summed steps inside the tile, z: the strongest step touching it
+shared vec4 partial[64]; // xy: summed steps inside the tile, zw: the strongest colour step touching it, across x and y
 
-uint rateOf(float stepX, float stepY, float maxStep) {
-    if (!(maxStep < uintBitsToFloat(pc.flags.z))) return encodeRate(0u, 0u); // an edge: full rate
+uint capped(uint l, float m) {
+    // shadingrate::blockStep (in flags.w): a block 2^l wide shows 2^l times the strongest step as a band.
+    while (l > 0u && !(float(1u << l) * m < uintBitsToFloat(pc.flags.w))) --l;
+    return l;
+}
+
+uint rateOf(float stepX, float stepY, vec2 maxStep) {
+    if (!(max(maxStep.x, maxStep.y) < uintBitsToFloat(pc.flags.z))) return encodeRate(0u, 0u); // an edge: full rate
     float t = pc.adapt.x;
     uint lw = stepX < t ? (pc.adapt.z > 0.5 && stepX < 0.25 * t ? 2u : 1u) : 0u;
     uint lh = stepY < t ? (pc.adapt.z > 0.5 && stepY < 0.25 * t ? 2u : 1u) : 0u;
-    return encodeRate(lw, lh);
+    return encodeRate(capped(lw, maxStep.x), capped(lh, maxStep.y));
 }
 
 uint adaptive(uvec2 tile) {
@@ -83,7 +90,7 @@ uint adaptive(uvec2 tile) {
     barrier();
     ivec2 local = ivec2(gl_LocalInvocationID.xy);
     vec2 s = vec2(0.0);
-    float m = 0.0;
+    vec2 m = vec2(0.0);
     for (int j = 0; j < 3; ++j)
         for (int i = 0; i < 3; ++i) {
             ivec2 q = local + 8 * ivec2(i, j) - 1, p = origin + q; // -1 .. tileSize
@@ -94,25 +101,25 @@ uint adaptive(uvec2 tile) {
             if (q.x >= 0 && p.x > 0 && inX) {
                 vec4 n = luma[q.y + 1][q.x];
                 if (q.x > 0 && q.x < tileSize.x) s.x += abs(v.x - n.x);
-                m = max(m, colourStep(v.yzw, n.yzw));
+                m.x = max(m.x, colourStep(v.yzw, n.yzw));
             }
             if (q.y >= 0 && p.y > 0 && inY) {
                 vec4 n = luma[q.y][q.x + 1];
                 if (q.y > 0 && q.y < tileSize.y) s.y += abs(v.x - n.x);
-                m = max(m, colourStep(v.yzw, n.yzw));
+                m.y = max(m.y, colourStep(v.yzw, n.yzw));
             }
         }
-    partial[li] = vec4(s, m, 0.0);
+    partial[li] = vec4(s, m);
     barrier();
     for (uint stride = 32u; stride > 0u; stride >>= 1u) {
-        if (li < stride) partial[li] = vec4(partial[li].xy + partial[li + stride].xy, max(partial[li].z, partial[li + stride].z), 0.0);
+        if (li < stride) partial[li] = vec4(partial[li].xy + partial[li + stride].xy, max(partial[li].zw, partial[li + stride].zw));
         barrier();
     }
     // Pairs inside the picture: the tile clipped to it.
     ivec2 inside = max(min(tileSize, last + 1 - origin), ivec2(0));
     int nx = max(inside.x - 1, 0) * inside.y, ny = inside.x * max(inside.y - 1, 0);
     vec4 sum = partial[0];
-    return rateOf(nx > 0 ? sum.x / float(nx) : 0.0, ny > 0 ? sum.y / float(ny) : 0.0, sum.z);
+    return rateOf(nx > 0 ? sum.x / float(nx) : 0.0, ny > 0 ? sum.y / float(ny) : 0.0, sum.zw);
 }
 
 // The first way (KHY_VRS_ANALYSIS=serial, for comparing on hardware): one
@@ -121,7 +128,8 @@ uint adaptiveSerial(uvec2 tile) {
     ivec2 last = textureSize(lastFrame, 0) - 1;
     ivec2 origin = ivec2(tile * pc.size.zw);
     int w = int(pc.size.z), h = int(pc.size.w);
-    float sx = 0.0, sy = 0.0, m = 0.0;
+    float sx = 0.0, sy = 0.0;
+    vec2 m = vec2(0.0);
     int nx = 0, ny = 0;
     // The tile and its one-pixel border: steps inside count to the mean, any touching the tile to the edge.
     for (int y = -1; y <= h; ++y)
@@ -134,12 +142,12 @@ uint adaptiveSerial(uvec2 tile) {
             if (x >= 0 && p.x > 0 && y >= 0 && y < h) {
                 vec3 n = texelFetch(lastFrame, p - ivec2(1, 0), 0).rgb * pc.adapt.y;
                 if (x > 0 && x < w) { sx += abs(v - perceivedLuma(n)); ++nx; }
-                m = max(m, colourStep(c, perceivedColour(n)));
+                m.x = max(m.x, colourStep(c, perceivedColour(n)));
             }
             if (y >= 0 && p.y > 0 && x >= 0 && x < w) {
                 vec3 n = texelFetch(lastFrame, p - ivec2(0, 1), 0).rgb * pc.adapt.y;
                 if (y > 0 && y < h) { sy += abs(v - perceivedLuma(n)); ++ny; }
-                m = max(m, colourStep(c, perceivedColour(n)));
+                m.y = max(m.y, colourStep(c, perceivedColour(n)));
             }
         }
     return rateOf(nx > 0 ? sx / float(nx) : 0.0, ny > 0 ? sy / float(ny) : 0.0, m);

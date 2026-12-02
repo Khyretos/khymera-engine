@@ -144,15 +144,41 @@ TEST(ShadingRate, AnEdgeKeepsItsTileAtFullRate) {
         }
     const glm::vec2 st = tileSteps(luma.data(), n, n);
     ASSERT_LT(std::max(st.x, st.y), 0.25f * adaptiveThreshold(1.0f)); // what made it 4 x 4
-    const float edge = tileMaxStep(rim.data(), n, n);
-    EXPECT_GE(edge, 3.0f * edgeStep());
+    const glm::vec2 edge = tileMaxSteps(rim.data(), n, n);
+    EXPECT_GE(std::max(edge.x, edge.y), 3.0f * edgeStep());
     EXPECT_EQ(adaptiveRate(st.x, st.y, edge, 0.5f), kFull);
     EXPECT_EQ(adaptiveRate(st.x, st.y, edge, 1.0f), kFull);
     // A soft gradient has no edge: still coarse. NaN counts as an edge.
     const glm::vec2 ss = tileSteps(softLuma.data(), n, n);
-    EXPECT_LT(tileMaxStep(soft.data(), n, n), edgeStep());
-    EXPECT_EQ(adaptiveRate(ss.x, ss.y, tileMaxStep(soft.data(), n, n), 0.5f), kHalf);
-    EXPECT_EQ(adaptiveRate(ss.x, ss.y, std::nanf(""), 0.5f), kFull);
+    EXPECT_EQ(adaptiveRate(ss.x, ss.y, tileMaxSteps(soft.data(), n, n), 0.5f), kHalf);
+    EXPECT_EQ(adaptiveRate(ss.x, ss.y, glm::vec2(std::nanf("")), 0.5f), kFull);
+}
+
+TEST(ShadingRate, ASoftRampIsNotShadedInBands) {
+    // BUILD's silk still after the edge fix, 2026-12-02: 8 px patches on the fold going from white to red, at one
+    // brightness again (the luma mean said flat). Across the ramp no coarser than its steps allow; along it coarse.
+    // And a steeper ramp (over 10 pixels) is shaded at full rate across.
+    const uint32_t n = 8;
+    std::vector<float> luma(static_cast<size_t>(n) * n);
+    std::vector<glm::vec3> ramp(luma.size()), gentle(luma.size());
+    for (uint32_t y = 0; y < n; ++y)
+        for (uint32_t x = 0; x < n; ++x) {
+            const float t = float(x) / 30.0f; // white to the silk's red over 30 pixels, across x
+            const glm::vec3 c = glm::mix(glm::vec3(0.5f), glm::vec3(0.58f, 0.012f, 0.021f), t);
+            ramp[y * n + x] = perceivedColour(c);
+            luma[y * n + x] = perceivedLuma(glm::vec3(0.135f));
+            gentle[y * n + x] = perceivedColour(glm::vec3(0.3f + 0.001f * float(x))); // a sky
+        }
+    const glm::vec2 st = tileSteps(luma.data(), n, n);
+    const glm::vec2 m = tileMaxSteps(ramp.data(), n, n);
+    ASSERT_LT(m.x, edgeStep()); // no edge: the edge rule alone kept it coarse
+    const uint8_t r = adaptiveRate(st.x, st.y, m, 1.0f);
+    EXPECT_LE(log2Width(r), 1u);  // across the ramp: 2 wide at most (4 wide was the 8 px bands)
+    EXPECT_EQ(log2Height(r), 2u); // along it: as coarse as before
+    EXPECT_EQ(adaptiveRate(st.x, st.y, tileMaxSteps(gentle.data(), n, n), 1.0f), kQuarter); // a sky still saves
+    for (uint32_t y = 0; y < n; ++y)
+        for (uint32_t x = 0; x < n; ++x) ramp[y * n + x] = perceivedColour(glm::mix(glm::vec3(0.5f), glm::vec3(0.58f, 0.012f, 0.021f), float(x) / 10.0f));
+    EXPECT_EQ(log2Width(adaptiveRate(st.x, st.y, tileMaxSteps(ramp.data(), n, n), 1.0f)), 0u);
 }
 
 TEST(ShadingRate, PerceivedLumaIsBoundedAndOrdered) {
