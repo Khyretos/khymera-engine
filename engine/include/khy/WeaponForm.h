@@ -27,6 +27,7 @@
 // own, measured from the videos (docs/WEAPON_FORMS.md); no source's text or code is copied.
 // Hips before chest: the proximal-to-distal sequence (Leenen et al. 2022), as khy/TwoHandTool.h.
 #include "khy/AnimRig.h"
+#include "khy/BodyContact.h"
 #include "khy/Combat.h"
 #include "khy/ModelAsset.h"
 
@@ -233,6 +234,18 @@ struct WeaponFormResult {
     // (not lifted in a walking step). Of the same frame as `foot`, so a film can check a foot on the floor stays put.
     bool footDown[2] = { true, true };
     bool feetInLine = false;  // the feet on one line (less than a third of the stance's width apart sideways)
+    // Body contact (applyWeaponForm's `self`): how deep the arms were inside the body as the style placed them and
+    // how deep they are left (model units; 0 = clear), the degrees each elbow was swung round to clear it (0 left,
+    // 1 right) and how far a hand had to give way (model units).
+    float selfBefore = 0.0f, selfAfter = 0.0f, selfShift = 0.0f;
+    float selfSwivel[2] = { 0.0f, 0.0f };
+};
+
+// Kept between frames by the caller for applyWeaponForm's body contact: the elbows stay on the side they were swung to.
+struct WeaponFormContactState {
+    float swivel[2] = { 0.0f, 0.0f }; // 0 the main arm, 1 the other
+    glm::vec3 shift{ 0.0f }, freeShift{ 0.0f }; // how far the weapon and the free hand had given way, model space
+    bool measureOnly = false;         // the pose is left as the style placed it; only selfBefore is worked out (old against new)
 };
 
 // Puts the body in `pose` on model-space bones (ModelModule's pose modifier): the feet in the stance or
@@ -242,8 +255,10 @@ struct WeaponFormResult {
 // `weight` 0..1 how much of the clip's body it takes over (times pose.drawn). `unitsPerMetre` is how many
 // model-space units a metre is (1 / the instance's scale: a model made in centimetres and drawn at 0.01 has
 // 100), for the lengths a style gives in metres (where the second hand holds the weapon).
+// `self` (khy/BodyContact.h, made once from the same model): the arms are kept out of the fighter's own body; the
+// elbows swing round first, then the weapon or the free hand gives way. Nothing: the pose is the style's as it is.
 WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& bones, const WeaponFormRig& parts, const WeaponFormData& data,
                                  const WeaponFormPose& pose, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight,
-                                 float unitsPerMetre = 1.0f);
+                                 float unitsPerMetre = 1.0f, const BodyContact* self = nullptr, WeaponFormContactState* state = nullptr);
 
 } // namespace khy

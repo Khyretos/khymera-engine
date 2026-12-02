@@ -9,6 +9,9 @@
 --   1-4 or item before/after the side the attack comes from: left, right, top, thrust
 --   main action (left click / R2)   attack from that side, aimed where you look (up, down, left, right)
 --   crouch (C / B)           the trainee follows you, walking in its guard / stands still again
+--   reset (R)                body contact on / off: its own arms kept out of its own body (khy/BodyContact.h).
+--                            KHY_OPTION_BODY_CONTACT=0 starts with it off (the old way, for an old-against-new film);
+--                            the panel shows how deep the arms are inside the body either way.
 -- (These are the demo's own controls, so your own body still does what they do for it: C also crouches you.)
 --
 -- The attacks are the style's own (assets/combat/<style>.form.json); the passing step carries the trainee
@@ -63,13 +66,20 @@ local hud = ui and ui.open([[
     <div class="line" id="tryStyle">Style</div>
     <div class="line" id="trySide">Side</div>
     <div class="line" id="tryState"></div>
+    <div class="line" id="tryContact"></div>
     <div class="keys">F / X: next weapon    E / Y: next style    1-4: side (left, right, top, thrust)</div>
     <div class="keys">Left click / R2: attack where you look    C / B: follow me or stand</div>
+    <div class="keys">R: body contact on or off</div>
   </div>
 </body>
 </rml>]]) or nil
 
-local t = { weaponAt = 1, styleAt = 1, side = "top", follow = false, drawn = true }
+local t = { weaponAt = 1, styleAt = 1, side = "top", follow = false, drawn = true, contact = opt("body_contact") ~= "0", deepest = 0 }
+-- Body contact on: the arms are kept out of the body. Off: the pose is the style's own and only measured.
+local function contactNow()
+  if t.id and combat.bodyContact then combat.bodyContact(t.id, true, not t.contact) end
+  t.deepest = 0
+end
 local started = false
 local lamp
 
@@ -87,6 +97,7 @@ local function wieldNow()
   end
   t.styleAt = 1
   t.drawn = true
+  contactNow()
   local i = combat.formInfo(t.id)
   say(string.format("weapon %s (%s), style %s", w.name, tostring(wn), i and i.title or "none: this weapon has no style file here"))
 end
@@ -131,6 +142,11 @@ hook.Add("Think", "weapon_form_try", function(dt)
       t.side = SIDES[k]
     end
     if controls.pressed("crouch") then t.follow = not t.follow end
+    if controls.pressed("reset") then
+      t.contact = not t.contact
+      contactNow()
+      say("body contact " .. (t.contact and "on" or "off"))
+    end
     if controls.pressed("fire") and t.drawn then
       -- Aimed where you look: the camera's line against the trainee's facing, right and up in degrees.
       local look = camera.forward()
@@ -181,6 +197,13 @@ hook.Add("Think", "weapon_form_try", function(dt)
       ui.text(hud, "tryStyle", string.format("Style %d of %d: %s", t.styleAt, #w.styles, i and i.title or w.styles[t.styleAt]))
       ui.text(hud, "trySide", "Attack from: " .. t.side)
       ui.text(hud, "tryState", t.follow and "Following you, walking in its guard" or "Standing")
+      if i and i.bodyContact then
+        local now = (t.contact and i.selfAfter or i.selfBefore) * 100
+        t.deepest = math.max(t.deepest, now)
+        ui.text(hud, "tryContact", string.format("Body contact %s: arms %.1f cm inside the body now, %.1f cm at most", t.contact and "ON" or "OFF (old way)", now, t.deepest))
+      else
+        ui.text(hud, "tryContact", "Body contact: not available for this body")
+      end
     end
   end
 end)

@@ -745,7 +745,7 @@ WeaponFormRig weaponFormRig(const ModelData& rig) {
 
 WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& bones, const WeaponFormRig& parts, const WeaponFormData& data,
                                  const WeaponFormPose& form, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight,
-                                 float unitsPerMetre) {
+                                 float unitsPerMetre, const BodyContact* self, WeaponFormContactState* state) {
     WeaponFormResult result;
     const float units = unitsPerMetre > 1e-6f ? unitsPerMetre : 1.0f; // model units in a metre
     result.unitsPerMetre = units;
@@ -932,10 +932,12 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
     result.handWant[mainSide] = mainWant;
     result.handUsed[mainSide] = true;
     body.reach(mainArm, mainWant, mainBend, F);
-    body.setTurn(mainArm.end, glm::normalize(blade * glm::inverse(bladeFrame(alongInHand, edgeInHand))));
+    const glm::quat mainTurn = glm::normalize(blade * glm::inverse(bladeFrame(alongInHand, edgeInHand)));
+    body.setTurn(mainArm.end, mainTurn);
 
     // 4. The other hand onto the weapon: its grip mirrors the main hand's (from the rest pose, whatever way the rig's
     // bone axes point), so its thumb is toward the blade and its knuckles to the edge as well.
+    glm::quat offTurn(1.0f, 0.0f, 0.0f, 0.0f);
     if (twoHands) {
         const TwoBoneChain& offArm = parts.arm[offSide];
         const glm::vec3 grip = body.at(mainArm.end) + tipWay * offHand;
@@ -953,16 +955,170 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
             const glm::vec3 w = restMain * inMain;
             return glm::inverse(restOff) * (w - across * (2.0f * glm::dot(w, across)));
         };
-        body.setTurn(offArm.end, glm::normalize(blade * glm::inverse(bladeFrame(mirrored(alongInHand), mirrored(edgeInHand)))));
+        offTurn = glm::normalize(blade * glm::inverse(bladeFrame(mirrored(alongInHand), mirrored(edgeInHand))));
+        body.setTurn(offArm.end, offTurn);
     }
 
     // 4b. One hand on the weapon: the free hand where the style keeps it (a fist on the hip, behind the back).
-    if (!twoHands && data.hasFreeHand && parts.arm[offSide].valid()) {
+    const bool freeHand = !twoHands && data.hasFreeHand && parts.arm[offSide].valid();
+    glm::vec3 freeWant(0.0f);
+    if (freeHand) {
         const TwoBoneChain& offArm = parts.arm[offSide];
         const float offLength = parts.armLength[offSide] > 1e-3f ? parts.armLength[offSide] : armLength;
-        const glm::vec3 want = body.at(offArm.upper) + toModel(data.freeHand) * offLength;
-        result.handWant[offSide] = want; // (handUsed stays false: it is not on the weapon)
-        body.reach(offArm, want, offBend, F);
+        freeWant = body.at(offArm.upper) + toModel(data.freeHand) * offLength;
+        result.handWant[offSide] = freeWant; // (handUsed stays false: it is not on the weapon)
+        body.reach(offArm, freeWant, offBend, F);
+    }
+
+    // 4c. Body contact (khy/BodyContact.h): the arms may touch the body, they cannot go through it. First each elbow
+    // swings round its shoulder-hand line (the hands stay where they are, on the weapon) to the nearest place its arm
+    // is clear; where no elbow place clears it, the hand itself is inside, and the weapon (both hands with it) or the
+    // free hand moves out of the body the way the contact points.
+    if (self && self->valid()) {
+        const TwoBoneChain& offArm = parts.arm[offSide];
+        const bool offMoves = twoHands || freeHand;
+        const std::vector<int> mainBones = { mainArm.upper, mainArm.lower, mainArm.end };
+        const std::vector<int> offBones = { offArm.upper, offArm.lower, offArm.end };
+        auto swung = [&](const glm::vec3& bend, const TwoBoneChain& c, const glm::vec3& target, float degrees) {
+            if (degrees == 0.0f) return bend;
+            return glm::angleAxis(glm::radians(degrees), unit(target - body.at(c.upper), F)) * bend;
+        };
+        auto placeMain = [&](const glm::vec3& at, float swivel) {
+            body.reach(mainArm, at, swung(mainBend, mainArm, at, swivel), F);
+            body.setTurn(mainArm.end, mainTurn);
+        };
+        auto placeOff = [&](const glm::vec3& freeAt, float swivel) {
+            if (twoHands) {
+                const glm::vec3 grip = body.at(mainArm.end) + tipWay * offHand;
+                body.reach(offArm, grip, swung(offBend, offArm, grip, swivel), F);
+                body.setTurn(offArm.end, offTurn);
+            } else if (freeHand) {
+                body.reach(offArm, freeAt, swung(offBend, offArm, freeAt, swivel), F);
+            }
+        };
+        // Two hands on one weapon are joined by it: each arm ignores the other hand (and its fingers).
+        const std::vector<int> notMain = twoHands ? std::vector<int>{ offArm.end } : std::vector<int>{};
+        const std::vector<int> notOff = twoHands ? std::vector<int>{ mainArm.end } : std::vector<int>{};
+        auto mainDepth = [&]() { return self->deepest(body.world, mainBones, notMain); };
+        auto offDepth = [&]() { return offMoves ? self->deepest(body.world, offBones, notOff) : BodyContact::Touch{}; };
+        result.selfBefore = std::max(mainDepth().depth, offDepth().depth);
+        const bool was = state && (state->swivel[0] != 0.0f || state->swivel[1] != 0.0f || glm::dot(state->shift, state->shift) > 0.0f ||
+                                   glm::dot(state->freeShift, state->freeShift) > 0.0f);
+        if (state && state->measureOnly) {
+            result.selfAfter = result.selfBefore;
+        } else if (result.selfBefore > 0.0f || was) {
+            // From last frame's answer (the elbows where they were swung to, the hand where it had given way, both
+            // easing home), so the arm does not flick from one side of the body to the other between two frames.
+            float swivel[2] = { state ? state->swivel[0] : 0.0f, state ? state->swivel[1] : 0.0f }; // 0 main, 1 other
+            const float swivelWas[2] = { swivel[0], swivel[1] };
+            const glm::vec3 shiftWas = state ? state->shift * 0.85f : glm::vec3(0.0f);
+            const float offLength = parts.armLength[offSide] > 1e-3f ? parts.armLength[offSide] : armLength;
+            const float reachLimit = 0.35f * armLength; // the most a hand gives way
+            // A place for the main hand both arms can hold the weapon at (as step 3: the weapon comes toward the other
+            // shoulder until that arm reaches its grip), no farther than the hand may give way.
+            auto held = [&](glm::vec3 at, const glm::vec3& want) {
+                if (const float far = glm::length(at - want); far > reachLimit) at = want + (at - want) * (reachLimit / far);
+                if (twoHands) {
+                    for (int pass = 0; pass < 3; ++pass) {
+                        const glm::vec3 toShoulder = body.at(offArm.upper) - (at + tipWay * offHand);
+                        const float over = glm::length(toShoulder) - 0.90f * offLength;
+                        if (over <= 0.0f) break;
+                        at += unit(toShoulder, F) * over;
+                    }
+                }
+                const glm::vec3 fromShoulder = at - body.at(mainArm.upper);
+                if (const float far = glm::length(fromShoulder); far > 0.98f * armLength) at = body.at(mainArm.upper) + fromShoulder * (0.98f * armLength / far);
+                return at;
+            };
+            // What gives way: the weapon (0: the main hand, the other hand with it), or the free hand (1).
+            glm::vec3 shift[2] = { shiftWas, state ? state->freeShift * 0.85f : glm::vec3(0.0f) };
+            auto placeAll = [&]() {
+                placeMain(held(mainWant + shift[0], mainWant), swivel[0]);
+                glm::vec3 freeAt = freeWant + shift[1];
+                if (const float far = glm::length(shift[1]); far > reachLimit) freeAt = freeWant + shift[1] * (reachLimit / far);
+                placeOff(freeAt, swivel[1]);
+            };
+            struct Worst {
+                BodyContact::Touch touch;
+                int arm = 0; // whose hand gives way for it
+            };
+            auto worst = [&]() {
+                const BodyContact::Touch m = mainDepth(), o = offDepth();
+                return o.depth > m.depth ? Worst{ o, freeHand ? 1 : 0 } : Worst{ m, 0 };
+            };
+            // The elbow place nearest to home that is clear, within 30 degrees of last frame's; else the least deep.
+            auto bestSwivel = [&](int arm) {
+                float best = swivel[arm], bestCost = 1e30f;
+                for (const float turn : { 0.0f, -15.0f, 15.0f, -30.0f, 30.0f }) {
+                    const float s = std::clamp(swivelWas[arm] + turn, -90.0f, 90.0f);
+                    swivel[arm] = s;
+                    placeAll();
+                    // (The main arm carries the other hand's grip with it: both count for it.)
+                    const float deep = arm == 0 ? worst().touch.depth : offDepth().depth;
+                    const float cost = deep * 1000.0f / std::max(self->height(), 1e-6f) + std::abs(s) * 0.02f;
+                    if (cost < bestCost - 1e-4f) {
+                        bestCost = cost;
+                        best = s;
+                    }
+                }
+                swivel[arm] = best;
+            };
+            const float perHeight = 1.0f / std::max(self->height(), 1e-6f);
+            for (int pass = 0; pass < 2; ++pass) {
+                bestSwivel(0);
+                if (offMoves) bestSwivel(1);
+                placeAll();
+                const Worst w = worst();
+                if (w.touch.depth <= 0.0f) break;
+                // Still inside with the best elbows: the hand gives way. Which way is tried, not assumed: the way out
+                // of the piece it is in, straight ahead, between the two, and ahead and out to the weapon's side, each
+                // at four distances, next to staying and to where it had given way last frame. The nearest place that
+                // is clear wins (near to home and near to last frame's); with none clear, the least deep.
+                const glm::vec3 ways[4] = { w.touch.out, F, unit(w.touch.out + F, F), unit(F + R * (side * 0.7f), F) };
+                const glm::vec3 from = shift[w.arm];
+                glm::vec3 best = from;
+                float bestCost = 1e30f;
+                auto tryShift = [&](const glm::vec3& to) {
+                    shift[w.arm] = to;
+                    placeAll();
+                    const float cost = worst().touch.depth * perHeight * 100.0f + glm::length(to) * perHeight + 0.5f * glm::length(to - from) * perHeight;
+                    if (cost < bestCost) {
+                        bestCost = cost;
+                        best = to;
+                    }
+                };
+                tryShift(from);
+                tryShift(glm::vec3(0.0f));
+                for (const glm::vec3& way : ways)
+                    for (const float far : { 0.2f, 0.45f, 0.7f, 1.0f }) tryShift(way * (far * reachLimit));
+                // Halved back toward home while it stays clear.
+                shift[w.arm] = best;
+                placeAll();
+                if (worst().touch.depth <= 0.0f) {
+                    float inside = 0.0f, clear = 1.0f;
+                    for (int k = 0; k < 3; ++k) {
+                        const float mid = 0.5f * (inside + clear);
+                        shift[w.arm] = best * mid;
+                        placeAll();
+                        (worst().touch.depth <= 0.0f ? clear : inside) = mid;
+                    }
+                    best *= clear;
+                }
+                shift[w.arm] = best;
+                placeAll();
+            }
+            result.selfAfter = worst().touch.depth;
+            result.selfShift = std::max(glm::length(body.at(mainArm.end) - mainWant), freeHand ? glm::length(shift[1]) : 0.0f);
+            result.selfSwivel[mainSide] = swivel[0];
+            result.selfSwivel[offSide] = swivel[1];
+            if (state) {
+                const float tiny = 1e-6f * armLength * armLength;
+                state->swivel[0] = swivel[0];
+                state->swivel[1] = swivel[1];
+                state->shift = glm::dot(shift[0], shift[0]) > tiny ? shift[0] : glm::vec3(0.0f);
+                state->freeShift = glm::dot(shift[1], shift[1]) > tiny ? shift[1] : glm::vec3(0.0f);
+            }
+        }
     }
 
     // 5. Part of the clip's body kept (taking the weapon up or putting it away).

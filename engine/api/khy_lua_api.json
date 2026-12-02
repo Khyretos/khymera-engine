@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1129,
-  "documented": 1129,
+  "functions": 1130,
+  "documented": 1130,
   "draft": 0,
   "missing": 0
  },
@@ -2092,7 +2092,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 102
+       "line": 113
       }
      ]
     },
@@ -2456,7 +2456,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 103
+       "line": 114
       }
      ]
     },
@@ -10288,7 +10288,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 80
+       "line": 90
       }
      ]
     },
@@ -10320,7 +10320,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1073"
+      "engine/src/ScriptCombat.cpp:1096"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -10415,6 +10415,55 @@
      ]
     },
     {
+     "id": "lua:combat.bodyContact",
+     "name": "bodyContact",
+     "qualified": "combat.bodyContact",
+     "signature": "combat.bodyContact(id, on?, measureOnly?) -> on",
+     "tip": "Keeps a fighter's own arms out of its own body while it fights from a style.",
+     "doc": "Body contact (docs/KONTACT.md, \"Body contact\"): the body model is cut into a piece per bone; pieces joined at a\njoint ignore each other, the rest may touch and cannot pass. While the fighter holds a weapon with a style file\nits elbows swing round the body first, then the weapon (both hands with it) or the free hand gives way.\nThe first fighter of a body model pays for the cut (a second or so for a detailed model); the others share it.\nWith `measureOnly` the pose is left as the style placed it and combat.formInfo's selfBefore says how deep the\narms are inside the body, for an old-against-new comparison.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true (default) switches it on, false off"
+      },
+      {
+       "name": "measureOnly",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true: measure only, the pose is not changed"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "true when it is on; false when it was switched off or the body has no skin to cut"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptCombat.cpp:992"
+     ],
+     "stability": "stable",
+     "example": "combat.bodyContact(hero)\nlocal i = combat.formInfo(hero)\nprint(i.selfBefore * 100, i.selfAfter * 100) -- cm inside the body as placed, and left\n",
+     "errors": [
+      "not a fighter"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
+       "line": 80
+      }
+     ]
+    },
+    {
      "id": "lua:combat.brain",
      "name": "brain",
      "qualified": "combat.brain",
@@ -10437,7 +10486,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1102"
+      "engine/src/ScriptCombat.cpp:1125"
      ],
      "stability": "stable",
      "errors": [
@@ -10544,7 +10593,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1062"
+      "engine/src/ScriptCombat.cpp:1085"
      ],
      "stability": "stable",
      "errors": [
@@ -10574,7 +10623,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1335"
+      "engine/src/ScriptCombat.cpp:1358"
      ],
      "stability": "stable",
      "example": "heroPos = heroPos + heroFacing * combat.formAdvance(hero)\n",
@@ -10588,7 +10637,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 169
+       "line": 185
       }
      ]
     },
@@ -10621,7 +10670,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1324"
+      "engine/src/ScriptCombat.cpp:1347"
      ],
      "stability": "stable",
      "example": "combat.formAim(hero, 20, -10)\ncombat.press(hero, \"light\", \"top\")\n",
@@ -10636,7 +10685,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 146
+       "line": 162
       }
      ]
     },
@@ -10669,7 +10718,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1344"
+      "engine/src/ScriptCombat.cpp:1367"
      ],
      "stability": "stable",
      "errors": [
@@ -10706,7 +10755,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1376"
+      "engine/src/ScriptCombat.cpp:1399"
      ],
      "stability": "stable",
      "errors": [
@@ -10719,7 +10768,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 90
+       "line": 101
       }
      ]
     },
@@ -10757,7 +10806,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1358"
+      "engine/src/ScriptCombat.cpp:1381"
      ],
      "stability": "stable",
      "example": "combat.formStyle(hero, \"longsword_plough\")\n",
@@ -10773,7 +10822,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 124
+       "line": 135
       }
      ]
     },
@@ -10830,7 +10879,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:990"
+      "engine/src/ScriptCombat.cpp:1013"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -10867,7 +10916,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1263"
+      "engine/src/ScriptCombat.cpp:1286"
      ],
      "stability": "stable",
      "errors": [
@@ -10915,7 +10964,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1051"
+      "engine/src/ScriptCombat.cpp:1074"
      ],
      "stability": "stable",
      "errors": [
@@ -11008,7 +11057,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1026"
+      "engine/src/ScriptCombat.cpp:1049"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -11061,7 +11110,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 166
+       "line": 182
       }
      ]
     },
@@ -11112,7 +11161,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 147
+       "line": 163
       }
      ]
     },
@@ -11146,7 +11195,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 78
+       "line": 88
       }
      ]
     },
@@ -11203,7 +11252,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1428"
+      "engine/src/ScriptCombat.cpp:1455"
      ],
      "stability": "stable",
      "errors": [
@@ -11239,7 +11288,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1312"
+      "engine/src/ScriptCombat.cpp:1335"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -11280,7 +11329,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1436"
+      "engine/src/ScriptCombat.cpp:1463"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -11298,7 +11347,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 167
+       "line": 183
       }
      ]
     },
@@ -11330,7 +11379,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1244"
+      "engine/src/ScriptCombat.cpp:1267"
      ],
      "stability": "stable",
      "errors": [
@@ -11366,7 +11415,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1042"
+      "engine/src/ScriptCombat.cpp:1065"
      ],
      "stability": "stable",
      "errors": [
@@ -11407,7 +11456,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1162"
+      "engine/src/ScriptCombat.cpp:1185"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -11451,7 +11500,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1150"
+      "engine/src/ScriptCombat.cpp:1173"
      ],
      "stability": "stable"
     },
@@ -11487,7 +11536,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 39
+       "line": 42
       }
      ]
     },
@@ -11551,7 +11600,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 86
+       "line": 96
       }
      ]
     }
@@ -11649,7 +11698,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 117
+       "line": 128
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -21639,7 +21688,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 27
+       "line": 30
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -22498,7 +22547,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 79
+       "line": 89
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -22623,7 +22672,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 26
+       "line": 29
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -29800,7 +29849,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 96
+       "line": 107
       }
      ]
     },
@@ -42979,7 +43028,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 116
+       "line": 127
       },
       {
        "path": "games/chaos_buddies/scripts/protect_look.lua",
@@ -43390,7 +43439,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_try.lua",
-       "line": 176
+       "line": 192
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",

@@ -123,6 +123,7 @@ heroPos = heroPos + heroFacing * combat.formAdvance(hero)  -- the passing step c
 combat.formStyle(hero, "longsword_plough")       -- another style of the same weapon, from where the blade is
 combat.formDraw(hero, false)                     -- put the weapon away; true takes it up
 local i = combat.formInfo(hero)                  -- gripGap, handMiss, balance, feetCrossed, feetInLine, ...
+combat.bodyContact(hero)                         -- its own arms kept out of its own body (docs/KONTACT.md, a prototype)
 ```
 
 ## Where the numbers come from

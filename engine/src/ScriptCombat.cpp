@@ -976,11 +976,34 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                     ModelModule* mm = m_models ? m_models() : nullptr;
                     const float scale = mm && ff.body ? glm::length(glm::vec3(mm->transform(ff.body)[0])) : 1.0f;
                     ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), ff.style.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down,
-                                                     scale > 1e-6f ? 1.0f / scale : 1.0f);
+                                                     scale > 1e-6f ? 1.0f / scale : 1.0f, ff.bodyContact.get(), &ff.contactState);
                 });
             }
         }
         lua_pushstring(L, manual ? "placed" : (grabbed ? "grab point" : "shape")); // how the hand found the handle
+        return 1;
+    });
+
+    // combat.bodyContact(id, on, measureOnly) -> true when it is on: this fighter's own arms are kept out of its own body while it
+    // fights from a style file (khy/BodyContact.h: the body model cut into a piece per bone; the elbows swing round
+    // the body, then the weapon gives way). The first fighter of a model pays for the cut (a tenth of a second or so);
+    // the others share it. false: the model has no skin to cut, or `on` was false. `measureOnly`: the pose is left as
+    // the style placed it and combat.formInfo's selfBefore says how deep the arms are in the body (old against new).
+    vm.registerFunction("combat", "bodyContact", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.bodyContact");
+        const bool on = lua_isnone(L, 2) || lua_toboolean(L, 2);
+        f->bodyContact.reset();
+        f->contactState = WeaponFormContactState{};
+        ModelModule* models = m_models ? m_models() : nullptr;
+        if (on && models && f->body) {
+            if (const ModelData* rig = models->model(models->instanceModel(f->body))) {
+                std::shared_ptr<const BodyContact>& made = m_bodyContacts[rig];
+                if (!made) made = std::make_shared<const BodyContact>(BodyContact::build(*rig));
+                if (made->valid()) f->bodyContact = made;
+            }
+        }
+        f->contactState.measureOnly = lua_toboolean(L, 3) != 0;
+        lua_pushboolean(L, f->bodyContact != nullptr);
         return 1;
     });
 
@@ -1399,6 +1422,10 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setField(L, "balance", r.balance);
         setBool(L, "feetCrossed", r.feetCrossed);
         setBool(L, "feetInLine", r.feetInLine);
+        // Body contact: m the arms were inside the body as the style placed them, and m they are left inside.
+        setBool(L, "bodyContact", f->bodyContact != nullptr);
+        setField(L, "selfBefore", r.selfBefore / r.unitsPerMetre);
+        setField(L, "selfAfter", r.selfAfter / r.unitsPerMetre);
         auto vec = [&](const char* name, const glm::vec3& v) {
             lua_createtable(L, 0, 3);
             setField(L, "x", v.x);

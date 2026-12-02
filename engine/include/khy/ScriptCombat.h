@@ -177,6 +177,9 @@ private:
         float aimYaw = 0.0f, aimPitch = 0.0f; // degrees right / up of straight ahead the next attack is aimed
         float advance = 0.0f;                 // m the style's steps have carried the body forward, not yet taken (combat.formAdvance)
         WeaponFormResult styleResult;         // what the last frame's pose came to (combat.info's form table)
+        // Body contact (combat.bodyContact, khy/BodyContact.h): the style's arms are kept out of the fighter's own body.
+        std::shared_ptr<const BodyContact> bodyContact;
+        WeaponFormContactState contactState;
         // Walking in the guard: where the fighter was placed last step (its feet follow the body over the floor,
         // WeaponForm::walk), and the metres of the style's own steps handed out that the game has yet to move it by.
         glm::vec3 walkFeet{ 0.0f }, walkFacing{ 0.0f, 0.0f, 1.0f };
@@ -201,6 +204,7 @@ private:
     CombatWorld m_world;
     std::map<int, enemy::AttackTokens> m_tokens; // per team: who may strike now
     std::map<CombatantId, Fighter> m_fighters;
+    std::map<const ModelData*, std::shared_ptr<const BodyContact>> m_bodyContacts; // one cut per body model (combat.bodyContact)
     std::map<std::string, Weapon> m_weapons;
     std::map<std::string, std::shared_ptr<const WeaponFormData>> m_forms; // style files by name, read once
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once

@@ -43,6 +43,18 @@ function combat.block(id, on, side) end
 ---@return integer boxes How many hurt boxes the body has (0 when cleared)
 function combat.body(id, body) end
 
+--- Body contact (docs/KONTACT.md, "Body contact"): the body model is cut into a piece per bone; pieces joined at a
+--- joint ignore each other, the rest may touch and cannot pass. While the fighter holds a weapon with a style file
+--- its elbows swing round the body first, then the weapon (both hands with it) or the free hand gives way.
+--- The first fighter of a body model pays for the cut (a second or so for a detailed model); the others share it.
+--- With `measureOnly` the pose is left as the style placed it and combat.formInfo's selfBefore says how deep the
+--- arms are inside the body, for an old-against-new comparison.
+---@param id integer The fighter
+---@param on? boolean true (default) switches it on, false off
+---@param measureOnly? boolean true: measure only, the pose is not changed
+---@return boolean on true when it is on; false when it was switched off or the body has no skin to cut
+function combat.bodyContact(id, on, measureOnly) end
+
 --- The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,
 --- patrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads
 --- the side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,

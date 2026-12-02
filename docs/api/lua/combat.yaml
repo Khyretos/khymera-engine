@@ -294,6 +294,25 @@ functions:
   example: |
     combat.formAim(hero, 20, -10)
     combat.press(hero, "light", "top")
+- name: bodyContact
+  tip: Keeps a fighter's own arms out of its own body while it fights from a style.
+  doc: |
+    Body contact (docs/KONTACT.md, "Body contact"): the body model is cut into a piece per bone; pieces joined at a
+    joint ignore each other, the rest may touch and cannot pass. While the fighter holds a weapon with a style file
+    its elbows swing round the body first, then the weapon (both hands with it) or the free hand gives way.
+    The first fighter of a body model pays for the cut (a second or so for a detailed model); the others share it.
+    With `measureOnly` the pose is left as the style placed it and combat.formInfo's selfBefore says how deep the
+    arms are inside the body, for an old-against-new comparison.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: "on", type: boolean, optional: true, doc: "true (default) switches it on, false off"}
+  - {name: measureOnly, type: boolean, optional: true, doc: "true: measure only, the pose is not changed"}
+  returns: [{name: "on", type: boolean, doc: "true when it is on; false when it was switched off or the body has no skin to cut"}]
+  errors: ["not a fighter"]
+  example: |
+    combat.bodyContact(hero)
+    local i = combat.formInfo(hero)
+    print(i.selfBefore * 100, i.selfAfter * 100) -- cm inside the body as placed, and left
 - name: formAdvance
   tip: Metres a style's steps carried the fighter forward since the last call.
   doc: |

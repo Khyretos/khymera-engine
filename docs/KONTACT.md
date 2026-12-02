@@ -187,6 +187,52 @@ shapes for hits 0.04 s, its shapes for cloth and hair 4.4 s (once, at import). L
 edge three faces share (one finger of this body) has no inside and is left out for cloth; a scale in `modelToWorld`
 is not carried.
 
+## Body contact: a character's own arms out of its own body
+
+A prototype (Kees 2026-12-02: "his own arms can clip through himself ... they can touch, but they cannot go
+through each other"). `khy/BodyContact.h` cuts the body model into a piece per bone (khy/BonePieces.h), gives each
+piece an exact map of its inside, and says for any pose how deep one piece is inside another, where, and the way
+out. No physics world is needed; it is a question an animation pass asks.
+
+The rules:
+
+- Pieces joined at a joint ignore each other (forearm and upper arm, foot and shin). An upper arm also ignores the
+  chest piece its collar bone hangs on.
+- What already overlaps in the model's rest pose is allowed that much and no more.
+- `ignore(boneA, boneB)` switches any other pair off, `contact(...)` on again.
+- Two hands on one weapon are joined by it: each arm leaves the other hand and its fingers out.
+
+The weapon styles use it (applyWeaponForm's `self`, Lua `combat.bodyContact(id)`): each elbow swings round its
+shoulder-hand line, at most 30 degrees a frame, to the nearest place the arm is clear; where no elbow place clears
+it the weapon (both hands stay on it) or the free hand gives way, up to a third of an arm's length. Try it:
+`KHY_OPTION_FORM_TRY=1` in the dungeon demo, R switches it on and off, the panel shows the centimetres inside
+(`KHY_OPTION_BODY_CONTACT=0` starts with it off).
+
+Measured on the mannequin (tests/test_body_contact.cpp, each style's guard and four attacks, the deepest an arm is
+inside the body in the worst frame; cloud machine):
+
+| | as the style places it | with body contact | cost a frame |
+|---|---|---|---|
+| spear | 3.9 cm | 0.1 cm | 0.8 ms |
+| halberd | 7.4 cm | 1.4 cm | 1.1 ms |
+| longsword, high guard | 7.4 cm | 3.0 cm | 3.2 ms |
+| longsword, plough | 7.1 cm | 3.8 cm | 5.3 ms |
+| longsword, ox | 7.3 cm | 3.5 cm | 3.2 ms |
+| sabre, free hand on the hip | 0.1 cm | 0 | 0.13 ms |
+| walking in the guard, the legs | 0 | (not moved) | |
+
+What it does not do yet, honestly:
+
+- The longsword is halved, not solved. Its lower arm crosses the trunk to reach the grip; the weapon gives way 19 cm
+  at most and that is not always enough. The next step is the style's own keys (the grip farther from the body) or
+  moving the trunk, not a longer give.
+- It is slow: 1 to 5 thousandths of a second a frame for one fighter while it is correcting (0.13 when clear). Fine
+  for one fighter to look at, too much for a crowd. The cut itself takes over a second for the mannequin (43 pieces,
+  every finger its own): once per body model.
+- Only the arms are moved. Legs are measured (clear in the walk tested) and not corrected.
+- Fingers are not felt with: the palm is, the fingers curl round the grip.
+- khy::BodyShape does the same job with capsules for khy's human arm solver; the two are not joined up.
+
 ## Dents
 
 `world.dent(body, centre, radius)` presses a ball-shaped dent into a body with an exact shape, in place: what a
