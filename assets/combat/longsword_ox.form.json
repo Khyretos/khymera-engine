@@ -1,0 +1,45 @@
+// Longsword, the ox (Ochs), after Joachim Meyer's 1570 longsword as taught in the study's Hammaborg videos: the
+// hilt beside the head on the right, the point down at the other's face, the long edge up. The high style: a
+// thrust from above, and the side cuts go across at head height with the hands high (Zwerchhau), from ox to ox.
+// Numbers as the high guard's (docs/WEAPON_FORMS.md); hands in arm lengths from the right shoulder.
+{
+  "name": "longsword_ox",
+  "title": "Longsword, ox guard (Meyer)",
+  "source": "Principles: Joachim Meyer 1570, Liechtenauer's four guards. Keys measured from the Hammaborg Meyer classes.",
+  "hands": 2,
+  "offHand": -0.2,
+  "aim": { "yaw": 45, "pitch": 35 },
+  "hipLead": 0.04,
+  "stance": { "width": 0.42, "depth": 0.48, "crouch": 0.08, "leadToe": 8, "rearToe": 60, "hipTurn": 20, "lift": 0.07, "lead": "left" },
+  "guard": { "hand": [0.05, 0.30, 0.12], "tip": [-0.20, -0.12, 0.97], "edge": [0, 0.99, 0.12], "twist": 25, "lean": 2 },
+  "attacks": {
+    // From above: drawn back beside the head, then down and out at the face on a lunge.
+    "thrust": {
+      "step": "lunge", "stepLength": 0.6, "aim": [0.7, 1, 0.7],
+      "chamber": { "hand": [0.12, 0.32, -0.04], "tip": [-0.20, -0.12, 0.97], "edge": [0, 0.99, 0.12], "twist": 32, "lean": 0 },
+      "strike":  { "hand": [-0.26, 0.16, 0.85], "tip": [0, -0.14, 0.99], "edge": [0, 0.99, 0.14], "twist": -12, "lean": 10 },
+      "end":     { "hand": [-0.05, 0.28, 0.35], "tip": [-0.12, -0.12, 0.985], "edge": [0, 0.99, 0.12], "twist": 10, "lean": 4 }
+    },
+    // The overhead from the ox: the point swings back over the head and the cut comes down to the low guard.
+    "top": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [-0.12, 0.52, 0.02], "tip": [0.10, 0.62, -0.78], "edge": [0, 0.78, 0.62], "twist": 12, "lean": 0 },
+      "strike":  { "hand": [-0.28, 0.10, 0.85], "tip": [0, 0.30, 0.95], "edge": [0, -0.95, 0.30], "twist": -5, "lean": 8 },
+      "end":     { "hand": [-0.28, -0.70, 0.42], "tip": [0, -0.55, 0.83], "edge": [0, -0.83, -0.55], "twist": -5, "lean": 14 }
+    },
+    // From the right, across at head height (Zwerchhau): hands high, the blade level, swept round to the left.
+    "right": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [0.10, 0.40, 0.02], "tip": [0.90, 0.25, -0.20], "edge": [0.2, 0, 0.98], "twist": 32, "lean": 0 },
+      "strike":  { "hand": [-0.30, 0.42, 0.75], "tip": [-0.45, 0.02, 0.89], "edge": [-0.89, 0, -0.45], "twist": -8, "lean": 5 },
+      "end":     { "hand": [-0.55, 0.38, 0.45], "tip": [-0.85, 0.0, 0.50], "edge": [-0.5, 0, -0.85], "twist": -25, "lean": 3 }
+    },
+    // From the left: the same back across to the right.
+    "left": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [-0.60, 0.40, 0.12], "tip": [-0.90, 0.25, -0.20], "edge": [-0.2, 0, 0.98], "twist": -28, "lean": 0 },
+      "strike":  { "hand": [-0.22, 0.42, 0.78], "tip": [0.45, 0.02, 0.89], "edge": [0.89, 0, -0.45], "twist": 10, "lean": 5 },
+      "end":     { "hand": [0.0, 0.38, 0.45], "tip": [0.85, 0.0, 0.50], "edge": [0.5, 0, -0.85], "twist": 25, "lean": 3 }
+    }
+  }
+}

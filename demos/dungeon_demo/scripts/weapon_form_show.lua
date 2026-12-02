@@ -11,6 +11,7 @@
 -- outside the feet, and any frame the feet crossed or stood in one line.
 --   FORM_STYLE=<weapon>   the new one's weapon (default longsword)
 --   FORM_OLD=<weapon>     the old one's (default greatsword)
+--   FORM_STYLES=<a,b>     the weapon's other styles shown after the first (the longsword: its plough and ox; "" none)
 --   FORM_HAND=left        the new one left-handed: the whole style mirrored
 --   FORM_LIGHT=<number>   the two lamps' strength, 1 = as set here (0.5 dimmer, 2 brighter, 0 none)
 --   FORM_CAM=side|front   the camera straight from the side (the new one alone, head to toe) or the front
@@ -67,9 +68,21 @@ local ORDERS = {
   { 15.5, "light", "right", 0, -25 },     -- low,
   { 17.5, "light", "left", -30, 20 },     -- high to the left
   { 20.0, "light", "right", 0, 0 }, { 20.45, "light", "left", 0, 0 }, { 20.9, "light", "top", 0, 0 }, -- chained
-  { 23.5, "sheathe" },
-  { 25.5, "end" },
 }
+-- The weapon's other styles (combat.formStyle), each with a thrust, a cut from each side and an overhead. The
+-- longsword has two more; FORM_STYLES=<name,name> names others ("" for none).
+local more = opt("form_styles") or (styleName == "longsword" and "longsword_plough,longsword_ox" or "")
+local last = 22.5
+for name in string.gmatch(more, "[^,%s]+") do
+  ORDERS[#ORDERS + 1] = { last + 0.5, "style", name }
+  ORDERS[#ORDERS + 1] = { last + 1.5, "light", "thrust", 0, 0 }
+  ORDERS[#ORDERS + 1] = { last + 3.5, "light", "right", 0, 0 }
+  ORDERS[#ORDERS + 1] = { last + 5.5, "light", "left", 0, 0 }
+  ORDERS[#ORDERS + 1] = { last + 7.5, "light", "top", 0, 0 }
+  last = last + 9
+end
+ORDERS[#ORDERS + 1] = { last + 1.0, "sheathe" }
+ORDERS[#ORDERS + 1] = { last + 3.0, "end" }
 
 local fighters, started, t0, at, done = {}, false, nil, 1, false
 local worst = { gripGap = 0, handMiss = 0, balance = 0, crossed = 0, inLine = 0, frames = 0, spacing = 0, apart = 0 }
@@ -139,6 +152,11 @@ local function order(o)
       if f.isNew then combat.formDraw(f.id, true, 0.6) end
       local c = clipFor({ "Sword_Idle" })
       if not f.isNew and c then anim.play(f.body, c, { layer = 1, fade = 0.4, loop = true }) end
+    elseif what == "style" then
+      if f.isNew and combat.formStyle(f.id, o[3], 0.4) then
+        local i = combat.formInfo(f.id)
+        say(string.format("the new one changes style: %s (%s)", i and i.title or "?", o[3]))
+      end
     elseif what == "sheathe" then
       if f.isNew then combat.formDraw(f.id, false, 0.6) end
       if not f.isNew then anim.play(f.body, "Idle_Loop", { layer = 1, fade = 0.4, loop = true }) end

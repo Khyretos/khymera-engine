@@ -139,6 +139,10 @@ public:
     // The form's data as set.
     const WeaponFormData& data() const { return *m_data; }
 
+    // Another style of the same weapon (the high guard to the plough): the blade goes from where it is to the new
+    // style's guard over `seconds`; the feet keep the foot they lead with, the weapon stays drawn. A cut under way
+    // is given up for it.
+    void change(std::shared_ptr<const WeaponFormData> data, float seconds = 0.3f);
     // Takes the weapon up (into the guard) or puts it away, over `seconds`.
     void draw(float seconds = 0.4f);
     void sheathe(float seconds = 0.4f);

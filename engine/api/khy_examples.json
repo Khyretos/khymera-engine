@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1127,
+  "functions": 1126,
   "tables_shown": 62,
-  "tables": 102
+  "tables": 101
  },
  "chapters": [
   {
@@ -3017,7 +3017,6 @@
   "replay": [
    "example:cookbook/recipes/replay"
   ],
-  "rooms": [],
   "rulebook": [],
   "rules": [
    "example:cookbook/recipes/rules"
@@ -4445,7 +4444,6 @@
   "p2",
   "prefab",
   "ragdoll",
-  "rooms",
   "rulebook",
   "shapes",
   "sign",

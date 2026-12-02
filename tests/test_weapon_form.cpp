@@ -203,7 +203,7 @@ TEST(WeaponForm, OnABodyBothHandsHoldTheFeetStandApartAndTheEdgeLeads) {
 // The PC film of v3: the mannequin's bones are in centimetres (drawn at 0.01), and a style's metres were taken as
 // model units, so both fists sat together on the spear. A metre is a metre whatever units the model is in.
 TEST(WeaponForm, TheHandsAreAsFarApartAsTheStyleSaysWhateverTheModelsUnits) {
-    for (const char* name : { "longsword_high_guard", "spear_middle_guard" }) {
+    for (const char* name : { "longsword_high_guard", "longsword_plough", "longsword_ox", "spear_middle_guard" }) {
         khy::WeaponFormData d;
         std::string why;
         ASSERT_TRUE(khy::loadWeaponFormFile(std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat" / (std::string(name) + ".form.json"), d, &why)) << why;
@@ -224,6 +224,27 @@ TEST(WeaponForm, TheHandsAreAsFarApartAsTheStyleSaysWhateverTheModelsUnits) {
             }
         }
     }
+}
+
+TEST(WeaponForm, ChangingStyleGoesFromWhereTheBladeIsToTheNewGuard) {
+    khy::WeaponFormData high, plough;
+    ASSERT_TRUE(longsword(high));
+    std::string why;
+    ASSERT_TRUE(khy::loadWeaponFormFile(std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat/longsword_plough.form.json", plough, &why)) << why;
+    EXPECT_LT(plough.guard.hand.y, high.guard.hand.y - 0.3f) << "the plough holds the hilt by the hip, the high guard by the shoulder";
+    khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(high));
+    for (int i = 0; i < 10; ++i) form.update(kDt);
+    const khy::WeaponFormKey before = form.now().key;
+    form.change(std::make_shared<const khy::WeaponFormData>(plough), 0.3f);
+    form.update(kDt);
+    EXPECT_LT(glm::length(form.now().key.hand - before.hand), 0.05f) << "no jump: it starts from where the blade was";
+    for (int i = 0; i < 30; ++i) form.update(kDt);
+    EXPECT_LT(glm::length(form.now().key.hand - plough.guard.hand), 1e-3f);
+    EXPECT_EQ(form.data().name, "longsword_plough");
+    // The next attack is the new style's.
+    form.start(khy::SwingFrom::Right, 0.3f, 0.12f, 0.36f);
+    for (float t = 0.0f; t < 0.3f - 1e-4f; t += kDt) form.update(kDt);
+    EXPECT_LT(form.now().key.tip.y, -0.3f) << "the plough's cut from the right starts with the blade hanging low behind (a rising cut)";
 }
 
 TEST(WeaponForm, PutAwayTheClipsBodyIsLeftAlone) {

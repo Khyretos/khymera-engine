@@ -313,6 +313,20 @@ functions:
   - {name: seconds, type: number, optional: true, doc: "How long it takes, default 0.4"}
   returns: []
   errors: ["not a fighter", "seconds out of range"]
+- name: formStyle
+  tip: Changes a fighter to another style of its weapon, from where the blade is.
+  doc: |
+    A weapon can have several styles (docs/WEAPON_FORMS.md): the longsword's high guard, plough and ox. The blade
+    goes from where it is to the new style's guard over `seconds`, the feet keep the foot they lead with, and the
+    next attacks are the new style's. false for a weapon without a style.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: name, type: string, doc: "The style file's name, such as longsword_plough"}
+  - {name: seconds, type: number, optional: true, doc: "How long the change takes, default 0.3"}
+  returns: [{name: changed, type: boolean, doc: "True when the fighter has a style and now holds this one"}]
+  errors: ["not a fighter", "no such style file, or what is wrong with it", "seconds out of range"]
+  example: |
+    combat.formStyle(hero, "longsword_plough")
 - name: formInfo
   tip: What a fighter's style came to last frame, for tests and films.
   doc: |

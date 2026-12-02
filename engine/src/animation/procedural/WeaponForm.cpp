@@ -422,6 +422,13 @@ void WeaponForm::setData(std::shared_ptr<const WeaponFormData> data) {
     m_drawRate = 0.0f;
 }
 
+void WeaponForm::change(std::shared_ptr<const WeaponFormData> data, float seconds) {
+    if (!data || data == m_data) return;
+    m_data = std::move(data);
+    toGuard(seconds); // from where the blade is to the new guard
+    // A step under way ends where the new stance stands (a pass lands, a lunge comes back), as toGuard does.
+}
+
 void WeaponForm::draw(float seconds) {
     m_drawTo = 1.0f;
     m_drawRate = 1.0f / std::max(seconds, 1e-3f);

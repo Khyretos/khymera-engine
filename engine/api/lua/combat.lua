@@ -98,6 +98,15 @@ function combat.formDraw(id, drawn, seconds) end
 ---@return table|nil info {name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, handsApart, offHand, unitsPerMetre, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style
 function combat.formInfo(id) end
 
+--- A weapon can have several styles (docs/WEAPON_FORMS.md): the longsword's high guard, plough and ox. The blade
+--- goes from where it is to the new style's guard over `seconds`, the feet keep the foot they lead with, and the
+--- next attacks are the new style's. false for a weapon without a style.
+---@param id integer The fighter
+---@param name string The style file's name, such as longsword_plough
+---@param seconds? number How long the change takes, default 0.3
+---@return boolean changed True when the fighter has a style and now holds this one
+function combat.formStyle(id, name, seconds) end
+
 --- Once the ragdoll has settled, for example.
 ---@param id integer The fighter
 function combat.getUp(id) end

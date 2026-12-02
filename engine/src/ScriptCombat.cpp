@@ -1350,6 +1350,22 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         return 0;
     });
 
+    // combat.formStyle(id, name, seconds) -> true: the fighter changes to another style of its weapon (a style file's
+    // name, "longsword_plough"); the blade goes to the new guard over `seconds` (0.3). false when its weapon has no
+    // style (nothing to change from). An unknown style is an error with the reason.
+    vm.registerFunction("combat", "formStyle", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.formStyle");
+        const char* name = luaL_checkstring(L, 2);
+        const float seconds = static_cast<float>(luaL_optnumber(L, 3, 0.3));
+        if (!(seconds >= 0.0f && seconds < 60.0f)) return luaL_error(L, "combat.formStyle: seconds is 0 to 60");
+        std::string why;
+        const std::shared_ptr<const WeaponFormData> data = weaponForm(name, &why);
+        if (!data) return luaL_error(L, "combat.formStyle: %s", why.c_str());
+        if (f->styleOn) f->style.change(data, seconds);
+        lua_pushboolean(L, f->styleOn);
+        return 1;
+    });
+
     // combat.formInfo(id) -> nil without a style, or {name, title, cutting, drawn, step, stepT, leadLeft, gripGap,
     // handMiss, handsApart, offHand, balance, feetCrossed, feetInLine, tip = {x,y,z}, edge = {x,y,z}, wantTip, wantEdge}: what the style's
     // last frame came to, for tests and films (gripGap: m the other hand is off its place on the weapon; handMiss: m

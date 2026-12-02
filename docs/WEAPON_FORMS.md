@@ -10,6 +10,9 @@ attack can go where the fighter points.
 - Files: `assets/combat/*.form.json` (or `.form.yml`), or a game's own
   `combat/` folder
 - Styles: `assets/combat/longsword_high_guard.form.json` (weapon `longsword`),
+  `longsword_plough.form.json` (hilt at the hip, rising cuts) and
+  `longsword_ox.form.json` (hilt by the head, cuts across at head height),
+  changed in a fight with `combat.formStyle`;
   `assets/combat/spear_middle_guard.form.json` (weapon `spear`: made from
   the file alone, the second hand up the shaft)
 - See it: `KHY_OPTION_FORM=1` in the dungeon demo
@@ -66,6 +69,12 @@ the first (negative: toward the pommel). A weapon uses a style by naming it:
 `"form": "longsword_high_guard"` in its `.combo.json`. `"form": "sword"`
 stays the one-handed sword form (`khy/SwordForm.h`).
 
+Keep the edge on the same side of the blade through an attack's three
+keys (for a level sweep: the edge level in all three, the same face up).
+The blade turns the short way between keys, so an edge that flips sides
+sends a level cut over the top instead. The edge's exact direction is
+worked out during the strike; the keys only have to say which side.
+
 `WeaponFormData::check()` says what is wrong with a style (an attack
 missing, a strike that does not reach out, an edge along its own blade);
 loading a file fails with that sentence.
@@ -76,6 +85,7 @@ loading a file fails with that sentence.
 combat.formAim(hero, yawDegrees, pitchDegrees)   -- where the next attacks go
 combat.press(hero, "light", "top")               -- thrust, top, left, right as always
 heroPos = heroPos + heroFacing * combat.formAdvance(hero)  -- the passing step carries the body
+combat.formStyle(hero, "longsword_plough")       -- another style of the same weapon, from where the blade is
 combat.formDraw(hero, false)                     -- put the weapon away; true takes it up
 local i = combat.formInfo(hero)                  -- gripGap, handMiss, balance, feetCrossed, feetInLine, ...
 ```
