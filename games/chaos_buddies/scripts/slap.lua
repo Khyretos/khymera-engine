@@ -311,6 +311,10 @@ local TIP_REST = 0.02 -- m off the wall the fingertip joint rests
 local TURN_DPS = 720  -- deg/s: the engine's turn to `face` (measured 2026-11-28: 180 deg in 0.25 s)
 local ARM = 0.66      -- m: shoulder to wrist, the arm straight
 local HAND_R = 0.05   -- m: the palm, for the touch (hurtboxes.lua)
+local SKIN_OFF = 0.07 -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
+-- Test switch KHY_OPTION_SLAP_PALM_R=0.01: a smaller palm touch, as a hand turned a little off the face (the PC's
+-- open-hand clip; the cloud has no clip), to prove a slap still lands by pressing in (PC slap test 2026-12-02)
+HAND_R = tonumber(khy.option and khy.option("slap_palm_r") or "") or HAND_R
 local PALM_C = 0.08   -- m: wrist to the palm's middle
 -- degrees the body turns past the aim into the slap, a tap to a full charge: the slapping shoulder comes forward
 -- (Kees 2026-12-01: "the body turns to extend the range"; the reference films: the chest turns into the slap)
@@ -354,6 +358,16 @@ end
 -- Letting go: the swing plays at once (a big open-hand sweep for a charged slap, a quick
 -- cross for a tap) and the hit lands when the hand gets there, `hitAt` seconds later,
 -- so you see the hand travel before the other one reacts.
+-- The drawn shoulder and arm length (shoulder to wrist, the arm straight), else the guessed shoulder and ARM
+local function armOf(person, sh)
+  local ua = person.bone and person.bone("upperarm_r")
+  local la = ua and person.bone("lowerarm_r")
+  local hand = la and person.bone("hand_r")
+  if not hand then return sh, ARM end
+  local arm = (la - ua):length() + (hand - la):length()
+  if arm < 0.3 or arm > 1.0 then return sh, ARM end
+  return ua, arm
+end
 local crosshairBody -- (below, by the sweep's aim)
 local function release(person, cs)
   local st = state[person.id]
@@ -363,7 +377,19 @@ local function release(person, cs)
   -- shoulder comes forward (a slap at a wall keeps square to it: turning, the fingers came off the face again, cloud
   -- wall test 2026-12-01)
   local afSh, af, ar = frame(person, flatDir(dir) or Vec(0, 0, 1))
-  local into = crosshairBody(person, afSh) and math.rad(mix(TURN_INTO, k)) or 0
+  local onBody = crosshairBody(person, afSh)
+  local into = onBody and math.rad(mix(TURN_INTO, k)) or 0
+  if onBody then
+    -- a face past the palm's reach: the chest turns further into the slap so the shoulder comes forward (Kees
+    -- 2026-12-01 "the body turns to extend the reach"). A tap turned 10 deg (3 cm of shoulder), so a face at the
+    -- edge of the arm took the palm to 5-6 cm short of it (up to the charged turn, 35 deg: at 49 the palm met the chest) and only the palm's 5 cm touch reached: on the PC (open-
+    -- hand clip) and with a smaller palm touch in the cloud, tap and half whiffed at +46 / +76 ticks (2026-12-02)
+    local ua, arm = armOf(person, afSh)
+    local ul = person.bone and person.bone("upperarm_l")
+    local half = ul and math.max(0.1, math.min(0.3, (ua - ul):length() * 0.5)) or 0.18
+    local short = (onBody.pos - ua):length() - (arm + PALM_C - 0.03)
+    if short > 0 then into = math.max(into, math.min(math.rad(TURN_INTO[2]), math.asin(math.min(1, math.sin(into) + short / half)))) end
+  end
   local face = af * math.cos(into) - ar * math.sin(into)
   if not st.still then st.still = true; person.headStill(true) end
   local wound = st.wound ~= nil
@@ -389,16 +415,6 @@ end
 -- The arc's aim, set when the sweep starts (Kees 2026-12-01: no aiming for anyone; you aim, and a slap that is
 -- too close or ducked under whiffs): straight on from the right shoulder, as long as the arm goes (a tap shorter),
 -- as high or low as the crosshair points there, within the arm's range.
--- The drawn shoulder and arm length (shoulder to wrist, the arm straight), else the guessed shoulder and ARM
-local function armOf(person, sh)
-  local ua = person.bone and person.bone("upperarm_r")
-  local la = ua and person.bone("lowerarm_r")
-  local hand = la and person.bone("hand_r")
-  if not hand then return sh, ARM end
-  local arm = (la - ua):length() + (hand - la):length()
-  if arm < 0.3 or arm > 1.0 then return sh, ARM end
-  return ua, arm
-end
 
 -- Where the crosshair ray first meets a body's hurt boxes (the head and limbs as drawn: the physics capsule is wider
 -- than a face), within an arm and a bit past the shoulder; nil when it is on no one. The ray starts past your own body
@@ -533,11 +549,21 @@ local function swingStep(person, st, dt)
   end
   local at = arcPoint(sh, f, r, deg, rad, up)
   if sw.pointed and not sw.hit and sw.t >= sw.hitAt then
+    -- the point follows what the crosshair is on while the hand waits (the face moves: an idle sways the head, a
+    -- push moves the body); off every body, the last point stays
+    local now = crosshairBody(person, sh)
+    if now then sw.pointed = now.pos end
     -- waiting at the face: straight from the shoulder as it is drawn now (the body is still turning into the slap;
     -- the arc's point, worked out from where the shoulder was, stayed 15 cm short: cloud slap test 2026-12-01)
+    -- and it presses on in while nothing is touched, up to 8 cm in 0.2 s: the cloud's hits landed with the hand bone
+    -- still 6 cm off the face (the palm's sphere only), so on the PC, whose open-hand clip turns the hand a little
+    -- differently, the same slap waited its 0.35 s at the face and whiffed (PC slap test 3/5, 2026-12-02). The
+    -- touch ends the press; pushOut keeps the hand out of the head.
+    sw.pressFrom = sw.pressFrom or sw.t
+    local press = math.min(0.08, (sw.t - sw.pressFrom) * 0.4)
     local ua, arm = armOf(person, sh)
     local to = sw.pointed - ua
-    at = ua + to:normalized() * math.min(arm, to:length() - PALM_C + 0.03)
+    at = ua + to:normalized() * math.min(arm, to:length() - PALM_C + 0.03 + press)
   end
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
   local drawn = (person.bone and person.bone("hand_r")) or (person.hand and person.hand()) -- (the hand bone: what player.reach places)
@@ -608,6 +634,11 @@ local function swingStep(person, st, dt)
     local out = hand - sh
     local palm = out:length() > 0.01 and hand + out:normalized() * PALM_C or hand
     local c = shared.cb.touch(palm, HAND_R, person.id)
+    -- the drawn hand has come to rest where it stops on the skin (pushOut keeps the wrist SKIN_OFF off a face, so
+    -- the palm's touch, 8 cm out along the arm, only reached when the arm pointed straight at it: the cloud's hits had
+    -- the hand 5.7 cm off the head and landed on the sphere's edge; on the PC's proportions they whiffed, 3/5, 2026-12-02)
+    local wristNow = person.bone and person.bone("hand_r")
+    if not c and sw.skin and wristNow and (wristNow - sw.skin.at):length() < 0.03 then c = sw.skin.c end
     if not c and person.bone then
       -- (every fingertip: cloud slap test 2026-12-01, the middle one missed while the others were 4 cm into a head)
       for _, name in ipairs(TIPS) do
@@ -616,6 +647,10 @@ local function swingStep(person, st, dt)
         if fc then c = fc; c.fingers = true; break end
       end
     end
+    -- pointed at a face, the fingers often get there first on the way in: that is kept, and the palm still has till
+    -- the end of its wait at the face to land the full slap (with the turn that extends the reach, the cloud's taps
+    -- became finger slaps at +29 ticks, 2026-12-02)
+    if c and c.fingers and sw.pointed and sw.t < (sw.holdEnd or (sw.hitAt + 0.35)) then sw.fingerC = sw.fingerC or c; c = nil end
     local wall = not c and sw.palmLanded and sw.wallHit or nil
     -- swept past, touched nothing (a hand on its way onto a wall gets a little longer to land)
     -- (a fingertip already on the wall: the palm gets its 0.15 s to land; PC 2026-12-01, a tap touched 0.03 s before
@@ -624,6 +659,7 @@ local function swingStep(person, st, dt)
     -- (the drawn hand comes a few frames after the path: a body is checked to the follow-through's end; cloud slap
     -- test 2026-12-01, the miss was called 6-7 ticks before the palm got to the head)
     local missed = not c and not wall and not landing and sw.t >= sw.hitAt + (sw.wallHit and 0.25 or sw.follow * 0.9)
+    if not c and sw.fingerC and (missed or sw.t >= (sw.holdEnd or (sw.hitAt + 0.35))) then c, missed = sw.fingerC, false end
     if c or wall or missed then
       sw.hit, sw.contact = true, c
       if wall then sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) end -- the hand stays on the wall a moment, seen
@@ -642,7 +678,14 @@ local function swingStep(person, st, dt)
     local others = {}
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
-    at = shared.cb.pushOut(at, HAND_R + 0.02, others)
+    local pushed = shared.cb.pushOut(at, SKIN_OFF, others)
+    -- the hand stopped on someone's skin: whose, and where it stops (the touch below counts the drawn hand there)
+    sw.skin = nil
+    if (pushed - at):length() > 0.005 and shared.cb.touch then
+      local c = shared.cb.touch(at, SKIN_OFF, person.id)
+      if c then sw.skin = { c = c, at = pushed } end
+    end
+    at = pushed
   end
   if not palmTo then
     -- the palm to the target while winding, turning to lead the hand (the way it travels) early in the sweep
@@ -688,7 +731,7 @@ end)
 -- For proofs: how far a swing is (seconds since letting go, the hit's time, the end's), or nil.
 shared.cb.slapSwing = function(pid)
   local sw = state[pid] and state[pid].swing
-  if sw then return sw.t, sw.hitAt, sw.hitAt + sw.follow end
+  if sw then return sw.t, sw.hitAt, sw.hitAt + sw.follow, sw.pointed, sw.wallHit end
 end
 
 -- For filmed proofs and tests (zz_proof.lua, zz_slap_test.lua, zz_wall_test.lua): F held `held_s` from now, then let
