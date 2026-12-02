@@ -188,7 +188,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 363
+       "line": 395
       }
      ]
     },
@@ -4778,7 +4778,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 430
+       "line": 462
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -5118,7 +5118,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 367
+       "line": 399
       }
      ]
     },
@@ -5348,7 +5348,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 266
+       "line": 279
       },
       {
        "path": "games/kreative_destruction/scripts/town.lua",
@@ -7628,7 +7628,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 102
+       "line": 104
       },
       {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
@@ -7681,7 +7681,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/wheelbarrow.lua",
-       "line": 90
+       "line": 98
       }
      ]
     },
@@ -20045,7 +20045,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 254
+       "line": 267
       }
      ]
     },
@@ -27840,7 +27840,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 356
+       "line": 388
       }
      ]
     },
@@ -28229,7 +28229,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 344
+       "line": 376
       }
      ]
     },
@@ -29229,7 +29229,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2105"
+      "games/template/animation/PlayerModule.cpp:2109"
      ],
      "stability": "stable",
      "examples": [
@@ -29327,7 +29327,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/wheelbarrow.lua",
-       "line": 110
+       "line": 118
       }
      ]
     },
@@ -29596,7 +29596,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2306"
+      "games/template/animation/PlayerModule.cpp:2310"
      ],
      "stability": "experimental",
      "examples": [
@@ -29707,7 +29707,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2361"
+      "games/template/animation/PlayerModule.cpp:2365"
      ],
      "stability": "experimental",
      "examples": [
@@ -29738,7 +29738,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2332"
+      "games/template/animation/PlayerModule.cpp:2336"
      ],
      "stability": "experimental",
      "examples": [
@@ -29866,7 +29866,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2062"
+      "games/template/animation/PlayerModule.cpp:2066"
      ],
      "stability": "experimental",
      "examples": [
@@ -30193,7 +30193,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2324"
+      "games/template/animation/PlayerModule.cpp:2328"
      ],
      "stability": "experimental",
      "examples": [
@@ -30220,7 +30220,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2110"
+      "games/template/animation/PlayerModule.cpp:2114"
      ],
      "stability": "experimental",
      "examples": [
@@ -30367,7 +30367,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2151"
+      "games/template/animation/PlayerModule.cpp:2155"
      ],
      "stability": "experimental",
      "examples": [
@@ -30575,7 +30575,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2119"
+      "games/template/animation/PlayerModule.cpp:2123"
      ],
      "stability": "experimental",
      "examples": [
@@ -30616,7 +30616,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2312"
+      "games/template/animation/PlayerModule.cpp:2316"
      ],
      "stability": "experimental",
      "examples": [
@@ -30755,7 +30755,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2077"
+      "games/template/animation/PlayerModule.cpp:2081"
      ],
      "stability": "experimental",
      "examples": [
@@ -30788,7 +30788,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2393"
+      "games/template/animation/PlayerModule.cpp:2397"
      ],
      "stability": "experimental",
      "examples": [
@@ -30922,7 +30922,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 96
+       "line": 98
       },
       {
        "path": "games/kreative_destruction/tests/wheelbarrow.lua",
@@ -31143,7 +31143,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2223"
+      "games/template/animation/PlayerModule.cpp:2227"
      ],
      "stability": "experimental",
      "examples": [
@@ -31184,7 +31184,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2317"
+      "games/template/animation/PlayerModule.cpp:2321"
      ],
      "stability": "experimental"
     },
@@ -31397,7 +31397,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2093"
+      "games/template/animation/PlayerModule.cpp:2097"
      ],
      "stability": "experimental",
      "examples": [
@@ -31449,7 +31449,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2267"
+      "games/template/animation/PlayerModule.cpp:2271"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -33922,6 +33922,12 @@
       "items should be a list of {id, size, at}",
       "items[n] has no id (its UUID)",
       "items[n].size should be above 0 across (x and z)"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 336
+      }
      ]
     }
    ]

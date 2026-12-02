@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**260 files cited, 1 still to trace** (the list is in
+**262 files cited, 1 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -1987,6 +1987,39 @@ content generation), Hunicke 2005 (dynamic difficulty, "The Case for Dynamic Dif
 Adjustment in Games"); written anew. Pure CPU, no GPU, no window.
 ```
 
+## `engine/include/khy/RoomFit.h`
+
+```text
+RoomFit: furniture and other pieces fitted into rooms by their boxes (Kees 2026-12-01: "everything is boxed out
+already ... if it doesn't fit, you don't put it. But of course, you also need to define your own walls"). Shared by
+every game: a house's rooms, a shop's floor, a dungeon room's props. Pure CPU, no world, no window.
+
+  khy::roomfit::Room living{ "living", { { -3.6f, -2.3f }, { -1.3f, 2.3f } } };   // floor x/z, wall face to wall face
+  living.keepClear.push_back({ { -1.9f, 1.4f }, { -1.3f, 2.3f } });               // the doorway stays free
+  khy::roomfit::Item couch{ "7f3c...", { 1.83f, 1.13f }, { -2.9f, -1.4f } };     // id (UUID), footprint, wanted spot
+  const khy::roomfit::Result r = khy::roomfit::fit({ living }, { couch });
+  // r.placed: {id, room, centre, quarter}; r.rejected: {id, why}
+
+How it decides (each item in the order given, so what an item gets depends only on the rooms and the items before it
+in the list, never on anything else in the level: one prop more or less elsewhere moves nothing):
+  - its room: Item::room when named, else the room whose floor holds `want`, else the nearest one.
+  - its footprint is its box seen from above (Item::size, x along the room's x at quarter 0). Quarter turns are
+    tried after it standing as given, when Item::turns allows them (a turn swaps the footprint's sides).
+  - the gap to the walls is Settings::gap where the room has it, less (down to Settings::tight) for a piece that only
+    just fits across; narrower than size + 2 x tight, the turn is not tried further.
+  - Item::againstWall (a wardrobe, a bookshelf, a bed's head): its back to the wall nearest `want`, `tight` from the
+    face, turned so (a model faces +z: the -z wall takes it as given, -x a quarter turn, +z a half, +x three
+    quarters; without turns only the -z wall), slid along that wall to the nearest free spot (up to `tight` from
+    the corners: a fridge and a counter stand side by side into the corner); the next nearest wall when it's full.
+  - otherwise its centre is `want` held inside the room by that gap; when that spot overlaps a piece already placed or a
+    keep-clear area (with Settings::clearance between), the nearest free spot on a Settings::step grid is taken.
+  - no turn fits or no spot is free: rejected, with why ("2.89 x 0.60 m is bigger than room living (2.31 x 4.60 m), turned too",
+    "no free spot in room living"), so the game can log it and leave it out. Nothing is ever placed into a wall.
+Ideas: axis-aligned bounding boxes and first-fit placement as interior layout tools use them (Merrell, Schkufza and
+Koltun 2011, "Interactive Furniture Layout Using Interior Design Guidelines": clearance and pathway constraints;
+Yu et al. 2011, "Make It Home"); written anew.
+```
+
 ## `engine/include/khy/RuleBook.h`
 
 ```text
@@ -3828,6 +3861,13 @@ other (Müller 2013 §3.1 (c)), as much as they overlap.
 Hahn 2016 §3: cracks open across the largest tension. The bonds round
 the hit that are pulled (weight hanging on them, a bent slab's
 stretched side) give it.
+```
+
+## `engine/src/RoomFit.cpp`
+
+```text
+Its back to a wall, the nearest to where it should go first (Merrell et al.'s wall-facing pieces): the
+wall at -z with no turn (a model faces +z, its back to -z), at -x turned a quarter, +z a half, +x three.
 ```
 
 ## `engine/src/SaveSlots.cpp`
