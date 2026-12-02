@@ -2084,7 +2084,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 96
+       "line": 98
       }
      ]
     },
@@ -2444,7 +2444,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 97
+       "line": 99
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -6575,7 +6575,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 238
+       "line": 243
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -10272,7 +10272,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 93
+       "line": 95
       }
      ]
     },
@@ -10568,7 +10568,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 221
+       "line": 226
       }
      ]
     },
@@ -10612,7 +10612,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 167
+       "line": 172
       }
      ]
     },
@@ -10655,7 +10655,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 127
+       "line": 132
       }
      ]
     },
@@ -10691,7 +10691,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 124
+       "line": 129
       }
      ]
     },
@@ -10741,7 +10741,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 159
+       "line": 164
       }
      ]
     },
@@ -11025,7 +11025,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 192
+       "line": 197
       }
      ]
     },
@@ -11072,7 +11072,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 168
+       "line": 173
       }
      ]
     },
@@ -11209,7 +11209,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 196
+       "line": 201
       }
      ]
     },
@@ -11250,7 +11250,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 193
+       "line": 198
       }
      ]
     },
@@ -11495,7 +11495,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 103
+       "line": 108
       }
      ]
     }
@@ -19391,7 +19391,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 253
+       "line": 258
       }
      ]
     },
@@ -22251,7 +22251,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 133
+       "line": 138
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -29343,7 +29343,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 132
+       "line": 137
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -29736,7 +29736,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/weapon_form_show.lua",
-       "line": 115
+       "line": 120
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",

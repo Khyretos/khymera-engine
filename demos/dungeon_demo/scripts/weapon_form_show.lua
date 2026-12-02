@@ -43,11 +43,13 @@ end
 local weaponInfo = {}
 for _, w in ipairs(combat.weapons()) do weaponInfo[w.name] = w end
 local function firstModel(list)
+  local missed = {}
   for name in string.gmatch(list or "", "[^|]+") do
     local id = models.load(name)
-    if id then return id, name end
+    if id then return id, name, missed end
+    missed[#missed + 1] = name
   end
-  return models.load("torch"), "torch"
+  return models.load("torch"), "torch", missed
 end
 local function say(text) khy.log("weapon_form_show: " .. text) end
 
@@ -97,7 +99,10 @@ local function add(name, pos, facing, tint, isNew)
   anim.play(f.body, "Idle_Loop", 0.2)
   local w = weaponInfo[name]
   local wid, wn = nil, nil
-  if w then wid, wn = firstModel(w.model) end
+  local missed
+  if w then wid, wn, missed = firstModel(w.model) end
+  -- models.load says nothing when a name is not there: say which of the weapon's models were passed over.
+  if missed and #missed > 0 then say(name .. ": not on this machine: " .. table.concat(missed, ", ")) end
   if wid then
     f.item = models.spawn(wid, { pos = pos })
     local how = combat.wield(f.id, f.body, f.item, { bone = (isNew and hand == "left") and "hand_l" or "hand_r", grip = 0.12, length = w.length })
