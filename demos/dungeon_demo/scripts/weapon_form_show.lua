@@ -12,6 +12,7 @@
 --   FORM_STYLE=<weapon>   the new one's weapon (default longsword)
 --   FORM_OLD=<weapon>     the old one's (default greatsword)
 --   FORM_HAND=left        the new one left-handed: the whole style mirrored
+--   FORM_LIGHT=<number>   the two lamps' strength, 1 = as set here (0.5 dimmer, 2 brighter, 0 none)
 --   FORM_CAM=side|front   the camera straight from the side (the new one alone, head to toe) or the front
 --                         (default: three-quarter front, both head to toe)
 -- Both walk on together (the old one is carried along with the new one's passing steps, so the two stay side
@@ -52,6 +53,7 @@ local function say(text) khy.log("weapon_form_show: " .. text) end
 local styleName, oldName = opt("form_style") or "longsword", opt("form_old") or "greatsword"
 local hand = opt("form_hand") == "left" and "left" or "right"
 local cam = opt("form_cam") or "quarter"
+local lightScale = tonumber(opt("form_light") or "") or 1
 
 -- {seconds from the start, what, side, degrees to the right, degrees up}
 local ORDERS = {
@@ -122,8 +124,11 @@ local function begin()
       end
     end
   end
-  lamp = light.point { pos = base + Vec(0, 2.6, 0), color = Vec(1.0, 0.9, 0.78), intensity = 30, range = 12, shadows = false }
-  fill = light.point { pos = base + facing * 4 + Vec(0, 1.6, 0), color = Vec(1.0, 0.95, 0.9), intensity = 30, range = 14, shadows = false }
+  -- Two lamps that fall off with distance (v1's one lamp of 12 was too dark, v2's two of 30 without fall-off washed the hall white).
+  if lightScale > 0 then
+    lamp = light.point { pos = base + Vec(0, 2.6, 0), color = Vec(1.0, 0.86, 0.7), intensity = 22 * lightScale, range = 9, shadows = false, inverseSquare = true }
+    fill = light.point { pos = base + facing * 3.5 + Vec(0, 1.8, 0), color = Vec(1.0, 0.92, 0.85), intensity = 30 * lightScale, range = 10, shadows = false, inverseSquare = true }
+  end
   t0 = khy.time()
 end
 
@@ -199,18 +204,25 @@ hook.Add("Think", "weapon_form_show", function(dt)
   mid = mid * (1 / #fighters)
   local facing = fighters[1].facing
   local side = Vec(-facing.z, 0, facing.x)
-  -- fov 50 on 16:9: the picture is 0.93 x the distance tall. 5 m: 4.6 m tall, both head to toe with a raised blade.
-  local look, from = mid + Vec(0, 1.1, 0), nil
-  if cam == "side" then
-    look = (newPos or mid) + facing * 0.5 + Vec(0, 1.1, 0)
-    from = look + side * 4.2 + Vec(0, 0.2, 0)
-  elseif cam == "front" then
-    from = look + facing * 5.4 + Vec(0, 0.3, 0)
-  else
-    from = look + facing * 4.6 + side * 2.4 + Vec(0, 0.5, 0)
+  -- The camera keeps both head to toe with a raised blade: 2.3 m above and below the middle of the picture. Where a
+  -- wall keeps it nearer (camera.clear), the view opens instead (fov 50 to 95); the side take tries both sides and
+  -- stands on the one with more room.
+  local look, from = mid + Vec(0, 1.15, 0), nil
+  local function clear(to)
+    return camera.clear and camera.clear(look, to, { radius = 0.3 }) or to
   end
-  if camera.clear then from = camera.clear(look, from, { radius = 0.3 }) end
-  camera.hold(from, look, { fov = 50, blend = 0 })
+  if cam == "side" then
+    look = (newPos or mid) + facing * 0.4 + Vec(0, 1.15, 0)
+    local a, b = clear(look + side * 5 + Vec(0, 0.2, 0)), clear(look - side * 5 + Vec(0, 0.2, 0))
+    from = (a - look):length() >= (b - look):length() and a or b
+  elseif cam == "front" then
+    from = clear(look + facing * 5.4 + Vec(0, 0.3, 0))
+  else
+    from = clear(look + facing * 4.6 + side * 2.4 + Vec(0, 0.5, 0))
+  end
+  local dist = math.max(0.5, (from - look):length())
+  local fov = math.max(50, math.min(95, math.deg(2 * math.atan(2.3 / dist))))
+  camera.hold(from, look, { fov = fov, blend = 0 })
   if lamp then light.move(lamp, mid + Vec(0, 2.6, 0)) end
-  if fill then light.move(fill, mid + facing * 4 + side * 1.5 + Vec(0, 1.6, 0)) end
+  if fill then light.move(fill, mid + facing * 3.5 + Vec(0, 1.8, 0)) end
 end)
