@@ -271,10 +271,24 @@ local function hudRml() return [[
   .cline { display: none; }
 ]]) .. [[
   .hurt { display: none; position: absolute; top: 0; height: 100%; box-sizing: border-box; border-width: 26dp; border-color: #ff2a2a00; }
+]] .. sdp([[
+  /* Phone (class "touch" on the body, set from input.style()): the stick sits bottom left and the
+     buttons arc from bottom right (engine TouchControls, sizes a fraction of the short side), so health
+     and the toolbar move out of them. Portrait: health goes above the stick, the toolbar under the base
+     badges, the feed under the toolbar. Landscape: health goes to the top left; the toolbar fits between. */
+  @media (orientation: portrait) {
+    body.touch #me1 { bottom: 24%; }
+    body.touch #bar1 { bottom: auto; top: 17%; }
+    body.touch #feed { bottom: auto; top: 27%; }
+  }
+  @media (orientation: landscape) {
+    body.touch #me1 { bottom: auto; top: 10dp; }
+  }
+]]) .. [[
   #hurt1 { left: 0; width: 100%; }
   #hurt2 { left: 50%; width: 50%; }
 </style></head>
-<body>
+<body id="hudbody">
   <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
   <div id="top">]] .. badgeRml("red") .. badgeRml("blue") .. ballRml() .. [[</div>
   <div id="extra">
@@ -750,6 +764,12 @@ local KEYS = { p1 = KEYBOARD, p2 = PAD } -- player 2 always plays on a pad
 hook.Add("InputStyle", "cb.hud.keys", function(style)
   KEYS.p1 = (style == "keyboard" or style == "touch") and KEYBOARD or PAD
 end)
+-- On a phone health and the toolbar step out of the stick and the buttons (the "touch" rules in hudRml).
+local function touchLayout(style)
+  if hud then ui.class(hud, "hudbody", "touch", style == "touch") end
+end
+hook.Add("InputStyle", "cb.hud.touch", touchLayout)
+if input.style then touchLayout(input.style()) end
 local hurtAt = {} -- when each person was last hurt: the edge and the health number flash red
 hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = khy.time() end)
 -- What changes at a person's pace (the hand line, the slots, health) is redrawn 10 times a
@@ -878,6 +898,7 @@ refit = function()
   S, K, wantSize = wantSize, TOP * wantSize, nil
   ui.close(hud)
   hud = ui.open(hudRml())
+  if input.style then touchLayout(input.style()) end
   for k in pairs(last) do if k:sub(1, 2) ~= "hp" then last[k] = nil end end -- (keeps "hpN", the health shown)
   for _, team in ipairs(TEAMS) do shown[team], fallen[team] = -1, -1 end
   extraShown = {}

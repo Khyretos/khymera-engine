@@ -64,6 +64,14 @@ void VersusModule::init(khy::Application& app) {
     m_p1 = app.getModule<starter::PlayerModule>();
     m_p2 = app.getModule<BlueModule>();
     if (const char* s = khy::dev::env("KHY_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
+    // Touch (phone check 2026-12-01): the match's own moves, not the guess, which took every action on pad A and put
+    // "Play again" (win screen) and "Match setup" (lobby) buttons on the play screen. Ids the scripts define later
+    // (input.define) join the layout when they come.
+    if (m_input) {
+        khy::TouchLayoutOptions touch;
+        touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_stow", "cb_detonate" };
+        m_input->setTouchLayout(touch);
+    }
     khy::Lobby& l = m_lobby->lobby();
     l.setMaxCpus(0);
     // G153 (Kees 2026-11-29): each player's colours, and player 1's room and mode. The rooms themselves come next;
