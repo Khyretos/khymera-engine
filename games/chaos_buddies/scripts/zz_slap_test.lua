@@ -97,6 +97,14 @@ hook.Add("Tick", "zz.slaptest", function()
     camera.hold(mid + SIDE * 2.6 + Vec(0, 1.5, 0), mid + Vec(0, 1.35, 0), { blend = 0 })
   elseif into == SLAP_AT then
     case.slapTick = tick
+    -- The case's own clock is ticks, the rival's protection and parking are seconds: at the PC's tick rate a
+    -- case was over in half the seconds of the cloud's, so the rival was still protected after the last
+    -- knockout (or the match start) and walked off when the park ran out (PC 3/5, 2026-12-02). Both are set
+    -- here, in seconds, for the whole case.
+    case.prot = shared.cb.protectedFor and shared.cb.protectedFor("rival") or 0
+    if case.prot > 0 and shared.cb.attack then shared.cb.attack("rival") end
+    local r = shared.cb.rival()
+    shared.cb.rivalPark(r and r.pos or AT + FACE * case.d, FACE * -1, (EACH - SLAP_AT) / 30 + 2)
     shared.cb.slapAs("p1", c[2])
   else
     local h = intoHead()
@@ -115,9 +123,9 @@ hook.Add("Tick", "zz.slaptest", function()
     if ok then passes = passes + 1 end
     local what = ct and string.format("hit %s %s with the %s%s", ct.who or "?", ct.zone or "?", ct.fingers and "fingers" or "palm",
       case.sweet and " (sweet spot)" or "") or "whiff"
-    local line = string.format("SLAPTEST %-9s rival %.2f m held %.2f s | %s at +%s ticks | energy %s | hand into head %.3f m | %s",
+    local line = string.format("SLAPTEST %-9s rival %.2f m held %.2f s | %s at +%s ticks | energy %s | hand into head %.3f m | protection lifted %.1f s | %s",
       case.name, case.d, case.held, what, case.hitTick or "-", case.energy and string.format("%.0f%%", case.energy * 100) or "-",
-      math.max(0, case.head), ok and "PASS" or "FAIL")
+      math.max(0, case.head), case.prot or 0, ok and "PASS" or "FAIL")
     print(line)
     results[#results + 1] = line
   end
