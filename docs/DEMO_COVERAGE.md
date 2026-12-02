@@ -100,7 +100,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | cookbook | 3 of 40 | 0 | 0 | 37 |  |
 | crowd_demo | 16 of 40 | 0 | 0 | 24 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, LoadingBar, DebugControl, Stats, DemoControls |
 | destruction_demo | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls, AssetWarning, Thumbnails |
-| duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning |
+| duel | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning |
 | dungeon_demo | 21 of 40 | 0 | 0 | 19 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
 | first_lua_game (runs inside showcase) | 30 of 40 | 0 | 0 | 10 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Callout, Interaction, Voice |
@@ -156,7 +156,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Soft bodies (`soft`) | 10 of 46 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
 | NPCs and AI (`npcs`) | 9 of 46 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
 | Crowds (`crowd`) | 2 of 46 | hundreds of people at once (the BigCrowd module, LifeSim) |
-| Movement set (`movement`) | 7 of 46 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
+| Movement set (`movement`) | 8 of 46 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
 | IK and procedural animation (`ik`) | 12 of 46 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
 | Ragdolls (`ragdoll`) | 7 of 46 | bodies that fall as physics (khy::Ragdoll) |
 | People and faces (`people`) | 4 of 46 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
@@ -197,7 +197,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | cookbook | yes | no | no | yes | no | no | no |
 | crowd_demo | yes | no | no | no | no | no | no |
 | destruction_demo | no | no | no | no | no | no | no |
-| duel | yes | no | no | no | yes | yes | no |
+| duel | yes | no | no | yes | yes | yes | no |
 | dungeon_demo | yes | no | no | no | no | no | no |
 | farm_demo | yes | no | no | no | no | no | no |
 | first_lua_game | yes | no | no | yes | yes | yes | no |
@@ -598,7 +598,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### duel
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, Crowds, Movement set, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, Crowds, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### dungeon_demo
 
