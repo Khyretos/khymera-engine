@@ -6,6 +6,7 @@ local c, R, lo, hi
 local boards = {}
 local phase = "load"
 local inSkip0 = 0
+local worstHand, lastFar, toldWorst -- the hands on the grips: the worst gap, the last far frame logged
 local function count(a, b)
   local n = 0
   for _, q in ipairs(carry.inside(a, b) or {}) do if q.mass > 1 then n = n + 1 end end
@@ -121,6 +122,38 @@ hook.Add("Think", "zz_barrow", function()
         f, (hl - st.grips.left):length(), (hr - st.grips.right):length(), (sl - st.grips.left):length(),
         st.grips.left.y - me.y, Vec(st.grips.left.x - me.x, 0, st.grips.left.z - me.z):length(), sl.y - me.y)
     end
+  end
+  -- Every frame while pushing: the worst hand-to-grip gap, and when a hand is over 0.25 m off, why (BUILD 2026-12-02: a
+  -- hard turn put the right hand 0.71 m off for 30 frames): the body's facing against the barrow's, the shoulder to that
+  -- grip (out of reach?) and the hand to its shoulder.
+  if f > 130 and shared.pushingCart and shared.pushingCart() then
+    local st = cart.state(c.id)
+    local hl, hr = player.bone("hand_l"), player.bone("hand_r")
+    local sl, sr = player.bone("upperarm_l"), player.bone("upperarm_r")
+    if hl and hr and sl and sr then
+      local dl, dr = (hl - st.grips.left):length(), (hr - st.grips.right):length()
+      worstHand = math.max(worstHand or 0, dl, dr)
+      if math.max(dl, dr) > 0.25 and f - (lastFar or -99) >= 2 then
+        lastFar = f
+        local across = st.grips.right - st.grips.left
+        local cartFwd = Vec(-across.z, 0, across.x):normalized()
+        local fa = player.facing()
+        local deg = math.deg(math.acos(math.max(-1, math.min(1, Vec(fa.x, 0, fa.z):normalized():dot(cartFwd)))))
+        -- the far grip and hand in the body's frame (right, up, ahead of the feet)
+        local fw = Vec(fa.x, 0, fa.z):normalized()
+        local rt = Vec(fw.z, 0, -fw.x)
+        local me = player.position()
+        local g = dl > dr and st.grips.left or st.grips.right
+        local h = dl > dr and hl or hr
+        local function loc(v) local d = v - me; return ("(%.2f, %.2f, %.2f)"):format(d:dot(rt), d.y, d:dot(fw)) end
+        log("f%d %s hand far: %.2f / %.2f m; facing %.0f deg off the barrow; shoulder to grip %.2f / %.2f m; hand to shoulder %.2f / %.2f m; far grip %s hand %s",
+          f, phase, dl, dr, 180 - deg, (sl - st.grips.left):length(), (sr - st.grips.right):length(), (hl - sl):length(), (hr - sr):length(), loc(g), loc(h))
+      end
+    end
+  end
+  if phase == "done" and worstHand and not toldWorst then
+    toldWorst = true
+    log("worst hand to grip while pushing: %.2f m", worstHand)
   end
   if khy.option("barrowcam") and f > 20 then
     local p = cart.state(c.id).pos
