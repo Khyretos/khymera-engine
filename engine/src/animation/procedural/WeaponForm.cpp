@@ -606,8 +606,12 @@ WeaponFormRig weaponFormRig(const ModelData& rig) {
 }
 
 WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& bones, const WeaponFormRig& parts, const WeaponFormData& data,
-                                 const WeaponFormPose& form, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight) {
+                                 const WeaponFormPose& form, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight,
+                                 float unitsPerMetre) {
     WeaponFormResult result;
+    const float units = unitsPerMetre > 1e-6f ? unitsPerMetre : 1.0f; // model units in a metre
+    result.unitsPerMetre = units;
+    const float offHand = data.offHand * units;
     weight = std::clamp(weight, 0.0f, 1.0f) * std::clamp(form.drawn, 0.0f, 1.0f);
     if (!parts.valid() || bones.size() != rig.bones.size()) return result;
     const int mainSide = left ? 0 : 1, offSide = 1 - mainSide;
@@ -627,8 +631,9 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
             if (parts.leg[s].valid()) result.foot[s] = glm::vec3(w[static_cast<size_t>(parts.leg[s].end)][3]);
         }
         if (parts.pelvis >= 0) result.pelvis = glm::vec3(w[static_cast<size_t>(parts.pelvis)][3]);
+        result.handsApart = glm::length(result.hand[0] - result.hand[1]) / units;
         if (parts.hasLegs()) {
-            result.balance = std::max(0.0f, flatDistance(result.pelvis, result.foot[0], result.foot[1]) - kFootHalf);
+            result.balance = std::max(0.0f, flatDistance(result.pelvis, result.foot[0], result.foot[1]) / units - kFootHalf);
             // The fighter's own left foot against its right one, along its right.
             const float across = glm::dot(result.foot[1] - result.foot[0], R);
             const float legs = 0.5f * (parts.legLength[0] + parts.legLength[1]);
@@ -755,7 +760,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
         const TwoBoneChain& offArm = parts.arm[offSide];
         const float offLength = parts.armLength[offSide] > 1e-3f ? parts.armLength[offSide] : armLength;
         for (int pass = 0; pass < 2; ++pass) {
-            const glm::vec3 grip = mainWant + tipWay * data.offHand;
+            const glm::vec3 grip = mainWant + tipWay * offHand;
             const glm::vec3 toShoulder = body.at(offArm.upper) - grip;
             const float over = glm::length(toShoulder) - 0.97f * offLength;
             if (over <= 0.0f) break;
@@ -771,7 +776,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
     // bone axes point), so its thumb is toward the blade and its knuckles to the edge as well.
     if (twoHands) {
         const TwoBoneChain& offArm = parts.arm[offSide];
-        const glm::vec3 grip = body.at(mainArm.end) + tipWay * data.offHand;
+        const glm::vec3 grip = body.at(mainArm.end) + tipWay * offHand;
         result.handWant[offSide] = grip;
         result.handUsed[offSide] = true;
         body.reach(offArm, grip, offBend, F);

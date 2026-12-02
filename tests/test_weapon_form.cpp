@@ -17,13 +17,13 @@
 namespace {
 
 // A plain humanoid, facing +Z (its left is +X), every bone unturned at rest.
-khy::ModelData human() {
+khy::ModelData human(float size = 1.0f) {
     khy::ModelData m;
     auto add = [&](const std::string& name, int parent, glm::vec3 t) {
         khy::ModelBone b;
         b.name = name;
         b.parent = parent;
-        b.localRest = glm::translate(glm::mat4(1.0f), t);
+        b.localRest = glm::translate(glm::mat4(1.0f), t * size);
         m.bones.push_back(b);
         return static_cast<int>(m.bones.size()) - 1;
     };
@@ -197,6 +197,32 @@ TEST(WeaponForm, OnABodyBothHandsHoldTheFeetStandApartAndTheEdgeLeads) {
         // A passing step carries the body exactly one stance forward; a lunge comes back.
         EXPECT_NEAR(went, static_cast<float>(passes) * stance, 1e-3f);
         EXPECT_EQ(form.leadLeft(), d.stance.leadLeft == (passes % 2 == 0));
+    }
+}
+
+// The PC film of v3: the mannequin's bones are in centimetres (drawn at 0.01), and a style's metres were taken as
+// model units, so both fists sat together on the spear. A metre is a metre whatever units the model is in.
+TEST(WeaponForm, TheHandsAreAsFarApartAsTheStyleSaysWhateverTheModelsUnits) {
+    for (const char* name : { "longsword_high_guard", "spear_middle_guard" }) {
+        khy::WeaponFormData d;
+        std::string why;
+        ASSERT_TRUE(khy::loadWeaponFormFile(std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat" / (std::string(name) + ".form.json"), d, &why)) << why;
+        for (const float size : { 1.0f, 100.0f }) {
+            const khy::ModelData rig = human(size);
+            const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+            khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+            for (const khy::SwingFrom from : { khy::SwingFrom::Thrust, khy::SwingFrom::Top, khy::SwingFrom::Left, khy::SwingFrom::Right }) {
+                form.start(from, 0.3f, 0.12f, 0.36f);
+                for (float t = 0.0f; t < 1.0f; t += kDt) {
+                    form.update(kDt);
+                    std::vector<glm::mat4> bones = khy::poseToModel(rig, restOf(rig));
+                    const khy::WeaponFormResult r = khy::applyWeaponForm(rig, bones, parts, d, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), false, 1.0f, size);
+                    ASSERT_NEAR(r.handsApart, std::abs(d.offHand), 0.02f) << name << " size " << size << " " << khy::toString(from) << " at " << t;
+                    ASSERT_LT(r.balance, 0.02f) << name << " size " << size;
+                    ASSERT_FALSE(r.feetCrossed);
+                }
+            }
+        }
     }
 }
 

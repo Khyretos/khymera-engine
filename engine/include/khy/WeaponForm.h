@@ -198,6 +198,8 @@ struct WeaponFormResult {
     glm::vec3 pelvis{ 0.0f };
     glm::vec3 tip{ 0.0f, 0.0f, 1.0f }, edge{ 0.0f, -1.0f, 0.0f }; // the blade as held (model space)
     float balance = 0.0f;     // m the hips are outside the feet's support line (0 = over it)
+    float handsApart = 0.0f;  // m between the two hands (a two-handed style: its offHand, whatever the model's scale)
+    float unitsPerMetre = 1.0f; // the model-space units in a metre, as given: the positions above divided by it are metres
     bool feetCrossed = false; // the left foot right of the right one
     bool feetInLine = false;  // the feet on one line (less than a third of the stance's width apart sideways)
 };
@@ -206,8 +208,11 @@ struct WeaponFormResult {
 // stepping, the hips and chest turned, the main arm to the key (two-bone IK, the elbow down and out), the
 // other hand onto the weapon, the head kept on the aim. `alongInHand` and `edgeInHand` are the blade's
 // length and its edge in the main hand bone's frame; `left` a left-handed fighter (everything mirrored);
-// `weight` 0..1 how much of the clip's body it takes over (times pose.drawn).
+// `weight` 0..1 how much of the clip's body it takes over (times pose.drawn). `unitsPerMetre` is how many
+// model-space units a metre is (1 / the instance's scale: a model made in centimetres and drawn at 0.01 has
+// 100), for the lengths a style gives in metres (where the second hand holds the weapon).
 WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& bones, const WeaponFormRig& parts, const WeaponFormData& data,
-                                 const WeaponFormPose& pose, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight);
+                                 const WeaponFormPose& pose, const glm::vec3& alongInHand, const glm::vec3& edgeInHand, bool left, float weight,
+                                 float unitsPerMetre = 1.0f);
 
 } // namespace khy

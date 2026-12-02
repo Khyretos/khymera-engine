@@ -970,7 +970,11 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                     auto it = m_fighters.find(fid);
                     if (it == m_fighters.end() || !it->second.styleOn) return;
                     Fighter& ff = it->second;
-                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), ff.style.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down);
+                    // The body's bones are in the model's own units: a metre is 1 / the instance's scale of them.
+                    ModelModule* mm = m_models ? m_models() : nullptr;
+                    const float scale = mm && ff.body ? glm::length(glm::vec3(mm->transform(ff.body)[0])) : 1.0f;
+                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), ff.style.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down,
+                                                     scale > 1e-6f ? 1.0f / scale : 1.0f);
                 });
             }
         }
@@ -1347,7 +1351,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     });
 
     // combat.formInfo(id) -> nil without a style, or {name, title, cutting, drawn, step, stepT, leadLeft, gripGap,
-    // handMiss, balance, feetCrossed, feetInLine, tip = {x,y,z}, edge = {x,y,z}, wantTip, wantEdge}: what the style's
+    // handMiss, handsApart, offHand, balance, feetCrossed, feetInLine, tip = {x,y,z}, edge = {x,y,z}, wantTip, wantEdge}: what the style's
     // last frame came to, for tests and films (gripGap: m the other hand is off its place on the weapon; handMiss: m
     // the main hand is off the key; balance: m the hips are outside the feet's support line).
     vm.registerFunction("combat", "formInfo", [this](lua_State* L) {
@@ -1368,8 +1372,11 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setField(L, "step", toString(p.step));
         setField(L, "stepT", p.stepT);
         setBool(L, "leadLeft", f->style.leadLeft());
-        setField(L, "gripGap", r.handUsed[offSide] ? glm::length(r.hand[offSide] - r.handWant[offSide]) : 0.0f);
-        setField(L, "handMiss", r.handUsed[mainSide] ? glm::length(r.hand[mainSide] - r.handWant[mainSide]) : 0.0f);
+        setField(L, "gripGap", r.handUsed[offSide] ? glm::length(r.hand[offSide] - r.handWant[offSide]) / r.unitsPerMetre : 0.0f);
+        setField(L, "handMiss", r.handUsed[mainSide] ? glm::length(r.hand[mainSide] - r.handWant[mainSide]) / r.unitsPerMetre : 0.0f);
+        setField(L, "handsApart", r.handUsed[offSide] ? r.handsApart : 0.0f); // m between the hands as posed
+        setField(L, "offHand", d.hands >= 2 ? d.offHand : 0.0f);              // m along the weapon the style puts the second hand
+        setField(L, "unitsPerMetre", r.unitsPerMetre); // the body model's units in a metre (1 / its instance's scale)
         setField(L, "balance", r.balance);
         setBool(L, "feetCrossed", r.feetCrossed);
         setBool(L, "feetInLine", r.feetInLine);
@@ -1424,7 +1431,10 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 if (!c.held()) {
                     f.style.update(dt);
                     const WeaponFormData& d = f.style.data();
-                    f.advance += f.style.takeAdvance() * d.stance.depth * 0.5f * (f.styleRig.legLength[0] + f.styleRig.legLength[1]);
+                    // (The legs are measured in the model's units: times the instance's scale they are metres.)
+                    ModelModule* mm = m_models ? m_models() : nullptr;
+                    const float scale = mm && f.body ? glm::length(glm::vec3(mm->transform(f.body)[0])) : 1.0f;
+                    f.advance += f.style.takeAdvance() * d.stance.depth * 0.5f * (f.styleRig.legLength[0] + f.styleRig.legLength[1]) * scale;
                 }
             }
             f.shot = f.combo->shot();

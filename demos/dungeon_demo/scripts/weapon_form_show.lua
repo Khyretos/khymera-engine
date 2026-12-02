@@ -53,7 +53,7 @@ local function say(text) khy.log("weapon_form_show: " .. text) end
 local styleName, oldName = opt("form_style") or "longsword", opt("form_old") or "greatsword"
 local hand = opt("form_hand") == "left" and "left" or "right"
 local cam = opt("form_cam") or "quarter"
-local lightScale = tonumber(opt("form_light") or "") or 1
+local lightScale = tonumber(opt("form_light") or "") or 1 -- (the lamps below are half of v3's: its 0.5 looked right on the PC)
 
 -- {seconds from the start, what, side, degrees to the right, degrees up}
 local ORDERS = {
@@ -72,7 +72,7 @@ local ORDERS = {
 }
 
 local fighters, started, t0, at, done = {}, false, nil, 1, false
-local worst = { gripGap = 0, handMiss = 0, balance = 0, crossed = 0, inLine = 0, frames = 0 }
+local worst = { gripGap = 0, handMiss = 0, balance = 0, crossed = 0, inLine = 0, frames = 0, spacing = 0, apart = 0 }
 local lamp
 
 local function add(name, pos, facing, tint, isNew)
@@ -126,8 +126,8 @@ local function begin()
   end
   -- Two lamps that fall off with distance (v1's one lamp of 12 was too dark, v2's two of 30 without fall-off washed the hall white).
   if lightScale > 0 then
-    lamp = light.point { pos = base + Vec(0, 2.6, 0), color = Vec(1.0, 0.86, 0.7), intensity = 22 * lightScale, range = 9, shadows = false, inverseSquare = true }
-    fill = light.point { pos = base + facing * 3.5 + Vec(0, 1.8, 0), color = Vec(1.0, 0.92, 0.85), intensity = 30 * lightScale, range = 10, shadows = false, inverseSquare = true }
+    lamp = light.point { pos = base + Vec(0, 2.6, 0), color = Vec(1.0, 0.86, 0.7), intensity = 11 * lightScale, range = 9, shadows = false, inverseSquare = true }
+    fill = light.point { pos = base + facing * 3.5 + Vec(0, 1.8, 0), color = Vec(1.0, 0.92, 0.85), intensity = 15 * lightScale, range = 10, shadows = false, inverseSquare = true }
   end
   t0 = khy.time()
 end
@@ -149,9 +149,10 @@ local function order(o)
   end
   if what == "end" then
     done = true
-    local ok = worst.gripGap < 0.02 and worst.handMiss < 0.02 and worst.balance < 0.05 and worst.crossed == 0 and worst.inLine == 0
-    say(string.format("%s over %d frames: second hand off the grip at most %.1f cm (limit 2), first hand off its key %.1f cm (2), hips outside the feet %.1f cm (5), frames the feet crossed %d (0), in one line %d (0)",
-      ok and "PASS" or "FAIL", worst.frames, worst.gripGap * 100, worst.handMiss * 100, worst.balance * 100, worst.crossed, worst.inLine))
+    local ok = worst.gripGap < 0.02 and worst.handMiss < 0.02 and worst.spacing < 0.03 and worst.balance < 0.05 and worst.crossed == 0 and worst.inLine == 0
+    say(string.format("%s over %d frames: second hand off the grip at most %.1f cm (limit 2), first hand off its key %.1f cm (2), hands %.0f cm apart on the weapon and off that by at most %.1f cm (3), hips outside the feet %.1f cm (5), frames the feet crossed %d (0), in one line %d (0)",
+      ok and "PASS" or "FAIL", worst.frames, worst.gripGap * 100, worst.handMiss * 100, worst.apart * 100, worst.spacing * 100, worst.balance * 100, worst.crossed, worst.inLine))
+    say(string.format("the body model has %.3g of its units in a metre", worst.units or 1))
   else
     say(string.format("%.1f s: %s %s%s", o[1], what, o[3] or "", (o[4] and (o[4] ~= 0 or o[5] ~= 0)) and string.format(" aimed %d right %d up", o[4], o[5]) or ""))
   end
@@ -182,6 +183,10 @@ hook.Add("Think", "weapon_form_show", function(dt)
         worst.frames = worst.frames + 1
         worst.gripGap = math.max(worst.gripGap, i.gripGap)
         worst.handMiss = math.max(worst.handMiss, i.handMiss)
+        -- The hands as far apart on the weapon as the style says (v3: both fists sat together, and nothing noticed).
+        worst.spacing = math.max(worst.spacing, math.abs((i.handsApart or 0) - math.abs(i.offHand or 0)))
+        worst.apart = math.abs(i.offHand or 0)
+        worst.units = i.unitsPerMetre
         worst.balance = math.max(worst.balance, i.balance)
         if i.feetCrossed then worst.crossed = worst.crossed + 1 end
         if i.feetInLine then worst.inLine = worst.inLine + 1 end

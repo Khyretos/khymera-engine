@@ -91,10 +91,11 @@ function combat.formAim(id, yaw, pitch) end
 function combat.formDraw(id, drawn, seconds) end
 
 --- gripGap is how far (m) the second hand is off its place on the weapon, handMiss how far the first hand is off
---- its key, balance how far the hips are outside the line between the feet. tip and edge are the blade as held
+--- its key, handsApart how far apart (m) the two hands are (the style asks offHand), balance how far the hips
+--- are outside the line between the feet. unitsPerMetre is the body model's units in a metre. tip and edge are the blade as held
 --- (the body's model space); keyTip and keyEdge what the style asked (x right, y up, z ahead).
 ---@param id integer The fighter
----@return table|nil info {name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style
+---@return table|nil info {name, title, cutting, drawn, step = none|pass|lunge, stepT, leadLeft, gripGap, handMiss, handsApart, offHand, unitsPerMetre, balance, feetCrossed, feetInLine, tip, edge, keyTip, keyEdge}; nil without a style
 function combat.formInfo(id) end
 
 --- Once the ragdoll has settled, for example.
