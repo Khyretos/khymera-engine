@@ -1919,6 +1919,7 @@ constexpr ApiEntry kEntries[] = {
     { "Change", "struct khy::net::Change", "A change to a row: insert, update, delete, ready or error.", "khy/net/SyncedTables.h" },
     { "change", "void change(int direction)", "left/right on the focused row", "khy/modules/DemoPanelModule.h" },
     { "change", "void change(size_t row, int direction)", "", "khy/modules/DemoPanelModule.h" },
+    { "change", "void change(std::shared_ptr<const WeaponFormData> data, float seconds = 0.3f)", "Another style of the same weapon (the high guard to the plough): the blade goes from where it is to the new style's guard over `seconds`; the feet keep the f...", "khy/WeaponForm.h" },
     { "changeClipEdit", "void changeClipEdit(const std::string& clip, const std::string& label, const std::function<void(ClipEdit&)>& apply)", "Changes one clip's edit with `apply` (its events kept sorted; a clip left with nothing is dropped): live, one undo step.", "khy/modules/EditorModule.h" },
     { "changed", "bool changed() const { return m_changed; }", "changed since it was opened or saved", "khy/ProcessEdit.h" },
     { "changed", "bool changed(std::chrono::milliseconds settle = std::chrono::milliseconds(300))", "True when the file on disk is newer than the build loaded and has stayed the same for `settle` (the linker is done writing it).", "khy/HotModule.h" },
