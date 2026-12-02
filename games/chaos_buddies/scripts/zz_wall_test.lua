@@ -1,10 +1,10 @@
 -- zz_wall_test.lua: the wall slap, measured frame by frame (PC checks 2026-12-01). Off unless asked for:
 --
---   KHY_OPTION_WALL_TEST=1 (or =trace: also a line a tick)   player 1 slaps a clean flat wall near it six times: standing 0.60, 0.75 and 1.00 m from
+--   KHY_OPTION_WALL_TEST=1 (or =trace: also a line a tick)   player 1 slaps a clean flat wall near it eight times: standing 0.50, 0.60, 0.75 and 1.00 m from
 --                            it, a tap and a full charge each. Every tick it measures, against the wall's plane,
 --                            how far the feet and toes and the right hand and fingertips go into the wall, and
---                            when the knock comes. One line per case and a summary: "WALLTEST 6/6 pass".
---                            Run it with KHY_OPTION_RIVAL=0 KHY_MAIN_MENU=0 (and KHY_QUIT_AT_FRAME=1100 to end).
+--                            when the knock comes. One line per case and a summary: "WALLTEST 8/8 pass".
+--                            Run it with KHY_OPTION_RIVAL=0 KHY_MAIN_MENU=0 (and KHY_QUIT_AT_FRAME=1400 to end).
 --
 -- The slap plays its own arc (no stepping in, Kees 2026-12-01). A case passes when nothing goes through the wall
 -- (no foot or hand bone more than 2 cm in) and either the knock comes with a fingertip on the wall (the palm landed),
@@ -12,8 +12,15 @@
 local mode = khy.option and khy.option("wall_test")
 if mode ~= "1" and mode ~= "trace" then return end -- (trace: also a line per tick of each slap)
 
-local CASES = { { 0.60, 0.2, "tap" }, { 0.60, 1.0, "charged" }, { 0.75, 0.2, "tap" }, { 0.75, 1.0, "charged" },
+local CASES = { { 0.50, 0.2, "tap" }, { 0.50, 1.0, "charged" }, { 0.60, 0.2, "tap" }, { 0.60, 1.0, "charged" }, { 0.75, 0.2, "tap" }, { 0.75, 1.0, "charged" },
                 { 1.00, 0.2, "tap" }, { 1.00, 1.0, "charged" } }
+-- KHY_OPTION_WALL_CASE=0.50 (a distance): run only those cases
+local only = khy.option and khy.option("wall_case")
+if only and only ~= "" then
+  local keep = {}
+  for _, c in ipairs(CASES) do if string.format("%.2f", c[1]) == only then keep[#keep + 1] = c end end
+  CASES = keep
+end
 local FEET = { "foot_l", "foot_r", "ball_l", "ball_r" }
 local TIPS = { "middle_03_r", "index_03_r", "ring_03_r", "pinky_03_r", "thumb_03_r" }
 local TIP_TOUCH = 0.04 -- the closest fingertip at the knock: on the wall, not a wrist rule from 10-18 cm off (PC 2026-12-01)
@@ -134,8 +141,12 @@ hook.Add("Tick", "zz.walltest", function()
     case = { stand = c[1], hold = c[2], name = c[3], foot = -1, hand = -1, body = true }
     local at = Vec(wall.pos.x, 0, wall.pos.z) + n * c[1]
     player.teleport(Vec(at.x, wall.pos.y - 1.1 + feetUp, at.z), n * -1)
+    -- the test aim (split from the view camera, Kees 2026-12-01): from behind player 1 at eye height, square on to the
+    -- wall, as a crosshair would. Set from the start of the case and kept to the next one: without it the body turned
+    -- to the side camera between cases and swung the arm into the wall before the next slap began (cloud 2026-12-02)
+    local eye = Vec(at.x, wall.pos.y - 1.1 + 1.65, at.z) + n * 0.3
+    shared.cb.testAim = function() return eye, n * -1 end
   elseif into == SLAP_AT then
-    shared.cb.proofAim = n * -1
     case.slapTick = tick
     shared.cb.slapAs("p1", c[2])
   elseif into > SLAP_AT then
@@ -176,6 +187,6 @@ hook.Add("Tick", "zz.walltest", function()
       ok and "PASS" or "FAIL")
     print(line)
     results[#results + 1] = line
-    shared.cb.proofAim = nil
+    if i == #CASES then shared.cb.testAim = nil end
   end
 end)
