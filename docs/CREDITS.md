@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**262 files cited, 1 still to trace** (the list is in
+**263 files cited, 1 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2133,6 +2133,18 @@ Unity's shader Inspector, which shows a shader's properties (https://docs.unity3
 include <string>
 include <utility>
 include <vector>
+```
+
+## `engine/include/khy/ShadingRate.h`
+
+```text
+One step between neighbours this big is an edge (a silhouette, a fold's
+rim, a highlight's border): a tile holding one, or touching one across
+its border, stays at full rate whatever its mean (Kees saw the silk's
+rim drawn in 8 x 8 blocks, 2026-12-02). The idea is the edge test of
+Gears 5's tier 2 VRS (van Rhyn, "Moving Gears to Tier 2 Variable Rate
+Shading", Microsoft DirectX blog, 2020): flat tiles shade coarse, edges
+never. Strength does not change it: an edge shows at any strength.
 ```
 
 ## `engine/include/khy/ShadowMap.h`
