@@ -827,6 +827,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
         }
         // Walking in the guard: each foot where it stands on the floor (WeaponForm::walk), the hips between them.
         for (int s = 0; s < 2; ++s) {
+            result.footDown[left ? 1 - s : s] = form.footLift[s] == 0.0f;
             foot[s].x += form.footShift[s].x * D;
             foot[s].z += form.footShift[s].y * D;
             foot[s].y += st.lift * legs * std::clamp(form.footLift[s], 0.0f, 1.0f);

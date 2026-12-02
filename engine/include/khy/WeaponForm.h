@@ -229,6 +229,9 @@ struct WeaponFormResult {
     float handsApart = 0.0f;  // m between the two hands (a two-handed style: its offHand, whatever the model's scale)
     float unitsPerMetre = 1.0f; // the model-space units in a metre, as given: the positions above divided by it are metres
     bool feetCrossed = false; // the left foot right of the right one
+    // Walking in the guard: whether each foot of this pose (the body's own left one, then its right) is on the floor
+    // (not lifted in a walking step). Of the same frame as `foot`, so a film can check a foot on the floor stays put.
+    bool footDown[2] = { true, true };
     bool feetInLine = false;  // the feet on one line (less than a third of the stance's width apart sideways)
 };
 

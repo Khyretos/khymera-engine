@@ -333,7 +333,7 @@ TEST(WeaponForm, WalkingInTheGuardTheFeetStayOnTheFloorStepOneAtATimeAndNeverCro
                     for (int f = 0; f < 2; ++f) {
                         // Model space (x the body's left, z ahead) to the world.
                         const glm::vec3 w = at - R2 * r.foot[f].x + glm::vec3(0, r.foot[f].y, 0) + F2 * r.foot[f].z;
-                        const bool onFloor = form.now().footLift[left ? 1 - f : f] == 0.0f; // (a left-handed style's feet are mirrored)
+                        const bool onFloor = r.footDown[f];
                         if (!onFloor) ++up;
                         if (onFloor) worstOff = std::max(worstOff, r.foot[f].y - parts.ankleHeight);
                         if (have && onFloor && onFloorWas[f]) {

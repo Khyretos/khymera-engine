@@ -81,16 +81,17 @@ if walking then
     { 1.0, "draw" },
     { 3.0, "walk", 1.0, 0, 0 },   { 5.5, "walk", 0, 0, 0 },  -- ahead
     { 6.5, "walk", -0.8, 0, 0 },  { 8.5, "walk", 0, 0, 0 },  -- back
-    { 9.0, "walk", 0, 0.7, 0 },   { 11.0, "walk", 0, 0, 0 }, -- to the right
-    { 11.5, "walk", 0, -0.7, 0 }, { 13.5, "walk", 0, 0, 0 }, -- to the left
+    { 9.0, "walk", 0, -0.7, 0 },  { 11.0, "walk", 0, 0, 0 }, -- to the left (the old one's side: the wall is on the other)
+    { 11.5, "walk", 0, 0.7, 0 },  { 13.5, "walk", 0, 0, 0 }, -- and back to the right
     { 14.0, "walk", 0, 0, 60 },   { 15.5, "walk", 0, 0, 0 }, -- turning on the spot
     { 16.0, "walk", 0, 0, -60 },  { 17.5, "walk", 0, 0, 0 },
-    { 18.0, "walk", 0.8, 0.5, 0 }, { 19.5, "walk", 0, 0, 0 }, -- on a slant
+    { 18.0, "walk", 0.8, -0.5, 0 }, { 19.5, "walk", 0, 0, 0 }, -- on a slant
     { 20.0, "walk", 1.0, 0, 0 },  { 20.8, "light", "top", 0, 0 }, { 21.0, "walk", 0, 0, 0 }, -- a cut walked into
     { 23.0, "walk", -0.8, 0, 0 }, { 23.6, "light", "thrust", 0, 0 }, { 24.0, "walk", 0, 0, 0 }, -- a thrust backing off
   }
 end
 local walkNow = { 0, 0, 0 }
+local camSide -- the side take's side of the fighter, once chosen
 
 -- The weapon's other styles (combat.formStyle), each with a thrust, a cut from each side and an overhead. The
 -- longsword has two more; FORM_STYLES=<name,name> names others ("" for none).
@@ -193,6 +194,10 @@ local function order(o)
         local moving = o[3] ~= 0 or o[4] ~= 0
         local c = clipFor(moving and { "Walk_Loop", "Walk_Fwd_Loop", "Walking", "Walk" } or { "Sword_Idle" })
         if c then anim.play(f.body, c, { layer = 1, fade = 0.2, loop = true }) end
+        if moving and not f.saidWalk then
+          f.saidWalk = true
+          say(c and ("the old one walks with the clip " .. c) or "the old one has no walk clip: it is slid along in its idle")
+        end
       end
     elseif what == "sheathe" then
       if f.isNew then combat.formDraw(f.id, false, 0.6) end
@@ -312,7 +317,9 @@ hook.Add("Think", "weapon_form_show", function(dt)
   if cam == "side" then
     look = (newPos or mid) + facing * 0.4 + Vec(0, 1.15, 0)
     local a, b = clear(look + side * 4 + Vec(0, 0.2, 0)), clear(look - side * 4 + Vec(0, 0.2, 0))
-    from = (a - look):length() >= (b - look):length() and a or b
+    -- (The side is chosen once: v11's walking take changed sides in the middle of the film.)
+    if camSide == nil then camSide = (a - look):length() >= (b - look):length() end
+    from = camSide and a or b
     half = 1.85 -- one fighter: head to toe with the blade raised, no more
   elseif cam == "front" then
     from = clear(look + facing * 5.4 + Vec(0, 0.3, 0))

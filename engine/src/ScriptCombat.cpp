@@ -1413,9 +1413,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             const glm::mat4 world = mm && f->body ? mm->transform(f->body) : glm::mat4(1.0f);
             vec("footLeft", glm::vec3(world * glm::vec4(r.foot[0], 1.0f)));
             vec("footRight", glm::vec3(world * glm::vec4(r.foot[1], 1.0f)));
-            // (A left-handed fighter's style is mirrored: its foot 0 is the body's right one.)
-            setBool(L, "footLeftDown", p.footLift[f->left ? 1 : 0] == 0.0f);
-            setBool(L, "footRightDown", p.footLift[f->left ? 0 : 1] == 0.0f);
+            // (Of the pose that was drawn, as the feet are: the style itself is a step ahead of it by now.)
+            setBool(L, "footLeftDown", r.footDown[0]);
+            setBool(L, "footRightDown", r.footDown[1]);
         }
         vec("tip", r.tip);   // model space: the blade as held
         vec("edge", r.edge);
