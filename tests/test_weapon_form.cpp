@@ -247,6 +247,51 @@ TEST(WeaponForm, ChangingStyleGoesFromWhereTheBladeIsToTheNewGuard) {
     EXPECT_LT(form.now().key.tip.y, -0.3f) << "the plough's cut from the right starts with the blade hanging low behind (a rising cut)";
 }
 
+TEST(WeaponForm, OneHandTheFreeHandGoesWhereTheStyleKeepsItAndAChainedLungeDoesNotStartTheFootOver) {
+    khy::WeaponFormData d;
+    std::string why;
+    ASSERT_TRUE(khy::loadWeaponFormFile(std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat/sabre_hanging_guard.form.json", d, &why)) << why;
+    EXPECT_EQ(d.hands, 1);
+    ASSERT_TRUE(d.hasFreeHand);
+    const khy::ModelData rig = human();
+    const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+    const khy::Pose rest = restOf(rig);
+    for (const bool left : { false, true }) {
+        khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+        const int freeSide = left ? 1 : 0; // (hand 0 is the body's left: a right-handed fighter's free one)
+        glm::vec3 footWas[2]{};
+        bool have = false;
+        float lungeOut = 0.0f;
+        // A thrust, and a cut chained onto it while the lunging foot is still out.
+        const float times[2] = { 0.0f, 0.45f };
+        int next = 0;
+        for (float t = 0.0f; t < 1.6f; t += kDt) {
+            if (next < 2 && t >= times[next]) {
+                form.start(next == 0 ? khy::SwingFrom::Thrust : khy::SwingFrom::Right, 0.26f, 0.12f, 0.34f);
+                ++next;
+            }
+            form.update(kDt);
+            std::vector<glm::mat4> bones = khy::poseToModel(rig, rest);
+            const khy::WeaponFormResult r = khy::applyWeaponForm(rig, bones, parts, d, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), left, 1.0f);
+            EXPECT_FALSE(r.handUsed[freeSide]) << "the free hand is not on the weapon";
+            ASSERT_LT(glm::length(r.hand[freeSide] - r.handWant[freeSide]), 0.02f) << "the free hand is where the style keeps it, at " << t;
+            EXPECT_LT(r.hand[freeSide].y, r.pelvis.y + 0.25f) << "by the hip";
+            EXPECT_LT(r.balance, 0.05f);
+            EXPECT_FALSE(r.feetCrossed);
+            EXPECT_FALSE(r.feetInLine);
+            if (have) {
+                for (int f = 0; f < 2; ++f) ASSERT_LT(glm::length(r.foot[f] - footWas[f]), 0.08f) << "no foot jumps between two frames (a swinging foot goes about 3 cm a frame, a foot started over 25), at " << t;
+            }
+            footWas[0] = r.foot[0];
+            footWas[1] = r.foot[1];
+            have = true;
+            lungeOut = std::max(lungeOut, form.now().stepT);
+        }
+        EXPECT_GT(lungeOut, 0.95f) << "the lunge went out";
+        EXPECT_LT(form.now().stepT, 1e-3f) << "and came home";
+    }
+}
+
 TEST(WeaponForm, PutAwayTheClipsBodyIsLeftAlone) {
     khy::WeaponFormData d;
     ASSERT_TRUE(longsword(d));

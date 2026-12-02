@@ -255,6 +255,10 @@ bool loadWeaponForm(const std::string& textIn, WeaponFormData& out, std::string*
     d.hands = static_cast<int>(num(j, "hands", 1.0f));
     d.offHand = std::clamp(num(j, "offHand", d.offHand), -2.0f, 2.0f);
     d.hipLead = std::clamp(num(j, "hipLead", d.hipLead), 0.0f, 0.2f);
+    if (d.hands == 1 && j.contains("freeHand") && vec(j, "freeHand", d.freeHand)) {
+        d.hasFreeHand = true;
+        if (const float far = glm::length(d.freeHand); far > 0.95f) d.freeHand *= 0.95f / far; // (the elbow keeps a bend)
+    }
     if (const auto aim = j.find("aim"); aim != j.end() && aim->is_object()) {
         d.aimYaw = std::clamp(num(*aim, "yaw", d.aimYaw), 0.0f, 90.0f);
         d.aimPitch = std::clamp(num(*aim, "pitch", d.aimPitch), 0.0f, 80.0f);
@@ -459,6 +463,10 @@ void WeaponForm::start(SwingFrom from, float windup, float active, float recover
         m_step = a->step;
         m_stepLength = a->stepLength;
         m_stepDone = false;
+        m_stepClock = 0.0f;
+        m_stepWindup = m_windup;
+        m_stepActive = m_active;
+        m_stepRecovery = m_recovery;
         m_pose.leadLeft = m_leadLeft;
         m_advanceTaken -= m_advanced; // the stances gone so far are counted from zero again
         m_advanced = 0.0f;
@@ -497,6 +505,7 @@ WeaponFormKey WeaponForm::keyAt(float t) const {
 void WeaponForm::update(float dt) {
     dt = std::max(dt, 0.0f);
     m_t += dt;
+    m_stepClock += dt;
     if (m_drawn != m_drawTo) {
         const float step = m_drawRate * dt;
         m_drawn = m_drawTo > m_drawn ? std::min(m_drawTo, m_drawn + step) : std::max(m_drawTo, m_drawn - step);
@@ -520,12 +529,14 @@ void WeaponForm::update(float dt) {
     m_pose.hipTwist = keyAt(m_t + m_data->hipLead).twist;
 
     // The step, on the attack's clock: the weapon moves first, the foot lands with the strike ("sword, arm, body").
-    const float w = m_windup, a = m_active, follow = m_recovery / 3.0f;
+    // (On the clock of the attack the step began with: a chained attack starts m_t over, the foot goes on.)
+    const float w = m_windup, a = m_active;
     if (!m_stepDone) {
+        const float sw = m_stepWindup, sa = m_stepActive, follow = m_stepRecovery / 3.0f, st = m_stepClock;
         if (m_step == FormStep::Pass) {
             // A pass goes on to its end even when the attack is cut short (a foot in the air comes down ahead).
-            const float from = w * 0.6f, to = w + a + follow * 0.5f;
-            const float clock = m_cutting ? m_t : to; // cut short: the foot lands now
+            const float from = sw * 0.6f, to = sw + sa + follow * 0.5f;
+            const float clock = m_cutting ? st : to; // cut short: the foot lands now
             const float p = smooth((clock - from) / std::max(to - from, 1e-3f));
             m_pose.step = FormStep::Pass;
             m_pose.stepT = p;
@@ -536,12 +547,12 @@ void WeaponForm::update(float dt) {
                 m_stepDone = true;
             }
         } else if (m_step == FormStep::Lunge) {
-            const float out0 = w * 0.6f, out1 = w + a, back0 = w + a + follow, back1 = w + a + m_recovery;
+            const float out0 = sw * 0.6f, out1 = sw + sa, back0 = sw + sa + follow, back1 = sw + sa + m_stepRecovery;
             float p = 0.0f;
             if (!m_cutting) p = 0.0f; // cut short: the foot comes back with the weapon
-            else if (m_t < out1) p = smooth((m_t - out0) / std::max(out1 - out0, 1e-3f));
-            else if (m_t < back0) p = 1.0f;
-            else p = 1.0f - smooth((m_t - back0) / std::max(back1 - back0, 1e-3f));
+            else if (st < out1) p = smooth((st - out0) / std::max(out1 - out0, 1e-3f));
+            else if (st < back0) p = 1.0f;
+            else p = 1.0f - smooth((st - back0) / std::max(back1 - back0, 1e-3f));
             m_pose.step = FormStep::Lunge;
             m_pose.stepLength = m_stepLength;
             if (!m_cutting) {
@@ -550,7 +561,7 @@ void WeaponForm::update(float dt) {
                 if (m_pose.stepT < 1e-3f) m_stepDone = true;
             } else {
                 m_pose.stepT = p;
-                if (m_t >= back1) m_stepDone = true;
+                if (st >= back1) m_stepDone = true;
             }
         }
     }
@@ -799,6 +810,15 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
             return glm::inverse(restOff) * (w - across * (2.0f * glm::dot(w, across)));
         };
         body.setTurn(offArm.end, glm::normalize(blade * glm::inverse(bladeFrame(mirrored(alongInHand), mirrored(edgeInHand)))));
+    }
+
+    // 4b. One hand on the weapon: the free hand where the style keeps it (a fist on the hip, behind the back).
+    if (!twoHands && data.hasFreeHand && parts.arm[offSide].valid()) {
+        const TwoBoneChain& offArm = parts.arm[offSide];
+        const float offLength = parts.armLength[offSide] > 1e-3f ? parts.armLength[offSide] : armLength;
+        const glm::vec3 want = body.at(offArm.upper) + toModel(data.freeHand) * offLength;
+        result.handWant[offSide] = want; // (handUsed stays false: it is not on the weapon)
+        body.reach(offArm, want, offBend, F);
     }
 
     // 5. Part of the clip's body kept (taking the weapon up or putting it away).

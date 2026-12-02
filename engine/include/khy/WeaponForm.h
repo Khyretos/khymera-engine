@@ -91,6 +91,10 @@ struct WeaponFormData {
     // Two hands: where the other hand holds, in metres along the weapon from the main hand; negative =
     // toward the pommel (a sword's lower hand), positive = toward the tip.
     float offHand = -0.22f;
+    // One hand: where the free hand is kept (the hip, behind the back, out for balance), in arm lengths from its own
+    // shoulder in the body's frame as a key's hand (x toward the weapon side). Not set: the clip's arm stays.
+    bool hasFreeHand = false;
+    glm::vec3 freeHand{0.0f};
     WeaponFormKey guard;
     std::array<WeaponFormAttack, 5> attacks{}; // by SwingFrom (Any = Thrust)
     WeaponFormStance stance;
@@ -172,6 +176,9 @@ private:
     float m_windup = 0.0f, m_active = 0.0f, m_recovery = 0.0f, m_t = 0.0f, m_back = 0.0f;
     FormStep m_step = FormStep::None;
     float m_stepLength = 1.0f;
+    // The step keeps the clock and the times of the attack it began with: an attack chained onto it does not start
+    // the foot over (a step under way finishes).
+    float m_stepClock = 0.0f, m_stepWindup = 0.0f, m_stepActive = 0.0f, m_stepRecovery = 0.0f;
     float m_advanced = 0.0f, m_advanceTaken = 0.0f; // stances gone forward in this attack / handed out
     bool m_cutting = false, m_leadLeft = true, m_stepDone = true;
     float m_drawn = 1.0f, m_drawTo = 1.0f, m_drawRate = 0.0f;

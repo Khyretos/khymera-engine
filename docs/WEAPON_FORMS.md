@@ -18,7 +18,9 @@ attack can go where the fighter points.
   `assets/combat/montante_sweep.form.json` (weapon `montante`: the Iberian
   greatsword, wide level sweeps from the shoulder, hands 30 cm apart);
   `assets/combat/halberd_high_guard.form.json` (weapon `halberd`: the head
-  carried high, a chop, slanting cuts, a thrust with the spike)
+  carried high, a chop, slanting cuts, a thrust with the spike);
+  `assets/combat/sabre_hanging_guard.form.json` (weapon `sabre`: one hand,
+  the free hand on the hip, lunges instead of passing steps)
 - See it: `KHY_OPTION_FORM=1` in the dungeon demo
   (`demos/dungeon_demo/scripts/weapon_form_show.lua`): the clips on the
   left, the style on the right, the same orders, checks in the log
@@ -69,7 +71,11 @@ An attack is three keys: the chamber (the guard it is cocked in), the strike
 (arms long, blade through the aimed line) and the end (the guard it stops
 in). `step` is `none`, `pass` or `lunge`. Stance lengths are in leg lengths.
 `offHand` is where the second hand holds, in metres along the weapon from
-the first (negative: toward the pommel). A weapon uses a style by naming it:
+the first (negative: toward the pommel). A one-handed style (`"hands": 1`) may say where
+the free hand is kept: `"freeHand": [x, y, z]` in arm lengths from its own
+shoulder (the sabre: a fist on the hip behind); without it the clip's arm
+stays. A step under way finishes: an attack chained onto a lunge or a pass
+does not start the foot over. A weapon uses a style by naming it:
 `"form": "longsword_high_guard"` in its `.combo.json`. `"form": "sword"`
 stays the one-handed sword form (`khy/SwordForm.h`).
 
