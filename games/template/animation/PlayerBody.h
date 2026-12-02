@@ -66,6 +66,14 @@ class PlayerBody {
 public:
     PlayerBody();
     ~PlayerBody();
+    // More clips than the walking, climbing and swinging the body loads for itself, asked for before load(): volume 2's
+    // clips whose names hold any of `ual2` ("Melee_", "Hit_Knockback": a fighter's hook, knee, knockback), and with
+    // `ual1Full` the whole volume 1 (UAL1.fbx: a kick, dodges, the hits to the head and the stomach) where it is found.
+    struct ExtraClips {
+        std::vector<std::string> ual2;
+        bool ual1Full = false;
+    };
+    void setExtraClips(ExtraClips extra) { m_extraClips = std::move(extra); }
     // Loads the mannequin. False: it isn't there (draw something else).
     bool load(khy::ModelModule& models);
     bool loaded() const { return m_instance != 0; }
@@ -245,6 +253,16 @@ public:
         m_holdYaw = yaw;
     }
     bool climbingHolds() const { return m_holdIn.has_value(); }
+    // Balance as drawn, every frame on the ground (Kees 2026-12-01: feet about half a body width apart, never crossed, the body
+    // over its feet): sep m the right foot is to the body's right of the left one (below 0: crossed), off m the centre of mass is
+    // outside the feet standing still, badFor s either has lasted. A game may let the body fall on it (walk_demo's fall option).
+    struct Balance {
+        float sep = 0.2f;
+        float off = 0.0f;
+        float badFor = 0.0f;
+        bool crossed = false;
+    };
+    const Balance& balance() const { return m_balance; }
     const khy::HoldClimbState& holdClimb() const { return m_holdState; }
     const khy::HoldClimbRig& holdClimbRig() const { return m_holdRig; }
     // A climber with this body's reach (its arms, hands and legs), on top of `base`.
@@ -447,6 +465,23 @@ public:
     // Where the player means to go this frame (world velocity: the stick's direction times the pace asked for), before
     // update(): the stair gait plans its steps for it, so the legs lead and the body follows (Kees 2026-11-29).
     void setIntent(const glm::vec3& velocity) { m_ik.setIntent(velocity); }
+    // Footwork that faces one way and steps another (a boxer circling, a tennis player shuffling along the baseline,
+    // a hero backing off from a goblin): the walk and jog clips for forward, back, left and right blended by the way the
+    // body moves against its facing (AnimPlayer::mixer2D). Off by default: the body faces where it goes. False when the
+    // rig has no side and back walks (UAL1's Walk_L_Loop, Walk_R_Loop, Walk_Bwd_Loop).
+    bool setStrafe(bool on);
+    bool strafing() const { return m_strafeOn && m_strafeMove; }
+    // A stance on top of the clips (a boxer's guard, a tennis player's ready position): the hips `hipDrop` m lower with
+    // the feet where they stand (the knees bend), the chest turned `blade` degrees about up (+: the left shoulder
+    // forward), the spine leaning in `lean` degrees and the chin down `chin` degrees, all times `weight` (0..1; the
+    // caller eases it: off during a strike, a flinch or a dodge). Applied before the IK, so the hands and feet still go
+    // where they are put.
+    struct Stance {
+        float hipDrop = 0.0f, blade = 0.0f, lean = 0.0f, chin = 0.0f, weight = 0.0f;
+    };
+    void setStance(const Stance& s) { m_stanceSet = s; }
+    // The body's IK (its BodyShape: hitboxes fitted to the mesh).
+    const khy::CharacterIk& ik() const { return m_ik; }
     const Weight& weight() const { return m_weight; }
     // Numbers for the weight work (KHY_ANIM_STATS=1 logs them every 10 s
     // and at the end): foot slide per plant, pose pops per minute, and the
@@ -810,6 +845,12 @@ private:
     khy::PoseRateLimiter m_limiter; // task 122b
     khy::TwitchMeter m_twitch;
     khy::StanceSlideMeter m_stance;
+    Balance m_balance;
+    float m_balanceStill = 0.0f; // s both feet down and the body still
+    std::vector<glm::mat4> m_restModel; // the rest pose in model space (the pelvis's turn as drawn)
+    // Measures m_balance from the pose as drawn (model space), the balls and which feet are down; returns the pelvis's forward.
+    glm::vec3 measureBalance(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld, const glm::vec3 (&ball)[2], const bool (&down)[2],
+                             const glm::vec3& facing, float speed, float dt, glm::vec3* com);
     khy::GaitMeter m_gait; // task 122c
     glm::vec3 m_push{0.0f};          // the drawn body off the capsule (stancePush), world, flat
     glm::vec3 m_pushLastFoot[2]{};   // last frame's clip balls (model)
@@ -969,6 +1010,15 @@ private:
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;
+    ExtraClips m_extraClips;
+    Stance m_stanceSet;
+    void stancePose(khy::Pose& pose);
+    khy::AnimState* m_strafeMove = nullptr; // setStrafe: the 2D footwork mixer
+    bool m_strafeOn = false;
+    glm::vec2 m_strafeVel{ 0.0f };
+    glm::vec3 m_capsuleVel{ 0.0f };          // m/s the capsule moved last frame, horizontal          // m/s against the facing (x right, y forward), eased
+    float m_strafeStride[4] = { 0, 0, 0, 0 }; // m/s each walk's own stride covers: forward, back, left, right
+    float m_strafeJogAt = 0.0f;            // the jog's points on the mixer (0: no side and back jogs)
     float m_strideWarp = 1.0f; // task 122c: the steps' length against the clip's (CharacterIk::Settings::strideScale)
     float m_stride[4] = { 0.0f, 0.0f, 0.0f, 0.0f };   // m/s each clip's stride covers (idle, walk, jog, sprint)
     float m_strideAt[4] = { 0.0f, 1.6f, 3.6f, 6.2f }; // the mixer's speeds for them

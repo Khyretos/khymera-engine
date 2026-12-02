@@ -15,6 +15,17 @@ functions:
   returns: []
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: balance
+  tip: The body's balance as drawn, every frame on the ground.
+  doc: |
+    sep is how far (m) the right foot is to the body's right of the left one (below 0: the feet are crossed); off is how far (m) the centre of mass is outside the feet while standing still; bad is how long (s) either has lasted (crossed, or off more than 3 cm). The walking tour falls with ragdoll.limp after 0.25 s (demos/walk_demo/scripts/walk.lua). nil without an animated body.
+  params: []
+  returns:
+  - name: balance
+    type: table
+    doc: '{sep, off, bad, crossed}'
+  source: games/template/animation/PlayerModule.cpp:1062
+  stability: experimental
 - name: bone
   tip: Where a bone of the player's body is drawn, in the world, or nil.
   doc: |

@@ -10,6 +10,10 @@ player = {}
 ---@param on boolean true while aiming
 function player.aim(on) end
 
+--- sep is how far (m) the right foot is to the body's right of the left one (below 0: the feet are crossed); off is how far (m) the centre of mass is outside the feet while standing still; bad is how long (s) either has lasted (crossed, or off more than 3 cm). The walking tour falls with ragdoll.limp after 0.25 s (demos/walk_demo/scripts/walk.lua). nil without an animated body.
+---@return table balance {sep, off, bad, crossed}
+function player.balance() end
+
 --- Use it to play effects on the body or to get its hurt boxes.
 ---@return integer inst Model instance id; nil without a body
 function player.body() end

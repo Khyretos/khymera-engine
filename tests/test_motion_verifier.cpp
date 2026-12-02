@@ -446,10 +446,11 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         // No speed lost on stairs (Kees's rule), measured against the pace asked for, not a controller's cap: a jog down is
         // carried by the clip's legs (StairGait jog latch), so nothing caps it. Up a flight the gait always steps (2026-11-29: the
         // clip's legs ran through the risers, the web demo), and a jog up at 3 m/s is held to the legs' pace for a moment as the
-        // flight starts: 3% at most.
+        // flight starts. Kees 2026-12-01 picked clean feet over full speed for the run up (2-3 treads a step, never 6-7 in one
+        // stride): the jog up now steps every two treads to the top and keeps 92% of the pace (96.5% when it leapt the flight).
         if (s.tier != khy::SuiteScenario::Tier::Impossible) {
             const bool jogUp = s.scenario.stepHeight > 0.0f && s.scenario.speed > 2.5f;
-            EXPECT_GE(r.speedOfAsked, jogUp ? 0.965 : 0.97) << s.scenario.name << ": the pace asked for was not kept";
+            EXPECT_GE(r.speedOfAsked, jogUp ? 0.90 : 0.97) << s.scenario.name << ": the pace asked for was not kept";
         }
         if (s.tier == khy::SuiteScenario::Tier::Ok) {
             // Down at a walk past what the gait follows (stairs-4) the clip's legs carry the flight: a foot half over an edge

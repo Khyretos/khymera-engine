@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (76)
+### animation (77)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -172,6 +172,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Layers on a clip must not pop the pose or push it through things](animation/layers-must-not-pop-the-pose.md) | fix | 122e | After 122d the PC still showed the hanging knees 7.2 cm in the wall, shoulders 23.3 cm past reach, 155 pose pops crawling (62 crouching), legs whipping 100-160 degrees a frame at the jump, 14 cm slide per crawling step, and the lantern 43 mm in the body. |
 | [Ledge hang: hands on the edge, not in the corner](animation/ledge-hang-hands-on-the-edge.md) | fix | 121b, 121c | On the PC the hands sank into the ledge corner (455 frames), the feet slid 18.9 cm and there were 212 pose pops. |
 | [An action with an intention brings its look: the eyes turn to it](animation/look-at-what-you-act-on.md) | fix | 122d | Picking up the lantern, the character did not look at it: Gestures added a head turn from the model's forward on top of the clip, so with the body bent down the view ended 27.5 degrees off the lantern. |
+| [Crossed feet are never held, a standing body stands upright, and losing balance falls](animation/losing-balance-falls-and-crossed-feet-are-never-held.md) | fix | rule | The run-up film v2: turning about at the foot of the stairs one leg passed through the other, the feet ended crossed or one behind the other, and standing beside the stairs the body leaned forward with its feet together. The stair gait held the feet wherever they were when it came on, crossed too. |
 | [A low blow bends the body at the hips and knees, and the whole swing comes down with it](animation/low-blows-bend-the-body.md) | fix | 224, M3k | A sledgehammer swing at a waist-height wall: the body stayed upright, so the hands could not reach the hit point (pose check: 120 of 230 frames with a fault, 'reach target'). |
 | [Stairs: plan each step as the foot lifts, so the whole sole lands on one tread](animation/plan-each-step-onto-one-tread.md) | fix | 122g | On the stairs the feet floated over the steps and landed across a step's edge (heel on one tread, toes over the next riser). |
 | [Animations get weight: no pops, planted feet, a turn order](animation/real-weight-starts-stops-and-planted-feet.md) | fix | 121 | Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded. |

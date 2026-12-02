@@ -473,11 +473,14 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         int risers = 0;
         bool shortRise = false;
         if (first > 0 && !m_down) {
-            const float end = -m_s.lookBehind + float(m_h.size() - 1) * m_s.sample;
             for (size_t u = first; u < m_treads.size(); ++u) {
                 if (m_treads[u].y - m_treads[u - 1].y >= m_s.riserMin) ++risers;
                 else if (std::abs(m_treads[u].y - m_treads[u - 1].y) >= m_s.riserMin) break; // down again
-                const bool top = m_treads[u].s1 - m_treads[u].s0 >= m_s.jogTopFloor || m_treads[u].s1 >= end - 0.5f * m_s.sample;
+                // Only a real floor ends a rise, not where the samples stop: seen from 2 m off its foot, a long flight looked like one riser and a
+                // floor (the samples end) and was run on the clip's legs, 6-7 treads skipped a stride and toes 11-19 cm in the steps (Kees
+                // 2026-12-01, the run-up film: "I would expect him to skip 2 to 3, not 6"; clean feet over full speed).
+                // (A floor cut off by the samples' end still counts when as much of it as jogTopFloor is seen.)
+                const bool top = m_treads[u].s1 - m_treads[u].s0 >= m_s.jogTopFloor;
                 if (top && (u + 1 >= m_treads.size() || m_treads[u + 1].y - m_treads[u].y < m_s.riserMin)) {
                     shortRise = risers <= m_s.maxJogRisers;
                     break;
@@ -523,15 +526,68 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     const bool feetApart = m_active && twoFloors(m_foot[0].at, m_foot[0].floor, m_foot[1].at, m_foot[1].floor, 0.5f * m_s.riserMin);
     // Kept while the feet are on two floors, or the foot in the air goes from one floor to another.
     const int air = swinging();
-    const bool keep = m_active && (feetApart || (air >= 0 && (twoFloors(m_foot[air].to, m_foot[air].to.y - m_s.ankleHeight, m_foot[air].from,
+    bool keep = m_active && (feetApart || (air >= 0 && (twoFloors(m_foot[air].to, m_foot[air].to.y - m_s.ankleHeight, m_foot[air].from,
                                                                         m_foot[air].from.y - m_foot[air].liftHeel - m_s.ankleHeight, m_s.riserMin) ||
                                                               twoFloors(m_foot[air].to, m_foot[air].floor, m_foot[1 - air].at, m_foot[1 - air].floor, 0.5f * m_s.riserMin))));
 
     // Standing still for a moment with both feet on one floor: no stair gait (a lip or a flight's foot is no reason to
     // keep the hips lowered). Walking on starts it again.
-    m_stillFor = m_speed < 0.05f ? m_stillFor + dt : 0.0f;
+    // Turning is told by the facing's turn rate (degrees a second, eased): a walk onto the stairs keeps its facing.
+    {
+        glm::vec3 fNow(facing.x, 0.0f, facing.z);
+        if (glm::dot(fNow, fNow) > 1e-6f) {
+            fNow = glm::normalize(fNow);
+            const float turned = m_haveFacing ? glm::degrees(std::acos(std::clamp(glm::dot(fNow, m_lastFacing), -1.0f, 1.0f))) / dt : 0.0f;
+            m_turnRate += (turned - m_turnRate) * fade(dt, 10.0f);
+            m_lastFacing = fNow;
+            m_haveFacing = true;
+        }
+    }
+    // A turn on the spot counts as standing (Kees 2026-12-01, the run-up film: turning about at the foot of the flight one leg
+    // went through the other). The turn's little drift (0.27 m/s) kept the gait on, and it moves no foot for a turn: both stayed
+    // where they stood while the body turned over them, crossed 27 cm. Off, the plain feet step round (FootLock::turnStep).
+    m_stillFor = (m_speed < 0.05f || (m_turnRate > 45.0f && vlen < m_s.stepToSpeed && m_bodySpeed < m_s.stepToSpeed)) ? m_stillFor + dt : 0.0f;
     if (m_stillFor >= 0.5f && !feetApart && !keep) stairs = false;
+    // Sooner with both feet ahead of the body: stopped at the top of the everyday steps after the jog up the feet stood on the
+    // landing 15-40 cm ahead and the body behind them, the centre of mass 14 cm behind the heels for a second (the run proof
+    // 2026-12-01: it fell). Let go, the plain feet stand under the body.
+    else if (m_stillFor >= 0.15f && !feetApart && !keep &&
+             std::min(along(m_foot[0].at, m_origin, m_dir), along(m_foot[1].at, m_origin, m_dir)) > 0.12f) stairs = false;
+    // At once when the body has turned over its feet so far that the right foot is no longer to its right (a turn about right
+    // after arriving at the foot of the flight: no half second to wait, the legs would cross meanwhile).
+    // (Also on two floors: the gait moves no foot for a turn, the plain feet step round on any ground. On the dune at the
+    // stone stairs' foot the sand under the two feet was 11 cm apart and counted as two floors: the gait kept both feet.)
+    bool turnedOver = false;
+    if (m_active && vlen < m_s.stepToSpeed && swinging() < 0) {
+        const glm::vec3 rightOfBody(-facing.z, 0.0f, facing.x);
+        glm::vec3 across = m_foot[1].at - m_foot[0].at;
+        across.y = 0.0f;
+        // (from 40 degrees off the feet's line: further and the feet cross before the plain ones have stepped round)
+        // (while turning on the spot; else only once crossed: a foot ahead of the other is no turn. Arriving at a jog and slowing into
+        // the turn the feet land one ahead of the other: the gait let go of them, the plain feet stepped the back one across, and it
+        // took them again crossed, the balance proof 2026-12-01. Held, they stand 29 cm apart.)
+        const float side = glm::dot(across, rightOfBody);
+        if (side < 0.05f || (m_turnRate > 45.0f && m_stillFor >= 0.25f && side < 0.77f * glm::length(across))) stairs = keep = false, turnedOver = true;
+    }
 
+    // It starts for a walk onto the stairs, not for a turn on the spot facing them: the plain feet stepping round move the capsule
+    // about 0.5 m/s (balance proof 2026-12-01: turning back to the flight the gait came on mid-turn and held the feet, crossed 19 cm).
+    if (!m_active && stairs && m_turnRate > 45.0f && m_bodySpeed < 0.6f) stairs = false;
+    // Nor for a walk off sideways or back from standing: its steps go along the way to walk with the feet set across that way,
+    // so the right foot went out past the left one, 40 cm, at the stone stairs' foot setting off sideways to the everyday steps
+    // (the run proof 2026-12-01; the body fell). The plain feet turn the body first.
+    if (!m_active && stairs && m_bodySpeed < m_s.stepToSpeed) {
+        const glm::vec3 f(facing.x, 0.0f, facing.z);
+        if (glm::dot(f, f) > 1e-6f && glm::dot(glm::normalize(f), m_dir) < 0.7f) stairs = false;
+    }
+    // Nor from crossed feet: it would hold them crossed. Slowing into a turn at the stone stairs' foot after the jog back, the gait
+    // let go of the turned-over feet, then took them again still crossed, three times over (balance proof 2026-12-01). The plain feet
+    // step round first.
+    if (!m_active && stairs && vlen < m_s.stepToSpeed) {
+        glm::vec3 across = ankles[1] - ankles[0];
+        across.y = 0.0f;
+        if (glm::dot(across, glm::vec3(-facing.z, 0.0f, facing.x)) < 0.05f) stairs = false;
+    }
     if (!m_active && stairs) {
         // Start from where the feet are drawn: each planted there, on the floor under it (a foot
         // the clip has in the air flies from there to its first planned step).
@@ -731,19 +787,22 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     if (!stairs && !keep) {
         // Off the stairs, both feet on one floor: back to the walk clip's feet (eased, and done
         // within about a second: the long tail of an easing is a foot half on its own path).
-        m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight - 0.4f * dt);
+        // (quickly when the body turned over its feet: the plain feet step round from there, 0.1 s)
+        m_weight = std::max(0.0f, m_weight - fade(dt, turnedOver ? 20.0f : m_s.blendOut) * m_weight - 0.4f * dt);
         m_fadingOut = true;
         // (held while a foot the gait still stands on has not swung back to the clip: CharacterIk
         // hands each foot over in the air; standing still, after a moment, it lets go anyway)
-        if (m_stillFor < 0.5f) m_weight = std::max(m_weight, m_hold);
+        if (m_stillFor < 0.5f && !turnedOver) m_weight = std::max(m_weight, m_hold);
         if (m_weight < 1e-3f) {
             m_weight = 0.0f;
             m_active = false;
         }
-    } else {
+    } else if (!(m_fadingOut && !stairs && vlen < m_s.stepToSpeed)) {
         m_weight += (1.0f - m_weight) * fade(dt, m_s.blendIn);
         m_fadingOut = false;
     }
+    // (Standing, fading out, only "kept" by the feet on two floors: held where it is, not brought back. Turning on the dune at the
+    // stairs' foot, the turn's drift and the sand's two heights took the gait from 0.15 back to 1.)
 }
 
 } // namespace khy

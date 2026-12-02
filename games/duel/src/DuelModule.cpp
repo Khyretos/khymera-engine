@@ -72,8 +72,8 @@ void DuelModule::shutdown() {
         if (f.ragdoll && m_ragdolls) m_ragdolls->destroyRagdoll(f.ragdoll);
         f.ragdoll = 0;
         f.brain.reset();
-        f.anim.reset();
-        f.ik.reset();
+        f.shared.reset();
+        f.loco.reset();
     }
     m_hudPage.reset();
     m_arena.reset();
@@ -147,7 +147,7 @@ void DuelModule::throwStrike(Fighter& f, khy::Combatant& c, float distance, floa
     f.sinceLight += dt;
     if (in.light) f.buffered = "light";
     else if (in.heavy) f.buffered = "uppercut";
-    else if (in.kick) f.buffered = distance < 1.05f || m_st.kick < 0 ? "knee" : "kick"; // close: the knee; at range: the kick
+    else if (in.kick) f.buffered = distance < 1.05f || !m_hasKick ? "knee" : "kick"; // close: the knee; at range: the kick
     if (in.light || in.heavy || in.kick) f.bufferAge = 0.0f;
     if (f.buffered.empty()) return;
     f.bufferAge += dt;
@@ -472,7 +472,8 @@ void DuelModule::startRound(bool newMatch) {
         f.push = glm::vec3(0.0f);
         f.lastState = -1;
         f.intent = Intent{};
-        if (f.anim && m_st.idle >= 0) f.anim->play(m_st.idle, 0.0f, true);
+        if (f.shared) f.shared->endStrike(0.0f);
+        f.gotUp = f.won = false;
     }
     m_phase = Phase::Intro;
     m_phaseTime = 0.0f;
@@ -664,7 +665,7 @@ void DuelModule::getUp(Fighter& f) {
     }
     m_ragdolls->destroyRagdoll(f.ragdoll);
     f.ragdoll = 0;
-    if (f.anim && m_st.getUp >= 0) f.anim->play(m_st.getUp, 0.0f, true);
+    f.gotUp = play(f, { "LayToIdle", "KipUp", "Crouch_Idle_Loop" }, 0.9f, true, 0.0f);
 }
 
 void DuelModule::updateCamera(float dt) {

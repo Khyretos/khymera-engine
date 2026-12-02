@@ -1067,6 +1067,22 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, loseGrip());
         return 1;
     });
+    // player.balance() -> {sep, off, bad, crossed} | nil (no mannequin): the body as drawn (PlayerBody::Balance). sep m between the
+    // feet across the body (below 0: crossed), off m the centre of mass outside the feet standing still, bad s either has lasted.
+    vm.registerFunction("player", "balance", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        const PlayerBody::Balance& b = m_mannequin->balance();
+        lua_createtable(L, 0, 4);
+        lua_pushnumber(L, static_cast<lua_Number>(b.sep));
+        lua_setfield(L, -2, "sep");
+        lua_pushnumber(L, static_cast<lua_Number>(b.off));
+        lua_setfield(L, -2, "off");
+        lua_pushnumber(L, static_cast<lua_Number>(b.badFor));
+        lua_setfield(L, -2, "bad");
+        lua_pushboolean(L, b.crossed);
+        lua_setfield(L, -2, "crossed");
+        return 1;
+    });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
         khy::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;

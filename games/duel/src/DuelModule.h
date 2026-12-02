@@ -7,12 +7,15 @@
 #include "khy/CharacterIk.h"
 #include "khy/Combat.h"
 #include "khy/HitboxView.h"
+#include "khy/Locomotion.h"
 #include "khy/Hitboxes.h"
 #include "khy/Module.h"
 #include "khy/Ragdoll.h"
 #include "khy/RigidWorld.h"
 #include "khy/ai/AiWorld.h"
 #include "khy/modules/ModelModule.h"
+
+#include "PlayerBody.h"
 
 
 #include <cstdint>
@@ -89,13 +92,17 @@ public:
         glm::vec3 facing{0.0f, 0.0f, -1.0f};
         glm::vec3 push{0.0f};           // knockback still being applied (m/s)
         int wins = 0;
-        // Drawing.
+        // Drawing: the shared player's body (games/template/animation, khy_player): its footwork faces the other
+        // fighter and steps any way (setStrafe), its stance is the guard (setStance), the strikes, flinches and dodges
+        // play on it (strike()), and its feet stand on the canvas the way every game's do.
         khy::ModelModule::InstanceId model = 0;
-        std::unique_ptr<khy::Animator> anim;
+        std::unique_ptr<starter::PlayerBody> shared;
+        std::unique_ptr<khy::Locomotion> loco; // only what the body is doing (Locomotion::show): the duel moves the capsule
         int lastState = -1;
         bool leftHand = false;          // hit reactions alternate
         float guard = 0.0f;             // IK hands up: 0 relaxed .. 1 blocking
-        std::unique_ptr<khy::CharacterIk> ik; // feet on the canvas, the lean, the guard's hands
+        bool gotUp = false;             // the get-up clip is playing
+        bool won = false;               // the win clip played
         glm::vec3 lastFeet{0.0f};
         // Strikes: light chains jab, cross, hook; a press during a strike
         // is kept for a moment and thrown when the fighter can act.
@@ -202,12 +209,10 @@ private:
     float m_modelYaw = 0.0f;
     bool m_meleeClips = false; // UAL 2 is there
     bool m_fullUal1 = false;   // the whole UAL 1 (a kick, dodges, more hits) is there
-    struct States {
-        int idle = -1, fwd = -1, back = -1, left = -1, right = -1;
-        int jab = -1, cross = -1, hook = -1, heavy = -1, knee = -1, kick = -1;
-        int dodge = -1, dodgeL = -1, dodgeR = -1;
-        int hitHigh = -1, hitLow = -1, hitStomach = -1, hitHard = -1, getUp = -1, win = -1;
-    } m_st;
+    // A move on the body: the first of `clips` the rig has, stretched to last `seconds` (the rules' timing), on the upper
+    // body (the legs keep their footwork) or the whole body. False when none is there.
+    bool play(Fighter& f, std::initializer_list<const char*> clips, float seconds, bool wholeBody, float fade = 0.06f);
+    bool m_hasKick = false; // the whole UAL 1 (its kick) is there
 
     // HUD.
     struct Hud { Corner c[2]; std::string banner, sub, hint, round; };

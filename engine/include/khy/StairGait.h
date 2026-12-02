@@ -239,6 +239,9 @@ private:
     float m_bodySpeed = 0.0f;           // the body's own pace along the walk now (where a landing foot must reach from)
     float m_bodyStillFor = 0.0f;        // s the body has stood (its own pace under 5 cm/s)
     glm::vec3 m_intent{0.0f};           // setIntent
+    glm::vec3 m_lastFacing{ 0.0f, 0.0f, -1.0f }; // the facing last frame, and how fast it turns (degrees a second, eased):
+    float m_turnRate = 0.0f;                     // a turn on the spot facing the stairs does not start the gait
+    bool m_haveFacing = false;
     float m_sinceLanding = 1.0f;        // s since a foot last landed
     unsigned m_landings = 0;
     int m_lastStepper = -1;
