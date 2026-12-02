@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1129,
-  "documented": 1128,
+  "documented": 1129,
   "draft": 0,
-  "missing": 1
+  "missing": 0
  },
  "tables": [
   {
@@ -30412,23 +30412,34 @@
      "id": "lua:player.noJump",
      "name": "noJump",
      "qualified": "player.noJump",
-     "signature": "player.noJump()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "player.noJump(on) -> on",
+     "tip": "With on, Jump does nothing (a game gives it another job); returns the setting.",
+     "doc": "player.noJump(true) makes the jump button and player.jump do nothing until player.noJump(false). Kreative\nDestruction's wheelbarrow uses it so Jump lets go of the handles without also jumping over them. Without an\nargument it only returns the setting.\n",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "true: no jumping; false: jumping as usual; omit to read the setting"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "no jumping now"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/template/animation/PlayerModule.cpp:1032"
      ],
-     "stability": "stable",
+     "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 75
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.onHeld",

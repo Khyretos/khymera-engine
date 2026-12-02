@@ -155,8 +155,12 @@ function player.motionReport(json) end
 ---@return integer n Resets so far
 function player.motionResets() end
 
----
-function player.noJump() end
+--- player.noJump(true) makes the jump button and player.jump do nothing until player.noJump(false). Kreative
+--- Destruction's wheelbarrow uses it so Jump lets go of the handles without also jumping over them. Without an
+--- argument it only returns the setting.
+---@param on boolean true: no jumping; false: jumping as usual; omit to read the setting
+---@return boolean on no jumping now
+function player.noJump(on) end
 
 --- A flame moved from an update lags a frame behind the torch; this does not.
 ---@param fn function fn(top, head, raise); nil to stop
