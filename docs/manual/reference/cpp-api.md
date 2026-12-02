@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**578 headers, 12368 public declarations, 12363 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**579 headers, 12382 public declarations, 12375 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -44,6 +44,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Blueprint.h` | One building model (task 158-9, docs/EDITOR.md "One building model"): what a generator built, as a document the editor's 2D plans and its 3… | 35 | 35 |
 | `BlueprintHost.h` | A module that keeps buildings whose inside walls the editor can edit (task 158-9b): the crowd town's houses and flats are made in a demo's… | 8 | 8 |
 | `BodyClipping.h` | Learned from (idea only, no code): capsule physics assets as Unreal's Physics Asset Editor and Unity's Ragdoll Wizard make them; closest po… | 7 | 7 |
+| `BodyContact.h` | Body contact: a character's own body meeting itself. | 13 | 11 |
 | `BodyMeasure.h` | Tape-measure numbers of a Human's body (docs/CHARACTER_CREATOR_PLAN.md, section 4): what a body type is checked against, so "curvy" can nev… | 10 | 10 |
 | `BodyProxies.h` | Body proxies: a capsule per bone of a skinned character, fitted to the skin that bone moves, that cloth and hair collide with as the charac… | 10 | 10 |
 | `BodyShape.h` | Credit: idea only (a product feature, no code taken): the Physics Asset capsules of Unreal Engine (Epic Games). | 19 | 19 |
@@ -462,7 +463,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `WalkOut.h` | The walk out of a lobby into the match (Kees 2026-11-29: "when you start the match, they would just walk out the door like into the light a… | 3 | 3 |
 | `WaterBodyLink.h` | Floats a RigidWorld's bodies in a khy::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |
 | `WavFile.h` | Writes interleaved float samples (-1..1, clipped) as a 16-bit PCM WAV. | 1 | 1 |
-| `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 35 | 35 |
+| `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 36 | 36 |
 | `WeaponSounds.h` | Sounds made in code for guns, blasts and tools, so a game needs no sound files for them (khy_demo's guns, the destruction demo's tools). | 5 | 5 |
 | `Weather.h` | Weather (ENG-F81, docs/MOODS.md "Weather"): what Unreal's Ultra Dynamic Weather and Unity's weather packs do, as a small system any game ca… | 30 | 30 |
 | `Wfc.h` | Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with tiles so that every pair of neighbours is allowed by a set of ru… | 68 | 68 |

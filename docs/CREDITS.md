@@ -2621,6 +2621,7 @@ the edge in the plane of the cut, the passing step on the side the cut comes fro
 own, measured from the videos (docs/WEAPON_FORMS.md); no source's text or code is copied.
 Hips before chest: the proximal-to-distal sequence (Leenen et al. 2022), as khy/TwoHandTool.h.
 include "khy/AnimRig.h"
+include "khy/BodyContact.h"
 include "khy/Combat.h"
 include "khy/ModelAsset.h"
 ```
