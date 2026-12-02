@@ -114,7 +114,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
 | pet_companion | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Pet, Stats, GameShell |
 | physics_demo | 9 of 40 | 0 | 0 | 31 | RigidBodies, Models, PhysicsBridge, Player, DemoControls, Physics, UI, Stats, Audio, DebugControl, DemoPanel, GameShell, Input, PhysicsDemo, BodiesLab, DebugDraw, SoundVisualizer |
-| physics_theory | 5 of 40 | 0 | 0 | 35 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, PhysicsTheory, DebugDraw, Stats, DemoControls |
+| physics_theory | 6 of 40 | 0 | 0 | 34 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, PhysicsTheory, DebugDraw, Stats, DemoControls |
 | platoon | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Platoon, Stats, DemoPanel, GameShell |
 | procedural_demo | 9 of 40 | 0 | 0 | 31 | Settings, RigidBodies, OrbitCamera, ProceduralDemo, Stats, Audio, DemoPanel, GameShell, Input, UI, DemoControls |
 | racing | 14 of 40 | 1 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Racing, Stats, GameShell, Physics |
@@ -149,7 +149,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Sky and mood (`sky`) | 42 of 46 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
 | Day and night (`clock`) | 6 of 46 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
 | Cloth (`cloth`) | 2 of 46 | cloth on soft bodies: capes, flags, clothes (khy::Cloth, Garment) |
-| Hair (`hair`) | 2 of 46 | strand hair (HairRenderer, HairStrands, HumanHair) |
+| Hair (`hair`) | 3 of 46 | strand hair (HairRenderer, HairStrands, HumanHair) |
 | Water (`water`) | 8 of 46 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
 | Particle effects (`particles`) | 18 of 46 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
 | Rigid bodies (`rigid`) | 27 of 46 | Jolt rigid bodies and collision (the RigidBodies module) |
@@ -211,7 +211,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | party | yes | no | no | no | no | no | no |
 | pet_companion | yes | no | no | yes | yes | yes | no |
 | physics_demo | no | no | no | no | no | no | no |
-| physics_theory | no | yes | no | no | no | no | no |
+| physics_theory | no | yes | yes | no | no | no | no |
 | platoon | yes | no | no | no | yes | no | no |
 | procedural_demo | no | no | no | no | yes | yes | no |
 | racing | no | no | no | no | no | no | no |
@@ -654,7 +654,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### physics_theory
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Sound, Music, Weather, Sky and mood, Day and night, Hair, Water, Particle effects, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Animated characters, Volumetric clouds, Destruction, Sound, Music, Weather, Sky and mood, Day and night, Water, Particle effects, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### platoon
 
