@@ -1172,3 +1172,40 @@ TEST(DistanceMap, ThingsRestInADentPressedIntoABody) {
     EXPECT_GT(clothAt[0], 0.0f);
     EXPECT_LT(clothAt[1], clothAt[0] - 0.01f); // the sheet's middle sags into the dent
 }
+
+// A ball dropped over a dent comes to rest in it. A capsule does not yet: it meets the plate's wrap (printed, not held).
+TEST(DistanceMap, ABallAndACapsuleOverADent) {
+    const TriMesh model = steelPlate();
+    khy::RigidWorld w(quiet());
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(10.0f, 0.5f, 10.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(g);
+    khy::RigidWorld::BodyDesc d = bodyOf(model, khy::RigidWorld::Shape::DistanceMap, {0.0f, 0.05f, 0.0f});
+    d.density = 7800.0f;
+    d.mapCells = 64;
+    d.mapPointSpacing = 0.02f;
+    const auto plate = w.add(d);
+    for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+    const float top = w.position(plate).y + 0.05f;
+    ASSERT_TRUE(w.dent(plate, glm::vec3(0.2f, top + 0.04f, 0.1f), 0.08f));
+    ASSERT_TRUE(w.dent(plate, glm::vec3(-0.2f, top + 0.04f, -0.1f), 0.08f));
+    khy::RigidWorld::BodyDesc ball;
+    ball.shape = khy::RigidWorld::Shape::Sphere;
+    ball.radius = 0.03f;
+    ball.position = glm::vec3(0.2f, top + 0.1f, 0.1f);
+    const auto b = w.add(ball);
+    khy::RigidWorld::BodyDesc cap;
+    cap.shape = khy::RigidWorld::Shape::Capsule;
+    cap.radius = 0.02f;
+    cap.halfHeight = 0.02f;
+    cap.rotation = glm::angleAxis(1.5708f, glm::vec3(0, 0, 1)); // lying
+    cap.position = glm::vec3(-0.2f, top + 0.1f, -0.1f);
+    const auto c = w.add(cap);
+    for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
+    std::printf("[dent] ball of 3 cm: middle %.1f mm above the old top (in the dent it would be -10, on the top 30); capsule of 2 cm: %.1f mm (in the dent -20, on the top 20)\n",
+                double(w.position(b).y - top) * 1000.0, double(w.position(c).y - top) * 1000.0);
+    EXPECT_NEAR(w.position(b).y - top, -0.01f, 0.005f); // 3 cm ball on the floor of a dent 4 cm deep
+}

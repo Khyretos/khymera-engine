@@ -134,7 +134,7 @@ again (about 700 times cheaper). The grid alone is a few millionths of a second;
 points and finding the plate's thickest part again are the rest. Afterwards a small
 box rests 4 cm lower, in the dent, and a silk sheet sags into it. A convex wrap cannot hold a dent at all, and a
 triangle mesh cannot be used on a body that moves.
-Limits today: other exact-shape bodies, boxes and cloth feel the dent; balls, capsules and wraps still meet the
+Limits today: other exact-shape bodies, boxes, balls and cloth feel the dent; capsules and wraps still meet the
 body's wrap. The drawn model is not changed (the game moves its vertices). The body must not share its shape
 (no `shareKey`). A plate with wide flat faces needs `mapPointSpacing` (2 cm) or small things fall between its
 points. Bending a whole thing (a bar that folds) is not covered: that changes the shape everywhere.
