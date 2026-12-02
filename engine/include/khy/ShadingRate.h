@@ -86,6 +86,23 @@ uint8_t adaptiveRate(float stepX, float stepY, float strength);
 // The mean steps of a `width` x `height` tile of perceivedLuma values (row major).
 glm::vec2 tileSteps(const float* luma, uint32_t width, uint32_t height);
 
+// One step between neighbours this big is an edge (a silhouette, a fold's
+// rim, a highlight's border): a tile holding one, or touching one across
+// its border, stays at full rate whatever its mean (Kees saw the silk's
+// rim drawn in 8 x 8 blocks, 2026-12-02). The idea is the edge test of
+// Gears 5's tier 2 VRS (van Rhyn, "Moving Gears to Tier 2 Variable Rate
+// Shading", Microsoft DirectX blog, 2020): flat tiles shade coarse, edges
+// never. Strength does not change it: an edge shows at any strength.
+float edgeStep();
+// Each channel squeezed as perceivedLuma squeezes brightness: the edge test
+// looks at colour too (red silk on a grey floor is one brightness).
+glm::vec3 perceivedColour(glm::vec3 light);
+// The strongest single step, in any channel, between neighbours of a
+// `width` x `height` tile of perceivedColour values (row major).
+float tileMaxStep(const glm::vec3* colour, uint32_t width, uint32_t height);
+// adaptiveRate, but full rate when the tile's strongest step is an edge.
+uint8_t adaptiveRate(float stepX, float stepY, float maxStep, float strength);
+
 // Both modes: per axis the coarser of the two.
 uint8_t coarsest(uint8_t a, uint8_t b);
 

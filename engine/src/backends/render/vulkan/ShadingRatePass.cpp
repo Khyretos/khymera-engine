@@ -21,7 +21,7 @@ constexpr uint32_t kFlatPixels = 8192; // the flat image covers framebuffers up 
 
 struct Push {
     glm::uvec4 size;   // rate image, pixels per texel
-    glm::uvec4 flags;  // x: 1 foveated, 2 adaptive, 4 last frame usable, 8 stats; y = views
+    glm::uvec4 flags;  // x: 1 foveated, 2 adaptive, 4 last frame usable, 8 stats; y = views; z = edge step (float bits)
     glm::vec4 adapt;   // threshold, exposure, 4x allowed, gaze x
     glm::vec4 fovea;   // full radius, 2x2 radius, 4x4 past it, gaze y
     glm::vec4 views[4];
@@ -286,7 +286,8 @@ void ShadingRatePass::record(VkCommandBuffer cmd, uint32_t frame, const Frame& f
 
     Push push{};
     push.size = glm::uvec4(s.tiles.width, s.tiles.height, m_texel.width, m_texel.height);
-    push.flags = glm::uvec4((foveated ? 1u : 0u) | (adaptive ? 2u : 0u) | (lastUsable ? 4u : 0u) | (stats ? 8u : 0u), 1u, 0u, 0u);
+    push.flags = glm::uvec4((foveated ? 1u : 0u) | (adaptive ? 2u : 0u) | (lastUsable ? 4u : 0u) | (stats ? 8u : 0u), 1u,
+                            glm::floatBitsToUint(shadingrate::edgeStep()), 0u); // z: an edge's step (full rate)
     push.adapt = glm::vec4(shadingrate::adaptiveThreshold(p.strength), f.exposure, p.strength > 0.5f ? 1.0f : 0.0f, p.gaze.x);
     const shadingrate::Fovea fov = shadingrate::fovea(p.strength);
     push.fovea = glm::vec4(fov.full, fov.half, fov.quarter ? 1.0f : 0.0f, p.gaze.y);

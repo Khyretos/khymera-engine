@@ -125,6 +125,35 @@ TEST(ShadingRate, AdaptiveKeepsDetailAndCoarsensFlatTiles) {
     EXPECT_EQ(rate(flat, 0.0f), kFull);
 }
 
+TEST(ShadingRate, AnEdgeKeepsItsTileAtFullRate) {
+    // Kees, 2026-12-02: the silk's red rim against the grey floor drawn in 8 x 8 blocks. Red silk and the grey
+    // floor are nearly one brightness, so the mean step stayed under the threshold (it was coarsened); in colour
+    // the strongest step is an edge.
+    const uint32_t n = 8;
+    const glm::vec3 silk(0.58f, 0.012f, 0.021f), floor(0.115f, 0.127f, 0.155f); // linear, from the stills
+    std::vector<float> luma(static_cast<size_t>(n) * n), softLuma(luma.size());
+    std::vector<glm::vec3> rim(luma.size()), soft(luma.size());
+    for (uint32_t y = 0; y < n; ++y)
+        for (uint32_t x = 0; x < n; ++x) {
+            const glm::vec3 c = x + y < 9 ? silk : floor, g(0.3f + 0.002f * float(x + y));
+            rim[y * n + x] = perceivedColour(c);
+            luma[y * n + x] = perceivedLuma(c);
+            soft[y * n + x] = perceivedColour(g);
+            softLuma[y * n + x] = perceivedLuma(g);
+        }
+    const glm::vec2 st = tileSteps(luma.data(), n, n);
+    ASSERT_LT(std::max(st.x, st.y), 0.25f * adaptiveThreshold(1.0f)); // what made it 4 x 4
+    const float edge = tileMaxStep(rim.data(), n, n);
+    EXPECT_GE(edge, 3.0f * edgeStep());
+    EXPECT_EQ(adaptiveRate(st.x, st.y, edge, 0.5f), kFull);
+    EXPECT_EQ(adaptiveRate(st.x, st.y, edge, 1.0f), kFull);
+    // A soft gradient has no edge: still coarse. NaN counts as an edge.
+    const glm::vec2 ss = tileSteps(softLuma.data(), n, n);
+    EXPECT_LT(tileMaxStep(soft.data(), n, n), edgeStep());
+    EXPECT_EQ(adaptiveRate(ss.x, ss.y, tileMaxStep(soft.data(), n, n), 0.5f), kHalf);
+    EXPECT_EQ(adaptiveRate(ss.x, ss.y, std::nanf(""), 0.5f), kFull);
+}
+
 TEST(ShadingRate, PerceivedLumaIsBoundedAndOrdered) {
     EXPECT_FLOAT_EQ(perceivedLuma(glm::vec3(0.0f)), 0.0f);
     EXPECT_LT(perceivedLuma(glm::vec3(0.1f)), perceivedLuma(glm::vec3(0.2f)));
