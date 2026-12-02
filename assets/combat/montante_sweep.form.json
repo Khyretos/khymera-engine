@@ -1,0 +1,48 @@
+// Montante (the Iberian two-handed greatsword), the sweeping style, after the principles of Diogo Gomes de
+// Figueyredo's Memorial da Prattica do Montante (1651): the sword rests on the right shoulder, every cut is a
+// wide level sweep that takes a step with it (talho from the right, revez from the left) and the weight of the
+// blade is carried round by the hips, not stopped by the arms. The hands sit further apart on the long grip
+// than on a longsword. Keys follow the longsword's measures (docs/WEAPON_FORMS.md), with wider turns of the
+// trunk; hands in arm lengths from the right shoulder (x right, y up, z ahead).
+{
+  "name": "montante_sweep",
+  "title": "Montante, sweeping cuts (Figueyredo)",
+  "source": "Principles: Figueyredo 1651 (Memorial da Prattica do Montante), Godinho 1599. Body measures from the study's longsword and greatsword videos.",
+  "hands": 2,
+  "offHand": -0.3,
+  "aim": { "yaw": 40, "pitch": 25 },
+  "hipLead": 0.06,
+  "stance": { "width": 0.46, "depth": 0.52, "crouch": 0.10, "leadToe": 8, "rearToe": 60, "hipTurn": 22, "lift": 0.07, "lead": "left" },
+  // On the shoulder: the hilt before the right shoulder, the blade back and up over it.
+  "guard": { "hand": [-0.02, -0.12, 0.30], "tip": [0.18, 0.80, -0.57], "edge": [0, 0.58, 0.81], "twist": 22, "lean": 2 },
+  "attacks": {
+    // The thrust (estocada): the hilt drawn back to the hip, the point out on a lunge with both arms.
+    "thrust": {
+      "step": "lunge", "stepLength": 0.65, "aim": [0.5, 1, 0.6],
+      "chamber": { "hand": [0.05, -0.55, 0.10], "tip": [-0.12, 0.22, 0.97], "edge": [0, -0.97, 0.22], "twist": 20, "lean": 4 },
+      "strike":  { "hand": [-0.28, -0.14, 0.85], "tip": [0, 0.04, 1], "edge": [0, -1, 0.04], "twist": -15, "lean": 11 },
+      "end":     { "hand": [-0.15, -0.45, 0.45], "tip": [-0.08, 0.22, 0.97], "edge": [0, -0.97, 0.22], "twist": 0, "lean": 5 }
+    },
+    // The overhead (altibaxo): from far behind the head, down through the middle to the ground guard.
+    "top": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [-0.25, 0.58, 0.0], "tip": [0, 0.55, -0.83], "edge": [0, 0.83, 0.55], "twist": 12, "lean": -2 },
+      "strike":  { "hand": [-0.28, 0.08, 0.85], "tip": [0, 0.28, 0.96], "edge": [0, -0.96, 0.28], "twist": -6, "lean": 9 },
+      "end":     { "hand": [-0.28, -0.74, 0.40], "tip": [0, -0.60, 0.80], "edge": [0, -0.80, -0.60], "twist": -6, "lean": 16 }
+    },
+    // From the right (talho): the blade swings out behind on the right and sweeps level across at chest height.
+    "right": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [0.12, 0.10, 0.02], "tip": [0.86, 0.18, -0.48], "edge": [0.48, 0, 0.86], "twist": 38, "lean": 0 },
+      "strike":  { "hand": [-0.30, 0.06, 0.78], "tip": [-0.42, 0.04, 0.91], "edge": [-0.91, 0, -0.42], "twist": -12, "lean": 7 },
+      "end":     { "hand": [-0.58, 0.10, 0.38], "tip": [-0.90, 0.10, 0.42], "edge": [-0.42, 0, -0.90], "twist": -32, "lean": 4 }
+    },
+    // From the left (revez): the same sweep back across to the right.
+    "left": {
+      "step": "pass", "aim": [0.35, 1, 0.6],
+      "chamber": { "hand": [-0.62, 0.10, 0.12], "tip": [-0.86, 0.18, -0.48], "edge": [-0.48, 0, 0.86], "twist": -34, "lean": 0 },
+      "strike":  { "hand": [-0.22, 0.06, 0.80], "tip": [0.42, 0.04, 0.91], "edge": [0.91, 0, -0.42], "twist": 12, "lean": 7 },
+      "end":     { "hand": [0.04, 0.10, 0.40], "tip": [0.90, 0.10, 0.42], "edge": [0.42, 0, -0.90], "twist": 32, "lean": 4 }
+    }
+  }
+}

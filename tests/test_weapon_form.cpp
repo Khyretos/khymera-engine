@@ -203,7 +203,7 @@ TEST(WeaponForm, OnABodyBothHandsHoldTheFeetStandApartAndTheEdgeLeads) {
 // The PC film of v3: the mannequin's bones are in centimetres (drawn at 0.01), and a style's metres were taken as
 // model units, so both fists sat together on the spear. A metre is a metre whatever units the model is in.
 TEST(WeaponForm, TheHandsAreAsFarApartAsTheStyleSaysWhateverTheModelsUnits) {
-    for (const char* name : { "longsword_high_guard", "longsword_plough", "longsword_ox", "spear_middle_guard" }) {
+    for (const char* name : { "longsword_high_guard", "longsword_plough", "longsword_ox", "spear_middle_guard", "montante_sweep", "halberd_high_guard" }) {
         khy::WeaponFormData d;
         std::string why;
         ASSERT_TRUE(khy::loadWeaponFormFile(std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat" / (std::string(name) + ".form.json"), d, &why)) << why;

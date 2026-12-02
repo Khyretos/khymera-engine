@@ -116,8 +116,11 @@ local function begin()
   facing = Vec(facing.x, 0, facing.z):normalized()
   local side = Vec(-facing.z, 0, facing.x)
   local base = pos + facing * 1.2
-  add(oldName, base - side * 0.95, facing, Vec(0.45, 0.6, 1.0), false)
-  local new = add(styleName, base + side * 0.95, facing, Vec(1.0, 0.75, 0.4), true)
+  -- The side take shows the new one alone: it stands where you stood (room on both sides), not off to a side
+  -- where a wall may be.
+  local apart = cam == "side" and 0 or 0.95
+  add(oldName, base + side * (apart - 1.9), facing, Vec(0.45, 0.6, 1.0), false) -- (hidden in the side take)
+  local new = add(styleName, base + side * apart, facing, Vec(1.0, 0.75, 0.4), true)
   local info = combat.formInfo(new.id)
   if info then
     say(string.format("the new one's style: %s (%s)", info.title, info.name))
@@ -230,21 +233,22 @@ hook.Add("Think", "weapon_form_show", function(dt)
   -- The camera keeps both head to toe with a raised blade: 2.3 m above and below the middle of the picture. Where a
   -- wall keeps it nearer (camera.clear), the view opens instead (fov 50 to 95); the side take tries both sides and
   -- stands on the one with more room.
-  local look, from = mid + Vec(0, 1.15, 0), nil
+  local look, from, half = mid + Vec(0, 1.15, 0), nil, 2.3
   local function clear(to)
     return camera.clear and camera.clear(look, to, { radius = 0.3 }) or to
   end
   if cam == "side" then
     look = (newPos or mid) + facing * 0.4 + Vec(0, 1.15, 0)
-    local a, b = clear(look + side * 5 + Vec(0, 0.2, 0)), clear(look - side * 5 + Vec(0, 0.2, 0))
+    local a, b = clear(look + side * 4 + Vec(0, 0.2, 0)), clear(look - side * 4 + Vec(0, 0.2, 0))
     from = (a - look):length() >= (b - look):length() and a or b
+    half = 1.85 -- one fighter: head to toe with the blade raised, no more
   elseif cam == "front" then
     from = clear(look + facing * 5.4 + Vec(0, 0.3, 0))
   else
     from = clear(look + facing * 4.6 + side * 2.4 + Vec(0, 0.5, 0))
   end
   local dist = math.max(0.5, (from - look):length())
-  local fov = math.max(50, math.min(95, math.deg(2 * math.atan(2.3 / dist))))
+  local fov = math.max(cam == "side" and 40 or 50, math.min(95, math.deg(2 * math.atan(half / dist))))
   camera.hold(from, look, { fov = fov, blend = 0 })
   if lamp then light.move(lamp, mid + Vec(0, 2.6, 0)) end
   if fill then light.move(fill, mid + facing * 3.5 + Vec(0, 1.8, 0)) end
