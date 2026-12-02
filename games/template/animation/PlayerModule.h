@@ -357,6 +357,7 @@ private:
     uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
     bool m_jumpQueued = false;
     // The tools' switches (faceCamera, setControlsTaken, sideView, autoWalk, kick, shake).
+    bool m_noJump = false; // player.noJump: the game has Jump for something else
     bool m_faceCamera = false, m_controlsTaken = false, m_grabClick = false, m_sideWanted = false, m_autoWalk = false;
     float m_aimBlend = 0.0f, m_kickBack = 0.0f, m_shake = 0.0f;
     float m_side = 0.0f, m_sideSign = 1.0f, m_sideDistance = 1.0f, m_sideLift = 0.35f;

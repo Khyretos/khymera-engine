@@ -3,10 +3,10 @@
 --   turn: from standing still, the stick hard back (180 degrees) for 2 s. TEST lines: the body's fastest turn (deg/s, from
 --         one frame's turn and khy.dt: a snap is one big frame; the barrow turns at most B.cart.turn deg/s), the
 --         body's and the barrow's headings after, the worst hand-to-grip gap.
---   jump: pushing on a straight for 1 s, then Jump (as the button: it lets go, then jumps). TEST lines: let go or not,
---         where the feet land (the ground or the barrow) and how deep in what is under them (never sunk in).
+--   jump: pushing on a straight for 1 s, then Jump (as the button: it lets go; the engine's jump on the same press does
+--         nothing). TEST lines: let go or not, how high the feet went (no jump), then a jump a second later works again.
 local f, phase, c = 0, "take", nil
-local lastFacing, maxRate, worstHand, at, turnFrom, groundY = nil, 0, 0, 0, nil, 0
+local lastFacing, maxRate, worstHand, at, turnFrom, groundY, peak = nil, 0, 0, 0, nil, 0, 0
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function flat(v) return Vec(v.x, 0, v.z):normalized() end
 local function heading(st) return flat(st.pos - (st.grips.left + st.grips.right) * 0.5) end -- the grips to the tray: ahead
@@ -44,21 +44,29 @@ hook.Add("Think", "zz_barrow_moves", function()
     player.steer(heading(st))
     if f >= at + 60 then
       player.steer(nil)
-      shared.cartLetGo() -- what the Jump button does while pushing (wheelbarrow.lua), then the jump (the engine's, same press)
+      shared.cartLetGo() -- what the Jump button does while pushing (wheelbarrow.lua), and the engine's jump on the same press
       player.jump()
-      phase, at = "air", f
+      phase, at, peak = "air", f, 0
       log("jump while pushing: let go %s; worst hand to grip on the straight %.2f m", tostring(not shared.pushingCart()), worstHand)
     end
-  elseif phase == "air" and f >= at + 90 then
-    -- landed: the feet against the yard (flat here: where they stood before the turn) and against the surface under them (a
-    -- ray down: the barrow's floor or back if it stopped on it). The test sheet: "land: no sinking into the barrow".
-    local over = me.y - groundY
-    local hit = physics.raycast(me + Vec(0, 1.0, 0), Vec(0, -1, 0), 3)
-    local onIt = hit and hit.body == st.body
-    local d = me - st.pos
-    log("after the jump: on %s, feet %.2f m over the yard, %.2f m ahead of the tray's middle; feet to the surface under them %.2f m (below 0: sunk in)",
-      onIt and "the BARROW" or "the ground", over, d:dot(st.forward), hit and me.y - hit.pos.y or 0)
-    phase = "done"
+  elseif phase == "air" then
+    peak = math.max(peak, me.y - groundY)
+    if f >= at + 60 then
+      -- The feet against the yard (flat here: where they stood before the turn) and the surface under them (a ray down: the
+      -- barrow if he ended up on it). Jump while pushing only lets go (Kees 2026-12-02, as the prompt says): no jump.
+      local hit = physics.raycast(me + Vec(0, 1.0, 0), Vec(0, -1, 0), 3)
+      local onIt = hit and hit.body == st.body
+      log("Jump while pushing: highest the feet went %.2f m (a jump is about 0.5+), now on %s, %.2f m over the yard",
+        peak, onIt and "the BARROW" or "the ground", me.y - groundY)
+      player.jump() -- the button up again: the jump is back
+      phase, at, peak = "again", f, 0
+    end
+  elseif phase == "again" then
+    peak = math.max(peak, me.y - groundY)
+    if f >= at + 60 then
+      log("a jump after letting go: the feet went %.2f m up (%s)", peak, peak > 0.3 and "the jump is back" or "STILL NO JUMP")
+      phase = "done"
+    end
   end
   -- every frame: the body's turn this frame, the hands on the grips while pushing
   local fa = flat(player.facing())

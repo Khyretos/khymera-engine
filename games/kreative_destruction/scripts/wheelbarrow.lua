@@ -1,7 +1,7 @@
 -- The wheelbarrow (Kees 2026-12-01: "the wheelbarrow, with a ramp, and place things into it"). A cart you push: Use
 -- (E, pad Y) by its handles takes them, you walk and it rolls on its wheel in front of you, pieces put or thrown in ride
--- along, hold Fire (left mouse, RT) to tip it out, Use / Drop / Jump lets go. A ramp stands beside the skip so it is
--- pushed up to the rim and tipped in.
+-- along, hold Fire (left mouse, RT) to tip it out, Use / Drop / Jump lets go (Jump doesn't jump then). A ramp stands
+-- beside the skip so it is pushed up to the rim and tipped in.
 -- The body is KD's CartModule (cart.* in Lua, src/CartModule.h): one compound body, kinematic while pushed (placed each
 -- step from the hands and the ground under its wheel, so what lies in it rides along) and dynamic when let go, as
 -- engines move a pushed cart (Godot AnimatableBody3D, Unity's kinematic Rigidbody.MovePosition). This script draws the
@@ -56,8 +56,13 @@ local function drawModel(c)
   end
 end
 
+-- While pushing, Jump lets go and only that (as the prompt says): BUILD Round 7b on n67, 2026-12-02 (tests/barrow_moves.lua):
+-- the jump on the same press carried the pusher on at the push's speed, over the handles and onto the barrow's back. The
+-- engine's jump stays off from taking the handles until the button is up again after letting go.
+local jumpOffTillUp = false
 local function letGo()
   if not pushing then return end
+  jumpOffTillUp = true
   cart.push(pushing.id, false)
   pushing = nil
   if player.speedScale then player.speedScale(1) end
@@ -67,6 +72,8 @@ end
 
 local function take(c)
   pushing = c
+  if player.noJump then player.noJump(true) end
+  jumpOffTillUp = false
   if player.stow then player.stow(true) end
   cart.push(c.id, true)
   if player.speedScale then player.speedScale(C.slow) end
@@ -201,9 +208,13 @@ hook.Add("Think", "wheelbarrow", function(dt)
       callout.hide("barrow")
     end
   end
+  if jumpOffTillUp and not input.held("jump") then
+    jumpOffTillUp = false
+    if player.noJump then player.noJump(false) end
+  end
   if not pushing then return end
   local st = cart.state(pushing.id)
-  if not st then pushing = nil; return end
+  if not st then pushing = nil; jumpOffTillUp = true; return end -- (gone: the jump back once the button is up)
   if input.pressed("jump") or input.pressed("carry.drop") then letGo(); return end
   local tipping = (shared.cartTip or input.held("fire")) and true or false
   if tipping and not pushing.tipping then

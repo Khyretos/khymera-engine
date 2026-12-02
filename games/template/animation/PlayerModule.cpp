@@ -1026,6 +1026,14 @@ void PlayerModule::registerLua() {
         }
         return 0;
     });
+    // player.noJump([on]) -> on: the jump button (and player.jump) does nothing while on, for a game that gives Jump another
+    // job for a while: Kreative Destruction's wheelbarrow, where Jump lets go of the handles (BUILD Round 7b, 2026-12-02: the
+    // jump on the same press carried the pusher over the handles onto the barrow's back). Without on, the setting now.
+    vm.registerFunction("player", "noJump", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_noJump = lua_toboolean(L, 1) != 0;
+        lua_pushboolean(L, m_noJump);
+        return 1;
+    });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's
     // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now.
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
@@ -1412,7 +1420,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's
     // call, from what it sees in front of the character.
     const glm::vec2 move = m_controlsTaken ? glm::vec2(0.0f) : in.axis2("move");
-    if (m_controlsTaken) m_jumpQueued = false;
+    if (m_controlsTaken || m_noJump) m_jumpQueued = false;
     khy::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
