@@ -87,3 +87,7 @@ demos/*/assets/**
 /games/*/impostors/
 /demos/*/impostors/
 runs/
+
+# run logs a game or the editor wrote into a project
+games/*/logs/
+demos/*/logs/
