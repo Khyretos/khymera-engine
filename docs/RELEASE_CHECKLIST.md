@@ -42,6 +42,19 @@ Remove them **by blob id, not by path**: `UAL2_Starter_RM.fbx` is also the name 
 5. Update everything made from the old history: bundles, open branches and worktrees (rebase or re-create them), every
    other clone, and both servers (Forgejo and its GitHub mirror). One old clone pushed afterwards brings the files back.
 
+### Also in the same rewrite: four editor run logs
+
+Committed by mistake on 2026-12-03 in c39444a59 (removed again in ae651755f; `games/*/logs/` is ignored since). Not
+art, but local paths and about 17 MB of log. Add these blob ids to `/tmp/purge-blobs` in step 2, and to the check in
+step 3 (it must print nothing for them too).
+
+| Blob | Path |
+|---|---|
+| `e21c4e6859ff00709edf06bb562aa784a3284f4a` | `games/chaos_buddies/logs/editor-run.log` |
+| `7a67f1c902c0111549894892927347473d350f45` | `games/first_lua_game/logs/editor-run.log` |
+| `e65210e365c8fbb031fd72142f4ad0cf15e734c1` | `games/kreative_destruction/logs/editor-run.log` |
+| `31f5713aef8079699e8ff033eba4066e95c836d8` | `games/showcase/logs/editor-run.log` |
+
 ## 2. History holds no paid art
 
 ```bash
