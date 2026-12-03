@@ -385,6 +385,8 @@ public:
     void lodDropSooner(); // bias 0.25 and the levels written in the scene: what the levels look like (EditorLodUi.cpp)
     bool showLod();    // the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
     bool showRagdolls(); // EditorRagdollUi.cpp
+    bool showWeaponStyles(); // the Weapon Styles view: a fighter held in a key of its style, its hands posed (EditorWeaponStyleUi.cpp)
+    bool weaponStyleHands(); // the Weapon Styles view open and the scene camera close on its fighter's hands; false: no fighter with a style
     bool showKit();    // the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
     bool showProcess(); // the Game process window: a game as a diagram in our own shapes, checked live, watched while it plays (EditorProcessUi.cpp, task 209f)
     bool processAction(const char* action); // "new", "open", "save", "undo", "redo", "tidy", "kids", "up", "fit"
@@ -745,6 +747,8 @@ private:
     void lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
     void pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect); // "Path traced  n / N samples" while the reference view is on
     void ragdollPanel(); // EditorRagdollUi.cpp
+    void weaponStylePanel(); // EditorWeaponStyleUi.cpp
+    void weaponStyleLook(uint32_t body, bool hands); // the scene camera on a fighter's hands, or on all of it
     WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
@@ -1660,6 +1664,7 @@ private:
     bool m_showPathTrace = false; // the Path traced panel (task 68b)
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     bool m_showRagdolls = false;
+    bool m_showWeaponStyles = false;
     std::string m_ragdollNote;
     float m_lodFlyAway = -1.0f;                 // lod.flyAway: seconds flown back so far (< 0: not flying)
     glm::vec3 m_lodFlyFrom{0.0f};               // where the fly-away started

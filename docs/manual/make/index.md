@@ -14,6 +14,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [a character with smooth locomotion, retargeted clips and tuned poses](anim_demo.md) | `anim_demo` | demo |
 | [a dark dungeon crawler lit by a torch (souls-like, horror)](dungeon_demo.md) | `dungeon_demo` | demo |
 | [a dungeon or a town that builds itself from kit pieces (Wave Function Collapse)](wfc_demo.md) | `wfc_demo` | demo |
+| [a fighter with a weapon that fights from a style: sword, spear, halberd, sabre](battle_test.md) | `battle_test` | game |
 | [a fighting game or any 1v1 game that must feel instant online](rollback_fight.md) | `rollback_fight` | game |
 | [a fly-through of generated landscapes (meadow, alpine, desert)](biomes.md) | `biomes` | game |
 | [a game where sound carries information (stealth, horror, a game for blind players)](audio_demo.md) | `audio_demo` | demo |

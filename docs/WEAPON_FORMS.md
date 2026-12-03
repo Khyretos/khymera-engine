@@ -90,6 +90,14 @@ The blade turns the short way between keys, so an edge that flips sides
 sends a level cut over the top instead. The edge's exact direction is
 worked out during the strike; the keys only have to say which side.
 
+`"handPose"` is the hands' own pose on the weapon: a turn per bone,
+`"index_01_r": [pitch, yaw, roll]` in degrees in the bone's own axes, laid
+on after the style placed the body and the same in every key (the fingers
+closed round the grip, the other hand's wrist). Only bones of the hands
+count, and never the main hand itself: the keys' tip and edge turn that
+one. It is set in the editor (below); a left-handed fighter keeps the
+clip's fingers for now.
+
 `WeaponFormData::check()` says what is wrong with a style (an attack
 missing, a strike that does not reach out, an edge along its own blade);
 loading a file fails with that sentence.
@@ -156,9 +164,40 @@ positive number, the second hand up the shaft), move the guard and the
 twelve keys, name it in the weapon's `.combo.json`, and watch it with
 `KHY_OPTION_FORM=1 KHY_OPTION_FORM_STYLE=<weapon>`.
 
+## Setting a style in the editor
+
+**View > Weapon Styles** (the command palette: "Weapon Styles") lists every
+fighter the game's scripts gave a weapon with a style. Pick one and it is
+held still in one key: the **Guard**, or an attack (thrust, from the top,
+the left, the right) at its **Chamber**, **Strike** or **End**. Then, on the
+fighter itself, in the game's own light:
+
+- **This key**: the hand, tip, edge, twist and lean of that key, as numbers
+  you drag (Ctrl+click to type).
+- **Hands on the weapon**: where the other hand holds (two hands), or where
+  the free hand is kept (one hand).
+- **Hand pose**: a row per finger bone of each hand, and the other hand's
+  wrist: pitch, yaw and roll. The arrow beside a row takes its turn off.
+- **Look at the hands** flies the scene camera close to the hands; **Look
+  at the fighter** back out. **Let it move** lets the fighter fight again
+  with what you changed; **Hold it still** takes it back to the key.
+- **As it stands** says how far each hand is off its place and how deep
+  the arms are in the body (body contact), from the fighter's last frame.
+- **Save the style** writes the style's file in the game's `combat/`
+  folder: the comment lines above its first brace are kept, the rest is
+  written anew (comments between the keys are not kept). **Back to the
+  saved one** reads the file again. A change here has no Ctrl+Z yet.
+
+The **Battle Test** project (`games/battle_test`) is made for this: the
+starter level with a trainee in the middle, every weapon and style on
+keys, body contact on. Open it in the editor and the trainee stands in the
+longsword's high guard.
+
 ## Not yet
 
 Contact (the blade stopping in what it hits, binds, parries by blade
 position), a walk carried on through an attack's step (the feet ease to the
-step's places as it starts), fingers closing on the grip, and an editor tool to pose the keys with
-the gizmo.
+step's places as it starts), fingers closing on the grip by themselves (the
+hand pose is set by hand in the editor), the hand pose on a left-handed
+fighter, and posing the keys with the gizmo in the scene (the editor sets
+them as numbers).

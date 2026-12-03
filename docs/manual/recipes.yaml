@@ -419,6 +419,18 @@
   headers: [ClimbWall.h, Climber.h, Viewports.h, CameraRig.h, ui/Page.h, net/BitStream.h]
   docs: [LOBBY.md, NETWORKING.md, SERVER_HOSTING.md, ANTI_CHEAT.md, EQUIPMENT.md, MOVEMENT.md]
 
+- id: battle_test
+  kind: game
+  want: "a fighter with a weapon that fights from a style: sword, spear, halberd, sabre"
+  pitch: "A trainee in the starter level with every weapon style on keys, body contact on; its hands are set in the editor."
+  steps:
+    - "A style is a file: a guard and four attacks as keys (`combat/*.form.json`, docs/WEAPON_FORMS.md)."
+    - "A fighter is three calls in Lua: `combat.add`, `models.spawn` for the weapon, `combat.wield` (`scripts/trainee.lua`)."
+    - "Try the styles by playing: next weapon, next style, the side, attack where you look, walk in the guard."
+    - "Correct a style in the editor: View > Weapon Styles holds the fighter in a key; set the key, the hands and the fingers, then save."
+  headers: [WeaponForm.h, ScriptCombat.h, BodyContact.h]
+  docs: [WEAPON_FORMS.md, COMBAT.md]
+
 - id: showcase
   kind: game
   want: "a third-person action game, platformer, parkour or physics playground"

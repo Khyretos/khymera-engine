@@ -8,10 +8,14 @@
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace {
@@ -385,6 +389,143 @@ TEST(WeaponForm, PutAwayTheClipsBodyIsLeftAlone) {
     EXPECT_LT(form.now().drawn, 1.0f);
     for (int i = 0; i < 30; ++i) form.update(kDt);
     EXPECT_FLOAT_EQ(form.now().drawn, 1.0f);
+}
+
+// The editor's Weapon Styles view (Kees 2026-12-03): a style carries the hands' own pose and is written back to its file.
+TEST(WeaponForm, AStyleWrittenReadsBackTheSameAndKeepsItsStory) {
+    const std::filesystem::path folder = std::filesystem::path(KHY_SOURCE_DIR) / "assets/combat";
+    int styles = 0;
+    for (const khy::WeaponFormData& d : khy::loadWeaponForms(folder)) {
+        ++styles;
+        khy::WeaponFormData changed = d;
+        changed.handPose["index_01_r"] = glm::vec3(10.0f, -20.5f, 30.0f);
+        changed.handPose["hand_l"] = glm::vec3(0.0f, 0.0f, 5.0f);
+        khy::WeaponFormData back;
+        std::string why;
+        ASSERT_TRUE(khy::loadWeaponForm(khy::weaponFormText(changed), back, &why)) << d.name << ": " << why;
+        const auto same = [&](const khy::WeaponFormKey& a, const khy::WeaponFormKey& b) {
+            return glm::length(a.hand - b.hand) < 2e-3f && glm::length(a.tip - b.tip) < 2e-3f && glm::length(a.edge - b.edge) < 2e-3f &&
+                   std::abs(a.twist - b.twist) < 1e-3f && std::abs(a.lean - b.lean) < 1e-3f;
+        };
+        EXPECT_EQ(back.name, d.name);
+        EXPECT_EQ(back.title, d.title);
+        EXPECT_EQ(back.source, d.source);
+        EXPECT_EQ(back.hands, d.hands);
+        EXPECT_NEAR(back.offHand, d.offHand, 1e-3f) << d.name;
+        EXPECT_EQ(back.hasFreeHand, d.hasFreeHand);
+        EXPECT_LT(glm::length(back.freeHand - d.freeHand), 2e-3f);
+        EXPECT_EQ(back.stance.leadLeft, d.stance.leadLeft);
+        EXPECT_NEAR(back.stance.width, d.stance.width, 1e-3f);
+        EXPECT_NEAR(back.stance.depth, d.stance.depth, 1e-3f);
+        EXPECT_NEAR(back.hipLead, d.hipLead, 1e-3f);
+        EXPECT_TRUE(same(back.guard, d.guard)) << d.name;
+        for (size_t i = 0; i < d.attacks.size(); ++i) {
+            EXPECT_EQ(back.attacks[i].given, d.attacks[i].given) << d.name;
+            if (!d.attacks[i].given) continue;
+            EXPECT_EQ(back.attacks[i].step, d.attacks[i].step) << d.name;
+            EXPECT_NEAR(back.attacks[i].stepLength, d.attacks[i].stepLength, 1e-3f);
+            EXPECT_NEAR(back.attacks[i].aimChamber, d.attacks[i].aimChamber, 1e-3f);
+            EXPECT_TRUE(same(back.attacks[i].chamber, d.attacks[i].chamber) && same(back.attacks[i].strike, d.attacks[i].strike) &&
+                        same(back.attacks[i].end, d.attacks[i].end))
+                << d.name;
+        }
+        ASSERT_EQ(back.handPose.size(), 2u);
+        EXPECT_LT(glm::length(back.handPose["index_01_r"] - glm::vec3(10.0f, -20.5f, 30.0f)), 1e-3f);
+    }
+    EXPECT_GE(styles, 7);
+
+    // Saved over a file: the comment lines above its first brace stay, the rest is the style as it is now.
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_saved_style.form.json";
+    {
+        std::ofstream out(file);
+        out << "// The master's own words.\n// A second line.\n{ \"name\": \"old\" }\n";
+    }
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    d.guard.hand = glm::vec3(0.1f, -0.2f, 0.3f);
+    std::string why;
+    ASSERT_TRUE(khy::saveWeaponFormFile(file, d, &why)) << why;
+    std::ifstream in(file);
+    std::string first, second;
+    std::getline(in, first);
+    std::getline(in, second);
+    EXPECT_EQ(first, "// The master's own words.");
+    EXPECT_EQ(second, "// A second line.");
+    khy::WeaponFormData back;
+    ASSERT_TRUE(khy::loadWeaponFormFile(file, back, &why)) << why;
+    EXPECT_EQ(back.name, "longsword_high_guard");
+    EXPECT_LT(glm::length(back.guard.hand - glm::vec3(0.1f, -0.2f, 0.3f)), 1e-3f);
+    // A YAML style is not written as JSON under its YAML name.
+    EXPECT_FALSE(khy::saveWeaponFormFile(std::filesystem::temp_directory_path() / "khy_test_saved_style.form.yml", d, &why));
+    std::error_code ec;
+    std::filesystem::remove(file, ec);
+}
+
+TEST(WeaponForm, TheHandPoseTurnsTheFingersAndTheOtherWristNeverTheMainHand) {
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    khy::ModelData rig = human();
+    // A finger of two bones on each hand.
+    int finger[2] = { -1, -1 }, tip[2] = { -1, -1 }, hand[2] = { -1, -1 };
+    for (int s = 0; s < 2; ++s) {
+        const std::string e = s == 0 ? "_l" : "_r";
+        const float x = s == 0 ? 1.0f : -1.0f;
+        for (size_t b = 0; b < rig.bones.size(); ++b)
+            if (rig.bones[b].name == "hand" + e) hand[s] = static_cast<int>(b);
+        ASSERT_GE(hand[s], 0);
+        khy::ModelBone f;
+        f.name = "index_01" + e;
+        f.parent = hand[s];
+        f.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.09f * x, 0, 0));
+        rig.bones.push_back(f);
+        finger[s] = static_cast<int>(rig.bones.size()) - 1;
+        khy::ModelBone t;
+        t.name = "index_02" + e;
+        t.parent = finger[s];
+        t.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.04f * x, 0, 0));
+        rig.bones.push_back(t);
+        tip[s] = static_cast<int>(rig.bones.size()) - 1;
+    }
+    const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+    ASSERT_TRUE(parts.valid());
+    khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+    form.update(kDt);
+    const auto posed = [&](const khy::WeaponFormData& style, bool left) {
+        std::vector<glm::mat4> bones = khy::poseToModel(rig, restOf(rig));
+        khy::applyWeaponForm(rig, bones, parts, style, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), left, 1.0f);
+        return bones;
+    };
+    const std::vector<glm::mat4> plain = posed(d, false);
+    khy::WeaponFormData turned = d;
+    turned.handPose["index_01_r"] = glm::vec3(0.0f, 0.0f, 60.0f); // the main hand's finger
+    turned.handPose["hand_l"] = glm::vec3(0.0f, 30.0f, 0.0f);     // the other hand's wrist
+    turned.handPose["hand_r"] = glm::vec3(0.0f, 90.0f, 0.0f);     // the main hand: the keys turn it, this is left out
+    turned.handPose["lowerarm_l"] = glm::vec3(45.0f, 0.0f, 0.0f); // not a hand's bone: left out
+    const std::vector<glm::mat4> with = posed(turned, false);
+    const auto at = [](const std::vector<glm::mat4>& b, int i) { return glm::vec3(b[static_cast<size_t>(i)][3]); };
+    const auto turnOf = [](const glm::mat4& a, const glm::mat4& b) {
+        const glm::quat q = glm::quat_cast(glm::mat3(glm::inverse(a) * b));
+        return glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(q.w))));
+    };
+    // Every bone that is not in a hand stands as before, and so does the main hand (and so the weapon).
+    for (size_t b = 0; b < plain.size(); ++b) {
+        const int i = static_cast<int>(b);
+        if (i == hand[0] || i == finger[0] || i == tip[0] || i == finger[1] || i == tip[1]) continue;
+        EXPECT_LT(glm::length(at(with, i) - at(plain, i)), 1e-5f) << rig.bones[b].name;
+        EXPECT_LT(turnOf(plain[b], with[b]), 0.1f) << rig.bones[b].name;
+    }
+    // The finger turned 60 degrees about its own joint: the joint stays, its tip goes round it.
+    EXPECT_LT(glm::length(at(with, finger[1]) - at(plain, finger[1])), 1e-5f);
+    EXPECT_NEAR(turnOf(plain[static_cast<size_t>(finger[1])], with[static_cast<size_t>(finger[1])]), 60.0f, 0.1f);
+    EXPECT_NEAR(glm::length(at(with, tip[1]) - at(with, finger[1])), glm::length(at(plain, tip[1]) - at(plain, finger[1])), 1e-4f);
+    EXPECT_GT(glm::length(at(with, tip[1]) - at(plain, tip[1])), 0.02f);
+    // The other wrist turned 30 degrees where it is; its finger went with it.
+    EXPECT_LT(glm::length(at(with, hand[0]) - at(plain, hand[0])), 1e-5f);
+    EXPECT_NEAR(turnOf(plain[static_cast<size_t>(hand[0])], with[static_cast<size_t>(hand[0])]), 30.0f, 0.1f);
+    EXPECT_GT(glm::length(at(with, finger[0]) - at(plain, finger[0])), 0.02f);
+    // A left-handed fighter keeps the clip's fingers for now: nothing of the hand pose is laid on.
+    const std::vector<glm::mat4> leftPlain = posed(d, true), leftWith = posed(turned, true);
+    for (size_t b = 0; b < leftPlain.size(); ++b) EXPECT_LT(glm::length(at(leftWith, static_cast<int>(b)) - at(leftPlain, static_cast<int>(b))), 1e-5f);
 }
 
 } // namespace

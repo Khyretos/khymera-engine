@@ -560,6 +560,7 @@ set(ENGINE_SOURCES
     src/modules/EditorTwoDTools.cpp
     src/modules/EditorWorldUi.cpp
     src/modules/EditorRagdollUi.cpp
+    src/modules/EditorWeaponStyleUi.cpp
     src/modules/EditorClothUi.cpp
     src/modules/EditorHairUi.cpp
     src/modules/EditorCrowdUi.cpp

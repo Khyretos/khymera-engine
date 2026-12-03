@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**579 headers, 12382 public declarations, 12377 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**579 headers, 12394 public declarations, 12389 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -353,7 +353,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
-| `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (khy/Combat.h, khy/Moveset.h, task 175). | 17 | 17 |
+| `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (khy/Combat.h, khy/Moveset.h, task 175). | 25 | 25 |
 | `ScriptFasteners.h` | fastener.* for scripts (khy/Fasteners.h): nails, screws, bolts, straps and glue holding breakable pieces. | 1 | 1 |
 | `ScriptFx.h` | ScriptFx remembers which Lua script started which particle emitter (fx.start, ENG-G18), so a script moves and stops only its own and its em… | 8 | 8 |
 | `ScriptGen.h` | ScriptGen: the world generators for Lua scripts, gen.* (khy/Gen.h, docs/WORLD_GENERATORS.md, task 170). | 8 | 8 |
@@ -463,7 +463,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `WalkOut.h` | The walk out of a lobby into the match (Kees 2026-11-29: "when you start the match, they would just walk out the door like into the light a… | 3 | 3 |
 | `WaterBodyLink.h` | Floats a RigidWorld's bodies in a khy::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |
 | `WavFile.h` | Writes interleaved float samples (-1..1, clipped) as a 16-bit PCM WAV. | 1 | 1 |
-| `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 36 | 36 |
+| `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 38 | 38 |
 | `WeaponSounds.h` | Sounds made in code for guns, blasts and tools, so a game needs no sound files for them (khy_demo's guns, the destruction demo's tools). | 5 | 5 |
 | `Weather.h` | Weather (ENG-F81, docs/MOODS.md "Weather"): what Unreal's Ultra Dynamic Weather and Unity's weather packs do, as a small system any game ca… | 30 | 30 |
 | `Wfc.h` | Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with tiles so that every pair of neighbours is allowed by a set of ru… | 68 | 68 |
@@ -510,7 +510,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/DemoControlsModule.h` | The controls every demo shares (khy/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 25 | 25 |
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
-| `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 190 | 190 |
+| `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 192 | 192 |
 | `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 73 | 73 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |

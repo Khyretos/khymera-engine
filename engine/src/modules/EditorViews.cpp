@@ -62,6 +62,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLod, bit(V::Scene), false, tb::Stack2, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
         { kPathTrace, bit(V::Scene), false, tb::Sparkles, "Path traced", "The path-traced reference view: on and off, how far the picture is, the trace's settings.", &E::pathTracePanel, &E::m_showPathTrace },
         { kRagdoll, bit(V::Scene), false, tb::User, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
+        { kWeaponStyles, bit(V::Scene), false, tb::HandGrab, "Weapon Styles", "A fighter held in a key of its weapon style: the key, where the hands hold and the fingers' pose, set live.", &E::weaponStylePanel, &E::m_showWeaponStyles },
         { kCloth, bit(V::Scene), false, tb::Stack2, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
         { kThings, bit(V::Scene), false, tb::Box, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },
         { kHealth, bit(V::Scene), false, tb::HeartRateMonitor, "Project Health", "What the Project Analyzer found: ids, broken data files, level leaks, scripts reaching outside the project. Click a finding to open it.", &E::healthPanel, &E::m_showHealth },

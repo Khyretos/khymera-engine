@@ -1,0 +1,47 @@
+// Halberd, the high guard (Oberhut), after Joachim Meyer's 1570 halberd: the rear hand at the hip, the front
+// hand 60 cm up the shaft, the head carried up and forward over the lead shoulder. The axe blade does the work:
+// a chop from above, a slanting cut from either shoulder that ends low on the other side, and the top spike for
+// the thrust. The steps are a sword's passing steps; the shaft gives the reach. Principles after the halberd and
+// staff lessons in the study's videos; the numbers are our own (docs/WEAPON_FORMS.md). Hands in arm lengths
+// from the right shoulder (x right, y up, z ahead); "edge" is the side the axe blade faces.
+{
+  "name": "halberd_high_guard",
+  "title": "Halberd, high guard (Meyer)",
+  "source": "Principles: Joachim Meyer 1570 (halberd, half staff). Keys estimated from the study's polearm videos.",
+  "hands": 2,
+  "offHand": 0.6,
+  "aim": { "yaw": 40, "pitch": 30 },
+  "hipLead": 0.05,
+  "stance": { "width": 0.42, "depth": 0.55, "crouch": 0.10, "leadToe": 5, "rearToe": 70, "hipTurn": 32, "lift": 0.06, "lead": "left" },
+  "guard": { "hand": [0.10, -0.28, 0.0], "tip": [-0.10, 0.70, 0.70], "edge": [0, -0.70, 0.70], "twist": 28, "lean": 3 },
+  "attacks": {
+    // The thrust with the top spike: the head drops to the line, the rear hand drives it out on a lunge.
+    "thrust": {
+      "step": "lunge", "stepLength": 0.7, "aim": [0.6, 1, 0.7],
+      "chamber": { "hand": [0.12, -0.42, -0.12], "tip": [-0.08, 0.35, 0.93], "edge": [0, -0.93, 0.35], "twist": 38, "lean": 2 },
+      "strike":  { "hand": [-0.22, -0.30, 0.62], "tip": [0, 0.06, 1], "edge": [0, -1, 0.06], "twist": -5, "lean": 12 },
+      "end":     { "hand": [0.0, -0.50, 0.12], "tip": [-0.08, 0.30, 0.95], "edge": [0, -0.95, 0.30], "twist": 22, "lean": 5 }
+    },
+    // The chop: the head lifted straight up, then down through the long point to knee height.
+    "top": {
+      "step": "pass", "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [0.10, 0.02, -0.05], "tip": [0, 0.95, 0.30], "edge": [0, -0.30, 0.95], "twist": 30, "lean": -1 },
+      "strike":  { "hand": [-0.12, -0.30, 0.45], "tip": [0, 0.20, 0.98], "edge": [0, -0.98, 0.20], "twist": 4, "lean": 10 },
+      "end":     { "hand": [-0.05, -0.50, 0.30], "tip": [0, -0.45, 0.89], "edge": [0, -0.89, -0.45], "twist": 4, "lean": 14 }
+    },
+    // From the right shoulder: the blade slants down across to the left knee.
+    "right": {
+      "step": "pass", "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [0.18, -0.20, -0.05], "tip": [0.50, 0.75, 0.43], "edge": [-0.6, 0.1, 0.6], "twist": 40, "lean": 0 },
+      "strike":  { "hand": [-0.15, -0.38, 0.42], "tip": [-0.10, 0.25, 0.96], "edge": [-0.75, -0.65, 0.09], "twist": 0, "lean": 9 },
+      "end":     { "hand": [-0.30, -0.55, 0.25], "tip": [-0.50, -0.30, 0.81], "edge": [-0.6, -0.6, -0.59], "twist": -18, "lean": 11 }
+    },
+    // From the left shoulder: the same slant down to the right knee.
+    "left": {
+      "step": "pass", "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [-0.32, -0.20, 0.12], "tip": [-0.50, 0.75, 0.43], "edge": [0.6, 0.1, 0.6], "twist": -18, "lean": 0 },
+      "strike":  { "hand": [-0.12, -0.38, 0.44], "tip": [0.10, 0.25, 0.96], "edge": [0.75, -0.65, 0.09], "twist": 10, "lean": 9 },
+      "end":     { "hand": [0.10, -0.55, 0.15], "tip": [0.50, -0.30, 0.81], "edge": [0.6, -0.6, -0.59], "twist": 30, "lean": 10 }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "local.battle_test",
+  "title": "Battle Test",
+  "description": "A trainee in the starter level with every weapon style on keys and body contact on: try the styles, and set their keys and hand poses in the editor (View > Weapon Styles).",
+  "version": "0.1.0",
+  "tags": [
+    "combat",
+    "weapons",
+    "test"
+  ],
+  "engine_version": "0.3",
+  "virtualInput": {
+    "keyboard": false,
+    "pad": false,
+    "autoShow": false,
+    "height": 0.4
+  },
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "Stats",
+    "GameShell",
+    "InGameCode",
+    "VirtualInput",
+    "AssetWarning"
+  ]
+}

@@ -115,6 +115,31 @@ public:
     // The style file `name`.form.json|yml in the weapon folders (khy/WeaponForm.h), or null with the reason.
     std::shared_ptr<const WeaponFormData> weaponForm(const std::string& name, std::string* error = nullptr);
 
+    // For the editor's Weapon Styles view (EditorWeaponStyleUi.cpp): the fighters that fight from a style file, a
+    // loaded style to change in place (every fighter in it shows the change with its next frame), the file it was
+    // read from, and one fighter held still in one key of its style (null: it moves again).
+    struct StyleFighter {
+        CombatantId id = 0;
+        uint32_t body = 0, item = 0; // model instances
+        std::string weapon, style;   // "longsword", "longsword_high_guard"
+        bool left = false;
+        bool held = false;           // held still in a key (holdStyleKey)
+    };
+    // Who fights from a style file now.
+    std::vector<StyleFighter> styleFighters() const;
+    // The loaded style `name` to change in place, or null when no fighter has asked for it yet.
+    WeaponFormData* editStyle(const std::string& name);
+    // The file style `name` is read from ("" when there is none).
+    std::filesystem::path styleFile(const std::string& name) const;
+    // Writes style `name` as it is now over its file (saveWeaponFormFile). False with the reason.
+    bool saveStyle(const std::string& name, std::filesystem::path* written = nullptr, std::string* error = nullptr);
+    // Reads style `name` from its file again, dropping what was changed here. False with the reason.
+    bool reloadStyle(const std::string& name, std::string* error = nullptr);
+    // Holds fighter `id`'s weapon in this key of its style (a copy), or lets it move again (null).
+    void holdStyleKey(CombatantId id, const WeaponFormKey* key);
+    // What a fighter's last frame of its style came to (the hands' places and misses, the clipping), or null.
+    const WeaponFormResult* styleResult(CombatantId id) const;
+
 private:
     struct Fighter {
         CombatantId id = 0;
@@ -173,6 +198,9 @@ private:
         // chest, the stance and its steps), aimed where the game says (combat.formAim).
         WeaponForm style;
         bool styleOn = false;
+        bool styleHeld = false;               // the editor holds the weapon in styleHeldKey (holdStyleKey)
+        WeaponFormKey styleHeldKey;
+        std::string weaponName;               // the weapon it was added with
         WeaponFormRig styleRig;
         float aimYaw = 0.0f, aimPitch = 0.0f; // degrees right / up of straight ahead the next attack is aimed
         float advance = 0.0f;                 // m the style's steps have carried the body forward, not yet taken (combat.formAdvance)
@@ -206,7 +234,7 @@ private:
     std::map<CombatantId, Fighter> m_fighters;
     std::map<const ModelData*, std::shared_ptr<const BodyContact>> m_bodyContacts; // one cut per body model (combat.bodyContact)
     std::map<std::string, Weapon> m_weapons;
-    std::map<std::string, std::shared_ptr<const WeaponFormData>> m_forms; // style files by name, read once
+    std::map<std::string, std::shared_ptr<WeaponFormData>> m_forms; // style files by name, read once (the editor changes them in place)
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once
     std::vector<std::filesystem::path> m_folders;
     std::function<ModelModule*()> m_models;

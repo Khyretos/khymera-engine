@@ -36,6 +36,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -96,6 +97,12 @@ struct WeaponFormData {
     // shoulder in the body's frame as a key's hand (x toward the weapon side). Not set: the clip's arm stays.
     bool hasFreeHand = false;
     glm::vec3 freeHand{0.0f};
+    // The hands' own pose on the weapon (the fingers closed round the grip, the other hand's wrist): a turn per bone
+    // by its name (boneOfKey spellings: "index_01_r", "hand_l"), degrees of pitch (about x), yaw (about y) and roll
+    // (about z) in the bone's own axes, laid on after the style placed the body. Only bones of the hands count, and
+    // never the main hand itself: the keys' tip and edge say how that one is turned. The editor's Weapon Styles view
+    // sets them. (A left-handed fighter keeps the clip's fingers for now.)
+    std::map<std::string, glm::vec3> handPose;
     WeaponFormKey guard;
     std::array<WeaponFormAttack, 5> attacks{}; // by SwingFrom (Any = Thrust)
     WeaponFormStance stance;
@@ -115,6 +122,11 @@ WeaponFormData swordFormData();
 // Reads a style from JSON or YAML (assets/combat/*.form.json). False with the reason in `error`.
 [[nodiscard]] bool loadWeaponForm(const std::string& text, WeaponFormData& out, std::string* error = nullptr);
 [[nodiscard]] bool loadWeaponFormFile(const std::filesystem::path& file, WeaponFormData& out, std::string* error = nullptr);
+// A style as its file's text (JSON, the layout of assets/combat/*.form.json), and written to a file: the comment
+// lines above the file's first brace are kept, the rest is written anew (the editor's Weapon Styles view saves a
+// style this way). False with the reason in `error`.
+std::string weaponFormText(const WeaponFormData& data);
+[[nodiscard]] bool saveWeaponFormFile(const std::filesystem::path& file, const WeaponFormData& data, std::string* error = nullptr);
 // Every *.form.json / *.form.yml in a folder.
 std::vector<WeaponFormData> loadWeaponForms(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr);
 

@@ -152,12 +152,87 @@ std::shared_ptr<const WeaponFormData> ScriptCombat::weaponForm(const std::string
                 if (error) *error = err;
                 return nullptr;
             }
-            return m_forms.emplace(name, std::make_shared<const WeaponFormData>(std::move(d))).first->second;
+            return m_forms.emplace(name, std::make_shared<WeaponFormData>(std::move(d))).first->second;
         }
         why += " " + dir.string();
     }
     if (error) *error = why;
     return nullptr;
+}
+
+std::vector<ScriptCombat::StyleFighter> ScriptCombat::styleFighters() const {
+    std::vector<StyleFighter> out;
+    for (const auto& [id, f] : m_fighters) {
+        if (!f.styleOn) continue;
+        StyleFighter s;
+        s.id = id;
+        s.body = f.body;
+        s.item = f.item;
+        s.weapon = f.weaponName;
+        s.style = f.style.data().name;
+        s.left = f.left;
+        s.held = f.styleHeld;
+        out.push_back(std::move(s));
+    }
+    return out;
+}
+
+WeaponFormData* ScriptCombat::editStyle(const std::string& name) {
+    const auto it = m_forms.find(name);
+    return it == m_forms.end() ? nullptr : it->second.get();
+}
+
+std::filesystem::path ScriptCombat::styleFile(const std::string& name) const {
+    for (const auto& dir : m_folders) {
+        for (const char* ext : { ".form.json", ".form.yml", ".form.yaml" }) {
+            const std::filesystem::path p = dir / (name + ext);
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(p, ec)) return p;
+        }
+    }
+    return {};
+}
+
+bool ScriptCombat::saveStyle(const std::string& name, std::filesystem::path* written, std::string* error) {
+    const WeaponFormData* d = editStyle(name);
+    const std::filesystem::path file = styleFile(name);
+    if (!d || file.empty()) {
+        if (error) *error = "no style " + name + " is loaded from a file here";
+        return false;
+    }
+    const std::vector<std::string> wrong = d->check();
+    if (!wrong.empty()) {
+        if (error) *error = wrong.front();
+        return false;
+    }
+    if (!saveWeaponFormFile(file, *d, error)) return false;
+    if (written) *written = file;
+    return true;
+}
+
+bool ScriptCombat::reloadStyle(const std::string& name, std::string* error) {
+    WeaponFormData* d = editStyle(name);
+    const std::filesystem::path file = styleFile(name);
+    if (!d || file.empty()) {
+        if (error) *error = "no style " + name + " is loaded from a file here";
+        return false;
+    }
+    WeaponFormData fresh;
+    if (!loadWeaponFormFile(file, fresh, error)) return false;
+    *d = std::move(fresh);
+    return true;
+}
+
+void ScriptCombat::holdStyleKey(CombatantId id, const WeaponFormKey* key) {
+    const auto it = m_fighters.find(id);
+    if (it == m_fighters.end()) return;
+    it->second.styleHeld = key != nullptr;
+    if (key) it->second.styleHeldKey = *key;
+}
+
+const WeaponFormResult* ScriptCombat::styleResult(CombatantId id) const {
+    const auto it = m_fighters.find(id);
+    return it == m_fighters.end() || !it->second.styleOn ? nullptr : &it->second.styleResult;
 }
 
 void ScriptCombat::release(const std::string& source) {
@@ -715,6 +790,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         const CombatantId id = m_world.add(team, st);
         Fighter f;
         f.id = id;
+        f.weaponName = wname;
         f.source = m_vm ? m_vm->currentSourceCopy() : std::string();
         f.combo = std::make_unique<ComboRunner>(*w, build, hand == "left" ? Hand::Left : Hand::Right);
         Combatant& c = m_world.get(id);
@@ -975,7 +1051,14 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                     // The body's bones are in the model's own units: a metre is 1 / the instance's scale of them.
                     ModelModule* mm = m_models ? m_models() : nullptr;
                     const float scale = mm && ff.body ? glm::length(glm::vec3(mm->transform(ff.body)[0])) : 1.0f;
-                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), ff.style.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down,
+                    // Held in one key by the editor (holdStyleKey): the weapon and the chest as that key says, the feet as they stand.
+                    WeaponFormPose pose = ff.style.now();
+                    if (ff.styleHeld) {
+                        pose.key = ff.styleHeldKey;
+                        pose.hipTwist = ff.styleHeldKey.twist;
+                        pose.drawn = 1.0f;
+                    }
+                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), pose, ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down,
                                                      scale > 1e-6f ? 1.0f / scale : 1.0f, ff.bodyContact.get(), &ff.contactState);
                 });
             }

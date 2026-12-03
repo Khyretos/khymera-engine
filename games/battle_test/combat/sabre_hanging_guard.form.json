@@ -1,0 +1,47 @@
+// Sabre, one hand, after the military sabre of the study's videos (the British 1796 school as Roworth and Angelo
+// drew it, and the Polish cross cuts): the body side on, the sword hand forward, the free hand a fist on the hip
+// behind, out of the way of the blade. Cuts come from the wrist and elbow more than the shoulder, on a lunge
+// from the lead leg (the sword side leads), so the feet never pass. Keys in arm lengths from the sword
+// shoulder (x right, y up, z ahead); freeHand from the other shoulder.
+{
+  "name": "sabre_hanging_guard",
+  "title": "Sabre, one hand (Roworth)",
+  "source": "Principles: C. Roworth 1798 (The Art of Defence on Foot), H. Angelo's 1799 sabre plates. Keys estimated from the study's sabre videos.",
+  "hands": 1,
+  "freeHand": [-0.25, -0.80, -0.30],
+  "aim": { "yaw": 45, "pitch": 35 },
+  "hipLead": 0.03,
+  "stance": { "width": 0.30, "depth": 0.55, "crouch": 0.10, "leadToe": 5, "rearToe": 80, "hipTurn": 40, "lift": 0.05, "lead": "right" },
+  // The outside guard: the hand forward at chest height, the point up and a little in, the edge to the right.
+  "guard": { "hand": [0.10, -0.25, 0.60], "tip": [-0.20, 0.75, 0.63], "edge": [0.55, -0.45, 0.70], "twist": -30, "lean": 2 },
+  "attacks": {
+    // The thrust: the hand drawn back a little, then the point out with the arm long, on a lunge.
+    "thrust": {
+      "step": "lunge", "stepLength": 0.7, "aim": [0.7, 1, 0.8],
+      "chamber": { "hand": [0.12, -0.30, 0.35], "tip": [-0.05, 0.15, 0.99], "edge": [0, -0.99, 0.15], "twist": -25, "lean": 2 },
+      "strike":  { "hand": [0.0, -0.10, 0.95], "tip": [0, 0.03, 1], "edge": [0, -1, 0.03], "twist": -45, "lean": 10 },
+      "end":     { "hand": [0.10, -0.25, 0.55], "tip": [-0.10, 0.45, 0.89], "edge": [0, -0.89, 0.45], "twist": -30, "lean": 4 }
+    },
+    // Cut 7, straight down: the blade back over the head from the elbow, down the middle to hip height.
+    "top": {
+      "step": "lunge", "stepLength": 0.55, "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [0.05, 0.35, 0.30], "tip": [0, 0.70, -0.71], "edge": [0, 0.71, 0.70], "twist": -25, "lean": 0 },
+      "strike":  { "hand": [0.0, 0.05, 0.90], "tip": [0, 0.35, 0.94], "edge": [0, -0.94, 0.35], "twist": -42, "lean": 8 },
+      "end":     { "hand": [0.02, -0.50, 0.60], "tip": [0, -0.35, 0.94], "edge": [0, -0.94, -0.35], "twist": -40, "lean": 11 }
+    },
+    // Cut 1, from the right shoulder down to the left hip.
+    "right": {
+      "step": "lunge", "stepLength": 0.55, "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [0.25, 0.20, 0.25], "tip": [0.35, 0.80, -0.49], "edge": [-0.35, 0.50, 0.79], "twist": -10, "lean": 0 },
+      "strike":  { "hand": [-0.05, 0.0, 0.92], "tip": [-0.20, 0.30, 0.93], "edge": [-0.70, -0.70, 0.08], "twist": -45, "lean": 8 },
+      "end":     { "hand": [-0.35, -0.50, 0.50], "tip": [-0.50, -0.55, 0.67], "edge": [-0.55, -0.45, -0.70], "twist": -55, "lean": 10 }
+    },
+    // Cut 2, from the left shoulder down to the right hip (the hand crosses the body first).
+    "left": {
+      "step": "lunge", "stepLength": 0.55, "aim": [0.4, 1, 0.6],
+      "chamber": { "hand": [-0.40, 0.20, 0.30], "tip": [-0.35, 0.80, -0.49], "edge": [0.35, 0.50, 0.79], "twist": -55, "lean": 0 },
+      "strike":  { "hand": [0.05, 0.0, 0.92], "tip": [0.20, 0.30, 0.93], "edge": [0.70, -0.70, 0.08], "twist": -40, "lean": 8 },
+      "end":     { "hand": [0.35, -0.50, 0.50], "tip": [0.50, -0.55, 0.67], "edge": [0.55, -0.45, -0.70], "twist": -20, "lean": 10 }
+    }
+  }
+}

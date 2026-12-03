@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <system_error>
@@ -321,9 +322,117 @@ bool loadWeaponForm(const std::string& textIn, WeaponFormData& out, std::string*
         at.given = true;
         d.attacks[slot(from)] = at;
     }
+    if (const auto hp = j.find("handPose"); hp != j.end()) {
+        if (!hp->is_object()) return fail(d.name + ": handPose is an object {bone: [pitch, yaw, roll]}");
+        for (auto it = hp->begin(); it != hp->end(); ++it) {
+            const nlohmann::json& v = it.value();
+            if (!v.is_array() || v.size() != 3 || !v[0].is_number() || !v[1].is_number() || !v[2].is_number())
+                return fail(d.name + ": handPose " + it.key() + " is three numbers (pitch, yaw, roll in degrees)");
+            const glm::vec3 turn(v[0].get<float>(), v[1].get<float>(), v[2].get<float>());
+            if (turn != glm::vec3(0.0f)) d.handPose[it.key()] = glm::clamp(turn, glm::vec3(-180.0f), glm::vec3(180.0f));
+        }
+    }
     const std::vector<std::string> wrong = d.check();
     if (!wrong.empty()) return fail(wrong.front());
     out = std::move(d);
+    return true;
+}
+
+namespace {
+
+// A number as the style files write them: three decimals at most, no trailing zeros.
+std::string formNumber(float v) {
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%.3f", static_cast<double>(v));
+    std::string s(buf);
+    if (s.find('.') != std::string::npos) {
+        while (s.back() == '0') s.pop_back();
+        if (s.back() == '.') s.pop_back();
+    }
+    return s == "-0" ? std::string("0") : s;
+}
+std::string formVec(const glm::vec3& v) { return "[" + formNumber(v.x) + ", " + formNumber(v.y) + ", " + formNumber(v.z) + "]"; }
+std::string formKey(const WeaponFormKey& k) {
+    return "{ \"hand\": " + formVec(k.hand) + ", \"tip\": " + formVec(k.tip) + ", \"edge\": " + formVec(k.edge) + ", \"twist\": " + formNumber(k.twist) +
+           ", \"lean\": " + formNumber(k.lean) + " }";
+}
+std::string formString(const std::string& s) { return nlohmann::json(s).dump(); }
+
+} // namespace
+
+std::string weaponFormText(const WeaponFormData& d) {
+    std::string t = "{\n";
+    t += "  \"name\": " + formString(d.name) + ",\n";
+    t += "  \"title\": " + formString(d.title) + ",\n";
+    t += "  \"source\": " + formString(d.source) + ",\n";
+    t += "  \"hands\": " + std::to_string(d.hands) + ",\n";
+    if (d.hands >= 2) t += "  \"offHand\": " + formNumber(d.offHand) + ",\n";
+    if (d.hasFreeHand) t += "  \"freeHand\": " + formVec(d.freeHand) + ",\n";
+    t += "  \"aim\": { \"yaw\": " + formNumber(d.aimYaw) + ", \"pitch\": " + formNumber(d.aimPitch) + " },\n";
+    t += "  \"hipLead\": " + formNumber(d.hipLead) + ",\n";
+    const WeaponFormStance& st = d.stance;
+    if (!st.on) {
+        t += "  \"stance\": false,\n";
+    } else {
+        t += "  \"stance\": { \"width\": " + formNumber(st.width) + ", \"depth\": " + formNumber(st.depth) + ", \"crouch\": " + formNumber(st.crouch) +
+             ", \"leadToe\": " + formNumber(st.leadToe) + ", \"rearToe\": " + formNumber(st.rearToe) + ", \"hipTurn\": " + formNumber(st.hipTurn) +
+             ", \"lift\": " + formNumber(st.lift) + ", \"lead\": \"" + (st.leadLeft ? "left" : "right") + "\" },\n";
+    }
+    if (!d.handPose.empty()) {
+        t += "  \"handPose\": {\n";
+        size_t i = 0;
+        for (const auto& [bone, turn] : d.handPose)
+            t += "    " + formString(bone) + ": " + formVec(turn) + (++i < d.handPose.size() ? ",\n" : "\n");
+        t += "  },\n";
+    }
+    t += "  \"guard\": " + formKey(d.guard) + ",\n";
+    t += "  \"attacks\": {\n";
+    const std::pair<const char*, SwingFrom> sides[] = { { "thrust", SwingFrom::Thrust }, { "top", SwingFrom::Top }, { "left", SwingFrom::Left }, { "right", SwingFrom::Right } };
+    std::vector<std::string> blocks;
+    for (const auto& [label, from] : sides) {
+        const WeaponFormAttack& a = d.attacks[slot(from)];
+        if (!a.given) continue;
+        std::string b = std::string("    \"") + label + "\": {\n";
+        b += std::string("      \"step\": \"") + toString(a.step) + "\", \"stepLength\": " + formNumber(a.stepLength) + ", \"aim\": [" + formNumber(a.aimChamber) + ", " +
+             formNumber(a.aimStrike) + ", " + formNumber(a.aimEnd) + "],\n";
+        b += "      \"chamber\": " + formKey(a.chamber) + ",\n";
+        b += "      \"strike\":  " + formKey(a.strike) + ",\n";
+        b += "      \"end\":     " + formKey(a.end) + "\n";
+        b += "    }";
+        blocks.push_back(b);
+    }
+    for (size_t i = 0; i < blocks.size(); ++i) t += blocks[i] + (i + 1 < blocks.size() ? ",\n" : "\n");
+    t += "  }\n}\n";
+    return t;
+}
+
+bool saveWeaponFormFile(const std::filesystem::path& file, const WeaponFormData& data, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = file.filename().string() + ": " + why;
+        return false;
+    };
+    const std::string name = file.filename().string();
+    if (!name.ends_with(".json")) return fail("only a .json style file is written (this one is YAML)");
+    const std::string text = weaponFormText(data);
+    // What is written reads back: a style that would not load again is not put over the one that does.
+    WeaponFormData back;
+    std::string why;
+    if (!loadWeaponForm(text, back, &why)) return fail(why);
+    // The comment lines above the first brace are the style's own story (its master, its sources): kept.
+    std::string head;
+    if (std::ifstream in(file); in) {
+        std::string line;
+        while (std::getline(in, line)) {
+            const size_t first = line.find_first_not_of(" \t\r");
+            if (first != std::string::npos && line.compare(first, 2, "//") != 0) break;
+            head += line + "\n";
+        }
+    }
+    std::ofstream out(file, std::ios::trunc);
+    if (!out) return fail("can't be written");
+    out << head << text;
+    out.flush();
+    if (!out) return fail("can't be written");
     return true;
 }
 
@@ -1128,6 +1237,38 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
             body.pose[b].r = glm::slerp(clip[b].r, body.pose[b].r, weight);
         }
         bones = poseToModel(rig, body.pose);
+    }
+    // 6. The hands' own pose (data.handPose): the fingers round the grip, the other hand's wrist. Each turn is in the
+    // bone's own axes, parents before children; whatever hangs from a turned bone goes with it.
+    if (!left && !data.handPose.empty() && weight > 0.0f) {
+        const auto inHands = [&](int b) {
+            for (int p = b; p >= 0; p = rig.bones[static_cast<size_t>(p)].parent)
+                if (p == parts.arm[0].end || p == parts.arm[1].end) return true;
+            return false;
+        };
+        std::vector<std::pair<int, glm::quat>> turns;
+        for (const auto& [name, degrees] : data.handPose) {
+            const int b = boneOfKey(rig, name);
+            if (b < 0 || static_cast<size_t>(b) >= bones.size() || b == mainArm.end || !inHands(b)) continue;
+            const glm::vec3 r = glm::radians(degrees * std::min(weight, 1.0f));
+            turns.emplace_back(b, glm::angleAxis(r.y, glm::vec3(0, 1, 0)) * glm::angleAxis(r.x, glm::vec3(1, 0, 0)) * glm::angleAxis(r.z, glm::vec3(0, 0, 1)));
+        }
+        std::sort(turns.begin(), turns.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (const auto& [b, q] : turns) {
+            const glm::mat4 was = bones[static_cast<size_t>(b)];
+            const glm::mat4 now = was * glm::mat4_cast(q);
+            const glm::mat4 move = now * glm::inverse(was);
+            for (size_t c = static_cast<size_t>(b) + 1; c < bones.size() && c < rig.bones.size(); ++c) {
+                bool under = false;
+                for (int p = rig.bones[c].parent; p >= 0; p = rig.bones[static_cast<size_t>(p)].parent)
+                    if (p == b) {
+                        under = true;
+                        break;
+                    }
+                if (under) bones[c] = move * bones[c];
+            }
+            bones[static_cast<size_t>(b)] = now;
+        }
     }
     result.tip = glm::normalize(glm::mat3(bones[static_cast<size_t>(mainArm.end)]) * alongInHand);
     result.edge = glm::normalize(glm::mat3(bones[static_cast<size_t>(mainArm.end)]) * edgeInHand);

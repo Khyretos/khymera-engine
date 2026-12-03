@@ -1040,6 +1040,12 @@ void EditorModule::registerCommands() {
     add("view.ragdolls", "View", "Ragdolls", "", tb::User,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
         [this] { showRagdolls(); });
+    add("view.weaponstyles", "View", "Weapon Styles", "", tb::HandGrab,
+        "The Weapon Styles view: a fighter the game's scripts gave a weapon style (combat.wield) held still in its guard or in an attack's chamber, strike or end; that key's hand, tip and edge, where the other hand holds and the fingers' pose set live on the fighter; saved as the style's file.",
+        [this] { showWeaponStyles(); });
+    add("view.weaponstyles.hands", "View", "Weapon Styles: Look at the Hands", "", tb::Focus2,
+        "Opens the Weapon Styles view and flies the scene camera close to the hands of the fighter it shows, to judge and set the fingers on the weapon.",
+        [this] { weaponStyleHands(); });
     add("view.cloth", "View", "Cloth", "", tb::Stack2,
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",

@@ -142,6 +142,7 @@ from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/
 | `./khy game kreative_destruction` | Break houses, carry the pieces to the skip, get paid (in progress) |
 | `./khy game chaos_buddies` | A goofy base-destruction party game (in progress) |
 | `./khy game climb_race` | Race up generated mountains, picking every hold |
+| `./khy game battle_test` | A trainee with every weapon style: try them, and set their hands in the editor (View > Weapon Styles) |
 | `./khy game racing` | Ovals, drifting and drag racing with damage |
 | `./khy game tennis` | Singles and doubles with a soft rubber ball |
 | `./khy game party` | Eight minigames and a podium |

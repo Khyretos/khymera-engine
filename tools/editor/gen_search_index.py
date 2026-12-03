@@ -28,7 +28,7 @@ OUT = SRC / "EditorSearchIndex.inc"
 COMMAND = {
     "Anim": "view.animation", "Asset": "view.assets", "Clip": "view.clips", "Code": "view.code", "Graph": "view.graph",
     "Lights": "view.lighting", "Look": "view.lighting", "Weather": "view.lighting", "Machine": "view.machine",
-    "Ragdoll": "view.ragdolls", "Sound": "view.sound", "Voxel": "view.voxels", "TwoD": "view.twod",
+    "Ragdoll": "view.ragdolls", "WeaponStyle": "view.weaponstyles", "Sound": "view.sound", "Voxel": "view.voxels", "TwoD": "view.twod",
     "WorldBlueprint": "view.worldBlueprint", "CityPlans": "view.cityPlans", "PathTrace": "view.pathTrace",
     "Export": "file.export", "Projects": "view.projects", "Lod": "view.lod", "Events": "view.events",
     "Process": "view.process", "Things": "view.things", "Docs": "view.docs",

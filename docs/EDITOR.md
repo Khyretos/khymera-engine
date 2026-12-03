@@ -215,7 +215,7 @@ says what it is and its shortcut.
 - **Inspector** (right) shows every value of what you picked, in
   sections, and edits them (see [The inspector](#the-inspector-phase-2)).
 - **Panel** (bottom) holds Problems and Output, tabbed with the view's own
-  windows (Scene: Lighting, LOD, Ragdolls, Demo settings and the game's
+  windows (Scene: Lighting, LOD, Ragdolls, Weapon Styles, Demo settings and the game's
   module panels; Animation: Animation, State Machine, Clip Viewer; Assets:
   Asset).
 - **Status bar** (bottom edge):
