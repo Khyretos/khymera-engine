@@ -93,6 +93,9 @@ struct WeaponFormData {
     // Two hands: where the other hand holds, in metres along the weapon from the main hand; negative =
     // toward the pommel (a sword's lower hand), positive = toward the tip.
     float offHand = -0.22f;
+    // And off the weapon's line, in metres in the blade's own axes: x across it, y toward its edge (Kees 2026-12-03:
+    // "everything related to position needs X, Y and Z"). The file writes "offHand" as [x, y, along] when either is set.
+    glm::vec2 offHandShift{0.0f};
     // One hand: where the free hand is kept (the hip, behind the back, out for balance), in arm lengths from its own
     // shoulder in the body's frame as a key's hand (x toward the weapon side). Not set: the clip's arm stays.
     bool hasFreeHand = false;

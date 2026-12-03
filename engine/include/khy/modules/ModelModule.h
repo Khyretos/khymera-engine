@@ -326,6 +326,9 @@ public:
     void setPoseModifier(InstanceId instance, PoseModifier modifier);
     // True when the copy has a pose modifier (setPoseModifier), so another one would replace it.
     bool hasPoseModifier(InstanceId instance) const;
+    // Runs the copy's pose modifier again now, with no time passing: a tool that changed what the modifier reads (the
+    // editor's Weapon Styles view) shows it while the game is paused, when update() doesn't run.
+    void reposeNow(InstanceId instance);
     // Split screen: the pose modifier shows only in these views (bit i = view i of Application::views()); every other
     // view draws the copy as its clip poses it, without the modifier. A first-person body folds its head away in its
     // owner's view only (khy::FirstPersonBody), and the other players see the whole body, head and all (Chaos Buddies

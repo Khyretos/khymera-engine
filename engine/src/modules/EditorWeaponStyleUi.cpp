@@ -14,6 +14,7 @@
 #include "khy/Application.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
+#include "khy/EditorView.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
 #include "khy/ScriptCombat.h"
@@ -25,10 +26,12 @@
 #include <glm/gtc/quaternion.hpp>
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/euler_angles.hpp>
+#include <glm/gtx/quaternion.hpp>
 
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -56,8 +59,21 @@ struct WeaponStyleView {
     int boneBaseOf = -1;
     glm::vec3 turnShown{ 0.0f };         // the key's Rotation as last typed or dragged (Euler angles flip when worked out again)
     int turnShownFrame = -10;
+    // Asked for a place a joint can't reach (Kees 2026-12-03: "highlight it in red ... moved to its maximum"): when, and how far.
+    int unreachFrame = -1000;
+    float unreachCm = 0.0f;
+    std::string unreachWhat;
+    // weaponstyles.check (KHY_EDITOR_RUN): a hand pose set with the game paused, then measured on the drawn bones.
+    int checkStage = 0, checkFrame = 0, checkBone = -1, checkChild = -1;
+    bool checkWasPaused = false, checkWasChanged = false;
+    glm::vec3 checkBefore{ 0.0f };
+    std::map<std::string, glm::vec3> checkPose;
 };
 constexpr int kNone = -1, kKeyHand = -2, kOtherHand = -3, kFreeHand = -4; // >= 0: a bone
+// Degrees each way a hand bone turns from where the style holds it (a finger joint's range, about; past 90 on all three
+// axes the turn comes round again: 180, 180, 180 is no turn at all).
+constexpr float kTurnLimit = 90.0f;
+constexpr float kMissCm = 0.5f; // a joint farther than this from where it was asked to go is out of reach
 WeaponStyleView& view() {
     static WeaponStyleView v;
     return v;
@@ -168,6 +184,156 @@ bool axisRow(const char* id, glm::vec3& v, float speed, float lo, float hi, cons
     return changed;
 }
 
+void markUnreachable(const std::string& what, float cm) {
+    WeaponStyleView& v = view();
+    v.unreachFrame = gui::frameCount();
+    v.unreachCm = cm;
+    v.unreachWhat = what;
+}
+bool unreachableNow() { return gui::frameCount() - view().unreachFrame < 45; }
+
+// A hand pose's turn, its degrees within the joint's range; zero leaves the bone as the style holds it.
+void setPose(WeaponFormData& d, const std::string& name, glm::vec3 deg, bool* clamped = nullptr) {
+    const glm::vec3 in = glm::clamp(deg, glm::vec3(-kTurnLimit), glm::vec3(kTurnLimit));
+    if (clamped) *clamped = glm::length(in - deg) > 0.05f;
+    if (glm::length(in) < 1e-3f) d.handPose.erase(name);
+    else d.handPose[name] = in;
+}
+glm::vec3 degreesOf(const glm::quat& q) {
+    float yaw = 0, pitch = 0, roll = 0;
+    glm::extractEulerAngleYXZ(glm::mat4_cast(glm::normalize(q)), yaw, pitch, roll);
+    return glm::degrees(glm::vec3(pitch, yaw, roll));
+}
+
+// The bones a hand bone's joint is moved by: its parents up the finger (two at most) that a hand pose may turn; never
+// the main hand (the key's tip and edge turn that one). Empty: the joint sits on the main hand and only turns.
+std::vector<int> moveChain(const ModelData& rig, int b, int mainHand, int otherHand) {
+    std::vector<int> out;
+    if (b < 0 || static_cast<size_t>(b) >= rig.bones.size()) return out;
+    for (int p = rig.bones[static_cast<size_t>(b)].parent; p >= 0 && out.size() < 2; p = rig.bones[static_cast<size_t>(p)].parent) {
+        if (p == mainHand) break;
+        bool inHand = p == otherHand;
+        for (int q = rig.bones[static_cast<size_t>(p)].parent; !inHand && q >= 0; q = rig.bones[static_cast<size_t>(q)].parent)
+            inHand = q == mainHand || q == otherHand;
+        if (!inHand) break;
+        out.push_back(p);
+        if (p == otherHand) break;
+    }
+    return out;
+}
+
+// Moves bone b's joint toward `target` (model space) by turning the bones of `chain` (their hand pose, each within
+// kTurnLimit), nearest first, a few passes: cyclic coordinate descent, as Blender's IK constraint and Unity Animation
+// Rigging's chain IK do it. The pose is laid on at once (ModelModule::reposeNow), so each pass sees the last. Returns
+// how far the joint stayed from the target, in model units (0 when it got there).
+float reachBone(ModelModule& models, uint32_t body, const ModelData& rig, WeaponFormData& d, int b, const std::vector<int>& chain,
+                const glm::vec3& target) {
+    const auto at = [](const std::vector<glm::mat4>& w, int i) { return glm::vec3(w[static_cast<size_t>(i)][3]); };
+    for (int pass = 0; pass < 4; ++pass) {
+        for (const int p : chain) {
+            const std::vector<glm::mat4> w = models.boneWorld(body);
+            if (static_cast<size_t>(std::max(b, p)) >= w.size()) return 1e9f;
+            const std::string name = boneKey(rig, p);
+            glm::vec3 deg(0.0f);
+            if (const auto it = d.handPose.find(name); it != d.handPose.end()) deg = it->second;
+            const glm::quat q = poseTurn(deg);
+            const glm::quat now = glm::normalize(glm::quat_cast(unitAxes(glm::mat3(w[static_cast<size_t>(p)]))));
+            const glm::quat was = glm::normalize(now * glm::inverse(q)); // the bone as the style holds it, before its pose
+            const glm::vec3 o = at(w, p);
+            const glm::vec3 joint = q * (glm::inverse(now) * (at(w, b) - o)); // in `was`'s axes
+            const glm::vec3 want = glm::inverse(was) * (target - o);
+            if (glm::length(joint) < 1e-6f || glm::length(want) < 1e-6f) continue;
+            setPose(d, name, degreesOf(glm::rotation(glm::normalize(joint), glm::normalize(want)) * q));
+            models.reposeNow(body);
+        }
+    }
+    const std::vector<glm::mat4> w = models.boneWorld(body);
+    return static_cast<size_t>(b) < w.size() ? glm::length(at(w, b) - target) : 1e9f;
+}
+
+// weaponstyles.check (KHY_EDITOR_RUN, BUILD's proof on the PC): with the game paused, a finger bone of the main hand is
+// given a hand pose of 45 degrees and its child joint measured on the drawn bones five frames later (it must move); then
+// that child joint is moved 1 cm by reachBone (the gizmo's arrows) and how far it got is said; then the turn again with the
+// game running. All is put back after.
+void checkStep(Application& app, ScriptCombat& combat, ModelModule& models, const ScriptCombat::StyleFighter& f, WeaponFormData& d,
+               const ModelData& rig) {
+    WeaponStyleView& v = view();
+    if (v.checkStage == 0) return;
+    const auto log = log::get("Editor");
+    const WeaponFormResult* r = combat.styleResult(f.id);
+    const float units = r ? std::max(r->unitsPerMetre, 1e-6f) : 1.0f;
+    const auto jointAt = [&](int b) {
+        const std::vector<glm::mat4> w = models.boneWorld(f.body);
+        return b >= 0 && static_cast<size_t>(b) < w.size() ? glm::vec3(w[static_cast<size_t>(b)][3]) : glm::vec3(0.0f);
+    };
+    const WeaponFormRig parts = weaponFormRig(rig);
+    const int mainHand = parts.arm[f.left ? 0 : 1].end, otherHand = parts.arm[f.left ? 1 : 0].end;
+    if (v.checkStage == 1) {
+        v.checkBone = v.checkChild = -1;
+        for (int b : bonesUnder(rig, mainHand)) {
+            if (rig.bones[static_cast<size_t>(b)].parent != mainHand) continue; // a finger's first bone
+            for (size_t c = 0; c < rig.bones.size(); ++c)
+                if (rig.bones[c].parent == b) v.checkChild = static_cast<int>(c);
+            if (v.checkChild >= 0) {
+                v.checkBone = b;
+                break;
+            }
+        }
+        if (v.checkBone < 0 || f.left) {
+            log->warn("weaponstyles.check: FAIL no finger bone with a child under the main hand{}", f.left ? " (left-handed fighter)" : "");
+            v.checkStage = 0;
+            return;
+        }
+        v.checkWasPaused = app.isPaused();
+        v.checkWasChanged = v.changed;
+        v.checkPose = d.handPose;
+        app.setPaused(true);
+        v.checkBefore = jointAt(v.checkChild);
+        setPose(d, boneKey(rig, v.checkBone), glm::vec3(45.0f, 0.0f, 0.0f));
+        v.checkFrame = gui::frameCount();
+        v.checkStage = 2;
+        return;
+    }
+    if (v.checkStage == 2 && gui::frameCount() - v.checkFrame >= 5) {
+        const glm::vec3 now = jointAt(v.checkChild);
+        const float moved = glm::length(now - v.checkBefore) / units * 100.0f;
+        log->info("weaponstyles.check: hand pose 45 deg on {} with the game paused: its joint {} moved {:.2f} cm: {}", boneKey(rig, v.checkBone),
+                  boneKey(rig, v.checkChild), static_cast<double>(moved), moved > 0.5f ? "PASS" : "FAIL");
+        // The arrows: the child joint 1 cm square to its bone (a joint that turns moves on a ball round the one above), the
+        // finger turning to follow.
+        const glm::vec3 along = now - jointAt(v.checkBone);
+        glm::vec3 across = glm::cross(along, glm::vec3(0, 1, 0));
+        if (glm::length(across) < 1e-4f * glm::length(along)) across = glm::cross(along, glm::vec3(1, 0, 0));
+        const glm::vec3 target = now + glm::normalize(across) * (0.01f * units);
+        const std::vector<int> chain = moveChain(rig, v.checkChild, mainHand, otherHand);
+        const float miss = reachBone(models, f.body, rig, d, v.checkChild, chain, target) / units * 100.0f;
+        log->info("weaponstyles.check: moved {} 1 cm by turning {} bone(s): {:.2f} cm short: {}", boneKey(rig, v.checkChild), chain.size(),
+                  static_cast<double>(miss), miss < kMissCm ? "PASS" : "FAIL");
+        // Again with the game running (the pose laid on by the models' own update).
+        d.handPose = v.checkPose;
+        app.setPaused(false);
+        v.checkStage = 3;
+        v.checkFrame = gui::frameCount();
+        return;
+    }
+    if (v.checkStage == 3 && gui::frameCount() - v.checkFrame >= 5) {
+        v.checkBefore = jointAt(v.checkChild);
+        setPose(d, boneKey(rig, v.checkBone), glm::vec3(45.0f, 0.0f, 0.0f));
+        v.checkStage = 4;
+        v.checkFrame = gui::frameCount();
+        return;
+    }
+    if (v.checkStage == 4 && gui::frameCount() - v.checkFrame >= 5) {
+        const float moved = glm::length(jointAt(v.checkChild) - v.checkBefore) / units * 100.0f;
+        log->info("weaponstyles.check: hand pose 45 deg on {} with the game running: its joint moved {:.2f} cm: {}", boneKey(rig, v.checkBone),
+                  static_cast<double>(moved), moved > 0.5f ? "PASS" : "FAIL");
+        d.handPose = v.checkPose;
+        v.changed = v.checkWasChanged;
+        app.setPaused(v.checkWasPaused);
+        v.checkStage = 0;
+    }
+}
+
 } // namespace
 
 bool EditorModule::showWeaponStyles() {
@@ -243,6 +409,10 @@ void EditorModule::weaponStylePanel() {
         gui::endCombo();
     }
     gui::textDisabled("%s", d->source.c_str());
+    if (v.changed) ui::message(ui::Colour::Warn, "Changed, not saved: the fighter shows it now. Ctrl+S or Save the style keeps it.");
+    if (unreachableNow())
+        ui::message(ui::Colour::Bad, (v.unreachWhat + " can't go there: it stopped " + std::to_string(int(std::lround(v.unreachCm))) +
+                                      " cm short, as far as its joints go.").c_str());
 
     // Which key.
     ui::heading(tb::HandStop, "Held in");
@@ -287,7 +457,19 @@ void EditorModule::weaponStylePanel() {
     const WeaponFormKey before = *key;
     bool touchedMove = false, touchedTurn = false;
     ui::fieldLabel("Position");
-    v.changed |= axisRow("##hand", key->hand, 0.005f, -1.2f, 1.2f, "%.3f", touchedMove);
+    if (axisRow("##hand", key->hand, 0.005f, -1.2f, 1.2f, "%.3f", touchedMove)) {
+        v.changed = true;
+        // No farther than the arm's length from the shoulder (1): past it the numbers would say a place the hand never reaches.
+        if (const float far = glm::length(key->hand); far > 1.0f) {
+            key->hand /= far;
+            markUnreachable("The main hand", 0.0f);
+        }
+    }
+    if (const WeaponFormResult* r = combat->styleResult(f->id)) {
+        const int ms = f->left ? 0 : 1;
+        const float off = glm::length(r->hand[ms] - r->handWant[ms]) / std::max(r->unitsPerMetre, 1e-6f) * 100.0f;
+        if (off > 1.0f) ui::message(ui::Colour::Bad, ("Out of reach: the main hand stops " + std::to_string(int(std::lround(off))) + " cm from this place.").c_str());
+    }
     ui::fieldLabel("Rotation");
     // (shown as last set while it is being changed: worked out again from tip and edge, the angles can flip)
     glm::vec3 bladeDeg = gui::frameCount() - v.turnShownFrame <= 1 ? v.turnShown : bladeTurn(key->tip, key->edge);
@@ -324,9 +506,18 @@ void EditorModule::weaponStylePanel() {
     ui::heading(tb::HandGrab, "Hands on the weapon");
     if (d->hands >= 2) {
         ui::fieldLabel("Other hand (m)");
-        v.changed |= gui::dragFloat("##offhand", &d->offHand, 0.005f, -2.0f, 2.0f, "%.3f");
-        gui::setItemTooltip("Where the other hand holds, in metres along the weapon from the main hand: below zero toward the pommel, above toward the tip. Click it for the gizmo: slide the hand along the weapon in the scene.");
-        if (gui::isItemActivated() || gui::isItemActive()) v.pick = kOtherHand, setTool(Tool::Move);
+        glm::vec3 grip(d->offHandShift, d->offHand);
+        bool touched = false;
+        if (axisRow("##offhand", grip, 0.005f, -2.0f, 2.0f, "%.3f", touched)) {
+            const glm::vec2 shift = glm::clamp(glm::vec2(grip), glm::vec2(-0.15f), glm::vec2(0.15f));
+            if (shift != glm::vec2(grip)) markUnreachable("The other hand", glm::length(glm::vec2(grip) - shift) * 100.0f);
+            d->offHandShift = shift;
+            d->offHand = grip.z;
+            v.changed = true;
+        }
+        if (touched) v.pick = kOtherHand, setTool(Tool::Move);
+        ui::hintf("Where the other hand holds, in metres from the main hand in the weapon's axes: Z along it (below zero toward the pommel), "
+                  "X across it, Y toward its edge (15 cm at most off its line). Its turn is its wrist's, under Hand pose.");
     } else {
         v.changed |= gui::checkbox("The free hand has a place", &d->hasFreeHand);
         if (d->hasFreeHand) {
@@ -340,8 +531,9 @@ void EditorModule::weaponStylePanel() {
 
     // The hands' own pose.
     ui::heading(tb::Rotate, "Hand pose");
-    ui::explain("Hand pose", "Turn the fingers round the grip and the other hand's wrist: pitch, yaw and roll in degrees, in each bone's own "
-                             "axes, on top of where the style puts the hand. It is the style's own, the same in every key, so the fighter "
+    ui::explain("Hand pose", "Turn the fingers round the grip and the other hand's wrist: pitch, yaw and roll in degrees (90 each way at "
+                             "most), in each bone's own axes, on top of where the style puts the hand. Click a bone's name for the gizmo: E "
+                             "turns it, W moves its joint and the finger above it bends to follow, as far as its joints go. It is the style's own, the same in every key, so the fighter "
                              "keeps it through its cuts. The main hand itself is turned by the key's tip and edge above.");
     if (f->left) ui::message(ui::Colour::Warn, "This fighter is left-handed: the hand pose is shown on right-handed fighters only for now.");
     const WeaponFormRig parts = weaponFormRig(*rig);
@@ -357,9 +549,10 @@ void EditorModule::weaponStylePanel() {
         if (gui::selectable(name.c_str(), v.pick == b, 0, glm::vec2(fs * 7.6f, 0.0f))) v.pick = b, setTool(Tool::Rotate);
         gui::sameLine(fs * 8.0f);
         bool touched = false;
-        if (axisRow("##turn", turn, 0.5f, -180.0f, 180.0f, "%.1f", touched, true, fs * 2.4f)) {
-            if (turn == glm::vec3(0.0f)) d->handPose.erase(name);
-            else d->handPose[name] = turn;
+        if (axisRow("##turn", turn, 0.5f, -kTurnLimit, kTurnLimit, "%.1f", touched, true, fs * 2.4f)) {
+            bool clamped = false;
+            setPose(*d, name, turn, &clamped);
+            if (clamped) markUnreachable(name, 0.0f);
             v.changed = true;
         }
         if (touched) v.pick = b, setTool(Tool::Rotate);
@@ -412,6 +605,10 @@ void EditorModule::weaponStylePanel() {
 
     // The fighter follows the picked key (a copy: the drag above shows at once).
     combat->holdStyleKey(f->id, v.hold ? key : nullptr);
+    // A paused game doesn't update its models: lay the style on again now, so what changed shows (Kees 2026-12-03: "I'm
+    // not seeing the rotation being applied at all").
+    if (m_app->isPaused()) models->reposeNow(f->body);
+    checkStep(*m_app, *combat, *models, *f, *d, *rig);
     v.shownFrame = gui::frameCount();
     v.style = f->style;
     gui::end();
@@ -502,15 +699,22 @@ bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
         view().changed = true;
     };
 
+    const int mainHand = parts.arm[mainSide].end, otherHand = parts.arm[offSide].end;
+    const float units = combat.styleResult(f->id) ? std::max(combat.styleResult(f->id)->unitsPerMetre, 1e-6f) : 1.0f;
+    const uint32_t body = f->body;
     if (v.pick == kKeyHand) {
         out.label = "the main hand";
         out.matrix = world(blade, mainAt);
         out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
         out.fallback = gui::gizmo::Translate;
         const glm::mat3 startTurn(out.matrix);
-        out.set = [key, axes, shoulder, mainLen, toModel, modelTurn, startTurn](const glm::mat4& m) {
+        out.set = [key, axes, shoulder, mainLen, toModel, modelTurn, startTurn, units](const glm::mat4& m) {
             const glm::vec3 p(toModel * m[3]);
-            key->hand = glm::clamp(axes.fromModel(p - shoulder) / mainLen, glm::vec3(-1.2f), glm::vec3(1.2f));
+            key->hand = axes.fromModel(p - shoulder) / mainLen;
+            if (const float far = glm::length(key->hand); far > 1.0f) { // the arm's whole length: no farther
+                markUnreachable("The main hand", (far - 1.0f) * mainLen / units * 100.0f);
+                key->hand /= far;
+            }
             float turned = 0.0f;
             for (int c = 0; c < 3; ++c) turned = std::max(turned, glm::length(glm::vec3(m[c]) - startTurn[c]));
             if (turned > 1e-4f) { // the rings: the weapon's new tip and edge (an arrow's move keeps them exactly)
@@ -522,36 +726,10 @@ bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
         };
         return true;
     }
-    if (v.pick == kOtherHand && d->hands >= 2) {
-        const float units = combat.styleResult(f->id) ? combat.styleResult(f->id)->unitsPerMetre : 1.0f;
-        const glm::vec3 along = blade[2];
-        out.label = "the other hand";
-        out.matrix = world(blade, mainAt + along * d->offHand * units);
-        out.allowed = gui::gizmo::Translate;
-        out.fallback = gui::gizmo::Translate;
-        out.set = [d, mainAt, along, units, toModel](const glm::mat4& m) {
-            d->offHand = std::clamp(glm::dot(glm::vec3(toModel * m[3]) - mainAt, along) / std::max(units, 1e-6f), -2.0f, 2.0f);
-            view().changed = true;
-        };
-        return true;
-    }
-    if (v.pick == kFreeHand && d->hands < 2 && d->hasFreeHand && parts.arm[offSide].valid()) {
-        const float offLen = armLength(offSide);
-        const glm::vec3 offShoulder = boneAt(parts.arm[offSide].upper);
-        out.label = "the free hand";
-        out.matrix = world(glm::mat3(axes.r * axes.side, axes.u, axes.f), offShoulder + axes.toModel(d->freeHand) * offLen);
-        out.allowed = gui::gizmo::Translate;
-        out.fallback = gui::gizmo::Translate;
-        out.set = [d, axes, offShoulder, offLen, toModel](const glm::mat4& m) {
-            d->freeHand = glm::clamp(axes.fromModel(glm::vec3(toModel * m[3]) - offShoulder) / offLen, glm::vec3(-0.95f), glm::vec3(0.95f));
-            view().changed = true;
-        };
-        return true;
-    }
-    if (v.pick >= 0 && static_cast<size_t>(v.pick) < bones.size()) {
-        const int b = v.pick;
+    // A hand bone's rings: its hand pose (within kTurnLimit).
+    const auto boneRings = [&](int b) {
         const std::string name = boneKey(*rig, b);
-        if (name.empty()) return false;
+        if (name.empty() || static_cast<size_t>(b) >= bones.size()) return false;
         glm::vec3 degrees(0.0f);
         if (const auto it = d->handPose.find(name); it != d->handPose.end()) degrees = it->second;
         // The bone's turn under its hand pose, from the drawn pose; kept while a drag lasts (the pose follows a frame late).
@@ -562,21 +740,113 @@ bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
         const glm::quat base = v.boneBase;
         out.label = name;
         out.matrix = world(glm::mat3_cast(base * poseTurn(degrees)), boneAt(b));
-        out.allowed = gui::gizmo::Rotate;
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
         out.fallback = gui::gizmo::Rotate;
         out.set = [d, name, base, modelTurn](const glm::mat4& m) {
             const glm::quat now = glm::normalize(glm::quat_cast(unitAxes(modelTurn * glm::mat3(m))));
-            const glm::mat4 turn = glm::mat4_cast(glm::normalize(glm::inverse(base) * now));
-            float yaw = 0, pitch = 0, roll = 0;
-            glm::extractEulerAngleYXZ(turn, yaw, pitch, roll);
-            const glm::vec3 deg = glm::clamp(glm::degrees(glm::vec3(pitch, yaw, roll)), glm::vec3(-180.0f), glm::vec3(180.0f));
-            if (glm::length(deg) < 1e-3f) d->handPose.erase(name);
-            else d->handPose[name] = deg;
+            bool clamped = false;
+            setPose(*d, name, degreesOf(glm::inverse(base) * now), &clamped);
+            if (clamped) markUnreachable(name, 0.0f);
+            view().changed = true;
+        };
+        return true;
+    };
+    // A hand bone's arrows: its joint moved, the finger above it turned to follow (reachBone); where it can't follow, the
+    // joint stays as far as it got and the gizmo with it.
+    const auto boneArrows = [&](int b) {
+        const std::vector<int> chain = moveChain(*rig, b, mainHand, otherHand);
+        const std::string name = boneKey(*rig, b);
+        if (chain.empty() || name.empty() || static_cast<size_t>(b) >= bones.size()) return false;
+        out.label = name;
+        out.matrix = world(unitAxes(glm::mat3(bones[static_cast<size_t>(b)])), boneAt(b));
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+        out.fallback = gui::gizmo::Translate;
+        out.set = [models, body, rig, d, b, chain, name, toModel, units](const glm::mat4& m) {
+            const float miss = reachBone(*models, body, *rig, *d, b, chain, glm::vec3(toModel * m[3])) / units * 100.0f;
+            if (miss > kMissCm) markUnreachable(name, miss);
+            view().changed = true;
+        };
+        return true;
+    };
+    const bool turning = m_tool == Tool::Rotate;
+    if (v.pick == kOtherHand && d->hands >= 2) {
+        if (turning) return boneRings(otherHand); // E: its wrist (the hand pose's)
+        const glm::vec3 from = boneAt(mainHand);    // (the grip is from the main hand's joint, as applyWeaponForm puts it)
+        out.label = "the other hand";
+        out.matrix = world(blade, from + blade * (glm::vec3(d->offHandShift, d->offHand) * units));
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+        out.fallback = gui::gizmo::Translate;
+        out.set = [d, from, blade, units, toModel](const glm::mat4& m) {
+            const glm::vec3 local = glm::transpose(blade) * (glm::vec3(toModel * m[3]) - from) / units;
+            const glm::vec2 shift = glm::clamp(glm::vec2(local), glm::vec2(-0.15f), glm::vec2(0.15f));
+            if (glm::length(shift - glm::vec2(local)) > kMissCm / 100.0f) markUnreachable("The other hand", glm::length(shift - glm::vec2(local)) * 100.0f);
+            d->offHandShift = shift;
+            d->offHand = std::clamp(local.z, -2.0f, 2.0f);
             view().changed = true;
         };
         return true;
     }
+    if (v.pick == kFreeHand && d->hands < 2 && d->hasFreeHand && parts.arm[offSide].valid()) {
+        if (turning) return boneRings(otherHand);
+        const float offLen = armLength(offSide);
+        const glm::vec3 offShoulder = boneAt(parts.arm[offSide].upper);
+        out.label = "the free hand";
+        out.matrix = world(glm::mat3(axes.r * axes.side, axes.u, axes.f), offShoulder + axes.toModel(d->freeHand) * offLen);
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+        out.fallback = gui::gizmo::Translate;
+        out.set = [d, axes, offShoulder, offLen, toModel](const glm::mat4& m) {
+            glm::vec3 want = axes.fromModel(glm::vec3(toModel * m[3]) - offShoulder) / offLen;
+            if (const float far = glm::length(want); far > 0.95f) { // the elbow keeps a bend (as the loader keeps it)
+                markUnreachable("The free hand", (far - 0.95f) * offLen * 100.0f);
+                want *= 0.95f / far;
+            }
+            d->freeHand = want;
+            view().changed = true;
+        };
+        return true;
+    }
+    if (v.pick >= 0 && static_cast<size_t>(v.pick) < bones.size()) return (!turning && boneArrows(v.pick)) || boneRings(v.pick);
     return false;
+}
+
+bool EditorModule::weaponStyleCheck() {
+    showWeaponStyles();
+    view().checkStage = 1;
+    return true;
+}
+
+// The picked point, marked on the fighter (Kees 2026-12-03: "a minimal highlight around the thing that you're moving"): a
+// ring on its joint and a line along the bone to each joint it carries; red while what was asked is out of its reach.
+void EditorModule::weaponStyleOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    WeaponStyleView& v = view();
+    if (!m_showWeaponStyles || v.pick == kNone || gui::frameCount() - v.shownFrame > 2) return;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models) return;
+    const ScriptCombat::StyleFighter* f = nullptr;
+    const std::vector<ScriptCombat::StyleFighter> fighters = scripts->combat().styleFighters();
+    for (const auto& s : fighters)
+        if (s.id == v.fighter) f = &s;
+    const ModelData* rig = f ? models->model(models->instanceModel(f->body)) : nullptr;
+    if (!rig) return;
+    const WeaponFormRig parts = weaponFormRig(*rig);
+    const int mainSide = f->left ? 0 : 1;
+    int b = v.pick;
+    if (v.pick == kKeyHand) b = parts.arm[mainSide].end;
+    else if (v.pick == kOtherHand || v.pick == kFreeHand) b = parts.arm[1 - mainSide].end;
+    const std::vector<glm::mat4> bones = models->boneWorld(f->body);
+    if (b < 0 || static_cast<size_t>(b) >= bones.size()) return;
+    const glm::mat4 at = models->transform(f->body);
+    const uint32_t col = ui::colour(unreachableNow() ? ui::Colour::Bad : ui::Colour::Orange, 0.95f);
+    glm::vec2 c;
+    if (!editor::projectPoint(viewProj, rect, glm::vec3(at * bones[static_cast<size_t>(b)][3]), c)) return;
+    const float fs = gui::fontSize();
+    dl.addCircle(c, fs * 0.45f, col, 0, 2.0f);
+    for (size_t k = 0; k < rig->bones.size() && k < bones.size(); ++k) {
+        if (rig->bones[k].parent != b) continue;
+        glm::vec2 e;
+        if (editor::projectPoint(viewProj, rect, glm::vec3(at * bones[k][3]), e)) dl.addLine(c, e, col, 2.0f);
+    }
 }
 
 void EditorModule::weaponStyleLook(uint32_t body, bool hands) {

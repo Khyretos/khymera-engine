@@ -751,6 +751,8 @@ private:
     void weaponStyleLook(uint32_t body, bool hands); // the scene camera on a fighter's hands, or on all of it
     bool weaponStyleDirty() const;           // the shown style changed since its last save
     bool weaponStyleSave(std::string* message); // writes it (the Save button and Ctrl+S)
+    bool weaponStyleCheck(); // weaponstyles.check: a hand pose and a moved joint measured on the drawn bones (a paused game too)
+    void weaponStyleOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked point marked in the scene
     WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
