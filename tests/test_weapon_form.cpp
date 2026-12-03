@@ -230,6 +230,31 @@ TEST(WeaponForm, TheHandsAreAsFarApartAsTheStyleSaysWhateverTheModelsUnits) {
     }
 }
 
+// The other hand off the weapon's line (offHand as [across, edge, along], the editor's X/Y/Z): the hand goes there in the
+// blade's axes, and the file reads back the same.
+TEST(WeaponForm, TheOtherHandTakesXYZInTheBladesAxes) {
+    khy::WeaponFormData d;
+    ASSERT_TRUE(longsword(d));
+    d.offHandShift = glm::vec2(0.03f, -0.02f);
+    khy::WeaponFormData back;
+    std::string why;
+    ASSERT_TRUE(khy::loadWeaponForm(khy::weaponFormText(d), back, &why)) << why;
+    EXPECT_LT(glm::length(back.offHandShift - d.offHandShift), 1e-3f);
+    EXPECT_NEAR(back.offHand, d.offHand, 1e-3f);
+    const khy::ModelData rig = human();
+    const khy::WeaponFormRig parts = khy::weaponFormRig(rig);
+    khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
+    form.update(kDt);
+    std::vector<glm::mat4> bones = khy::poseToModel(rig, restOf(rig));
+    const khy::WeaponFormResult r = khy::applyWeaponForm(rig, bones, parts, d, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), false, 1.0f);
+    ASSERT_TRUE(r.handUsed[0] && r.handUsed[1]);
+    const glm::vec3 z = glm::normalize(r.tip), y = glm::normalize(r.edge - z * glm::dot(r.edge, z)), x = glm::cross(y, z);
+    const glm::vec3 grip = r.hand[0] - r.hand[1]; // the other (left) hand from the main (right) one
+    EXPECT_NEAR(glm::dot(grip, x), 0.03f, 0.01f);
+    EXPECT_NEAR(glm::dot(grip, y), -0.02f, 0.01f);
+    EXPECT_NEAR(glm::dot(grip, z), d.offHand, 0.01f);
+}
+
 TEST(WeaponForm, ChangingStyleGoesFromWhereTheBladeIsToTheNewGuard) {
     khy::WeaponFormData high, plough;
     ASSERT_TRUE(longsword(high));

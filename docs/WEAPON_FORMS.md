@@ -76,7 +76,8 @@ An attack is three keys: the chamber (the guard it is cocked in), the strike
 (arms long, blade through the aimed line) and the end (the guard it stops
 in). `step` is `none`, `pass` or `lunge`. Stance lengths are in leg lengths.
 `offHand` is where the second hand holds, in metres along the weapon from
-the first (negative: toward the pommel). A one-handed style (`"hands": 1`) may say where
+the first (negative: toward the pommel), or `[across, edge, along]` to set
+it off the weapon's line too (metres in the blade's axes, 0.15 at most across). A one-handed style (`"hands": 1`) may say where
 the free hand is kept: `"freeHand": [x, y, z]` in arm lengths from its own
 shoulder (the sabre: a fist on the hip behind); without it the clip's arm
 stays. A step under way finishes: an attack chained onto a lunge or a pass

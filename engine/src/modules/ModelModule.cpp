@@ -1234,6 +1234,18 @@ bool ModelModule::hasPoseModifier(InstanceId id) const {
     return it != m_instances.end() && static_cast<bool>(it->second.modifier);
 }
 
+void ModelModule::reposeNow(InstanceId id) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return;
+    Instance& inst = it->second;
+    if (!inst.modifier || !inst.worldOverride.empty() || inst.locals.empty()) return;
+    inst.modified.clear();
+    std::vector<glm::mat4> world = currentBoneWorld(inst);
+    if (inst.modifierViews != ~0u) inst.unmodified = world;
+    inst.modifier(world, 0.0f);
+    inst.modified = std::move(world);
+}
+
 std::vector<glm::mat4> ModelModule::currentBoneWorld(const Instance& inst) const {
     const ModelData& data = m_models.at(inst.model)->data;
     if (inst.worldOverride.size() == data.bones.size()) return inst.worldOverride;

@@ -1046,6 +1046,9 @@ void EditorModule::registerCommands() {
     add("view.weaponstyles.hands", "View", "Weapon Styles: Look at the Hands", "", tb::Focus2,
         "Opens the Weapon Styles view and flies the scene camera close to the hands of the fighter it shows, to judge and set the fingers on the weapon.",
         [this] { weaponStyleHands(); });
+    add("weaponstyles.check", "View", "Weapon Styles: Check the Hand Pose", "", tb::Checks,
+        "Proves the Weapon Styles view moves the bones: with the game paused, a finger is given a turn and its joint measured on the drawn fighter, then a joint is moved 1 cm; the log says PASS or FAIL for each, and all is put back.",
+        [this] { weaponStyleCheck(); });
     add("view.cloth", "View", "Cloth", "", tb::Stack2,
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",

@@ -254,7 +254,14 @@ bool loadWeaponForm(const std::string& textIn, WeaponFormData& out, std::string*
     d.title = text(j, "title", d.name);
     d.source = text(j, "source", "");
     d.hands = static_cast<int>(num(j, "hands", 1.0f));
-    d.offHand = std::clamp(num(j, "offHand", d.offHand), -2.0f, 2.0f);
+    if (const auto oh = j.find("offHand"); oh != j.end() && oh->is_array()) {
+        glm::vec3 at(0.0f, 0.0f, d.offHand);
+        if (!vec(j, "offHand", at)) return fail(d.name + ": offHand is a number (metres along the weapon) or [across, edge, along]");
+        d.offHandShift = glm::clamp(glm::vec2(at.x, at.y), glm::vec2(-0.15f), glm::vec2(0.15f));
+        d.offHand = std::clamp(at.z, -2.0f, 2.0f);
+    } else {
+        d.offHand = std::clamp(num(j, "offHand", d.offHand), -2.0f, 2.0f);
+    }
     d.hipLead = std::clamp(num(j, "hipLead", d.hipLead), 0.0f, 0.2f);
     if (d.hands == 1 && j.contains("freeHand") && vec(j, "freeHand", d.freeHand)) {
         d.hasFreeHand = true;
@@ -366,7 +373,8 @@ std::string weaponFormText(const WeaponFormData& d) {
     t += "  \"title\": " + formString(d.title) + ",\n";
     t += "  \"source\": " + formString(d.source) + ",\n";
     t += "  \"hands\": " + std::to_string(d.hands) + ",\n";
-    if (d.hands >= 2) t += "  \"offHand\": " + formNumber(d.offHand) + ",\n";
+    if (d.hands >= 2)
+        t += "  \"offHand\": " + (d.offHandShift == glm::vec2(0.0f) ? formNumber(d.offHand) : formVec(glm::vec3(d.offHandShift, d.offHand))) + ",\n";
     if (d.hasFreeHand) t += "  \"freeHand\": " + formVec(d.freeHand) + ",\n";
     t += "  \"aim\": { \"yaw\": " + formNumber(d.aimYaw) + ", \"pitch\": " + formNumber(d.aimPitch) + " },\n";
     t += "  \"hipLead\": " + formNumber(d.hipLead) + ",\n";
@@ -1022,6 +1030,8 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
                                                               : glm::length(body.at(mainArm.lower) - body.at(mainArm.upper)) + glm::length(body.at(mainArm.end) - body.at(mainArm.lower));
     const glm::vec3 tipWay = unit(toModel(form.key.tip), F), edgeWay = toModel(form.key.edge);
     const glm::quat blade = bladeFrame(tipWay, edgeWay);
+    // The other hand's grip from the main hand: along the weapon, and off its line by offHandShift (blade axes).
+    const glm::vec3 gripOff = blade * glm::vec3(data.offHandShift.x * units, data.offHandShift.y * units, offHand);
     glm::vec3 mainWant = body.at(mainArm.upper) + toModel(form.key.hand) * armLength;
     const glm::vec3 mainBend = toModel(glm::vec3(0.45f, -0.85f, -0.1f)), offBend = toModel(glm::vec3(-0.45f, -0.85f, -0.1f));
     const bool twoHands = data.hands >= 2 && parts.arm[offSide].valid();
@@ -1031,7 +1041,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
         const TwoBoneChain& offArm = parts.arm[offSide];
         const float offLength = parts.armLength[offSide] > 1e-3f ? parts.armLength[offSide] : armLength;
         for (int pass = 0; pass < 2; ++pass) {
-            const glm::vec3 grip = mainWant + tipWay * offHand;
+            const glm::vec3 grip = mainWant + gripOff;
             const glm::vec3 toShoulder = body.at(offArm.upper) - grip;
             const float over = glm::length(toShoulder) - 0.90f * offLength; // (0.9: that elbow keeps a bend, about 130 degrees)
             if (over <= 0.0f) break;
@@ -1049,7 +1059,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
     glm::quat offTurn(1.0f, 0.0f, 0.0f, 0.0f);
     if (twoHands) {
         const TwoBoneChain& offArm = parts.arm[offSide];
-        const glm::vec3 grip = body.at(mainArm.end) + tipWay * offHand;
+        const glm::vec3 grip = body.at(mainArm.end) + gripOff;
         result.handWant[offSide] = grip;
         result.handUsed[offSide] = true;
         body.reach(offArm, grip, offBend, F);
@@ -1098,7 +1108,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
         };
         auto placeOff = [&](const glm::vec3& freeAt, float swivel) {
             if (twoHands) {
-                const glm::vec3 grip = body.at(mainArm.end) + tipWay * offHand;
+                const glm::vec3 grip = body.at(mainArm.end) + gripOff;
                 body.reach(offArm, grip, swung(offBend, offArm, grip, swivel), F);
                 body.setTurn(offArm.end, offTurn);
             } else if (freeHand) {
@@ -1129,7 +1139,7 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
                 if (const float far = glm::length(at - want); far > reachLimit) at = want + (at - want) * (reachLimit / far);
                 if (twoHands) {
                     for (int pass = 0; pass < 3; ++pass) {
-                        const glm::vec3 toShoulder = body.at(offArm.upper) - (at + tipWay * offHand);
+                        const glm::vec3 toShoulder = body.at(offArm.upper) - (at + gripOff);
                         const float over = glm::length(toShoulder) - 0.90f * offLength;
                         if (over <= 0.0f) break;
                         at += unit(toShoulder, F) * over;
