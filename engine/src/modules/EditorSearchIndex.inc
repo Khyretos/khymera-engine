@@ -705,7 +705,7 @@
 { "Edge", "", "WeaponStyle", "view.weaponstyles" },
 { "Fighter", "", "WeaponStyle", "view.weaponstyles" },
 { "Free hand", "", "WeaponStyle", "view.weaponstyles" },
-{ "Hand pose", "Turn the fingers round the grip and the other hand's wrist: pitch, yaw and roll in degrees, in each bone's own axes, on top of where the style puts the hand. It is the style's own, the same in every k", "WeaponStyle", "view.weaponstyles" },
+{ "Hand pose", "Turn the fingers round the grip and the other hand's wrist: pitch, yaw and roll in degrees (90 each way at most), in each bone's own axes, on top of where the style puts the hand. Click a bone's name ", "WeaponStyle", "view.weaponstyles" },
 { "Hands on the weapon", "", "WeaponStyle", "view.weaponstyles" },
 { "Held in", "The fighter stands still in one moment of its style while you set it: the guard it waits in, or an attack's chamber (wound up), strike (the blade arrives) or end (where it stops). Let it move: it figh", "WeaponStyle", "view.weaponstyles" },
 { "Lean (deg)", "", "WeaponStyle", "view.weaponstyles" },
