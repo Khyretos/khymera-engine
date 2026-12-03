@@ -880,7 +880,7 @@ void EditorModule::sceneOverlay() {
     GizmoTarget target;
     // The Animation Studio's Holding tab with an item picked that the game shows: the gizmo is on that item.
     const bool handles = !m_gameInput && !m_boneHandleShown && m_tool != Tool::Select;
-    if (handles && (studioItemGizmo(target) || (m_hasSelection && gizmoTarget(m_selected, target))) && target.set) {
+    if (handles && (studioItemGizmo(target) || weaponStyleGizmo(target) || (m_hasSelection && gizmoTarget(m_selected, target))) && target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
         // kRotate holds kRotateY's bit, so ask whether all of kRotate is allowed, not any of it.

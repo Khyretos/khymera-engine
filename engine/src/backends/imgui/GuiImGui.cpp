@@ -353,13 +353,92 @@ bool combo(const char* l, int* c, const char* (*g)(void*, int), void* u, int n, 
 // A number with limits keeps to them when typed too (Ctrl+click or double-click), not only when dragged: ImGui lets a
 // typed one through unless asked (b56 sweep: a Size typed as -5 or 1e30 was taken though dragging stopped at 0.01-1000).
 static int clampTyped(float a, float b, int fl) { return a < b ? fl | ImGuiSliderFlags_AlwaysClamp : fl; }
-bool dragFloat(const char* l, float* v, float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat(l, v, s, a, b, f, clampTyped(a, b, fl)); }
-bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat2(l, v, s, a, b, f, clampTyped(a, b, fl)); }
-bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat3(l, v, s, a, b, f, clampTyped(a, b, fl)); }
-bool dragFloat4(const char* l, float v[4], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat4(l, v, s, a, b, f, clampTyped(a, b, fl)); }
-bool dragInt(const char* l, int* v, float s, int a, int b, const char* f, int fl) { return ImGui::DragInt(l, v, s, a, b, f, clampTyped(float(a), float(b), fl)); }
-bool sliderFloat(const char* l, float* v, float a, float b, const char* f, int fl) { return ImGui::SliderFloat(l, v, a, b, f, fl); }
-bool sliderInt(const char* l, int* v, int a, int b, const char* f, int fl) { return ImGui::SliderInt(l, v, a, b, f, fl); }
+// Keyboard steps on a number field (Kees 2026-12-03, the Weapon Styles tab: "press up and down, where it just goes up a
+// unit, and left or right for it to be like 10 times"): with the mouse over the field, or the field the last one clicked,
+// Up/Down add or take one step and Right/Left ten, repeating while held, as Godot's spin boxes and Blender's fields step.
+// The step is ten times the last digit shown (a "%.3f" field steps 0.01, "%.1f" degrees 1), at least 1 for whole numbers.
+namespace {
+int decimalsOf(const char* f) {
+    if (!f) return 3;
+    const char* dot = std::strstr(f, "%.");
+    if (!dot || dot[2] < '0' || dot[2] > '9') return std::strstr(f, "%d") ? 0 : 3;
+    return dot[2] - '0';
+}
+float keyStepOf(const char* f) { return std::pow(10.0f, -float(std::max(decimalsOf(f) - 1, 0))); }
+// The step the arrow keys ask for on the field `id` this frame (0: none): not while it is dragged or typed into.
+float arrowSteps(ImGuiID id) {
+    if (id == 0 || ImGui::GetActiveID() == id) return 0.0f;
+    const bool over = ImGui::GetHoveredID() == id || (ImGui::IsItemHovered() && ImGui::GetItemID() == id);
+    if (!over && !(ImGui::GetFocusID() == id && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))) return 0.0f;
+    float n = 0.0f;
+    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, true)) n += 1.0f;
+    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, true)) n -= 1.0f;
+    if (ImGui::IsKeyPressed(ImGuiKey_RightArrow, true)) n += 10.0f;
+    if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, true)) n -= 10.0f;
+    return n;
+}
+bool stepFloat(ImGuiID id, float* v, float a, float b, const char* f) {
+    const float n = arrowSteps(id);
+    if (n == 0.0f || !v) return false;
+    const float step = keyStepOf(f), grid = std::pow(10.0f, float(decimalsOf(f)));
+    float x = std::round((*v + n * step) * grid) / grid; // on the digits shown (no 0.30000001)
+    if (a < b) x = std::clamp(x, a, b);
+    if (x == *v) return false;
+    *v = x;
+    ImGui::MarkItemEdited(id);
+    return true;
+}
+// The fields of a DragFloatN: ImGui gives each component the id of "" under (label, index).
+bool stepFloats(const char* l, float* v, int n, float a, float b, const char* f) {
+    bool changed = false;
+    ImGui::PushID(l);
+    for (int i = 0; i < n; ++i) {
+        ImGui::PushID(i);
+        changed |= stepFloat(ImGui::GetID(""), v + i, a, b, f);
+        ImGui::PopID();
+    }
+    ImGui::PopID();
+    return changed;
+}
+bool stepInt(ImGuiID id, int* v, int a, int b) {
+    const float n = arrowSteps(id);
+    if (n == 0.0f || !v) return false;
+    int x = *v + int(n);
+    if (a < b) x = std::clamp(x, a, b);
+    if (x == *v) return false;
+    *v = x;
+    ImGui::MarkItemEdited(id);
+    return true;
+}
+} // namespace
+bool dragFloat(const char* l, float* v, float s, float a, float b, const char* f, int fl) {
+    bool changed = ImGui::DragFloat(l, v, s, a, b, f, clampTyped(a, b, fl));
+    return stepFloat(ImGui::GetItemID(), v, a, b, f) || changed;
+}
+bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char* f, int fl) {
+    bool changed = ImGui::DragFloat2(l, v, s, a, b, f, clampTyped(a, b, fl));
+    return stepFloats(l, v, 2, a, b, f) || changed;
+}
+bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) {
+    bool changed = ImGui::DragFloat3(l, v, s, a, b, f, clampTyped(a, b, fl));
+    return stepFloats(l, v, 3, a, b, f) || changed;
+}
+bool dragFloat4(const char* l, float v[4], float s, float a, float b, const char* f, int fl) {
+    bool changed = ImGui::DragFloat4(l, v, s, a, b, f, clampTyped(a, b, fl));
+    return stepFloats(l, v, 4, a, b, f) || changed;
+}
+bool dragInt(const char* l, int* v, float s, int a, int b, const char* f, int fl) {
+    bool changed = ImGui::DragInt(l, v, s, a, b, f, clampTyped(float(a), float(b), fl));
+    return stepInt(ImGui::GetItemID(), v, a, b) || changed;
+}
+bool sliderFloat(const char* l, float* v, float a, float b, const char* f, int fl) {
+    bool changed = ImGui::SliderFloat(l, v, a, b, f, fl);
+    return stepFloat(ImGui::GetItemID(), v, a, b, f) || changed;
+}
+bool sliderInt(const char* l, int* v, int a, int b, const char* f, int fl) {
+    bool changed = ImGui::SliderInt(l, v, a, b, f, fl);
+    return stepInt(ImGui::GetItemID(), v, a, b) || changed;
+}
 bool inputInt(const char* l, int* v, int s, int sf, int f) { return ImGui::InputInt(l, v, s, sf, f); }
 bool inputDouble(const char* l, double* v, double s, double sf, const char* fmt, int f) { return ImGui::InputDouble(l, v, s, sf, fmt, f); }
 bool colorEdit3(const char* l, float c[3], int f) { return ImGui::ColorEdit3(l, c, f); }

@@ -1574,6 +1574,11 @@ bool EditorModule::save(std::string* message) {
             ok = false;
             msg += "; " + itemsMsg;
         }
+        if (weaponStyleDirty()) { // the Weapon Styles view (EditorWeaponStyleUi.cpp; Kees 2026-12-03: "can I not press Control S?")
+            std::string styleMsg;
+            ok = weaponStyleSave(&styleMsg) && ok;
+            msg += "; " + styleMsg;
+        }
         if (m_interactDirty) { // the Interactions section (EditorInteractUi.cpp)
             std::string interactMsg;
             ok = saveInteractions(&interactMsg) && ok;

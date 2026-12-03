@@ -749,6 +749,8 @@ private:
     void ragdollPanel(); // EditorRagdollUi.cpp
     void weaponStylePanel(); // EditorWeaponStyleUi.cpp
     void weaponStyleLook(uint32_t body, bool hands); // the scene camera on a fighter's hands, or on all of it
+    bool weaponStyleDirty() const;           // the shown style changed since its last save
+    bool weaponStyleSave(std::string* message); // writes it (the Save button and Ctrl+S)
     WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
@@ -894,6 +896,7 @@ private:
         std::function<void(const std::string&)> load;
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
+    bool weaponStyleGizmo(GizmoTarget& out); // the scene's gizmo on the point the view picked (a hand, a hand bone)
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
     bool claimEvent(const InputEvent& e);
     HeldKeys m_heldKeys; // keys held, from their events: input tapes' keys too, which SDL_GetKeyboardState never sees
