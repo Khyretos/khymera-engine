@@ -1,0 +1,1460 @@
+{
+ "broken_modules": [],
+ "config": {
+  "fixed_update_hz": "60",
+  "frame_cap": "none",
+  "game": "Racing",
+  "hitch_rule": "frame > 2.00 x median of the last 61 frames and > median + 8 ms",
+  "measure_s": 20.0,
+  "mood": "sunset",
+  "msaa": "1",
+  "render_resolution": "960x540",
+  "render_scale": "0.75",
+  "suite_item": "racing_pileup",
+  "uncapped": true,
+  "vsync": "off",
+  "warmup_s": 3.0,
+  "worker_threads": "2"
+ },
+ "events": [
+  {
+   "t_s": -3.0,
+   "what": "window resized to 1280x720"
+  }
+ ],
+ "events_not_listed": 0,
+ "format": "kke-benchmark-game/1",
+ "hitches": [
+  {
+   "cause": "present took 328.4 ms (usually 89.5 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 353.591,
+   "gpu_ms": 87.035,
+   "median_ms": 120.195,
+   "rss_delta_mb": 2.98,
+   "rss_mb": 347.934,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.023,
+    "gpu_wait": 0.037,
+    "idle": 0.009,
+    "present": 328.378,
+    "record": 15.026,
+    "simulate": 1.033,
+    "update": 9.085
+   },
+   "t_s": 5.205,
+   "time": "2026-12-03 05:15:39.666",
+   "top_calls": [
+    {
+     "call": "renderTranslucent",
+     "module": "Racing",
+     "ms": 13.893
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 8.915
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.374
+    }
+   ]
+  },
+  {
+   "cause": "present took 234.5 ms (usually 101.4 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 248.188,
+   "gpu_ms": 167.025,
+   "median_ms": 121.905,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 353.531,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.009,
+    "gpu_wait": 0.057,
+    "idle": 0.009,
+    "present": 234.462,
+    "record": 1.632,
+    "simulate": 1.044,
+    "update": 10.975
+   },
+   "t_s": 6.604,
+   "time": "2026-12-03 05:15:41.065",
+   "top_calls": [
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 10.818
+    },
+    {
+     "call": "renderTranslucent",
+     "module": "Racing",
+     "ms": 0.517
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.38
+    }
+   ]
+  },
+  {
+   "cause": "present took 278.6 ms (usually 104.3 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 295.102,
+   "gpu_ms": 194.251,
+   "median_ms": 121.905,
+   "rss_delta_mb": -1.207,
+   "rss_mb": 352.324,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.01,
+    "gpu_wait": 0.041,
+    "idle": 0.009,
+    "present": 278.638,
+    "record": 1.624,
+    "simulate": 1.164,
+    "update": 13.617
+   },
+   "t_s": 6.852,
+   "time": "2026-12-03 05:15:41.313",
+   "top_calls": [
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 13.421
+    },
+    {
+     "call": "renderTranslucent",
+     "module": "Racing",
+     "ms": 0.467
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "RigidBodies",
+     "ms": 0.457
+    }
+   ]
+  },
+  {
+   "cause": "present took 334.5 ms (usually 108.0 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 362.433,
+   "gpu_ms": 233.366,
+   "median_ms": 122.082,
+   "rss_delta_mb": 4.523,
+   "rss_mb": 356.848,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.059,
+    "idle": 0.008,
+    "present": 334.537,
+    "record": 1.896,
+    "simulate": 8.647,
+    "update": 17.268
+   },
+   "t_s": 7.147,
+   "time": "2026-12-03 05:15:41.608",
+   "top_calls": [
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 17.039
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 4.065
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 3.083
+    }
+   ]
+  },
+  {
+   "cause": "present took 444.8 ms (usually 112.7 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 485.749,
+   "gpu_ms": 333.431,
+   "median_ms": 122.082,
+   "rss_delta_mb": -4.527,
+   "rss_mb": 354.527,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.997,
+    "idle": 0.009,
+    "present": 444.816,
+    "record": 2.259,
+    "simulate": 20.249,
+    "update": 17.4
+   },
+   "t_s": 7.947,
+   "time": "2026-12-03 05:15:42.408",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 18.085
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 17.144
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.189
+    }
+   ]
+  },
+  {
+   "cause": "present took 523.9 ms (usually 119.5 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 567.386,
+   "gpu_ms": 443.685,
+   "median_ms": 122.512,
+   "rss_delta_mb": 0.344,
+   "rss_mb": 355.348,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.011,
+    "gpu_wait": 0.075,
+    "idle": 0.009,
+    "present": 523.864,
+    "record": 1.903,
+    "simulate": 25.559,
+    "update": 15.965
+   },
+   "t_s": 8.981,
+   "time": "2026-12-03 05:15:43.442",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 22.61
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 15.254
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.449
+    }
+   ]
+  },
+  {
+   "cause": "present took 417.0 ms (usually 127.6 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 460.344,
+   "gpu_ms": 522.734,
+   "median_ms": 122.512,
+   "rss_delta_mb": 1.348,
+   "rss_mb": 362.215,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.074,
+    "idle": 0.009,
+    "present": 416.987,
+    "record": 1.811,
+    "simulate": 26.118,
+    "update": 15.328
+   },
+   "t_s": 10.085,
+   "time": "2026-12-03 05:15:44.546",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.444
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 14.451
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.432
+    }
+   ]
+  },
+  {
+   "cause": "present took 301.3 ms (usually 133.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 345.144,
+   "gpu_ms": 415.871,
+   "median_ms": 122.6,
+   "rss_delta_mb": 0.094,
+   "rss_mb": 362.066,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.015,
+    "gpu_wait": 0.15,
+    "idle": 0.01,
+    "present": 301.275,
+    "record": 1.884,
+    "simulate": 26.53,
+    "update": 15.28
+   },
+   "t_s": 10.949,
+   "time": "2026-12-03 05:15:45.411",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.865
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 14.979
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.424
+    }
+   ]
+  },
+  {
+   "cause": "present took 265.7 ms (usually 136.5 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 310.299,
+   "gpu_ms": 300.168,
+   "median_ms": 122.6,
+   "rss_delta_mb": 0.531,
+   "rss_mb": 361.91,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.063,
+    "idle": 0.009,
+    "present": 265.697,
+    "record": 1.738,
+    "simulate": 26.594,
+    "update": 16.181
+   },
+   "t_s": 11.62,
+   "time": "2026-12-03 05:15:46.081",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.785
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 14.535
+    },
+    {
+     "call": "update",
+     "module": "Audio",
+     "ms": 1.625
+    }
+   ]
+  },
+  {
+   "cause": "present took 268.3 ms (usually 138.9 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 312.647,
+   "gpu_ms": 264.536,
+   "median_ms": 122.754,
+   "rss_delta_mb": 0.387,
+   "rss_mb": 363.066,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.015,
+    "gpu_wait": 0.101,
+    "idle": 0.009,
+    "present": 268.281,
+    "record": 1.749,
+    "simulate": 26.61,
+    "update": 15.882
+   },
+   "t_s": 12.235,
+   "time": "2026-12-03 05:15:46.696",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.924
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 14.69
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.495
+    }
+   ]
+  },
+  {
+   "cause": "present took 254.2 ms (usually 141.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 296.472,
+   "gpu_ms": 267.192,
+   "median_ms": 122.754,
+   "rss_delta_mb": -1.09,
+   "rss_mb": 366.82,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.011,
+    "gpu_wait": 0.079,
+    "idle": 0.01,
+    "present": 254.196,
+    "record": 1.729,
+    "simulate": 25.732,
+    "update": 14.716
+   },
+   "t_s": 12.851,
+   "time": "2026-12-03 05:15:47.312",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.127
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 14.3
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.436
+    }
+   ]
+  },
+  {
+   "cause": "present took 252.0 ms (usually 143.4 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 294.047,
+   "gpu_ms": 254.95,
+   "median_ms": 123.177,
+   "rss_delta_mb": 0.25,
+   "rss_mb": 367.07,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.009,
+    "gpu_wait": 0.102,
+    "idle": 0.009,
+    "present": 251.957,
+    "record": 1.733,
+    "simulate": 25.59,
+    "update": 14.646
+   },
+   "t_s": 13.147,
+   "time": "2026-12-03 05:15:47.608",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.063
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 14.119
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.435
+    }
+   ]
+  },
+  {
+   "cause": "present took 245.8 ms (usually 145.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 287.366,
+   "gpu_ms": 253.096,
+   "median_ms": 123.177,
+   "rss_delta_mb": -0.234,
+   "rss_mb": 366.836,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.015,
+    "gpu_wait": 0.041,
+    "idle": 0.009,
+    "present": 245.775,
+    "record": 1.725,
+    "simulate": 26.068,
+    "update": 13.734
+   },
+   "t_s": 13.441,
+   "time": "2026-12-03 05:15:47.902",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.609
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 13.303
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.424
+    }
+   ]
+  },
+  {
+   "cause": "present took 239.6 ms (usually 147.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 281.235,
+   "gpu_ms": 250.784,
+   "median_ms": 123.272,
+   "rss_delta_mb": 0.008,
+   "rss_mb": 366.844,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.009,
+    "gpu_wait": 0.084,
+    "idle": 0.009,
+    "present": 239.643,
+    "record": 1.732,
+    "simulate": 26.438,
+    "update": 13.32
+   },
+   "t_s": 13.729,
+   "time": "2026-12-03 05:15:48.190",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 24.041
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 13.088
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.436
+    }
+   ]
+  },
+  {
+   "cause": "present took 232.9 ms (usually 148.7 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 273.928,
+   "gpu_ms": 244.688,
+   "median_ms": 123.272,
+   "rss_delta_mb": -0.027,
+   "rss_mb": 366.816,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.039,
+    "idle": 0.009,
+    "present": 232.916,
+    "record": 1.702,
+    "simulate": 26.41,
+    "update": 12.835
+   },
+   "t_s": 14.01,
+   "time": "2026-12-03 05:15:48.471",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 24.143
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 12.537
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.429
+    }
+   ]
+  },
+  {
+   "cause": "present took 228.1 ms (usually 150.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 268.885,
+   "gpu_ms": 238.528,
+   "median_ms": 123.87,
+   "rss_delta_mb": -0.766,
+   "rss_mb": 366.051,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.01,
+    "gpu_wait": 0.07,
+    "idle": 0.009,
+    "present": 228.121,
+    "record": 1.678,
+    "simulate": 26.386,
+    "update": 12.611
+   },
+   "t_s": 14.284,
+   "time": "2026-12-03 05:15:48.745",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 24.128
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 12.392
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.429
+    }
+   ]
+  },
+  {
+   "cause": "present took 220.3 ms (usually 151.4 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 260.93,
+   "gpu_ms": 231.826,
+   "median_ms": 123.87,
+   "rss_delta_mb": 0.32,
+   "rss_mb": 366.371,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.023,
+    "gpu_wait": 0.029,
+    "idle": 0.009,
+    "present": 220.262,
+    "record": 1.668,
+    "simulate": 26.382,
+    "update": 12.557
+   },
+   "t_s": 14.553,
+   "time": "2026-12-03 05:15:49.014",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 24.188
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 12.329
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.427
+    }
+   ]
+  },
+  {
+   "cause": "present took 220.6 ms (usually 152.5 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 260.177,
+   "gpu_ms": 227.011,
+   "median_ms": 123.87,
+   "rss_delta_mb": 1.254,
+   "rss_mb": 367.625,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.009,
+    "gpu_wait": 0.06,
+    "idle": 0.01,
+    "present": 220.552,
+    "record": 1.724,
+    "simulate": 26.0,
+    "update": 11.821
+   },
+   "t_s": 14.813,
+   "time": "2026-12-03 05:15:49.275",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.81
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 11.596
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.425
+    }
+   ]
+  },
+  {
+   "cause": "present took 219.2 ms (usually 153.6 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 258.773,
+   "gpu_ms": 219.175,
+   "median_ms": 124.058,
+   "rss_delta_mb": -1.133,
+   "rss_mb": 366.492,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.092,
+    "idle": 0.009,
+    "present": 219.222,
+    "record": 1.702,
+    "simulate": 26.07,
+    "update": 11.661
+   },
+   "t_s": 15.074,
+   "time": "2026-12-03 05:15:49.535",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.909
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 11.417
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.429
+    }
+   ]
+  },
+  {
+   "cause": "present took 216.4 ms (usually 154.7 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 255.675,
+   "gpu_ms": 219.466,
+   "median_ms": 124.115,
+   "rss_delta_mb": -0.055,
+   "rss_mb": 366.438,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.052,
+    "idle": 0.009,
+    "present": 216.408,
+    "record": 1.714,
+    "simulate": 25.545,
+    "update": 11.93
+   },
+   "t_s": 15.332,
+   "time": "2026-12-03 05:15:49.794",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.37
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 11.697
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.432
+    }
+   ]
+  },
+  {
+   "cause": "present took 217.3 ms (usually 155.6 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 255.947,
+   "gpu_ms": 218.121,
+   "median_ms": 124.193,
+   "rss_delta_mb": -0.211,
+   "rss_mb": 366.227,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.016,
+    "gpu_wait": 0.059,
+    "idle": 0.009,
+    "present": 217.332,
+    "record": 1.651,
+    "simulate": 25.062,
+    "update": 11.819
+   },
+   "t_s": 15.588,
+   "time": "2026-12-03 05:15:50.049",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 22.885
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 11.544
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.446
+    }
+   ]
+  },
+  {
+   "cause": "present took 213.4 ms (usually 156.6 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 252.3,
+   "gpu_ms": 215.316,
+   "median_ms": 124.409,
+   "rss_delta_mb": -0.07,
+   "rss_mb": 366.156,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.01,
+    "gpu_wait": 0.092,
+    "idle": 0.009,
+    "present": 213.425,
+    "record": 1.707,
+    "simulate": 25.431,
+    "update": 11.626
+   },
+   "t_s": 15.844,
+   "time": "2026-12-03 05:15:50.305",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "Physics",
+     "ms": 23.438
+    },
+    {
+     "call": "update",
+     "module": "Racing",
+     "ms": 11.391
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "Racing",
+     "ms": 1.312
+    }
+   ]
+  }
+ ],
+ "hitches_not_listed": 0,
+ "load_s": 0.826,
+ "modules": [
+  {
+   "avg_ms_per_frame": 13.589,
+   "init_ms": 70.635,
+   "name": "Physics",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 36.1,
+   "worst_frame_ms": 36.146
+  },
+  {
+   "avg_ms_per_frame": 9.312,
+   "init_ms": 306.714,
+   "name": "Racing",
+   "worst_call": "update",
+   "worst_call_ms": 17.144,
+   "worst_frame_ms": 22.982
+  },
+  {
+   "avg_ms_per_frame": 0.681,
+   "init_ms": 2.156,
+   "name": "RigidBodies",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 1.438,
+   "worst_frame_ms": 1.444
+  },
+  {
+   "avg_ms_per_frame": 0.448,
+   "init_ms": 123.491,
+   "name": "Models",
+   "worst_call": "renderShadow",
+   "worst_call_ms": 0.233,
+   "worst_frame_ms": 0.691
+  },
+  {
+   "avg_ms_per_frame": 0.439,
+   "init_ms": 36.901,
+   "name": "UI",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.541,
+   "worst_frame_ms": 0.719
+  },
+  {
+   "avg_ms_per_frame": 0.223,
+   "init_ms": 53.284,
+   "name": "Audio",
+   "worst_call": "update",
+   "worst_call_ms": 1.625,
+   "worst_frame_ms": 1.626
+  },
+  {
+   "avg_ms_per_frame": 0.042,
+   "init_ms": 32.013,
+   "name": "Input",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.049,
+   "worst_frame_ms": 0.051
+  },
+  {
+   "avg_ms_per_frame": 0.022,
+   "init_ms": 0.058,
+   "name": "Network",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.027,
+   "worst_frame_ms": 0.03
+  },
+  {
+   "avg_ms_per_frame": 0.007,
+   "init_ms": 12.434,
+   "name": "Lobby",
+   "worst_call": "update",
+   "worst_call_ms": 0.045,
+   "worst_frame_ms": 0.047
+  },
+  {
+   "avg_ms_per_frame": 0.004,
+   "init_ms": 0.494,
+   "name": "Settings",
+   "worst_call": "renderShadow",
+   "worst_call_ms": 0.009,
+   "worst_frame_ms": 0.013
+  },
+  {
+   "avg_ms_per_frame": 0.003,
+   "init_ms": 3.989,
+   "name": "GameShell",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.008,
+   "worst_frame_ms": 0.009
+  },
+  {
+   "avg_ms_per_frame": 0.002,
+   "init_ms": 0.001,
+   "name": "Stats",
+   "worst_call": "update",
+   "worst_call_ms": 0.001,
+   "worst_frame_ms": 0.002
+  }
+ ],
+ "per_second": {
+  "columns": [
+   "t_s",
+   "fps",
+   "frame_avg_ms",
+   "frame_max_ms",
+   "gpu_avg_ms",
+   "events_avg_ms",
+   "simulate_avg_ms",
+   "update_avg_ms",
+   "gpu_wait_avg_ms",
+   "record_avg_ms",
+   "present_avg_ms",
+   "idle_avg_ms",
+   "rss_mb",
+   "hitches"
+  ],
+  "rows": [
+   [
+    0.0,
+    8.137,
+    122.902,
+    127.174,
+    85.169,
+    0.016,
+    28.098,
+    6.708,
+    0.052,
+    1.095,
+    86.924,
+    0.009,
+    328.27,
+    0
+   ],
+   [
+    1.0,
+    8.085,
+    123.679,
+    124.411,
+    86.113,
+    0.013,
+    29.349,
+    5.526,
+    0.057,
+    1.051,
+    87.673,
+    0.009,
+    335.988,
+    0
+   ],
+   [
+    2.0,
+    8.329,
+    120.06,
+    130.949,
+    86.784,
+    0.014,
+    25.842,
+    5.277,
+    0.065,
+    0.968,
+    87.885,
+    0.009,
+    338.5,
+    0
+   ],
+   [
+    3.0,
+    10.665,
+    93.762,
+    94.745,
+    86.881,
+    0.018,
+    1.055,
+    3.873,
+    0.049,
+    0.827,
+    87.932,
+    0.009,
+    339.027,
+    0
+   ],
+   [
+    4.0,
+    9.51,
+    105.149,
+    168.865,
+    96.699,
+    0.016,
+    0.962,
+    4.776,
+    0.071,
+    1.362,
+    97.953,
+    0.009,
+    346.074,
+    0
+   ],
+   [
+    5.0,
+    6.289,
+    159.011,
+    353.591,
+    138.329,
+    0.019,
+    0.849,
+    6.664,
+    0.06,
+    4.004,
+    147.406,
+    0.009,
+    349.922,
+    1
+   ],
+   [
+    6.0,
+    4.568,
+    218.924,
+    295.102,
+    149.338,
+    0.012,
+    1.065,
+    11.154,
+    0.059,
+    1.652,
+    204.972,
+    0.009,
+    352.324,
+    2
+   ],
+   [
+    7.0,
+    2.358,
+    424.091,
+    485.749,
+    283.398,
+    0.018,
+    14.448,
+    17.334,
+    0.528,
+    2.078,
+    389.676,
+    0.009,
+    354.527,
+    2
+   ],
+   [
+    8.0,
+    1.762,
+    567.386,
+    567.386,
+    443.685,
+    0.01,
+    25.559,
+    15.965,
+    0.075,
+    1.903,
+    523.864,
+    0.009,
+    355.348,
+    1
+   ],
+   [
+    10.0,
+    2.483,
+    402.744,
+    460.344,
+    469.303,
+    0.016,
+    26.324,
+    15.304,
+    0.112,
+    1.847,
+    359.131,
+    0.009,
+    362.066,
+    2
+   ],
+   [
+    11.0,
+    3.223,
+    310.299,
+    310.299,
+    300.168,
+    0.017,
+    26.594,
+    16.181,
+    0.063,
+    1.738,
+    265.697,
+    0.009,
+    361.91,
+    1
+   ],
+   [
+    12.0,
+    3.283,
+    304.559,
+    312.647,
+    265.864,
+    0.013,
+    26.171,
+    15.299,
+    0.09,
+    1.739,
+    261.239,
+    0.01,
+    366.82,
+    2
+   ],
+   [
+    13.0,
+    3.478,
+    287.549,
+    294.047,
+    252.943,
+    0.011,
+    26.032,
+    13.9,
+    0.076,
+    1.73,
+    245.791,
+    0.009,
+    366.844,
+    3
+   ],
+   [
+    14.0,
+    3.76,
+    265.98,
+    273.928,
+    235.513,
+    0.015,
+    26.294,
+    12.456,
+    0.05,
+    1.693,
+    225.463,
+    0.009,
+    367.625,
+    4
+   ],
+   [
+    15.0,
+    3.911,
+    255.674,
+    258.773,
+    218.02,
+    0.015,
+    25.527,
+    11.759,
+    0.074,
+    1.694,
+    216.597,
+    0.009,
+    366.156,
+    4
+   ],
+   [
+    16.0,
+    4.159,
+    240.438,
+    246.62,
+    209.648,
+    0.019,
+    21.119,
+    11.181,
+    0.077,
+    1.581,
+    206.453,
+    0.009,
+    364.895,
+    0
+   ],
+   [
+    17.0,
+    4.282,
+    233.511,
+    240.729,
+    205.278,
+    0.018,
+    13.024,
+    10.808,
+    0.057,
+    1.365,
+    208.229,
+    0.009,
+    364.035,
+    0
+   ],
+   [
+    18.0,
+    4.514,
+    221.517,
+    226.464,
+    208.997,
+    0.013,
+    5.506,
+    10.287,
+    0.067,
+    1.306,
+    204.328,
+    0.009,
+    364.285,
+    0
+   ],
+   [
+    19.0,
+    5.364,
+    186.426,
+    202.446,
+    174.438,
+    0.017,
+    4.148,
+    8.873,
+    0.056,
+    1.297,
+    172.027,
+    0.009,
+    372.418,
+    0
+   ]
+  ]
+ },
+ "screenshots": [
+  {
+   "file": "shots/racing_pileup_worst-frame_567ms_at-9.0s.jpg",
+   "kind": "worst-frame",
+   "t_s": 9.0,
+   "value": 567.4
+  },
+  {
+   "file": "shots/racing_pileup_slowest-second_1fps_at-10.1s.jpg",
+   "kind": "slowest-second",
+   "t_s": 10.1,
+   "value": 0.9
+  },
+  {
+   "file": "shots/racing_pileup_view-1-of-3_at-2.2s.jpg",
+   "kind": "view-1-of-3",
+   "t_s": 2.2,
+   "value": 0.0
+  },
+  {
+   "file": "shots/racing_pileup_fastest-second_11fps_at-4.1s.jpg",
+   "kind": "fastest-second",
+   "t_s": 4.1,
+   "value": 10.7
+  },
+  {
+   "file": "shots/racing_pileup_view-2-of-3_at-11.6s.jpg",
+   "kind": "view-2-of-3",
+   "t_s": 11.6,
+   "value": 0.0
+  },
+  {
+   "file": "shots/racing_pileup_view-3-of-3_at-18.2s.jpg",
+   "kind": "view-3-of-3",
+   "t_s": 18.2,
+   "value": 0.0
+  }
+ ],
+ "stages_ms": {
+  "events": {
+   "avg": 0.016,
+   "max": 0.023,
+   "p50": 0.017,
+   "p95": 0.023,
+   "p99": 0.023
+  },
+  "gpu_wait": {
+   "avg": 0.074,
+   "max": 0.997,
+   "p50": 0.053,
+   "p95": 0.112,
+   "p99": 0.997
+  },
+  "idle": {
+   "avg": 0.009,
+   "max": 0.01,
+   "p50": 0.009,
+   "p95": 0.01,
+   "p99": 0.01
+  },
+  "present": {
+   "avg": 164.971,
+   "max": 523.864,
+   "p50": 148.262,
+   "p95": 328.378,
+   "p99": 523.864
+  },
+  "record": {
+   "avg": 1.496,
+   "max": 15.026,
+   "p50": 1.295,
+   "p95": 1.896,
+   "p99": 15.026
+  },
+  "simulate": {
+   "avg": 14.738,
+   "max": 36.679,
+   "p50": 17.729,
+   "p95": 29.415,
+   "p99": 36.679
+  },
+  "update": {
+   "avg": 8.624,
+   "max": 17.4,
+   "p50": 8.652,
+   "p95": 15.882,
+   "p99": 17.4
+  }
+ },
+ "summary": {
+  "fps_0_1pct_low": 1.762,
+  "fps_1pct_low": 1.762,
+  "fps_avg": 5.265,
+  "frame_ms": {
+   "avg": 189.928,
+   "max": 567.386,
+   "p50": 160.283,
+   "p95": 353.591,
+   "p99": 567.386
+  },
+  "frames": 82,
+  "gpu_ms": {
+   "avg": 162.079,
+   "max": 522.734,
+   "p50": 125.763,
+   "p95": 327.283,
+   "p99": 522.734
+  },
+  "hitches": {
+   "count": 22,
+   "freeze": 21,
+   "major": 1,
+   "minor": 0,
+   "per_minute": 84.756,
+   "time_lost_ms": 4281.431
+  },
+  "memory_mb": {
+   "end": 372.418,
+   "peak": 372.418,
+   "start": 289.391
+  },
+  "screenshot_frames": 19,
+  "seconds": 20.034,
+  "sim_behind_frames": 82,
+  "verdict": "too slow"
+ },
+ "system": {
+  "build_type": "Release",
+  "compiler": "gcc 13-posix",
+  "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+  "cpu_logical_cores": "4",
+  "cpu_usable_cores": "4",
+  "display": "1920x1080 @ 60 Hz",
+  "engine_commit": "0229251b21",
+  "engine_version": "windows-native",
+  "gpu": "llvmpipe (LLVM 23.1.2, 256 bits)",
+  "gpu_driver": "llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2)",
+  "gpu_driver_version": "109060100",
+  "gpu_memory_mb": "16312",
+  "gpu_pci_id": "10005:0000",
+  "gpu_type": "cpu (software)",
+  "hardware_target": "desktop",
+  "host": "DESKTOP-387PPHP",
+  "os": "Windows",
+  "os_version": "Windows 10.0.19044",
+  "platform_backend": "desktop",
+  "ram_mb": "16312",
+  "vulkan_api_version": "1.4.354"
+ }
+}

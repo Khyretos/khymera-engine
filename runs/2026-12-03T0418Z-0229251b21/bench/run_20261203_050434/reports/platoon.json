@@ -1,0 +1,609 @@
+{
+ "broken_modules": [],
+ "config": {
+  "fixed_update_hz": "60",
+  "frame_cap": "none",
+  "game": "Platoon",
+  "hitch_rule": "frame > 2.00 x median of the last 61 frames and > median + 8 ms",
+  "measure_s": 20.0,
+  "mood": "clear_day",
+  "msaa": "1",
+  "render_resolution": "960x540",
+  "render_scale": "0.75",
+  "suite_item": "platoon",
+  "uncapped": true,
+  "vsync": "off",
+  "warmup_s": 3.0,
+  "worker_threads": "2"
+ },
+ "events": [
+  {
+   "t_s": -3.0,
+   "what": "window resized to 1280x720"
+  }
+ ],
+ "events_not_listed": 0,
+ "format": "kke-benchmark-game/1",
+ "hitches": [],
+ "hitches_not_listed": 0,
+ "load_s": 0.877,
+ "modules": [
+  {
+   "avg_ms_per_frame": 0.321,
+   "init_ms": 347.052,
+   "name": "Platoon",
+   "worst_call": "update",
+   "worst_call_ms": 0.444,
+   "worst_frame_ms": 0.458
+  },
+  {
+   "avg_ms_per_frame": 0.166,
+   "init_ms": 52.174,
+   "name": "Scripts",
+   "worst_call": "update",
+   "worst_call_ms": 0.44,
+   "worst_frame_ms": 0.49
+  },
+  {
+   "avg_ms_per_frame": 0.162,
+   "init_ms": 36.226,
+   "name": "UI",
+   "worst_call": "renderOverlay",
+   "worst_call_ms": 0.475,
+   "worst_frame_ms": 0.708
+  },
+  {
+   "avg_ms_per_frame": 0.078,
+   "init_ms": 151.845,
+   "name": "Models",
+   "worst_call": "computeEveryFrame",
+   "worst_call_ms": 0.088,
+   "worst_frame_ms": 0.115
+  },
+  {
+   "avg_ms_per_frame": 0.048,
+   "init_ms": 33.956,
+   "name": "Input",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.07,
+   "worst_frame_ms": 0.072
+  },
+  {
+   "avg_ms_per_frame": 0.025,
+   "init_ms": 55.108,
+   "name": "Audio",
+   "worst_call": "update",
+   "worst_call_ms": 0.111,
+   "worst_frame_ms": 0.112
+  },
+  {
+   "avg_ms_per_frame": 0.021,
+   "init_ms": 3.758,
+   "name": "DemoPanel",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.031,
+   "worst_frame_ms": 0.032
+  },
+  {
+   "avg_ms_per_frame": 0.016,
+   "init_ms": 2.9,
+   "name": "RigidBodies",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 0.052,
+   "worst_frame_ms": 0.094
+  },
+  {
+   "avg_ms_per_frame": 0.004,
+   "init_ms": 5.477,
+   "name": "GameShell",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.007,
+   "worst_frame_ms": 0.008
+  },
+  {
+   "avg_ms_per_frame": 0.003,
+   "init_ms": 0.445,
+   "name": "Settings",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.025,
+   "worst_frame_ms": 0.027
+  },
+  {
+   "avg_ms_per_frame": 0.001,
+   "init_ms": 0.001,
+   "name": "Stats",
+   "worst_call": "update",
+   "worst_call_ms": 0.001,
+   "worst_frame_ms": 0.002
+  }
+ ],
+ "per_second": {
+  "columns": [
+   "t_s",
+   "fps",
+   "frame_avg_ms",
+   "frame_max_ms",
+   "gpu_avg_ms",
+   "events_avg_ms",
+   "simulate_avg_ms",
+   "update_avg_ms",
+   "gpu_wait_avg_ms",
+   "record_avg_ms",
+   "present_avg_ms",
+   "idle_avg_ms",
+   "rss_mb",
+   "hitches"
+  ],
+  "rows": [
+   [
+    0.0,
+    6.3,
+    158.721,
+    165.613,
+    156.673,
+    0.018,
+    0.125,
+    0.459,
+    0.037,
+    0.333,
+    157.74,
+    0.008,
+    329.313,
+    0
+   ],
+   [
+    1.0,
+    6.262,
+    159.681,
+    161.304,
+    159.008,
+    0.018,
+    0.106,
+    0.389,
+    0.063,
+    0.326,
+    158.771,
+    0.008,
+    336.965,
+    0
+   ],
+   [
+    2.0,
+    6.198,
+    161.343,
+    163.848,
+    158.776,
+    0.018,
+    0.105,
+    0.391,
+    0.049,
+    0.332,
+    160.438,
+    0.008,
+    339.176,
+    0
+   ],
+   [
+    3.0,
+    6.289,
+    158.999,
+    161.883,
+    157.665,
+    0.017,
+    0.118,
+    0.434,
+    0.058,
+    0.331,
+    158.034,
+    0.008,
+    339.102,
+    0
+   ],
+   [
+    4.0,
+    6.517,
+    153.436,
+    161.045,
+    155.039,
+    0.018,
+    0.107,
+    0.341,
+    0.051,
+    0.454,
+    152.456,
+    0.008,
+    344.969,
+    0
+   ],
+   [
+    5.0,
+    6.616,
+    151.141,
+    153.76,
+    148.472,
+    0.018,
+    0.105,
+    0.465,
+    0.045,
+    0.354,
+    150.146,
+    0.008,
+    344.516,
+    0
+   ],
+   [
+    6.0,
+    6.947,
+    143.952,
+    149.751,
+    142.319,
+    0.018,
+    0.103,
+    0.432,
+    0.048,
+    0.34,
+    143.004,
+    0.008,
+    345.082,
+    0
+   ],
+   [
+    7.0,
+    7.151,
+    139.842,
+    145.389,
+    138.286,
+    0.02,
+    0.107,
+    0.472,
+    0.061,
+    0.358,
+    138.816,
+    0.008,
+    345.289,
+    0
+   ],
+   [
+    8.0,
+    7.133,
+    140.186,
+    148.604,
+    137.469,
+    0.017,
+    0.104,
+    0.373,
+    0.054,
+    0.45,
+    139.181,
+    0.008,
+    344.598,
+    0
+   ],
+   [
+    9.0,
+    7.161,
+    139.651,
+    149.769,
+    137.56,
+    0.016,
+    0.108,
+    0.478,
+    0.049,
+    0.361,
+    138.63,
+    0.01,
+    345.395,
+    0
+   ],
+   [
+    10.0,
+    6.812,
+    146.801,
+    152.977,
+    140.626,
+    0.017,
+    0.104,
+    0.485,
+    0.056,
+    0.402,
+    145.729,
+    0.008,
+    348.414,
+    0
+   ],
+   [
+    11.0,
+    6.79,
+    147.284,
+    158.206,
+    143.342,
+    0.018,
+    0.12,
+    0.426,
+    0.048,
+    0.357,
+    146.306,
+    0.008,
+    348.66,
+    0
+   ],
+   [
+    12.0,
+    7.193,
+    139.031,
+    152.143,
+    140.924,
+    0.018,
+    0.106,
+    0.468,
+    0.043,
+    0.362,
+    138.026,
+    0.008,
+    348.996,
+    0
+   ],
+   [
+    13.0,
+    7.261,
+    137.722,
+    151.851,
+    135.68,
+    0.015,
+    0.107,
+    0.5,
+    0.063,
+    0.368,
+    136.662,
+    0.008,
+    349.23,
+    0
+   ],
+   [
+    14.0,
+    7.093,
+    140.982,
+    155.137,
+    138.873,
+    0.016,
+    0.105,
+    0.488,
+    0.057,
+    0.409,
+    139.899,
+    0.008,
+    349.52,
+    0
+   ],
+   [
+    15.0,
+    7.159,
+    139.678,
+    155.822,
+    138.859,
+    0.017,
+    0.109,
+    0.514,
+    0.048,
+    0.362,
+    138.621,
+    0.008,
+    349.371,
+    0
+   ],
+   [
+    16.0,
+    6.784,
+    147.415,
+    162.931,
+    141.299,
+    0.015,
+    0.109,
+    0.448,
+    0.064,
+    0.367,
+    146.404,
+    0.008,
+    354.949,
+    0
+   ],
+   [
+    17.0,
+    6.716,
+    148.899,
+    160.842,
+    146.998,
+    0.015,
+    0.107,
+    0.448,
+    0.096,
+    0.363,
+    147.864,
+    0.008,
+    355.152,
+    0
+   ],
+   [
+    18.0,
+    6.784,
+    147.398,
+    161.473,
+    139.458,
+    0.017,
+    0.104,
+    0.451,
+    0.06,
+    0.36,
+    146.398,
+    0.008,
+    359.02,
+    0
+   ],
+   [
+    19.0,
+    6.406,
+    156.111,
+    165.587,
+    152.444,
+    0.016,
+    0.114,
+    0.39,
+    0.053,
+    0.343,
+    155.185,
+    0.008,
+    340.227,
+    0
+   ]
+  ]
+ },
+ "screenshots": [
+  {
+   "file": "shots/platoon_worst-frame_166ms_at-0.0s.jpg",
+   "kind": "worst-frame",
+   "t_s": 0.0,
+   "value": 165.6
+  },
+  {
+   "file": "shots/platoon_slowest-second_5fps_at-1.1s.jpg",
+   "kind": "slowest-second",
+   "t_s": 1.1,
+   "value": 4.5
+  },
+  {
+   "file": "shots/platoon_view-1-of-3_at-2.2s.jpg",
+   "kind": "view-1-of-3",
+   "t_s": 2.2,
+   "value": 0.0
+  },
+  {
+   "file": "shots/platoon_fastest-second_7fps_at-8.1s.jpg",
+   "kind": "fastest-second",
+   "t_s": 8.1,
+   "value": 7.2
+  },
+  {
+   "file": "shots/platoon_view-2-of-3_at-10.1s.jpg",
+   "kind": "view-2-of-3",
+   "t_s": 10.1,
+   "value": 0.0
+  },
+  {
+   "file": "shots/platoon_view-3-of-3_at-18.1s.jpg",
+   "kind": "view-3-of-3",
+   "t_s": 18.1,
+   "value": 0.0
+  }
+ ],
+ "stages_ms": {
+  "events": {
+   "avg": 0.017,
+   "max": 0.033,
+   "p50": 0.017,
+   "p95": 0.024,
+   "p99": 0.025
+  },
+  "gpu_wait": {
+   "avg": 0.055,
+   "max": 0.214,
+   "p50": 0.045,
+   "p95": 0.087,
+   "p99": 0.191
+  },
+  "idle": {
+   "avg": 0.008,
+   "max": 0.021,
+   "p50": 0.008,
+   "p95": 0.009,
+   "p99": 0.012
+  },
+  "present": {
+   "avg": 146.073,
+   "max": 164.711,
+   "p50": 147.712,
+   "p95": 161.71,
+   "p99": 164.547
+  },
+  "record": {
+   "avg": 0.367,
+   "max": 0.915,
+   "p50": 0.354,
+   "p95": 0.409,
+   "p99": 0.63
+  },
+  "simulate": {
+   "avg": 0.109,
+   "max": 0.193,
+   "p50": 0.106,
+   "p95": 0.121,
+   "p99": 0.188
+  },
+  "update": {
+   "avg": 0.448,
+   "max": 0.922,
+   "p50": 0.362,
+   "p95": 0.789,
+   "p99": 0.822
+  }
+ },
+ "summary": {
+  "fps_0_1pct_low": 6.038,
+  "fps_1pct_low": 6.038,
+  "fps_avg": 6.799,
+  "frame_ms": {
+   "avg": 147.077,
+   "max": 165.613,
+   "p50": 148.604,
+   "p95": 162.508,
+   "p99": 165.587
+  },
+  "frames": 120,
+  "gpu_ms": {
+   "avg": 144.67,
+   "max": 163.451,
+   "p50": 146.443,
+   "p95": 160.606,
+   "p99": 162.42
+  },
+  "hitches": {
+   "count": 0,
+   "freeze": 0,
+   "major": 0,
+   "minor": 0,
+   "per_minute": 0.0,
+   "time_lost_ms": 0.0
+  },
+  "memory_mb": {
+   "end": 340.227,
+   "peak": 359.02,
+   "start": 293.559
+  },
+  "screenshot_frames": 16,
+  "seconds": 20.114,
+  "sim_behind_frames": 120,
+  "verdict": "too slow"
+ },
+ "system": {
+  "build_type": "Release",
+  "compiler": "gcc 13-posix",
+  "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+  "cpu_logical_cores": "4",
+  "cpu_usable_cores": "4",
+  "display": "1920x1080 @ 60 Hz",
+  "engine_commit": "0229251b21",
+  "engine_version": "windows-native",
+  "gpu": "llvmpipe (LLVM 23.1.2, 256 bits)",
+  "gpu_driver": "llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2)",
+  "gpu_driver_version": "109060100",
+  "gpu_memory_mb": "16312",
+  "gpu_pci_id": "10005:0000",
+  "gpu_type": "cpu (software)",
+  "hardware_target": "desktop",
+  "host": "DESKTOP-387PPHP",
+  "os": "Windows",
+  "os_version": "Windows 10.0.19044",
+  "platform_backend": "desktop",
+  "ram_mb": "16312",
+  "vulkan_api_version": "1.4.354"
+ }
+}
