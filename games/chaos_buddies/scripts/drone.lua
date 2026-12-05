@@ -97,7 +97,7 @@ local function down(d, why)
   if d.target then d.target.claimed = nil; d.target = nil end
   d.state, d.vel = "fall", Vec(0, 0, 0)
   if fx then fx.play("sparks", d.pos) end
-  if audio then audio.impact(d.pos, "Metal", 0.7) end
+  shared.cb.sfx("metal_hit", d.pos, 0.7, "Metal")
   hook.Run("CbDroneDown", d.team, d.pos, why)
 end
 

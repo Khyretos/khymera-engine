@@ -614,11 +614,12 @@ shared.cb.boomFx = function(pos, it)
     if flash then flash { pos = pos + Vec(0, 0.5, 0), color = Vec(1, 0.8, 0.55), intensity = 14, range = 18, seconds = 0.4 } end
     if audio then
       if not audio.event("explosion", { pos = pos }) then audio.impact(pos, "Stone", 1) end
+      shared.cb.sfx("blast_thump", pos, 1) -- the low punch under the bang
       timer.Simple(0.4, function() audio.event("break.stone", { pos = pos }) end) -- the rubble tail
     end
   else
     if fx then fx.play(it.fx or "shockwave", pos) end
-    if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
+    shared.cb.sfx("ground_slam", pos, math.min(1, it.blast_impulse / 1e6), "Stone")
   end
   shared.cb.impact(explosive and "cb_blast" or "cb_hammer", pos, Vec(0, 1, 0), math.min(1, it.blast_impulse / 2e6))
 end
@@ -633,7 +634,7 @@ local function hammerGround(at, it, who, dir)
     fx.play("stone_chips", at.pos, { normal = normal, scale = 0.8 })
     fx.play("dust", at.pos, { normal = normal, scale = 0.8 })
   end
-  if audio then audio.impact(at.pos, "Stone", 0.6) end
+  shared.cb.sfx("ground_slam", at.pos, 0.6, "Stone")
   shared.cb.impact("cb_hammer", at.pos, normal, 0.7, who)
   if shared.cb.attack then shared.cb.attack(who) end
   hook.Run("CbBlast", at.pos, it.radius_m or it.blast_radius * 2, it.body_push or it.blast_push, it.person, who, who)
@@ -687,7 +688,7 @@ local function hammerWall(at, normal, it, who, swing)
         fx.play("stone_chips", at, { normal = normal, scale = 0.6 + 0.15 * h.hits })
         fx.play("dust", at, { normal = normal, scale = burst and 2.2 or (0.5 + 0.1 * h.hits) })
       end
-      if audio then audio.impact(at, "Stone", burst and 1.0 or 0.35 + 0.1 * h.hits) end
+      shared.cb.sfx(burst and "wall_burst" or "wall_hit", at, burst and 1.0 or 0.35 + 0.1 * h.hits, "Stone")
       shared.cb.impact(burst and "cb_hammer_burst" or "cb_hammer", at, normal, burst and 1 or math.min(1, 0.45 + 0.1 * h.hits), who)
       print(string.format("sledgehammer: hit %d, crack %.0f%% through, %d pieces thrown", h.hits, (r.depth or 0) * 100, r.flew or 0))
       if burst then
@@ -716,7 +717,7 @@ local function hammerWall(at, normal, it, who, swing)
       local id = decal.place("crack", at, { normal = normal, size = 0.8 + 0.4 * h.hits, angle = h.hits * 1.3 }) -- untinted: the dark split and its pale chipped edges show (engine rubble v4)
       if id then h.cracks[#h.cracks + 1] = id end
     end
-    if audio then audio.impact(at, "Stone", 0.35 + 0.1 * h.hits) end
+    shared.cb.sfx("wall_hit", at, 0.35 + 0.1 * h.hits, "Stone")
     shared.cb.impact("cb_hammer", at, normal, math.min(1, 0.45 + 0.1 * h.hits), who)
     print(string.format("sledgehammer: hit %d of %d on a wall part", h.hits, need))
     return

@@ -190,7 +190,7 @@ local function slap(person, cs, aimed, contact, wall, stretch)
       fx.play("dust", hard.pos, { normal = hard.normal, scale = 0.35 + 0.5 * k })
       fx.play("stone_chips", hard.pos, { normal = hard.normal, scale = 0.25 + 0.35 * k })
     end
-    if audio and audio.impact then audio.impact(hard.pos, "Stone", 0.3 + 0.5 * k) end
+    shared.cb.sfx("wall_knock", hard.pos, 0.3 + 0.5 * k, "Stone")
     shared.cb.impact("cb_hard", hard.pos, hard.normal, 0.4 + 0.6 * k, person.id)
     -- straight back off the face it hit (its normal, flat), facing it still: a short slide, fast then easing
     -- (a steered walk turned the body round and went off sideways, PC check 2026-12-01)
