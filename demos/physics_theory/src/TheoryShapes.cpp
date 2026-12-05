@@ -56,7 +56,7 @@ TheoryShape makeRing(float middle, float tube) {
     }
     TheoryShape s = lathe(outline, true, 20);
     s.name = "ring";
-    s.colour = {0.95f, 0.55f, 0.12f};
+    s.colour = {0.72f, 0.74f, 0.78f}; // steel: not orange, which is the touch view's tint
     return s;
 }
 

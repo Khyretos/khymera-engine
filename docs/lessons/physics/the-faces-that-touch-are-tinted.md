@@ -13,3 +13,4 @@ how: "Corners of the model take the strongest state of the touch points within o
 purpose: "A debug view is for seeing the thing it marks; marks bigger than the contact hide it."
 ---
 The counts of every state stay in the panel, so nothing the old marks said is lost.
+A thing whose own colour is the tint hides it: the theory demo's rings were brand orange and are steel now.

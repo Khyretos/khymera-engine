@@ -13809,7 +13809,7 @@
    "how": "Corners of the model take the strongest state of the touch points within one spacing (2.5 cm), fading with distance: touch orange 0.45 (red 0.8 when deeper than overlapAllowed), near yellow 0.25, read or never asked nothing. Those triangles are drawn again 0.8 mm off the face (DynamicMeshRenderer, lit). Push lines only behind a tick box. cloth_demo the same: Hits tints the struck triangle (hit boxes keep a 2 mm dot), Faces and Raid tint shirt corners inside the body red.",
    "purpose": "A debug view is for seeing the thing it marks; marks bigger than the contact hide it.",
    "path": "physics/the-faces-that-touch-are-tinted.md",
-   "words": 17
+   "words": 38
   },
   {
    "id": "physics/walk-tests-must-cross-the-pile",
