@@ -112,8 +112,15 @@ struct AssistantState {
     struct KeptChat {
         std::string file, when, first;
         int messages = 0;
+        std::string title; // a name given to it (a tab double-clicked), "" for none
     };
     std::vector<KeptChat> kept;
+    std::string openTitle;              // the open conversation's name ("" for none)
+    std::future<std::string> chatsRun;  // the tabs' list (--chats), read on a worker at set-up
+    std::string renaming;               // the conversation whose tab was double-clicked ("chat.json": the open one)
+    std::string pendingOpen;            // a kept tab clicked once: opened once no second click has come (a double-click names it)
+    double pendingAt = 0.0;
+    char renameTo[64] = {};
     bool clearAsked = false; // "Delete old conversations" was pressed once: the second press deletes
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
     std::future<std::string> testRun;  // the Test connection button's answer (khy_assistant.py --test), read on a worker
@@ -224,17 +231,24 @@ void loadHistory(AssistantState& s) {
     s.scrollDown = true;
 }
 
-// --chats / --open-chat / --clear-chats: the kept conversations, and what went wrong in plain words ("" when nothing).
-std::string keptChats(AssistantState& s, std::vector<std::string> args) {
-    if (s.project.empty()) return "Open a project first: its conversations are kept in its folder.";
-    args.insert(args.end(), { "--project", s.project.string() });
-    const nlohmann::json j = nlohmann::json::parse(runNow(s, args), nullptr, false);
+// The helper's answer about the kept conversations (--chats and the rest): the list, the open one's name; what went wrong.
+std::string readKeptChats(AssistantState& s, const std::string& out) {
+    const nlohmann::json j = nlohmann::json::parse(out, nullptr, false);
     if (!j.is_object()) return "The assistant's helper did not answer.";
     s.kept.clear();
     for (const auto& c : j.value("chats", nlohmann::json::array()))
         if (c.is_object())
-            s.kept.push_back({ c.value("file", std::string()), c.value("when", std::string()), c.value("first", std::string()), c.value("messages", 0) });
+            s.kept.push_back({ c.value("file", std::string()), c.value("when", std::string()), c.value("first", std::string()), c.value("messages", 0),
+                               c.value("title", std::string()) });
+    s.openTitle = j.value("open_title", std::string());
     return j.value("error", std::string());
+}
+
+// --chats / --open-chat / --clear-chats / --rename-chat: the kept conversations, and what went wrong in plain words ("" when nothing).
+std::string keptChats(AssistantState& s, std::vector<std::string> args) {
+    if (s.project.empty()) return "Open a project first: its conversations are kept in its folder.";
+    args.insert(args.end(), { "--project", s.project.string() });
+    return readKeptChats(s, runNow(s, args));
 }
 
 void setUp(AssistantState& s, Application* app) {
@@ -257,6 +271,8 @@ void setUp(AssistantState& s, Application* app) {
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
     // Python starts in a tenth of a second to a second: on a worker, read by setUpDone once it is there.
     s.setupRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args); });
+    if (!s.project.empty()) // the conversation tabs
+        s.chatsRun = std::async(std::launch::async, [repo = s.repo, project = s.project.string()] { return runIn(repo, { "--chats", "--project", project }); });
     loadHistory(s);
 }
 
@@ -513,6 +529,66 @@ bool writeWav(const fs::path& file, const std::vector<float>& mono) {
     u32(bytes);
     for (float f : mono) u16(uint16_t(int16_t(std::clamp(f, -1.0f, 1.0f) * 32767.0f)));
     return bool(out);
+}
+
+// Conversation tabs under the model picker (Kees 2026-12-04): the open one, then the newest kept ones; a click carries one
+// on (the open one is kept in its place), a double-click names it. All of them stay in History.
+void assistantTabs(AssistantState& s) {
+    if (s.chatsRun.valid() && s.chatsRun.wait_for(std::chrono::seconds(0)) == std::future_status::ready) readKeptChats(s, s.chatsRun.get());
+    if (s.project.empty()) return;
+    constexpr size_t kTabs = 6;
+    const bool busy = s.process != nullptr;
+    std::string open, rename;
+    const auto label = [](const std::string& title, const std::string& first, const std::string& when) {
+        std::string l = !title.empty() ? title : !first.empty() ? first : when;
+        if (l.size() > 22) l = l.substr(0, 20) + "...";
+        return l;
+    };
+    if (gui::beginTabBar("##chats", gui::TabBarFlags::FittingPolicyScroll | gui::TabBarFlags::NoTooltip)) {
+        const std::string mine = (s.openTitle.empty() ? std::string("This conversation") : s.openTitle) + "##open";
+        if (gui::beginTabItem(mine.c_str(), nullptr, gui::TabItemFlags::NoReorder)) gui::endTabItem();
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) rename = "chat.json";
+        ui::tip("The open conversation. Double-click to name it.");
+        for (size_t i = 0; i < s.kept.size() && i < kTabs; ++i) {
+            const AssistantState::KeptChat& c = s.kept[i];
+            const std::string l = label(c.title, c.first, c.when) + "##" + c.file;
+            if (gui::tabItemButton(l.c_str(), gui::TabItemFlags::NoReorder) && !busy && s.pendingOpen.empty()) {
+                s.pendingOpen = c.file;
+                s.pendingAt = gui::time();
+            }
+            if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) rename = c.file, s.pendingOpen.clear();
+            ui::tip(busy ? "Wait for the answer (or Stop) to change conversations." : (c.when + ", " + std::to_string(c.messages) +
+                                                                                        " messages. Click to carry it on; double-click to name it.").c_str());
+        }
+        gui::endTabBar();
+    }
+    // A click carries the conversation on once it is clearly not the first half of a double-click.
+    if (!s.pendingOpen.empty() && gui::time() - s.pendingAt > 0.35) {
+        open.swap(s.pendingOpen);
+        s.pendingOpen.clear();
+    }
+    if (!open.empty()) {
+        if (const std::string why = keptChats(s, { "--open-chat", open }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+        else loadHistory(s);
+    }
+    if (!rename.empty()) {
+        s.renaming = rename;
+        std::string now = rename == "chat.json" ? s.openTitle : std::string();
+        for (const AssistantState::KeptChat& c : s.kept)
+            if (c.file == rename) now = c.title;
+        std::snprintf(s.renameTo, sizeof(s.renameTo), "%s", now.c_str());
+        gui::openPopup("assistantRename");
+    }
+    if (gui::beginPopup("assistantRename")) {
+        ui::heading(tb::Pencil, "Name the conversation");
+        if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+        const bool enter = gui::inputText("##name", s.renameTo, sizeof(s.renameTo), gui::InputTextFlags::EnterReturnsTrue);
+        if (enter || ui::button(tb::Check, "Name it", "Keeps the name with the conversation (empty: none).")) {
+            keptChats(s, { "--rename-chat", s.renaming, "--title", s.renameTo });
+            gui::closeCurrentPopup();
+        }
+        gui::endPopup();
+    }
 }
 
 } // namespace
@@ -879,6 +955,7 @@ void EditorModule::assistantPanel() {
         std::vector<std::string> args = { "--forget" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
         runNow(s, args);
+        keptChats(s, { "--chats" }); // the old one is a tab now
         s.lines.clear();
         s.context = 0;
         s.spentTokens = 0.0;
@@ -996,6 +1073,7 @@ void EditorModule::assistantPanel() {
         }
     }
     gui::popStyleVar();
+    assistantTabs(s);
     // Which model answers, and whether its server is there (rule R6: said in words, with a colour and an icon).
     pingDone(s);
     if (s.link == AssistantState::Link::Missing) {

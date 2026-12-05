@@ -1084,9 +1084,35 @@ def chat_file(project):
     return base / ".khy" / "assistant" / "chat.json"
 
 
+def chat_titles(project):
+    """The names given to conversations (a tab double-clicked in the panel), by file: {"chat.json": "Doors", ...}."""
+    try:
+        t = json.loads((chat_file(project).parent / "titles.json").read_text(encoding="utf-8"))
+        return {k: v for k, v in t.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(t, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_chat_titles(project, titles):
+    f = chat_file(project).parent / "titles.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({k: v for k, v in titles.items() if v}, indent=1), encoding="utf-8")
+
+
+def move_chat_title(project, old, new):
+    """A conversation's file changed name (kept, or opened again): its title goes with it."""
+    titles = chat_titles(project)
+    if old in titles:
+        titles[new] = titles.pop(old)
+        save_chat_titles(project, titles)
+    elif new in titles:  # a stale title on the new name never shows on another conversation
+        titles.pop(new)
+        save_chat_titles(project, titles)
+
+
 def kept_chats(project):
     """The conversations "New conversation" kept (chat-<time>.json), newest first: file, when, first words, messages."""
-    out = []
+    out, titles = [], chat_titles(project)
     for f in sorted(chat_file(project).parent.glob("chat-*.json"), reverse=True):
         try:
             msgs = json.loads(f.read_text(encoding="utf-8"))
@@ -1103,7 +1129,8 @@ def kept_chats(project):
         except ValueError:
             when = stamp
         replies = [m for m in msgs if isinstance(m, dict) and m.get("role") == "assistant" and isinstance(m.get("content"), str) and m["content"].strip()]
-        out.append({"file": f.name, "when": when, "first": first, "messages": len(said) + len(replies)})  # questions and answers
+        out.append({"file": f.name, "when": when, "first": first, "messages": len(said) + len(replies),  # questions and answers
+                    "title": titles.get(f.name, "")})
     return out
 
 
@@ -1116,11 +1143,12 @@ def keep_open_chat(project):
         while kept.exists():
             kept, n = f.with_name(f"chat-{stamp}-{n}.json"), n + 1
         f.rename(kept)
+        move_chat_title(project, f.name, kept.name)
     f.with_name("totals.json").unlink(missing_ok=True)  # the new conversation counts from nothing
 
 
-def kept_chats_command(project, listing, open_name, clear):
-    """--chats, --open-chat and --clear-chats: one JSON answer {chats, opened, cleared, error}."""
+def kept_chats_command(project, listing, open_name, clear, rename="", title=""):
+    """--chats, --open-chat, --clear-chats and --rename-chat: one JSON answer {chats, open_title, opened, cleared, error}."""
     if not project:
         return {"error": "give --project (the chat is kept in the project's folder)"}
     folder = chat_file(project).parent
@@ -1131,14 +1159,24 @@ def kept_chats_command(project, listing, open_name, clear):
             return {"error": f"no kept conversation {old.name}"}
         keep_open_chat(project)
         old.rename(chat_file(project))
+        move_chat_title(project, old.name, chat_file(project).name)
         answer["opened"] = old.name
+    if rename:
+        name = pathlib.Path(rename).name  # the open one (chat.json) or a kept one, in this folder only
+        if not (name == chat_file(project).name or (name.startswith("chat-") and name.endswith(".json"))):
+            return {"error": f"no conversation {name}"}
+        titles = chat_titles(project)
+        titles[name] = " ".join(title.split())[:60]
+        save_chat_titles(project, titles)
     if clear:
         gone = 0
         for f in folder.glob("chat-*.json"):
             f.unlink(missing_ok=True)
             gone += 1
         answer["cleared"] = gone
+        save_chat_titles(project, {k: v for k, v in chat_titles(project).items() if not k.startswith("chat-")})
     answer["chats"] = kept_chats(project)
+    answer["open_title"] = chat_titles(project).get(chat_file(project).name, "")
     return answer
 
 
@@ -1960,13 +1998,15 @@ def main(argv=None):
     ap.add_argument("--chats", action="store_true", help="list the kept conversations as JSON, newest first")
     ap.add_argument("--open-chat", default="", help="carry on a kept conversation (chat-<time>.json); the open one is kept in its place")
     ap.add_argument("--clear-chats", action="store_true", help="delete every kept conversation (not the open one)")
+    ap.add_argument("--rename-chat", default="", help="give a conversation a name (chat.json, the open one, or chat-<time>.json); --title says it")
+    ap.add_argument("--title", default="", help="with --rename-chat: the name (empty: none)")
     a = ap.parse_args(argv)
     a.project = a.project or project_from_here()  # G139: started inside a game's folder, that game is the project
     try:
         if a.project and not pathlib.Path(a.project).is_dir():
             raise Fail(f"--project {a.project}: no such folder (give a game's folder, games/<name>)")
-        if a.chats or a.open_chat or a.clear_chats:
-            print(json.dumps(kept_chats_command(a.project, a.chats, a.open_chat, a.clear_chats)))
+        if a.chats or a.open_chat or a.clear_chats or a.rename_chat:
+            print(json.dumps(kept_chats_command(a.project, a.chats, a.open_chat, a.clear_chats, a.rename_chat, a.title)))
             return 0
         path = config_path(a.project)
         cfg = load_config(path)

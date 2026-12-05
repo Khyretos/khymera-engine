@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 41
+   "count": 42
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 482,
+ "count": 483,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1176,6 +1176,7 @@
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "editor/a-pick-outlines-what-is-drawn",
    "editor/a-styles-grip-takes-the-gizmo",
+   "editor/assistant-conversations-are-tabs",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
    "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
@@ -7604,6 +7605,30 @@
    "how": "Clicking At or Turn picks the grip: a Move gizmo on the main hand in the weapon's axes (X across, Y edge, Z toward the tip) and the orange ring on the hand. A drag moves the grip as far as the gizmo went since the drag began, measured from that start because the hand itself follows the new grip a frame later. Clamped to 60 cm, as the number fields are.",
    "path": "editor/a-styles-grip-takes-the-gizmo.md",
    "words": 60
+  },
+  {
+   "id": "editor/assistant-conversations-are-tabs",
+   "title": "The assistant's conversations are tabs under the model picker; a double-click names one",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "conversation",
+    "tabs",
+    "rename",
+    "history"
+   ],
+   "what": "Kees, 4 Dec: conversation tabs under the AI picker, double-click a tab to rename it. Earlier conversations were only in the History list.",
+   "why": "Going back to a conversation took the History popup and reading timestamps; nothing said what a conversation was about.",
+   "how": "The open conversation is the first tab, the six newest kept ones follow (their name, else their first words). A click carries one on (the open one is kept in its place); a double-click names it. The click waits 0.35 s so the first half of a double-click does not switch. Names live in .khy/assistant/titles.json and move with the file when it is kept or opened (khy_assistant.py --rename-chat, --title).",
+   "path": "editor/assistant-conversations-are-tabs.md",
+   "words": 10
   },
   {
    "id": "editor/data-driven-picture-blocks",

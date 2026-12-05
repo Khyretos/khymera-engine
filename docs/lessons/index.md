@@ -414,7 +414,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (41)
+### editor (42)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -439,6 +439,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
 | [A style's grip on the handle takes the gizmo in the Weapon Styles view](editor/a-styles-grip-takes-the-gizmo.md) | technique | rule | Kees's per-style grip (At and Turn under Grip on the handle) was typed numbers only, while the other hand, the free hand and the elbows already took the gizmo when their numbers were clicked. |
+| [The assistant's conversations are tabs under the model picker; a double-click names one](editor/assistant-conversations-are-tabs.md) | technique | rule | Kees, 4 Dec: conversation tabs under the AI picker, double-click a tab to rename it. Earlier conversations were only in the History list. |
 | [Data-driven picture blocks, and stale objects after a killed build](editor/data-driven-picture-blocks.md) | technique | earlier | Visual scripting blocks described by data; a killed build left stale objects. |
 | [Dependencies window - the graph lays itself out, checks live and fixes in a click](editor/dependency-view-lays-itself-out.md) | technique | 214, 211, 158 | A khy::dep graph had only a terminal report and Graphviz text, so a maker could not see or fix a soft lock while editing, and a child could not use it at all. |
 | [Events graph - who runs each hook event and who listens, as wires](editor/events-graph-who-runs-who-listens.md) | technique | 158 | The editor listed events and their listeners one at a time in the inspector, but not who runs them, so a script's own event chain (Think runs Door, Door runs Alarm) could not be followed. |
