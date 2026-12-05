@@ -72,6 +72,11 @@ Locomotion::Locomotion(RigidWorld& world, RigidWorld::CharacterId id, const Sett
 
 float Locomotion::facingYaw() const { return yawOf(m_facing); }
 
+glm::vec3 Locomotion::facingWanted(const Input& in) const {
+    const glm::vec3 f = flat(in.face);
+    return glm::length(f) > 1e-4f ? glm::normalize(f) : m_moveDir;
+}
+
 void Locomotion::setFacing(const glm::vec3& dir) {
     if (glm::length(flat(dir)) > 1e-4f) m_facing = glm::normalize(flat(dir));
 }
@@ -374,7 +379,7 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
     m_world.setCharacterInput(m_id, ci);
-    if (m_speed > 0.2f) m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
+    if (m_speed > 0.2f || glm::length(flat(in.face)) > 1e-4f) m_facing = turnToward(m_facing, facingWanted(in), 900.0f * dt);
     return true;
 }
 
@@ -508,7 +513,7 @@ bool Locomotion::updateSlide(const Input& in, float dt, bool grounded, bool crou
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
     send(ci);
-    m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
+    m_facing = turnToward(m_facing, facingWanted(in), 900.0f * dt);
     return true;
 }
 
@@ -599,7 +604,7 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
     send(ci);
-    if (m_speed > 0.2f) m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
+    if (m_speed > 0.2f || glm::length(flat(in.face)) > 1e-4f) m_facing = turnToward(m_facing, facingWanted(in), 900.0f * dt);
 }
 
 void Locomotion::updateAir(const Input& in, float dt, bool grounded) {

@@ -150,6 +150,9 @@ public:
     // The character turns to where the camera looks (aiming, throwing) instead of the way it walks.
     // Set every frame it should.
     void faceCamera(bool on) { m_faceCamera = on; }
+    // The body keeps facing `dir` while it walks any way this frame (backward, sideways: the footwork mixer steps it);
+    // set every frame it should (Kreative Destruction: pulling the barrow back). A zero vector lets it turn again.
+    void faceWay(const glm::vec3& dir, bool backOnly = false) { m_faceWay = dir; m_faceBackOnly = backOnly; }
     // Something else has the sticks (a crane's cab): the character stands still, the camera turns.
     void setControlsTaken(bool taken) { m_controlsTaken = taken; }
     bool controlsTaken() const { return m_controlsTaken; }
@@ -358,6 +361,8 @@ private:
     bool m_jumpQueued = false;
     // The tools' switches (faceCamera, setControlsTaken, sideView, autoWalk, kick, shake).
     bool m_noJump = false; // player.noJump: the game has Jump for something else
+    glm::vec3 m_faceWay{ 0.0f };
+    bool m_faceBackOnly = false; // faceWay holds only while the stick points back from it // faceWay: this frame's held facing (zero: none)
     bool m_faceCamera = false, m_controlsTaken = false, m_grabClick = false, m_sideWanted = false, m_autoWalk = false;
     float m_aimBlend = 0.0f, m_kickBack = 0.0f, m_shake = 0.0f;
     float m_side = 0.0f, m_sideSign = 1.0f, m_sideDistance = 1.0f, m_sideLift = 0.35f;

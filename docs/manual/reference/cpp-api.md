@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**579 headers, 12406 public declarations, 12401 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**580 headers, 12430 public declarations, 12421 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -159,6 +159,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `GpuCulling.h` | Credit: culling the instances in a compute shader and writing the draw commands for indirect draws is the GPU-driven pipeline of Haar and A… | 11 | 11 |
 | `GpuParticleRing.h` | The slots of one kind's GPU particles (ENG-G18 part 4): a particle is written into a slot once, when it is born, and drawn from it until it… | 6 | 6 |
 | `GpuSkin.h` | GPU skinning (ENG-G08); khy::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing khy::Vertex into each skinned… | 4 | 4 |
+| `GrassField.h` | A field of grass drawn blade by blade (shaders/grass.vert, grass.frag), the way Ghost of Tsushima's grass is made (Eric Wohllaib, "Procedur… | 17 | 13 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
 | `Gui.h` | khy::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 332 | 332 |
@@ -192,7 +193,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `HumanPack.h` | MakeHuman's CC0 human as tools/makehuman/cook_human.py cooks it (docs/HUMANS.md): the base mesh, every morph target, the modifier lists, th… | 25 | 25 |
 | `ImpactFeedback.h` | How a hit feels on screen and in the ears: shake, hit-stop, speed lines, a light flash, particles and a sound, all scaled by the hit's forc… | 15 | 15 |
 | `ImpactFracture.h` | ImpactFracture: pieces cut where an object is hit, at run time (task 144, docs/BREAKABLES.md "Real fracture: cut where it is hit"). | 26 | 26 |
-| `ImpactSynth.h` | How a material sounds when hit, and how much sound gets through it. | 23 | 23 |
+| `ImpactSynth.h` | How a material sounds when hit, and how much sound gets through it. | 24 | 24 |
 | `Impostor.h` | Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a far rigid model is one card showing a picture of it, taken befo… | 10 | 10 |
 | `Index.h` | An int sum used as an index or a count into a container: `y * width + x` over a grid or an image. | 2 | 2 |
 | `Inertialization.h` | Inertialization: switch animations at once, and let the old motion die out on its own (task 121). | 7 | 7 |
@@ -229,7 +230,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
 | `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 32 |
-| `Locomotion.h` | Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos (https://www.youtube.com/@PointDown), made for… | 62 | 62 |
+| `Locomotion.h` | Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos (https://www.youtube.com/@PointDown), made for… | 63 | 63 |
 | `LodChain.h` | Automatic levels of detail (ENG-F62, docs/LOD.md). | 16 | 16 |
 | `Log.h` | Call once, at Application startup (Application's constructor already does this using the title you pass it — see Application.cpp), before a… | 16 | 16 |
 | `LogoMesh.h` | The Kreative Kompas logo as geometry: a pocket-watch compass (a ring cut into four arcs, a crown on top, a two-tone needle and two mirrored… | 6 | 6 |
@@ -330,7 +331,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
 | `RiderPose.h` | How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet reaching their points… | 11 | 11 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 73 | 73 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 77 | 77 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 19 | 19 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 181 | 181 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
@@ -366,7 +367,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
 | `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
-| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
+| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 27 | 27 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over khy::Timeline (docs/TIMELINE.md). | 15 | 15 |
 | `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 67 | 67 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 64 | 64 |

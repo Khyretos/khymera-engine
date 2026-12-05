@@ -1006,6 +1006,14 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushnumber(L, s.empty() ? 0.0 : double(*std::max_element(s.begin(), s.end())));
         return 1;
     });
+    // breakable.gravity([times]) -> times: gravity times this for the loose pieces of every breakable made from now on (1 =
+    // the world's; RigidBreakables::setPieceGravity). Above 1 rubble drops and settles faster and reads heavier (KD, Kees
+    // 2026-12-05: "feel less floaty"). The editor's Watch panel shows it on a breakable's row.
+    vm.registerFunction("breakable", "gravity", [](lua_State* L) {
+        if (lua_isnumber(L, 1)) RigidBreakables::setPieceGravity(float(lua_tonumber(L, 1)));
+        lua_pushnumber(L, lua_Number(RigidBreakables::pieceGravity()));
+        return 1;
+    });
     // breakable.standing(id) -> standing, total (m^3): the volume of its pieces still there and held up (in a static
     // body joined to an anchor), and the volume it was made with. standing / total: how much of a base still stands.
     vm.registerFunction("breakable", "standing", [this, owned](lua_State* L) {

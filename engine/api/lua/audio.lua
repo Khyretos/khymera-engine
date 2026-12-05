@@ -57,6 +57,9 @@ function audio.event(name, opts) end
 ---@param intensity? number 0..1 (default 0.7)
 function audio.impact(pos, material, intensity) end
 
+---
+function audio.impacts() end
+
 --- Every material the impact sounds know; physics bodies take the id as `material`.
 ---@return table materials {name = id}
 function audio.materials() end

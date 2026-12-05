@@ -19,6 +19,8 @@ RigidBreakables::RigidBreakables(RigidWorld& world) : m_world(world) {}
 
 RigidBreakables::~RigidBreakables() { clear(); }
 
+float RigidBreakables::s_pieceGravity = 1.0f;
+
 uint64_t RigidBreakables::nextHullSerial() {
     static std::atomic<uint64_t> next{ 1 };
     return next.fetch_add(1, std::memory_order_relaxed);
@@ -40,6 +42,7 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
     d.friction = o.options.friction;
     d.restitution = o.options.restitution;
     d.material = o.options.material;
+    d.gravity = o.options.gravity * s_pieceGravity;
     d.hullRadius = 0.005f;
     if (chunks.size() == 1) {
         d.shape = RigidWorld::Shape::ConvexHull;

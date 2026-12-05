@@ -474,6 +474,27 @@ void EditorModule::soundGraphPanel() {
     auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
     const fs::path folder = soundFolder(m_app);
 
+    // ---- how hits between bodies sound (AudioModule::Settings, the same as Lua audio.impacts) ----
+    if (audio && gui::collapsingHeader("Impact sounds")) {
+        AudioModule::Settings& st = audio->settings;
+        gui::checkbox("Loudness from energy", &st.impactByEnergy);
+        ui::tip("On: a hit is as loud as the energy it took (half the mass times the speed squared, on a log scale), so a "
+                "splinter ticks and a beam booms. Off: from the closing speed alone.");
+        gui::dragFloat("Quiet at (J)", &st.impactQuietJoules, 0.01f, 0.0001f, 100.0f, "%.3f J");
+        ui::tip("Hits with less energy than this make no sound.");
+        gui::dragFloat("Full at (J)", &st.impactFullJoules, 1.0f, st.impactQuietJoules * 1.01f, 100000.0f, "%.0f J");
+        ui::tip("Hits with this much energy or more play at full loudness.");
+        gui::dragFloat("Pitch mass (kg)", &st.impactPitchMass, 0.1f, 0.001f, 10000.0f, "%.1f kg");
+        ui::tip("A body this heavy plays its sound at its own pitch; lighter ones higher, heavier ones lower (mass to the -1/6).");
+        gui::sliderFloat("Lowest pitch", &st.impactPitchLow, 0.25f, 1.0f, "%.2f");
+        gui::sliderFloat("Highest pitch", &st.impactPitchHigh, 1.0f, 4.0f, "%.2f");
+        gui::sliderInt("Per material a frame", &st.impactsPerMaterial, 0, 64);
+        ui::tip("At most this many hits of one material start a sound in one frame (the loudest first): a falling wall is a "
+                "few big knocks, not a hundred pings. 0: no limit.");
+        gui::sliderFloat("Body cooldown (s)", &st.bodyCooldown, 0.0f, 2.0f, "%.2f s");
+        ui::tip("A body that just made a sound waits this long before its next one: a piece rattling to rest does not ping.");
+    }
+
     // ---- top row: pick, new, save, undo, redo, play ----
     gui::setNextItemWidth(fs * 14.0f);
     if (gui::beginCombo("##sound", v.open ? fs::path(v.path).filename().string().c_str() : "No sound open")) {

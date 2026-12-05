@@ -60,6 +60,9 @@ function player.down(on) end
 --- Blends back in 0.1 s.
 function player.endStrike() end
 
+---
+function player.faceWay() end
+
 --- A flat direction vector of the body.
 ---@return Vec dir Facing direction
 function player.facing() end

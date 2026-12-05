@@ -54,6 +54,11 @@ public:
     using ObjectId = uint32_t;
     using BodyId = RigidWorld::BodyId;
 
+    // Gravity times this for the loose pieces of every breakable made from now on, on top of each one's Options::gravity
+    // (1 = the world's). Lua breakable.gravity, the editor's Watch panel (a breakable's row). KD 2026-12-05: "less floaty".
+    static void setPieceGravity(float times) { s_pieceGravity = times < 0.0f ? 0.0f : (times > 10.0f ? 10.0f : times); }
+    static float pieceGravity() { return s_pieceGravity; }
+
     // How a breakable is made: density, friction and how strong.
     struct Options {
         float density = 600.0f;      // kg/m^3 (wood ~600, stone ~2400, glass ~2500)
@@ -85,6 +90,10 @@ public:
         // cracked panel). Rubble at rest also counts as slow below this speed (pieces pressed
         // together in a frame jitter for ever and never got under restSpeed).
         float solidSpeed = 1.0f;
+        // Gravity times this for its loose pieces (RigidWorld::BodyDesc::gravity; 1 = the world's). Above 1 the rubble
+        // drops and settles faster: heavier to the eye, less floaty (KD 2026-12-05). The editor's Breakables section and
+        // Lua breakable.gravity set it for every breakable at once (setPieceGravity).
+        float gravity = 1.0f;
 
         // Weight and supports (docs/BREAKABLES.md "Weight and supports").
         // On: the object carries its own weight through its bonds down to
@@ -652,6 +661,7 @@ private:
     size_t stepStress(ObjectId id, Object& o, size_t work); // the bond-iterations it used
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
+    static float s_pieceGravity; // setPieceGravity
     // Rebuilds which body each chunk is in.
     void reindex(Object& o);
     bool m_forceCut = false; // crackHit cuts even with Options::fracture off

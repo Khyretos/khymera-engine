@@ -734,6 +734,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     bcs.mFriction = d.friction;
     bcs.mRestitution = d.restitution;
     bcs.mAngularDamping = d.spinLoss >= 0.0f ? d.spinLoss : (dynamic && d.shape == Shape::Sphere ? 2.0f : 0.05f);
+    bcs.mGravityFactor = d.gravity;
     bcs.mLinearVelocity = toJ(d.velocity);
     bcs.mAngularVelocity = toJ(d.angularVelocity);
     bcs.mUserData = d.material;
