@@ -59,9 +59,19 @@ BodyContact BodyContact::build(const ModelData& model, const BodyContactOptions&
     body.m_height = bindHeight * restScale;
     const float spacing = options.spacing * bindHeight;
 
+    // Bones under a hand or a foot.
+    std::vector<uint8_t> finger(boneCount, 0);
+    if (!options.fingers)
+        for (size_t b = 0; b < boneCount; ++b) {
+            const int parent = model.bones[b].parent;
+            if (parent < 0 || static_cast<size_t>(parent) >= b) continue;
+            const std::string up = canonicalBoneName(model.bones[static_cast<size_t>(parent)].name);
+            finger[b] = finger[static_cast<size_t>(parent)] || up == "hand_l" || up == "hand_r" || up == "foot_l" || up == "foot_r";
+        }
     body.m_pieceOfBone.assign(boneCount, -1);
     for (const BonePiece& piece : cut) {
         if (piece.bone < 0 || static_cast<size_t>(piece.bone) >= boneCount || piece.indices.empty()) continue;
+        if (finger[static_cast<size_t>(piece.bone)]) continue;
         Piece made;
         made.bone = piece.bone;
         made.map = DistanceMap::bake(piece.points, piece.indices, options.mapCells, spacing);
@@ -79,7 +89,7 @@ BodyContact BodyContact::build(const ModelData& model, const BodyContactOptions&
     // A bone without a piece of its own belongs to the nearest parent that has one (parents come before children).
     for (size_t b = 0; b < boneCount; ++b) {
         const int parent = model.bones[b].parent;
-        if (body.m_pieceOfBone[b] < 0 && parent >= 0 && static_cast<size_t>(parent) < b) body.m_pieceOfBone[b] = body.m_pieceOfBone[static_cast<size_t>(parent)];
+        if (body.m_pieceOfBone[b] < 0 && !finger[b] && parent >= 0 && static_cast<size_t>(parent) < b) body.m_pieceOfBone[b] = body.m_pieceOfBone[static_cast<size_t>(parent)];
     }
 
     // Joined pieces ignore each other: a piece and the piece its bone hangs on.

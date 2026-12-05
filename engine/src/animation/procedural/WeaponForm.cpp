@@ -1274,7 +1274,28 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
                 swivel[arm] = best;
             };
             const float perHeight = 1.0f / std::max(self->height(), 1e-6f);
-            for (int pass = 0; pass < 2; ++pass) {
+            // Most frames are like the one before: last frame's answer eased one step toward home is tried first, then
+            // last frame's answer as it was. Only when neither is clear is the search below run.
+            bool settled = false;
+            if (was && state) {
+                const glm::vec3 eased[2] = { shift[0], shift[1] };
+                for (int arm = 0; arm < 2; ++arm) swivel[arm] = swivelWas[arm] > 0.0f ? std::max(0.0f, swivelWas[arm] - 15.0f) : std::min(0.0f, swivelWas[arm] + 15.0f);
+                placeAll();
+                settled = worst().touch.depth <= 0.0f;
+                if (!settled) {
+                    swivel[0] = swivelWas[0];
+                    swivel[1] = swivelWas[1];
+                    shift[0] = state->shift;
+                    shift[1] = state->freeShift;
+                    placeAll();
+                    settled = worst().touch.depth <= 0.0f;
+                    if (!settled) {
+                        shift[0] = eased[0];
+                        shift[1] = eased[1];
+                    }
+                }
+            }
+            for (int pass = 0; pass < 2 && !settled; ++pass) {
                 bestSwivel(0);
                 if (offMoves) bestSwivel(1);
                 placeAll();

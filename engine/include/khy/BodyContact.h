@@ -11,7 +11,8 @@
 
 namespace khy {
 
-// Body contact: a character's own body meeting itself. The model is cut into one closed piece per bone
+// Kontact for the body: a character's own body meeting itself, on the same pieces and maps Kontact uses for hits,
+// cloth and hair. The model is cut into one closed piece per bone
 // (khy/BonePieces.h), each piece gets an exact map of its inside (khy/DistanceMap.h), and for any pose it says how
 // deep one piece is inside another, where, and the way out. An animation pass (applyWeaponForm) uses it to keep the
 // arms out of the body: the hands may touch the chest, the thigh or the other arm, they cannot go through.
@@ -34,8 +35,11 @@ namespace khy {
 struct BodyContactOptions {
     BonePieceOptions cut;
     int mapCells = 28;        // cells along a piece's longest side
-    float spacing = 0.012f;   // between the points a piece is felt with, as a share of the model's height
+    float spacing = 0.02f;    // between the points a piece is felt with, as a share of the model's height (3.5 cm on a person)
     float restSlack = 0.003f; // extra allowed on top of the rest pose's overlap, as a share of the model's height
+    // False: the pieces under a hand or a foot (fingers, toes) are left out. The palm and the sole stand for them:
+    // fingers curl round a grip and are never where the animation's bones say within a centimetre anyway.
+    bool fingers = false;
 };
 
 // The cut and baked body of one model: asks how deep its pieces are inside each other for a pose.

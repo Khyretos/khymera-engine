@@ -187,7 +187,7 @@ shapes for hits 0.04 s, its shapes for cloth and hair 4.4 s (once, at import). L
 edge three faces share (one finger of this body) has no inside and is left out for cloth; a scale in `modelToWorld`
 is not carried.
 
-## Body contact: a character's own arms out of its own body
+## Kontact for the body: a character's own arms out of its own body
 
 A prototype (Kees 2026-12-02: "his own arms can clip through himself ... they can touch, but they cannot go
 through each other"). `khy/BodyContact.h` cuts the body model into a piece per bone (khy/BonePieces.h), gives each
@@ -211,26 +211,30 @@ it the weapon (both hands stay on it) or the free hand gives way, up to a third 
 Measured on the mannequin (tests/test_body_contact.cpp, each style's guard and four attacks, the deepest an arm is
 inside the body in the worst frame; cloud machine):
 
-| | as the style places it | with body contact | cost a frame |
-|---|---|---|---|
-| spear | 3.9 cm | 0.1 cm | 0.8 ms |
-| halberd | 7.4 cm | 1.4 cm | 1.1 ms |
-| longsword, high guard | 7.4 cm | 3.0 cm | 3.2 ms |
-| longsword, plough | 7.1 cm | 3.8 cm | 5.3 ms |
-| longsword, ox | 7.3 cm | 3.5 cm | 3.2 ms |
-| sabre, free hand on the hip | 0.1 cm | 0 | 0.13 ms |
-| walking in the guard, the legs | 0 | (not moved) | |
+| | as the style places it | with Kontact for the body | cost a frame, first version | cost a frame now |
+|---|---|---|---|---|
+| spear | 3.9 cm | 0 | 0.8 ms | 0.20 ms |
+| halberd | 7.3 cm | 0 | 1.1 ms | 0.22 ms |
+| longsword, high guard | 7.3 cm | 3.5 cm | 3.2 ms | 0.9 ms |
+| longsword, plough | 7.3 cm | 3.7 cm | 5.3 ms | 1.3 ms |
+| longsword, ox | 7.3 cm | 3.7 cm | 3.2 ms | 0.9 ms |
+| sabre, free hand on the hip | 0 | 0 | 0.13 ms | 0.10 ms |
+| walking in the guard, the legs | 0 | (not moved) | | |
+
+What made it 3 to 5 times cheaper (5 Dec), with the same centimetres: fingers and toes are left out (the palm and
+the sole stand for them: 19 pieces, not 43), a piece is felt with a point every 3.5 cm, not every 2 cm, and last
+frame's answer is tried first, so a frame that is like the one before needs two checks, not a search. The longsword
+stays dear because it is never clear, so it searches every frame: solving its keys also makes it cheap.
 
 What it does not do yet, honestly:
 
 - The longsword is halved, not solved. Its lower arm crosses the trunk to reach the grip; the weapon gives way 19 cm
   at most and that is not always enough. The next step is the style's own keys (the grip farther from the body) or
   moving the trunk, not a longer give.
-- It is slow: 1 to 5 thousandths of a second a frame for one fighter while it is correcting (0.13 when clear). Fine
-  for one fighter to look at, too much for a crowd. The cut itself takes over a second for the mannequin (43 pieces,
-  every finger its own): once per body model.
+- Cost: 0.2 thousandths of a second a frame for a fighter whose pose it can clear, about 1 for one it cannot (cloud
+  machine). Eight players are affordable; a crowd is not. The cut takes 0.8 s for the mannequin, once per body model.
 - Only the arms are moved. Legs are measured (clear in the walk tested) and not corrected.
-- Fingers are not felt with: the palm is, the fingers curl round the grip.
+- Fingers and toes are left out (BodyContactOptions::fingers switches them on).
 - khy::BodyShape does the same job with capsules for khy's human arm solver; the two are not joined up.
 
 ## Dents
