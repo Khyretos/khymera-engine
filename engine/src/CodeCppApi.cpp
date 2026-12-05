@@ -5425,7 +5425,7 @@ constexpr ApiEntry kEntries[] = {
     { "hasFocus", "bool hasFocus() const", "The window has the keyboard.", "khy/Window.h" },
     { "hasGameSocket", "bool hasGameSocket() const", "Players join (UDP `port`) when any of players, physics, leaderboard scripts or crashes is on; a directory or a relay alone has no players.", "khy/server/ServerConfig.h" },
     { "hasGraphSource", "bool hasGraphSource()", "True when a graph source was set.", "khy/WorldBlueprint.h" },
-    { "hasGrip", "bool hasGrip() const { return grip != glm::vec3(0.0f) || gripTurn != glm::vec3(0.0f); }", "", "khy/WeaponForm.h" },
+    { "hasGrip", "bool hasGrip() const { return grip != glm::vec3(0.0f) || gripTurn != glm::vec3(0.0f); }", "True when this style moves or turns the weapon in the hand (either value not zero).", "khy/WeaponForm.h" },
     { "hash", "Id hash(const char* name)", "a window's or dock's id from its name, outside any pushId", "khy/Gui.h" },
     { "hash", "uint64_t hash() const", "A hash of every sample: the same recipe and edits give the same hash.", "khy/VoxelField.h" },
     { "hash64", "inline uint64_t hash64(const void* data, size_t size, uint64_t seed = 0)", "A fast 64-bit hash of bytes.", "khy/Hash.h" },
