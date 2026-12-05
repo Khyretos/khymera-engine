@@ -554,3 +554,16 @@ TEST(WeaponForm, TheHandPoseTurnsTheFingersAndTheOtherWristNeverTheMainHand) {
 }
 
 } // namespace
+
+// Weapon arts design B (2026-12-05): a key without its own elbow takes one by the hand's height: down and out at the
+// waist, up and out (Kees's ox guard elbow) with the hand above the shoulder.
+TEST(WeaponForm, TheUsualElbowRisesWithAHighHand) {
+    const glm::vec3 low = khy::formMainElbowFor(glm::vec3(0.0f, -0.5f, 0.4f));
+    EXPECT_NEAR(glm::dot(low, glm::normalize(khy::formMainElbow())), 1.0f, 1e-4f);
+    const glm::vec3 high = khy::formMainElbowFor(glm::vec3(0.05f, 0.35f, 0.12f));
+    EXPECT_GT(high.y, 0.8f);
+    EXPECT_GT(high.x, 0.4f);
+    const glm::vec3 off = khy::formOffElbowFor(glm::vec3(0.05f, 0.35f, 0.12f));
+    EXPECT_FLOAT_EQ(off.x, -high.x);
+    EXPECT_FLOAT_EQ(off.y, high.y);
+}

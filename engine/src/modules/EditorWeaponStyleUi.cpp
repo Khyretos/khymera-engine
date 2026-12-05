@@ -631,15 +631,15 @@ void EditorModule::weaponStylePanel() {
             gui::sameLine();
             if (gui::smallButton("Out")) way = glm::normalize(glm::vec3(1.0f, -0.1f, -0.1f)), v.changed = true;
             gui::sameLine();
-            if (ui::iconButton(tb::Refresh, "reset", "The usual way (down and a little out).")) way = glm::vec3(0.0f), v.changed = true;
+            if (ui::iconButton(tb::Refresh, "reset", "The usual way: down and a little out, rising up and out as the hand goes above the shoulder.")) way = glm::vec3(0.0f), v.changed = true;
             gui::popId();
             if (touched) {
                 v.pick = pick;
                 setTool(Tool::Move);
             }
         };
-        elbowRow("Main elbow", "mainElbow", key->elbow, formMainElbow(), kMainElbow);
-        if (d->hands >= 2 || d->hasFreeHand) elbowRow("Other elbow", "offElbow", key->offElbow, formOffElbow(), kOffElbow);
+        elbowRow("Main elbow", "mainElbow", key->elbow, formMainElbowFor(key->hand), kMainElbow);
+        if (d->hands >= 2 || d->hasFreeHand) elbowRow("Other elbow", "offElbow", key->offElbow, formOffElbowFor(key->hand), kOffElbow);
         const auto shoulderRow = [&](const char* label, const char* id, glm::vec2& deg) {
             ui::fieldLabel(label);
             gui::pushId(id);

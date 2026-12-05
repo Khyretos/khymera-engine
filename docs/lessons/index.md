@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (77)
+### animation (78)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -195,6 +195,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |
 | [A carried piece has four grips, and a wide plank rests on the forearms](animation/a-carried-piece-has-four-grips.md) | technique | 158 | Kees: a wide plank clipped the forearms (54-63 mm in): it was held at the fingertips like a plate. People carry things in different ways: on level palms and forearms, overhead with the arms up, under the arm, on the back. The body should try them and keep the one that clips least, and a button changes the grip. |
 | [A hard hit bounces the swing back](animation/a-hard-hit-bounces-the-swing-back.md) | technique | 158 | Kees: hits should feel chunky; hitting something hard gives feedback, a mini bounce. A swing at a wall stopped dead (or bounced a fixed 12 degrees, whatever it hit). |
+| [A high guard's elbows rise: the usual elbow way follows the hand's height](animation/a-high-guards-elbows-rise.md) | technique | rule | Kees set the ox guard's elbow up and out by hand ([0.5, 0.85, -0.1]) and moved the high guard's hilt outside the shoulder; the solver's one default (elbow down and out) is wrong for every high key, and 7 styles x 13 keys will not be corrected by hand. |
 | [A reach can turn the palm flat to a surface](animation/a-reach-can-turn-the-palm-flat.md) | technique | 158 | CB asked for a slap that lands with the palm flat on a wall: player.reach only moved the hand, and the clip's wrist turn put the knuckles or the edge of the hand on the wall. |
 | [A clip's blend shape weights play with the clip](animation/clips-carry-blend-shape-weights.md) | technique | F25 | glTF animations with weights channels were skipped, so a face animated with shape keys stayed still. |
 | [Locking planted feet in mocap, and a dead zone in IK](animation/foot-locking-and-ik-dead-zones.md) | technique | 121 | Captured feet slid while carrying the weight; after the lock they still slid 3.4 mm. |

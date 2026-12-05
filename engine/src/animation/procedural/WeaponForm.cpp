@@ -540,16 +540,27 @@ WeaponFormKey mixFormKeys(const WeaponFormKey& a, const WeaponFormKey& b, float 
     k.twist = glm::mix(a.twist, b.twist, t);
     k.lean = glm::mix(a.lean, b.lean, t);
     // The elbows: from one key's way to the next (a key with none takes the usual way, so it eases home).
-    auto elbowMix = [&](const glm::vec3& ea, const glm::vec3& eb, const glm::vec3& usual) {
+    // (the usual way of each key is by its hand's height: formMainElbowFor)
+    auto elbowMix = [&](const glm::vec3& ea, const glm::vec3& eb, const glm::vec3& usualA, const glm::vec3& usualB) {
         if (ea == glm::vec3(0.0f) && eb == glm::vec3(0.0f)) return glm::vec3(0.0f);
-        const glm::vec3 from = unit(ea, unit(usual, usual)), to = unit(eb, unit(usual, usual));
-        return unit(glm::mix(from, to, t), unit(usual, usual)); // (opposite ways: the usual way between them)
+        const glm::vec3 from = unit(ea, usualA), to = unit(eb, usualB);
+        return unit(glm::mix(from, to, t), unit(glm::mix(usualA, usualB, t), usualA)); // (opposite ways: the usual way between them)
     };
-    k.elbow = elbowMix(a.elbow, b.elbow, formMainElbow());
-    k.offElbow = elbowMix(a.offElbow, b.offElbow, formOffElbow());
+    k.elbow = elbowMix(a.elbow, b.elbow, formMainElbowFor(a.hand), formMainElbowFor(b.hand));
+    k.offElbow = elbowMix(a.offElbow, b.offElbow, formOffElbowFor(a.hand), formOffElbowFor(b.hand));
     k.shoulder = glm::mix(a.shoulder, b.shoulder, t);
     k.offShoulder = glm::mix(a.offShoulder, b.offShoulder, t);
     return k;
+}
+
+glm::vec3 formMainElbowFor(const glm::vec3& hand) {
+    const float up = glm::smoothstep(0.05f, 0.3f, hand.y);
+    return glm::normalize(glm::mix(formMainElbow(), glm::vec3(0.5f, 0.85f, -0.1f), up));
+}
+
+glm::vec3 formOffElbowFor(const glm::vec3& hand) {
+    const glm::vec3 m = formMainElbowFor(hand);
+    return glm::vec3(-m.x, m.y, m.z);
 }
 
 glm::quat weaponFormGripTurn(const WeaponFormData& data) {
@@ -1111,8 +1122,9 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
     const glm::vec3 gripOff = blade * glm::vec3(data.offHandShift.x * units, data.offHandShift.y * units, offHand);
     glm::vec3 mainWant = body.at(mainArm.upper) + toModel(form.key.hand) * armLength;
     // The elbows' ways: the key's own (the Weapon Styles view sets them), else down and a little out (main) or in.
-    const glm::vec3 mainBend = toModel(form.key.elbow != glm::vec3(0.0f) ? form.key.elbow : formMainElbow()),
-                    offBend = toModel(form.key.offElbow != glm::vec3(0.0f) ? form.key.offElbow : formOffElbow());
+    // (A key without its own: by the hand's height, so a high guard's elbows rise; weapon arts design B, 2026-12-05.)
+    const glm::vec3 mainBend = toModel(form.key.elbow != glm::vec3(0.0f) ? form.key.elbow : formMainElbowFor(form.key.hand)),
+                    offBend = toModel(form.key.offElbow != glm::vec3(0.0f) ? form.key.offElbow : formOffElbowFor(form.key.hand));
     const bool twoHands = data.hands >= 2 && parts.arm[offSide].valid();
     if (twoHands) {
         // Both hands are anchors on the weapon: where the other arm can't reach its grip, the whole weapon comes toward
