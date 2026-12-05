@@ -10,6 +10,7 @@ impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = "blunt" }
 | What | Why it works | Setting (per kind, at force 1) |
 |---|---|---|
 | Camera shake | grows with the blow and dies off fast, so force reads without blurring the view (Eiserloh, "Juicing Your Cameras With Math", GDC 2016) | `shake` 0..1, `shake_seconds` |
+| Camera kick | one directed jolt away from the face that was hit, fast out and eased back: the blow pushes the view the way it bounced (recoil; Vlambeer, "The Art of Screenshake", Jan Willem Nijman 2013) | `kick` (degrees, 0..15), `kick_seconds`, `fov_punch` (degrees wider at the peak) |
 | Hit-stop | the game almost stops for a few hundredths of a second on contact, so the blow lands (fighting games' hit pause; Sakurai, "Hitstop", Masahiro Sakurai on Creating Games, 2022) | `hit_stop` (real s), `hit_stop_speed`, `hit_stop_from` (no stop for taps) |
 | Speed lines | radial lines from the screen's edges for a moment (manga motion lines) | `lines` 0..1, `lines_seconds` |
 | Flash | a light at the hit that fades at once (light.flash) | `flash`, `flash_range` |
@@ -24,7 +25,9 @@ impact.scale{ shake = 0.5 }   -- a game's own "screen shake" setting
 impact.lines(0.6, 0.3)        -- speed lines alone: a throw, a dash
 ```
 
-The player's **Reduce motion** (Settings > Accessibility) turns the shake and the speed lines off.
+The player's **Reduce motion** (Settings > Accessibility) turns the shake, the kick and the speed lines off;
+`impact.scale{ shake = x }` scales the kick with the shake. The editor's Sound Graph panel has every kind under
+**Hit feel**.
 
 ## Split screen
 

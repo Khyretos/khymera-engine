@@ -108,6 +108,31 @@ void CameraDirector::stop() {
     m_phase = Phase::Idle;
     m_from.reset();
     m_shake = m_shakeLeft = 0.0f;
+    m_kickLeft = 0.0f;
+}
+
+void CameraDirector::kick(const glm::vec3& away, float degrees, float seconds, float fovDegrees) {
+    if ((degrees <= 0.0f && fovDegrees <= 0.0f) || seconds <= 0.0f) return;
+    if (Accessibility::get().reduceMotion()) return; // docs/ACCESSIBILITY.md
+    // A weaker kick does not cut a stronger one short: what is left of the running one, against the new one.
+    if (m_kickLeft > 0.0f && m_kickDegrees * kickEnvelope(1.0f - m_kickLeft / m_kickTotal) > degrees) return;
+    m_kickAway = away;
+    m_kickDegrees = std::max(0.0f, degrees);
+    m_kickFov = std::max(0.0f, fovDegrees);
+    m_kickTotal = m_kickLeft = seconds;
+}
+
+float CameraDirector::kickEnvelope(float t) {
+    // Out in the first fifth (a blow lands at once), back over the rest, easing in to rest (no second bounce: a
+    // recoil, not a spring).
+    t = std::clamp(t, 0.0f, 1.0f);
+    constexpr float kOut = 0.2f;
+    if (t < kOut) {
+        const float u = t / kOut;
+        return u * (2.0f - u);
+    }
+    const float u = (t - kOut) / (1.0f - kOut);
+    return (1.0f - u) * (1.0f - u);
 }
 
 void CameraDirector::shake(float strength, float seconds) {
@@ -184,6 +209,23 @@ CameraDirector::Result CameraDirector::update(float dt, Camera& camera) {
         const float distance = glm::length(camera.target - camera.position);
         camera.position += wobble * (0.08f * k);
         camera.target += wobble * (0.08f * k) + turn * (0.04f * k * std::max(1.0f, distance)); // about 2 degrees at full strength
+        result.changed = true;
+    }
+    if (m_kickLeft > 0.0f) {
+        m_kickLeft = std::max(0.0f, m_kickLeft - dt);
+        const float e = kickEnvelope(1.0f - m_kickLeft / m_kickTotal);
+        const glm::vec3 look = camera.target - camera.position;
+        const float distance = glm::length(look);
+        if (distance > 1e-4f && e > 0.0f) {
+            const glm::vec3 fwd = look / distance;
+            glm::vec3 across = m_kickAway - fwd * glm::dot(m_kickAway, fwd); // only what turns the view counts
+            if (glm::dot(across, across) < 1e-6f) across = glm::vec3(0.0f, 1.0f, 0.0f) - fwd * fwd.y; // straight on: up
+            if (glm::dot(across, across) > 1e-6f) {
+                const float a = glm::radians(m_kickDegrees * e);
+                camera.target = camera.position + (fwd * std::cos(a) + glm::normalize(across) * std::sin(a)) * distance;
+            }
+        }
+        camera.fovDegrees += m_kickFov * e;
         result.changed = true;
     }
     return result;

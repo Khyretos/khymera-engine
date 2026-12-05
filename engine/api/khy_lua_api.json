@@ -17544,7 +17544,7 @@
      "qualified": "impact.define",
      "signature": "impact.define(kind, settings)",
      "tip": "Changes or adds a kind of hit; fields left out keep their value.",
-     "doc": "Every amount is at force 1. shake 0..1 and shake_seconds; hit_stop (real seconds, 0..0.5) at hit_stop_speed\n(the game's speed meanwhile, 0.05) above hit_stop_from (force); lines 0..1 and lines_seconds; flash (a light's\nintensity) and flash_range; fx and sound (names, or false for none). A new kind starts as blunt.\n",
+     "doc": "Every amount is at force 1. shake 0..1 and shake_seconds; hit_stop (real seconds, 0..0.5) at hit_stop_speed\n(the game's speed meanwhile, 0.05) above hit_stop_from (force); lines 0..1 and lines_seconds; flash (a light's\nintensity) and flash_range; kick (degrees, 0..15: the view jolts away from the face hit, along impact.hit's\nnormal, and springs back), kick_seconds and fov_punch (degrees wider at the jolt's peak); fx and sound (names, or\nfalse for none). A new kind starts as blunt.\n",
      "params": [
       {
        "name": "kind",
@@ -17560,7 +17560,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:268"
+      "engine/src/modules/ScriptImpact.cpp:279"
      ],
      "stability": "stable",
      "example": "impact.define(\"slap\", { shake = 0.5, hit_stop = 0.12, lines = 0.8 })",
@@ -17598,7 +17598,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:277"
+      "engine/src/modules/ScriptImpact.cpp:288"
      ],
      "stability": "stable",
      "examples": [
@@ -17675,12 +17675,12 @@
       {
        "name": "did",
        "type": "table",
-       "doc": "{shake, hit_stop, lines, flash}: the amounts used"
+       "doc": "{shake, hit_stop, kick, lines, flash}: the amounts used"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:190"
+      "engine/src/modules/ScriptImpact.cpp:196"
      ],
      "stability": "stable",
      "example": "impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = \"blunt\" }",
@@ -17720,7 +17720,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:284"
+      "engine/src/modules/ScriptImpact.cpp:295"
      ],
      "stability": "stable"
     },
@@ -17755,7 +17755,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:311"
+      "engine/src/modules/ScriptImpact.cpp:322"
      ],
      "stability": "stable",
      "examples": [
@@ -17789,7 +17789,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:292"
+      "engine/src/modules/ScriptImpact.cpp:303"
      ],
      "stability": "stable",
      "example": "impact.scale{ shake = 0.5 }"
@@ -17819,7 +17819,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptImpact.cpp:322"
+      "engine/src/modules/ScriptImpact.cpp:333"
      ],
      "stability": "stable",
      "example": "local dt = dt * impact.speed(2)"

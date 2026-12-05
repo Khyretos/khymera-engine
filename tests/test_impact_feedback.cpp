@@ -73,3 +73,16 @@ TEST(ImpactViews, StrongerWins) {
     v.lines(1, 0.2f, 0.1f);
     EXPECT_FLOAT_EQ(v.views[1].linesStrength, 0.8f);
 }
+
+// The kick grows with the force and the shake's scale turns it down too (camera motion, as the shake).
+TEST(ImpactFeedback, TheKickGrowsWithForceAndFollowsTheShakeScale) {
+    khy::ImpactFeedback f;
+    f.kinds["sledge"].kick = 2.0f;
+    f.kinds["sledge"].fovPunch = 3.0f;
+    EXPECT_NEAR(f.hit("sledge", 1.0f).kick, 2.0f, 1e-5f);
+    EXPECT_NEAR(f.hit("sledge", 0.5f).kick, 1.0f, 1e-5f);
+    EXPECT_NEAR(f.hit("sledge", 0.5f).fovPunch, 1.5f, 1e-5f);
+    EXPECT_EQ(f.hit("blunt", 1.0f).kick, 0.0f) << "built-in kinds have no kick unless a game gives one";
+    f.scales.shake = 0.0f;
+    EXPECT_EQ(f.hit("sledge", 1.0f).kick, 0.0f);
+}

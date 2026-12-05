@@ -29,6 +29,9 @@ struct ImpactFeedback {
         float linesSeconds = 0.22f;   ///< how long they show
         float flash = 0.0f;           ///< a light flash's intensity at the hit at force 1 (0: none)
         float flashRange = 4.0f;      ///< m
+        float kick = 0.0f;            ///< degrees the view jolts away from the hit at force 1, then springs back (0: none)
+        float kickSeconds = 0.18f;    ///< how long the jolt takes, out and back
+        float fovPunch = 0.0f;        ///< degrees the field of view widens for the jolt at force 1 (0: none)
         std::string fx;               ///< particle effect at the hit ("" none); scaled by 0.5 + force
         std::string sound;            ///< sound event at the hit ("" none); intensity = force
     };
@@ -42,6 +45,7 @@ struct ImpactFeedback {
         float hitStop = 0.0f, hitStopScale = 1.0f;
         float lines = 0.0f, linesSeconds = 0.0f;
         float flash = 0.0f, flashRange = 0.0f;
+        float kick = 0.0f, kickSeconds = 0.0f, fovPunch = 0.0f;
         float fxScale = 0.0f;
         std::string fx, sound;
     };
@@ -95,6 +99,10 @@ struct ImpactFeedback {
         r.linesSeconds = k.linesSeconds;
         r.flash = k.flash * f * scales.flash;
         r.flashRange = k.flashRange;
+        // the jolt is camera motion like the shake: the shake's scale (and Reduce motion) turns it down too
+        r.kick = std::max(0.0f, k.kick) * f * scales.shake;
+        r.kickSeconds = std::max(0.02f, k.kickSeconds);
+        r.fovPunch = std::max(0.0f, k.fovPunch) * f * scales.shake;
         r.fxScale = (0.5f + f) * scales.fx;
         r.fx = scales.fx > 0.0f ? k.fx : std::string();
         r.sound = k.sound;
