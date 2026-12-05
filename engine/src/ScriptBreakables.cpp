@@ -297,6 +297,41 @@ std::vector<BreakableOwnTriangle> modelInsidePiece(const BreakableLook& look, co
     return out;
 }
 
+// The outer faces of a piece (triangles, outward, in the item's space) that the model's own triangles inside it do not
+// lie on: a Synty board's ends and edges, or a piece of the wood between a wall's two skins. A face counts as covered
+// where model surface facing its way runs within 2 cm of it (a board's carved lines); a face only partly covered is
+// moved `in` metres inside, under the model, so the model still shows where it is.
+std::vector<glm::vec3> uncoveredFaces(const std::vector<glm::vec3>& faces, const std::vector<BreakableOwnTriangle>& own, float in) {
+    constexpr float kNear = 0.02f;
+    std::vector<glm::vec3> out;
+    for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+        const glm::vec3 n0 = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
+        const float len = glm::length(n0);
+        if (len < 1e-10f) continue;
+        const glm::vec3 n = n0 / len;
+        const glm::vec3 mid = (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0f;
+        const glm::vec3 samples[4] = { mid, glm::mix(mid, faces[i], 0.8f), glm::mix(mid, faces[i + 1], 0.8f), glm::mix(mid, faces[i + 2], 0.8f) };
+        int covered = 0;
+        for (const glm::vec3& s : samples) {
+            for (const BreakableOwnTriangle& o : own) {
+                const glm::vec3 m0 = glm::cross(o.p[1] - o.p[0], o.p[2] - o.p[0]);
+                const float ml = glm::length(m0);
+                if (ml < 1e-10f) continue;
+                const glm::vec3 m = m0 / ml;
+                if (glm::dot(m, n) < 0.7f || std::abs(glm::dot(s - o.p[0], m)) > kNear) continue;
+                if (glm::distance(s, closestPointOnTriangle(s, o.p[0], o.p[1], o.p[2])) < kNear) {
+                    ++covered;
+                    break;
+                }
+            }
+        }
+        if (covered == 4) continue;
+        const glm::vec3 shift = covered > 0 ? -n * in : glm::vec3(0.0f);
+        for (size_t k = i; k < i + 3; ++k) out.push_back(faces[k] + shift);
+    }
+    return out;
+}
+
 // A part's model placed where it stands in the structure, kept only inside the part's box (breakable.structure part.cut).
 struct PartCut {
     bool on = false;
@@ -1634,6 +1669,9 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 im.list.clear();
                 im.tex.clear();
                 im.source.clear();
+                im.own.clear();
+                im.ownDone.clear();
+                im.caps.clear();
             }
             im.at.resize(f->chunks.size(), glm::mat4(0.0f));
             im.verts.resize(f->chunks.size());
@@ -1643,6 +1681,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             im.source.resize(f->chunks.size());
             im.own.resize(f->chunks.size());
             im.ownDone.resize(f->chunks.size(), 0);
+            im.caps.resize(f->chunks.size());
         }
         if (materialsChanged) {
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
@@ -1775,6 +1814,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 if (!im.ownDone[c]) {
                     im.ownDone[c] = 1;
                     im.own[c] = modelInsidePiece(*look, item.modelScale, faces, f->chunks[c].crackFaces);
+                    if (ownModelOnly) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
                 }
                 const bool ownLook = !im.own[c].empty();
                 std::vector<glm::vec3> plain;
@@ -1832,13 +1872,25 @@ unsigned ScriptBreakables::refreshMeshes() const {
             else if (!look) appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
             mark(item.id, list, c, im.tex[c]);
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
+            // A part-model piece's sides its model leaves open are wood like its broken faces (ItemMesh::caps).
             std::vector<glm::vec3> open;
+            if (look && ownModelOnly && c < im.caps.size()) open = im.caps[c];
             for (size_t t = 0; t < openNow.size(); ++t)
                 if (openNow[t]) open.insert(open.end(), cf.begin() + std::ptrdiff_t(t * 3), cf.begin() + std::ptrdiff_t(t * 3 + 3));
             // A painted material's broken faces wear its picture too, a little darker (a fresh break in a brick or
             // block wall shows brick, not a flat colour; CB/KD walls, 2026-11-30).
-            if (painted) appendTextured(open, m, painted->textureTint * kBrokenFaceShade, painted->textureSize, picturedList(im.tex[c], paintedSlot));
+            // A model's piece (the Synty shed's boards) keeps the model outside, but its broken faces wear what it is made
+            // of when that material has a picture: fresh wood, not a flat colour (KD, user 2026-12-04: "wood pieces do
+            // not have texture all around").
+            const MaterialInfo* inner = painted;
+            uint8_t innerSlot = paintedSlot;
+            if (!inner && look && madeOf && !madeOf->texture.empty()) {
+                innerSlot = textureSlot(madeOf->texture);
+                if (innerSlot) inner = madeOf;
+            }
+            if (inner) appendTextured(open, m, inner->textureTint * kBrokenFaceShade, inner->textureSize, picturedList(im.tex[c], innerSlot));
             else appendFaces(open, m, inside, mine, scratch);
+            if (inner != painted) mark(item.id, list, c, im.tex[c]); // its picture's bucket is new to this piece
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (item.glass)
                 for (Vertex& x : mine) x.uv = glm::vec2(0.4f, 0.05f);

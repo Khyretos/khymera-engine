@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <system_error>
 
@@ -58,7 +59,13 @@ float smooth(float t) {
 }
 
 
-WeaponFormKey fromSword(const SwordKey& k) { return WeaponFormKey{ k.hand, k.tip, k.edge, 0.0f, 0.0f }; }
+WeaponFormKey fromSword(const SwordKey& k) {
+    WeaponFormKey out;
+    out.hand = k.hand;
+    out.tip = k.tip;
+    out.edge = k.edge;
+    return out;
+}
 
 size_t slot(SwingFrom from) {
     switch (from) {
@@ -111,6 +118,21 @@ bool readKey(const nlohmann::json& j, WeaponFormKey& out, std::string& why) {
     out.edge = glm::normalize(out.edge);
     out.twist = std::clamp(num(j, "twist", out.twist), -90.0f, 90.0f);
     out.lean = std::clamp(num(j, "lean", out.lean), -30.0f, 60.0f);
+    if (!vec(j, "elbow", out.elbow) || !vec(j, "offElbow", out.offElbow)) {
+        why = "elbow and offElbow are three numbers each (a direction in the body's frame)";
+        return false;
+    }
+    out.elbow = unit(out.elbow, glm::vec3(0.0f));
+    out.offElbow = unit(out.offElbow, glm::vec3(0.0f));
+    for (const auto& [label, target] : { std::pair<const char*, glm::vec2*>{ "shoulder", &out.shoulder }, { "offShoulder", &out.offShoulder } }) {
+        const auto s = j.find(label);
+        if (s == j.end()) continue;
+        if (!s->is_array() || s->size() != 2 || !(*s)[0].is_number() || !(*s)[1].is_number()) {
+            why = std::string(label) + " is two numbers (degrees up, degrees forward)";
+            return false;
+        }
+        *target = glm::clamp(glm::vec2((*s)[0].get<float>(), (*s)[1].get<float>()), glm::vec2(-20.0f, -30.0f), glm::vec2(45.0f, 30.0f));
+    }
     return true;
 }
 
@@ -308,6 +330,10 @@ bool loadWeaponForm(const std::string& textIn, WeaponFormData& out, std::string*
         if (!a.is_object()) return fail(d.name + ": " + it.key() + " is an object {chamber, strike, end, step}");
         WeaponFormAttack at;
         at.chamber = at.strike = at.end = d.guard;
+        for (WeaponFormKey* k : { &at.chamber, &at.strike, &at.end }) { // each key its own arms
+            k->elbow = k->offElbow = glm::vec3(0.0f);
+            k->shoulder = k->offShoulder = glm::vec2(0.0f);
+        }
         for (const auto& [label, target] : { std::pair<const char*, WeaponFormKey*>{ "chamber", &at.chamber }, { "strike", &at.strike }, { "end", &at.end } }) {
             const auto k = a.find(label);
             if (k == a.end()) return fail(d.name + ": " + it.key() + " has no " + label);
@@ -339,6 +365,13 @@ bool loadWeaponForm(const std::string& textIn, WeaponFormData& out, std::string*
             if (turn != glm::vec3(0.0f)) d.handPose[it.key()] = glm::clamp(turn, glm::vec3(-180.0f), glm::vec3(180.0f));
         }
     }
+    if (const auto g = j.find("grip"); g != j.end()) {
+        if (!g->is_object()) return fail(d.name + ": grip is an object {at: [across, edge, along], turn: [pitch, yaw, roll]}");
+        if (!vec(*g, "at", d.grip)) return fail(d.name + ": grip at is three numbers (metres in the blade's axes)");
+        if (!vec(*g, "turn", d.gripTurn)) return fail(d.name + ": grip turn is three numbers (degrees: pitch, yaw, roll)");
+        d.grip = glm::clamp(d.grip, glm::vec3(-0.3f, -0.3f, -1.0f), glm::vec3(0.3f, 0.3f, 1.0f));
+        d.gripTurn = glm::clamp(d.gripTurn, glm::vec3(-180.0f), glm::vec3(180.0f));
+    }
     const std::vector<std::string> wrong = d.check();
     if (!wrong.empty()) return fail(wrong.front());
     out = std::move(d);
@@ -360,8 +393,13 @@ std::string formNumber(float v) {
 }
 std::string formVec(const glm::vec3& v) { return "[" + formNumber(v.x) + ", " + formNumber(v.y) + ", " + formNumber(v.z) + "]"; }
 std::string formKey(const WeaponFormKey& k) {
-    return "{ \"hand\": " + formVec(k.hand) + ", \"tip\": " + formVec(k.tip) + ", \"edge\": " + formVec(k.edge) + ", \"twist\": " + formNumber(k.twist) +
-           ", \"lean\": " + formNumber(k.lean) + " }";
+    std::string t = "{ \"hand\": " + formVec(k.hand) + ", \"tip\": " + formVec(k.tip) + ", \"edge\": " + formVec(k.edge) + ", \"twist\": " + formNumber(k.twist) +
+                    ", \"lean\": " + formNumber(k.lean);
+    if (k.elbow != glm::vec3(0.0f)) t += ", \"elbow\": " + formVec(k.elbow);
+    if (k.offElbow != glm::vec3(0.0f)) t += ", \"offElbow\": " + formVec(k.offElbow);
+    if (k.shoulder != glm::vec2(0.0f)) t += ", \"shoulder\": [" + formNumber(k.shoulder.x) + ", " + formNumber(k.shoulder.y) + "]";
+    if (k.offShoulder != glm::vec2(0.0f)) t += ", \"offShoulder\": [" + formNumber(k.offShoulder.x) + ", " + formNumber(k.offShoulder.y) + "]";
+    return t + " }";
 }
 std::string formString(const std::string& s) { return nlohmann::json(s).dump(); }
 
@@ -393,6 +431,7 @@ std::string weaponFormText(const WeaponFormData& d) {
             t += "    " + formString(bone) + ": " + formVec(turn) + (++i < d.handPose.size() ? ",\n" : "\n");
         t += "  },\n";
     }
+    if (d.hasGrip()) t += "  \"grip\": { \"at\": " + formVec(d.grip) + ", \"turn\": " + formVec(d.gripTurn) + " },\n";
     t += "  \"guard\": " + formKey(d.guard) + ",\n";
     t += "  \"attacks\": {\n";
     const std::pair<const char*, SwingFrom> sides[] = { { "thrust", SwingFrom::Thrust }, { "top", SwingFrom::Top }, { "left", SwingFrom::Left }, { "right", SwingFrom::Right } };
@@ -500,7 +539,29 @@ WeaponFormKey mixFormKeys(const WeaponFormKey& a, const WeaponFormKey& b, float 
     k.edge = q * glm::vec3(0, 1, 0);
     k.twist = glm::mix(a.twist, b.twist, t);
     k.lean = glm::mix(a.lean, b.lean, t);
+    // The elbows: from one key's way to the next (a key with none takes the usual way, so it eases home).
+    auto elbowMix = [&](const glm::vec3& ea, const glm::vec3& eb, const glm::vec3& usual) {
+        if (ea == glm::vec3(0.0f) && eb == glm::vec3(0.0f)) return glm::vec3(0.0f);
+        const glm::vec3 from = unit(ea, unit(usual, usual)), to = unit(eb, unit(usual, usual));
+        return unit(glm::mix(from, to, t), unit(usual, usual)); // (opposite ways: the usual way between them)
+    };
+    k.elbow = elbowMix(a.elbow, b.elbow, formMainElbow());
+    k.offElbow = elbowMix(a.offElbow, b.offElbow, formOffElbow());
+    k.shoulder = glm::mix(a.shoulder, b.shoulder, t);
+    k.offShoulder = glm::mix(a.offShoulder, b.offShoulder, t);
     return k;
+}
+
+glm::quat weaponFormGripTurn(const WeaponFormData& data) {
+    const glm::vec3 r = glm::radians(data.gripTurn);
+    return glm::normalize(glm::angleAxis(r.y, glm::vec3(0, 1, 0)) * glm::angleAxis(r.x, glm::vec3(1, 0, 0)) * glm::angleAxis(r.z, glm::vec3(0, 0, 1)));
+}
+
+glm::mat3 weaponFormBladeAxes(const glm::vec3& along, const glm::vec3& edge) {
+    const glm::vec3 z = unit(along, glm::vec3(0, 0, 1));
+    glm::vec3 y = edge - z * glm::dot(edge, z);
+    y = unit(y, std::abs(z.y) < 0.9f ? unit(glm::vec3(0, 1, 0) - z * z.y, glm::vec3(1, 0, 0)) : glm::vec3(1, 0, 0));
+    return glm::mat3(glm::cross(y, z), y, z);
 }
 
 WeaponFormKey aimFormKey(const WeaponFormKey& k, float yaw, float pitch) {
@@ -518,6 +579,8 @@ WeaponFormKey aimFormKey(const WeaponFormKey& k, float yaw, float pitch) {
     out.tip = turned(k.tip);
     out.edge = turned(k.edge);
     out.twist = k.twist + yaw * 0.5f; // the chest goes half the way round with it
+    if (k.elbow != glm::vec3(0.0f)) out.elbow = turned(k.elbow);
+    if (k.offElbow != glm::vec3(0.0f)) out.offElbow = turned(k.offElbow);
     return out;
 }
 
@@ -1024,6 +1087,20 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
         }
     }
 
+    // 2b. The shoulders (the key's shoulder, offShoulder): each collarbone raised and brought forward before the arms
+    // reach, so the hands' places (from the shoulders) go with them.
+    for (const auto& [arm, degrees] : { std::pair<int, glm::vec2>{ mainSide, form.key.shoulder }, { offSide, form.key.offShoulder } }) {
+        if (degrees == glm::vec2(0.0f) || !parts.arm[arm].valid()) continue;
+        const int clavicle = rig.bones[static_cast<size_t>(parts.arm[arm].upper)].parent;
+        if (clavicle < 0 || std::find(std::begin(parts.spine), std::end(parts.spine), clavicle) != std::end(parts.spine) || clavicle == parts.neck)
+            continue; // no collarbone of its own: the arm hangs from the chest
+        const glm::vec3 out = unit((body.at(parts.arm[arm].upper) - body.at(clavicle)) * glm::vec3(1, 0, 1), R);
+        // (About out x up the shoulder goes up; about out x ahead, forward: a turn about a x b takes a toward b.)
+        const glm::vec3 chestAhead = yaw(chestYaw) * F;
+        body.turn(clavicle, glm::angleAxis(glm::radians(degrees.y), unit(glm::cross(out, chestAhead), U)) *
+                                glm::angleAxis(glm::radians(degrees.x), unit(glm::cross(out, U), F)));
+    }
+
     // 3. The main arm: the hand to the key, the blade along its tip, the edge leading.
     const TwoBoneChain& mainArm = parts.arm[mainSide];
     const float armLength = parts.armLength[mainSide] > 1e-3f ? parts.armLength[mainSide]
@@ -1033,7 +1110,9 @@ WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& b
     // The other hand's grip from the main hand: along the weapon, and off its line by offHandShift (blade axes).
     const glm::vec3 gripOff = blade * glm::vec3(data.offHandShift.x * units, data.offHandShift.y * units, offHand);
     glm::vec3 mainWant = body.at(mainArm.upper) + toModel(form.key.hand) * armLength;
-    const glm::vec3 mainBend = toModel(glm::vec3(0.45f, -0.85f, -0.1f)), offBend = toModel(glm::vec3(-0.45f, -0.85f, -0.1f));
+    // The elbows' ways: the key's own (the Weapon Styles view sets them), else down and a little out (main) or in.
+    const glm::vec3 mainBend = toModel(form.key.elbow != glm::vec3(0.0f) ? form.key.elbow : formMainElbow()),
+                    offBend = toModel(form.key.offElbow != glm::vec3(0.0f) ? form.key.offElbow : formOffElbow());
     const bool twoHands = data.hands >= 2 && parts.arm[offSide].valid();
     if (twoHands) {
         // Both hands are anchors on the weapon: where the other arm can't reach its grip, the whole weapon comes toward

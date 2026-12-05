@@ -139,6 +139,21 @@ public:
     void holdStyleKey(CombatantId id, const WeaponFormKey* key);
     // What a fighter's last frame of its style came to (the hands' places and misses, the clipping), or null.
     const WeaponFormResult* styleResult(CombatantId id) const;
+    // Every style file in the weapon folders by name ("longsword_plough"), sorted (Kees 2026-12-04: "the dropdown
+    // should occupy all the styles").
+    std::vector<std::string> styleNames() const;
+    // The weapon style `style` belongs to: the weapon whose file names it as its form, else the weapon its name starts
+    // with ("longsword_ox": longsword); "" when none.
+    std::string styleWeapon(const std::string& style);
+    // Fighter `id` changes to style `name` of its weapon, as combat.formStyle does (the blade goes to the new guard
+    // over `seconds`). False with the reason.
+    bool setFighterStyle(CombatantId id, const std::string& name, float seconds = 0.3f, std::string* error = nullptr);
+    // Shows fighter `id`'s attack from `from` once, the style alone (no hit is made), `speed` times as fast as a light
+    // attack (0.25: slow motion). Let go of a held key first (holdStyleKey(id, null)). False when its style has no such
+    // attack.
+    bool previewStyleAttack(CombatantId id, SwingFrom from, float speed = 1.0f);
+    // True while fighter `id`'s style is in a cut (a preview or a real attack).
+    bool styleCutting(CombatantId id) const;
 
 private:
     struct Fighter {
@@ -227,6 +242,7 @@ private:
     void follow(Fighter& f, float dt);
     void formOff(Fighter& f); // takes the sword form's pose modifier off the body
     void aim(Fighter& f, const glm::mat4& base, float dt);
+    glm::mat4 styleGrip(const Fighter& f) const; // the style's own grip in the item's space (identity without one)
     void placeHurtBoxes(Fighter& f);
 
     CombatWorld m_world;

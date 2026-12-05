@@ -26,6 +26,19 @@ namespace {
 // Degrees: how far a wrist turns a held blade off the line of the hand (a fist round a handle, Kees's b64 dungeon film).
 constexpr float kMaxWristTurn = 55.0f;
 
+// A style's own grip (WeaponFormData::grip, gripTurn) in the item's space: the item moved so its point `grip` (metres
+// in the blade's axes from the handle combat.wield found) sits in the palm, and turned about the palm. `perMetre`: the
+// item's units in a metre. Identity when the style keeps the grip it was wielded with.
+glm::mat4 styleGripMatrix(const WeaponFormData& d, const WeaponGrip& held, const glm::vec3& wide, float perMetre) {
+    if (!d.hasGrip()) return glm::mat4(1.0f);
+    const glm::mat3 axes = weaponFormBladeAxes(held.along, wide);
+    const glm::mat3 turn = axes * glm::mat3_cast(weaponFormGripTurn(d)) * glm::transpose(axes);
+    const glm::vec3 point = held.handle + axes * (d.grip * perMetre);
+    glm::mat4 m(turn);
+    m[3] = glm::vec4(held.handle - turn * point, 1.0f);
+    return m;
+}
+
 const char* stateName(Combatant::State s) {
     switch (s) {
     case Combatant::State::Idle: return "idle";
@@ -233,6 +246,84 @@ void ScriptCombat::holdStyleKey(CombatantId id, const WeaponFormKey* key) {
 const WeaponFormResult* ScriptCombat::styleResult(CombatantId id) const {
     const auto it = m_fighters.find(id);
     return it == m_fighters.end() || !it->second.styleOn ? nullptr : &it->second.styleResult;
+}
+
+glm::mat4 ScriptCombat::styleGrip(const Fighter& f) const {
+    if (!f.styleOn || !f.style.data().hasGrip()) return glm::mat4(1.0f);
+    // The item's units in a metre: its length from the handle both ways against the weapon's length in metres.
+    const float units = f.held.toTip + f.held.toEnd;
+    const float perMetre = f.length > 1e-3f && units > 1e-6f ? units / f.length : 1.0f;
+    return styleGripMatrix(f.style.data(), f.held, f.wide, perMetre);
+}
+
+std::vector<std::string> ScriptCombat::styleNames() const {
+    std::vector<std::string> out;
+    for (const auto& dir : m_folders) {
+        std::error_code ec;
+        if (!std::filesystem::is_directory(dir, ec)) continue;
+        for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
+            const std::string file = e.path().filename().string();
+            for (const char* ext : { ".form.json", ".form.yml", ".form.yaml" }) {
+                const std::string x(ext);
+                if (file.size() > x.size() && file.compare(file.size() - x.size(), x.size(), x) == 0) {
+                    out.push_back(file.substr(0, file.size() - x.size()));
+                    break;
+                }
+            }
+        }
+    }
+    std::sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::string ScriptCombat::styleWeapon(const std::string& style) {
+    std::vector<std::string> names;
+    for (const auto& dir : m_folders) {
+        std::error_code ec;
+        if (!std::filesystem::is_directory(dir, ec)) continue;
+        for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
+            const std::string file = e.path().filename().string();
+            const std::string x = ".combo.json";
+            if (file.size() > x.size() && file.compare(file.size() - x.size(), x.size(), x) == 0) names.push_back(file.substr(0, file.size() - x.size()));
+        }
+    }
+    std::sort(names.begin(), names.end());
+    for (const std::string& n : names)
+        if (const Weapon* w = weapon(n); w && w->form == style) return n;
+    // Else by its name: the longest weapon name it starts with and an underscore.
+    std::string best;
+    for (const std::string& n : names)
+        if (style.size() > n.size() && style.compare(0, n.size(), n) == 0 && style[n.size()] == '_' && n.size() > best.size()) best = n;
+    return best;
+}
+
+bool ScriptCombat::setFighterStyle(CombatantId id, const std::string& name, float seconds, std::string* error) {
+    const auto it = m_fighters.find(id);
+    if (it == m_fighters.end() || !it->second.styleOn) {
+        if (error) *error = "this fighter has no style to change from";
+        return false;
+    }
+    const std::shared_ptr<const WeaponFormData> data = weaponForm(name, error);
+    if (!data) return false;
+    it->second.style.change(data, std::clamp(seconds, 0.0f, 60.0f));
+    return true;
+}
+
+bool ScriptCombat::previewStyleAttack(CombatantId id, SwingFrom from, float speed) {
+    const auto it = m_fighters.find(id);
+    if (it == m_fighters.end() || !it->second.styleOn) return false;
+    Fighter& f = it->second;
+    if (!f.style.data().attack(from).given) return false;
+    const AttackDesc light; // a light attack's times
+    const float k = 1.0f / std::clamp(speed, 0.05f, 4.0f);
+    f.style.start(f.left ? mirrored(from) : from, light.windup * k, light.active * k, light.recovery * k, 0.0f, 0.0f);
+    return true;
+}
+
+bool ScriptCombat::styleCutting(CombatantId id) const {
+    const auto it = m_fighters.find(id);
+    return it != m_fighters.end() && it->second.styleOn && it->second.style.cutting();
 }
 
 void ScriptCombat::release(const std::string& source) {
@@ -619,7 +710,7 @@ void ScriptCombat::follow(Fighter& f, float dt) {
                         ? glm::length(glm::vec3(models->transform(f.item) * glm::vec4(f.held.handle, 1.0f)) -
                                       glm::vec3((onBone ? drawnFist : fist) * f.inHand * glm::vec4(f.held.handle, 1.0f)))
                         : 0.0f;
-        const glm::mat4 base = fist * f.grip;
+        const glm::mat4 base = fist * f.grip * styleGrip(f); // (a style's own grip: the hand elsewhere on the handle)
         aim(f, base, dt);
         held = base * f.adjust;
         // Task 202b: standing idle, the blade eases into a low guard at the hand's side (forward, down and a
@@ -1058,7 +1149,14 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                         pose.hipTwist = ff.styleHeldKey.twist;
                         pose.drawn = 1.0f;
                     }
-                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), pose, ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down,
+                    // The blade's way in the hand, with the style's own grip turn (the hand turns on the blade, the blade keeps the key's way).
+                    glm::vec3 along = ff.formAlong, edge = ff.formEdge;
+                    if (ff.style.data().hasGrip()) {
+                        const glm::mat3 inBone(ff.grip * styleGrip(ff));
+                        along = inBone * ff.held.along;
+                        edge = inBone * ff.wide;
+                    }
+                    ff.styleResult = applyWeaponForm(*rig, bones, ff.styleRig, ff.style.data(), pose, along, edge, ff.left, 1.0f - ff.down,
                                                      scale > 1e-6f ? 1.0f / scale : 1.0f, ff.bodyContact.get(), &ff.contactState);
                 });
             }

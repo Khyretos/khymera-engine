@@ -328,7 +328,16 @@ local function swing(style)
     end
   elseif player.strike and t.clip then
     target = nil
-    player.strike(t.clip, { hitAt = t.hitAt })
+    -- One hand (M3f): the arm's clip, turned toward what the crosshair is on (face: flat, from the body to the hit).
+    local opts = { hitAt = t.hitAt, mask = t.strikeMask }
+    local hit = aim(t)
+    if hit then
+      local d = hit.pos - player.position()
+      d = Vec(d.x, 0, d.z)
+      local len = d:length()
+      if len > 0.05 then opts.face = d * (1 / len) end
+    end
+    player.strike(t.clip, opts)
     if t.charge and player.chargeTick then landing = { t = t, clip = true, waited = 0 } end -- lands after the release (Think)
   else
     target = nil

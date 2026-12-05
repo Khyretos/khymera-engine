@@ -121,6 +121,30 @@ anim.play(t.body, "Idle_Loop", 0.2)
 wieldNow()
 say("ready: F next weapon, G next style, 1-4 side, Q attack, T follow, R body contact")
 
+-- The editor's Weapon Styles view picked a style (its Style list): the trainee takes up that style's weapon when it
+-- holds another, then the style itself.
+hook.Add("WeaponStylePicked", "trainee", function(id, style, weapon)
+  local wi, si
+  for i, w in ipairs(WEAPONS) do
+    for k, s in ipairs(w.styles) do
+      if s == style then wi, si = i, k end
+    end
+  end
+  if not wi then
+    for i, w in ipairs(WEAPONS) do if w.name == weapon then wi = i end end
+    if not wi then say("no weapon here for style " .. tostring(style)) return end
+    table.insert(WEAPONS[wi].styles, style)
+    si = #WEAPONS[wi].styles
+  end
+  if wi ~= t.weaponAt then
+    t.weaponAt = wi
+    wieldNow()
+  end
+  t.styleAt = si
+  if combat.formStyle(t.id, style, 0.4) then say("style " .. style .. " (from the editor)") end
+  t.deepest = 0
+end)
+
 hook.Add("Think", "trainee", function(dt)
   local step = math.min(dt, 0.1)
   local w = WEAPONS[t.weaponAt]

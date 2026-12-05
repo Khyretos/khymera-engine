@@ -68,8 +68,15 @@ struct WeaponStyleView {
     bool checkWasPaused = false, checkWasChanged = false;
     glm::vec3 checkBefore{ 0.0f };
     std::map<std::string, glm::vec3> checkPose;
+    // Play (Kees 2026-12-04: "I cannot see the actual animation play out"): the picked attack shown once (or over and
+    // over), at a speed, the style alone; the fighter is let go of its key while it plays.
+    bool playing = false, playLoop = false;
+    float playSpeed = 0.5f;
+    double playUntil = 0.0;   // ImGui time the attack is over
+    int playSide = 1;         // kSideOf index
 };
 constexpr int kNone = -1, kKeyHand = -2, kOtherHand = -3, kFreeHand = -4; // >= 0: a bone
+constexpr int kMainElbow = -5, kOffElbow = -6;                              // the key's elbow ways (moved: the elbow goes that way)
 // Degrees each way a hand bone turns from where the style holds it (a finger joint's range, about; past 90 on all three
 // axes the turn comes round again: 180, 180, 180 is no turn at all).
 constexpr float kTurnLimit = 90.0f;
@@ -392,9 +399,48 @@ void EditorModule::weaponStylePanel() {
         return;
     }
 
-    // Who.
-    ui::fieldLabel("Fighter");
+    // Which style (Kees 2026-12-04: "the dropdown should occupy all the styles, when selected the character in game just
+    // changes to that style"): every style file of the game; the fighter changes to it, another weapon's through the
+    // game's script (hook WeaponStylePicked(id, style, weapon): the Battle Test's trainee takes that weapon up).
+    ui::fieldLabel("Style");
     char label[200];
+    std::snprintf(label, sizeof(label), "%s  (%s)", d->title.c_str(), f->weapon.c_str());
+    if (gui::beginCombo("##style", label)) {
+        for (const std::string& name : combat->styleNames()) {
+            std::string why;
+            const std::shared_ptr<const WeaponFormData> sd = combat->weaponForm(name, &why);
+            const std::string weapon = combat->styleWeapon(name);
+            char row[240];
+            std::snprintf(row, sizeof(row), "%s  (%s)##%s", sd ? sd->title.c_str() : name.c_str(), weapon.empty() ? "?" : weapon.c_str(), name.c_str());
+            if (gui::selectable(row, name == f->style) && name != f->style) {
+                if (!sd) {
+                    v.note = name + " does not load: " + why;
+                } else {
+                    // What was changed in the style shown is kept in its file first: each style is its own.
+                    if (v.changed) weaponStyleSave(nullptr);
+                    v.changed = false;
+                    v.pick = kNone;
+                    v.playing = false;
+                    combat->holdStyleKey(f->id, nullptr);
+                    std::string err;
+                    const bool same = weapon.empty() || weapon == f->weapon;
+                    if (same && !combat->setFighterStyle(f->id, name, 0.4f, &err)) v.note = "Not changed: " + err;
+                    else v.note = same ? "The fighter takes up " + sd->title : "Asked the game to give the fighter its " + weapon + " for " + sd->title;
+                    if (scripts->hasVm()) {
+                        if (!same && scripts->vm().hookCount("WeaponStylePicked") == 0)
+                            v.note = sd->title + " is for the " + weapon + ": this game's scripts don't change weapons (hook WeaponStylePicked).";
+                        scripts->vm().callHook("WeaponStylePicked", static_cast<double>(f->id), name, weapon);
+                    }
+                    if (v.side >= 0 && !sd->attack(kSideOf[v.side]).given) v.side = -1;
+                }
+            }
+            if (gui::isItemHovered() && sd) gui::setItemTooltip("%s", sd->source.c_str());
+        }
+        gui::endCombo();
+    }
+    ui::hintf("Each style is its own file: its guard, attacks, grip and hands change only it. Changed and not saved, it is saved when you pick another.");
+    if (fighters.size() > 1) {
+    ui::fieldLabel("Fighter");
     std::snprintf(label, sizeof(label), "%s, %s", f->weapon.c_str(), d->title.c_str());
     if (gui::beginCombo("##fighter", label)) {
         for (const auto& s : fighters) {
@@ -407,6 +453,7 @@ void EditorModule::weaponStylePanel() {
             }
         }
         gui::endCombo();
+    }
     }
     gui::textDisabled("%s", d->source.c_str());
     if (v.changed) ui::message(ui::Colour::Warn, "Changed, not saved: the fighter shows it now. Ctrl+S or Save the style keeps it.");
@@ -439,6 +486,54 @@ void EditorModule::weaponStylePanel() {
     if (ui::button(tb::Focus2, "Look at the hands", "Flies the scene camera close to the fighter's hands on the weapon.")) weaponStyleLook(f->body, true);
     gui::sameLine();
     if (ui::button(tb::User, "Look at the fighter", "Flies the scene camera back to see the whole fighter.")) weaponStyleLook(f->body, false);
+
+    // Play the attack: the picked side (or the one played last, from the guard) from wind-up to its end, the style alone.
+    ui::heading(tb::PlayerPlay, "Play the attack");
+    ui::explain("Play the attack", "Shows an attack of this style moving: from where the blade is, through its chamber, strike and end, and back "
+                                   "to the guard. Slow it down to see each moment. It shows the style only: nobody is hit, and the game "
+                                   "must be running (not paused) for it to move. What you changed in the keys plays at once.");
+    {
+        if (v.side >= 0) v.playSide = v.side;
+        if (!d->attack(kSideOf[v.playSide]).given)
+            for (int s = 0; s < 4; ++s)
+                if (d->attack(kSideOf[s]).given) {
+                    v.playSide = s;
+                    break;
+                }
+        const auto play = [&]() {
+            combat->holdStyleKey(f->id, nullptr);
+            v.playing = combat->previewStyleAttack(f->id, kSideOf[v.playSide], v.playSpeed);
+            const AttackDesc light;
+            v.playUntil = gui::time() + static_cast<double>((light.windup + light.active + light.recovery) / std::max(v.playSpeed, 0.05f)) + 0.6;
+            if (!v.playing) v.note = std::string("This style has no attack ") + kSides[v.playSide];
+        };
+        for (int s = 0; s < 4; ++s) {
+            if (!d->attack(kSideOf[s]).given) continue;
+            gui::pushId(s);
+            if (ui::button(tb::PlayerPlay, kSides[s], "Plays this attack once (Loop: over and over).")) {
+                v.playSide = s;
+                play();
+            }
+            gui::popId();
+            gui::sameLine();
+        }
+        gui::newLine();
+        ui::fieldLabel("Speed");
+        gui::setNextItemWidth(gui::fontSize() * 9.0f);
+        gui::sliderFloat("##playSpeed", &v.playSpeed, 0.1f, 1.5f, "%.2fx");
+        gui::sameLine();
+        gui::checkbox("Loop", &v.playLoop);
+        if (v.playing) {
+            gui::sameLine();
+            if (ui::button(tb::PlayerStop, "Stop", "Stops the attack: the fighter goes back to the held key.")) v.playing = false;
+            if (m_app->isPaused()) ui::message(ui::Colour::Warn, "The game is paused: the attack moves when it runs (Play).");
+            if (gui::time() > v.playUntil && !combat->styleCutting(f->id)) {
+                if (v.playLoop) play();
+                else v.playing = false;
+            }
+        }
+    }
+
 
     WeaponFormKey* key = &d->guard;
     if (v.side >= 0) {
@@ -501,6 +596,91 @@ void EditorModule::weaponStylePanel() {
     v.changed |= gui::dragFloat("##twist", &key->twist, 0.5f, -90.0f, 90.0f, "%.1f");
     ui::fieldLabel("Lean (deg)");
     v.changed |= gui::dragFloat("##lean", &key->lean, 0.5f, -30.0f, 60.0f, "%.1f");
+
+    // The arms in this key (Kees 2026-12-04: the ox guard's "elbow point up", "the shoulder position").
+    ui::heading(tb::User, "Arms in this key");
+    ui::explain("Arms in this key", "Elbow: which way each elbow points, in the same frame as Position (X to the fighter's weapon side, Y up, "
+                                    "Z ahead); the hand stays where it is and the arm turns round it. Up or Out sets it at once; the reset "
+                                    "button gives it back the usual way (down and a little out). Click a number to put the gizmo on the "
+                                    "elbow and drag it. Shoulder: the collarbone raised (Up, degrees) and brought forward (Fwd); the "
+                                    "arm goes with it. Each key has its own; between keys they blend.");
+    {
+        const auto elbowRow = [&](const char* label, const char* id, glm::vec3& way, const glm::vec3& usual, int pick) {
+            ui::fieldLabel(label);
+            glm::vec3 shown = way == glm::vec3(0.0f) ? usual : way;
+            bool touched = false;
+            gui::pushId(id);
+            if (axisRow("##way", shown, 0.01f, -1.0f, 1.0f, "%.2f", touched, false, gui::fontSize() * 7.5f)) {
+                way = glm::length(shown) > 1e-3f ? shown : glm::vec3(0.0f);
+                v.changed = true;
+            }
+            if (!gui::isAnyItemActive() && way != glm::vec3(0.0f)) keepUnit(way, usual);
+            gui::sameLine();
+            if (gui::smallButton("Up")) way = glm::normalize(glm::vec3(0.45f, 0.85f, -0.05f)), v.changed = true;
+            gui::sameLine();
+            if (gui::smallButton("Out")) way = glm::normalize(glm::vec3(1.0f, -0.1f, -0.1f)), v.changed = true;
+            gui::sameLine();
+            if (ui::iconButton(tb::Refresh, "reset", "The usual way (down and a little out).")) way = glm::vec3(0.0f), v.changed = true;
+            gui::popId();
+            if (touched) {
+                v.pick = pick;
+                setTool(Tool::Move);
+            }
+        };
+        elbowRow("Main elbow", "mainElbow", key->elbow, formMainElbow(), kMainElbow);
+        if (d->hands >= 2 || d->hasFreeHand) elbowRow("Other elbow", "offElbow", key->offElbow, formOffElbow(), kOffElbow);
+        const auto shoulderRow = [&](const char* label, const char* id, glm::vec2& deg) {
+            ui::fieldLabel(label);
+            gui::pushId(id);
+            gui::setNextItemWidth(gui::fontSize() * 11.0f);
+            if (gui::dragFloat2("##sh", &deg.x, 0.25f, -30.0f, 45.0f, "%.1f")) {
+                deg = glm::clamp(deg, glm::vec2(-20.0f, -30.0f), glm::vec2(45.0f, 30.0f));
+                v.changed = true;
+            }
+            if (gui::isItemHovered()) gui::setItemTooltip("Degrees: up (below zero: down), forward (below zero: back).");
+            gui::sameLine();
+            if (ui::iconButton(tb::Refresh, "reset", "As the body holds it.")) deg = glm::vec2(0.0f), v.changed = true;
+            gui::popId();
+        };
+        shoulderRow("Main shoulder", "mainShoulder", key->shoulder);
+        if (d->hands >= 2 || d->hasFreeHand) shoulderRow("Other shoulder", "offShoulder", key->offShoulder);
+        if (v.side < 0 && gui::smallButton("Copy the arms to every attack key")) {
+            for (SwingFrom from : kSideOf) {
+                WeaponFormAttack& a = const_cast<WeaponFormAttack&>(d->attack(from));
+                if (!a.given) continue;
+                for (WeaponFormKey* k : { &a.chamber, &a.strike, &a.end }) {
+                    k->elbow = key->elbow;
+                    k->offElbow = key->offElbow;
+                    k->shoulder = key->shoulder;
+                    k->offShoulder = key->offShoulder;
+                }
+            }
+            v.changed = true;
+        }
+    }
+
+    // The grip (Kees 2026-12-04: "the handle position or grip point"): this style's own.
+    ui::heading(tb::HandGrab, "Grip on the handle");
+    ui::explain("Grip on the handle", "Where the main hand holds the weapon in this style, from where the game put it (all styles share that): "
+                                      "At, in metres: X across the blade, Y toward its edge, Z along it toward the tip (below zero: toward "
+                                      "the pommel). Turn, in degrees: the weapon turned in the fist (pitch, yaw, roll). The keys still say "
+                                      "where the blade points: a turn here turns the hand on it. Only this style changes.");
+    {
+        bool touched = false;
+        ui::fieldLabel("At (m)");
+        gui::pushId("grip");
+        if (axisRow("##at", d->grip, 0.002f, -0.6f, 0.6f, "%.3f", touched, false, gui::fontSize() * 2.5f)) v.changed = true;
+        gui::sameLine();
+        if (ui::iconButton(tb::Refresh, "resetAt", "Where the game put the hand.")) d->grip = glm::vec3(0.0f), v.changed = true;
+        ui::fieldLabel("Turn (deg)");
+        if (axisRow("##turn", d->gripTurn, 0.5f, -180.0f, 180.0f, "%.1f", touched, true, gui::fontSize() * 2.5f)) v.changed = true;
+        gui::sameLine();
+        if (ui::iconButton(tb::Refresh, "resetTurn", "Not turned in the fist.")) d->gripTurn = glm::vec3(0.0f), v.changed = true;
+        gui::popId();
+        if (gui::smallButton("Toward the pommel 2 cm")) d->grip.z -= 0.02f, v.changed = true;
+        gui::sameLine();
+        if (gui::smallButton("Toward the guard 2 cm")) d->grip.z += 0.02f, v.changed = true;
+    }
 
     // Where the hands hold.
     ui::heading(tb::HandGrab, "Hands on the weapon");
@@ -604,7 +784,7 @@ void EditorModule::weaponStylePanel() {
     if (!v.note.empty()) gui::textWrapped("%s", v.note.c_str());
 
     // The fighter follows the picked key (a copy: the drag above shows at once).
-    combat->holdStyleKey(f->id, v.hold ? key : nullptr);
+    combat->holdStyleKey(f->id, v.hold && !v.playing ? key : nullptr); // (an attack playing moves on its own)
     // A paused game doesn't update its models: lay the style on again now, so what changed shows (Kees 2026-12-03: "I'm
     // not seeing the rotation being applied at all").
     if (m_app->isPaused()) models->reposeNow(f->body);
@@ -696,6 +876,8 @@ bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
         sd->hasFreeHand = parsed.hasFreeHand;
         sd->freeHand = parsed.freeHand;
         sd->handPose = parsed.handPose;
+        sd->grip = parsed.grip;
+        sd->gripTurn = parsed.gripTurn;
         view().changed = true;
     };
 
@@ -768,6 +950,25 @@ bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
         };
         return true;
     };
+    // An elbow: the gizmo on the drawn elbow; moved, the elbow points from the middle of its shoulder-to-hand line toward
+    // where it is dragged (the key's elbow way), and the arm turns round its hand to follow.
+    if (v.pick == kMainElbow || v.pick == kOffElbow) {
+        const int s = v.pick == kMainElbow ? mainSide : offSide;
+        const TwoBoneChain& arm = parts.arm[s];
+        if (!arm.valid()) return false;
+        const glm::vec3 mid = 0.5f * (boneAt(arm.upper) + boneAt(arm.end));
+        glm::vec3* way = v.pick == kMainElbow ? &key->elbow : &key->offElbow;
+        out.label = v.pick == kMainElbow ? "the main elbow" : "the other elbow";
+        out.matrix = world(glm::mat3(1.0f), boneAt(arm.lower));
+        out.allowed = gui::gizmo::Translate;
+        out.fallback = gui::gizmo::Translate;
+        out.set = [way, axes, mid, toModel](const glm::mat4& m) {
+            const glm::vec3 to = axes.fromModel(glm::vec3(toModel * m[3]) - mid);
+            if (glm::length(to) > 1e-4f) *way = glm::normalize(to);
+            view().changed = true;
+        };
+        return true;
+    }
     const bool turning = m_tool == Tool::Rotate;
     if (v.pick == kOtherHand && d->hands >= 2) {
         if (turning) return boneRings(otherHand); // E: its wrist (the hand pose's)
@@ -834,6 +1035,8 @@ void EditorModule::weaponStyleOverlay(gui::DrawList dl, const glm::mat4& viewPro
     int b = v.pick;
     if (v.pick == kKeyHand) b = parts.arm[mainSide].end;
     else if (v.pick == kOtherHand || v.pick == kFreeHand) b = parts.arm[1 - mainSide].end;
+    else if (v.pick == kMainElbow) b = parts.arm[mainSide].lower;
+    else if (v.pick == kOffElbow) b = parts.arm[1 - mainSide].lower;
     const std::vector<glm::mat4> bones = models->boneWorld(f->body);
     if (b < 0 || static_cast<size_t>(b) >= bones.size()) return;
     const glm::mat4 at = models->transform(f->body);

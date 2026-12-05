@@ -38,6 +38,8 @@ for _, h in ipairs({ "PaidOut", "LevelUp", "ToolBought", "SkillLearned", "JobDon
   hook.Add(h, "save." .. h, function() now(h) end)
 end
 hook.Add("PlayMode", "save.new", function(mode) if mode == "new" then reset() end end)
+-- The menu's Play again (main.cpp): the scripts are about to run again, so the progress is written first.
+hook.Add("LevelRestart", "save.restart", function() now("level restart") end)
 local clock = 0
 hook.Add("Think", "save.clock", function(dt)
   played = played + dt

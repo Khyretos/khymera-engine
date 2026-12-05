@@ -62,7 +62,7 @@ if weather and weather.set and L.weather then weather.set(L.weather) end
 -- The materials' pictures (B.look.materials) on what you break.
 if materials and materials.define and L.materials then
   local set = {}
-  for id, m in pairs(L.materials) do set[id] = { texture = pic(m.texture), texture_size = m.size or 1 } end
+  for id, m in pairs(L.materials) do set[id] = { texture = pic(m.texture), texture_size = m.size or 1, texture_tint = m.tint } end
   local ok, why = materials.define(set)
   if not ok then print("look.lua: materials: " .. tostring(why)) end
 end

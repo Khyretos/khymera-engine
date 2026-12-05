@@ -32,6 +32,7 @@
 #include "khy/ModelAsset.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <array>
 #include <cstdint>
@@ -50,7 +51,19 @@ struct WeaponFormKey {
     glm::vec3 edge{ 0.0f, -1.0f, 0.0f };     // the way its leading edge faces
     float twist = 0.0f;                      // degrees the chest is turned, + to the right
     float lean = 0.0f;                       // degrees the trunk bows forward
+    // Which way each elbow points in this key, in the body's frame as `hand` (x the weapon side, y up, z ahead); zero:
+    // the style's usual way (the main elbow down and a little out, the other one down and in). The editor's Weapon
+    // Styles view sets them (an ox guard's elbow up). Between keys they turn from one to the next.
+    glm::vec3 elbow{ 0.0f };                 // the main arm's elbow
+    glm::vec3 offElbow{ 0.0f };              // the other arm's elbow (two hands, or a free hand with a place)
+    // Each shoulder (the collarbone) raised and brought forward, in degrees: x up (below zero down), y forward (below
+    // zero back). The hand's place is from the shoulder, so the arm goes with it. Zero: as the body holds it.
+    glm::vec2 shoulder{ 0.0f };              // the main arm's
+    glm::vec2 offShoulder{ 0.0f };           // the other arm's
 };
+// The elbows' usual ways (body frame), when a key gives none.
+inline glm::vec3 formMainElbow() { return glm::vec3(0.45f, -0.85f, -0.1f); }
+inline glm::vec3 formOffElbow() { return glm::vec3(-0.45f, -0.85f, -0.1f); }
 
 // What the feet do with an attack.
 enum class FormStep : uint8_t {
@@ -106,6 +119,14 @@ struct WeaponFormData {
     // never the main hand itself: the keys' tip and edge say how that one is turned. The editor's Weapon Styles view
     // sets them. (A left-handed fighter keeps the clip's fingers for now.)
     std::map<std::string, glm::vec3> handPose;
+    // Where the main hand holds the weapon, this style's own (Kees 2026-12-04: "the handle position or grip point"): the
+    // hand's place on the weapon from where combat.wield put it, in metres in the blade's axes (x across it, y toward
+    // its edge, z along it toward the tip), and the weapon turned in the hand about the palm, degrees of pitch (about
+    // x), yaw (about y) and roll (about z) in the blade's axes. The keys' tip and edge still say where the blade points:
+    // a turn here turns the hand on it instead. Zero: as the weapon was wielded.
+    glm::vec3 grip{ 0.0f };
+    glm::vec3 gripTurn{ 0.0f };
+    bool hasGrip() const { return grip != glm::vec3(0.0f) || gripTurn != glm::vec3(0.0f); }
     WeaponFormKey guard;
     std::array<WeaponFormAttack, 5> attacks{}; // by SwingFrom (Any = Thrust)
     WeaponFormStance stance;
@@ -132,6 +153,12 @@ std::string weaponFormText(const WeaponFormData& data);
 [[nodiscard]] bool saveWeaponFormFile(const std::filesystem::path& file, const WeaponFormData& data, std::string* error = nullptr);
 // Every *.form.json / *.form.yml in a folder.
 std::vector<WeaponFormData> loadWeaponForms(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr);
+
+// The style's grip turn (WeaponFormData::gripTurn) as a rotation in the blade's axes (yaw, then pitch, then roll, as
+// a hand pose's degrees).
+glm::quat weaponFormGripTurn(const WeaponFormData& data);
+// The blade's axes from its way along and its edge: z along, y the edge square to it, x across (x = y cross z).
+glm::mat3 weaponFormBladeAxes(const glm::vec3& along, const glm::vec3& edge);
 
 // Between two keys: the hand on an arc about the shoulder, the blade turned, the chest's turn and bow eased.
 WeaponFormKey mixFormKeys(const WeaponFormKey& a, const WeaponFormKey& b, float t);

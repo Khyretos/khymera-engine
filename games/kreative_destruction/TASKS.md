@@ -34,15 +34,15 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [ ] M3f The claw hammer's swing: still the mannequin's `Sword_Attack` (one hand, D-40); a hammer clip (Mesh2Motion or Mixamo) or a posed one like the sledge's.
 - [x] M4a (cloud 2026-11-23) C++ `src/CarryModule.cpp`: `carry.aim()` returns the loose piece under the crosshair `{mass, material, size}` or nil. Unit test in the game's test file.
 - [x] M4b (cloud 2026-11-23: a 2.5 kg plank picked up, held 0.84 m ahead at chest height, dropped, taken) `carry.pickUp()` / `carry.drop()` / `carry.throw(speed)`: the piece follows the hands (a held body pulled to a point in front of the chest), heavier than the carry limit says "Too heavy (needs strength N)".
-- [ ] M4c Carrying slows you by load / limit; a long piece goes on the shoulder.
+- [x] M4c Carrying slows you by load / limit (`scripts/carry_load.lua`, `B.carryLoad` in 00_balance.lua: free under 25% of the limit, x0.55 at the limit, eased over 0.3 s; it also owns the wheelbarrow's slow and the speed stat, so letting go of the barrow no longer drops the stat bonus). [proven, headless run: 11 kg x1.00, 33 kg x0.79, 55 kg x0.55; walking with a real piece still a PC look]. The shoulder: the carry grips' "Top / back" (key 3).
 - [x] M5 (cloud 2026-11-23: a 15 kg plank carried over and thrown in paid $7.33, "+$7.33 wood 15 kg" floated up; coin sound is `ui.activate` until the library has a coin) Skip: `carry.inside(min, max)` finds pieces in the skip; `scripts/skip.lua` pays them (D-08), `carry.take(piece)` removes them, "+$5 wood 12 kg x1.4" floats up, a coin sound.
 - [x] M6a (cloud 2026-11-23, D-50) HUD (`scripts/hud.lua`): money, level, XP bar, carry weight, stamina.
 - [x] M6b (cloud 2026-11-23: 210 XP = level 3, 6 points; L opens the panel, 1/2/3 spend; D-50) Level up: XP from `00_balance.lua`; a panel to put 3 points into strength, speed, stamina; the stats change swing power, carry limit, walk speed.
 - [x] M7 (cloud 2026-11-25, D-55; the mouse-click test is still to write) Shop at the base's computer (`scripts/shop.lua`, the level's `shop_computer`): buy the sledgehammer ($150); later tools greyed with "coming later".
 - [x] M8 Foreman (`scripts/foreman.lua`): the five tutorial steps (SPEC M8) as lines over his head, each waiting for its event. (M30: a card under the top of the screen, early steps count, step in shared.state.tutorial for M10. [proven, cloud] all five steps and the card going after "Job done", m30-test/zz_foreman.lua; the Synty foreman with UAL's idle is [theory]: the cloud has no Synty characters, a yellow post stood in.)
 - [x] M9 Job done: 90% of the hut's mass delivered or dust -> summary page. (M29, scripts/job.lua, B.jobDoneAt: measured by volume, standing + loose pieces that still pay; summary = pay, XP, best piece, "Next job: coming soon". [proven, cloud] page seen with a test threshold, m29-test/00_zz_job.lua; PC look at a real 90% still to do.)
-- [ ] M10 Save with `store`: money, level, stats, tools, tutorial step; "New game" in the pause menu resets it.
-- [ ] M11 First person: V toggles; a dot crosshair with a size setting (0 = off); the tutorial starts in third person (D-20).
+- [x] M10 (found built: scripts/save.lua + 01_state.lua, a `saves` slot, Play > "New game" clears it) Save with `store`: money, level, stats, tools, tutorial step; "New game" in the pause menu resets it.
+- [x] M11 (found built: V is the engine's player.view toggle, B3; the crosshair setting is B4) First person: V toggles; a dot crosshair with a size setting (0 = off); the tutorial starts in third person (D-20).
 - [ ] MVP proof on the PC: pictures of every step, a video of the whole day, fps while the hut comes down (60+).
 
 ## Kees's play notes

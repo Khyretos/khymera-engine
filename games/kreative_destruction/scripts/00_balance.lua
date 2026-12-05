@@ -86,6 +86,9 @@ B.carry = {
   -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
   dunk = { from = 2.0, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
 }
+-- Carrying slows you by load (M4c, carry_load.lua): a piece under `free` of your carry limit costs nothing; from there
+-- the walk goes down evenly to `atLimit` x your speed with a piece at the limit. `ease` s to go to the new speed.
+B.carryLoad = { free = 0.25, atLimit = 0.55, ease = 0.3 }
 -- The wheelbarrow (wheelbarrow.lua, KD CartModule; Kees 2026-12-01 "a cart you push, with a ramp up to the skip, place
 -- things into it"). One body: a tray (floor and four sides), two legs and a wheel. Sizes in m in its own space (z toward
 -- the wheel, y up), as CartModule::Shape: the floor's middle floorY over the ground on its legs, the handles' ends (the
@@ -112,7 +115,10 @@ end
 B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
-    steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0,
+    -- M3f (user 2026-12-04): a claw hammer comes down from over the shoulder (UAL2 Sword_Regular_C, the "top" blow),
+    -- the right arm only (strikeMask: the head and legs keep walking), the body turned to what the crosshair is on.
+    -- Sword_Attack: the fallback for a body without UAL2.
+    steel = false, clip = { "Sword_Regular_C", "Sword_Attack" }, strikeMask = { "clavicle_r" }, grip = 0.12, shake = 0.0,
     pullsNails = "claw", -- alt fire: the claw on a nail (nails.lua, B.nails)
     low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
     holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 },
@@ -293,6 +299,13 @@ B.look = {
     brick = { texture = "assets/textures/brick_wall_04/color.jpg", size = 1.5 },
     stone = { texture = "assets/textures/cliff_side/color.jpg", size = 2.0 },
     cardboard = { texture = "assets/textures/Cardboard001/color.png", size = 0.6 },
+    -- The shed's materials (building.lua): the shed wears its Synty model outside; this picture is on its broken faces,
+    -- the fresh wood or metal inside (they were flat colour, user 2026-12-04). tint: the picture's colour (shed_board's
+    -- own colour is the dark shadow between boards, so the tint is given here). The house's roofing, frame and
+    -- furniture are "like wood" and already take wood's picture.
+    shed_board = { texture = "assets/textures/fine_grained_wood/color.jpg", size = 0.6, tint = { 0.9, 0.8, 0.65 } },
+    cladding = { texture = "assets/textures/fine_grained_wood/color.jpg", size = 0.6, tint = { 0.9, 0.8, 0.65 } },
+    sheet_steel = { texture = "assets/textures/metal_plate_02/color.jpg", size = 1.0 },
   },
   -- A light post's lamp, unless the entity says otherwise (props light_height, color "r g b", intensity, range).
   -- A light post: the tower model, its lamp heads per model (model space: x right, y up, z its front; pitch = degrees

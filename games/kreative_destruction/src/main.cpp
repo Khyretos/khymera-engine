@@ -52,8 +52,18 @@ int main() {
         shell.addMode({ "town", "The town", "Huts and brick houses on steel posts: buy bigger tools and take it all down" });
         // M10: progress is saved (scripts/save.lua); this starts over.
         shell.addMode({ "new", "New game", "Start over: your money, tools, stats and skills go back to the start" });
-        shell.onPlay = [&app](const std::string& mode) {
-            if (auto* scripts = app.getModule<khy::ScriptModule>(); scripts && scripts->hasVm()) scripts->vm().callHook("PlayMode", mode);
+        // Picking a level again (the menu's Play after playing) starts it over: every script runs again from its file,
+        // so the hut, the house and the site are built afresh and what lay about is gone (Kees 2026-12-04: "selecting
+        // the hut again does not reset"). Progress stays: save.lua writes it first and 01_state.lua keeps shared.state.
+        shell.onPlay = [&app, played = false](const std::string& mode) mutable {
+            auto* scripts = app.getModule<khy::ScriptModule>();
+            if (!scripts || !scripts->hasVm()) return;
+            if (played) {
+                scripts->vm().callHook("LevelRestart");
+                scripts->reloadAll();
+            }
+            played = true;
+            scripts->vm().callHook("PlayMode", mode);
         };
         app.addModule<khy::AudioModule>().setUiVisible(false);
         // No FEMFX PhysicsModule here: with it, breakable.* is FEMFX's, which has no breakable.structure

@@ -60,6 +60,14 @@ struct BreakableOwnTriangle {
     uint32_t from = 0;
 };
 
+// A piece of a capped part (breakable.structure part caps = true): its outer faces (triangle numbers) that no triangle of
+// its model lies on (a board's top, bottom and ends, which a Synty wall leaves out), and the model triangle whose
+// picture those faces and its broken faces wear (UINT32_MAX: none, they stay plain). KD 2026-12-04.
+struct BreakableCaps {
+    std::vector<uint32_t> faces;
+    uint32_t from = UINT32_MAX;
+};
+
 // breakable.* on Jolt: the boxes, their pieces and how they are drawn (see the notes above BreakableLook).
 class ScriptBreakables {
 public:
@@ -263,6 +271,10 @@ private:
         // model triangle each came from, so a broken shed's boards and door keep the model's look (KD 29k).
         std::vector<std::vector<BreakableOwnTriangle>> own;
         std::vector<uint8_t> ownDone;
+        // A part-model piece's outer faces that none of its model's triangles lie on (a Synty board's ends and edges,
+        // the wood between a wall's two skins), found with own: drawn as its broken faces are, so it is solid wood all
+        // round instead of an open shell (KD 2026-12: "when i break pieces they look hollow").
+        std::vector<std::vector<glm::vec3>> caps;
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time
