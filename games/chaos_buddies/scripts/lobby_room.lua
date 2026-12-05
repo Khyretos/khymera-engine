@@ -46,6 +46,8 @@ local function findClip(name, words)
 end
 local BOARD = data.board or {}
 local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
+-- the board's team pegs in the teams' own colours (_colours.lua)
+if shared.cb and shared.cb.teamColour then for team in pairs(TEAM) do TEAM[team] = (shared.cb.teamColour(team)) end end
 
 -- The board on the table: every block of the map scaled down to fit the table top, and a peg per team start.
 local function board(top, tableSize)

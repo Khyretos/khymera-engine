@@ -130,12 +130,24 @@ void OnlineModule::update(const khy::UpdateContext& ctx) {
 // Team colours (DECISIONS D15, TeamColor.h, as Versus.cpp paints them): the host plays red, every joiner blue (scripts/online.lua).
 // A joiner's own body turns blue (Versus tinted it red at the start) and back to red offline; each friend's body gets its
 // team's colour once it is made here (soucouyant 2026-11-28: the joiner was red on its own screen).
+// The team's colours from the lobby (Versus.cpp teamColours, Kees 2026-12-05), else plain red / blue.
+// (Each machine uses its own lobby's picks for now: the host's are not sent to joiners yet.)
+void OnlineModule::paintSide(khy::ModelModule& models, khy::ModelModule::InstanceId body, bool blue) {
+    if (auto* versus = m_app->getModule<VersusModule>()) {
+        glm::vec3 main, trim;
+        versus->teamColours(blue ? 1 : 0, main, trim);
+        chaos::paintColours(models, body, main, trim);
+        return;
+    }
+    chaos::paintTeam(models, body, blue);
+}
+
 void OnlineModule::tintTeams(bool online) {
     auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
     const bool blue = online && m_net->role() == khy::NetModule::Role::Client;
     if (const auto me = m_player->bodyInstance(); me && (me != m_tintedSelf || blue != m_selfBlue)) {
-        chaos::paintTeam(*models, me, blue);
+        paintSide(*models, me, blue);
         m_tintedSelf = me;
         m_selfBlue = blue;
     }
@@ -143,7 +155,7 @@ void OnlineModule::tintTeams(bool online) {
         if (r.body < 0) continue;
         const auto inst = m_bodies[static_cast<size_t>(r.body)]->bodyInstance();
         if (!inst || inst == r.tinted) continue;
-        chaos::paintTeam(*models, inst, id != kHostId);
+        paintSide(*models, inst, id != kHostId);
         r.tinted = inst;
     }
 }

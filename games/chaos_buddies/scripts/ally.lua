@@ -33,7 +33,12 @@ local GIVE_UP_S = 10     -- a chase that long without a slap: back to work
 local STEAL_EVERY = 30
 
 local TEAM_NAME = { red = "Red", blue = "Blue" }
+if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not the rival's blue (0.35 0.5 1.0)
+-- the teams' own colours (_colours.lua), lighter than the players' so an ally reads as a helper
+if shared.cb and shared.cb.teamColour then
+  for team in pairs(TINT) do local m = shared.cb.teamColour(team); TINT[team] = m * 0.6 + Vec(0.4, 0.4, 0.4) end
+end
 
 -- ---------------------------------------------------------------- what it says
 local LINES = {
@@ -329,7 +334,7 @@ shared.cb.summon = function(team, kind, at)
   local pad = bases[team].pad
   local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
   pending[team] = true
-  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team] .. " ALLY INCOMING!", "A buddy is parachuting onto the " .. team .. " base.", TINT[team]) end
+  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team] .. " ALLY INCOMING!", "A buddy is parachuting onto the " .. TEAM_NAME[team]:lower() .. " base.", TINT[team]) end
   -- (summon is called from other scripts, crates.lua when the order's crates break: the drop is queued and made
   -- in this script's own hook, so its models are this script's)
   shared.cb.airDrop {

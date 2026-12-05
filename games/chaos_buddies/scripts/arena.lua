@@ -88,6 +88,10 @@ local ROOF_STRIP = 2   -- roof strips about 2 m wide
 local WIRE = match.barbed_wire or {} -- coils on the outer walls' tops (data/match.json)
 
 local TEAM_COLOUR = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
+-- the colours themselves are the teams' (_colours.lua, the lobby's picks); the keys stay the level's team words
+if shared.cb and shared.cb.teamColour then
+  for id in pairs(TEAM_COLOUR) do TEAM_COLOUR[id] = (shared.cb.teamColour(id)) end
+end
 
 -- A box's size in the world: a quarter turn swaps width and depth. Other
 -- turns are rounded to the nearest quarter (the breakable parts are upright
@@ -383,6 +387,10 @@ for _, id in ipairs(order) do
     local teamMat = "house_" .. id
     if materials and materials.get and materials.get(teamMat) then
       for _, p in ipairs(house) do if p.kind == "panel" then p.material = teamMat end end
+      -- its posts and beams in the team's second colour (Kees 2026-12-05: "secondary colour details")
+      if materials.get(teamMat .. "_trim") then
+        for _, p in ipairs(house) do if p.kind == "column" or p.kind == "beam" then p.material = teamMat .. "_trim" end end
+      end
     end
     for _, r in ipairs(t.roof) do roofParts(r, house) end
     -- 2026-11-30: a panel end with nothing beside it is a see-through slot. A column was left out there

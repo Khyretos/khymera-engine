@@ -96,9 +96,13 @@ local yaw = home.gate.out.x > 0 and 90 or -90
 local inst = model and models.spawn(model, { pos = pos, yaw = yaw + FRONT }) or nil
 -- team blue the way the players get theirs (src/TeamColor.h): the body's colour replaced, not tinted (a tint
 -- multiplies the mannequin's orange and read brown, clips 2026-11-29); a body without those materials takes it all over
+-- (the blue team's own colours, _colours.lua: the lobby's "Other team's colour")
+local MAIN, TRIM = Vec(0.12, 0.34, 0.92), Vec(0.22, 0.22, 0.24)
+if shared.cb and shared.cb.teamColour then MAIN, TRIM = shared.cb.teamColour("blue") end
+local SIGN = (shared.cb and shared.cb.teamName and shared.cb.teamName("blue") or "Blue") .. " rival"
 if inst and models.color then
-  local okMain = pcall(models.color, inst, "M_Main", Vec(0.12, 0.34, 0.92))
-  if okMain then pcall(models.color, inst, "M_Joints", Vec(0.22, 0.22, 0.24)) else pcall(models.color, inst, nil, Vec(0.12, 0.34, 0.92)) end
+  local okMain = pcall(models.color, inst, "M_Main", MAIN)
+  if okMain then pcall(models.color, inst, "M_Joints", TRIM) else pcall(models.color, inst, nil, MAIN) end
 end
 shared.cb = shared.cb or {}
 shared.cb.rivalBody = inst -- protect_look.lua fades it while the rival is protected
@@ -331,9 +335,9 @@ local function say(text)
   if not sign then return end
   text = flavour(text)
   if not hint then
-    hint = sign.add { pos = pos + Vec(0, 2.3, 0), title = "Blue rival", text = text, reach = 25 }
+    hint = sign.add { pos = pos + Vec(0, 2.3, 0), title = SIGN, text = text, reach = 25 }
   else
-    sign.text(hint, "Blue rival", text)
+    sign.text(hint, SIGN, text)
   end
 end
 

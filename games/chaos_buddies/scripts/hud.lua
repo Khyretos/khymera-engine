@@ -25,6 +25,8 @@ local items = cb.data("items") or {}
 local TEAMS = { "red", "blue" }
 local SIDE = { red = -1, blue = 1 }           -- red on the left, blue on the right
 local COLOR = { red = "#e8423a", blue = "#3d7cf0" }
+-- the teams' own colours (_colours.lua: the lobby's picks)
+if shared.cb and shared.cb.teamHex then for team in pairs(COLOR) do COLOR[team] = shared.cb.teamHex(team, 1.08) end end
 local DARK = "#1c1424"
 -- Every size and place of the top part below is in dp at full size; dp() multiplies it by K, so
 -- the houses, %, ball, chain, flying bricks and KA-BOOM! all shrink together.
@@ -216,8 +218,8 @@ local function hudRml() return [[
   .team { width: 240dp; float: left; margin: 0 10dp; font-size: 18dp; color: #ffffff; font-effect: outline(2dp #1c1424); }
   .bar { height: 14dp; background-color: #00000080; border-radius: 7dp; margin-top: 4dp; }
   .fill { height: 14dp; border-radius: 7dp; width: 0%; }
-  #greenfill { background-color: #3fb04c; }
-  #yellowfill { background-color: #e6cc33; }
+  #greenfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("green") or "#3fb04c") .. [[; }
+  #yellowfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("yellow") or "#e6cc33") .. [[; }
   #feed { position: absolute; left: 50%; margin-left: -300dp; bottom: 188dp; width: 600dp; }
   .row { display: none; text-align: center; margin-top: 5dp; }
   .pill { display: inline-block; padding: 2dp 10dp 4dp 10dp; background-color: #1c1424d0; border-radius: 8dp;
@@ -536,12 +538,16 @@ end
 -- damage summed while it keeps coming, said in the feed once it stops (a rocket's rubble falls for a while)
 local dmg = { red = { sum = 0, at = 0 }, blue = { sum = 0, at = 0 } }
 local TEAM_NAME = { red = "Red", blue = "Blue" }
+if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 
 local shownSec = nil
 
 -- The third and fourth team (G154: a level with up to four bases, red, blue, green, yellow): the badges
 -- are red and blue; green and yellow get a meter under them, only when the level has those bases.
-local function title(team) return team:sub(1, 1):upper() .. team:sub(2) end
+local function title(team)
+  if shared.cb and shared.cb.teamName then return shared.cb.teamName(team) end -- the team's colour now (_colours.lua)
+  return team:sub(1, 1):upper() .. team:sub(2)
+end
 local LEVEL_TEAMS = (shared.cb and shared.cb.teams) or TEAMS
 local EXTRA = {}
 for _, team in ipairs(LEVEL_TEAMS) do
