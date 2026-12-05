@@ -1332,3 +1332,56 @@ TEST(DistanceMap, HitsOnALimbThatBendsOnePiecePerBone) {
     EXPECT_LT(air[1], landed[1] / 50);
     EXPECT_GT(onSkin[1], onSkin[0]);
 }
+
+// Two rings that START inside each other (report section 25, limit 2): one stands through the other's tube. However
+// they start, they must come apart and not stay hooked for good.
+TEST(DistanceMapBodies, RingsThatStartInsideEachOtherComeApart) {
+    const TriMesh r = ring(0.18f, 0.06f);
+    const khy::DistanceMap map = khy::DistanceMap::bake(r.points, r.indices, 32, 0.03f);
+    const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(r.points, r.indices, 0.02f);
+    struct Start {
+        const char* name;
+        glm::vec3 offset; // the second ring's middle from the first one's
+        float tilt;       // radians it is turned about x (0: both flat, 1.57: it stands)
+    };
+    // The tube is 6 cm thick: (0.18, 0, 0) puts the standing ring's middle on the lying ring's tube line.
+    const Start starts[] = { { "standing, its tube through the other's tube, dead centre", { 0.0f, 0.18f, 0.0f }, 1.5708f },
+                             { "standing, tubes crossing 2 cm off centre", { 0.0f, 0.16f, 0.02f }, 1.5708f },
+                             { "standing, tubes crossing 4 cm off centre", { 0.01f, 0.14f, 0.0f }, 1.5708f },
+                             { "both flat, shifted a third of a ring", { 0.12f, 0.0f, 0.0f }, 0.0f },
+                             { "both flat, one 3 cm above, shifted", { 0.2f, 0.03f, 0.05f }, 0.0f },
+                             { "tilted 45 degrees through the tube", { 0.05f, 0.1f, 0.0f }, 0.785f } };
+    for (const bool gravity : { false, true }) {
+        for (const Start& st : starts) {
+            khy::RigidWorld::Settings s = quiet();
+            s.maxBodies = 65536;
+            s.stepsPerFrame = 2;
+            s.overlapAllowed = 0.001f;
+            if (!gravity) s.gravity = glm::vec3(0.0f);
+            khy::RigidWorld world(s);
+            floorOf(world);
+            khy::RigidWorld::BodyDesc a = bodyOf(r, khy::RigidWorld::Shape::DistanceMap, { 0.0f, 0.5f, 0.0f });
+            a.shareKey = "ring";
+            a.mapPointSpacing = 0.02f;
+            khy::RigidWorld::BodyDesc b = a;
+            b.position = a.position + st.offset;
+            b.rotation = glm::angleAxis(st.tilt, glm::vec3(1.0f, 0.0f, 0.0f));
+            const auto ia = world.add(a), ib = world.add(b);
+            auto deep = [&]() {
+                return std::max(khy::DistanceMap::deepestInside(feel, world.transform(ia), map, world.transform(ib)),
+                                khy::DistanceMap::deepestInside(feel, world.transform(ib), map, world.transform(ia)));
+            };
+            const float before = deep();
+            float freeAt = -1.0f, fastest = 0.0f;
+            for (int i = 0; i < 300; ++i) {
+                world.step(1.0f / 60.0f);
+                if (freeAt < 0.0f && deep() < 0.005f) freeAt = float(i + 1) / 60.0f;
+                fastest = std::max({ fastest, glm::length(world.velocity(ia)), glm::length(world.velocity(ib)) });
+            }
+            const float after = deep();
+            std::printf("[hooked start] %-8s %-58s %5.1f mm inside at the start, %5.1f mm after 5 s, fastest %.1f m/s%s\n", gravity ? "gravity" : "floating", st.name,
+                        double(before * 1000.0f), double(after * 1000.0f), double(fastest), freeAt >= 0.0f ? (", first free after " + std::to_string(freeAt).substr(0, 4) + " s").c_str() : ", never free");
+            EXPECT_LT(after, 0.01f) << st.name << (gravity ? " (gravity)" : " (floating)");
+        }
+    }
+}
