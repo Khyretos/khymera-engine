@@ -628,7 +628,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (29)
+### testing (30)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -641,6 +641,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Numbers in data files read in any spelling; a bad one names file and line](testing/numbers-in-any-spelling.md) | fix | 160 | An effect file with opacity 0.900000 got opacity 0: the YAML reader keeps a number that would not write back with the same spelling as text (so version 1.10 stays '1.10'), and the reader tested is_number() and quietly used its default. Ten other readers did the same. |
 | [A recording runs without vsync so the fps readout is true](testing/recording-without-vsync.md) | fix | 15k | A recorded clip's on-screen fps read 63 where the benchmark measures 168, because recordings ran with vsync on and the readout counted the wait for the display. |
 | [Test a run the way the person starts it: an automatic mode skips the title menu](testing/run-it-the-way-the-person-runs-it.md) | fix | 201 | Kees ran `KHY_OPTION_SPAR=auto ./khy demo dungeon` and waited 2-3 minutes for a fight that started in under a second in every test run. |
+| [Tests read memory through khy::platform, never /proc, so they build on Windows](testing/tests-read-memory-through-the-engine.md) | fix | rule | The Windows native build (MSYS2 g++ 16.2) of khy_tests failed in test_collision_shapes.cpp: rssKb() read /proc/self/statm and called sysconf(_SC_PAGESIZE). |
 | [Under vsync, the p95 of frame intervals is not what the screen shows](testing/vsync-p95-is-not-what-the-screen-shows.md) | fix | 148d, 148c | The night street's bench said p95 19.5 ms (over 16.7) for weeks. A soucouyant trace showed every GPU frame at 14.2 ms (max 14.55) and the slow intervals always paired with a 13.8 ms one: 13.8 + 19.5 = two refreshes. The screen got a new picture at every refresh (1 repeat in 119 frames). |
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |
 | [A fact written in many places, or a rule about repo files, gets a small CI check](testing/a-fact-written-in-many-places-gets-a-check.md) | method | 102e, 102f | check_cpp_standard.py makes the docs and website name the standard CMake builds with (C++20; they said C++17). check_no_addresses.py fails on a private network address in workflow and config files. |

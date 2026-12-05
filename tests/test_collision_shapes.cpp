@@ -4,6 +4,7 @@
 // dropped into the container); the benchmark (KHY_BENCH_COLLISION=1) prints ms per step, memory and stability for
 // docs/PHYSICS.md, "Why collision shapes aren't the render mesh".
 #include "khy/ConvexPieces.h"
+#include "khy/Platform.h"
 #include "khy/RigidWorld.h"
 
 #include <gtest/gtest.h>
@@ -13,9 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -191,12 +190,8 @@ TEST(CollisionShapes, ConvexPiecesKeepThinWallsThin) {
 
 namespace {
 
-long rssKb() {
-    std::ifstream f("/proc/self/statm");
-    long size = 0, rss = 0;
-    f >> size >> rss;
-    return rss * (sysconf(_SC_PAGESIZE) / 1024);
-}
+// The engine's own reading (/proc on Linux, GetProcessMemoryInfo on Windows): the test builds everywhere.
+long rssKb() { return static_cast<long>(khy::platform::residentMemoryMb() * 1024.0); }
 
 struct BenchResult {
     double addMs = 0.0, stepMs = 0.0, restMs = 0.0, worstMs = 0.0;

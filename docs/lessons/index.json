@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 29
+   "count": 30
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 488,
+ "count": 489,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1211,6 +1211,7 @@
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
    "testing/speed-videos-show-fps",
+   "testing/tests-read-memory-through-the-engine",
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
    "ui/a-demo-menu-folds-away-under-a-finger",
@@ -16070,6 +16071,30 @@
    "source": "job sheet TEST-133c.md",
    "path": "testing/test-a-scripted-action-alone.md",
    "words": 122
+  },
+  {
+   "id": "testing/tests-read-memory-through-the-engine",
+   "title": "Tests read memory through khy::platform, never /proc, so they build on Windows",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "tests",
+    "windows",
+    "memory",
+    "platform",
+    "msys2"
+   ],
+   "what": "The Windows native build (MSYS2 g++ 16.2) of khy_tests failed in test_collision_shapes.cpp: rssKb() read /proc/self/statm and called sysconf(_SC_PAGESIZE).",
+   "why": "A test that reaches the OS itself builds on one platform only; the engine already has the reading for every platform.",
+   "how": "Use khy::platform::residentMemoryMb() (khy/Platform.h: /proc on Linux, GetProcessMemoryInfo on Windows). test_collision_shapes and test_house_cost now do; no unistd.h in tests.",
+   "purpose": "khy_tests must build on every platform the games ship on.",
+   "path": "testing/tests-read-memory-through-the-engine.md",
+   "words": 14
   },
   {
    "id": "testing/the-verifier-sees-limbs-in-walls",
