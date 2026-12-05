@@ -155,6 +155,11 @@ class Assistant(unittest.TestCase):
         self.assertEqual(events[0]["type"], "error")
         self.assertNotIn(str(port), events[0]["text"])
 
+    def test_one_entry_of_a_pill_can_be_switched_off(self):
+        pills, items = khy_assistant.split_off(["web", "skills/make-a-game", "engine/run", "engine/play"])
+        self.assertEqual(pills, {"web"})
+        self.assertEqual(items, {"skills": {"make-a-game"}, "engine": {"run", "play"}})
+
     def test_add_and_component_are_offered_only_with_an_editor(self):
         names = [t["function"]["name"] for t in khy_assistant.tool_specs([], live=True)]
         self.assertIn("add", names)
@@ -827,7 +832,7 @@ class KeptChats(unittest.TestCase):
             code, out = self.run_main(project, "--chats")
             self.assertEqual(code, 0)
             self.assertEqual(out[0]["chats"], [{"file": "chat-20261130-101500.json", "when": "2026-11-30 10:15",
-                                                "first": "make the\\nhammer heavier", "messages": 2}])
+                                                "first": "make the\\nhammer heavier", "messages": 2, "title": ""}])
             code, out = self.run_main(project, "--open-chat", "chat-20261130-101500.json")
             self.assertEqual(out[0]["opened"], "chat-20261130-101500.json")
             self.assertEqual(json.loads((folder / "chat.json").read_text()), old)
@@ -838,3 +843,37 @@ class KeptChats(unittest.TestCase):
             code, out = self.run_main(project, "--clear-chats")
             self.assertEqual((out[0]["cleared"], out[0]["chats"]), (1, []))
             self.assertTrue((folder / "chat.json").is_file())  # the open conversation stays
+
+    def test_a_conversation_keeps_its_name_when_kept_and_opened_again(self):
+        # Kees 2026-12-04: conversation tabs, double-click one to rename it.
+        with tempfile.TemporaryDirectory() as tmp:
+            project = pathlib.Path(tmp)
+            folder = project / ".khy" / "assistant"
+            folder.mkdir(parents=True)
+            (folder / "chat.json").write_text(json.dumps([{"role": "user", "content": "doors"}]))
+            code, out = self.run_main(project, "--rename-chat", "chat.json", "--title", "  Doors   that open ")
+            self.assertEqual((code, out[0]["open_title"]), (0, "Doors that open"))
+            self.run_main(project, "--forget")  # kept as chat-<time>.json: the name goes with it
+            code, out = self.run_main(project, "--chats")
+            self.assertEqual((out[0]["open_title"], [c["title"] for c in out[0]["chats"]]), ("", ["Doors that open"]))
+            code, out = self.run_main(project, "--open-chat", out[0]["chats"][0]["file"])
+            self.assertEqual(out[0]["open_title"], "Doors that open")
+            code, out = self.run_main(project, "--rename-chat", "../x.json", "--title", "no")
+            self.assertIn("error", out[0])
+
+
+def test_a_wide_screenshot_is_sent_small_and_old_pictures_are_left_out():
+    # Kees 2026-12-04: an ultrawide screenshot made every request of the chat fail (400, image dimensions).
+    import io
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    buf = io.BytesIO()
+    Image.new("RGB", (5120, 1440)).save(buf, "PNG")
+    data, media = khy_assistant.fit_picture(buf.getvalue(), "image/png")
+    assert data is not None and max(khy_assistant.picture_size(data)) <= khy_assistant.PICTURE_SIDE
+    msgs = [{"role": "user", "content": [{"type": "image", "source": {}} for _ in range(10)]} for _ in range(3)]
+    khy_assistant.keep_newest_pictures(msgs, keep=12)
+    assert sum(b["type"] == "image" for m in msgs for b in m["content"]) == 12
+    assert msgs[-1]["content"][-1]["type"] == "image" and msgs[0]["content"][0]["type"] == "text"

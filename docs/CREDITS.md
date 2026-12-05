@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**263 files cited, 3 still to trace** (the list is in
+**265 files cited, 4 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2425,6 +2425,13 @@ feet of slopes (the droplet model of Beyer 2015). ~1 s for 100 000
 drops on a 257-sample terrain.
 ```
 
+```text
+Clumps (Ghost of Tsushima's grass, GDC 2021: blades take the attributes of the Voronoi cell they are in): with
+clump > 0 m the ground is split into cells about that wide, each with a centre, a facing and a size of its own.
+clumpPull 0..1 draws each thing towards its cell's centre (open ground between clumps at 1), and it takes on
+clumpLook 0..1 of its clump's turn and size, so a patch reads as one plant family instead of even noise.
+```
+
 ## `engine/include/khy/TextureCompress.h`
 
 ```text
@@ -2511,6 +2518,24 @@ Learned from, written anew (nothing copied):
 - Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, published as a formula, no licence stated).
 - Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
 - AgX: see engine/shaders/tonemap.glsl (Sobotka; Wrensch's minimal AgX, MIT).
+```
+
+## `engine/include/khy/TreeGrowth.h`
+
+```text
+pragma once
+Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building).
+
+Space colonisation: points marking free space fill the crown; each step every point pulls the tree node nearest to it
+(within the radius of influence), each pulled node grows one short segment towards the mean of its pulls (plus a
+tropism, up towards the light), and points a branch has reached are used up. Trees that share the points (a forest)
+grow away from each other, as real neighbours do. Branch thickness follows the pipe model: a branch carries the
+cross-sections of everything above it, r^n = r1^n + r2^n.
+
+Learned from, written anew (nothing copied): Runions, Lane and Prusinkiewicz, "Modeling Trees with a Space
+Colonization Algorithm", Eurographics Workshop on Natural Phenomena 2007; Shinozaki, Yoda, Hozumi and Kira, "A
+quantitative analysis of plant form: the pipe model theory", Japanese Journal of Ecology 14 (1964). Both shared by Kees.
+include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/TwoHandTool.h`
@@ -3974,6 +3999,12 @@ include "AssetImage.h"
 include "khy/Isolation.h"
 ```
 
+```text
+A scatter rule's clump (Voronoi cell) round a point: its jittered centre, facing (degrees) and size (0..1), the same for
+the same seed on every machine. Learned from, written anew: Ghost of Tsushima's procedural grass (Wohllaib, GDC 2021),
+whose blades take their clump's facing, height and colour.
+```
+
 ## `engine/src/TerrainLook.h`
 
 ```text
@@ -3991,6 +4022,12 @@ this only changes how they are shaded.
 
 ```text
 RFC 1952: a 10-byte header, optional fields, then raw deflate.
+```
+
+## `engine/src/TreeGrowth.cpp`
+
+```text
+Each node half way to its parent: smaller branching angles, a smoother line (Runions et al., Fig. 1e).
 ```
 
 ## `engine/src/TwoHandBody.cpp`

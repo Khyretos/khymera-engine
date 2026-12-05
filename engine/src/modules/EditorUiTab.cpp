@@ -506,6 +506,34 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         lo = glm::vec2((at.x + origin.x) * toPts.x, (at.y + origin.y) * toPts.y);
         hi = glm::vec2((at.x + size.x + origin.x) * toPts.x, (at.y + size.y + origin.y) * toPts.y);
     };
+    // What a picked element shows on the screen: its own box, or for a page (its body fills the screen) and an element with
+    // no size of its own (the engine's crosshair is a 0 x 0 anchor with its bars inside) the box round everything drawn in
+    // it. Picking the crosshair outlined the whole screen (Kees 2026-12-04); a browser's dev tools outline the drawn parts.
+    auto shownBox = [&](ui::Element e, glm::vec2& lo, glm::vec2& hi) {
+        boxOf(e, lo, hi);
+        const bool empty = hi.x - lo.x < 1.0f || hi.y - lo.y < 1.0f;
+        if (!empty && e.tag() != "body") return false;
+        glm::vec2 ulo(1e30f), uhi(-1e30f);
+        std::function<void(ui::Element)> grow = [&](ui::Element c) {
+            for (size_t i = 0; i < c.childCount(); ++i) {
+                ui::Element k = c.child(i);
+                if (k.tag() == "#text" || !k.visible()) continue;
+                glm::vec2 a, b;
+                boxOf(k, a, b);
+                if (b.x - a.x >= 1.0f && b.y - a.y >= 1.0f && k.tag() != "body" && (b.x - a.x) * (b.y - a.y) < (hi.x - lo.x) * (hi.y - lo.y) * 0.9f) {
+                    ulo = glm::min(ulo, a);
+                    uhi = glm::max(uhi, b);
+                } else {
+                    grow(k); // a wrapper as big as the page, or a 0 x 0 anchor: what it holds
+                }
+            }
+        };
+        grow(e);
+        if (uhi.x < ulo.x) return false; // nothing drawn in it: its own box
+        lo = ulo;
+        hi = uhi;
+        return true;
+    };
     const int colFlags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking |
                                       gui::WindowFlags::NoMove | gui::WindowFlags::NoBringToFrontOnFocus;
     gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
@@ -729,8 +757,8 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             // The pick: its box, a move grip (the box) and a size grip (bottom right).
             if (s.picked && s.picked.visible()) {
                 glm::vec2 a, b;
-                boxOf(s.picked, a, b);
-                if (s.boxModel) {
+                const bool drawnParts = shownBox(s.picked, a, b);
+                if (s.boxModel && !drawnParts) {
                     // Margin, border, padding, content: each area as a band between it and the next one in, coloured as the
                     // browsers' dev tools colour them, so where the space around an element comes from is seen, not guessed.
                     auto areaOf = [&](ui::Area area, glm::vec2& lo, glm::vec2& hi) {

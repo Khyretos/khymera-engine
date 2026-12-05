@@ -395,6 +395,52 @@ TEST(Terrain, ScatterFollowsTheRulesAndIsTheSameEveryTime) {
     EXPECT_TRUE(leaned);
 }
 
+// Clumps (Ghost of Tsushima's Voronoi grass clumps) and a minimum spacing between things of one rule.
+TEST(Terrain, ScatterGathersIntoClumpsAndKeepsItsSpacing) {
+    Terrain t(100.0f, 101);
+    Terrain::ScatterRule r;
+    r.density = 25.0f; // one per 4 m^2
+    r.seed = 3;
+    auto meanNearest = [](const std::vector<Terrain::Placement>& ps) {
+        double sum = 0.0;
+        for (size_t i = 0; i < ps.size(); ++i) {
+            float best = 1e30f;
+            for (size_t j = 0; j < ps.size(); ++j)
+                if (i != j) best = std::min(best, glm::length(glm::vec2(ps[i].position.x - ps[j].position.x, ps[i].position.z - ps[j].position.z)));
+            sum += best;
+        }
+        return sum / double(std::max<size_t>(1, ps.size()));
+    };
+    const std::vector<Terrain::Placement> even = t.scatter(r);
+    r.clump = 8.0f;
+    r.clumpPull = 0.8f;
+    r.clumpLook = 1.0f;
+    const std::vector<Terrain::Placement> clumped = t.scatter(r), again = t.scatter(r);
+    ASSERT_EQ(clumped.size(), again.size());
+    for (size_t i = 0; i < clumped.size(); ++i) EXPECT_EQ(clumped[i].position, again[i].position); // the same every time
+    // Drawn together: neighbours are much closer than on the even grid (about 2 m there).
+    EXPECT_LT(meanNearest(clumped), meanNearest(even) * 0.75);
+    // clumpLook 1: things close together (one clump) face the same way.
+    int pairs = 0, same = 0;
+    for (size_t i = 0; i + 1 < clumped.size(); ++i)
+        for (size_t j = i + 1; j < std::min(clumped.size(), i + 40); ++j)
+            if (glm::length(glm::vec2(clumped[i].position.x - clumped[j].position.x, clumped[i].position.z - clumped[j].position.z)) < 0.5f) {
+                ++pairs;
+                same += std::abs(clumped[i].yawDegrees - clumped[j].yawDegrees) < 1e-3f;
+            }
+    ASSERT_GT(pairs, 10);
+    EXPECT_GT(same, pairs * 8 / 10);
+    // Spacing: no two closer than it.
+    r.clump = 0.0f;
+    r.spacing = 3.0f;
+    const std::vector<Terrain::Placement> spaced = t.scatter(r);
+    EXPECT_GT(spaced.size(), 300u);
+    EXPECT_LT(spaced.size(), even.size());
+    for (size_t i = 0; i < spaced.size(); ++i)
+        for (size_t j = i + 1; j < spaced.size(); ++j)
+            ASSERT_GE(glm::length(glm::vec2(spaced[i].position.x - spaced[j].position.x, spaced[i].position.z - spaced[j].position.z)), 3.0f);
+}
+
 // ENG-F75: a sculpted, painted terrain kept with the level.
 TEST(Terrain, SaveAndLoadKeepTheSculptingAndPaint) {
     khy::Terrain t(64.0f, 33, glm::vec3(10.0f, 2.0f, -5.0f));

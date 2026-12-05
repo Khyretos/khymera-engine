@@ -38,10 +38,12 @@ For a scripted film: `KHY_THEORY_SCENE=pile`, `KHY_THEORY_COUNT=300`, `KHY_THEOR
 
 ## The touch points
 
-"Show the touch points (real faces)" draws, on every dented thing of the right pane, what each of its surface points
-did in the touch test (`RigidWorld::touchView`): orange counts as a touch (the short line is the way it is pushed),
-yellow is near but does not count, white was read and is too far, grey was never asked. The panel counts them. In a
-pile of more than 40 things the grey ones are left out. "Look closer at the real faces" moves the camera to the
+"Show the touch points (real faces)" tints the faces of every dented thing of the right pane by what its surface
+points did in the touch test (`RigidWorld::touchView`): orange where they count as a touch, turning red where they
+are deeper than the allowed overlap, yellow where they are near but do not count. Nothing is drawn over the things:
+the rest of each one looks as it always does, and a touching patch fades out over a triangle. "Show the way each touch
+pushes" (or `KHY_THEORY_TOUCH_PUSH=1`) adds one thin line per touching thing. The panel counts the points that touch,
+are near, were read and were never asked. "Look closer at the real faces" moves the camera to the
 rings on the pole (or to the foot of the pile). From a script: `physics_theory --touch-points`, or
 `KHY_THEORY_TOUCH_POINTS=1`, and `KHY_THEORY_CLOSE=1` for the close camera.
 

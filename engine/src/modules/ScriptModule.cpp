@@ -1885,10 +1885,32 @@ void ScriptModule::bindAll() {
                 lua_pushinteger(L, lua_Integer(id));
                 return 1;
             });
-            vm.registerFunction("character", "move", [rbm, anyCharacter](lua_State* L) {
+            vm.registerFunction("character", "move", [this, rbm, anyCharacter](lua_State* L) {
                 const uint32_t id = anyCharacter(L, 1);
                 const RigidWorld::CharacterInput in = script_body::readCharacterInput(L, 2);
                 rbm->world().setCharacterInput(id, in);
+                for (Walker& w : m_walkers)
+                    if (w.id == id) w.asks = glm::length(glm::vec2(in.move.x, in.move.z)) > 0.05f || in.jump;
+                return 0;
+            });
+            // character.limbs(id, model): while it stands at its spot it gets that model's limb wraps (a hull per limb in the
+            // pose it stands in), its capsule while it walks; nil or 0 turns it off (khy/CrowdShapes.h). {standSpeed,
+            // leaveDistance} as a third argument. The model is its look: a model.spawn instance that walks with it.
+            vm.registerFunction("character", "limbs", [this, rbm, anyCharacter](lua_State* L) {
+                const uint32_t id = anyCharacter(L, 1);
+                const uint32_t model = lua_isnoneornil(L, 2) ? 0u : static_cast<uint32_t>(std::max<lua_Integer>(luaL_checkinteger(L, 2), 0));
+                StandShapeSettings set;
+                if (lua_istable(L, 3)) {
+                    set.standSpeed = std::clamp(ScriptVM::fieldNumber(L, 3, "standSpeed", set.standSpeed), 0.0f, 5.0f);
+                    set.leaveDistance = std::clamp(ScriptVM::fieldNumber(L, 3, "leaveDistance", set.leaveDistance), 0.05f, 10.0f);
+                }
+                for (Walker& w : m_walkers)
+                    if (w.id == id) {
+                        if (!model && w.stand.wrapped()) rbm->world().setCharacterWraps(id, {});
+                        w.limbsOf = model;
+                        w.stand = StandShape(set);
+                        w.stand.setWrapped(rbm->world().characterWrapped(id));
+                    }
                 return 0;
             });
             vm.registerFunction("character", "position", [rbm, anyCharacter](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().characterPosition(anyCharacter(L, 1))); return 1; });
@@ -2062,6 +2084,29 @@ void ScriptModule::fixedUpdate(const FixedUpdateContext& ctx) {
         for (int p = 0; p < in->players(); ++p) in->map(p).endTick(); // the presses this tick read are spent
 }
 
+#if KHY_ENABLE_JOLT
+// character.limbs: a stander's limb wraps from its model's pose, a walker's capsule; a switch the world refuses (the new
+// shape would touch someone) is asked again next frame (khy/CrowdShapes.h).
+void ScriptModule::updateWalkerLimbs(RigidWorld& world) {
+    ModelModule* models = nullptr;
+    for (Walker& w : m_walkers) {
+        if (!w.limbsOf) continue;
+        const glm::vec3 feet = world.characterPosition(w.id);
+        const bool want = w.stand.wantWraps(feet, world.characterVelocity(w.id), w.asks);
+        if (want == w.stand.wrapped()) continue;
+        if (!want) {
+            if (world.setCharacterWraps(w.id, {})) w.stand.setWrapped(false);
+            continue;
+        }
+        if (!models) models = m_app->getModule<ModelModule>();
+        const ModelData* rig = models ? models->model(models->instanceModel(w.limbsOf)) : nullptr;
+        if (!rig || !rig->isSkinned()) continue;
+        const glm::mat4 toFeet = glm::translate(glm::mat4(1.0f), -feet) * models->transform(w.limbsOf);
+        if (world.setCharacterWraps(w.id, limbWraps(*rig, models->boneWorld(w.limbsOf), toFeet))) w.stand.setWrapped(true);
+    }
+}
+#endif
+
 uint64_t ScriptModule::stateHash() const { return m_twod ? m_twod->stateHash() : 0; }
 
 void ScriptModule::updateFlashes(float dt) {
@@ -2212,6 +2257,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables)
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
     slowFrame.mark("breakables.update");
+    if (auto* rbm = m_app->getModule<RigidBodyModule>()) updateWalkerLimbs(rbm->world());
     // Fast broken pieces meeting a character (RigidBreakables::DebrisHit): hook "DebrisHit" (hit) with
     // hit.character, hit.pos, hit.velocity, hit.speed, hit.mass, hit.energy (J), hit.breakable; and hook
     // "BreakableHit" (pos, velocity, hit) with the same hit, for a game that only wants where and how fast.

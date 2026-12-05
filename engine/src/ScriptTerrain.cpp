@@ -9,6 +9,7 @@
 #include "khy/Module.h"
 #include "khy/Picking.h"
 #include "khy/ScriptVM.h"
+#include "khy/TreeGrowth.h"
 #include "khy/SphereImpostors.h"
 #include "TerrainLook.h"
 #include "khy/modules/ModelModule.h"
@@ -658,6 +659,11 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
     // maxWet = 0..1 for in between. Default: on dry ground only.
     rule.maxWet = ScriptVM::fieldBool(L, 1, "water", false) ? 1.0f : std::clamp(ScriptVM::fieldNumber(L, 1, "maxWet", 0.05f), 0.0f, 1.0f);
     rule.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(m_nextGroup)));
+    // clump = metres: patches (Voronoi cells) that share a facing and a size; clumpPull and clumpLook 0..1 (Terrain.h).
+    rule.clump = std::clamp(ScriptVM::fieldNumber(L, 1, "clump", 0.0f), 0.0f, 1000.0f);
+    rule.clumpPull = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpPull", 0.5f), 0.0f, 1.0f);
+    rule.clumpLook = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpLook", 0.5f), 0.0f, 1.0f);
+    rule.spacing = std::clamp(ScriptVM::fieldNumber(L, 1, "spacing", 0.0f), 0.0f, 1000.0f); // metres between things of this rule
     const float radius = ScriptVM::fieldNumber(L, 1, "radius", 0.0f);
     if (radius > 0.0f) {
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));
@@ -1231,6 +1237,40 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     const ModelData* data = m_models->model(model);
     if (!data) return luaL_error(L, "terrain.scatter: %d is not a loaded model (use models.load)", int(model));
     return scatterLua(L, t, model, data, 0.0f, 0.0f);
+    });
+    // terrain.tree{crownBottom, crownTop, crownRadius, crownShape, points, influence, kill, step, up, seed, sides, leafSize,
+    // bark, leaves} -> model: a tree grown by space colonisation (khy/TreeGrowth.h), to place with terrain.scatter{model =}
+    // or models.spawn. The same fields give the same tree (it is made once and kept).
+    vm.registerFunction("terrain", "tree", [this](lua_State* L) {
+        if (!m_models) return luaL_error(L, "terrain.tree: this game has no models module");
+        if (!lua_istable(L, 1)) {
+            if (!lua_isnoneornil(L, 1)) return luaL_error(L, "terrain.tree: the argument is a table {crownTop =, crownRadius =, ...}");
+            lua_settop(L, 0);
+            lua_newtable(L);
+        }
+        TreeGrowthSettings g;
+        g.crownTop = std::clamp(ScriptVM::fieldNumber(L, 1, "crownTop", g.crownTop), 0.5f, 80.0f);
+        g.crownBottom = std::clamp(ScriptVM::fieldNumber(L, 1, "crownBottom", std::min(g.crownBottom, g.crownTop * 0.3f)), 0.0f, g.crownTop - 0.25f);
+        g.crownRadius = std::clamp(ScriptVM::fieldNumber(L, 1, "crownRadius", g.crownRadius), 0.2f, 40.0f);
+        g.crownShape = std::clamp(ScriptVM::fieldNumber(L, 1, "crownShape", g.crownShape), 0.05f, 0.95f);
+        g.points = int(std::clamp(ScriptVM::fieldNumber(L, 1, "points", float(g.points)), 20.0f, 5000.0f));
+        g.influence = std::clamp(ScriptVM::fieldNumber(L, 1, "influence", g.influence), 0.1f, 20.0f);
+        g.kill = std::clamp(ScriptVM::fieldNumber(L, 1, "kill", g.kill), 0.02f, g.influence);
+        g.step = std::clamp(ScriptVM::fieldNumber(L, 1, "step", g.step), 0.02f, 2.0f);
+        g.tropism.y = std::clamp(ScriptVM::fieldNumber(L, 1, "up", g.tropism.y), -1.0f, 1.0f);
+        g.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
+        const int sides = int(std::clamp(ScriptVM::fieldNumber(L, 1, "sides", 6.0f), 3.0f, 16.0f));
+        const float leafSize = std::clamp(ScriptVM::fieldNumber(L, 1, "leafSize", 0.35f), 0.0f, 3.0f);
+        const glm::vec3 bark = ScriptVM::fieldVec3(L, 1, "bark", glm::vec3(0.30f, 0.22f, 0.15f));
+        const glm::vec3 leaves = ScriptVM::fieldVec3(L, 1, "leaves", glm::vec3(0.22f, 0.42f, 0.14f));
+        char key[320];
+        std::snprintf(key, sizeof key, "khy:tree:%.2f:%.2f:%.2f:%.2f:%d:%.2f:%.2f:%.2f:%.2f:%u:%d:%.2f:%.2f:%.2f:%.2f:%.2f:%.2f:%.2f",
+                      double(g.crownBottom), double(g.crownTop), double(g.crownRadius), double(g.crownShape), g.points, double(g.influence),
+                      double(g.kill), double(g.step), double(g.tropism.y), g.seed, sides, double(leafSize), double(bark.r), double(bark.g),
+                      double(bark.b), double(leaves.r), double(leaves.g), double(leaves.b));
+        const uint32_t model = m_models->add(treeModel(growTree(g), sides, leafSize, bark, leaves, g.seed), key);
+        lua_pushinteger(L, lua_Integer(model));
+        return 1;
     });
     // terrain.grass{layer, density, height, color, blades, sway, pos, radius, max, maxSlope, ...}
     // -> group, count: tufts of grass that bend in the wind (ENG-F79). The

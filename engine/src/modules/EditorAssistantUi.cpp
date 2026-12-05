@@ -99,6 +99,7 @@ struct AssistantState {
     bool envSaid = false;
     int dockFrames = 0;
     int focusFrames = 0; // after docking: make its tab the one shown
+    std::string askFile; // where the assistant waits for the answer (its own path: the editor's working folder is not the assistant's)
     int askId = 0;       // the assistant waits for a yes or no (a whole file replaced, a new game)
     std::string askText;
     bool askPicture = false; // the question is about the picture above: Yes / No with a few words
@@ -111,8 +112,15 @@ struct AssistantState {
     struct KeptChat {
         std::string file, when, first;
         int messages = 0;
+        std::string title; // a name given to it (a tab double-clicked), "" for none
     };
     std::vector<KeptChat> kept;
+    std::string openTitle;              // the open conversation's name ("" for none)
+    std::future<std::string> chatsRun;  // the tabs' list (--chats), read on a worker at set-up
+    std::string renaming;               // the conversation whose tab was double-clicked ("chat.json": the open one)
+    std::string pendingOpen;            // a kept tab clicked once: opened once no second click has come (a double-click names it)
+    double pendingAt = 0.0;
+    char renameTo[64] = {};
     bool clearAsked = false; // "Delete old conversations" was pressed once: the second press deletes
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
     std::future<std::string> testRun;  // the Test connection button's answer (khy_assistant.py --test), read on a worker
@@ -223,17 +231,24 @@ void loadHistory(AssistantState& s) {
     s.scrollDown = true;
 }
 
-// --chats / --open-chat / --clear-chats: the kept conversations, and what went wrong in plain words ("" when nothing).
-std::string keptChats(AssistantState& s, std::vector<std::string> args) {
-    if (s.project.empty()) return "Open a project first: its conversations are kept in its folder.";
-    args.insert(args.end(), { "--project", s.project.string() });
-    const nlohmann::json j = nlohmann::json::parse(runNow(s, args), nullptr, false);
+// The helper's answer about the kept conversations (--chats and the rest): the list, the open one's name; what went wrong.
+std::string readKeptChats(AssistantState& s, const std::string& out) {
+    const nlohmann::json j = nlohmann::json::parse(out, nullptr, false);
     if (!j.is_object()) return "The assistant's helper did not answer.";
     s.kept.clear();
     for (const auto& c : j.value("chats", nlohmann::json::array()))
         if (c.is_object())
-            s.kept.push_back({ c.value("file", std::string()), c.value("when", std::string()), c.value("first", std::string()), c.value("messages", 0) });
+            s.kept.push_back({ c.value("file", std::string()), c.value("when", std::string()), c.value("first", std::string()), c.value("messages", 0),
+                               c.value("title", std::string()) });
+    s.openTitle = j.value("open_title", std::string());
     return j.value("error", std::string());
+}
+
+// --chats / --open-chat / --clear-chats / --rename-chat: the kept conversations, and what went wrong in plain words ("" when nothing).
+std::string keptChats(AssistantState& s, std::vector<std::string> args) {
+    if (s.project.empty()) return "Open a project first: its conversations are kept in its folder.";
+    args.insert(args.end(), { "--project", s.project.string() });
+    return readKeptChats(s, runNow(s, args));
 }
 
 void setUp(AssistantState& s, Application* app) {
@@ -256,6 +271,8 @@ void setUp(AssistantState& s, Application* app) {
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
     // Python starts in a tenth of a second to a second: on a worker, read by setUpDone once it is there.
     s.setupRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args); });
+    if (!s.project.empty()) // the conversation tabs
+        s.chatsRun = std::async(std::launch::async, [repo = s.repo, project = s.project.string()] { return runIn(repo, { "--chats", "--project", project }); });
     loadHistory(s);
 }
 
@@ -364,6 +381,7 @@ void handleLine(AssistantState& s, const std::string& line) {
     }
     else if (type == "ask" || type == "picture" || type == "restart") {
         s.askId = j.value("id", 0);
+        s.askFile = j.value("file", std::string());
         s.askText = j.value("text", std::string());
         s.askRestart = type == "restart";
         if (s.askRestart) s.askText = "Restart the editor now? " + s.askText;
@@ -389,6 +407,28 @@ void handleLine(AssistantState& s, const std::string& line) {
     if (type == "reply" || type == "error" || type == "unanswered" || type == "ask" || type == "picture" || type == "restart" || type == "heard")
         s.turnSaid = true;
     s.scrollDown = true;
+}
+
+// The answer to the assistant's question, in the file it waits on (khy_assistant.py file_answer). Checked: a write the
+// project guard refused, or that failed, left the assistant waiting out its ten minutes with your answer given (Kees
+// 2026-12-04 00:44-00:54: "I responded yes that's it and he waited 10 minutes"). The assistant's own answer file is
+// the editor's, so a refused one is written all the same, and the log says why.
+void writeAnswer(AssistantState& s, const std::string& words) {
+    const fs::path file = !s.askFile.empty() ? fs::path(s.askFile) : s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId));
+    std::string why;
+    if (!khy::isolation::checkWrite(file, &why)) {
+        // The folder the assistant waits in is the editor's own: allowed by name (as a folder picked in a dialog), and said.
+        khy::isolation::allowWritesIn(file.parent_path());
+        log::get("Editor")->warn("assistant answer to {}: {}; its folder is allowed for the assistant", file.string(), why);
+    }
+    std::error_code ec;
+    khy::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::ofstream out(file);
+    out << words;
+    out.close();
+    if (out) return;
+    log::get("Editor")->warn("assistant answer to {}: it can't be written: the assistant will wait out its question", file.string());
+    if (!out) s.lines.push_back({ Line::Kind::Error, "Your answer could not be written to " + file.string() + ". Stop the answer and send it again.", {} });
 }
 
 // Everything printed so far, line by line; `all` takes a last line with no newline too (the helper has ended).
@@ -488,6 +528,66 @@ bool writeWav(const fs::path& file, const std::vector<float>& mono) {
     u32(bytes);
     for (float f : mono) u16(uint16_t(int16_t(std::clamp(f, -1.0f, 1.0f) * 32767.0f)));
     return bool(out);
+}
+
+// Conversation tabs under the model picker (Kees 2026-12-04): the open one, then the newest kept ones; a click carries one
+// on (the open one is kept in its place), a double-click names it. All of them stay in History.
+void assistantTabs(AssistantState& s) {
+    if (s.chatsRun.valid() && s.chatsRun.wait_for(std::chrono::seconds(0)) == std::future_status::ready) readKeptChats(s, s.chatsRun.get());
+    if (s.project.empty()) return;
+    constexpr size_t kTabs = 6;
+    const bool busy = s.process != nullptr;
+    std::string open, rename;
+    const auto label = [](const std::string& title, const std::string& first, const std::string& when) {
+        std::string l = !title.empty() ? title : !first.empty() ? first : when;
+        if (l.size() > 22) l = l.substr(0, 20) + "...";
+        return l;
+    };
+    if (gui::beginTabBar("##chats", gui::TabBarFlags::FittingPolicyScroll | gui::TabBarFlags::NoTooltip)) {
+        const std::string mine = (s.openTitle.empty() ? std::string("This conversation") : s.openTitle) + "##open";
+        if (gui::beginTabItem(mine.c_str(), nullptr, gui::TabItemFlags::NoReorder)) gui::endTabItem();
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) rename = "chat.json";
+        ui::tip("The open conversation. Double-click to name it.");
+        for (size_t i = 0; i < s.kept.size() && i < kTabs; ++i) {
+            const AssistantState::KeptChat& c = s.kept[i];
+            const std::string l = label(c.title, c.first, c.when) + "##" + c.file;
+            if (gui::tabItemButton(l.c_str(), gui::TabItemFlags::NoReorder) && !busy && s.pendingOpen.empty()) {
+                s.pendingOpen = c.file;
+                s.pendingAt = gui::time();
+            }
+            if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) rename = c.file, s.pendingOpen.clear();
+            ui::tip(busy ? "Wait for the answer (or Stop) to change conversations." : (c.when + ", " + std::to_string(c.messages) +
+                                                                                        " messages. Click to carry it on; double-click to name it.").c_str());
+        }
+        gui::endTabBar();
+    }
+    // A click carries the conversation on once it is clearly not the first half of a double-click.
+    if (!s.pendingOpen.empty() && gui::time() - s.pendingAt > 0.35) {
+        open.swap(s.pendingOpen);
+        s.pendingOpen.clear();
+    }
+    if (!open.empty()) {
+        if (const std::string why = keptChats(s, { "--open-chat", open }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+        else loadHistory(s);
+    }
+    if (!rename.empty()) {
+        s.renaming = rename;
+        std::string now = rename == "chat.json" ? s.openTitle : std::string();
+        for (const AssistantState::KeptChat& c : s.kept)
+            if (c.file == rename) now = c.title;
+        std::snprintf(s.renameTo, sizeof(s.renameTo), "%s", now.c_str());
+        gui::openPopup("assistantRename");
+    }
+    if (gui::beginPopup("assistantRename")) {
+        ui::heading(tb::Pencil, "Name the conversation");
+        if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+        const bool enter = gui::inputText("##name", s.renameTo, sizeof(s.renameTo), gui::InputTextFlags::EnterReturnsTrue);
+        if (enter || ui::button(tb::Check, "Name it", "Keeps the name with the conversation (empty: none).")) {
+            keptChats(s, { "--rename-chat", s.renaming, "--title", s.renameTo });
+            gui::closeCurrentPopup();
+        }
+        gui::endPopup();
+    }
 }
 
 } // namespace
@@ -794,12 +894,12 @@ void EditorModule::assistantPanel() {
         startPing(s);
     }
     const bool running = s.process != nullptr;
-    gui::beginDisabled(running);
-    // One row (Kees 2026-11-27): the connection, the model, then the buttons.
+    // One row (Kees 2026-11-27): the connection, the model, then the buttons. None is greyed while a task runs (Kees
+    // 2026-12-04: "why are the settings greyed out when it starts working"): a new model or setting is used from the next
+    // question, New conversation stops the answer first; only Undo waits, as the files are still being changed.
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(fs * 0.3f, gui::style().itemSpacing.y));
     // The model's server: yellow while asked, green when it answered, red when it did not, white with no model to ask. A
-    // click tests every connection. Never greyed while a task runs.
-    gui::endDisabled();
+    // click tests every connection.
     {
         using L = AssistantState::Link;
         const bool none = s.models.empty(), ok = s.link == L::Connected, checking = s.link == L::Checking || s.link == L::Unknown;
@@ -822,7 +922,6 @@ void EditorModule::assistantPanel() {
         }
         gui::sameLine();
     }
-    gui::beginDisabled(running);
     // The buttons after it; in a narrow panel they go on the next line, so the model's name still shows.
     // Floating (its tab dragged out): a button puts it back at the lower right, where it was.
     gui::dock::Window self;
@@ -847,16 +946,22 @@ void EditorModule::assistantPanel() {
     ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
                          "OpenAI-compatible server with its address and key file.");
     if (!twoRows) gui::sameLine();
-    if (ui::iconButton(tb::Plus, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
+    if (ui::iconButton(tb::Plus, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json). An answer still coming is stopped first.")) {
+        if (running) {
+            s.process.reset(); // as Stop: what it said so far is in the old conversation
+            s.askId = 0;
+        }
         std::vector<std::string> args = { "--forget" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
         runNow(s, args);
+        keptChats(s, { "--chats" }); // the old one is a tab now
         s.lines.clear();
         s.context = 0;
         s.spentTokens = 0.0;
         s.spentUsd = 0.0f;
     }
     gui::sameLine();
+    gui::beginDisabled(running);
     if (ui::iconButton(tb::ArrowBackUp, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
                                                "and files it made are removed.")) {
         std::vector<std::string> args = { "--undo" };
@@ -877,6 +982,8 @@ void EditorModule::assistantPanel() {
         s.lines.push_back({ Line::Kind::Reply, said, {} });
         s.scrollDown = true;
     }
+    gui::endDisabled();
+    if (running) ui::tip("Undo waits for the answer to end (or Stop): it is still changing files.");
     gui::sameLine();
     // Earlier conversations (G133): every chat is saved as it goes (.khy/assistant/chat.json); New conversation keeps
     // the old one beside it. Here they are listed, carried on, or deleted.
@@ -943,7 +1050,6 @@ void EditorModule::assistantPanel() {
             }
         gui::endPopup();
     }
-    gui::endDisabled();
     gui::sameLine();
     if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
     if (!s.alone) {
@@ -966,6 +1072,7 @@ void EditorModule::assistantPanel() {
         }
     }
     gui::popStyleVar();
+    assistantTabs(s);
     // Which model answers, and whether its server is there (rule R6: said in words, with a colour and an icon).
     pingDone(s);
     if (s.link == AssistantState::Link::Missing) {
@@ -1185,7 +1292,7 @@ void EditorModule::assistantPanel() {
     if (s.askId > 0 && running && s.askPicture) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto reply = [&](const std::string& words) {
-            khy::isolation::ofstream(s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId))) << words;
+            writeAnswer(s, words);
             const bool yes = words == "yes";
             s.lines.push_back({ Line::Kind::You, yes ? std::string("Yes, that's it.") : "No. " + std::string(s.why), {} });
             s.askId = 0;
@@ -1199,7 +1306,7 @@ void EditorModule::assistantPanel() {
     } else if (s.askId > 0 && running && s.askRestart) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](bool yes) {
-            khy::isolation::ofstream(s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId))) << (yes ? "yes" : "no");
+            writeAnswer(s, yes ? "yes" : "no");
             s.lines.push_back({ Line::Kind::You, yes ? std::string("Restart now.") : std::string("Not now."), {} });
             s.restartAfter = yes;
             s.askId = 0;
@@ -1212,7 +1319,7 @@ void EditorModule::assistantPanel() {
     } else if (s.askId > 0 && running) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](const char* word) {
-            khy::isolation::ofstream(s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
+            writeAnswer(s, word);
             s.lines.push_back({ Line::Kind::Result, s.askText, std::strcmp(word, "yes") == 0 ? "allowed" : "refused", std::strcmp(word, "yes") == 0 });
             s.askId = 0;
         };
@@ -1314,6 +1421,37 @@ void EditorModule::assistantPanel() {
         gui::textDisabled("The pick is used from the next time you press the mic.");
         gui::endPopup();
     }
+    {
+        // How full the model's context is: a circle that fills, under the microphone (Kees 2026-12-04); the numbers on hover.
+        if (s.context > 0 || s.spentTokens > 0) {
+            const float side = gui::frameHeight(), r = std::round(side * 0.34f), thick = std::max(3.0f, std::round(r * 0.35f));
+            const glm::vec2 at = gui::cursorScreenPos();
+            gui::dummy(glm::vec2(side, side));
+            const float share = s.window > 0 ? std::clamp(float(s.context) / float(s.window), 0.0f, 1.0f) : 0.0f;
+            const glm::vec2 c = at + glm::vec2(side * 0.5f);
+            gui::DrawList dl = gui::windowDrawList();
+            const uint32_t fill = ui::colour(share >= 0.8f ? ui::Colour::Bad : ui::Colour::Orange);
+            // The track and what is used: one smooth stroke each, drawn the same way so they sit exactly on each other.
+            auto stroke = [&](float part, uint32_t colour) {
+                if (part <= 0.0f) return;
+                std::array<gui::Vec2, 65> arc;
+                const int points = std::max(2, int(std::ceil(part * 64.0f)) + 1);
+                for (int p = 0; p < points; ++p) {
+                    const float a = -glm::half_pi<float>() + glm::two_pi<float>() * part * float(p) / float(points - 1);
+                    arc[size_t(p)] = c + glm::vec2(std::cos(a), std::sin(a)) * r;
+                }
+                dl.addPolyline(arc.data(), points, colour, thick, part >= 1.0f ? int(gui::DrawFlags::Closed) : 0);
+            };
+            stroke(1.0f, ui::colour(ui::Colour::Slate, 0.7f));
+            stroke(share, fill);
+            char text[320];
+            std::snprintf(text, sizeof text,
+                          "%dk of %dk tokens (%d%%)\nSpent in this conversation: %.1fM tokens, $%.2f\n\nThe fuller the circle, the slower and dearer each "
+                          "request; + starts a new conversation and keeps this one.",
+                          (s.context + 500) / 1000, (s.window + 500) / 1000, int(share * 100.0f + 0.5f), double(s.spentTokens) / 1e6, double(s.spentUsd));
+            ui::explain("Context", text);
+        }
+    }
     gui::endGroup();
     // Pills: what is switched on for the next question. Click one to switch it off or on.
     {
@@ -1324,7 +1462,12 @@ void EditorModule::assistantPanel() {
         const float right = gui::cursorScreenPos().x + gui::contentRegionAvail().x;
         for (size_t i = 0; i < s.capabilities.size(); ++i) {
             const AssistantState::Capability& c = s.capabilities[i];
-            const bool on = std::find(off.begin(), off.end(), c.id) == off.end();
+            // Lit only while at least one of its entries is on (Kees 2026-12-04).
+            bool on = std::find(off.begin(), off.end(), c.id) == off.end();
+            if (on && !c.items.empty())
+                on = std::any_of(c.items.begin(), c.items.end(), [&](const AssistantState::Capability::Item& it) {
+                    return std::find(off.begin(), off.end(), c.id + "/" + it.name) == off.end();
+                });
             // An icon for what it is, a count beside it; the words are in the tooltip.
             const ui::Icon icon = c.kind == "engine" ? tb::Tool : c.kind == "manual" ? tb::Book : c.kind == "web" ? tb::World : c.kind == "skills" ? tb::Bulb : tb::Server;
             const std::string label = std::string(ui::utf8(icon).s) + (c.count > 0 ? " " + std::to_string(c.count) : std::string()) +
@@ -1390,48 +1533,35 @@ void EditorModule::assistantPanel() {
                     const std::string want = lower(s.pillFilter);
                     gui::beginChild("##pillitems", glm::vec2(0.0f, std::min(fs * 22.0f, fs * 2.6f * float(c.items.size()) + fs)), gui::ChildFlags::Borders);
                     gui::pushTextWrapPos(0.0f);
+                    bool itemsChanged = false;
                     for (const AssistantState::Capability::Item& it : c.items) {
                         if (!want.empty() && lower(it.name).find(want) == std::string::npos && lower(it.about).find(want) == std::string::npos) continue;
-                        gui::textColored(gui::toVec4(ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted)), "%s", it.name.c_str());
+                        // Each entry its own switch (Kees 2026-12-04: "click on the skills to see the list and then enable them").
+                        const std::string key = c.id + "/" + it.name;
+                        const auto at = std::find(off.begin(), off.end(), key);
+                        bool itemOn = at == off.end();
+                        gui::beginDisabled(!on);
+                        if (gui::checkbox(("##item" + it.name).c_str(), &itemOn)) {
+                            if (itemOn) off.erase(at);
+                            else off.push_back(key);
+                            itemsChanged = true;
+                        }
+                        gui::endDisabled();
+                        gui::sameLine();
+                        gui::textColored(gui::toVec4(ui::colour(on && itemOn ? ui::Colour::Mist : ui::Colour::Muted)), "%s", it.name.c_str());
                         if (!it.about.empty()) gui::textDisabled("%s", it.about.c_str());
                         gui::spacing();
+                    }
+                    if (itemsChanged) {
+                        m_prefs.assistantOff.clear();
+                        for (const std::string& o : off) m_prefs.assistantOff += (m_prefs.assistantOff.empty() ? "" : ",") + o;
+                        keepPrefs();
                     }
                     gui::popTextWrapPos();
                     gui::endChild();
                 }
             }
             gui::endPopup();
-        }
-        // How full the model's context is, at the end of the pills: a circle that fills; the numbers on hover.
-        if (s.context > 0 || s.spentTokens > 0) {
-            const float side = gui::frameHeight(), r = std::round(side * 0.34f), thick = std::max(3.0f, std::round(r * 0.35f));
-            gui::sameLine();
-            if (gui::cursorScreenPos().x + side > right) gui::newLine();
-            const glm::vec2 at = gui::cursorScreenPos();
-            gui::dummy(glm::vec2(side, side));
-            const float share = s.window > 0 ? std::clamp(float(s.context) / float(s.window), 0.0f, 1.0f) : 0.0f;
-            const glm::vec2 c = at + glm::vec2(side * 0.5f);
-            gui::DrawList dl = gui::windowDrawList();
-            const uint32_t fill = ui::colour(share >= 0.8f ? ui::Colour::Bad : ui::Colour::Orange);
-            // The track and what is used: one smooth stroke each, drawn the same way so they sit exactly on each other.
-            auto stroke = [&](float part, uint32_t colour) {
-                if (part <= 0.0f) return;
-                std::array<gui::Vec2, 65> arc;
-                const int points = std::max(2, int(std::ceil(part * 64.0f)) + 1);
-                for (int p = 0; p < points; ++p) {
-                    const float a = -glm::half_pi<float>() + glm::two_pi<float>() * part * float(p) / float(points - 1);
-                    arc[size_t(p)] = c + glm::vec2(std::cos(a), std::sin(a)) * r;
-                }
-                dl.addPolyline(arc.data(), points, colour, thick, part >= 1.0f ? int(gui::DrawFlags::Closed) : 0);
-            };
-            stroke(1.0f, ui::colour(ui::Colour::Slate, 0.7f));
-            stroke(share, fill);
-            char text[320];
-            std::snprintf(text, sizeof text,
-                          "%dk of %dk tokens (%d%%)\nSpent in this conversation: %.1fM tokens, $%.2f\n\nThe fuller the circle, the slower and dearer each "
-                          "request; + starts a new conversation and keeps this one.",
-                          (s.context + 500) / 1000, (s.window + 500) / 1000, int(share * 100.0f + 0.5f), double(s.spentTokens) / 1e6, double(s.spentUsd));
-            ui::explain("Context", text);
         }
     }
     s.bottomHeight = gui::cursorScreenPos().y - bottomTop;

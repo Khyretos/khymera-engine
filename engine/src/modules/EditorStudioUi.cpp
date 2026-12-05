@@ -2478,7 +2478,20 @@ void EditorModule::studioPanel() {
         if (ui::section(tb::Folder, "Library", true, "Every model and animation file in the project and the engine's assets. Open one to see its clips.", summary)) {
             if (s.scan.valid()) gui::textDisabled("Looking for files...");
             int shownRows = 0;
+            // A tree (Kees 2026-12-04: "no tree view ... add the arrow so you can see that it can expand"): each folder a
+            // node with its folder icon, each file a row with an arrow and a model or clip icon, its clips under it.
+            std::vector<std::string> folders;
+            auto folderOf = [](const std::string& shown) {
+                const size_t slash = shown.rfind('/');
+                return slash == std::string::npos ? std::string() : shown.substr(0, slash);
+            };
+            for (const StudioFile& f : s.files)
+                if (const std::string d = folderOf(f.shown); std::find(folders.begin(), folders.end(), d) == folders.end()) folders.push_back(d);
+            bool folderClosed = false;
+            for (const std::string& folder : folders) {
+            bool anyHere = false;
             for (const StudioFile& f : s.files) {
+                if (folderOf(f.shown) != folder) continue;
                 if (!want.empty() && lower(f.shown).find(want) == std::string::npos) {
                     // Kept when one of its clips (read already) matches.
                     auto l = s.loads.find(f.path);
@@ -2490,9 +2503,24 @@ void EditorModule::studioPanel() {
                     gui::textDisabled("More: type to narrow the list");
                     break;
                 }
+                if (!anyHere) {
+                    anyHere = true;
+                    if (!folder.empty()) {
+                        if (!want.empty()) gui::setNextItemOpen(true);
+                        const std::string head = std::string(ui::utf8(tb::Folder).s) + "  " + folder + "##folder";
+                        if (!gui::treeNodeEx(head.c_str(), gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::DefaultOpen)) {
+                            folderClosed = true;
+                        }
+                    }
+                }
+                if (folderClosed) { --shownRows; continue; }
                 gui::pushId(f.path.c_str());
                 const bool open = s.openFile == f.path;
-                if (gui::selectable(f.shown.c_str(), open)) {
+                const bool clipsOnly = lower(f.shown).find("anim") != std::string::npos;
+                const std::string name = folder.empty() ? f.shown : f.shown.substr(folder.size() + 1);
+                const std::string rowLabel = std::string(ui::utf8(open ? tb::ChevronDown : tb::ChevronRight).s) + " " +
+                                             ui::utf8(clipsOnly ? tb::Movie : tb::User).s + "  " + name;
+                if (gui::selectable(rowLabel.c_str(), open)) {
                     s.openFile = open ? std::string() : f.path;
                     if (!open && !s.loads.count(f.path))
                         s.loads.emplace(f.path, std::async(std::launch::async, [path = f.path] {
@@ -2519,12 +2547,12 @@ void EditorModule::studioPanel() {
                                 ui::tip("Put a copy of this character on the stage.");
                             }
                             for (size_t i = 0; i < d.animations.size(); ++i) {
-                                const std::string& name = d.animations[i].name;
-                                if (!want.empty() && lower(name).find(want) == std::string::npos && lower(f.shown).find(want) == std::string::npos) continue;
+                                const std::string& clipName = d.animations[i].name;
+                                if (!want.empty() && lower(clipName).find(want) == std::string::npos && lower(f.shown).find(want) == std::string::npos) continue;
                                 gui::pushId(int(i));
                                 gui::beginDisabled(!s.instance);
-                                const auto* u = usesOf(s.uses, name);
-                                const std::string row = u ? name + "   used: " + u->front().where : name;
+                                const auto* u = usesOf(s.uses, clipName);
+                                const std::string row = std::string(ui::utf8(tb::PlayerPlay).s) + "  " + (u ? clipName + "   used: " + u->front().where : clipName);
                                 if (gui::selectable(row.c_str(), false)) {
                                     if (u) s.speed = u->front().rate > 0.0f ? u->front().rate : 1.0f;
                                     bool rest = true;
@@ -2546,6 +2574,10 @@ void EditorModule::studioPanel() {
                     gui::unindent();
                 }
                 gui::popId();
+            }
+            if (anyHere && !folder.empty() && !folderClosed) gui::treePop();
+            folderClosed = false;
+            if (shownRows > 400) break;
             }
             ui::endSection();
         }

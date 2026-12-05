@@ -457,6 +457,45 @@ TEST(Jiggle, JellyLiesOnARingsRealFaces) {
     EXPECT_LT(on.middle, on.rim - 0.01f) << "and sags into the hole";
 }
 
+// The jelly's weight is felt by what it lies on (JellyBody::pushes): a 4 kg block of jelly dropped on a table top,
+// off to one side, pushes down with its weight once it lies still, under where it lies, and with more when it lands.
+TEST(Jiggle, JellyHasWeightOnWhatItLiesOn) {
+    // A table top 1.6 x 0.1 x 1.6 m, its upper face 0.3 m above the floor.
+    std::vector<glm::vec3> points;
+    for (int i = 0; i < 8; ++i) points.push_back({(i & 1) ? 0.8f : -0.8f, (i & 2) ? 0.3f : 0.2f, (i & 4) ? 0.8f : -0.8f});
+    const std::vector<uint32_t> indices = {0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5};
+    const khy::DistanceMap top = khy::DistanceMap::bake(points, indices, 32, 0.08f);
+    khy::JellyBody::Params p;
+    p.min = glm::vec3(0.1f, 0.5f, -0.2f); // its middle 0.3 m to the side of the table's middle
+    p.max = glm::vec3(0.5f, 0.8f, 0.2f);
+    p.cells = glm::ivec3(6, 4, 6);
+    p.pinBottom = false;
+    khy::JellyBody jelly(p);
+    std::vector<khy::JellyBody::Ball> balls;
+    const std::vector<khy::JellyBody::Solid> solids = {{&top, glm::mat4(1.0f), 0.5f}};
+    const float dt = 1.0f / 60.0f, weight = p.mass * 9.81f;
+    float landing = 0.0f, resting = 0.0f, sideways = 0.0f, atX = 0.0f, atY = 0.0f;
+    for (int f = 0; f < 240; ++f) {
+        jelly.step(dt, balls, solids);
+        ASSERT_EQ(jelly.pushes().size(), 1u);
+        const khy::JellyBody::Push& push = jelly.pushes()[0];
+        landing = std::max(landing, -push.impulse.y / dt);
+        if (f >= 180) {
+            resting += -push.impulse.y / dt / 60.0f;
+            sideways += std::sqrt(push.impulse.x * push.impulse.x + push.impulse.z * push.impulse.z) / dt / 60.0f;
+            atX += push.at.x / 60.0f, atY += push.at.y / 60.0f;
+        }
+    }
+    std::printf("[jelly weight] the jelly weighs %.1f N; the table feels %.1f N lying still (sideways %.2f N), %.0f N at the landing; "
+                "it pushes at x %.3f m (jelly's middle 0.300), height %.3f m (table top 0.300); before: 0 N\n",
+                double(weight), double(resting), double(sideways), double(landing), double(atX), double(atY));
+    EXPECT_NEAR(resting, weight, weight * 0.05f) << "lying still, the table feels the jelly's weight";
+    EXPECT_LT(sideways, weight * 0.02f) << "and no push to the side";
+    EXPECT_GT(landing, weight * 1.5f) << "landing pushes harder than lying";
+    EXPECT_NEAR(atX, 0.3f, 0.03f) << "the push is under the jelly, not at the table's middle";
+    EXPECT_NEAR(atY, 0.3f, 0.06f);
+}
+
 // Measures, checks nothing: khy_tests --gtest_also_run_disabled_tests --gtest_filter='JiggleBench.DISABLED_JellyOnShapes'
 TEST(JiggleBench, DISABLED_JellyOnShapes) {
     const RingMesh m = ringOnFloor(0.3f, 0.08f);

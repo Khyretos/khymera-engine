@@ -64,6 +64,8 @@ add_executable(khy_tests
     test_ai.cpp
     test_ai_wild.cpp
     test_terrain.cpp
+    test_tree_growth.cpp
+    test_crowd_shapes.cpp
     test_terrain_brush.cpp
     test_city.cpp
     test_day_night.cpp

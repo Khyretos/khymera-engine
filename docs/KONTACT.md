@@ -16,6 +16,108 @@ claim here, the losses included, are in `research/contact-theory.md` and the Kon
 | Jelly | Knows the floor and balls | Rests on any model you give it |
 | Rubble and piles | Stay awake, sink into each other | Go to sleep together, stay within the allowed overlap |
 
+## Where it pays most
+
+In this order, by what was measured (the table for every demo and game is in the Kontact research document):
+
+1. **Hits on characters**: swords, fists, arrows and bullets all ask "what did this line meet". On hit boxes 367
+   of 1,383 strikes land on the skin, on the real faces 1,377. Nobody builds hit boxes.
+2. **Dressed characters seen from close**: hair and clothes stay out of the body for about the cost of capsules.
+3. **Hollow things that move**: a cup, a bucket, a barrow, a ring. Things fall in and stay in.
+4. **Dents**: a blow leaves a notch that everything feels afterwards.
+5. **Animation questions**: own arms out of own body, feet on a stair's real edge, a carried thing not in the chest.
+6. **Soft things**: jelly rests on any shape and has weight on it.
+
+Leave it off for walking crowds, broken pieces and very large piles (see "What it costs").
+
+## The shapes
+
+| Shape | What it is | Chosen when | Costs |
+|---|---|---|---|
+| Wrap (convex hull) | The model with a skin pulled tight round it | The model fills 90 percent or more of its wrap; every broken piece | Cheapest. Closes every hole |
+| Distance map | A grid of numbers round the model: how far the nearest face is, negative inside | The model has dents or holes and can move | 128 KB at 32 cells a side; 1 MB at 64 |
+| Triangles | The model's own faces | The thing never moves; a body that only rays meet | Nothing extra. Cannot move against other triangles |
+| Capsule | A pill round a whole character | A character that walks | Cheapest. Is not the body |
+| Bone pieces | The character's model cut into a closed piece per bone, each with its own triangles or map | Hits, cloth and hair on a character that bends | 0.2 s to cut once; misses up to a few cm at joints |
+
+![A ring cut through: with one wrap a ball lies on a lid over the hole, with real faces it falls through](media/kontact/wrap-closes-holes.svg)
+
+![A cup cut through with the grid round it: every corner stores the distance to the nearest face](media/kontact/distance-map.svg)
+
+## The formulas
+
+`p` is a point, `d` a distance in metres (negative: inside), `n` a direction of length 1, `step` the length of a
+physics step in seconds.
+
+**Reading the map** (8 numbers and a few multiplications):
+
+```
+d(p) = sum over the 8 corners of the cell p is in:  d[corner] * wx * wy * wz
+       wx = x or (1 - x), the same for y and z;  x, y, z: how far p is across the cell, 0 to 1
+n(p) = ( d(p + hX) - d(p - hX),  d(p + hY) - d(p - hY),  d(p + hZ) - d(p - hZ) ), made length 1;  h = half a cell
+```
+
+**Which shape a model gets:**
+
+```
+fill = volume of the model / volume of its wrap
+fill >= 0.90: the wrap.    fill < 0.90: the distance map.    never moves: its triangles.
+```
+
+**When a surface point touches** (thing A's point `p`, read in thing B's map; then B's points in A's map):
+
+```
+d = d_B(p),  n = n_B(p)
+v = vA + wA x (p - cA) - vB - wB x (p - cB)      how fast A passes B at p (v speed, w spin, c centre of mass)
+p counts as a touch when   d <= 2 mm                       touching now
+                      or   d <= 2 mm - (v . n) * step      closing: it touches within this step
+handed to the solver:  point p, direction n, depth -d
+```
+
+![Thing A's surface points above thing B: those within 2 mm touch, those that close the gap this step count already](media/kontact/touch-rule.svg)
+
+**Which points are never asked** (the points sit in groups, each inside a ball with middle `m` and radius `r`):
+
+```
+the whole group is skipped when   d_B(m) > r + reach
+reach = 2 mm + ( |v at m| + (|wA| + |wB|) * r ) * step
+```
+
+![Surface points in groups inside balls: a ball that is far away is skipped with one reading](media/kontact/point-groups.svg)
+
+**A hit, a bullet, a sole** (a line from `a` along `u`, on the model's own triangles):
+
+```
+the nearest t >= 0 with  a + t * u  on a face;  answer: the point, the face's direction, which bone piece
+```
+
+![A capsule on a stair edge with the foot drawn into the step, against the sole's own points finding the tread](media/kontact/feet-on-stairs.svg)
+
+**A dent** (a ball with middle `c` and radius `r` pressed into the map, every cell near the ball):
+
+```
+d = max( d,  r - |cell - c| )
+```
+
+**A character's own body** (a point `p` on the surface of piece A, read in piece B; joined pieces are not asked):
+
+```
+depth(p) = max( 0,  -d_B(p) - what the two already overlap in the rest pose )
+the way out is n_B(p);  the answer for a pose is the deepest p
+```
+
+**Jelly's weight on a solid** (a particle moved from `x` to `x'` by the solid during a sub-step of `h` seconds):
+
+```
+push on the solid = m * (x - x') / h
+m = jelly's mass * (cells the particle is in) / (8 * all cells)      a corner is in 1 cell, an inner particle in 8
+```
+
+**A character's pieces:** every face goes to the bone that moves most of its corners; a bone with under a
+hundredth of the model's faces gives them to its parent; every cut is closed with a cap.
+
+![A head as a ball and capsules, with hair points ending inside the real nose and chin, against hair reading the real outline](media/kontact/capsules-are-not-the-head.svg)
+
 ## How to use it
 
 **Bodies.** Ask for `RigidWorld::Shape::Automatic` and give the model's points and triangles. A model that fills at
@@ -39,6 +141,9 @@ is remembered, balanced groups rest, prepare at import.
 **Cloth.** `RigidWorld::Settings::mapClothOnFaces` (on): cloth lies on the real surface of exact-shape bodies.
 
 **Jelly.** Give `JellyBody::step` a list of `JellyBody::Solid`: a model's `DistanceMap` and where it stands.
+The jelly has weight on what it lies on: after each step `JellyBody::pushes()` holds, for every solid, how hard the
+jelly pushed and where. Pass it on with `RigidWorld::addImpulse(body, push.impulse, push.at)` and a jelly on a
+plank bends the plank's balance like any other load.
 
 **Carrying.** `khy/CarryFit.h` scores a grip by clipping depth and resting spots, to pick the pose that clips least.
 
@@ -55,8 +160,9 @@ is remembered, balanced groups rest, prepare at import.
 never asked (its whole group was too far), read and too far, near but not counting, or counting as a touch, with the
 way it is pushed and how far it is from the other thing's faces. The physics theory demo draws it: tick "Show the
 touch points (real faces)" in its panel, or start it as `physics_theory --touch-points`; "Look closer at the real
-faces" brings the camera to the rings on the pole. Orange points count as a touch, yellow are near, white were read,
-grey were never asked. It is a view for pictures and tuning; a game does not need it.
+faces" brings the camera to the rings on the pole. The faces that touch are tinted (nothing is drawn over them):
+orange where they count as a touch, red where deeper than allowed, yellow where near; the panel counts the points
+read and never asked. It is a view for pictures and tuning; a game does not need it.
 
 ## Try it and measure it
 
@@ -104,8 +210,8 @@ garment to the body where it would be sewn or held (`ClothDesc::pinned` on the c
 `setClothJoints`): a loose tube is thrown off the first time its fighter is shoved or steps onto rubble.
 
 To see it: the cloth demo's **Faces** scene (`KHY_CLOTH_SCENE=faces cloth_demo`) shows the same body in the same
-shirt and hair twice, on capsules and on its real faces, with a red dot on every point inside the body and the count
-in the panel.
+shirt and hair twice, on capsules and on its real faces; the shirt is tinted red where it is inside the body (hair
+as small dots), with the count in the panel.
 
 ### In a fight
 
@@ -132,8 +238,8 @@ rounds out on one thread every sub-step). The cloth demo's Faces scene shows it 
 on the main PC, 21 of them that pass.
 
 To watch it: the cloth demo's **Raid** scene (`KHY_CLOTH_SCENE=raid cloth_demo`), scaled down to 8 players and 24
-enemies: four players in blue shirts are dressed the usual way, four in orange on their real faces, with red dots
-and a sign that counts both.
+enemies: four players in blue shirts are dressed the usual way, four in orange on their real faces, tinted red where
+a shirt is inside a body, and a sign that counts both.
 
 ### Hits: where a blow lands
 
@@ -187,7 +293,7 @@ shapes for hits 0.04 s, its shapes for cloth and hair 4.4 s (once, at import). L
 edge three faces share (one finger of this body) has no inside and is left out for cloth; a scale in `modelToWorld`
 is not carried.
 
-## Body contact: a character's own arms out of its own body
+## Kontact for the body: a character's own arms out of its own body
 
 A prototype (Kees 2026-12-02: "his own arms can clip through himself ... they can touch, but they cannot go
 through each other"). `khy/BodyContact.h` cuts the body model into a piece per bone (khy/BonePieces.h), gives each
@@ -211,26 +317,30 @@ it the weapon (both hands stay on it) or the free hand gives way, up to a third 
 Measured on the mannequin (tests/test_body_contact.cpp, each style's guard and four attacks, the deepest an arm is
 inside the body in the worst frame; cloud machine):
 
-| | as the style places it | with body contact | cost a frame |
-|---|---|---|---|
-| spear | 3.9 cm | 0.1 cm | 0.8 ms |
-| halberd | 7.4 cm | 1.4 cm | 1.1 ms |
-| longsword, high guard | 7.4 cm | 3.0 cm | 3.2 ms |
-| longsword, plough | 7.1 cm | 3.8 cm | 5.3 ms |
-| longsword, ox | 7.3 cm | 3.5 cm | 3.2 ms |
-| sabre, free hand on the hip | 0.1 cm | 0 | 0.13 ms |
-| walking in the guard, the legs | 0 | (not moved) | |
+| | as the style places it | with Kontact for the body | cost a frame, first version | cost a frame now |
+|---|---|---|---|---|
+| spear | 3.9 cm | 0 | 0.8 ms | 0.20 ms |
+| halberd | 7.3 cm | 0 | 1.1 ms | 0.22 ms |
+| longsword, high guard | 7.3 cm | 3.5 cm | 3.2 ms | 0.9 ms |
+| longsword, plough | 7.3 cm | 3.7 cm | 5.3 ms | 1.3 ms |
+| longsword, ox | 7.3 cm | 3.7 cm | 3.2 ms | 0.9 ms |
+| sabre, free hand on the hip | 0 | 0 | 0.13 ms | 0.10 ms |
+| walking in the guard, the legs | 0 | (not moved) | | |
+
+What made it 3 to 5 times cheaper (5 Dec), with the same centimetres: fingers and toes are left out (the palm and
+the sole stand for them: 19 pieces, not 43), a piece is felt with a point every 3.5 cm, not every 2 cm, and last
+frame's answer is tried first, so a frame that is like the one before needs two checks, not a search. The longsword
+stays dear because it is never clear, so it searches every frame: solving its keys also makes it cheap.
 
 What it does not do yet, honestly:
 
 - The longsword is halved, not solved. Its lower arm crosses the trunk to reach the grip; the weapon gives way 19 cm
   at most and that is not always enough. The next step is the style's own keys (the grip farther from the body) or
   moving the trunk, not a longer give.
-- It is slow: 1 to 5 thousandths of a second a frame for one fighter while it is correcting (0.13 when clear). Fine
-  for one fighter to look at, too much for a crowd. The cut itself takes over a second for the mannequin (43 pieces,
-  every finger its own): once per body model.
+- Cost: 0.2 thousandths of a second a frame for a fighter whose pose it can clear, about 1 for one it cannot (cloud
+  machine). Eight players are affordable; a crowd is not. The cut takes 0.8 s for the mannequin, once per body model.
 - Only the arms are moved. Legs are measured (clear in the walk tested) and not corrected.
-- Fingers are not felt with: the palm is, the fingers curl round the grip.
+- Fingers and toes are left out (BodyContactOptions::fingers switches them on).
 - khy::BodyShape does the same job with capsules for khy's human arm solver; the two are not joined up.
 
 ## Dents

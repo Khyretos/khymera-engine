@@ -42,6 +42,8 @@ public:
     using CharacterDesc = RigidWorld::CharacterDesc;
     // RigidWorld's CharacterInput, the same type.
     using CharacterInput = RigidWorld::CharacterInput;
+    // RigidWorld's TouchViewPoint, the same type.
+    using TouchViewPoint = RigidWorld::TouchViewPoint;
     // RigidWorld's Surface, the same type.
     using Surface = RigidWorld::Surface;
     // RigidWorld's BodyBox, the same type.
@@ -77,6 +79,8 @@ public:
     virtual BodyId add(const BodyDesc& desc) = 0;
     // RigidWorld::remove: what it does is written there (khy/RigidWorld.h).
     virtual void remove(BodyId body) = 0;
+    // RigidWorld::removeWithoutWaking: what it does is written there (khy/RigidWorld.h).
+    virtual void removeWithoutWaking(BodyId body) = 0;
     // RigidWorld::remove: what it does is written there (khy/RigidWorld.h).
     virtual void remove(std::span<const BodyId> bodies) = 0;
     // RigidWorld::bodyCount: what it does is written there (khy/RigidWorld.h).
@@ -85,13 +89,20 @@ public:
     virtual void setOverlapAllowed(float metres) = 0;
     // RigidWorld::overlapAllowed: what it does is written there (khy/RigidWorld.h).
     virtual float overlapAllowed() const = 0;
-    // RigidWorld::setSolverRounds, solverSpeedRounds, solverPushRounds: what they do is written there (khy/RigidWorld.h).
+    // RigidWorld::setSolverRounds: what it does is written there (khy/RigidWorld.h).
     virtual void setSolverRounds(int speed, int push) = 0;
+    // RigidWorld::solverSpeedRounds: what it does is written there (khy/RigidWorld.h).
     virtual int solverSpeedRounds() const = 0;
+    // RigidWorld::setStepsPerFrame: what it does is written there (khy/RigidWorld.h).
+    virtual void setStepsPerFrame(int steps) = 0;
+    // RigidWorld::stepsPerFrame: what it does is written there (khy/RigidWorld.h).
+    virtual int stepsPerFrame() const = 0;
+    // RigidWorld::solverPushRounds: what it does is written there (khy/RigidWorld.h).
     virtual int solverPushRounds() const = 0;
     // RigidWorld::touchView: what it does is written there (khy/RigidWorld.h).
-    virtual bool touchView(RigidWorld::BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const = 0;
-    virtual bool dent(RigidWorld::BodyId body, const glm::vec3& centre, float radius) = 0;
+    virtual bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const = 0;
+    // RigidWorld::dent: what it does is written there (khy/RigidWorld.h).
+    virtual bool dent(BodyId body, const glm::vec3& centre, float radius) = 0;
     // RigidWorld::heldBodyCount: what it does is written there (khy/RigidWorld.h).
     virtual size_t heldBodyCount() const = 0;
     // RigidWorld::sharedShapeCount: what it does is written there (khy/RigidWorld.h).
@@ -226,6 +237,10 @@ public:
     virtual float characterHeight([[maybe_unused]] CharacterId id) const { return {}; }
     // RigidWorld::characterRadius: what it does is written there (khy/RigidWorld.h).
     virtual float characterRadius([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::setCharacterWraps: what it does is written there (khy/RigidWorld.h).
+    virtual bool setCharacterWraps([[maybe_unused]] CharacterId id, [[maybe_unused]] const std::vector<std::vector<glm::vec3>>& hulls) { return {}; }
+    // RigidWorld::characterWrapped: what it does is written there (khy/RigidWorld.h).
+    virtual bool characterWrapped([[maybe_unused]] CharacterId id) const { return {}; }
     // RigidWorld::characterIds: what it does is written there (khy/RigidWorld.h).
     virtual std::vector<CharacterId> characterIds() const { return {}; }
     // RigidWorld::setCharacterKinematic: what it does is written there (khy/RigidWorld.h).
@@ -404,12 +419,15 @@ std::unique_ptr<PhysicsBackend> makePhysicsBackend(const RigidWorld::Settings& s
 inline auto RigidWorld::supports(Feature feature) const -> bool { return m->supports(feature); }
 inline auto RigidWorld::add(const BodyDesc& desc) -> BodyId { return m->add(desc); }
 inline auto RigidWorld::remove(BodyId body) -> void { return m->remove(body); }
+inline auto RigidWorld::removeWithoutWaking(BodyId body) -> void { return m->removeWithoutWaking(body); }
 inline auto RigidWorld::remove(std::span<const BodyId> bodies) -> void { return m->remove(bodies); }
 inline auto RigidWorld::bodyCount() const -> size_t { return m->bodyCount(); }
-inline auto RigidWorld::setOverlapAllowed(float metres) -> void { m->setOverlapAllowed(metres); }
+inline auto RigidWorld::setOverlapAllowed(float metres) -> void { return m->setOverlapAllowed(metres); }
 inline auto RigidWorld::overlapAllowed() const -> float { return m->overlapAllowed(); }
-inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { m->setSolverRounds(speed, push); }
+inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { return m->setSolverRounds(speed, push); }
 inline auto RigidWorld::solverSpeedRounds() const -> int { return m->solverSpeedRounds(); }
+inline auto RigidWorld::setStepsPerFrame(int steps) -> void { return m->setStepsPerFrame(steps); }
+inline auto RigidWorld::stepsPerFrame() const -> int { return m->stepsPerFrame(); }
 inline auto RigidWorld::solverPushRounds() const -> int { return m->solverPushRounds(); }
 inline auto RigidWorld::touchView(BodyId body, std::vector<TouchViewPoint>& out) const -> bool { return m->touchView(body, out); }
 inline auto RigidWorld::dent(BodyId body, const glm::vec3& centre, float radius) -> bool { return m->dent(body, centre, radius); }
@@ -480,6 +498,8 @@ inline auto RigidWorld::teleportCharacter(CharacterId id, const glm::vec3& feet)
 inline auto RigidWorld::setCharacterHeight(CharacterId id, float height) -> bool { return m->setCharacterHeight(id, height); }
 inline auto RigidWorld::characterHeight(CharacterId id) const -> float { return m->characterHeight(id); }
 inline auto RigidWorld::characterRadius(CharacterId id) const -> float { return m->characterRadius(id); }
+inline auto RigidWorld::setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls) -> bool { return m->setCharacterWraps(id, hulls); }
+inline auto RigidWorld::characterWrapped(CharacterId id) const -> bool { return m->characterWrapped(id); }
 inline auto RigidWorld::characterIds() const -> std::vector<CharacterId> { return m->characterIds(); }
 inline auto RigidWorld::setCharacterKinematic(CharacterId id, bool kinematic) -> void { return m->setCharacterKinematic(id, kinematic); }
 inline auto RigidWorld::characterKinematic(CharacterId id) const -> bool { return m->characterKinematic(id); }

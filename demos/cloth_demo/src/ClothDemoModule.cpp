@@ -23,6 +23,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <map>
 #include <utility>
 #include <chrono>
 #include <cmath>
@@ -981,19 +982,23 @@ void ClothDemoModule::stepFigures(float dt) {
 
 void ClothDemoModule::countInside() {
     m_insideMarks.clear();
+    m_insideHair.clear();
     for (auto& hp : m_heads) {
         Head& h = *hp;
         if (!h.figure) continue;
         const glm::mat4 back = glm::translate(glm::mat4(1.0f), -h.centre) * glm::inverse(h.now);
         h.inside = 0;
+        bool hair = false;
         const auto check = [&](const glm::vec3& p) {
             float distance = 0.0f;
             if (!m_figureTruth.sample(glm::vec3(back * glm::vec4(p, 1.0f)), distance) || distance >= -0.001f) return;
             ++h.inside;
             if (m_insideMarks.size() < 2000) m_insideMarks.push_back(p);
+            if (hair && m_insideHair.size() < 2000) m_insideHair.push_back(p);
         };
         if (h.shirt < m_cloth.size() && m_world->clothPositions(m_cloth[h.shirt]->id, m_figureScratch))
             for (const glm::vec3& p : m_figureScratch) check(p);
+        hair = true;
         if (m_world->hairPositions(h.hair, m_figureScratch) && h.perGuide > 0)
             for (size_t k = 0; k < m_figureScratch.size(); ++k) {
                 const size_t guide = k / size_t(h.perGuide);
@@ -1125,7 +1130,7 @@ constexpr float kHitApart = 0.45f, kHitFrom = 0.8f, kHitReach = 1.6f, kHitOnSkin
 const glm::vec3 kHitCentre(0.0f, 1.62f, 0.0f);
 
 // Where a ray first meets the triangles: the distance along it, or a negative number.
-float rayOnModel(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& faces, const glm::vec3& from, const glm::vec3& dir) {
+float rayOnModel(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& faces, const glm::vec3& from, const glm::vec3& dir, size_t* face = nullptr) {
     float best = -1.0f;
     for (size_t k = 0; k + 2 < faces.size(); k += 3) {
         const glm::vec3 a = points[faces[k]], e1 = points[faces[k + 1]] - a, e2 = points[faces[k + 2]] - a;
@@ -1139,7 +1144,10 @@ float rayOnModel(const std::vector<glm::vec3>& points, const std::vector<uint32_
         const float v = glm::dot(dir, q) / det;
         if (v < 0.0f || u + v > 1.0f) continue;
         const float d = glm::dot(e2, q) / det;
-        if (d > 0.0f && (best < 0.0f || d < best)) best = d;
+        if (d > 0.0f && (best < 0.0f || d < best)) {
+            best = d;
+            if (face) *face = k;
+        }
     }
     return best;
 }
@@ -1150,6 +1158,8 @@ void ClothDemoModule::buildHits() {
     m_hitPoints.clear();
     m_hitFaces.clear();
     m_hitMarks.clear();
+    m_hitTint.clear();
+    m_hitTintShown = false;
     m_hitNext = 0;
     figureModel(m_hitPoints, m_hitFaces);
     const glm::vec3 skin(0.72f, 0.56f, 0.4f);
@@ -1208,6 +1218,7 @@ void ClothDemoModule::buildHits() {
         drawn.mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
         khy::editor::watch::name(drawn.mesh.get(), exact ? "Body: real faces" : "Body: hit boxes");
         drawn.mesh->upload(v, m_hitFaces);
+        if (exact) m_hitExactBlock = m_blocks.size();
         m_blocks.push_back(std::move(drawn));
     }
     if (m_camera) m_camera->setView(glm::vec3(0.0f, 1.3f, 0.0f), 2.3f, -0.05f, 0.45f + glm::pi<float>()); // from the front, where the strikes come from
@@ -1222,15 +1233,18 @@ void ClothDemoModule::stepHits() {
         // Row by row from the top of the head to the hips, each row from left to right.
         const glm::vec3 local(glm::mix(-0.3f, 0.3f, float(column) / float(kHitColumns - 1)), glm::mix(0.11f, -0.79f, float(row) / float(kHitRows - 1)), kHitFrom);
         const glm::vec3 dir(0.0f, 0.0f, -1.0f);
-        const float truth = rayOnModel(m_hitPoints, m_hitFaces, local, dir);
+        size_t face = 0;
+        const float truth = rayOnModel(m_hitPoints, m_hitFaces, local, dir, &face);
         for (HitSide& side : m_hitSides) {
             const glm::vec3 from = kHitCentre + glm::vec3(side.x, 0.0f, 0.0f) + local;
             const khy::RigidWorld::RayHit hit = m_world->raycast(from, dir, kHitReach);
             if (!hit.hit && truth < 0.0f) continue; // a miss that is a miss
             changed = true;
+            const bool exactSide = &side == &m_hitSides[1];
             if (!hit.hit) {
                 ++side.through;
-                m_hitMarks.push_back(glm::vec4(from + dir * truth, 2.0f));
+                if (exactSide) m_hitTint.push_back({ face, 2 });
+                else m_hitMarks.push_back(glm::vec4(from + dir * truth, 2.0f));
                 continue;
             }
             const float away = truth < 0.0f ? -1.0f : std::abs(hit.distance - truth);
@@ -1238,10 +1252,38 @@ void ClothDemoModule::stepHits() {
             else if (away > kHitOnSkin) ++side.off;
             else ++side.right;
             if (truth >= 0.0f) side.worst = std::max(side.worst, away);
-            m_hitMarks.push_back(glm::vec4(hit.point + glm::vec3(0.0f, 0.0f, 0.004f), away >= 0.0f && away <= kHitOnSkin ? 0.0f : 1.0f));
+            const int mark = away >= 0.0f && away <= kHitOnSkin ? 0 : 1;
+            // Kontact's side: the triangle the strike landed on is tinted (TINTED-FACES-SPEC point 7). The hit boxes'
+            // answer is not on a triangle, so a small dot (2 mm) stays there.
+            if (exactSide && truth >= 0.0f) m_hitTint.push_back({ face, mark });
+            else m_hitMarks.push_back(glm::vec4(hit.point + glm::vec3(0.0f, 0.0f, 0.004f), float(mark)));
         }
     }
     if (!changed) return;
+    if (!m_hitTint.empty()) {
+        // The struck triangles drawn again a hair off the skin, mixed toward green (on the skin), red (off it) or
+        // yellow (went through); the last strike on a triangle wins.
+        static const glm::vec3 tints[] = { { 0.1f, 0.85f, 0.2f }, { 1.0f, 0.05f, 0.05f }, { 1.0f, 0.8f, 0.0f } };
+        const glm::vec3 skin(0.72f, 0.56f, 0.4f);
+        std::map<size_t, int> last;
+        for (const auto& [f, m] : m_hitTint) last[f] = m;
+        std::vector<khy::Vertex> v;
+        std::vector<uint32_t> idx;
+        for (const auto& [f, m] : last) {
+            const glm::vec3 a = m_hitPoints[m_hitFaces[f]], b = m_hitPoints[m_hitFaces[f + 1]], c = m_hitPoints[m_hitFaces[f + 2]];
+            glm::vec3 n = glm::cross(b - a, c - a);
+            const float l = glm::length(n);
+            if (l < 1e-12f) continue;
+            n /= l;
+            for (const glm::vec3& corner : { a, b, c }) {
+                idx.push_back(uint32_t(v.size()));
+                v.push_back({ corner + n * 0.0008f, glm::mix(skin, tints[m], 0.55f), n, glm::vec2(0.0f) });
+            }
+        }
+        if (!m_hitTintMesh) m_hitTintMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        if (!idx.empty()) m_hitTintMesh->upload(v, idx);
+        m_hitTintShown = !idx.empty();
+    }
     for (int i = 0; i < 2; ++i) {
         const HitSide& side = m_hitSides[i];
         char buf[240];
@@ -1879,6 +1921,21 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
         m_pool->run(m_surfaces.size(), [this](size_t i) { buildSurface(*m_surfaces[i]); });
     else
         for (Piece* p : m_surfaces) buildSurface(*p);
+    // Faces and Raid (TINTED-FACES-SPEC point 8): a shirt's corners inside the body are tinted red where they are,
+    // in place of a red dot per point; the colour fades to the next corner, so a patch shows and the cloth stays seen.
+    if ((m_scene == Scene::Faces || m_scene == Scene::Raid) && m_markInside)
+        for (auto& hp : m_heads) {
+            const Head& h = *hp;
+            if (!h.figure || h.shirt >= m_cloth.size()) continue;
+            Piece& p = *m_cloth[h.shirt];
+            if (!p.upload) continue;
+            const glm::mat4 back = glm::translate(glm::mat4(1.0f), -h.centre) * glm::inverse(h.now);
+            for (khy::Vertex& v : p.verts) {
+                float distance = 0.0f;
+                if (m_figureTruth.sample(glm::vec3(back * glm::vec4(v.position, 1.0f)), distance) && distance < -0.001f)
+                    v.color = glm::mix(v.color, glm::vec3(0.94f, 0.12f, 0.1f), 0.6f);
+            }
+        }
     for (Piece* p : m_surfaces)
         if (p->upload) p->mesh3d->upload(p->verts, p->smoothed.indices);
     for (auto& pp : m_cloth) {
@@ -1978,10 +2035,16 @@ void ClothDemoModule::render(const khy::RenderContext& ctx) {
         for (float x : { 0.0f, 2.0f * kPlateApart }) m_sphereScratch.push_back({ m_hammerAt + glm::vec3(x, 0.0f, 0.0f), 0.1f, glm::vec3(0.75f, 0.75f, 0.8f), 0.0f, 0.25f });
     if (m_scene == Scene::Hits) {
         static const glm::vec3 colors[] = { { 0.1f, 0.85f, 0.2f }, { 1.0f, 0.05f, 0.05f }, { 1.0f, 0.8f, 0.0f } };
-        for (const glm::vec4& m : m_hitMarks) m_sphereScratch.push_back({ glm::vec3(m), 0.006f, colors[int(m.w)], 0.0f, 0.4f });
+        for (const glm::vec4& m : m_hitMarks) m_sphereScratch.push_back({ glm::vec3(m), 0.002f, colors[int(m.w)], 0.0f, 0.4f });
+        if (m_hitTintShown && m_hitTintMesh && m_hitExactBlock < m_blocks.size()) {
+            const Block& b = m_blocks[m_hitExactBlock];
+            m_hitTintMesh->draw(ctx, glm::translate(glm::mat4(1.0f), m_world->position(b.body)) * glm::mat4_cast(m_world->rotation(b.body)), 0.0f, 0.7f);
+        }
     }
+    // (Faces and Raid: the points inside are no longer dots; their shirt is tinted where they are. Hair stays a
+    // small dot, 2 mm: a strand has no face to tint.)
     if ((m_scene == Scene::Faces || m_scene == Scene::Raid) && m_markInside)
-        for (const glm::vec3& p : m_insideMarks) m_sphereScratch.push_back({ p, 0.007f, glm::vec3(1.0f, 0.05f, 0.05f), 0.0f, 0.4f });
+        for (const glm::vec3& p : m_insideHair) m_sphereScratch.push_back({ p, 0.002f, glm::vec3(1.0f, 0.05f, 0.05f), 0.0f, 0.4f });
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 }
 
@@ -2056,7 +2119,7 @@ void ClothDemoModule::buildPanel() {
         }
         case Scene::Raid:
             return std::string("Eight players fight 24 enemies; every blow throws rubble. Blue shirts: cloth and hair feel a ball and capsules (the usual). "
-                               "Orange shirts: they feel the body's real faces (Kontact). Red dots: shirt or hair inside the body. The sign in the middle counts both.");
+                               "Orange shirts: they feel the body's real faces (Kontact). Red: shirt tinted where it is inside the body, hair as small dots. The sign in the middle counts both.");
         case Scene::Hits:
             return std::string("The same strikes, straight from the front, on the same body twice. Left: hit boxes (a ball and capsules). Right: the body's real faces. "
                                "Green: the hit landed on the skin. Red: it landed in the air or inside the body. Yellow: it should have hit and went through.");
@@ -2103,7 +2166,7 @@ void ClothDemoModule::buildPanel() {
     top.toggle("Tour the scenes", &m_tour);
 
     // First under the scene picker in the hair scene (it was below Wind and easy to miss).
-    top.toggle("Red dots where cloth or hair is inside the body", Panel::Ref<bool>([this] { return m_scene == Scene::Faces || m_scene == Scene::Raid ? &m_markInside : nullptr; }), [] {});
+    top.toggle("Red where cloth or hair is inside the body", Panel::Ref<bool>([this] { return m_scene == Scene::Faces || m_scene == Scene::Raid ? &m_markInside : nullptr; }), [] {});
     auto& hair = panel->section("Hair");
     hair.sectionIf(is(Scene::Hair));
     std::vector<std::string> pages;

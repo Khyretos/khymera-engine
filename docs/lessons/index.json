@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 77
+   "count": 78
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 31
+   "count": 33
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 47
+   "count": 50
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 33
+   "count": 45
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 22
+   "count": 23
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 29
+   "count": 30
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 470,
+ "count": 490,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1165,14 +1165,29 @@
    "animation/a-body-getting-up-keeps-its-toes-straight",
    "animation/a-held-things-still-arm-lets-go-to-climb",
    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
+   "animation/a-high-guards-elbows-rise",
    "animation/a-sword-cut-starts-where-the-blade-is",
    "animation/losing-balance-falls-and-crossed-feet-are-never-held",
    "assets/one-lookup-for-asset-paths",
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
    "destruction/feels-detailed-not-is-detailed",
+   "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging",
+   "destruction/very-fast-thin-throws-need-four-steps",
+   "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
+   "editor/a-pick-outlines-what-is-drawn",
+   "editor/a-picked-asset-shows-its-model-and-grips",
+   "editor/a-styles-grip-takes-the-gizmo",
+   "editor/assistant-conversations-are-tabs",
+   "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
+   "editor/right-click-menus-have-room",
+   "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
+   "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
+   "editor/the-assistant-stays-usable-while-it-works",
+   "editor/the-assistants-answer-file-goes-through-the-write-guard",
+   "editor/the-studio-library-is-a-tree",
    "feel/every-effect-is-tunable",
    "feel/game-vision",
    "feel/new-technique-is-a-mode",
@@ -1183,6 +1198,7 @@
    "performance/vrs-keeps-edges-at-full-rate",
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
    "physics/signal-an-event-under-its-lock",
+   "physics/the-faces-that-touch-are-tinted",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
@@ -1196,11 +1212,15 @@
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
    "testing/speed-videos-show-fps",
+   "testing/tests-read-memory-through-the-engine",
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
    "ui/a-demo-menu-folds-away-under-a-finger",
    "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",
-   "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too"
+   "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too",
+   "world/crowds-walk-as-capsules-and-stand-in-their-limbs",
+   "world/scatter-grows-in-clumps",
+   "world/trees-are-grown-into-free-space"
   ],
   "themes": [
    "editor/name-colours-by-their-job"
@@ -1571,6 +1591,33 @@
    ],
    "path": "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn.md",
    "words": 158
+  },
+  {
+   "id": "animation/a-high-guards-elbows-rise",
+   "title": "A high guard's elbows rise: the usual elbow way follows the hand's height",
+   "area": "animation",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "weapon",
+    "style",
+    "elbow",
+    "guard",
+    "ox",
+    "high guard",
+    "arms",
+    "weapon arts"
+   ],
+   "what": "Kees set the ox guard's elbow up and out by hand ([0.5, 0.85, -0.1]) and moved the high guard's hilt outside the shoulder; the solver's one default (elbow down and out) is wrong for every high key, and 7 styles x 13 keys will not be corrected by hand.",
+   "why": "Weapon arts design (5 Dec), point 3: an elbow hanging under a raised hilt is what made him reach for the elbow first.",
+   "how": "formMainElbowFor(hand): down and a little out as before, turning to up and out as the key's hand rises from 0.05 to 0.3 arm lengths above the shoulder; the other elbow stays down and in (raised, its forearm went into the head on the ox guard: BodyContact test). A key's own elbow still wins; blends between keys use each key's usual way. His two guard edits were copied to assets/combat (the shared styles) too.",
+   "purpose": "Every weapon style: keys with the hilt above the shoulder get believable arms without an elbow set by hand.",
+   "path": "animation/a-high-guards-elbows-rise.md",
+   "words": 40
   },
   {
    "id": "animation/a-jump-clip-holds-its-arms-out-so-they-come-down",
@@ -6872,6 +6919,33 @@
    "words": 246
   },
   {
+   "id": "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging",
+   "title": "No piece lighter than 0.1 kg, and a removed body wakes what lay on it",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "destruction",
+    "breakables",
+    "mass",
+    "sleep",
+    "hanging",
+    "pieces",
+    "jolt",
+    "kontact"
+   ],
+   "what": "Kees, 3 Dec (KD): small pieces stay hanging in the air; there are 0 kg pieces (0.1 kg should be the least, masses to 2 decimals).",
+   "why": "Jolt does not wake bodies that rested on a body when that body is removed: a sleeping piece stayed asleep where its support had been (a piece split away, a delivered or vacuumed piece taken out). A crumb's mass came from its volume alone (a few grams), read 0.00 kg and flew like dust.",
+   "how": "RigidWorld::remove (one body or many) wakes the slab over each removed body's top after it is gone; what is still held falls asleep again. A split and a debris-budget trim use removeWithoutWaking (no wake). RigidBreakables::Options::minPieceMass (0.1 kg) is the least a loose piece weighs; heavier pieces of one material keep the physics' own mass (setting every mass from the pieces' volumes shifted scenes four tests hold), mixed ones are set to 2 decimals. Show masses to 2 decimals in the UI.",
+   "purpose": "Every breakable in every game: what breaks off falls and lands, and every piece weighs something you can read.",
+   "path": "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging.md",
+   "words": 68
+  },
+  {
    "id": "destruction/piece-cap-per-breakable",
    "title": "A breakable never holds more than 500 bodies",
    "area": "destruction",
@@ -7353,6 +7427,32 @@
    "words": 71
   },
   {
+   "id": "destruction/very-fast-thin-throws-need-four-steps",
+   "title": "Very fast throws of thin hollow things need 4 physics steps a frame",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "physics",
+    "steps",
+    "tunnelling",
+    "fast",
+    "throw",
+    "kontact",
+    "settings"
+   ],
+   "what": "Kontact section 59: a cup thrown into a cup at 20 m/s and more passed through about 1 throw in 100 with 2 steps a frame; with 4, none. Spin made no difference.",
+   "why": "Making only the frame of a fast throw take 4 steps would put the whole world on 4 while anything flies that fast, so it is a game's choice.",
+   "how": "game.json \"physics\": {\"stepsPerFrame\": 4}, the editor's Game settings > Physics > Steps a frame, or physics.setStepsPerFrame(4). Each step costs about as much as the first.",
+   "purpose": "Any game that throws cups, bottles, cans or other thin hollow things hard.",
+   "path": "destruction/very-fast-thin-throws-need-four-steps.md",
+   "words": 40
+  },
+  {
    "id": "destruction/whole-ground-breaks",
    "title": "A scene where the whole ground is one concrete block to break",
    "area": "destruction",
@@ -7406,6 +7506,38 @@
    ],
    "path": "destruction/whole-ground-breaks.md",
    "words": 95
+  },
+  {
+   "id": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
+   "title": "A click on a script opens it in the Code view; any model gets a script from its menu",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "script",
+    "code view",
+    "scene tree",
+    "inspector",
+    "right-click",
+    "add script",
+    "component"
+   ],
+   "what": "Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once.",
+   "why": "The tree's script mark and the Inspector's Scripts section only picked the script item, which then offered to open it in the desktop's text editor; the Code view needed a second trip. A script could be added only through + Add component, not from the tree's menu.",
+   "how": "The tree's script mark picks the script and opens it in the Code view. The Inspector's Scripts section and a picked script item have Open in Code. A model's right-click menu has Add Script (the Script component, made on its prefab, opened in the Code view; one undo step) or Open Script when it has one.",
+   "purpose": "Every place that names a file of the project opens it in the editor's own view with one click, as Godot's script mark and Unity's double-click on a component's script do.",
+   "kees": "When I click on the script it should open it in the code tab immediately.",
+   "source": "Godot's scene-tree script icon opens the script editor; Unity opens a MonoBehaviour's file from its component header.",
+   "related": [
+    "editor/inspector-shows-what-drives-it"
+   ],
+   "path": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md",
+   "words": 68
   },
   {
    "id": "editor/a-games-switches-sit-on-its-script",
@@ -7477,6 +7609,111 @@
    ],
    "path": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md",
    "words": 68
+  },
+  {
+   "id": "editor/a-pick-outlines-what-is-drawn",
+   "title": "In the UI tab a pick outlines what is drawn; the UI view has no Files side bar",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "ui tab",
+    "layers",
+    "pick",
+    "crosshair",
+    "outline",
+    "side bar",
+    "files"
+   ],
+   "what": "Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing.",
+   "why": "The engine's crosshair is its own page: a body as big as the screen holding a 0 x 0 anchor with the bars inside. The pick outlined the body's box (the whole screen) with the margin and padding bands over all of it. The UI view's side bar listed the game's files while its own left column already lists the pages.",
+   "how": "EditorUiTab's shownBox: a body, or an element with no size, outlines the box round its drawn children (a wrapper as big as the page is looked through), without the box-model bands. The UI view's sideLists is empty, so its side bar is hidden as Ctrl+B hides it.",
+   "purpose": "Any picker over nested boxes: outline what the person sees, as a browser's dev tools do for an element with no size, not the empty box that holds it.",
+   "kees": "If I select the crosshair it selects a giant area and I don't know why.",
+   "source": "Firefox and Chrome dev tools highlight the drawn extent of an element; Godot hides docks a view does not use.",
+   "related": [
+    "editor/ui-tab-shows-how-a-page-is-built"
+   ],
+   "path": "editor/a-pick-outlines-what-is-drawn.md",
+   "words": 70
+  },
+  {
+   "id": "editor/a-picked-asset-shows-its-model-and-grips",
+   "title": "A picked asset shows its model and grips in the Asset panel",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "asset panel",
+    "grip",
+    "grab point",
+    "interactions",
+    "prop"
+   ],
+   "what": "Kees, 4 Dec (E10): selecting a prop in the asset viewer should show its 3D model with the grip settings editable right there, not only in Inspector > Interactions.",
+   "why": "A click in the asset list only marked the row for Place; the Asset panel (forward, up, grips, use) worked only on a model already picked in the scene.",
+   "how": "In the Assets view a click on a model that is in the scene picks that copy: the Asset panel shows it with its axes and grips at once. A model not in the scene shows its picture and Put one in the scene to set it up (placed in the middle of the view and picked; Ctrl+Z takes it away, the settings stay with the model).",
+   "path": "editor/a-picked-asset-shows-its-model-and-grips.md",
+   "words": 36
+  },
+  {
+   "id": "editor/a-styles-grip-takes-the-gizmo",
+   "title": "A style's grip on the handle takes the gizmo in the Weapon Styles view",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "weapon styles",
+    "grip",
+    "gizmo",
+    "handle",
+    "weapon"
+   ],
+   "what": "Kees's per-style grip (At and Turn under Grip on the handle) was typed numbers only, while the other hand, the free hand and the elbows already took the gizmo when their numbers were clicked.",
+   "why": "Kees, 3 Dec: gizmos on selected fields. A grip is found by eye on the fighter, not by typing centimetres.",
+   "how": "Clicking At or Turn picks the grip: a Move gizmo on the main hand in the weapon's axes (X across, Y edge, Z toward the tip) and the orange ring on the hand. A drag moves the grip as far as the gizmo went since the drag began, measured from that start because the hand itself follows the new grip a frame later. Clamped to 60 cm, as the number fields are.",
+   "path": "editor/a-styles-grip-takes-the-gizmo.md",
+   "words": 93
+  },
+  {
+   "id": "editor/assistant-conversations-are-tabs",
+   "title": "The assistant's conversations are tabs under the model picker; a double-click names one",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "conversation",
+    "tabs",
+    "rename",
+    "history"
+   ],
+   "what": "Kees, 4 Dec: conversation tabs under the AI picker, double-click a tab to rename it. Earlier conversations were only in the History list.",
+   "why": "Going back to a conversation took the History popup and reading timestamps; nothing said what a conversation was about.",
+   "how": "The open conversation is the first tab, the six newest kept ones follow (their name, else their first words). A click carries one on (the open one is kept in its place); a double-click names it. The click waits 0.35 s so the first half of a double-click does not switch. Names live in .khy/assistant/titles.json and move with the file when it is kept or opened (khy_assistant.py --rename-chat, --title).",
+   "path": "editor/assistant-conversations-are-tabs.md",
+   "words": 10
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -8021,6 +8258,35 @@
    "words": 160
   },
   {
+   "id": "editor/markdown-opens-as-a-page-to-read",
+   "title": "A Markdown file opens as a page to read, with Read, Split and Text buttons",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "code view",
+    "markdown",
+    "readme",
+    "preview"
+   ],
+   "what": "Kees, 4 Dec: the readme viewer should be the rendered readme itself, with a toolbar on top to switch to the code, like Trilium.",
+   "why": "A Markdown file opened as a code editor with the rendered page beside it; the only switch was Hide preview.",
+   "how": "Markdown files open in Read: the rendered page over the whole width, no text box. The tab bar has three buttons: Read, Split (the text with the page beside it, as before) and Text (the text alone). The one in use shows its name.",
+   "purpose": "A file that is mostly read (a README, a guide) opens to be read; editing is one click away.",
+   "kees": "The readme viewer should just be the immediate readme viewer itself ... the icon would be the code viewer and the regular viewer.",
+   "source": "Trilium's note toolbar (read-only and source views); VS Code's Markdown preview.",
+   "related": [
+    "editor/ui-tab-shows-how-a-page-is-built"
+   ],
+   "path": "editor/markdown-opens-as-a-page-to-read.md",
+   "words": 30
+  },
+  {
    "id": "editor/name-colours-by-their-job",
    "title": "Name colours by their job; a theme is a table",
    "area": "editor",
@@ -8335,6 +8601,31 @@
    "words": 118
   },
   {
+   "id": "editor/right-click-menus-have-room",
+   "title": "Every right-click menu has room around its rows, so no letter touches the edge",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "menu",
+    "context-menu",
+    "padding",
+    "popup",
+    "right-click"
+   ],
+   "what": "Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows.",
+   "why": "Context menus took the window padding of the editor's compact size, so the last letter of a row and the shortcut sat on the border.",
+   "how": "gui::beginPopupContextItem and beginPopupContextWindow push a padding of at least 0.9 by 0.6 font sizes and a least width of 12 font sizes while the menu window begins, then pop it (as tooltips do). Every right-click menu in the editor goes through them. [theory] until a PC look: if a row still clips, it is the row's width sum, not the padding.",
+   "purpose": "A menu that cuts its words looks broken and hides what a row does.",
+   "path": "editor/right-click-menus-have-room.md",
+   "words": 17
+  },
+  {
    "id": "editor/run-toggles-need-absolute-switches",
    "title": "Editor run commands that toggle a saved pref give different pictures per machine",
    "area": "editor",
@@ -8531,6 +8822,155 @@
    ],
    "path": "editor/tags-per-copy.md",
    "words": 158
+  },
+  {
+   "id": "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
+   "title": "The asset grid is aligned, the list shows pictures, a search finds the game's models first",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "grid",
+    "thumbnails",
+    "search",
+    "textures",
+    "synty"
+   ],
+   "what": "Kees, 4 Dec: the Assets pictures were not an aligned grid; the list had no thumbnails; the search should first find the models already in the game; none of the imported Synty textures showed.",
+   "why": "Each tile was a group of a picture and its name as text, so a long name made its column wider and the next tile moved. The list was text only. The search ran over packs in catalog order. The Textures section listed only the game's own folders and the picked model's texture folder.",
+   "how": "Each tile is one fixed-size button (picture and name drawn into it) placed with the same gap: every column lines up. List rows start with a line-high picture and the hover tip adds a big one. A search puts an In this game group first (models whose file a live copy uses), then the matches by pack; the grid shows each once. The Textures section adds every installed pack's texture folders, with the picture on hover.",
+   "purpose": "A grid of tiles is fixed-size cells; anything that can grow (a name) is cut to the cell, never part of its layout.",
+   "kees": "They should just be aligned ... a list should have at least a little thumbnail ... I do not see anything about textures.",
+   "source": "Unity's Project window and Godot's FileSystem dock (fixed thumbnails, names cut with an ellipsis).",
+   "related": [
+    "editor/show-what-it-is-made-of"
+   ],
+   "path": "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures.md",
+   "words": 48
+  },
+  {
+   "id": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
+   "title": "The assistant sends small pictures and saves as it goes; Quit returns to the editor",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "screenshot",
+    "image size",
+    "400 error",
+    "chat history",
+    "answer file",
+    "quit",
+    "play"
+   ],
+   "what": "Kees's voice notes of 4 Dec: the assistant became unusable with a 400 error after a wide screenshot; it asked 'is this the picture?', he said yes, and it waited 10 minutes; a hang lost the whole chat; Quit in a game started from the editor closed everything.",
+   "why": "Ultrawide screenshots went to the API at full size, and with many pictures in one request the API refuses any side over 2000 px. The panel wrote the answer to a path built from its own working folder (play/runtime) while the assistant waited on another path, and the write was never checked. The chat was saved only at the end of a turn. Quit called requestClose with no hook for the editor.",
+   "how": "tools/agent/khy_assistant.py shrinks every picture to at most 1568 px on its long side (Pillow, else ffmpeg, cached by hash) and keeps only the 12 newest pictures in a request, older ones become a line of text. chat.json is written through a .part file and os.replace before the first step and after every step. The ask event carries the answer file's full path; EditorAssistantUi writes there, checks the write, falls back once and shows an error line when both fail. GameShellModule::quitGame asks onQuit first; the editor's hook closes the menu, pauses and shows the editor.",
+   "purpose": "Anything an editor tool sends to an outside API or waits on: size inputs to the API's documented limits, save state as you go, and hand over exact paths instead of rebuilding them on both sides.",
+   "kees": "It sends a picture with too big dimensions and now it's unusable ... I said yes and it waited 10 minutes.",
+   "source": "Anthropic Messages API vision docs (long side 1568 px recommended, 2000 px limit with many images). Godot's editor stops the running scene on its Stop button rather than closing the editor.",
+   "related": [
+    "editor/play-means-the-editor-steps-aside"
+   ],
+   "path": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor.md",
+   "words": 95
+  },
+  {
+   "id": "editor/the-assistant-stays-usable-while-it-works",
+   "title": "The assistant stays usable while it works; each skill and tool has its own switch",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "skills",
+    "tools",
+    "copy",
+    "code block",
+    "usage",
+    "microphone"
+   ],
+   "what": "Kees, 3-4 Dec: settings, New conversation and the other buttons were greyed out while the assistant worked (only Reload was not); clicking Skills switched them all off instead of choosing which; code in an answer could not be copied; the usage circle sat at the end of the pills.",
+   "why": "One beginDisabled(running) covered the whole top row. The pills' lists showed their entries with one switch for the whole pill. Code fences were drawn as plain lines.",
+   "how": "Only Undo waits for the answer (it is still changing files); New conversation stops the answer first; the model and settings apply from the next question. Each entry in a pill's list has a checkbox, kept as pill/item in --off (khy_assistant.split_off): skills, engine and manual tools and MCP tools are left out one by one, and a pill is lit only while one of its entries is on. drawMarkdown draws a code block with a Copy button at its top right. The usage circle is under the microphone (right-click the microphone picks the input, G146).",
+   "purpose": "A tool panel greys only what would break while it works, and every list of switches switches each entry.",
+   "kees": "Why are the settings greyed out when it starts working ... I'd like to click on the skills to see the list of skills and then being able to enable them.",
+   "source": "Claude Code's and Cursor's tool and MCP lists, a switch per entry; GitHub's copy button on code blocks.",
+   "related": [
+    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor"
+   ],
+   "path": "editor/the-assistant-stays-usable-while-it-works.md",
+   "words": 45
+  },
+  {
+   "id": "editor/the-assistants-answer-file-goes-through-the-write-guard",
+   "title": "The assistant's answer file is written through the write guard, never a raw ofstream",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "isolation",
+    "files",
+    "tests"
+   ],
+   "what": "IsolationWrites.NoRawWritersInTheEditor failed: EditorAssistantUi.cpp wrote the saved answer with std::ofstream and create_directories.",
+   "why": "Every editor write goes through khy::isolation so a project can never write outside the folders it was given; one raw writer breaks that promise.",
+   "how": "writeAnswer uses isolation::makeFolders and isolation::ofstream. The file the person picked in the save dialog is allowed with isolation::allowWritesIn(its folder) first, with a warning in the log.",
+   "purpose": "Editor: nothing the editor writes escapes the project's allowed folders unseen.",
+   "path": "editor/the-assistants-answer-file-goes-through-the-write-guard.md",
+   "words": 19
+  },
+  {
+   "id": "editor/the-studio-library-is-a-tree",
+   "title": "The Animation Studio library is a tree: folders, arrows and icons",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "animation studio",
+    "library",
+    "tree",
+    "icons"
+   ],
+   "what": "Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons.",
+   "why": "The library was a flat list of paths; nothing showed that a row opens.",
+   "how": "Files are grouped under folder nodes (folder icon, open by default, forced open while searching). Each file row has an arrow (right closed, down open) and an icon (a film for an animation file, a person for a model); each clip a play icon.",
+   "purpose": "Every list in the editor that opens shows that it opens: an arrow, and an icon for the kind of thing.",
+   "kees": "Add a small icon in front of it ... like the arrow so you can see that it can expand.",
+   "source": "Unreal's Content Browser and Godot's FileSystem dock: folders as a tree, a type icon per asset.",
+   "related": [
+    "editor/tree-shows-where-it-is"
+   ],
+   "path": "editor/the-studio-library-is-a-tree.md",
+   "words": 30
   },
   {
    "id": "editor/tree-shows-where-it-is",
@@ -13346,6 +13786,32 @@
    "words": 56
   },
   {
+   "id": "physics/the-faces-that-touch-are-tinted",
+   "title": "The touch view tints the faces that touch; it draws no marks over them",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "kontact",
+    "debug",
+    "contact",
+    "touch",
+    "view",
+    "physics_theory",
+    "tint"
+   ],
+   "what": "Kees, 5 Dec: the Kontact pictures show very big squares that take the view; just highlight the face itself with a little different colour.",
+   "why": "DebugDrawModule::cross draws 2 cm thick lines, so a 1.6 cm cross became a solid block over the contact it marked, and a pile was covered by them.",
+   "how": "Corners of the model take the strongest state of the touch points within one spacing (2.5 cm), fading with distance: touch orange 0.45 (red 0.8 when deeper than overlapAllowed), near yellow 0.25, read or never asked nothing. Those triangles are drawn again 0.8 mm off the face (DynamicMeshRenderer, lit). Push lines only behind a tick box. cloth_demo the same: Hits tints the struck triangle (hit boxes keep a 2 mm dot), Faces and Raid tint shirt corners inside the body red.",
+   "purpose": "A debug view is for seeing the thing it marks; marks bigger than the contact hide it.",
+   "path": "physics/the-faces-that-touch-are-tinted.md",
+   "words": 38
+  },
+  {
    "id": "physics/walk-tests-must-cross-the-pile",
    "title": "A walk-over-rubble test must cross a lying piece, or it proves nothing",
    "area": "physics",
@@ -15632,6 +16098,30 @@
    "words": 122
   },
   {
+   "id": "testing/tests-read-memory-through-the-engine",
+   "title": "Tests read memory through khy::platform, never /proc, so they build on Windows",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "tests",
+    "windows",
+    "memory",
+    "platform",
+    "msys2"
+   ],
+   "what": "The Windows native build (MSYS2 g++ 16.2) of khy_tests failed in test_collision_shapes.cpp: rssKb() read /proc/self/statm and called sysconf(_SC_PAGESIZE).",
+   "why": "A test that reaches the OS itself builds on one platform only; the engine already has the reading for every platform.",
+   "how": "Use khy::platform::residentMemoryMb() (khy/Platform.h: /proc on Linux, GetProcessMemoryInfo on Windows). test_collision_shapes and test_house_cost now do; no unistd.h in tests.",
+   "purpose": "khy_tests must build on every platform the games ship on.",
+   "path": "testing/tests-read-memory-through-the-engine.md",
+   "words": 14
+  },
+  {
    "id": "testing/the-verifier-sees-limbs-in-walls",
    "title": "The motion verifier fails a limb or a held item inside a wall",
    "area": "testing",
@@ -16536,6 +17026,32 @@
    "source": "thread lesson file lessons/crowds-shared-poses.md",
    "path": "world/crowds-from-shared-poses.md",
    "words": 341
+  },
+  {
+   "id": "world/crowds-walk-as-capsules-and-stand-in-their-limbs",
+   "title": "Crowds walk as capsules and stand in their limbs (character.limbs)",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "crowd",
+    "character",
+    "capsule",
+    "limb wraps",
+    "convex hull",
+    "jolt",
+    "kontact",
+    "physics"
+   ],
+   "what": "Exact limbs on every person cost too much while walking (about 18 ms a step for 1,000 and 61 mm deep in each other); capsules alone miss the real arms of people who stand.",
+   "why": "Bench, research/contact-theory.md section 37: a limb placed each step has no speed, so walking limbs sink into each other; standing ones do not. Switching shapes blindly flapped (6,286 switches in 5 s) and switching back left pairs 58 mm deep.",
+   "how": "character.limbs(id, model): StandShape (khy/CrowdShapes.h) gives a person its limb wraps (limbWraps: a hull per limb of its skinned model in its pose) once it is slower than 0.3 m/s at its spot, the capsule again when pushed 0.5 m off it or when its input moves it; RigidWorld::setCharacterWraps refuses a shape that would touch anything, so the switch is asked again next frame.",
+   "path": "world/crowds-walk-as-capsules-and-stand-in-their-limbs.md",
+   "words": 41
   },
   {
    "id": "world/dependency-graph-names-the-soft-lock",
@@ -17871,6 +18387,38 @@
    "words": 60
   },
   {
+   "id": "world/scatter-grows-in-clumps",
+   "title": "Scattered plants grow in clumps that share a facing and a size, and keep a spacing",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "terrain",
+    "scatter",
+    "foliage",
+    "grass",
+    "clumps",
+    "voronoi",
+    "spacing",
+    "world building"
+   ],
+   "what": "Kees, 5 Dec: check the shared papers for better foliage placement (Ghost of Tsushima's grass, GDC 2021, among them).",
+   "why": "terrain.scatter put one thing per jittered grid cell, each with its own random turn and size: even noise, unlike real ground, where plants grow in patches of one family and trees keep their crowns apart.",
+   "how": "ScatterRule clump (metres), clumpPull and clumpLook: the ground is split into Voronoi cells round jittered centres (3 x 3 neighbourhood, hashed from the seed); each point is drawn towards its cell's centre and takes on its cell's facing and size. spacing rejects a point closer than that to one already kept (a hash grid of spacing-wide cells). Lua: terrain.scatter{clump = 8, clumpPull = 0.7, clumpLook = 0.6, spacing = 3}. With clump = 0 the old placements are unchanged.",
+   "purpose": "Any procedural placement: give groups shared traits (clumps) and real things room (spacing), the cheap way to make a field read as grown, not sprinkled.",
+   "kees": "Please check if any of these tips help with algorithms, like better foliage placements.",
+   "source": "Ghost of Tsushima procedural grass, GDC 2021 (Voronoi clumps; blades take the clump's facing, height and colour). Runions, Lane and Prusinkiewicz 2007 for competition for space.",
+   "related": [
+    "world/clutter-fits-its-cell"
+   ],
+   "path": "world/scatter-grows-in-clumps.md",
+   "words": 61
+  },
+  {
    "id": "world/streaming-cells-that-are-scenes",
    "title": "world.stream with scenes = true loads cells as scenes on worker threads",
    "area": "world",
@@ -18015,6 +18563,37 @@
    "proof": [],
    "path": "world/town-hand-edits-survive-regenerate.md",
    "words": 159
+  },
+  {
+   "id": "world/trees-are-grown-into-free-space",
+   "title": "Trees are grown into free space, each branch as thick as what it carries",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "terrain",
+    "trees",
+    "procedural",
+    "space colonization",
+    "pipe model",
+    "world building",
+    "foliage"
+   ],
+   "what": "Kees, 5 Dec: check the shared papers (space colonisation trees, a Japanese plant ecology paper) for world building.",
+   "why": "Every tree in a world was a copy of a pack model; a forest read as stamped, and nothing let neighbouring trees shape each other.",
+   "how": "khy/TreeGrowth.h: growTree/growForest fill a crown envelope with points, grow nodes towards the points that pull them (influence, kill distance, step, tropism), stop when the points are used up; radii from the tips down by r^n = r1^n + r2^n; nodes moved half way to their parent. treeModel makes bark tubes on parallel-transport frames and crossed leaf cards. Lua terrain.tree{...} returns a model for terrain.scatter.",
+   "purpose": "Procedural plants: grow them into the room they have, and size every branch by what it holds up; shared room shapes neighbours.",
+   "kees": "Please check if any of these tips help with algorithms, like better foliage placements.",
+   "source": "Runions, Lane and Prusinkiewicz, Modeling Trees with a Space Colonization Algorithm, 2007. Shinozaki, Yoda, Hozumi and Kira, the pipe model theory, Jap. J. Ecol. 14, 1964.",
+   "related": [
+    "world/scatter-grows-in-clumps"
+   ],
+   "path": "world/trees-are-grown-into-free-space.md",
+   "words": 62
   },
   {
    "id": "world/voxels-only-where-the-heightfield-cannot",

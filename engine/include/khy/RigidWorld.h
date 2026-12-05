@@ -307,6 +307,10 @@ public:
     BodyId add(const BodyDesc& desc);
     // Takes a body out of the world.
     void remove(BodyId body);
+    // The same, without waking what lay on it: for a body replaced by its pieces in the same place (a breakable that
+    // splits, whose new bodies wake whatever they touch) or a resting crumb trimmed to keep a debris budget. remove() wakes the slab over the body's top so nothing is
+    // left asleep in mid-air; doing that at every split kept a hammered street far more awake (Demolition test).
+    void removeWithoutWaking(BodyId body);
     // Many at once (a level taken down): one pass in the physics engine instead of one per body.
     // Unknown ids and repeats are skipped.
     void remove(std::span<const BodyId> bodies);
@@ -323,6 +327,11 @@ public:
     // section 38n). Takes effect from the next step.
     void setSolverRounds(int speed, int push);
     int solverSpeedRounds() const;
+    // Settings::stepsPerFrame while the world runs (1 to 8; 0 = one). Thin hollow things thrown at 20 m/s and more (a cup
+    // into a cup) passed through about 1 throw in 100 with 2 steps, none with 4 (research/contact-theory.md section 59);
+    // each step costs about as much as the first. Takes effect from the next step.
+    void setStepsPerFrame(int steps);
+    int stepsPerFrame() const;
     int solverPushRounds() const;
     // A look inside the touch test of an exact shape (a Shape::DistanceMap body, or a Shape::Automatic one that chose
     // it): what each of its surface points does right now against the exact shapes near it. For pictures and for
@@ -575,6 +584,13 @@ public:
     float characterHeight(CharacterId id) const;
     // Its capsule's radius, metres.
     float characterRadius(CharacterId id) const;
+    // Crowds (khy/CrowdShapes.h): the character's shape as limb wraps, one convex hull per limb, points relative to its
+    // feet in world axes (it does not turn with them); empty: its capsule again. Refused, changing nothing, when the
+    // new shape would touch anyone or anything (ask again next step: two standers stand closer than two capsules).
+    // A crouch (setCharacterHeight) gives it its capsule back.
+    bool setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls);
+    // True while the character has limb wraps instead of its capsule.
+    bool characterWrapped(CharacterId id) const;
     // Every character in the world.
     std::vector<CharacterId> characterIds() const;
     // Scripted moves (vaults, climbs): a kinematic character is not

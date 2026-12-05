@@ -44,6 +44,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 #include <set>
 #include <string>
 #include <vector>
@@ -640,6 +641,10 @@ bool EditorModule::dropSelectionToSurface() {
 
 // ---- the asset browser (side bar)
 
+namespace {
+constexpr int kUsedHeading = std::numeric_limits<int>::min(); // the "In this game" heading row of the asset list
+} // namespace
+
 void EditorModule::assetsView() {
     const float fs = gui::fontSize();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -676,6 +681,23 @@ void EditorModule::assetsView() {
         m_assetRowsCount = cat.assets.size();
         m_assetRows.clear();
         m_assetCount = 0;
+        // A search lists the models this game already has in it first (Kees 2026-12-04: "firstly searches all the models
+        // that are dragged into the game"), under a heading of their own; then every match by pack.
+        if (!filter.empty())
+            if (auto* models = m_app->getModule<ModelModule>()) {
+                std::set<std::string> used;
+                for (const ModelModule::InstanceId id : models->instanceIds())
+                    if (std::string p = models->modelPath(models->instanceModel(id)); !p.empty()) used.insert(std::filesystem::path(p).lexically_normal().generic_string());
+                bool headed = false;
+                for (size_t i = 0; i < cat.assets.size(); ++i) {
+                    const CatalogAsset& a = cat.assets[i];
+                    if (lowerCase(a.name + " " + a.pack + " " + a.category).find(filter) == std::string::npos) continue;
+                    if (!used.count(std::filesystem::path(a.path).lexically_normal().generic_string())) continue;
+                    if (!headed) m_assetRows.push_back(kUsedHeading);
+                    headed = true;
+                    m_assetRows.push_back(int(i));
+                }
+            }
         const std::string* lastPack = nullptr;
         for (size_t i = 0; i < cat.assets.size(); ++i) {
             const CatalogAsset& a = cat.assets[i];
@@ -749,9 +771,26 @@ void EditorModule::assetsView() {
         ui::endSection();
         return;
     }
-    // A row's click, double-click, drag and tip: the same in the list and in the pictures.
-    auto rowActions = [&](const CatalogAsset& a, const std::string& q) {
-        if (gui::isItemClicked(khy::MouseButton::Left)) m_assetPicked = q;
+    auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    // A row's click, double-click, drag and tip: the same in the list and in the pictures; in the list the tip shows the
+    // model's picture too (Kees 2026-12-04: "a mini thumbnail ... when you hover over it you can see the image").
+    auto rowActions = [&](const CatalogAsset& a, const std::string& q, bool withPicture) {
+        if (gui::isItemClicked(khy::MouseButton::Left)) {
+            m_assetPicked = q;
+            m_assetPickedPath = std::filesystem::path(a.path).lexically_normal().generic_string();
+            m_assetPickedPack = a.pack;
+            // In the Assets view, a model already in the scene is picked there too: the Asset panel shows it and its grips at
+            // once (Kees 2026-12-04, E10: "selecting a prop in the asset viewer should show its 3D model, with the grip
+            // settings editable right there"). One that isn't: the panel offers to put one down.
+            if (m_view == Workspace::Assets && models)
+                for (const ModelModule::InstanceId id : models->instanceIds())
+                    if (std::filesystem::path(models->modelPath(models->instanceModel(id))).lexically_normal().generic_string() == m_assetPickedPath) {
+                        pickModelItem(id);
+                        m_showAsset = true;
+                        break;
+                    }
+        }
         if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) placeAtCentre(q);
         if (gui::beginDragDropSource()) {
             gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
@@ -766,9 +805,18 @@ void EditorModule::assetsView() {
             std::snprintf(tip, sizeof tip, "%s%s%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
                           a.pack.empty() ? "" : a.pack.c_str(), a.pack.empty() ? "" : ": ", a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());
             ui::explain(a.name.c_str(), tip);
+            if (withPicture && thumbs && gui::isItemHovered(gui::HoveredFlags::DelayNormal) && gui::beginTooltip()) {
+                const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
+                const float side = fs * 10.0f;
+                gui::separator();
+                if (v.state == ThumbnailModule::State::Ready && v.texture)
+                    gui::image(gui::TextureId(v.texture), glm::vec2(side, side), glm::vec2(v.uv0.x, v.uv0.y), glm::vec2(v.uv1.x, v.uv1.y));
+                else
+                    gui::textDisabled(v.state == ThumbnailModule::State::Failed ? "No picture." : v.state == ThumbnailModule::State::NoMesh ? "An animation: no mesh to show." : "Making its picture...");
+                gui::endTooltip();
+            }
         }
     };
-    auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
     if (thumbs) {
         // Show as: two buttons, the one in use lit (E3: one button named after the other view read as the view in use).
         ui::inlineLabel("Show as");
@@ -786,11 +834,13 @@ void EditorModule::assetsView() {
     if (thumbs && m_assetGrid) {
         // Pictures in rows, as many across as fit, drawn only where they show: a pack of thousands fills in what is on screen.
         std::vector<int>& items = m_assetGridItems;
-        if (items.size() != m_assetCount || m_assetGridFor != m_assetRowsFor) {
+        const std::string gridKey = m_assetRowsFor + "#" + std::to_string(m_assetRowsCount); // the rows' filter and catalog
+        if (m_assetGridFor != gridKey) {
             items.clear();
+            std::set<int> seen; // a model in this game is listed first and again in its pack: one picture
             for (const int row : m_assetRows)
-                if (row >= 0) items.push_back(row);
-            m_assetGridFor = m_assetRowsFor;
+                if (row >= 0 && seen.insert(row).second) items.push_back(row);
+            m_assetGridFor = gridKey;
         }
         const float tile = fs * 6.0f, gap = gui::style().itemSpacing.x;
         const int across = std::max(1, int((gui::contentRegionAvail().x + gap) / (tile + gap)));
@@ -810,14 +860,15 @@ void EditorModule::assetsView() {
                     const CatalogAsset& a = cat.assets[size_t(items[i])];
                     const std::string q = qualified(a);
                     gui::pushId(int(i));
-                    if (c) gui::sameLine();
-                    gui::beginGroup();
+                    // Every tile the same size, name included, side by side with the same gap: an aligned grid (Kees
+                    // 2026-12-04). The name was text under the picture, and a long one made its column wider.
+                    if (c) gui::sameLine(0.0f, gap);
                     const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
                     const glm::vec2 at = gui::cursorScreenPos();
                     const bool picked = m_assetPicked == q;
-                    gui::invisibleButton("tile", glm::vec2(tile, tile));
+                    gui::invisibleButton("tile", glm::vec2(tile, tile + gui::textLineHeightWithSpacing()));
                     ui::revealItem(a.name.c_str());
-                    rowActions(a, q);
+                    rowActions(a, q, false);
                     gui::DrawList dl = gui::windowDrawList();
                     const glm::vec2 end(at.x + tile, at.y + tile);
                     dl.addRectFilled(at, end, ui::colour(ui::Colour::Night), fs * 0.3f);
@@ -832,11 +883,10 @@ void EditorModule::assetsView() {
                     dl.addRect(at, end, ui::colour(picked ? ui::Colour::Neon : gui::isItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
                                 picked ? 2.0f : 1.0f);
                     // The name under it, cut to the tile's width.
-                    const glm::vec2 nameAt = gui::cursorScreenPos();
-                    gui::pushClipRect(nameAt, glm::vec2(nameAt.x + tile, nameAt.y + gui::textLineHeightWithSpacing()), true);
-                    gui::textUnformatted(a.name.c_str());
-                    gui::popClipRect();
-                    gui::endGroup();
+                    const glm::vec2 nameAt(at.x, end.y + gui::style().itemSpacing.y * 0.5f);
+                    dl.pushClipRect(nameAt, glm::vec2(nameAt.x + tile, nameAt.y + gui::textLineHeightWithSpacing()), true);
+                    dl.addText(nameAt, gui::colorU32(gui::StyleColor::Text), a.name.c_str());
+                    dl.popClipRect();
                     gui::popId();
                 }
         gui::endChild();
@@ -850,6 +900,12 @@ void EditorModule::assetsView() {
     while (clip.step())
         for (int r = clip.displayStart; r < clip.displayEnd; ++r) {
             const int row = m_assetRows[size_t(r)];
+            if (row == kUsedHeading) {
+                ui::icon(tb::Map, ui::colour(ui::Colour::Cyan));
+                gui::sameLine();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Cyan)), "In this game");
+                continue;
+            }
             if (row < 0) {
                 const CatalogAsset& first = cat.assets[size_t(-1 - row)];
                 ui::icon(tb::Package, ui::colour(ui::Colour::Orange));
@@ -862,18 +918,30 @@ void EditorModule::assetsView() {
             gui::pushId(r);
             char label[256];
             std::snprintf(label, sizeof label, "%s%s", a.name.c_str(), a.skinned ? "  (character)" : "");
-            // The kind in a narrow column, cut to it, then the name.
+            // A mini picture, the kind in a narrow column cut to it, then the name.
             {
+                const float mini = gui::textLineHeight();
+                if (thumbs) {
+                    const glm::vec2 at = gui::cursorScreenPos();
+                    const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
+                    gui::DrawList dl = gui::windowDrawList();
+                    if (v.state == ThumbnailModule::State::Ready && v.texture)
+                        dl.addImage(gui::TextureId(v.texture), at, at + glm::vec2(mini), glm::vec2(v.uv0.x, v.uv0.y), glm::vec2(v.uv1.x, v.uv1.y));
+                    else
+                        dl.addRectFilled(at, at + glm::vec2(mini), ui::colour(ui::Colour::Night), fs * 0.15f);
+                    gui::dummy(glm::vec2(mini, mini));
+                    gui::sameLine();
+                }
                 const glm::vec2 at = gui::cursorScreenPos();
-                const float kindW = fs * 6.5f;
-                gui::pushClipRect(at, glm::vec2(at.x + kindW - fs * 0.4f, at.y + gui::textLineHeightWithSpacing()), true);
+                const float kindW = fs * 6.5f + (thumbs ? mini + gui::style().itemSpacing.x : 0.0f);
+                gui::pushClipRect(at, glm::vec2(at.x + fs * 6.1f, at.y + gui::textLineHeightWithSpacing()), true);
                 gui::textDisabled("  %s", a.category.c_str());
                 gui::popClipRect();
                 gui::sameLine(kindW + gui::style().windowPadding.x);
             }
             gui::selectable(label, m_assetPicked == q, gui::SelectableFlags::AllowDoubleClick);
             ui::revealItem(a.name.c_str());
-            rowActions(a, q);
+            rowActions(a, q, true);
             gui::popId();
         }
     gui::endChild();

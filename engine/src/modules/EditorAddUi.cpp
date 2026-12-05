@@ -1316,6 +1316,30 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Solver rounds saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            // Collision steps per frame (research/contact-theory.md section 59: very fast thin things).
+            int steps = rb->world().stepsPerFrame();
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Steps a frame");
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 5.0f);
+            const bool stepsEdited = gui::dragInt("##stepsPerFrame", &steps, 0.05f, 1, 8, "%d");
+            ui::explain("Steps a frame",
+                        "How many times physics moves things each 1/60 s. More steps catch fast things before they pass through thin "
+                        "ones: thin hollow things (a cup into a cup) thrown faster than 20 m/s went through about 1 throw in 100 with 2 "
+                        "steps and never with 4. Each step costs about as much as the first. Scripts: physics.setStepsPerFrame(4).");
+            gui::sameLine();
+            const bool fast = ui::button(tb::Bolt, "4", "For very fast throws of thin things.");
+            if (fast) steps = 4;
+            if (stepsEdited || fast) {
+                steps = std::clamp(steps, 1, 8);
+                rb->world().setStepsPerFrame(steps);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["stepsPerFrame"] = steps;
+                });
+                m_status = ok ? "Steps a frame saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
             ui::endSection();
         }
     }

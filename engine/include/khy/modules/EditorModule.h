@@ -1086,6 +1086,8 @@ private:
     // The script that runs a model (placed it and hooks events, or drives it with a state machine),
     // for the scene tree's script mark: false when no script code runs it (EditorWatchUi.cpp).
     bool modelScript(uint32_t id, Item& script, std::string& tip) const;
+    // The file of a Kind::Script item (the watch view's scripts); empty when it has none.
+    std::string scriptFile(const Item& script) const;
     void characterExtras(const Item& item); // a model's animation, state machines and scripts (EditorWatchUi.cpp)
 
     // The level builder (task 158-4, EditorBuilderUi.cpp): the asset browser,
@@ -1253,6 +1255,7 @@ private:
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};
     std::string m_assetPicked;          // the asset browser's picked row (what Place puts down)
+    std::string m_assetPickedPath, m_assetPickedPack; // its model file and pack (the Asset panel's picture)
     std::string m_assetReveal;          // Show in Assets: the file to pick, scroll to and outline in the browser (E2)
     std::string m_texturePicked;        // the Textures section's picked image (Show in Assets on a picture)
     std::string m_textureReveal;        // its row to outline once the Textures section is open

@@ -1186,6 +1186,7 @@ void ScriptModule::bindPrefabComponents() {
         const GameManifest manifest = currentProjectManifest(gameFolder());
         if (manifest.overlapAllowed >= 0.0f) rbm->world().setOverlapAllowed(manifest.overlapAllowed);
         rbm->world().setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
+        if (manifest.stepsPerFrame > 0) rbm->world().setStepsPerFrame(manifest.stepsPerFrame);
     }
     // physics.setOverlapAllowed(metres): how deep two bodies may sit in each other before they are pushed apart, for the
     // whole world, from the next step (RigidWorld::setOverlapAllowed). 0.001 keeps rubble and piles within millimetres.
@@ -1195,6 +1196,16 @@ void ScriptModule::bindPrefabComponents() {
         const double metres = luaL_checknumber(L, 1);
         if (!(metres >= 0.0 && metres <= 0.05)) khy::luaError(L, "physics.setOverlapAllowed: from 0 to 0.05 m, got %g", metres);
         rbm->world().setOverlapAllowed(float(metres));
+        return 0;
+    });
+    // physics.setStepsPerFrame(n): collision steps per 1/60 s for the whole world, 1 to 8 (RigidWorld::setStepsPerFrame). 4 for
+    // thin hollow things thrown faster than 20 m/s; each step costs about as much as the first.
+    vm.registerFunction("physics", "setStepsPerFrame", [this](lua_State* L) {
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        if (!rbm) khy::luaError(L, "physics.setStepsPerFrame: no physics in this game");
+        const lua_Integer n = luaL_checkinteger(L, 1);
+        if (n < 1 || n > 8) khy::luaError(L, "physics.setStepsPerFrame: from 1 to 8, got %d", int(n));
+        rbm->world().setStepsPerFrame(int(n));
         return 0;
     });
     // physics.overlapAllowed() -> metres: what it is now.

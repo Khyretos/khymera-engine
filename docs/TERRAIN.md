@@ -149,6 +149,8 @@ print(terrain.scattered())                 -- how many things in all
 | `max` | 5000 | at most this many in the group |
 | `sway` | 0 | how much they bend in the wind (0 rigid: rocks; 0.2-0.4 trees and bushes; 1 grass) |
 | `water`, `maxWet` | false, 0.05 | `water = true` also places them in rivers, lakes and on their wet banks (reeds, lilies); `maxWet` 0..1 for in between |
+| `clump`, `clumpPull`, `clumpLook` | 0, 0.5, 0.5 | patches about `clump` metres wide (Voronoi cells, as Ghost of Tsushima's grass): `clumpPull` 0..1 draws each thing towards its patch's middle (bare ground between patches near 1), `clumpLook` 0..1 gives it its patch's facing and size, so a patch reads as one family of plants |
+| `spacing` | 0 | at least this many metres between things of this group (a tree's crown, a boulder's width) |
 
 - Water keeps scatter out (ENG-F87): `water.river` and `water.lake` mark the
   ground under them and up their banks wet (`bank` metres above the water,
@@ -401,3 +403,32 @@ terrain.streamStop()
 - Grass blades drawn by the GPU (thousands per metre, swaying). Scatter
   places models, which is right for trees, rocks and bushes but not for
   grass. Scattered things don't sway in the wind yet either.
+
+## Grown trees
+
+`terrain.tree{...}` grows a tree and returns its model, to place with
+`terrain.scatter{model = ...}` like any other model. Branches grow into a
+crown of points that mark free space (space colonisation, Runions, Lane
+and Prusinkiewicz 2007); each branch is as thick as everything it holds up
+(the pipe model, Shinozaki et al. 1964); the bark is tubes along the
+branches and the leaves crossed cards at the twigs. The same fields give
+the same tree, made once; change `seed` for another tree of the same kind.
+
+```lua
+local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, crownShape = 0.5, seed = 4}
+local spruce = terrain.tree{crownBottom = 1, crownTop = 12, crownRadius = 2, crownShape = 0.1, up = 0.4}
+terrain.scatter{model = oak, density = 0.6, spacing = 5, clump = 30, clumpPull = 0.4}
+```
+
+| Field | Default | What |
+|---|---|---|
+| `crownBottom`, `crownTop` | 2, 7 | where the crown starts and the tree's height (m) |
+| `crownRadius`, `crownShape` | 2.5, 0.45 | widest radius; where it is widest (0 low like a spruce, 1 high like an umbrella) |
+| `points` | 600 | free-space points in the crown: more gives a fuller tree |
+| `influence`, `kill`, `step` | 2, 0.5, 0.25 | how far free space pulls a branch, how close fills it, segment length (m) |
+| `up` | 0.15 | growth towards the sky; below 0 a weeping tree |
+| `sides`, `leafSize` | 6, 0.35 | bark tube sides; leaf card size (0: bare) |
+| `bark`, `leaves`, `seed` | brown, green, 1 | colours; the seed |
+
+Trees that grow together (C++ `khy::growForest`) share the points, so
+neighbours shape each other's crowns.

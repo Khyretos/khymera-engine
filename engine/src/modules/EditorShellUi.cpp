@@ -757,8 +757,8 @@ void EditorModule::registerCommands() {
         });
     add("view.scene", "View", "Show Scene Tree", "Ctrl+Shift+E", tb::ListTree, "The side bar shows the scene tree: what the game is made of right now.", view(Activity::Scene));
     add("view.files", "View", "Show Project Files", "", tb::Files,
-        "The Project panel: the game's folder (scripts, scenes, models, moods, sounds). In the Code and UI views the side bar lists it.", [this] {
-            if (m_view == Workspace::Code || m_view == Workspace::Ui) {
+        "The Project panel: the game's folder (scripts, scenes, models, moods, sounds). In the Code view the side bar lists it.", [this] {
+            if (m_view == Workspace::Code) {
                 m_prefs.activity = int(Activity::Files);
                 m_prefs.showSideBar = true;
                 m_sideFocus = Activity::Files;
@@ -2657,7 +2657,9 @@ std::vector<EditorModule::Activity> EditorModule::sideLists() const {
     case Workspace::Procedural: return { A::Tools };
     case Workspace::Animation: return { A::Scene, A::Assets };
     case Workspace::Assets: return { A::Assets };
-    case Workspace::Ui: return { A::Files };
+    // The UI view lists its pages and their elements in its own left column; the game's files added nothing there (Kees
+    // 2026-12-04), so its side bar is hidden as Ctrl+B hides it.
+    case Workspace::Ui: return {};
     case Workspace::Count: break;
     }
     return {};
@@ -3099,9 +3101,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const Tint scriptTint(ui::Colour::Orange);
             if (ui::iconButton(tb::FileCode, "script", scriptTip.c_str())) {
+                // Kees 2026-12-04: a click on a script opens it in the Code view at once (Godot's script mark opens its script).
                 m_selected = script;
                 m_hasSelection = true;
                 m_showInspector = true;
+                if (const std::string file = scriptFile(script); !file.empty()) openCode(file);
             }
             gui::popStyleColor();
         }
@@ -3220,6 +3224,21 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                                                   "a thing's parts (wheels, a kickstand, a drill's bit), its slots and impact points, who can "
                                                                   "use it, and its animations. For every copy."))
                 openAnimationEditorOn(item->id);
+            // E8 (Kees 2026-12-04): any model gets a script from its menu, as from + Add component; it opens in the Code view.
+            if (item && item->kind == Kind::Model)
+                if (auto* sm = m_app->getModule<ScriptModule>()) {
+                    const std::string* pn = sm->prefabOf(item->id);
+                    const prefab::Prefab* pf = pn ? sm->prefabs().get(*pn) : nullptr;
+                    if (pf && !pf->script.empty()) {
+                        if (ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens its Script component's Lua file in the Code view."))
+                            openCode((std::filesystem::path(sm->projectFolder()) / pf->script).string());
+                    } else if (ui::menuItem(tb::FileCode, "Add Script", nullptr, false,
+                                            "Gives it a Lua script of its own (its Script component: start, update, entered) and opens it in the Code view. "
+                                            "It goes on its prefab, so every copy runs it. One undo step.")) {
+                        std::string why;
+                        if (!addComponent(*item, "Script", &why)) log::get(name())->warn("Add Script: {}", why);
+                    }
+                }
             if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name. One undo step; Save keeps it."))
                 startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
             if (item && item->kind == Kind::Model)

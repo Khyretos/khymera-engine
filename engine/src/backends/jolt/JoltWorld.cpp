@@ -191,6 +191,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         JPH::Vec3 launch = JPH::Vec3::sZero(); // launchCharacter: added at the next step, ground or not
         JPH::BodyID ignore;                    // setCharacterIgnore: what it carries
         bool manual = false; // stepped by stepCharacter() only (input replay)
+        bool wrapped = false; // limb wraps instead of the capsule (setCharacterWraps)
         double time = 0.0;   // seconds simulated (characterTime)
         glm::vec3 drawFrom{0.0f}; // feet before the latest physics step (characterDrawPosition)
         float still = 0.0f;       // s it has stood on the ground without being asked to move (see RestingCharacters)
@@ -767,6 +768,9 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
 
+void JoltWorld::setStepsPerFrame(int steps) { m->settings.stepsPerFrame = std::clamp(steps, 0, 8); }
+int JoltWorld::stepsPerFrame() const { return std::max(1, m->settings.stepsPerFrame); }
+
 void JoltWorld::setOverlapAllowed(float metres) {
     JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
     ps.mPenetrationSlop = std::clamp(metres, 0.0f, 0.05f);
@@ -853,7 +857,36 @@ void JoltWorld::forgetSharedShapes() { m->sharedShapes.clear(); }
 
 void JoltWorld::optimizeBroadPhase() { m->system.OptimizeBroadPhase(); }
 
+// Where a body's neighbours may rest on it: a slab over its top, 5 cm wider and up to 5 cm above it (from a third of its
+// height down, for things lying in a hollow of it). Jolt does not wake what lay on a body that is removed, so a sleeping
+// piece stayed asleep in mid-air once what held it was gone (Kees 2026-12-03, KD: "small pieces stay hanging in the
+// air"). remove() wakes everything in that slab after the body is gone; what is still held falls asleep again. A
+// breakable that splits uses removeWithoutWaking(), which does not: its pieces take the same place and wake what they touch,
+// and waking the neighbours at every split kept a hammered street about a tenth more awake (Demolition test).
+static JPH::AABox restedOn(JoltWorld::Impl& w, JPH::BodyID id) {
+    const JPH::Body* b = w.system.GetBodyLockInterfaceNoLock().TryGetBody(id); // between steps, from the thread that steps
+    if (!b) return {};
+    const JPH::AABox bounds = b->GetWorldSpaceBounds();
+    const float height = bounds.mMax.GetY() - bounds.mMin.GetY();
+    JPH::Vec3 lo = bounds.mMin - JPH::Vec3(0.05f, 0.0f, 0.05f), hi = bounds.mMax + JPH::Vec3::sReplicate(0.05f);
+    lo.SetY(bounds.mMax.GetY() - height / 3.0f);
+    return JPH::AABox(lo, hi);
+}
+
+static void wakeIn(JoltWorld::Impl& w, const JPH::AABox& box) {
+    if (!box.IsValid()) return;
+    w.bodies().ActivateBodiesInAABox(box, w.system.GetDefaultBroadPhaseLayerFilter(Layers::kQueryDebris), w.system.GetDefaultLayerFilter(Layers::kQueryDebris));
+}
+
 void JoltWorld::remove(BodyId body) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    const JPH::AABox around = restedOn(*m, id);
+    removeWithoutWaking(body);
+    wakeIn(*m, around);
+}
+
+void JoltWorld::removeWithoutWaking(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     if (!m->joints.empty()) m->removeJointsOf(body);
@@ -887,8 +920,12 @@ void JoltWorld::remove(std::span<const BodyId> bodies) {
             m->letGoAround(id);
             m->forgetLoose(id);
         }
+    std::vector<JPH::AABox> around;
+    around.reserve(ids.size());
+    for (const JPH::BodyID& id : ids) around.push_back(restedOn(*m, id));
     m->bodies().RemoveBodies(ids.data(), static_cast<int>(ids.size()));
     m->bodies().DestroyBodies(ids.data(), static_cast<int>(ids.size()));
+    for (const JPH::AABox& box : around) wakeIn(*m, box);
 }
 
 // Rigid bodies only: characters' cloth colliders and the cloth itself aren't counted.
@@ -1709,7 +1746,46 @@ bool JoltWorld::setCharacterHeight(CharacterId id, float height) {
         return false;
     if (c.desc.clothFeelsIt) c.ch->SetInnerBodyShape(c.ch->GetShape());
     c.desc.height = height;
+    c.wrapped = false;
     return true;
+}
+
+bool JoltWorld::setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls) {
+    auto it = m->characters.find(id);
+    if (it == m->characters.end()) return false;
+    Impl::Character& c = it->second;
+    if (hulls.empty() && !c.wrapped) return true;
+    JPH::RefConst<JPH::Shape> shape;
+    if (hulls.empty()) {
+        shape = characterShape(c.desc.height, c.desc.radius);
+    } else {
+        JPH::StaticCompoundShapeSettings limbs;
+        for (const std::vector<glm::vec3>& hull : hulls) {
+            if (hull.size() < 4) continue;
+            JPH::Array<JPH::Vec3> pts;
+            pts.reserve(hull.size());
+            for (const glm::vec3& p : hull) pts.push_back(toJ(p));
+            JPH::ConvexHullShapeSettings one(pts, 0.005f);
+            const JPH::ShapeSettings::ShapeResult r = one.Create();
+            if (r.IsValid()) limbs.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), r.Get());
+        }
+        if (limbs.mSubShapes.empty()) return false;
+        const JPH::ShapeSettings::ShapeResult r = limbs.Create();
+        if (!r.IsValid()) return false;
+        shape = r.Get();
+    }
+    // Only when the new shape touches nobody (a hair of resting contact allowed): research/contact-theory.md 37c.
+    if (!c.ch->SetShape(shape, 0.005f, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), m->system.GetDefaultLayerFilter(Layers::kQuery), {}, {},
+                        *m->temp))
+        return false;
+    if (c.desc.clothFeelsIt) c.ch->SetInnerBodyShape(c.ch->GetShape());
+    c.wrapped = !hulls.empty();
+    return true;
+}
+
+bool JoltWorld::characterWrapped(CharacterId id) const {
+    auto it = m->characters.find(id);
+    return it != m->characters.end() && it->second.wrapped;
 }
 
 float JoltWorld::characterHeight(CharacterId id) const {
@@ -1863,6 +1939,7 @@ void JoltWorld::setCharacterState(CharacterId id, const CharacterState& state) {
         c.ch->SetShape(characterShape(state.height, c.desc.radius), FLT_MAX, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
                        m->system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *m->temp);
         if (c.desc.clothFeelsIt) c.ch->SetInnerBodyShape(c.ch->GetShape());
+        c.wrapped = false;
         c.desc.height = state.height;
     }
     JPH::StateRecorderImpl rec;

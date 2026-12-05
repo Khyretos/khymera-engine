@@ -57,6 +57,11 @@ struct WeaponStyleView {
     std::string style;                   // the style the panel shows (Ctrl+S saves it)
     glm::quat boneBase{ 1, 0, 0, 0 };    // a picked bone's turn under its hand pose, kept still while its gizmo is dragged
     int boneBaseOf = -1;
+    glm::vec3 gripFrom{ 0.0f }, gripAt{ 0.0f }; // the grip and the main hand when its gizmo drag began (model space)
+    // Each style's weapon, found once each time the Style list opens: styleWeapon reads the weapon folders, and the open
+    // list asked it for every style on every frame.
+    std::map<std::string, std::string> styleWeapons;
+    std::vector<std::string> styleList;
     glm::vec3 turnShown{ 0.0f };         // the key's Rotation as last typed or dragged (Euler angles flip when worked out again)
     int turnShownFrame = -10;
     // Asked for a place a joint can't reach (Kees 2026-12-03: "highlight it in red ... moved to its maximum"): when, and how far.
@@ -76,7 +81,7 @@ struct WeaponStyleView {
     int playSide = 1;         // kSideOf index
 };
 constexpr int kNone = -1, kKeyHand = -2, kOtherHand = -3, kFreeHand = -4; // >= 0: a bone
-constexpr int kMainElbow = -5, kOffElbow = -6;                              // the key's elbow ways (moved: the elbow goes that way)
+constexpr int kMainElbow = -5, kOffElbow = -6, kGrip = -7;                              // the key's elbow ways (moved: the elbow goes that way)
 // Degrees each way a hand bone turns from where the style holds it (a finger joint's range, about; past 90 on all three
 // axes the turn comes round again: 180, 180, 180 is no turn at all).
 constexpr float kTurnLimit = 90.0f;
@@ -406,10 +411,16 @@ void EditorModule::weaponStylePanel() {
     char label[200];
     std::snprintf(label, sizeof(label), "%s  (%s)", d->title.c_str(), f->weapon.c_str());
     if (gui::beginCombo("##style", label)) {
-        for (const std::string& name : combat->styleNames()) {
+        if (gui::isWindowAppearing() || v.styleList.empty()) {
+            v.styleWeapons.clear();
+            v.styleList = combat->styleNames();
+        }
+        for (const std::string& name : v.styleList) {
             std::string why;
             const std::shared_ptr<const WeaponFormData> sd = combat->weaponForm(name, &why);
-            const std::string weapon = combat->styleWeapon(name);
+            auto known = v.styleWeapons.find(name);
+            if (known == v.styleWeapons.end()) known = v.styleWeapons.emplace(name, combat->styleWeapon(name)).first;
+            const std::string weapon = known->second;
             char row[240];
             std::snprintf(row, sizeof(row), "%s  (%s)##%s", sd ? sd->title.c_str() : name.c_str(), weapon.empty() ? "?" : weapon.c_str(), name.c_str());
             if (gui::selectable(row, name == f->style) && name != f->style) {
@@ -620,15 +631,15 @@ void EditorModule::weaponStylePanel() {
             gui::sameLine();
             if (gui::smallButton("Out")) way = glm::normalize(glm::vec3(1.0f, -0.1f, -0.1f)), v.changed = true;
             gui::sameLine();
-            if (ui::iconButton(tb::Refresh, "reset", "The usual way (down and a little out).")) way = glm::vec3(0.0f), v.changed = true;
+            if (ui::iconButton(tb::Refresh, "reset", "The usual way: down and a little out, rising up and out as the hand goes above the shoulder.")) way = glm::vec3(0.0f), v.changed = true;
             gui::popId();
             if (touched) {
                 v.pick = pick;
                 setTool(Tool::Move);
             }
         };
-        elbowRow("Main elbow", "mainElbow", key->elbow, formMainElbow(), kMainElbow);
-        if (d->hands >= 2 || d->hasFreeHand) elbowRow("Other elbow", "offElbow", key->offElbow, formOffElbow(), kOffElbow);
+        elbowRow("Main elbow", "mainElbow", key->elbow, formMainElbowFor(key->hand), kMainElbow);
+        if (d->hands >= 2 || d->hasFreeHand) elbowRow("Other elbow", "offElbow", key->offElbow, formOffElbowFor(key->hand), kOffElbow);
         const auto shoulderRow = [&](const char* label, const char* id, glm::vec2& deg) {
             ui::fieldLabel(label);
             gui::pushId(id);
@@ -680,6 +691,7 @@ void EditorModule::weaponStylePanel() {
         if (gui::smallButton("Toward the pommel 2 cm")) d->grip.z -= 0.02f, v.changed = true;
         gui::sameLine();
         if (gui::smallButton("Toward the guard 2 cm")) d->grip.z += 0.02f, v.changed = true;
+        if (touched) v.pick = kGrip, setTool(Tool::Move); // the gizmo on the main hand: drag it along the handle
     }
 
     // Where the hands hold.
@@ -969,6 +981,24 @@ bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
         };
         return true;
     }
+    // The grip: the gizmo on the main hand in the weapon's axes; dragged, the grip moves as far along them as the gizmo
+    // went from where the drag began (the hand itself follows the new grip a frame later, so it is not the measure).
+    if (v.pick == kGrip && mainHand >= 0 && static_cast<size_t>(mainHand) < bones.size()) {
+        if (!gui::gizmo::isUsing()) {
+            v.gripFrom = d->grip;
+            v.gripAt = boneAt(mainHand);
+        }
+        const glm::vec3 from = v.gripFrom, start = v.gripAt;
+        out.label = "the grip";
+        out.matrix = world(blade, start + blade * ((d->grip - from) * units));
+        out.allowed = gui::gizmo::Translate;
+        out.fallback = gui::gizmo::Translate;
+        out.set = [d, from, start, blade, units, toModel](const glm::mat4& m) {
+            d->grip = glm::clamp(from + glm::transpose(blade) * (glm::vec3(toModel * m[3]) - start) / units, glm::vec3(-0.6f), glm::vec3(0.6f));
+            view().changed = true;
+        };
+        return true;
+    }
     const bool turning = m_tool == Tool::Rotate;
     if (v.pick == kOtherHand && d->hands >= 2) {
         if (turning) return boneRings(otherHand); // E: its wrist (the hand pose's)
@@ -1033,7 +1063,7 @@ void EditorModule::weaponStyleOverlay(gui::DrawList dl, const glm::mat4& viewPro
     const WeaponFormRig parts = weaponFormRig(*rig);
     const int mainSide = f->left ? 0 : 1;
     int b = v.pick;
-    if (v.pick == kKeyHand) b = parts.arm[mainSide].end;
+    if (v.pick == kKeyHand || v.pick == kGrip) b = parts.arm[mainSide].end;
     else if (v.pick == kOtherHand || v.pick == kFreeHand) b = parts.arm[1 - mainSide].end;
     else if (v.pick == kMainElbow) b = parts.arm[mainSide].lower;
     else if (v.pick == kOffElbow) b = parts.arm[1 - mainSide].lower;

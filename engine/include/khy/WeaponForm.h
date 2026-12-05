@@ -64,6 +64,12 @@ struct WeaponFormKey {
 // The elbows' usual ways (body frame), when a key gives none.
 inline glm::vec3 formMainElbow() { return glm::vec3(0.45f, -0.85f, -0.1f); }
 inline glm::vec3 formOffElbow() { return glm::vec3(-0.45f, -0.85f, -0.1f); }
+// The main elbow's way when a key gives none, by where the hand is (`hand`: the key's, arm lengths from the shoulder, y up):
+// down and a little out as usual, turning up and out as the hand rises above the shoulder (from 0.05 to 0.3 up), the way
+// Kees set the ox guard's by hand (2026-12-04: [0.5, 0.85, -0.1]). A high guard's elbow does not hang under the hilt.
+glm::vec3 formMainElbowFor(const glm::vec3& hand);
+// The other elbow's: down and in at any height (raised, its forearm crossed the head on a high two-handed guard).
+glm::vec3 formOffElbowFor(const glm::vec3& hand);
 
 // What the feet do with an attack.
 enum class FormStep : uint8_t {

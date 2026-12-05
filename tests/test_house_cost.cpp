@@ -6,6 +6,7 @@
 // triangles a whole house draws, and the step (physics, breakables, fasteners) while it stands and while one wall is
 // being knocked down; then the same house cut lazily (nothing cut up front, each hit cuts round itself). CPU only (no GPU here): the draw side is counted, not timed.
 #include "khy/Fasteners.h"
+#include "khy/Platform.h"
 #include "khy/RigidBreakables.h"
 #include "khy/RigidFracture.h"
 #include "khy/RigidWorld.h"
@@ -16,7 +17,6 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstdio>
-#include <fstream>
 #include <functional>
 #include <string>
 #include <thread>
@@ -27,13 +27,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
-// Resident memory now (MB), from /proc (Linux).
-double residentMb() {
-    std::ifstream f("/proc/self/statm");
-    size_t pages = 0, resident = 0;
-    f >> pages >> resident;
-    return double(resident) * 4096.0 / (1024.0 * 1024.0);
-}
+// Resident memory now (MB): the engine's own reading, on every platform.
+double residentMb() { return khy::platform::residentMemoryMb(); }
 
 struct House {
     khy::RigidWorld w;

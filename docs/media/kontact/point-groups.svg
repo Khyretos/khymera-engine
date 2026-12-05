@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200" role="img" aria-label="The surface points of a thing are kept in groups, each inside a ball. A ball that is further from the other thing than its own radius plus the reach is skipped with all its points. Only the points in the near ball are read.">
+<title>The surface points of a thing are kept in groups, each inside a ball. A ball that is further from the other thing than its own radius plus the reach is skipped with all its points. Only the points in the near ball are read.</title>
+<style>
+text{font:12px system-ui,sans-serif;fill:#e9e7e3}.t{font:600 12px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;fill:#a09d97}
+.ln{stroke:#e9e7e3;fill:none;stroke-width:1.5}.faint{stroke:#2c2f34;fill:none;stroke-width:1}
+.solid{fill:#e9e7e3;fill-opacity:.22;stroke:#e9e7e3;stroke-width:1.5}
+.ac{stroke:#ff8a1f;fill:none;stroke-width:2}.acf{fill:#ff8a1f}.act{fill:#ff8a1f;font-weight:600}
+.bad{stroke:#f06a5a;fill:none;stroke-width:2;stroke-dasharray:6 4}.badt{fill:#f06a5a;font-weight:600}
+.good{fill:#5fd08a;font-weight:600}.dim{fill:#a09d97}.dot{fill:#a09d97}
+.band1{fill:#ff8a1f;opacity:.28}.band2{fill:#ff8a1f;opacity:.1}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#e9e7e3"/></marker></defs>
+<rect width="640" height="200" fill="#1a1c1f"/>
+<path class="solid" d="M20 160H620V190H20Z"/><text x="30" y="181">thing B</text>
+        <path class="ln" d="M120 40 Q130 140 320 146 Q510 140 520 40"/>
+        <circle class="faint" cx="150" cy="80" r="46" stroke-dasharray="4 4"/><circle class="faint" cx="490" cy="80" r="46" stroke-dasharray="4 4"/>
+        <circle class="ac" cx="320" cy="130" r="50"/>
+        <circle class="dot" cx="135" cy="60" r="3"/><circle class="dot" cx="142" cy="92" r="3"/><circle class="dot" cx="165" cy="112" r="3"/>
+        <circle class="dot" cx="505" cy="60" r="3"/><circle class="dot" cx="498" cy="92" r="3"/><circle class="dot" cx="475" cy="112" r="3"/>
+        <circle class="acf" cx="280" cy="143" r="3.5"/><circle class="acf" cx="320" cy="146" r="3.5"/><circle class="acf" cx="360" cy="143" r="3.5"/>
+        <text class="dim" x="60" y="24">skipped whole: one reading</text><text class="dim" x="420" y="24">skipped whole: one reading</text>
+        <text class="act" x="320" y="72" text-anchor="middle">near: its points are read</text>
+      </svg>

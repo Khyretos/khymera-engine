@@ -426,6 +426,14 @@ functions:
   errors: ["outside 0 to 0.05", "no physics in this game"]
   example: |
     physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself
+- name: setStepsPerFrame
+  tip: How many times physics moves things each 1/60 s.
+  doc: "For the whole world, from the next step. 4 for a game that throws thin hollow things faster than 20 m/s (with 2, about 1 throw in 100 went through a cup's wall; with 4, none). Each step costs about as much as the first. The game's default is game.json \"physics\": {\"stepsPerFrame\": 4} (editor: Game settings > Physics)."
+  params: [{name: n, type: integer, doc: "From 1 to 8"}]
+  returns: []
+  errors: ["outside 1 to 8", "no physics in this game"]
+  example: |
+    physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other
 - name: overlapAllowed
   tip: How deep two bodies may sit in each other now, in metres.
   doc: "What physics.setOverlapAllowed or the game's game.json set; 0.02 when neither did."

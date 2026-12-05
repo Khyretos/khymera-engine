@@ -66,14 +66,22 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
             d.partKeys.push_back((o.hullSerial << 24) ^ c); // pieces never change shape: one key each, for good
         }
     }
-    // Pieces of several materials (stone on steel): the mass they add up to.
-    if (!o.fracture.materials.empty() && !fixed) {
+    // Pieces of several materials (stone on steel): the mass they add up to. And no piece lighter than minPieceMass (Kees
+    // 2026-12-03, KD: "no 0 kg pieces", 0.1 kg the least): a crumb read 0.00 kg and flew like dust. A piece of one
+    // material above it keeps the mass the physics works out from its shape and density (setting it from the pieces'
+    // volumes moved every piece's mass a little and with it the scenes the tests hold); a mass that is set is given to
+    // 2 decimals.
+    const bool mixed = !o.fracture.materials.empty();
+    if (!fixed && (mixed || o.options.minPieceMass > 0.0f)) {
         float mass = 0.0f;
         for (uint32_t c : chunks) {
             const RigidFracture::Chunk& ch = o.fracture.chunks[c];
-            mass += ch.volume * o.fracture.materials[std::min<size_t>(ch.material, o.fracture.materials.size() - 1)].density;
+            mass += ch.volume * (mixed ? o.fracture.materials[std::min<size_t>(ch.material, o.fracture.materials.size() - 1)].density : o.options.density);
         }
-        d.mass = std::max(mass, 1e-3f);
+        const bool tooLight = o.options.minPieceMass > 0.0f && mass < o.options.minPieceMass;
+        if (tooLight) mass = o.options.minPieceMass;
+        else if (mixed && o.options.minPieceMass > 0.0f) mass = std::max(std::round(mass * 100.0f) / 100.0f, o.options.minPieceMass);
+        if (mixed || tooLight) d.mass = std::max(mass, 1e-3f);
     }
     return m_world.add(d);
 }
@@ -453,7 +461,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
     for (size_t g = 0; g < groups.size(); ++g)
         vel[g] = m_world.pointVelocity(old.body, glm::vec3(toWorld * glm::vec4(o.fracture.centreOf(groups[g]), 1.0f)));
     m_owner.erase(old.body);
-    m_world.remove(old.body);
+    m_world.removeWithoutWaking(old.body); // its pieces take its place
     if (old.chunks.size() == 1 && !old.fixed && m_debris) --m_debris;
     o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(index));
     // The group whose centre is nearest the hit took it: give it its share. Steel (Material::bend) held by the world
@@ -1471,7 +1479,7 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
         for (uint32_t c : p.chunks) vel.push_back(m_world.pointVelocity(p.body, glm::vec3(toWorld * glm::vec4(o.fracture.chunks[c].centre, 1.0f))));
         const glm::vec3 spin = m_world.angularVelocity(p.body);
         m_owner.erase(p.body);
-        m_world.remove(p.body);
+        m_world.removeWithoutWaking(p.body); // its pieces take its place
         if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
         for (size_t k = 0; k < p.chunks.size(); ++k) {
             const std::vector<uint32_t> one{ p.chunks[k] };
@@ -1577,6 +1585,8 @@ size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, siz
 }
 
 void RigidBreakables::trimDebris() {
+    // Trimmed pieces go without waking what lay on them (RigidWorld::removeWithoutWaking): the oldest resting crumbs
+    // go first, and waking the pile round each kept a chiselled street awake (Demolition test).
     // One object may not grow past maxBodiesPerObject: its oldest single pieces (resting first) go.
     if (maxBodiesPerObject > 0)
         for (auto& [id, o] : m_objects) {
@@ -1598,7 +1608,7 @@ void RigidBreakables::trimDebris() {
                 }
                 if (best == o.bodies.size()) break; // nothing loose to take: the rest are held parts
                 m_owner.erase(o.bodies[best].body);
-                m_world.remove(o.bodies[best].body);
+                m_world.removeWithoutWaking(o.bodies[best].body); // a budget, not a break: see trimDebris
                 o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(best));
                 if (m_debris) --m_debris;
                 removed = true;
@@ -1630,7 +1640,7 @@ void RigidBreakables::trimDebris() {
         if (!bestObject) return;
         Object& o = m_objects.at(bestObject);
         m_owner.erase(o.bodies[bestBody].body);
-        m_world.remove(o.bodies[bestBody].body);
+        m_world.removeWithoutWaking(o.bodies[bestBody].body);
         o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(bestBody));
         --m_debris;
         reindex(o);

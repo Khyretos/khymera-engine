@@ -269,6 +269,16 @@ public:
         std::vector<glm::vec3> keepClear; // circles (x, z, radius) left empty: a start, a road, a house
         float maxWet = 0.05f;     // not on ground wetter than this (markWater): no trees in a river; 1 = anywhere (reeds)
         size_t maxCount = 20000;
+        // Clumps (Ghost of Tsushima's grass, GDC 2021: blades take the attributes of the Voronoi cell they are in): with
+        // clump > 0 m the ground is split into cells about that wide, each with a centre, a facing and a size of its own.
+        // clumpPull 0..1 draws each thing towards its cell's centre (open ground between clumps at 1), and it takes on
+        // clumpLook 0..1 of its clump's turn and size, so a patch reads as one plant family instead of even noise.
+        float clump = 0.0f;
+        float clumpPull = 0.5f;
+        float clumpLook = 0.5f;
+        // At least this far (m) from every other thing of the same rule (a tree's crown, a rock's width): points closer than
+        // it to one already kept are left out. 0: no check (the jittered grid already keeps them about 1/sqrt(density) apart).
+        float spacing = 0.0f;
     };
     // Where a scattered thing goes: position, turn, size and the way up.
     struct Placement {
