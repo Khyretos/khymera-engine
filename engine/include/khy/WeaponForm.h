@@ -126,6 +126,7 @@ struct WeaponFormData {
     // a turn here turns the hand on it instead. Zero: as the weapon was wielded.
     glm::vec3 grip{ 0.0f };
     glm::vec3 gripTurn{ 0.0f };
+    // True when this style moves or turns the weapon in the hand (either value not zero).
     bool hasGrip() const { return grip != glm::vec3(0.0f) || gripTurn != glm::vec3(0.0f); }
     WeaponFormKey guard;
     std::array<WeaponFormAttack, 5> attacks{}; // by SwingFrom (Any = Thrust)
