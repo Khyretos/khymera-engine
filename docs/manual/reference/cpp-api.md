@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**579 headers, 12406 public declarations, 12401 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**580 headers, 12415 public declarations, 12410 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -428,6 +428,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `TooltipAudit.h` | Tooltip audit (task 158-11, docs/EDITOR.md "Tooltips everywhere"): which editor controls say nothing when the mouse rests on them. | 8 | 8 |
 | `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 47 | 47 |
 | `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
+| `TreeGrowth.h` | Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building). | 7 | 7 |
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
 | `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 11 | 11 |
 | `TwoD.h` | Credit: see khy/EditorShell.h. | 63 | 63 |
@@ -511,7 +512,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
 | `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 192 | 192 |
-| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 73 | 73 |
+| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 75 | 75 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 60 | 60 |

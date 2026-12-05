@@ -1174,12 +1174,12 @@
    "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "editor/a-pick-outlines-what-is-drawn",
+   "editor/a-styles-grip-takes-the-gizmo",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
    "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "editor/the-assistant-stays-usable-while-it-works",
-   "editor/the-grip-is-the-weapons-and-the-view-picks-the-style",
    "editor/the-studio-library-is-a-tree",
    "feel/every-effect-is-tunable",
    "feel/game-vision",
@@ -7553,6 +7553,30 @@
    "words": 70
   },
   {
+   "id": "editor/a-styles-grip-takes-the-gizmo",
+   "title": "A style's grip on the handle takes the gizmo in the Weapon Styles view",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "weapon styles",
+    "grip",
+    "gizmo",
+    "handle",
+    "weapon"
+   ],
+   "what": "Kees's per-style grip (At and Turn under Grip on the handle) was typed numbers only, while the other hand, the free hand and the elbows already took the gizmo when their numbers were clicked.",
+   "why": "Kees, 3 Dec: gizmos on selected fields. A grip is found by eye on the fighter, not by typing centimetres.",
+   "how": "Clicking At or Turn picks the grip: a Move gizmo on the main hand in the weapon's axes (X across, Y edge, Z toward the tip) and the orange ring on the hand. A drag moves the grip as far as the gizmo went since the drag began, measured from that start because the hand itself follows the new grip a frame later. Clamped to 60 cm, as the number fields are.",
+   "path": "editor/a-styles-grip-takes-the-gizmo.md",
+   "words": 60
+  },
+  {
    "id": "editor/data-driven-picture-blocks",
    "title": "Data-driven picture blocks, and stale objects after a killed build",
    "area": "editor",
@@ -8730,39 +8754,6 @@
    ],
    "path": "editor/the-assistant-stays-usable-while-it-works.md",
    "words": 45
-  },
-  {
-   "id": "editor/the-grip-is-the-weapons-and-the-view-picks-the-style",
-   "title": "The hand's grip is the weapon's grab point, set in the view; the view picks the style",
-   "area": "editor",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-05",
-   "tasks": [
-    "rule"
-   ],
-   "tags": [
-    "editor",
-    "weapon styles",
-    "grip",
-    "grab point",
-    "interactions",
-    "gizmo",
-    "style",
-    "stance",
-    "play attack"
-   ],
-   "what": "In the Weapon Styles view Kees found the longsword held too low on its handle and could only move the other hand. He could not find how to pick one of the longsword's three stances, or how to play an attack.",
-   "why": "The main hand's grip lived in two places the view never showed: the weapon's grab point in Interactions, or else the script's combat.wield grip (12% up the handle). Stances changed only with the game's own key (G), and attacks only with Q in play.",
-   "how": "Weapon Styles has Grip (m) X/Y/Z and Grip turn, in the weapon's own axes. Clicking either puts the gizmo on the handle: W slides the grip, E turns the weapon in the hand. During a drag the weapon's place is frozen, so the grip doesn't run away from the mouse. An orange ring and a line along the handle mark it. ScriptCombat::setStyleGrip re-holds the fighter at once, and the weapon's first grab shape in interactions.json is written (made when it has none), so the next combat.wield holds it there. Ctrl+S saves it with the style. A Style list (the weapon's own styles first) calls setFighterStyle. Play this attack runs the picked side once at the plain pace with the game running.",
-   "purpose": "Any editor view that tunes a held thing: the place a hand holds it belongs to the thing (its grab point), edited where you see the hand.",
-   "kees": "I want to up the grip, but I can only adjust the other hand ... I don't know how I can select a specific stance.",
-   "source": "Kees 2026-12-03 via the coordinator. Unreal's socket and Unity's grab-point offsets on a held prop; Godot's BoneAttachment3D offset.",
-   "related": [
-    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach"
-   ],
-   "path": "editor/the-grip-is-the-weapons-and-the-view-picks-the-style.md",
-   "words": 69
   },
   {
    "id": "editor/the-studio-library-is-a-tree",
