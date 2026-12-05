@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 44
+   "count": 45
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 489,
+ "count": 490,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1186,6 +1186,7 @@
    "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "editor/the-assistant-stays-usable-while-it-works",
+   "editor/the-assistants-answer-file-goes-through-the-write-guard",
    "editor/the-studio-library-is-a-tree",
    "feel/every-effect-is-tunable",
    "feel/game-vision",
@@ -1613,7 +1614,7 @@
    ],
    "what": "Kees set the ox guard's elbow up and out by hand ([0.5, 0.85, -0.1]) and moved the high guard's hilt outside the shoulder; the solver's one default (elbow down and out) is wrong for every high key, and 7 styles x 13 keys will not be corrected by hand.",
    "why": "Weapon arts design (5 Dec), point 3: an elbow hanging under a raised hilt is what made him reach for the elbow first.",
-   "how": "formMainElbowFor(hand): down and a little out as before, turning to up and out as the key's hand rises from 0.05 to 0.3 arm lengths above the shoulder; the other elbow mirrored. A key's own elbow still wins; blends between keys use each key's usual way. His two guard edits were copied to assets/combat (the shared styles) too.",
+   "how": "formMainElbowFor(hand): down and a little out as before, turning to up and out as the key's hand rises from 0.05 to 0.3 arm lengths above the shoulder; the other elbow stays down and in (raised, its forearm went into the head on the ox guard: BodyContact test). A key's own elbow still wins; blends between keys use each key's usual way. His two guard edits were copied to assets/combat (the shared styles) too.",
    "purpose": "Every weapon style: keys with the hilt above the shoulder get believable arms without an elbow set by hand.",
    "path": "animation/a-high-guards-elbows-rise.md",
    "words": 40
@@ -6939,7 +6940,7 @@
    ],
    "what": "Kees, 3 Dec (KD): small pieces stay hanging in the air; there are 0 kg pieces (0.1 kg should be the least, masses to 2 decimals).",
    "why": "Jolt does not wake bodies that rested on a body when that body is removed: a sleeping piece stayed asleep where its support had been (a piece split away, a delivered or vacuumed piece taken out). A crumb's mass came from its volume alone (a few grams), read 0.00 kg and flew like dust.",
-   "how": "RigidWorld::remove (one body or many) wakes everything within 5 cm of each removed body's bounds after it is gone; what is still held falls asleep again. RigidBreakables::Options::minPieceMass (0.1 kg) is the least a loose piece weighs, and every loose piece's mass is rounded to 2 decimals (0 turns both off).",
+   "how": "RigidWorld::remove (one body or many) wakes the slab over each removed body's top after it is gone; what is still held falls asleep again. A split and a debris-budget trim use removeWithoutWaking (no wake). RigidBreakables::Options::minPieceMass (0.1 kg) is the least a loose piece weighs; heavier pieces of one material keep the physics' own mass (setting every mass from the pieces' volumes shifted scenes four tests hold), mixed ones are set to 2 decimals. Show masses to 2 decimals in the UI.",
    "purpose": "Every breakable in every game: what breaks off falls and lands, and every piece weighs something you can read.",
    "path": "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging.md",
    "words": 68
@@ -8917,6 +8918,30 @@
    ],
    "path": "editor/the-assistant-stays-usable-while-it-works.md",
    "words": 45
+  },
+  {
+   "id": "editor/the-assistants-answer-file-goes-through-the-write-guard",
+   "title": "The assistant's answer file is written through the write guard, never a raw ofstream",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "isolation",
+    "files",
+    "tests"
+   ],
+   "what": "IsolationWrites.NoRawWritersInTheEditor failed: EditorAssistantUi.cpp wrote the saved answer with std::ofstream and create_directories.",
+   "why": "Every editor write goes through khy::isolation so a project can never write outside the folders it was given; one raw writer breaks that promise.",
+   "how": "writeAnswer uses isolation::makeFolders and isolation::ofstream. The file the person picked in the save dialog is allowed with isolation::allowWritesIn(its folder) first, with a warning in the log.",
+   "purpose": "Editor: nothing the editor writes escapes the project's allowed folders unseen.",
+   "path": "editor/the-assistants-answer-file-goes-through-the-write-guard.md",
+   "words": 19
   },
   {
    "id": "editor/the-studio-library-is-a-tree",

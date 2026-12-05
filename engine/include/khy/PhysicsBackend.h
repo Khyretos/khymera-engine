@@ -79,6 +79,8 @@ public:
     virtual BodyId add(const BodyDesc& desc) = 0;
     // RigidWorld::remove: what it does is written there (khy/RigidWorld.h).
     virtual void remove(BodyId body) = 0;
+    // RigidWorld::removeWithoutWaking: what it does is written there (khy/RigidWorld.h).
+    virtual void removeWithoutWaking(BodyId body) = 0;
     // RigidWorld::remove: what it does is written there (khy/RigidWorld.h).
     virtual void remove(std::span<const BodyId> bodies) = 0;
     // RigidWorld::bodyCount: what it does is written there (khy/RigidWorld.h).
@@ -417,6 +419,7 @@ std::unique_ptr<PhysicsBackend> makePhysicsBackend(const RigidWorld::Settings& s
 inline auto RigidWorld::supports(Feature feature) const -> bool { return m->supports(feature); }
 inline auto RigidWorld::add(const BodyDesc& desc) -> BodyId { return m->add(desc); }
 inline auto RigidWorld::remove(BodyId body) -> void { return m->remove(body); }
+inline auto RigidWorld::removeWithoutWaking(BodyId body) -> void { return m->removeWithoutWaking(body); }
 inline auto RigidWorld::remove(std::span<const BodyId> bodies) -> void { return m->remove(bodies); }
 inline auto RigidWorld::bodyCount() const -> size_t { return m->bodyCount(); }
 inline auto RigidWorld::setOverlapAllowed(float metres) -> void { return m->setOverlapAllowed(metres); }

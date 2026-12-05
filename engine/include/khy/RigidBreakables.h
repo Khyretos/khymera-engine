@@ -78,8 +78,8 @@ public:
         // Smaller bits (gravel) stay walk-through. solidAfter < 0: singles stay rubble for ever.
         float solidAfter = 0.4f;
         float solidMinSize = 0.06f;
-        // The least a loose piece weighs (kg), and every loose piece's mass to 2 decimals (Kees 2026-12-03: "no 0 kg
-        // pieces"). 0 = mass from volume x density alone, unrounded.
+        // The least a loose piece weighs (kg) (Kees 2026-12-03: "no 0 kg pieces"); a piece of several materials gets its
+        // mass to 2 decimals. 0 = mass from volume x density alone.
         float minPieceMass = 0.1f;
         // A piece that comes loose slower than solidSpeed (m/s; cracked in place, still standing in
         // the wall) is solid from the start, if it is at least solidMinSize across: a character

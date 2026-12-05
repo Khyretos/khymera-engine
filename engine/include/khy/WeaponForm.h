@@ -68,7 +68,7 @@ inline glm::vec3 formOffElbow() { return glm::vec3(-0.45f, -0.85f, -0.1f); }
 // down and a little out as usual, turning up and out as the hand rises above the shoulder (from 0.05 to 0.3 up), the way
 // Kees set the ox guard's by hand (2026-12-04: [0.5, 0.85, -0.1]). A high guard's elbow does not hang under the hilt.
 glm::vec3 formMainElbowFor(const glm::vec3& hand);
-// The other elbow's, the same mirrored (two hands on a high hilt raise both elbows).
+// The other elbow's: down and in at any height (raised, its forearm crossed the head on a high two-handed guard).
 glm::vec3 formOffElbowFor(const glm::vec3& hand);
 
 // What the feet do with an attack.

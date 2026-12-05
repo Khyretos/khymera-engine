@@ -415,20 +415,19 @@ void handleLine(AssistantState& s, const std::string& line) {
 // the editor's, so a refused one is written all the same, and the log says why.
 void writeAnswer(AssistantState& s, const std::string& words) {
     const fs::path file = !s.askFile.empty() ? fs::path(s.askFile) : s.project / ".khy" / "assistant" / ("answer-" + std::to_string(s.askId));
-    std::error_code ec;
-    fs::create_directories(file.parent_path(), ec);
     std::string why;
-    if (khy::isolation::checkWrite(file, &why)) {
-        khy::isolation::ofstream out(file);
-        out << words;
-        out.close();
-        if (out) return;
-        why = "the write failed";
+    if (!khy::isolation::checkWrite(file, &why)) {
+        // The folder the assistant waits in is the editor's own: allowed by name (as a folder picked in a dialog), and said.
+        khy::isolation::allowWritesIn(file.parent_path());
+        log::get("Editor")->warn("assistant answer to {}: {}; its folder is allowed for the assistant", file.string(), why);
     }
-    std::ofstream out(file, std::ios::binary);
+    std::error_code ec;
+    khy::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::ofstream out(file);
     out << words;
     out.close();
-    log::get("Editor")->warn("assistant answer to {}: {}{}", file.string(), why, out ? "; written anyway" : "; it can't be written: the assistant will wait out its question");
+    if (out) return;
+    log::get("Editor")->warn("assistant answer to {}: it can't be written: the assistant will wait out its question", file.string());
     if (!out) s.lines.push_back({ Line::Kind::Error, "Your answer could not be written to " + file.string() + ". Stop the answer and send it again.", {} });
 }
 

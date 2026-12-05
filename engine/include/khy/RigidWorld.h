@@ -307,6 +307,10 @@ public:
     BodyId add(const BodyDesc& desc);
     // Takes a body out of the world.
     void remove(BodyId body);
+    // The same, without waking what lay on it: for a body replaced by its pieces in the same place (a breakable that
+    // splits, whose new bodies wake whatever they touch) or a resting crumb trimmed to keep a debris budget. remove() wakes the slab over the body's top so nothing is
+    // left asleep in mid-air; doing that at every split kept a hammered street far more awake (Demolition test).
+    void removeWithoutWaking(BodyId body);
     // Many at once (a level taken down): one pass in the physics engine instead of one per body.
     // Unknown ids and repeats are skipped.
     void remove(std::span<const BodyId> bodies);

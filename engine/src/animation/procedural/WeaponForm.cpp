@@ -558,9 +558,10 @@ glm::vec3 formMainElbowFor(const glm::vec3& hand) {
     return glm::normalize(glm::mix(formMainElbow(), glm::vec3(0.5f, 0.85f, -0.1f), up));
 }
 
-glm::vec3 formOffElbowFor(const glm::vec3& hand) {
-    const glm::vec3 m = formMainElbowFor(hand);
-    return glm::vec3(-m.x, m.y, m.z);
+glm::vec3 formOffElbowFor(const glm::vec3& /*hand*/) {
+    // Down and in, whatever the hand's height: raised like the main one (mirrored), the other forearm went into the head
+    // on the ox guard (BodyContact longsword test: 5.8 cm left with body contact, against 3.5 to 3.7 with it down).
+    return formOffElbow();
 }
 
 glm::quat weaponFormGripTurn(const WeaponFormData& data) {

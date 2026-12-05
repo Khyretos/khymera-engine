@@ -857,15 +857,20 @@ void JoltWorld::forgetSharedShapes() { m->sharedShapes.clear(); }
 
 void JoltWorld::optimizeBroadPhase() { m->system.OptimizeBroadPhase(); }
 
-// Where a body's neighbours may rest on it: its bounds, 5 cm wider. Jolt does not wake what lay on a body that is removed,
-// so a sleeping piece stayed asleep in mid-air once what held it was gone (Kees 2026-12-03, KD: "small pieces stay hanging
-// in the air"). remove() wakes everything in that box after the body is gone; what is still held falls asleep again.
+// Where a body's neighbours may rest on it: a slab over its top, 5 cm wider and up to 5 cm above it (from a third of its
+// height down, for things lying in a hollow of it). Jolt does not wake what lay on a body that is removed, so a sleeping
+// piece stayed asleep in mid-air once what held it was gone (Kees 2026-12-03, KD: "small pieces stay hanging in the
+// air"). remove() wakes everything in that slab after the body is gone; what is still held falls asleep again. A
+// breakable that splits uses removeWithoutWaking(), which does not: its pieces take the same place and wake what they touch,
+// and waking the neighbours at every split kept a hammered street about a tenth more awake (Demolition test).
 static JPH::AABox restedOn(JoltWorld::Impl& w, JPH::BodyID id) {
     const JPH::Body* b = w.system.GetBodyLockInterfaceNoLock().TryGetBody(id); // between steps, from the thread that steps
     if (!b) return {};
-    JPH::AABox box = b->GetWorldSpaceBounds();
-    box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
-    return box;
+    const JPH::AABox bounds = b->GetWorldSpaceBounds();
+    const float height = bounds.mMax.GetY() - bounds.mMin.GetY();
+    JPH::Vec3 lo = bounds.mMin - JPH::Vec3(0.05f, 0.0f, 0.05f), hi = bounds.mMax + JPH::Vec3::sReplicate(0.05f);
+    lo.SetY(bounds.mMax.GetY() - height / 3.0f);
+    return JPH::AABox(lo, hi);
 }
 
 static void wakeIn(JoltWorld::Impl& w, const JPH::AABox& box) {
@@ -876,6 +881,14 @@ static void wakeIn(JoltWorld::Impl& w, const JPH::AABox& box) {
 void JoltWorld::remove(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    const JPH::AABox around = restedOn(*m, id);
+    removeWithoutWaking(body);
+    wakeIn(*m, around);
+}
+
+void JoltWorld::removeWithoutWaking(BodyId body) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     if (!m->joints.empty()) m->removeJointsOf(body);
     m->kinematic.forget(body);
     if (!m->rollers.balls.empty()) m->rollers.forget(id);
@@ -883,10 +896,8 @@ void JoltWorld::remove(BodyId body) {
         m->letGoAround(id);
         m->forgetLoose(id);
     }
-    const JPH::AABox around = restedOn(*m, id);
     m->bodies().RemoveBody(id);
     m->bodies().DestroyBody(id);
-    wakeIn(*m, around);
 }
 
 void JoltWorld::remove(std::span<const BodyId> bodies) {

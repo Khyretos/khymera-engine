@@ -564,6 +564,6 @@ TEST(WeaponForm, TheUsualElbowRisesWithAHighHand) {
     EXPECT_GT(high.y, 0.8f);
     EXPECT_GT(high.x, 0.4f);
     const glm::vec3 off = khy::formOffElbowFor(glm::vec3(0.05f, 0.35f, 0.12f));
-    EXPECT_FLOAT_EQ(off.x, -high.x);
-    EXPECT_FLOAT_EQ(off.y, high.y);
+    EXPECT_FLOAT_EQ(off.x, khy::formOffElbow().x); // the other elbow stays down and in (its forearm would cross the head)
+    EXPECT_FLOAT_EQ(off.y, khy::formOffElbow().y);
 }
