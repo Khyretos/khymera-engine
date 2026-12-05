@@ -1,3 +1,4 @@
+#include "TestFolders.h"
 #include <gtest/gtest.h>
 
 #include "khy/GitRepo.h"
@@ -66,7 +67,7 @@ TEST(GitRepo, LogLinesSplitOnTheUnitSeparator) {
 TEST(GitRepo, TurningGitOnCommitsTheProjectAndKeepsTheEnginesFolderOut) {
     if (!git::available()) GTEST_SKIP() << "no git program here";
     const fs::path dir = fs::temp_directory_path() / "khy_git_repo_test";
-    fs::remove_all(dir);
+    khy_test::removeTree(dir);
     fs::create_directories(dir / "scripts");
     fs::create_directories(dir / ".khy");
     std::ofstream(dir / "scripts" / "main.lua") << "print('hi')\n";
@@ -89,7 +90,7 @@ TEST(GitRepo, TurningGitOnCommitsTheProjectAndKeepsTheEnginesFolderOut) {
     EXPECT_TRUE(s.changes.empty());
     EXPECT_EQ(s.log.size(), 2u);
     EXPECT_EQ(s.branches.size(), 2u);
-    fs::remove_all(dir);
+    khy_test::removeTree(dir);
 }
 
 TEST(GitRepo, StatusInsideABiggerRepositoryKeepsToTheFoldersOwnFiles) {
@@ -104,7 +105,7 @@ TEST(GitRepo, StatusInsideABiggerRepositoryKeepsToTheFoldersOwnFiles) {
 TEST(GitRepo, AGameInsideTheEnginesRepositoryHasGitOnItsOwnFolder) {
     if (!git::available()) GTEST_SKIP() << "no git program here";
     const fs::path repo = fs::temp_directory_path() / "khy_git_inside_test";
-    fs::remove_all(repo);
+    khy_test::removeTree(repo);
     fs::create_directories(repo / "games" / "duel" / "scripts");
     fs::create_directories(repo / "games" / "tennis");
     std::ofstream(repo / "engine.txt") << "engine\n";
@@ -158,5 +159,5 @@ TEST(GitRepo, AGameInsideTheEnginesRepositoryHasGitOnItsOwnFolder) {
     EXPECT_EQ(s.changes[0].kind, 'U');
     ASSERT_TRUE(git::abortMerge(duel, &why)) << why;
     EXPECT_FALSE(git::read(duel).merging);
-    fs::remove_all(repo);
+    khy_test::removeTree(repo);
 }

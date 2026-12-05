@@ -133,7 +133,12 @@ TEST(EditorLsp, FramesRoundTrip) {
 TEST(EditorLsp, UrisAndPaths) {
     EXPECT_EQ(lsp::pathFromUri("file:///home/a%20b/x.lua"), "/home/a b/x.lua");
     EXPECT_EQ(lsp::pathFromUri("file:///C:/x/y.cpp"), "C:/x/y.cpp");
-    EXPECT_EQ(lsp::pathFromUri(lsp::fileUri("/tmp/a b+c.lua")), "/tmp/a b+c.lua");
+#ifdef _WIN32
+    const std::string spaced = "C:/tmp/a b+c.lua"; // a path from the root has a drive on Windows
+#else
+    const std::string spaced = "/tmp/a b+c.lua";
+#endif
+    EXPECT_EQ(lsp::pathFromUri(lsp::fileUri(spaced)), spaced);
 }
 
 TEST(EditorLsp, DiagnosticsCompletionHover) {

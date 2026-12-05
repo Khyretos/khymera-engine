@@ -207,6 +207,7 @@ TEST(Csg, ABakedLevelSavesAsObjAndIsQuick) {
     std::stringstream ss;
     ss << in.rdbuf();
     EXPECT_NE(ss.str().find("usemtl"), std::string::npos);
+    in.close(); // Windows can't remove a file that is open
     std::filesystem::remove_all(file.parent_path());
 }
 

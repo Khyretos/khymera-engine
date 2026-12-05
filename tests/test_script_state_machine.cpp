@@ -290,10 +290,15 @@ TEST(ScriptStateMachine, ASavedMachineIsFoundByNameAndItsSavesArePickedUp) {
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_fsm_saved_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "guard.fsm.json";
+    std::filesystem::remove(file);
+    int saves = 0;
     auto save = [&](const char* text) {
         std::ofstream(file, std::ios::trunc) << text;
-        // a different write time even on a coarse file system clock
-        std::filesystem::last_write_time(file, std::filesystem::last_write_time(file) + std::chrono::seconds(2));
+        // a different write time even on a coarse file system clock: each save 2 s after the last one's time (from
+        // the write time each save got, the last two could land in the same second on Windows, n76)
+        static std::filesystem::file_time_type first;
+        if (saves == 0) first = std::filesystem::last_write_time(file);
+        std::filesystem::last_write_time(file, first + std::chrono::seconds(2 * ++saves));
     };
     save(R"({"name":"guard","states":[{"name":"Rest"},{"name":"Chase"}],"transitions":[{"from":"Rest","event":"see","to":"Chase"}]})");
     Fixture f;

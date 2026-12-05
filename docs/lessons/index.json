@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 30
+   "count": 31
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 491,
+ "count": 492,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1213,6 +1213,7 @@
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
    "testing/speed-videos-show-fps",
+   "testing/tests-clean-up-on-windows-too",
    "testing/tests-read-memory-through-the-engine",
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
@@ -16121,6 +16122,31 @@
    "source": "job sheet TEST-133c.md",
    "path": "testing/test-a-scripted-action-alone.md",
    "words": 122
+  },
+  {
+   "id": "testing/tests-clean-up-on-windows-too",
+   "title": "Tests clean up and pick paths that work on Windows too",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "tests",
+    "windows",
+    "msys2",
+    "files",
+    "git",
+    "portability"
+   ],
+   "what": "12 of 4472 khy_tests failed on the Windows native build (n76): mostly cleanup and path assumptions in the tests, two answers that differ by platform.",
+   "why": "Windows can't remove an open or read-only file, won't set a folder's time, gives a drive to a rooted path, answers -1 for a broken Vulkan layer and SDL's pref path ends in a backslash; llvmpipe there can be slower than a GPU step may take.",
+   "how": "Close the test's own reader before remove_all; khy_test::removeTree (tests/TestFolders.h) clears read-only bits (git objects); set a folder's time with an error_code; build paths per platform; a write that must fail goes inside a file, not /proc. Engine: userDataFolder returns '/' separators.",
+   "purpose": "khy_tests passes on every platform the games ship on.",
+   "path": "testing/tests-clean-up-on-windows-too.md",
+   "words": 18
   },
   {
    "id": "testing/tests-read-memory-through-the-engine",

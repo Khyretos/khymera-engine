@@ -101,6 +101,9 @@ std::vector<log::Entry> skippedLines(uint64_t afterSeq, size_t want) {
     return out;
 }
 
+// What the loader answers for a layer that is listed but does not load: -6 on Linux, -1 from the Windows loader.
+bool brokenLayerAnswer(VkResult r) { return r == VK_ERROR_LAYER_NOT_PRESENT || r == VK_ERROR_OUT_OF_HOST_MEMORY; }
+
 } // namespace
 
 TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
@@ -116,11 +119,13 @@ TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
 
     VkInstance instance = VK_NULL_HANDLE;
     const OptionalLayerResult made = createInstanceWithOptionalLayer(info, kBrokenLayer, nullptr, nullptr, &instance);
-    EXPECT_EQ(made.withLayer, VK_ERROR_LAYER_NOT_PRESENT); // -6, what soucouyant's profiler layer gives
+    // -6, what soucouyant's profiler layer gives; the Windows loader answers -1 (out of host memory) for a layer whose
+    // library does not load (MSYS2 khy_tests, n76). Either way the layer is dropped and the instance made without it.
+    EXPECT_TRUE(brokenLayerAnswer(made.withLayer)) << made.withLayer;
     EXPECT_TRUE(made.dropped);
     // Without the layer: an instance when there is a driver; with no driver at
     // all the loader says so, which is a different failure from the layer's.
-    EXPECT_NE(made.result, VK_ERROR_LAYER_NOT_PRESENT);
+    EXPECT_FALSE(brokenLayerAnswer(made.result)) << made.result;
     if (made.result == VK_SUCCESS) {
         ASSERT_NE(instance, VK_NULL_HANDLE);
         volkLoadInstanceOnly(instance);
@@ -141,7 +146,7 @@ TEST(VulkanLayers, AFailureWithoutTheOptionalLayerIsNotRetried) {
     VkInstance instance = VK_NULL_HANDLE;
     const OptionalLayerResult made = createInstanceWithOptionalLayer(instanceInfo(app, layers), "VK_LAYER_KHY_some_other", nullptr, nullptr, &instance);
     EXPECT_FALSE(made.dropped);
-    EXPECT_EQ(made.result, VK_ERROR_LAYER_NOT_PRESENT);
+    EXPECT_TRUE(brokenLayerAnswer(made.result)) << made.result;
 }
 
 TEST(VulkanLayers, ASkippedLayerIsOneInfoLineAndNoProblem) {

@@ -445,7 +445,8 @@ TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
     // Another program makes ghost.lua: the folder's time moves, and look() reads it again.
     EXPECT_FALSE(list.look());
     std::ofstream(dir / "scripts" / "Ghost.lua") << "-- ghost\n";
-    fs::last_write_time(dir / "scripts", fs::last_write_time(dir / "scripts") + std::chrono::seconds(10));
+    // (Moved on further for a coarse clock; Windows won't set a folder's time, but making Ghost.lua moved it already.)
+    fs::last_write_time(dir / "scripts", fs::last_write_time(dir / "scripts") + std::chrono::seconds(10), ec);
     EXPECT_TRUE(list.look());
     EXPECT_EQ(names(), (std::vector<std::string>{ "enemies", "cube.lua", "Ghost.lua", "main.lua" })) << "by name, ignoring case";
     EXPECT_FALSE(list.look()) << "nothing changed since";

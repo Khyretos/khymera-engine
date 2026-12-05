@@ -193,5 +193,6 @@ TEST(MaterialGraph, WriteMapsWritesPngsTheMtlAndAPreview) {
     for (const char* key : { "newmtl brick_wall", "map_Kd albedo.png", "norm normal.png", "map_Pr roughness.png", "map_Pm metallic.png" })
         EXPECT_NE(text.str().find(key), std::string::npos) << key;
     EXPECT_EQ(text.str().find("map_Ke"), std::string::npos); // it doesn't glow
+    in.close(); // Windows can't remove a file that is open
     std::filesystem::remove_all(dir);
 }

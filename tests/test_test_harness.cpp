@@ -306,8 +306,12 @@ TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {
 }
 
 TEST(TestHarness, ShotWriterCountsAFileItCannotWrite) {
+    // A folder that can't be made on any platform: one inside a file (/proc/... could be made on Windows: C:/proc).
+    const std::filesystem::path blocker = std::filesystem::temp_directory_path() / "khy_shot_writer_blocker";
+    std::filesystem::remove_all(blocker);
+    std::ofstream(blocker) << "a file, not a folder\n";
     ShotWriter w(1);
-    ShotWriter::Shot s = testShot("/proc/khy-no-such-dir", 0);
+    ShotWriter::Shot s = testShot(blocker / "sub", 0);
     w.write(std::move(s));
     ShotWriter::Shot empty;
     empty.path = (std::filesystem::temp_directory_path() / "khy_shot_writer_empty.png").string();
@@ -316,6 +320,7 @@ TEST(TestHarness, ShotWriterCountsAFileItCannotWrite) {
     EXPECT_EQ(w.saved(), 0u);
     EXPECT_EQ(w.failed(), 2u);
     w.finish(); // twice is fine
+    std::filesystem::remove(blocker);
 }
 
 TEST(TestHarness, ShotWriterThreadsFollowTheCores) {
