@@ -640,6 +640,33 @@ functions:
     doc: Tufts
   errors: *id003
   example: terrain.grass{layer = "grass", radius = 40, density = 400, height = 0.4}
+- name: tree
+  tip: Grows a tree by space colonisation and returns its model.
+  doc: Branches grow into a crown of points (Runions et al. 2007), thickness by the pipe model (Shinozaki et al. 1964);
+    bark tubes and leaf cards. The same fields give the same tree, made once. Place it with terrain.scatter{model = t}.
+  params:
+  - name: opts
+    type: table
+    doc: The tree
+    optional: true
+    fields:
+    - {name: crownBottom, type: number, optional: true, default: "2", doc: "Where the crown starts (m up)"}
+    - {name: crownTop, type: number, optional: true, default: "7", doc: "The tree's height (m)"}
+    - {name: crownRadius, type: number, optional: true, default: "2.5", doc: "The crown's widest radius (m)"}
+    - {name: crownShape, type: number, optional: true, default: "0.45", doc: "Where it is widest: 0 low (a spruce), 1 high (an umbrella)"}
+    - {name: points, type: integer, optional: true, default: "600", doc: "More: fuller, more twigs"}
+    - {name: influence, type: number, optional: true, default: "2", doc: "How far free space pulls a branch (m)"}
+    - {name: kill, type: number, optional: true, default: "0.5", doc: "How close a branch comes to fill a spot (m)"}
+    - {name: step, type: number, optional: true, default: "0.25", doc: "Segment length (m)"}
+    - {name: up, type: number, optional: true, default: "0.15", doc: "Growth towards the sky; below 0 a weeping tree"}
+    - {name: seed, type: integer, optional: true, default: "1", doc: "Another seed, another tree of the same kind"}
+    - {name: sides, type: integer, optional: true, default: "6", doc: "Bark tube sides"}
+    - {name: leafSize, type: number, optional: true, default: "0.35", doc: "Leaf card size (m); 0 a bare tree"}
+    - {name: bark, type: Color, optional: true, doc: "Bark colour"}
+    - {name: leaves, type: Color, optional: true, doc: "Leaf colour"}
+  returns:
+  - {name: model, type: ModelId, doc: "For terrain.scatter or models.spawn"}
+  example: local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}
 - name: graze
   tip: An animal eats the grass round a spot; returns how many tufts it ate.
   doc: Shortens the grass tufts (terrain.grass, never what terrain.scatter placed) within radius of x, z by bite, down to a stub; the grass grows back by itself, all of it in ten minutes.

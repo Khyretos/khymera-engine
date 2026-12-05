@@ -161,6 +161,11 @@ function terrain.streamInfo() end
 --- terrain.stream starts again.
 function terrain.streamStop() end
 
+--- Branches grow into a crown of points (Runions et al. 2007), thickness by the pipe model (Shinozaki et al. 1964); bark tubes and leaf cards. The same fields give the same tree, made once. Place it with terrain.scatter{model = t}.
+---@param opts? {crownBottom?: number, crownTop?: number, crownRadius?: number, crownShape?: number, points?: integer, influence?: number, kill?: number, step?: number, up?: number, seed?: integer, sides?: integer, leafSize?: number, bark?: Color, leaves?: Color} The tree
+---@return ModelId model For terrain.scatter or models.spawn
+function terrain.tree(opts) end
+
 --- Every thing in it.
 ---@param group integer From scatter or grass
 function terrain.unscatter(group) end

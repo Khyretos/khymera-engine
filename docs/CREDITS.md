@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**263 files cited, 4 still to trace** (the list is in
+**265 files cited, 4 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2520,6 +2520,24 @@ Learned from, written anew (nothing copied):
 - AgX: see engine/shaders/tonemap.glsl (Sobotka; Wrensch's minimal AgX, MIT).
 ```
 
+## `engine/include/khy/TreeGrowth.h`
+
+```text
+pragma once
+Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building).
+
+Space colonisation: points marking free space fill the crown; each step every point pulls the tree node nearest to it
+(within the radius of influence), each pulled node grows one short segment towards the mean of its pulls (plus a
+tropism, up towards the light), and points a branch has reached are used up. Trees that share the points (a forest)
+grow away from each other, as real neighbours do. Branch thickness follows the pipe model: a branch carries the
+cross-sections of everything above it, r^n = r1^n + r2^n.
+
+Learned from, written anew (nothing copied): Runions, Lane and Prusinkiewicz, "Modeling Trees with a Space
+Colonization Algorithm", Eurographics Workshop on Natural Phenomena 2007; Shinozaki, Yoda, Hozumi and Kira, "A
+quantitative analysis of plant form: the pipe model theory", Japanese Journal of Ecology 14 (1964). Both shared by Kees.
+include "khy/ModelAsset.h"
+```
+
 ## `engine/include/khy/TwoHandTool.h`
 
 ```text
@@ -4004,6 +4022,12 @@ this only changes how they are shaded.
 
 ```text
 RFC 1952: a 10-byte header, optional fields, then raw deflate.
+```
+
+## `engine/src/TreeGrowth.cpp`
+
+```text
+Each node half way to its parent: smaller branching angles, a smoother line (Runions et al., Fig. 1e).
 ```
 
 ## `engine/src/TwoHandBody.cpp`

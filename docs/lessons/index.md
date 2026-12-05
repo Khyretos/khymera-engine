@@ -336,7 +336,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (48)
+### world (49)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -385,6 +385,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [world.stream with scenes = true loads cells as scenes on worker threads](world/streaming-cells-that-are-scenes.md) | technique | F64 | Streaming scenes needed a load and unload function of boilerplate in every game, and a game that forgot scene.loadAsync stalled the frame. |
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
 | [The town's inside walls keep hand edits when the town is made again](world/town-hand-edits-survive-regenerate.md) | technique | 158 | Hand edits to a house's inside walls (a wall out, a doorway in) are laid over its floor plan every time the town of that seed is built |
+| [Trees are grown into free space, each branch as thick as what it carries](world/trees-are-grown-into-free-space.md) | technique | rule | Kees, 5 Dec: check the shared papers (space colonisation trees, a Japanese plant ecology paper) for world building. |
 | [Voxels only where the heightfield can't, and chunks that meet bit for bit](world/voxels-only-where-the-heightfield-cannot.md) | technique | 164 | Kees wanted caves, overhangs and diggable ground as a first, simple voxel feature, with 0.5 m cells by default and a 0.25 m example to see the difference. |
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
