@@ -45,11 +45,16 @@ if T and terrain and terrain.create then
     print("look.lua: no terrain: " .. tostring(why))
   else
     -- Each ground box the terrain draws: its layer painted over its whole top, one dab per metre.
+    local groundBoxes = {}
     for _, b in ipairs((shared.level or {}).brushes or {}) do
       local layer = T.paint and T.paint[b.material]
       -- A box that draws itself on the ground (paving, a kerb) hides the land under it: dirt there, so no grass
       -- blades (terrain.blades grows on the grass layer) stick up through it.
       if not layer and T.blades and b.shape == "box" and not b.cut and b.pos.y - b.size.y / 2 < 0.25 then layer = T.paint.dirt or 3 end
+      if layer and b.shape == "box" and not b.cut and layer ~= 1 and b.pos.y - b.size.y / 2 < 0.25 then
+        -- and no blades on it at all: the paint's soft edges left a quarter of the grass under a road (cloud frame 5 Dec)
+        groundBoxes[#groundBoxes + 1] = { lo = b.pos - b.size * 0.5, hi = b.pos + b.size * 0.5 }
+      end
       if layer and b.shape == "box" and not b.cut and layer ~= 1 then
         local hx, hz = b.size.x / 2, b.size.z / 2
         for x = -hx + 0.5, hx, 1 do
@@ -89,6 +94,7 @@ if T and terrain and terrain.create then
               rect(Vec(math.min(a.x, b.x) - 1.2, 0, math.min(a.z, b.z) - 1.2), Vec(math.max(a.x, b.x) + 1.2, 0, math.max(a.z, b.z) + 1.2), list)
             end
           end
+          for _, r in ipairs(groundBoxes) do list[#list + 1] = r end
           for _, r in ipairs(shared.bladesKeepOutExtra) do list[#list + 1] = r end
           print(("look.lua: grass blades kept out of %d places"):format(terrain.bladesKeepOut(list)))
         end)
