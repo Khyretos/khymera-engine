@@ -38,6 +38,7 @@ add_executable(khy_tests
     test_background_jobs.cpp
     test_ground.cpp
     test_wfc.cpp
+    test_grass_field.cpp # khy::GrassField blade placement (engine/src/GrassField.cpp)
     test_script_wfc.cpp
     test_voxels.cpp
     test_shape_fit.cpp
