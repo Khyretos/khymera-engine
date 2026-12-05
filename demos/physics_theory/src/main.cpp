@@ -22,7 +22,7 @@
 // `physics_theory --bench`: the Kontact benchmark without a window (TheoryBench.h), written to kontact-bench.txt too.
 // `physics_theory --raid`: eight players against 64 enemies, the usual way and ours (TheoryRaid.cpp), to kontact-raid.txt too.
 // `physics_theory --touch-points` (or KHY_THEORY_TOUCH_POINTS=1): starts with the touch points shown (for pictures);
-// KHY_THEORY_TOUCH_ASKED=1 also the points only read or never asked.
+// KHY_THEORY_TOUCH_PUSH=1 also one line per touching thing, the way it pushes.
 int main(int argc, char** argv) {
     try {
         if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {
@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
         {
             auto& theory = app.addModule<khy_theory::PhysicsTheoryModule>();
             theory.showTouchPoints((argc > 1 && std::strcmp(argv[1], "--touch-points") == 0) || std::getenv("KHY_THEORY_TOUCH_POINTS") != nullptr);
-            theory.showAskedPoints(std::getenv("KHY_THEORY_TOUCH_ASKED") != nullptr);
+            theory.showPushLines(std::getenv("KHY_THEORY_TOUCH_PUSH") != nullptr);
         }
         app.addModule<khy::DemoPanelModule>("Physics theory", khy::DemoPanelModule::Side::Right);
         app.addModule<khy::DebugControlModule>().setUiVisible(false);

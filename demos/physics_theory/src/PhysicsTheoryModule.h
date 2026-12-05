@@ -14,6 +14,7 @@
 #include "khy/DistanceMap.h"
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
+#include "khy/SphereImpostors.h" // DynamicMeshRenderer
 #include "khy/WorldSigns.h"
 #include "khy/modules/ModelModule.h"
 
@@ -42,10 +43,11 @@ public:
     void init(khy::Application& app) override;
     void fixedUpdate(const khy::FixedUpdateContext& ctx) override;
     void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override; // the touch view's tinted faces
     void shutdown() override;
     // The touch points of the real-faces pane, drawn on the things (RigidWorld::touchView).
     void showTouchPoints(bool on) { m_showTouch = on; }
-    void showAskedPoints(bool on) { m_showAsked = on; }
+    void showPushLines(bool on) { m_showPush = on; }
 
 private:
     enum class Way : uint8_t { Wrap, Pieces, Faces };
@@ -119,9 +121,13 @@ private:
     bool m_oneCore = true;
     bool m_showSeen = false;
     bool m_showTouch = false;
-    bool m_showAsked = false; // the touch view also draws the points only read or never asked
     khy::DebugDrawModule* m_lines = nullptr;
     std::vector<khy::RigidWorld::TouchViewPoint> m_touchView;
+    // The touch view tints the faces that touch (handoff kontact-view/TINTED-FACES-SPEC.md): the triangles near a
+    // touching point drawn again a hair off the face, their corners mixed from the thing's colour toward the tint.
+    std::unique_ptr<khy::DynamicMeshRenderer> m_tint;
+    bool m_tintShown = false;
+    bool m_showPush = false; // one thin line per touching patch, the way it pushes
     size_t m_touchCount[4] = {0, 0, 0, 0}; // points skipped, read, near, touching in the last frame drawn
     void drawTouchPoints();
     void lookCloser();

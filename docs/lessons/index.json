@@ -1197,7 +1197,7 @@
    "performance/vrs-keeps-edges-at-full-rate",
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
    "physics/signal-an-event-under-its-lock",
-   "physics/touch-points-lie-on-the-face",
+   "physics/the-faces-that-touch-are-tinted",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
@@ -13760,8 +13760,8 @@
    "words": 56
   },
   {
-   "id": "physics/touch-points-lie-on-the-face",
-   "title": "Touch points are thin rings lying on the face, not thick crosses over it",
+   "id": "physics/the-faces-that-touch-are-tinted",
+   "title": "The touch view tints the faces that touch; it draws no marks over them",
    "area": "physics",
    "kind": "fix",
    "status": "queued",
@@ -13775,13 +13775,14 @@
     "contact",
     "touch",
     "view",
-    "physics_theory"
+    "physics_theory",
+    "tint"
    ],
-   "what": "Kees, 5 Dec: the Kontact pictures show very big squares that take the view; just highlight the face with another colour or shape.",
-   "why": "DebugDrawModule::cross draws 2 cm thick lines, so a 1.6 cm cross became a solid block hiding the contact it marked.",
-   "how": "physics_theory's touch view draws each Touch as two thin rings (6 and 3 mm, 1.2 mm lines) in the face's plane, a millimetre off it, plus a 2 cm push line; Near a 4 mm yellow ring. Read and never-asked points only with \"Also the points only asked\" or KHY_THEORY_TOUCH_ASKED=1.",
+   "what": "Kees, 5 Dec: the Kontact pictures show very big squares that take the view; just highlight the face itself with a little different colour.",
+   "why": "DebugDrawModule::cross draws 2 cm thick lines, so a 1.6 cm cross became a solid block over the contact it marked, and a pile was covered by them.",
+   "how": "Corners of the model take the strongest state of the touch points within one spacing (2.5 cm), fading with distance: touch orange 0.45 (red 0.8 when deeper than overlapAllowed), near yellow 0.25, read or never asked nothing. Those triangles are drawn again 0.8 mm off the face (DynamicMeshRenderer, lit). Push lines only behind a tick box. Spec: Kontact research, TINTED-FACES-SPEC.",
    "purpose": "A debug view is for seeing the thing it marks; marks bigger than the contact hide it.",
-   "path": "physics/touch-points-lie-on-the-face.md",
+   "path": "physics/the-faces-that-touch-are-tinted.md",
    "words": 17
   },
   {

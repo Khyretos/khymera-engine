@@ -169,6 +169,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
 void PhysicsTheoryModule::shutdown() {
     m_signs.closePage(); // while the UI still runs
     if (m_bench.joinable()) m_bench.join();
+    m_tint.reset(); // (its GPU buffers, while the device is still there)
     for (Pane& pane : m_panes) {
         clearPane(pane);
         pane.world.reset();
@@ -428,6 +429,7 @@ void PhysicsTheoryModule::update(const khy::UpdateContext& ctx) {
         }
     }
     if (m_showTouch && m_lines) drawTouchPoints();
+    else m_tintShown = false;
     // The signs over the panes: what each is, what a step costs there now, and in the pile why the real faces cost more.
     auto* ui = m_app->getModule<khy::UiModule>();
     if (!ui) return;
@@ -462,54 +464,108 @@ void PhysicsTheoryModule::lookCloser() {
 }
 
 void PhysicsTheoryModule::drawTouchPoints() {
-    // Kees 2026-12-05: the old marks (2 cm thick crosses) hid the faces they were on. Now a touch is a thin ring lying
-    // on the face itself (its plane is the face's, from the way out), so the touching patch shows as a tinted spot on
-    // the surface with the face still visible through it; points that were only read show only on request.
+    // Kees 2026-12-05: the old marks (crosses drawn with 2 cm thick lines) were big squares over the faces they were
+    // about. Now nothing is drawn on top: the faces that touch are tinted (handoff kontact-view/TINTED-FACES-SPEC.md).
+    // A corner of the thing's model takes the strongest state of the surface points within one point spacing of it,
+    // fading with the distance, so a patch fades over a triangle and the triangle grid does not show:
+    //   touching  brand orange, mixed in 0.45; deeper than the allowed overlap it goes to red at 0.8 ("too deep"),
+    //   near      yellow at 0.25,
+    //   read, never asked: no tint (the panel still counts them).
+    // The touched triangles are drawn again a hair off the face with those corner colours and the thing's own light.
     using State = khy::RigidWorld::TouchViewPoint::State;
-    const glm::vec3 grey(0.35f), white(0.9f), yellow(1.0f, 0.85f, 0.2f), orange(1.0f, 0.45f, 0.05f);
-    auto ring = [this](const glm::vec3& at, const glm::vec3& out, float radius, const glm::vec3& colour, float thick) {
-        const float len = glm::length(out);
-        const glm::vec3 n = len > 1e-6f ? out / len : glm::vec3(0.0f, 1.0f, 0.0f);
-        const glm::vec3 u = glm::normalize(glm::cross(n, std::abs(n.y) < 0.9f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0)));
-        const glm::vec3 v = glm::cross(n, u);
-        const glm::vec3 lift = at + n * 0.001f; // a millimetre off the face, so the face does not hide it
-        constexpr int kSides = 8;
-        for (int i = 0; i < kSides; ++i) {
-            const float a0 = 6.2831853f * float(i) / kSides, a1 = 6.2831853f * float(i + 1) / kSides;
-            m_lines->line(lift + (u * std::cos(a0) + v * std::sin(a0)) * radius, lift + (u * std::cos(a1) + v * std::sin(a1)) * radius, colour, thick, false);
-        }
-    };
-    auto dot = [this](const glm::vec3& at, float size, const glm::vec3& colour) {
-        m_lines->line(at - glm::vec3(size, 0, 0), at + glm::vec3(size, 0, 0), colour, size * 0.4f, false);
-        m_lines->line(at - glm::vec3(0, size, 0), at + glm::vec3(0, size, 0), colour, size * 0.4f, false);
-    };
+    const glm::vec3 orange(1.0f, 0.54f, 0.12f), yellow(1.0f, 0.85f, 0.2f), red(0.94f, 0.42f, 0.35f);
+    const float spacing = kFeel; // the points' spacing on the faces
+    std::vector<khy::Vertex> vertices;
+    std::vector<uint32_t> indices;
+    std::vector<glm::vec3> world;
+    std::vector<float> strength;
+    std::vector<glm::vec3> tint;
+    std::vector<const khy::RigidWorld::TouchViewPoint*> lit;
     for (size_t& n : m_touchCount) n = 0;
     for (Pane& pane : m_panes) {
         if (pane.way != Way::Faces || !pane.world) continue;
-        const glm::vec3 shift(pane.x, 0.0f, 0.0f);
-        const bool all = pane.things.size() <= 40;
+        const float allowed = std::max(pane.world->overlapAllowed(), 1e-4f);
         for (const Thing& t : pane.things) {
             if (!pane.world->touchView(t.body, m_touchView)) continue;
+            lit.clear();
             for (const khy::RigidWorld::TouchViewPoint& p : m_touchView) {
                 ++m_touchCount[size_t(p.state)];
-                const glm::vec3 at = p.at + shift;
-                switch (p.state) {
-                case State::Skipped:
-                    if (m_showAsked && all) dot(at, 0.002f, grey);
-                    break;
-                case State::Read:
-                    if (m_showAsked) dot(at, 0.003f, white);
-                    break;
-                case State::Near: ring(at, p.out, 0.004f, yellow, 0.0008f); break;
-                case State::Touch:
-                    ring(at, p.out, 0.006f, orange, 0.0012f);
-                    ring(at, p.out, 0.003f, orange, 0.0012f);
-                    m_lines->line(at, at + p.out * 0.02f, orange, 0.001f, false); // the way it is pushed
-                    break;
+                if (p.state == State::Touch || p.state == State::Near) lit.push_back(&p);
+            }
+            if (lit.empty() || !t.drawn) continue;
+            const TheoryShape& shape = m_shapes[size_t(t.shape)].shape;
+            // (touchView's points are where the physics has the body: the pane's own zero. The drawn copy is moved
+            // over to its pane; the body's own place is the drawn place less that shift.)
+            const glm::vec3 shift(pane.x, 0.0f, 0.0f);
+            const glm::mat4 drawnAt = m_models->transform(t.drawn);
+            world.resize(shape.points.size());
+            strength.assign(shape.points.size(), 0.0f);
+            tint.assign(shape.points.size(), shape.colour);
+            for (size_t i = 0; i < shape.points.size(); ++i) {
+                world[i] = glm::vec3(drawnAt * glm::vec4(shape.points[i], 1.0f));
+                float touchS = 0.0f, nearS = 0.0f;
+                glm::vec3 touchTint = orange;
+                for (const khy::RigidWorld::TouchViewPoint* p : lit) {
+                    const float d = glm::length(world[i] - (p->at + shift));
+                    if (d >= spacing) continue;
+                    const float fade = 1.0f - d / spacing;
+                    if (p->state == State::Touch) {
+                        const float deep = std::clamp(-p->gap / allowed, 0.0f, 1.0f); // 0 at a gap of 0, 1 at the allowed overlap
+                        const float s = (0.45f + 0.35f * deep) * fade;
+                        if (s > touchS) {
+                            touchS = s;
+                            touchTint = glm::mix(orange, red, deep);
+                        }
+                    } else {
+                        nearS = std::max(nearS, 0.25f * fade);
+                    }
                 }
+                if (touchS > 0.0f) { // the strongest state wins
+                    strength[i] = touchS;
+                    tint[i] = touchTint;
+                } else if (nearS > 0.0f) {
+                    strength[i] = nearS;
+                    tint[i] = yellow;
+                }
+            }
+            for (size_t k = 0; k + 2 < shape.indices.size(); k += 3) {
+                const uint32_t a = shape.indices[k], b = shape.indices[k + 1], c = shape.indices[k + 2];
+                if (strength[a] <= 0.0f && strength[b] <= 0.0f && strength[c] <= 0.0f) continue;
+                glm::vec3 n = glm::cross(world[b] - world[a], world[c] - world[a]);
+                const float len = glm::length(n);
+                if (len < 1e-12f) continue;
+                n /= len;
+                for (uint32_t corner : { a, b, c }) {
+                    khy::Vertex v{};
+                    v.position = world[corner] + n * 0.0008f; // a hair off the face, so the face itself does not cover it
+                    v.normal = n;
+                    v.color = glm::mix(shape.colour, tint[corner], strength[corner]);
+                    indices.push_back(uint32_t(vertices.size()));
+                    vertices.push_back(v);
+                }
+            }
+            if (m_showPush) {
+                // One thin line per thing that touches: from the middle of its touching points, the way they push.
+                glm::vec3 middle(0.0f), out(0.0f);
+                int n = 0;
+                for (const khy::RigidWorld::TouchViewPoint* p : lit)
+                    if (p->state == State::Touch) {
+                        middle += p->at;
+                        out += p->out;
+                        ++n;
+                    }
+                if (n > 0 && glm::length(out) > 1e-6f)
+                    m_lines->line(middle / float(n) + shift, middle / float(n) + shift + glm::normalize(out) * 0.03f, orange, 0.0012f, false);
             }
         }
     }
+    if (!m_tint) m_tint = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    m_tintShown = !indices.empty();
+    if (m_tintShown) m_tint->upload(vertices, indices);
+}
+
+void PhysicsTheoryModule::render(const khy::RenderContext& ctx) {
+    if (m_showTouch && m_tintShown && m_tint) m_tint->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
 }
 
 std::string PhysicsTheoryModule::numbers(const Pane& pane, int row) const {
@@ -567,9 +623,9 @@ void PhysicsTheoryModule::buildPanel() {
         return std::string(line);
     });
     top.showIf([this] { return m_showTouch; });
-    top.toggle("Also the points only asked (white, grey)", &m_showAsked);
+    top.toggle("Show the way each touch pushes", &m_showPush);
     top.showIf([this] { return m_showTouch; });
-    top.note("Touch points lie on the face as thin rings: orange counts as a touch (the short line is the way it is pushed), yellow is near but does not count. With the second switch, white was read and is too far, grey was never asked.");
+    top.note("The faces that touch are tinted: orange where they count as a touch, turning red where they are deeper than allowed, yellow where they are near but do not count. The rest of each thing looks as it always does.");
     top.showIf([this] { return m_showTouch; });
     top.note("The same drop three times. Only the collision shape of the dented things differs: balls are balls and crates are their own wrap in every pane.");
 
