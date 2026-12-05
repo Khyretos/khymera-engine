@@ -93,7 +93,7 @@ local slab
 for _, e in ipairs(level.entities or {}) do
   if e.class == "concrete_slab" then
     local pr = e.props or {}
-    slab = { pos = e.pos, size = (shared.vecOf and shared.vecOf(pr.size, nil)) or Vec(4.6, 0.15, 3.6),
+    slab = { pos = e.pos, size = (shared.vecOf and shared.vecOf(pr.size, nil)) or Vec(4.5, 0.15, 3.5),
       chunk = tonumber(pr.chunk) or 0.35, material = pr.material or "concrete", name = pr.name or "hut",
       smallest = tonumber(pr.smallest) or 0.12, growth = tonumber(pr.growth) or 0.6 }
   end

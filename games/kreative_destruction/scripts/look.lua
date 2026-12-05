@@ -47,11 +47,56 @@ if T and terrain and terrain.create then
     -- Each ground box the terrain draws: its layer painted over its whole top, one dab per metre.
     for _, b in ipairs((shared.level or {}).brushes or {}) do
       local layer = T.paint and T.paint[b.material]
+      -- A box that draws itself on the ground (paving, a kerb) hides the land under it: dirt there, so no grass
+      -- blades (terrain.blades grows on the grass layer) stick up through it.
+      if not layer and T.blades and b.shape == "box" and not b.cut and b.pos.y - b.size.y / 2 < 0.25 then layer = T.paint.dirt or 3 end
       if layer and b.shape == "box" and not b.cut and layer ~= 1 then
         local hx, hz = b.size.x / 2, b.size.z / 2
         for x = -hx + 0.5, hx, 1 do
           for z = -hz + 0.5, hz, 1 do terrain.paint(Vec(b.pos.x + x, 0, b.pos.z + z), 0.9, layer, 1) end
         end
+      end
+    end
+    -- Grass blade by blade on the grass layer (engine terrain.blades, Ghost of Tsushima's way), pressed down where
+    -- you walk. B.look.terrain.blades = false keeps the bare ground.
+    if T.blades and terrain.blades then
+      local okB, whyB = pcall(terrain.blades, T.blades)
+      if not okB then print("look.lua: no grass blades: " .. tostring(whyB)) end
+      -- No blades under what stands on the land: every breakable structure (the hut, its slab, the houses), the skip,
+      -- and the static bodies scripts put down (the ramp), once everything is built (the first frames).
+      if okB and terrain.bladesKeepOut then
+        local frames = 0
+        local function rect(lo, hi, list) list[#list + 1] = { lo = lo - Vec(0.15, 0, 0.15), hi = hi + Vec(0.15, 0, 0.15) } end
+        shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {} -- other scripts add { lo = Vec, hi = Vec }
+        hook.Add("Think", "look.bladesKeepOut", function()
+          frames = frames + 1
+          if frames ~= 3 then return end
+          hook.Remove("Think", "look.bladesKeepOut")
+          local list = {}
+          for _, st in pairs(shared.structures or {}) do
+            for _, p in ipairs(st.parts or {}) do
+              local c = (st.origin or Vec(0, 0, 0)) + p.pos
+              local r = math.max(p.size.x, p.size.z) / 2 -- turned parts: their widest half all round
+              if c.y - p.size.y / 2 < (st.origin or Vec(0, 0, 0)).y + 0.6 then rect(c - Vec(r, 0, r), c + Vec(r, 0, r), list) end
+            end
+          end
+          local E = shared.economy
+          if E and E.skipMin then rect(E.skipMin, E.skipMax, list) end
+          if shared.cartRamp then
+            local R = shared.cartRamp()
+            if R and R.deck and R.foot then -- the slope and its deck lie between these, about 2 m wide
+              local a, b = R.deck, R.foot
+              rect(Vec(math.min(a.x, b.x) - 1.2, 0, math.min(a.z, b.z) - 1.2), Vec(math.max(a.x, b.x) + 1.2, 0, math.max(a.z, b.z) + 1.2), list)
+            end
+          end
+          for _, r in ipairs(shared.bladesKeepOutExtra) do list[#list + 1] = r end
+          print(("look.lua: grass blades kept out of %d places"):format(terrain.bladesKeepOut(list)))
+        end)
+      end
+      if okB and terrain.bladesPush and hook and player and player.position then
+        hook.Add("Think", "look.blades", function()
+          terrain.bladesPush({ pos = player.position(), radius = T.blades.pushRadius or 0.6 })
+        end)
       end
     end
   end

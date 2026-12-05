@@ -103,7 +103,10 @@ B.cart = {
   handleUp = 0.85, handleAhead = 0.42, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
-  ramp = { over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24) },
+  -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
+  -- deep, gap m off the skip, boards `board` m wide `slit` apart, `plank` m thick; the skip's panel moves to its long side.
+  ramp = { at = "end", over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24),
+           endDeck = 2.0, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -289,6 +292,12 @@ B.look = {
     -- Which of the level's ground boxes the terrain draws instead (painted with that layer; the box stays, unseen,
     -- for walking on and its sound). Others (paving, kerb) keep their colour.
     paint = { grass = 1, dirt = 3, asphalt = 4 },
+    -- Grass blades on the grass layer (engine terrain.blades; colours linear 0..1, tuned to the grass picture's
+    -- toon tint above). false: the bare painted ground.
+    blades = { layer = "grass", density = 90, height = 0.28, heightSpread = 0.4, width = 0.05, bend = 0.55, tilt = 0.45,
+      clumpSize = 1.4, clumpPull = 0.55, clumpHeight = 0.4, dry = 0.2, translucency = 0.4, wind = 1,
+      radius = 40, near = 12, rootColor = Vec(0.13, 0.20, 0.05), tipColor = Vec(0.42, 0.56, 0.17),
+      dryColor = Vec(0.60, 0.52, 0.24), pushRadius = 0.6 },
   },
   -- The pictures on what you break (materials.define texture: the outer faces; broken faces show the colour), a
   -- repeat every `size` m. CC0 (Poly Haven, ambientCG) in assets/textures/; a missing file keeps the plain colour.
@@ -412,6 +421,9 @@ B.life = {
 -- the pavement and street z 9.5..20). Everything is seeded: the same each game.
 B.scenery = {
   seed = 5,
+  -- "ecology": groves, bushes on their edges, grass in clumps thinning under crowns (scenery.lua); "random": anywhere
+  layout = "ecology",
+  ecology = { groves = 6, groveRadius = 9, groveApart = 0.75, edgeBushes = 5, clumps = 70, clumpSize = 2.5, crown = 4.0 },
   trees = { models = { "SM_Env_Tree_01", "SM_Env_Tree_02", "SM_Env_Tree_03", "SM_Env_Tree_Large_01", "SM_Env_Tree_Tall_01" },
             areas = { { -45, -42, 45, -18 }, { -45, -18, -22, 8 }, { 22, -18, 45, 8 } }, count = 34, apart = 6,
             scale = { 0.85, 1.25 }, trunk = Vec(0.35, 3.0, 0.35) }, -- trunk: the box you bump into (the crown is air)
@@ -474,3 +486,7 @@ B.save = { slot = "progress", every = 60,
                     "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar" } }
 
 shared.balance = B
+
+-- K5 (Kees 2026-12-03): every generated house stands on its own concrete slab, `margin` m past its walls all round
+-- ("like 50 cm going outside of the house"), `thick` m; it breaks like the hut's (chunk, smallest, growth: hut.lua).
+B.houseSlab = { margin = 0.25, thick = 0.15, chunk = 0.35, material = "concrete", smallest = 0.12, growth = 0.6 }
