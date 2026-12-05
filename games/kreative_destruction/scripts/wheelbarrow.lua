@@ -171,6 +171,13 @@ local function buildEndRamp(lo, hi, top, mid, R)
     n = n + 1
     add(physics.box { pos = Vec(c.x, top - thick / 2 - 0.004, c.z), size = box(wide, board) + Vec(0, thick, 0), static = true, color = shade(n), friction = 0.9 })
   end
+  -- the lip: boards on to the skip's rim, `lip` m in over it (and the gap), so the wheel stops over the skip and what
+  -- the tray tips falls in, not down its outside (the wheel stops at the deck's edge: CartModule::placePushed)
+  local lip = R.lip or 0.35
+  if lip > 0 then
+    local lipMid = face + out * ((gap - lip) / 2)
+    add(physics.box { pos = Vec(lipMid.x, top - thick / 2, lipMid.z), size = box(wide, lip + gap) + Vec(0, thick, 0), static = true, color = shade(5), friction = 0.9 })
+  end
   for _, sa in ipairs({ -1, 1 }) do
     for _, so in ipairs({ 0.12, deep - 0.12 }) do
       local c = face + out * (gap + so) + across * (sa * (wide / 2 - 0.1))
@@ -300,5 +307,8 @@ hook.Add("Think", "wheelbarrow", function(dt)
   end
   pushing.tipping = tipping
   cart.tip(pushing.id, tipping and 1 or 0)
+  -- Pulling it back (K1, Kees 2026-12-03: "you cannot walk backwards with it"): with the stick pointing back the body
+  -- keeps facing along the barrow and steps backward, so the barrow comes back with it instead of swinging round.
+  if player.faceWay and st.forward then player.faceWay(Vec(st.forward.x, 0, st.forward.z), true) end
   -- the hands stay on the grips by themselves (CartModule puts them there each frame)
 end)

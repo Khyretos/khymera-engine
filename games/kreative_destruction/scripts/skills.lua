@@ -182,17 +182,18 @@ ui.onClick(doc, "close", function() setOpen(false) end)
 ui.show(doc, true)
 setOpen(false)
 
-input.define("skills.open", "Skill tree", "K", "y")
+input.define("skills.open", "Notebook: skills and stat points", "K", "back") -- K4: Select, not Y (Y picks up)
+local nudgeShown
 local wantOpen -- shared.skills.open from another script: done here (a UI document belongs to the script that opened it)
 hook.Add("Think", "skills", function()
-  -- (carrying, pad Y is the top / back grip: carry.lua)
-  -- the tree open, Y shuts it (carry.lua picks nothing up then)
-  local padBusy = not open and input.style() ~= "keyboard" and shared.carryBusy and shared.carryBusy()
-  if input.pressed("skills.open") and not padBusy then setOpen(not open) end
+  -- Select (pad) or K opens and shuts it; it shares no button with picking up or the grips any more (K4, K6)
+  if input.pressed("skills.open") then setOpen(not open) end
   if wantOpen ~= nil then setOpen(wantOpen); wantOpen = nil end
   local show = S.skillPoints > 0 and not open and (not shared.hudShown or shared.hudShown())
   ui.property(doc, "nudge", "display", show and "block" or "none")
-  if show then ui.text(doc, "nudge", ("%d skill point%s: press K"):format(S.skillPoints, S.skillPoints == 1 and "" or "s")) end
+  local nudge = show and ('%d skill point%s: <prompt action="skills.open" label="Notebook"/>'):format(S.skillPoints, S.skillPoints == 1 and "" or "s") or ""
+  if show and nudge ~= nudgeShown then ui.rml(doc, "nudge", nudge) end
+  nudgeShown = nudge
 end)
 
 apply()

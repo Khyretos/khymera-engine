@@ -19,6 +19,7 @@ local B = shared.balance
 B.shed = B.shed or {
   width = 2.30,       -- m, x: outside of the corner posts
   depth = 2.46,       -- m, z
+  slabOut = 0.5,      -- m the concrete slab reaches out round it (hut.lua; K5, Kees 2026-12-03)
   wall = 2.00,        -- m, the side walls' top (the plates' top)
   ridge = 2.66,       -- m, the ridge beam's top
   post = 0.17,        -- m, a post's and a plate's square
@@ -45,7 +46,9 @@ function shared.modularShedParts()
   local M = {}
   for k, name in pairs({ beam = S.models.beam, plank = S.models.plank, padlock = S.models.padlock, shed = S.models.shed,
                          sheet1 = S.models.sheets[1], sheet2 = S.models.sheets[2] }) do
-    M[k] = models.load(name)
+    -- K5 (Kees 2026-12-03, "the shed's planks are hollow inside: texture both sides"): a board breaks into chunks cut
+    -- out of its model, open where the cut went; drawn from both sides, the inside shows the wood, not the sky.
+    M[k] = models.load(name, k == "plank" and { twoSided = true } or nil)
     if not M[k] then return nil, "no model " .. name .. " (is its Synty pack installed?)" end
   end
   local parts, nails = {}, {}

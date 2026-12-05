@@ -98,6 +98,16 @@ for _, e in ipairs(level.entities or {}) do
       smallest = tonumber(pr.smallest) or 0.12, growth = tonumber(pr.growth) or 0.6 }
   end
 end
+-- K5 (Kees 2026-12-03: "every house gets its own concrete slab; the shed's slab sticks out only about 50 cm"): with the
+-- garden shed standing on it (its model loads), the slab is the shed's footprint (B.shed) and slabOut m round it.
+do
+  local want = (khy.option and khy.option("hut_model")) or HUT.model
+  local Sh = shared.balance.shed
+  if slab and slab.name == "hut" and want and want ~= "none" and want ~= "" and Sh and models and models.load and models.load(want) then
+    local out = Sh.slabOut or 0.5
+    slab.size = Vec(Sh.width + 2 * out, slab.size.y, Sh.depth + 2 * out)
+  end
+end
 if slab and (slab.name == "hut") then
   local part = { pos = Vec(0, slab.size.y / 2, 0), size = slab.size, material = slab.material, chunk = slab.chunk, grain = "y" }
   local slabId, whyNot = breakable.structure { pos = slab.pos, parts = { part }, exact = true, fracture = true, cell = 0.08,

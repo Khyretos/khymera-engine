@@ -1,12 +1,13 @@
 -- barrow_moves.lua (test): the wheelbarrow's hard turn from standstill and a jump while pushing (Round 7b, BUILD
 -- 2026-12-02 asked for both). Takes the barrow where the level stands it (scripts/wheelbarrow.lua), then:
---   turn: from standing still, the stick hard back (180 degrees) for 2 s. TEST lines: the body's fastest turn (deg/s, from
+--   back: the stick straight back for 2 s: the barrow comes back with the body, neither turning (K1, 2026-12-03).
+--   turn: from standing still, the stick hard round (120 degrees) for 2 s. TEST lines: the body's fastest turn (deg/s, from
 --         one frame's turn and khy.dt: a snap is one big frame; the barrow turns at most B.cart.turn deg/s), the
 --         body's and the barrow's headings after, the worst hand-to-grip gap.
 --   jump: pushing on a straight for 1 s, then Jump (as the button: it lets go; the engine's jump on the same press does
 --         nothing). TEST lines: let go or not, how high the feet went (no jump), then a jump a second later works again.
 local f, phase, c = 0, "take", nil
-local lastFacing, maxRate, worstHand, at, turnFrom, groundY, peak = nil, 0, 0, 0, nil, 0, 0
+local lastFacing, maxRate, worstHand, at, turnFrom, groundY, peak, backFrom, room = nil, 0, 0, 0, nil, 0, 0, nil, 0
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function flat(v) return Vec(v.x, 0, v.z):normalized() end
 local function heading(st) return flat(st.pos - (st.grips.left + st.grips.right) * 0.5) end -- the grips to the tray: ahead
@@ -29,10 +30,32 @@ hook.Add("Think", "zz_barrow_moves", function()
     log("Use took the handles: %s", tostring(shared.cartUse()))
     phase, at = "settle", f
   elseif phase == "settle" and f >= at + 60 then
-    phase, at = "turn", f
-    turnFrom, groundY = heading(st), me.y
+    -- first 1.5 s ahead: the level's sign stands 0.6 m behind where he takes the handles
+    phase, at = "ahead", f
+    player.steer(heading(st))
+  elseif phase == "ahead" and f >= at + 90 then
+    -- K1 (Kees 2026-12-03, "you cannot walk backwards with it"): the stick straight back for 2 s pulls it back.
+    phase, at = "back", f
+    turnFrom, groundY, backFrom = heading(st), me.y, st.pos
+    player.steer(nil)
+    local hit = physics.raycast(me + Vec(0, 0.9, 0), turnFrom * -1, 6)
+    room = hit and (hit.pos - (me + Vec(0, 0.9, 0))):length() or 6
     player.steer(turnFrom * -1)
-  elseif phase == "turn" then
+  elseif phase == "back" then
+    if f >= at + 120 then
+      player.steer(nil)
+      local moved = st.pos - backFrom
+      log("pull back: barrow came %.2f m back (along it %.2f m; free room behind him was %.1f m), barrow turned %.0f deg, body %.0f deg; worst hand to grip %.2f m; still holding %s",
+        Vec(moved.x, 0, moved.z):length(), -moved:dot(turnFrom), room, deg(heading(st), turnFrom), deg(flat(player.facing()), turnFrom),
+        worstHand, tostring(shared.pushingCart()))
+      phase, at, worstHand = "turn", f + 30, 0
+    end
+  elseif phase == "turn" and f == at then
+    -- From standing still, the stick hard round (back and aside, 120 degrees: within 45 of straight back pulls it back now).
+    turnFrom, groundY = heading(st), me.y
+    local a = math.rad(120)
+    player.steer(Vec(turnFrom.x * math.cos(a) - turnFrom.z * math.sin(a), 0, turnFrom.x * math.sin(a) + turnFrom.z * math.cos(a)))
+  elseif phase == "turn" and f > at then
     if f >= at + 120 then
       player.steer(nil)
       log("turn from standstill: fastest %.0f deg/s (the barrow turns at most %d deg/s)", maxRate, shared.balance.cart.turn)
@@ -72,7 +95,7 @@ hook.Add("Think", "zz_barrow_moves", function()
   local fa = flat(player.facing())
   if lastFacing and phase == "turn" and khy.dt() > 0 then maxRate = math.max(maxRate, deg(fa, lastFacing) / khy.dt()) end
   lastFacing = fa
-  if shared.pushingCart() and (phase == "turn" or phase == "push") then
+  if shared.pushingCart() and (phase == "back" or phase == "turn" or phase == "push") then
     local hl, hr = player.bone("hand_l"), player.bone("hand_r")
     if hl and hr then worstHand = math.max(worstHand, (hl - st.grips.left):length(), (hr - st.grips.right):length()) end
   end

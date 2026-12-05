@@ -366,6 +366,7 @@ hook.Add("Init", "tools.start", function()
 end)
 
 -- The kinds of hit this game feels (B.impact, the engine's impact.define).
+if breakable.gravity and B.pieceGravity then breakable.gravity(B.pieceGravity) end
 if impact and impact.define then
   for name, k in pairs((B.impact or {}).kinds or {}) do impact.define(name, k) end
 end
@@ -500,6 +501,9 @@ hook.Add("Think", "tools.input", function(dt)
         if shared.magnetPull(cur.radius) > 0 then audio.event("ui.toggle_on", { intensity = 0.4 }) end
       end
     end
+  elseif not shared.panelOpen and cur and cur.kind == "vacuum" then
+    -- the vacuum cleaner: hold fire and the small pieces in front of it swirl into its bag (vacuum.lua)
+    if shared.vacuum then shared.vacuum.tick(cur, dt, held("fire")) end
   elseif not shared.panelOpen and cur and cur.kind == "breaker" then
     if input.held("fire") then breakerTick(cur) end
   elseif not shared.panelOpen and cur and cur.kind == "c4" then

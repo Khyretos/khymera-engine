@@ -86,11 +86,22 @@ local function follow(nail)
   end
 end
 
--- The nail nearest a point, within the claw's snap, not pulled yet (of `kind`, when given).
+-- Whether a nail still holds anything (K7 / E15, Kees 2026-12-03): its piece still joined to the rest. A nail in a plank
+-- that came away holds nothing and offers no "pull out" (it rides the plank to the skip).
+local function holds(nail)
+  if nail.loose then return false end
+  if not nail.pin then return true end
+  local pos, _, loose, gone = breakable.pinned(nail.pin)
+  if gone or not pos or loose then nail.loose = true; return false end
+  return true
+end
+shared.nailHolds = holds
+
+-- The nail nearest a point, within the claw's snap, not pulled yet and still holding (of `kind`, when given).
 local function at(pos, snap, kind)
   local best, bestD
   for _, nail in ipairs(list) do
-    if not nail.gone and nail.pulled < 1 and (not kind or nail.kind == kind) then
+    if not nail.gone and nail.pulled < 1 and (not kind or nail.kind == kind) and (nail.pos - pos):length() <= (snap or N.snap) and holds(nail) then
       local d = (nail.pos - pos):length()
       if d <= (snap or N.snap) and (not bestD or d < bestD) then best, bestD = nail, d end
     end

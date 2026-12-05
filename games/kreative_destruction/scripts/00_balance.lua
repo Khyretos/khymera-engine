@@ -28,6 +28,9 @@ B.impulsePerMomentum = 800 / (0.57 * 6.0)
 -- impact frames"): the engine's impact.hit (docs/IMPACT.md) with these kinds. Each amount is at force 1; a swing's force
 -- is impactForce below (the tool's power, the charge, how much broke). Tune by feel: shake 0..1, hit_stop in real
 -- seconds (the game almost stops so the blow lands), lines 0..1 (speed lines), sound a layer under the material's own.
+-- Loose pieces fall at gravity times this (breakable.gravity; Kees 2026-12-05: "feel less floaty"). At 1 a plank off the
+-- 2.4 m roof falls in 0.70 s; at 1.6 in 0.55 s (sqrt(2h/g)). ESTIMATE by feel, not measured in play yet.
+B.pieceGravity = 1.6
 B.impact = {
   kinds = {
     hammer = { shake = 0.35, shake_seconds = 0.22, hit_stop = 0.06, hit_stop_from = 0.35, lines = 0.45, sound = "weapon.hit" },
@@ -106,7 +109,7 @@ B.cart = {
   -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
   -- deep, gap m off the skip, boards `board` m wide `slit` apart, `plank` m thick; the skip's panel moves to its long side.
   ramp = { at = "end", over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24),
-           endDeck = 2.0, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
+           endDeck = 2.0, lip = 0.35, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -159,10 +162,16 @@ B.tools = {
     about = "One hand. Backs screws out (alt fire on a screw): the roof comes apart plank by plank." },
   -- Kees 2026-11-30: "a magnet to pick up all the nails, then you release them in the container". kind "magnet": hold
   -- fire and loose nails within `radius` m fly to you (every `every` s) into the toolbelt; by the skip they go in and pay.
-  { id = "magnet", name = "Magnetic sweeper", model = "models/magnet.obj", price = 40, power = 0.3, kind = "magnet",
+  { id = "magnet", name = "Magnetic sweeper", model = "models/magnet.obj", price = 0, power = 0.3, kind = "magnet",
     headMass = 0.8, headSpeed = 2.0, impulse = 200, radius = 4.0, push = 0.5, every = 0.25, hitAt = 0.3, reach = 1.4, stamina = 0,
     steel = false, grip = 0.82, shake = 0.0, low = true, restTilt = 160,
     about = "Hold the trigger: every loose nail within 4 m flies into your toolbelt. Stand by the skip to empty it and get paid." },
+  -- K7 (Kees 2026-12-03): a vacuum cleaner, bought like the wheelbarrow: hold fire and the small pieces in front of its
+  -- nozzle swirl in (vacuum.lua, B.vacuum); its bag holds about 20 kg; standing by the skip it empties, and pays.
+  { id = "vacuum", name = "Site vacuum", model = "SM_Prop_Vacuum_01", price = 120, power = 0.2, kind = "vacuum",
+    headMass = 1.0, headSpeed = 2.0, impulse = 150, radius = 0.3, push = 0.3, every = 0.5, hitAt = 0.3, reach = 1.4, stamina = 0,
+    steel = false, twoHands = true, grip = 0.5, support = 0.3, shake = 0.0, low = true, restTilt = 150,
+    about = "Hold the trigger: small pieces and dust in front of it swirl into the bag (up to 20 kg). Stand by the skip to empty it and get paid." },
   { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
     headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
     steel = false, grip = 0.15, shake = 0.04,
@@ -230,6 +239,12 @@ B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swi
 B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10, drywall = 0.08, roofing = 0.30, frame = 0.30, furniture = 0.30, appliance = 1.00 }
 B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
 B.dustSize = 0.05
+-- K7 (Kees 2026-12-03): pieces lighter than this can't be picked up by hand, only vacuumed (vacuum.lua).
+B.handMinKg = 0.1
+-- The vacuum cleaner (vacuum.lua, K7). reach m in front of the nozzle, cone: cos of its half angle; pieces up to `size` m
+-- long and `mass` kg; `pull` m/s toward the nozzle and `swirl` m/s round it (the vortex); within `mouth` m it is in the
+-- bag; the bag holds `bag` kg; by the skip within `emptyNear` m it empties. ESTIMATES by feel.
+B.vacuum = { reach = 2.6, cone = 0.6, size = 0.45, mass = 3.0, pull = 7.0, swirl = 2.5, mouth = 0.45, bag = 20, emptyNear = 1.6, every = 0.05 }
 -- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.
 B.jobDoneAt = 0.9
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no

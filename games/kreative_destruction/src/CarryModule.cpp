@@ -817,6 +817,17 @@ void CarryModule::registerLua() {
         }
         return 1;
     });
+    // carry.pull(body, velocity) -> true: sets a loose piece's velocity (m/s) - the vacuum's vortex drawing it in
+    // (vacuum.lua, K7). False for anything that isn't a loose breakable piece, or the piece in the hands.
+    vm.registerFunction("carry", "pull", [this](lua_State* L) {
+        const auto body = static_cast<BodyId>(luaL_checkinteger(L, 1));
+        const glm::vec3 v = khy::ScriptVM::toVec3(L, 2);
+        Piece p;
+        const bool ok = body != m_held && breakables() && describe(body, p);
+        if (ok) m_world->setVelocity(body, v);
+        lua_pushboolean(L, ok);
+        return 1;
+    });
     // carry.take(body) -> mass, material (nil when it isn't a loose piece)
     vm.registerFunction("carry", "take", [this](lua_State* L) {
         const auto body = static_cast<BodyId>(luaL_checkinteger(L, 1));
