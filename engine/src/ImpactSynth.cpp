@@ -139,6 +139,11 @@ float impactIntensity(float speed, float threshold, float full) {
     return std::clamp((speed - threshold) / std::max(0.01f, full - threshold), 0.0f, 1.0f);
 }
 
+float impactEnergyIntensity(float joules, float quiet, float full) {
+    if (!(joules > quiet) || !(quiet > 0.0f)) return 0.0f;
+    return std::clamp(std::log(joules / quiet) / std::log(std::max(full / quiet, 1.001f)), 0.0f, 1.0f);
+}
+
 SoundBuffer synthesizeImpact(const AudioMaterial& m, const ImpactParams& p, int sampleRate) {
     SoundBuffer out;
     out.sampleRate = sampleRate;

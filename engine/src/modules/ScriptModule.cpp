@@ -1633,6 +1633,36 @@ void ScriptModule::bindAll() {
             audio->playImpact(p, mat, float(luaL_optnumber(L, 3, 0.7)));
             return 0;
         });
+        // audio.impacts{byEnergy, quietJoules, fullJoules, pitchMass, pitchLow, pitchHigh, perMaterial, bodyCooldown,
+        // threshold, maxPerFrame, pairCooldown} -> the values now: how physics contacts sound (AudioModule::Settings:
+        // by the blow's energy, a heavier body lower, a landing heap's budget). Any left out keep their value.
+        vm.registerFunction("audio", "impacts", [audio](lua_State* L) {
+            AudioModule::Settings& st = audio->settings;
+            if (lua_istable(L, 1)) {
+                lua_getfield(L, 1, "byEnergy");
+                if (lua_isboolean(L, -1)) st.impactByEnergy = lua_toboolean(L, -1) != 0;
+                lua_pop(L, 1);
+                st.impactQuietJoules = std::clamp(ScriptVM::fieldNumber(L, 1, "quietJoules", st.impactQuietJoules), 0.0001f, 1e5f);
+                st.impactFullJoules = std::clamp(ScriptVM::fieldNumber(L, 1, "fullJoules", st.impactFullJoules), st.impactQuietJoules * 1.01f, 1e7f);
+                st.impactPitchMass = std::clamp(ScriptVM::fieldNumber(L, 1, "pitchMass", st.impactPitchMass), 0.001f, 1e5f);
+                st.impactPitchLow = std::clamp(ScriptVM::fieldNumber(L, 1, "pitchLow", st.impactPitchLow), 0.25f, 1.0f);
+                st.impactPitchHigh = std::clamp(ScriptVM::fieldNumber(L, 1, "pitchHigh", st.impactPitchHigh), 1.0f, 4.0f);
+                st.impactsPerMaterial = std::clamp(int(ScriptVM::fieldNumber(L, 1, "perMaterial", float(st.impactsPerMaterial))), 0, 64);
+                st.bodyCooldown = std::clamp(ScriptVM::fieldNumber(L, 1, "bodyCooldown", st.bodyCooldown), 0.0f, 5.0f);
+                st.impactThreshold = std::clamp(ScriptVM::fieldNumber(L, 1, "threshold", st.impactThreshold), 0.0f, 50.0f);
+                st.maxImpactsPerFrame = std::clamp(int(ScriptVM::fieldNumber(L, 1, "maxPerFrame", float(st.maxImpactsPerFrame))), 0, 64);
+                st.pairCooldown = std::clamp(ScriptVM::fieldNumber(L, 1, "pairCooldown", st.pairCooldown), 0.0f, 5.0f);
+            }
+            lua_newtable(L);
+            auto put = [L](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
+            lua_pushboolean(L, st.impactByEnergy);
+            lua_setfield(L, -2, "byEnergy");
+            put("quietJoules", st.impactQuietJoules); put("fullJoules", st.impactFullJoules); put("pitchMass", st.impactPitchMass);
+            put("pitchLow", st.impactPitchLow); put("pitchHigh", st.impactPitchHigh); put("perMaterial", st.impactsPerMaterial);
+            put("bodyCooldown", st.bodyCooldown); put("threshold", st.impactThreshold); put("maxPerFrame", st.maxImpactsPerFrame);
+            put("pairCooldown", st.pairCooldown);
+            return 1;
+        });
         // audio.materials() -> { Stone = 1, Wood = 2, ... }
         vm.registerFunction("audio", "materials", [audio](lua_State* L) {
             lua_newtable(L);
