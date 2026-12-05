@@ -508,9 +508,18 @@ void RigidBreakables::guardBody(BodyId body, float minImpulse) {
         m_guarded.erase(body);
 }
 
+void RigidBreakables::protectBody(BodyId body, bool on) {
+    if (on && body != RigidWorld::kNoBody)
+        m_protected.insert(body);
+    else
+        m_protected.erase(body);
+}
+
 void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     for (auto g = m_guarded.begin(); g != m_guarded.end();) // a guarded body that went (split, taken) keeps no guard
         g = m_world.exists(g->first) ? std::next(g) : m_guarded.erase(g);
+    for (auto p = m_protected.begin(); p != m_protected.end();)
+        p = m_world.exists(*p) ? std::next(p) : m_protected.erase(p);
     m_time += double(dt);
     m_splitsLastStep = 0;
     m_fractures = 0;
@@ -536,7 +545,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             BodyId mine = side == 0 ? c.a : c.b;
             const BodyId other = side == 0 ? c.b : c.a;
             const auto own = m_owner.find(mine);
-            if (own == m_owner.end()) continue;
+            if (own == m_owner.end() || (!m_protected.empty() && m_protected.count(mine))) continue;
             const ObjectId ownId = own->second; // m_owner changes when a hit cuts the body (fractureBody)
             Object& o = m_objects.at(ownId);
             if (o.age < o.options.armAfterSeconds || o.follower) continue;
@@ -1258,6 +1267,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 coreR[i] = chargeCore * b.radius * (1.0f - 0.5f * off);
             }
         for (const Piece& p : o.bodies) {
+            if (!m_protected.empty() && m_protected.count(p.body)) continue; // protectBody: held, nothing breaks it
             const glm::mat4 inv = glm::inverse(m_world.transform(p.body));
             for (size_t bi = 0; bi < blasts.size(); ++bi) {
                 const Blast& b = blasts[bi];
@@ -1442,6 +1452,10 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
     const BodyId body = o.bodies[index].body;
     const bool movable = !o.bodies[index].fixed;
     if (o.follower) { // pushed, not broken: the host says what breaks
+        if (movable) m_world.addImpulse(body, push, worldPoint);
+        return 0;
+    }
+    if (m_protected.count(body)) { // protectBody: pushed, not broken
         if (movable) m_world.addImpulse(body, push, worldPoint);
         return 0;
     }

@@ -13,6 +13,7 @@
 #include <limits>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -396,6 +397,11 @@ public:
     // 0.5 m/s took 12 N·s, over the hut's 1 N·s, and split out of the hands). Contacts on it, or by it on another
     // breakable, below `minImpulse` N·s break nothing. 0 takes the guard off; it goes with the body.
     void guardBody(BodyId body, float minImpulse);
+    // A body nothing breaks while it is on (a piece in someone's hands: KD 2026-12-03, switching grips fast broke a held
+    // piece; Kees: "invulnerable while held, breakable again the moment you let go"). Its own contacts damage nothing of
+    // it; what it bumps still follows guardBody. Off again with false; it goes with the body.
+    void protectBody(BodyId body, bool on);
+    bool isProtected(BodyId body) const { return m_protected.count(body) != 0; }
     // True when any of its bodies is awake (moving, or able to). None awake and the same version: no piece of it can
     // have moved since (fixed bodies never move, asleep ones only once woken).
     bool anyAwake(ObjectId object) const;
@@ -663,6 +669,7 @@ private:
     ObjectId m_stressTurn = 0; // the weight solve starts after this object next step (stressWorkPerStep)
     std::unordered_map<BodyId, ObjectId> m_owner;
     std::unordered_map<BodyId, float> m_guarded; // guardBody: the least impulse that damages, per body
+    std::unordered_set<BodyId> m_protected;      // protectBody: bodies nothing breaks
     ObjectId m_next = 1;
     double m_time = 0.0;
     size_t m_solidified = 0;

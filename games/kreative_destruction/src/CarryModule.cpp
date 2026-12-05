@@ -223,8 +223,16 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     }
     if (m_guarded != m_held) {
         if (khy::RigidBreakables* rb = breakables()) {
-            if (m_guarded != RigidWorld::kNoBody) rb->guardBody(m_guarded, 0.0f);
-            if (m_held != RigidWorld::kNoBody) rb->guardBody(m_held, guard);
+            // Kees 2026-12-03 (K3): a held piece is unbreakable (switching grips fast broke one) and breakable again
+            // the moment it leaves the hands (let go, placed, thrown); what it bumps keeps the light-bump guard.
+            if (m_guarded != RigidWorld::kNoBody) {
+                rb->guardBody(m_guarded, 0.0f);
+                rb->protectBody(m_guarded, false);
+            }
+            if (m_held != RigidWorld::kNoBody) {
+                rb->guardBody(m_held, guard);
+                rb->protectBody(m_held, true);
+            }
         }
         m_guarded = m_held;
     }
