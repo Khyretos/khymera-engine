@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 43
+   "count": 44
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 486,
+ "count": 487,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1182,6 +1182,7 @@
    "editor/assistant-conversations-are-tabs",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
+   "editor/right-click-menus-have-room",
    "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "editor/the-assistant-stays-usable-while-it-works",
@@ -8595,6 +8596,31 @@
    "source": "job sheet TEST-128.md",
    "path": "editor/rebuild-what-can-change-behind-a-copy.md",
    "words": 118
+  },
+  {
+   "id": "editor/right-click-menus-have-room",
+   "title": "Every right-click menu has room around its rows, so no letter touches the edge",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "menu",
+    "context-menu",
+    "padding",
+    "popup",
+    "right-click"
+   ],
+   "what": "Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows.",
+   "why": "Context menus took the window padding of the editor's compact size, so the last letter of a row and the shortcut sat on the border.",
+   "how": "gui::beginPopupContextItem and beginPopupContextWindow push a padding of at least 0.9 by 0.6 font sizes and a least width of 12 font sizes while the menu window begins, then pop it (as tooltips do). Every right-click menu in the editor goes through them. [theory] until a PC look: if a row still clips, it is the row's width sum, not the padding.",
+   "purpose": "A menu that cuts its words looks broken and hides what a row does.",
+   "path": "editor/right-click-menus-have-room.md",
+   "words": 17
   },
   {
    "id": "editor/run-toggles-need-absolute-switches",

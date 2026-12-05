@@ -665,8 +665,31 @@ void openPopup(const char* id, int f) { ImGui::OpenPopup(id, f); }
 void openPopup(Id id, int f) { ImGui::OpenPopup(id, f); }
 bool beginPopup(const char* id, int f) { return ImGui::BeginPopup(id, f); }
 bool beginPopupModal(const char* n, bool* o, int f) { return ImGui::BeginPopupModal(n, o, f); }
-bool beginPopupContextItem(const char* id, int f) { return ImGui::BeginPopupContextItem(id, f); }
-bool beginPopupContextWindow(const char* id, int f) { return ImGui::BeginPopupContextWindow(id, f); }
+// Room around every right-click menu (Kees 2026-12-04: "the menu is cut off, it needs more margin so you can see all
+// the letters"): the window's own padding at the editor's compact size left the last letter of a row and the
+// shortcut against the edge. A wider padding, a little more space between rows and a least width of 12 font sizes;
+// the window reads them while it begins, so they are popped straight after (as TooltipLook does).
+struct ContextMenuLook {
+    ContextMenuLook() {
+        const float fs = ImGui::GetFontSize();
+        const ImGuiStyle& st = ImGui::GetStyle();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::max(st.WindowPadding.x, std::round(fs * 0.9f)), std::max(st.WindowPadding.y, std::round(fs * 0.6f))));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(std::round(fs * 12.0f), 0.0f), ImVec2(FLT_MAX, FLT_MAX));
+    }
+    ~ContextMenuLook() { ImGui::PopStyleVar(1); }
+    ContextMenuLook(const ContextMenuLook&) = delete;
+    ContextMenuLook& operator=(const ContextMenuLook&) = delete;
+};
+bool beginPopupContextItem(const char* id, int f) {
+    // A closed menu begins no window: ImGui's BeginPopupEx then clears the size constraint, so it never lands on the
+    // next window.
+    const ContextMenuLook look;
+    return ImGui::BeginPopupContextItem(id, f);
+}
+bool beginPopupContextWindow(const char* id, int f) {
+    const ContextMenuLook look;
+    return ImGui::BeginPopupContextWindow(id, f);
+}
 void endPopup() { ImGui::EndPopup(); }
 void closeCurrentPopup() { ImGui::CloseCurrentPopup(); }
 bool isPopupOpen(const char* id, int f) { return ImGui::IsPopupOpen(id, f); }
