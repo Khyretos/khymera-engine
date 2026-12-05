@@ -9,14 +9,18 @@ shared.cb = shared.cb or {}
 local data = cb.data("sfx") or {}
 local dir = data.dir or "assets/sounds/"
 
-local kinds, loaded = {}, 0
+local kinds, loaded, why = {}, 0, nil
 local off = khy.option and khy.option("sfx") == "0" -- KHY_OPTION_SFX=0: the old engine impacts (before/after films)
 if not off and audio and audio.sound and audio.play then
   local cache = {}
   for name, layers in pairs(data.kinds or {}) do
     local list = {}
     for _, l in ipairs(layers) do
-      if cache[l.file] == nil then cache[l.file] = audio.sound(dir .. l.file) or false end
+      if cache[l.file] == nil then
+        local id, err = audio.sound(dir .. l.file)
+        cache[l.file] = id or false
+        why = why or err
+      end
       if cache[l.file] then list[#list + 1] = { sound = cache[l.file], volume = l.volume or 1, pitch = l.pitch or { 1, 1 }, delay = l.delay or 0 } end
     end
     if #list > 0 then kinds[name] = list; loaded = loaded + 1 end
@@ -45,4 +49,5 @@ end
 
 local n = 0
 for _ in pairs(data.kinds or {}) do n = n + 1 end
-print(string.format("sfx: %d of %d punchy hit sounds found in the library%s", loaded, n, off and " (KHY_OPTION_SFX=0: off)" or ""))
+print(string.format("sfx: %d of %d punchy hit sounds found in the library%s%s", loaded, n, off and " (KHY_OPTION_SFX=0: off)" or "",
+  why and (" (first missing: " .. tostring(why) .. ")") or ""))
