@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" width="640" height="210" role="img" aria-label="A ring cut through. With one convex wrap a ball lies on a lid over the hole. With real faces the ball falls through the hole to the floor.">
+<title>A ring cut through. With one convex wrap a ball lies on a lid over the hole. With real faces the ball falls through the hole to the floor.</title>
+<style>
+text{font:12px system-ui,sans-serif;fill:#e9e7e3}.t{font:600 12px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;fill:#a09d97}
+.ln{stroke:#e9e7e3;fill:none;stroke-width:1.5}.faint{stroke:#2c2f34;fill:none;stroke-width:1}
+.solid{fill:#e9e7e3;fill-opacity:.22;stroke:#e9e7e3;stroke-width:1.5}
+.ac{stroke:#ff8a1f;fill:none;stroke-width:2}.acf{fill:#ff8a1f}.act{fill:#ff8a1f;font-weight:600}
+.bad{stroke:#f06a5a;fill:none;stroke-width:2;stroke-dasharray:6 4}.badt{fill:#f06a5a;font-weight:600}
+.good{fill:#5fd08a;font-weight:600}.dim{fill:#a09d97}.dot{fill:#a09d97}
+.band1{fill:#ff8a1f;opacity:.28}.band2{fill:#ff8a1f;opacity:.1}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#e9e7e3"/></marker></defs>
+<rect width="640" height="210" fill="#1a1c1f"/>
+<text class="t" x="20" y="22">One wrap (usual)</text><text class="t" x="340" y="22">Real faces (Kontact)</text>
+        <line class="ln" x1="20" y1="182" x2="300" y2="182"/><line class="ln" x1="340" y1="182" x2="620" y2="182"/>
+        <circle class="solid" cx="95" cy="160" r="22"/><circle class="solid" cx="225" cy="160" r="22"/>
+        <path class="bad" d="M95 138 L225 138 A22 22 0 0 1 225 182 L95 182 A22 22 0 0 1 95 138 Z"/>
+        <circle class="ln" cx="160" cy="121" r="16"/>
+        <text class="badt" x="160" y="92" text-anchor="middle">lies on a lid that is not there</text>
+        <text class="dim" x="160" y="202" text-anchor="middle">ring, cut through</text>
+        <circle class="solid" cx="415" cy="160" r="22"/><circle class="solid" cx="545" cy="160" r="22"/>
+        <circle class="ac" cx="415" cy="160" r="22"/><circle class="ac" cx="545" cy="160" r="22"/>
+        <circle class="ln" cx="480" cy="166" r="16"/>
+        <line class="ln" x1="480" y1="70" x2="480" y2="140" stroke-dasharray="3 4"/>
+        <text class="good" x="480" y="60" text-anchor="middle">falls through the hole</text>
+        <text class="dim" x="480" y="202" text-anchor="middle">touches the ring only where the ring is</text>
+      </svg>

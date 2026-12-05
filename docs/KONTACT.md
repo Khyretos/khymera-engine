@@ -16,6 +16,108 @@ claim here, the losses included, are in `research/contact-theory.md` and the Kon
 | Jelly | Knows the floor and balls | Rests on any model you give it |
 | Rubble and piles | Stay awake, sink into each other | Go to sleep together, stay within the allowed overlap |
 
+## Where it pays most
+
+In this order, by what was measured (the table for every demo and game is in the Kontact research document):
+
+1. **Hits on characters**: swords, fists, arrows and bullets all ask "what did this line meet". On hit boxes 367
+   of 1,383 strikes land on the skin, on the real faces 1,377. Nobody builds hit boxes.
+2. **Dressed characters seen from close**: hair and clothes stay out of the body for about the cost of capsules.
+3. **Hollow things that move**: a cup, a bucket, a barrow, a ring. Things fall in and stay in.
+4. **Dents**: a blow leaves a notch that everything feels afterwards.
+5. **Animation questions**: own arms out of own body, feet on a stair's real edge, a carried thing not in the chest.
+6. **Soft things**: jelly rests on any shape and has weight on it.
+
+Leave it off for walking crowds, broken pieces and very large piles (see "What it costs").
+
+## The shapes
+
+| Shape | What it is | Chosen when | Costs |
+|---|---|---|---|
+| Wrap (convex hull) | The model with a skin pulled tight round it | The model fills 90 percent or more of its wrap; every broken piece | Cheapest. Closes every hole |
+| Distance map | A grid of numbers round the model: how far the nearest face is, negative inside | The model has dents or holes and can move | 128 KB at 32 cells a side; 1 MB at 64 |
+| Triangles | The model's own faces | The thing never moves; a body that only rays meet | Nothing extra. Cannot move against other triangles |
+| Capsule | A pill round a whole character | A character that walks | Cheapest. Is not the body |
+| Bone pieces | The character's model cut into a closed piece per bone, each with its own triangles or map | Hits, cloth and hair on a character that bends | 0.2 s to cut once; misses up to a few cm at joints |
+
+![A ring cut through: with one wrap a ball lies on a lid over the hole, with real faces it falls through](media/kontact/wrap-closes-holes.svg)
+
+![A cup cut through with the grid round it: every corner stores the distance to the nearest face](media/kontact/distance-map.svg)
+
+## The formulas
+
+`p` is a point, `d` a distance in metres (negative: inside), `n` a direction of length 1, `step` the length of a
+physics step in seconds.
+
+**Reading the map** (8 numbers and a few multiplications):
+
+```
+d(p) = sum over the 8 corners of the cell p is in:  d[corner] * wx * wy * wz
+       wx = x or (1 - x), the same for y and z;  x, y, z: how far p is across the cell, 0 to 1
+n(p) = ( d(p + hX) - d(p - hX),  d(p + hY) - d(p - hY),  d(p + hZ) - d(p - hZ) ), made length 1;  h = half a cell
+```
+
+**Which shape a model gets:**
+
+```
+fill = volume of the model / volume of its wrap
+fill >= 0.90: the wrap.    fill < 0.90: the distance map.    never moves: its triangles.
+```
+
+**When a surface point touches** (thing A's point `p`, read in thing B's map; then B's points in A's map):
+
+```
+d = d_B(p),  n = n_B(p)
+v = vA + wA x (p - cA) - vB - wB x (p - cB)      how fast A passes B at p (v speed, w spin, c centre of mass)
+p counts as a touch when   d <= 2 mm                       touching now
+                      or   d <= 2 mm - (v . n) * step      closing: it touches within this step
+handed to the solver:  point p, direction n, depth -d
+```
+
+![Thing A's surface points above thing B: those within 2 mm touch, those that close the gap this step count already](media/kontact/touch-rule.svg)
+
+**Which points are never asked** (the points sit in groups, each inside a ball with middle `m` and radius `r`):
+
+```
+the whole group is skipped when   d_B(m) > r + reach
+reach = 2 mm + ( |v at m| + (|wA| + |wB|) * r ) * step
+```
+
+![Surface points in groups inside balls: a ball that is far away is skipped with one reading](media/kontact/point-groups.svg)
+
+**A hit, a bullet, a sole** (a line from `a` along `u`, on the model's own triangles):
+
+```
+the nearest t >= 0 with  a + t * u  on a face;  answer: the point, the face's direction, which bone piece
+```
+
+![A capsule on a stair edge with the foot drawn into the step, against the sole's own points finding the tread](media/kontact/feet-on-stairs.svg)
+
+**A dent** (a ball with middle `c` and radius `r` pressed into the map, every cell near the ball):
+
+```
+d = max( d,  r - |cell - c| )
+```
+
+**A character's own body** (a point `p` on the surface of piece A, read in piece B; joined pieces are not asked):
+
+```
+depth(p) = max( 0,  -d_B(p) - what the two already overlap in the rest pose )
+the way out is n_B(p);  the answer for a pose is the deepest p
+```
+
+**Jelly's weight on a solid** (a particle moved from `x` to `x'` by the solid during a sub-step of `h` seconds):
+
+```
+push on the solid = m * (x - x') / h
+m = jelly's mass * (cells the particle is in) / (8 * all cells)      a corner is in 1 cell, an inner particle in 8
+```
+
+**A character's pieces:** every face goes to the bone that moves most of its corners; a bone with under a
+hundredth of the model's faces gives them to its parent; every cut is closed with a cap.
+
+![A head as a ball and capsules, with hair points ending inside the real nose and chin, against hair reading the real outline](media/kontact/capsules-are-not-the-head.svg)
+
 ## How to use it
 
 **Bodies.** Ask for `RigidWorld::Shape::Automatic` and give the model's points and triangles. A model that fills at
