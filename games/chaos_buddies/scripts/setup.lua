@@ -54,7 +54,7 @@ end
 
 -- The choices now: the last match's, else the defaults from data/match.json.
 local DEFAULT = {
-  mode = "demolition", bases = 2, players = 1, cpus = 1,
+  mode = "demolition", bases = 2, players = 1, cpus = 1, enemies = 1,
   crate_preset = match.crate_preset or "normal",
   win_pct = match.win_demolish_pct or 90,
   time_limit_min = match.time_limit_min or 0,
@@ -292,7 +292,9 @@ local function fromLobby()
     local was = shared.cb.setup
     s.seed = (was and was.map == "random" and was.seed) or newSeed()
   end
-  s.cpus = o.rival or 1
+  -- the lobby's Enemies row: None, 1 (the rival), 2, 3 or 4 (the rival and more CPUs on its base, ally.lua)
+  s.enemies = o.rival or 1
+  s.cpus = s.enemies > 0 and 1 or 0
   s.crate_preset = ({ [0] = "sparse", [1] = "normal", [2] = "plenty" })[o.crates or 1] or "normal"
   s.win_pct = ({ [0] = 50, [1] = 75, [2] = 90, [3] = 100 })[o.win or 2] or 90
   s.time_limit_min = ({ [0] = 0, [1] = 5, [2] = 10, [3] = 15 })[o.time or 0] or 0

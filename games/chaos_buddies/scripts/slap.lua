@@ -862,6 +862,9 @@ end
 -- everyone, not just enemies"; D48).
 local function teamOf(who)
   if who == "rival" then return "blue" end
+  -- an ally (ally_<team>) or an extra CPU enemy (cpu_<team>_<n>, ally.lua)
+  local t = type(who) == "string" and (who:match("^ally_(%a+)$") or who:match("^cpu_(%a+)_%d+$"))
+  if t then return t end
   local p = shared.cb.people and shared.cb.people[who]
   return p and p.team
 end

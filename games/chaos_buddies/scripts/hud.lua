@@ -658,6 +658,9 @@ shared.cb.badgeKick = function(team, size) queued = { team, math.floor((size or 
 local function nameOf(who)
   if who == "rival" then return "Rival" end
   if type(who) == "string" and who:sub(1, 5) == "ally_" then return (TEAM_NAME[who:sub(6)] or "An") .. "'s ally" end
+  local cpuTeam, cpuN
+  if type(who) == "string" then cpuTeam, cpuN = who:match("^cpu_(%a+)_(%d+)$") end
+  if cpuTeam then return (TEAM_NAME[cpuTeam] or "A") .. " CPU " .. cpuN end
   local p = shared.cb.people and shared.cb.people[who]
   return TEAM_NAME[p and p.team or (who == "p2" and "blue" or "red")] or tostring(who)
 end

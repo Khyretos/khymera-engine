@@ -87,7 +87,9 @@ void VersusModule::init(khy::Application& app) {
                      if (khy::Lobby::Option* r = m_lobby->lobby().option("reroll")) r->visible = v == 2;
                  } });
     l.addOption({ "reroll", "Random map", { "Roll again" }, 0, false, [this] { ++m_rerolls; }, {} });
-    l.addOption({ "rival", "CPU rival", { "Off", "On" }, 1, true, {}, {} }); // (not "cpus": the engine's own CPU row, kept off)
+    // Enemies (Kees 2026-12-05: "you can set the number of enemies"): None, the rival alone, or the rival and up to 3 more
+    // CPUs on its base (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's own CPU row, kept off).
+    l.addOption({ "rival", "Enemies", { "None", "1", "2", "3", "4" }, 1, true, {}, {} });
     l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
     l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
