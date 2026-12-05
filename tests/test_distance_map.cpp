@@ -319,7 +319,10 @@ TriMesh lathe(const std::vector<glm::vec2>& outline, bool closedLoop, int around
 // At 14 m/s 1 in 100 still ended hooked (a thing that turns hard after its first touch is not path-checked for the
 // turning) until map bodies looked one step ahead; the throws are at 14 m/s since. Known and not fixed: at 20 m/s 1 in
 // 100 (a cup on a cup).
-TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
+namespace {
+// 100 throws of one thing at one resting thing at `speed` m/s, the thrown one spinning at `spin` rad/s about a random
+// axis, with `steps` physics steps a frame: how many end hooked (deeper than 8 mm), and which.
+int hookedThrows(float speed, float spin, int steps, std::string& which, uint32_t seed = 7u) {
     const float h = 0.21f, w = 0.42f * 0.22f;
     std::vector<glm::vec2> round;
     for (int j = 0; j < 12; ++j) {
@@ -338,12 +341,12 @@ TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
     }
     khy::RigidWorld::Settings s = quiet();
     s.maxBodies = 65536; // the room for touches is a quarter of this
-    s.stepsPerFrame = 2;
+    s.stepsPerFrame = steps;
     s.contactMemory = 0.005f;
     s.overlapAllowed = 0.001f;
     khy::RigidWorld world(s);
     floorOf(world);
-    uint32_t rng = 7u;
+    uint32_t rng = seed;
     auto random01 = [&] {
         rng = rng * 1664525u + 1013904223u;
         return float(rng >> 8) / float(1u << 24);
@@ -368,13 +371,13 @@ TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
         u.mapPointSpacing = 0.025f;
         u.density = 1000.0f;
         u.rotation = glm::angleAxis(angle, glm::normalize(glm::vec3(ax, ay, az) + glm::vec3(1e-3f)));
-        u.velocity = {0.0f, -14.0f, 0.0f};
+        u.velocity = {0.0f, -speed, 0.0f};
+        if (spin > 0.0f) u.angularVelocity = glm::normalize(glm::vec3(random01() - 0.5f, random01() - 0.5f, random01() - 0.5f) + glm::vec3(1e-3f)) * spin;
         upper.push_back(world.add(u));
         upperKind.push_back(b);
     }
     for (int t = 0; t < 240; ++t) world.step(1.0f / 60.0f);
     int hooked = 0;
-    std::string which;
     for (size_t i = 0; i < size_t(trials); ++i) {
         const float d = std::max(khy::DistanceMap::deepestInside(feel[upperKind[i]], world.transform(upper[i]), maps[lowerKind[i]], world.transform(lower[i])),
                                  khy::DistanceMap::deepestInside(feel[lowerKind[i]], world.transform(lower[i]), maps[upperKind[i]], world.transform(upper[i])));
@@ -383,7 +386,33 @@ TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
             which += std::string(names[upperKind[i]]) + " on " + names[lowerKind[i]] + ", ";
         }
     }
-    EXPECT_EQ(hooked, 0) << "of " << trials << " throws ended hooked (deeper than 8 mm): " << which;
+    return hooked;
+}
+} // namespace
+
+TEST(DistanceMapBodies, AFastCupDoesNotEndHookedThroughWhatItHits) {
+    std::string which;
+    const int hooked = hookedThrows(14.0f, 0.0f, 2, which);
+    EXPECT_EQ(hooked, 0) << "of 100 throws ended hooked (deeper than 8 mm): " << which;
+}
+
+// The turning: a thing thrown fast AND spinning (a tumbling tube, a thrown ring). The path check follows the straight
+// path only; what sees the turning is the look one step ahead, which counts each point's own speed, spin included.
+// Measured, not asserted beyond what holds (report section 59).
+TEST(DistanceMapBodies, ASpinningThrowDoesNotEndHooked) {
+    std::string which;
+    EXPECT_EQ(hookedThrows(14.0f, 20.0f, 2, which), 0) << "of 100 spinning throws at 14 m/s, 20 rad/s ended hooked: " << which;
+}
+
+TEST(DistanceMapBench, DISABLED_FastSpinningThrows) {
+    for (const int steps : { 2, 4 })
+        for (const float speed : { 8.0f, 14.0f, 20.0f, 30.0f })
+            for (const float spin : { 0.0f, 10.0f, 20.0f, 40.0f }) {
+                int total = 0;
+                std::string which;
+                for (const uint32_t seed : { 7u, 11u, 23u }) total += hookedThrows(speed, spin, steps, which, seed);
+                std::printf("[throws] %d steps a frame, %4.0f m/s, spin %4.0f rad/s: %2d of 300 ended hooked  %s\n", steps, double(speed), double(spin), total, which.c_str());
+            }
 }
 
 // A crate dropped edge first on a ring: the edge lands between two of the ring's points with both its corners far
