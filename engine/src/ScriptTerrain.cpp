@@ -658,6 +658,11 @@ int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const Mo
     // maxWet = 0..1 for in between. Default: on dry ground only.
     rule.maxWet = ScriptVM::fieldBool(L, 1, "water", false) ? 1.0f : std::clamp(ScriptVM::fieldNumber(L, 1, "maxWet", 0.05f), 0.0f, 1.0f);
     rule.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", float(m_nextGroup)));
+    // clump = metres: patches (Voronoi cells) that share a facing and a size; clumpPull and clumpLook 0..1 (Terrain.h).
+    rule.clump = std::clamp(ScriptVM::fieldNumber(L, 1, "clump", 0.0f), 0.0f, 1000.0f);
+    rule.clumpPull = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpPull", 0.5f), 0.0f, 1.0f);
+    rule.clumpLook = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpLook", 0.5f), 0.0f, 1.0f);
+    rule.spacing = std::clamp(ScriptVM::fieldNumber(L, 1, "spacing", 0.0f), 0.0f, 1000.0f); // metres between things of this rule
     const float radius = ScriptVM::fieldNumber(L, 1, "radius", 0.0f);
     if (radius > 0.0f) {
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));

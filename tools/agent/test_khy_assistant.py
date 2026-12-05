@@ -155,6 +155,11 @@ class Assistant(unittest.TestCase):
         self.assertEqual(events[0]["type"], "error")
         self.assertNotIn(str(port), events[0]["text"])
 
+    def test_one_entry_of_a_pill_can_be_switched_off(self):
+        pills, items = khy_assistant.split_off(["web", "skills/make-a-game", "engine/run", "engine/play"])
+        self.assertEqual(pills, {"web"})
+        self.assertEqual(items, {"skills": {"make-a-game"}, "engine": {"run", "play"}})
+
     def test_add_and_component_are_offered_only_with_an_editor(self):
         names = [t["function"]["name"] for t in khy_assistant.tool_specs([], live=True)]
         self.assertIn("add", names)
@@ -838,3 +843,20 @@ class KeptChats(unittest.TestCase):
             code, out = self.run_main(project, "--clear-chats")
             self.assertEqual((out[0]["cleared"], out[0]["chats"]), (1, []))
             self.assertTrue((folder / "chat.json").is_file())  # the open conversation stays
+
+
+def test_a_wide_screenshot_is_sent_small_and_old_pictures_are_left_out():
+    # Kees 2026-12-04: an ultrawide screenshot made every request of the chat fail (400, image dimensions).
+    import io
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    buf = io.BytesIO()
+    Image.new("RGB", (5120, 1440)).save(buf, "PNG")
+    data, media = khy_assistant.fit_picture(buf.getvalue(), "image/png")
+    assert data is not None and max(khy_assistant.picture_size(data)) <= khy_assistant.PICTURE_SIDE
+    msgs = [{"role": "user", "content": [{"type": "image", "source": {}} for _ in range(10)]} for _ in range(3)]
+    khy_assistant.keep_newest_pictures(msgs, keep=12)
+    assert sum(b["type"] == "image" for m in msgs for b in m["content"]) == 12
+    assert msgs[-1]["content"][-1]["type"] == "image" and msgs[0]["content"][0]["type"] == "text"

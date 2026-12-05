@@ -149,6 +149,9 @@ public:
     // carries on from there. A game with a LobbyModule usually opens its
     // lobby here (and the title is skipped: the lobby is the menu).
     std::function<void()> onMainMenu;
+    // Called by the menus' "Quit" first: true when it was taken care of (the editor, when it started the game: back to
+    // the editor, Kees 2026-12-03). Unset or false: the window closes.
+    std::function<bool()> onQuit;
     // True while the game is online: pause no longer freezes the game.
     // Unset: asks NetModule (connected or hosting).
     std::function<bool()> online;
@@ -239,6 +242,7 @@ public:
     void openPause();
     // Back to the game from any page.
     void closeMenu();
+    void quitGame(); // Quit: onQuit first, else the window closes
     // Goes back to the title page (forgetting the pages that led here).
     void showTitle();
     // Into the game, as a player's "Play" would: from the title, Play (straight in, or the modes page when the game has

@@ -63,6 +63,7 @@ struct CodeFile {
     bool readOnly = false; // the engine's own source (Open source on a built-in shape): looked at, never written
     code::Lang lang = code::Lang::Plain;
     bool preview = true; // Markdown: the rendered side; JSON: the form
+    bool mdRead = true;  // Markdown: only the rendered page, as a reader (Kees 2026-12-04: "the readme viewer should just be the viewer")
     // The coloured view's cache: the state each line starts in, and where each line starts in `text`.
     bool viewValid = false;
     std::vector<code::State> lineState;
@@ -568,6 +569,26 @@ void drawMarkdown(const std::string& text) {
         para.clear();
         block = Block::Para;
     };
+    // A code block, with a Copy button at its top right (Kees 2026-12-03: "click the copying button to copy the code").
+    std::string code;
+    int codeBlocks = 0;
+    auto drawCode = [&] {
+        gui::pushId(codeBlocks++);
+        const float right = gui::cursorScreenPos().x + gui::contentRegionAvail().x;
+        const glm::vec2 top = gui::cursorScreenPos();
+        ui::pushFont(ui::font(ui::Font::Code));
+        std::istringstream lines(code);
+        for (std::string l; std::getline(lines, l);) gui::textColored(colourVec(ui::Colour::Mist), "  %s", l.c_str());
+        if (code.empty()) gui::textUnformatted(" ");
+        gui::popFont();
+        const glm::vec2 after = gui::cursorScreenPos();
+        gui::setCursorScreenPos(glm::vec2(right - gui::frameHeight(), top.y));
+        if (ui::iconButton(tb::Copy, "copycode", "Copy this code.")) gui::setClipboardText(code.c_str());
+        gui::setCursorScreenPos(after);
+        gui::dummy(glm::vec2(0.0f, 0.0f));
+        gui::popId();
+        code.clear();
+    };
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (!table.empty() && (line.empty() || line[0] != '|')) {
@@ -576,13 +597,12 @@ void drawMarkdown(const std::string& text) {
         }
         if (line.rfind("```", 0) == 0) {
             flush();
+            if (fence) drawCode();
             fence = !fence;
             continue;
         }
         if (fence) {
-            ui::pushFont(ui::font(ui::Font::Code));
-            gui::textColored(colourVec(ui::Colour::Mist), "  %s", line.c_str());
-            gui::popFont();
+            code += (code.empty() ? "" : "\n") + line;
             continue;
         }
         size_t h = 0;
@@ -633,6 +653,7 @@ void drawMarkdown(const std::string& text) {
         }
     }
     flush();
+    if (fence) drawCode(); // a block still being written (the answer is coming in)
     if (!table.empty()) drawTable(table);
     gui::popTextWrapPos();
 }
@@ -1199,9 +1220,20 @@ void EditorModule::codeTabs() {
         }
     }
     if (c.current >= 0 && c.current < int(c.files.size()) && c.files[size_t(c.current)].markdown) {
+        // Three views, as Trilium's toolbar has: the page as read, the text with the page beside it, the text alone.
         CodeFile& f = c.files[size_t(c.current)];
-        if (gui::tabItemButton(f.preview ? "Hide preview" : "Show preview", gui::TabItemFlags::Trailing)) f.preview = !f.preview;
-        ui::tip("The rendered Markdown beside the text.");
+        const int mode = f.mdRead ? 0 : f.preview ? 1 : 2;
+        auto modeButton = [&](int m, ui::Icon icon, const char* name, const char* tip) {
+            const std::string label = std::string(ui::utf8(icon).s) + (mode == m ? "  " + std::string(name) : std::string()) + "##md" + std::to_string(m);
+            if (gui::tabItemButton(label.c_str(), gui::TabItemFlags::Trailing)) {
+                f.mdRead = m == 0;
+                f.preview = m == 1;
+            }
+            ui::tip(tip);
+        };
+        modeButton(2, tb::Code, "Text", "The Markdown text alone, to edit.");
+        modeButton(1, tb::LayoutColumns, "Split", "The text with the rendered page beside it: edit and see.");
+        modeButton(0, tb::Book, "Read", "The page as it reads: headings, lists, tables and code, no marks.");
     } else if (c.current >= 0 && c.current < int(c.files.size()) && c.files[size_t(c.current)].json && !c.files[size_t(c.current)].readOnly) {
         CodeFile& f = c.files[size_t(c.current)];
         if (gui::tabItemButton(f.preview ? "Hide form" : "Show form", gui::TabItemFlags::Trailing)) f.preview = !f.preview;
@@ -1324,6 +1356,14 @@ void EditorModule::codePage() {
         if (ui::button(tb::X, "Keep mine", "Keep the text here; Ctrl+S writes it over the file.")) f.changedOnDisk = false;
     }
 
+    if (f.markdown && f.mdRead) {
+        // The page as read (the Read button in the tab bar): the whole width, no text box.
+        gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 1.5f, fs));
+        gui::beginChild("##codeReadPane", glm::vec2(0.0f, 0.0f), gui::ChildFlags::AlwaysUseWindowPadding);
+        drawMarkdown(f.text);
+        gui::endChild();
+        gui::popStyleVar();
+    } else {
     codeAiStrip(f.path, f.text, f.cursor, f.selFrom, f.selTo); // task 236: the AI's suggested edits and Ctrl+I / Ctrl+J
     const std::vector<aitools::Highlight> marks = aitools::highlights(f.path);
     const std::vector<Diagnostic> problems = fileProblems(c, f);
@@ -1567,6 +1607,7 @@ void EditorModule::codePage() {
             f.completeHovered = false;
         }
     }
+    } // the text view
 
     if (c.askClose >= 0) {
         gui::openPopup("Unsaved changes##code");

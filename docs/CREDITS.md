@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**263 files cited, 3 still to trace** (the list is in
+**263 files cited, 4 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2425,6 +2425,13 @@ feet of slopes (the droplet model of Beyer 2015). ~1 s for 100 000
 drops on a 257-sample terrain.
 ```
 
+```text
+Clumps (Ghost of Tsushima's grass, GDC 2021: blades take the attributes of the Voronoi cell they are in): with
+clump > 0 m the ground is split into cells about that wide, each with a centre, a facing and a size of its own.
+clumpPull 0..1 draws each thing towards its cell's centre (open ground between clumps at 1), and it takes on
+clumpLook 0..1 of its clump's turn and size, so a patch reads as one plant family instead of even noise.
+```
+
 ## `engine/include/khy/TextureCompress.h`
 
 ```text
@@ -3972,6 +3979,12 @@ Learned from, written anew (nothing copied):
 include "khy/Terrain.h"
 include "AssetImage.h"
 include "khy/Isolation.h"
+```
+
+```text
+A scatter rule's clump (Voronoi cell) round a point: its jittered centre, facing (degrees) and size (0..1), the same for
+the same seed on every machine. Learned from, written anew: Ghost of Tsushima's procedural grass (Wohllaib, GDC 2021),
+whose blades take their clump's facing, height and colour.
 ```
 
 ## `engine/src/TerrainLook.h`

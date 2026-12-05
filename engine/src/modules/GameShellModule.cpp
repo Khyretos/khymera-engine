@@ -1091,6 +1091,11 @@ void GameShellModule::startTouchEdit() {
     m_input->editTouch(true);
 }
 
+void GameShellModule::quitGame() {
+    if (onQuit && onQuit()) return;
+    m_app->window().requestClose();
+}
+
 void GameShellModule::closeMenu() {
     if (m_settingsChanged) {
         saveSettings();
@@ -1189,7 +1194,7 @@ void GameShellModule::buildPage() {
         button("Settings", [push] { push(Page::Settings); });
         button("Controls", [push] { push(Page::Controls); });
         if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->mods().found.empty()) button("Mods", [push] { push(Page::Mods); });
-        button("Quit", [this] { m_app->window().requestClose(); });
+        button("Quit", [this] { quitGame(); });
         break;
     case Page::Mods: {
         // ENG-G14: every pack found, on or off; why one that's on doesn't load.
@@ -1297,7 +1302,7 @@ void GameShellModule::buildPage() {
             if (onMainMenu) onMainMenu();
             showTitle();
         });
-        button("Quit", [this] { m_app->window().requestClose(); });
+        button("Quit", [this] { quitGame(); });
         break;
     }
     case Page::Settings: {

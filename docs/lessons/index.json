@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 47
+   "count": 48
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 33
+   "count": 41
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 470,
+ "count": 479,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1171,8 +1171,16 @@
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
    "destruction/feels-detailed-not-is-detailed",
+   "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
+   "editor/a-pick-outlines-what-is-drawn",
+   "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
+   "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
+   "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
+   "editor/the-assistant-stays-usable-while-it-works",
+   "editor/the-grip-is-the-weapons-and-the-view-picks-the-style",
+   "editor/the-studio-library-is-a-tree",
    "feel/every-effect-is-tunable",
    "feel/game-vision",
    "feel/new-technique-is-a-mode",
@@ -1200,7 +1208,8 @@
    "testing/visual-work-needs-kees-look",
    "ui/a-demo-menu-folds-away-under-a-finger",
    "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",
-   "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too"
+   "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too",
+   "world/scatter-grows-in-clumps"
   ],
   "themes": [
    "editor/name-colours-by-their-job"
@@ -7408,6 +7417,38 @@
    "words": 95
   },
   {
+   "id": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
+   "title": "A click on a script opens it in the Code view; any model gets a script from its menu",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "script",
+    "code view",
+    "scene tree",
+    "inspector",
+    "right-click",
+    "add script",
+    "component"
+   ],
+   "what": "Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once.",
+   "why": "The tree's script mark and the Inspector's Scripts section only picked the script item, which then offered to open it in the desktop's text editor; the Code view needed a second trip. A script could be added only through + Add component, not from the tree's menu.",
+   "how": "The tree's script mark picks the script and opens it in the Code view. The Inspector's Scripts section and a picked script item have Open in Code. A model's right-click menu has Add Script (the Script component, made on its prefab, opened in the Code view; one undo step) or Open Script when it has one.",
+   "purpose": "Every place that names a file of the project opens it in the editor's own view with one click, as Godot's script mark and Unity's double-click on a component's script do.",
+   "kees": "When I click on the script it should open it in the code tab immediately.",
+   "source": "Godot's scene-tree script icon opens the script editor; Unity opens a MonoBehaviour's file from its component header.",
+   "related": [
+    "editor/inspector-shows-what-drives-it"
+   ],
+   "path": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md",
+   "words": 68
+  },
+  {
    "id": "editor/a-games-switches-sit-on-its-script",
    "title": "A game's own switch sits on its script's Inspector page, not in the engine's bars",
    "area": "editor",
@@ -7477,6 +7518,38 @@
    ],
    "path": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md",
    "words": 68
+  },
+  {
+   "id": "editor/a-pick-outlines-what-is-drawn",
+   "title": "In the UI tab a pick outlines what is drawn; the UI view has no Files side bar",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "ui tab",
+    "layers",
+    "pick",
+    "crosshair",
+    "outline",
+    "side bar",
+    "files"
+   ],
+   "what": "Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing.",
+   "why": "The engine's crosshair is its own page: a body as big as the screen holding a 0 x 0 anchor with the bars inside. The pick outlined the body's box (the whole screen) with the margin and padding bands over all of it. The UI view's side bar listed the game's files while its own left column already lists the pages.",
+   "how": "EditorUiTab's shownBox: a body, or an element with no size, outlines the box round its drawn children (a wrapper as big as the page is looked through), without the box-model bands. The UI view's sideLists is empty, so its side bar is hidden as Ctrl+B hides it.",
+   "purpose": "Any picker over nested boxes: outline what the person sees, as a browser's dev tools do for an element with no size, not the empty box that holds it.",
+   "kees": "If I select the crosshair it selects a giant area and I don't know why.",
+   "source": "Firefox and Chrome dev tools highlight the drawn extent of an element; Godot hides docks a view does not use.",
+   "related": [
+    "editor/ui-tab-shows-how-a-page-is-built"
+   ],
+   "path": "editor/a-pick-outlines-what-is-drawn.md",
+   "words": 70
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -8021,6 +8094,35 @@
    "words": 160
   },
   {
+   "id": "editor/markdown-opens-as-a-page-to-read",
+   "title": "A Markdown file opens as a page to read, with Read, Split and Text buttons",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "code view",
+    "markdown",
+    "readme",
+    "preview"
+   ],
+   "what": "Kees, 4 Dec: the readme viewer should be the rendered readme itself, with a toolbar on top to switch to the code, like Trilium.",
+   "why": "A Markdown file opened as a code editor with the rendered page beside it; the only switch was Hide preview.",
+   "how": "Markdown files open in Read: the rendered page over the whole width, no text box. The tab bar has three buttons: Read, Split (the text with the page beside it, as before) and Text (the text alone). The one in use shows its name.",
+   "purpose": "A file that is mostly read (a README, a guide) opens to be read; editing is one click away.",
+   "kees": "The readme viewer should just be the immediate readme viewer itself ... the icon would be the code viewer and the regular viewer.",
+   "source": "Trilium's note toolbar (read-only and source views); VS Code's Markdown preview.",
+   "related": [
+    "editor/ui-tab-shows-how-a-page-is-built"
+   ],
+   "path": "editor/markdown-opens-as-a-page-to-read.md",
+   "words": 30
+  },
+  {
    "id": "editor/name-colours-by-their-job",
    "title": "Name colours by their job; a theme is a table",
    "area": "editor",
@@ -8531,6 +8633,164 @@
    ],
    "path": "editor/tags-per-copy.md",
    "words": 158
+  },
+  {
+   "id": "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
+   "title": "The asset grid is aligned, the list shows pictures, a search finds the game's models first",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "grid",
+    "thumbnails",
+    "search",
+    "textures",
+    "synty"
+   ],
+   "what": "Kees, 4 Dec: the Assets pictures were not an aligned grid; the list had no thumbnails; the search should first find the models already in the game; none of the imported Synty textures showed.",
+   "why": "Each tile was a group of a picture and its name as text, so a long name made its column wider and the next tile moved. The list was text only. The search ran over packs in catalog order. The Textures section listed only the game's own folders and the picked model's texture folder.",
+   "how": "Each tile is one fixed-size button (picture and name drawn into it) placed with the same gap: every column lines up. List rows start with a line-high picture and the hover tip adds a big one. A search puts an In this game group first (models whose file a live copy uses), then the matches by pack; the grid shows each once. The Textures section adds every installed pack's texture folders, with the picture on hover.",
+   "purpose": "A grid of tiles is fixed-size cells; anything that can grow (a name) is cut to the cell, never part of its layout.",
+   "kees": "They should just be aligned ... a list should have at least a little thumbnail ... I do not see anything about textures.",
+   "source": "Unity's Project window and Godot's FileSystem dock (fixed thumbnails, names cut with an ellipsis).",
+   "related": [
+    "editor/show-what-it-is-made-of"
+   ],
+   "path": "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures.md",
+   "words": 48
+  },
+  {
+   "id": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
+   "title": "The assistant sends small pictures and saves as it goes; Quit returns to the editor",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "screenshot",
+    "image size",
+    "400 error",
+    "chat history",
+    "answer file",
+    "quit",
+    "play"
+   ],
+   "what": "Kees's voice notes of 4 Dec: the assistant became unusable with a 400 error after a wide screenshot; it asked 'is this the picture?', he said yes, and it waited 10 minutes; a hang lost the whole chat; Quit in a game started from the editor closed everything.",
+   "why": "Ultrawide screenshots went to the API at full size, and with many pictures in one request the API refuses any side over 2000 px. The panel wrote the answer to a path built from its own working folder (play/runtime) while the assistant waited on another path, and the write was never checked. The chat was saved only at the end of a turn. Quit called requestClose with no hook for the editor.",
+   "how": "tools/agent/khy_assistant.py shrinks every picture to at most 1568 px on its long side (Pillow, else ffmpeg, cached by hash) and keeps only the 12 newest pictures in a request, older ones become a line of text. chat.json is written through a .part file and os.replace before the first step and after every step. The ask event carries the answer file's full path; EditorAssistantUi writes there, checks the write, falls back once and shows an error line when both fail. GameShellModule::quitGame asks onQuit first; the editor's hook closes the menu, pauses and shows the editor.",
+   "purpose": "Anything an editor tool sends to an outside API or waits on: size inputs to the API's documented limits, save state as you go, and hand over exact paths instead of rebuilding them on both sides.",
+   "kees": "It sends a picture with too big dimensions and now it's unusable ... I said yes and it waited 10 minutes.",
+   "source": "Anthropic Messages API vision docs (long side 1568 px recommended, 2000 px limit with many images). Godot's editor stops the running scene on its Stop button rather than closing the editor.",
+   "related": [
+    "editor/play-means-the-editor-steps-aside"
+   ],
+   "path": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor.md",
+   "words": 95
+  },
+  {
+   "id": "editor/the-assistant-stays-usable-while-it-works",
+   "title": "The assistant stays usable while it works; each skill and tool has its own switch",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "skills",
+    "tools",
+    "copy",
+    "code block",
+    "usage",
+    "microphone"
+   ],
+   "what": "Kees, 3-4 Dec: settings, New conversation and the other buttons were greyed out while the assistant worked (only Reload was not); clicking Skills switched them all off instead of choosing which; code in an answer could not be copied; the usage circle sat at the end of the pills.",
+   "why": "One beginDisabled(running) covered the whole top row. The pills' lists showed their entries with one switch for the whole pill. Code fences were drawn as plain lines.",
+   "how": "Only Undo waits for the answer (it is still changing files); New conversation stops the answer first; the model and settings apply from the next question. Each entry in a pill's list has a checkbox, kept as pill/item in --off (khy_assistant.split_off): skills, engine and manual tools and MCP tools are left out one by one, and a pill is lit only while one of its entries is on. drawMarkdown draws a code block with a Copy button at its top right. The usage circle is under the microphone (right-click the microphone picks the input, G146).",
+   "purpose": "A tool panel greys only what would break while it works, and every list of switches switches each entry.",
+   "kees": "Why are the settings greyed out when it starts working ... I'd like to click on the skills to see the list of skills and then being able to enable them.",
+   "source": "Claude Code's and Cursor's tool and MCP lists, a switch per entry; GitHub's copy button on code blocks.",
+   "related": [
+    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor"
+   ],
+   "path": "editor/the-assistant-stays-usable-while-it-works.md",
+   "words": 45
+  },
+  {
+   "id": "editor/the-grip-is-the-weapons-and-the-view-picks-the-style",
+   "title": "The hand's grip is the weapon's grab point, set in the view; the view picks the style",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "weapon styles",
+    "grip",
+    "grab point",
+    "interactions",
+    "gizmo",
+    "style",
+    "stance",
+    "play attack"
+   ],
+   "what": "In the Weapon Styles view Kees found the longsword held too low on its handle and could only move the other hand. He could not find how to pick one of the longsword's three stances, or how to play an attack.",
+   "why": "The main hand's grip lived in two places the view never showed: the weapon's grab point in Interactions, or else the script's combat.wield grip (12% up the handle). Stances changed only with the game's own key (G), and attacks only with Q in play.",
+   "how": "Weapon Styles has Grip (m) X/Y/Z and Grip turn, in the weapon's own axes. Clicking either puts the gizmo on the handle: W slides the grip, E turns the weapon in the hand. During a drag the weapon's place is frozen, so the grip doesn't run away from the mouse. An orange ring and a line along the handle mark it. ScriptCombat::setStyleGrip re-holds the fighter at once, and the weapon's first grab shape in interactions.json is written (made when it has none), so the next combat.wield holds it there. Ctrl+S saves it with the style. A Style list (the weapon's own styles first) calls setFighterStyle. Play this attack runs the picked side once at the plain pace with the game running.",
+   "purpose": "Any editor view that tunes a held thing: the place a hand holds it belongs to the thing (its grab point), edited where you see the hand.",
+   "kees": "I want to up the grip, but I can only adjust the other hand ... I don't know how I can select a specific stance.",
+   "source": "Kees 2026-12-03 via the coordinator. Unreal's socket and Unity's grab-point offsets on a held prop; Godot's BoneAttachment3D offset.",
+   "related": [
+    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach"
+   ],
+   "path": "editor/the-grip-is-the-weapons-and-the-view-picks-the-style.md",
+   "words": 69
+  },
+  {
+   "id": "editor/the-studio-library-is-a-tree",
+   "title": "The Animation Studio library is a tree: folders, arrows and icons",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "animation studio",
+    "library",
+    "tree",
+    "icons"
+   ],
+   "what": "Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons.",
+   "why": "The library was a flat list of paths; nothing showed that a row opens.",
+   "how": "Files are grouped under folder nodes (folder icon, open by default, forced open while searching). Each file row has an arrow (right closed, down open) and an icon (a film for an animation file, a person for a model); each clip a play icon.",
+   "purpose": "Every list in the editor that opens shows that it opens: an arrow, and an icon for the kind of thing.",
+   "kees": "Add a small icon in front of it ... like the arrow so you can see that it can expand.",
+   "source": "Unreal's Content Browser and Godot's FileSystem dock: folders as a tree, a type icon per asset.",
+   "related": [
+    "editor/tree-shows-where-it-is"
+   ],
+   "path": "editor/the-studio-library-is-a-tree.md",
+   "words": 30
   },
   {
    "id": "editor/tree-shows-where-it-is",
@@ -17869,6 +18129,38 @@
    ],
    "path": "world/rules-per-kind-of-generation.md",
    "words": 60
+  },
+  {
+   "id": "world/scatter-grows-in-clumps",
+   "title": "Scattered plants grow in clumps that share a facing and a size, and keep a spacing",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "terrain",
+    "scatter",
+    "foliage",
+    "grass",
+    "clumps",
+    "voronoi",
+    "spacing",
+    "world building"
+   ],
+   "what": "Kees, 5 Dec: check the shared papers for better foliage placement (Ghost of Tsushima's grass, GDC 2021, among them).",
+   "why": "terrain.scatter put one thing per jittered grid cell, each with its own random turn and size: even noise, unlike real ground, where plants grow in patches of one family and trees keep their crowns apart.",
+   "how": "ScatterRule clump (metres), clumpPull and clumpLook: the ground is split into Voronoi cells round jittered centres (3 x 3 neighbourhood, hashed from the seed); each point is drawn towards its cell's centre and takes on its cell's facing and size. spacing rejects a point closer than that to one already kept (a hash grid of spacing-wide cells). Lua: terrain.scatter{clump = 8, clumpPull = 0.7, clumpLook = 0.6, spacing = 3}. With clump = 0 the old placements are unchanged.",
+   "purpose": "Any procedural placement: give groups shared traits (clumps) and real things room (spacing), the cheap way to make a field read as grown, not sprinkled.",
+   "kees": "Please check if any of these tips help with algorithms, like better foliage placements.",
+   "source": "Ghost of Tsushima procedural grass, GDC 2021 (Voronoi clumps; blades take the clump's facing, height and colour). Runions, Lane and Prusinkiewicz 2007 for competition for space.",
+   "related": [
+    "world/clutter-fits-its-cell"
+   ],
+   "path": "world/scatter-grows-in-clumps.md",
+   "words": 61
   },
   {
    "id": "world/streaming-cells-that-are-scenes",

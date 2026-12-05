@@ -1364,12 +1364,20 @@ void EditorModule::characterExtras(const Item& item) {
     if (!hooks.empty()) row("Runs on", hooks, "The events that script hooks (hook.Add): its code that may move or animate this copy.");
     for (size_t i = 0; i < w.scripts.size(); ++i)
         if (fileName(w.scripts[i].path) == file) {
+            if (ui::button(tb::Code, "Open in Code", "Opens the script that placed it in the editor's Code view (Kees 2026-12-04: a click on a script opens it)."))
+                openCode(w.scripts[i].path);
+            gui::sameLine();
             if (ui::button(tb::FileCode, "Show the script", "Pick the script in the scene tree: its hooks, timers and what it made, with Open and Reload.")) {
                 m_selected = Item{ Kind::Script, uint32_t(i), file };
                 m_hasSelection = true;
             }
             break;
         }
+}
+
+std::string EditorModule::scriptFile(const Item& script) const {
+    if (!m_watchView || script.kind != Kind::Script || script.id >= m_watchView->scripts.size()) return {};
+    return m_watchView->scripts[script.id].path;
 }
 
 bool EditorModule::modelScript(uint32_t id, Item& script, std::string& tip) const {
@@ -1473,6 +1481,9 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         const WatchViewState& w = *m_watchView;
         if (item.id >= w.scripts.size()) return;
         const std::string path = w.scripts[item.id].path;
+        if (ui::button(tb::Code, "Open in Code", "Opens the script in the editor's Code view, to read or change it. Save there and the game reloads it."))
+            openCode(path);
+        gui::sameLine();
         if (ui::button(tb::FileArrowRight, "Open the file", "Opens the script in your text editor (the program your desktop opens .lua files with). Save it and the game reloads it.")) {
             std::error_code ec;
             const std::filesystem::path abs = std::filesystem::absolute(path, ec);

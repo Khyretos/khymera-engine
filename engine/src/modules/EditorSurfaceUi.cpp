@@ -12,6 +12,7 @@
 #include "khy/modules/EditorModule.h"
 
 #include "khy/Application.h"
+#include "khy/AssetCatalog.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/EditorView.h"
@@ -307,6 +308,12 @@ void EditorModule::surfaceAssets() {
             const std::filesystem::path f = std::filesystem::path(game) / sub;
             if (std::filesystem::is_directory(f, ec)) folders.push_back(f.string());
         }
+    // Every installed pack's texture folders too (Kees 2026-12-04: "I do not see anything about textures if we imported so
+    // many Synty models"): they were listed only beside a picked model of that pack.
+    if (const AssetCatalog* cat = scripts->catalogIfReady())
+        for (const CatalogPack& pack : cat->packs)
+            for (const std::string& f : pack.textureDirs)
+                if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
     for (const std::string& f : m_textureShownFolders) // folders Show in Assets brought a picture from
         if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
     if (m_hasSelection && m_selected.kind == Kind::Model)
@@ -340,8 +347,8 @@ void EditorModule::surfaceAssets() {
     }
     // A section like every other group (docs/editor-ui-guidelines.md rule 3), folded at first.
     if (!ui::section(tb::Palette, "Textures", false,
-                     "Images in the game's textures/ and models/ folders and beside the picked model's own textures (a pack's recoloured "
-                     "atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it."))
+                     "Images in the game's textures/ and models/ folders, every installed pack's texture folders and beside the picked "
+                     "model's own textures (a pack's recoloured atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it."))
         return;
     const std::string filter = lower(m_assetFilter);
     int shown = 0;
@@ -365,6 +372,7 @@ void EditorModule::surfaceAssets() {
                 gui::endDragDropSource();
             }
             ui::tip(img.c_str());
+            fileHoverPreview(img); // the picture itself under the path
             ++shown;
         }
     }

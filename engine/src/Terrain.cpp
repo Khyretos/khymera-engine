@@ -21,6 +21,7 @@
 #include <limits>
 #include <memory>
 #include <numeric>
+#include <unordered_map>
 #include <utility>
 
 namespace khy {
@@ -1149,6 +1150,37 @@ glm::mat4 Terrain::Placement::transform() const {
     return glm::scale(m, glm::vec3(scale));
 }
 
+namespace {
+// A scatter rule's clump (Voronoi cell) round a point: its jittered centre, facing (degrees) and size (0..1), the same for
+// the same seed on every machine. Learned from, written anew: Ghost of Tsushima's procedural grass (Wohllaib, GDC 2021),
+// whose blades take their clump's facing, height and colour.
+struct ClumpCell {
+    glm::vec2 centre{0.0f};
+    float yaw = 0.0f, size = 0.5f;
+};
+ClumpCell clumpAt(const Terrain::ScatterRule& rule, float x, float z) {
+    const float c = std::max(0.5f, rule.clump);
+    const int ci = int(std::floor(x / c)), cj = int(std::floor(z / c));
+    ClumpCell best;
+    float bestD = 1e30f;
+    for (int dj = -1; dj <= 1; ++dj)
+        for (int di = -1; di <= 1; ++di) {
+            const int i = ci + di, j = cj + dj;
+            uint64_t h = (uint64_t(rule.seed) * 0xD6E8FEB86659FD93ull) ^ (uint64_t(uint32_t(i)) * 0xA0761D6478BD642Full) ^ (uint64_t(uint32_t(j)) << 1) ^ 0x5EEDC1u;
+            const float ox = float(mix(h) >> 40) / float(1ull << 24), oz = float(mix(h) >> 40) / float(1ull << 24);
+            const glm::vec2 centre((float(i) + ox) * c, (float(j) + oz) * c);
+            const float d = glm::length(centre - glm::vec2(x, z));
+            if (d < bestD) {
+                bestD = d;
+                best.centre = centre;
+                best.yaw = float(mix(h) >> 40) / float(1ull << 24) * 360.0f;
+                best.size = float(mix(h) >> 40) / float(1ull << 24);
+            }
+        }
+    return best;
+}
+} // namespace
+
 std::vector<Terrain::Placement> Terrain::scatter(const ScatterRule& rule) const {
     std::vector<Placement> out;
     if (!(rule.density > 0.0f)) return out;
@@ -1156,14 +1188,27 @@ std::vector<Terrain::Placement> Terrain::scatter(const ScatterRule& rule) const 
     const int cells = int(std::ceil(m_size / cell));
     const float s = spacing();
     const int layer = rule.layer >= 0 && rule.layer < kLayers ? rule.layer : -1;
+    std::unordered_map<int64_t, std::vector<glm::vec2>> kept; // rule.spacing: the points kept so far, by cell
     for (int j = 0; j < cells; ++j)
         for (int i = 0; i < cells; ++i) {
             if (out.size() >= rule.maxCount) return out;
             // One point per cell, anywhere in it: random but steady (a hash of seed and cell).
             uint64_t h = (uint64_t(rule.seed) << 32) ^ (uint64_t(uint32_t(i)) * 0x9E3779B1ull) ^ (uint64_t(uint32_t(j)) * 0x85EBCA77ull << 16);
             auto next = [&h]() { return float(mix(h) >> 40) / float(1ull << 24); }; // 0..1
-            const float wx = m_corner.x + (float(i) + next()) * cell, wz = m_corner.z + (float(j) + next()) * cell;
-            const float yaw = next() * 360.0f, sc = rule.minScale + (rule.maxScale - rule.minScale) * next(), keep = next();
+            float wx = m_corner.x + (float(i) + next()) * cell, wz = m_corner.z + (float(j) + next()) * cell;
+            float yaw = next() * 360.0f, sc = rule.minScale + (rule.maxScale - rule.minScale) * next();
+            const float keep = next();
+            if (rule.clump > 0.0f) {
+                // Its Voronoi cell: the nearest of the jittered clump centres around it (3 x 3 cells).
+                const ClumpCell k = clumpAt(rule, wx, wz);
+                const float pull = std::clamp(rule.clumpPull, 0.0f, 1.0f) * (0.5f + 0.5f * next());
+                wx += (k.centre.x - wx) * pull;
+                wz += (k.centre.y - wz) * pull;
+                const float look = std::clamp(rule.clumpLook, 0.0f, 1.0f);
+                float turn = std::fmod(k.yaw - yaw + 540.0f, 360.0f) - 180.0f; // the short way round to the clump's facing
+                yaw = std::fmod(yaw + turn * look + 360.0f, 360.0f);
+                sc += (rule.minScale + (rule.maxScale - rule.minScale) * k.size - sc) * look;
+            }
             if (!contains(wx, wz)) continue;
             if (rule.radius > 0.0f && glm::length(glm::vec2(wx, wz) - rule.centre) > rule.radius) continue;
             bool blocked = false;
@@ -1179,6 +1224,17 @@ std::vector<Terrain::Placement> Terrain::scatter(const ScatterRule& rule) const 
                 const float w = float(weights(sx, sz)[size_t(layer)]) / 255.0f;
                 if (w < rule.minWeight) continue;
                 if (keep > (w - rule.minWeight) / std::max(1e-3f, 1.0f - rule.minWeight) + 0.5f) continue; // thinner at the layer's edge
+            }
+            if (rule.spacing > 0.0f) {
+                // Kept points in a grid of spacing-wide cells: only the 3 x 3 around this one can be too close.
+                const int64_t gx = int64_t(std::floor(wx / rule.spacing)), gz = int64_t(std::floor(wz / rule.spacing));
+                bool tooClose = false;
+                for (int64_t dz = -1; dz <= 1 && !tooClose; ++dz)
+                    for (int64_t dx = -1; dx <= 1 && !tooClose; ++dx)
+                        if (auto it = kept.find(((gx + dx) << 32) ^ ((gz + dz) & 0xFFFFFFFFll)); it != kept.end())
+                            for (const glm::vec2& q : it->second) tooClose = tooClose || glm::length(q - glm::vec2(wx, wz)) < rule.spacing;
+                if (tooClose) continue;
+                kept[(gx << 32) ^ (gz & 0xFFFFFFFFll)].push_back({wx, wz});
             }
             Placement p;
             p.position = {wx, y, wz};

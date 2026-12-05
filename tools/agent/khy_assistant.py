@@ -709,7 +709,7 @@ def file_answer(project, wait=600.0):
         f = pathlib.Path(project).resolve() / ".khy" / "assistant" / f"answer-{count[0]}"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.unlink(missing_ok=True)
-        emit(kind, id=count[0], **fields)
+        emit(kind, id=count[0], file=str(f), **fields)  # the panel writes the answer to this very file
         end = time.monotonic() + wait
         while time.monotonic() < end:
             if f.is_file():
@@ -1150,9 +1150,12 @@ def load_chat(project):
 
 
 def save_chat(project, messages):
+    """Written whole to a new file, then put in place: a process killed while saving never leaves half a chat."""
     f = chat_file(project)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(trim_chat(messages, keep=None), ensure_ascii=False, indent=1), encoding="utf-8")
+    part = f.with_name(f.name + ".part")
+    part.write_text(json.dumps(trim_chat(messages, keep=None), ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(part, f)
 
 
 def trim_chat(messages, keep=None):
@@ -1242,9 +1245,8 @@ def attachment_blocks(paths):
             out.append({"type": "text", "text": f"(the attached file {p.name} is gone)"})
             continue
         kind = p.suffix.lower()
-        if kind in IMAGE_TYPES and len(data) <= PICTURE_LIMIT:
-            out += [{"type": "text", "text": f"Attached picture {p.name}:"},
-                    {"type": "image", "source": {"type": "base64", "media_type": IMAGE_TYPES[kind], "data": base64.b64encode(data).decode()}}]
+        if kind in IMAGE_TYPES and (picture := picture_block(data, IMAGE_TYPES[kind])) is not None:
+            out += [{"type": "text", "text": f"Attached picture {p.name}:"}, picture]
         elif kind == ".pdf" and len(data) <= 20_000_000:
             out.append({"type": "document", "title": p.name, "source": {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(data).decode()}})
         elif b"\x00" not in data[:4000]:
@@ -1255,6 +1257,79 @@ def attachment_blocks(paths):
 
 
 PICTURE_LIMIT = 3_700_000  # bytes of one PNG the model is sent (the API takes about 5 MB once encoded)
+PICTURE_SIDE = 1568  # px: the longest side a picture is sent at (Claude's own advice; past 2000 a request with many pictures is refused)
+PICTURES_KEPT = 12   # the newest pictures of a chat that are sent again; older ones become a line of text
+
+
+def picture_size(data):
+    """(width, height) of a PNG, JPEG, GIF or WebP from its header, or None."""
+    try:
+        if data.startswith(b"\x89PNG"):
+            return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        if data[:6] in (b"GIF87a", b"GIF89a"):
+            return int.from_bytes(data[6:8], "little"), int.from_bytes(data[8:10], "little")
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            if data[12:16] == b"VP8X":
+                return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+            if data[12:16] == b"VP8 ":
+                return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
+            return None
+        if data[:2] == b"\xff\xd8":
+            i = 2
+            while i + 9 < len(data):
+                if data[i] != 0xFF:
+                    i += 1
+                    continue
+                marker, size = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+                if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                    return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+                i += 2 + size
+    except (IndexError, ValueError):
+        return None
+    return None
+
+
+_fitted = {}
+
+
+def fit_picture(data, media):
+    """A picture as the model may take it: no side over PICTURE_SIDE and under PICTURE_LIMIT bytes (Kees 2026-12-04: an
+    ultrawide screenshot made every request of the chat fail with a 400 'image dimensions exceed' error). Shrunk with
+    Pillow when it is installed, else ffmpeg; (None, None) when it is too big and neither is there."""
+    size = picture_size(data)
+    if size and max(size) <= PICTURE_SIDE and len(data) <= PICTURE_LIMIT:
+        return data, media
+    key = hash(data)
+    if key in _fitted:
+        return _fitted[key]
+    out = (None, None)
+    try:
+        import io
+        from PIL import Image  # optional
+        im = Image.open(io.BytesIO(data))
+        im.thumbnail((PICTURE_SIDE, PICTURE_SIDE))
+        buf = io.BytesIO()
+        im.convert("RGB").save(buf, "JPEG", quality=85)
+        out = (buf.getvalue(), "image/jpeg")
+    except Exception:  # no Pillow, or a picture it can't read: ffmpeg
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg:
+            r = subprocess.run([ffmpeg, "-loglevel", "error", "-i", "pipe:0", "-vf",
+                                f"scale='min({PICTURE_SIDE},iw)':'min({PICTURE_SIDE},ih)':force_original_aspect_ratio=decrease",
+                                "-frames:v", "1", "-q:v", "3", "-f", "image2", "-c:v", "mjpeg", "pipe:1"], input=data, capture_output=True)
+            if r.returncode == 0 and r.stdout:
+                out = (r.stdout, "image/jpeg")
+    if out[0] is not None and len(out[0]) > PICTURE_LIMIT:
+        out = (None, None)
+    _fitted[key] = out
+    return out
+
+
+def picture_block(data, media):
+    data, media = fit_picture(data, media)
+    if data is None:
+        return None
+    return {"type": "image", "source": {"type": "base64", "media_type": media, "data": base64.b64encode(data).decode()}}
 
 
 def image_block(path):
@@ -1262,9 +1337,33 @@ def image_block(path):
         data = pathlib.Path(path).read_bytes()
     except OSError:
         return None
-    if not data.startswith(b"\x89PNG") or len(data) > PICTURE_LIMIT:
+    if not data.startswith(b"\x89PNG"):
         return None
-    return {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(data).decode()}}
+    return picture_block(data, "image/png")
+
+
+def keep_newest_pictures(messages_out, keep=PICTURES_KEPT):
+    """Only the newest `keep` pictures of a request stay pictures; older ones become a line saying so (a long chat's
+    pictures would pass the API's limits, and the model has already seen them)."""
+    seen = 0
+    for msg in reversed(messages_out):
+        content = msg.get("content")
+        if not isinstance(content, list):
+            continue
+        for holder in reversed(content):
+            lists = [holder["content"]] if holder.get("type") == "tool_result" and isinstance(holder.get("content"), list) else []
+            for lst in lists:
+                for i in range(len(lst) - 1, -1, -1):
+                    if lst[i].get("type") == "image":
+                        seen += 1
+                        if seen > keep:
+                            lst[i] = {"type": "text", "text": "(an earlier picture, left out to keep the request small)"}
+            if holder.get("type") == "image":
+                seen += 1
+                if seen > keep:
+                    holder.clear()
+                    holder.update({"type": "text", "text": "(an earlier picture, left out to keep the request small)"})
+    return messages_out
 
 
 def keep_pictures(result, project, call_id):
@@ -1317,7 +1416,7 @@ def to_anthropic(messages):
                 out[-1]["content"].append(block)  # all results of one step in one message
             else:
                 out.append({"role": "user", "content": [block]})
-    return system, out
+    return system, keep_newest_pictures(out)
 
 
 PROGRESS_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"}
@@ -1612,6 +1711,17 @@ def tool_status(cfg, project=None, timeout=6):
     return out
 
 
+def split_off(off):
+    """The --off list: a bare id leaves a whole pill out ("skills", "engine", an MCP server's name); "pill/item" leaves one of
+    its entries out (Kees 2026-12-04: pick which skills and tools it may use). Returns (pills, {pill: {items}})."""
+    items = {}
+    for x in off:
+        if "/" in x:
+            pill, item = x.split("/", 1)
+            items.setdefault(pill, set()).add(item)
+    return {x for x in off if "/" not in x}, items
+
+
 def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=(), attach=(), can_restart=False):
     steps = step_limit(cfg, model, steps)
     cap = float(max_cost if max_cost is not None else cfg.get("maxCostUSD") or 0)  # 0 = no cap
@@ -1619,7 +1729,7 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
     key = secret(model)
     budget = request_budget(model)
     guard = Guard(project, str(cfg.get("confirm", "ask")), answer)
-    off = set(off)
+    off, items_off = split_off(off)
     if model.get("provider") == "anthropic" and "web" not in off:
         model = {**model, "webSearch": True}
     servers = [McpServer(s) if s.get("command") else McpHttpServer(s) for s in mcp_specs(cfg) if str(s.get("name") or "MCP") not in off]
@@ -1634,6 +1744,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
         for t in s.tools:
             if t["name"] in TOOLS or t["name"] in owner or t["name"] in khy_agent.OPS:
                 continue  # the engine's own tools run here, on this project; a remote khy MCP's copies act on its own files
+            if t["name"] in items_off.get(str(s.spec.get("name") or "MCP"), set()):
+                continue  # switched off in its pill's list
             extra.append(t)
             owner[t["name"]] = s
     rules = "\n".join(f"- {r}" for r in cfg.get("rules") or [])
@@ -1648,7 +1760,7 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
     for n in notes:
         emit("error", text=n)
     history.append({"role": "user", "content": said, **({"_attach": files} if files else {})})
-    skills = {} if "skills" in off else list_skills(project)
+    skills = {} if "skills" in off else {n: v for n, v in list_skills(project).items() if n not in items_off.get("skills", set())}
     if skills:
         system += "\nSkills (read the one that fits with `skill` before the work):\n" + "\n".join(
             f"- {n}: {s['description']}" for n, s in sorted(skills.items()))
@@ -1662,12 +1774,16 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
     restart = getattr(answer, "restart", None) if can_restart else None  # the editor's own panel, not its popped-out window
     specs += [RESTART_SPEC] if restart and project and live_port else []
     dropped = (MANUAL_TOOLS if "manual" in off else set()) | (set(TOOLS) - MANUAL_TOOLS if "engine" in off else set())
+    dropped |= items_off.get("engine", set()) | items_off.get("manual", set())
     specs = [s for s in specs if s["function"]["name"] not in dropped]
     try:
         nudged = False
         wrote = False
         written, insisted = set(), False
+        save_chat(project, history)  # the question itself, at once
         for n_step in (range(steps) if steps else itertools.count()):
+            if n_step:
+                save_chat(project, history)  # after every step (Kees 2026-12-04: the editor died mid-task and the chat was lost)
             if cap and spent >= cap:
                 emit("reply", text=f"I stopped at your spending limit: this task cost about ${spent:.2f}. Say go on to continue, or raise the limit.")
                 break

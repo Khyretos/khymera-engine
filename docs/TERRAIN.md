@@ -149,6 +149,8 @@ print(terrain.scattered())                 -- how many things in all
 | `max` | 5000 | at most this many in the group |
 | `sway` | 0 | how much they bend in the wind (0 rigid: rocks; 0.2-0.4 trees and bushes; 1 grass) |
 | `water`, `maxWet` | false, 0.05 | `water = true` also places them in rivers, lakes and on their wet banks (reeds, lilies); `maxWet` 0..1 for in between |
+| `clump`, `clumpPull`, `clumpLook` | 0, 0.5, 0.5 | patches about `clump` metres wide (Voronoi cells, as Ghost of Tsushima's grass): `clumpPull` 0..1 draws each thing towards its patch's middle (bare ground between patches near 1), `clumpLook` 0..1 gives it its patch's facing and size, so a patch reads as one family of plants |
+| `spacing` | 0 | at least this many metres between things of this group (a tree's crown, a boulder's width) |
 
 - Water keeps scatter out (ENG-F87): `water.river` and `water.lake` mark the
   ground under them and up their banks wet (`bank` metres above the water,

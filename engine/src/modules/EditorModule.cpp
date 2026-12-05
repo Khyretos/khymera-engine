@@ -197,6 +197,17 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     if (!m_shellHooked && m_app)
         if (auto* shell = m_app->getModule<GameShellModule>()) {
             shell->hidden = [this] { return m_open || m_openAtStart; };
+            // Quit in a game the editor started (F5): the game stops and the editor comes back, as Unity's and Godot's
+            // Play does (Kees 2026-12-03: "when you quit the game, it should stop and open the editor again").
+            shell->onQuit = [this, shell] {
+                if (m_open) return false;
+                shell->closeMenu();
+                m_app->setPaused(true);
+                setOpen(true);
+                m_status = "The game was quit: back in the editor, the game paused where it was (F5 plays it again).";
+                m_statusUntil = float(gui::time()) + 6.0f;
+                return true;
+            };
             m_shellHooked = true;
         }
     // Meshes modules draw themselves note this tick at their draw while the editor is open (khy/EditorWatch.h).

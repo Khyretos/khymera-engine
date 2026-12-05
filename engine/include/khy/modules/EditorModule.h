@@ -1086,6 +1086,8 @@ private:
     // The script that runs a model (placed it and hooks events, or drives it with a state machine),
     // for the scene tree's script mark: false when no script code runs it (EditorWatchUi.cpp).
     bool modelScript(uint32_t id, Item& script, std::string& tip) const;
+    // The file of a Kind::Script item (the watch view's scripts); empty when it has none.
+    std::string scriptFile(const Item& script) const;
     void characterExtras(const Item& item); // a model's animation, state machines and scripts (EditorWatchUi.cpp)
 
     // The level builder (task 158-4, EditorBuilderUi.cpp): the asset browser,
