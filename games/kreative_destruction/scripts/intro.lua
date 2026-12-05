@@ -1,0 +1,333 @@
+-- intro.lua: the first morning on the job (G231, Kees 2026-11-30 02:08 NL: "first day at work: the contractor greets
+-- the new guy, you sign (type your name), he stamps it, hands you a claw hammer, says good luck and drives off in his
+-- shiny expensive car; a speech cloud 'Hey, new guy, come over here', ... the foreman asks what the contractor said
+-- ('he didn't say anything'), then explains: the house was hit by a meteorite (nobody hurt), only the shed survived").
+--
+-- A new game only (no money yet, the foreman's list not started). The steps (S.intro):
+--   greet     the contractor waits on the pavement by his car, a speech cloud over him; walk up and press E
+--   contract  the contract: type your name (a pad keeps "New guy"), Sign; the HIRED stamp lands on it
+--   handover  "Here's your claw hammer. Good luck!": the claw comes into your hands
+--   leave     he walks to his car, gets in, and it drives off down the street
+--   call      the foreman: "Hey, new guy! Come over here!" until you are by him
+--   talk      what the contractor said, the meteorite, the shed: E (or 4.5 s) moves each line on
+--   done      the foreman's work order (foreman.lua) takes over
+-- A swing that breaks something before you sign skips it all (you know the job). KHY_OPTION_INTRO=off skips it too.
+-- Saved: S.introDone, S.playerName (B.save.keys). Hook "IntroStep" (step) on each step; "IntroDone" at the end.
+--
+-- What you can edit, and where: everything is B.intro below (00_balance.lua can override any of it): the models,
+-- where the car and the contractor stand (from the player start), the lines, how fast the car goes.
+
+local B, S, A = shared.balance, shared.state, shared.assets
+local SITE = shared.site or {}
+
+B.intro = B.intro or {
+  contractor = "SK_Chr_Boss_Male_01",   -- POLYGON_Office (a yellow-orange post stands in without it)
+  car = "SM_Veh_Convertable_01",        -- POLYGON_Town: the shiny expensive car (a box stands in without it)
+  contractorFromStart = Vec(1.8, 0, 1.4), -- from the player start (the street is behind it, +Z)
+  carFromStart = Vec(5.0, 0, 3.9),      -- on the near lane, nose along +X
+  reach = 2.4,                          -- metres you stand within to talk (E)
+  foremanReach = 3.2,
+  lineSeconds = 4.5,                    -- a foreman line moves on by itself after this
+  walkSpeed = 1.5, drive = { accel = 3.5, top = 15, seconds = 6.5 },
+  defaultName = "New guy",
+  lines = {
+    greet = "You the new guy? Come here, sign this.",
+    contract = "Sign at the bottom. Your name, nice and clear.",
+    handover = "Welcome aboard, %s. Here's your claw hammer. Good luck!",
+    call = "Hey, new guy! Come over here!",
+    talk = {
+      { who = "Foreman", line = "So what did the contractor tell you?" },
+      { who = "you", line = "He didn't say anything." },
+      { who = "Foreman", line = "Course he didn't. Last night a meteorite came down on that house. Nobody got hurt, but it's a wreck. Only the shed made it." },
+      { who = "Foreman", line = "We're taking the lot down. Start on the shed: pull a nail out with the claw and toss it in the skip. Scrap pays." },
+    },
+  },
+}
+local I = B.intro
+
+local function introOff()
+  if khy and khy.option and khy.option("intro") == "off" then return true end
+  return S.introDone or (S.money or 0) > 0 or (S.tutorial or 1) > 1
+end
+
+local step = introOff() and "done" or "greet"
+S.intro = step
+if step == "done" then S.introDone = true end
+shared.intro = { step = function() return step end, running = function() return step ~= "done" end }
+
+-- The speech card at the bottom (who and what they say), and the contract.
+local doc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; }
+  div, h1, p { display: block; }
+  #say { display: none; position: absolute; bottom: 120dp; left: 50%; width: 640dp; margin-left: -320dp; padding: 10dp 18dp;
+         decorator: image(../ui/paper_note.png cover); box-shadow: #00000070 2dp 4dp 10dp 0dp; pointer-events: none; }
+  #who { font-size: 24dp; font-weight: bold; color: #b02a1e; }
+  #line { font-size: 26dp; }
+  #next { font-size: 18dp; color: #8a8478; text-align: right; }
+  #paper { display: none; position: absolute; top: 50%; left: 50%; width: 520dp; height: 560dp; margin-left: -260dp; margin-top: -280dp;
+           padding: 26dp 34dp; decorator: image(../ui/paper_card.png cover); box-shadow: #000000a0 3dp 6dp 18dp 0dp; transform: rotate(-1deg); }
+  #paper h1 { font-size: 40dp; font-weight: bold; text-align: center; border-bottom-width: 2dp; border-color: #3b3a3a; }
+  #paper p { font-size: 22dp; margin: 8dp 0; }
+  #namerow { font-size: 26dp; margin-top: 26dp; }
+  input.text { width: 300dp; font-size: 30dp; font-family: Caveat; color: #1d3f8a; border-bottom-width: 2dp; border-color: #3b3a3a;
+               padding: 2dp 6dp; }
+  #sign { display: block; width: 160dp; margin: 26dp auto 0 auto; padding: 8dp 0; text-align: center; font-size: 30dp; font-weight: bold;
+          color: #f4f2ee; background-color: #b5651d; border-radius: 6dp; }
+  #sign:hover { background-color: #d07a2a; }
+  #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
+  #stamp { display: none; position: absolute; right: 40dp; bottom: 70dp; padding: 6dp 18dp; font-size: 54dp; font-weight: bold;
+           color: #b02a1e; border-width: 5dp; border-color: #b02a1e; border-radius: 8dp; transform: rotate(-14deg); opacity: 0; }
+</style></head>
+<body>
+  <div id="say"><div id="who"></div><div id="line"></div><div id="next"></div></div>
+  <div id="paper">
+    <h1>Demolition Crew</h1>
+    <p>Employment contract. The undersigned starts today as a labourer on the job at the end of this street, takes
+       down what the foreman says, and is paid for what goes in the skip.</p>
+    <p>Tools: one claw hammer, supplied. Safety boots: your own.</p>
+    <div id="namerow">Name: <input type="text" id="name" class="text" maxlength="20" value=""/></div>
+    <div id="sign">Sign</div>
+    <div id="hint"></div>
+    <div id="stamp">HIRED</div>
+  </div>
+</body></rml>]])
+ui.show(doc, shared.hudShown())
+hook.Add("HudShown", "intro", function(on) ui.show(doc, on or (step == "contract")) end)
+
+local function say(who, line, next)
+  ui.property(doc, "say", "display", line and "block" or "none")
+  if not line then return end
+  ui.text(doc, "who", who or "")
+  ui.text(doc, "line", line)
+  ui.rml(doc, "next", next or "")
+end
+
+-- The two people and the car. Placed at Init (game.lua's level is read by then; models load once).
+local contractor, car, carModel = {}, {}, nil
+local function spawnPerson(name, at, faceTo, color)
+  local path = A and A.path(name)
+  local model = path and models.load(path)
+  local yaw = math.deg(math.atan(faceTo.x - at.x, faceTo.z - at.z))
+  local p = { pos = at, yaw = yaw }
+  if model then
+    local lo = models.bounds(model)
+    p.lift, p.front, p.model = -(lo and lo.y or 0), models.front(model) or 0, model
+    p.inst = models.spawn(model, { pos = at + Vec(0, p.lift, 0), yaw = yaw + p.front, group = "intro" })
+    local ual = models.load("assets/animations/UAL1_Standard.fbx")
+    if ual and p.inst then
+      local first, n = models.retarget(model, ual, { inPlace = true })
+      if first and n and n > 0 then
+        for _, full in ipairs(models.clips(model)) do
+          local short = full:match("[^|]+$")
+          if short == "Idle_Loop" then p.idle = full elseif short == "Walk_Loop" then p.walk = full end
+        end
+        if p.idle then models.play(p.inst, p.idle, true) end
+      end
+    end
+  else
+    p.box = physics.box { pos = at + Vec(0, 0.9, 0), size = Vec(0.45, 1.8, 0.45), color = color, static = true }
+    print("intro.lua: " .. name .. " is not on this machine: a post stands in")
+  end
+  return p
+end
+local function place(p, at, yaw)
+  p.pos, p.yaw = at, yaw or p.yaw
+  if p.inst then models.move(p.inst, at + Vec(0, p.lift or 0, 0), p.yaw + (p.front or 0)) end
+end
+local function gone(p)
+  if p.inst then models.remove(p.inst); p.inst = nil end
+  if p.box then physics.remove(p.box); p.box = nil end
+end
+
+local speech -- the speech cloud: a sign over whoever talks
+local function cloud(over, text)
+  if speech then sign.remove(speech); speech = nil end
+  if over and text then speech = sign.add { pos = over + Vec(0, 2.25, 0), title = text, reach = 30 } end
+end
+
+local start = SITE.start or Vec(0, 0, 11)
+local function spawnAll()
+  if step == "done" then return end
+  local at = start + I.contractorFromStart
+  contractor = spawnPerson(I.contractor, at, start, Vec(0.9, 0.45, 0.15))
+  local path = A and A.path(I.car)
+  carModel = path and models.load(path)
+  car = { pos = start + I.carFromStart, speed = 0, t = 0 }
+  if carModel then
+    local lo = models.bounds(carModel)
+    car.lift, car.front = -(lo and lo.y or 0), models.front(carModel) or 0
+    car.inst = models.spawn(carModel, { pos = car.pos + Vec(0, car.lift, 0), yaw = 90 + car.front, group = "intro" })
+  else
+    car.box = physics.box { pos = car.pos + Vec(0, 0.7, 0), size = Vec(4.2, 1.4, 1.9), color = Vec(0.75, 0.05, 0.08), static = true }
+    print("intro.lua: " .. I.car .. " is not on this machine: a red box stands in")
+  end
+  cloud(contractor.pos, I.lines.greet)
+  if player.stow then player.stow(true) end -- hands free to take the hammer
+  print("intro.lua: the contractor waits by his car at the street")
+end
+
+local poked = false -- a test's press of E (shared.intro.press)
+local function interact()
+  if poked then poked = false; return true end
+  return input.pressed("interact")
+end
+local clock, talkAt = 0, 1
+local function go(to)
+  step, clock = to, 0
+  S.intro = to
+  print("intro.lua: " .. to)
+  hook.Run("IntroStep", to)
+end
+
+local function finish(skipped)
+  cloud(nil)
+  say(nil)
+  ui.property(doc, "paper", "display", "none")
+  if step == "contract" then shared.setPanel(false); if player.captureMouse then player.captureMouse(true) end end
+  if skipped then gone(contractor); if car.inst then models.remove(car.inst) end; if car.box then physics.remove(car.box) end end
+  S.introDone = true
+  go("done")
+  hook.Run("IntroDone", skipped and true or false)
+end
+
+local function openContract()
+  go("contract")
+  cloud(nil)
+  say("Contractor", I.lines.contract)
+  ui.value(doc, "name", S.playerName or "")
+  ui.property(doc, "paper", "display", "block")
+  ui.property(doc, "stamp", "display", "none")
+  ui.rml(doc, "hint", input.promptText("Type your name, then Sign (or {interact})"))
+  shared.setPanel(true)
+  ui.show(doc, true)
+  if player.captureMouse then player.captureMouse(false) end
+end
+
+local stampAt
+local function signIt()
+  if step ~= "contract" or stampAt then return end
+  local name = (ui.value(doc, "name") or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if name == "" then name = I.defaultName; ui.value(doc, "name", name) end
+  S.playerName = name
+  ui.property(doc, "stamp", "display", "block")
+  ui.property(doc, "stamp", "transform", "rotate(-14deg) scale(2.4)")
+  ui.animate(doc, "stamp", "opacity", "1", 0.12, "cubic-out")
+  ui.animate(doc, "stamp", "transform", "rotate(-14deg) scale(1)", 0.16, "cubic-in")
+  audio.event("impact.wood", { intensity = 0.6 }) -- the stamp comes down on the board
+  stampAt = 0
+  print(("intro.lua: signed by %s"):format(name))
+end
+ui.onClick(doc, "sign", signIt)
+
+hook.Add("ToolHit", "intro.skip", function(_, _, broken)
+  if (step == "greet" or step == "contract") and (broken or 0) > 0 then
+    print("intro.lua: something broke before the contract was signed: the intro is skipped")
+    finish(true)
+  end
+end)
+
+local function near(p, r)
+  if not (p and p.pos) then return false end
+  local me = player.position()
+  local d = Vec(me.x - p.pos.x, 0, me.z - p.pos.z)
+  return d:length() < r
+end
+
+-- The contractor walks to the car's driver door, then the car drives off along the street.
+local function walkTo(p, to, dt)
+  local d = Vec(to.x - p.pos.x, 0, to.z - p.pos.z)
+  local len = d:length()
+  if len < 0.1 then return true end
+  local stepLen = math.min(len, I.walkSpeed * dt)
+  place(p, p.pos + d * (stepLen / len), math.deg(math.atan(d.x, d.z)))
+  return false
+end
+
+hook.Add("Think", "intro", function(dt)
+  if step == "done" then return end
+  dt = dt or 0.016
+  clock = clock + dt
+  if step == "greet" then
+    if near(contractor, I.reach) and not (shared.carrying and shared.carrying()) then
+      say("Contractor", I.lines.greet, input.promptText("{interact} talk"))
+      if interact() then openContract() end
+    else
+      say(nil)
+    end
+  elseif step == "contract" then
+    if not stampAt and interact() then signIt() end
+    if stampAt then
+      stampAt = stampAt + dt
+      if stampAt > 1.4 then
+        stampAt = nil
+        ui.property(doc, "paper", "display", "none")
+        shared.setPanel(false)
+        if player.captureMouse then player.captureMouse(true) end
+        go("handover")
+        local line = I.lines.handover:format(S.playerName or I.defaultName)
+        say("Contractor", line)
+        cloud(contractor.pos, "Good luck!")
+        if shared.tools and shared.tools.equip then shared.tools.equip("claw") end -- the claw comes into your hands
+        audio.event("ui.toggle_on", {})
+      end
+    end
+  elseif step == "handover" then
+    if clock > 3.5 then
+      say(nil); cloud(nil)
+      if contractor.walk and contractor.inst then models.play(contractor.inst, contractor.walk, true) end
+      go("leave")
+    end
+  elseif step == "leave" then
+    local door = car.pos + Vec(0.6, 0, -1.3)
+    if contractor.inst or contractor.box then
+      if walkTo(contractor, door, dt) or clock > 6 then
+        gone(contractor)
+        audio.event("impact.metal", { pos = car.pos, intensity = 0.5 }) -- the car door shuts (no car sounds in the library yet)
+        car.t = 0
+      end
+    else
+      car.t = car.t + dt
+      if car.t > 0.8 then -- engine on, then away along +X
+        car.speed = math.min(I.drive.top, car.speed + I.drive.accel * dt)
+        car.pos = car.pos + Vec(car.speed * dt, 0, 0)
+        if car.inst then models.move(car.inst, car.pos + Vec(0, car.lift or 0, 0), 90 + (car.front or 0)) end
+        if car.box then physics.remove(car.box); car.box = physics.box { pos = car.pos + Vec(0, 0.7, 0), size = Vec(4.2, 1.4, 1.9), color = Vec(0.75, 0.05, 0.08), static = true } end
+      end
+      if car.t > I.drive.seconds then
+        if car.inst then models.remove(car.inst); car.inst = nil end
+        if car.box then physics.remove(car.box); car.box = nil end
+        local f = shared.foreman and shared.foreman.spot
+        cloud(f, I.lines.call)
+        say("Foreman", I.lines.call)
+        go("call")
+      end
+    end
+  elseif step == "call" then
+    local f = shared.foreman and shared.foreman.spot
+    if not f or near({ pos = f }, I.foremanReach) then
+      talkAt = 1
+      go("talk")
+      cloud(nil)
+    end
+  elseif step == "talk" then
+    local t = I.lines.talk[talkAt]
+    if not t then finish(false) return end
+    local who = t.who == "you" and (S.playerName or I.defaultName) or t.who
+    say(who, t.line, input.promptText("{interact} next"))
+    if interact() or clock > I.lineSeconds then
+      talkAt = talkAt + 1
+      clock = 0
+    end
+  end
+end)
+
+shared.intro.car = function() return car.pos end -- tests
+shared.intro.press = function() poked = true end -- tests: E, once
+hook.Add("Init", "intro.spawn", spawnAll)
+hook.Add("NewGame", "intro", function()
+  if khy and khy.option and khy.option("intro") == "off" then return end
+  S.introDone = nil
+  if step == "done" then go("greet"); spawnAll() end
+end)
+print("intro.lua: " .. (step == "done" and "done before (or off)" or "a new game: the contractor is waiting"))

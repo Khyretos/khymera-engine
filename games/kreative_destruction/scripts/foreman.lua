@@ -3,15 +3,17 @@
 --
 -- The foreman (SK_Chr_Inspector_Male_01, D-07) stands just inside the gate, idling, turned to the
 -- street. His line for the step you are on shows on the work order at the top right, with the steps ticked off:
---   1  pull the nails off a shed plank with the claw      next: a nail pulled frees a plank (or the crowbar pries one)
---   2  bring a plank to the skip                          next: the skip pays for a wood piece
---   3  buy a sledgehammer on the computer                 next: you own the sledgehammer
---   4  three pieces into the skip with the wheelbarrow    next: 3 pieces that were in it when tipped are paid for
---   5  five pieces in one load                            next: 5 from one tip
---   6  the house's inside walls, with the sledgehammer    next: a sledge hit breaks something off the house
---   7  take the whole shed down                           next: job done (job.lua)
---   8  "Job done! Here's your pay."                       shown 8 s
---   9  "Now that you have some experience, look at this"  opens the skill tree once, shown 8 s; then the card goes
+-- (after the first morning, intro.lua: the contractor, the contract, the foreman's talk; the card waits till then)
+--   1  pull a nail, recycle it in the skip                next: the toolbelt's nails are paid for at the skip (G231)
+--   2  have a look at the shop                            next: the computer's shop opened
+--   3  bring a plank to the skip                          next: the skip pays for a wood piece
+--   4  buy a sledgehammer on the computer                 next: you own the sledgehammer
+--   5  three pieces into the skip with the wheelbarrow    next: 3 pieces that were in it when tipped are paid for
+--   6  five pieces in one load                            next: 5 from one tip
+--   7  the house's inside walls, with the sledgehammer    next: a sledge hit breaks something off the house
+--   8  take the whole shed down                           next: job done (job.lua)
+--   9  "Job done! Here's your pay."                       shown 8 s
+--  10  "Now that you have some experience, look at this"  opens the skill tree once, shown 8 s; then the card goes
 -- A step you did early counts (each step's flag is remembered), so the steps never get stuck. The ladder, the roof's
 -- sheets and the power tools come in when they are made (the plan's steps 2 and 6).
 -- The step is shared.state.tutorial (M10 saves it; S.tutorialV marks this list, an older save's step starts again).
@@ -39,8 +41,12 @@ end
 -- says, and the flag (did[...]) that ticks it.
 FOREMAN.barrowFirst, FOREMAN.barrowFull = 3, 5
 FOREMAN.steps = {
-  { task = "Pull the nails off a plank", flag = "freed",
-    line = "First day on the job? Pull the nails out of a shed plank with the claw: right mouse on a nail." },
+  -- G231 (Kees 2026-11-30): break a bit of the shed, take a nail, throw it in the container to recycle it: the first
+  -- pay; then "check the shop": you can't afford a tool yet, so earn money; then free play.
+  { task = "Pull a nail, recycle it in the skip", flag = "nailPaid",
+    line = "Pull a nail out of the shed with the claw (right mouse on a nail), pick it up and walk it to the skip. Scrap metal pays." },
+  { task = "Have a look at the shop", flag = "shop",
+    line = "See the computer by the base? That's the shop. You can't afford much yet, so keep earning." },
   { task = "Bring a plank to the skip", flag = "paidWood",
     line = "Pick the plank up and bring it to the skip. A whole plank pays well." },
   { task = ("Buy a sledgehammer ($%d)"):format(sledgePrice()), flag = "bought",
@@ -66,6 +72,7 @@ local spot = Vec(-2.5, 0, 1.5)
 local function spawnForeman()
   local SITE = shared.site or {}
   spot = SITE.foreman or spot
+  if shared.foreman then shared.foreman.spot = spot end
   local face = (SITE.start or Vec(0, 0, 8)) - spot
   local yaw = math.deg(math.atan(face.x, face.z)) -- 0 = +Z
   local path = A and A.path(FOREMAN.model)
@@ -122,9 +129,14 @@ ui.text(doc, "who", "Work order #1")
 local did = shared.foremanDid or {}
 shared.foremanDid = did
 -- An older save (the four-step list before 2026-12-01) starts this list again; one that had finished it stays finished.
-if S.tutorialV ~= 2 then
+-- One on the seven-step list (V2, before G231 put the nail and the shop first) keeps its place, two steps on.
+if S.tutorialV == 2 then
+  local was = S.tutorial or 1
+  S.tutorial = was > 7 and LAST + 3 or (was > 1 and was + 2 or 1)
+  S.tutorialV = 3
+elseif S.tutorialV ~= 3 then
   if (S.tutorial or 1) > 4 then S.tutorial = LAST + 3 else S.tutorial = 1 end
-  S.tutorialV = 2
+  S.tutorialV = 3
 end
 S.tutorial = S.tutorial or 1
 local doneClock = 0
@@ -135,9 +147,12 @@ local function lineFor(step)
   if step == LAST + 2 then return FOREMAN.lookLine end
 end
 
+local cardShown = false
 local function show()
   local step = S.tutorial
   local line = lineFor(step)
+  if shared.intro and shared.intro.running() then line = nil end -- the first morning (intro.lua) comes first
+  cardShown = line ~= nil
   ui.property(doc, "card", "display", line and "block" or "none")
   if not line then return end
   ui.text(doc, "line", FOREMAN.name .. ': "' .. line .. '"')
@@ -178,8 +193,8 @@ hook.Add("CartTipped", "foreman", function(bodies)
   load = { bodies = bodies or {}, paid = 0 }
 end)
 
-hook.Add("NailPulled", "foreman", function(_, free) if free then did.freed = true; advance() end end)
-hook.Add("PlankPried", "foreman", function() did.freed = true; advance() end)
+hook.Add("NailsRecycled", "foreman", function() did.nailPaid = true; advance() end)
+hook.Add("ShopOpened", "foreman", function() did.shop = true; advance() end)
 hook.Add("Paid", "foreman", function(p, _, mat)
   if shared.materialFamily and shared.materialFamily[mat] then mat = shared.materialFamily[mat] end
   if mat == "wood" then did.paidWood = true end
@@ -200,6 +215,12 @@ hook.Add("ToolHit", "foreman", function(t, hit, broken)
   if Vec(d.x, 0, d.z):length() < FOREMAN.houseReach then did.house = true; advance() end
 end)
 hook.Add("JobDone", "foreman", function() did.done = true; advance() end)
+-- The first morning (intro.lua, loaded after this) holds the card back: shown again when it ends.
+local introWas
+hook.Add("Think", "foreman.intro", function()
+  local on = shared.intro and shared.intro.running() or false
+  if on ~= introWas then introWas = on; show() end
+end)
 -- In the town the tutorial is over: his lines go (he stays at the yard).
 hook.Add("TownEntered", "foreman", function()
   S.tutorial = LAST + 3
@@ -234,6 +255,6 @@ hook.Add("Think", "foreman", function(dt)
 end)
 
 hook.Add("Init", "foreman.spawn", spawnForeman)
-shared.foreman = { steps = FOREMAN.steps, spot = spot, step = function() return S.tutorial end, did = did }
+shared.foreman = { steps = FOREMAN.steps, spot = spot, step = function() return S.tutorial end, did = did, show = show, cardShown = function() return cardShown end }
 advance()
 print(("foreman.lua: the foreman stands at (%.1f, %.1f); step %d"):format(spot.x, spot.z, S.tutorial))
