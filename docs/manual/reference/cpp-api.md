@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**579 headers, 12395 public declarations, 12390 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**579 headers, 12406 public declarations, 12400 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -349,11 +349,11 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
 | `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 10 | 10 |
 | `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 12 | 12 |
-| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 43 | 43 |
+| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 44 | 44 |
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
-| `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (khy/Combat.h, khy/Moveset.h, task 175). | 25 | 25 |
+| `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (khy/Combat.h, khy/Moveset.h, task 175). | 30 | 30 |
 | `ScriptFasteners.h` | fastener.* for scripts (khy/Fasteners.h): nails, screws, bolts, straps and glue holding breakable pieces. | 1 | 1 |
 | `ScriptFx.h` | ScriptFx remembers which Lua script started which particle emitter (fx.start, ENG-G18), so a script moves and stops only its own and its em… | 8 | 8 |
 | `ScriptGen.h` | ScriptGen: the world generators for Lua scripts, gen.* (khy/Gen.h, docs/WORLD_GENERATORS.md, task 170). | 8 | 8 |
@@ -463,7 +463,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `WalkOut.h` | The walk out of a lobby into the match (Kees 2026-11-29: "when you start the match, they would just walk out the door like into the light a… | 3 | 3 |
 | `WaterBodyLink.h` | Floats a RigidWorld's bodies in a khy::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |
 | `WavFile.h` | Writes interleaved float samples (-1..1, clipped) as a 16-bit PCM WAV. | 1 | 1 |
-| `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 38 | 38 |
+| `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 43 | 42 |
 | `WeaponSounds.h` | Sounds made in code for guns, blasts and tools, so a game needs no sound files for them (khy_demo's guns, the destruction demo's tools). | 5 | 5 |
 | `Weather.h` | Weather (ENG-F81, docs/MOODS.md "Weather"): what Unreal's Ultra Dynamic Weather and Unity's weather packs do, as a small system any game ca… | 30 | 30 |
 | `Wfc.h` | Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with tiles so that every pair of neighbours is allowed by a set of ru… | 68 | 68 |

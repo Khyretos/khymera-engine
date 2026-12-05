@@ -4313,7 +4313,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:991"
+      "engine/src/ScriptBreakables.cpp:1026"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4449,7 +4449,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:630",
+      "engine/src/ScriptBreakables.cpp:665",
       "engine/src/modules/ScriptBindings.cpp:1303"
      ],
      "stability": "stable",
@@ -4508,7 +4508,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:715",
+      "engine/src/ScriptBreakables.cpp:750",
       "engine/src/modules/ScriptBindings.cpp:1384"
      ],
      "stability": "stable",
@@ -4543,7 +4543,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:750",
+      "engine/src/ScriptBreakables.cpp:785",
       "engine/src/modules/ScriptBindings.cpp:1392"
      ],
      "stability": "stable",
@@ -4578,7 +4578,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1069"
+      "engine/src/ScriptBreakables.cpp:1104"
      ],
      "stability": "stable",
      "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
@@ -4616,7 +4616,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:746"
+      "engine/src/ScriptBreakables.cpp:781"
      ],
      "stability": "stable"
     },
@@ -4645,7 +4645,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1111"
+      "engine/src/ScriptBreakables.cpp:1146"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
@@ -4692,7 +4692,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1037"
+      "engine/src/ScriptBreakables.cpp:1072"
      ],
      "stability": "stable",
      "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
@@ -4734,7 +4734,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:772"
+      "engine/src/ScriptBreakables.cpp:807"
      ],
      "stability": "stable",
      "example": "local part = breakable.partOf(hut, hit.body, hit.pos)\n",
@@ -4768,7 +4768,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:719",
+      "engine/src/ScriptBreakables.cpp:754",
       "engine/src/modules/ScriptBindings.cpp:1388"
      ],
      "stability": "stable",
@@ -4965,7 +4965,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:731"
+      "engine/src/ScriptBreakables.cpp:766"
      ],
      "stability": "stable"
     },
@@ -5004,7 +5004,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:757"
+      "engine/src/ScriptBreakables.cpp:792"
      ],
      "stability": "stable",
      "example": "hook.Add(\"FastenerLetGo\", \"hut.release\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
@@ -5052,7 +5052,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:711",
+      "engine/src/ScriptBreakables.cpp:746",
       "engine/src/modules/ScriptBindings.cpp:1376"
      ],
      "stability": "stable",
@@ -5092,7 +5092,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:952"
+      "engine/src/ScriptBreakables.cpp:987"
      ],
      "stability": "experimental",
      "errors": [
@@ -5123,7 +5123,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:725"
+      "engine/src/ScriptBreakables.cpp:760"
      ],
      "stability": "stable",
      "example": "breakable.sleep(house)\n",
@@ -5162,7 +5162,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:976"
+      "engine/src/ScriptBreakables.cpp:1011"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -5207,7 +5207,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:969"
+      "engine/src/ScriptBreakables.cpp:1004"
      ],
      "stability": "experimental",
      "errors": [
@@ -5331,7 +5331,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:783"
+      "engine/src/ScriptBreakables.cpp:818"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -5390,7 +5390,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:961"
+      "engine/src/ScriptBreakables.cpp:996"
      ],
      "stability": "experimental",
      "errors": [
@@ -7428,6 +7428,10 @@
        "line": 217
       },
       {
+       "path": "games/kreative_destruction/scripts/carry_load.lua",
+       "line": 23
+      },
+      {
        "path": "games/kreative_destruction/scripts/hud.lua",
        "line": 111
       },
@@ -7442,10 +7446,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_crouch.lua",
        "line": 8
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 37
       }
      ]
     },
@@ -10273,7 +10273,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:755"
+      "engine/src/ScriptCombat.cpp:846"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -10328,7 +10328,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1179"
+      "engine/src/ScriptCombat.cpp:1277"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -10365,7 +10365,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:844"
+      "engine/src/ScriptCombat.cpp:935"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -10408,7 +10408,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:881"
+      "engine/src/ScriptCombat.cpp:972"
      ],
      "stability": "stable",
      "errors": [
@@ -10457,7 +10457,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1075"
+      "engine/src/ScriptCombat.cpp:1173"
      ],
      "stability": "stable",
      "example": "combat.bodyContact(hero)\nlocal i = combat.formInfo(hero)\nprint(i.selfBefore * 100, i.selfAfter * 100) -- cm inside the body as placed, and left\n",
@@ -10498,7 +10498,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1208"
+      "engine/src/ScriptCombat.cpp:1306"
      ],
      "stability": "stable",
      "errors": [
@@ -10528,7 +10528,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:857"
+      "engine/src/ScriptCombat.cpp:948"
      ],
      "stability": "stable",
      "errors": [
@@ -10564,7 +10564,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:837"
+      "engine/src/ScriptCombat.cpp:928"
      ],
      "stability": "stable",
      "errors": [
@@ -10605,7 +10605,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1168"
+      "engine/src/ScriptCombat.cpp:1266"
      ],
      "stability": "stable",
      "errors": [
@@ -10635,7 +10635,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1441"
+      "engine/src/ScriptCombat.cpp:1539"
      ],
      "stability": "stable",
      "example": "heroPos = heroPos + heroFacing * combat.formAdvance(hero)\n",
@@ -10653,7 +10653,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 184
+       "line": 208
       }
      ]
     },
@@ -10686,7 +10686,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1430"
+      "engine/src/ScriptCombat.cpp:1528"
      ],
      "stability": "stable",
      "example": "combat.formAim(hero, 20, -10)\ncombat.press(hero, \"light\", \"top\")\n",
@@ -10705,7 +10705,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 161
+       "line": 185
       }
      ]
     },
@@ -10738,7 +10738,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1450"
+      "engine/src/ScriptCombat.cpp:1548"
      ],
      "stability": "stable",
      "errors": [
@@ -10775,7 +10775,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1482"
+      "engine/src/ScriptCombat.cpp:1580"
      ],
      "stability": "stable",
      "errors": [
@@ -10830,7 +10830,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1464"
+      "engine/src/ScriptCombat.cpp:1562"
      ],
      "stability": "stable",
      "example": "combat.formStyle(hero, \"longsword_plough\")\n",
@@ -10850,7 +10850,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 135
+       "line": 144
       }
      ]
     },
@@ -10871,7 +10871,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:871"
+      "engine/src/ScriptCombat.cpp:962"
      ],
      "stability": "stable",
      "errors": [
@@ -10907,7 +10907,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1096"
+      "engine/src/ScriptCombat.cpp:1194"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -10944,7 +10944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1369"
+      "engine/src/ScriptCombat.cpp:1467"
      ],
      "stability": "stable",
      "errors": [
@@ -10992,7 +10992,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1157"
+      "engine/src/ScriptCombat.cpp:1255"
      ],
      "stability": "stable",
      "errors": [
@@ -11085,7 +11085,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1132"
+      "engine/src/ScriptCombat.cpp:1230"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -11120,7 +11120,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:816"
+      "engine/src/ScriptCombat.cpp:907"
      ],
      "stability": "stable",
      "errors": [
@@ -11142,7 +11142,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 181
+       "line": 205
       }
      ]
     },
@@ -11174,7 +11174,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:825"
+      "engine/src/ScriptCombat.cpp:916"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -11197,7 +11197,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 162
+       "line": 186
       }
      ]
     },
@@ -11218,7 +11218,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:804"
+      "engine/src/ScriptCombat.cpp:895"
      ],
      "stability": "stable",
      "errors": [
@@ -11256,7 +11256,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:864"
+      "engine/src/ScriptCombat.cpp:955"
      ],
      "stability": "stable",
      "errors": [
@@ -11292,7 +11292,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1538"
+      "engine/src/ScriptCombat.cpp:1636"
      ],
      "stability": "stable",
      "errors": [
@@ -11328,7 +11328,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1418"
+      "engine/src/ScriptCombat.cpp:1516"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -11369,7 +11369,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1546"
+      "engine/src/ScriptCombat.cpp:1644"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -11391,7 +11391,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 182
+       "line": 206
       }
      ]
     },
@@ -11423,7 +11423,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1350"
+      "engine/src/ScriptCombat.cpp:1448"
      ],
      "stability": "stable",
      "errors": [
@@ -11459,7 +11459,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1148"
+      "engine/src/ScriptCombat.cpp:1246"
      ],
      "stability": "stable",
      "errors": [
@@ -11500,7 +11500,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1268"
+      "engine/src/ScriptCombat.cpp:1366"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -11544,7 +11544,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1256"
+      "engine/src/ScriptCombat.cpp:1354"
      ],
      "stability": "stable"
     },
@@ -11565,7 +11565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:698"
+      "engine/src/ScriptCombat.cpp:789"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -11629,7 +11629,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:916"
+      "engine/src/ScriptCombat.cpp:1007"
      ],
      "stability": "stable",
      "errors": [
@@ -17406,7 +17406,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 360
+       "line": 369
       }
      ]
     },
@@ -20230,7 +20230,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:617"
+      "engine/src/ScriptBreakables.cpp:652"
      ],
      "stability": "stable",
      "examples": [
@@ -20279,7 +20279,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:515"
+      "engine/src/ScriptBreakables.cpp:550"
      ],
      "stability": "stable",
      "examples": [
@@ -20357,7 +20357,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:581"
+      "engine/src/ScriptBreakables.cpp:616"
      ],
      "stability": "stable",
      "example": "local r = materials.impact(\"steel\", { mass = 0.16, radius = 0.036, speed = 30, thickness = 0.002 }) -- a dent 9 cm wide"
@@ -20379,7 +20379,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:606"
+      "engine/src/ScriptBreakables.cpp:641"
      ],
      "stability": "stable"
     },
@@ -20406,7 +20406,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:572"
+      "engine/src/ScriptBreakables.cpp:607"
      ],
      "stability": "stable",
      "example": "local made = materials.of(\"POLYGON_Construction/SM_Prop_Cone_01\") -- \"plastic\""
@@ -20428,7 +20428,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:547"
+      "engine/src/ScriptBreakables.cpp:582"
      ],
      "stability": "stable",
      "example": "for pattern, s in pairs(materials.styles()) do print(pattern, s.levels) end"
@@ -20505,7 +20505,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:528"
+      "engine/src/ScriptBreakables.cpp:563"
      ],
      "stability": "stable",
      "example": "materials.stylize(\"*/ground/*\", { levels = 4, soften = 0.6, saturation = 1.25 })",
@@ -29735,7 +29735,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 438
+       "line": 447
       }
      ]
     },
@@ -31153,6 +31153,10 @@
        "line": 841
       },
       {
+       "path": "games/kreative_destruction/scripts/carry_load.lua",
+       "line": 38
+      },
+      {
        "path": "games/kreative_destruction/scripts/hud.lua",
        "line": 94
       },
@@ -31448,7 +31452,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 331
+       "line": 340
       }
      ]
     },
@@ -31568,7 +31572,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 466
+       "line": 475
       }
      ]
     },
@@ -42850,7 +42854,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 400
+       "line": 409
       }
      ]
     },
@@ -43084,7 +43088,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 127
+       "line": 151
       },
       {
        "path": "games/chaos_buddies/scripts/protect_look.lua",
@@ -43495,7 +43499,7 @@
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
-       "line": 190
+       "line": 214
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
