@@ -1,8 +1,8 @@
 -- vacuum.lua (test): the vacuum cleaner (K7, Kees 2026-12-03). Runs on the plank hut (KHY_OPTION_HUT_MODEL=none),
--- --frames 460. A blast knocks pieces off a wall; the player stands behind the nearest small ones, looking at them, the
--- vacuum in hand, trigger held for 3 s. TEST lines: the small pieces near the nozzle before and after, the bag (kg,
--- pieces), the 0.1 kg hand minimum (a light piece is not offered for pick-up), then standing by the skip empties the bag
--- and pays.
+-- --frames 460; with POLYGON_Town installed add KHY_OPTION_METEOR=off (the meteorite's debris trims the hut's pieces).
+-- A blast knocks pieces off a wall; the player stands behind the nearest small ones, looking at them, the vacuum in
+-- hand, trigger held for 3 s. TEST lines: the small pieces near the nozzle before and after, the bag (kg, pieces), the
+-- 0.1 kg hand minimum (a light piece is not offered for pick-up), then standing by the skip empties the bag and pays.
 local f, firing = 0, false
 shared.tools.fakeInput = { held = function(x) return x == "fire" and firing end, pressed = function() return false end }
 local S, B = shared.state, shared.balance
@@ -36,11 +36,13 @@ hook.Add("Think", "zz_vacuum", function()
     table.sort(list, function(a, b) return (a.pos - me):length() < (b.pos - me):length() end)
     target = list[1]
     local light = 0
-    for _, p in ipairs(list) do if p.mass < B.handMinKg then light = light + 1 end end
+    -- by what its stuff weighs (p.solid): the physics gives every loose piece at least 0.1 kg
+    for _, p in ipairs(list) do if (p.solid or p.mass) < B.handMinKg then light = light + 1 end end
     print(("TEST small pieces about: %d (%d under %.1f kg)"):format(#list, light, B.handMinKg))
     for _, p in ipairs(list) do
-      if p.mass < B.handMinKg then
-        print(("TEST hand minimum: a %.3f kg piece offered for pick-up: %s"):format(p.mass, tostring(shared.carryWorth(p) and true or false)))
+      if (p.solid or p.mass) < B.handMinKg then
+        print(("TEST hand minimum: a %.3f kg piece (weighs %.2f kg) offered for pick-up: %s"):format(p.solid or p.mass, p.mass,
+          tostring(shared.carryWorth(p) and true or false)))
         break
       end
     end
