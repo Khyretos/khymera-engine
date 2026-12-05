@@ -210,8 +210,8 @@ garment to the body where it would be sewn or held (`ClothDesc::pinned` on the c
 `setClothJoints`): a loose tube is thrown off the first time its fighter is shoved or steps onto rubble.
 
 To see it: the cloth demo's **Faces** scene (`KHY_CLOTH_SCENE=faces cloth_demo`) shows the same body in the same
-shirt and hair twice, on capsules and on its real faces, with a red dot on every point inside the body and the count
-in the panel.
+shirt and hair twice, on capsules and on its real faces; the shirt is tinted red where it is inside the body (hair
+as small dots), with the count in the panel.
 
 ### In a fight
 
@@ -238,8 +238,8 @@ rounds out on one thread every sub-step). The cloth demo's Faces scene shows it 
 on the main PC, 21 of them that pass.
 
 To watch it: the cloth demo's **Raid** scene (`KHY_CLOTH_SCENE=raid cloth_demo`), scaled down to 8 players and 24
-enemies: four players in blue shirts are dressed the usual way, four in orange on their real faces, with red dots
-and a sign that counts both.
+enemies: four players in blue shirts are dressed the usual way, four in orange on their real faces, tinted red where
+a shirt is inside a body, and a sign that counts both.
 
 ### Hits: where a blow lands
 

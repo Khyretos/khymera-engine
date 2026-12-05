@@ -201,6 +201,10 @@ private:
     HitSide m_hitSides[2];
     std::vector<glm::vec3> m_hitPoints;          // the drawn body, to tell where a strike really lands
     std::vector<uint32_t> m_hitFaces;
+    std::vector<std::pair<size_t, int>> m_hitTint; // Kontact's side: each strike's triangle (first index) and its mark
+    std::unique_ptr<khy::DynamicMeshRenderer> m_hitTintMesh;
+    bool m_hitTintShown = false;
+    size_t m_hitExactBlock = ~size_t(0);
     std::vector<glm::vec4> m_hitMarks;           // where each strike landed; w: 0 on the skin, 1 wrong, 2 went through
     int m_hitNext = 0;                           // the next strike of the plan
     // The Raid scene: eight dressed players (four the usual way, four on their real faces) among enemies and rubble.
@@ -221,6 +225,7 @@ private:
     double m_dentMicros = 0.0;                   // what the last dent cost
     bool m_markInside = true;                    // red dots on the points that are inside it
     std::vector<glm::vec3> m_insideMarks, m_figureScratch;
+    std::vector<glm::vec3> m_insideHair; // the hair points inside (a strand has no face to tint: a small dot)
     int m_hairGuides = 160, m_hairsPerGuide = 0; // 0 = as many as the style draws
     float m_costLogSeconds = 0.0f; // the Cost numbers go to the log every 5 s
     int m_hairShow = 0;                          // the catalog's page (kHairPages)
