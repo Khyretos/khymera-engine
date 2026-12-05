@@ -88,6 +88,9 @@ demos/*/assets/**
 /demos/*/impostors/
 runs/
 
-# run logs a game or the editor wrote into a project
-games/*/logs/
-demos/*/logs/
+# run logs a game or the editor wrote into a project (logs/editor-run.log at each editor start), at any depth; a log
+# never ships either (tools/packaging/install_layout.py run_log, export_game.py runtime_layout.personal)
+games/**/logs/
+demos/**/logs/
+games/**/*.log
+demos/**/*.log

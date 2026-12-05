@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 26
+   "count": 27
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 490,
+ "count": 491,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1200,6 +1200,7 @@
    "physics/signal-an-event-under-its-lock",
    "physics/the-faces-that-touch-are-tinted",
    "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/a-projects-run-logs-never-ship",
    "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
@@ -13932,6 +13933,30 @@
    "source": "job sheet TEST-141.md",
    "path": "platforms/a-probe-process-still-writes-to-the-terminal.md",
    "words": 44
+  },
+  {
+   "id": "platforms/a-projects-run-logs-never-ship",
+   "title": "A project's run logs never go into git or a package, at any depth",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "packaging",
+    "logs",
+    "gitignore",
+    "editor",
+    "release"
+   ],
+   "what": "games/*/logs/editor-run.log (written by the editor at each start) kept coming back on the builder and would break packaging; one commit had already carried four of them into git (RELEASE_CHECKLIST purge list).",
+   "why": ".gitignore only matched logs/ one folder deep, and install_layout copied every file of a folder that is not a git checkout (or that someone force-added).",
+   "how": ".gitignore ignores games/**/logs/, demos/**/logs/ and every .log under them. install_layout.copy_tree leaves out any logs/ folder and .log file when copying sources (run_log), git or not; export_game already did (runtime_layout.personal). Test: test_install_layout test_a_projects_run_logs_never_ship.",
+   "purpose": "Every release: no person's run log ships in an install or an exported game.",
+   "path": "platforms/a-projects-run-logs-never-ship.md",
+   "words": 21
   },
   {
    "id": "platforms/a-windows-only-failure-is-usually-a-real-bug",

@@ -1262,8 +1262,11 @@ void ClothDemoModule::stepHits() {
     if (!changed) return;
     if (!m_hitTint.empty()) {
         // The struck triangles drawn again a hair off the skin, mixed toward green (on the skin), red (off it) or
-        // yellow (went through); the last strike on a triangle wins.
+        // yellow (went through); the last strike on a triangle wins. On the skin is what every strike should do, so it
+        // is a light tint (0.3): at 0.8 a chest struck a thousand times read as a solid green shirt (n76 picture).
+        // A miss is the news and stays strong.
         static const glm::vec3 tints[] = { { 0.1f, 0.85f, 0.2f }, { 1.0f, 0.05f, 0.05f }, { 1.0f, 0.8f, 0.0f } };
+        static const float strengths[] = { 0.3f, 0.8f, 0.8f };
         const glm::vec3 skin(0.72f, 0.56f, 0.4f);
         std::map<size_t, int> last;
         for (const auto& [f, m] : m_hitTint) last[f] = m;
@@ -1277,7 +1280,7 @@ void ClothDemoModule::stepHits() {
             n /= l;
             for (const glm::vec3& corner : { a, b, c }) {
                 idx.push_back(uint32_t(v.size()));
-                v.push_back({ corner + n * 0.0008f, glm::mix(skin, tints[m], 0.8f), n, glm::vec2(0.0f) });
+                v.push_back({ corner + n * 0.0008f, glm::mix(skin, tints[m], strengths[m]), n, glm::vec2(0.0f) });
             }
         }
         if (!m_hitTintMesh) m_hitTintMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
