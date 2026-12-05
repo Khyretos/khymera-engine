@@ -58,6 +58,10 @@ struct WeaponStyleView {
     glm::quat boneBase{ 1, 0, 0, 0 };    // a picked bone's turn under its hand pose, kept still while its gizmo is dragged
     int boneBaseOf = -1;
     glm::vec3 gripFrom{ 0.0f }, gripAt{ 0.0f }; // the grip and the main hand when its gizmo drag began (model space)
+    // Each style's weapon, found once each time the Style list opens: styleWeapon reads the weapon folders, and the open
+    // list asked it for every style on every frame.
+    std::map<std::string, std::string> styleWeapons;
+    std::vector<std::string> styleList;
     glm::vec3 turnShown{ 0.0f };         // the key's Rotation as last typed or dragged (Euler angles flip when worked out again)
     int turnShownFrame = -10;
     // Asked for a place a joint can't reach (Kees 2026-12-03: "highlight it in red ... moved to its maximum"): when, and how far.
@@ -407,10 +411,16 @@ void EditorModule::weaponStylePanel() {
     char label[200];
     std::snprintf(label, sizeof(label), "%s  (%s)", d->title.c_str(), f->weapon.c_str());
     if (gui::beginCombo("##style", label)) {
-        for (const std::string& name : combat->styleNames()) {
+        if (gui::isWindowAppearing() || v.styleList.empty()) {
+            v.styleWeapons.clear();
+            v.styleList = combat->styleNames();
+        }
+        for (const std::string& name : v.styleList) {
             std::string why;
             const std::shared_ptr<const WeaponFormData> sd = combat->weaponForm(name, &why);
-            const std::string weapon = combat->styleWeapon(name);
+            auto known = v.styleWeapons.find(name);
+            if (known == v.styleWeapons.end()) known = v.styleWeapons.emplace(name, combat->styleWeapon(name)).first;
+            const std::string weapon = known->second;
             char row[240];
             std::snprintf(row, sizeof(row), "%s  (%s)##%s", sd ? sd->title.c_str() : name.c_str(), weapon.empty() ? "?" : weapon.c_str(), name.c_str());
             if (gui::selectable(row, name == f->style) && name != f->style) {

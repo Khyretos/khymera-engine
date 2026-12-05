@@ -14,3 +14,6 @@ how: "Clicking At or Turn picks the grip: a Move gizmo on the main hand in the w
 Reviewed with Kees's weapon work of 5 Dec (per-style grip, elbows and shoulders per key, the style dropdown and Play the
 attack). That work replaced an earlier per-weapon grip (the weapon's grab point in interactions.json): one grip per style is
 what Kees asked for ("each style is its own"), so the per-weapon one was dropped rather than kept beside it.
+
+Also from the review: the open Style list asked styleNames() and styleWeapon() (each reads the weapon folders) for every
+style on every frame; both are now read once each time the list opens.

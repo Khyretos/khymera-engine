@@ -7630,7 +7630,7 @@
    "why": "Kees, 3 Dec: gizmos on selected fields. A grip is found by eye on the fighter, not by typing centimetres.",
    "how": "Clicking At or Turn picks the grip: a Move gizmo on the main hand in the weapon's axes (X across, Y edge, Z toward the tip) and the orange ring on the hand. A drag moves the grip as far as the gizmo went since the drag began, measured from that start because the hand itself follows the new grip a frame later. Clamped to 60 cm, as the number fields are.",
    "path": "editor/a-styles-grip-takes-the-gizmo.md",
-   "words": 60
+   "words": 93
   },
   {
    "id": "editor/assistant-conversations-are-tabs",
