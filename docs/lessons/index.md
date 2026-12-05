@@ -250,7 +250,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (32)
+### destruction (33)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -285,6 +285,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A hammer cracks the real pieces, deeper on the same spot, and breaks out once through](destruction/hammer-cracks-for-real.md) | technique | 218, 224, 225 | The sledgehammer's cracks were a decal (a crack picture) on a wall that did not change until the 5th hit burst it. |
 | [Steel bends where it is hit, stays bent, and gives only when bent far](destruction/steel-bends-at-one-place-and-stays-bent.md) | technique | 27 | Steel beams and columns kink where a big blow lands, hold their own weight bent, and come apart only after being bent past about 55 degrees. |
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
+| [Very fast throws of thin hollow things need 4 physics steps a frame](destruction/very-fast-thin-throws-need-four-steps.md) | technique | rule | Kontact section 59: a cup thrown into a cup at 20 m/s and more passed through about 1 throw in 100 with 2 steps a frame; with 4, none. Spin made no difference. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
 ### effects (18)

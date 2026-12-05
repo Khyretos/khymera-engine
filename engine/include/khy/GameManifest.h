@@ -43,6 +43,9 @@ struct GameManifest {
     // "solverPushRounds": 6}; RigidWorld::setSolverRounds), set in the editor's Game settings > Physics. 0: not said,
     // the engine's own.
     int solverSpeedRounds = 0, solverPushRounds = 0;
+    // Collision steps per 1/60 s (game.json "physics": {"stepsPerFrame": 4}; RigidWorld::setStepsPerFrame): 4 for a game
+    // that throws thin hollow things very fast. 0: not said, the engine's own.
+    int stepsPerFrame = 0;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1132,
-  "documented": 1132,
+  "functions": 1133,
+  "documented": 1133,
   "draft": 0,
   "missing": 0
  },
@@ -27565,7 +27565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1218"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1229"
      ],
      "stability": "stable"
     },
@@ -27597,7 +27597,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1208"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1219"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -27672,7 +27672,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1201"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1212"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -28028,7 +28028,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1192"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1193"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -28182,6 +28182,32 @@
       "engine/src/server/ServerScripts.cpp:686"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:physics.setStepsPerFrame",
+     "name": "setStepsPerFrame",
+     "qualified": "physics.setStepsPerFrame",
+     "signature": "physics.setStepsPerFrame(n)",
+     "tip": "How many times physics moves things each 1/60 s.",
+     "doc": "For the whole world, from the next step. 4 for a game that throws thin hollow things faster than 20 m/s (with 2, about 1 throw in 100 went through a cup's wall; with 4, none). Each step costs about as much as the first. The game's default is game.json \"physics\": {\"stepsPerFrame\": 4} (editor: Game settings > Physics).",
+     "params": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "From 1 to 8"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1203"
+     ],
+     "stability": "stable",
+     "example": "physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other\n",
+     "errors": [
+      "outside 1 to 8",
+      "no physics in this game"
+     ]
     },
     {
      "id": "lua:physics.setVelocity",

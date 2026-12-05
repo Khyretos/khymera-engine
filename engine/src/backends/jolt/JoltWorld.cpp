@@ -768,6 +768,9 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
 
+void JoltWorld::setStepsPerFrame(int steps) { m->settings.stepsPerFrame = std::clamp(steps, 0, 8); }
+int JoltWorld::stepsPerFrame() const { return std::max(1, m->settings.stepsPerFrame); }
+
 void JoltWorld::setOverlapAllowed(float metres) {
     JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
     ps.mPenetrationSlop = std::clamp(metres, 0.0f, 0.05f);

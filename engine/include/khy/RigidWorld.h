@@ -323,6 +323,11 @@ public:
     // section 38n). Takes effect from the next step.
     void setSolverRounds(int speed, int push);
     int solverSpeedRounds() const;
+    // Settings::stepsPerFrame while the world runs (1 to 8; 0 = one). Thin hollow things thrown at 20 m/s and more (a cup
+    // into a cup) passed through about 1 throw in 100 with 2 steps, none with 4 (research/contact-theory.md section 59);
+    // each step costs about as much as the first. Takes effect from the next step.
+    void setStepsPerFrame(int steps);
+    int stepsPerFrame() const;
     int solverPushRounds() const;
     // A look inside the touch test of an exact shape (a Shape::DistanceMap body, or a Shape::Automatic one that chose
     // it): what each of its surface points does right now against the exact shapes near it. For pictures and for

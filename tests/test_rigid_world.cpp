@@ -1065,3 +1065,14 @@ TEST(RigidWorld, ALooseBodyUnderAStandingCharacterComesToRest) {
     EXPECT_GT(before, 180) << "the fault this fixes does not show the old way: the test proves nothing";
     EXPECT_EQ(now, 0);
 }
+
+// Kontact section 59: very fast thin things need 4 collision steps; a game sets it (game.json or physics.setStepsPerFrame).
+TEST(RigidWorld, StepsPerFrameCanBeSetWhileItRuns) {
+    khy::RigidWorld w(single());
+    EXPECT_EQ(w.stepsPerFrame(), 1);
+    w.setStepsPerFrame(4);
+    EXPECT_EQ(w.stepsPerFrame(), 4);
+    w.setStepsPerFrame(99);
+    EXPECT_EQ(w.stepsPerFrame(), 8);
+    w.step(1.0f / 60.0f);
+}

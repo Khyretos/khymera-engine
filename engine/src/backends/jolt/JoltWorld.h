@@ -25,6 +25,8 @@ public:
     float overlapAllowed() const override;
     void setSolverRounds(int speed, int push) override;
     int solverSpeedRounds() const override;
+    void setStepsPerFrame(int steps) override;
+    int stepsPerFrame() const override;
     int solverPushRounds() const override;
     bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const override;
     bool dent(BodyId body, const glm::vec3& centre, float radius) override;

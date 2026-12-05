@@ -183,6 +183,10 @@ function physics.setRotation(body, rot) end
 ---@return boolean ok True when it was a box and changed
 function physics.setSize(body, size) end
 
+--- For the whole world, from the next step. 4 for a game that throws thin hollow things faster than 20 m/s (with 2, about 1 throw in 100 went through a cup's wall; with 4, none). Each step costs about as much as the first. The game's default is game.json "physics": {"stepsPerFrame": 4} (editor: Game settings > Physics).
+---@param n integer From 1 to 8
+function physics.setStepsPerFrame(n) end
+
 --- Replaces the body's linear velocity (m/s); it keeps spinning as it was.
 ---@param body BodyId A body this script made
 ---@param v Vec Metres per second

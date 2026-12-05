@@ -52,6 +52,7 @@ void RigidBodyModule::init(Application& app) {
         const GameManifest manifest = currentProjectManifest({});
         if (manifest.overlapAllowed >= 0.0f) m_world->setOverlapAllowed(manifest.overlapAllowed);
         m_world->setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
+        if (manifest.stepsPerFrame > 0) m_world->setStepsPerFrame(manifest.stepsPerFrame);
     }
     watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
     // Full cloth protection searches its pairs on the GPU when the GPU has

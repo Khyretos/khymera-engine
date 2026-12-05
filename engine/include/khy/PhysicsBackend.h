@@ -91,6 +91,10 @@ public:
     virtual void setSolverRounds(int speed, int push) = 0;
     // RigidWorld::solverSpeedRounds: what it does is written there (khy/RigidWorld.h).
     virtual int solverSpeedRounds() const = 0;
+    // RigidWorld::setStepsPerFrame: what it does is written there (khy/RigidWorld.h).
+    virtual void setStepsPerFrame(int steps) = 0;
+    // RigidWorld::stepsPerFrame: what it does is written there (khy/RigidWorld.h).
+    virtual int stepsPerFrame() const = 0;
     // RigidWorld::solverPushRounds: what it does is written there (khy/RigidWorld.h).
     virtual int solverPushRounds() const = 0;
     // RigidWorld::touchView: what it does is written there (khy/RigidWorld.h).
@@ -419,6 +423,8 @@ inline auto RigidWorld::setOverlapAllowed(float metres) -> void { return m->setO
 inline auto RigidWorld::overlapAllowed() const -> float { return m->overlapAllowed(); }
 inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { return m->setSolverRounds(speed, push); }
 inline auto RigidWorld::solverSpeedRounds() const -> int { return m->solverSpeedRounds(); }
+inline auto RigidWorld::setStepsPerFrame(int steps) -> void { return m->setStepsPerFrame(steps); }
+inline auto RigidWorld::stepsPerFrame() const -> int { return m->stepsPerFrame(); }
 inline auto RigidWorld::solverPushRounds() const -> int { return m->solverPushRounds(); }
 inline auto RigidWorld::touchView(BodyId body, std::vector<TouchViewPoint>& out) const -> bool { return m->touchView(body, out); }
 inline auto RigidWorld::dent(BodyId body, const glm::vec3& centre, float radius) -> bool { return m->dent(body, centre, radius); }
