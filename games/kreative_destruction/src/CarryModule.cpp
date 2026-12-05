@@ -223,8 +223,16 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     }
     if (m_guarded != m_held) {
         if (khy::RigidBreakables* rb = breakables()) {
-            if (m_guarded != RigidWorld::kNoBody) rb->guardBody(m_guarded, 0.0f);
-            if (m_held != RigidWorld::kNoBody) rb->guardBody(m_held, guard);
+            // Kees 2026-12-03 (K3): a held piece is unbreakable (switching grips fast broke one) and breakable again
+            // the moment it leaves the hands (let go, placed, thrown); what it bumps keeps the light-bump guard.
+            if (m_guarded != RigidWorld::kNoBody) {
+                rb->guardBody(m_guarded, 0.0f);
+                rb->protectBody(m_guarded, false);
+            }
+            if (m_held != RigidWorld::kNoBody) {
+                rb->guardBody(m_held, guard);
+                rb->protectBody(m_held, true);
+            }
         }
         m_guarded = m_held;
     }
@@ -807,6 +815,17 @@ void CarryModule::registerLua() {
             push(L, p);
             lua_rawseti(L, -2, ++n);
         }
+        return 1;
+    });
+    // carry.pull(body, velocity) -> true: sets a loose piece's velocity (m/s) - the vacuum's vortex drawing it in
+    // (vacuum.lua, K7). False for anything that isn't a loose breakable piece, or the piece in the hands.
+    vm.registerFunction("carry", "pull", [this](lua_State* L) {
+        const auto body = static_cast<BodyId>(luaL_checkinteger(L, 1));
+        const glm::vec3 v = khy::ScriptVM::toVec3(L, 2);
+        Piece p;
+        const bool ok = body != m_held && breakables() && describe(body, p);
+        if (ok) m_world->setVelocity(body, v);
+        lua_pushboolean(L, ok);
         return 1;
     });
     // carry.take(body) -> mass, material (nil when it isn't a loose piece)

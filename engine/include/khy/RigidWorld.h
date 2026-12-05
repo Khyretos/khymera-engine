@@ -107,6 +107,10 @@ public:
         float density = 1000.0f;             // kg/m^3 (mass from the shape's volume)
         float mass = 0.0f;                   // kg; > 0 overrides density (inertia still from the shape)
         float friction = 0.6f, restitution = 0.1f;
+        // Gravity times this for this body alone (1 = the world's; Jolt's gravity factor, Unity's Rigidbody gravity scale):
+        // rubble that falls a little faster than real reads heavy at a game's camera distance (KD, Kees 2026-12-05:
+        // "feel less floaty").
+        float gravity = 1.0f;
         // How fast spinning dies out by itself, per second (0.05 = 5% a second, Jolt's own; Godot's angular_damp, Unity's
         // angularDamping). Below 0 = automatic: 0.05, and 2 for a moving Shape::Sphere. A true ball has no rolling
         // resistance and rolls on for ever on a flat floor (balls in a game's yard still crept at 0.05 to 0.18 m/s after

@@ -139,8 +139,11 @@ end
 
 local refresh
 local function wire()
+  -- Only the rows rowsRml gave a Buy button (not owned, affordable): an owned tool (the free claw) has none.
   for _, t in ipairs(B.tools) do
-    ui.onClick(doc, "buy_" .. t.id, function() if buy(t.id) then refresh() end end)
+    if not S.tools[t.id] and S.money >= (t.price or 0) then
+      ui.onClick(doc, "buy_" .. t.id, function() if buy(t.id) then refresh() end end)
+    end
   end
 end
 refresh = function()

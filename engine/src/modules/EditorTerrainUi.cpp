@@ -19,6 +19,7 @@
 #include "khy/EditorView.h"
 #include "khy/Log.h"
 #include "khy/Picking.h"
+#include "khy/GrassField.h"
 #include "khy/ScriptTerrain.h"
 #include "khy/TerrainBrush.h"
 #include "khy/Text.h"
@@ -307,6 +308,39 @@ void EditorModule::terrainPanel() {
         m_terrainMsg = msg;
     }
     if (!m_terrainMsg.empty()) gui::textWrapped("%s", m_terrainMsg.c_str());
+    if (GrassField* grass = st->blades(); grass && gui::collapsingHeader("Grass blades")) {
+        // The look of terrain.blades{...} (khy::GrassField), changed live; the game's script sets it again next run.
+        GrassSettings g = grass->settings();
+        bool changed = false;
+        auto slider = [&](const char* label, float* v, float lo, float hi, const char* tipText) {
+            ui::fieldLabel(label);
+            changed |= gui::sliderFloat((std::string("##grass ") + label).c_str(), v, lo, hi, "%.3f");
+            ui::itemTip("%s", tipText);
+        };
+        slider("Density (blades/m2)", &g.density, 1.0f, 120.0f, "Blades on a square metre near the camera.");
+        slider("Height (m)", &g.height, 0.05f, 2.0f, "A blade's height where the grass layer is fully painted.");
+        slider("Height spread", &g.heightSpread, 0.0f, 0.9f, "How much one blade's height differs from the next (share).");
+        slider("Width (m)", &g.width, 0.005f, 0.2f, "A blade's width at its root.");
+        slider("Bend", &g.bend, 0.0f, 2.0f, "How much a blade curves over.");
+        slider("Tilt", &g.tilt, 0.0f, 2.0f, "How far a tip leans from upright.");
+        slider("Clump size (m)", &g.clumpSize, 0.2f, 10.0f, "One clump's size: its blades share a height and colour and lean together.");
+        slider("Clump pull", &g.clumpPull, 0.0f, 1.0f, "How much a clump's blades face its middle.");
+        slider("Clump height", &g.clumpHeight, 0.0f, 0.9f, "How much clumps differ in height.");
+        slider("Dry clumps", &g.dry, 0.0f, 1.0f, "Share of clumps that lean to the dry colour.");
+        slider("Translucency", &g.translucency, 0.0f, 2.0f, "Sun through the blades, seen against it.");
+        slider("Wind", &g.wind, 0.0f, 4.0f, "How much the wind moves them (0 still).");
+        slider("Reach (m)", &g.radius, 5.0f, 200.0f, "Drawn this far from the camera.");
+        slider("All blades to (m)", &g.fullDensityTo, 0.0f, 100.0f, "Every blade out to here; fewer, wider ones from there to the reach.");
+        ui::fieldLabel("Root colour");
+        changed |= gui::colorEdit3("##grass root", &g.rootColor.x);
+        ui::fieldLabel("Tip colour");
+        changed |= gui::colorEdit3("##grass tip", &g.tipColor.x);
+        ui::fieldLabel("Dry colour");
+        changed |= gui::colorEdit3("##grass dry", &g.dryColor.x);
+        if (changed) grass->setSettings(g);
+            gui::textDisabled("%zu chunks, %zu blades, %zu drawn", grass->chunks(), grass->blades(), grass->drawnBlades());
+        ui::hintf("Copy these into the game's terrain.blades{...} to keep them.");
+    }
     gui::separator();
     gui::textDisabled("%d x %d samples, %.0f m, %.2f m apart%s", t.samples(), t.samples(), double(t.size()), double(t.spacing()),
                         m_terrainEdited ? ", changed since saved" : "");

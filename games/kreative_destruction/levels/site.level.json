@@ -432,7 +432,7 @@
       "yaw": 0.0,
       "props": {
         "name": "hut",
-        "size": "4.6 0.15 3.6",
+        "size": "4.5 0.15 3.5",
         "chunk": "0.35",
         "material": "concrete"
       }

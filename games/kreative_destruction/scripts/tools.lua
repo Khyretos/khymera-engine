@@ -20,6 +20,7 @@ for i, t in ipairs(B.tools) do
 end
 
 -- The hands are full: carrying a piece (carry.lua) or pushing the wheelbarrow (wheelbarrow.lua)
+local afterCarry = false -- hands just emptied by a place or throw: the same press is no swing (K2)
 local function handsFull() return (shared.carrying and shared.carrying()) or (shared.pushingCart and shared.pushingCart()) or false end
 input.define("tool.next", "Next tool", "Q", "dpad_right")
 input.define("tool.prev", "Previous tool", "Z", "dpad_left")
@@ -365,6 +366,7 @@ hook.Add("Init", "tools.start", function()
 end)
 
 -- The kinds of hit this game feels (B.impact, the engine's impact.define).
+if breakable.gravity and B.pieceGravity then breakable.gravity(B.pieceGravity) end
 if impact and impact.define then
   for name, k in pairs((B.impact or {}).kinds or {}) do impact.define(name, k) end
 end
@@ -483,7 +485,11 @@ hook.Add("Think", "tools.input", function(dt)
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
   local cur = byId[S.tool]
-  if handsFull() then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
+  -- K2 (Kees 2026-12-03): the click that places or throws what you hold is not a swing. While the hands are full, and
+  -- after until Fire and Aim are both let go, the tool does nothing (the place happened earlier this frame, carry.lua).
+  if handsFull() then afterCarry = true
+  elseif afterCarry and not input.held("fire") and not input.held("aim") then afterCarry = false end
+  if handsFull() or afterCarry then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
     cur = nil
   end
   if not shared.panelOpen and cur and cur.kind == "magnet" then
@@ -495,6 +501,9 @@ hook.Add("Think", "tools.input", function(dt)
         if shared.magnetPull(cur.radius) > 0 then audio.event("ui.toggle_on", { intensity = 0.4 }) end
       end
     end
+  elseif not shared.panelOpen and cur and cur.kind == "vacuum" then
+    -- the vacuum cleaner: hold fire and the small pieces in front of it swirl into its bag (vacuum.lua)
+    if shared.vacuum then shared.vacuum.tick(cur, dt, held("fire")) end
   elseif not shared.panelOpen and cur and cur.kind == "breaker" then
     if input.held("fire") then breakerTick(cur) end
   elseif not shared.panelOpen and cur and cur.kind == "c4" then

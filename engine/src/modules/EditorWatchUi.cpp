@@ -1011,6 +1011,12 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                                    "How many separate moving parts it has broken into so far."));
                 out.push_back(text("Breakable", "Moving", b.asleep ? "asleep (nothing moves)" : "awake",
                                    "Asleep: the physics skips it until something touches it."));
+                out.push_back(prop("Breakable", "Loose pieces' gravity",
+                                   "Gravity times this for the pieces that break off, every breakable: above 1 rubble drops and settles "
+                                   "faster and reads heavier (1 = real). Pieces that break off from now on.",
+                                   PropKind::Float, [] { return PropValue(RigidBreakables::pieceGravity()); },
+                                   [](const PropValue& v) { RigidBreakables::setPieceGravity(asFloat(v)); },
+                                   "Not saved: a game sets it in Lua (breakable.gravity).", "x", 0.0f, 4.0f, 0.05f));
                 if (!b.material.empty()) out.push_back(text("Made of", "Material", b.material, "What its pieces are made of: how heavy and how strong."));
                 else if (b.materials.size() == 1) out.push_back(text("Made of", "Material", b.materials.front(), "What it is made of: how heavy and how strong."));
                 // Each material's picture, set here for everything made of it.

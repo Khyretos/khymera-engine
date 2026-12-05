@@ -232,7 +232,7 @@ SpatialMode AudioModule::setSpatialMode(SpatialMode mode) {
     return mode;
 }
 
-uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed, float gain) {
+uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed, float gain, float pitch) {
     if (!m_mixer || intensity <= 0.0f) return 0;
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
@@ -245,6 +245,7 @@ uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, f
     } else {
         return 0;
     }
+    d.pitch *= std::clamp(pitch, 0.25f, 4.0f);
     d.position = position;
     d.minDistance = 1.5f;
     d.maxDistance = 50.0f;
@@ -549,23 +550,66 @@ void AudioModule::handleContacts() {
     for (const auto& c : contacts)
         if (c.speed > settings.impactThreshold) sorted.push_back(&c);
     std::sort(sorted.begin(), sorted.end(), [](auto* a, auto* b) { return a->speed > b->speed; });
-    int played = 0;
+    // By energy (impactByEnergy): the loudest blows first, so a heap's few sounds are its heaviest pieces.
+    const RigidWorld& world = rb->world();
+    struct Blow {
+        const RigidWorld::Contact* c;
+        float intensity, mass;
+    };
+    std::vector<Blow> blows;
+    blows.reserve(sorted.size());
     for (const RigidWorld::Contact* c : sorted) {
+        const float ma = world.exists(c->a) ? world.mass(c->a) : 0.0f, mb = world.exists(c->b) ? world.mass(c->b) : 0.0f;
+        const float reduced = ma > 0.0f && mb > 0.0f ? ma * mb / (ma + mb) : std::max(ma, mb);
+        const float heavier = std::max(ma, mb);
+        float intensity = impactIntensity(c->speed, settings.impactThreshold, settings.impactFullSpeed);
+        if (settings.impactByEnergy && reduced > 0.0f)
+            intensity = impactEnergyIntensity(0.5f * reduced * c->speed * c->speed, settings.impactQuietJoules, settings.impactFullJoules);
+        if (intensity > 0.0f) blows.push_back({ c, intensity, ma > 0.0f && mb > 0.0f ? std::min(ma, mb) : heavier });
+    }
+    std::stable_sort(blows.begin(), blows.end(), [](const Blow& a, const Blow& b) { return a.intensity > b.intensity; });
+    auto materialFull = [&](uint32_t mat) {
+        std::vector<double>& t = m_materialSounds[mat];
+        t.erase(std::remove_if(t.begin(), t.end(), [&](double at) { return m_time - at > 0.1; }), t.end());
+        return settings.impactsPerMaterial > 0 && int(t.size()) >= settings.impactsPerMaterial;
+    };
+    auto bodyResting = [&](uint32_t body) {
+        auto b = m_bodyLastSound.find(body);
+        return b != m_bodyLastSound.end() && m_time - b->second < double(settings.bodyCooldown);
+    };
+    int played = 0;
+    for (const Blow& blow : blows) {
+        const RigidWorld::Contact* c = blow.c;
         const uint64_t lo = std::min(c->a, c->b), hi = std::max(c->a, c->b);
         const uint64_t key = (hi << 32) | lo;
         auto it = m_pairLastSound.find(key);
-        if (played >= settings.maxImpactsPerFrame || (it != m_pairLastSound.end() && m_time - it->second < static_cast<double>(settings.pairCooldown))) {
+        // The moving one of the two (the lighter: the ground has no mass) is the one that rattles.
+        const float massA = world.exists(c->a) ? world.mass(c->a) : 0.0f, massB = world.exists(c->b) ? world.mass(c->b) : 0.0f;
+        const RigidWorld::BodyId mover = massA > 0.0f && (massB <= 0.0f || massA <= massB) ? c->a : c->b;
+        if (played >= settings.maxImpactsPerFrame || (it != m_pairLastSound.end() && m_time - it->second < static_cast<double>(settings.pairCooldown)) ||
+            bodyResting(mover) || materialFull(c->materialA)) {
             ++m_impactsSkipped;
             continue;
         }
         m_pairLastSound[key] = m_time;
-        const float intensity = impactIntensity(c->speed, settings.impactThreshold, settings.impactFullSpeed);
+        m_bodyLastSound[mover] = m_time;
+        m_materialSounds[c->materialA].push_back(m_time);
+        const float pitch = settings.impactByEnergy && blow.mass > 0.0f
+                                ? std::clamp(std::pow(blow.mass / std::max(settings.impactPitchMass, 1e-3f), -1.0f / 6.0f), settings.impactPitchLow, settings.impactPitchHigh)
+                                : 1.0f;
         const uint32_t seed = uint32_t(key * 0x9E3779B97F4A7C15ull >> 40) ^ m_seedCounter++;
         // Both objects ring: wood crate on stone = a knock and a thud.
-        playImpact(c->point, c->materialA, intensity, seed, 0.7f);
-        if (c->materialB != c->materialA) playImpact(c->point, c->materialB, intensity, seed + 1, 0.7f);
+        playImpact(c->point, c->materialA, blow.intensity, seed, 0.7f, pitch);
+        if (c->materialB != c->materialA && !materialFull(c->materialB)) {
+            m_materialSounds[c->materialB].push_back(m_time);
+            playImpact(c->point, c->materialB, blow.intensity, seed + 1, 0.7f, pitch);
+        }
         ++m_impactsPlayed;
         ++played;
+    }
+    if (m_bodyLastSound.size() > 4096) {
+        for (auto i = m_bodyLastSound.begin(); i != m_bodyLastSound.end();)
+            i = (m_time - i->second > 1.0) ? m_bodyLastSound.erase(i) : std::next(i);
     }
     if (m_pairLastSound.size() > 4096) {
         for (auto i = m_pairLastSound.begin(); i != m_pairLastSound.end();)

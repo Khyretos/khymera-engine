@@ -98,6 +98,9 @@ public:
         bool crouch = false;    // crouched (the caller resizes the capsule)
         bool goUp = false;      // pressed this frame: jump / vault / climb
         bool upHeld = false;    // the jump button is down (task 241: a hold winds up a standing or a running long jump)
+        // Not zero: on the ground the body keeps facing this way while it walks any way (backward pulling a barrow,
+        // sideways), instead of turning to where it goes (Kees 2026-12-03, KD: "you cannot walk backwards with it").
+        glm::vec3 face{0.0f};
     };
 
     // Task 241 (Kees 2026-11-26): a jump winds up on the ground first. Balance (the weight over the take-off foot), load the
@@ -331,6 +334,7 @@ public:
     glm::vec3 facing() const { return m_facing; }
     float facingYaw() const;                   // degrees, 0 = -Z (the camera rig's convention)
     void setFacing(const glm::vec3& dir);      // first person: face the camera
+    glm::vec3 facingWanted(const Input& in) const; // Input::face when set, else the way it moves
     // One-frame events for animation and sound.
     bool jumped() const { return m_jumped; }
     // Task 241: the wind-up before a jump while it lasts (on the ground; kind None otherwise), and what the last jump was.

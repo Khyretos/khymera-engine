@@ -26,14 +26,15 @@ local function handsFor(p)
 end
 shared.carryHandsFor = handsFor -- tests
 
--- The carry controls (Kees 2026-12-01). Carrying: X under (palms under it; with LB / RB under that arm), B front,
--- Y over the head / on the back (press again to switch), LB / RB to the left / right side, R turns it end first.
--- Hold Aim (LT, right mouse) to aim: X (F) switches between throw and place, Fire (RT, left mouse) does it. Place shows
--- a green see-through box where it will go (red: out of reach); throw charges like a bow: a tap lobs it, holding
--- longer throws it faster and flatter. G drops it where you stand.
-input.define("carry.under", "Carry: palms under it (under the arm with left / right side)", "1", "x")
-input.define("carry.front", "Carry: hands on its sides, in front", "2", "b")
-input.define("carry.top", "Carry: over the head / on the back", "3", "y")
+-- The carry controls (K6, Kees 2026-12-03: B crouches, so the grips moved off the face buttons). Carrying, on the D-pad:
+-- left under (palms under it; with LB / RB under that arm), right front, up over the head, down on the back; LB / RB to
+-- the left / right side; R turns it end first. Keys 1 2 3 4, Z X. Hold Aim (LT, right mouse) to aim: X (F) switches
+-- between throw and place, Fire (RT, left mouse) does it. Place shows a green see-through box where it will go (red: out
+-- of reach); throw charges like a bow: a tap lobs it, holding longer throws it faster and flatter. G drops it.
+input.define("carry.under", "Carry: palms under it (under the arm with left / right side)", "1", "dpad_left")
+input.define("carry.front", "Carry: hands on its sides, in front", "2", "dpad_right")
+input.define("carry.top", "Carry: over the head", "3", "dpad_up")
+input.define("carry.back", "Carry: on the back", "4", "dpad_down")
 input.define("carry.left", "Carry: to the left side", "Z", "lb")
 input.define("carry.right", "Carry: to the right side", "X", "rb")
 input.define("carry.mode", "Aiming with a piece: switch throw / place", "F", "x")
@@ -46,7 +47,9 @@ if carry and carry.tune and B.carry and B.carry.hold then carry.tune(B.carry.hol
 
 -- A piece the skip would pay $0.00 for (dust under 5 cm, or a 0.01 kg splinter: B.payFor) is not offered
 -- for pick-up: no "Pick up 0.0 kg wood" prompt over a crumb (coordinator 2026-11-26, soak M27).
+-- K7 (Kees 2026-12-03): under B.handMinKg (0.1 kg) a piece is for the vacuum cleaner, not the hands.
 local function worthCarrying(p)
+  if p.mass < (B.handMinKg or 0) then return false end
   return B.payFor(p.mass, p.material, math.max(p.size.x, p.size.y, p.size.z)) > 0
 end
 local function reachable(p)
@@ -130,6 +133,12 @@ local prompt = ui.open([[
   .tip .key { color: #ffd84a; font-weight: bold; }
   .tip.heavy { color: #ff8a7a; }
   .held { position: absolute; left: 41%; top: 82%; }
+  .pad { position: absolute; left: 3%; top: 58%; width: 300dp; height: 200dp; }
+  .pad .cell { position: absolute; width: 96dp; font-size: 13dp; text-align: center; color: #f4f2ee; background-color: #14141aaa; padding: 3dp 2dp; border-radius: 4dp; }
+  .pad .cell.on { background-color: #e07a1fcc; color: #14141a; }
+  .pad .mid { position: absolute; left: 112dp; top: 62dp; width: 76dp; height: 44dp; border-radius: 22dp; background-color: #14141a66; font-size: 12dp; text-align: center; color: #c8c4bc; padding-top: 12dp; }
+  .pad .side { position: absolute; top: 150dp; width: 130dp; font-size: 13dp; text-align: center; color: #f4f2ee; background-color: #14141aaa; padding: 3dp 2dp; border-radius: 4dp; }
+  .pad .side.on { background-color: #e07a1fcc; color: #14141a; }
 </style></head><body id="root"></body></rml>]])
 ui.show(prompt, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "carry", function(on) ui.show(prompt, on) end)
@@ -146,8 +155,21 @@ local function showTip(dt)
     local g, sd = "auto", 0
     if carry.grip then g, sd = carry.grip() end
     local where = sd < 0 and " left" or (sd > 0 and " right" or "")
-    out = ('<div class="tip held">Grip: %s%s &nbsp; <prompt action="carry.under" label="Under"/> <prompt action="carry.front" label="Front"/> <prompt action="carry.top" label="Top / back"/> <prompt action="carry.left" label=""/><prompt action="carry.right" label="Side"/> &nbsp; <prompt action="aim" label="Aim"/>: <prompt action="carry.mode" label="%s"/> <prompt action="fire" label="Do it"/> &nbsp; <prompt action="carry.drop" label="Drop"/></div>')
-      :format(g, where, aimMode == "place" and "Place (switch)" or "Throw (switch)")
+    -- K6 (Kees 2026-12-03): the grips as a D-pad, each side with its button and what it does, the one held lit; LB / RB
+    -- under it with the hand that takes it. The action line says plainly whether Fire places or throws (K4).
+    local function cell(kind, action, label, x, y)
+      return ('<div class="cell%s" style="left: %ddp; top: %ddp;"><prompt action="%s" label="%s"/></div>')
+        :format(g == kind and " on" or "", x, y, action, label)
+    end
+    local function side(n, action, label, x)
+      return ('<div class="side%s" style="left: %ddp;"><prompt action="%s" label="%s"/></div>'):format(sd == n and " on" or "", x, action, label)
+    end
+    out = '<div class="pad">' .. cell("top", "carry.top", "Over head", 102, 20) .. cell("under", "carry.under", "Under", 6, 72) ..
+      cell("front", "carry.front", "Front", 198, 72) .. cell("back", "carry.back", "On back", 102, 124) ..
+      ('<div class="mid">%s%s</div>'):format(g, where) ..
+      side(-1, "carry.left", "Left hand side", 14) .. side(1, "carry.right", "Right hand side", 156) .. '</div>' ..
+      ('<div class="tip held"><prompt action="aim" label="Aim"/> then <prompt action="fire" label="%s"/> <prompt action="carry.mode" label="%s"/> &nbsp; <prompt action="carry.turn" label="Turn"/> <prompt action="carry.drop" label="Drop"/></div>')
+      :format(aimMode == "place" and "PLACE it" or "THROW it", aimMode == "place" and "switch to throw" or "switch to place")
   elseif carry then
     local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
     if p then
@@ -159,7 +181,7 @@ local function showTip(dt)
             :format(x * 100 - 6, y * 100, p.mass, limit)
         else
           -- the callout (engine CalloutModule): a dot on the piece, a line to the label beside the crosshair
-          cal = { pos = p.pos, name = (p.material and p.material ~= "") and p.material or "Piece", detail = ("%.1f kg"):format(p.mass),
+          cal = { pos = p.pos, name = (p.material and p.material ~= "") and p.material or "Piece", detail = ("%.2f kg"):format(p.mass),
                   input = "interact", label = "Pick up" }
         end
       end
@@ -473,9 +495,9 @@ hook.Add("Think", "carry.input", function(dt)
   end
   if not held then
     endAim()
-    -- Use (E, pad Y) picks a piece up; carrying, Y is the top / back grip, so Use does not put it down
+    -- Use (E, pad Y) picks a piece up; carrying, Use does not put it down (G drops it)
     -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
-    local treeOpen = shared.skills and shared.skills.isOpen and shared.skills.isOpen() -- Y shuts the tree then (skills.lua)
+    local treeOpen = shared.skills and shared.skills.isOpen and shared.skills.isOpen() -- the notebook open: Use picks nothing up (skills.lua)
     -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
     if input.pressed("interact") and not treeOpen and not (shared.cartUse and shared.cartUse()) then pickUp() end
     return
@@ -487,11 +509,12 @@ hook.Add("Think", "carry.input", function(dt)
       local g, sd = carry.grip()
       -- a grip is for both arms: one carried at the side by one hand goes into both
       local any = input.pressed("carry.under") or input.pressed("carry.front") or input.pressed("carry.top") or
-                  input.pressed("carry.left") or input.pressed("carry.right")
+                  input.pressed("carry.back") or input.pressed("carry.left") or input.pressed("carry.right")
       if any and carry.hands and carry.hands() == 1 then carry.hands(2) end
       if input.pressed("carry.under") then carry.grip("under", sd)
       elseif input.pressed("carry.front") then carry.grip("front", sd)
-      elseif input.pressed("carry.top") then carry.grip(g == "top" and "back" or "top", sd)
+      elseif input.pressed("carry.top") then carry.grip("top", sd)
+      elseif input.pressed("carry.back") then carry.grip("back", sd)
       elseif input.pressed("carry.left") then carry.grip(g, sd > 0 and 0 or -1)
       elseif input.pressed("carry.right") then carry.grip(g, sd < 0 and 0 or 1)
       end

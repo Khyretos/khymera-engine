@@ -14,6 +14,18 @@ terrain = {}
 ---@param opts table {seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}
 function terrain.biomes(opts) end
 
+---
+function terrain.blades() end
+
+---
+function terrain.bladesInfo() end
+
+---
+function terrain.bladesKeepOut() end
+
+---
+function terrain.bladesPush() end
+
 --- One terrain per game; calling it again from the same script replaces it. saved = "name" loads terrain/name.kkterrain (terrain.save).
 ---@param opts? {size?: number, resolution?: integer, pos?: Vec, height?: number, seed?: integer, feature?: number, octaves?: integer, roughness?: number, ridged?: boolean, image?: string, flat?: boolean, saved?: string, layers?: table[], rock?: boolean, rockSlope?: number, material?: integer} The land
 ---@return boolean|nil ok true when made

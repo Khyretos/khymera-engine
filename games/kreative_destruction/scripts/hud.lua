@@ -67,7 +67,9 @@ if ui.crosshair then ui.crosshair(shared.hudShown()) end
 -- Proof switch (B3): KHY_OPTION_VIEW=first (KHY_OPTION_PITCH=-60 looks down) starts in first person.
 if khy.option("view") and player.view then player.view(khy.option("view"), tonumber(khy.option("pitch") or "")) end
 
-input.define("hud.levels", "Level-up points", "L", "back")
+-- K4 (Kees 2026-12-03: "pickup and skills share a button: move them to Select, a notebook"): pad Select opens the
+-- notebook (the skill tree, skills.lua) and the stat points with it; on the keyboard L opens the stat points alone.
+input.define("hud.levels", "Level-up points", "L")
 
 local shown = {}
 local function text(id, v) if shown[id] ~= v then shown[id] = v; ui.text(doc, id, v) end end
@@ -83,7 +85,7 @@ local function gain(xp)
     S.points = S.points + B.pointsPerLevel
     hook.Run("LevelUp", S.level)
     audio.event("ui.toggle_on", {})
-    print(("Level %d! %d points to spend (L)"):format(S.level, S.points))
+    print(("Level %d! %d points to spend (the notebook: Select / K, or L)"):format(S.level, S.points))
   end
 end
 shared.levels = { gain = gain }
@@ -95,6 +97,11 @@ local function applyStats()
 end
 
 local open = false
+local notebookWas = false -- the notebook (skill tree) open last frame
+-- In the notebook the pointer is free (skills.lua): a click on a stat spends a point on it too (a pad clicks with the
+-- notebook's cursor), not only its number key.
+local clicked
+for id, stat in pairs({ str = "strength", spd = "speed", sta = "stamina" }) do ui.onClick(doc, id, function() clicked = stat end) end
 shared.levelPanelOpen = function() return open end
 local STATS = { "strength", "speed", "stamina" }
 
@@ -115,9 +122,18 @@ hook.Add("Think", "hud", function()
     text("carry", ("Carrying %s %.0f / %.0f kg"):format(held.material, held.mass, limit))
   end
   prop("points", "display", (S.points > 0 and not open) and "block" or "none")
-  if S.points > 0 then text("points", ("%d stat point%s: press L"):format(S.points, S.points == 1 and "" or "s")) end
+  -- the button as the player's device shows it (a pad's Select, not "L": K4)
+  local pointsRml = S.points > 0 and ('%d stat point%s: <prompt action="skills.open" label="Notebook"/>'):format(S.points, S.points == 1 and "" or "s") or ""
+  if shown.pointsRml ~= pointsRml then shown.pointsRml = pointsRml; ui.rml(doc, "points", pointsRml) end
 
   if input.pressed("hud.levels") and (open or S.points > 0) then open = not open end
+  -- the notebook (skills.lua, Select / K) shows the stat points beside the tree while there are any to spend
+  local book = shared.skills and shared.skills.isOpen and shared.skills.isOpen() or false
+  if book and not notebookWas and S.points > 0 then open = true elseif not book and notebookWas then open = false end
+  notebookWas = book
+  -- beside the notebook, lower right over its edge (the tree fills the middle); alone, in the middle
+  prop("lvl", "top", book and "52%" or "28%")
+  prop("lvl", "left", book and "78%" or "50%")
   if open and S.points <= 0 then open = false end
   prop("lvl", "display", open and "block" or "none")
   if open then
@@ -126,7 +142,7 @@ hook.Add("Think", "hud", function()
     text("spd", ("Speed %d"):format(S.speed))
     text("sta", ("Stamina %d"):format(S.stamina))
     for i, stat in ipairs(STATS) do
-      if input.pressed("tool." .. i) and S.points > 0 then
+      if (input.pressed("tool." .. i) or clicked == stat) and S.points > 0 then
         S[stat] = S[stat] + 1
         S.points = S.points - 1
         applyStats()
@@ -135,4 +151,5 @@ hook.Add("Think", "hud", function()
       end
     end
   end
+  clicked = nil
 end)

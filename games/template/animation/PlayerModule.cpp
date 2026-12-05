@@ -1026,6 +1026,13 @@ void PlayerModule::registerLua() {
         }
         return 0;
     });
+    // player.faceWay(dir): this frame the body keeps facing `dir` (a Vec, flat) while it walks any way: backward and
+    // sideways steps instead of turning round (Kees 2026-12-03, KD: pulling the wheelbarrow back). Call it every frame.
+    // player.faceWay(dir, true): only while the stick points back from `dir`, within 45 degrees (otherwise it turns as ever).
+    vm.registerFunction("player", "faceWay", [this](lua_State* L) {
+        faceWay(lua_isnoneornil(L, 1) ? glm::vec3(0.0f) : khy::ScriptVM::toVec3(L, 1), lua_toboolean(L, 2) != 0);
+        return 0;
+    });
     // player.noJump([on]) -> on: the jump button (and player.jump) does nothing while on, for a game that gives Jump another
     // job for a while: Kreative Destruction's wheelbarrow, where Jump lets go of the handles (BUILD Round 7b, 2026-12-02: the
     // jump on the same press carried the pusher over the handles onto the barrow's back). Without on, the setting now.
@@ -1609,7 +1616,19 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // KD pushing a cart (limitTurn, blockAhead): the way he walks turns from the way he faces at most the limit a second,
     // from standing too (Locomotion faces a new way at once from standing: BUILD Round 7 saw a 108 degree snap), and
     // he walks no further ahead than the cart can go (its wheel stopped at an edge: he walked into its handles).
-    if (m_turnLimit > 0.0f && glm::length(li.move) > 0.05f) {
+    // faceWay (before the cart's turn limit, which would bend a step back into a turn): facing held while walking any
+    // way; the mannequin's footwork mixer steps backward and sideways.
+    li.face = m_faceWay;
+    if (m_faceBackOnly && glm::length(li.face) > 1e-4f) {
+        const glm::vec3 f = glm::normalize(glm::vec3(li.face.x, 0.0f, li.face.z));
+        const float l = glm::length(li.move);
+        // Walking forward or aside (not within 45 degrees of straight back): it turns as ever. Stick let go: the facing
+        // stays (a step back that slows down would otherwise turn the body round to the way it was still going).
+        if (l >= 0.1f && glm::dot(li.move / l, f) > -0.7f) li.face = glm::vec3(0.0f);
+    }
+    if (m_mannequin) m_mannequin->setStrafe(glm::length(li.face) > 1e-4f);
+    m_faceWay = glm::vec3(0.0f); // the game says so again next frame while it should
+    if (m_turnLimit > 0.0f && glm::length(li.move) > 0.05f && glm::length(li.face) < 1e-4f) {
         const glm::vec3 now = m_loco->facing();
         const float k = glm::length(li.move);
         const glm::vec3 wish = li.move / k;

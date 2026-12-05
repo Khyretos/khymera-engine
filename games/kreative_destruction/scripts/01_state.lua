@@ -15,7 +15,7 @@ end
 local function fresh(s)
   -- (keys other scripts keep for themselves, like the hot bar's, stay)
   for k, v in pairs(B.start) do s[k] = v end
-  s.tools = { claw = true } -- what you own; the shop (M7) adds to it
+  s.tools = { claw = true, magnet = true } -- what you own (K7, Kees 2026-12-03: you start with the hammer and the magnet); the shop adds to it
   s.tool = "claw"           -- what is in your hands
   s.energy = B.staminaMax(s.stamina) -- the stamina bar now
   s.points = 0              -- level-up points not spent yet (hud.lua)
@@ -35,6 +35,8 @@ if not shared.state then
     if type(data) == "table" then
       for _, k in ipairs(S.keys or {}) do if data[k] ~= nil then s[k] = data[k] end end
       s.energy = B.staminaMax(s.stamina)
+      s.tools = s.tools or {}
+      for id, on in pairs(fresh({}).tools) do if on then s.tools[id] = true end end -- the starter tools, in an older save too
       print(("01_state.lua: progress loaded: level %d, $%.2f"):format(s.level or 1, s.money or 0))
     else
       print("01_state.lua: the saved progress can't be read (" .. tostring(info) .. "): a fresh start")

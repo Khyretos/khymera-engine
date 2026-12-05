@@ -172,6 +172,17 @@ local function panelSpot()
   local start = SITE.start or Vec(0, 0, 10)
   local half = SIZE * 0.5
   local d = start - MID
+  -- The barrow's plank walkway at the skip's end (B.cart.ramp.at "end", wheelbarrow.lua): the panel on the long side
+  -- nearest the start, by that end, clear of the walkway (K5: "keep the delivery panel usable").
+  local ramp = B.cart and B.cart.ramp
+  if ramp and ramp.at == "end" then
+    if SIZE.z >= SIZE.x then
+      local sx, sz = d.x >= 0 and 1 or -1, d.z >= 0 and 1 or -1
+      return Vec(MID.x + sx * (half.x + SKIP.panelOut), 0, MID.z + sz * (half.z - 0.4))
+    end
+    local sx, sz = d.x >= 0 and 1 or -1, d.z >= 0 and 1 or -1
+    return Vec(MID.x + sx * (half.x - 0.4), 0, MID.z + sz * (half.z + SKIP.panelOut))
+  end
   if math.abs(d.z) >= math.abs(d.x) then
     local sz = d.z >= 0 and 1 or -1
     return Vec(MID.x - half.x + 0.4, 0, MID.z + sz * (half.z + SKIP.panelOut))

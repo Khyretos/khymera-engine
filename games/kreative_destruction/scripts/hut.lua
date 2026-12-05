@@ -93,9 +93,19 @@ local slab
 for _, e in ipairs(level.entities or {}) do
   if e.class == "concrete_slab" then
     local pr = e.props or {}
-    slab = { pos = e.pos, size = (shared.vecOf and shared.vecOf(pr.size, nil)) or Vec(4.6, 0.15, 3.6),
+    slab = { pos = e.pos, size = (shared.vecOf and shared.vecOf(pr.size, nil)) or Vec(4.5, 0.15, 3.5),
       chunk = tonumber(pr.chunk) or 0.35, material = pr.material or "concrete", name = pr.name or "hut",
       smallest = tonumber(pr.smallest) or 0.12, growth = tonumber(pr.growth) or 0.6 }
+  end
+end
+-- K5 (Kees 2026-12-03: "every house gets its own concrete slab; the shed's slab sticks out only about 50 cm"): with the
+-- garden shed standing on it (its model loads), the slab is the shed's footprint (B.shed) and slabOut m round it.
+do
+  local want = (khy.option and khy.option("hut_model")) or HUT.model
+  local Sh = shared.balance.shed
+  if slab and slab.name == "hut" and want and want ~= "none" and want ~= "" and Sh and models and models.load and models.load(want) then
+    local out = Sh.slabOut or 0.5
+    slab.size = Vec(Sh.width + 2 * out, slab.size.y, Sh.depth + 2 * out)
   end
 end
 if slab and (slab.name == "hut") then

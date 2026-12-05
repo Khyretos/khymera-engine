@@ -13,6 +13,7 @@
 #include <limits>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -53,6 +54,11 @@ public:
     using ObjectId = uint32_t;
     using BodyId = RigidWorld::BodyId;
 
+    // Gravity times this for the loose pieces of every breakable made from now on, on top of each one's Options::gravity
+    // (1 = the world's). Lua breakable.gravity, the editor's Watch panel (a breakable's row). KD 2026-12-05: "less floaty".
+    static void setPieceGravity(float times) { s_pieceGravity = times < 0.0f ? 0.0f : (times > 10.0f ? 10.0f : times); }
+    static float pieceGravity() { return s_pieceGravity; }
+
     // How a breakable is made: density, friction and how strong.
     struct Options {
         float density = 600.0f;      // kg/m^3 (wood ~600, stone ~2400, glass ~2500)
@@ -87,6 +93,10 @@ public:
         // cracked panel). Rubble at rest also counts as slow below this speed (pieces pressed
         // together in a frame jitter for ever and never got under restSpeed).
         float solidSpeed = 1.0f;
+        // Gravity times this for its loose pieces (RigidWorld::BodyDesc::gravity; 1 = the world's). Above 1 the rubble
+        // drops and settles faster: heavier to the eye, less floaty (KD 2026-12-05). The editor's Breakables section and
+        // Lua breakable.gravity set it for every breakable at once (setPieceGravity).
+        float gravity = 1.0f;
 
         // Weight and supports (docs/BREAKABLES.md "Weight and supports").
         // On: the object carries its own weight through its bonds down to
@@ -399,6 +409,11 @@ public:
     // 0.5 m/s took 12 N·s, over the hut's 1 N·s, and split out of the hands). Contacts on it, or by it on another
     // breakable, below `minImpulse` N·s break nothing. 0 takes the guard off; it goes with the body.
     void guardBody(BodyId body, float minImpulse);
+    // A body nothing breaks while it is on (a piece in someone's hands: KD 2026-12-03, switching grips fast broke a held
+    // piece; Kees: "invulnerable while held, breakable again the moment you let go"). Its own contacts damage nothing of
+    // it; what it bumps still follows guardBody. Off again with false; it goes with the body.
+    void protectBody(BodyId body, bool on);
+    bool isProtected(BodyId body) const { return m_protected.count(body) != 0; }
     // True when any of its bodies is awake (moving, or able to). None awake and the same version: no piece of it can
     // have moved since (fixed bodies never move, asleep ones only once woken).
     bool anyAwake(ObjectId object) const;
@@ -649,6 +664,7 @@ private:
     size_t stepStress(ObjectId id, Object& o, size_t work); // the bond-iterations it used
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
+    static float s_pieceGravity; // setPieceGravity
     // Rebuilds which body each chunk is in.
     void reindex(Object& o);
     bool m_forceCut = false; // crackHit cuts even with Options::fracture off
@@ -666,6 +682,7 @@ private:
     ObjectId m_stressTurn = 0; // the weight solve starts after this object next step (stressWorkPerStep)
     std::unordered_map<BodyId, ObjectId> m_owner;
     std::unordered_map<BodyId, float> m_guarded; // guardBody: the least impulse that damages, per body
+    std::unordered_set<BodyId> m_protected;      // protectBody: bodies nothing breaks
     ObjectId m_next = 1;
     double m_time = 0.0;
     size_t m_solidified = 0;

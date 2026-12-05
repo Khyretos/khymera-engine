@@ -27,6 +27,8 @@ class ScriptVM;
 class TerrainLook;
 struct ModelData;
 struct RenderContext;
+class GrassField;
+struct GrassGround;
 struct ShadowRenderContext;
 
 // One terrain for the whole game, owned by the script that made it: drawn
@@ -93,6 +95,8 @@ public:
     size_t streamedTiles() const { return m_tiles.size(); }
     // The largest streamed world a script may describe (tiles in all).
     size_t maxStreamTiles = 65536;
+    // terrain.blades (khy::GrassField): the grass drawn blade by blade on a layer, null when off.
+    GrassField* blades() { return m_blades.get(); }
     // The textured look (ENG-F76; null before the first draw, without an
     // app, or with terrain.look{textured = false}).
     TerrainLook* look() { return m_look.get(); }
@@ -153,6 +157,12 @@ private:
     void settle(ScatterGroup& g, const std::vector<int>& stepOf, bool move);
     std::vector<int> drawnSteps() const; // every built chunk's step as buildMesh drew it
     ModelModule* m_models = nullptr;
+    std::unique_ptr<GrassField> m_blades; // terrain.blades
+    int m_bladesLayer = 0;
+    float m_bladesMaxSlope = 40.0f, m_bladesMaxWet = 0.3f;
+    std::vector<glm::vec4> m_bladesKeepOut; // terrain.bladesKeepOut: world x z rectangles (lo x, lo z, hi x, hi z) with no blades
+    float m_bladesTime = 0.0f;
+    GrassGround bladesGround(float x, float z) const;
     std::vector<ScatterGroup> m_groups;
     int m_nextGroup = 1;
     Application* m_app;

@@ -66,6 +66,20 @@ public:
         float impactFullSpeed = 9.0f;    // m/s: loudest impact
         int maxImpactsPerFrame = 8;      // strongest first
         float pairCooldown = 0.08f;      // s between sounds from the same two bodies
+        // Physics contacts sound by how much energy the blow had (1/2 x the two bodies' reduced mass x speed^2), not by
+        // speed alone (Kees 2026-12-05: "the pinging noises of the wood falling down is very annoying": every 0.1 kg chip
+        // landing played the same full knock as a plank). Below impactQuietJoules: silent; at impactFullJoules: loudest;
+        // between: on a log scale. A heavy thing also sounds lower (pitch x (mass / impactPitchMass)^-1/6, a bigger body
+        // rings lower; kept within impactPitchRange).
+        bool impactByEnergy = true;
+        float impactQuietJoules = 0.4f;  // a 0.2 kg chip at 2 m/s
+        float impactFullJoules = 400.0f; // a 20 kg plank landing at 6 m/s
+        float impactPitchMass = 5.0f;    // kg that plays at its own pitch
+        float impactPitchLow = 0.78f, impactPitchHigh = 1.08f;
+        // A heap landing: at most this many sounds of one material start in any 0.1 s (the loudest win, strongest first),
+        // and one body sounds again only after bodyCooldown s (a piece rattling to rest is one knock, not a drum roll).
+        int impactsPerMaterial = 3;
+        float bodyCooldown = 0.18f;
         bool occlusion = true;
         bool reverb = true;              // ray-traced room reverb
         bool openings = true;            // occluded sounds come through doors/windows the probe found
@@ -158,7 +172,7 @@ public:
     const std::string& deviceName() const { return m_deviceName; }
 
     // An impact sound of `material` at `position`. intensity 0..1.
-    uint32_t playImpact(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed = 0, float gain = 1.0f);
+    uint32_t playImpact(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed = 0, float gain = 1.0f, float pitch = 1.0f);
     // Plays `desc`, occluded from its first sample (see soundPath).
     uint32_t play(const VoiceDesc& desc);
     // A footstep on `material` (khy::CharacterFootsteps calls this).
@@ -331,6 +345,8 @@ private:
     double m_time = 0.0;
     uint32_t m_seedCounter = 1;
     std::unordered_map<uint64_t, double> m_pairLastSound;
+    std::unordered_map<uint32_t, double> m_bodyLastSound;    // impact sounds per body (bodyCooldown)
+    std::unordered_map<uint32_t, std::vector<double>> m_materialSounds; // impact sound starts per material, the last 0.1 s
     std::unordered_map<uint32_t, Tracked> m_tracked;
     uint64_t m_impactsPlayed = 0, m_impactsSkipped = 0, m_breaksPlayed = 0;
     float m_tourTimer = 0.0f;

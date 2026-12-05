@@ -55,7 +55,11 @@ B.meteorHouse = B.meteorHouse or {
   -- the floor inside near that wall (x, z).
   ball = { radius = 0.55, from = 30, speed = 60, x = -0.15, z = 0.0, approach = Vec(-1, 0.42, 0.18),
            step = 0.5, reach = 1.5, crush = 140000, push = 6,
-           wait = 1.5, settle = 4.0, hold = 3, density = 8000 },
+           wait = 1.5, settle = 4.0, hold = 3, density = 8000,
+           -- K5 (Kees 2026-12-03: "the meteorite strike should be half the size of the house"): where it ends, one
+           -- impact bursts a ball `share` x the house's width in radius (0.4 of 7.5 m: 3 m, a 6 m wide wreck by the side
+           -- wall, about half the house), `crush` N s, the pieces thrown `push` m/s.
+           impact = { share = 0.4, crush = 220000, push = 5 } },
   -- wall: burn marks round the hole it made in the side wall; wallFire: a fire (burn.lua) at the foot of that wall,
   -- outside, so the side of the house is seen burning (radius m, spots flames)
   scorch = { count = 9, radius = 2.6, wall = 7, wallFire = { radius = 1.1, spots = 3 } },
@@ -276,6 +280,34 @@ if not parts then
   print("meteor_house.lua: the Synty house can't be built (" .. tostring(why) .. "): no meteorite house")
   return
 end
+-- K5 (Kees 2026-12-03: "the house needs its own concrete plate ... a rule for all the houses we generate"): every
+-- generated house stands on a concrete slab (B.houseSlab: `margin` m past its walls all round, `thick` m), its own
+-- breakable, and the house on its top.
+local HS = B.houseSlab
+if HS then
+  local lo, hi = Vec(1e9, 0, 1e9), Vec(-1e9, 0, -1e9)
+  for _, p in ipairs(parts) do
+    local r = p.right or Vec(1, 0, 0)
+    local f = Vec(-r.z, 0, r.x) -- across it, level
+    local ex = math.abs(r.x) * p.size.x / 2 + math.abs(f.x) * p.size.z / 2
+    local ez = math.abs(r.z) * p.size.x / 2 + math.abs(f.z) * p.size.z / 2
+    lo = Vec(math.min(lo.x, p.pos.x - ex), 0, math.min(lo.z, p.pos.z - ez))
+    hi = Vec(math.max(hi.x, p.pos.x + ex), 0, math.max(hi.z, p.pos.z + ez))
+  end
+  local size = Vec(hi.x - lo.x + 2 * HS.margin, HS.thick, hi.z - lo.z + 2 * HS.margin)
+  local mid = origin + Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2) -- (the parts are placed from the house's origin)
+  local slabPart = { pos = Vec(0, HS.thick / 2, 0), size = size, material = HS.material, chunk = HS.chunk, grain = "y" }
+  local slabId, whyNot = breakable.structure { pos = mid, parts = { slabPart }, exact = true, fracture = true, cell = 0.08,
+    smallest = HS.smallest, growth = HS.growth }
+  if slabId then
+    origin = origin + Vec(0, HS.thick, 0)
+    shared.structures = shared.structures or {}
+    shared.structures.meteorHouseSlab = { id = slabId, origin = mid, parts = { slabPart } }
+    print(("meteor_house.lua: the house's concrete slab is down (%.1f x %.1f m, %.2f m thick)"):format(size.x, size.z, size.y))
+  else
+    print("meteor_house.lua: no slab: " .. tostring(whyNot))
+  end
+end
 local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05 }
 if not id then print("meteor_house.lua: " .. tostring(err)) return end
 local furniture = {}
@@ -385,6 +417,11 @@ hook.Add("Think", "meteorHouse.smash", function()
       end
     end
     gone = now
+    if gone >= length and Bl.impact then
+      local r = Bl.impact.share * math.max(w, d)
+      local n = breakable.blast(stop, r, Bl.impact.crush, Bl.impact.push)
+      print(("meteor_house.lua: the impact bursts %.1f m round where it lands (%d bonds)"):format(r, n or 0))
+    end
     physics.setPosition(ball, start + dir * now)
     physics.setVelocity(ball, now < length and dir * Bl.speed or Vec(0, 0, 0))
   else

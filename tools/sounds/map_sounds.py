@@ -559,6 +559,8 @@ def build_mapping(doc, packs, log=lambda _m: None):
             hr = dict(r)
             hr["all"] = r.get("all", []) + r["heavy"].get("all", [])
             hr.pop("files", None)
+            if r["heavy"].get("files"):
+                hr["files"] = r["heavy"]["files"]  # the heavy ones' own pins
             heavy_chosen = pick([c for c in candidates(hr, defaults, packs, music) if c not in chosen], max(1, count // 2))
         heavy_paths = {c[1] for c in heavy_chosen}
         if heavy_chosen and any(c[1] not in heavy_paths for c in chosen):

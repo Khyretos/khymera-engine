@@ -97,6 +97,9 @@ uint32_t audioMaterialFor(const Material& m);
 
 // Maps contact speed (m/s) to impact intensity 0..1, 0 below `threshold`.
 float impactIntensity(float speed, float threshold = 0.8f, float full = 9.0f);
+// Maps a blow's energy (J) to intensity 0..1 on a log scale: 0 at or below `quiet`, 1 at `full` (loudness is heard
+// roughly as the log of power, so ten times the energy is one step louder, not ten).
+float impactEnergyIntensity(float joules, float quiet = 0.4f, float full = 400.0f);
 
 // A cache of synthesized impacts: per material, a few intensity levels x a
 // few random variants, made the first time they're asked for (~0.1-1 ms

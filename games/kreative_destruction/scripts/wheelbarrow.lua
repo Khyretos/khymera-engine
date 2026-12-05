@@ -134,6 +134,85 @@ end
 
 -- The ramp up to the skip's side nearest the cart's spot (rebuilt when the skip moves: yard_kit.lua)
 local ramp = { bodies = {}, at = nil }
+
+-- K5 (Kees 2026-12-03: "the ramp should be like planks, not just a triangle with a box; it is inside the container and
+-- makes the panel almost unusable; place planks, a walkway, in front of the container"): B.cart.ramp.at = "end" builds a
+-- plank walkway square out from the skip's short end nearest the barrow's spot: a deck (`endDeck` m deep, `deckWide`
+-- across, `gap` m off the skip) on posts, and a slope down from it, each plank a board of its own on two stringers. The
+-- wheels roll on a smooth invisible surface the planks' tops sit just under (the planks only look bumpy). "side" keeps
+-- the old slope along the long side.
+local function quatYawPitch(yawDeg, pitchDeg) -- turned `yaw` about up, then `pitch` about its own x
+  local y, p = math.rad(yawDeg) / 2, math.rad(pitchDeg) / 2
+  local cy, sy, cp, sp = math.cos(y), math.sin(y), math.cos(p), math.sin(p)
+  return { x = cy * sp, y = sy * cp, z = -sy * sp, w = cy * cp }
+end
+local function buildEndRamp(lo, hi, top, mid, R)
+  local from = carts[1] and carts[1].spot and carts[1].spot.pos or Vec(mid.x - 10, 0, mid.z + 10)
+  local alongX = (hi.x - lo.x) >= (hi.z - lo.z) -- the skip's long way
+  local out
+  if alongX then out = Vec(from.x >= mid.x and 1 or -1, 0, 0) else out = Vec(0, 0, from.z >= mid.z and 1 or -1) end
+  local across = Vec(-out.z, 0, out.x)
+  local half = alongX and (hi.x - lo.x) / 2 or (hi.z - lo.z) / 2
+  local face = Vec(mid.x, 0, mid.z) + out * half -- the end's middle, on the ground
+  local gap, deep, wide, width = R.gap or 0.15, R.endDeck or 2.0, R.deckWide, R.width
+  local len = top / R.slope
+  local thick, board, slit = R.plank or 0.04, R.board or 0.2, R.slit or 0.02
+  local n = 0
+  local function add(id) if id then ramp.bodies[#ramp.bodies + 1] = id end end
+  local function shade(k) local v = 0.9 + 0.2 * ((k * 0.618) % 1) return Vec(R.color.x * v, R.color.y * v, R.color.z * v) end
+  -- the deck: what the wheels roll on, unseen; the boards across it just under its top; a post under each corner
+  local deckMid = face + out * (gap + deep / 2)
+  local function box(sx, sz) -- sx across, sz along `out`
+    return Vec(math.abs(across.x) * sx + math.abs(out.x) * sz, 0, math.abs(across.z) * sx + math.abs(out.z) * sz)
+  end
+  add(physics.box { pos = Vec(deckMid.x, top / 2, deckMid.z), size = box(wide, deep) + Vec(0, top, 0), static = true, visible = false, friction = 0.9 })
+  for k = 0, math.floor(deep / (board + slit)) - 1 do
+    local c = face + out * (gap + (k + 0.5) * (board + slit) + slit / 2)
+    n = n + 1
+    add(physics.box { pos = Vec(c.x, top - thick / 2 - 0.004, c.z), size = box(wide, board) + Vec(0, thick, 0), static = true, color = shade(n), friction = 0.9 })
+  end
+  -- the lip: boards on to the skip's rim, `lip` m in over it (and the gap), so the wheel stops over the skip and what
+  -- the tray tips falls in, not down its outside (the wheel stops at the deck's edge: CartModule::placePushed)
+  local lip = R.lip or 0.35
+  if lip > 0 then
+    local lipMid = face + out * ((gap - lip) / 2)
+    add(physics.box { pos = Vec(lipMid.x, top - thick / 2, lipMid.z), size = box(wide, lip + gap) + Vec(0, thick, 0), static = true, color = shade(5), friction = 0.9 })
+  end
+  for _, sa in ipairs({ -1, 1 }) do
+    for _, so in ipairs({ 0.12, deep - 0.12 }) do
+      local c = face + out * (gap + so) + across * (sa * (wide / 2 - 0.1))
+      add(physics.box { pos = Vec(c.x, (top - thick) / 2, c.z), size = Vec(0.12, top - thick, 0.12), static = true, color = shade(7) * 0.8 })
+    end
+  end
+  -- the slope: down from the deck's side toward where the barrow starts (a site has no room square out from the end:
+  -- KD's fence is 6 m off), `len` m long, `width` m wide, centred on the deck's depth
+  local side = across * ((from - deckMid):dot(across) >= 0 and 1 or -1)
+  local up = side * -1 -- up the slope
+  local syaw = math.deg(math.atan(up.x, up.z))
+  local edge = deckMid + side * (wide / 2)
+  local w = edge + side * (len / 2)
+  add(physics.wedge { pos = Vec(w.x, top / 2, w.z), size = Vec(width, top, len), yaw = syaw, static = true, visible = false, friction = 0.9 })
+  local slant = math.sqrt(len * len + top * top)
+  local angle = math.deg(math.atan(top, len))
+  local q = quatYawPitch(syaw, -angle)
+  local down = Vec(side.x * len, -top, side.z * len) * (1 / slant) -- down the slope, along its surface
+  local normal = Vec(-side.x * top, len, -side.z * top) * (1 / slant) -- up out of its surface
+  local topAt = Vec(edge.x, top, edge.z)
+  for k = 0, math.floor(slant / (board + slit)) - 1 do
+    local c = topAt + down * ((k + 0.5) * (board + slit)) - normal * (thick / 2 + 0.004)
+    n = n + 1
+    add(physics.box { pos = c, size = Vec(width, thick, board), quat = q, static = true, color = shade(n), friction = 0.9 })
+  end
+  for _, sa in ipairs({ -1, 1 }) do -- a stringer under each side
+    local c = topAt + down * (slant / 2) - normal * (thick + 0.06) + out * (sa * (width / 2 - 0.06))
+    add(physics.box { pos = c, size = Vec(0.08, 0.12, slant), quat = q, static = true, color = shade(5) * 0.8 })
+  end
+  ramp.top, ramp.out, ramp.run = top, out, up
+  ramp.foot = edge + side * (len + 1.2)
+  ramp.deck = Vec(deckMid.x, top, deckMid.z)
+  ramp.tipFrom = Vec(deckMid.x, top, deckMid.z) + out * (deep / 2 - 0.45)
+end
+
 local function buildRamp()
   local E = shared.economy
   if not (E and E.bounds) then return end
@@ -151,6 +230,7 @@ local function buildRamp()
   local rim = hi.y - (E.over or 0) -- bounds reach `over` past the rim (skip.lua)
   local top = rim + R.over
   local mid = (lo + hi) * 0.5
+  if R.at == "end" then buildEndRamp(lo, hi, top, mid, R) return end
   -- Along a long side of the skip (the one nearest where the barrow starts): the slope runs beside it, rising toward
   -- its far end, and a deck at the top against its side, where you turn to face the skip and tip it in. Square out from
   -- the side it would need more room than a site has (5 m for a 1.9 m rim; KD's fence is 6 m off).
@@ -227,5 +307,8 @@ hook.Add("Think", "wheelbarrow", function(dt)
   end
   pushing.tipping = tipping
   cart.tip(pushing.id, tipping and 1 or 0)
+  -- Pulling it back (K1, Kees 2026-12-03: "you cannot walk backwards with it"): with the stick pointing back the body
+  -- keeps facing along the barrow and steps backward, so the barrow comes back with it instead of swinging round.
+  if player.faceWay and st.forward then player.faceWay(Vec(st.forward.x, 0, st.forward.z), true) end
   -- the hands stay on the grips by themselves (CartModule puts them there each frame)
 end)

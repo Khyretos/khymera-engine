@@ -4,6 +4,7 @@
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
+#include "khy/GrassField.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
 #include "khy/Module.h"
@@ -327,6 +328,7 @@ void ScriptTerrain::clear() {
     if (m_world && m_body != kNoBody) m_world->remove(m_body);
 #endif
     m_body = kNoBody;
+    m_blades.reset(); // retires its chunks' meshes
     m_look.reset(); // retires its own pipelines, textures and buffers
     m_terrain.reset();
     m_chunks.reset();
@@ -350,6 +352,11 @@ size_t ScriptTerrain::waterAdded(const glm::vec2& lo, const glm::vec2& hi, float
     const Terrain::Rect r = m_terrain->markWater(lo, hi, bank, level);
     if (r.empty()) return 0;
     if (m_chunks) m_chunks->touch(r); // the meshes carry the wetness
+    if (m_blades) {
+        const float sp = m_terrain->spacing();
+        const glm::vec3 c = m_terrain->corner();
+        m_blades->groundChanged({ c.x + float(r.x0 - 1) * sp, c.z + float(r.z0 - 1) * sp }, { c.x + float(r.x1 + 1) * sp, c.z + float(r.z1 + 1) * sp });
+    }
     size_t gone = 0;
     for (ScatterGroup& g : m_groups) {
         if (g.maxWet >= 1.0f) continue;
@@ -406,6 +413,11 @@ void ScriptTerrain::touched(const Terrain::Rect& r) {
     if (r.empty() || !m_chunks) return;
     m_chunks->touch(r);
     if (m_look) m_look->markControl(r); // autoRock follows the slopes
+    if (m_blades && m_terrain) {
+        const float sp = m_terrain->spacing();
+        const glm::vec3 c = m_terrain->corner();
+        m_blades->groundChanged({ c.x + float(r.x0 - 1) * sp, c.z + float(r.z0 - 1) * sp }, { c.x + float(r.x1 + 1) * sp, c.z + float(r.z1 + 1) * sp });
+    }
     reground(r);
     m_collisionDirty = true;
     m_sinceEdit = 0.0f;
@@ -450,6 +462,10 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
     }
     if (!m_terrain) return;
     regrow(dt);
+    if (m_blades) {
+        if (m_models) m_blades->setWind(m_models->wind()); // the same air as the swaying foliage
+        m_blades->update(camera, dt);
+    }
     if (m_collisionDirty) {
         m_sinceEdit += dt;
         m_dirtyFor += dt;
@@ -545,6 +561,27 @@ void ScriptTerrain::settle(ScatterGroup& g, const std::vector<int>& stepOf, bool
     }
 }
 
+GrassGround ScriptTerrain::bladesGround(float x, float z) const {
+    GrassGround g;
+    const Terrain* t = m_terrain.get();
+    if (!t || !t->contains(x, z) || t->isHole(x, z)) return g;
+    for (const glm::vec4& r : m_bladesKeepOut)
+        if (x >= r.x && x <= r.z && z >= r.y && z <= r.w) return g; // under a floor, a road, a building
+    g.height = t->heightAt(x, z);
+    g.normal = t->normalAt(x, z);
+    if (t->slopeAt(x, z) > m_bladesMaxSlope) return g;
+    // The layer's share as drawn, between the four samples round (x, z).
+    const float sp = t->spacing();
+    const float fx = (x - t->corner().x) / sp, fz = (z - t->corner().z) / sp;
+    const int x0 = int(std::floor(fx)), z0 = int(std::floor(fz));
+    const float ax = fx - float(x0), az = fz - float(z0);
+    auto w = [&](int sx, int sz) { return t->shownWeights(sx, sz)[size_t(m_bladesLayer)]; };
+    float cover = (w(x0, z0) * (1.0f - ax) + w(x0 + 1, z0) * ax) * (1.0f - az) + (w(x0, z0 + 1) * (1.0f - ax) + w(x0 + 1, z0 + 1) * ax) * az;
+    if (t->anyWet()) cover *= std::clamp(1.0f - t->wetAt(x, z) / std::max(m_bladesMaxWet, 1e-3f), 0.0f, 1.0f);
+    g.cover = std::clamp((cover - 0.15f) / 0.7f, 0.0f, 1.0f); // a thin wash of paint grows nothing; most of it grows all
+    return g;
+}
+
 void ScriptTerrain::render(const RenderContext& ctx) {
     // Only the chunks the camera can see.
     const Frustum f = Frustum::fromViewProj(ctx.proj * ctx.view);
@@ -561,6 +598,7 @@ void ScriptTerrain::render(const RenderContext& ctx) {
             else m_meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
             ++m_drawnLastFrame;
         }
+    if (m_blades) m_blades->render(ctx);
 }
 
 void ScriptTerrain::renderShadow(const ShadowRenderContext& ctx) {
@@ -1174,6 +1212,113 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     o.feedbackSide = ScriptVM::fieldNumber(L, 1, "virtualFeedback", float(o.feedbackSide)) >= 8.0f ? 8u : 4u;
     applyLook();
     return 0;
+    });
+    // terrain.blades{layer, density, height, heightSpread, width, bend, tilt, clumpSize, clumpPull, clumpHeight,
+    // rootColor, tipColor, dryColor, dry, roughness, translucency, wind, radius, near, chunk, seed, maxSlope, maxWet}
+    // -> true: grass drawn blade by blade (khy::GrassField, Ghost of Tsushima's way: Bezier blades in Voronoi clumps,
+    // bent by the wind, fewer and wider far off) wherever `layer` (name or 1..4, default 1) is painted, not on holes,
+    // water or slopes steeper than maxSlope degrees. Called again it changes the look in place; terrain.blades(false)
+    // takes it away. Colours are Vec(r, g, b) 0..1 (sRGB). Nothing is drawn without a terrain or a screen.
+    vm.registerFunction("terrain", "blades", [this, mine](lua_State* L) {
+    Terrain& t = mine(L, "terrain.blades");
+    if (lua_isboolean(L, 1) && !lua_toboolean(L, 1)) {
+        m_blades.reset();
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    luaL_checktype(L, 1, LUA_TTABLE);
+    if (!m_app) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    GrassSettings g = m_blades ? m_blades->settings() : GrassSettings{};
+    lua_getfield(L, 1, "layer");
+    if (!lua_isnil(L, -1)) m_bladesLayer = layerArg(L, lua_gettop(L), t, "terrain.blades");
+    lua_pop(L, 1);
+    g.density = ScriptVM::fieldNumber(L, 1, "density", g.density);
+    g.height = std::clamp(ScriptVM::fieldNumber(L, 1, "height", g.height), 0.01f, 3.0f);
+    g.heightSpread = std::clamp(ScriptVM::fieldNumber(L, 1, "heightSpread", g.heightSpread), 0.0f, 0.9f);
+    g.width = std::clamp(ScriptVM::fieldNumber(L, 1, "width", g.width), 0.002f, 0.5f);
+    g.bend = std::clamp(ScriptVM::fieldNumber(L, 1, "bend", g.bend), 0.0f, 2.0f);
+    g.tilt = std::clamp(ScriptVM::fieldNumber(L, 1, "tilt", g.tilt), 0.0f, 2.0f);
+    g.clumpSize = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpSize", g.clumpSize), 0.2f, 20.0f);
+    g.clumpPull = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpPull", g.clumpPull), 0.0f, 1.0f);
+    g.clumpHeight = std::clamp(ScriptVM::fieldNumber(L, 1, "clumpHeight", g.clumpHeight), 0.0f, 0.9f);
+    g.rootColor = glm::clamp(ScriptVM::fieldVec3(L, 1, "rootColor", g.rootColor), 0.0f, 1.0f);
+    g.tipColor = glm::clamp(ScriptVM::fieldVec3(L, 1, "tipColor", g.tipColor), 0.0f, 1.0f);
+    g.dryColor = glm::clamp(ScriptVM::fieldVec3(L, 1, "dryColor", g.dryColor), 0.0f, 1.0f);
+    g.dry = std::clamp(ScriptVM::fieldNumber(L, 1, "dry", g.dry), 0.0f, 1.0f);
+    g.roughness = std::clamp(ScriptVM::fieldNumber(L, 1, "roughness", g.roughness), 0.0f, 1.0f);
+    g.translucency = std::clamp(ScriptVM::fieldNumber(L, 1, "translucency", g.translucency), 0.0f, 2.0f);
+    g.wind = std::clamp(ScriptVM::fieldNumber(L, 1, "wind", g.wind), 0.0f, 4.0f);
+    g.radius = ScriptVM::fieldNumber(L, 1, "radius", g.radius);
+    g.fullDensityTo = std::clamp(ScriptVM::fieldNumber(L, 1, "near", g.fullDensityTo), 0.0f, 200.0f);
+    g.chunk = ScriptVM::fieldNumber(L, 1, "chunk", g.chunk);
+    g.seed = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "seed", float(g.seed))));
+    m_bladesMaxSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "maxSlope", m_bladesMaxSlope), 0.0f, 90.0f);
+    m_bladesMaxWet = std::clamp(ScriptVM::fieldNumber(L, 1, "maxWet", m_bladesMaxWet), 0.0f, 1.0f);
+    if (m_blades) {
+        m_blades->setSettings(g);
+        m_blades->groundChanged({ -1e9f, -1e9f }, { 1e9f, 1e9f }); // the layer or the rules may have changed
+    } else {
+        try {
+            m_blades = std::make_unique<GrassField>(*m_app, g, [this](float x, float z) { return bladesGround(x, z); });
+            m_blades->setSettings(g);
+        } catch (const std::exception& e) {
+            return luaL_error(L, "terrain.blades: no grass shaders in this build (%s)", e.what());
+        }
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+    });
+    // terrain.bladesPush({pos, radius}, ...): up to two things pressing the blades down this frame (the player's
+    // feet, a wheel); terrain.bladesPush() lets them stand again.
+    vm.registerFunction("terrain", "bladesPush", [this](lua_State* L) {
+    std::vector<glm::vec4> p;
+    for (int i = 1; i <= std::min(lua_gettop(L), GrassField::kPushers); ++i) {
+        if (!lua_istable(L, i)) continue;
+        lua_getfield(L, i, "pos");
+        const glm::vec3 at = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        p.emplace_back(at, std::max(0.0f, ScriptVM::fieldNumber(L, i, "radius", 0.6f)));
+    }
+    if (m_blades) m_blades->setPushers(p);
+    return 0;
+    });
+    // terrain.bladesKeepOut{ {lo = Vec, hi = Vec}, ... } -> how many: no blades in these world rectangles (x and z of lo and
+    // hi; a floor, a slab, a road a script draws itself). Replaces the last list; terrain.bladesKeepOut{} clears it.
+    vm.registerFunction("terrain", "bladesKeepOut", [this](lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    std::vector<glm::vec4> rects;
+    const lua_Integer n = lua_Integer(lua_rawlen(L, 1));
+    for (lua_Integer i = 1; i <= n && rects.size() < 4096; ++i) {
+        lua_rawgeti(L, 1, i);
+        if (lua_istable(L, -1)) {
+            const int at = lua_gettop(L);
+            const glm::vec3 lo = ScriptVM::fieldVec3(L, at, "lo", glm::vec3(0.0f)), hi = ScriptVM::fieldVec3(L, at, "hi", glm::vec3(0.0f));
+            rects.push_back({ std::min(lo.x, hi.x), std::min(lo.z, hi.z), std::max(lo.x, hi.x), std::max(lo.z, hi.z) });
+        }
+        lua_pop(L, 1);
+    }
+    // The chunks under the old and the new rectangles are built again.
+    for (const auto* list : { &m_bladesKeepOut, &rects })
+        for (const glm::vec4& r : *list)
+            if (m_blades) m_blades->groundChanged({ r.x, r.y }, { r.z, r.w });
+    m_bladesKeepOut = std::move(rects);
+    lua_pushinteger(L, lua_Integer(m_bladesKeepOut.size()));
+    return 1;
+    });
+    // terrain.bladesInfo() -> {chunks, blades, drawn} (drawn: blades in the chunks drawn last frame), or nil when off
+    vm.registerFunction("terrain", "bladesInfo", [this](lua_State* L) {
+    if (!m_blades) return 0;
+    lua_newtable(L);
+    lua_pushinteger(L, lua_Integer(m_blades->chunks()));
+    lua_setfield(L, -2, "chunks");
+    lua_pushinteger(L, lua_Integer(m_blades->blades()));
+    lua_setfield(L, -2, "blades");
+    lua_pushinteger(L, lua_Integer(m_blades->drawnBlades()));
+    lua_setfield(L, -2, "drawn");
+    return 1;
     });
     // terrain.virtualStats() -> {pages, capacity, wanted, missing, made, madeLastFrame, evicted,
     // mipBias, texels, atlasMb, tableMb, compressed, mips, feedback} while the terrain draws from its virtual texture, else nil

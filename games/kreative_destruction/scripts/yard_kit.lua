@@ -91,6 +91,8 @@ hook.Add("Think", "yard_kit", function()
     ui.rml(doc, "kit", row("kit.computer", "Computer", held.computer) .. row("kit.skip", "Skip", held.skip))
   end
   if shared.panelOpen then return end
+  -- hands full: the D-pad picks the grip (carry.lua, K6 Kees 2026-12-03)
+  if (shared.carrying and shared.carrying()) or (shared.pushingCart and shared.pushingCart()) then return end
   if input.pressed("kit.computer") then toggleComputer() end
   if input.pressed("kit.skip") then toggleSkip() end
 end)
