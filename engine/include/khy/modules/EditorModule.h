@@ -1255,6 +1255,7 @@ private:
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};
     std::string m_assetPicked;          // the asset browser's picked row (what Place puts down)
+    std::string m_assetPickedPath, m_assetPickedPack; // its model file and pack (the Asset panel's picture)
     std::string m_assetReveal;          // Show in Assets: the file to pick, scroll to and outline in the browser (E2)
     std::string m_texturePicked;        // the Textures section's picked image (Show in Assets on a picture)
     std::string m_textureReveal;        // its row to outline once the Textures section is open

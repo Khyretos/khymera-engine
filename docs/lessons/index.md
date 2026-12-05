@@ -414,7 +414,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (42)
+### editor (43)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -438,6 +438,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
+| [A picked asset shows its model and grips in the Asset panel](editor/a-picked-asset-shows-its-model-and-grips.md) | technique | rule | Kees, 4 Dec (E10): selecting a prop in the asset viewer should show its 3D model with the grip settings editable right there, not only in Inspector > Interactions. |
 | [A style's grip on the handle takes the gizmo in the Weapon Styles view](editor/a-styles-grip-takes-the-gizmo.md) | technique | rule | Kees's per-style grip (At and Turn under Grip on the handle) was typed numbers only, while the other hand, the free hand and the elbows already took the gizmo when their numbers were clicked. |
 | [The assistant's conversations are tabs under the model picker; a double-click names one](editor/assistant-conversations-are-tabs.md) | technique | rule | Kees, 4 Dec: conversation tabs under the AI picker, double-click a tab to rename it. Earlier conversations were only in the History list. |
 | [Data-driven picture blocks, and stale objects after a killed build](editor/data-driven-picture-blocks.md) | technique | earlier | Visual scripting blocks described by data; a killed build left stale objects. |

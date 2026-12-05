@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 42
+   "count": 43
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 483,
+ "count": 484,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1175,6 +1175,7 @@
    "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "editor/a-pick-outlines-what-is-drawn",
+   "editor/a-picked-asset-shows-its-model-and-grips",
    "editor/a-styles-grip-takes-the-gizmo",
    "editor/assistant-conversations-are-tabs",
    "editor/markdown-opens-as-a-page-to-read",
@@ -7581,6 +7582,31 @@
    ],
    "path": "editor/a-pick-outlines-what-is-drawn.md",
    "words": 70
+  },
+  {
+   "id": "editor/a-picked-asset-shows-its-model-and-grips",
+   "title": "A picked asset shows its model and grips in the Asset panel",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "asset panel",
+    "grip",
+    "grab point",
+    "interactions",
+    "prop"
+   ],
+   "what": "Kees, 4 Dec (E10): selecting a prop in the asset viewer should show its 3D model with the grip settings editable right there, not only in Inspector > Interactions.",
+   "why": "A click in the asset list only marked the row for Place; the Asset panel (forward, up, grips, use) worked only on a model already picked in the scene.",
+   "how": "In the Assets view a click on a model that is in the scene picks that copy: the Asset panel shows it with its axes and grips at once. A model not in the scene shows its picture and Put one in the scene to set it up (placed in the middle of the view and picked; Ctrl+Z takes it away, the settings stay with the model).",
+   "path": "editor/a-picked-asset-shows-its-model-and-grips.md",
+   "words": 36
   },
   {
    "id": "editor/a-styles-grip-takes-the-gizmo",

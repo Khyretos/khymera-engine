@@ -772,10 +772,25 @@ void EditorModule::assetsView() {
         return;
     }
     auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     // A row's click, double-click, drag and tip: the same in the list and in the pictures; in the list the tip shows the
     // model's picture too (Kees 2026-12-04: "a mini thumbnail ... when you hover over it you can see the image").
     auto rowActions = [&](const CatalogAsset& a, const std::string& q, bool withPicture) {
-        if (gui::isItemClicked(khy::MouseButton::Left)) m_assetPicked = q;
+        if (gui::isItemClicked(khy::MouseButton::Left)) {
+            m_assetPicked = q;
+            m_assetPickedPath = std::filesystem::path(a.path).lexically_normal().generic_string();
+            m_assetPickedPack = a.pack;
+            // In the Assets view, a model already in the scene is picked there too: the Asset panel shows it and its grips at
+            // once (Kees 2026-12-04, E10: "selecting a prop in the asset viewer should show its 3D model, with the grip
+            // settings editable right there"). One that isn't: the panel offers to put one down.
+            if (m_view == Workspace::Assets && models)
+                for (const ModelModule::InstanceId id : models->instanceIds())
+                    if (std::filesystem::path(models->modelPath(models->instanceModel(id))).lexically_normal().generic_string() == m_assetPickedPath) {
+                        pickModelItem(id);
+                        m_showAsset = true;
+                        break;
+                    }
+        }
         if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) placeAtCentre(q);
         if (gui::beginDragDropSource()) {
             gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
