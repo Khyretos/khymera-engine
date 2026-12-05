@@ -37,6 +37,13 @@ B.building = B.building or {
   roofSlab = 0.12,     -- m, how thick the model's roof is (Synty's garden shed)
   roofSpare = 0.04,
   roofMaterial = "wood",
+  -- A roof strip comes down once fewer than this share of the wall tops and posts it rests on still stand (hut.lua).
+  -- The weight check alone left the gable roof up on two posts after the front and back walls went (BUILD's n76 film,
+  -- 5 Dec): a light roof (60 kg/m^3) bonded to two posts is well within what they hold (stress 0.17 of 1).
+  roofHolds = 0.5,
+  -- ... and the gables and the whole roof come down once fewer than this share of the parts under the eaves (boards,
+  -- posts, the door) stand: the film's gable frame stood on two corner posts with every wall gone.
+  wallsHold = 0.35,
 }
 local P = B.building
 
@@ -291,7 +298,7 @@ function shared.buildingParts(model)
             if sign > 0 then u[n] = math.max(u[n], roof.hi[n] - 0.01) else l[n] = math.min(l[n], roof.lo[n] + 0.01) end
           end
           l[ac], u[ac] = (roof.hi[ac] + roof.lo[ac]) / 2 - wide / 2, (roof.hi[ac] + roof.lo[ac]) / 2 + wide / 2
-          local id = box(l, u, "cladding", { grain = ac, joins = below and { below } or nil, joinArea = 0.003 })
+          local id = box(l, u, "cladding", { grain = ac, joins = below and { below } or nil, joinArea = 0.003, upper = true })
           below = id
           for e = -1, 1, 2 do
             local pos = Vec(0, (y + y1) / 2, 0)
@@ -302,6 +309,10 @@ function shared.buildingParts(model)
           y = y1
         end
       end
+    end
+    -- What stands under the eaves (the walls' boards, the posts, the door): the gables and the roof rest on it (hut.lua).
+    for _, p in ipairs(parts) do
+      if not p.upper and p.pos.y + p.size.y / 2 < eaveY + 0.05 then p.wall = true end
     end
     local tops = {} -- the top board of each wall, and the posts: what a sheet rests on
     for i, p in ipairs(parts) do
@@ -341,7 +352,7 @@ function shared.buildingParts(model)
         end
         local id = add({ pos = pos, size = size, right = right, up = up,
           material = P.wearModel and P.roofMaterial or "sheet_steel",
-          chunk = 0, grain = "x", joins = js, joinArea = 0.01 })
+          chunk = 0, grain = "x", joins = js, joinArea = 0.01, restsOn = js })
         -- screws over the walls' top line
         local wallOut = 0
         for _, i in ipairs(js) do wallOut = math.max(wallOut, (parts[i].pos[ac] - ridge[ac]) * side) end

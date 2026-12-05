@@ -137,7 +137,12 @@ bool CarryModule::describe(BodyId body, Piece& out) {
         if (vol > best) { best = vol; most = mat; }
     out.body = body;
     out.object = object;
-    out.mass = mass;
+    // What it weighs is what the physics gives it: no loose piece is lighter than RigidBreakables' minPieceMass (0.1 kg,
+    // Kees 2026-12-03), so a crumb reads 0.10 kg, not the 0.07 kg its wood would weigh (BUILD n76 5 Dec: no test showed
+    // the masses). `solid` keeps that: what its stuff weighs, for the hands' minimum (carry.lua, K7).
+    out.solid = mass;
+    const float weighs = m_world->mass(body);
+    out.mass = weighs > 0.0f ? weighs : mass;
     out.volume = volume;
     out.material = most < f->materials.size() ? f->materials[most].name : std::string("stone");
     out.size = hi - lo;
@@ -149,13 +154,15 @@ bool CarryModule::describe(BodyId body, Piece& out) {
 }
 
 void CarryModule::push(lua_State* L, const Piece& p) {
-    lua_createtable(L, 0, 8);
+    lua_createtable(L, 0, 9);
     lua_pushinteger(L, static_cast<lua_Integer>(p.body));
     lua_setfield(L, -2, "body");
     lua_pushinteger(L, static_cast<lua_Integer>(p.object));
     lua_setfield(L, -2, "object");
     lua_pushnumber(L, p.mass);
     lua_setfield(L, -2, "mass");
+    lua_pushnumber(L, p.solid);
+    lua_setfield(L, -2, "solid");
     lua_pushnumber(L, p.volume);
     lua_setfield(L, -2, "volume");
     lua_pushstring(L, p.material.c_str());

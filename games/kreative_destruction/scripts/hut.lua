@@ -330,6 +330,81 @@ shared.structures = shared.structures or {}
 shared.structures.hut = { id = hutId, origin = hutPos, parts = parts }
 print(("hut.lua: the wooden hut stands (%d parts, %d pieces, %d nails)"):format(#parts, breakable.pieces(hutId), #nails))
 
+-- A roof strip rests on the wall tops and posts under it (building.lua part.restsOn): a pin on each says when it has
+-- gone. A strip lets go of the rest and falls (breakable.release) once fewer than B.building.roofHolds of its own
+-- supports stand, and the whole roof does once fewer than that share of all of them stand: two posts left at the
+-- corners don't hold a roof up (BUILD's n76 film, 5 Dec).
+do
+  local Bd = shared.balance.building or {}
+  local strips, pinOf, all, walls, upper = {}, {}, {}, {}, {}
+  for i, p in ipairs(parts) do
+    if p.upper or (p.restsOn and #p.restsOn > 0) then upper[#upper + 1] = i end
+    if p.wall and breakable.pin then
+      local pin = breakable.pin(hutPos + p.pos, Vec(0, 1, 0), 0.05)
+      if pin then walls[#walls + 1] = pin end
+    end
+  end
+  for i, p in ipairs(parts) do
+    if p.restsOn and #p.restsOn > 0 and breakable.pin and breakable.release then
+      local under = {}
+      for _, j in ipairs(p.restsOn) do
+        if pinOf[j] == nil and parts[j] then
+          pinOf[j] = breakable.pin(hutPos + parts[j].pos, Vec(0, 1, 0), 0.05) or false
+          if pinOf[j] then all[#all + 1] = j end
+        end
+        if pinOf[j] then under[#under + 1] = j end
+      end
+      if #under > 0 then strips[#strips + 1] = { part = i, under = under } end
+    end
+  end
+  local due = 0
+  local function stands(j)
+    local _, _, loose, gone = breakable.pinned(pinOf[j])
+    return not loose and not gone
+  end
+  local function standingWalls()
+    local n = 0
+    for _, pin in ipairs(walls) do
+      local _, _, loose, gone = breakable.pinned(pin)
+      if not loose and not gone then n = n + 1 end
+    end
+    return n
+  end
+  shared.hutWallsStanding = function() return standingWalls(), #walls end -- tests/hanging_pieces.lua
+  if #strips > 0 then
+    hook.Add("Think", "hut.roofHolds", function()
+      if khy.time() < due then return end
+      due = khy.time() + 0.2
+      local share = Bd.roofHolds or 0.5
+      local wallsUp = standingWalls()
+      if #walls > 0 and wallsUp < (Bd.wallsHold or 0.35) * #walls then
+        -- the walls are mostly gone: the gables and every roof strip come down
+        for _, i in ipairs(upper) do breakable.release(hutId, i) end
+        print(("hut.lua: the gables and the roof come down: %d of the %d parts under the eaves stand"):format(wallsUp, #walls))
+        hook.Remove("Think", "hut.roofHolds")
+        for _, j in ipairs(all) do breakable.unpin(pinOf[j]) end
+        for _, pin in ipairs(walls) do breakable.unpin(pin) end
+        shared.hutWallsStanding = nil
+        return
+      end
+      local up = 0
+      for _, j in ipairs(all) do if stands(j) then up = up + 1 end end
+      local whole = up < share * #all
+      for k = #strips, 1, -1 do
+        local st = strips[k]
+        local n = 0
+        for _, j in ipairs(st.under) do if stands(j) then n = n + 1 end end
+        if whole or n < share * #st.under then
+          breakable.release(hutId, st.part)
+          print(("hut.lua: roof strip %d falls: %d of the %d tops and posts under it stand (%d of %d under the roof)"):format(
+            st.part, n, #st.under, up, #all))
+          table.remove(strips, k)
+        end
+      end
+    end)
+  end
+end
+
 hook.Add("Break", "hut.broke", function(id)
   if id == hutId then hook.Run("HutBroke", breakable.pieces(id)) end
 end)

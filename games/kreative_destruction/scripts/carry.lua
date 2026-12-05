@@ -47,9 +47,10 @@ if carry and carry.tune and B.carry and B.carry.hold then carry.tune(B.carry.hol
 
 -- A piece the skip would pay $0.00 for (dust under 5 cm, or a 0.01 kg splinter: B.payFor) is not offered
 -- for pick-up: no "Pick up 0.0 kg wood" prompt over a crumb (coordinator 2026-11-26, soak M27).
--- K7 (Kees 2026-12-03): under B.handMinKg (0.1 kg) a piece is for the vacuum cleaner, not the hands.
+-- K7 (Kees 2026-12-03): under B.handMinKg (0.1 kg) a piece is for the vacuum cleaner, not the hands. By what its stuff
+-- weighs (p.solid): the physics gives every loose piece at least 0.1 kg (p.mass), so a crumb reads 0.10 kg.
 local function worthCarrying(p)
-  if p.mass < (B.handMinKg or 0) then return false end
+  if (p.solid or p.mass) < (B.handMinKg or 0) then return false end
   return B.payFor(p.mass, p.material, math.max(p.size.x, p.size.y, p.size.z)) > 0
 end
 local function reachable(p)
