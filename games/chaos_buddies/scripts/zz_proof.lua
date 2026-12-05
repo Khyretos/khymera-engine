@@ -991,13 +991,32 @@ if mode == "carry" then
   if not (me and player.carry) then print("zz_proof.lua: carry proof needs the player"); return end
   local size = shared.cb.crateSize and shared.cb.crateSize() or 0.7
   local t0, step = khy.time(), 0
-  local worst, worstBone = 0, nil
+  local worst, worstBone, runDir = 0, nil, Vec(0, 0, -1)
   local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
   hook.Add("Tick", "cb.proof.carry", function()
     local now = khy.time() - t0
     if step == 0 and now >= 1 then
       step = 1
-      player.teleport(Vec(0, 0, 30), Vec(0, 0, -1))
+      -- an open stretch: the spot and heading with the longest clear run at chest height (grid every 8 m, 4 headings)
+      local at, dir, best = Vec(0, 0, 30), Vec(0, 0, -1), -1
+      for gx = -40, 40, 8 do
+        for gz = -40, 40, 8 do
+          local p = Vec(gx, 1.2, gz)
+          local down = physics.raycast(p + Vec(0, 3, 0), Vec(0, -1, 0), 6)
+          if down and down.pos.y < 0.5 then
+            for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+              local back = physics.raycast(p, d * -1, 2)
+              local h = physics.raycast(p, d, 80)
+              local free = h and h.distance or 80
+              if not back and free > best then at, dir, best = Vec(gx, 0, gz), d, free end
+            end
+          end
+        end
+      end
+      print(string.format("proof carry: %.0f m clear ahead", best))
+      runDir = dir
+      player.teleport(at, dir)
+      print(string.format("proof carry: start %.0f %.0f facing %.0f %.0f", at.x, at.z, dir.x, dir.z))
       me.carry(size, Vec(0.78, 0.3, 0.22), true)
       print(string.format("proof carry: carrying a %.2f m crate", size))
       -- KHY_OPTION_CARRYRUN=1: skip the turn round, straight to walking and running (shorter films)
@@ -1010,19 +1029,23 @@ if mode == "carry" then
     elseif step == #views + 1 and now >= 2 + step * 3 then
       step = step + 1
       player.view("third", -15, 120)
-      player.steer(Vec(0, 0, -1))
+      player.steer(runDir)
       print("proof carry: walking")
     elseif step == #views + 2 and now >= 2 + step * 3 + 6 then
       -- running (C1, Kees voice note 3-4 Dec: "when running the body leans forward and the box goes through the
       -- character"), filmed from the side
       step = step + 1
       player.view("third", -8, 90)
-      player.steer(Vec(0, 0, -1), { fast = true })
+      player.steer(runDir, { fast = true })
       print("proof carry: running")
     elseif step == #views + 3 and now >= 2 + step * 3 + 12 then
       step = step + 1
       player.steer(nil); me.carry(nil)
       print(string.format("proof carry: done; body in the crate at worst %.0f mm (%s), 0 = clear", worst * 1000, worstBone or "-"))
+    end
+    -- walking and running: the camera from the side every frame (steer() would ease it round behind)
+    if step == #views + 2 or step == #views + 3 then
+      player.view("third", -8, math.deg(math.atan(runDir.x, -runDir.z)) + 90)
     end
     -- every frame: how far the chest, neck, head and pelvis are inside the crate (past its back face, within its
     -- width and height); the crate is player.carry()'s cube of `size`, facing the way the body faces
