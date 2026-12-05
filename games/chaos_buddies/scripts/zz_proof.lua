@@ -991,6 +991,7 @@ if mode == "carry" then
   if not (me and player.carry) then print("zz_proof.lua: carry proof needs the player"); return end
   local size = shared.cb.crateSize and shared.cb.crateSize() or 0.7
   local t0, step = khy.time(), 0
+  local worst, worstBone = 0, nil
   local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
   hook.Add("Tick", "cb.proof.carry", function()
     local now = khy.time() - t0
@@ -999,6 +1000,8 @@ if mode == "carry" then
       player.teleport(Vec(0, 0, 30), Vec(0, 0, -1))
       me.carry(size, Vec(0.78, 0.3, 0.22), true)
       print(string.format("proof carry: carrying a %.2f m crate", size))
+      -- KHY_OPTION_CARRYRUN=1: skip the turn round, straight to walking and running (shorter films)
+      if khy.option and khy.option("carryrun") == "1" then step = #views + 1; t0 = t0 - (2 + step * 3 - now) end
     elseif step >= 1 and step <= #views and now >= 2 + step * 3 then
       local v = views[step]
       player.view("third", v[2], v[1])
@@ -1010,9 +1013,36 @@ if mode == "carry" then
       player.steer(Vec(0, 0, -1))
       print("proof carry: walking")
     elseif step == #views + 2 and now >= 2 + step * 3 + 6 then
+      -- running (C1, Kees voice note 3-4 Dec: "when running the body leans forward and the box goes through the
+      -- character"), filmed from the side
+      step = step + 1
+      player.view("third", -8, 90)
+      player.steer(Vec(0, 0, -1), { fast = true })
+      print("proof carry: running")
+    elseif step == #views + 3 and now >= 2 + step * 3 + 12 then
       step = step + 1
       player.steer(nil); me.carry(nil)
-      print("proof carry: done")
+      print(string.format("proof carry: done; body in the crate at worst %.0f mm (%s), 0 = clear", worst * 1000, worstBone or "-"))
+    end
+    -- every frame: how far the chest, neck, head and pelvis are inside the crate (past its back face, within its
+    -- width and height); the crate is player.carry()'s cube of `size`, facing the way the body faces
+    local c = player.carry and player.carry()
+    if c and player.bone then
+      local f = c - player.position()
+      f = Vec(f.x, 0, f.z)
+      if f:length() > 0.01 then
+        f = f:normalized()
+        local side = Vec(-f.z, 0, f.x)
+        for _, b in ipairs({ "spine_03", "neck_01", "head", "pelvis" }) do
+          local p = player.bone(b)
+          if p then
+            local d = p - c
+            local into = size * 0.5 - math.abs(d:dot(f)) -- > 0: between the front and back faces
+            local inside = into > 0 and math.abs(d:dot(side)) < size * 0.5 and math.abs(d.y) < size * 0.5
+            if inside and into > worst then worst, worstBone = into, b end
+          end
+        end
+      end
     end
   end)
   print("zz_proof.lua: carry proof")
