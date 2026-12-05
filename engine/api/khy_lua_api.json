@@ -49523,6 +49523,30 @@
      "doc": "The player's turn there, in degrees"
     }
    ]
+  },
+  {
+   "id": "lua-hook:WeaponStylePicked",
+   "name": "WeaponStylePicked",
+   "side": "client",
+   "tip": "The editor's Weapon Styles view picked a style for another weapon; the game can take it up.",
+   "doc": "Called when a style picked in View > Weapon Styles belongs to a weapon the fighter does not hold. A game that can change weapons (Battle Test's trainee) takes that weapon up; with no handler the view says the game cannot.",
+   "args": [
+    {
+     "name": "id",
+     "type": "integer",
+     "doc": "The fighter's style id"
+    },
+    {
+     "name": "style",
+     "type": "string",
+     "doc": "The style picked"
+    },
+    {
+     "name": "weapon",
+     "type": "string",
+     "doc": "The weapon that style is for"
+    }
+   ]
   }
  ],
  "types": [

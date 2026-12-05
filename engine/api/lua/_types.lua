@@ -177,4 +177,5 @@ function Asset:as(what) end
 ---| "ProcessEnter" # A token of a game process reached a node; e has process and node.
 ---| "ProcessEnd" # A game process was won or lost; e.outcome is "win" or "lose".
 ---| "SceneChanged" # Another of the editor's scenes is open now (scene.switch); its name, spawn and turn.
+---| "WeaponStylePicked" # The editor's Weapon Styles view picked a style for another weapon; the game can take it up.
 
