@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1138,
-  "documented": 1130,
+  "functions": 1141,
+  "documented": 1133,
   "draft": 0,
   "missing": 8
  },
@@ -188,7 +188,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 74
+       "line": 79
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -9028,7 +9028,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1942",
+      "engine/src/modules/ScriptModule.cpp:1964",
       "engine/src/server/ServerScripts.cpp:809"
      ],
      "stability": "stable"
@@ -9056,7 +9056,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1926",
+      "engine/src/modules/ScriptModule.cpp:1948",
       "engine/src/server/ServerScripts.cpp:790"
      ],
      "stability": "stable",
@@ -9066,6 +9066,37 @@
        "line": 928
       }
      ]
+    },
+    {
+     "id": "lua:character.limbs",
+     "name": "limbs",
+     "qualified": "character.limbs",
+     "signature": "character.limbs(id, model, opts)",
+     "tip": "Limb wraps while it stands, its capsule while it walks.",
+     "doc": "For crowds: a person standing at its spot (slower than 0.3 m/s) gets one convex hull per limb of its model, in the pose it stands in, so a push, a hit or a thrown thing meets its real arms; it walks with its capsule. It stays a stander until pushed more than 0.5 m off its spot or until character.move asks it to move. A switch waits until the new shape touches nobody. Costs 0.1 to 1.2 ms a step for 1,000 people over capsules alone (research bench, one core). nil turns it off.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "From character.spawn"
+      },
+      {
+       "name": "model",
+       "type": "integer",
+       "doc": "The model.spawn instance that is its look (it must be skinned), or nil to turn it off"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "Optional {standSpeed = 0.3 (m/s), leaveDistance = 0.5 (m)}"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1929"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:character.move",
@@ -9129,7 +9160,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1924",
+      "engine/src/modules/ScriptModule.cpp:1946",
       "engine/src/server/ServerScripts.cpp:788"
      ],
      "stability": "stable",
@@ -9157,7 +9188,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1931",
+      "engine/src/modules/ScriptModule.cpp:1953",
       "engine/src/server/ServerScripts.cpp:795"
      ],
      "stability": "stable",
@@ -9276,7 +9307,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1927",
+      "engine/src/modules/ScriptModule.cpp:1949",
       "engine/src/server/ServerScripts.cpp:791"
      ],
      "stability": "stable",
@@ -9314,7 +9345,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1937",
+      "engine/src/modules/ScriptModule.cpp:1959",
       "engine/src/server/ServerScripts.cpp:803"
      ],
      "stability": "stable",
@@ -9352,7 +9383,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1925",
+      "engine/src/modules/ScriptModule.cpp:1947",
       "engine/src/server/ServerScripts.cpp:789"
      ],
      "stability": "stable",
@@ -9752,7 +9783,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 174
+       "line": 180
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -9916,7 +9947,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 177
+       "line": 183
       }
      ]
     },
@@ -9984,7 +10015,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 176
+       "line": 182
       }
      ]
     },
@@ -10176,7 +10207,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 181
+       "line": 187
       }
      ]
     }
@@ -13567,7 +13598,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:461"
+      "engine/src/modules/EditorModule.cpp:472"
      ],
      "stability": "stable",
      "examples": [
@@ -13619,7 +13650,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:585"
+      "engine/src/modules/EditorModule.cpp:596"
      ],
      "stability": "stable"
     },
@@ -13646,7 +13677,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:656"
+      "engine/src/modules/EditorModule.cpp:667"
      ],
      "stability": "stable",
      "errors": [
@@ -13670,7 +13701,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:668"
+      "engine/src/modules/EditorModule.cpp:679"
      ],
      "stability": "stable",
      "examples": [
@@ -13703,7 +13734,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:661"
+      "engine/src/modules/EditorModule.cpp:672"
      ],
      "stability": "stable",
      "errors": [
@@ -13738,7 +13769,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:646"
+      "engine/src/modules/EditorModule.cpp:657"
      ],
      "stability": "stable",
      "errors": [
@@ -13762,7 +13793,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:498"
+      "engine/src/modules/EditorModule.cpp:509"
      ],
      "stability": "stable",
      "examples": [
@@ -13794,7 +13825,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:421"
+      "engine/src/modules/EditorModule.cpp:432"
      ],
      "stability": "stable",
      "errors": [
@@ -13830,7 +13861,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:439"
+      "engine/src/modules/EditorModule.cpp:450"
      ],
      "stability": "experimental"
     },
@@ -13888,7 +13919,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:403"
+      "engine/src/modules/EditorModule.cpp:414"
      ],
      "stability": "stable",
      "errors": [
@@ -13930,7 +13961,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:364"
+      "engine/src/modules/EditorModule.cpp:375"
      ],
      "stability": "experimental"
     },
@@ -13989,7 +14020,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:383"
+      "engine/src/modules/EditorModule.cpp:394"
      ],
      "stability": "stable",
      "errors": [
@@ -14024,7 +14055,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:551"
+      "engine/src/modules/EditorModule.cpp:562"
      ],
      "stability": "stable"
     },
@@ -14059,7 +14090,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:623"
+      "engine/src/modules/EditorModule.cpp:634"
      ],
      "stability": "stable"
     },
@@ -14103,7 +14134,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:570"
+      "engine/src/modules/EditorModule.cpp:581"
      ],
      "stability": "stable",
      "errors": [
@@ -14134,7 +14165,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:334"
+      "engine/src/modules/EditorModule.cpp:345"
      ],
      "stability": "stable"
     },
@@ -14161,7 +14192,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:474"
+      "engine/src/modules/EditorModule.cpp:485"
      ],
      "stability": "stable",
      "examples": [
@@ -14231,7 +14262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:340"
+      "engine/src/modules/EditorModule.cpp:351"
      ],
      "stability": "stable",
      "errors": [
@@ -14274,7 +14305,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:630"
+      "engine/src/modules/EditorModule.cpp:641"
      ],
      "stability": "stable"
     },
@@ -14295,7 +14326,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:667"
+      "engine/src/modules/EditorModule.cpp:678"
      ],
      "stability": "stable",
      "examples": [
@@ -14327,7 +14358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:429"
+      "engine/src/modules/EditorModule.cpp:440"
      ],
      "stability": "experimental"
     },
@@ -14353,7 +14384,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:435"
+      "engine/src/modules/EditorModule.cpp:446"
      ],
      "stability": "experimental"
     },
@@ -14380,7 +14411,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:484"
+      "engine/src/modules/EditorModule.cpp:495"
      ],
      "stability": "stable",
      "examples": [
@@ -14424,7 +14455,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:670"
+      "engine/src/modules/EditorModule.cpp:681"
      ],
      "stability": "stable",
      "examples": [
@@ -14451,7 +14482,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:642"
+      "engine/src/modules/EditorModule.cpp:653"
      ],
      "stability": "stable",
      "errors": [
@@ -14493,7 +14524,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:579"
+      "engine/src/modules/EditorModule.cpp:590"
      ],
      "stability": "stable"
     },
@@ -14520,7 +14551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:504"
+      "engine/src/modules/EditorModule.cpp:515"
      ],
      "stability": "stable",
      "examples": [
@@ -14565,7 +14596,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:598"
+      "engine/src/modules/EditorModule.cpp:609"
      ],
      "stability": "stable"
     },
@@ -14613,7 +14644,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:533"
+      "engine/src/modules/EditorModule.cpp:544"
      ],
      "stability": "stable",
      "examples": [
@@ -14658,7 +14689,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:489"
+      "engine/src/modules/EditorModule.cpp:500"
      ],
      "stability": "stable",
      "examples": [
@@ -14685,7 +14716,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:666"
+      "engine/src/modules/EditorModule.cpp:677"
      ],
      "stability": "stable",
      "examples": [
@@ -14724,7 +14755,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:375"
+      "engine/src/modules/EditorModule.cpp:386"
      ],
      "stability": "experimental"
     },
@@ -14756,7 +14787,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:610"
+      "engine/src/modules/EditorModule.cpp:621"
      ],
      "stability": "stable"
     }
@@ -20312,7 +20343,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 111
+       "line": 117
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -21285,7 +21316,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 146
+       "line": 152
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -21879,7 +21910,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 163
+       "line": 169
       }
      ]
     },
@@ -23091,7 +23122,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 164
+       "line": 170
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -27497,7 +27528,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1947"
+      "engine/src/modules/ScriptModule.cpp:1969"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -27541,7 +27572,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2027"
+      "engine/src/modules/ScriptModule.cpp:2049"
      ],
      "stability": "stable",
      "errors": [
@@ -27598,7 +27629,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1218"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1229"
      ],
      "stability": "stable"
     },
@@ -27630,7 +27661,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1208"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1219"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -27672,7 +27703,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2016"
+      "engine/src/modules/ScriptModule.cpp:2038"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -27705,7 +27736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1201"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1212"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -27902,7 +27933,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2031"
+      "engine/src/modules/ScriptModule.cpp:2053"
      ],
      "stability": "stable",
      "examples": [
@@ -28061,7 +28092,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1192"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1193"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -28215,6 +28246,32 @@
       "engine/src/server/ServerScripts.cpp:686"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:physics.setStepsPerFrame",
+     "name": "setStepsPerFrame",
+     "qualified": "physics.setStepsPerFrame",
+     "signature": "physics.setStepsPerFrame(n)",
+     "tip": "How many times physics moves things each 1/60 s.",
+     "doc": "For the whole world, from the next step. 4 for a game that throws thin hollow things faster than 20 m/s (with 2, about 1 throw in 100 went through a cup's wall; with 4, none). Each step costs about as much as the first. The game's default is game.json \"physics\": {\"stepsPerFrame\": 4} (editor: Game settings > Physics).",
+     "params": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "From 1 to 8"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1203"
+     ],
+     "stability": "stable",
+     "example": "physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other\n",
+     "errors": [
+      "outside 1 to 8",
+      "no physics in this game"
+     ]
     },
     {
      "id": "lua:physics.setVelocity",
@@ -37587,7 +37644,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1106"
+      "engine/src/ScriptTerrain.cpp:1112"
      ],
      "stability": "stable",
      "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
@@ -37630,7 +37687,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1216"
+      "engine/src/ScriptTerrain.cpp:1222"
      ],
      "stability": "stable",
      "review": "missing"
@@ -37646,7 +37703,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1306"
+      "engine/src/ScriptTerrain.cpp:1312"
      ],
      "stability": "stable",
      "examples": [
@@ -37668,13 +37725,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1284"
+      "engine/src/ScriptTerrain.cpp:1290"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 93
+       "line": 99
       }
      ],
      "review": "missing"
@@ -37690,13 +37747,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1270"
+      "engine/src/ScriptTerrain.cpp:1276"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 98
+       "line": 104
       }
      ],
      "review": "missing"
@@ -37840,7 +37897,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:772"
+      "engine/src/ScriptTerrain.cpp:778"
      ],
      "stability": "stable",
      "example": "terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}",
@@ -37912,7 +37969,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1064"
+      "engine/src/ScriptTerrain.cpp:1070"
      ],
      "stability": "stable",
      "example": "terrain.erode{droplets = 100000, seed = 2}",
@@ -37952,7 +38009,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:987"
+      "engine/src/ScriptTerrain.cpp:993"
      ],
      "stability": "stable",
      "examples": [
@@ -38008,7 +38065,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1164"
+      "engine/src/ScriptTerrain.cpp:1170"
      ],
      "stability": "stable",
      "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
@@ -38120,7 +38177,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1383"
+      "engine/src/ScriptTerrain.cpp:1423"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -38185,7 +38242,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1446"
+      "engine/src/ScriptTerrain.cpp:1486"
      ],
      "stability": "stable"
     },
@@ -38212,7 +38269,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1047"
+      "engine/src/ScriptTerrain.cpp:1053"
      ],
      "stability": "stable",
      "example": "local spot = terrain.ground(Vec(10, 0, 20))",
@@ -38254,7 +38311,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1012"
+      "engine/src/ScriptTerrain.cpp:1018"
      ],
      "stability": "stable",
      "example": "local y = terrain.height(10, 20)",
@@ -38323,7 +38380,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1349"
+      "engine/src/ScriptTerrain.cpp:1355"
      ],
      "stability": "stable",
      "errors": [
@@ -38355,7 +38412,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:992"
+      "engine/src/ScriptTerrain.cpp:998"
      ],
      "stability": "stable",
      "errors": [
@@ -38391,7 +38448,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1361"
+      "engine/src/ScriptTerrain.cpp:1367"
      ],
      "stability": "stable",
      "errors": [
@@ -38420,7 +38477,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1181"
+      "engine/src/ScriptTerrain.cpp:1187"
      ],
      "stability": "stable",
      "errors": [
@@ -38445,7 +38502,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1192"
+      "engine/src/ScriptTerrain.cpp:1198"
      ],
      "stability": "stable",
      "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
@@ -38477,7 +38534,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1152"
+      "engine/src/ScriptTerrain.cpp:1158"
      ],
      "stability": "stable",
      "errors": [
@@ -38515,7 +38572,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1030"
+      "engine/src/ScriptTerrain.cpp:1036"
      ],
      "stability": "stable",
      "errors": [
@@ -38561,7 +38618,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1171"
+      "engine/src/ScriptTerrain.cpp:1177"
      ],
      "stability": "stable",
      "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
@@ -38589,7 +38646,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 56
+       "line": 61
       }
      ]
     },
@@ -38620,7 +38677,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1147"
+      "engine/src/ScriptTerrain.cpp:1153"
      ],
      "stability": "stable",
      "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
@@ -38655,7 +38712,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1456"
+      "engine/src/ScriptTerrain.cpp:1496"
      ],
      "stability": "stable",
      "errors": [
@@ -38724,7 +38781,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1083"
+      "engine/src/ScriptTerrain.cpp:1089"
      ],
      "stability": "stable",
      "errors": [
@@ -38770,7 +38827,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:877"
+      "engine/src/ScriptTerrain.cpp:883"
      ],
      "stability": "stable",
      "errors": [
@@ -38924,7 +38981,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1368"
+      "engine/src/ScriptTerrain.cpp:1374"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -38977,7 +39034,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1452"
+      "engine/src/ScriptTerrain.cpp:1492"
      ],
      "stability": "stable",
      "examples": [
@@ -39016,7 +39073,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1041"
+      "engine/src/ScriptTerrain.cpp:1047"
      ],
      "stability": "stable",
      "errors": [
@@ -39051,7 +39108,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1158"
+      "engine/src/ScriptTerrain.cpp:1164"
      ],
      "stability": "stable",
      "errors": [
@@ -39192,7 +39249,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:901"
+      "engine/src/ScriptTerrain.cpp:907"
      ],
      "stability": "stable",
      "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}",
@@ -39220,7 +39277,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:960"
+      "engine/src/ScriptTerrain.cpp:966"
      ],
      "stability": "stable",
      "examples": [
@@ -39241,9 +39298,136 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:983"
+      "engine/src/ScriptTerrain.cpp:989"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:terrain.tree",
+     "name": "tree",
+     "qualified": "terrain.tree",
+     "signature": "terrain.tree(opts?) -> model",
+     "tip": "Grows a tree by space colonisation and returns its model.",
+     "doc": "Branches grow into a crown of points (Runions et al. 2007), thickness by the pipe model (Shinozaki et al. 1964); bark tubes and leaf cards. The same fields give the same tree, made once. Place it with terrain.scatter{model = t}.",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The tree",
+       "optional": true,
+       "fields": [
+        {
+         "name": "crownBottom",
+         "type": "number",
+         "optional": true,
+         "default": "2",
+         "doc": "Where the crown starts (m up)"
+        },
+        {
+         "name": "crownTop",
+         "type": "number",
+         "optional": true,
+         "default": "7",
+         "doc": "The tree's height (m)"
+        },
+        {
+         "name": "crownRadius",
+         "type": "number",
+         "optional": true,
+         "default": "2.5",
+         "doc": "The crown's widest radius (m)"
+        },
+        {
+         "name": "crownShape",
+         "type": "number",
+         "optional": true,
+         "default": "0.45",
+         "doc": "Where it is widest: 0 low (a spruce), 1 high (an umbrella)"
+        },
+        {
+         "name": "points",
+         "type": "integer",
+         "optional": true,
+         "default": "600",
+         "doc": "More: fuller, more twigs"
+        },
+        {
+         "name": "influence",
+         "type": "number",
+         "optional": true,
+         "default": "2",
+         "doc": "How far free space pulls a branch (m)"
+        },
+        {
+         "name": "kill",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "How close a branch comes to fill a spot (m)"
+        },
+        {
+         "name": "step",
+         "type": "number",
+         "optional": true,
+         "default": "0.25",
+         "doc": "Segment length (m)"
+        },
+        {
+         "name": "up",
+         "type": "number",
+         "optional": true,
+         "default": "0.15",
+         "doc": "Growth towards the sky; below 0 a weeping tree"
+        },
+        {
+         "name": "seed",
+         "type": "integer",
+         "optional": true,
+         "default": "1",
+         "doc": "Another seed, another tree of the same kind"
+        },
+        {
+         "name": "sides",
+         "type": "integer",
+         "optional": true,
+         "default": "6",
+         "doc": "Bark tube sides"
+        },
+        {
+         "name": "leafSize",
+         "type": "number",
+         "optional": true,
+         "default": "0.35",
+         "doc": "Leaf card size (m); 0 a bare tree"
+        },
+        {
+         "name": "bark",
+         "type": "Color",
+         "optional": true,
+         "doc": "Bark colour"
+        },
+        {
+         "name": "leaves",
+         "type": "Color",
+         "optional": true,
+         "doc": "Leaf colour"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "model",
+       "type": "ModelId",
+       "doc": "For terrain.scatter or models.spawn"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTerrain.cpp:1389"
+     ],
+     "stability": "stable",
+     "example": "local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}"
     },
     {
      "id": "lua:terrain.unscatter",
@@ -39262,7 +39446,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1433"
+      "engine/src/ScriptTerrain.cpp:1473"
      ],
      "stability": "stable",
      "errors": [
@@ -39288,7 +39472,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1319"
+      "engine/src/ScriptTerrain.cpp:1325"
      ],
      "stability": "stable"
     }

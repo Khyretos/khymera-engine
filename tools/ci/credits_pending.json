@@ -1,4 +1,7 @@
 {
+ "engine/src/GrassField.cpp": [
+  "voronoi"
+ ],
  "engine/src/ScriptTerrain.cpp": [
   "voronoi"
  ],

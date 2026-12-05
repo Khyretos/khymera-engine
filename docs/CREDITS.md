@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**265 files cited, 4 still to trace** (the list is in
+**267 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -777,6 +777,21 @@ draws is the GPU-driven pipeline of Haar and Aaltonen 2015, "GPU-Driven Renderin
 (SIGGRAPH 2015, Advances in Real-Time Rendering,
 https://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf).
 Idea only, nothing copied; ours culls whole instances of a rigid model, not clusters of triangles.
+```
+
+## `engine/include/khy/GrassField.h`
+
+```text
+A field of grass drawn blade by blade (shaders/grass.vert, grass.frag), the way Ghost of Tsushima's grass is
+made (Eric Wohllaib, "Procedural Grass in Ghost of Tsushima", GDC 2021; learned from, written anew): every
+blade is a short curve (a cubic Bezier from its root, bent and tilted), the blades stand in clumps (Voronoi
+cells: one clump's blades share a height, a colour and lean toward its middle), the wind bends them as it
+passes, and far away fewer, wider blades stand in for many. Here the blades are built on the CPU per square
+chunk round the camera (once, kept while near) and shaped in the vertex shader, so it runs on every backend
+(no compute). Optional: nothing is drawn until a game asks (Lua terrain.blades).
+
+Where blades grow comes from `ground`: given a world (x, z) it answers the ground's height and normal there and
+how much grass grows (0 none .. 1 full: the grass layer's paint, no holes, no water, not too steep).
 ```
 
 ## `engine/include/khy/GroundMist.h`
@@ -3179,6 +3194,23 @@ both differences became P itself there: with both axes so, cross(P, P)
 = 0 and the normalised zero was NaN, a black dot per speck (the row along
 the tank's front lip); with one axis so, the normal lay across the view
 ray and the speck flashed sky-bright or dark.
+```
+
+## `engine/shaders/grass.vert`
+
+```text
+version 450
+extension GL_GOOGLE_include_directive : require
+Grass blades (khy::GrassField). Learned from, written anew (nothing copied): Eric Wohllaib, "Procedural Grass in
+Ghost of Tsushima" (GDC 2021): a blade is a cubic Bezier from its root, its tip tilted and its middle bent; the
+clump's facing and height come with it; the wind bends it as it passes; far away fewer, wider blades.
+
+Every vertex of a blade carries the same root and data; the shader makes the shape:
+  inPosition  the root (world)
+  inColor     x facing (turns, 0..1), y the blade's hash (kept while hash < the share kept at its distance),
+              z its clump's hash
+  inNormal    up (the ground's, half way to straight up) times the blade's height scale
+  inUV        x how far along the blade (0 root .. 1 tip), y which side (-1, +1; 0 the tip)
 ```
 
 ## `engine/shaders/hair.frag`
