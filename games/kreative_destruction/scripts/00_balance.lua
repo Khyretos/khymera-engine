@@ -40,7 +40,8 @@ B.impact = {
     sledge = { shake = 0.75, shake_seconds = 0.35, hit_stop = 0.1, hit_stop_from = 0.3, lines = 0.6, sound = "weapon.hit",
                kick = 2.2, kick_seconds = 0.24, fov_punch = 2.0 },
     breaker = { shake = 0.12, shake_seconds = 0.12, hit_stop = 0, lines = 0, sound = false },
-    ring = { shake = 0.15, shake_seconds = 0.15, hit_stop = 0.04, hit_stop_from = 0.5, lines = 0, sound = "weapon.clash" },
+    ring = { shake = 0.15, shake_seconds = 0.15, hit_stop = 0.04, hit_stop_from = 0.5, lines = 0, sound = "weapon.clash",
+             kick = 1.2, kick_seconds = 0.12 }, -- off steel: a short sharp jolt back, more than the hammer's into wood
     plank = { shake = 0.3, shake_seconds = 0.25, hit_stop = 0.07, hit_stop_from = 0.2, lines = 0.35, sound = "break.wood",
               kick = 0.6, kick_seconds = 0.18 },
     c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false,
