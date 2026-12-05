@@ -1277,7 +1277,7 @@ void ClothDemoModule::stepHits() {
             n /= l;
             for (const glm::vec3& corner : { a, b, c }) {
                 idx.push_back(uint32_t(v.size()));
-                v.push_back({ corner + n * 0.0008f, glm::mix(skin, tints[m], 0.55f), n, glm::vec2(0.0f) });
+                v.push_back({ corner + n * 0.0008f, glm::mix(skin, tints[m], 0.8f), n, glm::vec2(0.0f) });
             }
         }
         if (!m_hitTintMesh) m_hitTintMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
@@ -1933,7 +1933,7 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
             for (khy::Vertex& v : p.verts) {
                 float distance = 0.0f;
                 if (m_figureTruth.sample(glm::vec3(back * glm::vec4(v.position, 1.0f)), distance) && distance < -0.001f)
-                    v.color = glm::mix(v.color, glm::vec3(0.94f, 0.12f, 0.1f), 0.6f);
+                    v.color = glm::mix(v.color, glm::vec3(0.94f, 0.12f, 0.1f), 0.8f);
             }
         }
     for (Piece* p : m_surfaces)

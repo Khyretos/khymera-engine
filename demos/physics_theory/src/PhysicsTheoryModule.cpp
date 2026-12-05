@@ -468,13 +468,16 @@ void PhysicsTheoryModule::drawTouchPoints() {
     // about. Now nothing is drawn on top: the faces that touch are tinted (handoff kontact-view/TINTED-FACES-SPEC.md).
     // A corner of the thing's model takes the strongest state of the surface points within one point spacing of it,
     // fading with the distance, so a patch fades over a triangle and the triangle grid does not show:
-    //   touching  brand orange, mixed in 0.45; deeper than the allowed overlap it goes to red at 0.8 ("too deep"),
-    //   near      yellow at 0.25,
+    //   touching  brand orange, mixed in 0.75; deeper than the allowed overlap it goes to red at 0.9 ("too deep"),
+    //   near      yellow at 0.4,
+    // (0.45 and 0.25, as first written in the spec, read as thin faint bands in the still: Kontact thread, 5 Dec.)
+    // A corner takes points within two spacings, fading only near the edge of that, so a patch reaches the model's
+    // corners even where they are several centimetres apart (a ring's lathe).
     //   read, never asked: no tint (the panel still counts them).
     // The touched triangles are drawn again a hair off the face with those corner colours and the thing's own light.
     using State = khy::RigidWorld::TouchViewPoint::State;
     const glm::vec3 orange(1.0f, 0.54f, 0.12f), yellow(1.0f, 0.85f, 0.2f), red(0.94f, 0.42f, 0.35f);
-    const float spacing = kFeel; // the points' spacing on the faces
+    const float spacing = 2.0f * kFeel; // how far a corner takes points from: two of their spacings on the faces
     std::vector<khy::Vertex> vertices;
     std::vector<uint32_t> indices;
     std::vector<glm::vec3> world;
@@ -508,16 +511,16 @@ void PhysicsTheoryModule::drawTouchPoints() {
                 for (const khy::RigidWorld::TouchViewPoint* p : lit) {
                     const float d = glm::length(world[i] - (p->at + shift));
                     if (d >= spacing) continue;
-                    const float fade = 1.0f - d / spacing;
+                    const float fade = 1.0f - (d / spacing) * (d / spacing);
                     if (p->state == State::Touch) {
                         const float deep = std::clamp(-p->gap / allowed, 0.0f, 1.0f); // 0 at a gap of 0, 1 at the allowed overlap
-                        const float s = (0.45f + 0.35f * deep) * fade;
+                        const float s = (0.75f + 0.15f * deep) * fade;
                         if (s > touchS) {
                             touchS = s;
                             touchTint = glm::mix(orange, red, deep);
                         }
                     } else {
-                        nearS = std::max(nearS, 0.25f * fade);
+                        nearS = std::max(nearS, 0.4f * fade);
                     }
                 }
                 if (touchS > 0.0f) { // the strongest state wins
