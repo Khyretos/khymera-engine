@@ -8,6 +8,10 @@
 namespace khy {
 
 namespace {
+// m past the centre of mass a settle step lands, on the other side of it from the standing foot (the feet then straddle it).
+constexpr float kSettleUnder = 0.05f;
+// m from the centre of mass past which a step in the air lands nearer once the body has stopped.
+constexpr float kStopReach = 0.3f;
 
 float smooth(float t) {
     t = std::clamp(t, 0.0f, 1.0f);
@@ -231,6 +235,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // A body that has got ahead of its feet (the standing foot behind it) catches up a tread.
     else if (frontS < -0.2f) n = std::min(n + 1, std::max(most, 1)); // (never past what a step may rise)
     if (speed < m_s.stepToSpeed) n = together ? 1 : 0; // step-to: one up, the other beside it
+    if (m_settleUnder) n = 0; // settling: beside the body, on the floor it stands on
     // The hip as high over the floors as a walking body carries it (knees a little bent), between
     // the standing foot's floor and the landing's as the body goes from one to the other.
     const float walkHip = std::min(m_s.hipHeight, m_s.ankleHeight + 0.92f * m_s.legLength);
@@ -254,7 +259,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
             // (as long as the pace asks for at `cadence`: a run's steps are longer)
             // (and ahead of the body: a step lands in front of where the body will be, so feet
             // that fell behind catch up)
-            s = k == 0 ? frontS : std::max(frontS + flatLen, 1.05f * flatLen);
+            s = k == 0 ? (m_settleUnder ? m_settleAt : frontS) : std::max(frontS + flatLen, 1.05f * flatLen);
             s = std::max(s, T.s0 + m_s.heelBack + m_s.margin);
             if (k > 0 && s > T.s1 - m_s.toeFront - m_s.margin && ti > frontTread) s = T.s0 + m_s.heelBack + m_s.margin;
             // The approach: the step evened out so the one after it reaches the first tread (two
@@ -659,6 +664,23 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // (a step up to the next tread lifts first and travels after: the leg goes up before it goes along; down a flight
         // the foot goes out over the edge first, as before: travelling late, the sole came down 5.5 cm into the riser)
         const float p = (f.overSteps || m_down) ? smooth((f.t - 0.08f) / 0.84f) : smooth((f.t - 0.15f) / 0.77f);
+        // The body stopped under a step still in the air, planned at the pace it came in with: it lands where the body is,
+        // not a stride on. (Stopped at the top of the everyday steps after the jog up, a step planned at the eased pace
+        // landed 0.66 m ahead of the body, the centre of mass behind both heels: a fall, the run proof 2026-12-02.) On a floor
+        // only, and the foot's way so far kept (from moves with to, so `at` does not jump).
+        if (m_hasCom && m_bodyStillFor > 0.05f && p < 0.8f) {
+            const float c = along(m_com, m_origin, m_dir), sTo = along(f.to, m_origin, m_dir);
+            const float sStand = along(m_foot[1 - i].at, m_origin, m_dir);
+            const int tread = treadAt(sTo);
+            if (std::abs(sTo - c) > kStopReach && tread >= 0 && m_treads[khy::toIndex(tread)].s1 - m_treads[khy::toIndex(tread)].s0 > 0.9f &&
+                treadAt(c) == tread) {
+                const float want = c - std::copysign(kSettleUnder, sStand - c);
+                const glm::vec3 move = m_dir * (want - sTo);
+                const glm::vec3 atNow = f.from + (f.to - f.from) * p;
+                f.to += move;
+                f.from = (atNow - f.to * p) / (1.0f - p);
+            }
+        }
         glm::vec3 at = f.from + (f.to - f.from) * p;
         float envNeed = -1e9f; // the over-the-steps cone's height, eased in below with the toe probe's
         if (!f.overSteps) {
@@ -800,8 +822,22 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // (or one foot far from the body with both on one side of it: turned about at the foot of the stairs, both feet 0.24 and
         // 0.72 m ahead of the standing body, 0.48 apart, and the hips 45 cm down to reach them)
         constexpr float kSettleFar = 0.45f;
-        if (std::abs(s0 - s1) > kSettleApart || std::max(std::abs(s0), std::abs(s1)) > kSettleFar)
-            planStep(std::abs(s0) > std::abs(s1) ? 0 : 1, 0.0f, true);
+        // (or the centre of mass not between the feet along the walk, the nearer foot more than kSettleNear past it: stopped at
+        // the top of the everyday steps after the jog up, both feet 8 and 17 cm ahead of the centre of mass, which a standing
+        // body's pelvis carries 6 to 10 cm behind the capsule, and it fell 3 cm off its heels, the run proof 2026-12-02. That
+        // settle steps the foot furthest from it to kSettleUnder on its other side, so the feet straddle it.)
+        constexpr float kSettleNear = 0.06f;
+        const float c = m_hasCom ? along(m_com, m_origin, m_dir) : 0.0f;
+        const float d0 = s0 - c, d1 = s1 - c;
+        const bool oneSide = m_hasCom && d0 * d1 > 0.0f && std::min(std::abs(d0), std::abs(d1)) > kSettleNear;
+        if (std::abs(s0 - s1) > kSettleApart || std::max(std::abs(s0), std::abs(s1)) > kSettleFar || oneSide) {
+            // Both feet past the centre of mass: the one furthest from it steps to its other side, so they straddle it.
+            const int stepper = oneSide ? (std::abs(d0) > std::abs(d1) ? 0 : 1) : (std::abs(s0) > std::abs(s1) ? 0 : 1);
+            m_settleUnder = oneSide;
+            m_settleAt = c - std::copysign(kSettleUnder, stepper == 0 ? d1 : d0);
+            planStep(stepper, 0.0f, true);
+            m_settleUnder = false;
+        }
     }
     if (!stairs && !keep) {
         // Off the stairs, both feet on one floor: back to the walk clip's feet (eased, and done

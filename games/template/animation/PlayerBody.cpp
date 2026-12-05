@@ -2019,6 +2019,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
             m_stance.feed(foot, down, dt);
             glm::vec3 balCom(0.0f);
             const glm::vec3 balFwd = measureBalance(drawn, toWorld, foot, down, loco.facing(), loco.groundSpeed(), dt, &balCom);
+            m_ik.setCentreOfMass(balCom); // (next frame's stair gait settles its feet round it)
             // Task 122c: the walk's height, knees and soles.
             auto ground = [&world](const glm::vec3& from, glm::vec3& hit) {
                 const khy::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, -1, 0), 1.2f);

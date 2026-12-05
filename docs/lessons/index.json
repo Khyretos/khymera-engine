@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 78
+   "count": 79
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 492,
+ "count": 493,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1168,6 +1168,7 @@
    "animation/a-high-guards-elbows-rise",
    "animation/a-sword-cut-starts-where-the-blade-is",
    "animation/losing-balance-falls-and-crossed-feet-are-never-held",
+   "animation/the-top-of-the-steps-settles-round-the-centre-of-mass",
    "assets/one-lookup-for-asset-paths",
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
@@ -4291,6 +4292,31 @@
    ],
    "path": "animation/the-run-up-proof-runs-two-flights.md",
    "words": 410
+  },
+  {
+   "id": "animation/the-top-of-the-steps-settles-round-the-centre-of-mass",
+   "title": "Stopping at the top of the steps settles the feet round the centre of mass",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "stairs",
+    "balance",
+    "centre-of-mass",
+    "stair-gait",
+    "falls",
+    "proof"
+   ],
+   "what": "The run proof fell twice at the top of the everyday steps (centre of mass 3 and 8 cm off the feet): once standing after a sprint up, once setting off down.",
+   "why": "The stair gait settled the feet round the capsule, not the body's weight, and a foot still in the air when the body stopped landed where the run would have put it.",
+   "how": "PlayerBody hands the centre of mass to CharacterIk::setCentreOfMass; StairGait settles the feet round it once the body is still, and a step in the air when the body stops lands under it. Cloud runproof 2 falls -> 0, stairsproof 5 -> 4 (turn starts, still open).",
+   "purpose": "Every character with the starter body: stopping on or at the top of stairs leaves it standing balanced.",
+   "path": "animation/the-top-of-the-steps-settles-round-the-centre-of-mass.md",
+   "words": 91
   },
   {
    "id": "animation/two-treads-a-step-only-where-two-treads-are-a-stride",
