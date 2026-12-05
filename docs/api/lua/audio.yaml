@@ -240,3 +240,18 @@ functions:
   - {name: rt60, type: number, doc: "Seconds"}
   - {name: wet, type: number, doc: "0..1"}
   - {name: zone, type: integer, doc: "The zone heard, 0 = the probed room alone"}
+- name: impacts
+  tip: 'Sets or reads how physics contacts sound; returns the values now.'
+  doc: |
+    Contact sounds by the energy of the blow: byEnergy, quietJoules, fullJoules, pitchMass, pitchLow, pitchHigh,
+    perMaterial, bodyCooldown, threshold, maxPerFrame, pairCooldown. Fields left out keep their value.
+  params:
+  - name: settings
+    type: table
+    doc: 'the values to change; omit to read'
+  returns:
+  - name: values
+    type: table
+    doc: 'the settings now'
+  source: engine/src/modules/ScriptModule.cpp
+  stability: experimental

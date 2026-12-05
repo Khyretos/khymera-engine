@@ -63,8 +63,10 @@ function breakable.dented(body) end
 ---@return table pieces A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)
 function breakable.flying(minSpeed) end
 
----
-function breakable.gravity() end
+--- 1 is the world gravity. Above 1 rubble falls and settles faster and reads heavier.
+---@param times number omit to only read
+---@return number times the value now
+function breakable.gravity(times) end
 
 --- A sledgehammer, a pickaxe, a ram. Each hit cuts the material round it into real pieces (its own fracture
 --- pattern) and opens the crack: the pieces in it are pushed in and tipped, so their broken faces show as dark

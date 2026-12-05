@@ -74,11 +74,13 @@ public:
     void setWind(const glm::vec3& velocity) { m_wind = velocity; }
     // Something pressing the blades down (the player's feet): up to kPushers spheres, world centre and radius.
     static constexpr int kPushers = 2;
+    // Replaces the pushing spheres; an empty list lets the blades stand.
     void setPushers(const std::vector<glm::vec4>& centreRadius);
     // Builds the chunks the camera needs now (at most `perFrame` new ones), drops far ones.
     void update(const glm::vec3& camera, float dt, int perFrame = 4);
     void render(const RenderContext& ctx);
 
+    // How many chunks are built now.
     size_t chunks() const { return m_chunks.size(); }
     size_t blades() const;  // in all built chunks
     size_t drawnBlades() const { return m_drawn; } // in the chunks drawn last frame
@@ -92,7 +94,9 @@ public:
         float clump = 0.0f;   // the clump's hash 0..1
         float scale = 1.0f;   // height scale (clump, ground cover)
     };
+    // The blades of chunk (cx, cz) of this field at that level of detail.
     std::vector<Blade> bladesIn(int cx, int cz, int lod) const;
+    // The same for given settings and ground, without a built field.
     static std::vector<Blade> bladesIn(const GrassSettings& s, const Ground& ground, int cx, int cz, int lod);
     // The share of blades kept at `distance` from the camera (1 near, falling to 1/16 at the radius).
     static float keepAt(const GrassSettings& s, float distance);

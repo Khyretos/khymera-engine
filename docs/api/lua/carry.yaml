@@ -270,3 +270,20 @@ functions:
   returns: []
   source: games/kreative_destruction/src/CarryModule.cpp:156
   stability: experimental
+- name: pull
+  tip: 'Sets the velocity of a loose piece (the vacuum drawing it in).'
+  doc: |
+    False for anything that is not a loose breakable piece, or the piece in the hands.
+  params:
+  - name: body
+    type: integer
+    doc: 'the piece'
+  - name: velocity
+    type: Vec
+    doc: 'm/s'
+  returns:
+  - name: ok
+    type: boolean
+    doc: 'it was set'
+  source: games/kreative_destruction/src/CarryModule.cpp
+  stability: experimental

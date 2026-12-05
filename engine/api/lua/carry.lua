@@ -82,8 +82,11 @@ function carry.piece(body) end
 ---@return boolean ok true when it was put there
 function carry.place(pos) end
 
----
-function carry.pull() end
+--- False for anything that is not a loose breakable piece, or the piece in the hands.
+---@param body integer the piece
+---@param velocity Vec m/s
+---@return boolean ok it was set
+function carry.pull(body, velocity) end
 
 --- Takes the piece out of its breakable (a pick-up that keeps the wood or stone in your pocket). Drops it from your hands first when held. Gives nothing when the body is not a loose piece.
 ---@param body integer A physics body id

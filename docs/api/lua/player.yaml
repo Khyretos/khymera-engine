@@ -896,3 +896,18 @@ functions:
     doc: The shove, m/s (y ignored)
   returns: []
   stability: experimental
+- name: faceWay
+  tip: 'This frame the body keeps facing dir while it walks any way.'
+  doc: |
+    Backward and sideways steps instead of turning round; call it every frame. With the second argument true,
+    only while the stick points back from dir within 45 degrees.
+  params:
+  - name: dir
+    type: Vec
+    doc: 'flat direction to face; nil for none'
+  - name: onlyBackward
+    type: boolean
+    doc: 'only while walking backward'
+  returns: []
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental

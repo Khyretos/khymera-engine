@@ -14,17 +14,25 @@ terrain = {}
 ---@param opts table {seed, scale, blend, {layer, height = {lo, hi}, slope = {lo, hi}, moisture = {lo, hi}}, ...}
 function terrain.biomes(opts) end
 
----
-function terrain.blades() end
+--- Fields: layer, density, height, heightSpread, width, bend, tilt, clumpSize, clumpPull, clumpHeight, rootColor,
+--- tipColor, dryColor, dry, roughness, translucency, wind, radius, near, chunk, seed, maxSlope, maxWet.
+--- Called again it changes the look in place.
+---@param look table the settings, or false
+---@return boolean ok grass is drawn
+function terrain.blades(look) end
 
----
+--- For tests and tuning.
+---@return table info {chunks, blades, drawn}
 function terrain.bladesInfo() end
 
----
-function terrain.bladesKeepOut() end
+--- Each entry is {lo = Vec, hi = Vec}, x and z used (a floor, a slab, a road).
+---@param rects table list of {lo, hi}; empty clears
+---@return integer count how many rectangles
+function terrain.bladesKeepOut(rects) end
 
----
-function terrain.bladesPush() end
+--- Each argument is {pos = Vec, radius = metres}; no arguments lets the blades stand again.
+---@param pusher table {pos, radius}, up to two
+function terrain.bladesPush(pusher) end
 
 --- One terrain per game; calling it again from the same script replaces it. saved = "name" loads terrain/name.kkterrain (terrain.save).
 ---@param opts? {size?: number, resolution?: integer, pos?: Vec, height?: number, seed?: integer, feature?: number, octaves?: integer, roughness?: number, ridged?: boolean, image?: string, flat?: boolean, saved?: string, layers?: table[], rock?: boolean, rockSlope?: number, material?: integer} The land

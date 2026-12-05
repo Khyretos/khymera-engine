@@ -312,3 +312,17 @@ functions:
   - {name: body, type: integer, doc: "A plate's body (breakable.plate)"}
   returns:
   - {name: depth, type: number, doc: "Metres"}
+- name: gravity
+  tip: 'Gravity times this for loose pieces of breakables made from now on.'
+  doc: |
+    1 is the world gravity. Above 1 rubble falls and settles faster and reads heavier.
+  params:
+  - name: times
+    type: number
+    doc: 'omit to only read'
+  returns:
+  - name: times
+    type: number
+    doc: 'the value now'
+  source: engine/src/ScriptBreakables.cpp
+  stability: experimental

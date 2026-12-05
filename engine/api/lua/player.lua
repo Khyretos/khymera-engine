@@ -60,8 +60,11 @@ function player.down(on) end
 --- Blends back in 0.1 s.
 function player.endStrike() end
 
----
-function player.faceWay() end
+--- Backward and sideways steps instead of turning round; call it every frame. With the second argument true,
+--- only while the stick points back from dir within 45 degrees.
+---@param dir Vec flat direction to face; nil for none
+---@param onlyBackward boolean only while walking backward
+function player.faceWay(dir, onlyBackward) end
 
 --- A flat direction vector of the body.
 ---@return Vec dir Facing direction

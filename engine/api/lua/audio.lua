@@ -57,8 +57,11 @@ function audio.event(name, opts) end
 ---@param intensity? number 0..1 (default 0.7)
 function audio.impact(pos, material, intensity) end
 
----
-function audio.impacts() end
+--- Contact sounds by the energy of the blow: byEnergy, quietJoules, fullJoules, pitchMass, pitchLow, pitchHigh,
+--- perMaterial, bodyCooldown, threshold, maxPerFrame, pairCooldown. Fields left out keep their value.
+---@param settings table the values to change; omit to read
+---@return table values the settings now
+function audio.impacts(settings) end
 
 --- Every material the impact sounds know; physics bodies take the id as `material`.
 ---@return table materials {name = id}

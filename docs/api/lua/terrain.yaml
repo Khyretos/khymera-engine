@@ -702,3 +702,55 @@ functions:
   params: []
   returns: []
   errors: *id003
+- name: blades
+  tip: 'Draws grass blade by blade where a layer is painted; false takes it away.'
+  doc: |
+    Fields: layer, density, height, heightSpread, width, bend, tilt, clumpSize, clumpPull, clumpHeight, rootColor,
+    tipColor, dryColor, dry, roughness, translucency, wind, radius, near, chunk, seed, maxSlope, maxWet.
+    Called again it changes the look in place.
+  params:
+  - name: look
+    type: table
+    doc: 'the settings, or false'
+  returns:
+  - name: ok
+    type: boolean
+    doc: 'grass is drawn'
+  source: engine/src/ScriptTerrain.cpp
+  stability: experimental
+- name: bladesInfo
+  tip: 'The grass now: chunks, blades and blades drawn; nil when off.'
+  doc: |
+    For tests and tuning.
+  params: []
+  returns:
+  - name: info
+    type: table
+    doc: '{chunks, blades, drawn}'
+  source: engine/src/ScriptTerrain.cpp
+  stability: experimental
+- name: bladesKeepOut
+  tip: 'No grass blades in these world rectangles; replaces the last list.'
+  doc: |
+    Each entry is {lo = Vec, hi = Vec}, x and z used (a floor, a slab, a road).
+  params:
+  - name: rects
+    type: table
+    doc: 'list of {lo, hi}; empty clears'
+  returns:
+  - name: count
+    type: integer
+    doc: 'how many rectangles'
+  source: engine/src/ScriptTerrain.cpp
+  stability: experimental
+- name: bladesPush
+  tip: 'Up to two things press the blades down this frame.'
+  doc: |
+    Each argument is {pos = Vec, radius = metres}; no arguments lets the blades stand again.
+  params:
+  - name: pusher
+    type: table
+    doc: '{pos, radius}, up to two'
+  returns: []
+  source: engine/src/ScriptTerrain.cpp
+  stability: experimental
