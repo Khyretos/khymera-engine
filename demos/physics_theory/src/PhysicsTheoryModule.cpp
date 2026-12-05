@@ -462,8 +462,27 @@ void PhysicsTheoryModule::lookCloser() {
 }
 
 void PhysicsTheoryModule::drawTouchPoints() {
+    // Kees 2026-12-05: the old marks (2 cm thick crosses) hid the faces they were on. Now a touch is a thin ring lying
+    // on the face itself (its plane is the face's, from the way out), so the touching patch shows as a tinted spot on
+    // the surface with the face still visible through it; points that were only read show only on request.
     using State = khy::RigidWorld::TouchViewPoint::State;
     const glm::vec3 grey(0.35f), white(0.9f), yellow(1.0f, 0.85f, 0.2f), orange(1.0f, 0.45f, 0.05f);
+    auto ring = [this](const glm::vec3& at, const glm::vec3& out, float radius, const glm::vec3& colour, float thick) {
+        const float len = glm::length(out);
+        const glm::vec3 n = len > 1e-6f ? out / len : glm::vec3(0.0f, 1.0f, 0.0f);
+        const glm::vec3 u = glm::normalize(glm::cross(n, std::abs(n.y) < 0.9f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0)));
+        const glm::vec3 v = glm::cross(n, u);
+        const glm::vec3 lift = at + n * 0.001f; // a millimetre off the face, so the face does not hide it
+        constexpr int kSides = 8;
+        for (int i = 0; i < kSides; ++i) {
+            const float a0 = 6.2831853f * float(i) / kSides, a1 = 6.2831853f * float(i + 1) / kSides;
+            m_lines->line(lift + (u * std::cos(a0) + v * std::sin(a0)) * radius, lift + (u * std::cos(a1) + v * std::sin(a1)) * radius, colour, thick, false);
+        }
+    };
+    auto dot = [this](const glm::vec3& at, float size, const glm::vec3& colour) {
+        m_lines->line(at - glm::vec3(size, 0, 0), at + glm::vec3(size, 0, 0), colour, size * 0.4f, false);
+        m_lines->line(at - glm::vec3(0, size, 0), at + glm::vec3(0, size, 0), colour, size * 0.4f, false);
+    };
     for (size_t& n : m_touchCount) n = 0;
     for (Pane& pane : m_panes) {
         if (pane.way != Way::Faces || !pane.world) continue;
@@ -476,13 +495,16 @@ void PhysicsTheoryModule::drawTouchPoints() {
                 const glm::vec3 at = p.at + shift;
                 switch (p.state) {
                 case State::Skipped:
-                    if (all) m_lines->cross(at, 0.004f, grey, false);
+                    if (m_showAsked && all) dot(at, 0.002f, grey);
                     break;
-                case State::Read: m_lines->cross(at, 0.006f, white, false); break;
-                case State::Near: m_lines->cross(at, 0.010f, yellow, true); break;
+                case State::Read:
+                    if (m_showAsked) dot(at, 0.003f, white);
+                    break;
+                case State::Near: ring(at, p.out, 0.004f, yellow, 0.0008f); break;
                 case State::Touch:
-                    m_lines->cross(at, 0.016f, orange, true);
-                    m_lines->line(at, at + p.out * 0.05f, orange, 0.004f, true);
+                    ring(at, p.out, 0.006f, orange, 0.0012f);
+                    ring(at, p.out, 0.003f, orange, 0.0012f);
+                    m_lines->line(at, at + p.out * 0.02f, orange, 0.001f, false); // the way it is pushed
                     break;
                 }
             }
@@ -545,7 +567,9 @@ void PhysicsTheoryModule::buildPanel() {
         return std::string(line);
     });
     top.showIf([this] { return m_showTouch; });
-    top.note("Touch points: orange counts as a touch (the line is the way it is pushed), yellow is near but does not count, white was read and is too far, grey was never asked.");
+    top.toggle("Also the points only asked (white, grey)", &m_showAsked);
+    top.showIf([this] { return m_showTouch; });
+    top.note("Touch points lie on the face as thin rings: orange counts as a touch (the short line is the way it is pushed), yellow is near but does not count. With the second switch, white was read and is too far, grey was never asked.");
     top.showIf([this] { return m_showTouch; });
     top.note("The same drop three times. Only the collision shape of the dented things differs: balls are balls and crates are their own wrap in every pane.");
 

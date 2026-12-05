@@ -58,8 +58,8 @@ plank bends the plank's balance like any other load.
 never asked (its whole group was too far), read and too far, near but not counting, or counting as a touch, with the
 way it is pushed and how far it is from the other thing's faces. The physics theory demo draws it: tick "Show the
 touch points (real faces)" in its panel, or start it as `physics_theory --touch-points`; "Look closer at the real
-faces" brings the camera to the rings on the pole. Orange points count as a touch, yellow are near, white were read,
-grey were never asked. It is a view for pictures and tuning; a game does not need it.
+faces" brings the camera to the rings on the pole. Each point is a thin ring lying on its face: orange counts as a
+touch, yellow is near; points only read (white) or never asked (grey) show only when asked for. It is a view for pictures and tuning; a game does not need it.
 
 ## Try it and measure it
 

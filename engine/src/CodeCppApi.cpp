@@ -1313,7 +1313,7 @@ constexpr ApiEntry kEntries[] = {
     { "BodyCapsules", "struct khy::BodyCapsules", "A model's capsules and which pairs of them count, measured once (measureBodyCapsules).", "khy/BodyClipping.h" },
     { "BodyClip", "struct khy::BodyClip", "One place a pose clips.", "khy/BodyClipping.h" },
     { "BodyContact", "class khy::BodyContact", "The cut and baked body of one model: asks how deep its pieces are inside each other for a pose.", "khy/BodyContact.h" },
-    { "BodyContactOptions", "struct khy::BodyContactOptions", "Body contact: a character's own body meeting itself.", "khy/BodyContact.h" },
+    { "BodyContactOptions", "struct khy::BodyContactOptions", "Kontact for the body: a character's own body meeting itself, on the same pieces and maps Kontact uses for hits, cloth and hair.", "khy/BodyContact.h" },
     { "bodyCount", "size_t bodyCount() const", "How many bodies are in the world now, static ones included (characters and cloth not counted).", "khy/RigidWorld.h" },
     { "bodyCount", "size_t bodyCount() const { return m_bodies.size(); }", "How many bodies were added.", "khy/modules/BigCrowdModule.h" },
     { "bodyCount", "size_t bodyCount(ObjectId object) const", "How many bodies an object is in now (1 until it breaks; 0 for an unknown object).", "khy/RigidBreakables.h" },

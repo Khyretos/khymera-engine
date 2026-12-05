@@ -45,6 +45,7 @@ public:
     void shutdown() override;
     // The touch points of the real-faces pane, drawn on the things (RigidWorld::touchView).
     void showTouchPoints(bool on) { m_showTouch = on; }
+    void showAskedPoints(bool on) { m_showAsked = on; }
 
 private:
     enum class Way : uint8_t { Wrap, Pieces, Faces };
@@ -118,6 +119,7 @@ private:
     bool m_oneCore = true;
     bool m_showSeen = false;
     bool m_showTouch = false;
+    bool m_showAsked = false; // the touch view also draws the points only read or never asked
     khy::DebugDrawModule* m_lines = nullptr;
     std::vector<khy::RigidWorld::TouchViewPoint> m_touchView;
     size_t m_touchCount[4] = {0, 0, 0, 0}; // points skipped, read, near, touching in the last frame drawn

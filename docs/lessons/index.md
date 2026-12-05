@@ -527,7 +527,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (22)
+### physics (23)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -543,6 +543,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Level panel ramps and steps collide as themselves, not as their box](physics/level-ramps-exact-hulls.md) | fix | G45 | blockout.boxes gave a wedge, a cylinder or stairs as the box round it: a ball lay still on top of a ramp, a player walked on air beside a post. |
 | [Every 2D thing takes its id from one counter, so remove never hits the wrong kind](physics/one-id-space-for-2d.md) | fix | G19, 234 | The 2D kit: twod.remove(arrowBody) took away the hero's sprite. Bodies (World2D) counted their own ids from 1, like sprites, so the arrow's body and the hero's sprite had the same number; and remove never removed a body at all. |
 | [Signal an event under its lock when the waiter destroys it](physics/signal-an-event-under-its-lock.md) | fix | rule | The physics demo died in a browser soon after Play, about one start in three, with 'unaligned memory access' on a worker. FEMFX destroys a sync event as soon as its waiter sees it triggered, and notify_all ran after the unlock, on a freed condition variable. |
+| [Touch points are thin rings lying on the face, not thick crosses over it](physics/touch-points-lie-on-the-face.md) | fix | rule | Kees, 5 Dec: the Kontact pictures show very big squares that take the view; just highlight the face with another colour or shape. |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [A bullet goes through a sheet by its limit speed; one-sided art needs a thickness](physics/a-bullet-through-a-sheet-needs-its-limit-speed.md) | technique | 188 | Bullets stopped in every one-sided wall and got through sheet steel by an energy budget that did not fit thin plates. |
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |
