@@ -250,7 +250,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (31)
+### destruction (32)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -268,6 +268,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A broken model's cut faces show what it is made of](destruction/cut-faces-show-the-material.md) | fix | 224 | A broken concrete pipe showed nearly black insides, as if it were burnt. |
 | [Cutting a piece that turns out not worth cutting must not pop dust it never pushed](destruction/dust-rollback-popped-too-many.md) | fix | 218, 218h | The destruction demo died after many explosions with munmap_chunk(): invalid pointer; the PC's address checking named RigidBreakables::cutChunk, a 12-byte write 12 bytes before a block, in dust.push_back. |
 | [A sledgehammer cracks a wall over a few hits, the last bursts it along the swing](destruction/hammer-cracks-then-bursts.md) | fix | 218, 225 | Chaos Buddies batch 30: a blast cracked a wall panel, its pieces stood where they were on the debris layer and the player walked 0.75 m into it. A hammer burst at radius 1 freed fewer than 3 pieces: thrown pieces caught on loose neighbours by friction and stopped in 0.1 s. |
+| [No piece lighter than 0.1 kg, and a removed body wakes what lay on it](destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging.md) | fix | rule | Kees, 3 Dec (KD): small pieces stay hanging in the air; there are 0 kg pieces (0.1 kg should be the least, masses to 2 decimals). |
 | [A breakable never holds more than 500 bodies](destruction/piece-cap-per-breakable.md) | fix | 218, 218a | One breakable (the demo's house under 150 grenades) grew to 600+ loose bodies with no limit; only the loose single pieces over ALL objects were capped (maxDebris 600). |
 | [Walls break where they are hit (real-time fracture)](destruction/real-fracture-where-hit.md) | fix | 144, 144b, 144c | Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material. |
 | [Broken pieces are walk-through only while they fall; at rest they are solid](destruction/rubble-at-rest-is-solid.md) | fix | 218, G148 | After a wall broke (destruction demo, Chaos Buddies), the player walked through the pieces: couldn't stand on them, step over them or pick them up, and rays didn't see them. |
@@ -336,7 +337,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (49)
+### world (50)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -372,6 +373,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Vary buildings with a grammar on the modular kit's grid, from one seed](world/buildings-from-a-grammar-on-the-kit-grid.md) | technique | 156b | Every shops block was the same ring of twelve 5 x 5 m shops, one roofline a block, and there was no suburb. Now each block is cut into lots of their own widths, depths and heights, and the town's south edge is a suburb of detached houses with pitched roofs, gardens, fences and hedges. |
 | [Streamed cells in front of the camera load before the ones behind it](world/cells-in-front-load-first.md) | technique | F78 | Streaming loaded by distance only, so a fast turn showed an empty far cell while a near cell behind the player loaded first. |
 | [Draw a crowd from a few shared poses](world/crowds-from-shared-poses.md) | technique | F73 | 300 walkers drawn from a few shared poses instead of one skeleton each. |
+| [Crowds walk as capsules and stand in their limbs (character.limbs)](world/crowds-walk-as-capsules-and-stand-in-their-limbs.md) | technique | rule | Exact limbs on every person cost too much while walking (about 18 ms a step for 1,000 and 61 mm deep in each other); capsules alone miss the real arms of people who stand. |
 | [Check the dependency graph before it ships; name the soft lock in plain words](world/dependency-graph-names-the-soft-lock.md) | technique | 211 | Rule books (195) check a generated grid, not the puzzle side: which goals, keys, locks, puzzles, fights and rooms need which. A small key used up on the wrong door, a key behind its own door or a co-op button the goal needs went unnoticed. |
 | [Dress rooms and gardens with WFC on the floor the furniture left free](world/dress-rooms-with-wfc-on-the-free-floor.md) | technique | 156d | The town's rooms had their furniture and nothing else, and the gardens were bare lawn: tidy, but nobody lived there. |
 | [Generate a dungeon in layers and keep it only when the dep graph passes](world/dungeon-rule-book-layers.md) | technique | 210 | A dungeon of a chosen size (easy 3-5 rooms to epic 20) with sections, forks that meet again and no bare dead ends, that can always be finished. |

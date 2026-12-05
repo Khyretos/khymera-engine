@@ -575,6 +575,13 @@ public:
     float characterHeight(CharacterId id) const;
     // Its capsule's radius, metres.
     float characterRadius(CharacterId id) const;
+    // Crowds (khy/CrowdShapes.h): the character's shape as limb wraps, one convex hull per limb, points relative to its
+    // feet in world axes (it does not turn with them); empty: its capsule again. Refused, changing nothing, when the
+    // new shape would touch anyone or anything (ask again next step: two standers stand closer than two capsules).
+    // A crouch (setCharacterHeight) gives it its capsule back.
+    bool setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls);
+    // True while the character has limb wraps instead of its capsule.
+    bool characterWrapped(CharacterId id) const;
     // Every character in the world.
     std::vector<CharacterId> characterIds() const;
     // Scripted moves (vaults, climbs): a kinematic character is not

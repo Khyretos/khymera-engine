@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 31
+   "count": 32
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 49
+   "count": 50
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 480,
+ "count": 482,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1171,6 +1171,7 @@
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
    "destruction/feels-detailed-not-is-detailed",
+   "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging",
    "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "editor/a-pick-outlines-what-is-drawn",
@@ -1209,6 +1210,7 @@
    "ui/a-demo-menu-folds-away-under-a-finger",
    "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",
    "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too",
+   "world/crowds-walk-as-capsules-and-stand-in-their-limbs",
    "world/scatter-grows-in-clumps",
    "world/trees-are-grown-into-free-space"
   ],
@@ -6880,6 +6882,33 @@
    ],
    "path": "destruction/hammer-cracks-then-bursts.md",
    "words": 246
+  },
+  {
+   "id": "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging",
+   "title": "No piece lighter than 0.1 kg, and a removed body wakes what lay on it",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "destruction",
+    "breakables",
+    "mass",
+    "sleep",
+    "hanging",
+    "pieces",
+    "jolt",
+    "kontact"
+   ],
+   "what": "Kees, 3 Dec (KD): small pieces stay hanging in the air; there are 0 kg pieces (0.1 kg should be the least, masses to 2 decimals).",
+   "why": "Jolt does not wake bodies that rested on a body when that body is removed: a sleeping piece stayed asleep where its support had been (a piece split away, a delivered or vacuumed piece taken out). A crumb's mass came from its volume alone (a few grams), read 0.00 kg and flew like dust.",
+   "how": "RigidWorld::remove (one body or many) wakes everything within 5 cm of each removed body's bounds after it is gone; what is still held falls asleep again. RigidBreakables::Options::minPieceMass (0.1 kg) is the least a loose piece weighs, and every loose piece's mass is rounded to 2 decimals (0 turns both off).",
+   "purpose": "Every breakable in every game: what breaks off falls and lands, and every piece weighs something you can read.",
+   "path": "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging.md",
+   "words": 68
   },
   {
    "id": "destruction/piece-cap-per-breakable",
@@ -16788,6 +16817,32 @@
    "source": "thread lesson file lessons/crowds-shared-poses.md",
    "path": "world/crowds-from-shared-poses.md",
    "words": 341
+  },
+  {
+   "id": "world/crowds-walk-as-capsules-and-stand-in-their-limbs",
+   "title": "Crowds walk as capsules and stand in their limbs (character.limbs)",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "crowd",
+    "character",
+    "capsule",
+    "limb wraps",
+    "convex hull",
+    "jolt",
+    "kontact",
+    "physics"
+   ],
+   "what": "Exact limbs on every person cost too much while walking (about 18 ms a step for 1,000 and 61 mm deep in each other); capsules alone miss the real arms of people who stand.",
+   "why": "Bench, research/contact-theory.md section 37: a limb placed each step has no speed, so walking limbs sink into each other; standing ones do not. Switching shapes blindly flapped (6,286 switches in 5 s) and switching back left pairs 58 mm deep.",
+   "how": "character.limbs(id, model): StandShape (khy/CrowdShapes.h) gives a person its limb wraps (limbWraps: a hull per limb of its skinned model in its pose) once it is slower than 0.3 m/s at its spot, the capsule again when pushed 0.5 m off it or when its input moves it; RigidWorld::setCharacterWraps refuses a shape that would touch anything, so the switch is asked again next frame.",
+   "path": "world/crowds-walk-as-capsules-and-stand-in-their-limbs.md",
+   "words": 41
   },
   {
    "id": "world/dependency-graph-names-the-soft-lock",

@@ -66,13 +66,16 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
             d.partKeys.push_back((o.hullSerial << 24) ^ c); // pieces never change shape: one key each, for good
         }
     }
-    // Pieces of several materials (stone on steel): the mass they add up to.
-    if (!o.fracture.materials.empty() && !fixed) {
+    // Pieces of several materials (stone on steel): the mass they add up to. And no piece lighter than minPieceMass, every
+    // mass to 2 decimals (Kees 2026-12-03, KD: "no 0 kg pieces", 0.1 kg the least): a crumb read 0.00 kg and flew like dust.
+    const bool mixed = !o.fracture.materials.empty();
+    if (!fixed && (mixed || o.options.minPieceMass > 0.0f)) {
         float mass = 0.0f;
         for (uint32_t c : chunks) {
             const RigidFracture::Chunk& ch = o.fracture.chunks[c];
-            mass += ch.volume * o.fracture.materials[std::min<size_t>(ch.material, o.fracture.materials.size() - 1)].density;
+            mass += ch.volume * (mixed ? o.fracture.materials[std::min<size_t>(ch.material, o.fracture.materials.size() - 1)].density : o.options.density);
         }
+        if (o.options.minPieceMass > 0.0f) mass = std::max(std::round(mass * 100.0f) / 100.0f, o.options.minPieceMass);
         d.mass = std::max(mass, 1e-3f);
     }
     return m_world.add(d);

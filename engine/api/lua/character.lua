@@ -21,6 +21,12 @@ function character.count() end
 ---@return boolean onGround True on the ground
 function character.grounded(id) end
 
+--- For crowds: a person standing at its spot (slower than 0.3 m/s) gets one convex hull per limb of its model, in the pose it stands in, so a push, a hit or a thrown thing meets its real arms; it walks with its capsule. It stays a stander until pushed more than 0.5 m off its spot or until character.move asks it to move. A switch waits until the new shape touches nobody. Costs 0.1 to 1.2 ms a step for 1,000 people over capsules alone (research bench, one core). nil turns it off.
+---@param id integer From character.spawn
+---@param model integer The model.spawn instance that is its look (it must be skinned), or nil to turn it off
+---@param opts table Optional {standSpeed = 0.3 (m/s), leaveDistance = 0.5 (m)}
+function character.limbs(id, model, opts) end
+
 --- Vec(0, 0, 0) stands still. The height of the Vec is ignored. A character that is not on the ground keeps falling.
 ---@param id integer From character.spawn
 ---@param velocity Vec Wanted speed in metres per second, x and z

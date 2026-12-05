@@ -390,6 +390,7 @@ set(ENGINE_SOURCES
     src/SphereImpostors.cpp
     src/Terrain.cpp
     src/TreeGrowth.cpp
+    src/CrowdShapes.cpp
     src/TerrainBrush.cpp
     src/City.cpp
     src/ScriptTerrain.cpp

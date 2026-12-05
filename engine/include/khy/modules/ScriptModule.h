@@ -2,6 +2,7 @@
 // Credit: see khy/Wfc.h.
 
 #include "khy/ImpactFeedback.h"
+#include "khy/CrowdShapes.h"
 #include "khy/LiveWatch.h"
 #include "khy/ui/Element.h"
 #include "khy/AssetCatalog.h"
@@ -74,6 +75,7 @@ struct BodySpawn; // ScriptBodySpawn.h / net/ScriptSpawns.h
 } // namespace script_net
 class DynamicMeshRenderer;
 struct MaterialLook; // MaterialLibrary.h
+class RigidWorld;
 class ScriptClock;
 class ScriptTerrain;
 class ScriptVoxels;
@@ -703,7 +705,15 @@ private:
     // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (khy/EditorEdits.h).
     struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)
-    struct Walker { uint32_t id; std::string source; }; // character.spawn (RigidWorld::CharacterId)
+    // character.spawn (RigidWorld::CharacterId). character.limbs: the model whose pose gives it limb wraps while it
+    // stands (0: none), when it counts as standing, and whether its own input asks it to move (character.move).
+    struct Walker {
+        uint32_t id;
+        std::string source;
+        uint32_t limbsOf = 0;
+        StandShape stand{};
+        bool asks = false;
+    };
     // A breakable.* object (FEMFX): its handle, the script that made it, whether it broke, and its multiplayer id and spawn data.
     struct Breakable { uint32_t handle; std::string source; bool broken = false; uint16_t netId = 0; uint16_t netKind = 0; std::vector<uint8_t> netDesc{}; };
     // A ui.load document: its id for the script, the document, and the script that loaded it; ui.scale's size for the
@@ -882,6 +892,7 @@ private:
     std::vector<Flash> m_flashes;
     // Fades the light.flash lights and removes the ones that burnt out or whose script went.
     void updateFlashes(float dt);
+    void updateWalkerLimbs(RigidWorld& world); // character.limbs: capsule or limb wraps per stander
     // Prefab copies and the lights, emitters, sounds and models their parts made (ScriptPrefabs.cpp).
     struct LivePart { int light = -1; uint64_t fx = 0; uint32_t voice = 0; ModelModule::InstanceId model = 0; };
     // A prefab copy in the world and the parts it made.

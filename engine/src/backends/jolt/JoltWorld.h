@@ -26,7 +26,7 @@ public:
     void setSolverRounds(int speed, int push) override;
     int solverSpeedRounds() const override;
     int solverPushRounds() const override;
-    bool touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& out) const override;
+    bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const override;
     bool dent(BodyId body, const glm::vec3& centre, float radius) override;
     size_t heldBodyCount() const override;
     size_t sharedShapeCount() const override;
@@ -95,6 +95,8 @@ public:
     bool setCharacterHeight(CharacterId id, float height) override;
     float characterHeight(CharacterId id) const override;
     float characterRadius(CharacterId id) const override;
+    bool setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls) override;
+    bool characterWrapped(CharacterId id) const override;
     std::vector<CharacterId> characterIds() const override;
     void setCharacterKinematic(CharacterId id, bool kinematic) override;
     bool characterKinematic(CharacterId id) const override;
