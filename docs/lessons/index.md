@@ -557,7 +557,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (27)
+### platforms (28)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -569,6 +569,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Browser controllers: start pads on the main thread, map raw ones](platforms/no-controller-in-the-browser.md) | fix | rule | No controller worked in any browser demo, and keys were not read until the game was clicked. |
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KHY_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
+| [The Android test key's password lives beside the key, never in the source](platforms/the-android-test-key-password-is-never-in-the-source.md) | fix | G235 | build_apk.py held the local test key's password in plain text: a release blocker before the first public push (G235). |
 | [The OpenGL tier has no Vulkan device, so shared code asks gpu()](platforms/the-gl-tier-has-no-vulkan-device.md) | fix | 158 | On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started. |
 | [Game code asks the Application, not the Vulkan renderer](platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier.md) | fix | rule | Climb Race and Party died at start in a browser ('indirect call to null'): their lineups read app.renderer().size(), and the GL tier has no Vulkan renderer. Letting more modules draw there (drawsOnGlTier) is what woke the calls. |
 | [A Windows drive letter is a path to RmlUi, not a URL protocol](platforms/windows-drive-letters-are-not-protocols.md) | fix | rule | RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run. |

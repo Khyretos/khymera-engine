@@ -176,7 +176,11 @@ these to friends directly; never upload them to a public release.
 A phone only installs an update over an app signed with the same key.
 
 - **Local builds** get a test key made once in the build folder
-  (`build-android-arm64/apk/local-test.keystore`).
+  (`build-android-arm64/apk/local-test.keystore`), with a random password in
+  `local-test.keystore.password` beside it (chmod 600; never in the source).
+  `KHY_ANDROID_TEST_KEYSTORE` puts the key somewhere private instead, and
+  `KHY_ANDROID_TEST_KEYSTORE_PASSWORD` gives its password. A test key made
+  before 5 Dec 2026 needs its `.password` file written once, by hand.
 - **Store bundles** sign with the upload key ("Store builds" above).
 - **CI and release builds** sign with the project key when the repository
   has the secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, base64) and
