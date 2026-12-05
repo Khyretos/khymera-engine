@@ -503,7 +503,7 @@
     - {name: yaw, type: number, doc: "The player's turn there, in degrees"}
 - name: WeaponStylePicked
   side: client
-  tip: The editor's Weapon Styles view picked a style for another weapon; the game can take it up.
+  tip: Weapon Styles view picked a style for another weapon; the game can take that weapon up.
   doc: Called when a style picked in View > Weapon Styles belongs to a weapon the fighter does not hold. A game that can change weapons (Battle Test's trainee) takes that weapon up; with no handler the view says the game cannot.
   args:
     - {name: id, type: integer, doc: "The fighter's style id"}
