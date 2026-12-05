@@ -733,10 +733,14 @@ void JellyBody::step(float dt, std::vector<Ball>& balls) {
 void JellyBody::step(float dt, std::vector<Ball>& balls, const std::vector<Solid>& solids) {
     const float h = 1.0f / m_p.stepHz;
     m_accum += std::min(dt, 0.1f);
+    m_pushes.assign(solids.size(), Push{});
+    m_pushWeight.assign(solids.size(), 0.0f);
     while (m_accum >= h) {
         substep(h, balls, solids);
         m_accum -= h;
     }
+    for (size_t i = 0; i < m_pushes.size(); ++i)
+        if (m_pushWeight[i] > 0.0f) m_pushes[i].at /= m_pushWeight[i];
 }
 
 void JellyBody::substep(float h, std::vector<Ball>& balls, const std::vector<Solid>& solids) {
@@ -853,7 +857,8 @@ void JellyBody::substep(float h, std::vector<Ball>& balls, const std::vector<Sol
         }
         // Solids, on their real faces: a particle closer to one than its own radius is put that far out along
         // the way out its map gives there.
-        for (const Solid& s : solids) {
+        for (size_t si = 0; si < solids.size(); ++si) {
+            const Solid& s = solids[si];
             if (!s.map || s.map->empty()) continue;
             const glm::mat4 back = glm::inverse(s.place);
             const glm::mat3 turn(s.place);
@@ -866,8 +871,18 @@ void JellyBody::substep(float h, std::vector<Ball>& balls, const std::vector<Sol
                 if (!s.map->sample(p, distance) || distance >= particleRadius) continue;
                 const glm::vec3 n = glm::normalize(turn * s.map->wayOut(p));
                 const glm::vec3 moved = m_x[i] - m_prev[i];
+                const glm::vec3 was = m_x[i];
                 m_x[i] += n * (particleRadius - distance);
                 m_x[i] -= (moved - n * glm::dot(moved, n)) * s.friction; // what slid along it is braked
+                // What moved the particle pushed the solid the other way: mass times the change in speed. The
+                // mass is the share of the jelly this particle stands for (a corner is in one cell, an inner
+                // particle in eight): with those shares the shape matching above moves no weight of its own, so
+                // a jelly lying still pushes with exactly its weight.
+                const glm::vec3 push = (was - m_x[i]) * (m_p.mass * m_goalW[i] / (8.0f * static_cast<float>(c.x * c.y * c.z)) / h);
+                const float weight = glm::length(push);
+                m_pushes[si].impulse += push;
+                m_pushes[si].at += m_x[i] * weight;
+                m_pushWeight[si] += weight;
             }
         }
         // Floor.

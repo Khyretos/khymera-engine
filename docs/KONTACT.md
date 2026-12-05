@@ -39,6 +39,9 @@ is remembered, balanced groups rest, prepare at import.
 **Cloth.** `RigidWorld::Settings::mapClothOnFaces` (on): cloth lies on the real surface of exact-shape bodies.
 
 **Jelly.** Give `JellyBody::step` a list of `JellyBody::Solid`: a model's `DistanceMap` and where it stands.
+The jelly has weight on what it lies on: after each step `JellyBody::pushes()` holds, for every solid, how hard the
+jelly pushed and where. Pass it on with `RigidWorld::addImpulse(body, push.impulse, push.at)` and a jelly on a
+plank bends the plank's balance like any other load.
 
 **Carrying.** `khy/CarryFit.h` scores a grip by clipping depth and resting spots, to pick the pose that clips least.
 

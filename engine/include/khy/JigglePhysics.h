@@ -350,7 +350,8 @@ public:
     explicit JellyBody(const Params& p);
 
     // Something solid the jelly lies on or squeezes against, on its real faces: the model's distance map
-    // (khy/DistanceMap.h, baked once) and where the model stands. It is not moved by the jelly.
+    // (khy/DistanceMap.h, baked once) and where the model stands. The jelly does not move it; what the jelly
+    // pushed on it is in pushes(), for the game to pass on.
     struct Solid {
         const DistanceMap* map = nullptr;
         glm::mat4 place{1.0f};
@@ -361,6 +362,14 @@ public:
     void step(float dt, std::vector<Ball>& balls);
     // The same, with solids: no particle ends a step inside one.
     void step(float dt, std::vector<Ball>& balls, const std::vector<Solid>& solids);
+    // What the jelly pushed on a solid during the last step(): its weight, and more when it lands or is squeezed.
+    // For a solid that is a body in the physics world: RigidWorld::addImpulse(body, push.impulse, push.at).
+    struct Push {
+        glm::vec3 impulse{0.0f}; // N s over that step, world space
+        glm::vec3 at{0.0f};      // where it pushed, world space (the middle of the touching particles, by push)
+    };
+    // One for each solid of the last step(), in the same order.
+    const std::vector<Push>& pushes() const { return m_pushes; }
     // Pushes the jelly at a point.
     void poke(const glm::vec3& at, const glm::vec3& impulse, float radius);
 
@@ -406,6 +415,8 @@ private:
     std::vector<uint8_t> m_pinned;
     float m_accum = 0.0f;
     float m_particleMass = 0.0f;
+    std::vector<Push> m_pushes;
+    std::vector<float> m_pushWeight;
     // surface embedding
     struct Embed { uint32_t cell; glm::vec3 w; };
     std::vector<Embed> m_embed;

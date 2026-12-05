@@ -9583,7 +9583,7 @@ constexpr ApiEntry kEntries[] = {
     { "pushConstants", "virtual void pushConstants(const Pipeline& pipeline, uint32_t stages, uint32_t offset, uint32_t size, const void* data)", "", "khy/rhi/CommandList.h" },
     { "pushDrawFlag", "void pushDrawFlag(int drawFlag, bool on) const", "DrawFlags:: for everything drawn until popDrawFlag (StrokeLegacy, ...)", "khy/Gui.h" },
     { "pushEnv", "void pushEnv(const std::string& source)", "Pushes `source`'s global environment (its _ENV table) onto the stack; the real global table when scripts aren't isolated.", "khy/ScriptVM.h" },
-    { "pushes", "const std::vector<Push>& pushes() const { return m_pushes; }", "The pushes of the last step.", "khy/TwoD.h" },
+    { "pushes", "const std::vector<Push>& pushes() const { return m_pushes; }", "One for each solid of the last step(), in the same order.", "khy/JigglePhysics.h" },
     { "pushes", "const std::vector<glm::vec3>& pushes() const { return m_pushes; }", "The velocity change for each body from the last hit (empty if none): the struck body takes it all, a stagger moves the pelvis a little, a fall sends the whol...", "khy/PoweredRagdoll.h" },
     { "pushesLanded", "uint32_t pushesLanded() const { return m_pushesLanded; }", "How many of the last update's pushes touched mist (the rest were above its top, under the ground or off the map): 0 while things are being pushed means the p...", "khy/GroundMist.h" },
     { "pushesLastStep", "size_t pushesLastStep() const { return m_pushes; }", "", "khy/modules/PhysicsBridgeModule.h" },
