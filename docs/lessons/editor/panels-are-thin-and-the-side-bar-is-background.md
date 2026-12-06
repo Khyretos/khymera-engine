@@ -15,5 +15,8 @@ purpose: "More room for the panels and a calmer screen: the frame is the backgro
 Code: engine/src/backends/imgui/EditorUi.cpp (panelEdgeWidth, the tab colours), engine/src/modules/EditorShellUi.cpp (activityBar).
 Old vs new pictures: editor-look-old.png and editor-look-new.png (cloud, starter game). Not yet seen on the PC.
 Trap (Kees 6 Dec, the after picture): a 1 px line laid on the seam between two pixels (rect given half a width outside, or a
-dock split at x = 360.4) is smeared over 2 px by anti-aliasing. Round the panel's rect to whole pixels and give AddRect a rect
-one full width outside: the line is then one sharp pixel. Zoomed crop: editor-borders-zoom-1206.png.
+dock split at x = 360.4) is smeared over 2 px by anti-aliasing. Round the panel's rect to whole pixels.
+Trap 2 (Kees 6 Dec 17:52, "these borders should be the actual borders"): drawn one pixel outside the panel, the menu bar
+and the dock's tab row covered the line and the panel's dark edge showed inside it. Draw it on the panel's own outer pixel
+row (AddRect on the whole-pixel rect) into the docked window's list, which is drawn after its dock's tab row.
+Zoomed crops, before and after the move onto the panel edge: editor-borders-fix-1206.png.

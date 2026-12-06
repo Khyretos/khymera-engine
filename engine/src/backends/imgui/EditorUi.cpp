@@ -1289,16 +1289,16 @@ void panelEdges() {
         const ImVec2 lo(std::round(at.x), std::round(at.y));
         const ImVec2 hi(std::round(at.x + size.x), std::round(at.y + size.y));
         const float t = panelEdgeWidth(focused);
-        // Outside the panel, its inner side on the panel's edge, the corners rounded round the panel's own: the panel's
-        // fill never shows past the line (Kees 2026-11-29: "the border should be the border"; an outline drawn inside,
-        // with the panel's corner radius, left the fill's corners poking out beyond its curve). The gap between panels
-        // has room for it.
+        // On the panel's own outer pixel row, drawn over its fill (Kees 2026-12-06: drawn one pixel outside, the menu bar
+        // and the dock's tab row covered it and the panel's own dark edge showed inside it: "these borders should be the
+        // actual borders"). A docked window's list is drawn after its dock's, so the line sits over the tab row and the
+        // window-menu button too.
         ImDrawList* dl = w->DrawList;
         const float h = t * 0.5f;
-        dl->PushClipRect(ImVec2(lo.x - t, lo.y - t), ImVec2(hi.x + t, hi.y + t), false);
+        dl->PushClipRect(lo, hi, false);
         // A docked panel's own fill (its tab row, the window-menu button) is square, so its corners would poke out past
         // the line's curve (Kees 2026-11-29, the grey tab corner): paint the gap's colour into each corner outside the
-        // curve, so every fill ends exactly on the line's inner edge.
+        // curve, so every fill ends exactly on the line.
         const float r = g->Style.WindowRounding;
         if (docked && r > 0.0f) {
             const ImU32 gapFill = colour(Colour::Night);
@@ -1307,17 +1307,23 @@ void panelEdges() {
             const float pi = 3.14159265f;
             for (int i = 0; i < 4; ++i) {
                 const float a0 = pi + i * pi * 0.5f; // top-left starts at 180 degrees, then clockwise on screen
-                dl->PathLineTo(corners[i]);
-                dl->PathArcTo(centres[i], r + h, a0, a0 + pi * 0.5f, 8); // its curve under the line's middle: no light seam
-                dl->PathFillConcave(gapFill);
+                // A fan from the corner, one thin triangle a step of the curve (Kees 2026-12-06: PathFillConcave cut the
+                // corner along its chord, and a dark wedge showed inside the line).
+                constexpr int steps = 8;
+                for (int k = 0; k < steps; ++k) {
+                    const float b0 = a0 + pi * 0.5f * k / steps, b1 = a0 + pi * 0.5f * (k + 1) / steps;
+                    const float rr = r - h; // the curve under the line's middle: no light seam
+                    dl->AddTriangleFilled(corners[i], ImVec2(centres[i].x + std::cos(b0) * rr, centres[i].y + std::sin(b0) * rr),
+                                          ImVec2(centres[i].x + std::cos(b1) * rr, centres[i].y + std::sin(b1) * rr), gapFill);
+                }
             }
         }
-        // AddRect lays its line half a width inside the rect it is given: given one full width outside the panel, the line's
-        // middle is the centre of the pixel row just outside, so a 1 px line is one sharp pixel (Kees 2026-12-06: given half a
-        // width out, it sat on the seam between two pixels and anti-aliasing smeared it over 2 px).
-        dl->AddRect(ImVec2(lo.x - t, lo.y - t), ImVec2(hi.x + t, hi.y + t),
+        // AddRect lays its line half a width inside the rect it is given: given the panel's whole-pixel rect, a 1 px line
+        // is exactly the panel's outer pixel row, one sharp pixel (Kees 2026-12-06: on the seam between two pixels,
+        // anti-aliasing smeared it over 2 px).
+        dl->AddRect(lo, hi,
                     look().edge ? hexColour(look().edge) : focused ? colour(Colour::Orange) : colour(Colour::Violet, 0.8f),
-                    r > 0.0f ? r + t : 0.0f, t);
+                    r, t);
         dl->PopClipRect();
     }
 }

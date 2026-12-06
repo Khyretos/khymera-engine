@@ -8653,7 +8653,7 @@
    "how": "panelEdgeWidth is 1 px; the panel you are in keeps the deeper orange. TabSelected and TabDimmedSelected take the panel's WindowBg (test EditorUi.ThemesApplyLiveAndComeBackTheSame checks every theme). The activity bar draws no fill or outline and has no margin at the screen edge; the margin to the panels is a third of the panel gap.",
    "purpose": "More room for the panels and a calmer screen: the frame is the background, the panels are the content.",
    "path": "editor/panels-are-thin-and-the-side-bar-is-background.md",
-   "words": 89
+   "words": 147
   },
   {
    "id": "editor/play-means-the-editor-steps-aside",
