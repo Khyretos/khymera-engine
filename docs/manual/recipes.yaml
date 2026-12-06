@@ -516,6 +516,18 @@
   headers: [PoweredRagdoll.h]
   docs: [RAGDOLLS.md, PROCEDURAL_ANIMATION.md]
 
+- id: ropes_demo
+  kind: demo
+  want: "chains, ropes, a wrecking ball, a rope bridge or a swing whose links really collide"
+  pitch: "Every link is a body and every tie a joint, so links knock into each other and the world; a rope joint carries a heavy load the light links can't."
+  steps:
+    - "Lay links along a line with `physics.capsule` and tie each to the next with `physics.joint{type = \"ball\", ...}`."
+    - "Hang a heavy load (a wrecking ball, a crate) with a `physics.joint{type = \"rope\", max = ...}` from the anchor too, as long as the chain."
+    - "A rope bridge: planks on an arc, a ball joint at each side between neighbours, the end planks tied to the world."
+    - "Scenes and settings (link length, densities, slack, push) are in `scripts/ropes.lua`."
+  headers: [RigidWorld.h]
+  docs: [SCRIPTING.md]
+
 - id: anim_demo
   kind: demo
   want: "a character with smooth locomotion, retargeted clips and tuned poses"

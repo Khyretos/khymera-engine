@@ -1,0 +1,40 @@
+{
+  "id": "engine.khy.ropes_demo",
+  "title": "Khymera Ropes and Chains",
+  "description": "Things held by links, each link a body and each tie a joint: chains under a beam that a swinging ball knocks about, a wrecking ball on a 14-link chain into a stack of crates, a rope bridge that sags under falling crates, a swing on two chains, and crates on slack ropes. Every number is a setting; R plays the scene again, T slows time, F4 flies the camera.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": [
+    "demo",
+    "ropes",
+    "chains",
+    "physics",
+    "joints"
+  ],
+  "engine_version": "0.1.0",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Scripts",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": {
+      "vram_mb": 512,
+      "vulkan_api_version": "1.2"
+    },
+    "recommended": {
+      "vram_mb": 2048,
+      "vulkan_api_version": "1.3"
+    },
+    "notes": "Plain shapes only: no art pack is needed."
+  }
+}
