@@ -1,0 +1,183 @@
+-- site_base.lua: the base, the portable office you walk into (Kees 2026-12-06: "the container/hut is your base ...
+-- where people do breaks"; "it must be enterable"; "the tools you bought hang on its wall as a showcase you can pick
+-- up"). The level's prop with `enterable` "true" (SM_Bld_Portable_Office_01) is built here instead of as a solid box:
+--
+--   * the office drawn from its Synty model cut into its floor, walls, end walls, roof and underframe (one unbreakable
+--     structure, B.base.material), its door left out of the wall so the doorway is open, the door itself drawn
+--     standing open on its hinges;
+--   * steps up to the door (the floor stands on blocks, B.base.floor m up);
+--   * the shop's computer moved in onto a desk by the window;
+--   * the tool wall: a board on the end wall facing the door with a peg for each tool you own; each tool hangs
+--     there unless it is in your hands. Look at one and press E (interact): it comes into your hands (the one you
+--     held goes back on its peg). Bought tools appear on the next free peg (hook "ToolBought").
+--
+-- What you can edit, and where: B.base below (00_balance.lua can override it): the inside of the box (model space,
+-- m), the door's opening and hinge, how far it stands open, the steps, the board and its pegs, the reach for E.
+-- Without the Synty pack nothing is built here (the level's stand-in box stays, from game.lua).
+-- shared.base = { id, pos, yaw, inside = {min, max} (world), toWorld(v), pegs = { {tool, pos} }, take(toolId) }.
+-- Hooks: "BaseBuilt" (shared.base), "ToolTaken" (tool id).
+
+local B, S = shared.balance, shared.state
+local A = shared.assets
+local spot = shared.enterableSpots and shared.enterableSpots[1]
+if not spot or not (breakable and breakable.structure) then return end
+
+B.base = B.base or {
+  material = "adamantium", -- the base is not for breaking
+  -- SM_Bld_Portable_Office_01 in its own space (models.bounds: x -1.52..1.52, y 0..3.57, z -2.56..3.01; the door in
+  -- the +x wall by the hinge pins at z 1.84, the floor on the underframe's rails at y 0.75)
+  floor = 0.75, ceiling = 3.42, wall = { x = 1.45, z = 2.45, thick = 0.3 },
+  door = { z0 = 0.9, z1 = 1.84, top = 2.88, hinge = 1.84, open = 100 }, -- degrees it stands open, outwards
+  steps = { count = 3, depth = 0.32, width = 1.2 },
+  desk = { at = Vec(-0.9, 0, 1.6), size = Vec(0.7, 0.75, 1.2) }, -- the computer's desk, by the far window
+  board = { z0 = -2.1, z1 = 0.2, y0 = 1.0, y1 = 2.3, depth = 0.04, color = Vec(0.55, 0.42, 0.28) },
+  pegs = 6, reach = 1.6,
+}
+local P = B.base
+
+local path = A and A.path(spot.model) or nil
+local model = path and models.load(path) or nil
+if not model then return end -- (the stand-in box from game.lua stays)
+
+local yaw = math.rad(spot.yaw or 0)
+local cy, sy = math.cos(yaw), math.sin(yaw)
+local function turn(v) return Vec(v.x * cy + v.z * sy, v.y, -v.x * sy + v.z * cy) end -- model space -> world turn
+local lo, hi = models.bounds(model)
+local base = spot.pos - Vec(0, lo.y, 0) -- the model's origin, its feet on the ground
+local mid = (lo + hi) * 0.5
+local function toWorld(v) return base + turn(v) end
+
+local parts = {}
+local X, Y = Vec(1, 0, 0), Vec(0, 1, 0)
+-- A box of the office (model space, axis-aligned there) with the model cut to it.
+local function part(x0, x1, y0, y1, z0, z1, anchor)
+  if x1 - x0 < 0.05 or y1 - y0 < 0.05 or z1 - z0 < 0.05 then return end
+  local c = Vec((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+  parts[#parts + 1] = { pos = turn(c), size = Vec(x1 - x0, y1 - y0, z1 - z0), right = turn(X), up = Y, material = P.material,
+    anchor = anchor, model = model, cut = { pos = turn(mid), right = turn(X), up = Y } }
+end
+local W, F, C, D = P.wall, P.floor, P.ceiling, P.door
+local t = W.thick / 2
+local xl, xh, zl, zh = lo.x - 0.02, hi.x + 0.02, lo.z - 0.02, hi.z + 0.02
+part(xl, xh, lo.y - 0.02, F, zl, zh, true)                       -- underframe, blocks, wheels and the floor
+part(xl, xh, C, hi.y + 0.02, zl, zh, true)                       -- the roof
+part(xl, -W.x + t, F, C, zl, zh, true)                           -- the -x wall (the windows' side)
+part(W.x - t, xh, F, C, zl, D.z0, true)                          -- the +x wall, round its door
+part(W.x - t, xh, F, C, D.z1, zh, true)
+part(W.x - t, xh, D.top, C, D.z0, D.z1, true)
+part(-W.x + t, W.x - t, F, C, zl, -W.z + t, true)                -- the end walls
+part(-W.x + t, W.x - t, F, C, W.z - t, zh, true)
+-- The door, open: its slice of the wall turned about the hinge (model space, at x = W.x, z = D.hinge), outwards.
+do
+  local a = math.rad(D.open)
+  local ca, sa = math.cos(a), math.sin(a)
+  local hinge = Vec(W.x, 0, D.hinge)
+  local function swing(v) -- about the hinge, +x (outwards) first
+    local d = v - hinge
+    return hinge + Vec(d.x * ca + d.z * sa, d.y, -d.x * sa + d.z * ca)
+  end
+  local c = Vec(W.x, (F + D.top) / 2, (D.z0 + D.z1) / 2)
+  local right = swing(hinge + X) - hinge
+  parts[#parts + 1] = { pos = turn(swing(c)), size = Vec(W.thick, D.top - F, D.z1 - D.z0), right = turn(right), up = Y,
+    material = P.material, anchor = true, model = model, cut = { pos = turn(swing(mid)), right = turn(right), up = Y } }
+end
+
+local id, why = breakable.structure { pos = base, parts = parts, exact = true, cell = 0.1 }
+if not id then print("site_base.lua: " .. tostring(why)) return end
+-- game.lua's solid stand-in for it (none was made: the prop is enterable) and the steps up to the door
+local St = P.steps
+local steps = {}
+for k = 1, St.count do
+  local h = F * k / (St.count + 1) -- each step's top, the floor the last one up
+  local out = (St.count - k + 0.5) * St.depth + W.x + 0.15
+  local c = Vec(out, h / 2, (D.z0 + D.z1) / 2)
+  steps[#steps + 1] = physics.box { pos = toWorld(c), size = Vec(St.depth, h, St.width), yaw = spot.yaw or 0, static = true,
+    color = Vec(0.42, 0.42, 0.44) }
+end
+
+-- The inside, in the world (for tests and the foreman): min/max corners
+local a, b = toWorld(Vec(-W.x + t, F, -W.z + t)), toWorld(Vec(W.x - t, C, W.z - t))
+local inside = { min = Vec(math.min(a.x, b.x), F + spot.pos.y, math.min(a.z, b.z)), max = Vec(math.max(a.x, b.x), C + spot.pos.y, math.max(a.z, b.z)) }
+
+-- The shop's computer onto a desk inside, by the far window.
+hook.Add("Init", "site_base.shop", function()
+  if shared.shop and shared.shop.moveTo then shared.shop.moveTo(toWorld(Vec(P.desk.at.x, F, P.desk.at.z))) end
+end)
+
+-- The tool wall: the board on the -z end wall (facing you as you come in), a peg per tool.
+local Bd = P.board
+local boardX = 0
+local bc = Vec(boardX, (Bd.y0 + Bd.y1) / 2, -W.z + t + Bd.depth / 2)
+physics.box { pos = toWorld(bc), size = Vec(Bd.z1 - Bd.z0, Bd.y1 - Bd.y0, Bd.depth), yaw = spot.yaw or 0, static = true, color = Bd.color }
+local pegs = {}
+for k = 1, P.pegs do
+  local col, row = (k - 1) % 3, math.floor((k - 1) / 3)
+  local x = boardX + (Bd.z1 - Bd.z0) * ((col + 0.5) / 3 - 0.5)
+  local y = Bd.y1 - (Bd.y1 - Bd.y0) * ((row + 0.5) / 2)
+  pegs[k] = { pos = toWorld(Vec(x, y, -W.z + t + Bd.depth + 0.08)) }
+end
+
+local loadedModel = {}
+local function modelFor(tool)
+  if loadedModel[tool.id] == nil then
+    local p = tool.model:match("^models/") and tool.model or (A and A.path(tool.model))
+    loadedModel[tool.id] = (p and models.load(p)) or false
+  end
+  return loadedModel[tool.id] or nil
+end
+local byId = {}
+for _, tl in ipairs(B.tools or {}) do byId[tl.id] = tl end
+-- Which tools hang: everything you own but the magnet (it is always on you) and what is in your hands.
+local function hangs(toolId) return S.tools and S.tools[toolId] and toolId ~= "magnet" and toolId ~= S.tool and byId[toolId] end
+local function refresh()
+  local k = 1
+  for _, pg in ipairs(pegs) do
+    if pg.inst then models.remove(pg.inst); pg.inst = nil end
+    pg.tool = nil
+  end
+  for _, tl in ipairs(B.tools or {}) do
+    if hangs(tl.id) and pegs[k] then
+      local pg = pegs[k]
+      pg.tool = tl.id
+      local m = modelFor(tl)
+      if m and models.spawn then pg.inst = models.spawn(m, { pos = pg.pos, yaw = (spot.yaw or 0) + 90, group = "base/tools" }) end
+      k = k + 1
+    end
+  end
+end
+local function take(toolId)
+  if not hangs(toolId) or not (shared.tools and shared.tools.equip) then return false end
+  local ok = shared.tools.equip(toolId)
+  if ok then refresh(); hook.Run("ToolTaken", toolId) end
+  return ok
+end
+hook.Add("Init", "site_base.tools", refresh)
+hook.Add("ToolBought", "site_base", function() refresh() end)
+hook.Add("ToolChanged", "site_base", function() refresh() end)
+
+-- E on the tool you look at
+local clock = 0
+hook.Add("Think", "site_base", function(dt)
+  clock = clock + (dt or 0.016)
+  if shared.panelOpen or not player.position then return end
+  local p = player.position()
+  if p.x < inside.min.x or p.x > inside.max.x or p.z < inside.min.z or p.z > inside.max.z then return end
+  local eye, look = camera.position and camera.position(), camera.forward and camera.forward()
+  if not (eye and look) then return end
+  local best, bestD = nil, 0.35
+  for _, pg in ipairs(pegs) do
+    if pg.tool and (pg.pos - eye):length() < P.reach then
+      local to = pg.pos - eye
+      local along = to.x * look.x + to.y * look.y + to.z * look.z
+      if along > 0 then
+        local off = (to - look * along):length()
+        if off < bestD then best, bestD = pg, off end
+      end
+    end
+  end
+  if best and input.pressed("interact") then take(best.tool) end
+end)
+
+shared.base = { id = id, pos = spot.pos, yaw = spot.yaw or 0, inside = inside, toWorld = toWorld, pegs = pegs, take = take, steps = steps }
+hook.Run("BaseBuilt", shared.base)
+print(("site_base.lua: the base office stands open (%d parts, %d steps, %d pegs on the tool wall)"):format(#parts, #steps, #pegs))
