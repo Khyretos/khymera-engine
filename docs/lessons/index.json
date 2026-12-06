@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 7
+   "count": 8
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 499,
+ "count": 500,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1225,6 +1225,7 @@
    "process/modular-lego-bricks",
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
+   "sound/an-excluded-pack-takes-only-its-own-copies",
    "testing/a-loader-test-reads-no-model-cache",
    "testing/speed-videos-show-fps",
    "testing/tests-clean-up-on-windows-too",
@@ -15366,6 +15367,29 @@
    "proof": [],
    "path": "sound/a-capture-run-decodes-sounds-in-the-asking-frame.md",
    "words": 28
+  },
+  {
+   "id": "sound/an-excluded-pack-takes-only-its-own-copies",
+   "title": "An excluded sound pack takes its own copies with it, not every pack named alike",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "sounds",
+    "map_sounds",
+    "music",
+    "packs"
+   ],
+   "what": "While checking whether map_sounds could have removed Chaos Buddies' Megacity music: it deletes only the unpacked folders of excluded packs, and its exclusion test was too wide.",
+   "why": "A pack counted as excluded when its name only started like one: the exclusion \"Sounds\" (a loose folder) also took any pack whose name begins with Sounds. Not the Megacity loss: its pack is \"30 Sci-fi Space Trakcs Music Pack\", which no rule excludes; the track was never deleted: an installed game looked for it in the wrong folder (fixed in Chaos Buddies).",
+   "how": "excluded() takes a pack whose name is an excluded one plus only a copy tail: digits, main, master, copy, v2, ogg, wav, mp3, flac (\"Pack (1)\", \"pack-main\"). Test: test_map_sounds test_an_excluded_name_takes_its_copies_but_not_packs_that_only_start_the_same.",
+   "purpose": "Anything a tool deletes by name: match the name exactly or a known copy of it, never a prefix.",
+   "path": "sound/an-excluded-pack-takes-only-its-own-copies.md",
+   "words": 11
   },
   {
    "id": "sound/editor-sound-speed",

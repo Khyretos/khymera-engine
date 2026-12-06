@@ -329,12 +329,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Smooth a texture before its brightness is cut into steps](lighting/posterise-after-smoothing.md) | technique | 224 | Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
-### sound (7)
+### sound (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Use Kees's recorded sounds, never generated ones](sound/real-recordings-not-generated.md) | direction | 145, 145b | Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game. |
 | [A capture run decodes sounds in the frame that asks, not on a worker](sound/a-capture-run-decodes-sounds-in-the-asking-frame.md) | fix | 102d | With KHY_FIXED_DT and KHY_AUDIO=on, recordings were decoded on a worker thread, so a sound (and its caption) started on a different frame each run. |
+| [An excluded sound pack takes its own copies with it, not every pack named alike](sound/an-excluded-pack-takes-only-its-own-copies.md) | fix | rule | While checking whether map_sounds could have removed Chaos Buddies' Megacity music: it deletes only the unpacked folders of excluded packs, and its exclusion test was too wide. |
 | [The editor's sound player has a speed field](sound/editor-sound-speed.md) | fix | 218 | Kees asked for a playback speed number in the editor's sound player (drag from 0 to 10, type more), and said Stop deleted the sound. Stop only stops the voice in the Sound window, and nothing there deletes a file; the speed field is new. |
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [The engine reads Ogg Vorbis sound files](sound/ogg-vorbis-decoding.md) | fix | 218 | The engine could not decode an Ogg Vorbis file: the website's behind-wall.ogg had to be converted to WAV by hand. |

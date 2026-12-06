@@ -538,9 +538,16 @@ def write_report(path, rules, results, music, events):
         f.write("\n".join(out) + "\n")
 
 
+# What may follow an excluded pack's name for a copy of the same pack: "(1)", "-main", "v2", "copy" (squeezed).
+COPY_TAIL = re.compile(r"(\d+|main|master|copy|v\d+|ogg|wav|mp3|flac)*")
+
+
 def excluded(name, doc):
+    """An excluded pack, or a copy of one ("Pack (1)", "pack-main"). Not every pack whose name only starts the same:
+    "Sounds" (a loose folder) must not take "Sounds of Megacity" with it (map_sounds removed that track on the PC)."""
     sq = squeeze(name)
-    return forbidden(name) or any(squeeze(x) == sq or sq.startswith(squeeze(x)) for x in doc.get("excludePacks", []))
+    return forbidden(name) or any(sq.startswith(squeeze(x)) and COPY_TAIL.fullmatch(sq[len(squeeze(x)):])
+                                  for x in doc.get("excludePacks", []))
 
 
 def build_mapping(doc, packs, log=lambda _m: None):
