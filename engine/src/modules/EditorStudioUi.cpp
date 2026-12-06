@@ -1898,6 +1898,8 @@ void EditorModule::studioToolList() {
             !e.worn.empty())
             tools.push_back(key);
     }
+    // One sent here from the Assets view (See it held) is listed too, tagged or not.
+    if (!s.toolPick.empty() && std::find(tools.begin(), tools.end(), s.toolPick) == tools.end()) tools.push_back(s.toolPick);
     ui::heading(tb::Hammer, "The game's tools");
     ui::explain("The game's tools", "Every thing this game's interactions.json knows as held: tagged tool, weapon or holdable, or "
                                     "with a grab point. Tag a thing tool in the Interactions tab to add it here.");
@@ -1918,26 +1920,42 @@ void EditorModule::studioToolList() {
     gui::sameLine();
     gui::beginDisabled(!s.instance);
     if (ui::button(tb::HandGrab, "Hold on the copy", s.instance ? "Put this tool in the copy's hand, on its grab point, and pose it there."
-                                                                  : "Stage a character first (top left).")) {
-        std::string why;
-        const ModelModule::ModelId model = scripts->loadAsset(s.toolPick, &why);
-        if (!model) s.note = "Can't load " + s.toolPick + ": " + why;
-        else if (const ModelModule::InstanceId copy = models->spawn(model)) {
-            if (studioHold(copy)) s.holdingOwn = true;
-            else models->remove(copy);
-        }
-    }
+                                                                  : "Stage a character first (top left)."))
+        studioHoldAsset(s.toolPick, false);
     gui::endDisabled();
     gui::sameLine();
     if (ui::button(tb::Walk, "Try on the player", "The game's player takes this tool now (player.hold with its grab point), so you see the "
-                                                     "carry, the rest pose and where it hangs as the game shows them. Every change here shows on it.")) {
+                                                     "carry, the rest pose and where it hangs as the game shows them. Every change here shows on it."))
+        studioHoldAsset(s.toolPick, true);
+}
+
+void EditorModule::studioHoldAsset(const std::string& key, bool onPlayer) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || key.empty()) return;
+    s.toolPick = key;
+    if (onPlayer) {
         std::string lua = "player.hold(models.load(\"";
-        for (char c : s.toolPick) {
+        for (char c : key) {
             if (c == '"' || c == '\\') lua += '\\';
             lua += c;
         }
         lua += "\"), { grab = true })";
-        if (!scripts->vm().runString(lua, "editor")) s.note = "The game has no player to try it on (player.hold failed).";
+        if (!scripts->vm().runString(lua, "editor")) m_status = "The game has no player to try it on (player.hold failed).";
+        return;
+    }
+    studioOpenTab(1); // Holding
+    if (!s.instance) {
+        s.note = "Stage a character (top left), then press Hold on the copy.";
+        return;
+    }
+    std::string why;
+    const ModelModule::ModelId model = scripts->loadAsset(key, &why);
+    if (!model) s.note = "Can't load " + key + ": " + why;
+    else if (const ModelModule::InstanceId copy = models->spawn(model)) {
+        if (studioHold(copy)) s.holdingOwn = true;
+        else models->remove(copy);
     }
 }
 

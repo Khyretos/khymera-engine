@@ -1900,6 +1900,7 @@ like Unreal's Persona or Unity's Animation window preview:
   game's own (its script's `player.hold` and `player.holster` options); drag one to set it, the arrow
   gives it back. The player re-reads them a few times a second, so a change shows on it while the game runs; each
   change is one undo step and **Save interactions** (Ctrl+S) keeps them.
+  The Assets view's Asset panel has the same two buttons under **See it held** for the picked model (E10).
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
   it with the same solve as `player.ride` (khy/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
   and `foot_l`/`foot_r`, elbows and knees bent toward the optional `elbow_*`/`knee_*` points. Each point says whether

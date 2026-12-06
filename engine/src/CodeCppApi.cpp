@@ -13202,6 +13202,7 @@ constexpr ApiEntry kEntries[] = {
     { "studioHandOff", "void studioHandOff(const std::string& bone, bool aim)", "Gives the copy to the Clip Viewer, paused where the Studio is, with `bone` picked (none: empty).", "khy/modules/EditorModule.h" },
     { "studioHasStage", "bool studioHasStage() const", "Is a copy on the stage?", "khy/modules/EditorModule.h" },
     { "studioHold", "bool studioHold(uint32_t thing)", "", "khy/modules/EditorModule.h" },
+    { "studioHoldAsset", "void studioHoldAsset(const std::string& key, bool onPlayer)", "the asset in the Studio copy's hand (Holding), or on the game's player", "khy/modules/EditorModule.h" },
     { "studioHoldSection", "void studioHoldSection()", "Hold in hand: a thing in the copy's hand, and its still bones", "khy/modules/EditorModule.h" },
     { "studioHoldStill", "void studioHoldStill(const AnimationSet& set)", "the still bones of the held thing keep the standing pose", "khy/modules/EditorModule.h" },
     { "studioInBetweens", "void studioInBetweens(const interact::Entry& had)", "", "khy/modules/EditorModule.h" },

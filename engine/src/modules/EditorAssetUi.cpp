@@ -330,6 +330,20 @@ void EditorModule::assetPanel() {
     ui::hint("Tags, sit areas and use zones: the Interactions section of the Inspector on the right.");
     ui::endSection();
     }
+    // E10 (Kees 2026-12-04: "how do you make a character grab an interactable item?"): see it in a hand, here.
+    if (ui::section(tb::HandGrab, "See it held", true, "A body holding it: the Animation Studio's copy, or the game's own player.")) {
+        gui::beginDisabled(key.empty());
+        if (ui::button(tb::HandGrab, "Hold it in Animation Studio",
+                       "Opens the Animation Studio's Holding tab with this in the copy's hand (stage a character there first): pose the arm, "
+                       "how it is carried at rest and where it hangs when stowed."))
+            studioHoldAsset(key, false);
+        gui::sameLine();
+        if (ui::button(tb::Walk, "Try on the player", "The game's player takes it now (player.hold, on its first grip), as the game would."))
+            studioHoldAsset(key, true);
+        gui::endDisabled();
+        if (key.empty()) ui::hint("Make it a prefab or a pack asset first: a hold is kept with its asset.");
+        ui::endSection();
+    }
     ui::endSplit();
     gui::end();
 }
