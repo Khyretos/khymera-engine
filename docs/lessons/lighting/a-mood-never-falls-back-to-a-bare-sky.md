@@ -13,3 +13,5 @@ how: "Mood fields clouds (0..1) and cloudWind (m/s), parsed, saved and in the ed
 purpose: "A sky that must never look empty: give the mood clouds instead of relying on a picture or a script."
 ---
 Over a sky picture nothing changes: the picture keeps its own clouds.
+
+Drift precision (n78 build test): the offset was wrapped with a mod round +1e5 every frame, which rounds it to 1/128 m each frame; it now wraps only once past 1e5. Test: Mood.CloudsDriftUnlessAWeatherSetsThem.
