@@ -19,9 +19,10 @@ inline void showThroughWalls(Lighting& lighting, int player, const CameraRig& ri
     CameraRig::Cutout c = rig.cutout();
     if (lighting.cutoutsPaused) c.radius = c.screenShare = c.outside = 0.0f; // the editor's free camera: nothing hidden
     const int last = int(lighting.cutouts.size()) - 1;
-    lighting.cutouts[size_t(std::clamp(player, 0, last))] = { c.point, c.radius, c.screenShare, c.outside };
+    lighting.cutouts[size_t(std::clamp(player, 0, last))] = c;
     // Which layers it may hide (CameraRig::Settings::seeThroughLayers): only while it is on.
     lighting.seeThroughLayers = c.radius > 0.0f ? rig.settings.seeThroughLayers : 0u;
+    lighting.seeThroughBlend = c.radius > 0.0f && rig.settings.seeThroughBlend;
 }
 
 } // namespace khy

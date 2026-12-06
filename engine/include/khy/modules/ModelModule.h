@@ -701,6 +701,10 @@ private:
         std::string textureOverridePath;
         bool toon = false;  // setToon
         float opacity = 1.0f; // setOpacity
+        // The camera fade (updateCameraFade): eased to Lighting::CameraCutout::inner's opacity while in the way.
+        float camAlpha = 1.0f;
+        bool camListed = false;  // in m_camFaded
+        uint32_t camStamp = 0;   // m_camStamp of the last frame it was in the way
         float outline = 0.0f;
         // Shared poses (setSharedPose): a follower is drawn from its leader,
         // a hidden instance playing the clip for every follower on it.
@@ -767,6 +771,15 @@ private:
     glm::vec2 keepOf(const Instance& inst, glm::vec2 keep) const;
     bool mayHide(const Instance& inst) const; // on a see-through layer, not a character, not held
     uint32_t m_seeThroughLayers = 0;          // Lighting::seeThroughLayers as of frameStart
+    // The camera fade (Lighting::seeThroughBlend, Kees 2026-12-06 G117): the copies between the camera and the player
+    // (a cone from the camera to the see-through circle round the player) are blended whole after everything opaque,
+    // eased in and out; never characters or what they hold. All layers when the see-through takes all of them.
+    void updateCameraFade(const glm::vec3& eye, const glm::mat4& proj);
+    bool mayFade(const Instance& inst) const;
+    float shownOpacity(const Instance& inst) const { return std::min(inst.opacity, inst.camAlpha); }
+    std::vector<InstanceId> m_camFaded;
+    uint32_t m_camStamp = 0;
+    float m_camFadeDt = 0.0f; // the last update's dt
     // An instance's level now: its own (picked on the CPU), or for a GPU-culled copy worked out as the shader
     // picks it from the last view (m_lodEye). lodOf and lodCensus.
     int lodNow(const Instance& inst) const;

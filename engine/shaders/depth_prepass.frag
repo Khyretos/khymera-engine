@@ -35,7 +35,7 @@ void main() {
     // The camera's see-through, as model_main.glsl: without it here the prepass laid the hidden wall's depth and the
     // shaded pass left the sky where it was (Kees 2026-11-26 13:01: a parachute behind it cut off "as if the sky is
     // cutting it off"). A copy on a see-through layer has keep.y under 3 (khy::lodKeepNoCutout adds 4 to the rest).
-    if (fragKeep.y < 3.0) {
+    if (fragKeep.y < 3.0 && !cameraFadeOn()) { // the camera fade never cuts a copy (camera_cutout.glsl)
         sampleKeep = cameraCutoutSamples(cameraCutoutCover(fragPosWorld), kSamples, sampleKeep);
         if (sampleKeep == 0) discard;
     }

@@ -223,8 +223,16 @@ struct Lighting {
         // (Last, so a {point, radius, share, outside} brace list fills the fields above.) Which layers it may cut (khy/Layers.h; ModelModule::layers of each copy): all by default. A game puts its walls
         // on a "Walls" layer and sets this to physics.layer("Walls"), so floors and props in the way stay drawn.
         uint32_t layers = ~0u;
+        // How see-through what is in the way gets inside the circle (0 solid .. 1 gone, the old cut). Kees 2026-12-06:
+        // "semi-transparent, where you can see the character and the object still a little bit": the camera fade uses 0.75.
+        float inner = 1.0f;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
+    // The camera fade (Kees 2026-12-06, G117: "everything that is in the ray area that is not the player or an opponent
+    // gets semi-transparent ... no not nothing of the little square thingy"): model copies in the way are blended whole
+    // at CameraCutout::inner (ModelModule::updateCameraFade, eased in and out) instead of a share of pixels or samples,
+    // and nothing is ever cut in a pattern. khy::showThroughWalls sets it from CameraRig::Settings::seeThroughBlend.
+    bool seeThroughBlend = false;
     // Toon light (Kees 2026-11-29, Kreative Destruction: "a little bit cel-shaded or cartoony, a little bit flatter"):
     // each light's direct light on a surface (its angle to the light times its shadow) in `bands` flat steps instead
     // of a smooth ramp, as cel shading does; the sky's light stays soft. Per kind of draw: terrain, boxes and

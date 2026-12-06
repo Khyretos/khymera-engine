@@ -24,6 +24,10 @@
 // samples (cameraCutoutSamples: smooth with MSAA, the screen-door pattern of Mulder, Groen and van Wijk, "Pixel masks
 // for screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637, without).
 //
+// The camera fade (lighting.cutoutView.w = 1, Lighting::seeThroughBlend; Kees 2026-12-06 "no ... little square
+// thingy"): model copies are never cut here at all; ModelModule blends a copy in the way whole (model_fade.frag).
+bool cameraFadeOn() { return lighting.cutoutView.w > 0.5; }
+//
 // Opaque pass:  if (mayHide && cameraCutoutCover(fragPosWorld) < kCutoutOpaque) discard;
 // Model copies: int keep = cameraCutoutSamples(cameraCutoutCover(p), kSamples, gl_SampleMaskIn[0]); (0: discard)
 // A surface with less cover than this is left out of the opaque pass and blended in see_through_fade.frag instead.
@@ -54,7 +58,8 @@ float cameraCutoutCover(vec3 worldPos) {
     vec2 d = (here.xy / here.w - player.xy / player.w) / vec2(sx, sy);
     float r = max(sqrt(max(lighting.cutoutView.x, 0.0) * 4.0 / (sx * sy) / 3.14159265), c.w / player.w);
     float u = length(d) / max(r, 1e-4); // 1 at the circle's rim; it fades from 0.85 to 1.15
-    float gone = mix(1.0, clamp(lighting.cutoutView.y, 0.0, 1.0), smoothstep(0.85, 1.15, u)); // how see-through
+    // inside: Lighting::CameraCutout::inner (1 = gone; the camera fade leaves a little of it, Kees 2026-12-06)
+    float gone = mix(clamp(lighting.cutoutView.z, 0.0, 1.0), clamp(lighting.cutoutView.y, 0.0, 1.0), smoothstep(0.85, 1.15, u)); // how see-through
     return 1.0 - gone * between * shins;
 }
 

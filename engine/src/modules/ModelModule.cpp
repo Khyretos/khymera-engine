@@ -775,7 +775,7 @@ void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
     // What buildBatches' accept() takes: a shown, rigid, not toon copy. A model with impostor cards stays on the
     // CPU path (its own switch sizes and the card level are not in gpu_cull.comp yet).
-    const bool gpu = inst.visible && !loose && !inst.toon && inst.opacity >= 1.0f && inst.materialColors.empty() && !m_models.at(inst.model)->impostor;
+    const bool gpu = inst.visible && !loose && !inst.toon && shownOpacity(inst) >= 1.0f && inst.materialColors.empty() && !m_models.at(inst.model)->impostor;
     m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
     if (!loose) {
         const ModelData& d = m_models.at(inst.model)->data;
@@ -934,8 +934,75 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
 // Only a copy on a see-through layer may be hidden; never a character (a skinned copy: Kees 2026-11-26, the dungeon's
 // orange fighter lost an arm) nor what one holds (setSeeThrough off).
 bool ModelModule::mayHide(const Instance& inst) const { return inst.seeThrough && inst.skinned.empty() && (inst.layers & m_seeThroughLayers) != 0u; }
+bool ModelModule::mayFade(const Instance& inst) const {
+    return inst.seeThrough && inst.skinned.empty() && (m_seeThroughLayers == ~0u || (inst.layers & m_seeThroughLayers) != 0u);
+}
+
+void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) {
+    const Lighting& lit = m_app->lighting();
+    const Lighting::CameraCutout* c = nullptr;
+    if (lit.seeThroughBlend && m_fadePipeline && m_seeThroughLayers != 0u) {
+        float nearest = 1e30f;
+        for (const Lighting::CameraCutout& k : lit.cutouts) {
+            const float d = glm::dot(k.point - eye, k.point - eye);
+            if (k.radius > 0.0f && d < nearest) nearest = d, c = &k;
+        }
+    }
+    ++m_camStamp;
+    if (c) {
+        // The cone camera_cutout.glsl fades in (screen circle of screenShare, at least radius m wide at the player, its
+        // rim to 1.15), from the camera to 0.2 m in front of the player, from the shins up; everything nearer than the
+        // player when the rest of the view fades too (outside). A copy in it by its bounding sphere is in the way.
+        glm::vec3 axis = c->point - eye;
+        const float len = glm::length(axis);
+        if (len > 0.3f) {
+            axis /= len;
+            const float sx = std::max(std::abs(proj[0][0]), 1e-4f), sy = std::max(std::abs(proj[1][1]), 1e-4f);
+            float tanR = std::max(std::sqrt(std::clamp(c->screenShare, 0.0f, 1.0f) * 4.0f / (sx * sy) / 3.14159265f), c->radius / len) * 1.15f;
+            if (c->outside > 1e-3f) tanR = 1e3f;
+            const float slant = std::sqrt(1.0f + tanR * tanR);
+            const float shins = c->point.y - 0.85f;
+            for (auto& [id, inst] : m_instances) {
+                if (!inst.visible || !mayFade(inst)) continue;
+                glm::vec3 lo, hi;
+                if (inst.drawSlot.group >= 0) {
+                    const auto& g = m_drawGroups.groups()[static_cast<size_t>(inst.drawSlot.group)];
+                    lo = g.lo[inst.drawSlot.index], hi = g.hi[inst.drawSlot.index];
+                } else {
+                    const ModelData& d = m_models.at(inst.model)->data;
+                    transformAabb(d.boundsMin, d.boundsMax, inst.transform, lo, hi);
+                }
+                if (hi.y < shins) continue; // the ground under the camera stays
+                const glm::vec3 v = (lo + hi) * 0.5f - eye;
+                const float r = glm::length(hi - lo) * 0.5f;
+                const float t = glm::dot(v, axis);
+                if (t + r < 0.0f || t - r > len - 0.2f) continue;
+                if (glm::length(v - axis * t) > std::max(t, 0.0f) * tanR + r * slant) continue;
+                inst.camStamp = m_camStamp;
+                if (!inst.camListed) inst.camListed = true, m_camFaded.push_back(id);
+            }
+        }
+    }
+    // Eased (about 0.15 s from solid to faded and back), so nothing pops in or out as the camera turns.
+    const float to = c ? 1.0f - std::clamp(c->inner, 0.0f, 1.0f) : 1.0f;
+    const float step = std::max(m_camFadeDt, 0.0f) * 6.0f;
+    size_t kept = 0;
+    for (InstanceId id : m_camFaded) {
+        const auto it = m_instances.find(id);
+        if (it == m_instances.end()) continue;
+        Instance& inst = it->second;
+        const bool before = shownOpacity(inst) < 1.0f;
+        const float want = inst.camStamp == m_camStamp ? to : 1.0f;
+        inst.camAlpha = inst.camAlpha < want ? std::min(want, inst.camAlpha + step) : std::max(want, inst.camAlpha - step);
+        if (before != (shownOpacity(inst) < 1.0f)) refreshDrawEntry(inst); // onto or off the blended path
+        if (inst.camAlpha < 1.0f || inst.camStamp == m_camStamp) m_camFaded[kept++] = id;
+        else inst.camListed = false;
+    }
+    m_camFaded.resize(kept);
+}
+
 glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const {
-    if (inst.opacity < 1.0f) return { 0.0f, 8.0f + inst.opacity }; // see-through: the shaders take the share (model_main.glsl)
+    if (shownOpacity(inst) < 1.0f) return { 0.0f, 8.0f + shownOpacity(inst) }; // see-through: the shaders take the share (model_main.glsl)
     return mayHide(inst) ? keep : lodKeepNoCutout(keep);
 }
 
@@ -1077,7 +1144,7 @@ bool ModelModule::setOpacity(InstanceId id, float opacity) {
     if (it == m_instances.end()) return false;
     opacity = std::clamp(opacity, 0.0f, 1.0f);
     if (it->second.opacity == opacity) return true;
-    const bool path = (it->second.opacity < 1.0f) != (opacity < 1.0f);
+    const bool path = (shownOpacity(it->second) < 1.0f) != (std::min(opacity, it->second.camAlpha) < 1.0f);
     it->second.opacity = opacity;
     if (path) refreshDrawEntry(it->second); // see-through copies stay on the CPU path
     return true;
@@ -1443,6 +1510,7 @@ void ModelModule::update(const UpdateContext& ctx) {
     m_windPrevPush = windPush(); // what last frame's draw swayed with: the motion vectors' "before"
     m_windTime = std::fmod(m_windTime + ctx.dt, 3600.0f); // the waves' clock; wraps long before float precision suffers
     advanceFades(ctx.dt);
+    m_camFadeDt = ctx.dt;
     // The project's clip edits changed (the editor's clip viewer): onto every set made, then the players' lengths.
     if (watch::animEditsGeneration() != m_animEditsSeen) {
         m_animEditsSeen = watch::animEditsGeneration();
@@ -2062,6 +2130,7 @@ void ModelModule::computeEveryFrame(const ComputeContext& ctx) {
         KHY_PROFILE_SCOPE("Models: levels of detail");
         updateLods(fv.eye[0], fv.proj[0], true);
     }
+    if (const Application::FrameViews& fv = m_app->frameViews(); fv.count > 0) updateCameraFade(fv.eye[0], fv.proj[0]); // before the GPU slots go up
     if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
     {
         KHY_PROFILE_SCOPE("Models: GPU culling");
@@ -2746,8 +2815,8 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         [&](const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) { return drawCandidate(f, lo, hi, flags); },
         [&](Instance& inst, const DrawGroupKey&) {
             if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty() ||
-                !inst.materialColors.empty())
-                return false; // an own material colour (setMaterialColor) is drawn on its own
+                !inst.materialColors.empty() || (shownOpacity(inst) < 1.0f && m_fadePipeline))
+                return false; // an own material colour (setMaterialColor) is drawn on its own; a see-through copy blended
             return mightBeVisible(inst, f);
         },
         [](const Instance& inst) { return inst.lod; },
@@ -3325,8 +3394,8 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 m_toons.push_back(&inst);
                 continue;
             }
-            if (inst.opacity < 1.0f && m_fadePipeline) { // see-through: blended after everything opaque (renderTranslucent)
-                if (inst.opacity > 0.0f) m_seeThroughDraws.push_back({ &inst, inst.lod });
+            if (shownOpacity(inst) < 1.0f && m_fadePipeline) { // see-through: blended after everything opaque (renderTranslucent)
+                if (shownOpacity(inst) > 0.0f) m_seeThroughDraws.push_back({ &inst, inst.lod });
                 continue;
             }
             m_singles.push_back(&inst);

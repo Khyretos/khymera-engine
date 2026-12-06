@@ -52,6 +52,16 @@ public:
         // Only things on these collision layers are hidden (physics.layer("Walls"); game.json "collisionLayers").
         // 0: nothing. Characters never, whatever layer they are on.
         uint32_t seeThroughLayers = 0;
+        // The camera fade (Kees 2026-12-06, G117; Lua player.cameraFade): what is in the way is blended, never cut in a
+        // pattern (Lighting::seeThroughBlend), cutoutInner see-through inside the circle (0 solid .. 1 gone).
+        bool seeThroughBlend = false;
+        float cutoutInner = 1.0f;
+        // Kees 2026-12-06: "the only thing the camera can hit is the ground ... we don't want people to look under or
+        // through the ground". With avoidWalls off, the camera still stays groundClearance m above the ground under it
+        // (the first thing a ray straight down meets, starting a little above your feet, so roofs and walls overhead
+        // never count). Off: it may go under the ground. Needs a ray.
+        bool groundOnly = true;
+        float groundClearance = 0.3f;
         float probeRadius = 0.2f;       // avoidWalls: how far to stay off walls
         int probeRays = 6;              // rays round the arm besides its middle one (thin poles, cracks); 0 = one ray
         float armReturnSpeed = 4.0f;    // m/s the arm grows back after a hit

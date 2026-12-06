@@ -42,6 +42,14 @@ local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not th
 if shared.cb and shared.cb.teamColour then
   for team in pairs(TINT) do local m = shared.cb.teamColour(team); TINT[team] = m * 0.6 + Vec(0.4, 0.4, 0.4) end
 end
+-- The body's own colour replaced, as the rival's and the players' (a tint multiplies the mannequin's orange and read
+-- brown: the blue CPUs came down brown, overview film 2026-12-06); a body without those materials takes it all over.
+local function paint(inst, team)
+  if not (inst and team and models.color and TINT[team]) then return end
+  local trim = shared.cb.teamColour and select(2, shared.cb.teamColour(team)) or Vec(0.22, 0.22, 0.24)
+  if pcall(models.color, inst, "M_Main", TINT[team]) then pcall(models.color, inst, "M_Joints", trim)
+  else pcall(models.color, inst, nil, TINT[team]) end
+end
 
 -- ---------------------------------------------------------------- what it says
 local LINES = {
@@ -89,6 +97,7 @@ local function startDrop(o)
     onLand = o.onLand, sway = math.random() * 6,
   }
   d.inst = models.spawn(o.model, { pos = d.pos, yaw = d.yaw, scale = o.scale or 1, tint = o.tint })
+  paint(d.inst, o.team)
   if o.chute ~= false and chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 2.0, 0), scale = CHUTE_SCALE }) end
   if o.clip then playOn(d.inst, o.clip, true) end
   drops[#drops + 1] = d
@@ -320,7 +329,8 @@ local function spawnAlly(team, at, extra)
   }
   local out = bases[team].gate and bases[team].gate.out
   if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
-  a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT, tint = TINT[team] }) or nil
+  a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT }) or nil
+  paint(a.inst, team)
   if character then a.capsule = character.spawn { pos = a.pos, radius = 0.3, height = 1.8, solid = true } end
   allies[a.id] = a
   say(a, line("land"))
@@ -343,7 +353,7 @@ shared.cb.summon = function(team, kind, at)
   -- (summon is called from other scripts, crates.lua when the order's crates break: the drop is queued and made
   -- in this script's own hook, so its models are this script's)
   shared.cb.airDrop {
-    model = body, tint = TINT[team], at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
+    model = body, team = team, at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
     onLand = function(p, inst)
       if inst then models.remove(inst) end
       pending[team] = nil
@@ -361,7 +371,7 @@ local function dropEnemy(team, n)
   local side = Vec(((n % 2) * 2 - 1) * (1 + n * 0.6), 0, 0)
   local land = nav.nearest((pad.stand or pad.centre) + side) or pad.centre
   shared.cb.airDrop {
-    model = body, tint = TINT[team], at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
+    model = body, team = team, at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
     onLand = function(p, inst)
       if inst then models.remove(inst) end
       if not shared.cb.over then spawnAlly(team, p, n) end
