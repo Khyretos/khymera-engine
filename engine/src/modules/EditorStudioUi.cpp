@@ -658,47 +658,73 @@ bool EditorModule::studioPlay(const std::string& clip) {
     return false;
 }
 
+namespace {
+// Test hook (pictures of the Holding tab): KHY_EDITOR_HOLD=<asset key> opens the Studio on Holding, stages the scene's
+// first character and puts that asset in the copy's hand once the game has its models (a few seconds in).
+// KHY_EDITOR_HOLD=<asset key>@player: the game's player holds it too, then wears it on its right hip (player.stow),
+// and the Move tool is on, for pictures of the gizmo on where it hangs.
+struct HoldHook {
+    std::string key;
+    bool player = false;
+    int frames = 0, stowAt = 0;
+};
+HoldHook& holdHook() {
+    static HoldHook hook = [] {
+        HoldHook h;
+        const char* v = dev::env("KHY_EDITOR_HOLD");
+        h.key = v ? v : "";
+        const size_t at = h.key.rfind("@player");
+        if (at != std::string::npos && at + 7 == h.key.size()) {
+            h.key.erase(at);
+            h.player = true;
+        }
+        return h;
+    }();
+    return hook;
+}
+} // namespace
+
+// Every frame, whether the Studio shows or not (it is drawn only in the Animation view): the hook's clock, opening the
+// Studio, and the stow once the player holds the asset.
+void EditorModule::studioHookFrame() {
+    HoldHook& hook = holdHook();
+    if (hook.key.empty() && hook.stowAt == 0) return;
+    ++hook.frames;
+    if (!hook.key.empty() && hook.frames > 180 && (!m_showStudio || m_view != Workspace::Animation)) { // shown only there
+        log::get(name())->info("KHY_EDITOR_HOLD: opening Animation Studio > Holding for {}", hook.key);
+        studioOpenTab(1);
+    }
+    if (!hook.key.empty() && hook.frames > 1200) hook.key.clear(); // nothing to stage: give up
+    if (hook.stowAt > 0 && hook.frames >= hook.stowAt) {
+        hook.stowAt = 0;
+        if (auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+            sc && !sc->vm().runString("player.holster({ slot = \"hip_right\" }) player.stow(true)", "editor"))
+            m_status = "player.stow failed";
+    }
+}
+
 void EditorModule::studioTick() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) return;
-    // Test hook (pictures of the Holding tab): KHY_EDITOR_HOLD=<asset key> stages the scene's first character, opens
-    // Holding and puts that asset in the copy's hand once the game has its models (a few seconds in).
-    static std::string holdHook = [] {
-        const char* v = dev::env("KHY_EDITOR_HOLD");
-        return std::string(v ? v : "");
-    }();
-    // KHY_EDITOR_HOLD=<asset key>@player: the game's player holds it too, then wears it on its hip (player.stow), and
-    // the Move tool is on, for pictures of the gizmo on where it hangs.
-    static int holdHookFrames = 0, stowAt = 0;
-    static const bool hookPlayer = [] {
-        const size_t at = holdHook.rfind("@player");
-        if (at == std::string::npos || at + 7 != holdHook.size()) return false;
-        holdHook.erase(at);
-        return true;
-    }();
-    if (!holdHook.empty() && ++holdHookFrames > 180) {
+    // KHY_EDITOR_HOLD (studioHookFrame opens the Studio): stage the scene's first character, then hold the asset.
+    HoldHook& hook = holdHook();
+    if (!hook.key.empty() && hook.frames > 180) {
         if (!s.instance) {
-            studioOpenTab(1); // the Studio shows (closed, it takes the copy away), on Holding
             for (const ModelModule::InstanceId id : models->instanceIds()) {
                 const ModelData* d = models->model(models->instanceModel(id));
                 if (d && d->isSkinned() && studioStageScene(id)) break;
             }
         } else if (!s.holding) {
-            studioHoldAsset(holdHook, false);
-            if (hookPlayer) {
-                studioHoldAsset(holdHook, true);
-                stowAt = holdHookFrames + 90;
+            log::get(name())->info("KHY_EDITOR_HOLD: holding {}{}", hook.key, hook.player ? " (and on the player)" : "");
+            studioHoldAsset(hook.key, false);
+            if (hook.player) {
+                studioHoldAsset(hook.key, true);
+                hook.stowAt = hook.frames + 90;
                 m_tool = Tool::Move;
             }
-            holdHook.clear();
+            hook.key.clear();
         }
-        if (holdHookFrames > 1200) holdHook.clear(); // nothing to stage: give up
-    }
-    if (stowAt > 0 && ++holdHookFrames >= stowAt) {
-        stowAt = 0;
-        if (auto* sc = m_app->getModule<ScriptModule>(); sc && !sc->vm().runString("player.holster({ slot = \"hip_right\" }) player.stow(true)", "editor"))
-            m_status = "player.stow failed";
     }
     // A file asked for the stage has loaded.
     if (!s.waitingFor.empty()) {

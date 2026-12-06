@@ -177,6 +177,7 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     if (m_app) m_app->setGameInputBlocked(m_open && !m_gameInput);
     trackNotes();
     throttleWhenIdle();
+    if (m_open) studioHookFrame(); // KHY_EDITOR_HOLD: opens the Studio for pictures
     if (m_app && !m_open) m_app->window().setTitleBarDrag(0); // the game's own top: no dragging there
     // Edit mode never keeps the mouse: a game that grabbed it (a click before the view was there, a menu closing, a
     // script) gives it back, and has it again with Game input or the editor closed (Kees 2026-11-27: "my mouse is lost").

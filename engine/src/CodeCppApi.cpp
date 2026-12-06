@@ -13205,6 +13205,7 @@ constexpr ApiEntry kEntries[] = {
     { "studioHoldAsset", "void studioHoldAsset(const std::string& key, bool onPlayer)", "the asset in the Studio copy's hand (Holding), or on the game's player", "khy/modules/EditorModule.h" },
     { "studioHoldSection", "void studioHoldSection()", "Hold in hand: a thing in the copy's hand, and its still bones", "khy/modules/EditorModule.h" },
     { "studioHoldStill", "void studioHoldStill(const AnimationSet& set)", "the still bones of the held thing keep the standing pose", "khy/modules/EditorModule.h" },
+    { "studioHookFrame", "void studioHookFrame()", "KHY_EDITOR_HOLD's clock, every frame (EditorStudioUi.cpp)", "khy/modules/EditorModule.h" },
     { "studioInBetweens", "void studioInBetweens(const interact::Entry& had)", "", "khy/modules/EditorModule.h" },
     { "studioInteractionScene", "void studioInteractionScene()", "The Studio's \"Interaction scene\" (Kees 2026-11-30: a thing that is more than a prop gets its own scene): a scene scenes/interaction_<thing>.scene.json with t...", "khy/modules/EditorModule.h" },
     { "studioInteractTab", "void studioInteractTab()", "", "khy/modules/EditorModule.h" },
