@@ -330,6 +330,10 @@ hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud(); lobbyM
 -- the match's rule, said once in the feed as the players walk out (the clock only shows the time, or the infinity sign)
 local function sayRule()
   if not shared.cb.feed then return end
+  if shared.cb.sandbox then
+    shared.cb.feed(string.format("Sandbox: no winner, no clock. A base %d%% down stands again", WIN))
+    return
+  end
   local left = shared.cb.timeLeft and shared.cb.timeLeft()
   shared.cb.feed(left and string.format("%d%% demolished is out. Time up: the most demolished base is out", WIN)
     or string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN))

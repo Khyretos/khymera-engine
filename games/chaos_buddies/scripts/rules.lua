@@ -19,6 +19,12 @@ local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's 
 local WIN = (tonumber(khy.option and khy.option("win_pct")) or setup.win_pct or match.win_demolish_pct or 90) / 100
 local TIME_LIMIT = tonumber(khy.option and khy.option("time_s")) -- test switch KHY_OPTION_TIME_S (seconds)
   or (setup.time_limit_min or match.time_limit_min or 0) * 60
+-- Sandbox (the lobby's Game row, or KHY_OPTION_SANDBOX=1): nobody wins and there is no clock. A base knocked down past
+-- WIN goes on that team's down count and, after rules.sandbox.rebuild seconds (rules.lua's Inspector),
+-- the whole field stands again for another round; the tally carries on (shared.cb.sandboxTally).
+local SANDBOX = (khy.option and khy.option("sandbox") == "1") or setup.mode == "sandbox"
+if SANDBOX then TIME_LIMIT = 0 end
+shared.cb.sandbox = SANDBOX
 local TIE = 0.01 -- at time up, bases closer than 1 point (the HUD shows whole percents) count as a tie: play on
 
 shared.cb = shared.cb or {}
@@ -170,7 +176,24 @@ local function standing()
   table.sort(left)
   return left
 end
+-- in shared.cb: one round end for the game, even when rules.lua has loaded twice (the first load and the lobby's reload)
+local function sandboxDown(team)
+  if shared.cb.sandboxDownAt then return end
+  local wait = tune.number("rules.sandbox.rebuild", 10, 2, 60, "Sandbox rebuild (s)",
+                           "Sandbox: how long after a base is knocked down the bases stand again.")
+  shared.cb.sandboxDownAt = khy.time() + wait
+  local tally = shared.cb.sandboxTally or {}
+  shared.cb.sandboxTally = tally
+  tally[team] = (tally[team] or 0) + 1
+  local parts = {}
+  for t, n in pairs(tally) do parts[#parts + 1] = string.format("%s %d", t, n) end
+  table.sort(parts)
+  local msg = string.format("%s base is down! The bases stand again in %.0f s (down so far: %s)", team, wait, table.concat(parts, ", "))
+  print("sandbox: " .. msg)
+  if shared.cb.feed then shared.cb.feed(msg) end
+end
 local function finish(loser)
+  if SANDBOX then return sandboxDown(loser) end
   if shared.cb.over or out[loser] then return end
   out[loser] = true
   local left = standing()
@@ -190,6 +213,12 @@ local stale = false
 local suddenDeath = false
 hook.Add("Tick", "cb.rules", function()
   tickClock()
+  if shared.cb.sandboxDownAt and khy.time() >= shared.cb.sandboxDownAt then
+    shared.cb.sandboxDownAt = nil
+    print("sandbox: the bases stand again")
+    cb.restart() -- every script loads again with the same setup (shared.cb.setup); the tally stays in shared.cb
+    return
+  end
   if shared.cb.over or stale then return end
   if shared.cb.bases ~= bases then
     -- arena.lua ran again on its own (its file or the level was saved): these
