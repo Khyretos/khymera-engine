@@ -33,6 +33,7 @@
 #include "khy/VehicleModel.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/PhysicsModule.h"
 #include "khy/modules/ScriptModule.h"
 
 #include "EditorWindows.h"
@@ -1393,6 +1394,46 @@ void EditorModule::collisionLayersSettings() {
             ui::endSection();
         }
     }
+#if KHY_ENABLE_FEMFX
+    // G245: soft and breakable (FEMFX) physics: how many parts may split in one step.
+    if (auto* femfx = m_app->getModule<PhysicsModule>()) {
+        int breaks = femfx->breaksPerStep();
+        char breakSummary[48];
+        if (breaks > 0) std::snprintf(breakSummary, sizeof breakSummary, "%d breaks a step", breaks);
+        else std::snprintf(breakSummary, sizeof breakSummary, "no break limit");
+        if (ui::section(tb::Atom, "Breaking", false,
+                        "Soft and breakable things (FEMFX), kept in the game's game.json as \"physics\". A change is used at once.", breakSummary)) {
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Breaks a step");
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 5.0f);
+            const bool edited = gui::dragInt("##breaksPerStep", &breaks, 0.05f, 0, 64, breaks > 0 ? "%d" : "no limit");
+            ui::explain("Breaks a step",
+                        "How many breakable parts may split in one physics step. A split builds its pieces in that step, 2 to 4 ms a part: "
+                        "five glass panes breaking together cost 22 ms in one step, a visible hitch. Past the limit a part splits in the next "
+                        "step, the longest-waiting first, so a big break spreads over a few steps (16 ms each) and looks the same. 0: no "
+                        "limit. 2 is the engine's own.");
+            gui::sameLine();
+            const bool usual = ui::button(tb::ArrowsMinimize, "2", "The engine's own: at most two splits a step.");
+            gui::sameLine();
+            const bool none = ui::button(tb::ArrowsMaximize, "No limit", "Every part splits the step it breaks (hitches on big breaks).");
+            if (usual) breaks = 2;
+            if (none) breaks = 0;
+            gui::textDisabled("Splits that waited a step so far: %llu", static_cast<unsigned long long>(femfx->breaksDeferred()));
+            if (edited || usual || none) {
+                breaks = std::clamp(breaks, 0, 64);
+                femfx->setBreaksPerStep(breaks);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["breaksPerStep"] = breaks;
+                });
+                m_status = ok ? "Breaks a step saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::endSection();
+        }
+    }
+#endif
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[32];
     std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "layer" : "layers");

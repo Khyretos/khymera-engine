@@ -35,6 +35,17 @@ With neither, `make()` returns 0 and the prop stays as it was.
 It settles under its own weight for `armAfterSeconds` (2 s) before it
 can break, so a prop never cracks just from being placed.
 
+At most `breaksPerStep` parts split in one physics step (2 by default;
+G245). A split builds its pieces' meshes in that step, 2 to 4 ms a part,
+and five glass panes breaking together cost 22 ms in one step (G261).
+Past the limit a part splits in the next step, longest-waiting first,
+still collecting the borders it overloads meanwhile, so a big break is
+spread over a few steps and the same world breaks the same way. Set it in
+the editor's Game settings > Breaking (game.json `"physics":
+{"breaksPerStep": 2}`, 0 = no limit), the Physics panel's "Breaks per
+step" slider, or `PhysicsModule::setBreaksPerStep`;
+`KHY_PHYSICS_BREAKS_PER_STEP` overrides it for before/after runs.
+
 ## Use it
 
 ```cpp

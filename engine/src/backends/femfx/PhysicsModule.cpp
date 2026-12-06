@@ -16,6 +16,7 @@
 #include "khy/Profiler.h"
 
 #include "khy/Gui.h"
+#include "khy/GameManifest.h"
 #include <cstdio>
 #include <cstdlib>
 #include <iterator>
@@ -693,6 +694,10 @@ void PhysicsModule::init(Application& app) {
 
     log::get(name())->info("FEMFX scene created (ground + {} object(s), cap={})", m_objects.size(), kMaxObjects);
 
+    // The game's split limit a step (game.json "physics": {"breaksPerStep": 2}; Game settings > Physics). KHY_PHYSICS_BREAKS_PER_STEP
+    // wins, for before/after runs (0 = no limit, as before G245).
+    if (const int said = currentProjectManifest({}).breaksPerStep; said >= 0) m_breaksPerStep = said;
+    if (const char* breaks = std::getenv("KHY_PHYSICS_BREAKS_PER_STEP")) m_breaksPerStep = std::max(0, khy::toInt(breaks));
     m_timingWindowStart = nowSeconds();
     m_stepTiming.log = dev::flag("KHY_PHYSICS_TIMING");
     if (const char* bench = std::getenv("KHY_PHYSICS_BENCH")) {
@@ -1056,6 +1061,12 @@ size_t PhysicsModule::applyBrokenBorders(ObjectHandle bh, const std::vector<std:
 }
 
 void PhysicsModule::updateBreakables() {
+    // Parts due to split this step, from every breakable: split longest-waiting first, at most m_breaksPerStep (G245).
+    struct Due {
+        ObjectHandle bh, ph;
+        int waited;
+    };
+    std::vector<Due> due;
     for (auto& [bh, b] : m_breakables) {
         if (b.armPending) {
             // Settle, then arm (TetSpawnOptions::armFractureAfterSeconds):
@@ -1116,7 +1127,21 @@ void PhysicsModule::updateBreakables() {
             if (part.breakPending == 0) overloaded.push_back(ph);
             if (part.breakPending > 0) --part.breakPending;
         }
-        for (ObjectHandle ph : overloaded) splitBreakablePart(bh, ph);
+        for (ObjectHandle ph : overloaded) due.push_back({ bh, ph, m_objects[ph]->breakWaited });
+    }
+    std::vector<int> waited;
+    waited.reserve(due.size());
+    for (const Due& d : due) waited.push_back(d.waited);
+    const std::vector<size_t> now = splitsThisStep(waited, m_breaksPerStep);
+    std::vector<bool> splits(due.size(), false);
+    for (size_t i : now) splits[i] = true;
+    for (size_t i : now) splitBreakablePart(due[i].bh, due[i].ph);
+    for (size_t i = 0; i < due.size(); ++i) {
+        if (splits[i]) continue;
+        if (auto it = m_objects.find(due[i].ph); it != m_objects.end()) {
+            ++it->second->breakWaited; // breakPending stays 0: due again next step, borders still counting
+            ++m_breaksDeferred;
+        }
     }
 }
 
@@ -2740,6 +2765,12 @@ void PhysicsModule::renderUi() {
         if (gui::sliderInt("Debris budget", &budget, 0, 500)) m_debrisBudget = static_cast<uint32_t>(budget);
         ui::tip("How many loose broken pieces are kept; the oldest go first.");
         if (gui::isItemHovered()) gui::setTooltip("Most broken pieces kept at once (0 = no limit). Past it the oldest\nsleeping piece is removed. Each awake piece costs ~0.2 ms per step\non one core. Removed so far: %u", m_debrisRemoved);
+    }
+    {
+        gui::setNextItemWidth(gui::fontSize() * 10.0f);
+        gui::sliderInt("Breaks per step", &m_breaksPerStep, 0, 16);
+        ui::tip("How many parts may split in one step (0 = no limit); the rest wait a step.");
+        if (gui::isItemHovered()) gui::setTooltip("A split builds its pieces in that step (2-4 ms a part). Past the limit a part\nsplits next step, longest-waiting first. Waited so far: %llu", static_cast<unsigned long long>(m_breaksDeferred));
     }
     gui::text("Physics step: %.2f ms avg, %.2f ms max (%.0f ticks/s)", m_lastStepMsAvg, m_lastStepMsMax, static_cast<double>(m_lastTicksPerSecond));
     gui::text("Render prep: %.2f ms  |  %.0f fps", m_lastRenderPrepMsAvg, static_cast<double>(m_lastFramesPerSecond));

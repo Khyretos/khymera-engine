@@ -97,6 +97,7 @@ struct PhysicsModule::SpawnedTet {
     std::vector<uint32_t> bakedTetOf, bakedVertOf;
     int breakGrace = 0;     // ticks before a freshly split part may break (see updateBreakables())
     int breakPending = -1;  // >= 0: overloaded, splits in this many ticks
+    int breakWaited = 0;    // steps this part waited to split (PhysicsModule::setBreaksPerStep)
     uint64_t bornTick = 0;  // for the debris budget (oldest goes first)
 };
 

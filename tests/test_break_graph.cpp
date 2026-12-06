@@ -3,6 +3,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <vector>
+
 namespace {
 // 3 x 1 x 1 cells (18 tets); piece = cell x index: pieces 0 | 1 | 2.
 khy::TetMeshData bar(std::vector<uint32_t>& chunk) {
@@ -169,4 +172,30 @@ TEST(BreakGraph, FullyWornBreaksWithNoStressAtAll) {
     EXPECT_EQ(g.worn(hit), 1.0f);        // capped
     EXPECT_TRUE(g.isBroken(1, 2));
     EXPECT_FALSE(g.wear(hit, 0.6f, all)); // already broken: nothing new
+}
+
+// G245: a step splits at most `limit` parts, the longest-waiting first; a part that waited gets in before a new one, so a
+// big break spreads over a few steps and nothing waits for ever.
+TEST(BreakGraph, SplitsThisStepTakesTheLongestWaitingFirstUpToTheLimit) {
+    EXPECT_EQ(khy::splitsThisStep({ 0, 0, 0, 0, 0 }, 2), (std::vector<size_t>{ 0, 1 }));
+    EXPECT_EQ(khy::splitsThisStep({ 0, 0, 0, 0, 0 }, 0), (std::vector<size_t>{ 0, 1, 2, 3, 4 })); // no limit
+    EXPECT_EQ(khy::splitsThisStep({ 0, 2, 1, 2 }, 3), (std::vector<size_t>{ 1, 3, 2 }));          // ties keep their order
+    EXPECT_TRUE(khy::splitsThisStep({}, 2).empty());
+    // Five panes breaking in the same step, two a step: every one has split by the third step.
+    std::vector<int> waited(5, 0);
+    std::vector<bool> done(5, false);
+    int steps = 0;
+    while (std::find(done.begin(), done.end(), false) != done.end()) {
+        ++steps;
+        std::vector<int> due;
+        std::vector<size_t> who;
+        for (size_t i = 0; i < done.size(); ++i)
+            if (!done[i]) due.push_back(waited[i]), who.push_back(i);
+        std::vector<bool> now(due.size(), false);
+        for (size_t k : khy::splitsThisStep(due, 2)) now[k] = true, done[who[k]] = true;
+        for (size_t k = 0; k < due.size(); ++k)
+            if (!now[k]) ++waited[who[k]];
+        ASSERT_LE(steps, 5);
+    }
+    EXPECT_EQ(steps, 3);
 }

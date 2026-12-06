@@ -448,6 +448,15 @@ public:
     void setDebrisBudget(uint32_t maxPieces) { m_debrisBudget = maxPieces; }
     // The debris budget (0 = unlimited).
     uint32_t debrisBudget() const { return m_debrisBudget; }
+    // G245: at most this many breakable parts split in one physics step (0 = no limit). A split builds its pieces' meshes
+    // in that step, about 2-4 ms a part; five glass panes breaking in the same step cost 22 ms in one step (G261). Past
+    // the limit a part waits for the next step, longest-waiting first, still collecting the borders it overloads, so
+    // the same world breaks the same way. game.json "physics": {"breaksPerStep": 2}, the editor's Game settings > Physics.
+    void setBreaksPerStep(int parts) { m_breaksPerStep = parts < 0 ? 0 : parts; }
+    // The split limit a step (0 = no limit).
+    int breaksPerStep() const { return m_breaksPerStep; }
+    // Splits that waited a step because of breaksPerStep, since the start.
+    uint64_t breaksDeferred() const { return m_breaksDeferred; }
     // Sets the world's fracture seed (same seed, same breaks).
     void setFractureWorldSeed(uint32_t seed) { m_fractureWorldSeed = seed; }
 
@@ -785,6 +794,8 @@ private:
     float m_nextSpawnHeight = 5.0f;
     uint32_t m_fractureWorldSeed = 1;
     uint32_t m_debrisBudget = 200;
+    int m_breaksPerStep = 2;      // setBreaksPerStep
+    uint64_t m_breaksDeferred = 0;
     uint64_t m_physicsTick = 0;
     uint32_t m_debrisRemoved = 0;
     // Removes broken-off pieces while there are more than m_debrisBudget: sleeping first, then oldest.

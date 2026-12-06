@@ -5,6 +5,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -81,5 +82,16 @@ private:
     std::unordered_set<uint64_t> m_broken;
     std::unordered_set<uint64_t> m_borders; // every pair of pieces that touch
 };
+
+// G245: which of the parts due to split this step split now. `waited[i]`: steps part i already waited. The longest-waiting
+// go first (ties keep their order, so the same world breaks the same way); at most `limit` of them, 0 = all. Returns their
+// indices in split order; the rest wait another step.
+inline std::vector<size_t> splitsThisStep(const std::vector<int>& waited, int limit) {
+    std::vector<size_t> order(waited.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return waited[a] > waited[b]; });
+    if (limit > 0 && order.size() > static_cast<size_t>(limit)) order.resize(static_cast<size_t>(limit));
+    return order;
+}
 
 } // namespace khy

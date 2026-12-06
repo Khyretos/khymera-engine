@@ -88,6 +88,8 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
             manifest.solverPushRounds = std::clamp(physics["solverPushRounds"].get<int>(), 0, 32);
         if (physics.contains("stepsPerFrame") && physics["stepsPerFrame"].is_number_integer())
             manifest.stepsPerFrame = std::clamp(physics["stepsPerFrame"].get<int>(), 0, 8);
+        if (physics.contains("breaksPerStep") && physics["breaksPerStep"].is_number_integer())
+            manifest.breaksPerStep = std::clamp(physics["breaksPerStep"].get<int>(), 0, 64);
     }
     if (json.contains("seeThroughLayers") && json["seeThroughLayers"].is_array()) {
         for (const auto& layer : json["seeThroughLayers"])
