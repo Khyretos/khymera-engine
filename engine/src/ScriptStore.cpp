@@ -1,9 +1,12 @@
 #include "khy/ScriptStore.h"
 #include "khy/LuaAux.h"
+#include "khy/Log.h"
+#include "khy/UserData.h"
 
 #include <lua.h>
 
 #include <cmath>
+#include <filesystem>
 #include <utility>
 
 namespace khy {
@@ -30,6 +33,22 @@ storage::Store* ScriptStore::store() {
     if (!m_tried) {
         m_tried = true;
         m_owned = storage::openStore(m_url, &m_error);
+        if (!m_owned) {
+            // A relative file (the default sqlite:save/scripts.db) where the game was started from can't be written in
+            // an installed game: the user's own data folder instead (n77: walk_demo's store.add failed).
+            std::string path = m_url.rfind("sqlite:", 0) == 0 ? m_url.substr(7) : std::string();
+            if (path.rfind("//", 0) == 0) path = path.substr(2);
+            const std::string data = !path.empty() && std::filesystem::path(path).is_relative() ? userDataFolder("scripts") : std::string();
+            if (!data.empty()) {
+                const std::string moved = "sqlite:" + (std::filesystem::path(data) / path).generic_string();
+                std::string error;
+                if ((m_owned = storage::openStore(moved, &error))) {
+                    log::get("Script")->info("store: {} can't be opened here ({}): using {}", m_url, m_error, moved);
+                    m_url = moved;
+                    m_error.clear();
+                }
+            }
+        }
         m_store = m_owned.get();
     }
     return m_store;

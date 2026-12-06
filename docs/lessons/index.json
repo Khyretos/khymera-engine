@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 28
+   "count": 29
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 497,
+ "count": 498,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1212,6 +1212,7 @@
    "physics/the-faces-that-touch-are-tinted",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/a-projects-run-logs-never-ship",
+   "platforms/a-scripts-save-falls-back-to-the-users-data",
    "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
@@ -14044,6 +14045,29 @@
    "purpose": "Every release: no person's run log ships in an install or an exported game.",
    "path": "platforms/a-projects-run-logs-never-ship.md",
    "words": 21
+  },
+  {
+   "id": "platforms/a-scripts-save-falls-back-to-the-users-data",
+   "title": "A script's relative save that can't be made where the game started goes to the user's data",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "saves",
+    "store",
+    "install",
+    "sqlite"
+   ],
+   "what": "On the installed n77 build walk_demo logged 'store.add: can't open the save save/scripts.db': every store.* and saves.* call of a script failed.",
+   "why": "ScriptModule's default store is sqlite:save/scripts.db, relative to wherever the game was started; an installed game is often started from a folder it may not write.",
+   "how": "ScriptStore::store(): when a relative sqlite file can't be opened, it opens the same name under userDataFolder('scripts') and logs where. Test: ScriptStore.ARelativeSaveThatCantBeMadeHereGoesToTheUsersData.",
+   "purpose": "Any file a game writes: never only relative to the start folder; fall back to the user's data folder.",
+   "path": "platforms/a-scripts-save-falls-back-to-the-users-data.md",
+   "words": 15
   },
   {
    "id": "platforms/a-windows-only-failure-is-usually-a-real-bug",

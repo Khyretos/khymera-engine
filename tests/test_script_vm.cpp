@@ -5,6 +5,7 @@
 #include "khy/Random.h"
 #include "khy/ScriptCalls.h"
 #include "khy/ScriptStore.h"
+#include "khy/UserData.h"
 #include "khy/ScriptTables.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/ScriptModule.h"
@@ -734,6 +735,27 @@ TEST(ScriptStore, KeepsSavesInAFileAcrossRuns) {
     ASSERT_TRUE(vm.runString("b = store.load('built') n, y = #b, b[2].y"));
     EXPECT_EQ(globalNumber(vm, "n"), 2);
     EXPECT_EQ(globalNumber(vm, "y"), 4);
+}
+
+// An installed game started where it can't write (n77: walk_demo's store.add): a relative save goes to the user's data.
+TEST(ScriptStore, ARelativeSaveThatCantBeMadeHereGoesToTheUsersData) {
+    const std::filesystem::path blocker = std::filesystem::current_path() / "khy_test_store_blocker";
+    std::filesystem::remove_all(blocker);
+    std::ofstream(blocker) << "a file where the save's folder would go";
+    const std::filesystem::path moved = std::filesystem::path(khy::userDataFolder("scripts")) / "khy_test_store_blocker";
+    std::filesystem::remove_all(moved);
+    {
+        ScriptVM vm;
+        ScriptStore store("sqlite:khy_test_store_blocker/scripts.db", "g");
+        store.bind(vm);
+        ASSERT_TRUE(vm.runString("store.add('visits', 1)")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+        EXPECT_NE(store.url().find("khy_test_store_blocker/scripts.db"), std::string::npos);
+        EXPECT_NE(store.url(), "sqlite:khy_test_store_blocker/scripts.db");
+    }
+    EXPECT_TRUE(std::filesystem::exists(moved / "scripts.db"));
+    std::error_code ec;
+    std::filesystem::remove(blocker, ec);
+    std::filesystem::remove_all(moved, ec);
 }
 
 // ---------------------------------------------------------------- saves.* (khy/SaveSlots.h, ENG-F53)
