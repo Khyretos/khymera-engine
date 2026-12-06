@@ -934,6 +934,21 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                 for (const Tunable& t : tune->list) {
                     if (t.source != sc.path) continue;
                     const std::string key = t.key;
+                    if (t.kind == Tunable::Kind::Text) { // tune.text: a box to type in, or the script's choices to pick from
+                        Prop p = prop("Settings", t.label, "", PropKind::Text,
+                                      [tune, key] {
+                                          const Tunable* now = tune->find(key);
+                                          return PropValue(now ? now->text : std::string());
+                                      },
+                                      [tune, key](const PropValue& v) {
+                                          if (std::holds_alternative<std::string>(v)) tune->setText(key, std::get<std::string>(v));
+                                      },
+                                      "Saved in tuning.json next to game.json; the game uses it at once.");
+                        p.choices = t.choices;
+                        p.tip = (t.hint.empty() ? std::string() : t.hint + " ") + "tune.text(\"" + key + "\") in this script.";
+                        out.push_back(std::move(p));
+                        continue;
+                    }
                     const bool flag = t.kind == Tunable::Kind::Flag;
                     Prop p = prop("Settings", t.label, "", flag ? PropKind::Bool : PropKind::Float,
                                   [tune, key, flag] {

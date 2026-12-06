@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1145,
-  "documented": 1145,
+  "functions": 1146,
+  "documented": 1146,
   "draft": 0,
   "missing": 0
  },
@@ -40911,7 +40911,7 @@
    "id": "lua-table:tune",
    "name": "tune",
    "module": "TuneScript",
-   "tip": "Game settings - tick boxes and sliders the editor shows for the game (weapons, jump, speed), kept in tuning.json.",
+   "tip": "Game settings - tick boxes, sliders and text the editor shows for the game (weapons, jump, speed, a tool's model), kept in tuning.json.",
    "doc": "Game settings (khy/TuneScript.h, docs/SCRIPTING.md \"Game settings\"). A script declares a\nsetting where it uses the value, and gets what it is now. The editor's Inspector shows every\ndeclared setting when the game's own row of the scene tree is clicked: a flag as a tick box,\na number as a slider. A change is saved in tuning.json (or .yml) next to game.json and the\ngame uses it the same frame.\n",
    "page": "docs/SCRIPTING.md",
    "functions": [
@@ -40953,7 +40953,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:144"
+      "engine/src/TuneScript.cpp:193"
      ],
      "stability": "stable",
      "example": "tune.flag(\"weapons.sword\", true, \"Sword\", \"The hero can swing a sword\")",
@@ -40982,13 +40982,13 @@
      "returns": [
       {
        "name": "value",
-       "type": "boolean|number|nil",
+       "type": "boolean|number|string|nil",
        "doc": "Its value"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:157"
+      "engine/src/TuneScript.cpp:212"
      ],
      "stability": "stable",
      "example": "local speed = tune.get(\"speed\") or 5"
@@ -41041,7 +41041,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:150"
+      "engine/src/TuneScript.cpp:199"
      ],
      "stability": "stable",
      "example": "tune.number(\"jump\", 11, 4, 20, \"Jump strength\", \"How high the hero jumps\")",
@@ -41052,6 +41052,55 @@
        "line": 25
       }
      ]
+    },
+    {
+     "id": "lua:tune.text",
+     "name": "text",
+     "qualified": "tune.text",
+     "signature": "tune.text(key, default, label, hint, choices) -> value",
+     "tip": "A text game setting (a file, a slot, a clip's name), a box or a pick list in the editor; returns it.",
+     "doc": "With choices the editor offers them as a pick list and a saved value that is not one of them gives the default. The words typed reach the game on Enter or leaving the box.",
+     "params": [
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "The setting's name in tuning.json"
+      },
+      {
+       "name": "default",
+       "type": "string",
+       "doc": "The words until someone changes them (one of the choices when given)"
+      },
+      {
+       "name": "label",
+       "type": "string|nil",
+       "doc": "What the editor shows next to the box"
+      },
+      {
+       "name": "hint",
+       "type": "string|nil",
+       "doc": "The tooltip: what it changes in the game"
+      },
+      {
+       "name": "choices",
+       "type": "table|nil",
+       "doc": "The words to pick from; nil: any words"
+      }
+     ],
+     "returns": [
+      {
+       "name": "value",
+       "type": "string",
+       "doc": "The words now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/TuneScript.cpp:206"
+     ],
+     "stability": "stable",
+     "example": "tune.text(\"hammer.holster\", \"hip_right\", \"Holster\", \"Where it hangs\", { \"hip_right\", \"hip_left\", \"back\" })",
+     "node": "Game setting (text)"
     }
    ]
   },

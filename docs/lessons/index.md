@@ -425,12 +425,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (47)
+### editor (48)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A game's own switch sits on its script's Inspector page, not in the engine's bars](editor/a-games-switches-sit-on-its-script.md) | direction | G140 | Kees (voice note 5): the see-through was an engine setting on the Camera page, though it is Chaos Buddies' own feature; he wants to click the script and tick its booleans in the Inspector. |
 | [A click on a script opens it in the Code view; any model gets a script from its menu](editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md) | fix | rule | Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once. |
+| [A game's words (a model's file, a slot, a clip) are editor settings too](editor/a-games-words-are-settings-too.md) | fix | G293 | KD moved every tool number into tune.number so it shows in Inspector > Game settings, but a tool's model file, its holster slot and its clip names had no way into the editor: tune did only numbers and flags. |
 | [A tool's change shows on a paused game; joints move by IK and stop where they can't go](editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md) | fix | rule | In the Weapon Styles view (n74) Kees turned the thumb to 180 on all three axes, then to -180, and saved. Nothing changed on the fighter. The gizmo was on the bones, but dragging it showed nothing. The other hand had one number, not X/Y/Z. W did nothing on a finger. Nothing said what was unsaved or out of reach. |
 | [In the UI tab a pick outlines what is drawn; the UI view has no Files side bar](editor/a-pick-outlines-what-is-drawn.md) | fix | rule | Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing. |
 | [A tool's carry at rest and where it hangs are set in the editor, not in a script](editor/a-tools-carry-is-set-in-the-editor.md) | fix | G293 | Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only. |

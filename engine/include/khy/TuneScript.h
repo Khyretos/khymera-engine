@@ -16,12 +16,13 @@ class ScriptVM;
 //
 //   tune.flag(key, default, label, hint) -> true/false      "weapons.sword", true, "Sword", "The hero can use a sword"
 //   tune.number(key, default, min, max, label, hint) -> n   "jump", 11, 4, 20, "Jump strength", "How high a jump goes"
+//   tune.text(key, default, label, hint, choices) -> s  "tool.model", "hammer.glb", "Model", ..., {"a", "b"} (a pick list)
 //   tune.get(key) -> the value, or nil when nothing declared or saved it
 //
 // The values live in the game's tuning.json (or .yml), next to game.json; a key it does not hold has its default. The
 // script asks where it uses the value (every frame is fine), so a change in the editor shows at once, with no reload.
 struct Tunable {
-    enum class Kind { Flag, Number };
+    enum class Kind { Flag, Number, Text };
     std::string key;
     Kind kind = Kind::Flag;
     std::string label, hint;
@@ -30,6 +31,10 @@ struct Tunable {
     double value = 0.0;    // what the game uses now
     bool saved = false;    // the value came from tuning.json (else it is the default)
     std::string source;    // the script that declared it (its path): the editor shows it on that script's Inspector too (G140)
+    // Text (tune.text, KD 2026-12-06: a tool's model, its holster slot, a clip's name): the words, the default, and the
+    // choices when the editor offers a pick list instead of a box to type in.
+    std::string text, fallbackText;
+    std::vector<std::string> choices;
 };
 
 // The game settings scripts declared (tune.flag, tune.number) and their values, kept in tuning.json.
@@ -37,6 +42,7 @@ struct ScriptTune {
     std::filesystem::path folder; // where tuning.json is read from and saved to ("" : nowhere, values stay in memory)
     std::vector<Tunable> list;    // in the order the scripts declared them
     std::vector<std::pair<std::string, double>> file; // what tuning.json held, by key (also keys no script declares yet)
+    std::vector<std::pair<std::string, std::string>> textFile; // the same for words (tune.text)
 
     // The setting with that key, or nullptr.
     Tunable* find(const std::string& key);
@@ -44,6 +50,8 @@ struct ScriptTune {
     Tunable& declare(Tunable t);
     // Sets a value (clamped to a number's range) and saves tuning.json; false with `error` when the file can't be written.
     bool set(const std::string& key, double value, std::string* error = nullptr);
+    // Sets a text setting's words (one of its choices when it has them) and saves tuning.json.
+    bool setText(const std::string& key, const std::string& value, std::string* error = nullptr);
     // Back to the script's default: the key leaves tuning.json.
     bool reset(const std::string& key, std::string* error = nullptr);
     [[nodiscard]] bool save(std::string* error = nullptr) const;
