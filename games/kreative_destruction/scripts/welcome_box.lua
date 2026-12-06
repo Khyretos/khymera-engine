@@ -117,7 +117,8 @@ local function take(what)
       models.remove(it.inst)
       table.remove(box.items, i)
       if what == "hammer" then
-        S.tools.hammer = true
+        S.owned.hammer = true
+        S.tools.hammer = true -- carried: on your belt
         hook.Run("ToolBought", "hammer") -- the bar and the base's wall see it
         if shared.tools and shared.tools.equip then shared.tools.equip("hammer") end
       else
@@ -135,6 +136,7 @@ end
 -- Until you take them, the hammer and the magnet are in the box.
 local function takeAway()
   S.tools.hammer = nil
+  S.owned.hammer = nil
   S.magnet = false
   if S.tool == "hammer" then S.tool = nil end
   if player.stow then player.stow(true) end

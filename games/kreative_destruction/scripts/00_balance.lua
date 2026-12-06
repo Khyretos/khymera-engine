@@ -210,6 +210,20 @@ do
   table.insert(B.tools, 2, hammer) -- (after the claw: B.tools[1] stays the claw for the tests)
 end
 
+-- Tools are physical (Kees 2026-12-06 15:43 and 16:08, G313/G314; scripts/loadout.lua): what you own hangs on the
+-- base's tool wall, and you carry at most `belt` small tools on your belt and `back` big ones on your back (the
+-- magnet is always on you and doesn't count). E on a tool on the wall takes it if there is room; E on the wall with a
+-- tool in your hands hangs it back. `onBack`: the big tools (the rest go on the belt). Slots: where each is drawn,
+-- m (right, up, forward) from the hips (belt) or the upper back (back), and turned `tilt` degrees from hanging
+-- straight down. Editor: Game settings > loadout.
+B.loadout = {
+  belt = 4, back = 2,
+  onBack = { sledge = true, vacuum = true, breaker = true, jackhammer = true },
+  beltSlots = { { 0.19, -0.04, 0.06 }, { 0.17, -0.04, -0.10 }, { -0.19, -0.04, 0.08 }, { 0.0, -0.02, -0.17 } },
+  backSlots = { { 0.10, 0.10, -0.17, 25 }, { -0.10, 0.10, -0.17, -25 } },
+  scale = 1.0,
+}
+
 -- The shop (M7, scripts/shop.lua): every tool above with a price is for sale; these show greyed,
 -- "coming later", so you can see what the game grows into. Change a name or the line about it here.
 B.shopLater = {
@@ -543,7 +557,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
 B.save = { slot = "progress", every = 60,
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned" } }
 
 shared.balance = B
 

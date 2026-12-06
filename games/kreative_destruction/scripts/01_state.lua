@@ -15,7 +15,9 @@ end
 local function fresh(s)
   -- (keys other scripts keep for themselves, like the hot bar's, stay)
   for k, v in pairs(B.start) do s[k] = v end
-  s.tools = { hammer = true } -- what you own; the shop adds to it (Kees 2026-12-06: the basic hammer, the claw the first $10 buy)
+  s.owned = { hammer = true } -- what you own; the shop adds to it (Kees 2026-12-06: the basic hammer, the claw the first $10 buy)
+  s.tools = { hammer = true } -- what you carry on you (Kees 15:43: tools are physical; belt and back, B.loadout): the
+                              -- rest of what you own hangs on the base's tool wall (site_base.lua)
   s.magnet = true           -- the belt magnet (nails.lua; Kees 2026-12-06: always on you, not a tool in the hands)
   s.tool = "hammer"         -- what is in your hands
   s.energy = B.staminaMax(s.stamina) -- the stamina bar now
@@ -37,8 +39,12 @@ if not shared.state then
       for _, k in ipairs(S.keys or {}) do if data[k] ~= nil then s[k] = data[k] end end
       s.energy = B.staminaMax(s.stamina)
       s.tools = s.tools or {}
-      for id, on in pairs(fresh({}).tools) do if on then s.tools[id] = true end end -- the starter tools, in an older save too
+      -- (an older save, from before tools were carried: everything it owned was in s.tools, and is owned now; what
+      -- you carry is then trimmed to the belt and back, B.loadout, below)
+      if type(s.owned) ~= "table" then s.owned = {}; for id, on in pairs(s.tools) do if on then s.owned[id] = true end end end
+      for id, on in pairs(fresh({}).owned) do if on then s.owned[id] = true end end -- the starter tools, in an older save too
       if s.tools.magnet then s.tools.magnet = nil; s.magnet = true end -- (an older save: the magnet was a tool)
+      s.owned.magnet = nil
       if s.magnet == nil then s.magnet = true end
       print(("01_state.lua: progress loaded: level %d, $%.2f"):format(s.level or 1, s.money or 0))
     else

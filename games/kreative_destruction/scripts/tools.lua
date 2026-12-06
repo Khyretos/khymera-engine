@@ -354,7 +354,7 @@ shared.tools.swing = swing
 local give = khy.option("give")
 if give then
   for id in give:gmatch("[^,%s]+") do
-    if byId[id] then S.tools[id] = true else print("KHY_OPTION_GIVE: no tool called " .. id) end
+    if byId[id] then S.tools[id] = true; S.owned[id] = true else print("KHY_OPTION_GIVE: no tool called " .. id) end
   end
 end
 

@@ -88,9 +88,9 @@ FOREMAN.steps = {
   { task = ("Buy a claw hammer ($%d)"):format(clawPrice()), flag = "claw",
     line = ("See the computer in the base? That's the shop. A claw hammer is $%d: it pulls the nails your hammer can't."):format(clawPrice()) },
   { task = "Pull a nail, recycle it in the skip", flag = "nailPaid",
-    line = "Pull a nail with the claw (right mouse on a nail). The magnet on your belt catches it; empty it at the skip. Scrap metal pays." },
+    line = "Take the claw off the tool wall here (E), then pull a nail with it (right mouse on a nail). The magnet on your belt catches it; empty it at the skip. Scrap metal pays." },
   { task = ("Buy a sledgehammer ($%d)"):format(sledgePrice()), flag = "bought",
-    line = ("When you have $%d, buy a sledgehammer on the computer at the base."):format(sledgePrice()) },
+    line = ("When you have $%d, buy a sledgehammer on the computer at the base. It hangs on the tool wall: take it, it rides on your back."):format(sledgePrice()) },
   { task = ("Barrow %d pieces into the skip"):format(FOREMAN.barrowFirst), flag = "barrowFirst",
     line = ("Smash something to bits, put %d pieces in the wheelbarrow, push it up the ramp and tip them in (hold left mouse). Easy on the turns.")
       :format(FOREMAN.barrowFirst) },
@@ -256,7 +256,7 @@ local function show()
   ui.rml(doc, "list", table.concat(rows))
   local more = ""
   local flag = FOREMAN.steps[step] and FOREMAN.steps[step].flag
-  if (flag == "bought" and not S.tools.sledge) or (flag == "claw" and not S.tools.claw) then
+  if (flag == "bought" and not S.owned.sledge) or (flag == "claw" and not S.owned.claw) then
     more = ("You have $%.2f."):format(S.money or 0)
   elseif (flag == "barrowFirst" or flag == "barrowFull") and did.barrowBest then
     more = ("Best load so far: %d."):format(did.barrowBest)
@@ -268,8 +268,8 @@ end
 -- Moves on past every step already done, then shows the line.
 local function advance()
   local was = S.tutorial
-  if S.tools.sledge then did.bought = true end
-  if S.tools.claw then did.claw = true end
+  if S.owned.sledge then did.bought = true end
+  if S.owned.claw then did.claw = true end
   while S.tutorial <= LAST and did[FOREMAN.steps[S.tutorial].flag] do S.tutorial = S.tutorial + 1 end
   if S.tutorial ~= was then
     if S.tutorial == LAST + 1 then doneClock = 0 end
