@@ -123,7 +123,7 @@ struct CrowdDemoModule::TownBuild {
     // The frames it took (task 217b): each share and the whole frame round it, for the log at the end.
     std::chrono::steady_clock::time_point lastFrame{};
     double lastShareMs = 0.0, sharesMs = 0.0, worstFrameMs = 0.0, worstShareMs = 0.0;
-    int frames = 0;
+    int frames = 0, worstFrameAt = 0;
     // How far along the whole build is, 0..1 (the bar).
     float fraction(const TownLayout& l) const {
         switch (phase) {
@@ -1647,9 +1647,11 @@ void CrowdDemoModule::frameStart(const khy::UpdateContext& /*ctx*/) {
     const auto now = std::chrono::steady_clock::now();
     const double frameMs = b.frames > 0 ? std::chrono::duration<double, std::milli>(now - b.lastFrame).count() : 0.0;
     const double share = m_townBudgetFixed ? m_townBudgetMs : townShareMs(frameMs, b.lastShareMs);
+    if (frameMs > b.worstFrameMs) b.worstFrameAt = b.frames; // which frame of the build (0: the first after the load screen)
     b.worstFrameMs = std::max(b.worstFrameMs, frameMs);
     const auto stepStart = std::chrono::steady_clock::now();
     const int framesSoFar = b.frames;
+    const int worstFrameAt = b.worstFrameAt;
     const double worstFrame = b.worstFrameMs, sharesBefore = b.sharesMs, worstShareBefore = b.worstShareMs;
     const int phaseBefore = static_cast<int>(b.phase);
     const bool more = townStep(share);
@@ -1666,8 +1668,8 @@ void CrowdDemoModule::frameStart(const khy::UpdateContext& /*ctx*/) {
         m_build->worstShareMs = std::max(m_build->worstShareMs, took);
         ++m_build->frames;
     } else {
-        khy::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms",
-                                    framesSoFar + 1, sharesBefore + took, (sharesBefore + took) / (framesSoFar + 1), std::max(worstShareBefore, took), worstFrame);
+        khy::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms (frame {} of the build)",
+                                    framesSoFar + 1, sharesBefore + took, (sharesBefore + took) / (framesSoFar + 1), std::max(worstShareBefore, took), worstFrame, worstFrameAt);
     }
     if (m_bar) {
         if (more && m_build) m_bar->show(m_build->label(), m_build->fraction(m_layout));
