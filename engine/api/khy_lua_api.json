@@ -11838,7 +11838,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1266
+       "line": 1268
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11942,7 +11942,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1265
+       "line": 1267
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12796,7 +12796,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1225
+       "line": 1227
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -16287,7 +16287,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1226
+       "line": 1228
       }
      ]
     },
@@ -19277,7 +19277,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1114
+       "line": 1116
       }
      ]
     },
@@ -21039,7 +21039,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1234
+       "line": 1236
       }
      ]
     },
@@ -29632,7 +29632,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1026
+       "line": 1028
       }
      ]
     },
@@ -29667,7 +29667,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1028
+       "line": 1030
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -29978,7 +29978,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1018
+       "line": 1020
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -30154,7 +30154,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1237
+       "line": 1239
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -30604,7 +30604,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1072
+       "line": 1074
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -33806,7 +33806,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1031
+       "line": 1033
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
@@ -34013,7 +34013,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1041
+       "line": 1043
       }
      ]
     },
@@ -38661,7 +38661,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1223
+       "line": 1225
       }
      ]
     },

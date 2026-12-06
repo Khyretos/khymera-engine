@@ -404,6 +404,9 @@ public:
     // Where the player means to go this frame (world velocity), before apply(): the stair gait plans its steps for it
     // (StairGait::setIntent). Not given, the body's own velocity.
     void setIntent(const glm::vec3& velocity) { m_stair.setIntent(velocity); }
+    // Where the drawn body's centre of mass is (world, last frame's): standing, the stair gait settles its feet round it
+    // (StairGait::setCentreOfMass).
+    void setCentreOfMass(const glm::vec3& com) { m_stair.setCentreOfMass(com); }
     // Kees 2026-11-30 (a heel through a stair's edge): how far up the sole's points (world, as posed) must go to rest on what is
     // under them, from a cast of their convex hull straight down from `above` metres over them (RigidWorld::castConvex); 0
     // when they are on it or over it. Given, every standing foot is lifted onto the first thing its sole touches (less

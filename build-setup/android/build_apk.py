@@ -33,6 +33,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -221,11 +222,29 @@ def signing_key(args, build, store):
     if store:
         die(f"a store build is signed with the upload key, and there is none at {default_upload_key()}: "
             "make it once with python3 build-setup/android/upload_key.py (docs/ANDROID.md \"Store builds\")")
-    keystore = build / "apk" / "local-test.keystore"
-    password = "REMOVED"
-    if not keystore.exists():
-        run(["keytool", "-genkeypair", "-keystore", keystore, "-storepass", password, "-keypass", password, "-alias", args.key_alias,
-             "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Khymera Engine local test"])
+    # The local test key: made once per machine, its password a random one in <keystore>.password (chmod 600), never in
+    # the source (G235: the old fixed password was written here; it goes in the history purge, docs/RELEASE_CHECKLIST.md).
+    # $KHY_ANDROID_TEST_KEYSTORE puts it elsewhere (a private folder the build can see).
+    named_test = os.environ.get("KHY_ANDROID_TEST_KEYSTORE", "")
+    keystore = Path(named_test).expanduser() if named_test else build / "apk" / "local-test.keystore"
+    password_file = Path(str(keystore) + ".password")
+    if keystore.exists():
+        password = os.environ.get("KHY_ANDROID_TEST_KEYSTORE_PASSWORD", "")
+        if not password and password_file.is_file():
+            password = read_password_file(password_file)
+        if not password:
+            die(f"no password for the test key {keystore}: write it into {password_file} (one line, chmod 600) or set "
+                "$KHY_ANDROID_TEST_KEYSTORE_PASSWORD. A key made before 2026-12-05 has the password the source used to hold "
+                "(Kees's key backup has it); a new key makes its own")
+        return keystore, password, True
+    keystore.parent.mkdir(parents=True, exist_ok=True)
+    password = secrets.token_urlsafe(24)
+    fd = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(password + "\n")
+    run(["keytool", "-genkeypair", "-keystore", keystore, "-storepass:env", "KHY_KS_PASS", "-keypass:env", "KHY_KS_PASS",
+         "-alias", args.key_alias, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Khymera Engine local test"],
+        env=dict(os.environ, KHY_KS_PASS=password))  # (not on the command line: other users see a process's arguments)
     return keystore, password, True
 
 

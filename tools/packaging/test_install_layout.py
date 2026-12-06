@@ -110,6 +110,22 @@ class Layout(unittest.TestCase):
         self.assertIn("games/mine/notes-of-this-pc.txt", got)  # no list of the repository's files to go by
         self.assertEqual([f for f in got if "assets/" in f], [])
 
+    def test_a_projects_run_logs_never_ship(self):
+        # BUILD n76: games/*/logs/editor-run.log (the editor writes one at each start) kept coming back
+        for git in (True, False):
+            with self.subTest(git=git):
+                src = self.fake_source(git=False)
+                for rel in ("games/mine/logs/editor-run.log", "games/mine/crash.log"):
+                    (src / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (src / rel).write_text("a run")
+                if git:
+                    subprocess.run(["git", "init", "-q", str(src)], check=True)
+                    subprocess.run(["git", "-C", str(src), "add", "-f", "."], check=True)  # even when someone added them
+                got = self.with_source(src, payload=True)
+                self.assertEqual([f for f in got if f.endswith(".log") or "/logs/" in f], [])
+                shutil.rmtree(src)
+                shutil.rmtree(self.out, ignore_errors=True)
+
     def test_the_kits_own_sounds_go_in_and_other_sounds_stay_out(self):
         for git in (True, False):
             with self.subTest(git=git):

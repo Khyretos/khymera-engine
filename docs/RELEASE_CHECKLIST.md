@@ -55,6 +55,15 @@ step 3 (it must print nothing for them too).
 | `e65210e365c8fbb031fd72142f4ad0cf15e734c1` | `games/kreative_destruction/logs/editor-run.log` |
 | `31f5713aef8079699e8ff033eba4066e95c836d8` | `games/showcase/logs/editor-run.log` |
 
+### Also in the same rewrite: the old test key password (G235)
+
+Until 2026-12-05 build-setup/android/build_apk.py held the local test key's password in plain text (the line
+`password = "..."` in signing_key, under both the old and the new engine name). The key on the builder still uses it, so
+that string must leave the history too: write a `--replace-text` file for `git filter-repo` with the old password
+(each spelling, from `git log -p -S'local test' -- build-setup/android/build_apk.py`) mapped to REMOVED, in the same
+rewrite, and check with `git log --all -S'<the old password>' --oneline` that nothing is left. Never write it into
+a tracked file. The key itself never was in git; keep it and its new `.password` file out of anything shipped.
+
 ## 2. History holds no paid art
 
 ```bash

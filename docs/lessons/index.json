@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 78
+   "count": 79
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 26
+   "count": 28
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 30
+   "count": 31
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 490,
+ "count": 494,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1054,6 +1054,9 @@
    "destruction/rubble-at-rest-is-solid",
    "performance/vrs-leaves-blended-and-see-through-draws-alone"
   ],
+  "G235": [
+   "platforms/the-android-test-key-password-is-never-in-the-source"
+  ],
   "G244": [
    "feel/pickup-callout-dot-line-label"
   ],
@@ -1168,6 +1171,7 @@
    "animation/a-high-guards-elbows-rise",
    "animation/a-sword-cut-starts-where-the-blade-is",
    "animation/losing-balance-falls-and-crossed-feet-are-never-held",
+   "animation/the-top-of-the-steps-settles-round-the-centre-of-mass",
    "assets/one-lookup-for-asset-paths",
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
@@ -1200,6 +1204,7 @@
    "physics/signal-an-event-under-its-lock",
    "physics/the-faces-that-touch-are-tinted",
    "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/a-projects-run-logs-never-ship",
    "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
@@ -1212,6 +1217,7 @@
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
    "testing/speed-videos-show-fps",
+   "testing/tests-clean-up-on-windows-too",
    "testing/tests-read-memory-through-the-engine",
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
@@ -4289,6 +4295,31 @@
    ],
    "path": "animation/the-run-up-proof-runs-two-flights.md",
    "words": 410
+  },
+  {
+   "id": "animation/the-top-of-the-steps-settles-round-the-centre-of-mass",
+   "title": "Stopping at the top of the steps settles the feet round the centre of mass",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "stairs",
+    "balance",
+    "centre-of-mass",
+    "stair-gait",
+    "falls",
+    "proof"
+   ],
+   "what": "The run proof fell twice at the top of the everyday steps (centre of mass 3 and 8 cm off the feet): once standing after a sprint up, once setting off down.",
+   "why": "The stair gait settled the feet round the capsule, not the body's weight, and a foot still in the air when the body stopped landed where the run would have put it.",
+   "how": "PlayerBody hands the centre of mass to CharacterIk::setCentreOfMass; StairGait settles the feet round it once the body is still, and a step in the air when the body stops lands under it. Cloud runproof 2 falls -> 0, stairsproof 5 -> 4 (turn starts, still open).",
+   "purpose": "Every character with the starter body: stopping on or at the top of stairs leaves it standing balanced.",
+   "path": "animation/the-top-of-the-steps-settles-round-the-centre-of-mass.md",
+   "words": 91
   },
   {
    "id": "animation/two-treads-a-step-only-where-two-treads-are-a-stride",
@@ -13806,10 +13837,10 @@
    ],
    "what": "Kees, 5 Dec: the Kontact pictures show very big squares that take the view; just highlight the face itself with a little different colour.",
    "why": "DebugDrawModule::cross draws 2 cm thick lines, so a 1.6 cm cross became a solid block over the contact it marked, and a pile was covered by them.",
-   "how": "Corners of the model take the strongest state of the touch points within one spacing (2.5 cm), fading with distance: touch orange 0.45 (red 0.8 when deeper than overlapAllowed), near yellow 0.25, read or never asked nothing. Those triangles are drawn again 0.8 mm off the face (DynamicMeshRenderer, lit). Push lines only behind a tick box. cloth_demo the same: Hits tints the struck triangle (hit boxes keep a 2 mm dot), Faces and Raid tint shirt corners inside the body red.",
+   "how": "Corners of the model take the strongest state of the touch points within two spacings (5 cm), fading near the edge: touch orange 0.75 (red 0.9 when deeper than overlapAllowed), near yellow 0.4, read or never asked nothing. Those triangles are drawn again 0.8 mm off the face (DynamicMeshRenderer, lit). Push lines only behind a tick box. cloth_demo the same: Hits tints the struck triangle (hit boxes keep a 2 mm dot), Faces and Raid tint shirt corners inside the body red.",
    "purpose": "A debug view is for seeing the thing it marks; marks bigger than the contact hide it.",
    "path": "physics/the-faces-that-touch-are-tinted.md",
-   "words": 38
+   "words": 64
   },
   {
    "id": "physics/walk-tests-must-cross-the-pile",
@@ -13932,6 +13963,30 @@
    "source": "job sheet TEST-141.md",
    "path": "platforms/a-probe-process-still-writes-to-the-terminal.md",
    "words": 44
+  },
+  {
+   "id": "platforms/a-projects-run-logs-never-ship",
+   "title": "A project's run logs never go into git or a package, at any depth",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "packaging",
+    "logs",
+    "gitignore",
+    "editor",
+    "release"
+   ],
+   "what": "games/*/logs/editor-run.log (written by the editor at each start) kept coming back on the builder and would break packaging; one commit had already carried four of them into git (RELEASE_CHECKLIST purge list).",
+   "why": ".gitignore only matched logs/ one folder deep, and install_layout copied every file of a folder that is not a git checkout (or that someone force-added).",
+   "how": ".gitignore ignores games/**/logs/, demos/**/logs/ and every .log under them. install_layout.copy_tree leaves out any logs/ folder and .log file when copying sources (run_log), git or not; export_game already did (runtime_layout.personal). Test: test_install_layout test_a_projects_run_logs_never_ship.",
+   "purpose": "Every release: no person's run log ships in an install or an exported game.",
+   "path": "platforms/a-projects-run-logs-never-ship.md",
+   "words": 21
   },
   {
    "id": "platforms/a-windows-only-failure-is-usually-a-real-bug",
@@ -14301,6 +14356,31 @@
    "related": [],
    "path": "platforms/smaller-debug-info.md",
    "words": 110
+  },
+  {
+   "id": "platforms/the-android-test-key-password-is-never-in-the-source",
+   "title": "The Android test key's password lives beside the key, never in the source",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "G235"
+   ],
+   "tags": [
+    "android",
+    "signing",
+    "keystore",
+    "password",
+    "release",
+    "secrets"
+   ],
+   "what": "build_apk.py held the local test key's password in plain text: a release blocker before the first public push (G235).",
+   "why": "A password in the source is public with the first push and stays in every old commit; the upload and project keys already read theirs from env or a private file.",
+   "how": "A new test key gets a random password in <keystore>.password (chmod 600) and keytool reads it from the environment. An existing key needs that file once ($KHY_ANDROID_TEST_KEYSTORE_PASSWORD also works); $KHY_ANDROID_TEST_KEYSTORE moves the key. RELEASE_CHECKLIST: the old string goes in the history rewrite.",
+   "purpose": "Every Android build: no signing secret in git, on a command line or in a log.",
+   "path": "platforms/the-android-test-key-password-is-never-in-the-source.md",
+   "words": 10
   },
   {
    "id": "platforms/the-gl-tier-has-no-vulkan-device",
@@ -16096,6 +16176,31 @@
    "source": "job sheet TEST-133c.md",
    "path": "testing/test-a-scripted-action-alone.md",
    "words": 122
+  },
+  {
+   "id": "testing/tests-clean-up-on-windows-too",
+   "title": "Tests clean up and pick paths that work on Windows too",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-05",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "tests",
+    "windows",
+    "msys2",
+    "files",
+    "git",
+    "portability"
+   ],
+   "what": "12 of 4472 khy_tests failed on the Windows native build (n76): mostly cleanup and path assumptions in the tests, two answers that differ by platform.",
+   "why": "Windows can't remove an open or read-only file, won't set a folder's time, gives a drive to a rooted path, answers -1 for a broken Vulkan layer and SDL's pref path ends in a backslash; llvmpipe there can be slower than a GPU step may take.",
+   "how": "Close the test's own reader before remove_all; khy_test::removeTree (tests/TestFolders.h) clears read-only bits (git objects); set a folder's time with an error_code; build paths per platform; a write that must fail goes inside a file, not /proc. Engine: userDataFolder returns '/' separators.",
+   "purpose": "khy_tests passes on every platform the games ship on.",
+   "path": "testing/tests-clean-up-on-windows-too.md",
+   "words": 18
   },
   {
    "id": "testing/tests-read-memory-through-the-engine",

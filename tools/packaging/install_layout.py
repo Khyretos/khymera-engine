@@ -132,6 +132,11 @@ def from_a_pack(rel):
     return any(a == "assets" and b in PACK_FOLDERS for a, b in zip(parts, parts[1:]))
 
 
+def run_log(rel):
+    """A log a run wrote (a project's logs/editor-run.log): never shipped, also when src is not a git checkout."""
+    return "logs" in rel.parts or rel.suffix.lower() == ".log"
+
+
 def copy_tree(src, dst, skip=(), keep_existing=False, sources=False, kits=False):
     """Copies src into dst. keep_existing: files already in dst stay as they are (the person's own). sources: src is part of
     the engine's source: only the repository's own files go (never what this PC added beside them: pack art, saves), and
@@ -141,6 +146,8 @@ def copy_tree(src, dst, skip=(), keep_existing=False, sources=False, kits=False)
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)
         if rel.parts and rel.parts[0] in skip or "__pycache__" in rel.parts or rel.name.startswith(".khy"):
+            continue
+        if sources and run_log(rel):
             continue
         if sources and from_a_pack(rel) and not (kits and rel.parts[1:4] == KIT_SOUNDS):
             continue

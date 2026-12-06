@@ -166,6 +166,10 @@ public:
     // Where the player means to go this frame (world velocity: the stick's direction times the pace asked for), before
     // update(). The steps are planned for it (the legs lead, the body follows); zero = from the body's own velocity.
     void setIntent(const glm::vec3& velocity) { m_intent = velocity; }
+    // Where the drawn body's centre of mass is (world), when the game knows it (PlayerBody::measureBalance): standing, a body
+    // whose centre of mass is not between its feet along the walk steps the foot furthest from it to the other side of it.
+    // Not given, the body point (the capsule) stands for it.
+    void setCentreOfMass(const glm::vec3& com) { m_com = com; m_hasCom = true; }
 
     // 0 = the walk clip's feet, 1 = the stair gait's (eased in and out).
     float weight() const { return m_weight; }
@@ -238,6 +242,10 @@ private:
     float m_speed = 0.0f;               // the pace along the walk the steps are planned for (body or intent), smoothed
     float m_bodySpeed = 0.0f;           // the body's own pace along the walk now (where a landing foot must reach from)
     float m_bodyStillFor = 0.0f;        // s the body has stood (its own pace under 5 cm/s)
+    bool m_settleUnder = false; // the settle step in progress goes to m_settleAt (planStep, k = 0 only)
+    float m_settleAt = 0.0f;    // m along the walk from the body where it lands
+    glm::vec3 m_com{0.0f};
+    bool m_hasCom = false;
     glm::vec3 m_intent{0.0f};           // setIntent
     glm::vec3 m_lastFacing{ 0.0f, 0.0f, -1.0f }; // the facing last frame, and how fast it turns (degrees a second, eased):
     float m_turnRate = 0.0f;                     // a turn on the spot facing the stairs does not start the gait

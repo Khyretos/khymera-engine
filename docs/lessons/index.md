@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (78)
+### animation (79)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -190,6 +190,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The drawn hands are known from the first frame](animation/the-drawn-hands-are-known-from-the-first-frame.md) | fix | 158 | CB on the PC: player.hand() gave nil during a slap swing. |
 | [The racket face meets the ball, on the ball's own frame](animation/the-racket-meets-the-ball.md) | fix | 199 | The racket swung past the ball: the stroke was timed to the swing's own clock and posed in body space, so the face was centimetres to half a metre away when the ball left it. |
 | [Running up stairs is proved on deep and everyday steps, with the feet in view](animation/the-run-up-proof-runs-two-flights.md) | fix | 122i | Kees had not seen running up the stairs, and the walk demo's only flight has deep 0.4 m treads, which the stair gait never takes two at a time (maxTwoTreads 0.65): a run up everyday stairs, two treads a step, was never filmed. |
+| [Stopping at the top of the steps settles the feet round the centre of mass](animation/the-top-of-the-steps-settles-round-the-centre-of-mass.md) | fix | rule | The run proof fell twice at the top of the everyday steps (centre of mass 3 and 8 cm off the feet): once standing after a sprint up, once setting off down. |
 | [Two treads a step only where two treads are a stride, not a lunge](animation/two-treads-a-step-only-where-two-treads-are-a-stride.md) | fix | 241 | PC stairs proof (Kees's PC, 2026-11-30): running up the stairs still squatted badly, hips down to 0.03 of standing, sitting with one leg stuck forward (13.6 s, 33.9 s, 43.6 s). Cloud: 369 squat frames, most in the run and walk up. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | fix | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
 | [Weapons strike with their surface: the edge, the face or the point leads](animation/weapons-strike-with-their-surface.md) | fix | 196 | Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise. |
@@ -556,17 +557,19 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (26)
+### platforms (28)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A dialog tool's exit code says which button, not whether it showed](platforms/a-closed-dialog-was-still-shown.md) | fix | 107d | Closing the old-CPU zenity box with the window X or Esc showed the same message a second time, from kdialog. |
 | [A destructor that can fail must not throw while an error unwinds](platforms/a-destructor-must-not-throw-while-unwinding.md) | fix | rule | Where the window could not present (Windows session 0), the game crashed in ~LogoIntro instead of leaving with the error. |
+| [A project's run logs never go into git or a package, at any depth](platforms/a-projects-run-logs-never-ship.md) | fix | rule | games/*/logs/editor-run.log (written by the editor at each start) kept coming back on the builder and would break packaging; one commit had already carried four of them into git (RELEASE_CHECKLIST purge list). |
 | [A browser demo that shows only sky, or stops as it starts](platforms/browser-demos-that-stop-or-show-sky.md) | fix | 158 | Most of the engine's demos showed only sky in a browser, or stopped at start with 'invalid state', 'indirect call to null' or 'unreachable executed'. |
 | [The package's art guard lets tag files through by rule, not by loosening it](platforms/let-tag-files-through-the-art-guard.md) | fix | 171 | After task 171, package.sh refused every package. Its paid-art guard matches any path with "polygon" or "/SourceFiles/" in it, and the new kit tag files are named after their packs (runtime/assets/kits/POLYGON_Dungeon.kit.json, POLYGON_City_SourceFiles.kit.json). The play folder stayed on an old build. |
 | [Browser controllers: start pads on the main thread, map raw ones](platforms/no-controller-in-the-browser.md) | fix | rule | No controller worked in any browser demo, and keys were not read until the game was clicked. |
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KHY_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
+| [The Android test key's password lives beside the key, never in the source](platforms/the-android-test-key-password-is-never-in-the-source.md) | fix | G235 | build_apk.py held the local test key's password in plain text: a release blocker before the first public push (G235). |
 | [The OpenGL tier has no Vulkan device, so shared code asks gpu()](platforms/the-gl-tier-has-no-vulkan-device.md) | fix | 158 | On Windows, where OpenGL is picked automatically on older GPUs, a game with textured breakable walls crashed as it started. |
 | [Game code asks the Application, not the Vulkan renderer](platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier.md) | fix | rule | Climb Race and Party died at start in a browser ('indirect call to null'): their lineups read app.renderer().size(), and the GL tier has no Vulkan renderer. Letting more modules draw there (drawsOnGlTier) is what woke the calls. |
 | [A Windows drive letter is a path to RmlUi, not a URL protocol](platforms/windows-drive-letters-are-not-protocols.md) | fix | rule | RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run. |
@@ -629,7 +632,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (30)
+### testing (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -642,6 +645,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Numbers in data files read in any spelling; a bad one names file and line](testing/numbers-in-any-spelling.md) | fix | 160 | An effect file with opacity 0.900000 got opacity 0: the YAML reader keeps a number that would not write back with the same spelling as text (so version 1.10 stays '1.10'), and the reader tested is_number() and quietly used its default. Ten other readers did the same. |
 | [A recording runs without vsync so the fps readout is true](testing/recording-without-vsync.md) | fix | 15k | A recorded clip's on-screen fps read 63 where the benchmark measures 168, because recordings ran with vsync on and the readout counted the wait for the display. |
 | [Test a run the way the person starts it: an automatic mode skips the title menu](testing/run-it-the-way-the-person-runs-it.md) | fix | 201 | Kees ran `KHY_OPTION_SPAR=auto ./khy demo dungeon` and waited 2-3 minutes for a fight that started in under a second in every test run. |
+| [Tests clean up and pick paths that work on Windows too](testing/tests-clean-up-on-windows-too.md) | fix | rule | 12 of 4472 khy_tests failed on the Windows native build (n76): mostly cleanup and path assumptions in the tests, two answers that differ by platform. |
 | [Tests read memory through khy::platform, never /proc, so they build on Windows](testing/tests-read-memory-through-the-engine.md) | fix | rule | The Windows native build (MSYS2 g++ 16.2) of khy_tests failed in test_collision_shapes.cpp: rssKb() read /proc/self/statm and called sysconf(_SC_PAGESIZE). |
 | [Under vsync, the p95 of frame intervals is not what the screen shows](testing/vsync-p95-is-not-what-the-screen-shows.md) | fix | 148d, 148c | The night street's bench said p95 19.5 ms (over 16.7) for weeks. A soucouyant trace showed every GPU frame at 14.2 ms (max 14.55) and the slow intervals always paired with a 13.8 ms one: 13.8 + 19.5 = two refreshes. The screen got a new picture at every refresh (1 repeat in 119 frames). |
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |

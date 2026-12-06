@@ -133,6 +133,10 @@ public:
         float turnRate = 600.0f, sprintTurnRate = 320.0f;
         float turnSlowAngle = 50.0f, turnSpeedFactor = 0.6f;
         float reverseHysteresis = 12.0f;                     // degrees around 180
+        // From standing, a way more than turnOnSpotAngle off the facing turns on the spot first (at turnOnSpotRate degrees a
+        // second, the feet stepping round) and walks off once within it (Kees 2026-12-01: turn about by stepping round;
+        // walking off backwards the walk's legs crossed). 0 turns it off.
+        float turnOnSpotAngle = 60.0f, turnOnSpotRate = 360.0f;
         // Jumping and the air.
         float jumpSpeed = 5.2f;
         float airAcceleration = 5.0f;                        // m/s^2 of steering
