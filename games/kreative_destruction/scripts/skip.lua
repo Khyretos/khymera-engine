@@ -126,10 +126,29 @@ local function drawLabels(dt)
 end
 
 -- What a piece in the pile is worth (nil: dust, D-08).
+-- A whole piece taken off with a careful tool pays B.salvage.bonus x. nails.lua / pry.lua note each such piece
+-- (shared.salvage.note: its kg and material when it came off); a piece of that material weighing at least `whole` of it
+-- is that piece still whole (its body can change as it lands: the physics merges and splits bodies), a lighter one is
+-- what is left of it broken up and pays as scrap. take = true uses the note up (when it is paid).
+shared.salvage = { notes = {}, note = function(body)
+  local pc = carry and carry.piece and carry.piece(body)
+  if pc then table.insert(shared.salvage.notes, { kg = pc.mass, material = pc.material }) end
+  return pc ~= nil
+end }
+local function salvageOf(p, take)
+  local SV = B.salvage or {}
+  for i, n in ipairs((shared.salvage or {}).notes or {}) do
+    if n.material == p.material and p.mass >= n.kg * (SV.whole or 0.9) and p.mass <= n.kg * 1.1 then
+      if take then table.remove(shared.salvage.notes, i) end
+      return SV.bonus or 1
+    end
+  end
+  return 1
+end
 local function worth(p)
   local longest = math.max(p.size.x, p.size.y, p.size.z)
   if longest < B.dustSize then return nil end
-  return B.payFor(p.mass, p.material, longest)
+  return math.floor(B.payFor(p.mass, p.material, longest) * salvageOf(p) * 100 + 0.5) / 100
 end
 local function pay(p)
   local longest = math.max(p.size.x, p.size.y, p.size.z)
@@ -137,11 +156,13 @@ local function pay(p)
   if not mass then return 0 end
   fx.play(SKIP.vanishFx, p.pos, { scale = SKIP.vanishFxScale })
   if longest < B.dustSize then return 0 end -- dust goes too, for nothing
-  local dollars = B.payFor(mass, mat, longest)
+  local bonus = salvageOf({ material = mat, mass = mass }, true)
+  local dollars = math.floor(B.payFor(mass, mat, longest) * bonus * 100 + 0.5) / 100
   S.money = S.money + dollars
   S.xp = S.xp + mass * B.xpPerKg -- hud.lua turns it into levels
   S.delivered = S.delivered + mass
-  float(('+$%.2f <span class="what">%s %.0f kg</span>'):format(dollars, mat, mass), p.pos)
+  float(('+$%.2f <span class="what">%s %.0f kg%s</span>'):format(dollars, mat, mass,
+    bonus > 1 and (" " .. ((B.salvage or {}).label or "salvaged") .. (" x%g"):format(bonus)) or ""), p.pos)
   kaching(dollars, p.pos)
   hook.Run("Paid", p, dollars, mat, mass)
   return dollars

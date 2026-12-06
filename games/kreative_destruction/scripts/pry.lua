@@ -82,6 +82,8 @@ local function pryOff(p, charge)
   if loose[p.plank] >= 1 then
     local push = p.out * (R.push or 1.5) + Vec(0, R.pushUp or 0.5, 0)
     local bodies = breakable.release(hut.id, p.plank, push)
+    -- pried off whole: salvage (G318: pays B.salvage.bonus x in the skip while it stays one piece)
+    if bodies and #bodies == 1 and shared.salvage then shared.salvage.note(bodies[1]) end
     local left = 0
     for _, n in ipairs(nails.byPlank[p.plank] or {}) do if not n.gone and n.pulled < 1 then left = left + 1 end end
     audio.event("impact.wood", { pos = p.tip, intensity = 0.9 })

@@ -345,6 +345,8 @@ local function pop(nail)
     if breakable.release then -- the engine frees the plank whole (its bonds to every other part let go)
       local bodies = breakable.release(hut.id, nail.plank, nail.out * N.freeSpeed)
       broken = bodies and #bodies or 0
+      -- every nail pulled: the plank comes off whole, salvage (G318: pays B.salvage.bonus x while whole)
+      if bodies and #bodies == 1 and shared.salvage then shared.salvage.note(bodies[1]) end
     else
       -- Without it (a FEMFX build): a small break where each nail was. That frees no plank (measured: 9-14 bonds).
       for _, other in ipairs(byPlank[nail.plank]) do

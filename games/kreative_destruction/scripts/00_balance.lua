@@ -288,6 +288,10 @@ B.payFor = function(mass, material, longest)
   local dollars = mass * (B.price[material] or B.price.stone) * B.sizeBonus(longest)
   return math.floor(dollars * 100 + 0.5) / 100
 end
+-- Salvage (G318, Kees 2026-12-06 16:08): a piece taken off whole with a careful tool (its nails pulled with the claw, or
+-- pried off with the crowbar) pays `bonus` x in the skip while it is still that one piece: at least `whole` of its
+-- weight (broken up, it pays as scrap).
+B.salvage = { bonus = 1.5, whole = 0.9, label = "salvaged" }
 -- XP: 1 per kg delivered (SPEC), plus 1 per 10 bonds broken (tools.lua's ToolHit).
 B.xpPerKg = 1
 B.xpPerBonds = 0.1 -- 1 XP per 10 bonds broken
