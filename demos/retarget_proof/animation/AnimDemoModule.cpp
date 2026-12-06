@@ -361,7 +361,10 @@ void AnimDemoModule::buildScenery() {
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const glm::vec3 o = m_origin;
-    khy::appendBoxBetween(v, idx, o + glm::vec3(-9.0f, -0.2f, -9.0f), o + glm::vec3(9.0f, 0.0f, 9.0f), glm::vec3(0.32f, 0.34f, 0.36f));
+    // The floor reaches from the world's middle (where another module, the retarget rows, stands) to this
+    // module's own patch, so both stand on one ground instead of the rows floating in the sky (G264).
+    const glm::vec3 lo = glm::min(o, glm::vec3(0.0f)) - glm::vec3(9.0f, 0.0f, 9.0f), hi = glm::max(o, glm::vec3(0.0f)) + glm::vec3(9.0f, 0.0f, 9.0f);
+    khy::appendBoxBetween(v, idx, glm::vec3(lo.x, o.y - 0.2f, lo.z), glm::vec3(hi.x, o.y, hi.z), glm::vec3(0.32f, 0.34f, 0.36f));
     // Plinths under the A-pose copies and the tentacles' roots.
     for (const glm::vec3& c : kCopyAt)
         khy::appendBoxBetween(v, idx, o + c - glm::vec3(0.4f, 0.0f, 0.4f), o + c + glm::vec3(0.4f, 0.05f, 0.4f), glm::vec3(0.45f, 0.4f, 0.35f));

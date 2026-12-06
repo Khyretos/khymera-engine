@@ -343,7 +343,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (52)
+### world (53)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -361,6 +361,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [From above a town is its roofs, so each district gets its own roof colour](world/district-roofs-read-from-above.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the overview with and without the district kits (KHY_TOWN_DISTRICT_KITS=0) still barely differed. |
 | [Give each district its own paints, and put flats on the office towers](world/districts-read-from-above-and-house-people.md) | fix | 156j | PC batch 22 (156i): the overview with and without the district kits looked the same (the kits differ in detail, not at a distance), and the office row housed nobody: 942 households against 1262. |
 | [A mission dungeon's side rooms count as forks in its stats](world/dungeon-side-rooms-are-forks.md) | fix | 172 | Hard grammar dungeons (khy gen dungeon --tier hard --mission grammar) showed side rooms on the map but their stats said forks 0. |
+| [Every figure in a demo stands on a ground, never in the open sky](world/every-demo-figure-stands-on-ground.md) | fix | G264, G253 | Kees's demo review asked for the retarget proof to get a ground plane. Its rows of retargeted figures stood at the world's middle with nothing under them; once the animation tools moved in beside them, only that patch had a floor. |
 | [A far card is baked with the textures the game draws the model with](world/far-cards-are-baked-with-the-textures-the-game-uses.md) | fix | G109 | Kees 2026-11-26: the town demo's far trees look good in shape but are untextured. khy_impostor loaded each model with only its own folder (and --textures) to find pictures; the game finds a pack model's pictures through the asset catalog (the pack's atlas for Synty meshes that name none, the leaf and trunk pictures). A material without a picture baked in its plain colour, silently. |
 | [Plan furniture at its model's own size, measured before the plans are drawn](world/furniture-plans-take-the-models-own-size.md) | fix | 156j | PC batch 22: eight town furniture models were off their rules by more than 12 cm (POLYGON Office's Desk_02 is a 1.96 x 1.96 m corner desk against a 1.40 x 0.70 rule, Desk_01 1.96 x 0.88, the cabinets fit only turned, the plant, water cooler, drawers and Town's Plant_02). Rug_01, fitted by one even scale, left its 1.8 x 1.2 m spot short at 1.45 x 1.20. |
 | [A generated town dresses its kit in C++, from one shared dresser](world/generated-towns-dress-their-kit-in-cpp.md) | fix | 165b | The worlds demo's city scene drew its buildings as coloured boxes and hit the per-script limit (this script already has 2000 models) 814 times in the 4 x 4 block town. |
