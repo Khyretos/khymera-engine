@@ -153,7 +153,7 @@ functions:
   example: |
     hook.Add("FastenerLetGo", "hut.release", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)
 - name: joint
-  tip: Ties two parts of a structure with a nail, screw, plaster, glue or any joint type; it adds strength to their bond.
+  tip: Ties two structure parts with a joint type (nail, screw, glue); it strengthens the bond.
   doc: |
     One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,
     screw, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the
@@ -179,7 +179,7 @@ functions:
     breakable.joint(wall, {type = "plaster", a = 4, b = 2})
   stability: experimental
 - name: unjoint
-  tip: Lets a joint go with its undo motion (pull a nail, twist a screw, pry a bracket, cut a rebar).
+  tip: Lets a joint go with its undo motion (pull a nail, twist a screw, pry a bracket).
   doc: |
     The motion must be the one the joint's type names as its undo (breakable.joint_types: undo); any other
     does nothing and returns false, unless force is true. The JointLetGo hook runs with reason "undo:<motion>".
@@ -224,7 +224,7 @@ functions:
     for _, t in ipairs(breakable.joint_types()) do print(t.name, t.undo, t.tool) end
   stability: experimental
 - name: joint_type
-  tip: Adds a joint type or changes one (only the fields you give change); joints already made follow.
+  tip: Adds a joint type or changes one (only the fields you give change); made joints follow.
   doc: "Data for the library: a game's own staple, a stronger nail. Strengths are never negative; undo must be pull, twist, pry or cut."
   params:
   - name: opts
