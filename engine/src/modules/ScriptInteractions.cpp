@@ -9,6 +9,7 @@
 // builds read a changed file again twice a second.
 #include "khy/modules/ScriptModule.h"
 #include "khy/ObjectPose.h"
+#include "khy/RiderPose.h"
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
@@ -158,6 +159,68 @@ const vehicle::RigState* ScriptModule::stepObjectRig(ModelModule::InstanceId ins
         if (interact::poseObject(*data, *e, key, pivot, pos, nrm)) models->setDeformedVertices(instance, pos, nrm, true);
     }
     return &p.rig->state();
+}
+
+bool ScriptModule::rigRiderPoints(ModelModule::InstanceId instance, VehicleRiderPoints& out) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const interact::Entry* e = models && models->instanceModel(instance) ? interactionsOf(instance) : nullptr;
+    if (!e || e->vehicle.empty()) return false;
+    const glm::mat4 place = models->transform(instance);
+    out = riderPoints(place * objectWhole(instance), e, {});
+    glm::vec3 pivot(0.0f);
+    const interact::ObjectKey key = m_playingObjects.count(instance) ? objectKey(instance, &pivot) : interact::ObjectKey{};
+    // A shape where it is now: moved with the part it rides on (a stick), then the copy's place.
+    auto now = [&](const interact::Shape& s) {
+        glm::mat4 local = s.local();
+        if (!s.part.empty()) local = interact::partOf(*e, key, pivot, s.part) * local;
+        return place * local;
+    };
+    const interact::Vehicle& v = e->vehicle;
+    if (const int seat = v.seat.empty() ? -1 : e->find(v.seat); seat >= 0) {
+        const interact::Shape& s = e->shapes[size_t(seat)];
+        out.seat = now(s) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, s.halfSize.y, 0.0f)); // sat on at its top
+        out.clip = s.clip;
+        out.standing = false;
+    }
+    // The sticks' grips: a name that says left or right goes to that hand, the rest fill the free hands in order.
+    std::vector<const interact::Shape*> grips;
+    for (const interact::VehicleControl& c : v.controls)
+        if (const int i = c.hand.empty() ? -1 : e->find(c.hand); i >= 0) grips.push_back(&e->shapes[size_t(i)]);
+    auto sideOf = [](const std::string& name) {
+        std::string n = name;
+        std::transform(n.begin(), n.end(), n.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
+        if (n.find("left") != std::string::npos || (n.size() > 2 && n.compare(n.size() - 2, 2, "_l") == 0)) return 0;
+        if (n.find("right") != std::string::npos || (n.size() > 2 && n.compare(n.size() - 2, 2, "_r") == 0)) return 1;
+        return -1;
+    };
+    bool taken[2] = { false, false };
+    std::vector<const interact::Shape*> rest;
+    auto put = [&](int hand, const interact::Shape& s) {
+        const glm::mat4 w = now(s);
+        glm::mat3 f(w);
+        for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
+        out.hand[hand] = glm::vec3(w[3]);
+        out.hasHand[hand] = true;
+        out.handFrame[hand] = f;
+        out.handTurned[hand] = true; // the palm lies on the grip as the stick turns it
+        out.handRadius[hand] = std::max(s.halfSize.x, 0.0f);
+        out.handHalfLength[hand] = std::max(s.halfSize.y, 0.0f);
+        out.handRoom[hand] = std::max(s.fingerRoom, 0.0f);
+        out.handGrip[hand] = int(s.hand);
+        taken[hand] = true;
+    };
+    for (const interact::Shape* s : grips) {
+        const int side = sideOf(s->name);
+        if (side >= 0 && !taken[side]) put(side, *s);
+        else rest.push_back(s);
+    }
+    for (const interact::Shape* s : rest)
+        for (int hand = 0; hand < 2; ++hand)
+            if (!taken[hand]) {
+                put(hand, *s);
+                break;
+            }
+    return true;
 }
 
 void ScriptModule::stopObjectRig(ModelModule::InstanceId instance) {

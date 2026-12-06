@@ -23,6 +23,10 @@
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/Interactions.h"
+#include "khy/UiPages.h"
+#include "khy/ui/Element.h"
 
 #include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
@@ -194,6 +198,13 @@ struct PlayerModule::Skin {
 };
 
 PlayerModule::PlayerModule() = default;
+// The vehicle HUD's page (engine/ui/vehicle_hud.rml) and what it last showed.
+struct PlayerModule::RideHud {
+    khy::ui::Document doc = nullptr;
+    std::string shown; // the rows' markup now (rebuilt only when it changes)
+    bool tried = false;
+};
+
 PlayerModule::~PlayerModule() = default;
 
 std::vector<khy::ModuleDependency> PlayerModule::dependencies() const {
@@ -516,9 +527,24 @@ void PlayerModule::registerLua() {
     // off beside it. While driving, the move keys throttle, reverse and steer it and jump is the handbrake.
     // player.riding() -> the vehicle sat on, or nil
     vm.registerFunction("player", "riding", [this](lua_State* L) {
-        if (m_ride.riding()) lua_pushinteger(L, m_ride.vehicle());
+        if (m_ride.rigThing()) lua_pushinteger(L, lua_Integer(m_ride.rigThing()));
+        else if (m_ride.riding()) lua_pushinteger(L, m_ride.vehicle());
         else lua_pushnil(L);
         return 1;
+    });
+    // player.rideInputs{boom = 1, left_y = 0.5} (KD gap 3): the axes a ridden rig reads, over the player's own controls
+    // (a script driving, a test, a tutorial); player.rideInputs() gives the controls back.
+    vm.registerFunction("player", "rideInputs", [this](lua_State* L) {
+        m_ride.given.clear();
+        if (lua_istable(L, 1)) {
+            lua_pushnil(L);
+            while (lua_next(L, 1) != 0) {
+                if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1))
+                    m_ride.given[lua_tostring(L, -2)] = std::clamp(float(lua_tonumber(L, -1)), -1.0f, 1.0f);
+                lua_pop(L, 1);
+            }
+        }
+        return 0;
     });
     vm.registerFunction("player", "ride", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
@@ -530,7 +556,22 @@ void PlayerModule::registerLua() {
         auto* scripts = m_app->getModule<khy::ScriptModule>();
         auto* models = m_app->getModule<khy::ModelModule>();
         std::string why = "this game can't seat the player";
-        if (!scripts || !models || !m_rigid || !m_player || !m_ride.start(*scripts, *models, vehicle, bodyInstance(), &why)) {
+        // A vehicle.spawn vehicle, else a placed model with a vehicle rig (KD gap 3: Animation Studio > Object > Vehicle).
+        const auto seat = [&] {
+            if (m_ride.start(*scripts, *models, vehicle, bodyInstance(), &why)) return true;
+            const auto thing = khy::ModelModule::InstanceId(vehicle);
+            const khy::interact::Entry* e = models->instanceModel(thing) ? scripts->interactionsOf(thing) : nullptr;
+            if (!e || e->vehicle.empty()) return false;
+            if (!m_ride.startRig(*scripts, *models, thing, bodyInstance(), &why)) return false;
+            // Looking the way the cockpit looks.
+            glm::vec3 eye, look, chase;
+            if (m_ride.rigCameras(*scripts, *models, eye, look, chase)) {
+                m_rig.yaw = glm::degrees(std::atan2(look.x, -look.z));
+                m_rig.pitch = glm::degrees(std::asin(std::clamp(look.y, -1.0f, 1.0f)));
+            }
+            return true;
+        };
+        if (!scripts || !models || !m_rigid || !m_player || !seat()) {
             lua_pushboolean(L, 0);
             lua_pushstring(L, why.c_str());
             return 2;
@@ -1806,7 +1847,8 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         auto* scripts = m_app->getModule<khy::ScriptModule>();
         auto* models = m_app->getModule<khy::ModelModule>();
         glm::vec3 seatFeet{0.0f};
-        m_ride.drive(*scripts, in);
+        if (m_ride.rigThing()) m_ride.driveRig(*scripts, *models, in, dt); // a rigged model: its sticks, arm and drive
+        else m_ride.drive(*scripts, in);
         if (!m_ride.update(*scripts, *models, seatFeet)) stopRiding(); // the vehicle is gone
         else world.teleportCharacter(m_player, seatFeet);
     }
@@ -1923,6 +1965,8 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     m_rig.settings.fovDegrees = fov;
     m_rig.settings.armLength = arm;
     sideAndShake(drawFeet, dt);
+    if (m_ride.rigThing()) rideCamera(inputPlayer == 0 ? m_app->camera() : m_ownCamera);
+    updateRideHud();
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     // A friend's body online (Online.cpp: inputPlayer 99, no screen of its own) cuts nothing away.
     if (inputPlayer < int(m_app->lighting().cutouts.size())) {
@@ -2031,6 +2075,65 @@ void PlayerModule::sideAndShake(const glm::vec3& drawFeet, float dt) {
 glm::vec3 PlayerModule::feet() const { return m_loco ? m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha()) : spawn; }
 bool PlayerModule::moving() const { return groundSpeed() > 0.4f; }
 float PlayerModule::groundSpeed() const { return m_loco ? m_loco->groundSpeed() : 0.0f; }
+
+void PlayerModule::rideCamera(khy::Camera& cam) {
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
+    auto* models = m_app->getModule<khy::ModelModule>();
+    glm::vec3 eye, look, chase;
+    if (!scripts || !models || !m_ride.rigCameras(*scripts, *models, eye, look, chase)) return;
+    m_ride.setCockpit(firstPerson());
+    if (firstPerson()) { // the cockpit: at its eye, looking where the mouse turns (starting the way the cockpit looks)
+        const float yaw = glm::radians(m_rig.yaw), pitch = glm::radians(m_rig.pitch); // yaw 0 looks along -z, pitch up +
+        cam.position = eye;
+        cam.target = eye + glm::vec3(std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch));
+    } else { // the chase camera: at its place, looking at the seat
+        const glm::vec3 seat = glm::vec3(models->transform(m_ride.body())[3]) + glm::vec3(0.0f, 1.0f, 0.0f);
+        cam.position = chase;
+        cam.target = seat;
+    }
+    cam.up = glm::vec3(0.0f, 1.0f, 0.0f);
+}
+
+void PlayerModule::updateRideHud() {
+    auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr;
+    const khy::interact::Entry* e = m_ride.rigThing() && scripts ? scripts->interactionsOf(m_ride.rigThing()) : nullptr;
+    const bool want = e && !e->vehicle.empty() && e->vehicle.hud && inputPlayer == 0;
+    if (!want) {
+        if (m_rideHud && m_rideHud->doc) m_rideHud->doc.hide();
+        return;
+    }
+    if (!m_rideHud) m_rideHud = std::make_unique<RideHud>();
+    if (!m_rideHud->doc) {
+        if (m_rideHud->tried) return;
+        m_rideHud->tried = true;
+        auto* ui = m_app->getModule<khy::UiModule>();
+        if (!ui || !ui->running()) return;
+        m_rideHud->doc = ui->loadText(khy::uipages::text("vehicle_hud"), khy::uipages::url("vehicle_hud"));
+        if (!m_rideHud->doc) return;
+    }
+    // One row a stick (its knob along the track, -1..1) and one an arm joint (its angle).
+    const auto& now = m_ride.rigControls();
+    std::string rows;
+    char line[256];
+    for (const khy::interact::VehicleControl& c : e->vehicle.controls) {
+        const auto it = now.find(c.name);
+        const float d = it == now.end() ? 0.0f : std::clamp(it->second, -1.0f, 1.0f);
+        std::snprintf(line, sizeof line, "<div class=\"row\"><span class=\"label\">%s</span><span class=\"track\"><span class=\"mid\"></span>"
+                      "<span class=\"knob\" style=\"left: %.0f%%;\"></span></span></div>", c.name.c_str(), double((d + 1.0f) * 50.0f));
+        rows += line;
+    }
+    for (const khy::interact::VehicleJoint& j : e->vehicle.joints) {
+        const auto it = now.find(j.name);
+        std::snprintf(line, sizeof line, "<div class=\"row\"><span class=\"label\">%s</span><span class=\"value\">%.0f&#176;</span></div>",
+                      j.name.c_str(), double(it == now.end() ? 0.0f : it->second));
+        rows += line;
+    }
+    if (rows != m_rideHud->shown) {
+        m_rideHud->shown = rows;
+        if (khy::ui::Element el = m_rideHud->doc.find("rows")) el.setMarkup(rows);
+    }
+    m_rideHud->doc.show();
+}
 
 void PlayerModule::stopRiding() {
     if (!m_ride.riding()) return;

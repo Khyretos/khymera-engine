@@ -368,8 +368,14 @@ private:
     khy::FirstPersonBody m_fp;
     khy::ModelModule::InstanceId m_fpOn = 0;
     void firstPersonEyes(const glm::vec3& drawFeet, float dt);
-    khy::VehicleRider m_ride; // player.ride: sitting on a vehicle.spawn vehicle
+    khy::VehicleRider m_ride; // player.ride: sitting on a vehicle.spawn vehicle, or in a model with a vehicle rig
     void stopRiding();        // gets off, standing beside it (nothing when not riding)
+    // KD gap 3, riding a rigged model: the camera at its cockpit eye (first person) or its chase place (third person,
+    // V switches), and its sticks on the vehicle HUD (engine/ui/vehicle_hud.rml) when its rig says "HUD".
+    void rideCamera(khy::Camera& cam);
+    struct RideHud;
+    std::unique_ptr<RideHud> m_rideHud;
+    void updateRideHud();
     struct Steps;
     std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
     std::vector<glm::mat4> m_stepBones;

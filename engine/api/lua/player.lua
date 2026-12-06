@@ -241,15 +241,25 @@ function player.rebound(amount, seconds) end
 
 --- player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
 --- handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
---- Gives false and the reason when there is no such vehicle.
+--- player.ride(model) sits in a placed model with a vehicle rig (Animation Studio > Object > Vehicle: an excavator,
+--- a skid loader): on its seat, the hands on the sticks' grips as the sticks move; each axis the rig names is read
+--- from the game's action of that name, else left_x/left_y from move and right_x/right_y from look (player.rideInputs
+--- wins over both); the model drives along its +z and turns with the rig's drive. The camera sits at the rig's
+--- cockpit eye in first person and at its chase place in third person (V switches), and its HUD box shows the
+--- sticks. Gives false and the reason when there is no such vehicle or rig.
 ---@param vehicle? integer A vehicle.spawn id; left out: get off
 ---@param opts? table {drive = false}
 ---@return boolean ok Seated, or off
 ---@return string why Why not
 function player.ride(vehicle, opts) end
 
+--- Names are the rig's own inputs (the Vehicle section's drive, stick and joint inputs), each -1..1. They stay until
+--- the next call or until the player gets off.
+---@param axes? table name = -1..1; left out: the player's own controls again
+function player.rideInputs(axes) end
+
 --- Ask this rather than remembering player.ride calls - the player also gets off when the vehicle goes.
----@return integer|nil vehicle A vehicle.spawn id
+---@return integer|nil vehicle A vehicle.spawn id, or the rigged model
 function player.riding() end
 
 --- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim soft. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.

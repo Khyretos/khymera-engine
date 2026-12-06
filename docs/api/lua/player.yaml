@@ -783,11 +783,16 @@ functions:
   returns_vary: true
   stability: experimental
 - name: ride
-  tip: Sits the player on a vehicle, or gets off.
+  tip: Sits the player on a vehicle or in a model with a vehicle rig, or gets off.
   doc: |
     player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
     handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
-    Gives false and the reason when there is no such vehicle.
+    player.ride(model) sits in a placed model with a vehicle rig (Animation Studio > Object > Vehicle: an excavator,
+    a skid loader): on its seat, the hands on the sticks' grips as the sticks move; each axis the rig names is read
+    from the game's action of that name, else left_x/left_y from move and right_x/right_y from look (player.rideInputs
+    wins over both); the model drives along its +z and turns with the rig's drive. The camera sits at the rig's
+    cockpit eye in first person and at its chase place in third person (V switches), and its HUD box shows the
+    sticks. Gives false and the reason when there is no such vehicle or rig.
   returns_vary: true
   params:
   - {name: vehicle, type: integer, optional: true, doc: "A vehicle.spawn id; left out: get off"}
@@ -798,12 +803,21 @@ functions:
   errors: []
   example: player.ride(bike)
 - name: riding
-  tip: The vehicle the player sits on, or nil.
+  tip: The vehicle or rigged model the player sits in, or nil.
   doc: Ask this rather than remembering player.ride calls - the player also gets off when the vehicle goes.
   params: []
   returns:
-  - {name: vehicle, type: "integer|nil", doc: "A vehicle.spawn id"}
+  - {name: vehicle, type: "integer|nil", doc: "A vehicle.spawn id, or the rigged model"}
   example: "if player.riding() == bike then player.ride() end"
+- name: rideInputs
+  tip: The axes a ridden rig reads, over the player's own controls (a script driving it).
+  doc: |
+    Names are the rig's own inputs (the Vehicle section's drive, stick and joint inputs), each -1..1. They stay until
+    the next call or until the player gets off.
+  params:
+  - {name: axes, type: table, optional: true, doc: "name = -1..1; left out: the player's own controls again"}
+  returns: []
+  example: "player.rideInputs{ boom = 1, left_y = 0.5 }"
 - name: teleport
   tip: Puts the player somewhere, optionally turned.
   doc: |

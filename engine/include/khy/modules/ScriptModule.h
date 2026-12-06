@@ -190,6 +190,10 @@ public:
     // Where a rider's hips, hands and feet go now: the vehicle's own interactions.json shapes ("seat", "hand_l",
     // "hand_r", "foot_l", "foot_r"; the editor moves them and the rider follows), else the guesses made at spawn.
     bool vehicleRiderPoints(int vehicle, VehicleRiderPoints& out);
+    // KD gap 3: the same for a model with a vehicle rig (Animation Studio > Object > Vehicle; player.ride): the hips on
+    // the rig's seat (its Sit shape), each hand on the grab shape of a stick (VehicleControl::hand) where the stick has
+    // moved it now, the feet on "foot_l"/"foot_r". False when the copy has no rig.
+    bool rigRiderPoints(ModelModule::InstanceId instance, VehicleRiderPoints& out);
 
     // The script engine.
     ScriptVM& vm() { return *m_vm; }
