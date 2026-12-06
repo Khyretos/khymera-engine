@@ -150,6 +150,13 @@ const vehicle::RigState* ScriptModule::stepObjectRig(ModelModule::InstanceId ins
         for (const auto& [name, deg] : was.joints) p.rig->setJoint(name, deg);
     }
     p.rig->step(inputs, dt);
+    // Posed now, not at the next update: the editor's Try works on a paused world, where the update does not run.
+    if (const ModelData* data = models->model(models->instanceModel(instance))) {
+        glm::vec3 pivot;
+        const interact::ObjectKey key = objectKey(instance, &pivot);
+        std::vector<std::vector<glm::vec3>> pos, nrm;
+        if (interact::poseObject(*data, *e, key, pivot, pos, nrm)) models->setDeformedVertices(instance, pos, nrm, true);
+    }
     return &p.rig->state();
 }
 

@@ -1100,6 +1100,12 @@ void EditorModule::vehicleSection(const interact::Entry& cur, const std::string&
 
     // Try: sliders for each input, the rig stepped on this copy as the game does.
     gui::separatorText("Try");
+    // When Try starts (the button, or a vehicle.try step of a picture run), the sliders and the sticks come into sight.
+    static uint32_t tryingOn = 0;
+    if (scripts->objectRigOn(m_objAnimOf) != (tryingOn == m_objAnimOf)) {
+        if (tryingOn != m_objAnimOf) gui::setScrollHereY(0.2f);
+        tryingOn = scripts->objectRigOn(m_objAnimOf) ? m_objAnimOf : 0;
+    }
     std::vector<std::string> inputs;
     auto addInput = [&](const std::string& n) {
         if (!n.empty() && std::find(inputs.begin(), inputs.end(), n) == inputs.end()) inputs.push_back(n);
