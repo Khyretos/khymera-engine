@@ -34,6 +34,8 @@ public:
     float shown(float dt);
     // The line under the bar: the step's words, or the step's name.
     const std::string& label() const { return m_label; }
+    // True when the label is a module's own words (sub() with words), not the step's name.
+    bool saidWords() const { return m_current < m_names.size() && m_label != m_names[m_current]; }
     size_t current() const { return m_current; }
     size_t steps() const { return m_names.size(); }
 

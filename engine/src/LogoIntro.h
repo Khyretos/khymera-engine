@@ -4,7 +4,12 @@
 #include "khy/Texture.h"
 #include "khy/rhi/CommandList.h"
 
+#include "khy/LoadingTips.h"
+
+#include <chrono>
 #include <cstddef>
+#include <optional>
+#include <string>
 #include <glm/glm.hpp>
 #include <memory>
 
@@ -42,6 +47,11 @@ public:
     // under it, filled to `fraction`; `clock` keeps the light on the bar
     // moving. Below 0: no bar (the intro itself).
     void setLoadBar(float fraction, float clock) { m_bar = fraction; m_barClock = clock; }
+    // The lines with the bar (khy/LoadingTips.h): what the start is doing over the bar's left end, how far over its right
+    // end, and a tip at the bottom. Drawn in the next render(); a line is made into a picture again only when its words change.
+    // The tips take turns by the wall clock from the first call (the load screen is drawn only when a module says
+    // how far it is, so its own clock runs slow).
+    void setLoadText(const std::string& step, const std::string& percent, const LoadingTips& tips);
 
     // Draws the whole screen (backdrop, logo, lines) inside the scene render pass.
     void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
@@ -61,15 +71,29 @@ private:
     void loadPicture(Art& art, const unsigned char* png, std::size_t size, const char* what);
     // A line of text in capitals, letter spaced, rasterized once from a font file with stb_truetype (white; alpha =
     // coverage).
-    void makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking);
+    void makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking, bool capitals = true);
+    // A line whose words change (the load screen's step and tip): a few pictures taking turns, so the one a frame
+    // still in flight reads is never the one remade.
+    struct LiveLine {
+        static constexpr int kSlots = 4;
+        Art slots[kSlots];
+        std::string words[kSlots];
+        int current = -1;
+    };
+    void updateLine(LiveLine& line, const std::string& words, float pixelHeight);
+    void releaseArt(Art& art);
     // Draws `art` centred on x 0, its middle at screen height `centre` (0 top .. 1 bottom), `height` screen heights tall.
-    void draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint);
+    // `x`: where on the screen across (NDC, 0 the middle); `align` -1 puts the picture's left end there, 1 its right end, 0 its middle.
+    void draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint, float x = 0.0f, float align = 0.0f);
 
     Application& m_app;
     std::unique_ptr<Pipeline> m_backdrop, m_overlay, m_picture;
     Art m_logo, m_tagline, m_maker;
     float m_time = 0.0f;
     float m_bar = -1.0f, m_barClock = 0.0f;
+    std::string m_stepWant, m_percentWant, m_tipWant;
+    std::optional<std::chrono::steady_clock::time_point> m_textSince;
+    LiveLine m_step, m_percent, m_tip;
 };
 
 } // namespace khy

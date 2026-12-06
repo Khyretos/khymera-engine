@@ -4,6 +4,7 @@
 // hooks on each module in the order they were added.
 
 #include "khy/InputEvent.h"
+#include "khy/LoadingTips.h"
 #include "khy/rhi/CommandList.h"
 #include "khy/rhi/GraphicsPipeline.h"
 
@@ -238,6 +239,9 @@ public:
     // here, so every Lua function a module adds in its init() (player.*,
     // view.*, order.*) is there when a script's first line runs.
     virtual void afterInit(Application& /*app*/) {}
+    // The load screen's tips this module brings (khy/LoadingTips.h): true when it filled `out`. Asked before any
+    // init(), so it reads what it needs itself (ScriptModule: the game's game.json "loading").
+    virtual bool loadingTips(LoadingTips& /*out*/) const { return false; }
 
     // Every frame, right after that frame's events and before anything
     // else, paused or not (input: InputModule polls devices and evaluates

@@ -48,6 +48,14 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
     manifest.engineVersion = datafile::text(json, "engine_version");
     manifest.mood = datafile::text(json, "mood");
     manifest.startScene = datafile::text(json, "startScene");
+    if (json.contains("loading") && json["loading"].is_object()) {
+        const auto& loading = json["loading"];
+        if (loading.contains("tips") && loading["tips"].is_array())
+            for (const auto& tip : loading["tips"])
+                if (tip.is_string() && !tip.get<std::string>().empty()) manifest.loadingTips.push_back(tip.get<std::string>());
+        if (loading.contains("tipSeconds") && loading["tipSeconds"].is_number())
+            manifest.loadingTipSeconds = std::clamp(loading["tipSeconds"].get<float>(), 0.5f, 60.0f);
+    }
 
     if (json.contains("tags") && json["tags"].is_array()) {
         for (const auto& tag : json["tags"]) {

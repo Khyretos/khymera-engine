@@ -273,6 +273,7 @@ set(ENGINE_SOURCES
     src/CameraDirector.cpp
     src/DroneCamera.cpp
     src/LoadProgress.cpp
+    src/LoadingTips.cpp
     src/SceneFile.cpp
     src/ai/Steering.cpp
     src/ai/Perception.cpp

@@ -1149,6 +1149,11 @@ void Application::startLoadScreen() {
     if (!m_loadTimesPath.empty())
         if (std::ifstream f(m_loadTimesPath); f) last = LoadProgress::load(std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));
     m_loadProgress.begin(names, last);
+    // The tips: the first module that brings some (the game's game.json, through ScriptModule), else the engine's.
+    m_loadTips = LoadingTips{};
+    for (Module* m : m_initOrder)
+        if (m->loadingTips(m_loadTips)) break;
+    m_loadClock = 0.0f;
     m_loadLastDraw = std::chrono::steady_clock::now();
     drawLoadFrame(true);
 }
@@ -1162,7 +1167,10 @@ void Application::drawLoadFrame(bool force) {
     m_loadClock += std::min(dt, 0.1f);
     // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
     m_window.pollEvents([this](const SDL_Event& e) { m_intro.note(e); });
-    m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
+    const float shown = m_loadProgress.shown(dt);
+    m_loadIntro->setLoadBar(shown, m_loadClock);
+    m_loadIntro->setLoadText(LoadingTips::stepWords(m_loadProgress.label(), m_loadProgress.saidWords()), LoadingTips::percent(shown),
+                             m_loadTips);
     const NoBloom plain(*m_renderer);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
@@ -1203,6 +1211,10 @@ void Application::showLoadScreen(const std::string& what) {
     m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
     m_loadIntro->update(0.0f);
     m_loadProgress.begin({ what }, {});
+    m_loadTips = LoadingTips{};
+    for (const auto& m : m_modules)
+        if (m->loadingTips(m_loadTips)) break;
+    m_loadClock = 0.0f;
     m_loadProgress.step(0);
     m_loadProgress.sub(0.0f, what);
     m_loadLastDraw = std::chrono::steady_clock::now();

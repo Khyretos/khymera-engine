@@ -191,3 +191,16 @@ TEST_F(GameManifestTest, SeeThroughLayersAreNamed) {
     ASSERT_EQ(m.seeThroughLayers.size(), 1u); // the number is left out
     EXPECT_EQ(khy::layers::maskOf(m.seeThroughLayers, m.collisionLayers), 4u);
 }
+
+// The load screen's tips (khy/LoadingTips.h): game.json "loading", edited in the editor's Game settings > Loading screen.
+TEST_F(GameManifestTest, TheLoadScreensTipsAreTheGamesOwn) {
+    writeGameJson(R"({ "id": "t", "title": "T", "loading": { "tips": ["Steel pays more", "", 7, "Mind the nails"], "tipSeconds": 100 } })");
+    const khy::GameManifest m = khy::loadGameManifest(root.string());
+    ASSERT_EQ(m.loadingTips.size(), 2u) << "empty and non-text tips are left out";
+    EXPECT_EQ(m.loadingTips[1], "Mind the nails");
+    EXPECT_FLOAT_EQ(m.loadingTipSeconds, 60.0f) << "kept in range";
+    writeGameJson(R"({ "id": "t", "title": "T" })");
+    const khy::GameManifest none = khy::loadGameManifest(root.string());
+    EXPECT_TRUE(none.loadingTips.empty());
+    EXPECT_FLOAT_EQ(none.loadingTipSeconds, 0.0f);
+}

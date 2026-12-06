@@ -57,6 +57,10 @@ struct GameManifest {
     // {"keyboard": false, "pad": false, "autoShow": false, "height": 0.4}, as JSON text; "" when it has none.
     std::string virtualInputJson;
     std::string startScene; // "startScene": the scene the game opens with (scenes/<name>.scene.json), "" for none
+    // The load screen's tips (game.json "loading": {"tips": ["..."], "tipSeconds": 4}; khy/LoadingTips.h), edited in the
+    // editor's Game settings > Loading screen. Empty: the engine's own. 0 seconds: the engine's pace.
+    std::vector<std::string> loadingTips;
+    float loadingTipSeconds = 0.0f;
     std::string mood; // the look it starts with (assets/moods/<mood>.yaml: "studio", "playful"), "" for the program's own
     // Whether the program should run module `name`: listed in "modules", or no list at all.
     bool wants(const std::string& name) const;

@@ -457,7 +457,7 @@ def drop_lock():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["crawl", "scenario", "all", "lessons", "undo", "ai"])
+    ap.add_argument("what", choices=["crawl", "scenario", "all", "lessons", "undo", "ai", "proof"])
     ap.add_argument("--port", type=int, default=7411)
     ap.add_argument("--out", required=True)
     ap.add_argument("--root", required=True)
@@ -468,6 +468,7 @@ def main():
     ap.add_argument("--profile", default=None)
     ap.add_argument("--seed", type=int, default=None, help="undo suite: the random seed (printed; rerun with it)")
     ap.add_argument("--actions", type=int, default=500, help="undo suite: random actions (500 to 2000)")
+    ap.add_argument("--only", default="", help="proof suite: the items to check, comma separated (default: all)")
     args = ap.parse_args()
     if os.environ.get("UITEST_DISPLAY") != "DP-3":
         sys.exit("refusing to start: windows belong on DP-3 only. Launch through run.sh via ws7.sh (it sets UITEST_DISPLAY=DP-3)")
@@ -495,6 +496,11 @@ def main():
             fails += n
             SUMMARY.append(f"lessons: {len(lessons.ROWS)} steps, {sum(1 for r in lessons.ROWS if r[2] == 'passed')} passed, {n} failed, "
                            f"{sum(1 for r in lessons.ROWS if r[2] == 'not replayed')} not replayed; report {args.out}/MANUAL_REPLAY.md, failures in tools/editor/uitest/U-FAIL.md")
+        if args.what == "proof":
+            import proof_1206
+            n = proof_1206.run(sess, args)
+            fails += n
+            SUMMARY.append(f"proof: {len(proof_1206.RESULTS) - n} of {len(proof_1206.RESULTS)} passed; report {args.out}/PROOF.md")
         if args.what == "ai":
             import ai_proof
             n = ai_proof.run(sess, args)
