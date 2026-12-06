@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.sea_demo",
   "title": "Khymera Sea Demo",
   "description": "Pirate ships on an open sea: pick a ship with its own handling, fire arcing broadsides, dent and sink ships, splinter a wooden fort (FEMFX), on split screen or online with a friend.",

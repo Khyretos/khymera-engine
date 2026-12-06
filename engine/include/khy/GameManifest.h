@@ -59,6 +59,10 @@ struct GameManifest {
     // The on-screen keyboard and controller switches (VirtualInputModule::useGameSettings), game.json "virtualInput":
     // {"keyboard": false, "pad": false, "autoShow": false, "height": 0.4}, as JSON text; "" when it has none.
     std::string virtualInputJson;
+    // game.json "dayNight": {"hour": 9, "dayLength": 900, "noon": 62, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1,
+    // "cloudShadows": 0.4, "cloudLight": 1, "cloudGlow": 1.3, "cloudMotion": 1} as JSON text; "" when it has none: the game has
+    // no day/night cycle of its own (khy::DayNightModule reads it, the editor's The game > Time of day edits it).
+    std::string dayNightJson;
     std::string startScene; // "startScene": the scene the game opens with (scenes/<name>.scene.json), "" for none
     // The load screen's tips (game.json "loading": {"tips": ["..."], "tipSeconds": 4}; khy/LoadingTips.h), edited in the
     // editor's Game settings > Loading screen. Empty: the engine's own. 0 seconds: the engine's pace.

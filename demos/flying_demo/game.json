@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.flying_demo",
   "title": "Khymera Flying Demo",
   "description": "Stunt planes over a generated island. Race through the rings, score loops, rolls and low passes, or take off from the runway and fly anywhere. Up to four on one screen and more online, each with a gamepad, the keyboard and mouse, or a flight stick: change controller any time from the pause menu.",

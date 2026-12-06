@@ -23,11 +23,7 @@ int main() {
         // Late afternoon sun raking across the rock face (assets/moods/golden_hour.yaml);
         // each mountain then sets its own (mountains/*.yaml, "mood:").
         app.setMood("golden_hour");
-        // Clouds and a day/night cycle that starts at golden hour (G247).
-        khy::DayNightModule::Options day;
-        day.hour = 17.0f;
-        day.dayLength = 900.0f;
-        app.addModule<khy::DayNightModule>(day);
+        app.addModule<khy::DayNightModule>("climb_race"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("climb_race_input.json");

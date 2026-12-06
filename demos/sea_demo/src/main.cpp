@@ -2,6 +2,7 @@
 // broadsides with arcing cannon fire, splinter a wooden fort, or sail with
 // a friend online (see SeaDemoModule.h and README.md).
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoControlsModule.h"
@@ -28,6 +29,7 @@ int main() {
         // A bright day over open water (assets/moods/clear_day.yaml): the
         // sky and its clouds reflected in every swell.
         app.setMood("clear_day");
+        app.addModule<khy::DayNightModule>("sea_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         // Controls are actions (keyboard, mouse or a controller, remappable).

@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 9, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.farm_demo",
   "title": "Khymera Farm",
   "description": "You are a dog on a farm. Sheep graze and bolt as a flock when you run at them, cows come to have a look, pigs root in their pen, horses spook and a fox keeps its distance: every animal runs on the AI core (senses, needs, utility decisions, navmesh). Needs POLYGON Farm, POLYGON Dogs and Quaternius' Farm Animals in assets/synty/ (never committed).",

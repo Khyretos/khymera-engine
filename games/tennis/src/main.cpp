@@ -29,7 +29,7 @@ int main() {
         khy::Application app("Tennis", 1280, 720);
         // An open-air sport center on a bright day (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
-        app.addModule<khy::DayNightModule>(); // clouds and a day/night cycle (G247)
+        app.addModule<khy::DayNightModule>("tennis"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("tennis_input.json");

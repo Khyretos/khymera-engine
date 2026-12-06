@@ -1,6 +1,7 @@
 // Racing: oval races, drifting and drag on Jolt's vehicle physics, with
 // damage you can see (see RacingModule.h and README.md).
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
@@ -24,6 +25,7 @@ int main() {
         khy::Application app("Racing", 1280, 720);
         // Each track sets its own mood (tracks/*.yaml, "mood:").
         app.setMood("golden_hour");
+        app.addModule<khy::DayNightModule>("racing"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("racing_input.json");

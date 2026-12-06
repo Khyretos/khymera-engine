@@ -2,6 +2,7 @@
 // own lives on the AI core (see FarmModule.h, README.md, docs/AI.md).
 #include "khy/Application.h"
 #include "khy/RuntimeFolder.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -22,6 +23,7 @@ int main() {
         khy::Application app("Khymera Engine - Farm", 1280, 720);
         // Morning on the farm (assets/moods/morning.yaml).
         app.setMood("clear_day");
+        app.addModule<khy::DayNightModule>("farm_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.camera().farPlane = 300.0f;
         app.camera().fovDegrees = 55.0f;
         app.addModule<khy::InputModule>("farm_input.json");

@@ -18,6 +18,7 @@
 #include "khy/Layers.h"
 #include "khy/Isolation.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/EditorModule.h"
 
 #include "khy/Application.h"
@@ -1306,6 +1307,54 @@ void EditorModule::collisionLayersSettings() {
     if (folder.empty()) folder = currentProjectFolder().string();
     if (folder.empty()) return;
     loadingScreenSettings(folder);
+    // Time of day and clouds: game.json "dayNight" (khy::DayNightModule, G247). A game with the module and no block shows
+    // a button that adds one; with a block the values are sliders, used at once and saved to game.json.
+    if (auto* day = m_app->getModule<DayNightModule>()) {
+        DayNightModule::Options o = day->options();
+        char dayNote[32];
+        std::snprintf(dayNote, sizeof dayNote, day->active() ? "%02d:00, %.0f s a day" : "off", int(day->clock().hour), double(o.dayLength));
+        if (ui::section(tb::Sun, "Time of day", false,
+                        "Clouds and a day/night cycle for this game, kept in game.json as \"dayNight\". A change is used at once and saved.", dayNote)) {
+            bool changed = false;
+            if (!day->active()) {
+                if (ui::button(tb::Sun, "Add a day/night cycle", "Starts the sun, moon and clouds with the usual values; they are saved to game.json.")) changed = true;
+            } else {
+                auto slider = [&](const char* label, float* v, float lo, float hi, const char* fmt, const char* why) {
+                    gui::alignTextToFramePadding();
+                    gui::textUnformatted(label);
+                    gui::sameLine();
+                    gui::setNextItemWidth(std::min(gui::fontSize() * 9.0f, gui::contentRegionAvail().x));
+                    gui::pushId(label);
+                    changed = gui::sliderFloat("##v", v, lo, hi, fmt) || changed;
+                    gui::popId();
+                    ui::explain(label, why);
+                };
+                slider("Start hour", &o.hour, 0.0f, 24.0f, "%.1f", "The hour the day starts at (7.5 is half past seven). Changing it jumps the clock there.");
+                slider("Day length", &o.dayLength, 30.0f, 7200.0f, "%.0f s", "Real seconds for a whole day and night.");
+                slider("Sun height", &o.noon, 5.0f, 90.0f, "%.0f deg", "How high the sun climbs at noon; low is a northern winter.");
+                slider("Moon light", &o.moonLight, 0.0f, 3.0f, "%.2f", "How much light the moon gives the scene at night (1 = the engine's look).");
+                slider("Moon sky", &o.moonSky, 0.0f, 3.0f, "%.2f", "How bright the moonlit sky's blue fill is in the shadows.");
+                bool volumetric = o.clouds > 0.0f;
+                if (gui::checkbox("Volumetric clouds", &volumetric)) {
+                    o.clouds = volumetric ? 1.0f : 0.0f;
+                    changed = true;
+                }
+                ui::explain("Volumetric clouds", "Off: the flat cloud layer. On: lit, shadowed clouds that move (costs a little GPU time).");
+                slider("Cloud shadows", &o.cloudShadows, 0.0f, 2.0f, "%.2f", "How dark the ground is under clouds. Keep it under 1 for a view from above: full shadows made it near black in a test.");
+                slider("Cloud light", &o.cloudLight, 0.0f, 2.0f, "%.2f", "How strongly the sun lights the clouds.");
+                slider("Cloud glow", &o.cloudGlow, 0.0f, 2.0f, "%.2f", "The bright rim on the clouds at dawn and dusk.");
+                slider("Cloud speed", &o.cloudMotion, 0.0f, 2.0f, "%.2f", "How fast the clouds drift and change shape.");
+            }
+            if (changed) {
+                day->setOptions(o);
+                const std::string block = DayNightModule::optionsJson(o);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) { j["dayNight"] = nlohmann::ordered_json::parse(block); });
+                m_status = ok ? "Time of day saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::endSection();
+        }
+    }
     // Physics: the world's settings a game may change (game.json "physics").
     if (auto* rb = m_app->getModule<RigidBodyModule>()) {
         const float now = rb->world().overlapAllowed();

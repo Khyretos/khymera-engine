@@ -1,11 +1,12 @@
 #pragma once
 // DayNightModule: clouds and a day/night cycle for a game without scripts (G247). The same clock Lua's clock.start and
-// sky.life drive (khy::DayNight, docs/MOODS.md "Time of day"), started from C++:
+// sky.life drive (khy::DayNight, docs/MOODS.md "Time of day"), set by data: the game's game.json "dayNight" block, which
+// the editor's Inspector > The game > Time of day edits and saves. No block, no cycle.
 //
-//   khy::DayNightModule::Options day;
-//   day.hour = 9.0f;          // where the day starts
-//   day.dayLength = 900.0f;   // real seconds for a whole day
-//   app.addModule<khy::DayNightModule>(day);
+//   app.addModule<khy::DayNightModule>("sandbox");   // reads marketplace/sandbox/game.json (or KHY_PROJECT_DIR's)
+//
+//   "dayNight": { "hour": 9, "dayLength": 900, "noon": 62, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8,
+//                 "clouds": 1, "cloudShadows": 0.4, "cloudLight": 1, "cloudGlow": 1.3, "cloudMotion": 1 }
 //
 // A mood chosen later (app.setMood) stops it, as it stops the Lua clock: that look wins. A game that already runs
 // scripts uses scripts/daynight.lua instead (the same knobs). The cycle is local: it is not sent to other players
@@ -14,6 +15,8 @@
 #include "khy/Module.h"
 #include "khy/Sky.h"
 
+#include <string>
+
 namespace khy {
 
 class DayNightModule : public Module {
@@ -21,32 +24,43 @@ public:
     struct Options {
         float hour = 9.0f;          // 0..24 to start at
         float dayLength = 900.0f;   // real seconds for a whole day
-        float noon = 62.0f;         // degrees the sun climbs
+        float noon = 62.0f;         // degrees the sun climbs (5..90)
         float moon = 0.5f;          // moon phase, 0 new .. 0.5 full
-        float moonLight = 0.7f;     // the moon's light on the scene (a scale, 1 = the engine's look)
-        float moonSky = 0.8f;       // the moonlit sky's glow in the shadows
-        // The clouds (khy::SkyLife): volumetric, lit and shadowed. cloudShadows stays under 1: the cloud renderer's full
-        // shadows made a top-down ground near black (G247).
-        SkyLife life{ [] {
-            SkyLife l;
-            l.cloudVolume = 1.0f;
-            l.cloudLight = 1.0f;
-            l.cloudShadows = 0.4f;
-            l.cloudGlow = 1.3f;
-            l.cloudMotion = 1.0f;
-            return l;
-        }() };
+        float moonLight = 0.7f;     // the moon's light on the scene (a scale, 0..3, 1 = the engine's look)
+        float moonSky = 0.8f;       // the moonlit sky's glow in the shadows (0..3)
+        float clouds = 1.0f;        // 0 the flat cloud layer, 1 volumetric clouds (SkyLife::cloudVolume)
+        float cloudShadows = 0.4f;  // under 1: the cloud renderer's full shadows made a top-down ground near black (G247)
+        float cloudLight = 1.0f;
+        float cloudGlow = 1.3f;
+        float cloudMotion = 1.0f;
     };
-    DayNightModule();
-    explicit DayNightModule(const Options& options) : m_options(options) {}
+    // Reads a "dayNight" block (as json text); what it leaves out keeps the default. False (and `error`) when the text is
+    // not a JSON object or a value is not a number in range.
+    static bool parseOptions(const std::string& json, Options& out, std::string* error = nullptr);
+    // The block as json text (what the editor saves).
+    static std::string optionsJson(const Options& options);
+    // Puts the options into a clock and a SkyLife (what init and setOptions do; apart from the game, for tests).
+    static void configure(const Options& options, DayNight& clock, SkyLife& life, bool keepHour = false);
+
+    // `game`: the folder name under marketplace/ ("sandbox"), or "" with options given by code.
+    explicit DayNightModule(std::string game = {}) : m_game(std::move(game)) {}
+    explicit DayNightModule(const Options& options) : m_options(options), m_haveOptions(true) {}
     const char* name() const override { return "DayNight"; }
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
     // The clock, for a game that wants to read or move the hour (clock().hour).
     DayNight& clock() { return m_clock; }
+    // Whether the cycle runs (a "dayNight" block was found and no mood has taken over since).
+    bool active() const { return m_active; }
+    const Options& options() const { return m_options; }
+    // Changes the day now (the editor's Time of day section); the hour is kept unless the start hour changed.
+    void setOptions(const Options& options);
 
 private:
+    void start();
+    std::string m_game;
     Options m_options;
+    bool m_haveOptions = false;
     DayNight m_clock;
     Application* m_app = nullptr;
     std::string m_mood;

@@ -1,6 +1,7 @@
 // Party: a show of minigames for friends on one screen and online (see
 // PartyModule.h and README.md).
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -24,6 +25,7 @@ int main() {
         khy::Application app("Party", 1280, 720);
         // Each minigame sets its own mood (Minigame::mood); the menu is at sunset.
         app.setMood("sunset");
+        app.addModule<khy::DayNightModule>("party"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("party_input.json");

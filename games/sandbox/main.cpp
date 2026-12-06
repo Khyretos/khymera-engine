@@ -1,5 +1,6 @@
 #include "khy/Application.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/SoundVisualizerModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DebugDrawModule.h"
@@ -44,6 +45,7 @@ int main(int argc, char** argv) {
         khy::Application app("Khymera Engine - Sandbox", 1280, 720);
         // A bright day to build in (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
+        app.addModule<khy::DayNightModule>("sandbox"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.window().setQuitOnEscape(false); // Esc puts the tool down, then opens the pause menu
         app.camera().farPlane = 300.0f;
 

@@ -4,6 +4,7 @@
 // FlyingModule.h and README.md).
 #include "khy/Application.h"
 #include "khy/DevTools.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -27,6 +28,7 @@ int main() {
         // A clear day over the sea (assets/moods/clear_day.yaml); the start
         // menu's Sky row picks another.
         app.setMood("clear_day");
+        app.addModule<khy::DayNightModule>("flying_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("flying_input.json");

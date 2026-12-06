@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -22,6 +23,7 @@ int main() {
         khy::Application app("Khymera Engine - Water Demo", 1280, 720);
         // Bright and clear, so the water's colour and what's under it read (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
+        app.addModule<khy::DayNightModule>("water_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.addModule<khy::InputModule>("water_demo_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (khy/DemoControls.h).
         app.addModule<khy::DemoControlsModule>();
