@@ -10,7 +10,8 @@
 -- the module is drawn as itself and its pieces show its own triangles).
 --
 -- Level: the wreck_house entity places it (its pos; yaw not used yet). KHY_OPTION_METEOR=off: the house whole, no ball.
--- shared.meteorHouse = { id, pos, parts, furniture = { ids }, smashed = true/false }
+-- shared.meteorHouse = { id, pos, parts, furniture = { ids }, smashed = true/false, layout (the parts), placed (the
+-- furniture: name, room, pos, size, quarter), rooms (rooms.fit's), size, door (the front door's x) }
 
 if not breakable or not breakable.structure then return end
 local B = shared.balance
@@ -19,15 +20,17 @@ B.meteorHouse = B.meteorHouse or {
   props = "POLYGON_Town/SM_Prop_",
   grid = 2.5,          -- m, the kit's module
   -- Kees 2026-12-06: "make the house bigger, wider, otherwise things will not fit": 6 modules across (15 x 5 m), three
-  -- rooms of 2 modules each (5 x 5 m: living room, kitchen and dining, bedroom), not 2.5 x 5 m. The depth stays 2
-  -- modules: the kit's roof slopes meet over a 5 m deep house.
-  cols = 6, rows = 2,  -- modules across (x) and deep (z): 15 x 5 m
+  -- rooms of 2 modules each (living room, kitchen and dining, bedroom). Kees 2026-12-06 10:25 ("not just longer ...
+  -- wider and thicker", room to walk round everything): 3 modules deep, 15 x 7.5 m, rooms 5 x 7.5 m. The roof's
+  -- slopes run on past the kit's eave module up to the ridge over the middle (the same module again, cut).
+  cols = 6, rows = 3,  -- modules across (x) and deep (z): 15 x 7.5 m
   roomModules = 2,     -- modules per room, across
   -- the size the walls break into, m (Kees 2026-11-30: a small brick showed 50 kg, should be about 5). Every piece
   -- weighs its volume x its material (brick 1900 kg/m3): a 0.4 m piece of the 0.2 m wall is a lump of about 20 bricks,
   -- 30 to 90 kg; a hit cuts brick-sized ones (2 to 5 kg) where it lands. Smaller than 0.4 made 500+ bodies at 3 fps
   -- (0.2) or a wall the ball bounced off (0.35).
   wallChunk = 0.4,
+  frontDoor = "open",  -- "open": the doorway stands open (its door leaf left out); "shut": the door in it, breakable
   insertHold = 0.4,    -- m^2 of bond between a window or door and its wall
   -- The walls' layers (Kees 2026-12-06), m: the height they stand to, plasterboard thickness (12.5 mm real; 0.05 is the
   -- smallest the breakables cut), the studs (wide along the wall, deep through it, every so far, the plates top and
@@ -80,7 +83,7 @@ B.meteorHouse = B.meteorHouse or {
            -- K5 (Kees 2026-12-03: "the meteorite strike should be half the size of the house"): where it ends, one
            -- impact bursts a ball `share` x the house's width in radius (0.32 of 15 m: 4.8 m, a 9.6 m wide wreck, half
            -- the house), `crush` N s, the pieces thrown `push` m/s.
-           impact = { share = 0.32, crush = 240000, push = 5 } },
+           impact = { share = 0.32, crush = 240000, push = 2 } }, -- push 2: the wreck falls in on itself, no pile thrown out front (LIST 6 Dec)
   -- wall: burn marks round the hole it made in the side wall; wallFire: a fire (burn.lua) at the foot of that wall,
   -- outside, so the side of the house is seen burning (radius m, spots flames)
   scorch = { count = 9, radius = 2.6, wall = 7, wallFire = { radius = 1.1, spots = 3 } },
@@ -141,7 +144,8 @@ function shared.meteorHouseParts()
     front[i] = i == doorAt and Dr or Wn
     back[i] = (i % 2 == 1) and Wn or Pl
   end
-  local side = { Wn, Pl }
+  local side = {} -- the ends: a window in the middle module(s), plain at the corners
+  for j = 1, H.rows do side[j] = (j == 1 or j == H.rows) and H.rows > 2 and Pl or Wn end
   -- Kees 2026-12-06 ("build it layer by layer ... walls, in-between walls, fake walls, steel beams ... like a real wooden
   -- house"): each outer wall module is three layers, inside out: plasterboard (L.board m, the model's inner face cut to
   -- it), a timber stud frame (plates top and bottom, a stud every L.studEvery m, studs either side of a window or door,
@@ -240,7 +244,8 @@ function shared.meteorHouseParts()
         end)
       end
       -- the window or door in its opening (its box is its own bounds: in the hole, touching what is round it)
-      if m and openings[name] and khy.option("house_inserts") ~= "off" then
+      -- (the front door: its leaf left out, H.frontDoor "open": you walk in, Kees 2026-12-06 10:25)
+      if m and openings[name] and khy.option("house_inserts") ~= "off" and not (openings[name].floor and H.frontDoor == "open") then
         local door = openings[name].floor
         need(place(openings[name].insert, o, dir, door and "frame" or "pane", door and 0.4 or H.paneChunk), openings[name].insert)
       end
@@ -274,7 +279,8 @@ function shared.meteorHouseParts()
   -- module (its opening as the outer door's: the kit's inner door module has no door piece to measure).
   local innerDoor = openings.ExteriorWall_GroundFloor_Door_01
   for _, x in ipairs(walls) do
-    for k, n in ipairs({ "InteriorWall_Door_01", "InteriorWall_01" }) do
+    for k = 1, H.rows do
+      local n = k == 1 and "InteriorWall_Door_01" or "InteriorWall_01"
       local o, dir = Vec(x, 0, hz - (k - 1) * g), Z * -1
       local m = model(H.kit .. n)
       if not m then missing[#missing + 1] = n
@@ -305,8 +311,21 @@ function shared.meteorHouseParts()
     local normal = cross(r, slope)
     if normal.y < 0 then normal = normal * -1 end
     local at = o + r * c.x + Y * c.y + f * c.z
-    parts[#parts + 1] = { pos = at, size = Vec(hi.x - lo.x, H.roof.thick, math.sqrt(rise * rise + run * run)), right = r, up = normal,
+    local len = math.sqrt(rise * rise + run * run)
+    parts[#parts + 1] = { pos = at, size = Vec(hi.x - lo.x, H.roof.thick, len), right = r, up = normal,
       material = "roofing", chunk = H.roofChunk, model = roofModel, cut = { pos = at, right = r, up = Y } }
+    -- A house deeper than two modules: the slope runs on to the ridge over the middle, the same module moved up its
+    -- own slope by a module and cut to what is left (its gutter falls outside the cut).
+    local extra = d / 2 - (-lo.z) -- m of run past the eave module's inner edge
+    if extra > 0.01 then
+      local inward = f * -1
+      local rise1 = rise / run
+      local L2 = extra * len / run
+      local top1 = at + slope * (len / 2)
+      parts[#parts + 1] = { pos = top1 + slope * (L2 / 2), size = Vec(hi.x - lo.x, H.roof.thick, L2), right = r, up = normal,
+        material = "roofing", chunk = H.roofChunk, model = roofModel,
+        cut = { pos = at + inward * (-lo.z) + Y * (rise1 * (-lo.z)), right = r, up = Y } }
+    end
   end
   for i = 0, noRoof and -1 or H.cols - 1 do
     roof(Vec(-hx + i * g, 0, hz), X)
@@ -340,8 +359,9 @@ function shared.meteorHouseParts()
         model = upper, cut = cutAt(half) }
     end
     -- ... and below it rows of boards, each running out to the strip's lower edge (by the row's bottom, so no gap)
-    local rows = math.max(1, math.floor((G.top - G.base) / G.row + 0.5))
-    local hr = (G.top - G.base) / rows
+    local gTop = G.top + G.slope * (d / 2 - 2 * g / 2) -- (G.top is for a 5 m deep house)
+    local rows = math.max(1, math.floor((gTop - G.base) / G.row + 0.5))
+    local hr = (gTop - G.base) / rows
     for k = 0, rows - 1 do
       local y0 = G.base + k * hr
       local s0 = math.max(0, (y0 - (G.eave - drop)) / G.slope)
@@ -388,23 +408,23 @@ end
 
 -- The furniture: each piece its own breakable (its model fitted to its box), where a family would have it.
 local FURNITURE = {
-  -- id (UUID), model, x, z (from the house's middle: where it should go; rooms.fit keeps it in the room holding that
+  -- (z spread x1.5 for the 7.5 m deep house, Kees 2026-12-06 10:25) id (UUID), model, x, z (from the house's middle: where it should go; rooms.fit keeps it in the room holding that
   -- spot), material, against a wall. In the order they go in: what stands against the walls before what stands free.
-  { "0981c981-013e-40ae-93cd-539d795a6241", "Couch_01", -5.8, -1.4, "furniture", true },
-  { "4e284c86-5e56-49b7-b2f8-b20903c41885", "TVCabinet_01", -5.0, 2.0, "furniture", true },
-  { "646af3b0-7655-4016-829e-b802976b9f75", "Bookshelf_01", -6.6, 1.0, "furniture", true },
-  { "b0768a50-6834-4dc5-ad70-fef8ec691464", "CoffeeTable_01", -5.0, 0.3, "furniture" },
-  { "4d29b679-f92b-4b3c-ae2f-7bd7fc796aab", "PotPlant_01", -3.2, -2.1, "plastic" },
-  { "cdf085f7-a467-4851-bf7a-7e4ff8598827", "Lamp_01", -3.2, 1.9, "plastic" },
-  { "abbf8e5c-373f-40ed-bf60-f9002bc2c79e", "Kitchen_Fridge_01", -1.2, -2.0, "appliance", true },
-  { "85ab741f-3970-44c5-94ce-e1ca3d396da1", "Kitchen_Counter_01", 1.2, -2.0, "furniture", true },
-  { "a74d7fe2-71e4-4a21-8ef0-341ac000ce11", "DiningTable_01", 0.0, 0.7, "furniture" },
+  { "0981c981-013e-40ae-93cd-539d795a6241", "Couch_01", -5.8, -2.1, "furniture", true },
+  { "4e284c86-5e56-49b7-b2f8-b20903c41885", "TVCabinet_01", -5.0, 3.0, "furniture", true },
+  { "646af3b0-7655-4016-829e-b802976b9f75", "Bookshelf_01", -6.6, 1.5, "furniture", true },
+  { "b0768a50-6834-4dc5-ad70-fef8ec691464", "CoffeeTable_01", -5.0, 0.4, "furniture" },
+  { "4d29b679-f92b-4b3c-ae2f-7bd7fc796aab", "PotPlant_01", -3.2, -3.2, "plastic" },
+  { "cdf085f7-a467-4851-bf7a-7e4ff8598827", "Lamp_01", -3.2, 2.8, "plastic" },
+  { "abbf8e5c-373f-40ed-bf60-f9002bc2c79e", "Kitchen_Fridge_01", -1.2, -3.0, "appliance", true },
+  { "85ab741f-3970-44c5-94ce-e1ca3d396da1", "Kitchen_Counter_01", 1.2, -3.0, "furniture", true },
+  { "a74d7fe2-71e4-4a21-8ef0-341ac000ce11", "DiningTable_01", 0.0, 1.0, "furniture" },
   -- the chairs at the table's long sides (its box is 2.1 x 1.3 m: they stand clear of it, not in it)
-  { "ba0b7847-d0be-499b-9da2-293dcff09d1f", "DiningChair_01", 0.0, -0.3, "furniture" },
-  { "629e0b13-89a8-4e8d-9708-066c0a3f8201", "DiningChair_01", 0.0, 1.7, "furniture" },
-  { "df60b668-5a46-4a71-9ce9-e21209b09155", "Bed_Double_01", 5.0, -0.9, "furniture", true },
-  { "864873ac-ce92-4500-a82f-f32ab98c3908", "BedsideTable_01", 7.0, -2.1, "furniture", true },
-  { "8b2dfab3-dda3-4a24-a288-bae1f638e4d6", "Wardrobe_01", 5.0, 2.0, "furniture", true },
+  { "ba0b7847-d0be-499b-9da2-293dcff09d1f", "DiningChair_01", 0.0, -0.4, "furniture" },
+  { "629e0b13-89a8-4e8d-9708-066c0a3f8201", "DiningChair_01", 0.0, 2.5, "furniture" },
+  { "df60b668-5a46-4a71-9ce9-e21209b09155", "Bed_Double_01", 5.0, -1.4, "furniture", true },
+  { "864873ac-ce92-4500-a82f-f32ab98c3908", "BedsideTable_01", 7.0, -3.2, "furniture", true },
+  { "8b2dfab3-dda3-4a24-a288-bae1f638e4d6", "Wardrobe_01", 5.0, 3.0, "furniture", true },
 }
 
 -- Plasterboard for the inner walls and ceilings (light, weak, crumbles); roofing, frames, furniture and appliances:
@@ -487,7 +507,7 @@ for room = 0, nRooms - 1 do
   local r = { id = ({ "living room", "kitchen", "bedroom" })[room + 1] or ("room " .. (room + 1)), min = Vec(x0, 0, -d / 2 + frameIn), max = Vec(x1, 0, d / 2 - frameIn), keepClear = {} }
   for _, wx in ipairs({ xa, xb }) do -- the doors in the inner walls either side
     if wx > -w / 2 + 0.01 and wx < w / 2 - 0.01 then
-      table.insert(r.keepClear, { min = Vec(wx - H.doorClear, 0, d / 2 - g * 2 / 3), max = Vec(wx + H.doorClear, 0, d / 2 - g / 3) })
+      table.insert(r.keepClear, { min = Vec(wx - H.doorClear, 0, d / 2 - 1.95), max = Vec(wx + H.doorClear, 0, d / 2 - 0.6) })
     end
   end
   -- the front door's module: a walk in from it kept clear (1.4 m deep)
@@ -515,6 +535,7 @@ for i, f in ipairs(only == "off" and {} or FURNITURE) do
     end
   end
 end
+local placed = {} -- where each piece of furniture went (from the house's middle; tests/house_walk.lua)
 local fitted = rooms and rooms.fit and rooms.fit { rooms = roomList, items = items, gap = H.furnitureGap, tight = H.tight, clearance = 0.03 }
 if not fitted then print("meteor_house.lua: no rooms.fit in this build: the house stands empty") end
 for _, p in ipairs(fitted and fitted.placed or {}) do
@@ -523,12 +544,16 @@ for _, p in ipairs(fitted and fitted.placed or {}) do
     print(("furniture %s in %s at (%.2f, %.2f) turned %d, %.2f x %.2f m"):format(it.name, p.room, p.pos.x, p.pos.z, p.quarter, it.size.x, it.size.z))
   end
   local fid = breakable.box { pos = origin + Vec(p.pos.x, it.size.y / 2 + 0.03, p.pos.z), size = it.size, yaw = p.yaw, model = it.m, material = it.material }
-  if fid then furniture[#furniture + 1] = fid end
+  if fid then
+    furniture[#furniture + 1] = fid
+    placed[#placed + 1] = { name = it.name, room = p.room, pos = p.pos, size = it.size, quarter = p.quarter }
+  end
 end
 for _, r in ipairs(fitted and fitted.rejected or {}) do
   print(("meteor_house.lua: %s left out: %s"):format(modelOf[r.id] and modelOf[r.id].name or r.id, r.why))
 end
-shared.meteorHouse = { id = id, pos = origin, parts = #parts, furniture = furniture, smashed = false }
+shared.meteorHouse = { id = id, pos = origin, parts = #parts, furniture = furniture, smashed = false, layout = parts, placed = placed,
+                       rooms = roomList, size = Vec(H.cols * H.grid, 0, H.rows * H.grid), door = (math.floor(H.cols / 2) + 0.5) * H.grid - H.cols * H.grid / 2 }
 shared.structures = shared.structures or {}
 shared.structures.meteorHouse = { id = id, origin = origin, parts = parts }
 print(("meteor_house.lua: the Synty house stands (%d parts, %d pieces of furniture)"):format(#parts, #furniture))
@@ -571,6 +596,23 @@ hook.Add("Think", "meteorHouse.smash", function()
       local r = Bl.impact.share * math.max(w, d)
       local n = breakable.blast(stop, r, Bl.impact.crush, Bl.impact.push)
       print(("meteor_house.lua: the impact bursts %.1f m round where it lands (%d bonds)"):format(r, n or 0))
+      -- The roof over the burst caves in (LIST/Kees 2026-12-06: "the roof caves in", half the house): each roof slab
+      -- whose middle is within the burst comes off and drops in; the windows in reach fall in towards the rock, not
+      -- out into a pile in front of the house.
+      local caved, fell = 0, 0
+      for k, p in ipairs(parts) do
+        local at = origin + p.pos
+        local flat = Vec(at.x - stop.x, 0, at.z - stop.z)
+        if flat:length() < r then
+          if p.material == "roofing" then
+            breakable.release(id, k, Vec(0, -3, 0)); caved = caved + 1
+          elseif p.material == "pane" then
+            local inward = flat:length() > 0.01 and flat * (-1.5 / flat:length()) or Vec(0, 0, 0)
+            breakable.release(id, k, inward + Vec(0, -1, 0)); fell = fell + 1
+          end
+        end
+      end
+      print(("meteor_house.lua: %d roof slabs cave in, %d windows fall in"):format(caved, fell))
     end
     physics.setPosition(ball, start + dir * now)
     physics.setVelocity(ball, now < length and dir * Bl.speed or Vec(0, 0, 0))
