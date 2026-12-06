@@ -2339,24 +2339,22 @@ void EditorModule::activityBar() {
     // One margin as between two panels at both screen edges and beside the side bar (Kees 2026-11-27: "everything is its own
     // thing"). None under the top bar or above the status bar: their own flat strips already keep them apart.
     const float gap = std::round(gui::fontSize() * 0.55f), round = gui::style().windowRounding;
-    auto margin = [&](const char* id, int dir) {
+    auto margin = [&](const char* id, int dir, float width) {
         gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
         gui::pushStyleVar(gui::StyleVar::WindowMinSize, glm::vec2(1.0f));
-        if (gui::beginViewportSideBar(id, dir, gap, flags)) {
+        if (gui::beginViewportSideBar(id, dir, width, flags)) {
             const glm::vec2 at = gui::windowPos();
             gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::windowWidth(), gui::windowHeight()), ui::colour(ui::Colour::Night));
         }
         gui::end();
         gui::popStyleVar(2);
     };
-    margin("##LeftMargin", gui::Dir::Left);
-    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f); // its edge is drawn rounded, like a panel's
+    // Kees 2026-12-06: the side bar is part of the background, like the top and status bars: no margin at the screen's
+    // edge, no shade or outline of its own, and the panels close beside it (more room for them).
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
     // The bar is exactly as wide as its buttons, its edge right beside them.
     if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side, flags)) {
-        const glm::vec2 barAt = gui::windowPos(), barEnd = barAt + glm::vec2(side, gui::windowHeight()); // its own shade
-        gui::windowDrawList().addRectFilled(barAt, barEnd, ui::colour(ui::Colour::Panel, 0.55f), round);
-        gui::windowDrawList().addRect(barAt, barEnd, gui::colorU32(gui::StyleColor::Border), round);
-        gui::setCursorPosY(round); // the first and last button inside the rounded corners
+        gui::setCursorPosY(round); // the first button level with the panels' rounded tops
         // The Systems icon carries the problem count, red with errors, amber with only warnings.
         const log::ProblemCounts c = log::problemCounts();
         char badge[16] = {};
@@ -2437,8 +2435,8 @@ void EditorModule::activityBar() {
     gui::end();
     gui::popStyleVar(2);
     gui::popStyleVar(); // the bar's own border
-    margin("##ActivityMargin", gui::Dir::Left); // outside the bar (Kees 2026-11-27)
-    margin("##RightMargin", gui::Dir::Right);
+    margin("##ActivityMargin", gui::Dir::Left, std::max(1.0f, std::round(gap * 0.35f))); // the panels close to the bar
+    margin("##RightMargin", gui::Dir::Right, gap);
     gui::popStyleColor();
 }
 
@@ -3247,6 +3245,24 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                             "It goes on its prefab, so every copy runs it. One undo step.")) {
                         std::string why;
                         if (!addComponent(*item, "Script", &why)) log::get(name())->warn("Add Script: {}", why);
+                    }
+                }
+            // E8 for lights: one a script placed (light.point) opens that script, where its code lives; the sun and the lights
+            // the game's C++ makes say how to get a light that takes a script (+ Add > Light is a prefab: Add component > Script).
+            if (item && item->kind == Kind::Light)
+                if (auto* sm = m_app->getModule<ScriptModule>()) {
+                    const std::string key = sm->lightKey(int(item->id));
+                    const size_t mark = key.rfind(" light#");
+                    std::string path;
+                    if (mark != std::string::npos)
+                        for (const ScriptModule::ScriptSummary& f : sm->scriptSummaries())
+                            if (std::filesystem::path(f.path).filename().string() == key.substr(0, mark)) path = f.path;
+                    if (!path.empty()) {
+                        if (ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens the script that placed this light (light.point) in the Code view."))
+                            openCode(path);
+                    } else {
+                        gui::textDisabled("No script: the game's code (or the mood) makes it.");
+                        ui::tip("+ Add > Light makes a light that takes a script of its own: Add component > Script in the Inspector.");
                     }
                 }
             if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name. One undo step; Save keeps it."))

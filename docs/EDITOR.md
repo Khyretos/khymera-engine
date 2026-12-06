@@ -1514,7 +1514,7 @@ folders, R7), so Save and Reload work on them; a change saved in the editor land
 change to the source file overwrites it; a shipped game
 carries a copy built into the program (`khy::uipages`, generated at
 build time). `KHY_EDITOR_UI_PICK=<id>` picks an element at start
-(pictures and tests); `KHY_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright).
+(pictures and tests); `KHY_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright). Either one starts the editor in the UI view.
 
 
 ### Layers, box model, kind of screen, values (task 75)

@@ -407,7 +407,8 @@ void applyTheme() {
     c[ImGuiCol_TabHovered] = rgba(violet);
     // The tab in front is lit (a violet wash on the panel colour, a bright line on top); the others stay dark, also in a
     // panel that does not have the focus, so which tab is open reads in every panel.
-    c[ImGuiCol_TabSelected] = mixed(panel, violet, 0.45f);
+    // Kees 2026-12-06: the tab in front has the panel's own colour, so it reads as part of its panel (the line on top stays).
+    c[ImGuiCol_TabSelected] = c[ImGuiCol_WindowBg];
     // The panel you are in has the orange edge (panelEdges), and its open tab keeps the same lit look as in the other
     // panels with a thin orange line on top (Kees 2026-11-29: "keep the aesthetic of which is the active tab ... one
     // line of pixels right above that tab could be orange"; the 3 pixel line of before stuck out above the edge).
@@ -417,7 +418,7 @@ void applyTheme() {
     // (Khymera Light) keeps the focus colour on the tab line, the only place it shows.
     c[ImGuiCol_TabSelectedOverline] = l.edge ? rgba(orange) : rgba(lilac);
     c[ImGuiCol_TabDimmed] = rgba(tabRow);
-    c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
+    c[ImGuiCol_TabDimmedSelected] = c[ImGuiCol_WindowBg];
     c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);
     c[ImGuiCol_DockingPreview] = rgba(lilac, 0.45f);
     c[ImGuiCol_DockingEmptyBg] = rgba(night, 0.0f);
@@ -1253,12 +1254,9 @@ bool focusIsIn(const ImGuiWindow* w) {
 }
 } // namespace
 
-// One width for every panel (Kees 2026-11-29: a thick dark edge beside a thin light one read as a mistake): the panel
-// you are in differs by colour only. 3 px at the 17 px text, at most half the gap so two edges never overlap.
-float panelEdgeWidth(bool) {
-    const float gap = ImGui::GetStyle().DockingSeparatorSize;
-    return std::max(1.0f, std::min(std::round(ImGui::GetFontSize() * 0.15f), std::floor(gap * 0.5f)));
-}
+// One width for every panel (Kees 2026-11-29: a thick dark edge beside a thin light one read as a mistake).
+// Kees 2026-12-06: 1 pixel round every panel, so they don't look thick; the one you are in shows by its deeper colour.
+float panelEdgeWidth(bool) { return 1.0f; }
 
 bool panelFocused() {
     ImGuiContext* g = ImGui::GetCurrentContext();
@@ -1285,20 +1283,22 @@ void panelEdges() {
         const bool sceneView = std::strstr(w->Name, "###SceneView") != nullptr;
         const bool focused = sceneView ? !panelFocused() : focusIsIn(w);
         if (floating && !focused) continue;
-        const ImVec2 lo = docked ? node->Pos : w->Pos;
+        // Whole pixels: a dock split can leave a panel at x = 360.4, and a line there smears over two pixels.
+        const ImVec2 at = docked ? node->Pos : w->Pos;
         const ImVec2 size = docked ? node->Size : w->Size;
-        const ImVec2 hi(lo.x + size.x, lo.y + size.y);
+        const ImVec2 lo(std::round(at.x), std::round(at.y));
+        const ImVec2 hi(std::round(at.x + size.x), std::round(at.y + size.y));
         const float t = panelEdgeWidth(focused);
-        // Outside the panel, its inner side on the panel's edge, the corners rounded round the panel's own: the panel's
-        // fill never shows past the line (Kees 2026-11-29: "the border should be the border"; an outline drawn inside,
-        // with the panel's corner radius, left the fill's corners poking out beyond its curve). The gap between panels
-        // has room for it.
+        // On the panel's own outer pixel row, drawn over its fill (Kees 2026-12-06: drawn one pixel outside, the menu bar
+        // and the dock's tab row covered it and the panel's own dark edge showed inside it: "these borders should be the
+        // actual borders"). A docked window's list is drawn after its dock's, so the line sits over the tab row and the
+        // window-menu button too.
         ImDrawList* dl = w->DrawList;
         const float h = t * 0.5f;
-        dl->PushClipRect(ImVec2(lo.x - t, lo.y - t), ImVec2(hi.x + t, hi.y + t), false);
+        dl->PushClipRect(lo, hi, false);
         // A docked panel's own fill (its tab row, the window-menu button) is square, so its corners would poke out past
         // the line's curve (Kees 2026-11-29, the grey tab corner): paint the gap's colour into each corner outside the
-        // curve, so every fill ends exactly on the line's inner edge.
+        // curve, so every fill ends exactly on the line.
         const float r = g->Style.WindowRounding;
         if (docked && r > 0.0f) {
             const ImU32 gapFill = colour(Colour::Night);
@@ -1307,14 +1307,23 @@ void panelEdges() {
             const float pi = 3.14159265f;
             for (int i = 0; i < 4; ++i) {
                 const float a0 = pi + i * pi * 0.5f; // top-left starts at 180 degrees, then clockwise on screen
-                dl->PathLineTo(corners[i]);
-                dl->PathArcTo(centres[i], r + h, a0, a0 + pi * 0.5f, 8); // its curve under the line's middle: no light seam
-                dl->PathFillConcave(gapFill);
+                // A fan from the corner, one thin triangle a step of the curve (Kees 2026-12-06: PathFillConcave cut the
+                // corner along its chord, and a dark wedge showed inside the line).
+                constexpr int steps = 8;
+                for (int k = 0; k < steps; ++k) {
+                    const float b0 = a0 + pi * 0.5f * k / steps, b1 = a0 + pi * 0.5f * (k + 1) / steps;
+                    const float rr = r - h; // the curve under the line's middle: no light seam
+                    dl->AddTriangleFilled(corners[i], ImVec2(centres[i].x + std::cos(b0) * rr, centres[i].y + std::sin(b0) * rr),
+                                          ImVec2(centres[i].x + std::cos(b1) * rr, centres[i].y + std::sin(b1) * rr), gapFill);
+                }
             }
         }
-        dl->AddRect(ImVec2(lo.x - h, lo.y - h), ImVec2(hi.x + h, hi.y + h),
+        // AddRect lays its line half a width inside the rect it is given: given the panel's whole-pixel rect, a 1 px line
+        // is exactly the panel's outer pixel row, one sharp pixel (Kees 2026-12-06: on the seam between two pixels,
+        // anti-aliasing smeared it over 2 px).
+        dl->AddRect(lo, hi,
                     look().edge ? hexColour(look().edge) : focused ? colour(Colour::Orange) : colour(Colour::Violet, 0.8f),
-                    r > 0.0f ? r + h : 0.0f, t);
+                    r, t);
         dl->PopClipRect();
     }
 }

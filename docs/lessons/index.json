@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 50
+   "count": 53
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 26
+   "count": 25
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 510,
+ "count": 512,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -777,9 +777,6 @@
   "209f": [
    "ui/a-circles-words-need-their-own-row-height"
   ],
-  "209h": [
-   "process/falling-off-does-not-mend-the-city"
-  ],
   "210": [
    "feel/doors-you-open-on-purpose",
    "world/dungeon-rule-book-layers",
@@ -1087,6 +1084,12 @@
    "lighting/a-mood-never-falls-back-to-a-bare-sky",
    "world/every-demo-figure-stands-on-ground"
   ],
+  "G289": [
+   "editor/the-ui-page-stays-in-front"
+  ],
+  "G291": [
+   "editor/a-lights-script-is-one-click-away"
+  ],
   "G293": [
    "editor/a-games-words-are-settings-too",
    "editor/a-tools-carry-is-set-in-the-editor",
@@ -1218,6 +1221,7 @@
    "editor/assistant-conversations-are-tabs",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
+   "editor/panels-are-thin-and-the-side-bar-is-background",
    "editor/right-click-menus-have-room",
    "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
@@ -7737,6 +7741,30 @@
    "words": 27
   },
   {
+   "id": "editor/a-lights-script-is-one-click-away",
+   "title": "A light's script is one click away, like a model's (E8)",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G291"
+   ],
+   "tags": [
+    "editor",
+    "lights",
+    "scripts",
+    "code",
+    "context-menu"
+   ],
+   "what": "Kees (voice notes 3-4 Dec): any item should take or show its script. Models had Add Script / Open Script; a light's right-click menu had nothing, so a lamp a script placed gave no way to its code.",
+   "why": "A light placed with light.point lives in a script; without a link you hunt for the file by its saved key.",
+   "how": "The light's menu reads its key (\"level.lua light#2\"), finds that script among the loaded ones and offers Open Script (Code view). The sun and lights the C++ makes say they have no script and that + Add > Light (a prefab) takes one through Add component > Script.",
+   "purpose": "Every thing in the scene leads to the code that drives it, or says plainly why it has none.",
+   "path": "editor/a-lights-script-is-one-click-away.md",
+   "words": 13
+  },
+  {
    "id": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "title": "A tool's change shows on a paused game; joints move by IK and stop where they can't go",
    "area": "editor",
@@ -8603,6 +8631,31 @@
    "words": 228
   },
   {
+   "id": "editor/panels-are-thin-and-the-side-bar-is-background",
+   "title": "Thin panel outlines, the front tab in the panel colour, the side bar as background",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "look",
+    "theme",
+    "panels",
+    "tabs",
+    "sidebar"
+   ],
+   "what": "Kees 6 Dec: the windows looked thick (3 px outlines), the left side bar had its own shaded frame with a margin on both sides, and the open tab had a colour of its own, apart from its panel.",
+   "why": "Thick frames and a framed side bar eat room and make every panel read as a separate box; a tab in its own colour does not read as part of the panel it opens.",
+   "how": "panelEdgeWidth is 1 px; the panel you are in keeps the deeper orange. TabSelected and TabDimmedSelected take the panel's WindowBg (test EditorUi.ThemesApplyLiveAndComeBackTheSame checks every theme). The activity bar draws no fill or outline and has no margin at the screen edge; the margin to the panels is a third of the panel gap.",
+   "purpose": "More room for the panels and a calmer screen: the frame is the background, the panels are the content.",
+   "path": "editor/panels-are-thin-and-the-side-bar-is-background.md",
+   "words": 147
+  },
+  {
    "id": "editor/play-means-the-editor-steps-aside",
    "title": "Play means the editor steps aside",
    "area": "editor",
@@ -9185,6 +9238,29 @@
    ],
    "path": "editor/the-studio-library-is-a-tree.md",
    "words": 30
+  },
+  {
+   "id": "editor/the-ui-page-stays-in-front",
+   "title": "The UI tab's page stays in front of the panels docked in the middle",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G289"
+   ],
+   "tags": [
+    "editor",
+    "ui-tab",
+    "docking",
+    "z-order"
+   ],
+   "what": "A cloud picture of the UI tab showed the Problems panel (docked in the middle, it comes forward on a warning) drawn over the UI page, see-through, with the page's layers and frame under it.",
+   "why": "The UI tab's three windows had NoBringToFrontOnFocus, so any docked window in the middle stayed above them.",
+   "how": "The windows no longer carry that flag, as the Code and Graph pages already did: the page is in front while the UI view shows.",
+   "purpose": "The UI view shows the UI, never a panel half over it.",
+   "path": "editor/the-ui-page-stays-in-front.md",
+   "words": 8
   },
   {
    "id": "editor/tree-shows-where-it-is",
@@ -15274,40 +15350,6 @@
    ],
    "path": "process/exported-art-is-sealed.md",
    "words": 66
-  },
-  {
-   "id": "process/falling-off-does-not-mend-the-city",
-   "title": "A Recover path back to a goal keeps what the goal had counted, and stays in its race",
-   "area": "process",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-06",
-   "tasks": [
-    "209h"
-   ],
-   "tags": [
-    "gpmn",
-    "recover",
-    "respawn",
-    "destroy",
-    "first",
-    "race",
-    "save-load"
-   ],
-   "what": "In Break the City, falling off the edge took the Destroy goal's Recover path (respawn) and came back to the goal with its count at 0, and outside the First race against the clock: the buildings already down no longer counted, and winning left the clock token running.",
-   "why": "The world does not mend when the player respawns: three buildings down stay down. A game that forgets them punishes a fall far harder than its maker meant, and a child sees the counter jump back.",
-   "how": "ProcessRun::failToken keeps a counting event's count and total (Collect, Defeat, Destroy) when its Recover path is taken, and gives them back to the token that path brings back to the same node; the kept counts save with the tokens. The Recover path also keeps the token's First group, so the race's other ways still cancel it and it cancels them.",
-   "purpose": "Any Recover path that returns to the goal it left (respawn, back to the entrance, reset the room) in a process game.",
-   "proof": [
-    "tests/test_process_run.cpp",
-    "tests/test_break_the_city.cpp"
-   ],
-   "related": [
-    "process/a-diagram-runs-as-tokens-on-a-fixed-tick",
-    "process/a-zone-is-an-area-event-the-rest-is-a-signal"
-   ],
-   "path": "process/falling-off-does-not-mend-the-city.md",
-   "words": 114
   },
   {
    "id": "process/grouping-crash-reports",
