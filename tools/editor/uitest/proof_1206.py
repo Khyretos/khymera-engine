@@ -326,8 +326,57 @@ def g263_melt_presets(ed, out, game):
     return "data/melt_presets.json open in the Code view"
 
 
+def g251_fort_level(ed, out, game):
+    """G251: Goblin Horde's fort is levels/fort.level.json: View > Level, Open > fort: its walls, props and scatter in the views."""
+    c = Check(ed, out, "G251")
+    c.keep_trying()
+    command(c, "Level")
+    c.shot("level-panel")
+    c.click("Open")
+    c.shot("open-list")
+    got = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "fort"]
+    if not got:
+        items_dump(ed, c.dir, "missing-fort")
+        raise Missing("no fort in the Level panel's Open list")
+    ed.click(got[0])
+    c.settle()
+    c.settle()
+    c.shot("fort-open")
+    return "levels/fort.level.json open in the Level panel"
+
+
+def g254_biome_buttons(ed, out, game):
+    """G254: the biome picker's rows are the biomes table in scripts/biomes.lua: Code view, the script open."""
+    c = Check(ed, out, "G254")
+    c.keep_trying()
+    c.click("Code", window="ActivityBar")
+    f = []
+    for attempt in range(3):  # the folder row opens on a click; a question box may take the first one
+        c.keep_trying()
+        row = [i for i in ed.frame().dedup() if i.visible and i.text.strip() == "scripts" and "SideBar" in (i.window or "")]
+        if row:
+            ed.click(row[0], double=attempt == 2)
+            c.settle()
+        f = [i for i in ed.frame().dedup() if i.visible and i.text.strip().endswith("biomes.lua")]
+        if f:
+            break
+    if not f:
+        items_dump(ed, c.dir, "missing-script")
+        raise Missing("biomes.lua is not in the Code view's files")
+    ed.click(f[0], double=True)
+    for _ in range(3):
+        c.settle()
+    c.shot("biomes-script")
+    return "scripts/biomes.lua in the Code view"
+
+
+# A check on another game: copied into the scratch repo before the editor starts, then opened (folder, title).
+GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
+            "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
+            "G254": ("games/biomes", "biomes", "Khymera Biomes")}
+
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G101": g101_shown_after_play, "128": m128_mood_title}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G101": g101_shown_after_play, "128": m128_mood_title}
 BEFORE_OPEN = {"53": m53_launcher}
 
 
@@ -339,11 +388,12 @@ def run(sess, args):
     for f in (ROOT / "demos" / "dungeon_demo" / "models").glob("torch.*"):
         (game / "models" / f.name).write_bytes(f.read_bytes())
     only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(BEFORE_OPEN) + list(CHECKS)
-    if only == ["G263"]:  # the melt demo's own project, copied into the scratch repo before the editor starts
+    other = GAME_FOR.get(only[0]) if len(only) == 1 else None
+    if other:  # that game's own project, copied into the scratch repo before the editor starts
         import shutil
-        dst = pathlib.Path(args.repo) / "games" / "melt_demo"
+        dst = pathlib.Path(args.repo) / "games" / other[1]
         shutil.rmtree(dst, ignore_errors=True)
-        shutil.copytree(ROOT / "demos" / "melt_demo", dst)
+        shutil.copytree(ROOT / other[0], dst)
     ed = sess.start(repo=args.repo)
     for ident in [i for i in only if i in BEFORE_OPEN]:
         try:
@@ -351,8 +401,8 @@ def run(sess, args):
         except (Missing, kkui.UiError) as ex:
             RESULTS.append((ident, "FAILED", str(ex)))
             (pathlib.Path(args.out) / ident / "BROKEN.txt").write_text(f"{ident}: {ex}\n")
-    if only == ["G263"]:
-        open_project(ed, args.out, ("melt_demo", "Khymera Melt Demo"))
+    if other:
+        open_project(ed, args.out, other[1:])
     else:
         open_project(ed, args.out)
     for ident in [i for i in only if i in CHECKS]:
