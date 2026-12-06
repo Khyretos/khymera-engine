@@ -2,6 +2,7 @@
 
 #include "khy/AssetCatalog.h"
 #include "khy/RuntimeFolder.h"
+#include "TestEnv.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -334,6 +335,9 @@ TEST(ModelAsset, SyntyCharacterIfInstalled) {
 TEST(ModelAsset, NoAnimationsLoadsTheSameMeshAndSkeleton) {
     const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
     if (!std::filesystem::exists(file)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    // Both parsed here, not read from the model cache: a cache entry written by another build (Debug next to Release)
+    // can hold bounds one float step apart, as on the PC with n76 (the rest-pose skinning rounds differently).
+    const khy_test::ScopedEnv noCache("KHY_MODEL_CACHE", "0");
     const khy::ModelData full = khy::loadModel(file.string());
     khy::ModelLoadOptions noAnims;
     noAnims.loadAnimations = false;
