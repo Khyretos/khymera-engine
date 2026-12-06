@@ -47,7 +47,7 @@ folder that holds them:
 
 ```bash
 KHY_ASSETS_DIR=~/Synty ./games/racing            # 3D packs (KHY_SYNTY_DIR also works)
-KHY_SPRITES_DIR=~/SyntyUI ./demos/rmlui_demo     # 2D packs
+KHY_SPRITES_DIR=~/SyntyUI ./games/starter_game   # 2D packs
 KHY_ANIMATIONS_DIR=~/anims ./games/duel          # UAL1_Standard.fbx and UAL2.fbx
 ```
 

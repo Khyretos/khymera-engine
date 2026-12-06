@@ -115,7 +115,7 @@ protected:
 NullRenderer RmlDataBinding::s_renderer;
 CapturingSystem RmlDataBinding::s_system;
 
-// Same markup as demos/rmlui_demo/ui/hud.rml's toast list.
+// The markup of a HUD's toast list (as the old RmlUi demo's hud.rml had it).
 constexpr const char* kToastRml =
     "<div class=\"toast\" data-for=\"t : toasts\" data-class-loot=\"t.kind == 'loot'\" "
     "data-class-warn=\"t.kind == 'warn'\">{{ t.text }}</div>";

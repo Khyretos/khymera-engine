@@ -38,7 +38,6 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [an incremental demolition game (break, carry, get paid, upgrade)](kreative_destruction.md) | `kreative_destruction` | game |
 | [animals that live their own lives (a farm, a safari, a pet game)](farm_demo.md) | `farm_demo` | demo |
 | [any generated world (hills, caves, cities, dungeons, far-away land)](worlds_demo.md) | `worlds_demo` | demo |
-| [any player-facing UI: menus, settings, inventory, HUD, dialogue, loading](rmlui_demo.md) | `rmlui_demo` | demo |
 | [capes, flags, curtains, beds, hammocks, nets and hair](cloth_demo.md) | `cloth_demo` | demo |
 | [creatures and robots that walk on any ground with no animation clips](procedural_demo.md) | `procedural_demo` | demo |
 | [fire, smoke, impacts, weather, magic and celebrations](particles_demo.md) | `particles_demo` | demo |

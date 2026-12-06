@@ -530,18 +530,6 @@
   headers: [BoneAutoMap.h, AnimRig.h, Animator.h, ProceduralAnim.h]
   docs: [MOVEMENT.md, PROCEDURAL_ANIMATION.md]
 
-- id: rmlui_demo
-  kind: demo
-  want: "any player-facing UI: menus, settings, inventory, HUD, dialogue, loading"
-  pitch: "Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data."
-  steps:
-    - "Copy `assets/ui/theme.rcss` and the screen closest to yours."
-    - "In C++, make a `khy::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md)."
-    - "Bind a value in the page as `{{score}}`, repeat with `data-for`, click with `data-event-click`."
-    - "Settings screens really change the engine through `SettingsModule`."
-  headers: [ui/Page.h, EngineSettings.h, InputMap.h, modules/UiModule.h, modules/SettingsModule.h]
-  docs: [INPUT.md, PLATFORMS.md, RENDERING_PRINCIPLES.md]
-
 - id: two_d_demo
   kind: demo
   want: "a 2D game (platformer, puzzle, lit cave)"

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./khy game template`. The page that describes the game:
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `InGameCode`, `VirtualInput`, `AssetWarning`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `InputScreen`, `InGameCode`, `VirtualInput`, `AssetWarning`.
 - Lua scripts: `scripts/game.lua`, `scripts/guide.lua`.
 - 25 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `physics`, `light`, `mood`, `hook`, `timer`.

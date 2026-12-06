@@ -1,10 +1,10 @@
-#include "InputScreen.h"
+#include "khy/modules/InputScreenModule.h"
 
 #include "khy/Application.h"
-#include "khy/DevTools.h"
+#include "khy/UiPages.h"
 #include "khy/Log.h"
 #include "khy/modules/InputModule.h"
-#include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/GameShellModule.h"
 #include "khy/modules/UiModule.h"
 #include "khy/ui/Page.h"
 
@@ -14,12 +14,7 @@
 #include <cstdio>
 #include <iterator>
 
-namespace khy_demo {
-
-std::string uiPath(const std::string& file) {
-    const char* root = khy::dev::env("KHY_UI_ROOT");
-    return root && *root ? std::string(root) + "/" + file : "ui/" + file;
-}
+namespace khy {
 
 using khy::Binding;
 using khy::InputModule;
@@ -41,8 +36,8 @@ std::string pct(float v) {
     return b;
 }
 
-InputScreen::AxisView axisView(const std::string& name, float v, bool centered = true) {
-    InputScreen::AxisView a;
+InputScreenModule::AxisView axisView(const std::string& name, float v, bool centered = true) {
+    InputScreenModule::AxisView a;
     a.name = name;
     a.value = fmt2(v);
     v = std::clamp(v, -1.0f, 1.0f);
@@ -75,67 +70,14 @@ const char* kPadButtonShort[] = { "A", "B", "X", "Y", "Back", "Guide", "Start", 
 
 } // namespace
 
-std::vector<khy::ModuleDependency> InputScreen::dependencies() const {
+std::vector<khy::ModuleDependency> InputScreenModule::dependencies() const {
     return { { std::type_index(typeid(khy::InputModule)), true, "devices and bindings" },
-             { std::type_index(typeid(khy::UiModule)), true, "the input screen is a page (input.rml)" } };
+             { std::type_index(typeid(khy::UiModule)), true, "the input screen is a page (engine/ui/input_screen.rml)" } };
 }
 
-// The standard character actions plus a few Tarkov-style extras, so every
-// trigger type has something to try.
-void InputScreen::defineGameActions() {
-    khy::InputMap& m = m_input->map(0);
-    InputModule::defineCharacterActions(m);
-    auto def = [&](const char* id, const char* label, const char* cat) { m.defineAction({ id, label, cat, "game" }); };
-    def("lean.left", "Lean left", "Movement");
-    def("lean.right", "Lean right", "Movement");
-    def("reload", "Reload", "Combat");
-    def("reload.quick", "Quick reload (drop mag)", "Combat");
-    def("ammo.check", "Check ammo", "Combat");
-    def("inventory", "Inventory", "Interface");
-    auto add = [&](const Binding& b) { m.addBinding(b); };
-    add(InputModule::bind("lean.left", InputModule::key(khy::Key::Q), Trigger::Hold));
-    add(InputModule::bind("lean.right", InputModule::key(khy::Key::E), Trigger::Hold));
-    add(InputModule::bind("reload", InputModule::key(khy::Key::R), Trigger::Tap));
-    add(InputModule::bind("reload.quick", InputModule::key(khy::Key::R), Trigger::DoubleTap));
-    add(InputModule::bind("reload", InputModule::pad(khy::PadButton::West), Trigger::Tap));
-    add(InputModule::bind("reload.quick", InputModule::pad(khy::PadButton::West), Trigger::DoubleTap));
-    Binding ammo = InputModule::bind("ammo.check", InputModule::key(khy::Key::T));
-    ammo.modifiers = { InputModule::key(khy::Key::LeftAlt) }; // Tarkov's Alt+T
-    add(ammo);
-    Binding ammoPad = InputModule::bind("ammo.check", InputModule::pad(khy::PadButton::West), Trigger::Hold);
-    ammoPad.holdTime = 0.5f;
-    add(ammoPad);
-    add(InputModule::bind("inventory", InputModule::key(khy::Key::Tab)));
-    add(InputModule::bind("inventory", InputModule::pad(khy::PadButton::Back)));
-
-    // The inventory's "use" (drink, eat) for the focused item: pad X or U
-    // (the mouse double-clicks). A ui action, so it works on the menus.
-    m.defineAction({ "inv.use", "Use item", "Inventory", "ui" });
-    add(InputModule::bind("inv.use", InputModule::key(khy::Key::U)));
-    add(InputModule::bind("inv.use", InputModule::pad(khy::PadButton::West)));
-
-    // The 3D view behind the menus on a controller: the right stick turns
-    // it and the triggers zoom (RT closer, LT further). The d-pad and the
-    // left stick move the menu focus, so the camera leaves them alone:
-    // camera.zoom is defined here first, and camera.pan gets no pad binding.
-    if (auto* camera = m_app->getModule<khy::OrbitCameraModule>()) {
-        m.defineAction({ "camera.zoom", "Camera closer / further", "Camera", "game", khy::ActionType::Axis1D, true });
-        Binding in = InputModule::bind("camera.zoom", InputModule::padAxis(khy::PadAxis::RightTrigger), Trigger::Continuous);
-        Binding out = InputModule::bind("camera.zoom", InputModule::padAxis(khy::PadAxis::LeftTrigger), Trigger::Continuous);
-        in.deadzone = out.deadzone = 0.1f;
-        out.scale = -1.0f;
-        add(in);
-        add(out);
-        camera->setPadControls(true);
-        m.clearBindings("camera.pan");
-    }
-    m_input->commitDefaults();
-}
-
-void InputScreen::init(khy::Application& app) {
+void InputScreenModule::init(khy::Application& app) {
     m_app = &app;
     m_input = app.getModule<khy::InputModule>();
-    defineGameActions();
 
     using khy::ui::Args;
     using khy::ui::Value;
@@ -204,10 +146,33 @@ void InputScreen::init(khy::Application& app) {
         m_input->map(0).restoreDefaults();
         m_status = m_input->load() ? "Reloaded " + m_input->path() : "No saved bindings: using defaults";
     });
-    if (!p.load(uiPath("input.rml"))) m_page.reset();
+    p.on("close", [this](const Args&) { close(); });
+    if (!p.loadText(uipages::text("input_screen"), uipages::url("input_screen"))) {
+        m_page.reset();
+        return;
+    }
+    p.hide();
+    // The pause menu's Controls page: an "Advanced" row opens this screen.
+    if (auto* shell = app.getModule<khy::GameShellModule>()) shell->setAdvancedControls([this] { open(); });
 }
 
-void InputScreen::sync() {
+void InputScreenModule::open() {
+    if (!m_page || m_open) return;
+    m_open = true;
+    m_page->show();
+    m_app->setPaused(true);
+}
+
+void InputScreenModule::close() {
+    if (!m_open) return;
+    if (m_capturing) m_input->devices().cancelCapture();
+    m_open = false;
+    if (m_page) m_page->hide();
+    if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->openPause();
+    else m_app->setPaused(false);
+}
+
+void InputScreenModule::sync() {
     if (!m_page) return;
     using khy::ui::Value;
     khy::ui::Page& p = *m_page;
@@ -265,7 +230,7 @@ void InputScreen::sync() {
     p.set("status", m_status);
 }
 
-void InputScreen::startCapture(const std::string& spec) {
+void InputScreenModule::startCapture(const std::string& spec) {
     m_captureAction = spec;
     const std::string id = spec.substr(0, spec.find('|'));
     const khy::ActionDef* def = m_input->map(0).action(id);
@@ -282,7 +247,7 @@ void InputScreen::startCapture(const std::string& spec) {
                     (o.allowMouseMotion ? " Move the mouse, a stick or turn the controller to bind an axis." : "") + " Esc cancels.";
 }
 
-void InputScreen::finishCapture() {
+void InputScreenModule::finishCapture() {
     auto& devs = m_input->devices();
     auto& map = m_input->map(0);
     map.setContextEnabled("game", true);
@@ -343,11 +308,13 @@ void InputScreen::finishCapture() {
     m_status = "Bound " + text + devs.describe(b.source) + " to " + def->label;
 }
 
-void InputScreen::frameStart(const khy::UpdateContext&) {
+void InputScreenModule::frameStart(const khy::UpdateContext&) {
+    if (!m_open) return;
     if (m_capturing && m_input->devices().captureStatus() != khy::InputDevices::CaptureStatus::Listening) finishCapture();
+    else if (!m_capturing && m_input->map(0).pressed("shell.pause")) close(); // Esc / Start: back to the menu
 }
 
-void InputScreen::refreshDevices() {
+void InputScreenModule::refreshDevices() {
     const auto& devs = m_input->devices();
     m_devices.clear();
     // Pads and sticks first, then keyboards and mice.
@@ -379,7 +346,7 @@ void InputScreen::refreshDevices() {
     }
 }
 
-void InputScreen::refreshLive() {
+void InputScreenModule::refreshLive() {
     m_buttons.clear();
     m_padButtons.clear();
     m_hats.clear();
@@ -434,7 +401,7 @@ void InputScreen::refreshLive() {
             }
 }
 
-void InputScreen::refreshActions() {
+void InputScreenModule::refreshActions() {
     auto& map = m_input->map(0);
     auto& devs = m_input->devices();
     // Game actions first, menu navigation last.
@@ -477,7 +444,8 @@ void InputScreen::refreshActions() {
     }
 }
 
-void InputScreen::update(const khy::UpdateContext& ctx) {
+void InputScreenModule::update(const khy::UpdateContext& ctx) {
+    if (!m_open) return;
     for (float& f : m_flash) f = std::max(0.0f, f - ctx.dt);
     // A readable "what did I just press" line, for testing bindings.
     for (const auto& d : m_input->devices().devices())
@@ -488,4 +456,4 @@ void InputScreen::update(const khy::UpdateContext& ctx) {
     sync();
 }
 
-} // namespace khy_demo
+} // namespace khy

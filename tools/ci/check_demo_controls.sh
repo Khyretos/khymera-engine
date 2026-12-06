@@ -20,9 +20,8 @@ bin="${1:-build/bin}"
 out="${2:-$(mktemp -d -t khy-controls-XXXXXX)}"
 mkdir -p "$out"
 
-# Demos with no game controls: they show the UI libraries themselves
-# (rmlui_demo's bindings screen is the Controls page every demo opens).
-skip=" rmlui_demo "
+# Demos with no game controls (none at the moment).
+skip=" "
 
 run() {
 	if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v xvfb-run >/dev/null; then

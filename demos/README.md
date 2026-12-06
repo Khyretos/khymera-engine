@@ -19,7 +19,6 @@ what you see and which keys to press; the build puts the programs in
 | `particles_demo/` | Every particle effect |
 | `physics_demo/` | Soft and breakable objects (AMD FEMFX) |
 | `procedural_demo/` | Creatures with no animation clips |
-| `rmlui_demo/` | Real game screens in RmlUi |
 | `sea_demo/` | Ships on an open sea |
 | `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |
 | `ragdoll_demo/` | Seven scenes of a powered ragdoll: stairs, a blast, a wall, hits, a ramp, eight bodies, and getting up from the back and the belly |

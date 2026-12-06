@@ -12,7 +12,6 @@ starter_game
 cookbook
 khy_demo
 sandbox
-rmlui_demo
 audio_demo
 procedural_demo
 particles_demo

@@ -557,7 +557,7 @@
     - ImGui panels for every engine system (F1)
   media:
     - { src: media/rmlui.webp, caption: "The UI showcase: main menu, settings, inventory and HUD" }
-  demo: rmlui_demo
+  demo: starter_game
   how:
     - >-
       Game menus and HUDs are documents in HTML-like markup and CSS-like styles; developer panels are a separate layer you can turn off.

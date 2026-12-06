@@ -363,7 +363,7 @@ several times each.
 
 ### HW-006 · Clean exit (dev box)
 
-Close each demo (`physics_demo`, `khy_demo`, `rmlui_demo`, `imgui_demo`)
+Close each demo (`physics_demo`, `khy_demo`, `starter_game`)
 with the window's close button. None should crash (docs/BUGS.md BUG-025 used
 to crash all of them on exit). **Send back:** any crash output.
 **Result:** —
@@ -378,8 +378,8 @@ send the line — the hex flags say exactly which limit
 
 ### HW-008 · UI showcase on a real desktop (dev box)
 
-`cd build/bin && ./demos/rmlui_demo`. Click through every nav tab. Then in
-Settings: toggle **Fullscreen** and **VSync**, set a frame-rate limit,
+`cd build/bin && ./games/starter_game`, Esc. Click through every page of the
+pause menu and Controls → Advanced controls. Then in Settings: toggle **Fullscreen** and **VSync**, set a frame-rate limit,
 drag **UI scale** and **FOV**, toggle **Shadows**, rebind a key, then
 Apply & save and restart — do your choices come back?
 

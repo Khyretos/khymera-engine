@@ -417,7 +417,7 @@ Companion: POLYGON Town and Quaternius Farm Animals; Platoon: POLYGON
 Prototype). A missing model makes `place` and `model` return 0.
 
 Run-time files copied by `command_kit_game`: `ui/command_hud.rml`,
-`theme.rcss` (from `demos/rmlui_demo/ui/`), Noto Sans Regular and Bold and
+`theme.rcss` (from `assets/ui/`), Noto Sans Regular and Bold and
 Noto Color Emoji (SIL Open Font License, see
 [DEPENDENCIES.md](../../docs/DEPENDENCIES.md)). Button glyphs are Xelu's
 CC0 prompts, shipped with every game.

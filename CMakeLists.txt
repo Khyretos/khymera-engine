@@ -1998,9 +1998,6 @@ if(KHY_ENABLE_FEMFX)
     add_subdirectory(demos/physics_demo)
 endif()
 
-# A dedicated demo for RmlUi — see demos/rmlui_demo/src/main.cpp for
-# details. Always built (no gate): it has no dependency beyond the core engine.
-add_subdirectory(demos/rmlui_demo)
 add_subdirectory(games/sandbox)
 add_subdirectory(demos/melt_demo)
 # Breaking walls with a steel ball and bullets (needs Jolt: walls, bullets and chips are rigid bodies).

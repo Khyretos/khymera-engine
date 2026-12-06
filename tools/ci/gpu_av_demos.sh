@@ -32,7 +32,7 @@ out="$(cd "$out" && pwd)"
 frames="${KHY_QUIT_AT_FRAME:-600}"
 
 # The UI library samples have no engine scene of their own.
-skip=" rmlui_demo "
+skip=" "
 
 run() {
 	if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v xvfb-run >/dev/null; then

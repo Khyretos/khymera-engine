@@ -40,7 +40,6 @@ Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
 | Characters that run in any direction, play clips made for another skeleton, or reach with long chains | [Retarget proof and animation tools](../../demos/retarget_proof/README.md) | [movement](../MOVEMENT.md), [procedural animation](../PROCEDURAL_ANIMATION.md) |
 | A third-person adventure, or anything using every system at once | [khy_demo showcase](../../games/showcase/README.md) | [the showcase guide](../SHOWCASE.md) |
 | A building or level-editing game, or a game made while playing | [Sandbox](../../games/sandbox/README.md) | [play to make](../PLAY_TO_MAKE.md) |
-| Menus, a HUD, settings, an inventory | [RmlUi demo](../../demos/rmlui_demo/README.md) | [input](../INPUT.md) |
 | Breakable, bendable, squashable things | [physics_demo](../../demos/physics_demo/README.md) | [physics bridge](../PHYSICS_BRIDGE.md), [ragdolls](../RAGDOLLS.md) |
 | Lava, melting and pouring | [melt_demo](../../demos/melt_demo/README.md) | |
 | Water to splash in: pools, floods, dam breaks, crates that float | [water_demo](../../demos/water_demo/README.md) | [optimization #46](../OPTIMIZATION.md) |

@@ -623,6 +623,7 @@ set(ENGINE_SOURCES
     src/modules/LobbyModule.cpp
     src/modules/DemoPanelModule.cpp
     src/modules/GameShellModule.cpp
+    src/modules/InputScreenModule.cpp
     src/modules/InteractionModule.cpp
     src/modules/CalloutModule.cpp
     src/modules/GameShellDetail.cpp
@@ -741,6 +742,7 @@ set(ENGINE_HEADERS
     include/khy/modules/AssetWarningModule.h
     include/khy/AssetWarnings.h
     include/khy/modules/InGameCodeModule.h
+    include/khy/modules/InputScreenModule.h
     include/khy/modules/GameShellModule.h
     include/khy/modules/MaterialGridModule.h
     include/khy/modules/DebugControlModule.h
@@ -880,6 +882,7 @@ if(KHY_UNITY_BUILD)
         src/modules/EditorWeatherUi.cpp
         src/modules/EditorWorldBlueprintUi.cpp
         src/modules/GameShellModule.cpp
+        src/modules/InputScreenModule.cpp
         src/modules/InteractionModule.cpp
         src/modules/CalloutModule.cpp
         src/modules/LiveLinkModule.cpp
@@ -934,7 +937,7 @@ khy_embed_png(kk-signature-dark.png KompasSignature)
 # them. They are built into the engine here too (bytes, re-run when a file
 # changes), so a game that ships without the source folder still has them;
 # developer builds read the file itself (khy/UiPages.h).
-set(KHY_UI_PAGES game_shell demo_panel)
+set(KHY_UI_PAGES game_shell demo_panel input_screen)
 set(_khy_ui_arrays "")
 set(_khy_ui_lookup "")
 foreach(_page ${KHY_UI_PAGES})

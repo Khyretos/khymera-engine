@@ -76,7 +76,7 @@ std::string MarketplaceUiModule::buildDocumentRml() const {
         // one, so every element defaulted to inline, which is exactly
         // why titles/ids/descriptions/tags all ran together on one
         // line instead of stacking. Same root cause, same fix, as the
-        // rmlui_demo tabset layout bug found earlier this session.
+        // RmlUi tabset layout bug found earlier this session.
         << R"(<div id="close">Close</div><p class="draggable-handle" style="display:block; font-size:22dp; color:#ffffff; pointer-events:auto; font-family:Noto Sans;">Marketplace (# )" << m_index.count() << R"( games)</p>)";
 
     for (const auto& game : m_index.games()) {
