@@ -103,13 +103,13 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | destruction_demo | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls, AssetWarning, Thumbnails |
 | duel | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning |
 | dungeon_demo | 21 of 40 | 0 | 0 | 19 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
-| farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
+| farm_demo | 9 of 40 | 0 | 0 | 31 | Models, Input, Farm, Scripts, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
 | first_lua_game (runs inside showcase) | 30 of 40 | 0 | 0 | 10 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Callout, Interaction, Voice |
 | flying_demo | 12 of 40 | 0 | 0 | 28 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell, AssetWarning |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
-| kreative_destruction | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, Carry, Cart, AssetWarning, Thumbnails |
+| kreative_destruction | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, Carry, Cart, AssetWarning, Thumbnails, VirtualInput |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
@@ -161,7 +161,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | IK and procedural animation (`ik`) | 12 of 47 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
 | Ragdolls (`ragdoll`) | 7 of 47 | bodies that fall as physics (khy::Ragdoll) |
 | People and faces (`people`) | 4 of 47 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
-| Terrain (`terrain`) | 8 of 47 | hills, valleys and ground you can shape (khy::Terrain, the Lua terrain table) |
+| Terrain (`terrain`) | 9 of 47 | hills, valleys and ground you can shape (khy::Terrain, the Lua terrain table) |
 | Fog and ground mist (`fog`) | 7 of 47 | volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table) |
 | Wind on plants (`wind`) | 11 of 47 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
 | Lamps (`lights`) | 12 of 47 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
@@ -178,7 +178,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Controller (`input`) | 43 of 47 | keyboard, mouse and controller through the action map (the Input module) |
 | Rumble (`haptics`) | 5 of 47 | controller rumble (Haptics, rumble calls) |
 | Save game (`saves`) | 10 of 47 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
-| Lua scripts (`lua`) | 18 of 47 | game rules in Lua that reload while it runs (the Scripts module) |
+| Lua scripts (`lua`) | 19 of 47 | game rules in Lua that reload while it runs (the Scripts module) |
 | Split screen and lobby (`local`) | 11 of 47 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
 | Online play (`online`) | 12 of 47 | play over the network (the Network module, rollback netcode) |
 
@@ -254,7 +254,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | destruction_demo | yes | yes | yes | no | no | yes | no | yes |
 | duel | no | no | yes | no | no | no | no | no |
 | dungeon_demo | no | no | yes | no | no | no | yes | no |
-| farm_demo | no | no | yes | no | no | no | no | no |
+| farm_demo | no | no | yes | no | no | yes | no | no |
 | first_lua_game | yes | yes | yes | no | yes | no | yes | yes |
 | flying_demo | no | no | yes | no | no | no | no | no |
 | goblin_horde | no | no | yes | no | no | no | no | no |
@@ -519,7 +519,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | destruction_demo | yes | yes | yes | yes | no | no | yes | no | no |
 | duel | yes | yes | yes | yes | no | no | no | no | no |
 | dungeon_demo | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| farm_demo | yes | yes | no | yes | no | no | no | no | no |
+| farm_demo | yes | yes | no | yes | no | no | yes | no | no |
 | first_lua_game | yes | yes | yes | yes | no | yes | yes | yes | yes |
 | flying_demo | yes | yes | yes | yes | no | no | no | yes | yes |
 | goblin_horde | yes | yes | yes | yes | no | no | no | yes | yes |
@@ -618,7 +618,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### farm_demo
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Split screen and lobby, Online play.
 
 ### first_lua_game
 
