@@ -19,13 +19,15 @@ local function vec3(s, d) local n = nums(s) return Vec(n[1] or d.x, n[2] or d.y,
 local okLv, lv = pcall(blockout.read, "levels/yard.level.json")
 if not (okLv and lv and lv.entities) then return end
 
-local garage, computer, catalogue, bins = nil, nil, {}, {}
+local garage, computer, catalogue, bins, levels, upgrade = nil, nil, {}, {}, {}, nil
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
   if e.class == "garage" then garage = e
   elseif e.class == "computer" then computer = e
   elseif e.class == "vehicle" then catalogue[#catalogue + 1] = p
-  elseif e.class == "bin" then bins[#bins + 1] = e end
+  elseif e.class == "bin" then bins[#bins + 1] = e
+  elseif e.class == "yardlevel" then levels[#levels + 1] = { level = tonumber(p.level) or (#levels + 2), cost = tonumber(p.cost) or 0, text = p.text or "" }
+  elseif e.class == "upgrade" then upgrade = e end
 end
 
 -- prices: "wood=0.3,iron=1.2" ($ per kg), or "balance" / "balance:iron,wood" = the Kreative Destruction game's own
@@ -49,9 +51,22 @@ local function pieces()
   return ok and list or {}
 end
 
+-- ---- the yard's level (G312): a bin entity with prop level = n is built when the yard reaches level n; prop auto = 1
+-- makes it a sorter that cashes itself out. "yardlevel" entities (level, cost, text) are the upgrade steps; the
+-- "upgrade" entity is the office desk: E buys the next step if there is money (props money = starting money).
+table.sort(levels, function(a, b) return a.level < b.level end)
+local yardLevel = 1
+local money = tonumber(upgrade and (upgrade.props or {}).money) or 0
+
 -- ---- bins: a floor and four walls; the sign shows what lies in it and what it would pay
-local binState = {}
-for i, e in ipairs(bins) do
+local binState, builtBin = {}, {}
+local buildBin
+local function buildBins()
+  for i, e in ipairs(bins) do
+    if not builtBin[i] and (tonumber((e.props or {}).level) or 1) <= yardLevel then buildBin(i, e) end
+  end
+end
+buildBin = function(i, e)
   local p = e.props or {}
   local size = vec3(p.size, Vec(4, 1.6, 3))
   local c = vec3(p.color, Vec(0.4, 0.4, 0.4))
@@ -63,8 +78,15 @@ for i, e in ipairs(bins) do
   for _, s in ipairs { 1, -1 } do
     physics.box { pos = Vec(x + s * (size.x / 2), size.y / 2, z), size = Vec(0.2, size.y, size.z), color = c, static = true }
   end
-  binState[i] = { name = p.name or ("Bin " .. i), pos = e.pos, size = size, prices = priceTable(p.prices),
+  builtBin[i] = true
+  local b = { name = p.name or ("Bin " .. i), pos = e.pos, size = size, prices = priceTable(p.prices), auto = p.auto == "1" or p.auto == 1,
                   sign = sign and sign.add and sign.add { pos = Vec(x, size.y + 1.0, z), title = p.name or "Bin", text = "empty", reach = 20 } }
+  binState[#binState + 1] = b
+  if interact and interact.add then
+    interact.add { pos = Vec(b.pos.x, 1.0, b.pos.z + b.size.z / 2 + 0.6), size = Vec(0.8, 1.2, 0.5), name = b.name, reach = 2.5,
+                   actions = { { id = "cash", label = "Cash out the " .. b.name:lower() } },
+                   on = function() shared.yard.cash(b) end }
+  end
 end
 
 local function inside(b, pos)
@@ -85,21 +107,53 @@ local function binContents(b)
   return kg, total, unpaid, ids
 end
 
-local money = 0
-shared.yard = { binContents = binContents, bins = binState, money = function() return money end }
-
-for i, b in ipairs(binState) do
-  if interact and interact.add then
-    interact.add { pos = Vec(b.pos.x, 1.0, b.pos.z + b.size.z / 2 + 0.6), size = Vec(0.8, 1.2, 0.5), name = b.name, reach = 2.5,
-                   actions = { { id = "cash", label = "Cash out the " .. b.name:lower() } },
-                   on = function()
-                     local _, total, _, ids = binContents(b)
-                     for id in pairs(ids) do pcall(breakable.remove, id) end
-                     money = money + total
-                     callout.show("yard.cash", { pos = Vec(b.pos.x, 2.5, b.pos.z), name = string.format("+$%.0f", total), detail = "paid for what this bin takes", label = b.name })
-                   end }
+shared.yard = { binContents = binContents, bins = binState, money = function() return money end, level = function() return yardLevel end }
+shared.yard.cash = function(b)
+  local _, total, _, ids = binContents(b)
+  for id in pairs(ids) do pcall(breakable.remove, id) end
+  money = money + total
+  if total > 0 and callout and callout.show then
+    callout.show("yard.cash." .. b.name, { pos = Vec(b.pos.x, 2.5, b.pos.z), name = string.format("+$%.0f", total), detail = "paid for what this bin takes", label = b.name })
   end
+  return total
 end
+buildBins()
+
+-- the office desk: E buys the next yard level (G312)
+shared.yard.upgrade = function()
+  local nxt
+  for _, l in ipairs(levels) do if l.level > yardLevel then nxt = l break end end
+  if not nxt then return "top" end
+  if money < nxt.cost then return "poor", nxt end
+  money = money - nxt.cost
+  yardLevel = nxt.level
+  buildBins()
+  return "ok", nxt
+end
+if upgrade and interact and interact.add then
+  local u = upgrade.pos
+  physics.box { pos = Vec(u.x, 0.5, u.z), size = Vec(1.6, 1.0, 0.8), color = Vec(0.5, 0.35, 0.2), static = true }
+  local deskSign = sign and sign.add and sign.add { pos = Vec(u.x, 2.2, u.z), title = "Yard office", text = "", reach = 20 }
+  interact.add { pos = Vec(u.x, 1.2, u.z + 0.8), size = Vec(1.4, 1, 0.6), name = "Yard office", reach = 2.5,
+                 actions = { { id = "upgrade", label = "Upgrade the yard" } },
+                 on = function()
+                   local r, nxt = shared.yard.upgrade()
+                   local msg = r == "top" and "the yard is at its top level" or r == "poor" and string.format("level %d costs $%d; you have $%.0f", nxt.level, nxt.cost, money) or ("level " .. nxt.level .. ": " .. nxt.text)
+                   callout.show("yard.office", { pos = Vec(u.x, 2.4, u.z), name = "Yard office", detail = msg, label = "office" })
+                 end }
+  hook.Add("Think", "yard.office", function()
+    local nxt
+    for _, l in ipairs(levels) do if l.level > yardLevel then nxt = l break end end
+    if deskSign then
+      sign.text(deskSign, string.format("Yard level %d, $%.0f", yardLevel, money), nxt and string.format("next: level %d for $%d: %s", nxt.level, nxt.cost, nxt.text) or "top level")
+    end
+  end)
+end
+
+-- an auto sorter (bin prop auto = 1) cashes itself out every few seconds: drive in, everything is taken out and paid
+timer.Create("yard.sorters", 3, 0, function()
+  for _, b in ipairs(binState) do if b.auto then shared.yard.cash(b) end end
+end)
 
 -- ---- vehicles: chassis + hinged bed, capacity, tip
 local spawned = {}   -- kind -> vehicle

@@ -72,7 +72,8 @@
     "name": "Mixed bin",
     "size": "4 1.6 3",
     "prices": "glass=0.4,concrete=0.15,wood=0.3,stone=0.12,ice=0.05,iron=1.2",
-    "color": "0.3 0.5 0.3"
+    "color": "0.3 0.5 0.3",
+    "level": "1"
    }
   },
   {
@@ -87,7 +88,8 @@
     "name": "Metal bin",
     "size": "4 1.6 3",
     "prices": "iron=1.8",
-    "color": "0.45 0.45 0.55"
+    "color": "0.45 0.45 0.55",
+    "level": "2"
    }
   },
   {
@@ -102,7 +104,65 @@
     "name": "Wood bin",
     "size": "4 1.6 3",
     "prices": "wood=0.45",
-    "color": "0.6 0.4 0.2"
+    "color": "0.6 0.4 0.2",
+    "level": "2"
+   }
+  },
+  {
+   "class": "upgrade",
+   "pos": [
+    -34,
+    0,
+    -58
+   ],
+   "yaw": 0.0,
+   "props": {
+    "money": "2000"
+   }
+  },
+  {
+   "class": "yardlevel",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "level": "2",
+    "cost": "500",
+    "text": "split bins: metal and wood pay better"
+   }
+  },
+  {
+   "class": "yardlevel",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "level": "3",
+    "cost": "1500",
+    "text": "an auto sorter: drive in, everything is sorted and paid"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -48,
+    0,
+    -78
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Auto sorter",
+    "size": "4 1.6 3",
+    "prices": "balance",
+    "level": "3",
+    "auto": "1",
+    "color": "0.2 0.6 0.7"
    }
   }
  ]
