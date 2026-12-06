@@ -1889,6 +1889,17 @@ like Unreal's Persona or Unity's Animation window preview:
   Ctrl+S), and fire in game for every model and player that plays a clip of that name: a script hears them with the
   `AnimEvent` hook (`e.name`, `e.clip`), the same as `models.event` and `anim.event`. A trim moves the lane with it; an
   event trimmed away stays in the file but doesn't fire.
+- **Holding: the game's tools** (Kees 2026-12-06: see where the hand goes when a tool is equipped and what its idle
+  pose is): the Holding tab lists every thing the game's `interactions.json` knows as held (tagged `tool`, `weapon`
+  or `holdable`, or with a grab point). **Hold on the copy** loads the picked tool and puts it in the copy's hand on
+  its grab point, so you pose the arm (Keep still while held, Arm pose while held) while a clip plays; Let go removes
+  that copy again. **Try on the player** has the game's player take it (`player.hold` with its grab point). Under the
+  arm pose, **Carried at rest** (low with the arm hanging or up in front, rest tilt, hand, one or both hands, support,
+  weight) and **Worn when the hands are needed** (right hip, left hip or back, swing, spring, damping, how far it
+  swings, tilt out, belt loop) set the thing's `"carry"` and `"worn"` in `interactions.json`. Greyed values are the
+  game's own (its script's `player.hold` and `player.holster` options); drag one to set it, the arrow
+  gives it back. The player re-reads them a few times a second, so a change shows on it while the game runs; each
+  change is one undo step and **Save interactions** (Ctrl+S) keeps them.
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
   it with the same solve as `player.ride` (khy/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
   and `foot_l`/`foot_r`, elbows and knees bent toward the optional `elbow_*`/`knee_*` points. Each point says whether

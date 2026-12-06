@@ -482,6 +482,41 @@ TEST(Interactions, AHoldPoseIsKeptWithTheThing) {
     EXPECT_FALSE(interact::fromJson(R"({ "a": { "hold_pose": { "hand_r": [1, 2] } } })", all, &why));
 }
 
+// Kees 2026-12-06: a tool's carry at rest and where it hangs are set in the editor and kept with the thing, not in a
+// game's script; only what was set is written, the rest stays the game's own.
+TEST(Interactions, CarryAndWornAreKeptWithTheThingOnlyWhereSet) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({ "claw_hammer": { "carry": { "low": true, "rest_tilt": 110, "hand": "left", "kg": 0.8 },
+                                        "worn": { "slot": "hip_left", "spring": 20, "out": 0.1 } } })", all, &why)) << why;
+    const interact::Entry& e = all["claw_hammer"];
+    ASSERT_TRUE(e.carry.low && e.carry.restTilt && e.carry.leftHand && e.carry.kg);
+    EXPECT_TRUE(*e.carry.low);
+    EXPECT_NEAR(*e.carry.restTilt, 110.0f, 1e-5f);
+    EXPECT_TRUE(*e.carry.leftHand);
+    EXPECT_FALSE(e.carry.twoHands.has_value()); // not set: the game's own
+    EXPECT_FALSE(e.carry.support.has_value());
+    ASSERT_TRUE(e.worn.slot && e.worn.spring && e.worn.out);
+    EXPECT_EQ(*e.worn.slot, "hip_left");
+    EXPECT_FALSE(e.worn.swing.has_value());
+    EXPECT_FALSE(e.empty());
+    // Written back with only those fields, and read the same.
+    const std::string text = interact::toJson(all);
+    EXPECT_EQ(text.find("two_hands"), std::string::npos);
+    EXPECT_EQ(text.find("damping"), std::string::npos);
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(text, again, &why)) << why;
+    EXPECT_EQ(again["claw_hammer"].carry, e.carry);
+    EXPECT_EQ(again["claw_hammer"].worn, e.worn);
+    // Out of range numbers are kept in range; a wrong slot or hand is refused with the reason.
+    ASSERT_TRUE(interact::fromJson(R"({ "a": { "carry": { "rest_tilt": 400 } } })", all, &why)) << why;
+    EXPECT_NEAR(*all["a"].carry.restTilt, 170.0f, 1e-5f);
+    EXPECT_FALSE(interact::fromJson(R"({ "a": { "worn": { "slot": "pocket" } } })", all, &why));
+    EXPECT_NE(why.find("slot"), std::string::npos);
+    EXPECT_FALSE(interact::fromJson(R"({ "a": { "carry": { "hand": "middle" } } })", all, &why));
+    EXPECT_FALSE(interact::fromJson(R"({ "a": { "carry": { "low": 1 } } })", all, &why));
+}
+
 // Kees 2026-11-30: a jackhammer's chisel strokes, its tip is the impact point riding on it; a wheel spins; every
 // shape and part has an id.
 TEST(Interactions, PartMotorsImpactPointsAndIds) {

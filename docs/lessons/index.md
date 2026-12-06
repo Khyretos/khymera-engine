@@ -343,7 +343,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (53)
+### world (54)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -355,6 +355,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A 2D camera stays inside the level whatever the window's shape](world/a-2d-camera-stays-inside-the-level.md) | fix | G252 | Kees's demo review: the 2D Cave looked bugged. Its script kept the camera 8 units from the level's ends, right for a 4:3 window; a 16:9 one is 21.3 units wide, so the view showed the empty void past the left wall. |
 | [A terrain tile never ends in cut sides](world/a-terrain-tile-never-ends-in-cut-sides.md) | fix | 165b | The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165). |
 | [An editor never writes into the source tree; shipped data is read, the user's file wins](world/an-editor-writes-where-the-user-keeps-things.md) | fix | 158 | The city plans editor wrote city-<seed>-b<unit>.json into demos/crowd_demo/data/blueprints whenever that folder existed. |
+| [Animals standing still never stand inside each other](world/animals-never-stand-inside-each-other.md) | fix | G259 | The PC proof of the farm (n80) showed its four pigs at the hay pile overlapping, bodies half inside each other. |
 | [Generated buildings need circulation: hallways, stairs or lifts to every floor](world/buildings-need-circulation.md) | fix | 156i, 156 | The generated buildings had boxes of rooms but no hallways, stairs or lifts to every floor: a kitchen opened only off a bedroom, a corner building had no stair at all, and its top floor could not be reached. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
 | [A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule](world/clutter-fits-its-cell.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): 'furniture size: SM_Prop_Plant_02 is 0.72 x 0.71 m, its rule says 0.45 x 0.45' (the one of 30 still off). |
@@ -424,7 +425,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (46)
+### editor (47)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -432,6 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A click on a script opens it in the Code view; any model gets a script from its menu](editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md) | fix | rule | Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once. |
 | [A tool's change shows on a paused game; joints move by IK and stop where they can't go](editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md) | fix | rule | In the Weapon Styles view (n74) Kees turned the thumb to 180 on all three axes, then to -180, and saved. Nothing changed on the fighter. The gizmo was on the bones, but dragging it showed nothing. The other hand had one number, not X/Y/Z. W did nothing on a finger. Nothing said what was unsaved or out of reach. |
 | [In the UI tab a pick outlines what is drawn; the UI view has no Files side bar](editor/a-pick-outlines-what-is-drawn.md) | fix | rule | Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing. |
+| [A tool's carry at rest and where it hangs are set in the editor, not in a script](editor/a-tools-carry-is-set-in-the-editor.md) | fix | G293 | Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only. |
 | [Every demo and game opens in the editor, with its effects, sounds, scripts and events](editor/every-demo-opens-in-the-editor.md) | fix | 158 | Kees could not open a demo in the editor and see how it was made: particle effects, where they sit and when they emit or finish, sounds, scripts and events were not listed. |
 | [The inspector shows what drives a thing](editor/inspector-shows-what-drives-it.md) | fix | 158 | A character's inspector showed only where it stands and its file; its animations, state machine and scripts were in other panels with nothing pointing there. The Output log looked like plain text, not a console. |
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |

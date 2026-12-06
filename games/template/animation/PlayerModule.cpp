@@ -534,82 +534,32 @@ void PlayerModule::registerLua() {
     // place and turn, task 202b) and its radius; grab = true prefers that grab point to a given grip.
     vm.registerFunction("player", "hold", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
+            m_holdOpts.reset();
             lua_pushboolean(L, hold(0));
             return 1;
         }
-        const auto model = static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1));
-        float grip = 0.25f, radius = 0.02f;
-        bool low = false;
-        bool gripGiven = false;
-        bool grabFirst = false;
+        HoldOpts o;
+        o.model = static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1));
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "grip");
-            gripGiven = !lua_isnil(L, -1);
+            o.gripGiven = !lua_isnil(L, -1);
             lua_pop(L, 1);
-            grabFirst = khy::ScriptVM::fieldBool(L, 2, "grab", false);
-        }
-        std::optional<glm::mat4> grabFrame;
-        // grab = true (task 202b): the editor's grab point even with a grip, which is then only the fallback.
-        const bool fromGrab = (!gripGiven || grabFirst) && gripFromInteractions(m_app, model, grip, radius, &grabFrame);
-        if (lua_istable(L, 2)) {
-            if (!fromGrab) {
-                grip = khy::ScriptVM::fieldNumber(L, 2, "grip", grip);
-                radius = khy::ScriptVM::fieldNumber(L, 2, "radius", radius);
-            }
-            low = khy::ScriptVM::fieldBool(L, 2, "low", false);
-            const float tilt = khy::ScriptVM::fieldNumber(L, 2, "restTilt", 0.0f);
-            if (!std::isfinite(tilt)) return luaL_error(L, "player.hold: restTilt must be a number");
-            if (m_mannequin) m_mannequin->setRestTilt(tilt);
-            if (m_mannequin) m_mannequin->setHeldWeight(khy::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // TASKS 1.30
+            o.grabFirst = khy::ScriptVM::fieldBool(L, 2, "grab", false);
+            o.grip = khy::ScriptVM::fieldNumber(L, 2, "grip", o.grip);
+            o.radius = khy::ScriptVM::fieldNumber(L, 2, "radius", o.radius);
+            o.low = khy::ScriptVM::fieldBool(L, 2, "low", false);
+            o.restTilt = khy::ScriptVM::fieldNumber(L, 2, "restTilt", 0.0f);
+            if (!std::isfinite(o.restTilt)) return luaL_error(L, "player.hold: restTilt must be a number");
+            o.kg = khy::ScriptVM::fieldNumber(L, 2, "kg", 1.5f); // TASKS 1.30
             const std::string hand = khy::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
-            if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
-        } else if (m_mannequin) {
-            m_mannequin->holdHand(1);
-            m_mannequin->setRestTilt(0.0f);
-            m_mannequin->setHeldWeight(1.5f);
+            o.left = hand == "left";
+            o.twoHands = khy::ScriptVM::fieldBool(L, 2, "twoHands", false);
+            o.support = khy::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
+            if (!std::isfinite(o.support)) return luaL_error(L, "player.hold: support must be a number");
         }
-        if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
-        // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's
-        // grips come from the game's interactions.json when its entry has them: grab shapes "top" (the
-        // upper hand, its `hands` says which: right or left) and "bottom", and a use shape "face" (the
-        // striking face, looking along the shape's +z). Moved in the editor's Assets view, or by hand.
-        const bool twoHands = lua_istable(L, 2) && khy::ScriptVM::fieldBool(L, 2, "twoHands", false);
-        const ToolGrips tg = twoHands ? toolGrips(m_app, model) : ToolGrips{};
-        if (tg.top) {
-            grabFrame = tg.top->local();
-            if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x + tg.top->fingerRoom; // Finger room: a looser hand
-            if (m_mannequin) m_mannequin->holdHand(tg.top->hands == khy::interact::Hands::Left ? 0 : 1);
-        }
-        m_grabFrame = grabFrame;
-        const bool ok = hold(model, grip, radius, std::nullopt, low);
-        // twoHands = true (Kreative Destruction D-43): both hands on the handle, the held hand at
-        // grip (the upper one), the other at `support` of the length (the end of the handle).
-        if (ok && twoHands && m_mannequin) {
-            const float support = khy::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
-            if (!std::isfinite(support)) return luaL_error(L, "player.hold: support must be a number");
-            auto* mm = m_app->getModule<khy::ModelModule>();
-            const khy::ModelData* dm = mm ? mm->model(carriedModel(model)) : nullptr;
-            m_gripSource = tg.top && tg.bottom ? (tg.face ? "interactions.json" : "interactions.json (head from the model)") : "the model's shape";
-            if (tg.top && tg.bottom && (tg.face || dm)) {
-                const glm::mat4 top = tg.top->local();
-                const glm::vec3 along = glm::normalize(glm::vec3(top[1])); // the handle, toward the head
-                if (tg.face) {
-                    const glm::mat4 face = tg.face->local();
-                    const glm::vec3 looks = glm::normalize(glm::vec3(face[2])); // the face looks this way
-                    const glm::vec3 off = glm::vec3(face[3]) - glm::vec3(top[3]);
-                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, looks, glm::dot(off, along), glm::dot(off, looks));
-                } else { // no face shape: the head found from the model's shape (D-43)
-                    const HeadInfo head = headOf(*dm, top);
-                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, head.face, head.length);
-                }
-            } else if (const khy::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
-                const glm::mat4 sg = khy::bladeFacedGrip(*d, gripOf(*d, std::clamp(support, 0.0f, 1.0f)));
-                // The length is measured from the upper grip (the held hand's), where the swing turns the tool.
-                const HeadInfo head = headOf(*d, gripOf(*d, grip));
-                m_mannequin->holdTwoHands(sg, radius, headOf(*d, sg).face, head.length);
-            }
-        }
+        if (!std::isfinite(o.grip) || !std::isfinite(o.radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
+        const bool ok = holdWith(o);
         lua_pushboolean(L, ok);
         if (ok) return 1;
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
@@ -816,7 +766,11 @@ void PlayerModule::registerLua() {
         h.loopBelowTop = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "loopBelowTop", h.loopBelowTop));
         h.out = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "out", h.out));
         h.tiltOut = static_cast<float>(khy::ScriptVM::fieldNumber(L, 1, "tiltOut", h.tiltOut));
+        m_scriptWorn = khy::interact::Worn{ h.slot == khy::EquipSlot::HipRight ? "hip_right" : h.slot == khy::EquipSlot::HipLeft ? "hip_left" : "back",
+                                            h.swing, h.spring, h.damping, h.maxDegrees, h.tiltOut, h.loopBelowTop, h.out };
         m_mannequin->setHolster(h);
+        // The editor's "worn" for the held thing wins over the script's (Animation Studio > Holding).
+        if (auto* scripts = m_app->getModule<khy::ScriptModule>(); scripts && m_heldModel) applyWorn(scripts->interactionsOfModel(m_heldModel));
         lua_pushboolean(L, 1);
         return 1;
     });
@@ -1389,6 +1343,100 @@ void PlayerModule::setDown(bool down) {
     if (!down) m_rigid->world().setCharacterVelocity(m_player, glm::vec3(0.0f));
 }
 
+// player.hold's work (the script's options with the editor's "carry" of the thing laid over them: Kees 2026-12-06, every
+// tool's carry editable in the editor, Animation Studio > Holding). Kept, so an edit there shows on the player at once.
+bool PlayerModule::holdWith(const HoldOpts& given) {
+    HoldOpts o = given;
+    auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr;
+    const khy::interact::Entry* entry = scripts ? scripts->interactionsOfModel(o.model) : nullptr;
+    const khy::interact::Carry carry = entry ? entry->carry : khy::interact::Carry{};
+    o.low = carry.low.value_or(o.low);
+    o.restTilt = carry.restTilt.value_or(o.restTilt);
+    o.kg = carry.kg.value_or(o.kg);
+    o.left = carry.leftHand.value_or(o.left);
+    o.twoHands = carry.twoHands.value_or(o.twoHands);
+    o.support = carry.support.value_or(o.support);
+    m_holdOpts = given;
+    m_holdCarry = carry;
+    m_holdRecheck = 0.25f;
+    const khy::ModelModule::ModelId model = o.model;
+    float grip = o.grip, radius = o.radius;
+    // Without grip, the model's first grab point in interactions.json (task 158-6) is where the hand holds it (its
+    // place and turn, task 202b) and its radius; grab = true prefers that grab point to a given grip.
+    std::optional<glm::mat4> grabFrame;
+    const bool fromGrab = (!o.gripGiven || o.grabFirst) && gripFromInteractions(m_app, model, grip, radius, &grabFrame);
+    if (!fromGrab) {
+        grip = o.grip;
+        radius = o.radius;
+    }
+    if (m_mannequin) {
+        m_mannequin->setRestTilt(o.restTilt);
+        m_mannequin->setHeldWeight(o.kg);
+        m_mannequin->holdHand(o.left ? 0 : 1);
+    }
+    // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's
+    // grips come from the game's interactions.json when its entry has them: grab shapes "top" (the
+    // upper hand, its `hands` says which: right or left) and "bottom", and a use shape "face" (the
+    // striking face, looking along the shape's +z). Moved in the editor's Assets view, or by hand.
+    const ToolGrips tg = o.twoHands ? toolGrips(m_app, model) : ToolGrips{};
+    if (tg.top) {
+        grabFrame = tg.top->local();
+        if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x + tg.top->fingerRoom; // Finger room: a looser hand
+        if (m_mannequin) m_mannequin->holdHand(tg.top->hands == khy::interact::Hands::Left ? 0 : 1);
+    }
+    m_grabFrame = grabFrame;
+    const bool ok = hold(model, grip, radius, std::nullopt, o.low);
+    // twoHands = true (Kreative Destruction D-43): both hands on the handle, the held hand at
+    // grip (the upper one), the other at `support` of the length (the end of the handle).
+    if (ok && o.twoHands && m_mannequin) {
+        auto* mm = m_app->getModule<khy::ModelModule>();
+        const khy::ModelData* dm = mm ? mm->model(carriedModel(model)) : nullptr;
+        m_gripSource = tg.top && tg.bottom ? (tg.face ? "interactions.json" : "interactions.json (head from the model)") : "the model's shape";
+        if (tg.top && tg.bottom && (tg.face || dm)) {
+            const glm::mat4 top = tg.top->local();
+            const glm::vec3 along = glm::normalize(glm::vec3(top[1])); // the handle, toward the head
+            if (tg.face) {
+                const glm::mat4 face = tg.face->local();
+                const glm::vec3 looks = glm::normalize(glm::vec3(face[2])); // the face looks this way
+                const glm::vec3 off = glm::vec3(face[3]) - glm::vec3(top[3]);
+                m_mannequin->holdTwoHands(tg.bottom->local(), radius, looks, glm::dot(off, along), glm::dot(off, looks));
+            } else { // no face shape: the head found from the model's shape (D-43)
+                const HeadInfo head = headOf(*dm, top);
+                m_mannequin->holdTwoHands(tg.bottom->local(), radius, head.face, head.length);
+            }
+        } else if (dm) {
+            const glm::mat4 sg = khy::bladeFacedGrip(*dm, gripOf(*dm, std::clamp(o.support, 0.0f, 1.0f)));
+            // The length is measured from the upper grip (the held hand's), where the swing turns the tool.
+            const HeadInfo head = headOf(*dm, gripOf(*dm, grip));
+            m_mannequin->holdTwoHands(sg, radius, headOf(*dm, sg).face, head.length);
+        }
+    }
+    applyWorn(entry);
+    return ok;
+}
+
+// The editor's "worn" of the held thing over the script's player.holster (Animation Studio > Holding).
+void PlayerModule::applyWorn(const khy::interact::Entry* entry) {
+    if (!m_mannequin) return;
+    const khy::interact::Worn w = entry ? entry->worn : khy::interact::Worn{};
+    m_holdWorn = w;
+    if (w.empty() && m_scriptWorn.empty()) return;
+    PlayerBody::Holster h; // the body's own defaults, then the script's player.holster, then the editor's
+    const khy::interact::Worn* layers[] = { &m_scriptWorn, &w };
+    for (const khy::interact::Worn* layer : layers) {
+        if (layer->slot)
+            h.slot = *layer->slot == "hip_right" ? khy::EquipSlot::HipRight : *layer->slot == "hip_left" ? khy::EquipSlot::HipLeft : khy::EquipSlot::Back;
+        h.swing = layer->swing.value_or(h.swing);
+        h.spring = layer->spring.value_or(h.spring);
+        h.damping = layer->damping.value_or(h.damping);
+        h.maxDegrees = layer->maxAngle.value_or(h.maxDegrees);
+        h.tiltOut = layer->tiltOut.value_or(h.tiltOut);
+        h.loopBelowTop = layer->loopBelowTop.value_or(h.loopBelowTop);
+        h.out = layer->out.value_or(h.out);
+    }
+    m_mannequin->setHolster(h);
+}
+
 void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
     if (m_mannequin) {
@@ -1401,6 +1449,21 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     float impactSpeed = 1.0f;
     if (auto* scripts = m_app->getModule<khy::ScriptModule>()) impactSpeed = scripts->impactSpeed(static_cast<int>(inputPlayer) + 1);
     const float dt = ctx.dt * impactSpeed;
+    // The editor changed how the held thing is carried or worn (Animation Studio > Holding): take it again with the new
+    // values, so the edit shows on the player while the game runs.
+    if (m_holdOpts && m_heldModel == m_holdOpts->model && (m_holdRecheck -= ctx.dt) <= 0.0f) {
+        m_holdRecheck = 0.25f;
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
+        const khy::interact::Entry* e = scripts ? scripts->interactionsOfModel(m_heldModel) : nullptr;
+        const khy::interact::Carry c = e ? e->carry : khy::interact::Carry{};
+        const khy::interact::Worn w = e ? e->worn : khy::interact::Worn{};
+        if (!(c == m_holdCarry)) {
+            const HoldOpts again = *m_holdOpts;
+            holdWith(again);
+        } else if (!(w == m_holdWorn)) {
+            applyWorn(e);
+        }
+    }
     g_updateTiming.start();
     // The editor moved a warp window or contact (task 46b): the next vault and mantle play it.
     if (m_mannequin && khy::watch::animEditsGeneration() != m_warpEditsSeen) {

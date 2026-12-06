@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 53
+   "count": 54
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 46
+   "count": 47
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 504,
+ "count": 506,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1077,11 +1077,15 @@
    "world/every-demo-figure-stands-on-ground"
   ],
   "G259": [
+   "world/animals-never-stand-inside-each-other",
    "world/the-navmesh-lies-on-the-floor"
   ],
   "G264": [
    "lighting/a-mood-never-falls-back-to-a-bare-sky",
    "world/every-demo-figure-stands-on-ground"
+  ],
+  "G293": [
+   "editor/a-tools-carry-is-set-in-the-editor"
   ],
   "M2": [
    "feel/game-vision"
@@ -7794,6 +7798,32 @@
    "how": "Clicking At or Turn picks the grip: a Move gizmo on the main hand in the weapon's axes (X across, Y edge, Z toward the tip) and the orange ring on the hand. A drag moves the grip as far as the gizmo went since the drag began, measured from that start because the hand itself follows the new grip a frame later. Clamped to 60 cm, as the number fields are.",
    "path": "editor/a-styles-grip-takes-the-gizmo.md",
    "words": 93
+  },
+  {
+   "id": "editor/a-tools-carry-is-set-in-the-editor",
+   "title": "A tool's carry at rest and where it hangs are set in the editor, not in a script",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G293"
+   ],
+   "tags": [
+    "editor",
+    "tools",
+    "holding",
+    "carry",
+    "holster",
+    "interactions",
+    "animation-studio"
+   ],
+   "what": "Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only.",
+   "why": "The carry and holster numbers lived in each game's script, so the editor, the designer's eyes into the game, could not show or change them.",
+   "how": "interactions.json gets carry (low, rest_tilt, hand, two_hands, support, kg) and worn (slot, swing, spring, damping, max_angle, tilt_out, loop_below_top, out), only the fields set. player.hold and player.holster lay them over the script's options and re-read them 4 times a second. Animation Studio > Holding lists the game's tools (tagged tool/weapon/holdable or with a grab point): Hold on the copy, Try on the player, and both sections, greyed where the game's value holds.",
+   "purpose": "Every tool's grip, rest pose and holster can be seen and corrected in the editor while the game runs.",
+   "path": "editor/a-tools-carry-is-set-in-the-editor.md",
+   "words": 28
   },
   {
    "id": "editor/assistant-conversations-are-tabs",
@@ -17031,6 +17061,31 @@
    "proof": [],
    "path": "world/an-editor-writes-where-the-user-keeps-things.md",
    "words": 21
+  },
+  {
+   "id": "world/animals-never-stand-inside-each-other",
+   "title": "Animals standing still never stand inside each other",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G259"
+   ],
+   "tags": [
+    "ai",
+    "animals",
+    "separation",
+    "farm",
+    "crowd",
+    "navmesh"
+   ],
+   "what": "The PC proof of the farm (n80) showed its four pigs at the hay pile overlapping, bodies half inside each other.",
+   "why": "Keeping apart was only a steering wish, and steering is capped at the speed the animal wants. Eating, grazing or idle that speed is 0, so nothing pushed them apart.",
+   "how": "AiWorld::separateBodies runs after every agent has moved: two bodies closer than their radii are pushed apart, half each, along the navmesh; an actor (the player's dog) is never shoved, the animal takes all of it.",
+   "purpose": "Herds, crowds and enemies read as solid bodies, standing or walking.",
+   "path": "world/animals-never-stand-inside-each-other.md",
+   "words": 29
   },
   {
    "id": "world/buildings-from-a-grammar-on-the-kit-grid",

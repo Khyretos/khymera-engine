@@ -121,6 +121,7 @@ function player.heldItem() end
 
 --- Without grip, the model's first grab point in interactions.json decides where the hand holds it (place, turn and radius); grab = true prefers that grab point to a given grip. hand = "left" carries it in the left hand.
 --- low = true carries it at the side, the arm hanging; restTilt then leans its handle forward from upright, in degrees (125 = forward and down, as a tool rests).
+--- The thing's "carry" in interactions.json (set in the editor, Animation Studio > Holding: low, rest tilt, hand, both hands, support, weight) wins over these options, which are only the fallback; an edit there shows on the player at once.
 ---@param model integer A model id (models.load); nil puts it away
 ---@param opts? table {grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = "right", grab = false}
 ---@return boolean ok true when done; false and why otherwise
@@ -132,6 +133,7 @@ function player.hold(model, opts) end
 function player.holdAdjust(m) end
 
 --- Fields: slot ("hip", "hip_left" or "back"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.
+--- The held thing's "worn" in interactions.json (Animation Studio > Holding) wins over these fields.
 ---@param holster table The holster's settings
 ---@return boolean ok true
 function player.holster(holster) end
