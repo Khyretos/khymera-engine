@@ -82,8 +82,21 @@ size_t pickClip(const khy::ModelData& d) {
 void RetargetProofModule::init(khy::Application& app) {
     m_app = &app;
     m_models = app.getModule<khy::ModelModule>();
+    // A floor under the grid, 60 m across, so the figures stand on something under the sky (G264).
+    m_ground = std::make_unique<khy::DynamicMeshRenderer>(app);
+    const float h = 30.0f;
+    const glm::vec3 c(0.42f, 0.44f, 0.40f), n(0.0f, 1.0f, 0.0f);
+    m_ground->upload({ { { -h, 0.0f, -h }, c, n, glm::vec2(0.0f) },
+                       { { -h, 0.0f, h }, c, n, glm::vec2(0.0f) },
+                       { { h, 0.0f, h }, c, n, glm::vec2(0.0f) },
+                       { { h, 0.0f, -h }, c, n, glm::vec2(0.0f) } },
+                     { 0, 1, 2, 0, 2, 3 });
     build();
     buildPanel();
+}
+
+void RetargetProofModule::render(const khy::RenderContext& ctx) {
+    if (m_ground) m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
 }
 
 void RetargetProofModule::build() {

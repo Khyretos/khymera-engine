@@ -19,7 +19,7 @@ int main() {
     try {
         khy::Application app("Khymera Engine - Jiggle Demo", 1280, 720);
         // A bright cartoon sky for bouncy things (assets/moods/playful.yaml).
-        app.setMood("playful");
+        app.setMood("clear_day"); // a real sky (G262, Kees 1 Dec: "the plain plane is boring")
         app.camera().farPlane = 100.0f;
         // Controls are actions (keyboard or controller, rebindable); the
         // settings panel is RmlUi (khy::DemoPanelModule, on the right).

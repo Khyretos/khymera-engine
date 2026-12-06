@@ -25,7 +25,7 @@ int main() {
     try {
         khy::Application app("Khymera Cookbook", 1280, 720);
         // A bright cartoon sky behind every recipe (assets/moods/playful.yaml).
-        app.setMood("playful");
+        app.setMood("clear_day"); // a real sky (G264, Kees 1 Dec: the plain gradient is boring)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("input.json");

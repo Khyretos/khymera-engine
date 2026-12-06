@@ -17,7 +17,7 @@
 int main() {
     try {
         khy::Application app("Khymera Engine - Retarget Proof", 1280, 720);
-        app.setMood("playful");
+        app.setMood("clear_day"); // a real sky (G264, Kees 1 Dec: the plain gradient is boring)
         app.addModule<khy::InputModule>("retarget_proof_input.json");
         app.addModule<khy::DemoControlsModule>();
         app.addModule<khy::UiModule>();

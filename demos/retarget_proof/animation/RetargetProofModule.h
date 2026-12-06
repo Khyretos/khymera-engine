@@ -2,6 +2,9 @@
 
 #include "khy/Module.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/SphereImpostors.h"
+
+#include <memory>
 
 #include <string>
 #include <vector>
@@ -22,6 +25,7 @@ public:
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
+    void render(const khy::RenderContext& ctx) override;
 
 private:
     // One figure: the instance, its clip as frames of local bone transforms for its own bones.
@@ -46,6 +50,7 @@ private:
     std::vector<std::string> m_bodyNames;
     std::vector<Row> m_rows;
     std::vector<std::string> m_missing; // packs and bodies not found
+    std::unique_ptr<khy::DynamicMeshRenderer> m_ground; // the floor they stand on (G264: sky and a ground plane)
     float m_time = 0.0f;
     float m_speed = 1.0f;
 };
