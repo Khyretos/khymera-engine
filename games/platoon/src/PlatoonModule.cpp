@@ -982,6 +982,13 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
 void PlatoonModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += dt;
+    // KHY_PLATOON_KILL_AT=<seconds>: from then on every enemy on the field is put down (a check of the waves without playing the assault).
+    static bool killed = false;
+    if (const char* k = std::getenv("KHY_PLATOON_KILL_AT"); k && !killed && m_clock > float(khy::toDouble(k))) {
+        killed = true; // once: the next wave then comes by itself
+        for (Soldier& s : m_soldiers)
+            if (s.enemy && !s.dead) kill(s);
+    }
     updateWaves(dt);
     if (m_quitAfter > 0.0f && m_clock > m_quitAfter) {
         m_app->window().requestClose();
