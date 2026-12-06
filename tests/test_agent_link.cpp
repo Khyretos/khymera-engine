@@ -716,3 +716,24 @@ TEST(Projects, ADownloadOpensYourOwnCopyOfItsGames) {
     ASSERT_TRUE(own);
     EXPECT_FALSE(projects::userCopyToOpen(*own, bin, mine, &made, &error));
 }
+
+// Task 236 click proof (2026-12-06): "where is the jump code" marked games/uitest_lua/scripts/player_jump.lua, a path from
+// the engine folder, and the editor read it from its own working folder: "can't read ... No such file or directory".
+TEST(AgentLink, AnAiToolsFileIsFoundFromTheProjectOrTheEngineFolderAboveIt) {
+    namespace fs = std::filesystem;
+    const fs::path engine = fs::temp_directory_path() / ("khy_resolve_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path game = engine / "games" / "jumper";
+    fs::create_directories(game / "scripts");
+    std::ofstream(game / "scripts" / "player_jump.lua") << "-- jump\n";
+    const std::vector<fs::path> bases = { game };
+    // The project's own way of naming it, and the engine folder's.
+    EXPECT_EQ(fs::path(khy::LiveLinkModule::resolveFile("scripts/player_jump.lua", bases)), game / "scripts" / "player_jump.lua");
+    EXPECT_EQ(fs::path(khy::LiveLinkModule::resolveFile("games/jumper/scripts/player_jump.lua", bases)).lexically_normal(),
+              (game / "scripts" / "player_jump.lua").lexically_normal());
+    // An absolute path, and a file nobody has, are left as they are.
+    const std::string absolute = (game / "scripts" / "player_jump.lua").string();
+    EXPECT_EQ(khy::LiveLinkModule::resolveFile(absolute, bases), absolute);
+    EXPECT_EQ(khy::LiveLinkModule::resolveFile("scripts/nothing.lua", bases), "scripts/nothing.lua");
+    std::error_code ec;
+    fs::remove_all(engine, ec);
+}

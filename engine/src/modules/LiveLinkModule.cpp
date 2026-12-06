@@ -371,19 +371,30 @@ Where parseWhere(std::string s) {
     return w;
 }
 std::string resolvePath(const std::string& p, Application& app) {
+    std::vector<std::filesystem::path> bases;
+    if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) bases.emplace_back(project);
+    if (auto* scripts = app.getModule<ScriptModule>()) bases.emplace_back(scripts->gameFolder());
+    return LiveLinkModule::resolveFile(p, bases);
+}
+} // namespace
+
+std::string LiveLinkModule::resolveFile(const std::string& p, const std::vector<std::filesystem::path>& bases) {
     std::filesystem::path path(p);
-    if (path.is_relative()) {
-        std::vector<std::filesystem::path> bases;
-        if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) bases.emplace_back(project);
-        if (auto* scripts = app.getModule<ScriptModule>()) bases.emplace_back(scripts->gameFolder());
-        for (const auto& b : bases) {
-            std::error_code ec;
-            if (std::filesystem::exists(b / path, ec)) return (b / path).string();
-        }
+    if (!path.is_relative()) return path.string();
+    std::error_code ec;
+    for (const auto& b : bases)
+        if (std::filesystem::exists(b / path, ec)) return (b / path).string();
+    // The assistant names a file of a project inside the engine folder from the engine folder
+    // (games/<game>/scripts/x.lua, tools/agent/khy_assistant.py own_paths): try the folders above the project too,
+    // nearest first. The program's own working folder is the build's, so a bare relative path read there failed
+    // ("can't read games/uitest_lua/scripts/player_jump.lua", task 236 click proof, 2026-12-06).
+    for (const auto& b : bases) {
+        const std::filesystem::path start = std::filesystem::absolute(b, ec).lexically_normal();
+        for (std::filesystem::path d = start.parent_path(); !d.empty() && d != d.root_path(); d = d.parent_path())
+            if (std::filesystem::exists(d / path, ec)) return (d / path).string();
     }
     return path.string();
 }
-} // namespace
 
 std::string LiveLinkModule::aiTool(const std::string& what, const std::string& arg, const std::string& argsJson, EditorModule* editor) {
     Application& app = *m_app;
