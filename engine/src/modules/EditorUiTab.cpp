@@ -255,7 +255,15 @@ std::string docLabel(ui::Document doc) {
     const std::string url = doc.source();
     const std::string script = scriptOf(doc);
     std::string name = url.empty() ? std::string("page") : std::filesystem::path(url).filename().string();
-    if (!script.empty() && fileOf(doc).empty()) name = "ui.open in " + std::filesystem::path(script).filename().string();
+    if (!script.empty() && fileOf(doc).empty()) {
+        // A page a script made from text (ui.open): named by what it is, its id or its first element's (EP-2, the panel
+        // pass of 2026-12-06: twelve rows all read "ui.open in <script>"), with the script after it.
+        const ui::Element root = doc.root();
+        std::string what = root.id();
+        for (size_t i = 0; what.empty() && i < root.childCount() && i < 4; ++i) what = root.child(i).id();
+        const std::string from = std::filesystem::path(script).filename().string();
+        name = what.empty() ? "page from " + from : what + "  (" + from + ")";
+    }
     if (!doc.visible()) name += "  (hidden)";
     return name;
 }
