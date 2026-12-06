@@ -16,8 +16,8 @@ Run it: `cd build/bin && ./khy demo ragdoll`. The page that describes the demo: 
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `DebugControl`, `Stats`.
-- Lua scripts: `scripts/ragdoll.lua`.
-- 5 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- Lua scripts: `scripts/daynight.lua`, `scripts/ragdoll.lua`.
+- 6 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - C++ headers worth reading: `khy/PoweredRagdoll.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [RAGDOLLS.md](../../RAGDOLLS.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).
 

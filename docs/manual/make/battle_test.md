@@ -16,8 +16,8 @@ Run it: `cd build/bin && ./khy game battle_test`. The page that describes the ga
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `InGameCode`, `VirtualInput`, `AssetWarning`.
-- Lua scripts: `scripts/game.lua`, `scripts/trainee.lua`.
-- 46 files in the folder; C++ of its own besides `main.cpp`.
+- Lua scripts: `scripts/daynight.lua`, `scripts/game.lua`, `scripts/trainee.lua`.
+- 47 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/WeaponForm.h`, `khy/ScriptCombat.h`, `khy/BodyContact.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [WEAPON_FORMS.md](../../WEAPON_FORMS.md), [COMBAT.md](../../COMBAT.md).
 

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**588 headers, 12576 public declarations, 12561 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**588 headers, 12579 public declarations, 12564 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -39,7 +39,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 35 | 35 |
 | `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 9 |
 | `Bidi.h` | Right-to-left text for a UI that has no shaping engine of its own (docs/LOCALIZATION.md "Right to left"): the text a game stores is in logi… | 7 | 7 |
-| `BigCrowd.h` | Credit: see Hearing.cpp (Dijkstra). | 62 | 62 |
+| `BigCrowd.h` | Credit: see Hearing.cpp (Dijkstra). | 65 | 65 |
 | `Bloom.h` | Bloom (ENG-F10): bright light bleeding into what is around it, as a lens does. | 8 | 8 |
 | `Blueprint.h` | One building model (task 158-9, docs/EDITOR.md "One building model"): what a generator built, as a document the editor's 2D plans and its 3… | 35 | 35 |
 | `BlueprintHost.h` | A module that keeps buildings whose inside walls the editor can edit (task 158-9b): the crowd town's houses and flats are made in a demo's… | 10 | 10 |

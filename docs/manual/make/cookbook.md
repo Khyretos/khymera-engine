@@ -16,8 +16,8 @@ Run it: `cd build/bin && ./khy game cookbook`. The page that describes the game:
 ## What it is made of
 
 - Engine modules (from its `game.json`): none, it is Lua only.
-- Lua scripts: `scripts/cameras.lua`, `scripts/guide.lua`, `scripts/level.lua`.
-- 21 files in the folder; C++ of its own besides `main.cpp`.
+- Lua scripts: `scripts/cameras.lua`, `scripts/daynight.lua`, `scripts/guide.lua`, `scripts/level.lua`.
+- 22 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `camera`, `anim`.
 - C++ headers worth reading: `khy/CameraRig.h`, `khy/AnimRig.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [cookbook/cameras.md](../../cookbook/cameras.md), [cookbook/animation.md](../../cookbook/animation.md), [cookbook/cpp.md](../../cookbook/cpp.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).
