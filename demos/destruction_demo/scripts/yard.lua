@@ -201,18 +201,26 @@ local function spawnVehicle(entry)
   return true
 end
 
+-- What lies in a vehicle's bed column: `inBed` (below the bed's rim, or below the lid when it is closed), `above` (higher up
+-- in the column, up to COLUMN m: on its way in, or lying on the lid) and the worth of the bed's load.
+local COLUMN = 6
 local function load(v)
-  local kg, worth, top = 0, 0, 0
+  local inBed, above, worth, top = 0, 0, 0, 0
+  local rim = v.lidOn and v.lidY or (v.centre.y + 0.5)
   for _, pc in ipairs(pieces()) do
     local d = pc.pos - v.centre
-    if math.abs(d.x) < v.size.x / 2 and math.abs(d.z) < v.size.z / 2 and d.y > -0.5 and d.y < 2.5 then
-      kg = kg + pc.mass
-      top = math.max(top, pc.pos.y + (pc.radius or 0))
-      local m = shared.yardMaterials[pc.breakable]
-      for _, b in ipairs(binState) do if m and b.prices[m] then worth = worth + pc.mass * b.prices[m] break end end
+    if math.abs(d.x) < v.size.x / 2 + 0.15 and math.abs(d.z) < v.size.z / 2 + 0.15 and d.y > -0.5 and d.y < COLUMN then
+      if pc.pos.y < rim then
+        inBed = inBed + pc.mass
+        top = math.max(top, pc.pos.y + (pc.radius or 0))
+        local m = shared.yardMaterials[pc.breakable]
+        for _, b in ipairs(binState) do if m and b.prices[m] then worth = worth + pc.mass * b.prices[m] break end end
+      else
+        above = above + pc.mass
+      end
     end
   end
-  return kg, worth, top
+  return inBed, worth, top, above
 end
 
 -- the garage computer: one list, one press spawns the next kind that is not out yet
@@ -241,16 +249,22 @@ if catalogue[1] and (catalogue[1].cost == "0" or catalogue[1].cost == 0) then sp
 
 hook.Add("Think", "yard.signs", function()
   for _, v in pairs(spawned) do
-    local kg, worth, top = load(v)
-    local want = kg >= v.capacity and not v.tipped or (v.lidOn and kg >= v.capacity * 0.9 and not v.tipped)
+    local kg, worth, top, above = load(v)
+    -- A hard cap: the lid closes as soon as the bed's load PLUS what is on its way in would pass the capacity, so the
+    -- bed never holds more than capacity (kg is what is under the lid). It opens when the bed is tipped, or when the
+    -- column holds no more than 90% of the capacity again. Capacity is the vehicle entity's prop (editable in the editor).
+    local total = kg + above
+    local want = not v.tipped and (total > v.capacity or (v.lidOn and total > v.capacity * 0.9))
     if want and not v.lidOn then
-      physics.setPosition(v.lid, Vec(v.centre.x, math.max(v.centre.y + 0.3, top + 0.3), v.centre.z))
+      v.lidY = math.max(v.centre.y + 0.5, top + 0.15)
+      physics.setPosition(v.lid, Vec(v.centre.x, v.lidY, v.centre.z))
       v.lidOn = true
-      v.lidY = math.max(v.centre.y + 0.3, top + 0.3)
     elseif not want and v.lidOn then
       physics.setPosition(v.lid, Vec(v.centre.x, -50, v.centre.z))
       v.lidOn = false
     end
+    v.loadKg = kg
+    v.maxKg = math.max(v.maxKg or 0, kg)
     if sign and v.sign then sign.text(v.sign, v.kind .. (v.lidOn and " (FULL: closed)" or ""), string.format("load %.0f / %.0f kg, worth about $%.0f", kg, v.capacity, worth)) end
   end
   for _, b in ipairs(binState) do
