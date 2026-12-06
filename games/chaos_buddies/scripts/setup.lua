@@ -298,6 +298,8 @@ local function fromLobby()
   s.crate_preset = ({ [0] = "sparse", [1] = "normal", [2] = "plenty" })[o.crates or 1] or "normal"
   s.win_pct = ({ [0] = 50, [1] = 75, [2] = 90, [3] = 100 })[o.win or 2] or 90
   s.time_limit_min = ({ [0] = 0, [1] = 5, [2] = 10, [3] = 15 })[o.time or 0] or 0
+  -- the lobby's Game row: Quick game (demolition) or Sandbox (rules.lua: no winner, no clock, a downed base stands again)
+  s.mode = (o.mode == 1) and "sandbox" or "demolition"
   -- the teams' colours (_colours.lua): a new pick repaints the bases, so the match loads again like any row
   s.colours = shared.cb.teamColoursKey and shared.cb.teamColoursKey() or ""
   return s

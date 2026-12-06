@@ -79,7 +79,12 @@ void VersusModule::init(khy::Application& app) {
     l.addLookField({ "colour", "Main colour", colourNames(), colourSwatches() });
     l.addLookField({ "trim", "Second colour", colourNames(), colourSwatches() });
     l.addOption({ "room", "Lobby room", { "Site office", "Garage clubhouse", "Treehouse" }, 0, true, {}, {} });
-    l.addOption({ "mode", "Game", { "Quick game" }, 0, true, {}, {} });
+    // Sandbox (Kees 2026-12-06 12:10: "infinitely build stuff and destroy, kill each other... a decision of the players"):
+    // nobody wins, there is no clock, and a knocked-down base stands again (scripts/rules.lua); its win and time rows hide.
+    l.addOption({ "mode", "Game", { "Quick game", "Sandbox" }, 0, true, {}, [this](int v) {
+                     for (const char* id : { "win", "time" })
+                         if (khy::Lobby::Option* r = m_lobby->lobby().option(id)) r->visible = v == 0;
+                 } });
     // the match setup (Kees's setup screen, scripts/setup.lua, 2026-11-27): the choices live here in the lobby now, and
     // setup.lua hands them to the match scripts (shared.cb.setup) and reloads them when one changes
     // Random: a map made from a seed (scripts/_mapgen.lua); "Roll again" under it makes another
