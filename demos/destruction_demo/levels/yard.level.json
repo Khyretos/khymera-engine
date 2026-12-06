@@ -1,0 +1,109 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "garage",
+   "pos": [
+    -30,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 1"
+   }
+  },
+  {
+   "class": "computer",
+   "pos": [
+    -24,
+    0,
+    -62
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage computer"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Pickup",
+    "capacity": "500",
+    "bed": "2 0.2 3",
+    "tilt": "40",
+    "cost": "0",
+    "color": "0.2 0.45 0.8"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Tipper",
+    "capacity": "3000",
+    "bed": "2.4 0.2 5",
+    "tilt": "50",
+    "cost": "2000",
+    "color": "0.9 0.6 0.1"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -40,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Mixed bin",
+    "size": "4 1.6 3",
+    "prices": "glass=0.4,concrete=0.15,wood=0.3,stone=0.12,ice=0.05,iron=1.2",
+    "color": "0.3 0.5 0.3"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -40,
+    0,
+    -78
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Metal bin",
+    "size": "4 1.6 3",
+    "prices": "iron=1.8",
+    "color": "0.45 0.45 0.55"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -48,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Wood bin",
+    "size": "4 1.6 3",
+    "prices": "wood=0.45",
+    "color": "0.6 0.4 0.2"
+   }
+  }
+ ]
+}

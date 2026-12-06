@@ -1148,12 +1148,12 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         }
         return 1;
     });
-    // breakable.flying([minSpeed]) -> the broken pieces flying faster than minSpeed m/s (default 4), each
+    // breakable.flying([minSpeed [, resting]]) -> the broken pieces flying faster than minSpeed m/s (default 4), each
     // {pos, velocity, speed, mass, radius, breakable}: for what isn't a physics character (an AI walking a
     // nav mesh) to be hit by them. Physics characters get hooks "DebrisHit" and "BreakableHit" from the engine.
     vm.registerFunction("breakable", "flying", [this](lua_State* L) {
         const float minSpeed = std::max(0.0f, float(luaL_optnumber(L, 1, 4.0)));
-        const std::vector<RigidBreakables::Flying> f = m_rigid.flying(minSpeed);
+        const std::vector<RigidBreakables::Flying> f = m_rigid.flying(minSpeed, lua_toboolean(L, 2) != 0);
         lua_createtable(L, int(std::min<size_t>(f.size(), 1024)), 0);
         for (size_t i = 0; i < f.size() && i < 1024; ++i) {
             lua_createtable(L, 0, 6);

@@ -60,8 +60,9 @@ function breakable.dented(body) end
 --- Physics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a
 --- nav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).
 ---@param minSpeed? number m/s (default 4)
+---@param resting? boolean true: every loose piece, lying still ones too (minSpeed is ignored): count a pile in a bin or a truck bed (default false)
 ---@return table pieces A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)
-function breakable.flying(minSpeed) end
+function breakable.flying(minSpeed, resting) end
 
 --- 1 is the world gravity. Above 1 rubble falls and settles faster and reads heavier.
 ---@param times number omit to only read

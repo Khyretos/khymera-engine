@@ -48,6 +48,8 @@ local function build(i)
   local sz = (#w == 3) and Vec(w[1], w[2], w[3]) or WALL.size
   local id = breakable.box { pos = Vec(bayX(i), sz.y / 2, SITE_Z), size = sz, material = b[2], seed = i }
   made[i] = id
+  shared.yardMaterials = shared.yardMaterials or {}
+  shared.yardMaterials[id] = b[2]
 end
 
 for i, b in ipairs(BAYS) do

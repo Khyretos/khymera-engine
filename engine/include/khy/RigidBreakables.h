@@ -342,8 +342,8 @@ public:
         float mass = 0.0f;        // kg
         float radius = 0.0f;      // m: a ball of its volume
     };
-    // The loose pieces faster than minSpeed now.
-    std::vector<Flying> flying(float minSpeed) const;
+    // The loose pieces faster than minSpeed now; with `resting` every loose piece, lying still ones too (a pile in a bin).
+    std::vector<Flying> flying(float minSpeed, bool resting = false) const;
     // A fast piece meeting a character's capsule (RigidWorld characters), found in step(): at least
     // hitSpeed m/s against the character and hitEnergy joules (half its mass x that speed squared).
     // The same piece and character again only after hitAgain seconds. hitSpeed 0 = not looked for.

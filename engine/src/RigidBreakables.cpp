@@ -692,13 +692,13 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     findDebrisHits();
 }
 
-std::vector<RigidBreakables::Flying> RigidBreakables::flying(float minSpeed) const {
+std::vector<RigidBreakables::Flying> RigidBreakables::flying(float minSpeed, bool resting) const {
     std::vector<Flying> out;
     for (const auto& [id, o] : m_objects)
         for (const Piece& p : o.bodies) {
-            if (p.fixed || p.still) continue;
+            if (p.fixed || (p.still && !resting)) continue;
             const glm::vec3 v = m_world.velocity(p.body);
-            if (glm::dot(v, v) <= minSpeed * minSpeed) continue;
+            if (!resting && glm::dot(v, v) <= minSpeed * minSpeed) continue;
             Flying f;
             f.body = p.body;
             f.object = id;

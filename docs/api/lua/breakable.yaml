@@ -83,6 +83,7 @@ functions:
     nav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).
   params:
   - {name: minSpeed, type: number, optional: true, default: "4", doc: "m/s"}
+  - {name: resting, type: boolean, optional: true, default: "false", doc: "true: every loose piece, lying still ones too (minSpeed is ignored): count a pile in a bin or a truck bed"}
   returns: [{name: pieces, type: table, doc: "A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)"}]
   example: |
     for _, p in ipairs(breakable.flying(4)) do
