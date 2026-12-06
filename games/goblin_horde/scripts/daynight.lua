@@ -9,5 +9,5 @@ if clock and clock.start then
   if clock.moonSky then clock.moonSky(0.8) end
 end
 if sky and sky.life then
-  sky.life { cloudVolume = 1, cloudLight = 1, cloudShadows = 1, cloudGlow = 1.3, cloudMotion = 1 }
+  sky.life { cloudVolume = 1, cloudLight = 1, cloudShadows = 0.4, cloudGlow = 1.3, cloudMotion = 1 }
 end
