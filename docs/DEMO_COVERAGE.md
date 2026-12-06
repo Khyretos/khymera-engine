@@ -93,7 +93,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
 | battle_test | 9 of 40 | 0 | 0 | 31 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
-| chaos_buddies | 21 of 40 | 0 | 0 | 19 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, Network, Online, AssetWarning, Thumbnails |
+| chaos_buddies | 22 of 40 | 0 | 0 | 18 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, Network, Online, AssetWarning, Thumbnails |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
@@ -145,7 +145,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Volumetric clouds (`clouds`) | 9 of 47 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
 | Destruction (`destruction`) | 15 of 47 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 37 of 47 | the Audio module: physics impacts, the mood's background sound, 3D sound |
-| Music (`music`) | 5 of 47 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
+| Music (`music`) | 6 of 47 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
 | Weather (`weather`) | 11 of 47 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
 | Sky and mood (`sky`) | 43 of 47 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
 | Day and night (`clock`) | 6 of 47 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
@@ -403,7 +403,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | audio_demo | yes | no | yes | no |
 | battle_test | yes | no | no | no |
 | biomes | yes | no | no | no |
-| chaos_buddies | yes | no | no | no |
+| chaos_buddies | yes | yes | no | no |
 | character_creator | no | no | no | no |
 | climb_race | yes | no | yes | no |
 | cloth_demo | no | no | no | no |
@@ -577,7 +577,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### chaos_buddies
 
-- Missing: Animated characters, Music, Cloth, Hair, Water, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Bounce light, Vehicles, Combat, Rooms, steps and engines, Voice chat, Rumble, Save game.
+- Missing: Animated characters, Cloth, Hair, Water, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Bounce light, Vehicles, Combat, Rooms, steps and engines, Voice chat, Rumble, Save game.
 
 ### character_creator
 

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1142,
-  "documented": 1142,
+  "functions": 1143,
+  "documented": 1143,
   "draft": 0,
   "missing": 0
  },
@@ -18370,6 +18370,10 @@
       {
        "path": "docs/cookbook/recipes/prompts.lua",
        "line": 53
+      },
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 201
       }
      ]
     },
@@ -22746,7 +22750,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 85
+       "line": 92
       }
      ]
     },
@@ -22966,7 +22970,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 79
+       "line": 86
+      },
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 119
       }
      ]
     },
@@ -29866,6 +29874,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 187
+      },
+      {
        "path": "games/kreative_destruction/scripts/job.lua",
        "line": 68
       },
@@ -31645,6 +31657,10 @@
        "line": 66
       },
       {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 166
+      },
+      {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 45
       },
@@ -31655,10 +31671,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
        "line": 32
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_crouch.lua",
-       "line": 22
       }
      ]
     },
@@ -36637,6 +36649,10 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 338
+      },
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 146
       }
      ]
     },
@@ -36738,6 +36754,10 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 810
+      },
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 145
       }
      ]
     },
@@ -43329,6 +43349,12 @@
       "unknown easing",
       "isn't a valid property",
       "can't be animated"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 215
+      }
      ]
     },
     {
@@ -44179,6 +44205,12 @@
      "errors": [
       "not a document this script opened",
       "the document has no element with id"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 198
+      }
      ]
     }
    ]
