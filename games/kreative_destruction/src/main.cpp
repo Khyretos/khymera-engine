@@ -17,6 +17,7 @@
 #include "khy/modules/StatsModule.h"
 #include "khy/modules/AssetWarningModule.h"
 #include "khy/modules/UiModule.h"
+#include "khy/modules/VirtualInputModule.h"
 #include "khy/modules/ThumbnailModule.h"
 
 #include "CarryModule.h"
@@ -72,7 +73,11 @@ int main() {
         // you develop, else the copy next to the executable.
         std::error_code ec;
         const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
-        app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        auto& scripts = app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        // The on-screen keyboard (docs/VIRTUAL_INPUT.md): a pad player types the name on the contract (intro.lua, G231)
+        // with it; it opens when a text field takes the keys after a pad press.
+        auto& keyboard = app.addModule<khy::VirtualInputModule>();
+        keyboard.useGameSettings(scripts.gameFolder()); // game.json "virtualInput"
         auto& player = app.addModule<starter::PlayerModule>();
         // The game's own clips first (assets/animations here, kept outside git): the shared body looks there for UAL2.fbx.
         player.ownAnimations = (std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations").string();
