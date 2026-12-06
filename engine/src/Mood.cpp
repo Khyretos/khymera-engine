@@ -268,7 +268,12 @@ bool driftMoodClouds(const Mood& mood, WeatherLook& look, float dt) {
     // Along the fill light's way (from the sun's side), three times the ground wind up there, as ScriptWeather does.
     const glm::vec3 way = sunDirectionFrom(mood.sunAzimuthDegrees + 90.0f, 0.0f);
     look.cloudOffset -= glm::vec2(way.x, way.z) * (mood.cloudWind * 3.0f * dt);
-    look.cloudOffset = glm::mod(look.cloudOffset + 1.0e5f, 2.0e5f) - 1.0e5f;
+    // Wrapped only once it is far out: adding 1e5 every frame (a mod round the middle) rounds the offset to 1/128 m each
+    // frame, so the drift wobbled and a second's drift was off by more than 1 cm (n78 build test).
+    for (int i = 0; i < 2; ++i) {
+        if (look.cloudOffset[i] > 1.0e5f) look.cloudOffset[i] -= 2.0e5f;
+        else if (look.cloudOffset[i] < -1.0e5f) look.cloudOffset[i] += 2.0e5f;
+    }
     look.cloudMorph = std::fmod(look.cloudMorph + dt * (0.015f + 0.004f * mood.cloudWind), 4096.0f);
     look.wind = glm::vec2(way.x, way.z) * mood.cloudWind;
     return true;

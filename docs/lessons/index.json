@@ -11057,7 +11057,7 @@
    "how": "Mood fields clouds (0..1) and cloudWind (m/s), parsed, saved and in the editor's Sky rows; applyTo sets Lighting::weather.clouds; Application drifts them each frame (driftMoodClouds) unless a weather set another cover. Eleven engine moods set clouds. Test: Mood.CloudsDriftUnlessAWeatherSetsThem.",
    "purpose": "A sky that must never look empty: give the mood clouds instead of relying on a picture or a script.",
    "path": "lighting/a-mood-never-falls-back-to-a-bare-sky.md",
-   "words": 12
+   "words": 45
   },
   {
    "id": "lighting/count-lights-per-pixel",
