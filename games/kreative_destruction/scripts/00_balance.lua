@@ -169,13 +169,13 @@ B.tools = {
     about = "One hand. Backs screws out (alt fire on a screw): the roof comes apart plank by plank." },
   -- Kees 2026-11-30: "a magnet to pick up all the nails, then you release them in the container". kind "magnet": hold
   -- fire and loose nails within `radius` m fly to you (every `every` s) into the toolbelt; by the skip they go in and pay.
-  { id = "magnet", name = "Magnetic sweeper", model = "models/magnet.obj", price = 0, power = 0.3, kind = "magnet",
+  { id = "magnet", name = "Magnet", model = "models/magnet.obj", price = 0, power = 0.3, kind = "magnet",
     headMass = 0.8, headSpeed = 2.0, impulse = 200, radius = 4.0, push = 0.5, every = 0.25, hitAt = 0.3, reach = 1.4, stamina = 0,
     steel = false, grip = 0.82, shake = 0.0, low = true, restTilt = 160,
     about = "Hold the trigger: every loose nail within 4 m flies into your toolbelt. Stand by the skip to empty it and get paid." },
-  -- K7 (Kees 2026-12-03): a vacuum cleaner, bought like the wheelbarrow: hold fire and the small pieces in front of its
+  -- K7 (Kees 2026-12-03): a vacuum cleaner, bought in the shop (Kees 2026-12-06: "about 40 dollars", after the claw's splinters annoy you): hold fire and the small pieces in front of its
   -- nozzle swirl in (vacuum.lua, B.vacuum); its bag holds about 20 kg; standing by the skip it empties, and pays.
-  { id = "vacuum", name = "Site vacuum", model = "SM_Prop_Vacuum_01", price = 120, power = 0.2, kind = "vacuum",
+  { id = "vacuum", name = "Site vacuum", model = "SM_Prop_Vacuum_01", price = 40, power = 0.2, kind = "vacuum",
     headMass = 1.0, headSpeed = 2.0, impulse = 150, radius = 0.3, push = 0.3, every = 0.5, hitAt = 0.3, reach = 1.4, stamina = 0,
     steel = false, twoHands = true, grip = 0.5, support = 0.3, shake = 0.0, low = true, restTilt = 150,
     about = "Hold the trigger: small pieces and dust in front of it swirl into the bag (up to 20 kg). Stand by the skip to empty it and get paid." },
