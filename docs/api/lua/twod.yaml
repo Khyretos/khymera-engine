@@ -36,6 +36,27 @@ functions:
     type: number
     doc: Units shown
   example: twod.camera(hero_x, 6, 14)
+- name: bounds
+  tip: Keeps the view inside a box of the world, so the camera never shows past a level's edges.
+  doc: The camera stops where the view would show past an edge; a view bigger than the box is centred on it. No arguments lifts it.
+  params:
+  - name: minX
+    type: number
+    doc: Left edge
+    optional: true
+  - name: minY
+    type: number
+    doc: Bottom edge
+    optional: true
+  - name: maxX
+    type: number
+    doc: Right edge
+    optional: true
+  - name: maxY
+    type: number
+    doc: Top edge
+    optional: true
+  example: twod.bounds(0, 0, level.width, level.height)
 - name: background
   tip: Fills the screen with a colour first (a 2D game over no 3D scene).
   doc: Without it the 2D layer draws over the 3D view; a = 0 draws over it too.

@@ -55,6 +55,13 @@ function twod.background(r, g, b, a) end
 ---@return integer body The body
 function twod.body(opts) end
 
+--- The camera stops where the view would show past an edge; a view bigger than the box is centred on it. No arguments lifts it.
+---@param minX? number Left edge
+---@param minY? number Bottom edge
+---@param maxX? number Right edge
+---@param maxY? number Top edge
+function twod.bounds(minX, minY, maxX, maxY) end
+
 --- The width follows the window. World units, y up. With no arguments it only reads.
 ---@param x? number Where it looks
 ---@param y? number Where it looks

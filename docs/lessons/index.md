@@ -343,7 +343,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (51)
+### world (52)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -352,6 +352,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Generators run from one command and output markers; a theme picks the meshes](world/generators-emit-markers-not-meshes.md) | direction | 170, 171, 172, 173, 174 | Kees wants cities, dungeons and levels made by sending one command that runs a generator script, shown live in a World Blueprint editor view. |
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
+| [A 2D camera stays inside the level whatever the window's shape](world/a-2d-camera-stays-inside-the-level.md) | fix | G252 | Kees's demo review: the 2D Cave looked bugged. Its script kept the camera 8 units from the level's ends, right for a 4:3 window; a 16:9 one is 21.3 units wide, so the view showed the empty void past the left wall. |
 | [A terrain tile never ends in cut sides](world/a-terrain-tile-never-ends-in-cut-sides.md) | fix | 165b | The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165). |
 | [An editor never writes into the source tree; shipped data is read, the user's file wins](world/an-editor-writes-where-the-user-keeps-things.md) | fix | 158 | The city plans editor wrote city-<seed>-b<unit>.json into demos/crowd_demo/data/blueprints whenever that folder existed. |
 | [Generated buildings need circulation: hallways, stairs or lifts to every floor](world/buildings-need-circulation.md) | fix | 156i, 156 | The generated buildings had boxes of rooms but no hallways, stairs or lifts to every floor: a kitchen opened only off a bedroom, a corner building had no stair at all, and its top floor could not be reached. |

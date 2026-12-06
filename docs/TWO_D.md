@@ -10,7 +10,9 @@ tests/test_two_d.cpp); the drawing and the Lua side are
 
 World units, y up. `twod.camera(x, y, height)` looks at (x, y) and shows
 `height` units from the bottom of the screen to the top (12 by default);
-the width follows the window.
+the width follows the window. `twod.bounds(minX, minY, maxX, maxY)` keeps
+the view inside a box of the world (a level's edges), whatever the window's
+shape: the camera stops at an edge rather than show what lies past it.
 
 ## Art
 

@@ -639,6 +639,8 @@ void ScriptTwoD::clear() {
     m_projectMaps.clear();
     m_projectDungeons.clear();
     m_cameraSet = m_backgroundSet = false;
+    m_boundsMin = glm::vec2(1.0f);
+    m_boundsMax = glm::vec2(-1.0f);
     m_projectAtlases.clear();
     m_projectLoaded = false;
     m_sprites.clear();
@@ -766,8 +768,21 @@ glm::vec4 ScriptTwoD::tileTint(const MapLayer& m, uint16_t tile) {
 glm::vec2 ScriptTwoD::effectiveCamera(float aspect) const {
     const float hw = effectiveHeight() * 0.5f; // half the window's height in world units
     const float ox = (m_viewRect.x + m_viewRect.w * 0.5f) * 2.0f - 1.0f, oy = 1.0f - (m_viewRect.y + m_viewRect.h * 0.5f) * 2.0f; // the view's centre, NDC, y up
-    glm::vec2 cam = m_camera - glm::vec2(ox * hw * std::max(aspect, 0.01f), oy * hw);
+    glm::vec2 cam = boundedCamera(aspect) - glm::vec2(ox * hw * std::max(aspect, 0.01f), oy * hw);
     if (m_pixelsPerUnit > 0.0f) cam = glm::round(cam * m_pixelsPerUnit) / m_pixelsPerUnit; // whole pixels: the picture does not shimmer as the camera moves
+    return cam;
+}
+
+glm::vec2 ScriptTwoD::boundedCamera(float aspect) const {
+    glm::vec2 cam = m_camera;
+    // The part of the window the game is shown in, in world units.
+    const float rw = m_viewRect.w > 0.0f ? m_viewRect.w : 1.0f, rh = m_viewRect.w > 0.0f ? std::max(m_viewRect.h, 0.05f) : 1.0f;
+    const glm::vec2 half(effectiveHeight() * 0.5f * std::max(aspect, 0.01f) * rw, effectiveHeight() * 0.5f * rh);
+    for (int i = 0; i < 2; ++i) {
+        if (m_boundsMin[i] > m_boundsMax[i]) continue;
+        if (m_boundsMax[i] - m_boundsMin[i] <= 2.0f * half[i]) cam[i] = (m_boundsMin[i] + m_boundsMax[i]) * 0.5f;
+        else cam[i] = std::clamp(cam[i], m_boundsMin[i] + half[i], m_boundsMax[i] - half[i]);
+    }
     return cam;
 }
 
@@ -2011,6 +2026,17 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_pushnumber(L, static_cast<lua_Number>(m_camera.y));
         lua_pushnumber(L, static_cast<lua_Number>(m_viewHeight));
         return 3;
+    });
+    // twod.bounds(minX, minY, maxX, maxY): the view never shows past this box of the world (a level's edges); twod.bounds() lifts it
+    vm.registerFunction("twod", "bounds", [this](lua_State* L) {
+        if (lua_gettop(L) == 0) {
+            setCameraBounds(glm::vec2(1.0f), glm::vec2(-1.0f));
+            return 0;
+        }
+        const glm::vec2 a(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
+        const glm::vec2 b(float(luaL_checknumber(L, 3)), float(luaL_checknumber(L, 4)));
+        setCameraBounds(glm::min(a, b), glm::max(a, b));
+        return 0;
     });
     // twod.background(r, g, b [, a]): fill the screen first (a 2D game over no 3D scene); a = 0 draws over the 3D view
     vm.registerFunction("twod", "background", [this](lua_State* L) {
