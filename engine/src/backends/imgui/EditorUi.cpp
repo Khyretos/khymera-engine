@@ -738,7 +738,7 @@ bool colourEdit3(const char* id, float* rgb, int extraFlags) {
 
 bool colourEdit4(const char* id, float* rgba, int extraFlags) {
     gui::pushId(id);
-    const bool changed = gui::colorEdit4("##field", rgba, notationFlags() | gui::ColorEditFlags::AlphaBar | gui::ColorEditFlags::NoOptions | extraFlags);
+    const bool changed = gui::colorEdit4("##field", rgba, notationFlags() | gui::ColorEditFlags::AlphaBar | gui::ColorEditFlags::AlphaPreviewHalf | gui::ColorEditFlags::NoOptions | extraFlags);
     colourChip(true);
     gui::popId();
     return changed;
@@ -1440,9 +1440,9 @@ bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) 
 bool treeNode(Icon ic, const char* label, bool defaultOpen, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const ImGuiStyle& st = ImGui::GetStyle();
-    ImGui::PushID(label);
-    const bool open = ImGui::TreeNodeEx("##node", (defaultOpen ? ImGuiTreeNodeFlags_DefaultOpen : 0) | ImGuiTreeNodeFlags_SpanAvailWidth);
-    ImGui::PopID();
+    // The node's id is the label's (hidden: the overlay draws icon and label). Not PushID(label) round it: an open
+    // node pushes its own id, and the PopID would take that one, so the caller's TreePop failed ImGui 1.93's check.
+    const bool open = ImGui::TreeNodeEx((std::string("##") + label).c_str(), (defaultOpen ? ImGuiTreeNodeFlags_DefaultOpen : 0) | ImGuiTreeNodeFlags_SpanAvailWidth);
     // The arrow takes a font size plus the padding either side (ImGui's TreeNodeBehavior).
     overlay(ic, label, ImGui::GetFontSize() + st.FramePadding.x * 2.0f, ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
