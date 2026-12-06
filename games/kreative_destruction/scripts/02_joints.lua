@@ -95,7 +95,7 @@ end
 -- Before the structure is built, shared.fastenTargets(parts, list, origin) finds for each fastening {pos (in the parts' space), out,
 -- plank, kind} the part it goes into (`into`, stepping in from the head along -out, else the nearest part its plank
 -- `joins`) and marks a plank whose every
--- fastening found one `touching` (the engine: it presses on what it touches but holds by its joints alone). After,
+-- fastening found one behind it `touching` (the engine: it presses on what it touches but holds by its joints alone). After,
 -- shared.jointFastenings(id, list, origin) makes each one a joint of its kind (a nail when the kind is not a joint type).
 local UNDO = { nail = "pull", screw = "twist", bracket = "pry", rebar = "cut", plaster = "pry", glue = "cut", mortar = "pry" }
 shared.jointUndo = UNDO
@@ -131,22 +131,26 @@ function shared.fastenTargets(parts, list, origin)
       end
       if n.into then break end
     end
-    -- nothing behind it (the Synty shed's boards end on their posts, beside them, not in front): the part touching the
-    -- plank nearest the nail (of those its plank `joins`, when it lists any)
+    -- nothing behind it (the Synty shed's boards end on their posts, beside them, not in front): the parts touching
+    -- the plank, nearest the nail first, then the ones its plank `joins`; jointFastenings takes the first the structure
+    -- bonded to it. Such a plank keeps its own bonds too (not `touching`): which of them exist is only known once built.
+    n.behind = n.into ~= nil
+    n.cands = n.into and { n.into } or {}
+    local pk = parts[n.plank]
     if not n.into and lo[n.plank] then
-      local best, bestD
-      local function try(k)
-        if k == n.plank or not near(k, lo[n.plank], hi[n.plank], 0.02) then return end
-        local d = (parts[k].pos - here):length()
-        if not bestD or d < bestD then best, bestD = k, d end
+      local ds = {}
+      for k in ipairs(parts) do
+        if k ~= n.plank and near(k, lo[n.plank], hi[n.plank], 0.02) then ds[#ds + 1] = { k, (parts[k].pos - here):length() } end
       end
-      local pk = parts[n.plank]
-      if pk.joins then for _, k in ipairs(pk.joins) do try(k) end end
-      if not best then for k in ipairs(parts) do try(k) end end
-      n.into = best
+      for _, k in ipairs(pk.joins or {}) do
+        if parts[k] and parts[k].pos and k ~= n.plank then ds[#ds + 1] = { k, 1e6 + (parts[k].pos - here):length() } end
+      end
+      table.sort(ds, function(x, y) return x[2] < y[2] end)
+      for _, d in ipairs(ds) do n.cands[#n.cands + 1] = d[1] end
+      n.into = n.cands[1]
     end
     all[n.plank] = true
-    if not n.into then missing[n.plank] = true end
+    if not n.behind then missing[n.plank] = true end
   end
   local held = 0
   for plank in pairs(all) do
@@ -159,7 +163,11 @@ function shared.jointFastenings(id, list, origin)
   local made, missed = 0, 0
   for _, n in ipairs(list) do
     local t = n.kind or "nail"
-    n.joint = n.into and breakable.joint(id, { type = UNDO[t] and t or "nail", a = n.plank, b = n.into, pos = (origin or Vec(0, 0, 0)) + n.pos, count = 1 }) or nil
+    n.joint = nil
+    for _, k in ipairs(n.cands or { n.into }) do
+      n.joint = breakable.joint(id, { type = UNDO[t] and t or "nail", a = n.plank, b = k, pos = (origin or Vec(0, 0, 0)) + n.pos, count = 1 })
+      if n.joint then n.into = k; break end
+    end
     if n.joint then made = made + 1 else missed = missed + 1 end
   end
   return made, missed
