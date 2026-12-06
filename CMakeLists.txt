@@ -2020,6 +2020,11 @@ endif()
 if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/ragdoll_demo)
 endif()
+# Ropes and chains: hanging chains, a wrecking ball on a chain, a rope bridge, a swing, tied crates
+# (demos/ropes_demo/README.md, task 153). Jolt: the links and joints; Lua: the scenes.
+if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/ropes_demo)
+endif()
 # Wave Function Collapse builds a dungeon and a town block from Synty pieces (demos/wfc_demo/README.md,
 # task 162). Jolt: the character and the walls; Lua: the rules and the building.
 if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)

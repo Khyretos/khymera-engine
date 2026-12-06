@@ -183,6 +183,7 @@ from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/
 | `./khy demo physics` | Soft and breakable objects (FEMFX) |
 | `./khy demo procedural` | Creatures with no animation clips |
 | `./khy demo ragdoll` | A powered ragdoll in seven scenes |
+| `./khy demo ropes` | Chains, a wrecking ball on a chain, a rope bridge, a swing and tied crates (links that collide) |
 | `./khy demo retarget_proof` | Animation retargeting on real clips |
 | `./khy demo rmlui` | Game menus, inventory and HUD |
 | `./khy demo sea` | Ships on an open sea |

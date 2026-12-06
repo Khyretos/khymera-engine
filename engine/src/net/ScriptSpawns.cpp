@@ -137,9 +137,10 @@ std::vector<uint8_t> encode(const BreakableBoxSpawn& b) { return pack(b); }
 std::vector<uint8_t> encode(const BallSpawn& b) { return pack(b); }
 std::vector<uint8_t> encode(const RigidBoxSpawn& b) { return pack(b); }
 
+// The size caps match script_body::read (khy/ScriptBodySpawn.h): a moving box 200 m a side, a static one 10 km.
 std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data) {
     auto b = unpack<BodySpawn>(data);
-    if (!b || !sane(b->position, -kWorld, kWorld) || !sane(b->velocity, -1000.0f, 1000.0f) || !sane(b->halfExtents, 0.005f, 100.0f) ||
+    if (!b || !sane(b->position, -kWorld, kWorld) || !sane(b->velocity, -1000.0f, 1000.0f) || !sane(b->halfExtents, 0.005f, b->isStatic ? 5000.0f : 100.0f) ||
         b->radius < 0.005f || b->radius > 100.0f || b->halfHeight < 0.0f || b->halfHeight > 100.0f || b->density <= 0.0f || b->density > 1.0e5f ||
         !(b->cloudy >= 0.0f && b->cloudy <= 1.0f))
         return std::nullopt;

@@ -166,8 +166,13 @@ Rig::~Rig() = default;
 
 void Rig::makeRacketItem() {
     // Grips in our racket frame (shaft +Y, strings +Z). The right palm
-    // holds the handle 8-9 cm up from the butt with the palm the way the
-    // strings face (an eastern forehand grip); the left hand holds it with
+    // holds the handle 8-9 cm up from the butt, turned 40 degrees round the
+    // handle from the strings' way (a semi-western forehand grip, task 199b):
+    // with the palm square to the strings (eastern) the forearm and wrist
+    // ran out of turn on drives in front of the body and the face met the
+    // ball 27 degrees off the shot on average (KHY_TENNIS_SWINGLOG, same
+    // rally: 0 deg 27.3, 25 deg 16.6, 40 deg 11.9, 55 deg 7.6 but flats,
+    // slices and backhands worse). The left hand holds it with
     // its palm the other way, above the right (a two-handed backhand) or
     // at the throat.
     khy::Equippable& r = m_racketItem;
@@ -175,7 +180,9 @@ void Rig::makeRacketItem() {
     r.name = "tennis racket";
     r.slots = khy::kBothHands;
     const glm::mat4 flip = glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
-    r.grips.push_back({ "main", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.035f, 0.0f)), 0.016f, 0.05f });
+    constexpr float kForehandGripTurn = 40.0f; // degrees round the handle (see above)
+    r.grips.push_back({ "main", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.035f, 0.0f)) * glm::rotate(glm::mat4(1.0f), glm::radians(kForehandGripTurn), glm::vec3(0, 1, 0)),
+                        0.016f, 0.05f });
     r.grips.push_back({ "support", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.125f, 0.0f)) * flip, 0.016f, 0.045f });
     r.grips.push_back({ "throat", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, m_strings.centre.y - m_strings.radii.y - 0.06f, 0.0f)) * flip, 0.02f, 0.03f });
     m_supportGrip = r.grip("support");

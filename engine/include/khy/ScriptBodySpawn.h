@@ -19,6 +19,10 @@ namespace khy::script_body {
 
 using Shape = script_net::BodySpawn::Shape;
 
+// Half a box's size at most: a moving box 200 m a side, a static one 10 km (ground to the horizon).
+inline constexpr float kMaxMovingHalfExtent = 100.0f;
+inline constexpr float kMaxStaticHalfExtent = 5000.0f;
+
 // The shapes physics.* makes, by the function's name.
 enum class Kind : uint8_t { Box, Sphere, Capsule, Wedge, Hull };
 

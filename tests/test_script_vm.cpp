@@ -3,6 +3,7 @@
 #include "khy/LuaAux.h"
 #include "khy/Profiler.h"
 #include "khy/Random.h"
+#include "khy/ScriptBodySpawn.h"
 #include "khy/ScriptCalls.h"
 #include "khy/ScriptStore.h"
 #include "khy/UserData.h"
@@ -1166,4 +1167,27 @@ TEST(ScriptVMCollector, DISABLED_PrintsTheTimeInBothModes) {
         }
         std::printf("Lua garbage script, %s collector: best of 5 %.1f ms\n", mode ? "generational" : "incremental", best);
     }
+}
+
+// physics.box/ground options (khy/ScriptBodySpawn.h): a static box may reach the horizon (the worlds
+// demo's ground round a 256 m terrain tile is 4 km wide, G266); a moving one stays at most 200 m.
+TEST(ScriptVM, AStaticBoxMayBeGroundToTheHorizonAMovingOneStays200m) {
+    ScriptVM vm;
+    std::vector<script_net::BodySpawn> got;
+    vm.registerFunction("test", "box", [&got](lua_State* L) {
+        script_net::BodySpawn d;
+        script_body::read(L, 1, script_body::Kind::Box, d);
+        got.push_back(d);
+        return 0;
+    });
+    ASSERT_TRUE(vm.runString("test.box{size = Vec(4000, 0.5, 4000), static = true}\n"
+                             "test.box{size = Vec(4000, 0.5, 4000)}\n"
+                             "test.box{size = Vec(30000, 1, 30000), static = true}",
+                             "ground.lua"));
+    ASSERT_EQ(got.size(), 3u);
+    EXPECT_FLOAT_EQ(got[0].halfExtents.x, 2000.0f);
+    EXPECT_FLOAT_EQ(got[0].halfExtents.z, 2000.0f);
+    EXPECT_FLOAT_EQ(got[0].halfExtents.y, 0.25f);
+    EXPECT_FLOAT_EQ(got[1].halfExtents.x, script_body::kMaxMovingHalfExtent);
+    EXPECT_FLOAT_EQ(got[2].halfExtents.x, script_body::kMaxStaticHalfExtent);
 }

@@ -39,6 +39,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [animals that live their own lives (a farm, a safari, a pet game)](farm_demo.md) | `farm_demo` | demo |
 | [any generated world (hills, caves, cities, dungeons, far-away land)](worlds_demo.md) | `worlds_demo` | demo |
 | [capes, flags, curtains, beds, hammocks, nets and hair](cloth_demo.md) | `cloth_demo` | demo |
+| [chains, ropes, a wrecking ball, a rope bridge or a swing whose links really collide](ropes_demo.md) | `ropes_demo` | demo |
 | [creatures and robots that walk on any ground with no animation clips](procedural_demo.md) | `procedural_demo` | demo |
 | [fire, smoke, impacts, weather, magic and celebrations](particles_demo.md) | `particles_demo` | demo |
 | [lava, honey, mud, melting ice or chocolate, things that burn away](melt_demo.md) | `melt_demo` | demo |

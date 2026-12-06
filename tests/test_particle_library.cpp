@@ -141,6 +141,9 @@ TEST(ParticleLibrary, ATorchFlameSwaysSideToSideStandingStill) {
     torch = lib.effect("torch");
     ASSERT_NE(torch, nullptr);
     EXPECT_GT(torch->layers[0].waver, 0.0f) << "the built-in torch sways";
+    // 203b: the wall torch as big as before task 203 (glows 6-10 cm), not the 4.5-6.5 cm that read small and pale.
+    EXPECT_GE(torch->layers[0].radius.max, 0.1f);
+    EXPECT_GE(torch->layers[0].radius.min, 0.06f);
     std::string error;
     nlohmann::json bad = nlohmann::json::parse(R"({ "f": { "layers": [ { "kind": "glow", "rate": 3, "waver": 2 } ] } })");
     EXPECT_FALSE(khy::ParticleLibrary::validate(bad, &error));

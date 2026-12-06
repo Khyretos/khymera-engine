@@ -23,7 +23,7 @@ functions:
     doc: "The body"
     fields:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 2, 0)", doc: "Where its centre starts"}
-    - {name: size, type: Vec, optional: true, default: "Vec(0.5, 0.5, 0.5)", doc: "Width, height, depth in metres"}
+    - {name: size, type: Vec, optional: true, default: "Vec(0.5, 0.5, 0.5)", doc: "Width, height, depth in metres (each up to 200 m; a static box up to 10 km, for ground to the horizon)"}
     - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees (a turned wall)"}
     - {name: rot, type: Vec, optional: true, doc: "A full turn: Vec(pitch, yaw, roll) in degrees (yaw about up, then pitch, then roll); wins over yaw"}
     - {name: quat, type: table, optional: true, doc: "A full turn as a quaternion {x =, y =, z =, w =}; wins over rot and yaw"}

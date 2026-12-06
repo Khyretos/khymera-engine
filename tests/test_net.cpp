@@ -372,6 +372,16 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.rotation = glm::quat(0.0f, 0.0f, 0.0f, 0.0f); // no turn at all: damaged
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
     body.rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    // G266: ground to the horizon (a static box 4 km wide) goes over the wire; a moving one that big is damaged.
+    body.shape = script_net::BodySpawn::Shape::Box;
+    body.halfExtents = glm::vec3(2000.0f, 0.25f, 2000.0f);
+    body.isStatic = true;
+    b = script_net::decodeBody(script_net::encode(body));
+    KHY_ASSERT_HAS_VALUE(b);
+    EXPECT_EQ(b->halfExtents, body.halfExtents);
+    body.isStatic = false;
+    EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
+    body.halfExtents = glm::vec3(0.5f);
     // G42: a hull's corners round-trip; fewer than 4, or corners on another shape, are refused.
     body.shape = script_net::BodySpawn::Shape::Hull;
     body.points = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 } };

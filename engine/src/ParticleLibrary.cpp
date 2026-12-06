@@ -59,10 +59,10 @@ torch:
   description: "A flame on a stick (move() it along with the torch)"
   layers:
     - { kind: glow, flame: 1.8, rate: 16, speed: [0.05, 0.2], spread: 12, up: true, jitter: 0.02, follow: 1, sway: 1.2, waver: 0.18,
-        colors: [[0.86, 0.31, 0.06]], colorEnd: [0.41, 0.07, 0.01], radius: [0.045, 0.065], growth: -0.04,
+        colors: [[0.92, 0.34, 0.07]], colorEnd: [0.45, 0.08, 0.01], radius: [0.065, 0.1], growth: -0.04,
         life: [0.4, 0.65], drag: 3, rise: 0.9 }
     - { kind: glow, flame: 1.4, rate: 10, speed: [0, 0.04], spread: 10, up: true, jitter: 0.01, follow: 1, sway: 0.8, waver: 0.05,
-        colors: [[0.7, 0.29, 0.05]], colorEnd: [0.47, 0.15, 0.02], radius: [0.05, 0.07], life: [0.2, 0.32], drag: 4, rise: 0.2 }
+        colors: [[0.76, 0.31, 0.05]], colorEnd: [0.5, 0.16, 0.02], radius: [0.07, 0.1], life: [0.2, 0.32], drag: 4, rise: 0.2 }
 explosion:
   description: "A fireball, a shockwave, debris sparks and a column of smoke"
   layers:
