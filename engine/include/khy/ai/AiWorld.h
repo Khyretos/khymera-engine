@@ -440,6 +440,8 @@ private:
     size_t indexOf(AgentId id) const; // SIZE_MAX when missing
     // Puts every agent into the spatial grid at its position now.
     void rebuildGrid();
+    // Pushes apart any two bodies that still overlap after moving (half each; actors are never shoved).
+    void separateBodies();
     // Sight, hearing, smell and touch: updates the agent's awareness of others (asleep it sees nothing and hears less).
     void perceive(Agent& a, float dt);
     // Scores the species' actions (plus what it was taught) and picks the one to do.
