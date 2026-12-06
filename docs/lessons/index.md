@@ -425,7 +425,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (51)
+### editor (52)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -443,6 +443,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [LOD panel reads the levels the GPU picked - work them out from the view that drew](editor/lod-panel-reads-gpu-levels.md) | fix | 158 | After Fly away the PC's lod-near and lod-far pictures showed the same bars (61% full, 39% L3); the panel never followed the camera. |
 | [A Markdown file opens as a page to read, with Read, Split and Text buttons](editor/markdown-opens-as-a-page-to-read.md) | fix | rule | Kees, 4 Dec: the readme viewer should be the rendered readme itself, with a toolbar on top to switch to the code, like Trilium. |
 | [Number fields step from the keyboard; a point's numbers bring its gizmo](editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo.md) | fix | rule | Setting hand poses in the Weapon Styles view, Kees typed numbers, pressed Save, looked, and typed again. The three numbers had no X, Y or Z on them. The weapon's turn was only a tip and an edge direction. Nothing showed in the scene where a number lives. Ctrl+S did not save the style. |
+| [Thin panel outlines, the front tab in the panel colour, the side bar as background](editor/panels-are-thin-and-the-side-bar-is-background.md) | fix | rule | Kees 6 Dec: the windows looked thick (3 px outlines), the left side bar had its own shaded frame with a margin on both sides, and the open tab had a colour of its own, apart from its panel. |
 | [Play means the editor steps aside](editor/play-means-the-editor-steps-aside.md) | fix | 158 | Kees opened a game in the editor, saw 'running' and could not tell how to play it on its own or how to get the editor out of the way. |
 | [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |
 | [Every right-click menu has room around its rows, so no letter touches the edge](editor/right-click-menus-have-room.md) | fix | rule | Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows. |

@@ -206,6 +206,9 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
                                ImGuiCol_HeaderActive, ImGuiCol_Tab, ImGuiCol_TabHovered, ImGuiCol_TabSelected, ImGuiCol_TabDimmed, ImGuiCol_TabDimmedSelected,
                                ImGuiCol_TableHeaderBg, ImGuiCol_TextSelectedBg })
             EXPECT_GE(contrast(text, over(s.Colors[fill], window)), 4.5) << "text on " << ImGui::GetStyleColorName(fill);
+        // Kees 2026-12-06: the tab in front is the panel's own colour, so it reads as part of its panel.
+        EXPECT_EQ(hexOf(s.Colors[ImGuiCol_TabSelected]), window);
+        EXPECT_EQ(hexOf(s.Colors[ImGuiCol_TabDimmedSelected]), window);
         // The marks show on a field, and a field stands out from nothing less than its border or its fill.
         const uint32_t field = hexOf(s.Colors[ImGuiCol_FrameBg]);
         EXPECT_GE(contrast(hexOf(s.Colors[ImGuiCol_CheckMark]), field), 4.5);

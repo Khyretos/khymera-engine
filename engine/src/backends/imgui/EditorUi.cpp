@@ -407,7 +407,8 @@ void applyTheme() {
     c[ImGuiCol_TabHovered] = rgba(violet);
     // The tab in front is lit (a violet wash on the panel colour, a bright line on top); the others stay dark, also in a
     // panel that does not have the focus, so which tab is open reads in every panel.
-    c[ImGuiCol_TabSelected] = mixed(panel, violet, 0.45f);
+    // Kees 2026-12-06: the tab in front has the panel's own colour, so it reads as part of its panel (the line on top stays).
+    c[ImGuiCol_TabSelected] = c[ImGuiCol_WindowBg];
     // The panel you are in has the orange edge (panelEdges), and its open tab keeps the same lit look as in the other
     // panels with a thin orange line on top (Kees 2026-11-29: "keep the aesthetic of which is the active tab ... one
     // line of pixels right above that tab could be orange"; the 3 pixel line of before stuck out above the edge).
@@ -417,7 +418,7 @@ void applyTheme() {
     // (Khymera Light) keeps the focus colour on the tab line, the only place it shows.
     c[ImGuiCol_TabSelectedOverline] = l.edge ? rgba(orange) : rgba(lilac);
     c[ImGuiCol_TabDimmed] = rgba(tabRow);
-    c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
+    c[ImGuiCol_TabDimmedSelected] = c[ImGuiCol_WindowBg];
     c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);
     c[ImGuiCol_DockingPreview] = rgba(lilac, 0.45f);
     c[ImGuiCol_DockingEmptyBg] = rgba(night, 0.0f);
@@ -1253,12 +1254,9 @@ bool focusIsIn(const ImGuiWindow* w) {
 }
 } // namespace
 
-// One width for every panel (Kees 2026-11-29: a thick dark edge beside a thin light one read as a mistake): the panel
-// you are in differs by colour only. 3 px at the 17 px text, at most half the gap so two edges never overlap.
-float panelEdgeWidth(bool) {
-    const float gap = ImGui::GetStyle().DockingSeparatorSize;
-    return std::max(1.0f, std::min(std::round(ImGui::GetFontSize() * 0.15f), std::floor(gap * 0.5f)));
-}
+// One width for every panel (Kees 2026-11-29: a thick dark edge beside a thin light one read as a mistake).
+// Kees 2026-12-06: 1 pixel round every panel, so they don't look thick; the one you are in shows by its deeper colour.
+float panelEdgeWidth(bool) { return 1.0f; }
 
 bool panelFocused() {
     ImGuiContext* g = ImGui::GetCurrentContext();

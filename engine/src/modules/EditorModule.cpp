@@ -234,6 +234,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
             m_tool = tool == "select" ? Tool::Select : tool == "rotate" ? Tool::Rotate : tool == "scale" ? Tool::Scale : Tool::Move;
         }
         if (const char* f = dev::env("KHY_EDITOR_FREECAM"); f && *f == '1') m_wantFreeCam = true;
+        // KHY_EDITOR_UI_SCREEN / KHY_EDITOR_UI_PICK (pictures of the UI tab): start in the UI view, where they act.
+        if (dev::env("KHY_EDITOR_UI_SCREEN") || dev::env("KHY_EDITOR_UI_PICK")) openView(Workspace::Ui);
         // KHY_EDITOR_VIEW=top[:frame]: the free camera looks straight down on everything shown, at that frame
         // (30 by default, once the game has placed its level), for pictures of a level's plan (task 162f).
         if (const char* v = dev::env("KHY_EDITOR_VIEW"); v && std::strncmp(v, "top", 3) == 0) {
