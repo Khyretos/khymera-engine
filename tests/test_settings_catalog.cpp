@@ -434,6 +434,50 @@ TEST(SettingsCatalog, GamesAddTheirOwnSettings) {
     EXPECT_FALSE(shell.addGameSetting(bad, &why));
 }
 
+// G149, the menu template: every engine setting is on the page unless the game hides its row; the setting still works.
+TEST(SettingsCatalog, AGameHidesTheRowsItHasNoUseFor) {
+    khy::GameShellModule shell("Flat");
+    std::string why;
+    EXPECT_FALSE(shell.hideSetting("graphics.nope", &why)) << "a typo must not hide nothing quietly";
+    EXPECT_NE(why.find("SETTINGS_REFERENCE"), std::string::npos);
+    EXPECT_FALSE(shell.hideSetting("nothing.*", &why));
+
+    ASSERT_TRUE(shell.hideSetting("graphics.cloud*"));
+    ASSERT_TRUE(shell.hideSetting("graphics.shadowRays"));
+    EXPECT_FALSE(shell.settingShown("graphics.cloudDetail"));
+    EXPECT_FALSE(shell.settingShown("graphics.cloudShadows"));
+    EXPECT_FALSE(shell.settingShown("graphics.shadowRays"));
+    EXPECT_TRUE(shell.settingShown("graphics.shadows")) << "a key hides only itself, not every key it starts";
+    EXPECT_TRUE(shell.settingShown("graphics.bloom"));
+    std::string v;
+    ASSERT_TRUE(shell.settingText("graphics.shadowRays", v)) << "a hidden setting still reads by key";
+    EXPECT_TRUE(shell.setSetting("graphics.shadowRays", v)) << "and changes by key";
+
+    // Every row of a tab hidden: the tab goes too; shown again, it's back.
+    EXPECT_TRUE(shell.settingsTabShown(khy::SettingsTab::Sound));
+    std::vector<std::string> soundKeys;
+    for (const SettingInfo& i : khy::settingsCatalog())
+        if (i.tab == khy::SettingsTab::Sound) soundKeys.push_back(i.key);
+    ASSERT_FALSE(soundKeys.empty());
+    for (const std::string& k : soundKeys) ASSERT_TRUE(shell.hideSetting(k));
+    EXPECT_FALSE(shell.settingsTabShown(khy::SettingsTab::Sound));
+    shell.showSetting(soundKeys.front());
+    EXPECT_TRUE(shell.settingsTabShown(khy::SettingsTab::Sound));
+
+    // The game's own rows hide the same way.
+    khy::GameShellModule::GameSetting laps;
+    laps.key = "flat.laps";
+    laps.label = "Laps";
+    laps.kind = SettingInfo::Kind::Slider;
+    laps.max = 10;
+    ASSERT_TRUE(shell.addGameSetting(laps));
+    EXPECT_TRUE(shell.settingsTabShown(khy::SettingsTab::Game));
+    ASSERT_TRUE(shell.hideSetting("flat.*"));
+    EXPECT_FALSE(shell.settingsTabShown(khy::SettingsTab::Game));
+    shell.showSetting("graphics.cloud*");
+    EXPECT_TRUE(shell.settingShown("graphics.cloudDetail"));
+}
+
 } // namespace
 
 // G149: what this machine can't run is greyed out with why: a whole row (Vulkan only, VRS strength without VRS) or a

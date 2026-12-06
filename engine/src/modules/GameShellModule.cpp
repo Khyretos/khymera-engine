@@ -523,11 +523,40 @@ void GameShellModule::openSettings(SettingsTab tab) {
     m_focus = 0;
 }
 
+bool GameShellModule::hideSetting(const std::string& keyOrPrefix, std::string* why) {
+    const bool prefix = !keyOrPrefix.empty() && keyOrPrefix.back() == '*';
+    const std::string stem = prefix ? keyOrPrefix.substr(0, keyOrPrefix.size() - 1) : keyOrPrefix;
+    bool names = false;
+    for (const SettingInfo& i : settingsCatalog())
+        if (prefix ? std::string_view(i.key).starts_with(stem) : i.key == stem) names = true;
+    for (const GameSetting& g : m_gameSettings)
+        if (prefix ? g.key.starts_with(stem) : g.key == stem) names = true;
+    if (!names) {
+        if (why) *why = "no setting is called '" + keyOrPrefix + "' (docs/SETTINGS_REFERENCE.md lists every key)";
+        return false;
+    }
+    if (std::find(m_hiddenSettings.begin(), m_hiddenSettings.end(), keyOrPrefix) == m_hiddenSettings.end()) m_hiddenSettings.push_back(keyOrPrefix);
+    m_dirty = true;
+    return true;
+}
+
+void GameShellModule::showSetting(const std::string& keyOrPrefix) {
+    std::erase(m_hiddenSettings, keyOrPrefix);
+    m_dirty = true;
+}
+
+bool GameShellModule::settingShown(const std::string& key) const {
+    for (const std::string& h : m_hiddenSettings) {
+        if (!h.empty() && h.back() == '*' ? key.starts_with(std::string_view(h).substr(0, h.size() - 1)) : key == h) return false;
+    }
+    return true;
+}
+
 bool GameShellModule::tabHasRows(SettingsTab tab) const {
     for (const SettingInfo& i : settingsCatalog())
-        if (i.tab == tab) return true;
+        if (i.tab == tab && settingShown(i.key)) return true;
     for (const GameSetting& g : m_gameSettings)
-        if (g.tab == tab) return true;
+        if (g.tab == tab && settingShown(g.key)) return true;
     for (const auto& sec : m_sections)
         if (sec->tab == tab && !sec->rows.m_rows.empty()) return true;
     return false;
@@ -582,12 +611,12 @@ void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
         addRow(std::move(r));
     };
     for (const SettingInfo& info : settingsCatalog()) {
-        if (info.tab != tab) continue;
+        if (info.tab != tab || !settingShown(info.key)) continue; // the game hid it (hideSetting, G149)
         heading(info.group);
         addSettingRow(info, s, &caps);
     }
     for (const GameSetting& g : m_gameSettings) {
-        if (g.tab != tab) continue;
+        if (g.tab != tab || !settingShown(g.key)) continue;
         const SettingInfo info = gameSettingInfo(g);
         heading(info.group);
         addSettingRow(info, s, nullptr);

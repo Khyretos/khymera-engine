@@ -195,6 +195,17 @@ public:
     bool addGameSetting(GameSetting setting, std::string* why = nullptr);
     // The settings the game declared (addGameSetting).
     const std::vector<GameSetting>& gameSettings() const { return m_gameSettings; }
+    // The menu template (G149): every engine setting is on the Settings page unless the game hides it. A game that has
+    // no use for a row (a 2D game and shadows, a menu game and field of view) hides it by key ("graphics.shadowRays"), by
+    // prefix ("graphics.cloud*"), or a whole heading's worth at once; a tab whose rows are all hidden goes too. The
+    // setting keeps working (Lua and C++ still read and change it); only its row is gone. False for a key that names
+    // no setting (a typo). showSetting undoes it.
+    bool hideSetting(const std::string& keyOrPrefix, std::string* why = nullptr);
+    void showSetting(const std::string& keyOrPrefix);
+    bool settingShown(const std::string& key) const;
+    const std::vector<std::string>& hiddenSettings() const { return m_hiddenSettings; }
+    // Whether the Settings page shows that tab: it has a row the game didn't hide.
+    bool settingsTabShown(SettingsTab tab) const { return tabHasRows(tab); }
     // Any setting by key, the engine's (khy/SettingsCatalog.h) or the game's: its value as text,
     // and changing it (applied at once, saved when the menu closes or by saveSettings()).
     bool settingText(const std::string& key, std::string& out);
@@ -485,6 +496,7 @@ private:
     SettingsTab m_settingsTab = SettingsTab::Display;
     std::vector<std::unique_ptr<int>> m_choiceIndex; // the shown index of each choice row on the page
     std::vector<GameSetting> m_gameSettings;
+    std::vector<std::string> m_hiddenSettings; // hideSetting: keys, or prefixes ending in '*'
     // Where a game setting's value lives while the menu edits it (one of b, f or i by its type).
     struct CustomValue { bool b = false; float f = 0.0f; int i = 0; };
     std::map<std::string, std::unique_ptr<CustomValue>> m_customValues;

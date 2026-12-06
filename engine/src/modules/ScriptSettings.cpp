@@ -225,6 +225,25 @@ void ScriptModule::bindSettings() {
         return 0;
     });
 
+    // settings.hide("graphics.shadowRays", "graphics.cloud*", ...): the menu template (G149). Those rows leave this game's
+    // Settings page (a key, or every key starting with what comes before a '*'); the settings still work from scripts.
+    // settings.show(...) puts them back. A name that is no setting is an error, so a typo doesn't hide nothing quietly.
+    vm.registerFunction("settings", "hide", [app](lua_State* L) {
+        auto* shell = app->getModule<GameShellModule>();
+        if (!shell) return luaL_error(L, "settings.hide: this game has no shared menu (GameShellModule)");
+        for (int i = 1; i <= lua_gettop(L); ++i) {
+            std::string why;
+            if (!shell->hideSetting(luaL_checkstring(L, i), &why)) return luaL_error(L, "settings.hide: %s", why.c_str());
+        }
+        return 0;
+    });
+    vm.registerFunction("settings", "show", [app](lua_State* L) {
+        auto* shell = app->getModule<GameShellModule>();
+        if (!shell) return luaL_error(L, "settings.show: this game has no shared menu (GameShellModule)");
+        for (int i = 1; i <= lua_gettop(L); ++i) shell->showSetting(luaL_checkstring(L, i));
+        return 0;
+    });
+
     // settings.open([tab]): the Settings page, on that tab (default Display).
     vm.registerFunction("settings", "open", [app](lua_State* L) {
         auto* shell = app->getModule<GameShellModule>();
