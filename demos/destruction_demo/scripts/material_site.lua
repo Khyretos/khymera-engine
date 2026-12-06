@@ -76,14 +76,23 @@ for i, e in ipairs(CARS) do
   if not pcall(breakable.box, args) then args.model = nil breakable.box(args) end
 end
 
--- The sign speaks when you are near it: its name, what it does, and its strength.
-hook.Add("Think", "material_site.signs", function()
-  if not (callout and callout.show and player and player.position) then return end
-  local p = player.position()
-  for i, b in ipairs(BAYS) do
-    local at = Vec(bayX(i) - 2.4, 2.2, SITE_Z + 2.6)
-    if (p - at):length() < 7 then
-      callout.show("material_site." .. i, { pos = at, name = b[1], detail = b[3] .. " (" .. b[4] .. ")", label = "sign" })
-    end
+-- The sign shows its name, what it does and its strength: a world sign (sign.add) hung at the board, so the text
+-- is in the world and not a popup. Falls back to the callout when the engine has no sign API.
+for i, b in ipairs(BAYS) do
+  local at = Vec(bayX(i) - 2.4, 2.2, SITE_Z + 2.6)
+  if sign and sign.add then
+    sign.add { pos = at, title = b[1], text = b[3] .. " (" .. b[4] .. ")", reach = 14 }
   end
-end)
+end
+if not (sign and sign.add) then
+  hook.Add("Think", "material_site.signs", function()
+    if not (callout and callout.show and player and player.position) then return end
+    local p = player.position()
+    for i, b in ipairs(BAYS) do
+      local at = Vec(bayX(i) - 2.4, 2.2, SITE_Z + 2.6)
+      if (p - at):length() < 7 then
+        callout.show("material_site." .. i, { pos = at, name = b[1], detail = b[3] .. " (" .. b[4] .. ")", label = "sign" })
+      end
+    end
+  end)
+end
