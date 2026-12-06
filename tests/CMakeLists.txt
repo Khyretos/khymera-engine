@@ -170,6 +170,7 @@ add_executable(khy_tests
     test_room_fit.cpp # khy/RoomFit.h: furniture fitted into rooms by their boxes
     test_walk_reach.cpp # khy/WalkReach.h: walk from the way in to every room and every piece used
     test_town_livable.cpp # task 156m: the town's rooms and pieces walked to (TownValidate validateWalk)
+    test_vehicle_rig.cpp # khy/VehicleRig.h: sticks, arm joints, tank drive, parts on parts (KD gap 3)
     test_roomchoice.cpp
     test_missiongrammar.cpp
     test_missionspace.cpp

@@ -1298,6 +1298,10 @@ private:
     // A thing's own Animations screen (EditorObjectUi.cpp, G157): its parts, slots, who can use it and its animations.
     bool openObjectAnims(uint32_t instance);
     void objectAnimWindow();     // stops the preview when the Object tab is not showing
+    // KD gap 3: the Object tab's Vehicle section (EditorObjectUi.cpp) and its Try sliders, by input name.
+    void vehicleSection(const interact::Entry& cur, const std::string& key, const ModelData& data,
+                        const std::function<void(const interact::Entry&, const char*)>& change);
+    std::map<std::string, float> m_vehicleTry;
     void objectAnimBody();       // the Object tab's page: parts, slots, animations of m_objAnimOf
     void objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void objectAnimStopPreview();

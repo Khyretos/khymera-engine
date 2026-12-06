@@ -373,6 +373,7 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                     return fail("\"" + it.key() + "\" part \"" + part.mesh + "\": unknown motion (none, spin, stroke)");
                 part.rate = std::max(0.0f, pj.value("rate", 0.0f));
                 part.travel = std::max(0.0f, pj.value("travel", 0.0f));
+                part.parent = pj.value("parent", std::string());
                 e.parts.push_back(std::move(part));
             }
         }
@@ -439,10 +440,83 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 e.poses.push_back(std::move(k));
             }
         }
+        if (const auto vj = ej.find("vehicle"); vj != ej.end()) {
+            if (!vj->is_object()) return fail("\"" + it.key() + "\": \"vehicle\" is not an object");
+            Vehicle& v = e.vehicle;
+            v.seat = vj->value("seat", std::string());
+            v.cockpitEye = vec3Of(*vj, "cockpit_eye", v.cockpitEye);
+            v.cockpitLook = vec3Of(*vj, "cockpit_look", v.cockpitLook);
+            v.chaseOffset = vec3Of(*vj, "chase_offset", v.chaseOffset);
+            if (!driveKindFromName(vj->value("drive", std::string("none")), v.drive)) return fail("\"" + it.key() + "\" vehicle: unknown drive (none, tank, car)");
+            v.maxSpeed = std::max(0.0f, vj->value("max_speed", v.maxSpeed));
+            v.turnRate = std::max(0.0f, vj->value("turn_rate", v.turnRate));
+            v.leftInput = vj->value("left_input", v.leftInput);
+            v.rightInput = vj->value("right_input", v.rightInput);
+            v.throttleInput = vj->value("throttle_input", v.throttleInput);
+            v.steerInput = vj->value("steer_input", v.steerInput);
+            v.hud = vj->value("hud", true);
+            if (const auto cs = vj->find("controls"); cs != vj->end() && cs->is_array())
+                for (const auto& cj : *cs) {
+                    VehicleControl c;
+                    c.name = cj.value("name", std::string());
+                    if (c.name.empty()) return fail("\"" + it.key() + "\" vehicle: a control has no \"name\"");
+                    c.uuid = cj.value("id", std::string());
+                    c.part = cj.value("part", std::string());
+                    c.hand = cj.value("hand", std::string());
+                    c.input = cj.value("input", std::string());
+                    c.minDegrees = cj.value("min", c.minDegrees);
+                    c.maxDegrees = cj.value("max", c.maxDegrees);
+                    v.controls.push_back(std::move(c));
+                }
+            if (const auto js = vj->find("joints"); js != vj->end() && js->is_array())
+                for (const auto& jj : *js) {
+                    VehicleJoint j;
+                    j.name = jj.value("name", std::string());
+                    if (j.name.empty()) return fail("\"" + it.key() + "\" vehicle: a joint has no \"name\"");
+                    j.uuid = jj.value("id", std::string());
+                    j.part = jj.value("part", std::string());
+                    j.input = jj.value("input", std::string());
+                    j.minDegrees = jj.value("min", j.minDegrees);
+                    j.maxDegrees = jj.value("max", j.maxDegrees);
+                    if (j.maxDegrees < j.minDegrees) std::swap(j.minDegrees, j.maxDegrees);
+                    j.speed = std::max(0.0f, jj.value("speed", j.speed));
+                    j.spin = jj.value("spin", false);
+                    v.joints.push_back(std::move(j));
+                }
+        }
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
     return true;
+}
+
+const char* driveKindName(DriveKind kind) {
+    switch (kind) {
+    case DriveKind::Tank: return "tank";
+    case DriveKind::Car: return "car";
+    default: return "none";
+    }
+}
+
+bool driveKindFromName(const std::string& name, DriveKind& out) {
+    for (const DriveKind k : { DriveKind::None, DriveKind::Tank, DriveKind::Car })
+        if (name == driveKindName(k)) {
+            out = k;
+            return true;
+        }
+    return false;
+}
+
+const VehicleControl* Vehicle::control(const std::string& nameOrId) const {
+    for (const VehicleControl& c : controls)
+        if (c.name == nameOrId || (!c.uuid.empty() && c.uuid == nameOrId)) return &c;
+    return nullptr;
+}
+
+const VehicleJoint* Vehicle::joint(const std::string& nameOrId) const {
+    for (const VehicleJoint& j : joints)
+        if (j.name == nameOrId || (!j.uuid.empty() && j.uuid == nameOrId)) return &j;
+    return nullptr;
 }
 
 const char* partKindName(PartKind kind) {
@@ -640,6 +714,10 @@ bool Entry::ensureIds() {
     }
     for (Part& p : parts)
         if (p.uuid.empty()) p.uuid = Uuid::make().str(), any = true;
+    for (VehicleControl& c : vehicle.controls)
+        if (c.uuid.empty()) c.uuid = Uuid::make().str(), any = true;
+    for (VehicleJoint& j : vehicle.joints)
+        if (j.uuid.empty()) j.uuid = Uuid::make().str(), any = true;
     return any;
 }
 
@@ -753,6 +831,7 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                     if (part.motion == PartMotion::Stroke) pj["travel"] = std::round(part.travel * 10000.0f) / 10000.0f;
                 }
                 if (!part.uuid.empty()) pj["id"] = part.uuid;
+                if (!part.parent.empty()) pj["parent"] = part.parent;
                 parts.push_back(std::move(pj));
             }
             ej["parts"] = std::move(parts);
@@ -813,6 +892,55 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                 poses.push_back(std::move(kj));
             }
             ej["poses"] = std::move(poses);
+        }
+        if (!e.vehicle.empty()) {
+            const Vehicle& v = e.vehicle;
+            nlohmann::ordered_json vj;
+            if (!v.seat.empty()) vj["seat"] = v.seat;
+            vj["cockpit_eye"] = arrayOf(v.cockpitEye);
+            vj["cockpit_look"] = arrayOf(v.cockpitLook);
+            vj["chase_offset"] = arrayOf(v.chaseOffset);
+            vj["drive"] = driveKindName(v.drive);
+            if (v.drive != DriveKind::None) {
+                vj["max_speed"] = tidy(v.maxSpeed);
+                vj["turn_rate"] = tidy(v.turnRate);
+            }
+            if (v.drive == DriveKind::Tank) {
+                vj["left_input"] = v.leftInput;
+                vj["right_input"] = v.rightInput;
+            }
+            if (v.drive == DriveKind::Car) {
+                vj["throttle_input"] = v.throttleInput;
+                vj["steer_input"] = v.steerInput;
+            }
+            nlohmann::ordered_json cs = nlohmann::ordered_json::array(), js = nlohmann::ordered_json::array();
+            for (const VehicleControl& c : v.controls) {
+                nlohmann::ordered_json cj;
+                cj["name"] = c.name;
+                if (!c.uuid.empty()) cj["id"] = c.uuid;
+                if (!c.part.empty()) cj["part"] = c.part;
+                if (!c.hand.empty()) cj["hand"] = c.hand;
+                if (!c.input.empty()) cj["input"] = c.input;
+                cj["min"] = tidy(c.minDegrees);
+                cj["max"] = tidy(c.maxDegrees);
+                cs.push_back(std::move(cj));
+            }
+            for (const VehicleJoint& j : v.joints) {
+                nlohmann::ordered_json jj;
+                jj["name"] = j.name;
+                if (!j.uuid.empty()) jj["id"] = j.uuid;
+                if (!j.part.empty()) jj["part"] = j.part;
+                if (!j.input.empty()) jj["input"] = j.input;
+                jj["min"] = tidy(j.minDegrees);
+                jj["max"] = tidy(j.maxDegrees);
+                jj["speed"] = tidy(j.speed);
+                if (j.spin) jj["spin"] = true;
+                js.push_back(std::move(jj));
+            }
+            if (!cs.empty()) vj["controls"] = std::move(cs);
+            if (!js.empty()) vj["joints"] = std::move(js);
+            if (!v.hud) vj["hud"] = false;
+            ej["vehicle"] = std::move(vj);
         }
         out += firstAsset ? "\n" : ",\n";
         firstAsset = false;

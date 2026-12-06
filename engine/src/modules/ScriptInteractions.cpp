@@ -106,6 +106,8 @@ interact::ObjectKey ScriptModule::objectKey(ModelModule::InstanceId instance, gl
         if (pivot) *pivot = a->pivot;
     }
     interact::addMotors(*e, it->second.motors, it->second.motorTime, key);
+    if (it->second.rig) // the rig's sticks and arm joints over the animation's angles for the same parts
+        for (const auto& [part, degrees] : it->second.rig->key().parts) key.parts[part] = degrees;
     return key;
 }
 
@@ -121,11 +123,49 @@ bool ScriptModule::setObjectMotor(ModelModule::InstanceId instance, const std::s
     const auto at = std::find(list.begin(), list.end(), part->mesh);
     if (on && at == list.end()) list.push_back(part->mesh);
     if (!on && at != list.end()) list.erase(at);
-    if (p.anim.empty() && list.empty()) {
+    if (p.anim.empty() && list.empty() && !p.rig) {
         m_playingObjects.erase(instance);
         models->setDeformedVertices(instance, {}, {});
     }
     return true;
+}
+
+const vehicle::RigState* ScriptModule::stepObjectRig(ModelModule::InstanceId instance, const std::map<std::string, float>& inputs, float dt, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const interact::Entry* e = models && models->instanceModel(instance) ? interactionsOf(instance) : nullptr;
+    if (!e || e->vehicle.empty()) {
+        if (why) *why = "this thing has no vehicle rig (Animation Studio, Object tab, Vehicle)";
+        return nullptr;
+    }
+    if (models->isDeformed(instance) && !m_playingObjects.count(instance)) {
+        if (why) *why = "physics moves this copy's shape already; its parts cannot move too";
+        return nullptr;
+    }
+    PlayingObject& p = m_playingObjects[instance];
+    // A rig made from the entry as it is now: the editor's changes (a joint's limits, a new stick) take at once.
+    if (!p.rig) p.rig = std::make_shared<vehicle::Rig>(e->vehicle);
+    else if (!(p.rig->vehicle() == e->vehicle)) {
+        const vehicle::RigState was = p.rig->state();
+        p.rig = std::make_shared<vehicle::Rig>(e->vehicle);
+        for (const auto& [name, deg] : was.joints) p.rig->setJoint(name, deg);
+    }
+    p.rig->step(inputs, dt);
+    return &p.rig->state();
+}
+
+void ScriptModule::stopObjectRig(ModelModule::InstanceId instance) {
+    const auto it = m_playingObjects.find(instance);
+    if (it == m_playingObjects.end()) return;
+    it->second.rig.reset();
+    if (it->second.anim.empty() && it->second.motors.empty()) {
+        m_playingObjects.erase(it);
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->setDeformedVertices(instance, {}, {});
+    }
+}
+
+bool ScriptModule::objectRigOn(ModelModule::InstanceId instance) const {
+    const auto it = m_playingObjects.find(instance);
+    return it != m_playingObjects.end() && it->second.rig != nullptr;
 }
 
 bool ScriptModule::objectMotorOn(ModelModule::InstanceId instance, const std::string& name) {
@@ -154,13 +194,13 @@ void ScriptModule::updateObjectAnims(float dt) {
         const interact::Entry* e = data ? interactionsOf(inst) : nullptr;
         const interact::ObjectAnim* a = e && !p.anim.empty() ? e->anim(p.anim) : nullptr;
         if (!a) p.anim.clear();
-        if (!e || (!a && p.motors.empty())) { // the copy is gone, or its animation was taken away and no motor runs
+        if (!e || (!a && p.motors.empty() && !p.rig)) { // the copy is gone, or its animation was taken away and no motor or rig runs
             if (data) models->setDeformedVertices(inst, {}, {});
             it = m_playingObjects.erase(it);
             continue;
         }
         if (!p.motors.empty()) p.motorTime += dt;
-        bool moved = !p.motors.empty();
+        bool moved = !p.motors.empty() || p.rig;
         if (a && !p.done) {
             moved = true;
             p.time += dt * p.speed;
@@ -534,6 +574,123 @@ void ScriptModule::bindInteractions() {
         if (on && models->isDeformed(inst) && !m_playingObjects.count(inst))
             khy::luaError(L, "interact.motor: physics moves this copy's shape already; its parts cannot move too");
         lua_pushboolean(L, setObjectMotor(inst, name, on));
+        return 1;
+    });
+    // interact.vehicle(inst) -> {seat, drive, maxSpeed, turnRate, hud, eye, look, chase, controls = {{name, id, part, hand,
+    // input, min, max}...}, joints = {{name, id, part, input, min, max, speed, spin}...}} or nil: its vehicle rig as the
+    // Object tab sets it (KD gap 3). eye, look and chase are where they are now (the cockpit camera, the chase camera).
+    vm.registerFunction("interact", "vehicle", [this, models, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.vehicle");
+        const interact::Entry* e = interactionsOf(inst);
+        if (!e || e->vehicle.empty()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const interact::Vehicle& v = e->vehicle;
+        const glm::mat4 at = models->transform(inst) * objectWhole(inst);
+        lua_createtable(L, 0, 12);
+        lua_pushstring(L, v.seat.c_str());
+        lua_setfield(L, -2, "seat");
+        lua_pushstring(L, interact::driveKindName(v.drive));
+        lua_setfield(L, -2, "drive");
+        lua_pushnumber(L, double(v.maxSpeed));
+        lua_setfield(L, -2, "maxSpeed");
+        lua_pushnumber(L, double(v.turnRate));
+        lua_setfield(L, -2, "turnRate");
+        lua_pushboolean(L, v.hud);
+        lua_setfield(L, -2, "hud");
+        ScriptVM::pushVec3(L, glm::vec3(at * glm::vec4(v.cockpitEye, 1.0f)));
+        lua_setfield(L, -2, "eye");
+        ScriptVM::pushVec3(L, unit(glm::mat3(at) * v.cockpitLook, { 0.0f, 0.0f, 1.0f }));
+        lua_setfield(L, -2, "look");
+        ScriptVM::pushVec3(L, glm::vec3(at * glm::vec4(v.chaseOffset, 1.0f)));
+        lua_setfield(L, -2, "chase");
+        lua_createtable(L, int(v.controls.size()), 0);
+        for (size_t i = 0; i < v.controls.size(); ++i) {
+            const interact::VehicleControl& c = v.controls[i];
+            lua_createtable(L, 0, 7);
+            lua_pushstring(L, c.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, c.uuid.c_str());
+            lua_setfield(L, -2, "id");
+            lua_pushstring(L, c.part.c_str());
+            lua_setfield(L, -2, "part");
+            lua_pushstring(L, c.hand.c_str());
+            lua_setfield(L, -2, "hand");
+            lua_pushstring(L, c.input.c_str());
+            lua_setfield(L, -2, "input");
+            lua_pushnumber(L, double(c.minDegrees));
+            lua_setfield(L, -2, "min");
+            lua_pushnumber(L, double(c.maxDegrees));
+            lua_setfield(L, -2, "max");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        lua_setfield(L, -2, "controls");
+        lua_createtable(L, int(v.joints.size()), 0);
+        for (size_t i = 0; i < v.joints.size(); ++i) {
+            const interact::VehicleJoint& j = v.joints[i];
+            lua_createtable(L, 0, 8);
+            lua_pushstring(L, j.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, j.uuid.c_str());
+            lua_setfield(L, -2, "id");
+            lua_pushstring(L, j.part.c_str());
+            lua_setfield(L, -2, "part");
+            lua_pushstring(L, j.input.c_str());
+            lua_setfield(L, -2, "input");
+            lua_pushnumber(L, double(j.minDegrees));
+            lua_setfield(L, -2, "min");
+            lua_pushnumber(L, double(j.maxDegrees));
+            lua_setfield(L, -2, "max");
+            lua_pushnumber(L, double(j.speed));
+            lua_setfield(L, -2, "speed");
+            lua_pushboolean(L, j.spin);
+            lua_setfield(L, -2, "spin");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        lua_setfield(L, -2, "joints");
+        return 1;
+    });
+    // interact.rig(inst, inputs, dt) -> {speed, turn, controls = {name = -1..1}, joints = {name = degrees}}: one step of
+    // its vehicle rig from the game's input axes ({left_y = 0.5, boom = -1, ...}): the sticks follow, the arm joints turn
+    // and the parts move (each after the part it hangs from); speed (m/s forward) and turn (degrees a second, + right)
+    // are for the game to move the body with. interact.rig(inst, nil) stops it (the parts stay where they are not).
+    vm.registerFunction("interact", "rig", [this, instanceArg](lua_State* L) {
+        const auto inst = instanceArg(L, "interact.rig");
+        if (lua_isnoneornil(L, 2)) {
+            stopObjectRig(inst);
+            lua_pushnil(L);
+            return 1;
+        }
+        luaL_checktype(L, 2, LUA_TTABLE);
+        const float dt = float(luaL_optnumber(L, 3, 1.0 / 60.0));
+        std::map<std::string, float> inputs;
+        lua_pushnil(L);
+        while (lua_next(L, 2) != 0) {
+            if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1)) inputs[lua_tostring(L, -2)] = float(lua_tonumber(L, -1));
+            lua_pop(L, 1);
+        }
+        std::string why;
+        const vehicle::RigState* state = stepObjectRig(inst, inputs, dt, &why);
+        if (!state) khy::luaError(L, "interact.rig: %s", why.c_str());
+        const vehicle::RigState& s = *state;
+        lua_createtable(L, 0, 4);
+        lua_pushnumber(L, double(s.speed));
+        lua_setfield(L, -2, "speed");
+        lua_pushnumber(L, double(s.turn));
+        lua_setfield(L, -2, "turn");
+        lua_createtable(L, 0, int(s.controls.size()));
+        for (const auto& [name, d] : s.controls) {
+            lua_pushnumber(L, double(d));
+            lua_setfield(L, -2, name.c_str());
+        }
+        lua_setfield(L, -2, "controls");
+        lua_createtable(L, 0, int(s.joints.size()));
+        for (const auto& [name, d] : s.joints) {
+            lua_pushnumber(L, double(d));
+            lua_setfield(L, -2, name.c_str());
+        }
+        lua_setfield(L, -2, "joints");
         return 1;
     });
     // interact.parts(inst) -> { {name, id, kind, motion, rate, travel, running}, ... }: the thing's marked parts.

@@ -107,16 +107,22 @@ glm::mat4 wholeOf(const ObjectKey& key, const glm::vec3& pivot) {
     return glm::translate(glm::mat4(1.0f), pivot + key.move) * turnOf(key.turnDegrees) * glm::translate(glm::mat4(1.0f), -pivot);
 }
 
-glm::mat4 partOf(const Entry& entry, const ObjectKey& key, const glm::vec3& pivot, const std::string& mesh) {
-    glm::mat4 xf = wholeOf(key, pivot);
-    const Part* part = mesh.empty() ? nullptr : entry.part(mesh);
-    if (!part || (part->kind == PartKind::Fixed && part->motion == PartMotion::None)) return xf;
+// A part's own move in model space (its turn and slide about its pivot), after the parts it hangs from (Part::parent: an
+// excavator's stick rides on its boom, the bucket on the stick); at most 16 deep, so a loop in the marks ends.
+glm::mat4 chainOf(const Entry& entry, const ObjectKey& key, const Part* part, int depth = 0) {
+    if (!part || depth > 16) return glm::mat4(1.0f);
+    glm::mat4 xf = part->parent.empty() || part->parent == part->mesh ? glm::mat4(1.0f) : chainOf(entry, key, entry.part(part->parent), depth + 1);
+    if (part->kind == PartKind::Fixed && part->motion == PartMotion::None) return xf;
     const glm::vec3 axis = glm::normalize(part->axis);
     if (const auto it = key.parts.find(part->mesh); it != key.parts.end() && it->second != 0.0f)
         xf = xf * glm::translate(glm::mat4(1.0f), part->pivot) * glm::rotate(glm::mat4(1.0f), glm::radians(it->second), axis) *
              glm::translate(glm::mat4(1.0f), -part->pivot);
     if (const auto it = key.slides.find(part->mesh); it != key.slides.end() && it->second != 0.0f) xf = xf * glm::translate(glm::mat4(1.0f), axis * it->second);
     return xf;
+}
+
+glm::mat4 partOf(const Entry& entry, const ObjectKey& key, const glm::vec3& pivot, const std::string& mesh) {
+    return wholeOf(key, pivot) * chainOf(entry, key, mesh.empty() ? nullptr : entry.part(mesh));
 }
 
 void addMotors(const Entry& entry, const std::vector<std::string>& running, float seconds, ObjectKey& key) {
@@ -147,14 +153,7 @@ bool poseObject(const ModelData& model, const Entry& entry, const ObjectKey& key
         glm::mat4 xf = whole;
         if (!mesh.skinned) {
             any = true;
-            if (const Part* part = entry.part(mesh.name); part && (part->kind != PartKind::Fixed || part->motion != PartMotion::None)) {
-                const glm::vec3 axis = glm::normalize(part->axis);
-                if (const auto it = key.parts.find(mesh.name); it != key.parts.end() && it->second != 0.0f)
-                    xf = xf * glm::translate(glm::mat4(1.0f), part->pivot) * glm::rotate(glm::mat4(1.0f), glm::radians(it->second), axis) *
-                         glm::translate(glm::mat4(1.0f), -part->pivot);
-                if (const auto it = key.slides.find(mesh.name); it != key.slides.end() && it->second != 0.0f)
-                    xf = xf * glm::translate(glm::mat4(1.0f), axis * it->second);
-            }
+            if (const Part* part = entry.part(mesh.name)) xf = whole * chainOf(entry, key, part);
         } else {
             xf = glm::mat4(1.0f);
         }
