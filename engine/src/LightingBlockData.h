@@ -83,7 +83,7 @@ struct LightingUBOData {
     glm::vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
     glm::vec4 cutout;            // the camera cutout (khy::Lighting::cutouts, the one nearest the camera): xyz = the player's middle, w = radius (0 = none)
     glm::vec4 mistSlab;          // x = the lowest ground under the map, y = the highest the mist can stand (world y)
-    glm::vec4 cutoutView;        // the wide see-through circle (khy::Lighting::CameraCutout::screenShare): x = the share of the screen (0 = none), y = how see-through the rest of the wall in the way is
+    glm::vec4 cutoutView;        // the wide see-through circle (khy::Lighting::CameraCutout::screenShare): x = the share of the screen (0 = none), y = how see-through the rest of the wall in the way is, z = how see-through inside the circle (Lighting::CameraCutout::inner), w = 1 for the camera fade (Lighting::seeThroughBlend: no pattern)
     glm::vec4 toon;              // khy::Lighting::Toon: x = bands (0 off), y = edge softness, z = kinds mask, w = strength (0 smooth .. 1 banded)
 };
 static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16 + 5 * 16 + 16, "must match shaders/lighting_ubo.glsl");

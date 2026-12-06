@@ -197,6 +197,20 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         if (settings.seeThrough)
             m_cutout = { m_lagged + glm::vec3(0.0f, settings.pivotHeight * 0.62f, 0.0f), settings.cutoutRadius, std::clamp(settings.cutoutScreenShare, 0.0f, 1.0f),
                          std::clamp(settings.cutoutOutside, 0.0f, 1.0f) };
+        if (settings.seeThrough) m_cutout.inner = std::clamp(settings.cutoutInner, 0.0f, 1.0f);
+        // Only the ground stops it (groundOnly): looking up from low down, the camera rides over the ground, not under it.
+        if (ray && settings.groundOnly && !settings.avoidWalls) {
+            const float top = std::max(out.position.y + 0.05f, focus.y + 0.5f);
+            const glm::vec3 from(out.position.x, top, out.position.z);
+            const float reach = top - out.position.y + 2.0f;
+            const float d = ray(from, glm::vec3(0.0f, -1.0f, 0.0f), reach);
+            const float least = top - d + settings.groundClearance;
+            if (d < reach && out.position.y < least) {
+                const glm::vec3 look = out.target - out.position;
+                out.position.y = least;
+                out.target = out.position + look;
+            }
+        }
         // Swung up or round (PC MVP47: from 70 degrees up it looked almost straight down and the player was cut off
         // at the bottom edge): the view turns to keep you in the middle, the whole body in view, more the further
         // the arm is swung.

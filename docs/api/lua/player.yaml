@@ -496,10 +496,40 @@ functions:
   - 'player.reach: palm and fingers must be Vecs, not zero'
   source: games/template/animation/PlayerModule.cpp:2039
   stability: experimental
+- name: cameraFade
+  tip: Turns the camera fade on or off (what is between the camera and you turns semi-transparent).
+  doc: |
+    The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
+  params:
+  - name: "on"
+    type: boolean
+    doc: true turns it on, false off
+    optional: true
+  - name: amount
+    type: number
+    doc: how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
+    optional: true
+  - name: width
+    type: number
+    doc: how wide the cone is at you, in metres (2.4 to start with: your whole body)
+    optional: true
+  returns:
+  - name: "on"
+    type: boolean
+    doc: whether it is on now
+  - name: amount
+    type: number
+    doc: the amount now
+  - name: width
+    type: number
+    doc: the width now, in metres
+  example: |
+    player.cameraFade(true)          -- 75% see-through, 2.4 m wide
+    player.cameraFade(true, 0.6, 1.5)
 - name: seeThrough
   tip: Turns the camera see-through on or off (walls between camera and you are hidden).
   doc: |
-    Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
+    Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim soft. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
   params:
   - name: "on"
     type: boolean

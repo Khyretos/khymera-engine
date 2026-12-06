@@ -627,13 +627,36 @@ print(string.format("arena: level %s, %d bases (%s frame), red house %d parts, r
 -- "See-through walls" in its Inspector (kept in tuning.json; the game follows it at once).
 local function seeThroughWanted()
     return tune.flag("arena.seeThrough", true, "See-through walls",
-                     "When a wall is between the camera and you, the camera cuts a clear circle round you through it.")
+                     "What is between the camera and you (not players) turns semi-transparent.")
 end
 local seeThroughOn = nil
+-- Kees 2026-12-06 (G117): everything between the camera and you that is not a player turns semi-transparent (a real
+-- blend, no squares) and the camera only stops at the ground: player.cameraFade. KHY_OPTION_CAMERA_FADE=0 gives the
+-- old clear circle on the walls back, to compare.
+local FADE = khy.option("camera_fade") ~= "0"
+-- Editable in arena.lua's Inspector (tuning.json), the game follows at once (Kees 2026-12-06: everything editable).
+local function fadeAmount()
+    return tune.number("arena.cameraFade.amount", 0.75, 0, 1, "Camera fade amount",
+                       "How see-through what is between the camera and you gets: 0 solid .. 1 gone.")
+end
+local function fadeWidth()
+    return tune.number("arena.cameraFade.width", 2.4, 0.3, 6, "Camera fade width",
+                       "How wide (m, at you) the area between the camera and you is that fades.")
+end
+local fadeSet = nil
 local function applySeeThrough()
     local on = seeThroughWanted()
-    if on ~= seeThroughOn and player and player.seeThrough and WALLS then
-        player.seeThrough(on, 0.8, WALLS)
+    local key = FADE and string.format("%s %.3f %.3f", tostring(on), fadeAmount(), fadeWidth()) or tostring(on)
+    if key ~= fadeSet and player and player.seeThrough then
+        fadeSet = key
+        seeThroughOn = nil
+    end
+    if on ~= seeThroughOn and player and player.seeThrough then
+        if FADE and player.cameraFade then
+            player.cameraFade(on, fadeAmount(), fadeWidth())
+        elseif WALLS then
+            player.seeThrough(on, 0.8, WALLS)
+        end
         seeThroughOn = on
     end
 end

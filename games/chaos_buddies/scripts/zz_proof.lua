@@ -738,15 +738,20 @@ if mode == "seefilm" then
     print("zz_proof.lua: seefilm proof needs player.seeThrough and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
     return
   end
-  local at = Vec(-37, 0, -5.2)
+  -- (the level moved since MVP45's spot -37,0,-5.2: the nearest wall to the red spawn is looked for instead)
+  local at = shared.cb.bases and shared.cb.bases.red and shared.cb.bases.red.spawn or Vec(-37, 0, -5.2)
+  at = Vec(at.x, at.y, at.z)
   local face, near = Vec(1, 0, 0), 1e9
-  for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
-    local hit = physics.raycast(at + Vec(0, 1.2, 0), d, 4)
+  for k = 0, 15 do
+    local a = k * math.pi / 8
+    local d = Vec(math.sin(a), 0, math.cos(a))
+    local hit = physics.raycast(at + Vec(0, 1.2, 0), d, 12)
     if hit and (hit.pos - (at + Vec(0, 1.2, 0))):length() < near then
       near = (hit.pos - (at + Vec(0, 1.2, 0))):length()
       face = d * -1
     end
   end
+  if near < 1e8 then at = at - face * (near - 0.9); near = 0.9 end -- 0.9 m off that wall, facing away from it
   local yaw0 = math.deg(math.atan(face.x, -face.z)) -- the camera behind you: in the wall
   local chute = models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
   -- (as crates.lua: no bigger than a canopy; without the pack a wire coil, scaled up, stands in so the film still
@@ -763,14 +768,21 @@ if mode == "seefilm" then
       shared.cb.rivalPark(at + face * 1.6, face * -1, 30)
       if chute then inst = models.spawn(chute, { pos = at + face * 14 + Vec(0, 16, 0), scale = chuteScale }) end
       print(string.format("proof seefilm: wall %.2f m behind you; %s", near, standIn and "a wire coil falls (no parachute pack)" or "parachute falling"))
+      -- G117 (camera fade): a prop beside you, where the camera swings past it, so it ends up between camera and you
+      local side = Vec(face.z, 0, -face.x)
+      local coil = models.load("models/barbed_wire_coil.obj")
+      if coil then models.spawn(coil, { pos = at + side * 1.7 + Vec(0, 0.2, 0), scale = 2.2 }) end
     elseif step == 1 then
       local s = now - 11
-      if s > 0 then
+      if s > 0 and s < 16 then
         -- twice round: from behind you (in the wall) out to one side, back through it, out to the other side
         player.view("third", -12, yaw0 + 110 * math.sin(s * math.pi / 4))
       end
       if inst then models.move(inst, at + face * 14 + Vec(0, math.max(0.5, 16 - 1.2 * s), 0), 0, chuteScale) end
-      if s >= 16 then step = 2; print("proof seefilm: done") end
+      -- then from low down looking up (pitch +35): the camera rides over the ground, never under it (G117)
+      if s >= 16 then player.view("third", 35, yaw0 + 90) end
+      if s >= 16 and s < 16.05 then print("proof seefilm: looking up from low down") end
+      if s >= 20 then step = 2; print("proof seefilm: done") end
     end
   end)
   print("zz_proof.lua: seefilm proof")

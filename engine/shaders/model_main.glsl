@@ -104,7 +104,7 @@ void writeTextureFeedback(vec2 uv) {
 void main() {
     // keep.y over 2 marks a copy the see-through never cuts (khy::lodKeepNoCutout: anything not on a see-through layer,
     // every character, what one holds; ModelModule::mayHide); the 4 comes off for the LOD test below.
-    bool seeThrough = fragKeep.y < 3.0;
+    bool seeThrough = fragKeep.y < 3.0 && !cameraFadeOn(); // the camera fade blends copies whole, never in a pattern
     vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
     // A see-through copy (ModelModule::setOpacity) comes as keep.y = 8 + opacity. It is drawn with model_fade.frag
     // (KHY_MODEL_FADE) after everything opaque, alpha-blended: no pattern with or without MSAA (Kees 2026-11-27: "I can

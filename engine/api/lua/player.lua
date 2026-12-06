@@ -24,6 +24,15 @@ function player.body() end
 ---@return Vec pos its world position, nil for no such bone or no body
 function player.bone(name) end
 
+--- The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
+---@param on? boolean true turns it on, false off
+---@param amount? number how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
+---@param width? number how wide the cone is at you, in metres (1.2 to start with)
+---@return boolean on whether it is on now
+---@return number amount the amount now
+---@return number width the width now, in metres
+function player.cameraFade(on, amount, width) end
+
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)
 ---@return boolean was Was it captured before
@@ -233,7 +242,7 @@ function player.ride(vehicle, opts) end
 ---@return integer|nil vehicle A vehicle.spawn id
 function player.riding() end
 
---- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
+--- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim soft. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
 ---@param on? boolean true turns it on, false off
 ---@param share? number the share of the screen the circle clears, 0..1 (0.8 to start with)
 ---@param layers? integer which collision layers it may hide, a mask (physics.layer("Walls")); nothing else is hidden
