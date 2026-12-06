@@ -541,6 +541,15 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             out.push_back(readOnly("Mood", "File", "Where the mood was read from. Save writes the game's own copy.", PropKind::Text,
                                    [app] { return PropValue(app->mood().file.generic_string()); }, "The file it came from."));
         }
+        if (hasMood) {
+            // G264: the mood's own clouds (drawn over a gradient sky, and over the gradient that stands in for a missing picture).
+            moodProp("Sky", "Clouds", "How much of the sky the drifting clouds cover: 0 clear, 1 overcast. Over a gradient sky; a sky picture has its own.",
+                     PropKind::Float, [](const Mood& m) { return PropValue(m.clouds); }, [](Mood& m, const PropValue& v) { m.clouds = asFloat(v); }, "",
+                     0.0f, 1.0f, 0.01f);
+            moodProp("Sky", "Cloud wind", "How fast the clouds drift, in metres a second at the ground (they move three times that up there).",
+                     PropKind::Float, [](const Mood& m) { return PropValue(m.cloudWind); }, [](Mood& m, const PropValue& v) { m.cloudWind = asFloat(v); },
+                     "", 0.0f, 60.0f, 0.1f);
+        }
         if (hasMood)
             moodProp("Exposure and tone", "Exposure", "Overall brightness before the tone curve. 1 is neutral, 2 twice as bright.", PropKind::Float,
                      [](const Mood& m) { return PropValue(m.exposure); }, [](Mood& m, const PropValue& v) { m.exposure = asFloat(v); }, "", 0.05f, 8.0f,

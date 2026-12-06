@@ -18,3 +18,4 @@ fog:
 look: golden
 exposure: 0.95
 ambience: wind_soft
+clouds: 0.3   # clouds over the gradient that stands in when the sky picture isn't here (they drift and change shape)

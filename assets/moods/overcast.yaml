@@ -18,3 +18,4 @@ look:
   power: 1.1
 exposure: 1.0
 ambience: wind_soft
+clouds: 0.85   # clouds over the gradient that stands in when the sky picture isn't here (they drift and change shape)

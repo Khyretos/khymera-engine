@@ -15,3 +15,4 @@ fog:
 look: punchy
 exposure: 1.05
 ambience: meadow_day
+clouds: 0.2   # clouds over the gradient that stands in when the sky picture isn't here (they drift and change shape)

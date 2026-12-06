@@ -313,10 +313,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (10)
+### lighting (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A mood has clouds of its own, so a missing sky picture still leaves a living sky](lighting/a-mood-never-falls-back-to-a-bare-sky.md) | fix | G264, G247 | Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient. |
 | [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
@@ -395,12 +396,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (17)
+### assets (18)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [The model cache kept texture paths of the folder a file was first loaded from](assets/a-cached-model-keeps-no-resolved-path.md) | fix | 196c | A dungeon run from the source tree looked for its wall textures in an old export folder (12 'Dungeons_Texture.psd not found' warnings) and drew untextured walls. |
 | [A model name in many packs: ASSETS.md picks the pack, and textures come along](assets/a-name-in-many-packs-names-its-pack.md) | fix | 223c | gather_assets.py took the first pack with a matching name (SM_Prop_Crate_01 is in 15 Synty packs), silently, and copied models without their textures (tech debt TD-24). |
+| [A project names the pictures its models never name, so its own art copy has them](assets/a-project-names-the-pictures-its-models-never-name.md) | fix | G246 | Pet Companion drew every pet with the wrong pictures (G246). Its assets/ copy (and the farm demo's) was gathered on 22 Nov and holds the dog file and clips but not one POLYGON_Dogs picture. |
 | [Exports ran on stand-in blocks: their packs are in the runtime folder](assets/an-exports-packs-are-in-its-runtime-folder.md) | fix | 196c | Five exported games logged 'asset catalog: 0 assets' while their folders held the pack models; the dungeon ran on plain blocks. |
 | [Store weapons render grey: find renamed textures by their words, bake ID-mask colours](assets/bake-id-mask-materials-and-find-renamed-textures.md) | fix | 202b | The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material. |
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |
@@ -632,13 +634,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (31)
+### testing (32)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A video never goes out with stand-in poses or missing assets](testing/no-stand-in-poses-in-videos.md) | direction | 46c | Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any. |
 | [Before/after speed videos show the fps counter on both sides](testing/speed-videos-show-fps.md) | direction | rule, 15k | A video for a speed-only change shows the fps counter on screen in both the before and the after clip. |
 | [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
+| [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |
 | [A fixed-step benchmark counts game seconds, so it measures the part of the game play does](testing/harness-measures-the-same-game.md) | fix | 159b | After 159, walk_demo under profile.sh (KHY_FIXED_DT=60) still ran about 20% slower than in play (307.8 against 384.1 fps; record 2.68 against 2.12 ms, simulate 0.16 against 0.06 ms). |
 | [Test-harness shortcuts must cost what play costs](testing/harness-work-matches-play.md) | fix | 159, 162c | Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play. |
 | [A measurement must not include the measuring](testing/measurement-must-not-include-the-measuring.md) | fix | 15k | The fps counter in recordings measured the camera, not the game: a frame also saved its picture. |

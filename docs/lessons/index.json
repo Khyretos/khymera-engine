@@ -32,7 +32,7 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 10
+   "count": 11
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 17
+   "count": 18
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 31
+   "count": 32
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 494,
+ "count": 497,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1061,7 +1061,14 @@
    "feel/pickup-callout-dot-line-label"
   ],
   "G246": [
+   "assets/a-project-names-the-pictures-its-models-never-name",
    "cloth/satin-ties-are-too-fine-to-draw"
+  ],
+  "G247": [
+   "lighting/a-mood-never-falls-back-to-a-bare-sky"
+  ],
+  "G264": [
+   "lighting/a-mood-never-falls-back-to-a-bare-sky"
   ],
   "M2": [
    "feel/game-vision"
@@ -1216,6 +1223,7 @@
    "process/modular-lego-bricks",
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
+   "testing/a-loader-test-reads-no-model-cache",
    "testing/speed-videos-show-fps",
    "testing/tests-clean-up-on-windows-too",
    "testing/tests-read-memory-through-the-engine",
@@ -4622,6 +4630,31 @@
    ],
    "path": "assets/a-name-in-many-packs-names-its-pack.md",
    "words": 173
+  },
+  {
+   "id": "assets/a-project-names-the-pictures-its-models-never-name",
+   "title": "A project names the pictures its models never name, so its own art copy has them",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G246"
+   ],
+   "tags": [
+    "assets",
+    "gather",
+    "synty",
+    "pet",
+    "farm",
+    "textures"
+   ],
+   "what": "Pet Companion drew every pet with the wrong pictures (G246). Its assets/ copy (and the farm demo's) was gathered on 22 Nov and holds the dog file and clips but not one POLYGON_Dogs picture.",
+   "why": "The dog file names no pictures (its materials only say Labrador_01): the engine finds them by material name, and the other coats are picked by a name built in code. gather_assets only copies what a project names; the pack look and engine-picture steps came on 25-26 Nov, after these copies were made.",
+   "how": "DogBody.cpp and FarmModule.cpp name the folders as globs (POLYGON_Dogs/Textures/*.png, .../AltTextures/*.png) so gather_assets copies them; DogBody warns when a dog material has no picture. Test: test_gather_assets test_a_picture_folder_named_in_cpp_comes_whole. Re-run gather_assets on projects gathered before 26 Nov.",
+   "purpose": "When a model looks wrong only inside a project: compare its MANIFEST.md with the pack, then name what the model never names.",
+   "path": "assets/a-project-names-the-pictures-its-models-never-name.md",
+   "words": 14
   },
   {
    "id": "assets/an-exports-packs-are-in-its-runtime-folder",
@@ -10977,6 +11010,30 @@
    "words": 167
   },
   {
+   "id": "lighting/a-mood-never-falls-back-to-a-bare-sky",
+   "title": "A mood has clouds of its own, so a missing sky picture still leaves a living sky",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G264",
+    "G247"
+   ],
+   "tags": [
+    "sky",
+    "mood",
+    "clouds",
+    "weather"
+   ],
+   "what": "Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient.",
+   "why": "Only a weather script (ScriptWeather) put clouds in the sky; a mood had no clouds, and nothing moved them without weather.",
+   "how": "Mood fields clouds (0..1) and cloudWind (m/s), parsed, saved and in the editor's Sky rows; applyTo sets Lighting::weather.clouds; Application drifts them each frame (driftMoodClouds) unless a weather set another cover. Eleven engine moods set clouds. Test: Mood.CloudsDriftUnlessAWeatherSetsThem.",
+   "purpose": "A sky that must never look empty: give the mood clouds instead of relying on a picture or a script.",
+   "path": "lighting/a-mood-never-falls-back-to-a-bare-sky.md",
+   "words": 12
+  },
+  {
    "id": "lighting/count-lights-per-pixel",
    "title": "Count lights listed against lights reaching per pixel",
    "area": "lighting",
@@ -15510,6 +15567,29 @@
    "proof": [],
    "path": "testing/a-fact-written-in-many-places-gets-a-check.md",
    "words": 30
+  },
+  {
+   "id": "testing/a-loader-test-reads-no-model-cache",
+   "title": "A test of the model loader parses the file itself, never the model cache",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "tests",
+    "model-cache",
+    "fbx",
+    "floats"
+   ],
+   "what": "ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed.",
+   "why": "Each load has its own cache key (the options differ), and the PC's cache held one of the two from another build (Debug beside Release share the user cache): the rest-pose skinning that makes the bounds rounds differently there. Vertex positions are copied, not computed, so they matched.",
+   "how": "The test sets KHY_MODEL_CACHE=0 for its two loads (tests/TestEnv.h ScopedEnv), so both are parsed by the build under test.",
+   "purpose": "Any test that compares two loads of a file: turn the model cache off or point it at a fresh folder.",
+   "path": "testing/a-loader-test-reads-no-model-cache.md",
+   "words": 18
   },
   {
    "id": "testing/a-local-shortcut-hides-later-steps",

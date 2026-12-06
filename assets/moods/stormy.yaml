@@ -17,3 +17,4 @@ look:
   saturation: 0.95
 exposure: 0.95
 ambience: wind_strong
+clouds: 0.9   # clouds over the gradient that stands in when the sky picture isn't here (they drift and change shape)
