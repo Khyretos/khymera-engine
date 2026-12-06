@@ -239,6 +239,11 @@ public:
     glm::vec2 cameraCentre() const { return m_camera; }
     // How many world units tall the camera's view is.
     float cameraHeight() const { return m_viewHeight; }
+    // Keeps the view inside a box of the world (twod.bounds): the camera stops where the view would show past an edge,
+    // and a view wider or taller than the box is centred on it. min > max on either axis: no bounds.
+    void setCameraBounds(const glm::vec2& min, const glm::vec2& max) { m_boundsMin = min; m_boundsMax = max; }
+    // Where the camera looks once the bounds are applied, for a window `aspect` wide (width over height).
+    glm::vec2 boundedCamera(float aspect) const;
 
     // The 2D world.
     World2D& world() { return m_world; }
@@ -388,6 +393,7 @@ private:
     RigidWorld2D m_rigid;
     float m_fixedDt = 1.0f / 60.0f;
     glm::vec2 m_camera{0.0f};
+    glm::vec2 m_boundsMin{1.0f}, m_boundsMax{-1.0f}; // twod.bounds; min > max: none
     float m_time = 0.0f;        // seconds, for animated tiles
     float m_viewHeight = 12.0f; // world units from the bottom of the screen to the top
     glm::vec3 m_ambient{1.0f};  // 1 = unlit (no 2D lights): sprites as painted

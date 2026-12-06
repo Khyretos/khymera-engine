@@ -1998,14 +1998,6 @@ if(KHY_ENABLE_FEMFX)
     add_subdirectory(demos/physics_demo)
 endif()
 
-# A dedicated demo for Dear ImGui — see demos/imgui_demo/src/main.cpp for
-# details. Always built (no gate) — has no dependency beyond the core
-# engine, unlike physics_demo.
-add_subdirectory(demos/imgui_demo)
-
-# A dedicated demo for RmlUi — see demos/rmlui_demo/src/main.cpp for
-# details. Always built, same reasoning as imgui_demo above.
-add_subdirectory(demos/rmlui_demo)
 add_subdirectory(games/sandbox)
 add_subdirectory(demos/melt_demo)
 # Breaking walls with a steel ball and bullets (needs Jolt: walls, bullets and chips are rigid bodies).
@@ -2043,9 +2035,10 @@ endif()
 if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/worlds_demo)
 endif()
-add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/retarget_proof)
-add_subdirectory(demos/unity_import_demo)
+# Unity Asset Store import (G261: no longer a demo; the start of a plugin). Still built, so its code and tests stay
+# alive until the plugin system takes it.
+add_subdirectory(plugins/unity_import)
 add_subdirectory(demos/jiggle_demo)
 add_subdirectory(demos/physics_theory)
 add_subdirectory(demos/farm_demo)

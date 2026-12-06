@@ -67,16 +67,6 @@ demos:
     title: "Audio: spatial sound tour"
     env: { KHY_AUDIO_DEMO_TOUR: "1" }
 
-  - id: rmlui_demo
-    exe: rmlui_demo
-    title: "UI: RmlUi menus"
-    quick: false
-
-  - id: imgui_demo
-    exe: imgui_demo
-    title: "UI: Dear ImGui panels"
-    quick: false
-
   - id: sandbox
     exe: sandbox
     title: "Sandbox: play mode"

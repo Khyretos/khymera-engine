@@ -836,7 +836,7 @@ data model, `"demo"`, and binds `HudState` fields to it (`move`, `speed`,
 `trick`, `station`, `station_text`, `menu_hint`, `station_live`,
 `panels`, `online`, `players`). The document,
 [ui/showcase_hud.rml](ui/showcase_hud.rml), shares `theme.rcss` from
-`demos/rmlui_demo/ui/`.
+`assets/ui/`.
 
 `updateHud` runs every frame. It turns the Locomotion state and speed into
 a word (Standing, Walking over 0.2 m/s, Running over 2.2, Sprinting over
@@ -1097,7 +1097,7 @@ The course itself needs no asset pack. What it loads:
   installed pack, from the Character panel.
 - **Fonts**: Noto Sans Regular, Bold, Italic and Noto Color Emoji (SIL
   Open Font License 1.1, `assets/fonts/`).
-- **UI theme**: `demos/rmlui_demo/ui/theme.rcss`.
+- **UI theme**: `assets/ui/theme.rcss`.
 - **Sky and ambience**: the `clear_day` mood ([MOODS.md](../../docs/MOODS.md)).
 - Licences for everything: [DEPENDENCIES.md](../../docs/DEPENDENCIES.md).
 

@@ -10,6 +10,7 @@
 #include "khy/DevTools.h"
 #include "khy/modules/InGameCodeModule.h"
 #include "khy/modules/InputModule.h"
+#include "khy/modules/InputScreenModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
@@ -46,6 +47,9 @@ int main() {
         app.addModule<khy::AssetWarningModule>();             // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<khy::GameShellModule>("Starter Game", "Your game starts here");
+        // The advanced controls screen: every device live, any number of bindings per action, triggers, chords (the pause
+        // menu's Controls > Advanced).
+        app.addModule<khy::InputScreenModule>();
         app.addModule<khy::AudioModule>().setUiVisible(false);
         // Things that break (breakable.* in Lua) are Jolt's rigid pieces: boxes, structures that
         // carry their weight (docs/BREAKABLES.md). No FEMFX PhysicsModule here: with it,

@@ -426,10 +426,44 @@ void AiWorld::update(float dt) {
         if (a.crossing.active) cross(a, dt);
         else act(a, dt);
     }
+    separateBodies();
     // Every agent has had a perception tick since these were made.
     const double keep = double(perceptionInterval) * 1.5;
     m_noises.erase(std::remove_if(m_noises.begin(), m_noises.end(), [&](const TimedNoise& n) { return m_time - n.time > keep; }),
                    m_noises.end());
+}
+
+// Steering only asks to keep apart, and an animal standing to eat or graze has no speed to ask with: four pigs at
+// one hay pile stood inside each other. So after everyone has moved, any two bodies that still overlap are pushed
+// apart, half each (all of it onto the one that isn't an actor: a player is never shoved), along the navmesh.
+void AiWorld::separateBodies() {
+    auto movable = [](const Agent& a) { return a.enabled && !a.actor && !a.crossing.active; };
+    for (Agent& a : m_agents) {
+        if (!movable(a)) continue;
+        const float ra = m_species[size_t(a.species)].radius;
+        m_query.clear();
+        m_grid.query(a.position, ra * 2.0f + 2.0f, [this](uint32_t id) { return m_agents[m_index.at(id)].position; }, m_query);
+        for (uint32_t id : m_query) {
+            if (id == a.id) continue;
+            Agent& o = m_agents[m_index.at(id)];
+            if (!o.enabled || o.crossing.active) continue;
+            const float reach = ra + m_species[size_t(o.species)].radius;
+            glm::vec3 away = a.position - o.position;
+            away.y = 0.0f;
+            const float d = std::sqrt(away.x * away.x + away.z * away.z);
+            if (d >= reach) continue;
+            // Straight on top of each other: apart along a direction from their ids, the same every run.
+            const glm::vec3 dir = d > 1e-4f ? away / d : glm::vec3(std::cos(float(a.id) * 2.39996f), 0.0f, std::sin(float(a.id) * 2.39996f));
+            const float overlap = reach - d;
+            const bool both = movable(o);
+            auto shove = [this](Agent& who, const glm::vec3& by) {
+                const glm::vec3 to = who.position + by;
+                who.position = (m_nav && m_nav->valid()) ? m_nav->moveAlongSurface(who.position, to) : to;
+            };
+            shove(a, dir * (both ? overlap * 0.5f : overlap));
+            if (both) shove(o, -dir * (overlap * 0.5f));
+        }
+    }
 }
 
 void AiWorld::perceive(Agent& a, float dt) {

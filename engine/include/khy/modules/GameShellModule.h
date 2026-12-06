@@ -48,7 +48,7 @@ class SettingsModule;
 //             keyboard and mouse or for a controller; press the row, then
 //             the new key or button. Saved in the game's input file. The
 //             advanced editor (any number of bindings, triggers, chords)
-//             is the rmlui_demo's Input screen (setAdvancedControls).
+//             is khy::InputScreenModule (setAdvancedControls; add the module and the row is there).
 //
 // It looks like khy_demo's pause menu (a column of rows on the left over
 // a dimmed game) and works the same with a controller (d-pad or left
@@ -206,8 +206,8 @@ public:
     void openSettings(SettingsTab tab = SettingsTab::Display);
     // The Settings page's tab now.
     SettingsTab settingsTab() const { return m_settingsTab; }
-    // The "Advanced" row of the Controls page (the rmlui_demo opens its
-    // Input screen). Without it the row isn't there.
+    // The "Advanced" row of the Controls page (khy::InputScreenModule sets
+    // it to open its screen). Without it the row isn't there.
     void setAdvancedControls(std::function<void()> open) { m_advanced = std::move(open); }
     // Start on the title (default). Off: the game starts at once (a game
     // that has its own start screen, or a tool).

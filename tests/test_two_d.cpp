@@ -562,3 +562,23 @@ TEST(TwoD, BodiesWalkOverAWideHillTop) {
     EXPECT_GT(maxY, 3.4f);  // went over the top (its feet at 3)
     EXPECT_GT(maxX, 13.0f); // and down the far side to the wall
 }
+
+// G252: the 2D cave clamped its camera for a 4:3 window, so a wide one showed the void past the level's left wall.
+TEST(ScriptTwoD, BoundsKeepTheViewInsideTheLevelForAnyWindow) {
+    khy::ScriptVM vm;
+    khy::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString("twod.bounds(0, 0, 30, 12); twod.camera(2, 6, 12)", "game.lua"))
+        << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    // 16:9, 12 tall: 21.33 wide, so the centre stops 10.67 in from either side.
+    EXPECT_NEAR(td.boundedCamera(16.0f / 9.0f).x, 32.0f / 3.0f, 1e-4f);
+    EXPECT_NEAR(td.boundedCamera(4.0f / 3.0f).x, 8.0f, 1e-4f);
+    EXPECT_NEAR(td.boundedCamera(16.0f / 9.0f).y, 6.0f, 1e-4f);
+    ASSERT_TRUE(vm.runString("twod.camera(29, 6)", "game.lua"));
+    EXPECT_NEAR(td.boundedCamera(16.0f / 9.0f).x, 30.0f - 32.0f / 3.0f, 1e-4f);
+    // A window wider than the level: centred on it.
+    EXPECT_NEAR(td.boundedCamera(4.0f).x, 15.0f, 1e-4f);
+    // Lifted: the camera goes where it is told.
+    ASSERT_TRUE(vm.runString("twod.bounds()", "game.lua"));
+    EXPECT_NEAR(td.boundedCamera(16.0f / 9.0f).x, 29.0f, 1e-4f);
+}

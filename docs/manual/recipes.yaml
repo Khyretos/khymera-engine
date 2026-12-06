@@ -516,64 +516,19 @@
   headers: [PoweredRagdoll.h]
   docs: [RAGDOLLS.md, PROCEDURAL_ANIMATION.md]
 
-- id: anim_demo
-  kind: demo
-  want: "a character with smooth locomotion, retargeted clips and tuned poses"
-  pitch: "Blend spaces, retargeting between rigs, inertialization and clip tools side by side."
-  steps:
-    - "Blend idle, walk and jog from velocity with a `khy::BlendSpace2D`."
-    - "Copy a pose between two rigs with `khy::PoseRetarget`, even with different rest poses."
-    - "Layer clips with masks (arms wave while legs walk) with the `anim` table."
-    - "Switch clips without a pop with inertialization (`anim.inertialize`)."
-  lua: [anim]
-  headers: [AnimRig.h, Animator.h, ProceduralAnim.h, AnimPlayer.h]
-  docs: [ANIMATION_PLAYER.md, MOVEMENT.md, PROCEDURAL_ANIMATION.md, INPUT.md]
-
 - id: retarget_proof
   kind: demo
-  want: "playing a clip made for one skeleton on a body with differently named bones"
-  pitch: "Clips from UAL2, Mixamo and Mesh2Motion on two bodies side by side, with the bones mapped by name and then by shape."
+  want: "playing a clip made for one skeleton on a body with differently named bones, and a character with smooth locomotion"
+  pitch: "Clips from UAL2, Mixamo and Mesh2Motion on two bodies side by side, with the bones mapped by name and then by shape; beside them the animation tools: a 2D blend space, rest matching and CCD against FABRIK."
   steps:
     - "Map both rigs to the humanoid slots with `khy::autoMapHumanoid` (names first, then the skeleton's shape)."
     - "Retarget every clip with `khy::retargetBySlots`, whatever the bones are called."
     - "Change the slot names in a rig profile (`assets/rigs/humanoid.json`) instead of in code."
+    - "Blend idle, walk and jog from velocity with a `khy::BlendSpace2D` (the panel's Animation tools)."
+    - "Copy a pose between two rigs with `khy::PoseRetarget`, even with different rest poses."
   lua: []
-  headers: [BoneAutoMap.h, AnimRig.h]
-  docs: [MOVEMENT.md]
-
-- id: unity_import_demo
-  kind: demo
-  want: "using Unity Asset Store packs in your game"
-  pitch: "Models and clips are read straight from the FBX files; Unity's import settings become small JSON files."
-  steps:
-    - "Keep the packs on your own disk (they are never in git); point `KHY_ASSETS_DIR` at them."
-    - "Run the import tool for a pack; it writes JSON beside each model."
-    - "Retarget any clip pack onto your character (`matchBones`, `retargetAnimations`)."
-    - "What only Unity can run (C# scripts, its shaders) does not come over."
-  docs: [ASSETS.md, INPUT.md]
-
-- id: rmlui_demo
-  kind: demo
-  want: "any player-facing UI: menus, settings, inventory, HUD, dialogue, loading"
-  pitch: "Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data."
-  steps:
-    - "Copy `ui/theme.rcss` and the screen closest to yours."
-    - "In C++, make a `khy::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md)."
-    - "Bind a value in the page as `{{score}}`, repeat with `data-for`, click with `data-event-click`."
-    - "Settings screens really change the engine through `SettingsModule`."
-  headers: [ui/Page.h, EngineSettings.h, InputMap.h, modules/UiModule.h, modules/SettingsModule.h]
-  docs: [INPUT.md, PLATFORMS.md, RENDERING_PRINCIPLES.md]
-
-- id: imgui_demo
-  kind: demo
-  want: "developer tools (tuning sliders, debug panels, in-game editors)"
-  pitch: "ImGui is for you while you make the game; players see RmlUi instead."
-  steps:
-    - "Add `DebugControlModule` for the standard panels (performance, camera)."
-    - "Add your own panel in a module's `ui()` function with ImGui widgets."
-    - "Ship builds leave all of it out."
-  headers: [Gui.h, ui/Panel.h, DevTools.h, modules/DebugControlModule.h]
-  docs: [AI_GUIDE.md, DEMO_PANEL.md, OPTIMIZATION.md]
+  headers: [BoneAutoMap.h, AnimRig.h, Animator.h, ProceduralAnim.h]
+  docs: [MOVEMENT.md, PROCEDURAL_ANIMATION.md]
 
 - id: two_d_demo
   kind: demo

@@ -447,7 +447,7 @@ TEST(DemoControls, TouchButtonsSkipSticksMenusAndUnknownActions) {
 
 TEST(DemoControls, TouchButtonsForAViewerWithNothingToPressAreNone) {
     Rig r;
-    // anim_demo on a phone: only "move" (the stick) and the camera.
+    // A viewer on a phone (the animation tools): only "move" (the stick) and the camera.
     const auto b = dc::touchButtons(r.m, { "move" }, false, false);
     EXPECT_TRUE(b.empty());
     EXPECT_TRUE(layoutButtons(r.m, b).empty());

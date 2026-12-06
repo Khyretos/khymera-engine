@@ -263,7 +263,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 15. UI showcase — `./demos/rmlui_demo`
+## 15. Input screen — `./games/starter_game`, Esc → Controls → Advanced controls
 
 *Threads: Xelu button prompts, Continue khymera-engine work.* Full desktop
 check: HW-008.

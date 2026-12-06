@@ -44,8 +44,8 @@ same with a **controller**, the **keyboard** and the **mouse**.
   game (the same file `khy::SettingsModule` uses). Remapped buttons are
   saved in the game's input file; "Reset to defaults" puts them back.
 - The advanced editor (several bindings per action, hold, double tap,
-  chords, axes) is the rmlui_demo's Input screen; a game can link it with
-  `setAdvancedControls`.
+  chords, axes) is `khy::InputScreenModule`: add it after `GameShellModule` and the
+  Controls page gets an "Advanced controls" button that opens it.
 - Quit (and closing the window, or SUPER+Q on Hyprland) ends the game
   cleanly. If shutting down ever takes longer than 8 s, the engine logs
   which step was stuck ("quitting took longer than 8 s, stuck while ...")

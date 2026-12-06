@@ -102,7 +102,7 @@ A `default` preset also exists (`cmake --workflow --preset default`) --
 matches this project's actual default option values: FEMFX on (task 15j;
 off only in a browser), no tetrahedralizer, no GPU profiler (Lua is on).
 `-DKHY_ENABLE_FEMFX=OFF` gives the smallest, fastest build: the core
-engine, `khy_demo`, `imgui_demo`, `rmlui_demo` and the test suite, without
+engine, `khy_demo` and the test suite, without
 the games and demos that need FEMFX (tennis, physics, sea, jiggle, melt).
 FEMFX costs build time: see "FEMFX is on by default" below.
 
@@ -236,8 +236,6 @@ Or start a program by its path:
 ```bash
 cd build/bin
 ./games/khy_demo          # the walkable showcase: every system in one small level
-./demos/imgui_demo        # every Dear ImGui widget, via its own built-in demo window
-./demos/rmlui_demo        # real <input>/<select>/<tabset>/<progress> RmlUi elements
 ./demos/physics_demo      # needs KHY_ENABLE_FEMFX=ON (the default now) -- several deformable objects falling under real gravity
 ./tests/khy_tests         # the test suite -- safe to run from anywhere, no assets needed
 ./tools/khy_physics_benchmark   # needs KHY_ENABLE_FEMFX=ON (the default now) -- measures the real multithreading speedup on YOUR hardware

@@ -1,0 +1,459 @@
+#include "khy/modules/InputScreenModule.h"
+
+#include "khy/Application.h"
+#include "khy/UiPages.h"
+#include "khy/Log.h"
+#include "khy/modules/InputModule.h"
+#include "khy/modules/GameShellModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Page.h"
+
+#include <algorithm>
+#include <cmath>
+#include <typeindex>
+#include <cstdio>
+#include <iterator>
+
+namespace khy {
+
+using khy::Binding;
+using khy::InputModule;
+using khy::InputSource;
+using khy::SourceKind;
+using khy::Trigger;
+
+namespace {
+
+std::string fmt2(float v) {
+    char b[32];
+    std::snprintf(b, sizeof(b), "%+.2f", static_cast<double>(v));
+    return b;
+}
+
+std::string pct(float v) {
+    char b[32];
+    std::snprintf(b, sizeof(b), "%.1f%%", static_cast<double>(v));
+    return b;
+}
+
+InputScreenModule::AxisView axisView(const std::string& name, float v, bool centered = true) {
+    InputScreenModule::AxisView a;
+    a.name = name;
+    a.value = fmt2(v);
+    v = std::clamp(v, -1.0f, 1.0f);
+    if (centered) {
+        a.left = pct(50.0f + std::min(v, 0.0f) * 50.0f);
+        a.width = pct(std::abs(v) * 50.0f);
+    } else { // triggers: 0..1 from the left
+        a.left = "0%";
+        a.width = pct(std::max(v, 0.0f) * 100.0f);
+    }
+    return a;
+}
+
+std::string triggerLabel(const Binding& b) {
+    char buf[48];
+    switch (b.trigger) {
+    case Trigger::Press: return "press";
+    case Trigger::Release: return "release";
+    case Trigger::Hold: std::snprintf(buf, sizeof(buf), "hold %.2fs", static_cast<double>(b.holdTime)); return buf;
+    case Trigger::Tap: return "tap";
+    case Trigger::DoubleTap: return "double tap";
+    case Trigger::Continuous: return "while held";
+    case Trigger::Toggle: return "toggle";
+    }
+    return "?";
+}
+
+const char* kPadButtonShort[] = { "A", "B", "X", "Y", "Back", "Guide", "Start", "L3", "R3", "LB", "RB", "Up", "Down", "Left", "Right",
+                                  "Misc/QAM", "R4", "L4", "R5", "L5", "Touch", "M2", "M3", "M4", "M5", "M6" };
+
+} // namespace
+
+std::vector<khy::ModuleDependency> InputScreenModule::dependencies() const {
+    return { { std::type_index(typeid(khy::InputModule)), true, "devices and bindings" },
+             { std::type_index(typeid(khy::UiModule)), true, "the input screen is a page (engine/ui/input_screen.rml)" } };
+}
+
+void InputScreenModule::init(khy::Application& app) {
+    m_app = &app;
+    m_input = app.getModule<khy::InputModule>();
+
+    using khy::ui::Args;
+    using khy::ui::Value;
+    m_page = std::make_unique<khy::ui::Page>(app, "input");
+    khy::ui::Page& p = *m_page;
+    for (const char* name : { "devices", "buttons", "pad_buttons", "hats", "axes", "actions" }) p.declare(name, Value::list());
+    for (const char* name : { "selected", "selected_name", "selected_key", "alias", "sensors", "touch", "capture_hint", "last_input", "status" }) p.declare(name, std::string());
+    p.declare("capturing", false);
+    p.onChange("alias", [this](const Value& v) { m_alias = v.asText(); });
+
+    auto arg = [](const Args& a, size_t i) { return i < a.size() ? a[i].asText() : std::string(); };
+    auto argInt = [](const Args& a, size_t i) { return i < a.size() ? a[i].asInt() : -1; };
+    p.on("select_device", [this, arg](const Args& a) {
+        m_selected = arg(a, 0);
+        if (const auto* d = m_input->devices().find(static_cast<uint32_t>(std::stoul(m_selected.empty() ? "0" : m_selected))))
+            m_alias = d->alias;
+    });
+    p.on("identify", [this, arg](const Args& a) { m_input->devices().identify(static_cast<uint32_t>(std::stoul(arg(a, 0)))); });
+    p.on("rename", [this](const Args&) {
+        if (m_selected.empty()) return;
+        m_input->devices().setAlias(static_cast<uint32_t>(std::stoul(m_selected)), m_alias);
+        m_status = m_alias.empty() ? "Name cleared (save to keep)" : "Named '" + m_alias + "' (save to keep)";
+    });
+    p.on("swap_twin", [this](const Args&) {
+        if (m_selected.empty()) return;
+        auto& devs = m_input->devices();
+        const uint32_t ref = static_cast<uint32_t>(std::stoul(m_selected));
+        const auto* d = devs.find(ref);
+        if (!d || d->duplicateCount < 2) return;
+        for (const auto& o : devs.devices())
+            if (o.ref != ref && o.connected && o.name == d->name && o.vendor == d->vendor && o.product == d->product) {
+                devs.swapIdentities(ref, o.ref);
+                m_selected = std::to_string(o.ref);
+                m_status = "Swapped: the two identical devices traded names and bindings (save to keep)";
+                break;
+            }
+    });
+    p.on("bind", [this, arg](const Args& a) { startCapture(arg(a, 0) + (a.size() > 1 ? "|" + arg(a, 1) : "")); });
+    p.on("cancel_capture", [this](const Args&) { m_input->devices().cancelCapture(); });
+    p.on("unbind", [this, argInt](const Args& a) {
+        m_input->map(0).removeBinding(static_cast<size_t>(argInt(a, 0)));
+        m_input->map(0).resetStates();
+    });
+    p.on("cycle_trigger", [this, argInt](const Args& a) {
+        const int i = argInt(a, 0);
+        auto& m = m_input->map(0);
+        if (i < 0 || i >= static_cast<int>(m.bindings().size())) return;
+        static const Trigger order[] = { Trigger::Press, Trigger::Hold, Trigger::Tap, Trigger::DoubleTap, Trigger::Toggle, Trigger::Release, Trigger::Continuous };
+        Binding& b = m.binding(static_cast<size_t>(i));
+        size_t k = 0;
+        while (k < std::size(order) && order[k] != b.trigger) ++k;
+        b.trigger = order[(k + 1) % std::size(order)];
+        m.resetStates();
+    });
+    p.on("reset_action", [this, arg](const Args& a) { m_input->map(0).restoreDefaults(arg(a, 0)); });
+    p.on("reset_all", [this](const Args&) {
+        m_input->map(0).restoreDefaults();
+        m_status = "All bindings back to defaults (save to keep)";
+    });
+    p.on("left_handed", [this](const Args&) {
+        InputModule::mirrorKeyboard(m_input->map(0));
+        m_status = "Keyboard mirrored for the left hand (WASD -> OKL;, Shift -> Right Shift ...). Press again to mirror back. Save to keep.";
+    });
+    p.on("save", [this](const Args&) { m_status = m_input->save() ? "Saved to " + m_input->path() : "Could not write " + m_input->path(); });
+    p.on("reload", [this](const Args&) {
+        m_input->map(0).restoreDefaults();
+        m_status = m_input->load() ? "Reloaded " + m_input->path() : "No saved bindings: using defaults";
+    });
+    p.on("close", [this](const Args&) { close(); });
+    if (!p.loadText(uipages::text("input_screen"), uipages::url("input_screen"))) {
+        m_page.reset();
+        return;
+    }
+    p.hide();
+    // The pause menu's Controls page: an "Advanced" row opens this screen.
+    if (auto* shell = app.getModule<khy::GameShellModule>()) shell->setAdvancedControls([this] { open(); });
+}
+
+void InputScreenModule::open() {
+    if (!m_page || m_open) return;
+    m_open = true;
+    m_page->show();
+    m_app->setPaused(true);
+}
+
+void InputScreenModule::close() {
+    if (!m_open) return;
+    if (m_capturing) m_input->devices().cancelCapture();
+    m_open = false;
+    if (m_page) m_page->hide();
+    if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->openPause();
+    else m_app->setPaused(false);
+}
+
+void InputScreenModule::sync() {
+    if (!m_page) return;
+    using khy::ui::Value;
+    khy::ui::Page& p = *m_page;
+    auto cells = [](const std::vector<Cell>& v) {
+        Value list = Value::list();
+        for (const Cell& c : v) {
+            Value o = Value::object();
+            o["name"] = c.name; o["on"] = c.on;
+            list.push(std::move(o));
+        }
+        return list;
+    };
+    Value devices = Value::list();
+    for (const DeviceView& d : m_devices) {
+        Value o = Value::object();
+        o["ref"] = d.ref; o["label"] = d.label; o["type"] = d.type; o["info"] = d.info; o["twin"] = d.twin;
+        o["active"] = d.active; o["selected"] = d.selected; o["connected"] = d.connected; o["rumble"] = d.rumble;
+        devices.push(std::move(o));
+    }
+    Value axes = Value::list();
+    for (const AxisView& a : m_axes) {
+        Value o = Value::object();
+        o["name"] = a.name; o["value"] = a.value; o["left"] = a.left; o["width"] = a.width;
+        axes.push(std::move(o));
+    }
+    Value actions = Value::list();
+    for (const ActionView& a : m_actions) {
+        Value o = Value::object();
+        o["id"] = a.id; o["label"] = a.label; o["category"] = a.category; o["value"] = a.value; o["type"] = a.type;
+        o["held"] = a.held; o["flash"] = a.flash; o["first"] = a.first;
+        Value binds = Value::list();
+        for (const BindView& b : a.bindings) {
+            Value bo = Value::object();
+            bo["index"] = b.index; bo["text"] = b.text; bo["trigger"] = b.trigger; bo["conflict"] = b.conflict;
+            binds.push(std::move(bo));
+        }
+        o["bindings"] = std::move(binds);
+        actions.push(std::move(o));
+    }
+    p.set("devices", std::move(devices));
+    p.set("selected", m_selected);
+    p.set("selected_name", m_selectedName);
+    p.set("selected_key", m_selectedKey);
+    p.set("alias", m_alias);
+    p.set("buttons", cells(m_buttons));
+    p.set("pad_buttons", cells(m_padButtons));
+    p.set("hats", cells(m_hats));
+    p.set("axes", std::move(axes));
+    p.set("sensors", m_sensors);
+    p.set("touch", m_touch);
+    p.set("actions", std::move(actions));
+    p.set("capturing", m_capturing);
+    p.set("capture_hint", m_captureHint);
+    p.set("last_input", m_lastInput);
+    p.set("status", m_status);
+}
+
+void InputScreenModule::startCapture(const std::string& spec) {
+    m_captureAction = spec;
+    const std::string id = spec.substr(0, spec.find('|'));
+    const khy::ActionDef* def = m_input->map(0).action(id);
+    if (!def) return;
+    khy::InputDevices::CaptureOptions o;
+    o.allowMouseMotion = def->type != khy::ActionType::Button;
+    o.allowGyro = def->type != khy::ActionType::Button;
+    m_input->devices().beginCapture(o);
+    m_capturing = true;
+    // While listening, nothing else reacts to what you press.
+    m_input->map(0).setContextEnabled("game", false);
+    m_input->map(0).setContextEnabled("ui", false);
+    m_captureHint = "Binding '" + def->label + "': press a key, button, hat or combination (hold modifiers first), release to finish." +
+                    (o.allowMouseMotion ? " Move the mouse, a stick or turn the controller to bind an axis." : "") + " Esc cancels.";
+}
+
+void InputScreenModule::finishCapture() {
+    auto& devs = m_input->devices();
+    auto& map = m_input->map(0);
+    map.setContextEnabled("game", true);
+    map.setContextEnabled("ui", true);
+    map.resetStates();
+    m_capturing = false;
+    if (devs.captureStatus() != khy::InputDevices::CaptureStatus::Done) {
+        m_status = "Cancelled";
+        devs.cancelCapture();
+        return;
+    }
+    const auto cap = devs.captured();
+    const std::string id = m_captureAction.substr(0, m_captureAction.find('|'));
+    const std::string dir = m_captureAction.find('|') == std::string::npos ? "" : m_captureAction.substr(m_captureAction.find('|') + 1);
+    const khy::ActionDef* def = map.action(id);
+    if (!def) return;
+    Binding b;
+    b.action = id;
+    b.source = cap.source;
+    b.modifiers = cap.modifiers;
+    b.trigger = def->type == khy::ActionType::Button ? Trigger::Press : Trigger::Continuous;
+    const bool axis = cap.source.kind == SourceKind::GamepadAxis || cap.source.kind == SourceKind::JoyAxis;
+    if (def->type != khy::ActionType::Button) {
+        if (dir == "down" || dir == "left" || dir == "neg") b.scale = -1.0f;
+        if (dir == "up" || dir == "down") b.component = 1;
+    }
+    if (def->type == khy::ActionType::Axis2D && axis) {
+        // A stick: bind both of its axes as one 2D binding.
+        const int base = cap.source.code - cap.source.code % 2;
+        b.source = { cap.source.kind, cap.source.device, base, 0 };
+        b.sourceY = { cap.source.kind, cap.source.device, base + 1, 0 };
+        b.deadzone = 0.15f;
+        b.invert = true;
+        b.scale = 1.0f;
+        b.component = 0;
+    } else if (def->type == khy::ActionType::Axis2D && (cap.source.kind == SourceKind::MouseMotion || cap.source.kind == SourceKind::Gyro)) {
+        // Mouse / gyro: both axes (x = yaw, y = pitch).
+        const bool gyro = cap.source.kind == SourceKind::Gyro;
+        Binding x = b, y = b;
+        x.source = { cap.source.kind, cap.source.device, gyro ? 1 : 0, 0 };
+        y.source = { cap.source.kind, cap.source.device, gyro ? 0 : 1, 0 };
+        x.scale = y.scale = gyro ? 1.0f / 180.0f : 1.0f; // gyro deg/s -> "full stick" at 180 deg/s
+        x.component = 0;
+        y.component = 1;
+        x.invert = gyro; // turning left is +yaw
+        y.invert = !gyro;
+        map.addBinding(x);
+        map.addBinding(y);
+        m_status = "Bound " + devs.describe(x.source) + " + " + devs.describe(y.source) + " to " + def->label;
+        return;
+    } else if (def->type == khy::ActionType::Axis1D && axis) {
+        b.source.half = 0;
+        b.deadzone = 0.08f;
+    }
+    map.addBinding(b);
+    std::string text;
+    for (const InputSource& m : b.modifiers) text += devs.describe(m) + " + ";
+    m_status = "Bound " + text + devs.describe(b.source) + " to " + def->label;
+}
+
+void InputScreenModule::frameStart(const khy::UpdateContext&) {
+    if (!m_open) return;
+    if (m_capturing && m_input->devices().captureStatus() != khy::InputDevices::CaptureStatus::Listening) finishCapture();
+    else if (!m_capturing && m_input->map(0).pressed("shell.pause")) close(); // Esc / Start: back to the menu
+}
+
+void InputScreenModule::refreshDevices() {
+    const auto& devs = m_input->devices();
+    m_devices.clear();
+    // Pads and sticks first, then keyboards and mice.
+    for (int pass = 0; pass < 2; ++pass)
+        for (const auto& d : devs.devices()) {
+            const bool joy = d.kind == khy::InputDevices::Kind::Gamepad || d.kind == khy::InputDevices::Kind::Joystick;
+            if ((pass == 0) != joy) continue;
+            if (!joy && (!d.connected || d.sdlId == 0)) continue; // 0 = the catch-all for id-less events
+            DeviceView v;
+            v.ref = std::to_string(d.ref);
+            v.label = d.label();
+            v.type = d.typeName;
+            v.connected = d.connected;
+            v.rumble = d.hasRumble || d.hasLed;
+            v.active = d.secondsSinceActive() < 0.3;
+            v.selected = v.ref == m_selected;
+            if (joy) {
+                char buf[160];
+                std::snprintf(buf, sizeof(buf), "%04x:%04x  %d buttons, %d axes, %d hats%s%s%s%s", d.vendor, d.product, d.numButtons, d.numAxes, d.numHats,
+                              d.hasGyro ? ", gyro" : "", d.hasAccel ? ", accel" : "", d.numTouchpads ? ", touchpad" : "", d.connected ? "" : "  (disconnected)");
+                v.info = buf;
+                if (d.isSteamVirtual) v.info += "  Steam Input virtual pad: disable Steam Input for this game to see the real device";
+            }
+            if (d.duplicateCount > 1) v.twin = "identical #" + std::to_string(d.duplicateIndex + 1) + " of " + std::to_string(d.duplicateCount);
+            m_devices.push_back(std::move(v));
+        }
+    if (m_selected.empty() || !devs.find(static_cast<uint32_t>(std::stoul(m_selected)))) {
+        if (const auto* d = devs.lastActive()) m_selected = std::to_string(d->ref);
+    }
+}
+
+void InputScreenModule::refreshLive() {
+    m_buttons.clear();
+    m_padButtons.clear();
+    m_hats.clear();
+    m_axes.clear();
+    m_sensors.clear();
+    m_touch.clear();
+    const auto* d = m_selected.empty() ? nullptr : m_input->devices().find(static_cast<uint32_t>(std::stoul(m_selected)));
+    if (!d) {
+        m_selectedName = "No controller selected";
+        m_selectedKey.clear();
+        return;
+    }
+    m_selectedName = d->label() + "  (" + d->name + ")";
+    m_selectedKey = d->stableKey;
+    if (d->kind == khy::InputDevices::Kind::Keyboard) {
+        for (khy::Key k : d->heldKeys()) m_buttons.push_back({ khy::keyName(k), true });
+        return;
+    }
+    if (d->kind == khy::InputDevices::Kind::Mouse) {
+        static const char* names[] = { "", "Left", "Middle", "Right", "Back", "Forward" };
+        for (int b = 1; b <= 5; ++b) m_buttons.push_back({ names[b], d->mouseButtons[static_cast<size_t>(b)] != 0 });
+        return;
+    }
+    if (d->kind == khy::InputDevices::Kind::Gamepad) {
+        for (int b = 0; b < static_cast<int>(std::size(kPadButtonShort)); ++b) {
+            const auto button = static_cast<khy::PadButton>(b);
+            if (d->hasPadButton(button)) m_padButtons.push_back({ kPadButtonShort[b], d->padButtonDown(button) });
+        }
+        static const char* an[] = { "Left X", "Left Y", "Right X", "Right Y", "LT", "RT" };
+        for (int a = 0; a < 6; ++a) {
+            const auto axis = static_cast<khy::PadAxis>(a);
+            if (d->hasPadAxis(axis)) m_axes.push_back(axisView(an[a], d->padAxisValue(axis), a < 4));
+        }
+    }
+    for (int b = 0; b < d->numButtons; ++b) m_buttons.push_back({ std::to_string(b + 1), d->buttons[static_cast<size_t>(b)] != 0 });
+    for (int a = 0; a < d->numAxes; ++a) m_axes.push_back(axisView("Raw axis " + std::to_string(a + 1), d->axes[static_cast<size_t>(a)]));
+    static const char* hd[] = { "Up", "Right", "Down", "Left" };
+    static const khy::Hat dirs[] = { khy::Hat::Up, khy::Hat::Right, khy::Hat::Down, khy::Hat::Left };
+    for (int h = 0; h < d->numHats; ++h)
+        for (int k = 0; k < 4; ++k) m_hats.push_back({ "Hat " + std::to_string(h + 1) + " " + hd[k], d->hatDown(h, dirs[k]) });
+    char buf[200];
+    if (d->hasGyro || d->hasAccel) {
+        std::snprintf(buf, sizeof(buf), "Gyro (deg/s)  pitch %+7.1f  yaw %+7.1f  roll %+7.1f      Accel (m/s2)  %+5.2f %+5.2f %+5.2f", static_cast<double>(d->gyro.x), static_cast<double>(d->gyro.y),
+                      static_cast<double>(d->gyro.z), static_cast<double>(d->accel.x), static_cast<double>(d->accel.y), static_cast<double>(d->accel.z));
+        m_sensors = buf;
+    }
+    for (size_t t = 0; t < d->touch.size(); ++t)
+        for (size_t f = 0; f < d->touch[t].size(); ++f)
+            if (d->touch[t][f].down) {
+                std::snprintf(buf, sizeof(buf), "Pad %zu finger %zu: %.2f, %.2f  ", t + 1, f + 1, static_cast<double>(d->touch[t][f].x), static_cast<double>(d->touch[t][f].y));
+                m_touch += buf;
+            }
+}
+
+void InputScreenModule::refreshActions() {
+    auto& map = m_input->map(0);
+    auto& devs = m_input->devices();
+    // Game actions first, menu navigation last.
+    std::vector<const khy::ActionDef*> defs;
+    for (int pass = 0; pass < 2; ++pass)
+        for (const khy::ActionDef& d : map.actions())
+            if ((d.context == "ui") == (pass == 1)) defs.push_back(&d);
+    m_flash.resize(defs.size(), 0.0f);
+    m_actions.resize(defs.size());
+    for (size_t a = 0; a < defs.size(); ++a) {
+        const khy::ActionDef& def = *defs[a];
+        const khy::ActionState& st = map.state(def.id);
+        ActionView& v = m_actions[a];
+        v.id = def.id;
+        v.label = def.label;
+        v.category = def.category;
+        v.type = khy::toString(def.type);
+        v.first = a == 0 || defs[a - 1]->category != def.category;
+        v.held = st.held;
+        if (st.pressed) m_flash[a] = 0.35f;
+        v.flash = m_flash[a] > 0.0f;
+        if (def.type == khy::ActionType::Button) v.value = st.held ? "ON" : "";
+        else if (def.type == khy::ActionType::Axis1D) v.value = fmt2(st.value);
+        else v.value = fmt2(st.value2.x) + "  " + fmt2(st.value2.y);
+        v.bindings.clear();
+        for (size_t i : map.bindingsFor(def.id)) {
+            const Binding& b = map.bindings()[i];
+            BindView bv;
+            bv.index = static_cast<int>(i);
+            for (const InputSource& m : b.modifiers) bv.text += devs.describe(m) + " + ";
+            bv.text += devs.describe(b.source);
+            if (b.sourceY.valid()) bv.text += " / " + devs.describe(b.sourceY);
+            if (def.type != khy::ActionType::Button && !b.sourceY.valid() && !b.source.isAnalog())
+                bv.text += def.type == khy::ActionType::Axis2D ? (b.component == 1 ? (b.scale < 0 ? "  (down)" : "  (up)") : (b.scale < 0 ? "  (left)" : "  (right)"))
+                                                              : (b.scale < 0 ? "  (-)" : "  (+)");
+            bv.trigger = triggerLabel(b);
+            bv.conflict = !map.conflicts(i).empty();
+            v.bindings.push_back(std::move(bv));
+        }
+    }
+}
+
+void InputScreenModule::update(const khy::UpdateContext& ctx) {
+    if (!m_open) return;
+    for (float& f : m_flash) f = std::max(0.0f, f - ctx.dt);
+    // A readable "what did I just press" line, for testing bindings.
+    for (const auto& d : m_input->devices().devices())
+        if (d.secondsSinceActive() < 0.05) m_lastInput = "Last touched: " + d.label();
+    refreshDevices();
+    refreshLive();
+    refreshActions();
+    sync();
+}
+
+} // namespace khy

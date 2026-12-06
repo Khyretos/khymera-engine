@@ -421,6 +421,32 @@ TEST(AiWorld, SheepRunFromTheDogAndCalmDown) {
     for (uint32_t i = 1; i < 6; ++i) EXPECT_LT(flatDist(w.agent(10 + i)->position, c), 12.0f) << w.describe(10 + i);
 }
 
+TEST(AiWorld, PigsEatingAtOnePileNeverStandInsideEachOther) {
+    // The farm's proof (G259): four pigs at one hay pile stood inside each other, since an animal standing to eat
+    // has no speed to steer apart with.
+    AiWorld w(17);
+    w.addPlace("grain", { 0, 0, 0 }, 2.0f);
+    for (uint32_t i = 0; i < 4; ++i) {
+        ASSERT_TRUE(w.addAgent(30 + i, "pig", { 0.1f * float(i), 0, 0.05f * float(i) }));
+        w.setNeed(30 + i, "hunger", 1.0f);
+    }
+    ASSERT_TRUE(w.addAgent(34, "pig", { 0, 0, 0 })); // exactly on top of the first
+    ASSERT_TRUE(w.addActor(1, "dog", { 0.2f, 0, 0.2f }));
+    const glm::vec3 dogAt = w.agent(1)->position;
+    const float r = w.species("pig")->radius;
+    for (int f = 0; f < 300; ++f) {
+        w.update(1.0f / 30.0f);
+        if (f < 30) continue; // the first second pushes them apart
+        for (uint32_t i = 30; i < 35; ++i) {
+            for (uint32_t j = i + 1; j < 35; ++j)
+                ASSERT_GT(flatDist(w.agent(i)->position, w.agent(j)->position), 2.0f * r - 0.02f) << "frame " << f << ": " << w.describe(i);
+            ASSERT_GT(flatDist(w.agent(i)->position, w.agent(1)->position), r + w.species("dog")->radius - 0.02f) << w.describe(i);
+        }
+    }
+    // The player's dog is never shoved.
+    EXPECT_EQ(w.agent(1)->position, dogAt);
+}
+
 TEST(AiWorld, CuriousCowComesToLookButKeepsItsDistance) {
     AiWorld w(3);
     ASSERT_TRUE(w.addAgent(20, "cow", { 0, 0, 0 }));

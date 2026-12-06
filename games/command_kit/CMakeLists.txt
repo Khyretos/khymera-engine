@@ -8,7 +8,7 @@ target_link_libraries(khy_command_kit PUBLIC khy_engine)
 # Everything a command demo needs next to its executable.
 function(command_kit_game target)
     engine_copy_runtime_file(${target} ${CMAKE_SOURCE_DIR}/games/command_kit/ui/command_hud.rml ui/command_hud.rml)
-    engine_copy_runtime_file(${target} ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+    engine_copy_runtime_file(${target} ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
     foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoColorEmoji.ttf)
         engine_copy_runtime_file(${target} ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
     endforeach()

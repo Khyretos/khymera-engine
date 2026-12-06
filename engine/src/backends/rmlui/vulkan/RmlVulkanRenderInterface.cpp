@@ -197,7 +197,7 @@ void RmlVulkanRenderInterface::releaseResources() {
     // pending *texture* is a bare struct of raw Vulkan/VMA handles
     // with no destructor at all, so those would leak past process
     // exit and trip VMA's own "allocations not freed" assertion.
-    // Confirmed exactly this way: a real run of rmlui_demo with its
+    // Confirmed exactly this way: a real run of the old RmlUi demo with its
     // debugger enabled hit this assertion on clean shutdown, traced
     // directly to this gap, not guessed.
     for (auto& pending : m_pendingDeletions) {

@@ -90,7 +90,7 @@ class ExportGame(unittest.TestCase):
         finally:
             export_game.PROJECT_FOLDERS.clear()
         self.assertEqual(export_game.record_env("crowd_demo"), {"KHY_WILD_SOURCE": "shipped"})
-        self.assertEqual(export_game.record_env("anim_demo"), {})
+        self.assertEqual(export_game.record_env("retarget_proof"), {})
 
     @unittest.skipIf(os.name == "nt", "--verify is for the Linux folder")
     def test_what_the_check_run_writes_never_reaches_the_packed_export(self):
@@ -168,8 +168,7 @@ class ExportGame(unittest.TestCase):
             export_game.PROJECT_FOLDERS.clear()
         self.assertEqual(code, 0, printed)
         self.assertIn("needs packs: khy_demo shows Unity Asset Store packs", printed)
-        self.assertEqual(export_game.needs_packs("unity_import_demo"), "Unity Asset Store packs")
-        self.assertEqual(export_game.needs_packs("anim_demo"), "")
+        self.assertEqual(export_game.needs_packs("retarget_proof"), "")
 
     def test_no_temporary_folder_is_left_behind(self):
         out = Path(self.tmp.name) / "dist"

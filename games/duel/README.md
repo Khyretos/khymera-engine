@@ -587,7 +587,7 @@ No Synty packs.
 - **Mannequin missing:** a warning ("the fighters are blocks") and each
   fighter is a grey box with a visor. The fight works the same.
 - **HUD:** `ui/duel_hud.rml`, the shared `theme.rcss` from
-  `demos/rmlui_demo/ui/`, and the Noto Sans and Noto Color Emoji fonts
+  `assets/ui/`, and the Noto Sans and Noto Color Emoji fonts
   (SIL Open Font License), all copied to the runtime folder (`bin/runtime/`) by
   [CMakeLists.txt](CMakeLists.txt). Button glyphs are Xelu's CC0 prompts.
 - **Mood:** `assets/moods/arena_night.yaml`.

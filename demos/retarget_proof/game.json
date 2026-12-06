@@ -1,12 +1,13 @@
 {
   "id": "engine.khy.retarget_proof",
   "title": "Khymera Retarget Proof",
-  "description": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so.",
+  "description": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so. Beside the rows, the animation tools: a mannequin on a 2D blend space, A-pose copies with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD.",
   "version": "0.1.0",
-  "tags": ["demo", "animation", "retargeting", "proof"],
+  "tags": ["demo", "animation", "retargeting", "proof", "blend space", "ik"],
   "engine_version": "0.3",
   "modules": [
     "RetargetProof",
+    "AnimDemo",
     "Models",
     "OrbitCamera",
     "Audio",
@@ -15,6 +16,7 @@
     "Input",
     "Stats",
     "UI",
-    "DemoControls"
+    "DemoControls",
+    "AssetWarning"
   ]
 }

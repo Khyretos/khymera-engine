@@ -1,0 +1,302 @@
+<rml>
+<head>
+    <title>Input</title>
+    <style>
+        /* The shared theme (assets/ui/theme.rcss), inlined: an engine page carries everything it needs. */
+        /* ---------- base ---------- */
+        * { font-family: Noto Sans; }
+        body { font-size: 15dp; color: #e8ecf4; width: 100%; height: 100%; }
+        div, p, h1, h2, h3, h4, section, header, footer, ul, li, form, panel, panels, tabs { display: block; }
+        h1 { font-size: 34dp; font-weight: bold; }
+        h2 { font-size: 22dp; font-weight: bold; margin-bottom: 8dp; }
+        h3 { font-size: 16dp; font-weight: bold; color: #9fb4e0; margin: 14dp 0 6dp 0; }
+        em { font-style: italic; }
+        strong, b { font-weight: bold; }
+        small { font-size: 12dp; }
+        .muted { color: #8b93aa; }
+        .accent { color: #ffcf5c; }
+        .good { color: #6fe39a; }
+        .bad { color: #ff7373; }
+        .row { display: block; margin: 6dp 0; }
+        .spacer { display: inline-block; width: 12dp; }
+        .right { float: right; }
+        .clear { clear: both; }
+        .hidden { display: none; }
+
+        /* ---------- panels ---------- */
+        .panel {
+            background-color: #151a2bee;
+            border: 1dp #2f3a5c;
+            border-radius: 10dp;
+            padding: 18dp;
+        }
+        /* Frosted glass: the 3D scene behind shows through, blurred, and the
+           panel floats on a soft shadow (RmlUi layers, ENG-G09). */
+        .glass {
+            background-color: transparent;
+            decorator: linear-gradient(170deg, #1d2542b8, #0f1322cc);
+            backdrop-filter: blur(10dp);
+            box-shadow: #00000099 0 8dp 24dp;
+            border: 1dp #3a4a7a;
+            border-radius: 12dp;
+        }
+        .title-bar { font-size: 13dp; letter-spacing: 2dp; color: #8b93aa; margin-bottom: 10dp; }
+
+        /* ---------- buttons ---------- */
+        button, .button {
+            display: inline-block;
+            padding: 9dp 18dp;
+            margin: 4dp;
+            border-radius: 6dp;
+            background-color: #28314f;
+            border: 1dp #3d4a78;
+            color: #e8ecf4;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color border-color transform 0.15s cubic-out;
+        }
+        button:hover, .button:hover { background-color: #34427a; border-color: #6e88d8; transform: scale(1.04); }
+        button:active, .button:active { background-color: #1e2640; transform: scale(0.97); }
+        button.primary { decorator: linear-gradient(180deg, #4f7cff, #3553c9); border-color: #7a9bff; }
+        button.primary:hover { decorator: linear-gradient(180deg, #6b91ff, #4061dc); }
+        button.danger { background-color: #6b2330; border-color: #b24155; }
+        button.danger:hover { background-color: #8a2d3e; }
+        button:disabled, .button.disabled { color: #5d6580; background-color: #1c2136; border-color: #2a3150; transform: none; cursor: auto; }
+        button.small { padding: 5dp 10dp; font-size: 13dp; }
+        .keycap {
+            display: inline-block; min-width: 18dp; padding: 1dp 6dp; margin: 0 2dp;
+            border: 1dp #56628e; border-bottom-width: 3dp; border-radius: 4dp;
+            background-color: #20263c; font-size: 12dp; text-align: center; color: #cfd6ea;
+        }
+
+        /* ---------- form controls ---------- */
+        input.text, input.password, textarea {
+            display: inline-block;
+            width: 220dp; padding: 7dp 10dp;
+            background-color: #0d1120; border: 1dp #3a4670; border-radius: 5dp;
+            color: #ffffff; cursor: text;
+        }
+        input.text:focus, textarea:focus { border-color: #7a9bff; }
+        textarea { height: 80dp; }
+
+        input.checkbox {
+            display: inline-block; width: 20dp; height: 20dp; vertical-align: -4dp;
+            background-color: #0d1120; border: 2dp #4a5888; border-radius: 4dp;
+            cursor: pointer; transition: background-color 0.1s;
+        }
+        input.checkbox:hover { border-color: #7a9bff; }
+        input.checkbox:checked { background-color: #4f7cff; border-color: #7a9bff; decorator: image(assets/check.png); }
+
+        input.radio {
+            display: inline-block; width: 18dp; height: 18dp; vertical-align: -4dp;
+            background-color: #0d1120; border: 2dp #4a5888; border-radius: 9dp; cursor: pointer;
+        }
+        input.radio:checked { background-color: #4f7cff; border-color: #cfd9ff; }
+
+        input.range { display: inline-block; width: 220dp; height: 20dp; vertical-align: -5dp; cursor: pointer; }
+        input.range slidertrack { display: block; height: 6dp; margin-top: 7dp; background-color: #0d1120; border: 1dp #3a4670; border-radius: 3dp; }
+        input.range sliderbar { display: block; width: 16dp; height: 16dp; margin-top: 2dp; background-color: #7a9bff; border: 2dp #dfe6ff; border-radius: 8dp; }
+        input.range sliderbar:hover { background-color: #a8bcff; }
+        input.range sliderarrowdec, input.range sliderarrowinc { display: none; }
+
+        select { display: inline-block; width: 200dp; height: 32dp; cursor: pointer; }
+        select selectvalue { display: block; height: 30dp; padding: 5dp 32dp 5dp 10dp; text-align: left; background-color: #0d1120; border: 1dp #3a4670; border-radius: 5dp; }
+        select:hover selectvalue { border-color: #7a9bff; }
+        select selectarrow { width: 26dp; height: 32dp; decorator: image(assets/arrow_down.png); }
+        select selectbox { margin-top: 2dp; background-color: #121833; border: 1dp #3a4670; border-radius: 5dp; }
+        select selectbox option { display: block; padding: 6dp 10dp; background-color: #121833; cursor: pointer; }
+        select selectbox option:hover { background-color: #2d3a6a; }
+        select selectbox option:checked { color: #ffcf5c; }
+
+        progress { display: inline-block; height: 12dp; background-color: #0b0f1c; border: 1dp #2d3658; border-radius: 6dp; }
+        progress fill { border-radius: 5dp; background-color: #4f7cff; }
+
+        label { display: inline-block; margin-right: 14dp; cursor: pointer; }
+
+        /* ---------- tabs ---------- */
+        tabset { display: block; }
+        tabset tabs { display: block; margin-bottom: 14dp; border-bottom: 1dp #2f3a5c; }
+        tabset tab {
+            display: inline-block; padding: 9dp 16dp; margin-right: 4dp;
+            color: #8b93aa; border-bottom: 3dp #00000000; cursor: pointer;
+            transition: color border-color 0.15s;
+        }
+        tabset tab:hover { color: #e8ecf4; }
+        tabset tab:selected { color: #ffffff; border-bottom-color: #ffcf5c; }
+        tabset panels { display: block; }
+        tabset panel { display: block; }
+
+        /* ---------- scrollbars ---------- */
+        scrollbarvertical { width: 10dp; margin-left: 4dp; }
+        scrollbarvertical slidertrack { background-color: #0d1120; border-radius: 5dp; }
+        scrollbarvertical sliderbar { background-color: #3a4670; border-radius: 5dp; min-height: 24dp; }
+        scrollbarvertical sliderbar:hover { background-color: #5b6ca8; }
+        scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { height: 0; }
+
+        /* ---------- animations ---------- */
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slide-up { from { opacity: 0; transform: translateY(24dp); } to { opacity: 1; transform: translateY(0dp); } }
+        @keyframes slide-right { from { opacity: 0; transform: translateX(-40dp); } to { opacity: 1; transform: translateX(0dp); } }
+        @keyframes pulse { 0% { opacity: 0.45; } 50% { opacity: 1; } 100% { opacity: 0.45; } }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes float-up { from { opacity: 1; transform: translateY(0dp) scale(1.0); } to { opacity: 0; transform: translateY(-60dp) scale(1.3); } }
+        @keyframes shake { 0% { transform: translateX(0dp); } 25% { transform: translateX(-6dp); } 50% { transform: translateX(6dp); } 75% { transform: translateX(-3dp); } 100% { transform: translateX(0dp); } }
+        .anim-fade { animation: 0.35s cubic-out fade-in; }
+        .anim-slide-up { animation: 0.45s cubic-out slide-up; }
+        .anim-pulse { animation: 1.6s sine-in-out infinite pulse; }
+
+        /* ---------- modal ---------- */
+        .modal-backdrop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-color: #05070e99; z-index: 50;
+                          backdrop-filter: blur(4dp) grayscale(0.7); }
+        .modal {
+            position: absolute; left: 50%; top: 42%; width: 420dp; max-width: 90%;
+            margin-left: -210dp; z-index: 51;
+            animation: 0.3s back-out slide-up;
+        }
+
+        /* Controller / keyboard navigation: anything clickable can take focus
+           (Enter / pad A clicks it) and arrows / D-pad / stick move between
+           controls spatially (RmlUi's nav). The focus ring shows where you are. */
+        button, .button, .tab, .menu-item, .slot, .binding, .chip, .device, [data-event-click],
+        input.checkbox, input.radio, input.range, input.text, select { tab-index: auto; nav: auto; }
+        /* Focus ring: the border colour plus a soft glow (box-shadow). */
+        button:focus, .button:focus, .slot:focus, .binding:focus, .chip:focus, .device:focus,
+        input.checkbox:focus, input.range:focus, select:focus selectvalue { border-color: #ffcf5c; box-shadow: #ffcf5c66 0 0 10dp 1dp; }
+        .tab:focus, .menu-item:focus, .add:focus, [data-event-click]:focus { background-color: #34427a; color: #ffffff; }
+
+        /* The input screen. */
+        body { background-color: #05070ecc; }
+        #window {
+            position: absolute; left: 50%; top: 8%; width: 1180dp; max-width: 97%; height: 84%;
+            transform: translateX(-50%);
+            animation: 0.35s cubic-out slide-up;
+        }
+        #cols { position: absolute; left: 16dp; right: 16dp; top: 44dp; bottom: 56dp; }
+        #left { position: absolute; left: 0; top: 0; width: 46%; height: 100%; overflow-y: auto; }
+        #right { position: absolute; right: 0; top: 0; width: 52%; height: 100%; overflow-y: auto; }
+
+        .device { display: block; padding: 7dp 10dp; margin-bottom: 6dp; border-radius: 6dp;
+                  background-color: #0d1120; border: 1dp #2a3458; cursor: pointer; transition: background-color 0.2s; }
+        .device:hover { border-color: #7a9bff; }
+        .device.selected { border-color: #ffcf5c; }
+        .device.active { background-color: #24407a; }
+        .device.offline { color: #5d6580; }
+        .device .type { float: right; font-size: 11dp; color: #8b93aa; }
+        .device .info { display: block; font-size: 11dp; color: #8b93aa; }
+        .device .twin { display: inline-block; margin-left: 6dp; padding: 0 6dp; font-size: 11dp; border-radius: 4dp;
+                        background-color: #5a3a8a; color: #ffffff; }
+
+        .cells { display: block; margin: 4dp 0; }
+        .cell { display: inline-block; min-width: 26dp; padding: 3dp 5dp; margin: 2dp; text-align: center; font-size: 12dp;
+                border-radius: 4dp; background-color: #151b30; border: 1dp #2a3458; color: #8b93aa; }
+        .cell.on { background-color: #ffcf5c; color: #10131f; border-color: #fff2c4; }
+        .axis { display: block; margin: 3dp 0; font-size: 12dp; }
+        .axis .name { display: inline-block; width: 90dp; color: #8b93aa; }
+        .axis .track { display: inline-block; position: relative; width: 58%; height: 10dp; vertical-align: -1dp;
+                       background-color: #0b0f1c; border: 1dp #2d3658; border-radius: 3dp; }
+        .axis .fill { position: absolute; top: 0; height: 10dp; background-color: #4f7cff; }
+        .axis .mid { position: absolute; left: 50%; top: 0; width: 1dp; height: 10dp; background-color: #3a4670; }
+        .axis .val { display: inline-block; width: 50dp; text-align: right; color: #ffcf5c; }
+        .mono { font-size: 12dp; color: #cfd9ff; }
+
+        .cat { display: block; margin: 12dp 0 4dp 0; font-size: 12dp; letter-spacing: 2dp; color: #8b93aa; }
+        .action { display: block; padding: 6dp 8dp; margin-bottom: 4dp; border-radius: 5dp; background-color: #0d1120; border: 1dp #1f2742; }
+        .action.held { border-color: #6fe39a; }
+        .action.flash { background-color: #1f3b2c; }
+        .action .label { display: inline-block; width: 38%; }
+        .action .value { display: inline-block; width: 22%; font-size: 12dp; color: #6fe39a; }
+        .action .tools { float: right; }
+        .chip { display: inline-block; padding: 3dp 7dp; margin: 3dp 4dp 0 0; border-radius: 4dp; font-size: 12dp;
+                background-color: #1a2242; border: 1dp #3a4670; }
+        .chip.conflict { border-color: #ff7373; }
+        .chip .trig { color: #ffcf5c; cursor: pointer; margin-left: 6dp; }
+        .chip .x { color: #ff7373; cursor: pointer; margin-left: 6dp; }
+        .add { display: inline-block; padding: 3dp 7dp; margin: 3dp 4dp 0 0; border-radius: 4dp; font-size: 12dp; color: #7a9bff;
+               border: 1dp #3a4670; cursor: pointer; }
+        .add:hover, .chip .trig:hover, .chip .x:hover { color: #ffffff; }
+
+        #capture { position: absolute; left: 20%; right: 20%; top: 35%; padding: 20dp; text-align: center;
+                   background-color: #121833f2; border: 2dp #ffcf5c; border-radius: 10dp; animation: 1s sine-in-out infinite pulse; }
+        #bottom { position: absolute; left: 16dp; right: 16dp; bottom: 12dp; height: 36dp; border-top: 1dp #2f3a5c; padding-top: 8dp; }
+        #bottom .status { display: inline-block; color: #6fe39a; margin-top: 6dp; font-size: 13dp; }
+        #bottom .btns { float: right; }
+        @media (max-width: 900px) { #left, #right { position: static; width: 100%; height: auto; } #cols { overflow-y: auto; } }
+    </style>
+</head>
+<body data-model="input">
+<div id="window" class="panel glass">
+    <div class="title-bar">INPUT — test every controller, name identical ones, bind anything to anything. {{ last_input }}</div>
+    <div id="cols">
+        <div id="left">
+            <h3>Devices</h3>
+            <div class="muted" style="font-size: 12dp;">Press or move something: its card lights up. Identical devices (e.g. a HOSAS pair) are numbered by USB port; name them, and Swap if they are the wrong way round.</div>
+            <div data-for="d : devices" class="device" data-class-selected="d.selected" data-class-active="d.active" data-class-offline="!d.connected"
+                 data-event-click="select_device(d.ref)">
+                <span class="type">{{ d.type }}</span>{{ d.label }}<span class="twin" data-if="d.twin != ''">{{ d.twin }}</span>
+                <span class="info" data-if="d.info != ''">{{ d.info }}</span>
+            </div>
+
+            <h3>{{ selected_name }}</h3>
+            <div class="muted" style="font-size: 11dp;">{{ selected_key }}</div>
+            <div class="row">
+                <input type="text" data-value="alias" style="width: 180dp;"/>
+                <button class="small" data-event-click="rename()">Name it</button>
+                <button class="small" data-event-click="swap_twin()">Swap twin</button>
+                <button class="small" data-event-click="identify(selected)">Identify (rumble/LED)</button>
+            </div>
+            <div data-if="pad_buttons.size > 0">
+                <div class="muted" style="font-size: 12dp;">Gamepad buttons</div>
+                <div class="cells"><span data-for="c : pad_buttons" class="cell" data-class-on="c.on">{{ c.name }}</span></div>
+            </div>
+            <div data-if="buttons.size > 0">
+                <div class="muted" style="font-size: 12dp;">Raw buttons</div>
+                <div class="cells"><span data-for="c : buttons" class="cell" data-class-on="c.on">{{ c.name }}</span></div>
+            </div>
+            <div data-if="hats.size > 0" class="cells"><span data-for="c : hats" class="cell" data-class-on="c.on">{{ c.name }}</span></div>
+            <div data-for="ax : axes" class="axis">
+                <span class="name">{{ ax.name }}</span>
+                <span class="track"><span class="mid"></span><span class="fill" data-style-left="ax.left" data-style-width="ax.width"></span></span>
+                <span class="val">{{ ax.value }}</span>
+            </div>
+            <div class="mono" data-if="sensors != ''">{{ sensors }}</div>
+            <div class="mono" data-if="touch != ''">{{ touch }}</div>
+        </div>
+
+        <div id="right">
+            <h3>Bindings</h3>
+            <div class="muted" style="font-size: 12dp;">Any number of bindings per action. Click a trigger to cycle it (press, hold, tap, double tap, toggle, release, while held). Red = the same input does two things.</div>
+            <div data-for="a : actions">
+                <div class="cat" data-if="a.first">{{ a.category }}</div>
+                <div class="action" data-class-held="a.held" data-class-flash="a.flash">
+                    <span class="label">{{ a.label }}</span><span class="value">{{ a.value }}</span>
+                    <span class="tools">
+                        <span class="add" data-if="a.type == 'button'" data-event-click="bind(a.id)">+ Add</span>
+                        <span data-if="a.type == 'axis2d'"><span class="add" data-event-click="bind(a.id, 'up')">+ Up</span><span class="add" data-event-click="bind(a.id, 'down')">+ Down</span><span class="add" data-event-click="bind(a.id, 'left')">+ Left</span><span class="add" data-event-click="bind(a.id, 'right')">+ Right</span></span>
+                        <span data-if="a.type == 'axis'"><span class="add" data-event-click="bind(a.id, 'pos')">+ Add (+)</span><span class="add" data-event-click="bind(a.id, 'neg')">+ Add (-)</span></span>
+                        <span class="add" data-event-click="reset_action(a.id)">Reset</span>
+                    </span>
+                    <div>
+                        <span data-for="b : a.bindings" class="chip" data-class-conflict="b.conflict">{{ b.text }}<span class="trig" data-event-click="cycle_trigger(b.index)">{{ b.trigger }}</span><span class="x" data-event-click="unbind(b.index)">x</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="bottom">
+        <span class="status">{{ status }}</span>
+        <span class="btns">
+            <button class="small" data-event-click="left_handed()">Left-handed keys</button>
+            <button class="small" data-event-click="reload()">Revert</button>
+            <button class="small danger" data-event-click="reset_all()">Reset all</button>
+            <button class="small primary" data-event-click="save()">Save</button>
+            <button class="small" data-event-click="close()">Back</button>
+        </span>
+    </div>
+    <div id="capture" data-if="capturing">
+        <h2>Listening…</h2>
+        <div>{{ capture_hint }}</div>
+        <button class="small" data-event-click="cancel_capture()" style="margin-top: 10dp;">Cancel</button>
+    </div>
+</div>
+</body>
+</rml>

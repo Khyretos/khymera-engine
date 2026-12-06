@@ -11,7 +11,6 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [a 2D game (platformer, puzzle, lit cave)](two_d_demo.md) | `two_d_demo` | demo |
 | [a body that reacts to the world (slopes, stairs, tight spaces, reaching, carrying)](walk_demo.md) | `walk_demo` | demo |
 | [a character creator (sliders for a body, face, skin and hair)](character_creator.md) | `character_creator` | game |
-| [a character with smooth locomotion, retargeted clips and tuned poses](anim_demo.md) | `anim_demo` | demo |
 | [a dark dungeon crawler lit by a torch (souls-like, horror)](dungeon_demo.md) | `dungeon_demo` | demo |
 | [a dungeon or a town that builds itself from kit pieces (Wave Function Collapse)](wfc_demo.md) | `wfc_demo` | demo |
 | [a fighter with a weapon that fights from a style: sword, spear, halberd, sabre](battle_test.md) | `battle_test` | game |
@@ -39,17 +38,14 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [an incremental demolition game (break, carry, get paid, upgrade)](kreative_destruction.md) | `kreative_destruction` | game |
 | [animals that live their own lives (a farm, a safari, a pet game)](farm_demo.md) | `farm_demo` | demo |
 | [any generated world (hills, caves, cities, dungeons, far-away land)](worlds_demo.md) | `worlds_demo` | demo |
-| [any player-facing UI: menus, settings, inventory, HUD, dialogue, loading](rmlui_demo.md) | `rmlui_demo` | demo |
 | [capes, flags, curtains, beds, hammocks, nets and hair](cloth_demo.md) | `cloth_demo` | demo |
 | [creatures and robots that walk on any ground with no animation clips](procedural_demo.md) | `procedural_demo` | demo |
-| [developer tools (tuning sliders, debug panels, in-game editors)](imgui_demo.md) | `imgui_demo` | demo |
 | [fire, smoke, impacts, weather, magic and celebrations](particles_demo.md) | `particles_demo` | demo |
 | [lava, honey, mud, melting ice or chocolate, things that burn away](melt_demo.md) | `melt_demo` | demo |
 | [moving things that keep their holes and hollows when they touch (rings, cups, pipes)](physics_theory.md) | `physics_theory` | demo |
 | [planes, spacecraft, boats, any fast 3D vehicle](flying_demo.md) | `flying_demo` | demo |
-| [playing a clip made for one skeleton on a body with differently named bones](retarget_proof.md) | `retarget_proof` | demo |
+| [playing a clip made for one skeleton on a body with differently named bones, and a character with smooth locomotion](retarget_proof.md) | `retarget_proof` | demo |
 | [secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)](jiggle_demo.md) | `jiggle_demo` | demo |
 | [soft, bendy and breakable objects (jelly, wood that splinters, crash damage)](physics_demo.md) | `physics_demo` | demo |
 | [the shared parts of a "tell others what to do" game](command_kit.md) | `command_kit` | game |
-| [using Unity Asset Store packs in your game](unity_import_demo.md) | `unity_import_demo` | demo |
 | [water you can pour, splash and float things on](water_demo.md) | `water_demo` | demo |

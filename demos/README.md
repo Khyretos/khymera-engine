@@ -6,7 +6,6 @@ what you see and which keys to press; the build puts the programs in
 
 | Demo | Feature |
 |---|---|
-| `anim_demo/` | Animation tools side by side |
 | `audio_demo/` | Ten listening stations, one per sound feature |
 | `cloth_demo/` | Cloth and other soft, thin things |
 | `crowd_demo/` | Thousands of people living in a small town |
@@ -14,17 +13,14 @@ what you see and which keys to press; the build puts the programs in
 | `dungeon_demo/` | A dungeon in the dark, lit by the torch you carry |
 | `farm_demo/` | Animals that live their own lives (you are the dog) |
 | `flying_demo/` | Stunt planes |
-| `imgui_demo/` | Dear ImGui panels |
 | `jiggle_demo/` | Secondary motion: lag, overshoot, settle |
 | `physics_theory/` | Contact theory side by side: one wrap, convex pieces, real faces |
 | `melt_demo/` | Lava melting a block |
 | `particles_demo/` | Every particle effect |
 | `physics_demo/` | Soft and breakable objects (AMD FEMFX) |
 | `procedural_demo/` | Creatures with no animation clips |
-| `rmlui_demo/` | Real game screens in RmlUi |
 | `sea_demo/` | Ships on an open sea |
 | `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |
-| `unity_import_demo/` | Unity Asset Store packs as the engine reads them |
 | `ragdoll_demo/` | Seven scenes of a powered ragdoll: stairs, a blast, a wall, hits, a ramp, eight bodies, and getting up from the back and the belly |
 | `walk_demo/` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |
 | `voxel_demo/` | Voxel worlds you dig and build in: a hill with caves in a hole cut in the terrain, a sharp stone ruin, a block plot, and the same hill at 0.5 m and 0.25 m with what each costs |

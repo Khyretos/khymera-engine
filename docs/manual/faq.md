@@ -22,7 +22,7 @@ in the engine API: add it there. [Layers](layers.md).
 through `InputModule`. [The engine API](new-apis.md), [INPUT.md](../INPUT.md).
 
 **How do I make a menu or HUD?** An `.rml` file and a `khy::ui::Page`. [The engine API](new-apis.md),
-[`rmlui_demo`](make/rmlui_demo.md).
+[GAME_SHELL.md](../GAME_SHELL.md).
 
 **How do I add a sound?** [AUDIO.md](../AUDIO.md), [cookbook: sound](../cookbook/audio.md). Use real recorded sounds where
 there are some; materials make impact sounds.

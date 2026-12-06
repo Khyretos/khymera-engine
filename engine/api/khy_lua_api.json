@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1144,
-  "documented": 1144,
+  "functions": 1145,
+  "documented": 1145,
   "draft": 0,
   "missing": 0
  },
@@ -18228,7 +18228,7 @@
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 63
+       "line": 105
       }
      ]
     },
@@ -41090,14 +41090,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2835"
+      "engine/src/ScriptTwoD.cpp:2861"
      ],
      "stability": "stable",
      "example": "twod.ambient(0.2, 0.2, 0.35)",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 10
+       "line": 11
       }
      ]
     },
@@ -41124,14 +41124,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2306"
+      "engine/src/ScriptTwoD.cpp:2332"
      ],
      "stability": "stable",
      "example": "twod.animate(hero_sprite, knight.tags.walk)",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 76
+       "line": 118
       }
      ]
     },
@@ -41188,7 +41188,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2368"
+      "engine/src/ScriptTwoD.cpp:2394"
      ],
      "stability": "stable",
      "example": "local knight = assert(twod.aseprite(\"knight\", \"art/knight.aseprite\"))"
@@ -41257,14 +41257,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2023"
+      "engine/src/ScriptTwoD.cpp:2049"
      ],
      "stability": "stable",
      "example": "assert(twod.atlas(\"tiles\", \"art/tiles.png\", 8, 8))",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 9
+       "line": 10
       }
      ]
     },
@@ -41291,7 +41291,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2638"
+      "engine/src/ScriptTwoD.cpp:2664"
      ],
      "stability": "stable"
     },
@@ -41329,7 +41329,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2016"
+      "engine/src/ScriptTwoD.cpp:2042"
      ],
      "stability": "stable",
      "example": "twod.background(0.1, 0.12, 0.2)",
@@ -41340,7 +41340,7 @@
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 8
+       "line": 9
       }
      ]
     },
@@ -41407,14 +41407,61 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2412"
+      "engine/src/ScriptTwoD.cpp:2438"
      ],
      "stability": "stable",
      "example": "hero = twod.body{pos = Vec(2, 3), size = Vec(0.8, 0.9)}",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 28
+       "line": 30
+      }
+     ]
+    },
+    {
+     "id": "lua:twod.bounds",
+     "name": "bounds",
+     "qualified": "twod.bounds",
+     "signature": "twod.bounds(minX?, minY?, maxX?, maxY?)",
+     "tip": "Keeps the view inside a box of the world, so the camera never shows past a level's edges.",
+     "doc": "The camera stops where the view would show past an edge; a view bigger than the box is centred on it. No arguments lifts it.",
+     "params": [
+      {
+       "name": "minX",
+       "type": "number",
+       "doc": "Left edge",
+       "optional": true
+      },
+      {
+       "name": "minY",
+       "type": "number",
+       "doc": "Bottom edge",
+       "optional": true
+      },
+      {
+       "name": "maxX",
+       "type": "number",
+       "doc": "Right edge",
+       "optional": true
+      },
+      {
+       "name": "maxY",
+       "type": "number",
+       "doc": "Top edge",
+       "optional": true
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTwoD.cpp:2031"
+     ],
+     "stability": "stable",
+     "example": "twod.bounds(0, 0, level.width, level.height)",
+     "examples": [
+      {
+       "path": "demos/two_d_demo/scripts/cave.lua",
+       "line": 55
       }
      ]
     },
@@ -41465,7 +41512,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2004"
+      "engine/src/ScriptTwoD.cpp:2019"
      ],
      "stability": "stable",
      "example": "twod.camera(hero_x, 6, 14)",
@@ -41476,7 +41523,7 @@
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 85
+       "line": 127
       }
      ]
     },
@@ -41497,7 +41544,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2720"
+      "engine/src/ScriptTwoD.cpp:2746"
      ],
      "stability": "stable",
      "examples": [
@@ -41530,7 +41577,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2160"
+      "engine/src/ScriptTwoD.cpp:2186"
      ],
      "stability": "stable",
      "example": "local d = assert(twod.dungeon(\"dungeon\"))\nfor _, p in ipairs(d.enemies) do print(\"enemy at\", p.x, p.y) end\n",
@@ -41566,7 +41613,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2617"
+      "engine/src/ScriptTwoD.cpp:2643"
      ],
      "stability": "stable"
     },
@@ -41605,7 +41652,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2479"
+      "engine/src/ScriptTwoD.cpp:2505"
      ],
      "stability": "stable",
      "example": "twod.gravity(0, -20) -- the moon",
@@ -41654,7 +41701,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2755"
+      "engine/src/ScriptTwoD.cpp:2781"
      ],
      "stability": "stable"
     },
@@ -41686,7 +41733,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2236"
+      "engine/src/ScriptTwoD.cpp:2262"
      ],
      "stability": "stable",
      "example": "local cell = twod.isoPlan(\"dungeon\", mouseWorld)"
@@ -41719,7 +41766,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2224"
+      "engine/src/ScriptTwoD.cpp:2250"
      ],
      "stability": "stable",
      "example": "twod.sprite{atlas = \"tiles\", frame = 3, pos = twod.isoScreen(\"dungeon\", Vec(26.5, 3.5)), size = Vec(1, 1)}\n"
@@ -41820,14 +41867,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2644"
+      "engine/src/ScriptTwoD.cpp:2670"
      ],
      "stability": "stable",
      "example": "twod.joint{type = \"hinge\", a = seesaw, anchor = Vec(10, 1), limit = {-0.4, 0.4}}",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 49
+       "line": 59
       }
      ]
     },
@@ -41859,7 +41906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2712"
+      "engine/src/ScriptTwoD.cpp:2738"
      ],
      "stability": "stable"
     },
@@ -41931,7 +41978,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2366"
+      "engine/src/ScriptTwoD.cpp:2392"
      ],
      "stability": "stable"
     },
@@ -42004,14 +42051,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2779"
+      "engine/src/ScriptTwoD.cpp:2805"
      ],
      "stability": "stable",
      "example": "torch = twod.light{pos = Vec(3, 2), color = {1, 0.7, 0.4}, radius = 6, shadows = true}",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 30
+       "line": 32
       }
      ]
     },
@@ -42037,13 +42084,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2829"
+      "engine/src/ScriptTwoD.cpp:2855"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 83
+       "line": 125
       }
      ]
     },
@@ -42070,7 +42117,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2634"
+      "engine/src/ScriptTwoD.cpp:2660"
      ],
      "stability": "stable"
     },
@@ -42102,7 +42149,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2707"
+      "engine/src/ScriptTwoD.cpp:2733"
      ],
      "stability": "stable"
     },
@@ -42134,7 +42181,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2590"
+      "engine/src/ScriptTwoD.cpp:2616"
      ],
      "stability": "stable",
      "example": "twod.moveTo(lift, Vec(12, 2 + math.sin(t)))"
@@ -42176,7 +42223,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2801"
+      "engine/src/ScriptTwoD.cpp:2827"
      ],
      "stability": "stable"
     },
@@ -42197,7 +42244,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2465"
+      "engine/src/ScriptTwoD.cpp:2491"
      ],
      "stability": "stable"
     },
@@ -42224,7 +42271,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2769"
+      "engine/src/ScriptTwoD.cpp:2795"
      ],
      "stability": "stable"
     },
@@ -42252,7 +42299,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2153"
+      "engine/src/ScriptTwoD.cpp:2179"
      ],
      "stability": "stable",
      "example": "twod.pixelsPerUnit(64)"
@@ -42297,13 +42344,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2441"
+      "engine/src/ScriptTwoD.cpp:2467"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 81
+       "line": 97
       }
      ]
     },
@@ -42335,14 +42382,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2610"
+      "engine/src/ScriptTwoD.cpp:2636"
      ],
      "stability": "stable",
      "example": "twod.push(ball, Vec(3, 6))",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 52
+       "line": 62
       }
      ]
     },
@@ -42384,7 +42431,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2489"
+      "engine/src/ScriptTwoD.cpp:2515"
      ],
      "stability": "stable"
     },
@@ -42405,7 +42452,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2343"
+      "engine/src/ScriptTwoD.cpp:2369"
      ],
      "stability": "stable",
      "examples": [
@@ -42565,7 +42612,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2537"
+      "engine/src/ScriptTwoD.cpp:2563"
      ],
      "stability": "stable",
      "example": "crate = twod.rigid{pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = {0.7, 0.5, 0.3}}",
@@ -42576,7 +42623,7 @@
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 37
+       "line": 39
       }
      ]
     },
@@ -42597,7 +42644,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2739"
+      "engine/src/ScriptTwoD.cpp:2765"
      ],
      "stability": "stable"
     },
@@ -42623,13 +42670,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2292"
+      "engine/src/ScriptTwoD.cpp:2318"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 75
+       "line": 117
       }
      ]
     },
@@ -42655,7 +42702,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2575"
+      "engine/src/ScriptTwoD.cpp:2601"
      ],
      "stability": "stable"
     },
@@ -42688,7 +42735,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2596"
+      "engine/src/ScriptTwoD.cpp:2622"
      ],
      "stability": "stable"
     },
@@ -42721,7 +42768,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2603"
+      "engine/src/ScriptTwoD.cpp:2629"
      ],
      "stability": "stable"
     },
@@ -42824,14 +42871,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2248"
+      "engine/src/ScriptTwoD.cpp:2274"
      ],
      "stability": "stable",
      "example": "hero_sprite = twod.sprite{atlas = \"knight\", size = Vec(1, 1), body = hero}",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 29
+       "line": 31
       }
      ]
     },
@@ -42858,13 +42905,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2449"
+      "engine/src/ScriptTwoD.cpp:2475"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 68
+       "line": 110
       }
      ]
     },
@@ -42907,7 +42954,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2403"
+      "engine/src/ScriptTwoD.cpp:2429"
      ],
      "stability": "stable"
     },
@@ -42939,7 +42986,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2370"
+      "engine/src/ScriptTwoD.cpp:2396"
      ],
      "stability": "stable"
     },
@@ -42998,14 +43045,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2364"
+      "engine/src/ScriptTwoD.cpp:2390"
      ],
      "stability": "stable",
      "example": "local level = assert(twod.tiled(\"levels/cave.tmx\"))",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 7
+       "line": 8
       }
      ]
     },
@@ -43106,14 +43153,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2091"
+      "engine/src/ScriptTwoD.cpp:2117"
      ],
      "stability": "stable",
      "example": "local level = twod.tilemap{atlas = \"tiles\", legend = \"#=\", oneway = \"=\", rows = {\"#....#\", \"#.==.#\", \"######\"}}",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 16
+       "line": 17
       }
      ]
     },
@@ -43139,7 +43186,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2625"
+      "engine/src/ScriptTwoD.cpp:2651"
      ],
      "stability": "stable"
     },
@@ -43165,7 +43212,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2629"
+      "engine/src/ScriptTwoD.cpp:2655"
      ],
      "stability": "stable"
     },
@@ -43209,14 +43256,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2433"
+      "engine/src/ScriptTwoD.cpp:2459"
      ],
      "stability": "stable",
      "example": "if twod.state(hero).ground and input.pressed(\"jump\") then local vx = twod.velocity(hero); twod.velocity(hero, vx, 12) end",
      "examples": [
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 71
+       "line": 98
       }
      ]
     },
@@ -43260,7 +43307,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2582"
+      "engine/src/ScriptTwoD.cpp:2608"
      ],
      "stability": "stable",
      "examples": [
@@ -43270,7 +43317,7 @@
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
-       "line": 84
+       "line": 126
       }
      ]
     }
@@ -43400,6 +43447,10 @@
        "line": 385
       },
       {
+       "path": "demos/two_d_demo/scripts/cave.lua",
+       "line": 100
+      },
+      {
        "path": "games/chaos_buddies/scripts/hud.lua",
        "line": 772
       },
@@ -43410,10 +43461,6 @@
       {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 66
-      },
-      {
-       "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 282
       }
      ]
     },
