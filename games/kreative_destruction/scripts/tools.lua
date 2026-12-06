@@ -236,7 +236,6 @@ local function land(t, target, rel)
   hook.Run("ToolHit", t, hit, broken, mat, rel)
 end
 
-local magnetClock = 0 -- seconds until the magnet pulls again
 local ready = 0      -- seconds until the next swing may start
 local sinceSwing = 9 -- for the stamina refill
 
@@ -362,7 +361,7 @@ end
 hook.Add("Init", "tools.start", function()
   local first = give and give:match("[^,%s]+")
   if first and S.tools[first] then S.tool = first end
-  equip(S.tools[S.tool] and S.tool or "claw")
+  equip(S.tools[S.tool] and S.tool or "hammer")
 end)
 
 -- The kinds of hit this game feels (B.impact, the engine's impact.define).
@@ -492,16 +491,7 @@ hook.Add("Think", "tools.input", function(dt)
   if handsFull() or afterCarry then -- the hands are full: Aim and Fire aim and throw or place (carry.lua)
     cur = nil
   end
-  if not shared.panelOpen and cur and cur.kind == "magnet" then
-    -- the magnet: hold fire and every loose nail within its reach flies into your toolbelt (nails.lua)
-    if held("fire") and shared.magnetPull then
-      magnetClock = magnetClock - dt
-      if magnetClock <= 0 then
-        magnetClock = cur.every
-        if shared.magnetPull(cur.radius) > 0 then audio.event("ui.toggle_on", { intensity = 0.4 }) end
-      end
-    end
-  elseif not shared.panelOpen and cur and cur.kind == "vacuum" then
+  if not shared.panelOpen and cur and cur.kind == "vacuum" then
     -- the vacuum cleaner: hold fire and the small pieces in front of it swirl into its bag (vacuum.lua)
     if shared.vacuum then shared.vacuum.tick(cur, dt, held("fire")) end
   elseif not shared.panelOpen and cur and cur.kind == "breaker" then

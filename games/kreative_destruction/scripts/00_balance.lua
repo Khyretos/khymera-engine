@@ -126,7 +126,10 @@ function B.impactForce(t, rel, broken)
   return math.max(0, math.min(1, f))
 end
 B.tools = {
-  { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
+  -- Kees 2026-12-06 12:20: "my normal hammer is now a claw hammer, so I can pull out nails ... you'll see the nails
+  -- physically, but you can't pull them out because you got a basic hammer. If you got 10 bucks ... suddenly you have
+  -- your claw hammer". The claw is the first buy; the basic hammer (below, made from it) is the starter.
+  { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 10, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
     -- M3f (user 2026-12-04): a claw hammer comes down from over the shoulder (UAL2 Sword_Regular_C, the "top" blow),
     -- the right arm only (strikeMask: the head and legs keep walking), the body turned to what the crosshair is on.
@@ -139,7 +142,7 @@ B.tools = {
     -- radius: shares of push and radius above; damage (force, x sweet_bonus in the sweet spot) of impulse. ESTIMATES by feel.
     charge = { max_s = 0.9, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.25, sweet_bonus = 1.5,
                force = { 0.6, 1.4 }, radius = { 0.8, 1.25 }, tap_s = 0.12 }, -- carrying, it hangs in the toolbelt on the right hip and swings like keys (Kees 2026-11-28); no holster: on the back
-    about = "One hand, quick. Knocks planks loose a few at a time. You start with it." },
+    about = "One hand, quick. Knocks planks loose, and its claw pulls nails (alt fire on a nail)." },
   { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4, impact = "sledge",
     -- Kees 2026-11-25 ("underwhelming, almost like the regular hammer"): more force alone broke no more
     -- (151 bonds at 4x or 10x, the hit's area is what limits it), so the sledge reaches wider (radius 0.9 m)
@@ -167,12 +170,6 @@ B.tools = {
     headMass = 1.2, headSpeed = 3.0, impulse = 500, radius = 0.2, push = 1, every = 0.7, hitAt = 0.35, reach = 1.4, stamina = 1,
     steel = false, clip = "Sword_Attack", grip = 0.05, shake = 0.0, low = true, restTilt = 90,
     about = "One hand. Backs screws out (alt fire on a screw): the roof comes apart plank by plank." },
-  -- Kees 2026-11-30: "a magnet to pick up all the nails, then you release them in the container". kind "magnet": hold
-  -- fire and loose nails within `radius` m fly to you (every `every` s) into the toolbelt; by the skip they go in and pay.
-  { id = "magnet", name = "Magnet", model = "models/magnet.obj", price = 0, power = 0.3, kind = "magnet",
-    headMass = 0.8, headSpeed = 2.0, impulse = 200, radius = 4.0, push = 0.5, every = 0.25, hitAt = 0.3, reach = 1.4, stamina = 0,
-    steel = false, grip = 0.82, shake = 0.0, low = true, restTilt = 160,
-    about = "Hold the trigger: every loose nail within 4 m flies into your toolbelt. Stand by the skip to empty it and get paid." },
   -- K7 (Kees 2026-12-03): a vacuum cleaner, bought in the shop (Kees 2026-12-06: "about 40 dollars", after the claw's splinters annoy you): hold fire and the small pieces in front of its
   -- nozzle swirl in (vacuum.lua, B.vacuum); its bag holds about 20 kg; standing by the skip it empties, and pays.
   { id = "vacuum", name = "Site vacuum", model = "SM_Prop_Vacuum_01", price = 40, power = 0.2, kind = "vacuum",
@@ -196,6 +193,18 @@ B.tools = {
     steel = false, grip = 0.05, shake = 0.5,
     about = "Fire sticks a charge where you aim (up to 4), alt fire sets them all off. Stand back." },
 }
+
+-- The basic hammer you start with (Kees 2026-12-06): the claw hammer's swing, no claw. Aimed at a nail it says the
+-- claw hammer pulls it (nails.lua, B.nails.needClaw).
+do
+  local claw = B.tools[1]
+  local hammer = {}
+  for k, v in pairs(claw) do hammer[k] = v end
+  hammer.id, hammer.name, hammer.model, hammer.price = "hammer", "Hammer", "SM_Item_Hammer_01", 0
+  hammer.pullsNails, hammer.seesNails = nil, true
+  hammer.about = "One hand, quick. Knocks planks loose. It can't pull nails: that takes a claw hammer."
+  table.insert(B.tools, 2, hammer) -- (after the claw: B.tools[1] stays the claw for the tests)
+end
 
 -- The shop (M7, scripts/shop.lua): every tool above with a price is for sale; these show greyed,
 -- "coming later", so you can see what the game grows into. Change a name or the line about it here.
@@ -251,7 +260,7 @@ B.handMinKg = 0.1
 -- The vacuum cleaner (vacuum.lua, K7). reach m in front of the nozzle, cone: cos of its half angle; pieces up to `size` m
 -- long and `mass` kg; `pull` m/s toward the nozzle and `swirl` m/s round it (the vortex); within `mouth` m it is in the
 -- bag; the bag holds `bag` kg; by the skip within `emptyNear` m it empties. ESTIMATES by feel.
-B.vacuum = { reach = 2.6, cone = 0.6, size = 0.45, mass = 3.0, pull = 7.0, swirl = 2.5, mouth = 0.45, bag = 20, emptyNear = 1.6, every = 0.05 }
+B.vacuum = { reach = 2.6, cone = 0.6, size = 0.45, mass = 3.0, pull = 7.0, swirl = 2.5, mouth = 0.45, bag = 10, emptyNear = 1.6, every = 0.05 } -- bag kg: 10, upgrades 20, 30 (Kees 2026-12-06 12:41)
 -- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.
 B.jobDoneAt = 0.9
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no
@@ -395,6 +404,7 @@ B.nails = {
   reverseGrip = true, -- the hand turns round the handle for the claw (Kees: "using the back of the hammer you hold it in reverse")
   bowReach = 0.52, maxBow = 30, -- the body bows in when the hand's grip is over bowReach m from the shoulder, at most maxBow degrees
   pinSeconds = 0.25, releaseSeconds = 0.45, -- s onto the nail; s back to the hold after the pull
+  needClaw = "Claw hammer needed ($10, shop)", -- aimed at a nail with the basic hammer
   oneClickStrength = 40, -- strength at which a click pulls a nail at once (a skill, later the skill tree)
   pay = 0.02,         -- $ a nail you pull, paid when the toolbelt is emptied into the skip
   collect = { walk = 0.6, emptyNear = 1.6, fly = 6 }, -- m: walk over a loose nail to take it; by the skip within m it empties; m/s magnet pull
@@ -402,6 +412,22 @@ B.nails = {
   free = { radius = 0.12, impulse = 800, depth = 0.04 }, -- until the engine frees a plank whole: a small break where each nail was
   pop = { up = 2.2, out = 1.6, spin = 720, life = 1.2 }, -- the pulled nail flies off: m/s up and out, deg/s, s
   updatePerFrame = 40, -- nail heads that look where their piece went each frame (round robin; moving ones every frame)
+}
+
+-- The belt magnet (Kees 2026-12-06 11:11 + 12:20, nails.lua): no tool in your hands; it hangs at your hip "like the
+-- lanterns at the side of characters in adventure games". Nails and small steel that fall within `radius` m of you
+-- (an area you can't see) fly to it and stay stuck (up to `show` drawn). It holds `capacity` kg ("the magnet can pull 5
+-- kilos"), each nail `kg` (a 6-8 cm nail weighs about 8-12 g: ESTIMATE); full, empty it at the skip. pieceKg: the
+-- heaviest loose steel piece it takes. hang: m out from the hip, up, forward; swing: the lantern spring.
+-- The camera fade (engine, CB 2026-12-06; Kees 11:25: walls between the camera and you fade smoothly, no dither; the
+-- camera stops only at the ground). amount 0 = solid .. 1 = gone; width: m of the soft circle. Editor: Game settings.
+B.cameraFade = { on = true, amount = 0.75, width = 1.2 }
+B.beltMagnet = {
+  model = "models/belt_magnet.obj", scale = 1.6, side = "left",
+  radius = 2.0, height = 2.0, every = 0.1, fly = 7, mouth = 0.35, piecePull = 6,
+  capacity = 5, kg = { nail = 0.01, screw = 0.008 }, pieceKg = 0.5, show = 80,
+  hang = { out = 0.17, up = 0.0, forward = -0.09 }, -- a little behind the hip: the arm swings in front of it
+  swing = { spring = 40, damping = 4, drag = 0.6, maxAngle = 35 },
 }
 
 -- The crowbar's pry (Kees 2026-11-29, pry.lua): the bar's flat end goes under a wall plank's bottom edge at the joint
@@ -513,7 +539,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
 B.save = { slot = "progress", every = 60,
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone" } }
 
 shared.balance = B
 

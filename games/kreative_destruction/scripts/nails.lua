@@ -111,48 +111,184 @@ end
 
 -- The pulled nail flies off, spinning, and lands; it lies there until you pick it up.
 local flying = {}
--- Nails lying about (pulled, landed): {inst, pos, kind, pay}. Walking over one puts it in your toolbelt (B.nails.collect
--- .walk m), the magnet (tools.lua, kind "magnet") draws them in from further; in the toolbelt they pay when emptied into
--- the skip (standing by it). S.toolbelt = {count, pay}.
+-- Nails lying about (pulled, landed): {inst, pos, kind, pay}. The magnet on your belt takes them (below); in it they
+-- pay when emptied into the skip (standing by it). S.toolbelt = {count, pay, kg}: what the magnet holds.
 local loose = {}
 shared.looseNails = loose
 local C = N.collect or { walk = 0.6, emptyNear = 1.6, fly = 6 }
-local drawn = {} -- nails flying to the player (the magnet): {inst, pos, kind, pay}
-local function intoBelt(n)
-  S.toolbelt = S.toolbelt or { count = 0, pay = 0 }
-  S.toolbelt.count = S.toolbelt.count + 1
-  S.toolbelt.pay = S.toolbelt.pay + (n.pay or 0)
-  if n.inst then models.remove(n.inst) end
-  audio.event("impact.metal", { pos = player.position() + Vec(0, 1, 0), intensity = 0.15 })
+local drawn = {} -- nails flying to the magnet: {inst, pos, kind, pay}
+
+-- The belt magnet (Kees 2026-12-06 11:11, 12:20): not a tool in your hands. It hangs from the tool belt at your hip
+-- "like the lanterns that hang from the side of characters in adventure games"; every nail and small metal piece that
+-- falls inside an area round you (you can't see it) flies to it and stays stuck there, so you watch the cluster grow.
+-- It holds B.beltMagnet.capacity kg (each nail its own weight, B.beltMagnet.kg); full, it takes nothing more until you
+-- empty it at the skip, where it pays (steel pays more than wood: B.price). S.magnet: you have one (the starter kit).
+local MB = B.beltMagnet or {}
+local function beltKg(kind) return (MB.kg and MB.kg[kind]) or (MB.kg and MB.kg.nail) or 0.01 end
+local function belt()
+  S.toolbelt = S.toolbelt or { count = 0, pay = 0, kg = 0 }
+  S.toolbelt.kg = S.toolbelt.kg or 0
+  return S.toolbelt
 end
--- shared.magnetPull(radius): every loose nail within radius flies to you (the magnet tool)
+local function room() return S.magnet and belt().kg < (MB.capacity or 5) end
+local magnetModel = MB.model and models.load(MB.model) or nil
+local magnetInst
+local stuck = {} -- the nails on the magnet: {inst, off (right, up, forward in the magnet's frame), dir (same frame)}
+local swing, swingVel, lastAnchor = Vec(0, 0, 0), Vec(0, 0, 0), nil
+local frame = { pos = Vec(0, 0, 0), right = Vec(1, 0, 0), up = Vec(0, 1, 0), fwd = Vec(0, 0, 1) }
+local seed = 12345
+local function rnd() seed = seed * 16807 % 2147483647; return seed / 2147483647 end
+local function toFrame(v) return frame.pos + frame.right * v.x + frame.up * v.y + frame.fwd * v.z end
+local function dirFrame(v) return frame.right * v.x + frame.up * v.y + frame.fwd * v.z end
+-- Where the magnet hangs this frame: the hip on its side, swinging like a lantern on its clip.
+local function hang(dt)
+  local f = player.facing and player.facing() or Vec(0, 0, -1)
+  f = Vec(f.x, 0, f.z)
+  f = f:length() > 1e-3 and f:normalized() or Vec(0, 0, -1)
+  local side = (MB.side == "right") and Vec(-f.z, 0, f.x) or Vec(f.z, 0, -f.x)
+  local H = MB.hang or {}
+  local hip = player.bone and player.bone(MB.side == "right" and "thigh_r" or "thigh_l") or nil
+  hip = hip or (player.position() + Vec(0, 0.92, 0))
+  local anchor = hip + side * (H.out or 0.12) + Vec(0, H.up or 0.06, 0) + f * (H.forward or 0.0)
+  -- the swing: the clip moves, the magnet lags behind and swings back (a damped spring on the hanging angle)
+  local Sw = MB.swing or {}
+  if lastAnchor and dt > 0 then
+    local moved = (anchor - lastAnchor) * (1 / dt)
+    swingVel = swingVel - Vec(moved.x, 0, moved.z) * ((Sw.drag or 0.6) * dt * 10)
+  end
+  lastAnchor = anchor
+  swingVel = swingVel + (swing * -(Sw.spring or 40) - swingVel * (Sw.damping or 4)) * dt
+  swing = swing + swingVel * dt
+  local most = math.tan(math.rad(Sw.maxAngle or 35))
+  if swing:length() > most then swing = swing:normalized() * most end
+  local down = (Vec(swing.x, -1, swing.z)):normalized()
+  local up = down * -1
+  local right = f:cross(up)
+  right = right:length() > 1e-3 and right:normalized() or side
+  frame.pos, frame.up, frame.fwd, frame.right = anchor, up, up:cross(right):normalized(), right
+end
+local function intoBelt(n)
+  local tb = belt()
+  tb.count = tb.count + 1
+  tb.pay = tb.pay + (n.pay or 0)
+  tb.kg = tb.kg + beltKg(n.kind)
+  -- it stays stuck on the poles where you can see it (up to MB.show nails drawn; more still count)
+  if n.inst and S.magnet and #stuck < (MB.show or 80) then
+    local k = #stuck
+    local layer = math.floor(k / 16)
+    local pole = (k % 2 == 0) and -1 or 1
+    local off = Vec(pole * (0.035 + (rnd() - 0.5) * 0.03 + layer * 0.006 * pole), -0.115 - rnd() * 0.02 - layer * 0.008,
+      (rnd() - 0.5) * (0.035 + layer * 0.01))
+    local dir = Vec(pole * (0.3 + rnd()), -0.4 - rnd(), (rnd() - 0.5) * 1.6):normalized()
+    stuck[#stuck + 1] = { inst = n.inst, off = off, dir = dir }
+  elseif n.inst then
+    models.remove(n.inst)
+  end
+  audio.event("impact.metal", { pos = frame.pos, intensity = 0.15 })
+end
+-- shared.magnetPull(radius): every loose nail within radius flies to the magnet now (tests; the magnet does it itself)
 shared.magnetPull = function(radius)
-  local me = player.position() + Vec(0, 1, 0)
   local n = 0
   for i = #loose, 1, -1 do
-    if (loose[i].pos - me):length() <= radius then drawn[#drawn + 1] = loose[i]; table.remove(loose, i); n = n + 1 end
+    if (loose[i].pos - frame.pos):length() <= radius then drawn[#drawn + 1] = loose[i]; table.remove(loose, i); n = n + 1 end
   end
   return n
 end
+
+-- The HUD: how full the magnet is (as the vacuum's bag), while it holds anything.
+local mDoc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
+  .mag { position: absolute; right: 3%; top: 54%; width: 180dp; font-size: 14dp; color: #f4f2ee; background-color: #14141aaa; padding: 4dp 8dp; border-radius: 4dp; }
+  .bar { height: 8dp; background-color: #3a3a40; border-radius: 4dp; margin-top: 3dp; }
+  .fill { height: 8dp; background-color: #c8281c; border-radius: 4dp; }
+  .full { color: #ff8a7a; }
+</style></head><body id="root"></body></rml>]])
+local mKey
+local function showMagnet(on)
+  local tb = belt()
+  local cap = MB.capacity or 5
+  local key = on and ("%.2f"):format(tb.kg) or ""
+  if key == mKey then return end
+  mKey = key
+  if not on then ui.rml(mDoc, "root", ""); return end
+  local share = math.min(1, tb.kg / cap)
+  ui.rml(mDoc, "root", ('<div class="mag%s">Magnet %.2f / %g kg%s<div class="bar"><div class="fill" style="width: %d%%;"></div></div></div>')
+    :format(share >= 1 and " full" or "", tb.kg, cap, share >= 1 and ": empty it at the skip" or "", math.floor(share * 100 + 0.5)))
+end
+ui.show(mDoc, shared.hudShown())
+hook.Add("HudShown", "nails.magnet", function(on) ui.show(mDoc, on) end)
+
+local pullClock = 0
 local function collectLoose(dt)
   local me = player.position()
-  for i = #loose, 1, -1 do
-    local n = loose[i]
-    if (Vec(n.pos.x - me.x, 0, n.pos.z - me.z)):length() < C.walk and math.abs(n.pos.y - me.y) < 0.8 then
-      intoBelt(n); table.remove(loose, i)
+  -- the magnet on your belt: drawn where it hangs, its nails with it
+  if S.magnet then
+    hang(dt)
+    if magnetModel then
+      magnetInst = magnetInst or models.spawn(magnetModel, { pos = frame.pos, group = "player/magnet" })
+      models.aim(magnetInst, frame.pos, frame.fwd, frame.up, MB.scale or 1)
+    end
+    for _, st in ipairs(stuck) do models.aim(st.inst, toFrame(st.off), dirFrame(st.dir)) end
+    -- what falls inside its area comes to it, while it has room
+    pullClock = pullClock - dt
+    if pullClock <= 0 and room() then
+      pullClock = MB.every or 0.1
+      local r = MB.radius or 2.0
+      for i = #loose, 1, -1 do
+        local n = loose[i]
+        if (Vec(n.pos.x - me.x, 0, n.pos.z - me.z)):length() <= r and math.abs(n.pos.y - me.y) < (MB.height or 2.0) then
+          drawn[#drawn + 1] = n; table.remove(loose, i)
+        end
+      end
+      -- small loose metal pieces (steel, under MB.pieceKg) too: they come to it and go in by their weight
+      if carry and carry.inside and carry.take then
+        local hip = frame.pos
+        local half = Vec(r, MB.height or 2.0, r)
+        for _, p in ipairs(carry.inside(hip - half, hip + half)) do
+          local fam = (shared.materialFamily and shared.materialFamily[p.material]) or p.material
+          local kg = p.solid or p.mass
+          if fam == "steel" and kg <= (MB.pieceKg or 0.5) then
+            local to = hip - p.pos
+            local d = to:length()
+            if d < (MB.mouth or 0.35) then
+              if belt().kg + kg <= (MB.capacity or 5) then
+                local mass, mat = carry.take(p.body)
+                if mass then
+                  local tb = belt()
+                  local longest = math.max(p.size.x, p.size.y, p.size.z)
+                  tb.kg, tb.count, tb.pay = tb.kg + kg, tb.count + 1, tb.pay + B.payFor(kg, mat, longest)
+                  audio.event("impact.metal", { pos = hip, intensity = 0.3 })
+                end
+              end
+            elseif d <= r then
+              carry.pull(p.body, to * ((MB.piecePull or 6) / math.max(d, 0.1)) + Vec(0, 1.0, 0))
+            end
+          end
+        end
+      end
+    end
+  else
+    -- no magnet: walking over a nail picks it up
+    for i = #loose, 1, -1 do
+      local n = loose[i]
+      if (Vec(n.pos.x - me.x, 0, n.pos.z - me.z)):length() < C.walk and math.abs(n.pos.y - me.y) < 0.8 then
+        intoBelt(n); table.remove(loose, i)
+      end
     end
   end
-  local chest = me + Vec(0, 1, 0)
+  local target = S.magnet and frame.pos or (me + Vec(0, 1, 0))
   for i = #drawn, 1, -1 do
     local n = drawn[i]
-    local to = chest - n.pos
+    local to = target - n.pos
     local d = to:length()
-    if d < 0.25 then intoBelt(n); table.remove(drawn, i) else
-      n.pos = n.pos + to * math.min(1, C.fly * dt / d)
+    if d < 0.12 then intoBelt(n); table.remove(drawn, i) else
+      n.pos = n.pos + to * math.min(1, (MB.fly or C.fly) * dt / d)
       if n.inst then models.aim(n.inst, n.pos, to / d) end
     end
   end
-  -- by the skip: the toolbelt's nails go in, and pay
+  showMagnet(shared.hudShown() and S.magnet and belt().kg > 0)
+  -- by the skip: the magnet's nails go in, and pay
   local tb = S.toolbelt
   local eco = shared.economy
   if tb and tb.count > 0 and eco and eco.bounds then
@@ -163,13 +299,23 @@ local function collectLoose(dt)
       if dx * dx + dz * dz < C.emptyNear * C.emptyNear then
         S.money = (S.money or 0) + tb.pay
         if shared.kaching then shared.kaching(tb.pay, (lo + hi) * 0.5 + Vec(0, 1, 0)) end
-        print(("nails.lua: %d nails into the skip: $%.2f"):format(tb.count, tb.pay))
+        print(("nails.lua: the magnet empties %d nails (%.2f kg) into the skip: $%.2f"):format(tb.count, tb.kg or 0, tb.pay))
         hook.Run("NailsRecycled", tb.count, tb.pay)
-        S.toolbelt = { count = 0, pay = 0 }
+        for _, st in ipairs(stuck) do models.remove(st.inst) end
+        stuck = {}
+        S.toolbelt = { count = 0, pay = 0, kg = 0 }
       end
     end
   end
 end
+-- Tests: drop(pos, kind) lays a loose nail there (as a pulled one lands).
+local function drop(pos, kind)
+  local m = modelFor(kind or "nail")
+  local inst = m and models.spawn(m, { pos = pos, group = "hut/nails" }) or nil
+  if inst then models.aim(inst, pos, Vec(1, 0, 0)) end
+  loose[#loose + 1] = { inst = inst, pos = pos, kind = kind or "nail", pay = N.pay or 0 }
+end
+shared.beltMagnet = { stuck = function() return #stuck end, frame = frame, room = room, drop = drop }
 local function pop(nail)
   nail.gone = true
   if nail.pin then breakable.unpin(nail.pin) end
@@ -389,7 +535,7 @@ local function highlight()
   if not hlDoc then return end
   local t = shared.tools and shared.tools.current and shared.tools.current()
   local nail
-  if t and (t.pullsNails or t.pries) and not pulling and not (shared.carrying and shared.carrying()) and not shared.panelOpen
+  if t and (t.pullsNails or t.pries or t.seesNails) and not pulling and not (shared.carrying and shared.carrying()) and not shared.panelOpen
      and (not shared.hudShown or shared.hudShown()) then
     local hit = physics.raycast(camera.position(), camera.forward(), 8)
     local chest = player.position() + Vec(0, 1.2, 0)
@@ -402,7 +548,8 @@ local function highlight()
   -- the pickup callout (engine CalloutModule) says what it is and how to pull it; the old text beside the ring then stays off
   local calling = false
   if nail and x and callout and callout.show then
-    calling = callout.show("nail", { pos = nail.pos, name = F(nail, "name") or nail.kind, label = t.pullsNails == "driver" and "Unscrew" or "Pull", input = "aim" }) == true
+    local label = t.seesNails and (N.needClaw or "Claw hammer needed") or (t.pullsNails == "driver" and "Unscrew" or "Pull")
+    calling = callout.show("nail", { pos = nail.pos, name = F(nail, "name") or nail.kind, label = label, input = not t.seesNails and "aim" or nil }) == true
   elseif callout and callout.hide then
     callout.hide("nail")
   end

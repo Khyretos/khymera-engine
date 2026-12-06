@@ -314,6 +314,11 @@ for _, e in ipairs(lv.entities) do
       -- a building you walk into (the base office): site_base.lua builds it, open, from its model
       shared.enterableSpots = shared.enterableSpots or {}
       table.insert(shared.enterableSpots, { pos = e.pos, yaw = e.yaw or 0, model = pr.model })
+    elseif pr.driver == "foreman" and (shared.state and not shared.state.foremanGone) then
+      -- the foreman's truck (Kees 2026-12-06 13:04: he drives off in it when the tutorial is done): foreman.lua places
+      -- and drives it; once he has gone it is not there
+      shared.uteSpot = { pos = e.pos, yaw = e.yaw or 0, model = pr.model, stand = opts.stand, color = opts.color }
+    elseif pr.driver == "foreman" then -- (gone)
     elseif pr.cart == "true" then -- a cart you push: wheelbarrow.lua builds it here
       shared.cartSpots = shared.cartSpots or {}
       table.insert(shared.cartSpots, { pos = e.pos, yaw = e.yaw or 0, model = pr.model, extras = extras, color = opts.color })

@@ -1,5 +1,5 @@
 -- intro.lua: the first morning on the job (G231, Kees 2026-11-30 02:08 NL: "first day at work: the contractor greets
--- the new guy, you sign (type your name), he stamps it, hands you a claw hammer, says good luck and drives off in his
+-- the new guy, you sign (type your name), he stamps it, hands you a hammer and a magnet, says good luck and drives off in his
 -- shiny expensive car; a speech cloud 'Hey, new guy, come over here', ... the foreman asks what the contractor said
 -- ('he didn't say anything'), then explains: the house was hit by a meteorite (nobody hurt), only the shed survived").
 --
@@ -7,7 +7,8 @@
 --   greet     the contractor waits on the pavement by his car, a speech cloud over him; walk up and press E
 --   contract  the contract: type your name (a pad types on the on-screen keyboard; left empty it is "New guy"),
 --             Sign; the HIRED stamp lands on it
---   handover  "Here's your claw hammer. Good luck!": the claw comes into your hands
+--   handover  "I have a welcome gift for you": the box on the ground beside him (there since he greeted you) can
+--             be opened now: E opens its flaps, E takes the hammer and the magnet (welcome_box.lua)
 --   leave     he walks to his car, gets in, and it drives off down the street
 --   call      the foreman: "Hey, new guy! Come over here!" until you are by him
 --   talk      what the contractor said, the meteorite, the shed: E (or 4.5 s) moves each line on
@@ -34,13 +35,15 @@ B.intro = B.intro or {
   lines = {
     greet = "You the new guy? Come here, sign this.",
     contract = "Sign at the bottom. Your name, nice and clear.",
-    handover = "Welcome aboard, %s. Here's your claw hammer. Good luck!",
+    handover = "Welcome aboard, %s. I have a welcome gift for you: that box. A hammer, and a magnet for the nails. Good luck!",
     call = "Hey, new guy! Come over here!",
-    talk = {
+    talk = { -- Kees 2026-12-06: the foreman in the base shows the menus, gives you the notebook, sends you to the shed
       { who = "Foreman", line = "So what did the contractor tell you?" },
       { who = "you", line = "He didn't say anything." },
-      { who = "Foreman", line = "Course he didn't. Last night a meteorite came down on that house. Nobody got hurt, but it's a wreck. Only the shed made it." },
-      { who = "Foreman", line = "We're taking the lot down. Start on the shed: pull a nail out with the claw and toss it in the skip. Scrap pays." },
+      { who = "Foreman", line = "Course he didn't. Some meteorite hit that house last night. Not our job to ask. Nobody got hurt, but it's a wreck. Only the shed made it." },
+      { who = "Foreman", line = "This is the base. That computer is the shop, and what you buy hangs on that wall." },
+      { who = "Foreman", line = "And here, your notebook: your skills and what you've learned. Open it with K, or Select on a pad." },
+      { who = "Foreman", line = "We're taking the lot down. Start on the shed: knock a plank off with the hammer and bring it to the skip. Ten dollars buys you a claw hammer for the nails." },
     },
   },
 }
@@ -90,7 +93,7 @@ local doc = ui.open([[
     <h1>Demolition Crew</h1>
     <p>Employment contract. The undersigned starts today as a labourer on the job at the end of this street, takes
        down what the foreman says, and is paid for what goes in the skip.</p>
-    <p>Tools: one claw hammer, supplied. Safety boots: your own.</p>
+    <p>Tools: one hammer and one magnet, supplied. Safety boots: your own.</p>
     <div id="namerow">Name: <input type="text" id="name" class="text" maxlength="20" value=""/></div>
     <div id="sign">Sign</div>
     <div id="hint"></div>
@@ -169,6 +172,8 @@ local function spawnAll()
   end
   cloud(contractor.pos, I.lines.greet)
   if player.stow then player.stow(true) end -- hands free to take the hammer
+  -- the welcome gift stands on the ground beside him (welcome_box.lua), shut until he hands it over
+  hook.Run("IntroGiftReady", at, start)
   print("intro.lua: the contractor waits by his car at the street")
 end
 
@@ -283,7 +288,8 @@ hook.Add("Think", "intro", function(dt)
         local line = I.lines.handover:format(S.playerName or I.defaultName)
         say("Contractor", line)
         cloud(contractor.pos, "Good luck!")
-        if shared.tools and shared.tools.equip then shared.tools.equip("claw") end -- the claw comes into your hands
+        -- the welcome box goes down in front of you, the hammer and the magnet in it (welcome_box.lua, on IntroStep)
+        if not shared.welcomeBox and shared.tools and shared.tools.equip then shared.tools.equip("hammer") end
         audio.event("ui.toggle_on", {})
       end
     end
