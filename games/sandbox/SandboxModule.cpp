@@ -2903,7 +2903,12 @@ void SandboxModule::shutdown() {
 void SandboxModule::renderUi() {
     graphUi();
     updatePalette();
-    const bool build = m_mode != Mode::Play;
+    // G265: on a phone held upright the small-text asset/inspector panels are too fiddly for a child: only the big
+    // Build bar is shown (a wide window keeps the panels).
+    int ww = 1, wh = 1;
+    m_app->window().size(ww, wh);
+    const bool portrait = wh > ww;
+    const bool build = m_mode != Mode::Play && !portrait;
     FormPanel* panels[] = { &m_assetsPanel, &m_toolsPanel, &m_modePanel };
     for (FormPanel* p : panels) p->setVisible(build);
     if (build) {
