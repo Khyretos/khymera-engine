@@ -3239,6 +3239,24 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                         if (!addComponent(*item, "Script", &why)) log::get(name())->warn("Add Script: {}", why);
                     }
                 }
+            // E8 for lights: one a script placed (light.point) opens that script, where its code lives; the sun and the lights
+            // the game's C++ makes say how to get a light that takes a script (+ Add > Light is a prefab: Add component > Script).
+            if (item && item->kind == Kind::Light)
+                if (auto* sm = m_app->getModule<ScriptModule>()) {
+                    const std::string key = sm->lightKey(int(item->id));
+                    const size_t mark = key.rfind(" light#");
+                    std::string path;
+                    if (mark != std::string::npos)
+                        for (const ScriptModule::ScriptSummary& f : sm->scriptSummaries())
+                            if (std::filesystem::path(f.path).filename().string() == key.substr(0, mark)) path = f.path;
+                    if (!path.empty()) {
+                        if (ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens the script that placed this light (light.point) in the Code view."))
+                            openCode(path);
+                    } else {
+                        gui::textDisabled("No script: the game's code (or the mood) makes it.");
+                        ui::tip("+ Add > Light makes a light that takes a script of its own: Add component > Script in the Inspector.");
+                    }
+                }
             if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name. One undo step; Save keeps it."))
                 startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
             if (item && item->kind == Kind::Model)
