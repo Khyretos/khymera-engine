@@ -236,3 +236,40 @@ TEST(VirtualKeyboard, ASlidingFingerMovesToTheNextKeyButAModifierFingerStays) {
     r.kb.press(3, shift);
     EXPECT_EQ(r.kb.keyHeldBy(3), -1) << "a modifier is not a held key: sliding must not re-press it";
 }
+
+// A controller types a name (KD: a pad player signed as "New guy"): the cursor moves round a row, up and down to the key
+// nearest above or below, and the button under it types that key's letter.
+TEST(VirtualKeyboard, APadCursorMovesOverTheKeysAndTypesTheOneUnderIt) {
+    Rec r;
+    const int q = r.find("q"), w = r.find("w"), a = r.find("a");
+    ASSERT_GE(q, 0);
+    ASSERT_GE(a, 0);
+    r.kb.setFocus(q);
+    EXPECT_TRUE(r.kb.moveFocus(1, 0));
+    EXPECT_EQ(r.kb.focus(), w);
+    EXPECT_TRUE(r.kb.moveFocus(-1, 0));
+    EXPECT_TRUE(r.kb.moveFocus(-1, 0)); // wraps from q to the row's last key
+    EXPECT_EQ(r.kb.focus(), r.find("p"));
+    r.kb.setFocus(q);
+    EXPECT_TRUE(r.kb.moveFocus(0, 1)); // q down is a (nearest in x)
+    EXPECT_EQ(r.kb.focus(), a);
+    r.kb.setFocus(0);
+    EXPECT_FALSE(r.kb.moveFocus(0, -1)); // nothing above the top row
+    EXPECT_FALSE(r.kb.moveFocus(0, 0));
+
+    r.kb.setFocus(a);
+    r.log.clear();
+    r.kb.pressFocus(true);
+    EXPECT_TRUE(r.kb.held(a));
+    r.kb.pressFocus(false);
+    EXPECT_FALSE(r.kb.held(a));
+    EXPECT_NE(r.joined().find("t:a"), std::string::npos) << r.joined();
+}
+
+TEST(VirtualKeyboard, ThePadCursorStaysOnAKeyWhenTheLayerChanges) {
+    Rec r;
+    r.kb.setFocus(int(r.kb.keys().size()) - 1);
+    r.kb.setLayer(VirtualKeyboard::Layer::Game);
+    EXPECT_GE(r.kb.focus(), 0);
+    EXPECT_LT(r.kb.focus(), int(r.kb.keys().size()));
+}

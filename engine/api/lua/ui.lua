@@ -49,6 +49,13 @@ function ui.crosshair(on) end
 ---@param on? boolean Default true; false stops it
 function ui.draggable(doc, id, on) end
 
+--- A text field with the focus types what the keyboard types (and its keys press no game action). A player whose
+--- last press was on a pad gets the on-screen keyboard with a cursor when the game has VirtualInputModule
+--- (docs/VIRTUAL_INPUT.md). Buttons and other elements take the focus too, for menus.
+---@param doc Handle A document this script opened
+---@param id string The element's id
+function ui.focus(doc, id) end
+
 --- The path is inside the game folder (or a pack): a .ttf or .otf. From then on RCSS can name its family
 --- (font-family: Caveat). Bold is its own file (Caveat-Bold.ttf), loaded the same way. Loading the same
 --- file again does nothing.

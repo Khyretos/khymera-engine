@@ -21,10 +21,10 @@ virt.useGameSettings(gameFolder);   // reads game.json "virtualInput"; KHY_PROJE
 ```
 
 ```json
-"virtualInput": { "keyboard": false, "pad": false, "autoShow": false, "height": 0.4 }
+"virtualInput": { "keyboard": false, "pad": false, "autoShow": false, "padTyping": true, "height": 0.4 }
 ```
 
-`keyboard` opens it at start, `pad` forces the touch controls, `autoShow` opens it when a text field takes the keyboard, `height` is its share of the
+`keyboard` opens it at start, `pad` forces the touch controls, `autoShow` opens it when a text field takes the keyboard, `padTyping` lets a controller type (below), `height` is its share of the
 window (0.2 to 0.7). A game with no block keeps the defaults (all off). Duel, the template and the kits (3D base, 2D base, 2D top-down, Blank) carry the block.
 The same in code:
 
@@ -48,6 +48,11 @@ From Lua (docs/api/lua/vkeyboard.yaml, vpad.yaml): `vkeyboard.show(true)`, `vkey
   F1-F12, Tab, Ins/Home/PgUp/Del/End/PgDn, Ctrl, Alt, Shift, the arrows). Switching a layer keeps Shift, Ctrl and Alt on.
 * **Sticky modifiers.** One tap on Shift, Ctrl or Alt holds it for the next key; a second quick tap on Shift locks it; a tap on a
   lit one turns it off. With Ctrl or Alt on, a letter sends its key and no text. Caps changes the case of letters only.
+* **A controller types.** When a text field takes the keyboard and the player's last press was on a pad, the keyboard opens
+  with a cursor on its keys (`padTyping`, on by default). The d-pad or the left stick moves the cursor (round a row, up and down to
+  the nearest key), A (south) presses the key under it, B (east) is Backspace, X (west) a space, Y (north) Shift, Start Enter,
+  Back closes it for that field. While it is open the pads reach no game action (`InputModule::setPadsTyping`); when the field
+  lets go they are the game's again. The game must have the module (`app.addModule<khy::VirtualInputModule>()`). [theory]
 * **Repeat.** Backspace and the arrows repeat after 0.4 s, every 0.05 s.
 * **Pointers.** The mouse is pointer 0 and each finger is its own pointer (finger id + 1), read from the touch events, so several
   fingers can press keys at once. A finger on the keyboard never also presses as SDL's emulated mouse. Shift, Ctrl and Alt held by

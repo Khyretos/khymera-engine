@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 9
+   "count": 10
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 50
+   "count": 51
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 500,
+ "count": 502,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1054,6 +1054,9 @@
    "destruction/rubble-at-rest-is-solid",
    "performance/vrs-leaves-blended-and-see-through-draws-alone"
   ],
+  "G231": [
+   "controls/a-controller-types-on-the-on-screen-keyboard"
+  ],
   "G235": [
    "platforms/the-android-test-key-password-is-never-in-the-source"
   ],
@@ -1066,6 +1069,9 @@
   ],
   "G247": [
    "lighting/a-mood-never-falls-back-to-a-bare-sky"
+  ],
+  "G259": [
+   "world/the-navmesh-lies-on-the-floor"
   ],
   "G264": [
    "lighting/a-mood-never-falls-back-to-a-bare-sky"
@@ -5944,6 +5950,30 @@
    "source": "thread lesson file hair/phase1/lesson.md",
    "path": "cloth/why-simulated-hair-looks-bald.md",
    "words": 267
+  },
+  {
+   "id": "controls/a-controller-types-on-the-on-screen-keyboard",
+   "title": "A controller types on the on-screen keyboard with a cursor",
+   "area": "controls",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G231"
+   ],
+   "tags": [
+    "gamepad",
+    "keyboard",
+    "text",
+    "ui",
+    "virtual-input"
+   ],
+   "what": "In KD's first morning a pad player could not type a name on the contract and always signed as 'New guy': the on-screen keyboard took only touch and the mouse.",
+   "why": "VirtualKeyboard had no cursor, and nothing opened the keyboard for a pad when a text field took the keys; the pads also still walked the player while a field was typed in.",
+   "how": "VirtualKeyboard focus/moveFocus/pressFocus; VirtualInputModule opens it when a field takes the keys after a pad press (padTyping, on by default): d-pad/stick move, A types, B Backspace, X space, Y Shift, Start Enter, Back closes. InputModule::setPadsTyping masks pad actions while it is open.",
+   "purpose": "Every text field a player can reach with a pad must be typeable with a pad, as on consoles.",
+   "path": "controls/a-controller-types-on-the-on-screen-keyboard.md",
+   "words": 20
   },
   {
    "id": "controls/one-interaction-system",
@@ -18788,6 +18818,31 @@
    "source": "thread lesson file lessons/terrain-holes-and-control-maps.md",
    "path": "world/terrain-holes-and-control-maps.md",
    "words": 360
+  },
+  {
+   "id": "world/the-navmesh-lies-on-the-floor",
+   "title": "The navmesh lies on the floor, not a height cell above it",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G259"
+   ],
+   "tags": [
+    "navmesh",
+    "ai",
+    "recast",
+    "height",
+    "farm",
+    "float"
+   ],
+   "what": "Kees's demo review: the farm's animals float above the floor. Their navmesh points were y = 0.200 on a ground at y = 0 (probe in the farm demo), so every creature walking a navmesh stood one cell height (0.2 m) up.",
+   "why": "Recast stands a surface on the top of its height cell; a floor that lies on a cell boundary, as a ground at y = 0 does, comes out a whole cell high, any other floor up to a cell high. Detour's heights come from those cells.",
+   "how": "NavMesh::build and buildDynamic put each vertex of the built tiles (polygon corners and detail points) back on the highest level triangle under it within one cell (Ground in NavMesh.cpp). A tiled mesh keeps the triangles and does it again after obstacles rebuild tiles.",
+   "purpose": "Creatures and anything snapped to the navmesh stand on the ground they walk, in every game, at any floor height.",
+   "path": "world/the-navmesh-lies-on-the-floor.md",
+   "words": 65
   },
   {
    "id": "world/town-hand-edits-survive-regenerate",

@@ -99,6 +99,9 @@ public:
     // grabbing the mouse itself takes it back. The click that takes it back
     // is not a shot.
     bool cursorFree() const { return m_cursorFree; }
+    // The on-screen keyboard has the pads (a controller types a name): pad buttons and sticks reach no action until it lets go.
+    void setPadsTyping(bool on) { m_padsTyping = on; }
+    bool padsTyping() const { return m_padsTyping; }
     // Frees the mouse (true) or gives it back to the game (false), as F6 does.
     void setCursorFree(bool free);
     static constexpr const char* kCursorFree = "cursor.free";
@@ -327,6 +330,7 @@ private:
     float m_touchBelow = -1.0f; // see setTouchControlsAbove
     bool m_cursorFree = false;      // setCursorFree
     bool m_cursorWasGrabbed = false; // the game had the mouse when it was freed: given back after
+    bool m_padsTyping = false;      // setPadsTyping
     bool m_mouseMasked = false;     // mouse buttons and motion reach no action (free, or the click that ended it is still down)
     std::string m_touchSaved;        // the player's layout as loaded, JSON (re-read when actions arrive late)
     size_t m_touchActions = 0;       // player 1's action count the defaults were guessed from

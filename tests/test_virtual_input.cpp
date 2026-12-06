@@ -141,3 +141,15 @@ TEST(VirtualInput, KeysPressedByPointerTypeIntoARealTextField) {
     EXPECT_EQ(typed.find('s'), std::string::npos) << "Ctrl+s typed an s";
     fs::remove_all(dir);
 }
+
+// A controller types on the on-screen keyboard (on by default, game.json padTyping turns it off). Until a text field has
+// opened it for a pad, pad buttons belong to the game: the module takes none of them.
+TEST(VirtualInput, PadTypingIsOnByDefaultAndTakesNoButtonsUntilAFieldOpensIt) {
+    VirtualInputModule m;
+    EXPECT_TRUE(m.padTyping());
+    EXPECT_FALSE(m.padHasKeyboard());
+    EXPECT_FALSE(m.padButton(PadButton::South, true));
+    EXPECT_FALSE(m.padButton(PadButton::DpadRight, true));
+    EXPECT_TRUE(m.applySettings(R"({"padTyping": false})"));
+    EXPECT_FALSE(m.padTyping());
+}

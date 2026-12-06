@@ -94,6 +94,18 @@ functions:
   returns: [{name: value, type: string, doc: "What the field holds now (\"\" for an element that is no field)"}]
   errors: ["not a document this script opened", "the document has no element with id"]
   example: local name = ui.value(card, "name")
+- name: focus
+  tip: Puts the keyboard and pad focus on an element, so a text field takes the typing.
+  doc: |
+    A text field with the focus types what the keyboard types (and its keys press no game action). A player whose
+    last press was on a pad gets the on-screen keyboard with a cursor when the game has VirtualInputModule
+    (docs/VIRTUAL_INPUT.md). Buttons and other elements take the focus too, for menus.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The element's id"}
+  returns: []
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: ui.focus(card, "name")
 - name: rml
   tip: Replaces what is inside an element with RML markup.
   doc: For text a player typed, use ui.text, which can't be read as markup.
