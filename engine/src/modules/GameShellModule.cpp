@@ -1621,9 +1621,11 @@ void GameShellModule::refresh() {
                 if (m_input) {
                     const std::vector<size_t> slots = slotsOf(m_input->map(0), r.action, deviceClass());
                     if (!slots.empty())
-                        type = "<span class=\"arrow\" data-dir=\"-1\">&lt; </span>" +
+                        // The same back/forward buttons as a choice row (DemoPanelModule::stepperRml), no count: the
+                        // list is short and the cell narrow. A click reads data-dir (onClick).
+                        type = "<div class=\"stepper\"><div class=\"step\" data-dir=\"-1\"><div class=\"tri prev\"></div></div><div class=\"pick\">" +
                                escapeRmlText(tr(pressTypeName(m_input->map(0).bindings()[slots.front()].trigger))) +
-                               "<span class=\"arrow\" data-dir=\"1\"> &gt;</span>";
+                               "</div><div class=\"step\" data-dir=\"1\"><div class=\"tri next\"></div></div></div>";
                 }
                 if (type != r.shown3) {
                     r.shown3 = type;

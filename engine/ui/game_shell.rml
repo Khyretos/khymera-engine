@@ -20,7 +20,6 @@
         .item .value { float: right; color: #ffffff; font-size: 15dp; margin-top: 1dp; white-space: nowrap; }
         #menu.wrap .item .value { white-space: normal; text-align: right; }
         .item .value img { font-size: 14dp; }
-        .item .arrow { color: #ffcf5c; }
         /* A choice (DemoPanelModule::stepperRml): two real buttons around the picked option and
            where it is in the list ("2/4"); the focused row's buttons light up for Left/Right. */
         .item .stepper, .item .step, .item .pick, .item .count { display: inline-block; vertical-align: middle; }
@@ -179,7 +178,8 @@
         #mapbar .spot.unused { opacity: 0.35; }
         #mapbar .spot.hl { background-color: #ffcf5c88; }
         .item.brow .cell { width: 190dp; }
-        .item.brow .cell.trig { width: 160dp; }
+        .item.brow .cell.trig { width: 180dp; }
+        .item.brow .cell.trig .pick { padding: 0 6dp; }
         .item .cell .unset { color: #6b7390; }
         body.bindings .colhead span { width: 190dp; }
         body.bindings .colhead span.cact { float: left; text-align: left; width: auto; }
