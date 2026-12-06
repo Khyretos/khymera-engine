@@ -174,7 +174,7 @@
         0.0,
         -2.0
       ],
-      "yaw": 90.0,
+      "yaw": -90.0,
       "props": {
         "model": "SM_Bld_Portable_Office_01",
         "stand": "6 2.8 2.6",
@@ -192,6 +192,7 @@
       "yaw": 270.0,
       "props": {
         "model": "SK_Veh_Pickup_01",
+        "driver": "foreman",
         "stand": "5.2 1.8 2",
         "color": "0.8 0.2 0.15",
         "material": "Metal"

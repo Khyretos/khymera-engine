@@ -1,10 +1,11 @@
 -- shop.lua: the base's computer, where you buy tools (docs/SPEC.md M7).
 --
--- Walk up to the computer by the portable office and press E (interact): the shop opens with the
--- mouse free. Each tool you can buy has its price and a Buy button; a tool you own says Owned; one
--- you can't afford yet says how much more you need; the tools still to come are greyed, "coming
--- later". Point at a row and it opens to a line on what the tool does. E or Close shuts it, and so
--- does walking away.
+-- Walk up to the computer in the base and press E (interact): the shop opens with the mouse free.
+-- Kees 2026-12-06: "a list with thumbnails; click one for a description/usage page; confirm buys it, and the tool goes
+-- to the tool wall". The list: a card per tool, its picture (models.icon), name and price (Owned, or how much more you
+-- need); the tools still to come greyed, "coming later". Click a card: its page, the picture large, what it does, the
+-- price and Buy. Buy asks once more (Confirm / Back); Confirm buys it and it hangs on the base's wall (site_base.lua).
+-- E or Close shuts it, and so does walking away.
 --
 -- What you can edit, and where:
 --   the computer's place      the level's `shop_computer` entity (levels/site.level.json, the editor's
@@ -56,24 +57,39 @@ local doc = ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
   div { display: block; }
-  #panel { position: absolute; left: 25%; top: 12%; width: 50%; padding: 14dp 18dp; border-radius: 10dp;
+  #panel { position: absolute; left: 20%; top: 10%; width: 60%; padding: 14dp 18dp; border-radius: 10dp;
            background-color: #141a26f0; border-width: 2dp; border-color: #ffd84a80; }
   h1 { display: block; font-size: 22dp; font-weight: bold; color: #ffd84a; margin-bottom: 4dp; }
   .money { font-size: 15dp; margin-bottom: 10dp; }
-  .row { position: relative; min-height: 34dp; padding: 6dp 8dp; margin-bottom: 4dp; border-radius: 6dp; background-color: #ffffff12; }
-  .row:hover { background-color: #ffffff26; }
-  .row .desc { display: none; padding: 32dp 10dp 2dp 10dp; font-size: 14dp; color: #d8d4cc; }
-  .row:hover .desc { display: block; }
-  .row .name { position: absolute; left: 10dp; top: 8dp; font-size: 16dp; font-weight: bold; }
-  .row .price { position: absolute; left: 52%; top: 8dp; font-size: 16dp; }
-  .row .act { position: absolute; right: 8dp; top: 5dp; width: 120dp; height: 24dp; line-height: 24dp; text-align: center;
-              font-size: 14dp; border-radius: 5dp; }
-  .buy { background-color: #3f9b4f; color: #ffffff; font-weight: bold; cursor: pointer; }
-  .buy:hover { background-color: #52c266; }
+  #cards { display: block; }
+  .card { display: inline-block; position: relative; width: 23%; height: 128dp; margin: 0 1% 8dp 0; border-radius: 8dp;
+          background-color: #ffffff12; cursor: pointer; vertical-align: top; }
+  .card:hover { background-color: #ffffff2a; }
+  .card img { position: absolute; left: 50%; top: 6dp; width: 72dp; height: 72dp; margin-left: -36dp; }
+  .card .pic { position: absolute; left: 50%; top: 6dp; width: 72dp; height: 72dp; margin-left: -36dp; border-radius: 6dp; background-color: #ffffff10; }
+  .card .name { position: absolute; left: 6dp; right: 6dp; top: 82dp; text-align: center; font-size: 14dp; font-weight: bold; }
+  .card .price { position: absolute; left: 6dp; right: 6dp; top: 102dp; text-align: center; font-size: 13dp; }
+  .card.dim { cursor: default; }
+  .card.dim .name, .card.dim .price { color: #8a8a8a; }
   .owned { color: #9fe0a8; }
   .short { color: #ff9b8a; }
   .later { color: #9a9a9a; }
-  .row.dim .name, .row.dim .price { color: #8a8a8a; }
+  #page { display: none; position: relative; min-height: 230dp; }
+  #page img { position: absolute; left: 0; top: 0; width: 160dp; height: 160dp; }
+  #page .pic { position: absolute; left: 0; top: 0; width: 160dp; height: 160dp; border-radius: 8dp; background-color: #ffffff10; }
+  #page .info { margin-left: 176dp; }
+  #page .title { font-size: 20dp; font-weight: bold; color: #ffd84a; }
+  #page .cost { font-size: 16dp; margin: 2dp 0 8dp 0; }
+  #page .about { font-size: 15dp; color: #e4e0d8; }
+  #page .facts { font-size: 13dp; color: #a8a49c; margin-top: 8dp; }
+  .btns { position: absolute; left: 176dp; bottom: 0; }
+  .btn { display: inline-block; height: 28dp; line-height: 28dp; padding: 0 14dp; margin-right: 8dp; border-radius: 5dp;
+         font-size: 14dp; text-align: center; cursor: pointer; background-color: #ffffff22; }
+  .btn:hover { background-color: #ffffff44; }
+  .btn.buy { background-color: #3f9b4f; color: #ffffff; font-weight: bold; }
+  .btn.buy:hover { background-color: #52c266; }
+  .btn.confirm { background-color: #e07a1f; color: #ffffff; font-weight: bold; }
+  .btn.confirm:hover { background-color: #f29a45; }
   #hint { font-size: 13dp; color: #a8a49c; margin-top: 6dp; }
   #close { position: absolute; right: 14dp; top: 12dp; width: 80dp; height: 26dp; line-height: 26dp; text-align: center;
            border-radius: 5dp; background-color: #ffffff22; cursor: pointer; }
@@ -87,8 +103,9 @@ local doc = ui.open([[
     <h1>The base's computer: tools</h1>
     <div id="close">Close</div>
     <div class="money" id="money"></div>
-    <div id="rows"></div>
-    <div id="hint">Point at a tool to see what it does.</div>
+    <div id="cards"></div>
+    <div id="page"></div>
+    <div id="hint">Click a tool to see what it does.</div>
   </div>
 </body></rml>]])
 
@@ -102,26 +119,57 @@ local function setOpen(on)
   if on then hook.Run("ShopOpened") end
 end
 
--- The rows: what you can buy, then what comes later. Built each time it opens or you buy.
-local function rowsRml()
+-- Each tool's picture (models.icon, as the tool bar's): nil while the engine draws it, then the PNG.
+local pics, picTried = {}, {}
+local function picOf(t)
+  if not (t and t.model and models and models.icon) then return nil end
+  if pics[t.id] then return pics[t.id] end
+  if (picTried[t.id] or 0) > khy.time() then return nil end
+  local path = t.model:match("^models/") and t.model or (shared.assets and shared.assets.path(t.model))
+  local file = path and models.icon(path)
+  if file then pics[t.id] = file else picTried[t.id] = khy.time() + 0.3 end
+  return file
+end
+local function esc(text) return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")) end
+local function picRml(t) local f = picOf(t); return f and ('<img src="' .. esc(f) .. '"/>') or '<div class="pic"></div>' end
+local function priceText(t)
+  if S.tools[t.id] then return '<span class="owned">Owned</span>' end
+  if (t.price or 0) <= 0 then return "free" end
+  if S.money >= t.price then return ("$%d"):format(math.floor(t.price + 0.5)) end
+  return ('<span class="short">$%d (need $%d more)</span>'):format(t.price, math.ceil(t.price - S.money))
+end
+
+local view = { page = nil, confirm = false } -- nil: the list; else the tool id whose page is open
+local function cardsRml()
   local out = {}
   for _, t in ipairs(B.tools) do
-    local act
-    if S.tools[t.id] then
-      act = '<div class="act owned">Owned</div>'
-    elseif S.money >= (t.price or 0) then
-      act = ('<div class="act buy" id="buy_%s">Buy</div>'):format(t.id)
-    else
-      act = ('<div class="act short">Need $%d more</div>'):format(math.ceil((t.price or 0) - S.money))
-    end
-    out[#out + 1] = ('<div class="row" id="row_%s"><div class="name">%s</div><div class="price">%s</div>%s<div class="desc">%s</div></div>')
-      :format(t.id, t.name, (t.price or 0) > 0 and ("$" .. t.price) or "free", act, t.about or "")
+    out[#out + 1] = ('<div class="card" id="card_%s">%s<div class="name">%s</div><div class="price">%s</div></div>')
+      :format(t.id, picRml(t), esc(t.name), priceText(t))
   end
   for i, l in ipairs(B.shopLater or {}) do
-    out[#out + 1] = ('<div class="row dim" id="later_%d"><div class="name">%s</div><div class="price">-</div><div class="act later">Coming later</div><div class="desc">%s</div></div>')
-      :format(i, l.name, l.about or "")
+    out[#out + 1] = ('<div class="card dim" id="later_%d"><div class="pic"></div><div class="name">%s</div><div class="price later">Coming later</div></div>')
+      :format(i, esc(l.name))
   end
   return table.concat(out)
+end
+local function pageRml(t)
+  local facts = {}
+  facts[#facts + 1] = t.twoHands and "Two hands" or "One hand"
+  if t.pullsNails == "claw" then facts[#facts + 1] = "pulls nails" end
+  if t.pries then facts[#facts + 1] = "pries planks" end
+  if t.steel then facts[#facts + 1] = "cuts steel" end
+  local btns
+  if S.tools[t.id] then
+    btns = '<div class="btn" id="back">Back</div><span class="owned">You own it: it hangs on the base\'s wall.</span>'
+  elseif S.money < (t.price or 0) then
+    btns = '<div class="btn" id="back">Back</div>'
+  elseif view.confirm then
+    btns = ('<div class="btn confirm" id="confirm">Confirm: buy for $%d</div><div class="btn" id="back">Back</div>'):format(t.price or 0)
+  else
+    btns = ('<div class="btn buy" id="buy">Buy for $%d</div><div class="btn" id="back">Back</div>'):format(t.price or 0)
+  end
+  return ('%s<div class="info"><div class="title">%s</div><div class="cost">%s</div><div class="about">%s</div><div class="facts">%s</div></div><div class="btns">%s</div>')
+    :format(picRml(t), esc(t.name), priceText(t), esc(t.about or ""), table.concat(facts, ", "), btns)
 end
 
 local function buy(id)
@@ -137,18 +185,35 @@ local function buy(id)
   return false
 end
 
-local refresh
+local refresh, pending
+local byId = {}
+for _, t in ipairs(B.tools) do byId[t.id] = t end
+local function show(id) view.page, view.confirm = id, false; refresh() end
 local function wire()
-  -- Only the rows rowsRml gave a Buy button (not owned, affordable): an owned tool (the free claw) has none.
-  for _, t in ipairs(B.tools) do
-    if not S.tools[t.id] and S.money >= (t.price or 0) then
-      ui.onClick(doc, "buy_" .. t.id, function() if buy(t.id) then refresh() end end)
+  if view.page then
+    ui.onClick(doc, "back", function() show(nil) end)
+    local t = byId[view.page]
+    if t and not S.tools[t.id] and S.money >= (t.price or 0) then
+      if view.confirm then
+        ui.onClick(doc, "confirm", function() if buy(t.id) then view.confirm = false; refresh() end end)
+      else
+        ui.onClick(doc, "buy", function() view.confirm = true; refresh() end)
+      end
     end
+  else
+    for _, t in ipairs(B.tools) do ui.onClick(doc, "card_" .. t.id, function() show(t.id) end) end
   end
 end
+local missing = false -- a picture still being drawn: the list is drawn again a moment later
 refresh = function()
   ui.text(doc, "money", ("You have $%.2f"):format(S.money))
-  ui.rml(doc, "rows", rowsRml())
+  local t = view.page and byId[view.page]
+  ui.property(doc, "cards", "display", t and "none" or "block")
+  ui.property(doc, "page", "display", t and "block" or "none")
+  ui.property(doc, "hint", "display", t and "none" or "block")
+  if t then ui.rml(doc, "page", pageRml(t)) else ui.rml(doc, "cards", cardsRml()) end
+  missing = false
+  for _, tl in ipairs(t and { t } or B.tools) do if tl.model and not pics[tl.id] then missing = true end end
   wire()
 end
 ui.onClick(doc, "close", function() setOpen(false) end)
@@ -161,15 +226,19 @@ local function near()
 end
 
 local tipWas, clock = nil, 0
+pending = {}
 hook.Add("Think", "shop", function(dt)
+  if #pending > 0 then local todo = pending; pending = {}; for _, f in ipairs(todo) do f() end end
   clock = clock + (dt or 0.016)
   local close = near()
   if open then
     if input.pressed("interact") or not close then setOpen(false) end
   elseif close and input.pressed("interact") and not (shared.carrying and shared.carrying()) then
     setOpen(true)
+    view.page, view.confirm = nil, false
     refresh()
   end
+  if open and missing and clock >= 0.09 then refresh() end
   if clock >= 0.1 then
     clock = 0
     local tip = ""
@@ -197,5 +266,17 @@ shared.shop = { spot = function() return spot end, range = range, buy = buy, ope
     spot = at
     if at then build(at) elseif open then setOpen(false) end
   end,
-  setOpen = function(on) setOpen(on); if on then refresh() end end }
+  -- (another script's call is done in this script's next Think: a ui document answers only the script that opened it)
+  setOpen = function(on) pending[#pending + 1] = function() setOpen(on); if on then view.page, view.confirm = nil, false; refresh() end end end,
+  -- tests: open a tool's page, press its Buy, then Confirm (as the clicks do)
+  page = function(id) pending[#pending + 1] = function() show(id) end end,
+  press = function(what)
+    pending[#pending + 1] = function()
+      local t = view.page and byId[view.page]
+      if what == "buy" and t then view.confirm = true; refresh()
+      elseif what == "confirm" and t and view.confirm then buy(t.id); view.confirm = false; refresh()
+      elseif what == "back" then show(nil) end
+    end
+  end,
+  view = function() return view.page, view.confirm end }
 print(("shop.lua: the computer is at (%.1f, %.1f); E within %.1f m opens the shop"):format(spot.x, spot.z, range))

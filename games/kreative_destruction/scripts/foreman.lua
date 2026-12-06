@@ -4,9 +4,9 @@
 -- The foreman (SK_Chr_Inspector_Male_01, D-07) stands just inside the gate, idling, turned to the
 -- street. His line for the step you are on shows on the work order at the top right, with the steps ticked off:
 -- (after the first morning, intro.lua: the contractor, the contract, the foreman's talk; the card waits till then)
---   1  pull a nail, recycle it in the skip                next: the toolbelt's nails are paid for at the skip (G231)
---   2  have a look at the shop                            next: the computer's shop opened
---   3  bring a plank to the skip                          next: the skip pays for a wood piece
+--   1  bring a plank to the skip                          next: the skip pays for a wood piece
+--   2  buy a claw hammer ($10) on the computer            next: you own the claw (Kees 2026-12-06: the first buy)
+--   3  pull a nail, recycle it in the skip                next: the magnet's nails are paid for at the skip (G231)
 --   4  buy a sledgehammer on the computer                 next: you own the sledgehammer
 --   5  three pieces into the skip with the wheelbarrow    next: 3 pieces that were in it when tipped are paid for
 --   6  five pieces in one load                            next: 5 from one tip
@@ -20,13 +20,46 @@
 -- Hook "ForemanStep" (step, line) on each new step.
 --
 -- What you can edit, and where:   the steps' lines (FOREMAN.steps), the loads (FOREMAN.barrowFirst, barrowFull) below,
--- the sledgehammer's price in scripts/00_balance.lua (B.tools); where he stands: the level's site_spot named "foreman".
+-- the sledgehammer's price in scripts/00_balance.lua (B.tools); where he stands: in the base (FOREMAN.inBase below),
+-- else the level's site_spot named "foreman".
 
 local B, S = shared.balance, shared.state
 local A = shared.assets
 
 local FOREMAN = {
-  model = "SK_Chr_Inspector_Male_01",
+  -- Kees 2026-12-06 12:57: "inside is a construction worker, with the construction worker outfit ... your boss";
+  -- POLYGON_Construction's builder (helmet, work clothes). The suited inspector who stood in the middle is gone.
+  model = "SK_Chr_Builder_Male_01",
+  -- what he does while you aren't talking to him ("sipping on his coffee, or scrolling through his phone"): the first
+  -- of these clips the animation library has (UAL1), else the plain idle
+  -- (Kees 13:04: "he will just remain sitting"; UAL1 has Sitting_Idle_Loop and Sitting_Talking_Loop, no phone or cup)
+  idleClips = { "Sitting_Idle_Loop", "Idle_Phone_Loop", "Idle_Drink_Loop", "Idle_Loop" },
+  talkClips = { "Sitting_Talking_Loop", "Idle_Talking_Loop" },
+  -- what he wears (Kees 12:56: "the base guy should have a helmet and grey beard"): POLYGON_Construction attachments,
+  -- kept on his head bone each frame (the engine has no bone attach yet: placed by bone position and his yaw)
+  wear = { { model = "SM_Chr_Attach_Helmet_01", bone = "head" }, { model = "SM_Chr_Attach_Beard_Grey_01", bone = "head" } },
+  chair = "SM_Prop_DiningChair_01", chairBack = 0.12, -- the chair under him (POLYGON_Town), m behind his feet
+  -- When the tutorial is done (Kees 13:04): he calls you over, says goodbye, walks to his truck and drives off; you never
+  -- see him again (S.foremanGone).
+  farewell = {
+    call = "Hey, come over here, please.",
+    bye = "That's it. I've nothing left to show you, nothing left to teach you. You're on your own.",
+    last = "And remember, kid, wisdom is not for sale. So you're gonna need to figure things out.",
+    walk = 1.4, drive = { accel = 3.0, top = 14, seconds = 9, turn = 2.5 }, -- m/s walking; the truck: m/s2, m/s, s, s turning
+    callFrom = 3.2,   -- m: he says goodbye once you are this near
+    byeFor = 4.5, standFor = 1.6, lastFor = 3.0, -- s: the goodbye line, getting up, the wisdom line before the engine
+    -- his way out, in the base's own space (site_base.lua: the door is in the +x wall at z 0.9..1.84), then the truck's door
+    path = { Vec(1.0, 0, 1.37), Vec(2.4, -1, 1.37) }, -- y: 0 = the base's floor, -1 = the ground
+    doorSide = Vec(-1.1, 0, 0.4),                       -- m from the truck's middle, in its own space (driver's side)
+  },
+  reach = 1.6, -- m you stand within to talk to him (E; the computer's 1.8 m is measured from its desk)
+  -- what you can ask him (E by him opens the list; 1-4 or a click picks one)
+  questions = {
+    { q = "How does the skip work?", a = "Anything you break, carry it to the skip and drop it in, or throw it. It pays by weight and by what it's made of: steel pays best, dust pays nothing. Nails go on your magnet; empty it standing by the skip." },
+    { q = "How does the wheelbarrow work?", a = "Put pieces in it, grab the handles and push. Up the ramp to the skip, then hold left mouse to tip it. Easy on the turns or the load falls out." },
+    { q = "How does the computer work?", a = "That's the shop. Click a tool to read what it does, Buy, then Confirm. What you buy hangs on the wall here." },
+    { q = "What should I do next?", a = nil }, -- (his line for the step you are on)
+  },
   name = "Foreman",
   doneFor = 8, -- seconds "Job done!" stays up
   houseReach = 9, -- m from the house's middle a sledge hit counts as on the house
@@ -37,18 +70,25 @@ local function sledgePrice()
   end
   return 0
 end
+local function clawPrice()
+  for _, t in ipairs(B.tools or {}) do
+    if t.id == "claw" then return t.price or 0 end
+  end
+  return 0
+end
 -- The steps (style A, Kees 2026-11-29: the job as a taped note, ticked off in pencil): the task on the list, what he
 -- says, and the flag (did[...]) that ticks it.
 FOREMAN.barrowFirst, FOREMAN.barrowFull = 3, 5
 FOREMAN.steps = {
-  -- G231 (Kees 2026-11-30): break a bit of the shed, take a nail, throw it in the container to recycle it: the first
-  -- pay; then "check the shop": you can't afford a tool yet, so earn money; then free play.
-  { task = "Pull a nail, recycle it in the skip", flag = "nailPaid",
-    line = "Pull a nail out of the shed with the claw (right mouse on a nail), pick it up and walk it to the skip. Scrap metal pays." },
-  { task = "Have a look at the shop", flag = "shop",
-    line = "See the computer by the base? That's the shop. You can't afford much yet, so keep earning." },
+  -- G231 (Kees 2026-11-30): break a bit of the shed, recycle a nail, check the shop. Kees 2026-12-06 12:20: you start
+  -- with a basic hammer that can't pull nails; the claw hammer is the first buy, $10. So: a plank first (the money),
+  -- the claw on the computer (the shop), then a nail: the magnet on your belt catches it, the skip pays for it.
   { task = "Bring a plank to the skip", flag = "paidWood",
-    line = "Pick the plank up and bring it to the skip. A whole plank pays well." },
+    line = "Knock a plank off the shed with the hammer, pick it up and bring it to the skip. A whole plank pays well." },
+  { task = ("Buy a claw hammer ($%d)"):format(clawPrice()), flag = "claw",
+    line = ("See the computer in the base? That's the shop. A claw hammer is $%d: it pulls the nails your hammer can't."):format(clawPrice()) },
+  { task = "Pull a nail, recycle it in the skip", flag = "nailPaid",
+    line = "Pull a nail with the claw (right mouse on a nail). The magnet on your belt catches it; empty it at the skip. Scrap metal pays." },
   { task = ("Buy a sledgehammer ($%d)"):format(sledgePrice()), flag = "bought",
     line = ("When you have $%d, buy a sledgehammer on the computer at the base."):format(sledgePrice()) },
   { task = ("Barrow %d pieces into the skip"):format(FOREMAN.barrowFirst), flag = "barrowFirst",
@@ -64,37 +104,83 @@ FOREMAN.steps = {
 FOREMAN.doneLine = "Job done! Here's your pay."
 FOREMAN.lookLine = "Now that you have some experience, look at this."
 local LAST = #FOREMAN.steps
+-- The goodbye's numbers in the editor (00_tuning.lua lists B.foremanBye under Game settings): 00_balance.lua can override.
+B.foremanBye = B.foremanBye or FOREMAN.farewell
+FOREMAN.farewell = B.foremanBye
 
 -- The foreman himself: the Synty inspector with UAL's idle (CB's rival does the same, rival.lua),
 -- turned to the gate; a yellow stand-in post when the pack is not on this machine.
 -- Placed at Init: game.lua (which sets shared.site) loads after this script.
 local spot = Vec(-2.5, 0, 1.5)
+-- Kees 2026-12-06: the foreman waits in the base (the break container, site_base.lua), at FOREMAN.inBase (the office's
+-- own space, m: x across, z along; on its floor), turned to its door. Without the base: the level's spot.
+FOREMAN.inBase = FOREMAN.inBase or { at = Vec(-0.4, 0, -0.9), lookAt = Vec(1.5, 0, 1.4) }
+local man = {} -- { inst, model, clips = {short = full}, body, chair } the foreman as placed
+local ute = {}  -- his truck: { inst, lift, front, pos, yaw, box }
+local function clipNamed(short) return man.clips and man.clips[short] end
+local function playFirst(list, loop)
+  for _, want in ipairs(list) do
+    local full = clipNamed(want)
+    if full and man.inst then models.play(man.inst, full, loop ~= false); return want end
+  end
+end
 local function spawnForeman()
+  if S.foremanGone then return end -- (he left after the tutorial: Kees 2026-12-06, "you will never see him again")
   local SITE = shared.site or {}
   spot = SITE.foreman or spot
-  if shared.foreman then shared.foreman.spot = spot end
+  local base = shared.base
   local face = (SITE.start or Vec(0, 0, 8)) - spot
+  if base and base.toWorld and FOREMAN.inBase then
+    local floor = (shared.balance.base and shared.balance.base.floor) or 0
+    spot = base.toWorld(Vec(FOREMAN.inBase.at.x, floor, FOREMAN.inBase.at.z))
+    face = base.toWorld(Vec(FOREMAN.inBase.lookAt.x, floor, FOREMAN.inBase.lookAt.z)) - spot
+  end
+  if shared.foreman then shared.foreman.spot = spot end
+  print(("foreman.lua: the foreman sits at (%.1f, %.1f)"):format(spot.x, spot.z))
   local yaw = math.deg(math.atan(face.x, face.z)) -- 0 = +Z
+  man.yaw = yaw
+  -- his chair (Kees: "already sitting in the little base ... he will just remain sitting"), static: not for breaking
+  local cpath = FOREMAN.chair and A and A.path(FOREMAN.chair)
+  local cm = cpath and models.load(cpath)
+  if cm then
+    local clo = models.bounds(cm)
+    man.chair = models.spawn(cm, { pos = Vec(spot.x, spot.y - (clo and clo.y or 0), spot.z) - Vec(math.sin(math.rad(yaw)), 0, math.cos(math.rad(yaw))) * FOREMAN.chairBack,
+      yaw = yaw + (models.front(cm) or 0), group = "base/foreman" }) -- its back behind him
+  end
   local path = A and A.path(FOREMAN.model)
   local model = path and models.load(path)
-  local inst
   if model then
     local lo = models.bounds(model)
-    inst = models.spawn(model, { pos = Vec(spot.x, spot.y - (lo and lo.y or 0), spot.z), yaw = yaw + (models.front(model) or 0), group = "site" })
-    local ual = models.load("assets/animations/UAL1_Standard.fbx")
-    if ual and inst then
-      local first, n = models.retarget(model, ual, { inPlace = true })
-      if first and n and n > 0 then
-        local idle = first
-        for _, full in ipairs(models.clips(model)) do
-          if full:match("[^|]+$") == "Idle_Loop" then idle = full end
-        end
-        models.play(inst, idle, true)
+    man.lift = -(lo and lo.y or 0)
+    man.front = models.front(model) or 0
+    man.inst = models.spawn(model, { pos = Vec(spot.x, spot.y + man.lift, spot.z), yaw = yaw + man.front, group = "base/foreman" })
+    -- his helmet and beard: where the head bone is in the bind pose (before a clip plays) relative to his feet
+    man.wear = {}
+    for _, w in ipairs(FOREMAN.wear or {}) do
+      local wp = A and A.path(w.model)
+      local wm = wp and models.load(wp)
+      local rest = models.bonePosition(man.inst, w.bone)
+      if wm and rest then
+        local wlo, whi = models.bounds(wm)
+        local inChar = ((wlo.y + whi.y) / 2) > 1.0 -- authored where it sits on a standing character (else around the bone)
+        man.wear[#man.wear + 1] = { inst = models.spawn(wm, { pos = rest, yaw = yaw + man.front, group = "base/foreman" }), bone = w.bone,
+          rest = rest - Vec(spot.x, spot.y, spot.z), yaw0 = yaw, inChar = inChar, front = models.front(wm) or 0 }
+        print(("foreman.lua: he wears %s (%s, bounds y %.2f..%.2f, head bone at %.2f)"):format(w.model, inChar and "on the character" or "round the bone", wlo.y, whi.y, rest.y - spot.y))
       end
     end
-    physics.box { pos = spot + Vec(0, 0.9, 0), size = Vec(0.5, 1.8, 0.5), static = true, visible = false }
+    local ual = models.load("assets/animations/UAL1_Standard.fbx")
+    if ual and man.inst then
+      local first, n = models.retarget(model, ual, { inPlace = true })
+      if first and n and n > 0 then
+        man.clips = {}
+        for _, full in ipairs(models.clips(model)) do man.clips[full:match("[^|]+$")] = full end
+        local got = playFirst(FOREMAN.idleClips) or (models.play(man.inst, first, true) and "first clip")
+        print(("foreman.lua: the foreman idles with %s"):format(tostring(got)))
+      end
+    end
+    man.body = physics.box { pos = spot + Vec(0, 0.9, 0), size = Vec(0.5, 1.8, 0.5), static = true, visible = false }
   else
-    physics.box { pos = spot + Vec(0, 0.9, 0), size = Vec(0.45, 1.8, 0.45), color = Vec(0.95, 0.75, 0.2), static = true }
+    man.body = physics.box { pos = spot + Vec(0, 0.9, 0), size = Vec(0.45, 1.8, 0.45), color = Vec(0.95, 0.75, 0.2), static = true }
     print("foreman.lua: " .. FOREMAN.model .. " is not on this machine: a yellow post stands in")
   end
 end
@@ -130,13 +216,18 @@ local did = shared.foremanDid or {}
 shared.foremanDid = did
 -- An older save (the four-step list before 2026-12-01) starts this list again; one that had finished it stays finished.
 -- One on the seven-step list (V2, before G231 put the nail and the shop first) keeps its place, two steps on.
+-- One on V3 (before the claw became the first buy, 2026-12-06) keeps its place past the first three, else starts again.
 if S.tutorialV == 2 then
   local was = S.tutorial or 1
   S.tutorial = was > 7 and LAST + 3 or (was > 1 and was + 2 or 1)
   S.tutorialV = 3
-elseif S.tutorialV ~= 3 then
+elseif S.tutorialV ~= 3 and S.tutorialV ~= 4 then
   if (S.tutorial or 1) > 4 then S.tutorial = LAST + 3 else S.tutorial = 1 end
   S.tutorialV = 3
+end
+if S.tutorialV == 3 then
+  if (S.tutorial or 1) <= 3 then S.tutorial = 1 end
+  S.tutorialV = 4
 end
 S.tutorial = S.tutorial or 1
 local doneClock = 0
@@ -165,7 +256,7 @@ local function show()
   ui.rml(doc, "list", table.concat(rows))
   local more = ""
   local flag = FOREMAN.steps[step] and FOREMAN.steps[step].flag
-  if flag == "bought" and not S.tools.sledge then
+  if (flag == "bought" and not S.tools.sledge) or (flag == "claw" and not S.tools.claw) then
     more = ("You have $%.2f."):format(S.money or 0)
   elseif (flag == "barrowFirst" or flag == "barrowFull") and did.barrowBest then
     more = ("Best load so far: %d."):format(did.barrowBest)
@@ -178,6 +269,7 @@ end
 local function advance()
   local was = S.tutorial
   if S.tools.sledge then did.bought = true end
+  if S.tools.claw then did.claw = true end
   while S.tutorial <= LAST and did[FOREMAN.steps[S.tutorial].flag] do S.tutorial = S.tutorial + 1 end
   if S.tutorial ~= was then
     if S.tutorial == LAST + 1 then doneClock = 0 end
@@ -207,7 +299,11 @@ hook.Add("Paid", "foreman", function(p, _, mat)
   end
   advance()
 end)
-hook.Add("ToolBought", "foreman", function(id) if id == "sledge" then did.bought = true; advance() end end)
+hook.Add("ToolBought", "foreman", function(id)
+  if id == "sledge" then did.bought = true end
+  if id == "claw" then did.claw = true end
+  advance()
+end)
 hook.Add("ToolHit", "foreman", function(t, hit, broken)
   local house = shared.meteorHouse
   if not (t and t.id == "sledge" and (broken or 0) > 0 and hit and hit.pos and house and house.pos) then return end
@@ -254,7 +350,210 @@ hook.Add("Think", "foreman", function(dt)
   end
 end)
 
-hook.Add("Init", "foreman.spawn", spawnForeman)
-shared.foreman = { steps = FOREMAN.steps, spot = spot, step = function() return S.tutorial end, did = did, show = show, cardShown = function() return cardShown end }
+-- Talking to him (Kees 2026-12-06: "talking to you, where you can just ask him questions ... how the skip works, how
+-- the wheelbarrow works, how the computer works"): E by him opens the questions; 1-4 or a click asks one; his answer
+-- shows on the card; E or walking away closes it.
+local qDoc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
+  #ask { display: none; position: absolute; left: 30%; bottom: 14%; width: 40%; padding: 10dp 14dp; border-radius: 8dp; background-color: #141a26e8; }
+  .who { font-size: 15dp; font-weight: bold; color: #ffd84a; margin-bottom: 4dp; }
+  .q { display: block; font-size: 15dp; padding: 4dp 8dp; margin-top: 3dp; border-radius: 5dp; background-color: #ffffff14; cursor: pointer; }
+  .q:hover { background-color: #ffffff30; }
+  .a { font-size: 15dp; color: #e8e4dc; margin: 6dp 0; }
+  #tipF { position: absolute; font-size: 15dp; padding: 3dp 8dp; border-radius: 4dp; background-color: #14141aaa; display: none; }
+</style></head><body><div id="tipF"></div><div id="ask"></div></body></rml>]])
+local asking, answer = false, nil
+local function lineNow()
+  local st = FOREMAN.steps[S.tutorial]
+  return st and st.line or "You know the job. Take the place down, and buy what makes it easier."
+end
+local function drawAsk()
+  local rows = {}
+  for i, q in ipairs(FOREMAN.questions) do rows[#rows + 1] = ('<div class="q" id="q%d">%d. %s</div>'):format(i, i, q.q) end
+  ui.rml(qDoc, "ask", ('<div class="who">Foreman</div>%s%s'):format(answer and ('<div class="a">' .. answer .. '</div>') or "", table.concat(rows)))
+  for i in ipairs(FOREMAN.questions) do ui.onClick(qDoc, "q" .. i, function() answer = FOREMAN.questions[i].a or lineNow(); drawAsk() end) end
+end
+local function setAsking(on)
+  asking = on
+  answer = on and "Need something?" or nil
+  ui.property(qDoc, "ask", "display", on and "block" or "none")
+  shared.setPanel(on)
+  if player.captureMouse then player.captureMouse(not on) end
+  if on then drawAsk(); hook.Run("ForemanAsked") end
+end
+local pokedAsk = nil
+hook.Add("Think", "foreman.talk", function()
+  local p = player.position and player.position()
+  if not p then return end
+  local near = not man.leaving and not S.foremanGone and Vec(p.x - spot.x, 0, p.z - spot.z):length() <= FOREMAN.reach and math.abs(p.y - spot.y) < 1.2
+  local introBusy = shared.intro and shared.intro.running and shared.intro.running()
+  local pressed = pokedAsk == "open" or input.pressed("interact")
+  if asking then
+    local pick = type(pokedAsk) == "number" and pokedAsk or nil
+    for i = 1, #FOREMAN.questions do if input.pressed("tool." .. i) then pick = i end end
+    if pick and FOREMAN.questions[pick] then answer = FOREMAN.questions[pick].a or lineNow(); drawAsk() end
+    if (pressed and pokedAsk ~= "open") or not near then setAsking(false) end
+  elseif near and not introBusy and not shared.panelOpen and pressed and not (shared.carrying and shared.carrying()) then
+    setAsking(true)
+  end
+  pokedAsk = nil
+  -- the prompt over his head
+  local x, y
+  if near and not asking and not introBusy then x, y = camera.toScreen(spot + Vec(0, 2.0, 0)) end
+  if x then
+    ui.rml(qDoc, "tipF", '<prompt action="interact" label=""/> Talk to the foreman')
+    ui.property(qDoc, "tipF", "left", ("%.1f%%"):format(x * 100 - 8))
+    ui.property(qDoc, "tipF", "top", ("%.1f%%"):format(y * 100))
+  end
+  ui.property(qDoc, "tipF", "display", x and "block" or "none")
+end)
+
+
+-- His truck, parked by the base (the level's prop with "driver": "foreman", game.lua). Static: nothing breaks it.
+local function spawnUte()
+  local u = shared.uteSpot
+  if not u or ute.made then return end
+  ute.made = true
+  local up = A and A.path(u.model)
+  local um = up and models.load(up)
+  ute.pos, ute.yaw, ute.front = u.pos, u.yaw or 0, 0
+  local mid = Vec(0, 0.9, 0)
+  if um then
+    local lo, hi = models.bounds(um)
+    ute.lift, ute.front, ute.size = -(lo and lo.y or 0), models.front(um) or 0, hi - lo
+    mid = (lo + hi) * 0.5 + Vec(0, ute.lift, 0)
+    ute.inst = models.spawn(um, { pos = u.pos + Vec(0, ute.lift, 0), yaw = ute.yaw, group = "base/foreman" })
+  else
+    ute.lift, ute.size = 0, u.stand or Vec(2, 1.8, 5.2)
+  end
+  local r = math.rad(ute.yaw)
+  ute.turn = function(v) return Vec(v.x * math.cos(r) + v.z * math.sin(r), v.y, -v.x * math.sin(r) + v.z * math.cos(r)) end
+  ute.box = physics.box { pos = u.pos + ute.turn(Vec(mid.x, 0, mid.z)) + Vec(0, mid.y, 0), size = ute.size, yaw = ute.yaw, static = true,
+    color = u.color or Vec(0.8, 0.2, 0.15), visible = um == nil }
+  print(("foreman.lua: his truck (%s) is parked at (%.1f, %.1f)"):format(tostring(u.model), u.pos.x, u.pos.z))
+end
+
+-- The goodbye (Kees 13:04): "Hey, come over here, please" ... "you're on your own" ... he walks to the truck, gets in,
+-- "wisdom is not for sale", and drives off. Saved: S.foremanGone (he, his chair stays, and the truck are not there again).
+local bye = { step = nil, t = 0 } -- step: call, bye, stand, walk, last, drive
+local byeCloud
+local function cloudOver(pos, text)
+  if byeCloud then sign.remove(byeCloud); byeCloud = nil end
+  if pos and text then byeCloud = sign.add { pos = pos + Vec(0, 2.25, 0), title = text, reach = 40 } end
+  if text then print('foreman.lua: the foreman says "' .. text .. '"') end
+end
+local function byeGo(step) bye.step, bye.t = step, 0; man.leaving = true; hook.Run("ForemanBye", step) end
+local function wayPoints()
+  local base, F = shared.base, FOREMAN.farewell
+  local floor = (shared.balance.base and shared.balance.base.floor) or 0
+  local pts = {}
+  for _, v in ipairs(F.path) do
+    pts[#pts + 1] = base and base.toWorld(Vec(v.x, v.y < 0 and -floor or 0, v.z) + Vec(0, floor, 0)) or nil
+  end
+  if ute.pos then pts[#pts + 1] = ute.pos + ute.turn(F.doorSide) end
+  return pts
+end
+local function farewell(dt)
+  local F = FOREMAN.farewell
+  bye.t = bye.t + dt
+  local p = player.position()
+  if bye.step == nil then
+    if S.tutorial < LAST + 3 or S.foremanGone or not man.body then return end
+    if shared.intro and shared.intro.running and shared.intro.running() then return end
+    cloudOver(spot, F.call); byeGo("call")
+  elseif bye.step == "call" then
+    if Vec(p.x - spot.x, 0, p.z - spot.z):length() <= F.callFrom then
+      cloudOver(spot, F.bye); playFirst(FOREMAN.talkClips); byeGo("bye")
+    end
+  elseif bye.step == "bye" then
+    if bye.t >= F.byeFor then playFirst({ "Sitting_Exit" }, false); byeGo("stand") end
+  elseif bye.step == "stand" then
+    if bye.t >= F.standFor then
+      cloudOver(nil)
+      if man.body then physics.remove(man.body); man.body = nil end
+      bye.pts, bye.i, bye.pos = wayPoints(), 1, Vec(spot.x, spot.y, spot.z)
+      playFirst({ "Walk_Loop", "Walk_Formal_Loop" })
+      byeGo("walk")
+    end
+  elseif bye.step == "walk" then
+    local to = bye.pts[bye.i]
+    if to then
+      local d = to - bye.pos
+      local len = d:length()
+      local stepLen = F.walk * dt
+      if len <= stepLen then bye.pos = to; bye.i = bye.i + 1
+      else
+        bye.pos = bye.pos + d * (stepLen / len)
+        local flat = Vec(d.x, 0, d.z)
+        if flat:length() > 1e-3 then man.yaw = math.deg(math.atan(flat.x, flat.z)) end
+      end
+      if man.inst then models.move(man.inst, bye.pos + Vec(0, man.lift or 0, 0), man.yaw + (man.front or 0)) end
+    end
+    if not to or bye.t > 25 then
+      if man.inst then models.remove(man.inst); man.inst = nil end
+      audio.event("impact.metal", { pos = ute.pos or bye.pos, intensity = 0.5 }) -- the door shuts (no car sounds in the library yet)
+      cloudOver(ute.pos or bye.pos, F.last)
+      byeGo("last")
+    end
+  elseif bye.step == "last" then
+    if bye.t >= F.lastFor then
+      cloudOver(nil)
+      if ute.box then physics.remove(ute.box); ute.box = nil end
+      ute.speed, ute.head = 0, ute.yaw - (ute.front or 0) -- heading: where the truck's nose points
+      byeGo("drive")
+    end
+  elseif bye.step == "drive" then
+    -- away from the base, turning onto the street (+X, as the contractor's car goes)
+    local D = F.drive
+    ute.speed = math.min(D.top, ute.speed + D.accel * dt)
+    local k = math.min(1, bye.t / D.turn)
+    local want = 90
+    local diff = ((want - ute.head + 180) % 360) - 180
+    ute.head = ute.head + diff * math.min(1, k * dt * 3)
+    local r = math.rad(ute.head)
+    ute.pos = ute.pos + Vec(math.sin(r), 0, math.cos(r)) * (ute.speed * dt)
+    if ute.inst then models.move(ute.inst, ute.pos + Vec(0, ute.lift or 0, 0), ute.head + (ute.front or 0)) end
+    if bye.t >= D.seconds then
+      if ute.inst then models.remove(ute.inst); ute.inst = nil end
+      S.foremanGone = true
+      if shared.save and shared.save.now then shared.save.now() end
+      print("foreman.lua: the foreman has gone; you are on your own")
+      byeGo("gone")
+    end
+  end
+end
+
+local function turnY(v, deg)
+  local r = math.rad(deg)
+  return Vec(v.x * math.cos(r) + v.z * math.sin(r), v.y, -v.x * math.sin(r) + v.z * math.cos(r))
+end
+local function keepWear()
+  for _, w in ipairs(man.wear or {}) do
+    if not man.inst then models.remove(w.inst); w.inst = nil
+    elseif w.inst then
+      local head = models.bonePosition(man.inst, w.bone)
+      if head then
+        local at = w.inChar and (head - turnY(w.rest, man.yaw - w.yaw0)) or head
+        models.move(w.inst, at, man.yaw + man.front)
+      end
+    end
+  end
+end
+
+local spawned = false
+hook.Add("Think", "foreman.spawn", function(dt)
+  -- after every script's Init: site_base.lua's base and game.lua's truck spot are there by now
+  if not spawned then spawned = true; spawnForeman() end
+  if not S.foremanGone or bye.step then spawnUte() end
+  if man.inst or man.body or bye.step then farewell(dt or 0.016) end
+  keepWear()
+end)
+shared.foreman = { steps = FOREMAN.steps, spot = spot, step = function() return S.tutorial end, did = did, show = show, cardShown = function() return cardShown end,
+  -- tests: talk to him, ask question i (each done in this script's next Think)
+  talk = function() pokedAsk = "open" end, ask = function(i) pokedAsk = i end,
+  asking = function() return asking, answer end, questions = FOREMAN.questions,
+  bye = function() return bye.step, bye.t end, ute = function() return ute.pos, ute.inst ~= nil end,
+  man = function() return man.inst ~= nil, man.yaw end, farewell = FOREMAN.farewell }
 advance()
-print(("foreman.lua: the foreman stands at (%.1f, %.1f); step %d"):format(spot.x, spot.z, S.tutorial))
+print(("foreman.lua: tutorial step %d (he is placed on the first update, in the base)"):format(S.tutorial))

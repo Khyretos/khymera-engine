@@ -59,7 +59,7 @@ B.meteorHouse = B.meteorHouse or {
   -- A window is mostly glass in a thin frame: it shatters out of its hole (Kees 2026-12-06: a broken window has to
   -- come out, not stay stuck in the wall). Light as a real one (a 1.2 x 2 m double-glazed window ~45 kg in its box).
   pane = { like = "glass", label = "Window", density = 40 },
-  paneChunk = 0.3,     -- m, what a window breaks into
+  paneChunk = 0,       -- m, what a window breaks into: 0 = it stays one piece, the Synty window (Kees 2026-12-06 12:56: not "squares going out")
   -- Furniture is a box round its model too, mostly air: a wardrobe's is 1.2 m^3 (720 kg as solid wood, 60-100 real).
   -- These make a couch about 95 kg, a wardrobe 70, a fridge 80, a chair 10 (ESTIMATES from shop listings).
   furniture = { like = "wood", label = "Furniture", density = 60 },
@@ -77,7 +77,8 @@ B.meteorHouse = B.meteorHouse or {
   -- Kees 2026-12-06: "make a big round rock, make it fall ... aim the meteorite on top of the house so that the roof
   -- caves in": a 2.4 m rock from high up and steep (approach mostly up), through the roof into the living room; it
   -- stays lying in its crater (keep), half sunk into the floor (sink: share of its radius under the floor).
-  ball = { radius = 1.2, from = 45, speed = 50, x = -0.3, z = 0.05, approach = Vec(-0.3, 1, 0.15), keep = true, sink = 0.35,
+  ball = { radius = 2.6, from = 45, -- 5.2 m across (Kees 2026-12-06 12:56: "like half of the house", not a cannonball)
+           speed = 50, x = -0.3, z = 0.05, approach = Vec(-0.3, 1, 0.15), keep = true, sink = 0.35,
            step = 0.5, reach = 2.0, crush = 160000, push = 6,
            wait = 1.5, settle = 4.0, hold = 3, density = 8000,
            -- K5 (Kees 2026-12-03: "the meteorite strike should be half the size of the house"): where it ends, one

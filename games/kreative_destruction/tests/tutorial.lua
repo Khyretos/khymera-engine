@@ -3,17 +3,19 @@
 -- the job run), one every 20 frames, and the step is printed after each: 1 .. 8, then 9 "Job done", 10 "look at this"
 -- (the skill tree opens), then the card goes. A wheelbarrow load counts only the pieces that were in it when it tipped:
 -- 2 paid from a load of 3 do not tick the first barrow step, the third does; 5 from one load tick the second.
--- G231: the first two are a nail recycled in the skip and a look at the shop; a pulled nail alone ticks nothing.
+-- Kees 2026-12-06: the first three are a plank paid, the claw hammer bought ($10; a look at the shop alone ticks
+-- nothing), a nail recycled in the skip (a pulled nail alone ticks nothing).
 -- Run with KHY_OPTION_INTRO=off (the first morning, intro.lua, holds the work order back till it ends).
 local f = 0
 local function step() return shared.foreman.step() end
 local function log(what) print(("TEST f%d %s: step %d"):format(f, what, step())) end
 local function pay(body, mat) hook.Run("Paid", { body = body }, 1, mat or "wood", 5) end
 local events = {
+  function() pay(nil, "wood"); log("a plank paid") end,
+  function() hook.Run("ShopOpened"); log("the shop opened (no claw bought yet)") end,
+  function() shared.state.tools.claw = true; hook.Run("ToolBought", "claw"); log("claw hammer bought") end,
   function() hook.Run("NailPulled", nil, true); log("a nail out (not paid yet)") end,
   function() hook.Run("NailsRecycled", 1, 0.05); log("the nail recycled in the skip") end,
-  function() hook.Run("ShopOpened"); log("the shop opened") end,
-  function() pay(nil, "wood"); log("a plank paid") end,
   function() shared.state.tools.sledge = true; hook.Run("ToolBought", "sledge"); log("sledgehammer bought") end,
   function()
     hook.Run("CartTipped", { [101] = true, [102] = true, [103] = true }, 3)
@@ -38,6 +40,7 @@ hook.Add("Think", "zz_tutorial", function()
   if f == 10 then
     shared.state.tutorial = 1
     shared.state.tools.sledge = nil
+    shared.state.tools.claw = nil
     for k in pairs(shared.foreman.did) do shared.foreman.did[k] = nil end
     log("start")
   end

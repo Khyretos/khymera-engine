@@ -32,9 +32,9 @@ local function show(on)
   if key == shownKey then return end
   shownKey = key
   if not on then ui.rml(doc, "root", ""); return end
-  local share = math.min(1, b.kg / (V.bag or 20))
+  local share = math.min(1, b.kg / (V.bag or 10))
   ui.rml(doc, "root", ('<div class="bag%s">Vacuum bag %.1f / %d kg%s<div class="bar"><div class="fill" style="width: %d%%;"></div></div></div>')
-    :format(share >= 1 and " full" or "", b.kg, V.bag or 20, share >= 1 and ": empty it at the skip" or "", math.floor(share * 100 + 0.5)))
+    :format(share >= 1 and " full" or "", b.kg, V.bag or 10, share >= 1 and ": empty it at the skip" or "", math.floor(share * 100 + 0.5)))
 end
 ui.show(doc, shared.hudShown())
 hook.Add("HudShown", "vacuum", function(on) ui.show(doc, on) end)
@@ -49,7 +49,7 @@ local function tick(t, dt, fire)
   inHands = true
   if not fire then return end
   local b = bag()
-  if b.kg >= (V.bag or 20) then return end
+  if b.kg >= (V.bag or 10) then return end
   local at, fwd = nozzle()
   local reach = V.reach or 2.6
   local half = Vec(reach, reach, reach)
@@ -66,7 +66,7 @@ local function tick(t, dt, fire)
       -- in the cone in front of the nozzle (or already at its mouth)
       if d <= (V.mouth or 0.45) or (dir * -1):dot(fwd) >= (V.cone or 0.6) then
         if d <= (V.mouth or 0.45) then
-          if b.kg + p.mass <= (V.bag or 20) then
+          if b.kg + p.mass <= (V.bag or 10) then
             local mass, mat = carry.take(p.body)
             if mass then
               b.kg, b.count = b.kg + mass, b.count + 1
