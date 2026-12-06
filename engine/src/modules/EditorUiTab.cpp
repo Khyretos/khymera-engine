@@ -534,8 +534,10 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         hi = uhi;
         return true;
     };
+    // In front of the panels docked in the middle (as the Code and Graph pages are): with NoBringToFrontOnFocus a docked
+    // tab there (Problems, which comes forward on a warning) drew over the UI page, see-through (cloud picture 6 Dec).
     const int colFlags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking |
-                                      gui::WindowFlags::NoMove | gui::WindowFlags::NoBringToFrontOnFocus;
+                                      gui::WindowFlags::NoMove;
     gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
     gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Plum));
 

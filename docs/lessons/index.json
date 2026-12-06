@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 52
+   "count": 53
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 511,
+ "count": 512,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1083,6 +1083,9 @@
   "G264": [
    "lighting/a-mood-never-falls-back-to-a-bare-sky",
    "world/every-demo-figure-stands-on-ground"
+  ],
+  "G289": [
+   "editor/the-ui-page-stays-in-front"
   ],
   "G291": [
    "editor/a-lights-script-is-one-click-away"
@@ -8650,7 +8653,7 @@
    "how": "panelEdgeWidth is 1 px; the panel you are in keeps the deeper orange. TabSelected and TabDimmedSelected take the panel's WindowBg (test EditorUi.ThemesApplyLiveAndComeBackTheSame checks every theme). The activity bar draws no fill or outline and has no margin at the screen edge; the margin to the panels is a third of the panel gap.",
    "purpose": "More room for the panels and a calmer screen: the frame is the background, the panels are the content.",
    "path": "editor/panels-are-thin-and-the-side-bar-is-background.md",
-   "words": 24
+   "words": 89
   },
   {
    "id": "editor/play-means-the-editor-steps-aside",
@@ -9235,6 +9238,29 @@
    ],
    "path": "editor/the-studio-library-is-a-tree.md",
    "words": 30
+  },
+  {
+   "id": "editor/the-ui-page-stays-in-front",
+   "title": "The UI tab's page stays in front of the panels docked in the middle",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G289"
+   ],
+   "tags": [
+    "editor",
+    "ui-tab",
+    "docking",
+    "z-order"
+   ],
+   "what": "A cloud picture of the UI tab showed the Problems panel (docked in the middle, it comes forward on a warning) drawn over the UI page, see-through, with the page's layers and frame under it.",
+   "why": "The UI tab's three windows had NoBringToFrontOnFocus, so any docked window in the middle stayed above them.",
+   "how": "The windows no longer carry that flag, as the Code and Graph pages already did: the page is in front while the UI view shows.",
+   "purpose": "The UI view shows the UI, never a panel half over it.",
+   "path": "editor/the-ui-page-stays-in-front.md",
+   "words": 8
   },
   {
    "id": "editor/tree-shows-where-it-is",

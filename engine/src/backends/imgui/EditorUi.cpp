@@ -1283,9 +1283,11 @@ void panelEdges() {
         const bool sceneView = std::strstr(w->Name, "###SceneView") != nullptr;
         const bool focused = sceneView ? !panelFocused() : focusIsIn(w);
         if (floating && !focused) continue;
-        const ImVec2 lo = docked ? node->Pos : w->Pos;
+        // Whole pixels: a dock split can leave a panel at x = 360.4, and a line there smears over two pixels.
+        const ImVec2 at = docked ? node->Pos : w->Pos;
         const ImVec2 size = docked ? node->Size : w->Size;
-        const ImVec2 hi(lo.x + size.x, lo.y + size.y);
+        const ImVec2 lo(std::round(at.x), std::round(at.y));
+        const ImVec2 hi(std::round(at.x + size.x), std::round(at.y + size.y));
         const float t = panelEdgeWidth(focused);
         // Outside the panel, its inner side on the panel's edge, the corners rounded round the panel's own: the panel's
         // fill never shows past the line (Kees 2026-11-29: "the border should be the border"; an outline drawn inside,
@@ -1310,9 +1312,12 @@ void panelEdges() {
                 dl->PathFillConcave(gapFill);
             }
         }
-        dl->AddRect(ImVec2(lo.x - h, lo.y - h), ImVec2(hi.x + h, hi.y + h),
+        // AddRect lays its line half a width inside the rect it is given: given one full width outside the panel, the line's
+        // middle is the centre of the pixel row just outside, so a 1 px line is one sharp pixel (Kees 2026-12-06: given half a
+        // width out, it sat on the seam between two pixels and anti-aliasing smeared it over 2 px).
+        dl->AddRect(ImVec2(lo.x - t, lo.y - t), ImVec2(hi.x + t, hi.y + t),
                     look().edge ? hexColour(look().edge) : focused ? colour(Colour::Orange) : colour(Colour::Violet, 0.8f),
-                    r > 0.0f ? r + h : 0.0f, t);
+                    r > 0.0f ? r + t : 0.0f, t);
         dl->PopClipRect();
     }
 }

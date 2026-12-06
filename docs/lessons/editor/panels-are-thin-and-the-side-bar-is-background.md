@@ -14,3 +14,6 @@ purpose: "More room for the panels and a calmer screen: the frame is the backgro
 ---
 Code: engine/src/backends/imgui/EditorUi.cpp (panelEdgeWidth, the tab colours), engine/src/modules/EditorShellUi.cpp (activityBar).
 Old vs new pictures: editor-look-old.png and editor-look-new.png (cloud, starter game). Not yet seen on the PC.
+Trap (Kees 6 Dec, the after picture): a 1 px line laid on the seam between two pixels (rect given half a width outside, or a
+dock split at x = 360.4) is smeared over 2 px by anti-aliasing. Round the panel's rect to whole pixels and give AddRect a rect
+one full width outside: the line is then one sharp pixel. Zoomed crop: editor-borders-zoom-1206.png.
