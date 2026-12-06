@@ -2,9 +2,10 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (70)
+## Copied here (175)
 
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Sitting/_POLYGON_Dog_Action_Sitting_Bark.fbx` (5062.7 KB)
+- `synty/POLYGON_Dogs/MaterialList_PolygonDog.txt` (84.4 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Sitting/_POLYGON_Dog_Action_Sitting_Beg.fbx` (7544.4 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Sitting/_POLYGON_Dog_Action_Sitting_TailWag.fbx` (799.1 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Sitting/_POLYGON_Dog_Action_Sitting_Yawn.fbx` (8603.9 KB)
@@ -20,7 +21,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Standing/_POLYGON_Dog_Action_Standing_Sniff.fbx` (9707.0 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Standing/_POLYGON_Dog_Action_Standing_TailWag.fbx` (795.5 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Actions_Standing/_POLYGON_Dog_Action_Standing_Yawn.fbx` (9466.2 KB)
+- `synty/Farm Animals Animated  by Quaternius/OBJ/Pug.mtl` (0.4 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Fox/Models/Fox.FBX` (785.8 KB)
+- `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Fox/Textures/Fox Mane Wolf.psd` (125.2 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Locomotion/_POLYGON_Dog_Locomotion_Falling.fbx` (1770.2 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Locomotion/_POLYGON_Dog_Locomotion_Jump_Running.fbx` (2687.3 KB)
@@ -28,19 +31,88 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dogs/FBX/Animations/Locomotion/_POLYGON_Dog_Locomotion_Running.fbx` (1003.1 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Locomotion/_POLYGON_Dog_Locomotion_Standing.fbx` (5948.4 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Locomotion/_POLYGON_Dog_Locomotion_Walking.fbx` (780.7 KB)
-- `synty/Farm Animals Animated  by Quaternius/OBJ/Pug.obj` (28.6 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_GoldenRetriever_01.png` (274.3 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Pointer_01.png` (413.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_HellHound_01.png` (272.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Zombie_GermanShepherd_01.png` (221.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Doberman_01.png` (143.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_GermanShepherd_01.png` (171.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Dalmatian_01.png` (197.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Greyhound_01.png` (147.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_HellHound_Emissive_01.png` (193.6 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Shiba_01.png` (153.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Robot_01.png` (76.8 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Wolf_01.png` (155.6 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Husky_01.png` (314.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Coyote_01.png` (295.9 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Sci-fi_01.png` (200.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Zombie_Doberman_01.png` (178.9 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Fox_01.png` (209.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Ridgeback_01.png` (247.3 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_01.png` (255.6 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Labrador_01.png` (173.4 KB)
+- `assets/synty/POLYGON_Dogs/Textures/PolygonDog_01.png` (255.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_GoldenRetriever_02.png` (266.8 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_GermanShepherd_02.png` (161.4 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Dalmatian_03.png` (261.5 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Ridgeback_03.png` (246.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Robot_02.png` (77.2 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Sci-fi_03.png` (195.3 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Dalmatian_02.png` (145.8 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Wolf_03.png` (156.9 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Labrador_02.png` (156.4 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Doberman_03.png` (138.4 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Wolf_02.png` (148.8 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Shiba_02.png` (153.2 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Doberman_02.png` (101.1 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_GoldenRetriever_03.png` (257.8 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Labrador_03.png` (130.1 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/FX_Circle_01.png` (4.4 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Robot_03.png` (77.2 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_HellHound_02.png` (286.9 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Pointer_03.png` (427.9 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Zombie_GermanShepherd_02.png` (270.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Zombie_Doberman_03.png` (180.4 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Greyhound_03.png` (132.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Fox_02.png` (202.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Pointer_02.png` (165.5 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Husky_02.png` (187.4 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Coyote_03.png` (299.0 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Husky_03.png` (192.5 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_GermanShepherd_03.png` (140.2 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Shiba_03.png` (151.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Zombie_GermanShepherd_03.png` (256.1 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Fox_03.png` (179.6 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Coyote_02.png` (289.8 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_HellHound_03.png` (260.5 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Greyhound_02.png` (158.0 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Ridgeback_02.png` (215.3 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Zombie_Doberman_02.png` (179.1 KB)
+- `synty/POLYGON_Dogs/Textures/AltTextures/PolygonDog_Sci-fi_02.png` (203.7 KB)
+- `synty/Farm Animals Animated  by Quaternius/OBJ/Pug.mtl` (0.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Fence_Wood_Gate_01.obj` (114.0 KB)
+- `synty/POLYGON_Town/MaterialList_PolygonTown.txt` (129.1 KB)
+- `synty/POLYGON_Town/Textures/PolygonTown_Texture_01_A.png` (342.6 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Fence_Wood_Post_01.obj` (5.4 KB)
 - `synty/POLYGON_Town/OBJ/SM_Env_Fence_Wood_Straight_01.obj` (84.7 KB)
 - `synty/POLYGON_Casino/FBX/Environment/SM_Env_Grass_01.fbx` (38.9 KB)
+- `synty/POLYGON_Casino/MaterialList_PolygonCasino.txt` (366.2 KB)
+- `synty/POLYGON_Casino/Textures/Alts/PolygonCasino_Texture_01_A.png` (3381.5 KB)
 - `synty/POLYGON_SciFi_City/OBJ/SM_Env_Hedge_01.obj` (26.8 KB)
+- `synty/POLYGON_SciFi_City/MaterialList_PolygonSciFiCity.txt` (173.9 KB)
 - `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_01.fbx` (135.8 KB)
 - `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_02.fbx` (137.8 KB)
 - `synty/POLYGON_Town/OBJ/SM_Item_Ball_Soccer_01.obj` (14.9 KB)
 - `synty/POLYGON_Kids/OBJ/SM_Prop_Ball_01.obj` (11.6 KB)
+- `synty/POLYGON_Kids/MaterialList_PolygonKids.txt` (1263.6 KB)
+- `synty/POLYGON_Kids/Textures/PolygonKids_Texture_01_A.png` (1977.6 KB)
 - `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Barrel_01.obj` (49.1 KB)
+- `synty/POLYGON_Scifi_Space/MaterialList_PolygonSciFiSpace.txt` (205.8 KB)
+- `synty/POLYGON_Scifi_Space/Textures/PolygonSciFiSpace_Signs_Texture_01_A.png` (178.6 KB)
+- `synty/POLYGON_Scifi_Space/Textures/PolygonSciFiSpace_Texture_01_A.png` (805.3 KB)
 - `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Bed_01.obj` (135.6 KB)
 - `synty/POLYGON_Dogs/FBX/Props/SM_Prop_Bowl_Blue_01.fbx` (29.8 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_01.png` (255.6 KB)
 - `synty/POLYGON_Dogs/FBX/Props/SM_Prop_Bowl_Food_01.fbx` (27.2 KB)
 - `synty/POLYGON_Dogs/FBX/Props/SM_Prop_Bowl_Red_01.fbx` (30.0 KB)
 - `synty/POLYGON_Dogs/FBX/Props/SM_Prop_Bowl_Water_01.fbx` (25.5 KB)
@@ -64,12 +136,45 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dogs/FBX/Animations/Transitions/_POLYGON_Dog_Transition_Stand_ToSit.fbx` (3344.6 KB)
 - `synty/POLYGON_Dogs/FBX/Animations/Transitions/_POLYGON_Dog_Transition_Stand_ToSleep.fbx` (4034.2 KB)
 - `synty/POLYGON_Dogs/FBX/Unity_SK_Animals_Dog_01.fbx` (14030.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Coyote_01.png` (295.9 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Fox_01.png` (209.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_GermanShepherd_01.png` (171.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_GoldenRetriever_01.png` (274.3 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Greyhound_01.png` (147.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_HellHound_01.png` (272.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Husky_01.png` (314.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Labrador_01.png` (173.4 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Pointer_01.png` (413.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Ridgeback_01.png` (247.3 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Shiba_01.png` (153.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Wolf_01.png` (155.6 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Zombie_Doberman_01.png` (178.9 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Zombie_GermanShepherd_01.png` (221.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Coyote_01.png` (295.9 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Dalmatian_01.png` (197.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Fox_01.png` (209.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_GermanShepherd_01.png` (171.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_GoldenRetriever_01.png` (274.3 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Greyhound_01.png` (147.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_HellHound_01.png` (272.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Husky_01.png` (314.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Labrador_01.png` (173.4 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Pointer_01.png` (413.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Ridgeback_01.png` (247.3 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Robot_01.png` (76.8 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Shiba_01.png` (153.0 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Wolf_01.png` (155.6 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Zombie_Doberman_01.png` (178.9 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Zombie_GermanShepherd_01.png` (221.5 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Doberman_01.png` (143.1 KB)
+- `synty/POLYGON_Dogs/Textures/PolygonDog_Sci-fi_01.png` (200.1 KB)
 - `unity-store/RPG Character Mecanim Animation Pack FREE/khy-baked/Water.png` (0.1 KB)
 - `unity-store/Seamless - Procedural Texture Designer/khy-baked/Bark.png` (0.1 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/bed.png` (2.9 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Fox/Models/Fox.FBX` (785.8 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
-- `synty/Farm Animals Animated  by Quaternius/OBJ/Pug.obj` (28.6 KB)
+- `synty/Farm Animals Animated  by Quaternius/OBJ/Pug.mtl` (0.4 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Run.anim` (653.6 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
@@ -79,3 +184,48 @@ Made by `tools/project/gather_assets.py`.
 
 Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 
+
+## Guessed: a name in more than one pack (42)
+
+- Fox is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Idle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Pug is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_Wood_Gate_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_Wood_Post_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Fence_Wood_Straight_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Grass_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Hedge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_Ball_Soccer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Ball_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Barrel_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bed_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bowl_Blue_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bowl_Food_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bowl_Red_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Bowl_Water_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Disc_Red_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Doghouse_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_FoodBag_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_House_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Obstacle_Jump_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Obstacle_Poles_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Obstacle_Ramp_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Obstacle_SeeSaw_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Obstacle_TubeJump_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Poop_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Stick_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toy_Duck_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_Toy_RubberBone_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Unity_SK_Animals_Dog_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Water is in 3 packs (assets, sprites, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- bark is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- dead is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- fox is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- idle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- pug is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- run is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- sprint is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- walk is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- water is in 3 packs (assets, sprites, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.

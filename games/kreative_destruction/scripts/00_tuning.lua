@@ -38,8 +38,8 @@ local function declare(group, tbl, prefix, depth)
     elseif type(v) == "boolean" and tune.flag then
       tbl[k] = tune.flag(key, v, label(group, path), "Default in 00_balance.lua: " .. tostring(v))
       entries[#entries + 1] = { key = key, tbl = tbl, field = k }
-    elseif type(v) == "string" and tune.text then -- (a build with tune.text: a box to type in, e.g. a tool's model)
-      tbl[k] = tune.text(key, v, label(group, path), "Default in 00_balance.lua: " .. v)
+    elseif type(v) == "string" and tune["text"] then -- (a build with tune.text: a box to type in, e.g. a tool's model)
+      tbl[k] = tune["text"](key, v, label(group, path), "Default in 00_balance.lua: " .. v)
       entries[#entries + 1] = { key = key, tbl = tbl, field = k }
     elseif type(v) == "table" and depth < 1 and not getmetatable(v) and #v == 0 then
       declare(group, v, path, depth + 1)
