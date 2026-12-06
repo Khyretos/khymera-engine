@@ -23,5 +23,7 @@ Changed for khy (each change marked `KHY:` in the source):
   A stretch no face covers falls back letter by letter, and is remembered.
 - Mark offsets: HarfBuzz's y offsets point up, the screen's down.
 - A leaked HarfBuzz buffer freed.
+- Glyphs first met while drawing (contextual alternates that word-by-word measuring never shaped) update the
+  layers and the string is drawn again, instead of drawing as gaps (KD "Good l  k!", 2026-12-06).
 
 Built as `khy_rmlui_harfbuzz`; the engine uses it through khy/UiText.h.

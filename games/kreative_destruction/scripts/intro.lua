@@ -68,6 +68,10 @@ local doc = ui.open([[
   #next { font-size: 18dp; color: #8a8478; text-align: right; }
   #paper { display: none; position: absolute; top: 50%; left: 50%; width: 520dp; height: 560dp; margin-left: -260dp; margin-top: -280dp;
            padding: 26dp 34dp; decorator: image(../ui/paper_card.png cover); box-shadow: #000000a0 3dp 6dp 18dp 0dp; transform: rotate(-1deg); }
+  /* the on-screen keyboard is open (a pad player types): the contract moves up and shrinks so its name line and
+     Sign button stay above the keyboard (40% of the screen); the speech card hides (BUILD n80: it covered them) */
+  #paper.raised { top: 1%; margin-top: -70dp; transform: rotate(-1deg) scale(0.75); }
+  #say.raised { visibility: hidden; }
   #paper h1 { font-size: 40dp; font-weight: bold; text-align: center; border-bottom-width: 2dp; border-color: #3b3a3a; }
   #paper p { font-size: 22dp; margin: 8dp 0; }
   #namerow { font-size: 26dp; margin-top: 26dp; }
@@ -248,6 +252,7 @@ local function walkTo(p, to, dt)
   return false
 end
 
+local raised = false -- the contract moved up over the on-screen keyboard
 hook.Add("Think", "intro", function(dt)
   if step == "done" then return end
   dt = dt or 0.016
@@ -260,6 +265,12 @@ hook.Add("Think", "intro", function(dt)
       say(nil)
     end
   elseif step == "contract" then
+    local kb = vkeyboard and vkeyboard.shown and vkeyboard.shown() or false
+    if kb ~= raised then
+      raised = kb
+      ui.class(doc, "paper", "raised", kb)
+      ui.class(doc, "say", "raised", kb)
+    end
     if not stampAt and interact() then signIt() end
     if stampAt then
       stampAt = stampAt + dt

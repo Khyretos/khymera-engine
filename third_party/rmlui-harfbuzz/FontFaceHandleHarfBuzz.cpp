@@ -468,6 +468,15 @@ int FontFaceHandleHarfBuzz::GenerateString(RenderManager& render_manager, Textur
 
 	hb_buffer_destroy(shaping_buffer);
 
+	// KHY: shaping the whole line can pick glyphs that measuring it word by word never did (a handwriting font's
+	// contextual alternates: Caveat's "uc" in "Good luck!"). They were appended above, after this call already
+	// updated the layers, so they have no place in the texture and drew as gaps, for good (the text's geometry is
+	// kept until the face's version changes, and only updating the layers changes it). Update now and draw the
+	// string again: the second pass appends nothing new.
+	if (is_layers_dirty && base_layer)
+		return GenerateString(render_manager, mesh_list, string, position, colour, opacity, text_shaping_context, registered_languages,
+			layer_configuration_index);
+
 	return Rml::Math::Max(line_width, 0);
 }
 
