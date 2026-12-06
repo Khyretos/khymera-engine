@@ -43,7 +43,8 @@ local list = {}
 local byPlank = {}
 local count = {}
 for i, n in ipairs(hut.nails) do
-  local nail = { id = i, pos = n.pos + n.out * (N.headOut or 0), out = n.out, plank = n.plank, pulled = 0, kind = n.kind or "nail" }
+  local nail = { id = i, pos = n.pos + n.out * (N.headOut or 0), out = n.out, plank = n.plank, pulled = 0, kind = n.kind or "nail",
+                 joint = n.joint }
   count[nail.kind] = (count[nail.kind] or 0) + 1
   local model = modelFor(nail.kind)
   -- pinned a little inside the plank, so the piece under it is the plank (not the stud behind it)
@@ -319,6 +320,11 @@ shared.beltMagnet = { stuck = function() return #stuck end, frame = frame, room 
 local function pop(nail)
   nail.gone = true
   if nail.pin then breakable.unpin(nail.pin) end
+  -- its joint lets go the way its kind comes out (a nail pulled, a screw twisted: 02_joints.lua)
+  if nail.joint and breakable.unjoint then
+    breakable.unjoint(nail.joint, (shared.jointUndo or {})[nail.kind] or "pull")
+    nail.joint = nil
+  end
   local side = Vec(math.random() - 0.5, 0, math.random() - 0.5)
   if nail.inst then
     flying[#flying + 1] = { inst = nail.inst, pos = nail.pos + nail.out * F(nail, "length"), vel = nail.out * N.pop.out + Vec(0, N.pop.up, 0) + side,

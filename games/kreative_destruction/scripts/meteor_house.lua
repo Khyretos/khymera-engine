@@ -34,8 +34,28 @@ B.meteorHouse = B.meteorHouse or {
   -- x the weight its bonds carry before giving (stress solver only; a hit's breaking is the materials' hit_strength).
   -- 1 left the house crumbling with nothing touching it (Kees 2026-12-06 12:56; tests/house_settle.lua without the
   -- meteorite: 14 loose pieces at f60, 321 at f1200, the inside's plasterboard and its mixed-material joins giving)
-  sturdiness = 3,
+  sturdiness = 3,       -- only without the engine's joints (an older build): with them the house is built at 1 (joints below)
   insertHold = 0.4,    -- m^2 of bond between a window or door and its wall
+  -- How the house is held together (Kees 2026-12-06 19:22, GDD section 10): the joint type between two materials where
+  -- they touch, from the engine's joint library (joints.json, editor Level > Joint types). Each adds its strength to
+  -- the bond and lets go by its own motion (nails pulled, screws twisted, plaster and mortar pried or cut). Once these
+  -- are on, sturdiness goes back to 1 (only without the engine's joints: older builds). The slab is its own structure
+  -- (the house's bottom parts are anchored to it): no joints across the two. Key: the two materials, in either order, "a|b".
+  joints = {
+    ["timber|timber"] = { "nail" },              -- studs to their plates
+    ["plasterboard|timber"] = { "screw", "plaster" }, ["drywall|timber"] = { "screw", "plaster" },
+    ["plasterboard|plasterboard"] = { "plaster" }, ["drywall|drywall"] = { "plaster" }, -- taped and filled seams
+    ["brick|brick"] = { "mortar" }, ["brick|steel"] = { "mortar" }, ["steel|timber"] = { "bracket" }, -- courses, the lintel on its bearing
+    ["brick|timber"] = { "nail" },               -- wall ties
+    ["brick|frame"] = { "screw" }, ["brick|pane"] = { "screw" }, ["frame|timber"] = { "screw" },
+    ["plasterboard|steel"] = { "screw", "plaster" }, ["plasterboard|roofing"] = { "screw" }, ["drywall|roofing"] = { "screw" },
+    ["plasterboard|drywall"] = { "plaster" }, ["brick|plasterboard"] = { "plaster" }, ["brick|drywall"] = { "plaster" }, -- dot and dab
+    ["pane|plasterboard"] = { "plaster" }, ["pane|timber"] = { "screw" }, ["pane|steel"] = { "screw" },
+    ["*"] = { "screw" },                         -- any other two that touch (door leaves, trims)
+    ["roofing|roofing"] = { "nail" }, ["brick|roofing"] = { "bracket" }, ["roofing|timber"] = { "nail" },
+  },
+  -- m between point joints along a touch (a 2.9 m stud gets ~10 nails into its plate run; a board ~10 screws a stud)
+  jointSpacing = { nail = 0.3, screw = 0.3, bracket = 1.2, rebar = 0.6 },
   -- The walls' layers (Kees 2026-12-06), m: the height they stand to, plasterboard thickness (12.5 mm real; 0.05 is the
   -- smallest the breakables cut), the studs (wide along the wall, deep through it, every so far, the plates top and
   -- bottom), the steel lintel's height over an opening and how far it bears on the wall past the studs, the in-between
@@ -81,14 +101,17 @@ B.meteorHouse = B.meteorHouse or {
   -- Kees 2026-12-06: "make a big round rock, make it fall ... aim the meteorite on top of the house so that the roof
   -- caves in": a 2.4 m rock from high up and steep (approach mostly up), through the roof into the living room; it
   -- stays lying in its crater (keep), half sunk into the floor (sink: share of its radius under the floor).
-  ball = { radius = 2.6, from = 45, -- 5.2 m across (Kees 2026-12-06 12:56: "like half of the house", not a cannonball)
+  -- 7.5 m across: half the 15 m house (Kees 2026-12-06 11:56 "like half of the house"; 5.2 m read as a third on the
+  -- PC film n87). reach: the crush along its way, the same share of it as before (2.0 of 2.6).
+  ball = { radius = 3.75, from = 45,
            speed = 50, x = -0.3, z = 0.05, approach = Vec(-0.3, 1, 0.15), keep = true, sink = 0.35,
-           step = 0.5, reach = 2.0, crush = 160000, push = 6,
+           step = 0.5, reach = 2.9, crush = 160000, push = 6,
            wait = 1.5, settle = 4.0, hold = 3, density = 8000,
            -- K5 (Kees 2026-12-03: "the meteorite strike should be half the size of the house"): where it ends, one
            -- impact bursts a ball `share` x the house's width in radius (0.32 of 15 m: 4.8 m, a 9.6 m wide wreck, half
            -- the house), `crush` N s, the pieces thrown `push` m/s.
-           impact = { share = 0.32, crush = 240000, push = 2 } }, -- push 2: the wreck falls in on itself, no pile thrown out front (LIST 6 Dec)
+           -- share 0.38 with the bigger rock (5.7 m: a wreck 11.4 m wide, the rock's 7.5 m plus the roof round it)
+           impact = { share = 0.38, crush = 240000, push = 2 } }, -- push 2: the wreck falls in on itself, no pile thrown out front (LIST 6 Dec)
   -- wall: burn marks round the hole it made in the side wall; wallFire: a fire (burn.lua) at the foot of that wall,
   -- outside, so the side of the house is seen burning (radius m, spots flames)
   scorch = { count = 9, radius = 2.6, wall = 7, wallFire = { radius = 1.1, spots = 3 } },
@@ -477,8 +500,17 @@ if HS then
     print("meteor_house.lua: no slab: " .. tostring(whyNot))
   end
 end
-local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05, sturdiness = H.sturdiness or 1 }
+local jointed = shared.jointsOn and shared.joinParts and H.joints
+local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05,
+                                      sturdiness = jointed and 1 or (H.sturdiness or 1) }
 if not id then print("meteor_house.lua: " .. tostring(err)) return end
+if jointed then
+  local made, byType = shared.joinParts(id, parts, H.joints, { spacing = H.jointSpacing, origin = origin })
+  local out = {}
+  for t, n in pairs(byType) do out[#out + 1] = t .. " " .. n end
+  table.sort(out)
+  print(("meteor_house.lua: %d joints tie the house together (%s)"):format(made, table.concat(out, ", ")))
+end
 local furniture = {}
 -- The rooms, wall face to wall face (Kees 2026-12-01: "you also need to define your own walls"): the modules across,
 -- an inner wall standing on the +x side of its grid line (its models reach innerWall.lo before it and innerWall.hi
