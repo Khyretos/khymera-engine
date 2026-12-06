@@ -4,6 +4,7 @@
 #include "khy/ChargedStrike.h"
 #include "khy/Equipment.h"
 #include "khy/FirstPersonBody.h"
+#include "khy/Interactions.h"
 #include "khy/Locomotion.h"
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
@@ -292,6 +293,24 @@ private:
     int m_onHeldRef = 0;
     std::string m_onHeldSource;
     khy::ModelModule::ModelId m_heldModel = 0; // what hold() was last given (0 = nothing)
+    // player.hold's options as the script gave them, and the editor's carry and worn they were taken with (re-read a few
+    // times a second: an edit in Animation Studio > Holding shows on the player at once).
+    struct HoldOpts {
+        khy::ModelModule::ModelId model = 0;
+        float grip = 0.25f, radius = 0.02f;
+        bool gripGiven = false, grabFirst = false;
+        bool low = false;
+        float restTilt = 0.0f, kg = 1.5f;
+        bool left = false, twoHands = false;
+        float support = 0.06f;
+    };
+    bool holdWith(const HoldOpts& opts);
+    void applyWorn(const khy::interact::Entry* entry);
+    std::optional<HoldOpts> m_holdOpts;
+    khy::interact::Carry m_holdCarry;
+    khy::interact::Worn m_holdWorn;
+    khy::interact::Worn m_scriptWorn; // what player.holster last set (every field it has)
+    float m_holdRecheck = 0.0f;
     std::optional<glm::mat4> m_grabFrame; // the next hold()'s grip from the editor's grab point (task 202b), model space
     khy::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()

@@ -1206,7 +1206,30 @@ void EditorModule::gameSettingsInspector() {
                                     (t.kind == Tunable::Kind::Number ? "; from " + number(t.min) + " to " + number(t.max) + "." : ".");
             ui::explain(t.label.c_str(), why.c_str());
             gui::tableNextColumn();
-            if (t.kind == Tunable::Kind::Flag) {
+            if (t.kind == Tunable::Kind::Text) {
+                // tune.text: the script's choices as a pick list, else a box to type in (saved on Enter or leaving it).
+                gui::setNextItemWidth(-1.0f);
+                if (!t.choices.empty()) {
+                    if (gui::beginCombo("##pick", t.text.c_str())) {
+                        for (const std::string& c : t.choices)
+                            if (gui::selectable(c.c_str(), c == t.text)) tune->setText(t.key, c, &error);
+                        gui::endCombo();
+                    }
+                } else {
+                    // The words being typed stay here until Enter or leaving the box: the game never sees half a file name.
+                    static std::string editingKey, draft;
+                    std::string shown = editingKey == t.key ? draft : t.text;
+                    const bool enter = gui::inputText("##text", shown, gui::InputTextFlags::EnterReturnsTrue);
+                    if (enter || gui::isItemDeactivatedAfterEdit()) {
+                        if (shown != t.text) tune->setText(t.key, shown, &error);
+                        if (editingKey == t.key) editingKey.clear();
+                    } else if (gui::isItemActive()) {
+                        editingKey = t.key;
+                        draft = shown;
+                    }
+                }
+                ui::explain(t.label.c_str(), why.c_str());
+            } else if (t.kind == Tunable::Kind::Flag) {
                 bool on = t.value != 0.0;
                 if (gui::checkbox("##on", &on)) tune->set(t.key, on ? 1.0 : 0.0, &error);
                 ui::explain(t.label.c_str(), why.c_str());

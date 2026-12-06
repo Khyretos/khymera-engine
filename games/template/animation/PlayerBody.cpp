@@ -3740,7 +3740,10 @@ void PlayerBody::openFingers(khy::Pose& pose, int side) {
 // After the arm IK: the fingers close round the handle and the item goes
 // where the hand holds it.
 void PlayerBody::placeHeld(const khy::Pose& pose) {
-    if (!m_held->instance) return;
+    if (!m_held->instance) {
+        m_holsterHip.reset();
+        return;
+    }
     const std::vector<glm::mat4> world = khy::poseToModel(m_rig, pose);
     // D-51: each shoulder as drawn and how far its arm reaches (95% of its length), for poseTwoHands' reach guard.
     if (m_held->support >= 0 && m_models) {
@@ -3758,14 +3761,16 @@ void PlayerBody::placeHeld(const khy::Pose& pose) {
             m_armReach[s] = 0.95f * (glm::length(el - sh) + glm::length(ha - el));
         }
     }
+    m_holsterHip.reset(); // set again below while the tool hangs on a hip
     if (m_held->stowed) { // D-44: on the back (or a hip, setHolster)
         const glm::mat4 toWorld = m_models->transform(m_instance);
         m_held->world = toWorld * m_held->equip.itemTransform(m_holster.slot, world);
         // On a hip it swings like keys on a ring: its bottom a weight on a rod from the belt loop, pulled back to
         // hanging straight (spring), slowed (damping), left behind when the hip moves; the tool turns with it.
         const khy::Socket& sock = m_held->equip.socket(m_holster.slot);
-        if (m_holster.swing && m_holster.slot != khy::EquipSlot::Back && sock.valid()) {
-            const glm::mat4 hip = toWorld * sock.world(world);
+        if (m_holster.slot != khy::EquipSlot::Back && sock.valid()) m_holsterHip = toWorld * sock.world(world);
+        if (m_holster.swing && m_holsterHip) {
+            const glm::mat4 hip = *m_holsterHip;
             const glm::vec3 pivot(hip * glm::vec4(0.0f, 0.0f, m_holster.out, 1.0f));
             const glm::vec3 outDir = glm::normalize(glm::vec3(hip[2]));
             const float tilt = glm::radians(m_holster.tiltOut);

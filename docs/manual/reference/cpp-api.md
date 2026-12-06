@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**582 headers, 12489 public declarations, 12484 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**583 headers, 12502 public declarations, 12497 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -204,7 +204,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `InputMap.h` | Action-based input, modelled on Escape from Tarkov's binding screen: games ask for *actions* ("jump", "lean.left", "move"), never for keys,… | 59 | 59 |
 | `InputSanity.h` | Input that no human hand makes (docs/ANTI_CHEAT.md "Rigged controllers and macros"). | 15 | 15 |
 | `Interactables.h` | Things the player can use in the world, and which one they would use now (task 208, docs/INTERACTION.md). | 31 | 31 |
-| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 73 | 73 |
+| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 77 | 77 |
 | `InteriorColor.h` | Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools. | 4 | 4 |
 | `Inventory.h` | A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a… | 44 | 44 |
 | `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 24 | 24 |
@@ -370,7 +370,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
 | `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 27 | 27 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over khy::Timeline (docs/TIMELINE.md). | 15 | 15 |
-| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 67 | 67 |
+| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 69 | 69 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 64 | 64 |
 | `ScriptVoxels.h` | Credit: see khy/Isosurface.h. | 21 | 21 |
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (khy::OceanWaves, the… | 22 | 22 |
@@ -432,7 +432,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
 | `TreeGrowth.h` | Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building). | 7 | 7 |
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
-| `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 11 | 11 |
+| `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 12 | 12 |
 | `TwoD.h` | Credit: see khy/EditorShell.h. | 63 | 63 |
 | `TwoHandBody.h` | A long tool in both hands (a sledgehammer): the body's part of carrying and swinging it, shared by every game (Kees 2026-11-25: one sledgeh… | 15 | 15 |
 | `TwoHandTool.h` | A long tool held in two hands (a sledgehammer), carried and swung (games/kreative_destruction/docs/DECISIONS.md D-43, D-46; shared with eve… | 28 | 28 |
@@ -514,10 +514,11 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
 | `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 192 | 192 |
-| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 80 | 80 |
+| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 75 | 75 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 62 | 62 |
+| `modules/InputScreenModule.h` | The advanced input screen: a live tester for every connected peripheral (buttons light up, axes move, hats, gyro/accel, touchpads; identica… | 11 | 11 |
 | `modules/InteractionModule.h` | The one interaction system every 3D game and demo shares (task 208, docs/INTERACTION.md). | 12 | 12 |
 | `modules/LightingControlsModule.h` | A real, working settings panel for this engine's actual multi-light system (see Application.h's Light/Lighting structs and LightingBuffer)… | 1 | 1 |
 | `modules/LoadingBarModule.h` | A progress bar over the game while something builds in the background (task 217): the crowd demo's town while the title menu already runs a… | 5 | 5 |

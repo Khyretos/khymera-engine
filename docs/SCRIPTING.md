@@ -521,8 +521,8 @@ so a graph edited while playing doesn't pile up old rules.
 Settings of your game that someone changes in the editor without code:
 which weapons the hero has, whether jumping on an enemy beats it, how
 high the jump goes (`khy/TuneScript.h`). Click the game's own row at the
-top of the scene tree: the Inspector shows each one as a tick box or a
-slider. A change is saved in the game's `tuning.json` (or `.yml`) next to
+top of the scene tree: the Inspector shows each one as a tick box, a
+slider, or a text box or pick list. A change is saved in the game's `tuning.json` (or `.yml`) next to
 `game.json`, and the game uses it the same frame. The 2D side-scroller
 kit (`kits/2d_side`) uses them for its sword, bow, spear, jump and speed.
 
@@ -530,6 +530,7 @@ kit (`kits/2d_side`) uses them for its sword, bow, spear, jump and speed.
 |---|---|
 | `tune.flag(key, default, label, hint)` → bool | an on/off setting: `tune.flag("weapons.sword", true, "Sword", "The hero can swing a sword")` |
 | `tune.number(key, default, min, max, label, hint)` → number | a number between min and max, a slider: `tune.number("jump", 11, 4, 20, "Jump strength")` |
+| `tune.text(key, default, label, hint, choices)` → string | words (a model's file, a holster slot, a clip): a box to type in, or a pick list with `choices`: `tune.text("hammer.holster", "hip_right", "Holster", nil, { "hip_right", "hip_left", "back" })` |
 | `tune.get(key)` → value or nil | a setting's value by key, without declaring it |
 
 Call `tune.flag` and `tune.number` where you use the value (every frame

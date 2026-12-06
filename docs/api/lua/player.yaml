@@ -181,6 +181,7 @@ functions:
   tip: Says where a stowed tool goes (hip or back) and how it swings there.
   doc: |
     Fields: slot ("hip", "hip_left" or "back"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.
+    The held thing's "worn" in interactions.json (Animation Studio > Holding) wins over these fields.
   params:
   - name: holster
     type: table
@@ -304,6 +305,7 @@ functions:
   doc: |
     Without grip, the model's first grab point in interactions.json decides where the hand holds it (place, turn and radius); grab = true prefers that grab point to a given grip. hand = "left" carries it in the left hand.
     low = true carries it at the side, the arm hanging; restTilt then leans its handle forward from upright, in degrees (125 = forward and down, as a tool rests).
+    The thing's "carry" in interactions.json (set in the editor, Animation Studio > Holding: low, rest tilt, hand, both hands, support, weight) wins over these options, which are only the fallback; an edit there shows on the player at once.
   params:
   - name: model
     type: integer

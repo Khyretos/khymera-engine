@@ -1394,6 +1394,13 @@ private:
     // Flies the free camera to the copy.
     bool studioFrame();
     void studioHoldSection();                    // Hold in hand: a thing in the copy's hand, and its still bones
+    void studioHoldAsset(const std::string& key, bool onPlayer); // the asset in the Studio copy's hand (Holding), or on the game's player
+    void studioToolList();                         // Holding: the game's tools, to hold one on the copy or try it on the player
+    void studioCarryAndWorn(const std::string& key); // Holding: how the held thing is carried at rest and where it hangs when stowed
+    void studioHookFrame();                 // KHY_EDITOR_HOLD's clock, every frame (EditorStudioUi.cpp)
+    bool studioWornGizmo(GizmoTarget& out); // the viewport gizmo on where the player's tool hangs on a hip (Holding's worn values)
+    std::string m_wornGizmoKey;             // the thing studioCarryAndWorn showed last
+    int m_wornGizmoFrame = -100;            // the frame it showed it
     // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).
     void studioClipsTab();
     void studioItemsSection();                   // Holding: the game's items (data/items.json), hand turn and worn places

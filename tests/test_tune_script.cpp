@@ -112,3 +112,64 @@ TEST(TuneScript, FlagAndNumberInLua) {
     fs::remove_all(dir);
 }
 #endif
+
+#if KHY_ENABLE_LUA
+// KD 2026-12-06 (Kees: everything editable in the editor): a tool's model file, its holster slot and its clip are words,
+// so tune.text is a box to type in, or a pick list with choices; saved in tuning.json with the numbers and flags.
+TEST(TuneScript, TextSettingsTypedOrPickedAndKept) {
+    const fs::path dir = freshFolder("khy_tune_text_");
+    {
+        std::ofstream f(dir / "tuning.json");
+        f << "{ \"tool.slot\": \"hip_left\", \"tool.clip\": \"pocket\", \"speed\": 7 }";
+    }
+    ScriptTune tune;
+    ASSERT_EQ(loadTuneFile(tune, dir), 3);
+    ScriptVM vm;
+    bindTune(vm, tune);
+    std::vector<std::string> said;
+    vm.registerFunction("test", "say", [&said](lua_State* L) {
+        said.emplace_back(lua_tostring(L, 1));
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(R"(
+        test.say(tune.text("tool.model", "models/hammer.obj", "Model", "The file the tool is drawn with"))
+        test.say(tune.text("tool.slot", "hip_right", "Holster", "Where it hangs", { "hip_right", "hip_left", "back" }))
+        test.say(tune.text("tool.clip", "Sword_Attack", "Swing clip", nil, { "Sword_Attack", "Axe_Chop" }))
+        test.say(tostring(tune.get("tool.slot")))
+    )", "tools.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_EQ(said.size(), 4u);
+    EXPECT_EQ(said[0], "models/hammer.obj"); // the default: nothing saved
+    EXPECT_EQ(said[1], "hip_left");          // the saved choice
+    EXPECT_EQ(said[2], "Sword_Attack");      // "pocket" is not one of its choices: the default
+    EXPECT_EQ(said[3], "hip_left");
+    ASSERT_EQ(tune.list.size(), 3u);
+    EXPECT_EQ(tune.list[1].choices.size(), 3u);
+
+    std::string error;
+    ASSERT_TRUE(tune.setText("tool.model", "POLYGON_Town/SM_Item_Hammer_01", &error)) << error;
+    ASSERT_TRUE(tune.setText("tool.slot", "pocket", &error)) << error; // not a choice: stays the default
+    EXPECT_EQ(tune.find("tool.slot")->text, "hip_right");
+    EXPECT_FALSE(tune.setText("speed", "fast", &error)); // not a text setting
+    const std::string text = readAll(dir / "tuning.json");
+    EXPECT_NE(text.find("\"tool.model\": \"POLYGON_Town/SM_Item_Hammer_01\""), std::string::npos) << text;
+    EXPECT_NE(text.find("\"speed\": 7"), std::string::npos) << text; // the numbers stay
+
+    // Declared again: the words set in the editor stay; another run reads them back; reset gives the default.
+    vm.reloadString(R"(test.say(tune.text("tool.model", "models/hammer.obj")))", "tools.lua");
+    EXPECT_EQ(said.back(), "POLYGON_Town/SM_Item_Hammer_01");
+    ScriptTune again;
+    ASSERT_GE(loadTuneFile(again, dir), 3);
+    Tunable model;
+    model.key = "tool.model";
+    model.kind = Tunable::Kind::Text;
+    model.fallbackText = "models/hammer.obj";
+    EXPECT_EQ(again.declare(model).text, "POLYGON_Town/SM_Item_Hammer_01");
+    ASSERT_TRUE(again.reset("tool.model", &error)) << error;
+    EXPECT_EQ(again.find("tool.model")->text, "models/hammer.obj");
+    EXPECT_EQ(readAll(dir / "tuning.json").find("tool.model"), std::string::npos);
+
+    // A default that is not among the choices is the script's mistake, said at once.
+    EXPECT_FALSE(vm.reloadString(R"(tune.text("x", "c", "X", nil, { "a", "b" }))", "bad.lua"));
+    fs::remove_all(dir);
+}
+#endif

@@ -16,6 +16,8 @@
 #include "khy/Application.h"
 #include "khy/AssetCatalog.h"
 #include "khy/BodyClipping.h"
+#include "khy/DevTools.h"
+#include "khy/Equipment.h"
 #include "khy/EditorClip.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -208,6 +210,8 @@ struct StudioState {
     // and which bones keep still while it is held (its interactions.json "still").
     uint32_t holding = 0;
     glm::mat4 holdFrom{ 1.0f };   // where the thing stood in the scene: it goes back there
+    bool holdingOwn = false;      // the copy in the hand was made for it (a game's tool from the list): let go removes it
+    std::string toolPick;         // the game's tool picked in the list (its interactions key)
     bool stillPreview = true;     // show the still bones kept still (off: the clip as it is, to compare)
     Pose standPose;               // the idle's first frame (else the rest pose): what still bones keep
     const ModelData* standFor = nullptr;
@@ -654,10 +658,74 @@ bool EditorModule::studioPlay(const std::string& clip) {
     return false;
 }
 
+namespace {
+// Test hook (pictures of the Holding tab): KHY_EDITOR_HOLD=<asset key> opens the Studio on Holding, stages the scene's
+// first character and puts that asset in the copy's hand once the game has its models (a few seconds in).
+// KHY_EDITOR_HOLD=<asset key>@player: the game's player holds it too, then wears it on its right hip (player.stow),
+// and the Move tool is on, for pictures of the gizmo on where it hangs.
+struct HoldHook {
+    std::string key;
+    bool player = false;
+    int frames = 0, stowAt = 0;
+};
+HoldHook& holdHook() {
+    static HoldHook hook = [] {
+        HoldHook h;
+        const char* v = dev::env("KHY_EDITOR_HOLD");
+        h.key = v ? v : "";
+        const size_t at = h.key.rfind("@player");
+        if (at != std::string::npos && at + 7 == h.key.size()) {
+            h.key.erase(at);
+            h.player = true;
+        }
+        return h;
+    }();
+    return hook;
+}
+} // namespace
+
+// Every frame, whether the Studio shows or not (it is drawn only in the Animation view): the hook's clock, opening the
+// Studio, and the stow once the player holds the asset.
+void EditorModule::studioHookFrame() {
+    HoldHook& hook = holdHook();
+    if (hook.key.empty() && hook.stowAt == 0) return;
+    ++hook.frames;
+    if (!hook.key.empty() && hook.frames > 180 && (!m_showStudio || m_view != Workspace::Animation)) { // shown only there
+        log::get(name())->info("KHY_EDITOR_HOLD: opening Animation Studio > Holding for {}", hook.key);
+        studioOpenTab(1);
+    }
+    if (!hook.key.empty() && hook.frames > 1200) hook.key.clear(); // nothing to stage: give up
+    if (hook.stowAt > 0 && hook.frames >= hook.stowAt) {
+        hook.stowAt = 0;
+        if (auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+            sc && !sc->vm().runString("player.holster({ slot = \"hip_right\" }) player.stow(true)", "editor"))
+            m_status = "player.stow failed";
+    }
+}
+
 void EditorModule::studioTick() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) return;
+    // KHY_EDITOR_HOLD (studioHookFrame opens the Studio): stage the scene's first character, then hold the asset.
+    HoldHook& hook = holdHook();
+    if (!hook.key.empty() && hook.frames > 180) {
+        if (!s.instance) {
+            for (const ModelModule::InstanceId id : models->instanceIds()) {
+                const ModelData* d = models->model(models->instanceModel(id));
+                if (d && d->isSkinned() && studioStageScene(id)) break;
+            }
+        } else if (!s.holding) {
+            log::get(name())->info("KHY_EDITOR_HOLD: holding {}{}", hook.key, hook.player ? " (and on the player)" : "");
+            studioHoldAsset(hook.key, false);
+            if (hook.player) {
+                studioHoldAsset(hook.key, true);
+                hook.stowAt = hook.frames + 90;
+                m_tool = Tool::Move;
+            }
+            hook.key.clear();
+        }
+    }
     // A file asked for the stage has loaded.
     if (!s.waitingFor.empty()) {
         auto it = s.loads.find(s.waitingFor);
@@ -1697,9 +1765,11 @@ void EditorModule::studioLetGo() {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (models && s.holding && models->instanceModel(s.holding) != 0) {
         models->detach(s.holding);
-        models->setTransform(s.holding, s.holdFrom);
+        if (s.holdingOwn) models->remove(s.holding);
+        else models->setTransform(s.holding, s.holdFrom);
     }
     s.holding = 0;
+    s.holdingOwn = false;
 }
 
 bool EditorModule::studioHold(uint32_t thing) {
@@ -1760,6 +1830,7 @@ void EditorModule::studioHoldSection() {
                      "bones that should keep still while it is held: they keep the standing pose instead of swinging. The list is the "
                      "thing's own (Interactions \"still\"), so every copy of it and the game's player use it. Save interactions keeps it."))
         return;
+    studioToolList();
     const bool pickedThing = m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id != s.instance && m_selected.id != s.holding &&
                              models->instanceModel(m_selected.id) != 0;
     gui::beginDisabled(!pickedThing);
@@ -1873,7 +1944,255 @@ void EditorModule::studioHoldSection() {
         dragging = false;
         if (const interact::Entry* now = scripts->interactions().get(dragKey)) studioPut(dragKey, dragBefore, *now, "hold pose");
     }
+    studioCarryAndWorn(key);
     ui::endSection();
+}
+
+// The game's tools (Kees 2026-12-06: "you now added a power tool, let me correct the hand poses and see where the hand will
+// be placed when you equip the item and what the idle pose is"): every thing the game's interactions.json knows as held
+// (tagged tool, weapon or holdable, or with a grab point, or a carry or worn of its own). Hold one on the copy (made for
+// it, gone again on Let go) to pose it while a clip plays, or try it on the game's player, who follows every edit here.
+void EditorModule::studioToolList() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts) return;
+    std::vector<std::string> tools;
+    for (const auto& [key, e] : scripts->interactions().all()) {
+        if (key.rfind("copy:", 0) == 0 || key.rfind("prefab:", 0) == 0) continue;
+        if (e.hasTag("tool") || e.hasTag("weapon") || e.hasTag("holdable") || e.firstOf(interact::ShapeKind::Grab) || !e.carry.empty() ||
+            !e.worn.empty())
+            tools.push_back(key);
+    }
+    // One sent here from the Assets view (See it held) is listed too, tagged or not.
+    if (!s.toolPick.empty() && std::find(tools.begin(), tools.end(), s.toolPick) == tools.end()) tools.push_back(s.toolPick);
+    ui::heading(tb::Hammer, "The game's tools");
+    ui::explain("The game's tools", "Every thing this game's interactions.json knows as held: tagged tool, weapon or holdable, or "
+                                    "with a grab point. Tag a thing tool in the Interactions tab to add it here.");
+    if (tools.empty()) {
+        gui::textDisabled("None yet: tag a thing tool (Interactions tab), or hold one from the scene below.");
+        return;
+    }
+    const float fs = gui::fontSize();
+    auto shortName = [](const std::string& key) { return fs::path(key).stem().string(); };
+    if (std::find(tools.begin(), tools.end(), s.toolPick) == tools.end()) s.toolPick = tools.front();
+    gui::setNextItemWidth(fs * 14.0f);
+    if (gui::beginCombo("##studiotool", shortName(s.toolPick).c_str())) {
+        for (const std::string& k : tools)
+            if (gui::selectable((shortName(k) + "##" + k).c_str(), k == s.toolPick)) s.toolPick = k;
+        gui::endCombo();
+    }
+    ui::tip(s.toolPick.c_str());
+    gui::sameLine();
+    gui::beginDisabled(!s.instance);
+    if (ui::button(tb::HandGrab, "Hold on the copy", s.instance ? "Put this tool in the copy's hand, on its grab point, and pose it there."
+                                                                  : "Stage a character first (top left)."))
+        studioHoldAsset(s.toolPick, false);
+    gui::endDisabled();
+    gui::sameLine();
+    if (ui::button(tb::Walk, "Try on the player", "The game's player takes this tool now (player.hold with its grab point), so you see the "
+                                                     "carry, the rest pose and where it hangs as the game shows them. Every change here shows on it."))
+        studioHoldAsset(s.toolPick, true);
+}
+
+void EditorModule::studioHoldAsset(const std::string& key, bool onPlayer) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || key.empty()) return;
+    s.toolPick = key;
+    if (onPlayer) {
+        std::string lua = "player.hold(models.load(\"";
+        for (char c : key) {
+            if (c == '"' || c == '\\') lua += '\\';
+            lua += c;
+        }
+        lua += "\"), { grab = true })";
+        if (!scripts->vm().runString(lua, "editor")) m_status = "The game has no player to try it on (player.hold failed).";
+        return;
+    }
+    studioOpenTab(1); // Holding
+    if (!s.instance) {
+        s.note = "Stage a character (top left), then press Hold on the copy.";
+        return;
+    }
+    std::string why;
+    const ModelModule::ModelId model = scripts->loadAsset(key, &why);
+    if (!model) s.note = "Can't load " + key + ": " + why;
+    else if (const ModelModule::InstanceId copy = models->spawn(model)) {
+        if (studioHold(copy)) s.holdingOwn = true;
+        else models->remove(copy);
+    }
+}
+
+// How the held thing is carried at rest and where it hangs when the hands are needed (interactions.json "carry" and
+// "worn"). Each value is the game's own until set here; the reset button gives it back to the game.
+void EditorModule::studioCarryAndWorn(const std::string& key) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || key.empty()) return;
+    const interact::Entry* had = scripts->interactions().get(key);
+    const interact::Entry before = had ? *had : interact::Entry{};
+    interact::Entry next = before;
+    const float fs = gui::fontSize();
+    static bool dragging = false;
+    static std::string dragKey;
+    static interact::Entry dragBefore;
+    bool changed = false, changedNow = false; // changedNow: a click, one undo step at once (a drag waits for its end)
+    auto label = [&](const char* text) {
+        gui::text("%s", text);
+        gui::sameLine(fs * 9.0f);
+    };
+    auto reset = [&](const char* id, bool isSet, auto&& clear) {
+        gui::sameLine();
+        gui::beginDisabled(!isSet);
+        if (ui::iconButton(tb::Refresh, id, "Back to the game's own value (its script's).")) {
+            clear();
+            changedNow = true;
+        }
+        gui::endDisabled();
+    };
+    auto yesNo = [&](const char* text, const char* id, std::optional<bool>& v, const char* yes, const char* no, const char* tip) {
+        label(text);
+        gui::setNextItemWidth(fs * 10.0f);
+        if (gui::beginCombo(id, v ? (*v ? yes : no) : "Game's own")) {
+            if (gui::selectable(yes, v && *v)) { v = true; changedNow = true; }
+            if (gui::selectable(no, v && !*v)) { v = false; changedNow = true; }
+            gui::endCombo();
+        }
+        ui::tip(tip);
+        reset((std::string(id) + "r").c_str(), v.has_value(), [&] { v.reset(); });
+    };
+    auto number = [&](const char* text, const char* id, std::optional<float>& v, float shown, float speed, float lo, float hi, const char* fmt,
+                      const char* tip) {
+        label(text);
+        float x = v.value_or(shown);
+        gui::setNextItemWidth(fs * 10.0f);
+        const bool own = !v; // the game's value: greyed
+        if (own) gui::pushStyleVar(gui::StyleVar::Alpha, 0.55f);
+        if (gui::dragFloat(id, &x, speed, lo, hi, fmt)) {
+            v = std::clamp(x, lo, hi);
+            changed = true;
+        }
+        if (own) gui::popStyleVar();
+        ui::tip(tip);
+        reset((std::string(id) + "r").c_str(), v.has_value(), [&] { v.reset(); });
+    };
+
+    ui::heading(tb::HandGrab, "Carried at rest");
+    ui::explain("Carried at rest", "How the body carries this when it is in the hand but not in use. Greyed values are the game's own; "
+                                   "drag one to set it for this thing (every game that holds it uses it), the arrow gives it back. "
+                                   "Try it on the player to see it as the game does; Save interactions (Ctrl+S) keeps it.");
+    interact::Carry& c = next.carry;
+    yesNo("Where", "##carrylow", c.low, "Low, arm hanging", "Up in front", "Low: at the side, the arm hanging (a hammer, a lantern). Up: held in front.");
+    number("Rest tilt", "##carrytilt", c.restTilt, 0.0f, 0.5f, 0.0f, 170.0f, "%.0f deg",
+           "While low: how far the handle leans forward from upright (0 upright, 90 level, 125 forward and down as a tool rests).");
+    yesNo("Hand", "##carryhand", c.leftHand, "Left", "Right", "Which hand carries it.");
+    yesNo("Hands", "##carrytwo", c.twoHands, "Both hands", "One hand", "Both: the upper hand at the grab point, the other at Support (or a grab shape called bottom).");
+    number("Support", "##carrysupport", c.support, 0.06f, 0.005f, 0.0f, 1.0f, "%.2f of its length",
+           "With both hands and no bottom grab shape: where the second hand goes, from the end of the handle.");
+    number("Weight", "##carrykg", c.kg, 1.5f, 0.05f, 0.0f, 500.0f, "%.2f kg", "How heavy it feels: the arm sags and the swing slows with it.");
+
+    ui::heading(tb::Backpack, "Worn when the hands are needed");
+    ui::explain("Worn when the hands are needed", "Where it goes while the body carries something else (player.stow): a hip, hanging "
+                                                  "from the belt and swinging like keys on a ring, or the back.");
+    interact::Worn& w = next.worn;
+    {
+        label("Where");
+        const char* names[] = { "hip_right", "hip_left", "back" };
+        const char* shown[] = { "Right hip", "Left hip", "Back" };
+        int at = -1;
+        for (int i = 0; i < 3; ++i)
+            if (w.slot && *w.slot == names[i]) at = i;
+        gui::setNextItemWidth(fs * 10.0f);
+        if (gui::beginCombo("##wornslot", at >= 0 ? shown[at] : "Game's own")) {
+            for (int i = 0; i < 3; ++i)
+                if (gui::selectable(shown[i], at == i)) {
+                    w.slot = names[i];
+                    changedNow = true;
+                }
+            gui::endCombo();
+        }
+        ui::tip("Right or left hip (hanging from the belt), or the back.");
+        reset("##wornslotr", w.slot.has_value(), [&] { w.slot.reset(); });
+    }
+    yesNo("Swings", "##wornswing", w.swing, "Swings", "Stays still", "On a hip: it swings with the body as it walks and runs.");
+    number("Spring", "##wornspring", w.spring, 22.0f, 0.2f, 0.0f, 400.0f, "%.1f /s2", "How hard it swings back to hanging straight.");
+    number("Damping", "##worndamp", w.damping, 2.5f, 0.05f, 0.0f, 50.0f, "%.2f /s", "How fast the swinging dies down.");
+    number("Swings at most", "##wornmax", w.maxAngle, 40.0f, 0.5f, 0.0f, 90.0f, "%.0f deg", "It swings no further than this from hanging straight.");
+    number("Tilt out", "##worntilt", w.tiltOut, 10.0f, 0.5f, -45.0f, 45.0f, "%.0f deg", "Hanging, its bottom out from the leg (it clears the thigh).");
+    number("Loop below top", "##wornloop", w.loopBelowTop, 0.06f, 0.002f, -0.5f, 0.5f, "%.3f m", "The belt loop under the thing's top (its head rests on it).");
+    number("Out from hip", "##wornout", w.out, 0.09f, 0.002f, -0.3f, 0.3f, "%.3f m", "The belt loop out from the hip's skin.");
+    // The worn spot as a handle in the scene: the player wearing this on a hip reports where (khy::ShownEquip).
+    m_wornGizmoKey = key;
+    m_wornGizmoFrame = gui::frameCount();
+    ShownEquip shownNow;
+    if (shownEquip(key, EquipSlot::HipRight, shownNow) || shownEquip(key, EquipSlot::HipLeft, shownNow))
+        ui::hintf("Worn on the player now: with the Move tool (W) drag the handle at its top in the scene to set Loop below top and Out from hip.");
+    else
+        ui::hintf("Try it on the player and let it hang on a hip (player.stow) to place it with a handle in the scene.");
+
+    if (changedNow) {
+        studioPut(key, before, next, "carry and worn");
+    } else if (changed) {
+        if (!dragging) {
+            dragging = true;
+            dragKey = key;
+            dragBefore = before;
+        }
+        scripts->interactions().put(key, next);
+        m_interactDirty = true;
+    }
+    if (dragging && !gui::isAnyItemActive()) {
+        dragging = false;
+        if (const interact::Entry* now = scripts->interactions().get(dragKey)) studioPut(dragKey, dragBefore, *now, "carry and worn");
+    }
+}
+
+// The gizmo on where the player's tool hangs (the Holding tab's worn values showing): its top in the hip's socket, up by
+// Loop below top and out by Out from hip. Dragging it writes both, as dragging the two numbers does; Ctrl+S keeps them.
+bool EditorModule::studioWornGizmo(GizmoTarget& out) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || m_wornGizmoKey.empty() || gui::frameCount() - m_wornGizmoFrame > 2) return false; // the section is not showing
+    ShownEquip shown;
+    if (!shownEquip(m_wornGizmoKey, EquipSlot::HipRight, shown) && !shownEquip(m_wornGizmoKey, EquipSlot::HipLeft, shown)) return false;
+    glm::mat4 hip = shown.parent;
+    for (int c = 0; c < 3; ++c) hip[c] = glm::vec4(glm::normalize(glm::vec3(hip[c])), 0.0f); // axes only: metres stay metres
+    out.matrix = hip * shown.own;
+    out.allowed = gui::gizmo::Translate;
+    out.fallback = gui::gizmo::Translate;
+    out.label = m_wornGizmoKey + ": where it hangs";
+    const std::string key = m_wornGizmoKey;
+    out.set = [this, key, hip](const glm::mat4& m) {
+        auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!sc) return;
+        const glm::vec3 at(glm::inverse(hip) * m[3]);
+        const interact::Entry* had = sc->interactions().get(key);
+        interact::Entry next = had ? *had : interact::Entry{};
+        next.worn.loopBelowTop = std::clamp(at.y, -0.5f, 0.5f);
+        next.worn.out = std::clamp(at.z, -0.3f, 0.3f);
+        sc->interactions().put(key, next);
+        m_interactDirty = true; // Save interactions (Ctrl+S) keeps it
+    };
+    // Undo as the two values, never a world matrix: the body under the tool moves between the drag and an undo.
+    out.save = [this, key] {
+        auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        const interact::Entry* e = sc ? sc->interactions().get(key) : nullptr;
+        auto one = [](const std::optional<float>& v) { return v ? std::to_string(*v) : std::string("-"); };
+        return e ? one(e->worn.loopBelowTop) + " " + one(e->worn.out) : std::string("- -");
+    };
+    out.load = [this, key](const std::string& text) {
+        auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!sc) return;
+        const interact::Entry* had = sc->interactions().get(key);
+        interact::Entry next = had ? *had : interact::Entry{};
+        const size_t space = text.find(' ');
+        auto one = [](const std::string& word) { return word.empty() || word == "-" ? std::optional<float>() : std::optional<float>(std::stof(word)); };
+        next.worn.loopBelowTop = one(text.substr(0, space));
+        next.worn.out = one(space == std::string::npos ? std::string() : text.substr(space + 1));
+        sc->interactions().put(key, next);
+        m_interactDirty = true;
+    };
+    return true;
 }
 
 void EditorModule::studioPoseSection() {

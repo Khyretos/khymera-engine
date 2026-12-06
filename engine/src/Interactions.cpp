@@ -80,6 +80,77 @@ std::string oneLine(const nlohmann::ordered_json& j) {
     return j.dump(-1, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
 }
 nlohmann::ordered_json arrayOf(const glm::vec3& v) { return nlohmann::ordered_json::array({ tidy(v.x), tidy(v.y), tidy(v.z) }); }
+// "carry" and "worn": only the fields set are read and written.
+bool readBool(const nlohmann::json& j, const char* key, std::optional<bool>& out, std::string& err) {
+    const auto it = j.find(key);
+    if (it == j.end()) return true;
+    if (!it->is_boolean()) {
+        err = std::string("\"") + key + "\" is not true or false";
+        return false;
+    }
+    out = it->get<bool>();
+    return true;
+}
+bool readNumber(const nlohmann::json& j, const char* key, std::optional<float>& out, float lo, float hi, std::string& err) {
+    const auto it = j.find(key);
+    if (it == j.end()) return true;
+    if (!it->is_number() || !std::isfinite(it->get<double>())) {
+        err = std::string("\"") + key + "\" is not a number";
+        return false;
+    }
+    out = std::clamp(it->get<float>(), lo, hi);
+    return true;
+}
+bool readCarry(const nlohmann::json& j, Carry& c, std::string& err) {
+    std::optional<bool> left;
+    if (const auto h = j.find("hand"); h != j.end()) {
+        if (!h->is_string() || (h->get<std::string>() != "left" && h->get<std::string>() != "right")) {
+            err = "\"hand\" is not \"left\" or \"right\"";
+            return false;
+        }
+        left = h->get<std::string>() == "left";
+    }
+    c.leftHand = left;
+    return readBool(j, "low", c.low, err) && readNumber(j, "rest_tilt", c.restTilt, 0.0f, 170.0f, err) &&
+           readBool(j, "two_hands", c.twoHands, err) && readNumber(j, "support", c.support, 0.0f, 1.0f, err) &&
+           readNumber(j, "kg", c.kg, 0.0f, 500.0f, err);
+}
+bool readWorn(const nlohmann::json& j, Worn& w, std::string& err) {
+    if (const auto s = j.find("slot"); s != j.end()) {
+        const std::string v = s->is_string() ? s->get<std::string>() : std::string();
+        if (v != "hip_right" && v != "hip_left" && v != "back") {
+            err = "\"slot\" is not \"hip_right\", \"hip_left\" or \"back\"";
+            return false;
+        }
+        w.slot = v;
+    }
+    return readBool(j, "swing", w.swing, err) && readNumber(j, "spring", w.spring, 0.0f, 400.0f, err) &&
+           readNumber(j, "damping", w.damping, 0.0f, 50.0f, err) && readNumber(j, "max_angle", w.maxAngle, 0.0f, 90.0f, err) &&
+           readNumber(j, "tilt_out", w.tiltOut, -45.0f, 45.0f, err) && readNumber(j, "loop_below_top", w.loopBelowTop, -0.5f, 0.5f, err) &&
+           readNumber(j, "out", w.out, -0.3f, 0.3f, err);
+}
+nlohmann::ordered_json carryJson(const Carry& c) {
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    if (c.low) j["low"] = *c.low;
+    if (c.restTilt) j["rest_tilt"] = tidy(*c.restTilt);
+    if (c.leftHand) j["hand"] = *c.leftHand ? "left" : "right";
+    if (c.twoHands) j["two_hands"] = *c.twoHands;
+    if (c.support) j["support"] = tidy(*c.support);
+    if (c.kg) j["kg"] = tidy(*c.kg);
+    return j;
+}
+nlohmann::ordered_json wornJson(const Worn& w) {
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    if (w.slot) j["slot"] = *w.slot;
+    if (w.swing) j["swing"] = *w.swing;
+    if (w.spring) j["spring"] = tidy(*w.spring);
+    if (w.damping) j["damping"] = tidy(*w.damping);
+    if (w.maxAngle) j["max_angle"] = tidy(*w.maxAngle);
+    if (w.tiltOut) j["tilt_out"] = tidy(*w.tiltOut);
+    if (w.loopBelowTop) j["loop_below_top"] = tidy(*w.loopBelowTop);
+    if (w.out) j["out"] = tidy(*w.out);
+    return j;
+}
 } // namespace
 
 const char* kindName(ShapeKind kind) { return kind < ShapeKind::Count ? kKindNames[size_t(kind)] : "?"; }
@@ -416,6 +487,15 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 e.holdPose[bi.key()] = vec3Of(*hp, bi.key().c_str(), glm::vec3(0.0f));
             }
         }
+        std::string err;
+        if (const auto cj = ej.find("carry"); cj != ej.end()) {
+            if (!cj->is_object()) return fail("\"" + it.key() + "\": \"carry\" is not a table");
+            if (!readCarry(*cj, e.carry, err)) return fail("\"" + it.key() + "\" carry: " + err);
+        }
+        if (const auto wj = ej.find("worn"); wj != ej.end()) {
+            if (!wj->is_object()) return fail("\"" + it.key() + "\": \"worn\" is not a table");
+            if (!readWorn(*wj, e.worn, err)) return fail("\"" + it.key() + "\" worn: " + err);
+        }
         if (const auto poses = ej.find("poses"); poses != ej.end()) {
             if (!poses->is_array()) return fail("\"" + it.key() + "\": \"poses\" is not a list of key poses");
             for (const auto& kj : *poses) {
@@ -737,6 +817,8 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
             for (const auto& [bone, turn] : e.holdPose) hp[bone] = arrayOf(turn);
             ej["hold_pose"] = std::move(hp);
         }
+        if (!e.carry.empty()) ej["carry"] = carryJson(e.carry);
+        if (!e.worn.empty()) ej["worn"] = wornJson(e.worn);
         if (!e.parts.empty()) {
             nlohmann::ordered_json parts = nlohmann::ordered_json::array();
             for (const Part& part : e.parts) {

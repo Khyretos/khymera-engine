@@ -684,6 +684,14 @@ bool beginPopupContextItem(const char* id, int f) {
     // A closed menu begins no window: ImGui's BeginPopupEx then clears the size constraint, so it never lands on the
     // next window.
     const ContextMenuLook look;
+    // A greyed item is not hovered, so ImGui never opens its menu: a greyed button's settings (the assistant's microphone
+    // pick while there is no speech server, G297) could not be reached. Open it here when the pointer is over it anyway.
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_AllowWhenBlockedByPopup) &&
+        !ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByPopup)) {
+        const int mask = f & ImGuiPopupFlags_MouseButtonMask_;
+        const int button = mask == 0 ? ImGuiMouseButton_Right : (mask >> 2) - 1;
+        if (ImGui::IsMouseReleased(button)) ImGui::OpenPopup(id ? ImGui::GetID(id) : ImGui::GetItemID(), f);
+    }
     return ImGui::BeginPopupContextItem(id, f);
 }
 bool beginPopupContextWindow(const char* id, int f) {

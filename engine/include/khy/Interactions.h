@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -247,6 +248,38 @@ struct HandDetours {
 KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const HandDetours& detours);
 
 // What a thing is for: its tags, its shapes, its parts and its object animations.
+// How a body carries the thing when it is in the hand but not in use ("carry" in the file; Kees 2026-12-06: "visibly see
+// where the hand will be placed when you equip the item and what the idle pose is"). Each field is optional: unset, the
+// game's own value holds (a script's player.hold options). Set in the editor (Animation Studio > Holding).
+struct Carry {
+    std::optional<bool> low;          // at the side, the arm hanging (else held up in front)
+    std::optional<float> restTilt;    // degrees the handle leans forward from upright while low (125 = forward and down)
+    std::optional<bool> leftHand;     // carried in the left hand
+    std::optional<bool> twoHands;     // both hands on it (the upper at the grab point, the lower at `support`)
+    std::optional<float> support;     // 0..1 of its length: where the second hand goes without a "bottom" grab shape
+    std::optional<float> kg;          // how heavy it feels in the hand (the arm's sag, the swing's pace)
+    // True when nothing is set (the game's own values hold).
+    bool empty() const { return !low && !restTilt && !leftHand && !twoHands && !support && !kg; }
+    bool operator==(const Carry&) const = default;
+};
+
+// Where the thing goes when the hands are needed ("worn" in the file): a hip or the back, and on a hip how it hangs and
+// swings like keys on a ring. Optional fields as Carry. Set in the editor (Animation Studio > Holding).
+struct Worn {
+    std::optional<std::string> slot;  // "hip_right", "hip_left" or "back"
+    std::optional<bool> swing;        // on a hip: it swings with the body
+    std::optional<float> spring;      // 1/s^2: how hard it swings back to hanging straight
+    std::optional<float> damping;     // 1/s: how fast the swinging dies down
+    std::optional<float> maxAngle;    // degrees it swings at most
+    std::optional<float> tiltOut;     // degrees its bottom hangs out from the leg
+    std::optional<float> loopBelowTop; // m: the belt loop under the thing's top
+    std::optional<float> out;         // m: the loop out from the hip
+    // True when nothing is set (the game's own values hold).
+    bool empty() const { return !slot && !swing && !spring && !damping && !maxAngle && !tiltOut && !loopBelowTop && !out; }
+    bool operator==(const Worn&) const = default;
+};
+
+// Everything interactions.json says about one asset: its tags, shapes, grips, hold, carry and worn, parts and poses.
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;
@@ -263,6 +296,8 @@ struct Entry {
     // spelling boneOfKey reads), a turn in degrees (pitch, yaw, roll) on top of how the body holds it, in the bone's own
     // axes. The Animation Studio's Hold in hand sets them; the game's player turns the bones the same. "hold_pose".
     std::map<std::string, glm::vec3> holdPose;
+    Carry carry;                      // how it is carried at rest ("carry")
+    Worn worn;                        // where it hangs when the hands are needed ("worn")
     std::vector<Part> parts;          // the Animations screen's marks ("parts")
     std::vector<ObjectAnim> anims;    // its object animations ("anims")
     std::vector<KeyPose> poses;       // its named key poses ("poses")
@@ -286,7 +321,7 @@ struct Entry {
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && parts.empty() && anims.empty() && poses.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && carry.empty() && worn.empty() && parts.empty() && anims.empty() && poses.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

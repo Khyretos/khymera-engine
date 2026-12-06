@@ -20,7 +20,7 @@ function tune.flag(key, default, label, hint) end
 
 --- It does not declare the setting, so the editor does not list it.
 ---@param key string The setting's name
----@return boolean|number|nil value Its value
+---@return boolean|number|string|nil value Its value
 function tune.get(key) end
 
 --- A value outside the range (in tuning.json) is clamped to it.
@@ -32,4 +32,13 @@ function tune.get(key) end
 ---@param hint string|nil The tooltip: what it changes in the game
 ---@return number value The value now
 function tune.number(key, default, min, max, label, hint) end
+
+--- With choices the editor offers them as a pick list and a saved value that is not one of them gives the default. The words typed reach the game on Enter or leaving the box.
+---@param key string The setting's name in tuning.json
+---@param default string The words until someone changes them (one of the choices when given)
+---@param label string|nil What the editor shows next to the box
+---@param hint string|nil The tooltip: what it changes in the game
+---@param choices table|nil The words to pick from; nil: any words
+---@return string value The words now
+function tune.text(key, default, label, hint, choices) end
 

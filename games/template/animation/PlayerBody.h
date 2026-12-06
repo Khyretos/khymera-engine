@@ -285,6 +285,9 @@ public:
     };
     void setHolster(const Holster& h);
     const Holster& holster() const { return m_holster; }
+    // While a tool hangs on a hip: that hip's socket in world space, the frame the holster's `out` (+Z) and
+    // `loopBelowTop` (+Y, the tool's top above its belt loop) are laid in. The editor's gizmo on the worn spot uses it.
+    const std::optional<glm::mat4>& holsterHip() const { return m_holsterHip; }
     // The editor's grip for the held thing (its interactions entry: the grab point's hand as the grip kind,
     // and the grip blocks the fingers stay out of; khy::applyInteractionGrip). Call after hold(); a
     // two-handed tool's lower hand takes the same kind. Nothing changes when the entry says nothing.
@@ -906,6 +909,7 @@ private:
     void poseCarry(const khy::Locomotion& loco);
     void carryFingers(khy::Pose& pose);
     Holster m_holster;
+    std::optional<glm::mat4> m_holsterHip; // holsterHip()
     glm::vec3 m_swingTip{0.0f}, m_swingVel{0.0f}; // the holstered tool's swing: its bottom, world
     bool m_swingOn = false;
     void holsterWorn(); // the hip's worn frame for the tool held now

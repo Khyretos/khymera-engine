@@ -462,3 +462,52 @@ TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
     ImGui_ImplNullRender_Shutdown();
     ImGui::DestroyContext();
 }
+
+// G297: a greyed button's right-click menu still opens. ImGui does not hover a disabled item, so its menu never
+// opened: the assistant's microphone pick could not be reached until a speech server was set up.
+TEST(EditorUi, AGreyedButtonsRightClickMenuStillOpens) {
+    ImGui::CreateContext();
+    ImGui_ImplNullRender_Init();
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = ImVec2(400, 300);
+    io.DeltaTime = 1.0f / 60.0f;
+    ImVec2 middle(0, 0);
+    bool greyedOpen = false, liveOpen = false;
+    // One frame: a greyed button and a live one, each with a right-click menu. The mouse moves between frames.
+    const auto frame = [&](bool greyed) {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(10, 10));
+        ImGui::SetNextWindowSize(ImVec2(300, 200));
+        ImGui::Begin("Buttons");
+        khy::gui::beginDisabled(greyed);
+        (void)khy::gui::button("mic");
+        khy::gui::endDisabled();
+        middle = ImVec2((ImGui::GetItemRectMin().x + ImGui::GetItemRectMax().x) * 0.5f,
+                        (ImGui::GetItemRectMin().y + ImGui::GetItemRectMax().y) * 0.5f);
+        const bool open = khy::gui::beginPopupContextItem("micMenu");
+        if (open) khy::gui::endPopup();
+        (greyed ? greyedOpen : liveOpen) = open;
+        ImGui::End();
+        ImGui::Render();
+    };
+    for (const bool greyed : { true, false }) {
+        frame(greyed); // where the button is
+        io.AddMousePosEvent(middle.x, middle.y);
+        frame(greyed);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Right, true);
+        frame(greyed);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Right, false);
+        frame(greyed); // released: opens
+        frame(greyed); // drawn
+        EXPECT_TRUE(greyed ? greyedOpen : liveOpen) << (greyed ? "greyed" : "live");
+        io.AddMousePosEvent(390, 290); // away, and a left click outside closes it
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+        frame(greyed);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        frame(greyed);
+        frame(greyed);
+        EXPECT_FALSE(greyed ? greyedOpen : liveOpen) << "closed again";
+    }
+    ImGui_ImplNullRender_Shutdown();
+    ImGui::DestroyContext();
+}
