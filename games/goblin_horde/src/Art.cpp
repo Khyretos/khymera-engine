@@ -327,15 +327,22 @@ khy::ModelModule::ModelId Art::prop(const ArtRef& ref) {
             m.boundsMin -= c;
             m.boundsMax -= c;
         }
+        const glm::vec3 lo = m.boundsMin;
         const khy::ModelModule::ModelId id = m_models.add(std::move(m), "horde/prop/" + k);
         m_props[k] = id;
         m_propSize[id] = size;
+        m_propMin[id] = lo;
         return id;
     } catch (const std::exception& e) {
         khy::log::get("Horde")->warn("{}: {}", a->path, e.what());
         m_props[k] = 0;
         return 0;
     }
+}
+
+glm::vec3 Art::propMin(khy::ModelModule::ModelId prop) const {
+    auto it = m_propMin.find(prop);
+    return it == m_propMin.end() ? glm::vec3(0.0f) : it->second;
 }
 
 glm::vec3 Art::propSize(khy::ModelModule::ModelId prop) const {

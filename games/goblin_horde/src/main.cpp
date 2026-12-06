@@ -10,12 +10,15 @@
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/NetModule.h"
 #include "khy/modules/RigidBodyModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/RuntimeFolder.h"
 #include "khy/modules/SettingsModule.h"
 #include "khy/modules/StatsModule.h"
 #include "khy/modules/UiModule.h"
 
 #include "HordeModule.h"
 
+#include <filesystem>
 #include <iostream>
 
 int main() {
@@ -42,6 +45,10 @@ int main() {
         net.gameId = "goblin_horde";
         net.maxPlayers = 16; // up to 4 at each screen
         app.addModule<khy::NetModule>(net);
+        // scripts/*.lua (daynight.lua): day and night and clouds, hot-reloaded from the source folder while you develop.
+        std::error_code ec;
+        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<horde::HordeModule>();
         app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();

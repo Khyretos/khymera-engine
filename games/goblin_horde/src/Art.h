@@ -66,6 +66,8 @@ public:
     // arrow) are moved onto it.
     khy::ModelModule::ModelId prop(const ArtRef& ref);
     glm::vec3 propSize(khy::ModelModule::ModelId prop) const;
+    // The prop's lowest corner (as loaded, after centring): to stand it on the ground and know where its length starts.
+    glm::vec3 propMin(khy::ModelModule::ModelId prop) const;
 
     // Where a held prop sits in the hand bone's space: `grip` from the
     // prop's ArtRef ("" one-handed, "twohand", "staff", "bow", "crossbow").
@@ -90,7 +92,7 @@ private:
     std::map<std::string, std::unique_ptr<khy::ModelData>> m_files; // multi-part files, loaded once
     std::map<std::string, std::unique_ptr<Look>> m_looks;
     std::map<std::string, khy::ModelModule::ModelId> m_props;
-    std::map<khy::ModelModule::ModelId, glm::vec3> m_propSize;
+    std::map<khy::ModelModule::ModelId, glm::vec3> m_propSize, m_propMin;
     std::vector<std::string> m_missing;
     std::set<std::string> m_warned;
 };

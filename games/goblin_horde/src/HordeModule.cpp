@@ -7,6 +7,7 @@
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
+#include "khy/Level.h"
 #include "khy/ui/Page.h"
 #include "khy/DataFile.h"
 #include "khy/DevTools.h"
@@ -28,6 +29,8 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
+#include <cstdio>
 #include <map>
 #include <set>
 #include <typeindex>
@@ -108,6 +111,7 @@ void HordeModule::init(khy::Application& app) {
 
     app.camera().farPlane = 200.0f;
     loadData();
+    loadFort();
 
     // The art (only the packs and clips the data names).
     std::set<std::string> clips;
@@ -135,6 +139,8 @@ void HordeModule::init(khy::Application& app) {
     }
     for (const HeroCharacter& c : m_roster.characters) addArt(c.art);
     for (const Accessory& a : m_roster.accessories) addArt(a.art);
+    for (const khy::LevelEntity& e : m_fort.entities)
+        if (const auto it = e.props.find("pack"); it != e.props.end() && !it->second.empty()) packs.insert(it->second);
     m_art = std::make_unique<Art>(*m_models);
     m_art->init(clips, std::vector<std::string>(packs.begin(), packs.end()));
     if (const Weapon* bow = m_roster.weapons.empty() ? nullptr : &m_roster.weapons.front(); bow)
@@ -344,6 +350,105 @@ void HordeModule::backToLobby() {
     if (m_lobby) m_lobby->open();
 }
 
+void HordeModule::loadFort() {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "fort.level.json";
+    std::error_code ec;
+    std::string error;
+    m_fort = khy::Level{};
+    if (std::filesystem::exists(file, ec) && !m_fort.load(file.string(), &error)) khy::log::get(name())->warn("fort level {}: {}", file.generic_string(), error);
+}
+
+// The fort's scenery from the level (G251). Entity classes, all editable in the Level panel:
+//   wall_line  Synty wall pieces tiled from the entity to its `to` point (props pack, file, scale, to)
+//   prop       one piece (pack, file, scale), turned by the entity's yaw
+//   scatter    pieces dropped round the fort (pack, files "a,b", count, radius_min, radius_max, scale_min, scale_max, seed)
+//   grass      swaying blades over a box round the entity (size "x z", density, height, radius)
+// hideWalls / hidePines say the stand-in boxes are not needed because a pack's own pieces stand there.
+void HordeModule::placeFort(bool& hideWalls, bool& hidePines) {
+    auto num = [](const khy::LevelEntity& e, const char* key, float fallback) {
+        const auto it = e.props.find(key);
+        return it == e.props.end() || it->second.empty() ? fallback : std::strtof(it->second.c_str(), nullptr);
+    };
+    auto text = [](const khy::LevelEntity& e, const char* key) {
+        const auto it = e.props.find(key);
+        return it == e.props.end() ? std::string() : it->second;
+    };
+    auto put = [this](khy::ModelModule::ModelId id, const glm::vec3& at, float yawDeg, float scale) {
+        const glm::vec3 lo = m_art->propMin(id);
+        // Stand it on the ground by its lowest corner, round its own middle.
+        const glm::vec3 mid = lo + m_art->propSize(id) * 0.5f;
+        glm::mat4 t = glm::translate(glm::mat4(1.0f), at);
+        t = glm::rotate(t, glm::radians(yawDeg), glm::vec3(0.0f, 1.0f, 0.0f));
+        t = glm::scale(t, glm::vec3(scale));
+        t = glm::translate(t, glm::vec3(-mid.x, -lo.y, -mid.z));
+        m_models->spawn(id, t);
+    };
+    khy::Rng rng(21);
+    for (const khy::LevelEntity& e : m_fort.entities) {
+        if (e.classname == "prop") {
+            const auto id = m_art->prop({ text(e, "pack"), text(e, "file"), "", "" });
+            if (id) put(id, e.position, e.yaw, num(e, "scale", 1.0f));
+        } else if (e.classname == "wall_line") {
+            const auto id = m_art->prop({ text(e, "pack"), text(e, "file"), "", "" });
+            if (!id) continue;
+            glm::vec3 to = e.position;
+            if (const auto it = e.props.find("to"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f %f", &to.x, &to.y, &to.z);
+            const glm::vec3 d = to - e.position;
+            const float dist = std::sqrt(d.x * d.x + d.z * d.z);
+            const glm::vec3 size = m_art->propSize(id);
+            const float scale = num(e, "scale", 1.0f), len = std::max(0.5f, std::max(size.x, size.z) * scale);
+            const int n = std::max(1, static_cast<int>(std::round(dist / len)));
+            const float yaw = glm::degrees(std::atan2(-d.z, d.x)) + (size.z > size.x ? 90.0f : 0.0f); // the piece's long side along the line
+            for (int i = 0; i < n; ++i) {
+                const float t = (static_cast<float>(i) + 0.5f) / static_cast<float>(n);
+                put(id, e.position + d * t, yaw, scale * dist / (len * static_cast<float>(n)));
+            }
+            hideWalls = true;
+        } else if (e.classname == "scatter") {
+            std::vector<khy::ModelModule::ModelId> ids;
+            std::string files = text(e, "files");
+            for (size_t p = 0; p <= files.size();) {
+                const size_t q = std::min(files.find(',', p), files.size());
+                if (q > p)
+                    if (const auto id = m_art->prop({ text(e, "pack"), files.substr(p, q - p), "", "" })) ids.push_back(id);
+                p = q + 1;
+            }
+            if (ids.empty()) continue;
+            const int count = static_cast<int>(num(e, "count", 20.0f));
+            const float r0 = num(e, "radius_min", 18.0f), r1 = num(e, "radius_max", 50.0f), s0 = num(e, "scale_min", 0.8f), s1 = num(e, "scale_max", 1.3f);
+            khy::Rng r(static_cast<uint64_t>(num(e, "seed", 1.0f)));
+            for (int i = 0; i < count; ++i) {
+                const float a = r.unit() * 6.2832f, rad = r0 + r.unit() * (r1 - r0);
+                const glm::vec3 at = e.position + glm::vec3(std::cos(a) * rad, 0.0f, std::sin(a) * rad);
+                // Not in a gateway's way.
+                bool nearGate = false;
+                for (int side = 0; side < 4; ++side) {
+                    const glm::vec3 g = (side % 2 == 0 ? 1.0f : -1.0f) * glm::vec3(side < 2 ? 0.0f : 1.0f, 0.0f, side < 2 ? 1.0f : 0.0f);
+                    nearGate = nearGate || (g.x * at.x + g.z * at.z > kFort && std::abs(g.z * at.x + g.x * at.z) < 5.0f);
+                }
+                if (nearGate) continue;
+                put(ids[static_cast<size_t>(r.unit() * static_cast<float>(ids.size())) % ids.size()], at, r.unit() * 360.0f, s0 + r.unit() * (s1 - s0));
+            }
+            if (text(e, "replaces_pines") == "1") hidePines = true;
+        } else if (e.classname == "grass" && !m_grass) {
+            khy::GrassSettings gs;
+            gs.density = num(e, "density", 20.0f);
+            gs.height = num(e, "height", 0.4f);
+            gs.radius = num(e, "radius", 50.0f);
+            gs.seed = 251;
+            float sx = 120.0f, sz = 120.0f;
+            if (const auto it = e.props.find("size"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f", &sx, &sz);
+            const glm::vec3 c = e.position;
+            m_grass = std::make_unique<khy::GrassField>(*m_app, gs, [c, sx, sz](float x, float z) {
+                khy::GrassGround g;
+                g.cover = std::abs(x - c.x) < sx * 0.5f && std::abs(z - c.z) < sz * 0.5f ? 1.0f : 0.0f;
+                return g;
+            });
+        }
+    }
+}
+
 void HordeModule::buildArena() {
     khy::RigidWorld& w = m_rigid->world();
     std::vector<khy::Vertex> v;
@@ -355,8 +460,11 @@ void HordeModule::buildArena() {
         d.halfExtents = h;
         w.add(d);
     };
+    bool hideWalls = false, hidePines = false;
+    placeFort(hideWalls, hidePines); // Synty walls and pines where the pack is here: then the stand-in boxes stay unseen
+    bool drawBlocks = true;
     auto block = [&](const glm::vec3& c, const glm::vec3& h, const glm::vec3& color, bool obstacle) {
-        appendBox(c, h, color, v, idx);
+        if (drawBlocks) appendBox(c, h, color, v, idx);
         solid(c, h);
         if (obstacle) m_obstacles.push_back({ c.x, c.z, h.x, h.z });
     };
@@ -367,6 +475,7 @@ void HordeModule::buildArena() {
     // The fort: four walls with a gateway in the middle of each, broken
     // into uneven stretches of old stone.
     const glm::vec3 stone(0.42f, 0.4f, 0.37f), dark(0.3f, 0.29f, 0.27f);
+    drawBlocks = !hideWalls;
     for (int side = 0; side < 4; ++side) {
         const bool alongX = side < 2;
         const float at = side % 2 == 0 ? kFort : -kFort;
@@ -396,6 +505,7 @@ void HordeModule::buildArena() {
         const glm::vec3 out = alongX ? glm::vec3(0.0f, 0.0f, at > 0 ? 1.0f : -1.0f) : glm::vec3(at > 0 ? 1.0f : -1.0f, 0.0f, 0.0f);
         m_gates.push_back(out);
     }
+    drawBlocks = true;
     // The watchtower's stump in the north, a well, rubble and crates.
     block({ 0.0f, 2.0f, -7.5f }, { 2.0f, 2.0f, 2.0f }, stone, true);
     block({ 0.0f, 4.2f, -7.5f }, { 2.3f, 0.2f, 2.3f }, dark, false);
@@ -409,7 +519,7 @@ void HordeModule::buildArena() {
         appendBox(c, { 0.15f + u(rng) * 0.2f, 0.08f, 0.12f + u(rng) * 0.2f }, stone * 0.9f, v, idx);
     }
     // Pines outside the walls.
-    for (int i = 0; i < 70; ++i) {
+    for (int i = 0; i < (hidePines ? 0 : 70); ++i) {
         const float a = u(rng) * 6.283f, r = 20.0f + u(rng) * 30.0f;
         const glm::vec3 base(std::cos(a) * r, 0.0f, std::sin(a) * r);
         bool nearGate = false;
@@ -643,6 +753,7 @@ void HordeModule::onInput(const khy::InputEvent& e) {
 }
 
 void HordeModule::update(const khy::UpdateContext& ctx) {
+    if (m_grass) m_grass->update(m_app->camera().position, ctx.dt);
     const float dt = std::min(ctx.dt, 0.05f);
     if (m_input->map(0).pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     if (m_captured && (m_phase == Phase::Lobby || m_app->uiCapturesMouse())) {
@@ -792,6 +903,7 @@ void HordeModule::updateCameras(float dt) {
 
 void HordeModule::render(const khy::RenderContext& ctx) {
     m_arena->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
+    if (m_grass) m_grass->render(ctx);
     // Anyone without art at all: a block in their colour.
     for (const auto& h : m_heroes)
         if (!h->look.model) {

@@ -4,6 +4,8 @@
 #include "Roster.h"
 
 #include "khy/AnimRig.h"
+#include "khy/GrassField.h"
+#include "khy/Level.h"
 #include "khy/Animator.h"
 #include "khy/CameraRig.h"
 #include "khy/Capabilities.h"
@@ -366,6 +368,10 @@ private:
     std::unique_ptr<khy::DynamicMeshRenderer> m_arena, m_block, m_marks, m_stock;
     std::unique_ptr<khy::SphereImpostorRenderer> m_spheres;
     std::unique_ptr<khy::ParticleEffects> m_fx;
+    khy::Level m_fort;                  // levels/fort.level.json: Synty walls, pines, rocks, grass (the editor's Level panel)
+    void loadFort();
+    void placeFort(bool& hideWalls, bool& hidePines);
+    std::unique_ptr<khy::GrassField> m_grass;
     std::vector<glm::vec3> m_gates;     // where goblins come in from
     std::vector<glm::vec4> m_obstacles; // x, z, half x, half z: ruins nobody walks through
 

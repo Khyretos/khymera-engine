@@ -7,6 +7,12 @@ engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/ui/horde_hud.r
 foreach(data goblin.yml waves.yml foes.yml heroes.yml)
     engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/data/${data} data/${data})
 endforeach()
+# The fort's scenery as a level the editor opens, and the day-night script (G251).
+engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/levels/fort.level.json levels/fort.level.json)
+engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/scripts/daynight.lua scripts/daynight.lua)
+target_compile_definitions(goblin_horde PRIVATE
+    GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
+    GAME_SCRIPTS_INSTALLED="games/goblin_horde/scripts")
 engine_copy_runtime_file(goblin_horde ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(goblin_horde ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
