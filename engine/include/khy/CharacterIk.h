@@ -2,6 +2,7 @@
 
 #include "khy/AnimRig.h"
 #include "khy/BodyShape.h"
+#include "khy/LiveInstances.h"
 #include "khy/StairGait.h"
 
 #include <glm/glm.hpp>
@@ -43,7 +44,7 @@ namespace khy {
 // Pure CPU, unit-tested in tests/test_character_ik.cpp. Used by the
 // walkable showcase (games/showcase) for walking, vaulting, climbing and
 // hanging; docs/PROCEDURAL_ANIMATION.md has the walkthrough.
-class CharacterIk {
+class CharacterIk : public LiveInstances<CharacterIk> { // live(): every body, for the editor's Procedural animation page
 public:
     // Which hand or foot.
     enum Side : uint8_t { Left = 0, Right = 1 };

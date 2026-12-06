@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**583 headers, 12504 public declarations, 12499 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**584 headers, 12507 public declarations, 12502 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -227,6 +227,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `LightProbes.h` | Learned from, written anew (nothing copied): Majercik, Guertin, Nowrouzezahrai, McGuire 2019, "Dynamic Diffuse Global Illumination with Ray… | 40 | 40 |
 | `LightingBlock.h` | For a renderer without the many-lights pass (the GL tier draws the 16 key lights only): of the point lights in both lists (Lighting::lights… | 3 | 3 |
 | `ListStep.h` | Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none). | 1 | 1 |
+| `LiveInstances.h` | Every live object of a class, for tools that show or tune them while the game runs (the editor's Procedural animation page lists every Char… | 2 | 2 |
 | `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 54 | 54 |
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
@@ -536,7 +537,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
-| `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 10 | 10 |
+| `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 11 | 11 |
 | `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 30 | 30 |
 | `modules/VirtualInputModule.h` | Virtual input for games (task 231): an on-screen keyboard and a switch for the on-screen controller, as one module. | 17 | 17 |
 | `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 10 |

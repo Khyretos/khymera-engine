@@ -41068,12 +41068,6 @@
      ],
      "stability": "stable",
      "node": "Game settings (a whole table)",
-     "examples": [
-      {
-       "path": "games/kreative_destruction/scripts/00_balance.lua",
-       "line": 525
-      }
-     ],
      "review": "missing"
     },
     {

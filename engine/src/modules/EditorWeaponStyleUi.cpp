@@ -349,9 +349,8 @@ void checkStep(Application& app, ScriptCombat& combat, ModelModule& models, cons
 } // namespace
 
 bool EditorModule::showWeaponStyles() {
-    openView(Workspace::Scene);
     m_showWeaponStyles = true;
-    focusWindow(editor_windows::kWeaponStyles);
+    openView(Workspace::Animation, editor_windows::kWeaponStyles); // an animation tool (Kees 2026-12-06), the fighter on the stage beside it
     return true;
 }
 

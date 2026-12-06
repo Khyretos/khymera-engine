@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 55
+   "count": 58
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 514,
+ "count": 517,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1217,12 +1217,15 @@
    "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging",
    "destruction/very-fast-thin-throws-need-four-steps",
    "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
+   "editor/a-model-file-turns-in-the-inspector",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "editor/a-pick-outlines-what-is-drawn",
    "editor/a-picked-asset-shows-its-model-and-grips",
    "editor/a-styles-grip-takes-the-gizmo",
    "editor/a-whole-table-is-editable",
    "editor/assistant-conversations-are-tabs",
+   "editor/code-outside-the-code-view-is-coloured",
+   "editor/every-workspace-has-its-own-middle",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
    "editor/panels-are-thin-and-the-side-bar-is-background",
@@ -7769,6 +7772,31 @@
    "words": 13
   },
   {
+   "id": "editor/a-model-file-turns-in-the-inspector",
+   "title": "A model file's preview in the Inspector turns with the mouse",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "model",
+    "preview",
+    "thumbnail",
+    "turntable"
+   ],
+   "what": "Kees 6 Dec: a model file (a magnet .obj) showed a flat icon in the Inspector, and he expected a 3D preview he could turn with the mouse.",
+   "why": "A model you cannot turn hides its back and its sides; a failed picture that shows only an icon hides why.",
+   "how": "ThumbnailModule::turntable(path, options, yaw, pitch) keeps one model loaded and draws it in the thumbnail studio whenever the angle changes. The Inspector drags it round and tips it; a double-click shows the front. A file with no picture says why.",
+   "purpose": "Any model file can be looked at from every side without placing it.",
+   "path": "editor/a-model-file-turns-in-the-inspector.md",
+   "words": 28
+  },
+  {
    "id": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "title": "A tool's change shows on a paused game; joints move by IK and stop where they can't go",
    "area": "editor",
@@ -7961,6 +7989,32 @@
    "how": "The open conversation is the first tab, the six newest kept ones follow (their name, else their first words). A click carries one on (the open one is kept in its place); a double-click names it. The click waits 0.35 s so the first half of a double-click does not switch. Names live in .khy/assistant/titles.json and move with the file when it is kept or opened (khy_assistant.py --rename-chat, --title).",
    "path": "editor/assistant-conversations-are-tabs.md",
    "words": 10
+  },
+  {
+   "id": "editor/code-outside-the-code-view-is-coloured",
+   "title": "Code shown outside the Code view has its colours and says its language",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "code",
+    "inspector",
+    "source-control",
+    "json",
+    "lua",
+    "colours"
+   ],
+   "what": "Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code.",
+   "why": "Text in the Code view's colours, with its language named, tells anyone at a glance that it is code and what kind.",
+   "how": "codeBadge(path) draws a code icon and the language (JSON, Lua); codeLines(path, lines, diff) draws lines with code::highlightLine and the Code view's token colours, on its darker ground. Both are in EditorCodeUi.cpp and used by the Inspector's file preview and Source Control's diff.",
+   "purpose": "Every code view in the editor reads like the Code view.",
+   "path": "editor/code-outside-the-code-view-is-coloured.md",
+   "words": 34
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -8159,6 +8213,31 @@
    ],
    "path": "editor/every-demo-opens-in-the-editor.md",
    "words": 166
+  },
+  {
+   "id": "editor/every-workspace-has-its-own-middle",
+   "title": "The Animation view fills its middle with its tools, the stage beside them",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "workspace",
+    "animation",
+    "studio",
+    "procedural",
+    "layout"
+   ],
+   "what": "Kees 6 Dec: the Animation view listed the scene tree and assets and showed the scene in the middle, the same as the Scene view. Its tools sat in the bottom panel, closed, so the view looked like a duplicate. It was built that way (82d00f3bd, Nov 23), not broken later.",
+   "why": "A view that shows what another view shows has no purpose; every view needs its own job in the middle.",
+   "how": "Studio, State Machine, Clip Viewer, Weapon Styles and a new Procedural animation page are middle tools (EditorViews.cpp), picked from the side bar or the strip. The stage (the game) stays on the right; drag the line (prefs animationToolShare). Animation layers and the Timeline sit below.",
+   "purpose": "Opening Animation shows the animation tools front and centre, never a second Scene view.",
+   "path": "editor/every-workspace-has-its-own-middle.md",
+   "words": 48
   },
   {
    "id": "editor/generated-pieces-tell-their-story",

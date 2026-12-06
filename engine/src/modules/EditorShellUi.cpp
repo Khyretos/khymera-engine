@@ -733,7 +733,7 @@ void EditorModule::registerCommands() {
     auto view = [this](Activity a) {
         return [this, a] {
             // The scene tree, the systems and the assets live in the scene views: go to one that lists it.
-            const bool scene = m_view == Workspace::Scene || m_view == Workspace::Animation;
+            const bool scene = m_view == Workspace::Scene;
             if ((a == Activity::Scene && !scene) || (a == Activity::Systems && m_view != Workspace::Scene)) openView(Workspace::Scene);
             if (a == Activity::Assets && !scene && m_view != Workspace::Assets) openView(Workspace::Assets);
             m_prefs.activity = int(a);
@@ -779,7 +779,7 @@ void EditorModule::registerCommands() {
         "onto it, with the frames where a limb goes through the body marked.",
         [this] {
             m_showStudio = true;
-            openView(Workspace::Animation);
+            openView(Workspace::Animation, editor_windows::kStudio);
             focusWindow(editor_windows::kStudio);
         });
     add("scene.objectAnimations", "Scene", "Animations of the Picked Thing", "", tb::Movie,
@@ -867,7 +867,7 @@ void EditorModule::registerCommands() {
             { "workspace.code", W::Code, tb::Code, "Go to the Code View", "The game's text files in tabs." },
             { "workspace.graph", W::Graph, tb::GitFork, "Go to the Graph View", "The node graph, events, dependencies and World Blueprint." },
             { "workspace.procedural", W::Procedural, tb::Brackets, "Go to the Procedural View", "Wave Function Collapse, voxels and kits." },
-            { "workspace.animation", W::Animation, tb::User, "Go to the Animation View", "Animation, State Machine and Clip Viewer with the scene." },
+            { "workspace.animation", W::Animation, tb::User, "Go to the Animation View", "The Animation Studio, State Machine, Clip Viewer, Weapon Styles and Procedural animation, the stage beside them." },
             { "workspace.assets", W::Assets, tb::Package, "Go to the Assets View", "The game's models and the installed packs." },
             { "workspace.ui", W::Ui, tb::Browser, "Go to the UI View", "The game's menus and HUD on a real screen shape." },
         };
@@ -2370,7 +2370,8 @@ void EditorModule::activityBar() {
             { Workspace::Procedural, tb::Brackets, ui::Colour::Orange, "Procedural",
               "Switches to the Procedural workspace, which makes things by rule: Wave Function Collapse, voxel worlds and the kit of pieces they build with. Use it to generate a level instead of placing every piece by hand." },
             { Workspace::Animation, tb::User, ui::Colour::Magenta, "Animation",
-              "Switches to the Animation workspace, which shows characters moving: the Animation panel, the state machine and the clip viewer, with the scene in view. Use it to tune how a character walks or fights." },
+              "Switches to the Animation workspace: the Animation Studio, the State Machine, the Clip Viewer, Weapon Styles and Procedural animation fill the middle, "
+              "the stage where the character moves beside them, the Animation layers and the Timeline below. Use it to tune how a character walks or fights." },
             { Workspace::Assets, tb::Package, ui::Colour::Lime, "Assets",
               "Switches to the Assets workspace, which lists the game's models and the installed packs, so you can drag one into the scene to place it, or press Place." },
             { Workspace::Ui, tb::Browser, ui::Colour::Teal, "UI",
@@ -2653,7 +2654,7 @@ std::vector<EditorModule::Activity> EditorModule::sideLists() const {
     case Workspace::Code: return { A::Files, A::Search };
     case Workspace::Graph:
     case Workspace::Procedural: return { A::Tools };
-    case Workspace::Animation: return { A::Scene, A::Assets };
+    case Workspace::Animation: return { A::Tools }; // its tools fill the middle; the scene tree is the Scene view's (Kees 2026-12-06)
     case Workspace::Assets: return { A::Assets };
     // The UI view lists its pages and their elements in its own left column; the game's files added nothing there (Kees
     // 2026-12-04), so its side bar is hidden as Ctrl+B hides it.
@@ -4068,13 +4069,19 @@ void EditorModule::centre() {
     // The blueprint layout (task 158-4): the game in the top-left quarter, the plans in the rest (EditorBuilderUi.cpp).
     m_planArea = m_prefs.blueprint ? m_sceneUi : glm::vec4(0.0f);
     if (m_prefs.blueprint && m_tab == Tab::Scene) m_sceneUi = glm::vec4(m_sceneUi.x, m_sceneUi.y, std::floor(m_sceneUi.z * 0.5f), std::floor(m_sceneUi.w * 0.5f));
+    // The Animation view: its tool on the left of the middle, the stage (the game, where the Studio's copy stands) on the
+    // right, the line between them dragged to share the width (prefs animationToolShare).
+    const bool animationStage = m_tab == Tab::Tool && m_view == Workspace::Animation;
+    const glm::vec4 middlePage(pos.x, pos.y + stripH, size.x, size.y - stripH);
+    const float toolW = std::floor(middlePage.z * std::clamp(m_prefs.animationToolShare, 0.25f, 0.85f));
+    const glm::vec4 stage(middlePage.x + toolW, middlePage.y, middlePage.z - toolW, middlePage.w);
     {
         const glm::uvec2 frame = m_app->frameSize();
         // Not when the strip's own Play button just closed the editor: the game gets the whole window.
         if (m_open && (m_prefs.sceneView || m_tab == Tab::Ui) && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
             const float sx = float(frame.x) / gui::displaySize().x, sy = float(frame.y) / gui::displaySize().y;
             const glm::vec4 page(pos.x, pos.y + stripH, size.x, size.y - stripH);
-            const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : page;
+            const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : animationStage ? stage : page;
             m_sceneRect = ScreenRect{ std::round(area.x * sx), std::round(area.y * sy), std::round(area.z * sx), std::round(area.w * sy) };
             m_app->setGameArea(m_sceneRect);
         } else {
@@ -4089,7 +4096,8 @@ void EditorModule::centre() {
         return;
     }
     if (m_tab == Tab::Tool) {
-        toolPage(glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH));
+        toolPage(animationStage ? glm::vec4(middlePage.x, middlePage.y, toolW, middlePage.w) : middlePage);
+        if (animationStage) animationStageLine(middlePage, toolW);
         return;
     }
     // A page over the rest of the middle (the game keeps running under it).

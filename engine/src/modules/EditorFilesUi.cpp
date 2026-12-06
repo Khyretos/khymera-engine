@@ -19,6 +19,7 @@
 #include "khy/EditorShell.h"
 
 #include "../ProjectList.h"
+#include "EditorCode.h"
 #include "EditorWindows.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -436,14 +437,38 @@ bool EditorModule::fileInspector() {
         if (box.y > maxH) box = glm::vec2(box.x * maxH / box.y, maxH);
         const glm::vec2 frameAt = gui::cursorScreenPos();
         const glm::vec2 frameEnd = frameAt + glm::vec2(avail, box.y);
-        gui::dummy(glm::vec2(avail, box.y));
-        ui::explain("Preview", kind == "picture" ? "The picture as it is in the file, fitted to the panel." : "The model as the Assets view draws it.");
+        // A model turns with the mouse (Kees 2026-12-06): drag to turn it round and tip it, double-click for the front again.
+        gui::invisibleButton("##filePreview", glm::vec2(avail, box.y));
+        if (kind == "model") {
+            if (m_previewPath != path) {
+                m_previewPath = path;
+                m_previewYaw = m_previewPitch = 0.0f;
+            }
+            if (gui::isItemActive()) {
+                m_previewYaw += gui::mouseDelta().x * 0.6f;
+                m_previewPitch = std::clamp(m_previewPitch + gui::mouseDelta().y * 0.6f, -80.0f, 80.0f);
+            }
+            if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) m_previewYaw = m_previewPitch = 0.0f;
+            if (gui::isItemHovered() || gui::isItemActive()) gui::setMouseCursor(gui::Cursor::ResizeAll);
+        }
+        ui::explain("Preview", kind == "picture" ? "The picture as it is in the file, fitted to the panel."
+                                                 : "The model in a small studio. Drag to turn it round and tip it; double-click shows its front again.");
         gui::DrawList dl = gui::windowDrawList();
         const float round = fs * 0.3f;
         dl.addRectFilled(frameAt, frameEnd, ui::colour(ui::Colour::Night, 0.6f), round);
         const glm::vec2 at = frameAt + glm::vec2((avail - box.x) * 0.5f, 0.0f);
-        filePicture(path, at, at + box, tb::File, gui::colorU32(gui::StyleColor::Text));
+        auto* thumbs = kind == "model" && m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+        const ThumbnailModule::View turned = thumbs ? thumbs->turntable(path, [] { return ModelLoadOptions{}; }, m_previewYaw, m_previewPitch)
+                                                    : ThumbnailModule::View{};
+        if (turned.state == ThumbnailModule::State::Ready && turned.texture) dl.addImage(turned.texture, at, at + box, turned.uv0, turned.uv1);
+        else filePicture(path, at, at + box, tb::File, gui::colorU32(gui::StyleColor::Text));
         dl.addRect(frameAt, frameEnd, ui::colour(ui::Colour::Slate), round, 1.0f);
+        if (kind == "model" && (turned.state == ThumbnailModule::State::Failed || turned.state == ThumbnailModule::State::NoMesh) && turned.error) {
+            gui::pushTextWrapPos(0.0f);
+            ui::message(turned.state == ThumbnailModule::State::Failed ? ui::Colour::Bad : ui::Colour::Warn,
+                        ("No picture of it: " + *turned.error).c_str());
+            gui::popTextWrapPos();
+        }
         if (sized) gui::textDisabled("%d x %d pixels", w, h);
         ui::gap();
         if (kind == "picture") pictureDetails(path);
@@ -461,11 +486,14 @@ bool EditorModule::fileInspector() {
     } else if (lowerExt(path) == ".mtl") {
         mtlDetails(path);
     } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
-        gui::beginChild("##fileHead", glm::vec2(0.0f, fs * 16.0f), gui::ChildFlags::Borders);
+        codeBadge(path); // what kind of text it is, so it reads as code (Kees 2026-12-06)
+        gui::pushStyleColor(gui::StyleColor::ChildBg, codeBackground());
+        gui::beginChild("##fileHead", glm::vec2(0.0f, fs * 16.0f), gui::ChildFlags::Borders, gui::WindowFlags::HorizontalScrollbar);
         ui::pushFont(ui::font(ui::Font::Code));
-        for (const std::string& line : fileHead(path)) gui::textUnformatted(line.empty() ? " " : line.c_str());
+        codeLines(path, fileHead(path));
         gui::popFont();
         gui::endChild();
+        gui::popStyleColor();
         ui::explain("First lines", "The start of the file. Open it to read and change all of it.");
     }
     ui::gap();

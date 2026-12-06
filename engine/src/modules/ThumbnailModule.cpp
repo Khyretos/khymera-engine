@@ -5,6 +5,8 @@
 #include "khy/Log.h"
 #include "khy/modules/ModelModule.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <stb_image.h>
 #include <stb_image_write.h> // the implementation is in engine/third_party_impl/stb_image_write.cpp
 
@@ -77,10 +79,14 @@ void ThumbnailModule::createGpu() {
     light.lights[1].color = glm::vec3(0.75f, 0.82f, 1.0f);
     light.lights[1].intensity = 0.35f;
     m_gpu = ThumbnailGpu::make(*m_app, kTile, kAtlas, uint32_t(settings.rendersPerFrame), uint32_t(settings.uploadsPerFrame), kFrames, light);
+    if (m_gpu) m_turnGpu = ThumbnailGpu::make(*m_app, kTurnTile, kTurnTile, 1, 1, kFrames, light);
     for (auto& pending : m_pendingReadback) pending.clear();
 }
 
-void ThumbnailModule::destroyGpu() { m_gpu.reset(); }
+void ThumbnailModule::destroyGpu() {
+    m_turnGpu.reset();
+    m_gpu.reset();
+}
 
 // ------------------------------------------------------------ requests
 
@@ -117,6 +123,49 @@ ThumbnailModule::View ThumbnailModule::get(const std::string& path, const std::s
     v.state = e.state;
     if (e.state == State::Failed || e.state == State::NoMesh) v.error = &e.error;
     return v;
+}
+
+ThumbnailModule::View ThumbnailModule::turntable(const std::string& path, const std::function<ModelLoadOptions()>& options, float yawDeg,
+                                                 float pitchDeg) {
+    View v;
+    if (!m_unavailable.empty() || !m_turnGpu) {
+        v.state = State::Failed;
+        v.error = &m_unavailable;
+        return v;
+    }
+    if (m_turn.path != path) {
+        dropTurn();
+        m_turn.path = path;
+    }
+    m_turn.wanted = m_frame;
+    m_turn.yaw = yawDeg;
+    m_turn.pitch = pitchDeg;
+    if (!m_turn.error.empty()) {
+        v.state = m_turn.noMesh ? State::NoMesh : State::Failed;
+        v.error = &m_turn.error;
+        return v;
+    }
+    if (!m_turn.model && !m_turn.loading) {
+        m_turn.loading = true;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_queue.push_back({ path, std::string(), options ? options() : ModelLoadOptions{}, true });
+        }
+        m_wake.notify_one();
+    }
+    if (m_turn.model && m_turnShown) {
+        v.state = State::Ready;
+        v.texture = m_turnGpu->atlasTexture();
+        return v;
+    }
+    v.state = State::Working;
+    return v;
+}
+
+void ThumbnailModule::dropTurn() {
+    if (m_turn.model && m_models) m_models->unload(m_turn.model); // its buffers are freed once this frame is done
+    m_turn = Turn{};
+    m_turnShown = false;
 }
 
 std::string ThumbnailModule::pictureFile(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options) {
@@ -224,7 +273,8 @@ void ThumbnailModule::workerLoop() {
         const std::string& path = job.path;
         Loaded out;
         out.path = path;
-        const std::string cacheFile = thumbnailCacheFile(cacheRoot, job.pack, path);
+        out.turn = job.turn;
+        const std::string cacheFile = job.turn ? std::string() : thumbnailCacheFile(cacheRoot, job.pack, path); // a turn is never saved
         out.cacheFile = cacheFile;
         bool haveCached = false;
         if (!cacheFile.empty() && std::filesystem::exists(cacheFile)) {
@@ -287,13 +337,17 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
     }
 
     // 2. What the worker finished, within this frame's budget.
-    std::vector<Loaded> uploads, renders;
+    std::vector<Loaded> uploads, renders, turns;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         std::deque<Loaded> keep;
         while (!m_done.empty()) {
             Loaded l = std::move(m_done.front());
             m_done.pop_front();
+            if (l.turn) {
+                turns.push_back(std::move(l));
+                continue;
+            }
             const bool failed = !l.error.empty() || (l.rgba.empty() && !l.model); // reported below, outside the budget
             if (!failed && !l.rgba.empty() && int(uploads.size()) < settings.uploadsPerFrame) {
                 uploads.push_back(std::move(l));
@@ -378,6 +432,49 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
             ++m_rendered;
         }
         m_pendingReadback[f].push_back({ l.path, l.cacheFile, index });
+    }
+    // 5. The turntable (the Inspector's model preview), with its own bigger target: last time's render read back, tone
+    //    mapped and shown; its model kept loaded and drawn again whenever the angle changed; let go once nobody looks.
+    if (m_turnGpu) {
+        if (m_turnPending[f]) {
+            m_turnPending[f] = false;
+            const size_t pixels = size_t(kTurnTile) * kTurnTile;
+            std::vector<uint16_t> hdr(pixels * 4);
+            m_turnGpu->readBack(f, hdr.data(), 1);
+            std::vector<uint8_t> rgba(pixels * 4);
+            thumbnailToDisplay(hdr.data(), pixels, PostParams{}, rgba.data());
+            const ThumbnailGpu::TileCopy at{ 0, 0 };
+            m_turnGpu->uploadTiles(list, f, rgba.data(), &at, 1);
+            m_turnShown = m_turn.model != 0;
+        }
+        for (Loaded& l : turns) {
+            if (l.path != m_turn.path || !m_turn.loading) continue; // asked for another model since
+            m_turn.loading = false;
+            if (!l.error.empty() || !l.model || l.model->meshes.empty() || l.model->triangleCount() == 0) {
+                m_turn.noMesh = l.error.empty();
+                m_turn.error = l.error.empty() ? "the file has no mesh (an animation?)" : l.error;
+                continue;
+            }
+            m_turn.framing = thumbnailFraming(l.model->boundsMin, l.model->boundsMax);
+            m_turn.model = m_models->add(std::move(*l.model), "thumbnail-turn:" + l.path, true);
+            if (!m_turn.model) m_turn.error = "the model couldn't be uploaded";
+        }
+        if (!m_turn.path.empty() && m_frame > m_turn.wanted + kStaleFrames) dropTurn();
+        bool drew = false;
+        if (m_turn.model && (m_turn.yaw != m_turn.drawnYaw || m_turn.pitch != m_turn.drawnPitch)) {
+            const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), glm::radians(m_turn.pitch), glm::vec3(1.0f, 0.0f, 0.0f)) *
+                                   glm::rotate(glm::mat4(1.0f), glm::radians(m_turn.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+            const glm::mat4 world = turn * m_turn.framing;
+            const rhi::BindGroup lighting = m_turnGpu->lightingGroup();
+            const uint32_t model = m_turn.model;
+            m_turnGpu->renderTile(list, f, 0, [&](rhi::CommandList& tile) {
+                m_models->drawStandalone(tile, model, world, lighting, app.shadowMapGroup(), app.defaultTextureGroup());
+            });
+            m_turnPending[f] = drew = true;
+            m_turn.drawnYaw = m_turn.yaw;
+            m_turn.drawnPitch = m_turn.pitch;
+        }
+        m_turnGpu->endFrame(list, drew);
     }
     m_gpu->endFrame(list, !m_pendingReadback[f].empty());
 }

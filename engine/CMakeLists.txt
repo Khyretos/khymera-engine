@@ -564,6 +564,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWorldUi.cpp
     src/modules/EditorRagdollUi.cpp
     src/modules/EditorWeaponStyleUi.cpp
+    src/modules/EditorProceduralAnimUi.cpp
     src/modules/EditorClothUi.cpp
     src/modules/EditorHairUi.cpp
     src/modules/EditorCrowdUi.cpp

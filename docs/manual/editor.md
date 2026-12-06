@@ -37,7 +37,7 @@ nothing that belongs to another job is in the way. Problems, Output and the Lua 
 | **Code** | Files, Search | The open files as tabs across the top; the text in colour while you type, line numbers, underlines, completion under the cursor | Problems (this file's counts and the cursor's line are in the status bar), the Lua console | double-click a script, `game.json`, a `.rml`, `.md` ...; click a problem |
 | **Graph** | The diagrams: Node Graph, Events, Dependencies, World Blueprint | The picked one, full size (tabs on top switch) | | open a graph file, an events, dependencies or World Blueprint command |
 | **Procedural** | The generators: Wave Function Collapse, Voxels, Kit | The picked one, full size | | run a generator command |
-| **Animation** | Scene tree, Assets | The game, to watch the character | Animation, State Machine, Clip Viewer, the game's own panels | open an Animation, State Machine or Clip Viewer command |
+| **Animation** | Its tools: Animation Studio, State Machine, Clip Viewer, Weapon Styles, Procedural animation | The picked tool, with the stage (the game, where the character moves) beside it; drag the line between them | Animation (layers, blends, events), Timeline | open an Animation Studio, State Machine, Clip Viewer or Weapon Styles command |
 | **Assets** | Assets, Files | The game: drag an asset in to place it | | |
 | **UI** | Files | The UI editor on a real screen shape | | open the UI tab, Ctrl+Shift+U |
 
