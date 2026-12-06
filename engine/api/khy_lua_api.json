@@ -4836,8 +4836,8 @@
      "name": "joint",
      "qualified": "breakable.joint",
      "signature": "breakable.joint(id, opts) -> joint",
-     "tip": "Ties two structure parts with a joint type (nail, screw, glue); it strengthens the bond.",
-     "doc": "One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,\nscrew, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the\nface the parts share. The strength is added to the bond between the parts, so a part marked touching holds by\nits joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason \"overload\"); the bond\nonly gives if what is left cannot carry the load. A joint also lets go on its type's undo motion\n(breakable.unjoint) and when its bond breaks some other way. Rigid structures only.\n",
+     "tip": "Ties two parts of a structure with a nail, screw, plaster, glue or any joint type; it adds strength to their bond.",
+     "doc": "One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,\nscrew, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the\nface the parts share. The strength is added to the bond between the parts, so a part marked touching holds by\nits joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason \"overload\"); the bond\nonly gives if what is left cannot carry the load. A joint also lets go on its type's undo motion\n(breakable.unjoint) and when its bond breaks some other way. Rigid structures only. Returns nil and a reason when it cannot (no such structure, part numbers out of range, no shared face still holding).\n",
      "params": [
       {
        "name": "id",
@@ -4929,7 +4929,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:100"
+      "engine/src/ScriptJoints.cpp:113"
      ],
      "stability": "experimental",
      "example": "local holding = breakable.joint_get(nail) ~= nil\n"
@@ -5006,7 +5006,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:118"
+      "engine/src/ScriptJoints.cpp:131"
      ],
      "stability": "experimental",
      "example": "breakable.joint_type{name = \"staple\", pull = 80, shear = 120, undo = \"pry\", tool = \"pliers\"}\n",
@@ -5032,7 +5032,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:107"
+      "engine/src/ScriptJoints.cpp:120"
      ],
      "stability": "experimental",
      "example": "for _, t in ipairs(breakable.joint_types()) do print(t.name, t.undo, t.tool) end\n"
@@ -5066,7 +5066,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:88"
+      "engine/src/ScriptJoints.cpp:101"
      ],
      "stability": "experimental",
      "example": "for _, j in ipairs(breakable.joints(wall, 4)) do print(j.type, j.pull) end\n"
@@ -5099,7 +5099,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:140"
+      "engine/src/ScriptJoints.cpp:153"
      ],
      "stability": "experimental",
      "example": "local ok, err = breakable.load_joint_types(\"data/joints.json\")\n"
@@ -5532,7 +5532,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:148"
+      "engine/src/ScriptJoints.cpp:161"
      ],
      "stability": "experimental",
      "example": "breakable.save_joint_types(\"data/joints.json\")\n"
@@ -5926,7 +5926,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:82"
+      "engine/src/ScriptJoints.cpp:95"
      ],
      "stability": "experimental",
      "example": "if breakable.unjoint(nail, \"pull\") then audio.play(\"clink\", hand) end\n",

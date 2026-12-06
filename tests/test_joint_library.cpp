@@ -295,3 +295,39 @@ TEST(JointLibrary, TwoNailsOnTheSameBondEachShowWhereTheyWereDriven) {
     EXPECT_NEAR(pa.position.y, 1.2f, 0.01f);
     EXPECT_NEAR(pb.position.y, 2.0f, 0.01f);
 }
+
+// A game author's table (breakable.structure, chunk 0.4): two boards thinner than the 0.1 m cell, face to face in z.
+TEST(JointLibrary, PlasterBetweenTwoThinBoardsThinnerThanTheCell) {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    khy::RigidWorld world(s);
+    khy::ScriptBreakables sb(world);
+    khy::RigidFracture::Material wood;
+    ASSERT_TRUE(khy::structureMaterial("wood", wood));
+    auto part = [](glm::vec3 c, glm::vec3 size, bool anchor, bool touching) {
+        khy::StructurePart p;
+        p.centre = c;
+        p.size = size;
+        p.anchor = anchor;
+        p.touching = touching;
+        p.chunk = 0.4f;
+        return p;
+    };
+    std::vector<khy::StructurePart> parts = { part({ -0.6f, 1.2f, 0.0f }, { 0.1f, 2.4f, 0.1f }, true, false),
+                                              part({ 0.6f, 1.2f, 0.0f }, { 0.1f, 2.4f, 0.1f }, true, false),
+                                              part({ 0.0f, 1.2f, 0.075f }, { 1.4f, 2.0f, 0.05f }, false, true),
+                                              part({ 0.0f, 1.2f, 0.12f }, { 1.2f, 1.6f, 0.04f }, false, true) };
+    khy::RigidFracture f = khy::makeStructure(parts, { wood }, khy::StructureOptions{});
+    khy::RigidBreakables::Options o;
+    o.structural = true;
+    std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.6f));
+    const uint32_t id = sb.makeStructure(std::move(f), glm::vec3(0.0f), o, std::move(colours), "wall");
+    khy::RigidBreakables::JointDesc d;
+    d.type = "plaster";
+    d.partA = 3;
+    d.partB = 2;
+    EXPECT_NE(sb.rigid().addJoint(id, d), 0u);
+    d.partA = 2;
+    d.partB = 0;
+    EXPECT_NE(sb.rigid().addJoint(id, d), 0u) << "the board on a stud";
+}

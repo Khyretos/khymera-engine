@@ -58,7 +58,7 @@ void pushType(lua_State* L, const JointType& t) {
 } // namespace
 
 void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
-    // breakable.joint(id, {type = "nail", a, b, pos, count}) -> joint id, or nil: ties parts a and b (1-based, as
+    // breakable.joint(id, {type = "nail", a, b, pos, count}) -> joint id, or nil and why: ties parts a and b (1-based, as
     // breakable.structure's list) of structure `id`. pos (Vec, world) is where a point joint sits; count scales it.
     vm.registerFunction("breakable", "joint", [&rigid](lua_State* L) {
         const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
@@ -73,9 +73,22 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         d.point = ScriptVM::fieldVec3(L, 2, "pos", d.point);
         d.count = std::clamp(ScriptVM::fieldNumber(L, 2, "count", 1.0f), 0.01f, 1000.0f);
         const RigidBreakables::JointId j = rigid.addJoint(id, d);
-        if (!j) lua_pushnil(L);
-        else lua_pushinteger(L, lua_Integer(j));
-        return 1;
+        if (j) {
+            lua_pushinteger(L, lua_Integer(j));
+            return 1;
+        }
+        // nil and why, so a game author sees what to change.
+        lua_pushnil(L);
+        const RigidFracture* f = rigid.fracture(id);
+        std::string why;
+        if (!f || f->partOfChunk.empty()) why = "no breakable.structure with that id";
+        else if (d.partA >= f->partTouching.size() || d.partB >= f->partTouching.size())
+            why = "the structure has " + std::to_string(f->partTouching.size()) + " parts, a and b must be 1.." + std::to_string(f->partTouching.size());
+        else if (d.partA == d.partB) why = "a and b are the same part";
+        else why = "parts " + std::to_string(d.partA + 1) + " and " + std::to_string(d.partB + 1) +
+                   " share no face that still holds (they must touch face to face with no gap, and neither may be broken off)";
+        lua_pushstring(L, why.c_str());
+        return 2;
     });
     // breakable.unjoint(joint, motion [, force]) -> true when it let go: motion must be its type's undo ("pull", "twist",
     // "pry", "cut") unless force.

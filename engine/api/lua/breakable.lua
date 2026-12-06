@@ -87,7 +87,7 @@ function breakable.hit(pos, dir, impulse, reach) end
 --- face the parts share. The strength is added to the bond between the parts, so a part marked touching holds by
 --- its joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason "overload"); the bond
 --- only gives if what is left cannot carry the load. A joint also lets go on its type's undo motion
---- (breakable.unjoint) and when its bond breaks some other way. Rigid structures only.
+--- (breakable.unjoint) and when its bond breaks some other way. Rigid structures only. Returns nil and a reason when it cannot (no such structure, part numbers out of range, no shared face still holding).
 ---@param id Handle A breakable.structure
 ---@param opts {type?: string, a: integer, b: integer, pos?: Vec, count?: number} The joint
 ---@return integer|nil joint The joint's id; nil when the parts share no bond
