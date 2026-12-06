@@ -17,7 +17,18 @@ import kkui
 from ai_proof import items_dump, prepare
 from lessons import Missing
 
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+
 RESULTS = []  # (id, status, note)
+
+# G101: a script that hides its own torch once the game plays (Tick runs only in Play).
+HIDE = """-- G101 proof: a torch in front of the camera, hidden by the script once the game plays.
+local torch = models.spawn(models.load("torch"), { pos = Vec(0, 1, -3), scale = 4 })
+local hidden = false
+hook.Add("Tick", "hide_on_play", function(dt)
+  if not hidden then hidden = true; models.visible(torch, false); print("G101 hid the torch") end
+end)
+"""
 
 
 class Check:
@@ -50,6 +61,13 @@ class Check:
         if not ok:
             raise Missing(f"'{text}' is covered: {why}")
         return got[0]
+
+    def keep_trying(self):
+        """The editor asks once whether to copy an engine game before a change: Keep trying things (the scratch game)."""
+        got = [i for i in self.ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Keep trying things"]
+        if got:
+            self.ed.click(got[0])
+            self.settle()
 
     def shot(self, what):
         self.n += 1
@@ -111,16 +129,204 @@ def g324_loading_screen(ed, out, game):
     return f"game.json loading = {json.dumps(data.get('loading'))}"
 
 
-CHECKS = {"G324": g324_loading_screen}
+def menu(c, top, entry):
+    """A top menu's entry by clicking (the entries are in the window View###Menu_00 etc.)."""
+    c.click(top, window="MainMenuBar", kind="menu")
+    items = [i for i in c.ed.frame().dedup() if i.visible and i.enabled and ("###Menu_" in (i.window or "") or i.popup)]
+    got = [i for i in items if i.text.strip().lower() == entry.lower()] or [i for i in items if entry.lower() in i.text.lower()]
+    if not got:
+        items_dump(c.ed, c.dir, f"missing-menu-{entry.split()[0].lower()}")
+        c.click(top, window="MainMenuBar", kind="menu")  # closes it again
+        raise Missing(f"no '{entry}' in the {top} menu")
+    c.ed.click(got[0])
+    c.settle()
+
+
+def command(c, name):
+    """View > Command Palette, type the command's name, Return: how a person opens a panel that is not on the menu's first level."""
+    menu(c, "View", "Command Palette")
+    c.ed.type(name)
+    c.settle()
+    c.ed.key("Return")
+    c.settle()
+
+
+def in_window(c, part):
+    return [i for i in c.ed.frame().dedup() if i.visible and part.lower() in (i.window or "").lower()]
+
+
+def g84_empty_panels(ed, out, game):
+    """G84: View > Crowd, Cloth, Hair in a game that has none: each says so calmly, no warning."""
+    c = Check(ed, out, "G84")
+    seen = []
+    for panel in ("Crowd", "Cloth", "Hair"):
+        command(c, panel)
+        c.shot(panel.lower() + "-panel")
+        seen.append(f"{panel}: {len(in_window(c, panel))} items")
+    return "; ".join(seen) + " (look at the pictures: no yellow or red warning)"
+
+
+def g85_dependencies(ed, out, game):
+    """G85: View > Dependencies: the toolbar fits on two rows; the lanes drop-down opens and Rooms changes the graph."""
+    c = Check(ed, out, "G85")
+    command(c, "Dependencies")
+    c.shot("toolbar")
+    combo = [i for i in ed.frame().dedup() if i.visible and "depLanes" in (i.label or "")]
+    if not combo:
+        items_dump(ed, c.dir, "missing-lanes")
+        raise Missing("no lanes drop-down in the Dependencies toolbar")
+    win = [i for i in ed.frame().dedup() if i.visible and i.window == combo[0].window]
+    right = max(i.rect[2] for i in win)
+    ed.click(combo[0])
+    c.settle()
+    c.shot("lanes-open")
+    pick = [i for i in ed.frame().dedup() if i.visible and i.text.strip() == "Rooms"]
+    if not pick:
+        items_dump(ed, c.dir, "missing-rooms")
+        raise Missing("the lanes drop-down has no Rooms")
+    ed.click(pick[-1])
+    c.settle()
+    c.shot("rooms-lanes")
+    after = [i for i in ed.frame().dedup() if i.visible and "depLanes" in (i.label or "")]
+    return f"lanes drop-down at x {combo[0].rect[0]}-{combo[0].rect[2]}, panel content right edge {right}; after Rooms it reads '{after[0].text if after else '?'}'"
+
+
+def g86_game_ui(ed, out, game):
+    """G86: View > Show or Hide Game UI says what it did in the status bar."""
+    c = Check(ed, out, "G86")
+    menu(c, "View", "Command Palette")
+    ed.type("Show or Hide Game UI")
+    c.settle()
+    ed.key("Return")
+    ed.settle(1)
+    c.shot("status-says")
+    said = [i.text for i in ed.frame().dedup() if i.visible and "Game UI" in (i.text + i.tip)]
+    menu(c, "View", "Command Palette")
+    ed.type("Show or Hide Game UI")
+    c.settle()
+    ed.key("Return")
+    ed.settle(1)
+    c.shot("status-says-again")
+    return f"status bar: {said[:1]}"
+
+
+def g100_delete_file(ed, out, game):
+    """G100: Code view > files list > right-click broken.lua > Delete... asks, Delete moves it to .khy/trash."""
+    c = Check(ed, out, "G100")
+    c.click("Code", window="ActivityBar")
+    row = [i for i in ed.frame().dedup() if i.visible and i.text.strip().endswith("broken.lua")]
+    if not row:
+        items_dump(ed, c.dir, "missing-file")
+        raise Missing("broken.lua is not in the Code view's files")
+    c.shot("files")
+    ed.click(row[0], button=3)
+    c.settle()
+    c.shot("right-click-menu")
+    c.click("Delete...")
+    c.shot("asks-first")
+    btn = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Delete" and "Popup" in (i.window or "")]
+    if not btn:
+        items_dump(ed, c.dir, "missing-delete")
+        raise Missing("no Delete button in the question")
+    ed.click(btn[0])
+    c.settle()
+    c.shot("deleted")
+    trash = list((pathlib.Path(game) / ".khy" / "trash").rglob("broken.lua"))
+    if (pathlib.Path(game) / "scripts" / "broken.lua").exists() or not trash:
+        raise Missing(f"broken.lua still in scripts/ or not in the bin ({trash})")
+    return f"moved to {trash[0].relative_to(game)}"
+
+
+def g101_shown_after_play(ed, out, game):
+    """G101: scripts/hide_on_play.lua hides its torch while the game plays; F5 Play, then F2 back: the torch shows again."""
+    c = Check(ed, out, "G101")
+    c.keep_trying()
+    c.click("Scene", window="ActivityBar")
+    c.shot("before-play")
+    ed.allow_run_keys = True  # the deliberate Play test
+    ed.key("F5")
+    time.sleep(4)
+    c.settle()
+    c.shot("playing-torch-hidden")
+    ed.key("F2")
+    time.sleep(3)
+    c.settle()
+    c.shot("back-in-editor-torch-shown")
+    ed.allow_run_keys = False
+    log = "\n".join(l if isinstance(l, str) else str(l.get("text", l)) for l in ed.log_lines(400))
+    return "hide_on_play: " + ("hid it" if "G101 hid the torch" in log else "no hide line in the log")
+
+
+def m128_mood_title(ed, out, game):
+    """128: switch the mood in View > Lighting, pick the Mood row; switch again: the Inspector title follows."""
+    c = Check(ed, out, "128")
+    command(c, "Lighting")
+
+    def cards():
+        got = [i for i in ed.frame().dedup() if i.visible and i.enabled and "##card" in (i.label or "")]
+        if len(got) < 3:
+            items_dump(ed, c.dir, "missing-cards")
+            raise Missing("fewer than three mood cards in the Lighting panel")
+        return got
+
+    ed.click(cards()[1])
+    c.settle()
+    c.keep_trying()
+    c.shot("mood-switched")
+    row = [i for i in ed.frame().dedup() if i.visible and i.enabled and "Mood:" in i.text]
+    if not row:
+        items_dump(ed, c.dir, "missing-mood-row")
+        raise Missing("no Mood: row in the scene tree after a mood was picked")
+    before = row[0].text.strip()
+    ed.click(row[0])
+    c.settle()
+    c.shot("mood-row-picked")
+    command(c, "Lighting")
+    ed.click(cards()[2])
+    c.settle()
+    c.keep_trying()
+    c.settle()
+    c.shot("other-mood-inspector-title")
+    after = [i.text.strip() for i in ed.frame().dedup() if i.visible and "Mood:" in i.text]
+    return f"scene tree before: {before}; after the switch: {after[:3]}"
+
+
+def m53_launcher(ed, out):
+    """53: the launcher (start page) and its examples: Show every game lists the demos."""
+    c = Check(ed, out, "53")
+    c.settle()
+    c.shot("launcher")
+    try:
+        c.click("Show every game")
+    except Missing:
+        c.click("All projects")
+    c.shot("every-example")
+    n = [i for i in ed.frame().dedup() if i.visible and "demo" in i.text.lower()]
+    return f"{len(n)} demo rows on screen"
+
+
+CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
+          "G100": g100_delete_file, "G101": g101_shown_after_play, "128": m128_mood_title}
+BEFORE_OPEN = {"53": m53_launcher}
 
 
 def run(sess, args):
     game = prepare(args.repo)
     (game / "game.json").exists() or (game / "game.json").write_text(json.dumps({"id": "uitest.lua", "title": "UI Test Lua Game"}, indent=2))
-    only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(CHECKS)
+    (game / "scripts" / "hide_on_play.lua").write_text(HIDE)
+    (game / "models").mkdir(exist_ok=True)
+    for f in (ROOT / "demos" / "dungeon_demo" / "models").glob("torch.*"):
+        (game / "models" / f.name).write_bytes(f.read_bytes())
+    only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(BEFORE_OPEN) + list(CHECKS)
     ed = sess.start(repo=args.repo)
+    for ident in [i for i in only if i in BEFORE_OPEN]:
+        try:
+            RESULTS.append((ident, "passed", BEFORE_OPEN[ident](ed, args.out) or ""))
+        except (Missing, kkui.UiError) as ex:
+            RESULTS.append((ident, "FAILED", str(ex)))
+            (pathlib.Path(args.out) / ident / "BROKEN.txt").write_text(f"{ident}: {ex}\n")
     open_project(ed, args.out)
-    for ident in only:
+    for ident in [i for i in only if i in CHECKS]:
         try:
             note = CHECKS[ident](ed, args.out, game) or ""
             RESULTS.append((ident, "passed", note))
