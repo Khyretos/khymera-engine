@@ -212,6 +212,10 @@ public:
 
     // Pure helpers, public for the tests.
     static float stepValue(float value, float min, float max, float step, int direction);
+    // Whether the live text rows are read again this frame: `clock` is the seconds of frames so far (the sum of input's
+    // dt), `lastAt` when they were last read (negative: never; set to `clock` when due). Five times a second of frame
+    // time, so a 60 fps PC and a slow machine under KHY_FIXED_DT=60 rewrite them on the same frames (PF6c).
+    static bool liveTextDue(double clock, double& lastAt, double period = 0.2);
     static int cycle(int value, int count, int direction);
     static std::string formatValue(const std::string& format, float value);
     // Where a choice's option is in its list, as the row shows it: "2/4"
@@ -292,7 +296,10 @@ private:
     bool m_escapeMenu = true;
     bool m_crosshair = false, m_crosshairShown = false;
     bool m_dirty = true;
-    std::chrono::steady_clock::time_point m_liveAt{}; // when the live text rows were last read (refresh)
+    // The live text rows are read five times a second of the game's frame time (input's dt), not the wall clock: under
+    // KHY_FIXED_DT a slow machine (the cloud's software GPU) then refreshes them as often per frame as a 60 fps PC (PF6c).
+    double m_liveClock = 0.0; // seconds of frames so far
+    double m_liveAt = -1.0;   // m_liveClock when the live text rows were last read (refresh)
     uint64_t m_rowsWritten = 0, m_refreshFrames = 0; // KHY_ALLOC_STATS: rows rewritten since the last log line
     int m_fpsShown = 0; // pixels the panel was moved down for the frame-rate readout (0: not)
     size_t m_focus = SIZE_MAX; // none yet: the first time Active, the first row that does something

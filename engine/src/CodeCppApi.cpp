@@ -7050,6 +7050,7 @@ constexpr ApiEntry kEntries[] = {
     { "liveProbeSlowestMs", "float liveProbeSlowestMs() const", "The live probes' worker: its last slice's slowest probe, and how long the frame last waited for it to stop (ms).", "khy/Application.h" },
     { "liveProbeSweeps", "uint64_t liveProbeSweeps() const", "Full sweeps of the grid since live probes came on (0 when off).", "khy/Application.h" },
     { "liveProbeWaitMs", "float liveProbeWaitMs() const", "How long the frame last waited for the live-probe worker to stop, ms.", "khy/Application.h" },
+    { "liveTextDue", "static bool liveTextDue(double clock, double& lastAt, double period = 0.2)", "Whether the live text rows are read again this frame: `clock` is the seconds of frames so far (the sum of input's dt), `lastAt` when they were last read (neg...", "khy/modules/DemoPanelModule.h" },
     { "load", "Load load(uint32_t bond) const", "The load on a bond.", "khy/StressSolver.h" },
     { "load", "[[nodiscard]] bool load()", "Reads path() over the defaults; false when there is no file or it can't be read (the defaults stay).", "khy/modules/InputModule.h" },
     { "load", "[[nodiscard]] bool load(const nlohmann::json& data, std::string* error = nullptr)", "Adds every item of `data` ({ \"items\": [...] }); false with `error` at the first bad one (the items before it stay added).", "khy/Inventory.h" },

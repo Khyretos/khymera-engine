@@ -73,3 +73,23 @@ TEST(DemoPanel, HasContentOnlyWithARowToShow) {
     shown = true;
     EXPECT_TRUE(panel.hasContent());
 }
+
+// PF6c: the live text rows (a frame time, a people count) are rewritten five times a second of frame time. Each rewrite
+// lays the whole panel out again (about 3 ms in the crowd town), so a slow machine under KHY_FIXED_DT must not do it
+// every frame because each frame takes longer than 0.2 s of wall time.
+TEST(DemoPanel, LiveTextIsReadFiveTimesASecondOfFrameTime) {
+    double clock = 0.0, lastAt = -1.0;
+    int reads = 0;
+    for (int frame = 0; frame < 60; ++frame) {
+        if (DemoPanelModule::liveTextDue(clock, lastAt)) ++reads;
+        clock += 1.0 / 60.0;
+    }
+    EXPECT_EQ(reads, 5); // frames 0, 12, 24, 36, 48
+    double slowClock = 0.0, slowAt = -1.0;
+    int slowReads = 0;
+    for (int frame = 0; frame < 6; ++frame) { // half-second frames: every one is due
+        if (DemoPanelModule::liveTextDue(slowClock, slowAt)) ++slowReads;
+        slowClock += 0.5;
+    }
+    EXPECT_EQ(slowReads, 6);
+}
