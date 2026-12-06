@@ -223,16 +223,49 @@ Street street() {
     return out;
 }
 
+namespace {
+// How big a piece is: its longest side (a crumb is kCrumbSize or less).
+constexpr float kCrumbSize = 0.05f;
+float pieceSize(const khy::RigidBreakables& rb, uint32_t object, uint32_t chunk) {
+    const khy::RigidFracture* f = rb.fracture(object);
+    if (!f || chunk >= f->chunks.size()) return 1e9f;
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const glm::vec3& p : f->chunks[chunk].hull) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    return std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+}
+} // namespace
+
 Blow hammerBlow(khy::RigidWorld& world, khy::ScriptBreakables& breakables, Wear& wear, const glm::vec3& from, const glm::vec3& dir, float reach,
                 float power) {
     Blow out;
-    const khy::RigidWorld::RayHit hit = world.raycastWithDebris(from, dir, reach);
+    khy::RigidBreakables& rb = breakables.rigid();
+    // The chisel goes through crumbs (loose bits 5 cm or less) to the stone under them: since pieces weigh at least
+    // 0.1 kg (RigidBreakables::Options::minPieceMass, 5 Dec) the dust no longer flies off, and a heap of it on a stone
+    // took every blow (G299: 19 stones left under the breaker). Only crumbs and nothing under them: the crumb is hit.
+    std::vector<khy::RigidWorld::BodyId> crumbs;
+    const auto notACrumb = [&](khy::RigidWorld::BodyId id, khy::RigidWorld::Motion) {
+        return std::find(crumbs.begin(), crumbs.end(), id) == crumbs.end();
+    };
+    khy::RigidWorld::RayHit hit = world.raycastWithDebris(from, dir, reach);
+    for (khy::RigidWorld::RayHit first = hit; hit.hit && crumbs.size() < 8;) {
+        uint32_t object = 0, chunk = 0;
+        if (!pieceAt(rb, hit.body, hit.point, object, chunk) || rb.anchored(object, chunk) || pieceSize(rb, object, chunk) > kCrumbSize) break;
+        crumbs.push_back(hit.body);
+        hit = world.raycastWithDebris(from, dir, reach, notACrumb);
+        uint32_t o2 = 0, c2 = 0;
+        if (!hit.hit || !pieceAt(rb, hit.body, hit.point, o2, c2)) {
+            hit = first; // under the crumbs only the ground: the crumb takes it
+            break;
+        }
+    }
     if (!hit.hit) return out;
     out.hit = true;
     out.point = hit.point;
     out.normal = hit.normal;
     out.body = hit.body;
-    khy::RigidBreakables& rb = breakables.rigid();
     const bool onPiece = pieceAt(rb, hit.body, hit.point, out.object, out.chunk);
     if (!onPiece || rb.anchored(out.object, out.chunk)) {
         // On the ground, or on what the ground holds (the road, its soil):
