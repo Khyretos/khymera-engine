@@ -1400,7 +1400,8 @@ void EditorModule::assistantPanel() {
         }
     }
     gui::endDisabled();
-    // Right-click the microphone: which one to listen with (G146), as a voice chat's input menu.
+    // Right-click the microphone: which one to listen with (G146), as a voice chat's input menu. It opens on the greyed
+    // button too (no speech server yet, or an answer running): gui::beginPopupContextItem handles greyed items (G297).
     if (gui::beginPopupContextItem("micMenu")) {
         if (gui::isWindowAppearing() || s.mics.empty())
             if (auto probe = makeAudioInput()) s.mics = probe->devices();

@@ -359,6 +359,10 @@ class Assistant(unittest.TestCase):
         self.assertEqual(seen["headers"]["x-api-key"], "k")
         self.assertNotIn("temperature", seen["body"])
         self.assertNotIn("output_config", seen["body"])  # no effort set: the model's own default
+        # G125 (Kees: error 400 "invalid signature in thinking block" after a kept chat was trimmed): thinking that no
+        # longer matches the history is dropped by the server instead of refusing the whole request.
+        self.assertEqual(seen["body"]["thinking"]["block_binding"], {"prefix_mismatch_behavior": "drop_block"})
+        self.assertIn("thinking-binding-controls-2026-08-01", seen["headers"]["anthropic-beta"])
         khy_assistant.post = fake_post
         try:
             khy_assistant.ask_anthropic({"provider": "anthropic", "model": "claude-opus-5-5", "effort": "High"}, "k", history, [])
