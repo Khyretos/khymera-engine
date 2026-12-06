@@ -1,10 +1,14 @@
 #include "khy/Index.h"
+#include "khy/Level.h"
+#include "khy/RuntimeFolder.h"
 #include "Combat.h"
 
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <sstream>
 
 namespace flying {
 
@@ -148,6 +152,7 @@ Town::Town(const Island& island, bool district, const std::vector<glm::vec3>& ho
     }
     if (island.map() == Map::City) {
         addCity(island, rings);
+        addMegastructures();
         index();
         // The middle, for the start of a dogfight: over downtown's roofs.
         m_centre.y = std::max(m_centre.y, roof(m_centre.x, m_centre.z, 150.0f) + 60.0f);
@@ -281,6 +286,33 @@ void Town::addCanyon(const Island& island, const std::vector<Ring>& rings) {
 // smaller further out, a park here and there, sky bridges between some
 // neighbours. Clear of the airport, and of an avenue along the race course
 // with a square round each ring, so the course can be flown between them.
+void Town::addMegastructures() {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "megastructures.level.json";
+    khy::Level level;
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return;
+    auto num = [](const khy::LevelEntity& e, const char* key, float fallback) {
+        const auto it = e.props.find(key);
+        return it == e.props.end() || it->second.empty() ? fallback : std::strtof(it->second.c_str(), nullptr);
+    };
+    for (const khy::LevelEntity& e : level.entities) {
+        if (e.classname != "megastructure") continue;
+        const float w = num(e, "width", 60.0f), h = num(e, "height", 300.0f), d = num(e, "depth", 60.0f);
+        Building b;
+        b.lo = glm::vec3(e.position.x - w * 0.5f, Island::kCityGround + e.position.y, e.position.z - d * 0.5f);
+        b.hi = glm::vec3(e.position.x + w * 0.5f, b.lo.y + h, e.position.z + d * 0.5f);
+        b.tower = true;
+        b.plain = num(e, "plain", 0.0f) > 0.5f;
+        b.colour = glm::vec3(0.55f);
+        if (const auto it = e.props.find("colour"); it != e.props.end()) {
+            std::istringstream in(it->second);
+            in >> b.colour.x >> b.colour.y >> b.colour.z;
+        }
+        m_buildings.push_back(b);
+    }
+}
+
 void Town::addCity(const Island& island, const std::vector<Ring>& rings) {
     uint32_t s = island.seed() * 2891336453u + 1013904223u;
     constexpr float kPitch = 100.0f, kLot = 70.0f;

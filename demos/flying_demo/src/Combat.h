@@ -94,6 +94,8 @@ private:
     void index();
     void addCanyon(const Island& island, const std::vector<Ring>& rings);
     void addCity(const Island& island, const std::vector<Ring>& rings);
+    // G260: the megastructures of levels/megastructures.level.json (class megastructure: pos = base centre x, y above the city ground, z; props width, height, depth, colour "r g b", plain 0/1), as tower boxes. Edit them in the editor's Level panel.
+    void addMegastructures();
     std::vector<int> near(float x0, float z0, float x1, float z1) const;
     std::vector<Building> m_buildings;
     bool m_district = false;

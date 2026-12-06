@@ -1,0 +1,54 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "megastructure",
+   "pos": [
+    300,
+    0,
+    -300
+   ],
+   "yaw": 0.0,
+   "props": {
+    "width": "90",
+    "height": "420",
+    "depth": "90",
+    "colour": "0.42 0.45 0.5",
+    "plain": "0"
+   }
+  },
+  {
+   "class": "megastructure",
+   "pos": [
+    -250,
+    0,
+    350
+   ],
+   "yaw": 0.0,
+   "props": {
+    "width": "70",
+    "height": "520",
+    "depth": "70",
+    "colour": "0.5 0.48 0.45",
+    "plain": "0"
+   }
+  },
+  {
+   "class": "megastructure",
+   "pos": [
+    0,
+    0,
+    -600
+   ],
+   "yaw": 0.0,
+   "props": {
+    "width": "160",
+    "height": "300",
+    "depth": "40",
+    "colour": "0.35 0.4 0.45",
+    "plain": "0"
+   }
+  }
+ ]
+}
