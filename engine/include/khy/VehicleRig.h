@@ -25,6 +25,8 @@ struct RigState {
     float turn = 0.0f;                     // degrees a second, + turning right (toward +x)
 };
 
+// One vehicle driven: inputs in, sticks, joint angles, speed and turn out (step), with the parts' angles as an object
+// key for posing (key).
 class Rig {
 public:
     explicit Rig(interact::Vehicle vehicle);

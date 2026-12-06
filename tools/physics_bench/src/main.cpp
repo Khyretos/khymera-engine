@@ -1,6 +1,5 @@
 #include "khy/Application.h"
 #include "khy/modules/AudioModule.h"
-#include "khy/modules/GameShellModule.h"
 #include "khy/modules/SoundVisualizerModule.h"
 #include "khy/Log.h"
 #include "khy/modules/ModelModule.h"
@@ -22,7 +21,8 @@
 
 #include <iostream>
 
-// A dedicated physics demo — deliberately separate from khy_demo_game,
+// The FEMFX physics bench (was the physics demo; G261, Kees 2026-12-06: the demo goes, its benchmark and the
+// Bodies lab stay as this tool). Deliberately separate from khy_demo_game,
 // not another module bolted onto that one. The reason is concrete, not
 // stylistic: PhysicsModule's real-world simulation units (a 100-unit
 // floor, gravity=9.88, objects falling from height 5) don't share a
@@ -42,16 +42,16 @@
 // enabled, matching how the physics parts of khy_demo_game are gated.
 int main() {
 #if !KHY_ENABLE_FEMFX
-    std::cerr << "physics_demo requires -DKHY_ENABLE_FEMFX=ON -- this build was configured without it.\n";
+    std::cerr << "khy_physics_bench requires -DKHY_ENABLE_FEMFX=ON -- this build was configured without it.\n";
     return 1;
 #else
     try {
-        khy::Application app("Khymera Engine - Physics Demo", 1280, 720);
+        khy::Application app("Khymera Engine - Physics Bench", 1280, 720);
         // A neutral backdrop so the physics is what you look at (assets/moods/studio.yaml).
         app.setMood("studio");
 
         // Controls are actions (keyboard, mouse or controller, rebindable).
-        app.addModule<khy::InputModule>("physics_demo_input.json");
+        app.addModule<khy::InputModule>("physics_bench_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (khy/DemoControls.h).
         app.addModule<khy::DemoControlsModule>();
         // You walk a character among the soft bodies, with a camera that
@@ -76,7 +76,7 @@ int main() {
         // gives Jolt the same floor), so he can walk around everything.
         auto& physics = app.addModule<khy::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/6);
         physics.setUiVisible(false);
-        physics.setGroundWidth(khy_physics_demo::PhysicsDemoModule::kFloorWidth);
+        physics.setGroundWidth(khy_physics_bench::PhysicsDemoModule::kFloorWidth);
         app.addModule<khy::PhysicsBridgeModule>();
         // He starts a few steps behind the first objects, facing them (-Z).
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 0.1f, 7.0f);
@@ -100,13 +100,12 @@ int main() {
         // Material Grid: materials, scenes and the debris budget from a
         // controller (View), the keyboard (F3) or the mouse.
         app.addModule<khy::UiModule>();
-        // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<khy::GameShellModule>("Physics", "Break, bend and crush things");
+        // G261: a tool, not a game: no title screen or menus (the title froze a benchmark run until Play was pressed).
         // The Bodies lab scene (task 182): FEM muscle cages, a chipping
         // shield, a bending sword, an arrow through a thigh, and what it costs.
         app.addModule<khy::DebugDrawModule>();
-        app.addModule<khy_physics_demo::BodiesLabModule>();
-        app.addModule<khy_physics_demo::PhysicsDemoModule>();
+        app.addModule<khy_physics_bench::BodiesLabModule>();
+        app.addModule<khy_physics_bench::PhysicsDemoModule>();
         // F1 is the player's developer-panels key already (PlayerModule):
         // with the panel's own F1 too, one press would show and hide them.
         app.addModule<khy::DemoPanelModule>("Physics").setDeveloperPanelsKey(false);

@@ -24,7 +24,7 @@ again. The scripts are in [tools/website/web-demos/](../tools/website/web-demos/
 
 ```bash
 tools/website/web-demos/build.sh                 # every demo, about two to three hours
-tools/website/web-demos/build.sh physics_demo    # or only some
+tools/website/web-demos/build.sh melt_demo       # or only some
 ```
 
 `$WORK/results/build.txt` says for each whether it built (with the number of warnings outside third-party code) and
@@ -33,7 +33,7 @@ exported. `starter_game` also makes the playground (the starter game running `do
 ## 2. Start them in a browser
 
 ```bash
-tools/website/web-demos/smoke.sh physics_demo water_demo
+tools/website/web-demos/smoke.sh melt_demo water_demo
 ```
 
 Each demo is packed, served with the site's own nginx rules and started in Firefox. `$WORK/results/smoke.jsonl` has a

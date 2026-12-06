@@ -148,8 +148,8 @@ jobs:
           sleep 2
           cd "$RUNNER_TEMP"
           failed=0
-          for demo in khy_demo physics_demo melt_demo jiggle_demo sea_demo sandbox audio_demo; do
-            exe="$pkg/games/$demo"; [ -x "$exe" ] || exe="$pkg/demos/$demo"
+          for demo in khy_demo khy_physics_bench melt_demo jiggle_demo sea_demo sandbox audio_demo; do
+            exe="$pkg/games/$demo"; [ -x "$exe" ] || exe="$pkg/demos/$demo"; [ -x "$exe" ] || exe="$pkg/tools/$demo"
             [ -x "$exe" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
             set +e
             DISPLAY=:99 SDL_VIDEODRIVER=x11 KHY_SKIP_INTRO=1 timeout 8 "$exe" > "run_$demo.log" 2>&1

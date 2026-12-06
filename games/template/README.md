@@ -218,7 +218,7 @@ vm.registerFunction("player", "position", [this](lua_State* L) {
 | `player.teleport(pos)` | moves the character there (to the spawn when `pos` is missing) |
 | `player.facing()` | the flat direction the character faces, a `Vec` |
 
-C++ gets the same from `position()` and `facing()` (the physics demo
+C++ gets the same from `position()` and `facing()` (the physics bench
 drops things in front of the player with them; it builds this module
 from this folder).
 

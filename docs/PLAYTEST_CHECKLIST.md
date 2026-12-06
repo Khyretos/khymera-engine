@@ -138,7 +138,7 @@ Build mode (F2)
 
 **Fix:**
 
-## 4. Physics — `./demos/physics_demo`
+## 4. Physics — `./tools/khy_physics_bench`
 
 *Threads: Fracture interior fill, Physics bridge leftovers, Continue
 khymera-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.

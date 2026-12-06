@@ -16,6 +16,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [a fighter with a weapon that fights from a style: sword, spear, halberd, sabre](battle_test.md) | `battle_test` | game |
 | [a fighting game or any 1v1 game that must feel instant online](rollback_fight.md) | `rollback_fight` | game |
 | [a fly-through of generated landscapes (meadow, alpine, desert)](biomes.md) | `biomes` | game |
+| [a game made as a process diagram (rounds, a timer, a goal, what happens when you fall)](break_the_city.md) | `break_the_city` | game |
 | [a game where sound carries information (stealth, horror, a game for blind players)](audio_demo.md) | `audio_demo` | demo |
 | [a game where walls, glass and buildings break the way they really break](destruction_demo.md) | `destruction_demo` | demo |
 | [a game with the right camera, and a character that moves by procedural animation](cookbook.md) | `cookbook` | game |
@@ -47,6 +48,5 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [planes, spacecraft, boats, any fast 3D vehicle](flying_demo.md) | `flying_demo` | demo |
 | [playing a clip made for one skeleton on a body with differently named bones, and a character with smooth locomotion](retarget_proof.md) | `retarget_proof` | demo |
 | [secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)](jiggle_demo.md) | `jiggle_demo` | demo |
-| [soft, bendy and breakable objects (jelly, wood that splinters, crash damage)](physics_demo.md) | `physics_demo` | demo |
 | [the shared parts of a "tell others what to do" game](command_kit.md) | `command_kit` | game |
 | [water you can pour, splash and float things on](water_demo.md) | `water_demo` | demo |

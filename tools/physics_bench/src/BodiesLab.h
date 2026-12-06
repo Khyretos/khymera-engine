@@ -11,9 +11,9 @@ namespace khy {
 class PhysicsModule;
 }
 
-namespace khy_physics_demo {
+namespace khy_physics_bench {
 
-// The physics demo's "Bodies lab" scene (task 182, khy/SoftBodyLabScene.h):
+// The physics bench's "Bodies lab" scene (task 182, khy/SoftBodyLabScene.h):
 // people with FEM muscle cages, a wooden shield each that chips where it is
 // hit, a steel sword swung by a scripted hand that bends and springs back,
 // and an arrow that slows inside the thigh it goes through. Only the parts
@@ -125,4 +125,4 @@ private:
     std::string m_benchCsv = "bodies-perf.csv";
 };
 
-} // namespace khy_physics_demo
+} // namespace khy_physics_bench

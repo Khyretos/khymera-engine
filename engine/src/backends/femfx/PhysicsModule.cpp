@@ -323,7 +323,7 @@ struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 // one camera. That's exactly why renderScale is a constructor
 // parameter (m_renderScale), not a fixed constant here anymore: a demo
 // with its own camera suited to real physics scale (see
-// demos/physics_demo) can pass 1.0 and skip this workaround entirely.
+// tools/physics_bench) can pass 1.0 and skip this workaround entirely.
 // The simulation itself is completely untouched by this either way —
 // it only ever affects render-time positions.
 // A ball made from a grid box: every vertex of a cells^3 cube grid is
@@ -2056,7 +2056,7 @@ void PhysicsModule::render(const RenderContext& ctx) {
     // size for whatever camera this demo uses, positioned to match
     // the real physics ground's location. Deliberately NOT the full
     // 100-unit width of the actual physics collision volume: at
-    // renderScale=1.0 (see demos/physics_demo), a camera close enough
+    // renderScale=1.0 (see tools/physics_bench), a camera close enough
     // to clearly frame a handful of falling objects is also close
     // enough that a full 100-unit floor fills the entire view with one
     // flat color — confirmed by bisection (disabling just this draw

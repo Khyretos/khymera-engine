@@ -136,7 +136,7 @@ physics thread pool respects CPU affinity) and report peak memory from
 `/usr/bin/time -v`. State results as "works on min-spec with these
 limits," then separately what a real machine is expected to do. For
 physics, use the scripted benchmark (`KHY_PHYSICS_BENCH=<ticks>
-./demos/physics_demo`, see `docs/PERFORMANCE_NOTES.md`) so numbers are comparable
+./tools/khy_physics_bench`, see `docs/PERFORMANCE_NOTES.md`) so numbers are comparable
 across machines and across changes — measure before and after.
 
 Commit directly to `main` for now — this is a WIP proof of concept, and

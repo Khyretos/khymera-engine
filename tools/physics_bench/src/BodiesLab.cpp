@@ -23,7 +23,7 @@
 #include <string>
 #include <typeindex>
 
-namespace khy_physics_demo {
+namespace khy_physics_bench {
 
 namespace {
 
@@ -414,4 +414,4 @@ void BodiesLabModule::shutdown() {
     m_host.reset();
 }
 
-} // namespace khy_physics_demo
+} // namespace khy_physics_bench

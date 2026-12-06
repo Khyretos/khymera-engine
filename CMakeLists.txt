@@ -1581,9 +1581,11 @@ function(khy_add_game TARGET)
     else()
         add_executable(${TARGET} ${ARGN})
     endif()
-    # bin/demos/ for the feature demos (demos/), bin/games/ for the rest.
+    # bin/demos/ for the feature demos (demos/), bin/tools/ for a windowed tool (tools/physics_bench), bin/games/ for the rest.
     if(CMAKE_CURRENT_SOURCE_DIR MATCHES "^${CMAKE_SOURCE_DIR}/demos(/|$)")
         khy_set_program_kind(${TARGET} demos)
+    elseif(CMAKE_CURRENT_SOURCE_DIR MATCHES "^${CMAKE_SOURCE_DIR}/tools(/|$)")
+        khy_set_program_kind(${TARGET} tools)
     else()
         khy_set_program_kind(${TARGET} games)
     endif()
@@ -1695,7 +1697,7 @@ function(engine_add_shader TARGET SHADER_SOURCE)
 
     string(REPLACE "." "_" SHADER_TARGET_NAME "shader_${SHADER_NAME}")
     # Guarded: a shader file used by more than one executable (as of
-    # demos/physics_demo reusing khy_demo_game's cube.vert/frag for its
+    # tools/physics_bench reusing khy_demo_game's cube.vert/frag for its
     # own render bridge) would otherwise try to declare this same
     # target twice — CMake target names are global, not per-consumer.
     # The underlying compiled .spv output path is already shared/keyed
@@ -1988,14 +1990,11 @@ if(KHY_ENABLE_JOLT)
     add_subdirectory(games/showcase)
 endif()
 
-# A dedicated physics demo, not another module bolted onto
-# khy_demo_game — see demos/physics_demo/src/main.cpp's own comment for
-# why: real physics units and khy_demo_game's small-scale content
-# don't share a sensible camera. Only meaningful with FEMFX actually
-# built; skipped entirely otherwise rather than building a binary that
-# can only print an error and exit.
+# The FEMFX physics bench (G261, Kees 2026-12-06: the physics demo goes, its benchmark and Bodies lab stay as a tool):
+# bin/tools/khy_physics_bench, KHY_PHYSICS_BENCH=<ticks> for the scripted benchmark, KHY_OPTION_LAB=bodies for the
+# soft-body lab (tools/physics_bench/README.md). Only with FEMFX built.
 if(KHY_ENABLE_FEMFX)
-    add_subdirectory(demos/physics_demo)
+    add_subdirectory(tools/physics_bench)
 endif()
 
 add_subdirectory(games/sandbox)

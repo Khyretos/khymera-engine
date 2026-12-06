@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**589 headers, 12601 public declarations, 12583 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**589 headers, 12601 public declarations, 12589 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -204,7 +204,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `InputMap.h` | Action-based input, modelled on Escape from Tarkov's binding screen: games ask for *actions* ("jump", "lean.left", "move"), never for keys,… | 59 | 59 |
 | `InputSanity.h` | Input that no human hand makes (docs/ANTI_CHEAT.md "Rigged controllers and macros"). | 15 | 15 |
 | `Interactables.h` | Things the player can use in the world, and which one they would use now (task 208, docs/INTERACTION.md). | 31 | 31 |
-| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 86 | 82 |
+| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 86 | 86 |
 | `InteriorColor.h` | Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools. | 4 | 4 |
 | `Inventory.h` | A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a… | 44 | 44 |
 | `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 24 | 24 |
@@ -452,7 +452,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 6 | 6 |
 | `VehicleModel.h` | A vehicle's art taken apart for khy::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel. | 6 | 6 |
 | `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat in the seat's own cl… | 14 | 14 |
-| `VehicleRig.h` | A vehicle's rig at play (KD gap 3, Kees 2026-12-06: drive the boom lift, road roller, skid loader and excavator from the seat, sticks in th… | 8 | 7 |
+| `VehicleRig.h` | A vehicle's rig at play (KD gap 3, Kees 2026-12-06: drive the boom lift, road roller, skid loader and excavator from the seat, sticks in th… | 8 | 8 |
 | `Video.h` | Playing video files (support matrix, docs/IMPORT_SUPPORT.md): AV1 video in a WebM file, the open video format of the web, with its Opus sou… | 27 | 27 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |
 | `VirtualKeyboard.h` | An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, stre… | 38 | 38 |
@@ -468,7 +468,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `VrmSprings.h` | Swings a VRM avatar's spring bones (hair, skirts, ribbons, docs/ANIME.md) the way VRM 0.x specifies them: each joint's tail keeps its momen… | 4 | 4 |
 | `VulkanLibrary.h` | Where a game loads Vulkan from (P3, docs/MACOS.md). | 3 | 3 |
 | `WalkOut.h` | The walk out of a lobby into the match (Kees 2026-11-29: "when you start the match, they would just walk out the door like into the light a… | 3 | 3 |
-| `WalkReach.h` | WalkReach: can a person walk from the way in to every room and to every piece they would use? | 13 | 12 |
+| `WalkReach.h` | WalkReach: can a person walk from the way in to every room and to every piece they would use? | 13 | 13 |
 | `WaterBodyLink.h` | Floats a RigidWorld's bodies in a khy::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |
 | `WavFile.h` | Writes interleaved float samples (-1..1, clipped) as a 16-bit PCM WAV. | 1 | 1 |
 | `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 45 | 45 |

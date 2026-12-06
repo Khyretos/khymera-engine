@@ -1,4 +1,10 @@
-# Physics demo
+# Physics bench (tool)
+
+Was the physics demo. G261 (Kees, 2026-12-06): the demo goes, its scripted physics benchmark and the Bodies lab stay
+as this tool, `bin/tools/khy_physics_bench`. It is not in the demo list and has no title screen or menus: it starts
+straight in the scene. It still opens a window, because the benchmark measures drawing and frame rate along with the
+physics steps. (`khy_physics_benchmark`, a separate tool, times FEMFX alone with no window.)
+
 
 Soft and breakable objects on a studio floor, simulated with AMD FEMFX,
 a finite element method (FEM) library for deformable solids. Six wooden
@@ -32,9 +38,9 @@ There is no screenshot of this demo itself in `docs/website/static/media/`.
 
 ## Run it
 
-The executable is `physics_demo` (`khy_add_game(physics_demo ...)` in
+The executable is `khy_physics_bench` (`khy_add_game(khy_physics_bench ...)` in
 [CMakeLists.txt](CMakeLists.txt)). It needs the CMake option
-**`KHY_ENABLE_FEMFX=ON`**, which is **off by default**. The root
+**`KHY_ENABLE_FEMFX=ON`** (on by default since task 15j, off in a browser). The root
 `CMakeLists.txt` only adds this folder inside `if(KHY_ENABLE_FEMFX)`, so
 in a default build the target does not exist. The `everything` and
 `everything-release` presets turn it on, and so does `android-arm64`; the
@@ -46,12 +52,12 @@ through SIMDe (third_party/simde/KHY_VENDORED.md).
 ```bash
 cmake --workflow --preset everything          # FEMFX, GPU profiler, Lua; build/
 # or by hand:
-cmake -B build -G Ninja -DKHY_ENABLE_FEMFX=ON && cmake --build build --target physics_demo
+cmake -B build -G Ninja -DKHY_ENABLE_FEMFX=ON && cmake --build build --target khy_physics_bench
 
 cd build/bin
-./demos/physics_demo
-KHY_SKIP_INTRO=1 ./demos/physics_demo                    # skip the logo intro
-KHY_PHYSICS_SCENES=breaktest ./demos/physics_demo        # start with a scene already spawned
+./tools/khy_physics_bench
+KHY_SKIP_INTRO=1 ./tools/khy_physics_bench               # skip the logo intro
+KHY_PHYSICS_SCENES=breaktest ./tools/khy_physics_bench   # start with a scene already spawned
 ```
 
 | Variable | Effect | Read in |
@@ -65,7 +71,7 @@ KHY_PHYSICS_SCENES=breaktest ./demos/physics_demo        # start with a scene al
 thread count and writes a summary ([tools/run_physics_benchmarks.cmake](../../tools/run_physics_benchmarks.cmake),
 [docs/PERFORMANCE_NOTES.md](../../docs/PERFORMANCE_NOTES.md)).
 
-Rebindings are saved to `physics_demo_input.json` (the name passed to
+Rebindings are saved to `physics_bench_input.json` (the name passed to
 `InputModule` in [main.cpp](src/main.cpp)).
 
 ## Controls
@@ -117,8 +123,8 @@ Notes from the code:
 - F1 is `PlayerModule`'s developer-panels key, so the panel's own F1 is
   off (`setDeveloperPanelsKey(false)` in [main.cpp](src/main.cpp)); otherwise
   one press would show and hide them.
-- Esc opens the shared pause menu (`GameShellModule`; with it the panel
-  leaves Esc alone) and lets go of the mouse.
+- Esc lets go of the mouse. There is no pause menu: the bench is a tool
+  (G261), so `GameShellModule` is not added.
 
 ## How it plays
 
@@ -230,12 +236,12 @@ section 8 of research/souls-dungeon-tools.md).
 ### Startup and the frame
 
 [main.cpp](src/main.cpp) is compiled with `#if KHY_ENABLE_FEMFX`. Without
-FEMFX, `main` prints "physics_demo requires -DKHY_ENABLE_FEMFX=ON" and
+FEMFX, `main` prints "khy_physics_bench requires -DKHY_ENABLE_FEMFX=ON" and
 returns 1; in practice CMake never builds it then. With FEMFX it creates
 the `Application` (1280 x 720), sets the `studio` mood (a neutral
 backdrop, `assets/moods/studio.yaml`) and adds the modules in this order:
 
-1. `InputModule` (`physics_demo_input.json`)
+1. `InputModule` (`physics_bench_input.json`)
 2. `DemoControlsModule`, the shared controls and the bar that shows them
 3. `RigidBodyModule` (Jolt: the character and the floor he walks on) and
    `ModelModule` (his mannequin)
@@ -246,7 +252,7 @@ backdrop, `assets/moods/studio.yaml`) and adds the modules in this order:
 4. `AudioModule` ("impacts and breaks make sound")
 5. `SoundVisualizerModule`
 6. `UiModule` (RmlUi)
-7. `khy_physics_demo::PhysicsDemoModule`, the demo's controls and panel
+7. `khy_physics_bench::PhysicsDemoModule`, the bench's controls and panel
 8. `DemoPanelModule("Physics")`, on the left
 9. `DebugControlModule`
 10. `StatsModule`
@@ -547,7 +553,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 ## Assets
 
 None of its own and no Synty packs ([docs/SCENES.md](../../docs/SCENES.md)
-lists `physics_demo` among the demos that use no packs). Shapes are built
+listed it, as `physics_demo`, among the demos that use no packs). Shapes are built
 from grids of tets in code and textures are generated in
 `PhysicsModule::init`. From the engine's shared files it uses the
 `studio` mood, the Noto Sans Regular and Noto Color Emoji fonts copied by
@@ -561,8 +567,8 @@ inside under BSD-3-Clause, see
 1. **Build with FEMFX.** `cmake --workflow --preset everything`, or add
    `-DKHY_ENABLE_FEMFX=ON`. Put your game's `add_subdirectory` inside an
    `if(KHY_ENABLE_FEMFX)` block like this demo's.
-2. **Copy the folder.** `cp -r demos/physics_demo games/my_wrecker`,
-   rename the target, the namespace `khy_physics_demo`, the module and the
+2. **Copy the folder.** `cp -r tools/physics_bench games/my_wrecker`,
+   rename the target, the namespace `khy_physics_bench`, the module and the
    input file. (For a Lua game, `tools/new_game` and the `breakable`
    table in [docs/SCRIPTING.md](../../docs/SCRIPTING.md) give you
    `breakable.box{...}` and `breakable.ball{...}` without C++.)

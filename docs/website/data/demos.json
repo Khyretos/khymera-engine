@@ -229,6 +229,19 @@
   "web": ""
  },
  {
+  "id": "break-the-city",
+  "folder": "break_the_city",
+  "kind": "plus",
+  "title": "Break the City",
+  "summary": "A game made only from a process diagram (process.gpmn.json): a small city is generated from a seed and checked by a rule book, then you have three minutes to bring half of it down with wrecking charges. Fall off the edge and you are put back. The proof of concept of the game process notation.",
+  "intro": "",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "break_the_city",
+  "web": ""
+ },
+ {
   "id": "first-lua-game",
   "folder": "first_lua_game",
   "kind": "plus",
@@ -1343,126 +1356,6 @@
   "web": ""
  },
  {
-  "id": "physics-demo",
-  "folder": "physics_demo",
-  "kind": "plus",
-  "title": "Khymera Physics Demo",
-  "summary": "A dedicated demo for AMD FEMFX deformable-material physics: several tetrahedral objects fall from varied heights onto a real-world-scale floor, and you walk the starter game's character among them with a camera that follows him. Drop more in front of him with R2, a left click or the touch button.",
-  "intro": "Soft and breakable objects on a studio floor, simulated with AMD FEMFX, a finite element method (FEM) library for deformable solids. Six wooden tetrahedra fall from staggered heights when it starts, and you walk among them as the starter game's character, with a camera that follows him (on a PC, a controller or a phone's touch controls). From the panel, the buttons or the touch buttons you drop more tetrahedra of wood, stone, iron, rubber or glass, and drop in prepared scenes: a glass pane that shatters in a star, a stone brick that breaks into irregular chunks, a rubber ball that squashes and bounces, a car that dents as it drives into a wall that cracks, a cube that shatters in the material you chose, a cube that dents and stays dented, and a \"break test\" where iron balls hit glass, a wooden plank and a stone wall. Every impact and every break makes a sound of the materials involved.",
-  "try": [
-   "The controls line, with button prompts.",
-   "**Material**: Wood, Stone, Iron, Rubber, Glass (`MaterialGridModule::presetLabel`).",
-   "**Spawn tetrahedron**.",
-   "**Scene**: Break test, Glass sheet, Brick, Rubber ball, Car crash, Fracturable cube, Plastic cube.",
-   "**Spawn scene**, **Clear all**.",
-   "**Debris budget**: 0..500 pieces (starts at the module's 200).",
-   "**Fracture seed**: a slider, 1..999 (`PhysicsModule::fractureWorldSeed`, 1 by default), and **New fracture seed**, which picks a random one in that range. The seed is read when a breakable spawns, so a change shows on the next thing you spawn. Spawn the same scene with the same seed and it breaks the same way again (HW-014)."
-  ],
-  "controls": {
-   "head": [
-    "Action",
-    "Keyboard / mouse",
-    "Controller",
-    "Phone"
-   ],
-   "rows": [
-    [
-     "Walk",
-     "W A S D",
-     "left stick",
-     "the stick, bottom left"
-    ],
-    [
-     "Camera",
-     "mouse (click the view first; Esc lets go)",
-     "right stick",
-     "drag anywhere free"
-    ],
-    [
-     "Sprint",
-     "hold Shift",
-     "click the left stick",
-     "-"
-    ],
-    [
-     "Jump, vault, climb",
-     "Space",
-     "A (south)",
-     "Jump"
-    ],
-    [
-     "Drop a tetrahedron in front of you (`fire`)",
-     "left click",
-     "R2",
-     "Drop a tetrahedron"
-    ],
-    [
-     "Drop the chosen scene (`use`)",
-     "F",
-     "X (west)",
-     "Drop the chosen scene"
-    ],
-    [
-     "Next / previous material (`item.next`, `item.prev`)",
-     "X or Q / Z, keys 1-5",
-     "d-pad right / left",
-     "Next item"
-    ],
-    [
-     "Next / previous scene (`scene.next`, `scene.prev`)",
-     "Tab / ` (left of 1)",
-     "RB / LB",
-     "Next scene"
-    ],
-    [
-     "Clear everything (`reset`)",
-     "R",
-     "hold Y",
-     "Clear everything"
-    ],
-    [
-     "First / third person",
-     "V",
-     "click the right stick",
-     "-"
-    ],
-    [
-     "Settings panel (`panel.toggle`)",
-     "F3, or click the panel",
-     "View (Back)",
-     "tap the panel's title"
-    ],
-    [
-     "In the panel: choose a row / change it / press / leave",
-     "arrows, Enter, Esc",
-     "d-pad or left stick, A, B",
-     "tap"
-    ],
-    [
-     "Pause menu (Controls page: rebind, Reset)",
-     "Esc",
-     "Start",
-     "the pause button, top right"
-    ],
-    [
-     "Controls bar big / small",
-     "H",
-     "-",
-     "-"
-    ],
-    [
-     "Developer panels (ImGui)",
-     "F1 (developer builds only)",
-     "no controller binding",
-     "-"
-    ]
-   ]
-  },
-  "packs": [],
-  "program": "physics_demo",
-  "web": ""
- },
- {
   "id": "physics-theory",
   "folder": "physics_theory",
   "kind": "plus",
@@ -1580,6 +1473,19 @@
   "controls": null,
   "packs": [],
   "program": "retarget_proof",
+  "web": ""
+ },
+ {
+  "id": "ropes-demo",
+  "folder": "ropes_demo",
+  "kind": "plus",
+  "title": "Khymera Ropes and Chains",
+  "summary": "Things held by links, each link a body and each tie a joint: chains under a beam that a swinging ball knocks about, a wrecking ball on a 14-link chain into a stack of crates, a rope bridge that sags under falling crates, a swing on two chains, and crates on slack ropes. Every number is a setting; R plays the scene again, T slows time, F4 flies the camera.",
+  "intro": "Five short scenes of things held by links. Every link is a body and every tie a joint (Lua `physics.joint`, docs/SCRIPTING.md \"Joints\"), so links knock into each other and into the world.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "ropes_demo",
   "web": ""
  },
  {

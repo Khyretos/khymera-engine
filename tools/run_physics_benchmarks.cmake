@@ -3,7 +3,7 @@
 #   cmake -P tools/run_physics_benchmarks.cmake
 #   cmake -DBUILD_DIR=build -DTICKS=1200 -DTHREADS="1;2;4" -P tools/run_physics_benchmarks.cmake
 #
-# Runs physics_demo's scripted benchmark (KHY_PHYSICS_BENCH) once per
+# Runs khy_physics_bench's scripted benchmark (KHY_PHYSICS_BENCH) once per
 # thread count and writes, under benchmark/sweep_<time>/:
 #   physics_*.txt/.json   one full report per run (khy/BenchmarkReport.h)
 #   summary.txt / .json   one row per thread count — send this one back.
@@ -12,7 +12,7 @@
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 if(NOT BUILD_DIR)
-    if(EXISTS "${ROOT}/build-release/bin/demos/physics_demo" OR EXISTS "${ROOT}/build-release/bin/demos/physics_demo.exe")
+    if(EXISTS "${ROOT}/build-release/bin/tools/khy_physics_bench" OR EXISTS "${ROOT}/build-release/bin/tools/khy_physics_bench.exe")
         set(BUILD_DIR "${ROOT}/build-release")
     else()
         set(BUILD_DIR "${ROOT}/build")
@@ -20,12 +20,12 @@ if(NOT BUILD_DIR)
 endif()
 get_filename_component(BUILD_DIR "${BUILD_DIR}" ABSOLUTE BASE_DIR "${ROOT}")
 set(BIN "${BUILD_DIR}/bin")
-set(EXE "${BIN}/demos/physics_demo")
+set(EXE "${BIN}/tools/khy_physics_bench")
 if(EXISTS "${EXE}.exe")
     set(EXE "${EXE}.exe")
 endif()
 if(NOT EXISTS "${EXE}")
-    message(FATAL_ERROR "physics_demo not found in ${BIN} — build with -DKHY_ENABLE_FEMFX=ON first (e.g. cmake --workflow --preset everything-release).")
+    message(FATAL_ERROR "khy_physics_bench not found in ${BIN} — build with -DKHY_ENABLE_FEMFX=ON first (e.g. cmake --workflow --preset everything-release).")
 endif()
 if(NOT TICKS)
     set(TICKS 1200)

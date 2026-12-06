@@ -2,11 +2,11 @@
 
 #include "khy/Module.h"
 
-namespace khy_physics_demo {
+namespace khy_physics_bench {
 
 class BodiesLabModule;
 
-// The physics demo's controls and panel: walk the starter game's player
+// The physics bench's controls and panel: walk the starter game's player
 // among soft and breakable things (khy::PhysicsModule, FEMFX) and drop
 // more in front of him, from a controller, the keyboard, the mouse or a
 // phone's touch controls. The panel is RmlUi (khy::DemoPanelModule);
@@ -52,4 +52,4 @@ private:
     bool m_touchSeen = false; // the panel was folded for fingers once
 };
 
-} // namespace khy_physics_demo
+} // namespace khy_physics_bench

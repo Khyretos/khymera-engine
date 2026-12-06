@@ -7,7 +7,7 @@
 // something touches them. The building blocks are khy/SoftBodyLab.h.
 //
 // Runs on any FEMFX scene through a small Host: khy::PhysicsModule in the
-// physics demo (drawn, with sound: "Bodies lab"), a bare headless scene in
+// physics bench (drawn, with sound: "Bodies lab"), a bare headless scene in
 // `khy_physics_lab bodies` (the 1/2/4/8 bodies measurement). The Host only
 // spawns and removes tet meshes; everything else here talks to FEMFX itself.
 //
@@ -102,7 +102,7 @@ struct Shot {
     glm::vec3 eye{ 0.0f }, target{ 0.0f };
 };
 
-// Every knob of the lab (all tunable from the physics demo's panel).
+// Every knob of the lab (all tunable from the physics bench's panel).
 struct LabOptions {
     int bodies = 1;
     glm::vec3 origin{ 0.0f };       // where the row of people stands (its middle, feet on y = 0)

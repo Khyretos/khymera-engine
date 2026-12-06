@@ -17,7 +17,6 @@ what you see and which keys to press; the build puts the programs in
 | `physics_theory/` | Contact theory side by side: one wrap, convex pieces, real faces |
 | `melt_demo/` | Lava melting a block |
 | `particles_demo/` | Every particle effect |
-| `physics_demo/` | Soft and breakable objects (AMD FEMFX) |
 | `procedural_demo/` | Creatures with no animation clips |
 | `sea_demo/` | Ships on an open sea |
 | `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |

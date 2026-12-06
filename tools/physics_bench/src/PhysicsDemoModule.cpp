@@ -21,7 +21,7 @@
 #include <typeindex>
 #include <vector>
 
-namespace khy_physics_demo {
+namespace khy_physics_bench {
 
 namespace {
 
@@ -232,4 +232,4 @@ void PhysicsDemoModule::spawnChosenScene() {
     m_app->getModule<khy::PhysicsModule>()->spawnScene(kScenes[m_scene].scene);
 }
 
-} // namespace khy_physics_demo
+} // namespace khy_physics_bench

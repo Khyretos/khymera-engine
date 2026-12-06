@@ -5,7 +5,7 @@
 // sword as FEM bodies held by their grips, and an arrow that slows inside
 // what it passes through. Pure geometry and maths, no FEMFX: unit-tested in
 // tests/test_soft_body_lab.cpp; khy/SoftBodyBench.h runs them in a FEMFX
-// scene (the physics demo's Bodies lab and `khy_physics_lab bodies`).
+// scene (the physics bench's Bodies lab and `khy_physics_lab bodies`).
 //
 // Ideas learned from, reimplemented here (nothing copied):
 //  - Muscle cage with inner nodes on the bone: the "embedded skeleton" set-up of

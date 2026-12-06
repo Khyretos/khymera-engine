@@ -108,7 +108,7 @@ target_compile_options(femfx PRIVATE
     # stepping through engine code), and CMake's Debug flags are just
     # `-g` — i.e. -O0. FEMFX is dense SIMD math; at -O0 every intrinsic
     # becomes a function call plus stack spills, and a single glass sheet
-    # shattering measured 200-400 ms per physics step in physics_demo's
+    # shattering measured 200-400 ms per physics step in the physics bench's (then physics_demo)
     # scripted benchmark (see PERFORMANCE_NOTES.md). Nobody steps through
     # FEMFX's solver internals day to day, so there's no reason to pay
     # that. Release/RelWithDebInfo already carry their own -O flags.

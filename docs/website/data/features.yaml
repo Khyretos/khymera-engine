@@ -181,7 +181,7 @@
     - { src: media/clips/destruction-sledge.webp, video: media/clips/destruction-sledge.mp4, caption: "A sledgehammer: the same spot cracks deeper with each hit, then breaks out" }
     - { src: media/glass-shatter.webp, video: media/glass-shatter.webm, caption: "Glass panes, a stone block and a plank hit by iron balls (tutorial 2, recorded in the engine)" }
     - { src: media/crate-rain.webp, caption: "The stress test: crate rain and breakables at an uncapped frame rate" }
-  demo: khy_demo, physics_demo, destruction_demo
+  demo: khy_demo, destruction_demo
   docs: BREAKABLES/
   how:
     - >-

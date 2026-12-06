@@ -9,7 +9,7 @@
     {
       "name": "default",
       "displayName": "Default (core engine only)",
-      "description": "Matches this project's default CMake option values exactly -- FEMFX on (except in a browser), no GPU profiler (Jolt and Lua are on). Everything but the GPU profiler and the tetrahedralizer: the demos and games that need FEMFX (physics_demo, tennis ...) build too. For the smallest, fastest build add -DKHY_ENABLE_FEMFX=OFF.",
+      "description": "Matches this project's default CMake option values exactly -- FEMFX on (except in a browser), no GPU profiler (Jolt and Lua are on). Everything but the GPU profiler and the tetrahedralizer: the programs that need FEMFX (the physics bench, tennis ...) build too. For the smallest, fastest build add -DKHY_ENABLE_FEMFX=OFF.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build"
     },

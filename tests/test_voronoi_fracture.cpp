@@ -11,7 +11,7 @@
 
 namespace {
 
-// A w x h x d box of voxel tets (6 per cell), like the physics demo's
+// A w x h x d box of voxel tets (6 per cell), like the physics bench's
 // brick and glass pane.
 khy::TetMeshData box(glm::vec3 size, float cell) {
     std::vector<glm::vec3> p;

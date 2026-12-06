@@ -224,7 +224,7 @@ LabOptions::LabOptions() {
     flesh.plasticYieldThreshold = kNoFracture;
     flesh.plasticCreep = 0.0f;
     flesh.roughness = 0.6f;
-    // Wood (the physics demo's preset, khy::MaterialGridModule).
+    // Wood (the physics bench's preset, khy::MaterialGridModule).
     wood.density = 600.0f;
     wood.stiffness = 1.0e7f;
     wood.poissonsRatio = 0.3f;

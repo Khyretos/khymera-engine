@@ -2,7 +2,7 @@
 """Puts a web export of a game (tools/packaging/web_export.py) on the website's Play page.
 
     python3 tools/packaging/web/site_demo.py dist/web/starter_game docs/website/demo [--open]
-    python3 tools/packaging/web/site_demo.py dist/web/physics_demo docs/website/demo/all/physics-demo \\
+    python3 tools/packaging/web/site_demo.py dist/web/melt_demo docs/website/demo/all/melt-demo \\
         --shared docs/website/demo/p --key /tmp/site-demo.key
 
 The website serves it under a content security policy that runs no inline script, so the page's own script and

@@ -20,7 +20,7 @@ namespace tennis {
 //    (gravity, the spin's pull, the bounce, the net, the fence, the roof).
 //    Every rule, the CPU and the network read this one; it is the same on
 //    every machine that saw the same shots.
-//  - the body: a FEMFX rubber ball (the physics demo's, tennis ball
+//  - the body: a FEMFX rubber ball (the physics bench's, tennis ball
 //    sized) steered along the flight. It flattens on the strings and on
 //    the court and wobbles back, which is what you see.
 // Why not let FEMFX fly it: its implicit solver is made for soft, heavy

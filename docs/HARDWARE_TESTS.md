@@ -24,7 +24,7 @@ the numbers are what make runs on different machines comparable.
 cd build-release/bin   # or build/bin
 # 1 core + 2 GB memory cap (systemd user scope; works on Arch)
 systemd-run --user --scope -p MemoryMax=2G -p AllowedCPUs=0 \
-    env KHY_PHYSICS_BENCH=1200 ./demos/physics_demo
+    env KHY_PHYSICS_BENCH=1200 ./tools/khy_physics_bench
 ```
 
 If `systemd-run` rejects `AllowedCPUs` (depends on cgroup delegation),
@@ -242,7 +242,7 @@ Sandbox reference (4-core VM, software GPU): 20 fps avg, 11 fps 1% low,
 
 Two parts.
 
-1. `KHY_PHYSICS_SCENES=breaktest ./demos/physics_demo` (or the "Scene: Break
+1. `KHY_PHYSICS_SCENES=breaktest ./tools/khy_physics_bench` (or the "Scene: Break
    test" button): glass on two supports, a wooden plank as a bridge, a
    stone wall; iron balls drop/fly at them after ~4 s. Glass should
    shatter in a star around the hit, the plank snap into long splinters,
@@ -345,7 +345,7 @@ flying, then physics drops to ~0.2 ms/step once it settles. **Result:** —
 
 ### HW-005 · Does it look and feel right? (dev box, interactive)
 
-Run `./demos/physics_demo` normally and click through every scene button,
+Run `./tools/khy_physics_bench` normally and click through every scene button,
 several times each.
 
 - Do shattered objects show **all** their pieces, including the inside
@@ -363,7 +363,7 @@ several times each.
 
 ### HW-006 · Clean exit (dev box)
 
-Close each demo (`physics_demo`, `khy_demo`, `starter_game`)
+Close each demo (`khy_physics_bench`, `khy_demo`, `starter_game`)
 with the window's close button. None should crash (docs/BUGS.md BUG-025 used
 to crash all of them on exit). **Send back:** any crash output.
 **Result:** —

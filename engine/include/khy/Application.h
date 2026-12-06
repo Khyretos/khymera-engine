@@ -1158,7 +1158,7 @@ public:
     // (a big fracture event, a slow machine) the leftover time is
     // dropped: the world briefly runs in slow motion, but the frame rate
     // stays usable. The old cap was 8, which turned one expensive tick
-    // into eight per frame — measured at 0.4 FPS in physics_demo — and
+    // into eight per frame — measured at 0.4 FPS in the physics bench (then physics_demo) — and
     // made the overload worse instead of absorbing it. 1 = never catch
     // up (pure slow-motion under load); 0 is treated as 1. A tick that
     // itself costs more wall time than it simulates is never followed by

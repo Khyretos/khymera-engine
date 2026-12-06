@@ -221,6 +221,8 @@ struct VehicleJoint {
     bool spin = false;
     bool operator==(const VehicleJoint&) const = default;
 };
+// A model made into a vehicle (KD gap 3): the seat, the cameras, how it drives, its sticks and moving joints. Saved as
+// "vehicle" in interactions.json, edited in Animation Studio > Object > Vehicle.
 struct Vehicle {
     std::string seat;            // the Sit shape the driver sits on
     glm::vec3 cockpitEye{ 0.0f, 1.6f, 0.0f };      // first person: the eye, model space
@@ -235,8 +237,11 @@ struct Vehicle {
     std::vector<VehicleJoint> joints;
     bool hud = true;             // the game shows the sticks moving
     bool operator==(const Vehicle&) const = default;
+    // No seat, sticks, joints or drive: not a vehicle.
     bool empty() const { return seat.empty() && controls.empty() && joints.empty() && drive == DriveKind::None; }
+    // A stick by its name or uuid, nullptr when none.
     const VehicleControl* control(const std::string& nameOrId) const;
+    // A joint by its name or uuid, nullptr when none.
     const VehicleJoint* joint(const std::string& nameOrId) const;
 };
 

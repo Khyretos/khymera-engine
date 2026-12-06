@@ -27,8 +27,8 @@ demos:
     plays: ends
     env: { KHY_STRESS_TEST: "1" }
 
-  - id: physics_demo
-    exe: physics_demo
+  - id: physics_bench
+    exe: khy_physics_bench
     title: "Physics: rigid bodies and soft bodies"
 
   - id: melt_demo

@@ -291,7 +291,7 @@ public class BenchmarkActivity extends Activity {
             String lib = d.optString("exe", id);
             setStatus("[" + (mNext + 1) + "/" + mDemos.length() + "] " + d.optString("title", id) + " (" + d.getString("orientation") + ")");
             if (!hasLibrary(lib)) {
-                // Built for PCs only (physics_demo needs FEMFX): not a failure.
+                // Built for PCs only (the physics bench needs FEMFX): not a failure.
                 record(run, "skipped", 0.0, "not built for this platform");
                 mNext++;
                 startNext();

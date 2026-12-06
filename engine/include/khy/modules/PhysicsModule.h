@@ -383,7 +383,7 @@ public:
     std::vector<ObjectView> objectsView() const;
     // FEMFX step time, averaged over the last second (0 until then).
     double lastStepMsAvg() const { return m_lastStepMsAvg; }
-    // What the Physics panel shows, for a game's own UI (physics_demo's
+    // What the Physics panel shows, for a game's own UI (the physics bench's
     // RmlUi panel). Measured over the last second.
     struct PanelStats {
         double stepMsAvg = 0.0, stepMsMax = 0.0, renderPrepMsAvg = 0.0;
@@ -892,7 +892,7 @@ private:
     void recordStepParts(double femfxStartUs, const std::array<double, PartCount>& ownMs, double stepMs);
 
     // Scripted benchmark — set KHY_PHYSICS_BENCH=<ticks> in the
-    // environment and physics_demo spawns a fixed sequence of scenes on
+    // environment and the physics bench spawns a fixed sequence of scenes on
     // a fixed tick schedule, logs a summary, and quits. Same scenes at
     // the same simulation ticks on every machine, so logs from different
     // hardware (or before/after a change) compare directly.

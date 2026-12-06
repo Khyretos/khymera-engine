@@ -605,7 +605,7 @@ sits between the stick and the shot buttons, or above them upright.
 ## Engine features it uses
 
 - FEMFX soft bodies and the steering calls (`PhysicsModule`, see the
-  [physics demo](../../demos/physics_demo/README.md))
+  [physics bench](../../tools/physics_bench/README.md))
 - Jolt characters and walls (`RigidBodyModule`)
 - The start menu (`LobbyModule`, [docs/LOBBY.md](../../docs/LOBBY.md))
 - Input with four players, rebinding and button glyphs
@@ -653,7 +653,7 @@ sits between the stick and the shot buttons, or above them upright.
 5. **Online, send what happened, not where things are.** A hit, a toss,
    the umpire's call: small events every machine applies the same way
    ([Net.cpp](src/Net.cpp)); only people's poses stream.
-6. **Read next:** [the physics demo](../../demos/physics_demo/README.md),
+6. **Read next:** [the physics bench](../../tools/physics_bench/README.md),
    [Climb Race](../climb_race/README.md) for more online play with local
    guests, [docs/LOBBY.md](../../docs/LOBBY.md).
 

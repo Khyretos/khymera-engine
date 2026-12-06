@@ -111,6 +111,7 @@ struct Result {
     int cols = 0, rows = 0;    // the grid: column along x from bounds.min.x, row along z from bounds.min.z
     std::vector<Cell> cells;   // cols x rows, row by row
     float reachedShare = 0.0f; // of the free floor (not solid, not too close), how much the walker reaches (0..1)
+    // Every target reached (or its group covered).
     bool ok() const { return unreached == 0; }
 };
 
