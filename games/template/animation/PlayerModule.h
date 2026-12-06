@@ -265,6 +265,8 @@ private:
     void setCaptured(bool on);
 
     khy::Application* m_app = nullptr;
+    uint32_t m_jumpFeelGen = 0; // the player.jumpFeel change this player applied last
+    void applyJumpFeel();
     float m_speedScale = 1.0f, m_appliedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates; KD: the speed stat)
     bool m_down = false;       // setDown (Chaos Buddies: knocked out)
     bool m_slideJumpAir = false; // jumped out of a slide, not landed yet (slideState)

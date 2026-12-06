@@ -558,7 +558,7 @@ end
 --   KHY_OPTION_PROOF=jump    you (player 1) run and jump on the open field
 --                            (the jump pose, Kees 2026-11-24: arms out in a T).
 if mode == "jump" then
-  local t0, step, nextJump = khy.time(), 0, 0
+  local t0, step, nextJump, air = khy.time(), 0, 0, {}
   hook.Add("Tick", "cb.proof.jump", function()
     local now = khy.time() - t0
     if step == 0 and now >= 1 then
@@ -566,7 +566,25 @@ if mode == "jump" then
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
     elseif step == 1 and now >= 2 then
       player.steer(Vec(1, 0, 0))
-      if khy.time() >= nextJump then player.jump(); nextJump = khy.time() + 1.5 end
+      if khy.time() >= nextJump then
+        if shared.cb and shared.cb.rubbleGuard then shared.cb.rubbleGuard.jumped() end
+        player.jump({ hold = 1.2 }); nextJump = khy.time() + 1.5
+      end
+      -- Game feel (2026-12-06): each jump's air time and top over the take-off, to compare old (KHY_OPTION_JUMP_FEEL=0) and new.
+      local p = player.position()
+      if p then
+        if not air.y0 then air.y0 = p.y end
+        local up = p.y - air.y0
+        if not air.t and up > 0.03 then air.t, air.top, air.base = khy.time(), up, air.y0 end
+        if air.t then
+          air.top = math.max(air.top, p.y - air.base)
+          if khy.time() - air.t > 0.1 and p.y - air.base < 0.03 then
+            air.n = (air.n or 0) + 1
+            print(string.format("proof jump %d: %.2f s in the air, top %.2f m", air.n, khy.time() - air.t, air.top))
+            air.t, air.y0 = nil, p.y
+          end
+        elseif up <= 0.03 then air.y0 = p.y end
+      end
     end
   end)
   print("zz_proof.lua: jump proof")

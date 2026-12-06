@@ -151,6 +151,9 @@ public:
         // After K. Pittman, "Math for Game Programmers: Building a Better Jump", GDC 2016.
         float fallGravity = 1.0f;
         float shortHopGravity = 1.0f;
+        // Rising from a jump with the button held: riseGravity times the world's (1: plain). Above 1 with jumpSpeed raised by
+        // sqrt(riseGravity) the jump keeps its height but spends less time in the air (CB game feel 2026-12-06: less floaty).
+        float riseGravity = 1.0f;
         // Task 241: the wind-up before a jump (off: it takes off the frame "go up" is pressed, as before task 241).
         // Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement squat at most half a second
         // (a deeper, longer squat adds little height: Bobbert et al., "Why is countermovement jump height greater than
