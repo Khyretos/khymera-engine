@@ -19,7 +19,9 @@
 
 namespace khy {
 
+// Runs a day/night cycle and clouds from the "dayNight" block of a game.json, with no script.
 class DayNightModule : public Module {
+// The knobs of the cycle; each has the default shown and the range in its comment.
 public:
     struct Options {
         float hour = 9.0f;          // 0..24 to start at
@@ -52,6 +54,7 @@ public:
     DayNight& clock() { return m_clock; }
     // Whether the cycle runs (a "dayNight" block was found and no mood has taken over since).
     bool active() const { return m_active; }
+    // The options now in use.
     const Options& options() const { return m_options; }
     // Changes the day now (the editor's Time of day section); the hour is kept unless the start hour changed.
     void setOptions(const Options& options);

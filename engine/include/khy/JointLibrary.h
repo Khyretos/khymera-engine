@@ -16,6 +16,7 @@
 
 namespace khy {
 
+// How a joint holds: at points (N each) or over a shared face (Pa).
 enum class JointKind : uint8_t {
     Point,   // strength in N per joint (a nail, a screw, a bracket, a rebar tie)
     Surface, // strength in Pa over the shared face (plaster, glue, mortar)
@@ -37,6 +38,7 @@ struct JointType {
 // The motions an undo may be.
 bool jointMotionValid(const std::string& motion);
 
+// The list of joint types: the seven standard ones plus what a game loads from its joints.json.
 class JointLibrary {
 public:
     JointLibrary(); // the seven standard types
@@ -45,13 +47,18 @@ public:
     // Adds a type, or replaces the one with its name. False (and `error`) for an empty name, a negative strength or a
     // motion that is not pull, twist, pry or cut.
     bool set(const JointType& type, std::string* error = nullptr);
+    // Removes the type called `name`; false when there is none.
     bool remove(const std::string& name);
+    // Every type, in the order they were added.
     const std::vector<JointType>& types() const { return m_types; }
     // Reads {"joints":[{"name","kind","model","pull","shear","undo","tool","tie","tieTool"}, ...]}: each row adds or
     // replaces a type. False (and `error`) when the file is missing or a row is wrong; rows before it are kept.
     bool loadJson(const std::string& path, std::string* error = nullptr);
+    // Reads the same rows from json text instead of a file.
     bool parseJson(const std::string& text, std::string* error = nullptr);
+    // All types as json text, as saveJson writes them.
     std::string toJson() const;
+    // Writes every type to `path` as {"joints":[...]}; false (and `error`) when the file cannot be written.
     bool saveJson(const std::string& path, std::string* error = nullptr) const;
     // Bumps on every change, so a panel or a structure knows to look again.
     uint64_t version() const { return m_version; }
