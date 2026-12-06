@@ -555,6 +555,37 @@ if mode == "fpdown" then
   print("zz_proof.lua: fpdown proof")
   return
 end
+--   KHY_OPTION_PROOF=sandbox (run with KHY_OPTION_SANDBOX=1 KHY_OPTION_RIVAL=0) you stand outside the blue
+--                            base looking at its house; at 4 s the house is blown down; the feed says it is
+--                            down, and 10 s later the field stands again (the proof starts over after the reload).
+if mode == "sandbox" then
+  local b = shared.cb and shared.cb.bases and shared.cb.bases.blue
+  if not b then print("zz_proof.lua: sandbox proof needs the blue base"); return end
+  local t0, did = khy.time(), {}
+  hook.Add("Tick", "cb.proof.sandbox", function()
+    local t = khy.time() - t0
+    if t > 1 and not did.stand then
+      did.stand = true
+      local out = b.gate.out
+      player.teleport(b.centre + out * 16, out * -1)
+      print(string.format("proof sandbox: outside the blue base, round %d", (shared.cb.sandboxTally and shared.cb.sandboxTally.blue or 0) + 1))
+    end
+    if did.stand then player.view("third", -20, math.deg(math.atan(-b.gate.out.x, b.gate.out.z))) end
+    if t > 4 and not did.blast then
+      did.blast = true
+      for _, part in ipairs(b.parts) do
+        if part.kind ~= "footing" then breakable.blast(b.centre + part.pos, 2.2, 4e6, 8) end
+      end
+      print("proof sandbox: the blue house is blown down")
+    end
+    if did.blast and not did.meter and t > 6 then
+      did.meter = true
+      print(string.format("proof sandbox: blue base %.0f%% down", (shared.cb.demolished.blue or 0) * 100))
+    end
+  end)
+  print("zz_proof.lua: sandbox proof")
+  return
+end
 --   KHY_OPTION_PROOF=jump    you (player 1) run and jump on the open field
 --                            (the jump pose, Kees 2026-11-24: arms out in a T).
 if mode == "jump" then
