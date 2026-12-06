@@ -189,8 +189,10 @@ void PlatoonModule::init(khy::Application& app) {
     // Alpha squad (1-3) and Bravo (4-6), and five enemies behind the barriers.
     const char* names[] = { "Alpha 1", "Alpha 2", "Alpha 3", "Bravo 1", "Bravo 2", "Bravo 3" };
     for (uint32_t i = 0; i < 6; ++i) addSoldier(kFirstSoldier + i, names[i], { -5.0f + float(i) * 2.0f, 0.0f, 22.0f + float(i % 2) }, false);
-    const glm::vec3 posts[] = { { -8.0f, 0, -13.5f }, { -2.5f, 0, -15.5f }, { 3.0f, 0, -13.5f }, { 8.5f, 0, -15.0f }, { 0.5f, 0, -20.0f } };
-    for (uint32_t i = 0; i < 5; ++i) addSoldier(kFirstEnemy + i, "Enemy " + std::to_string(i + 1), posts[i], true);
+    // The enemy's posts are the "enemy" entities of levels/range.level.json; these five are the fallback.
+    std::vector<glm::vec3> posts = levelPosts("enemy");
+    if (posts.empty()) posts = { { -8.0f, 0, -13.5f }, { -2.5f, 0, -15.5f }, { 3.0f, 0, -13.5f }, { 8.5f, 0, -15.0f }, { 0.5f, 0, -20.0f } };
+    for (uint32_t i = 0; i < posts.size(); ++i) addSoldier(kFirstEnemy + i, "Enemy " + std::to_string(i + 1), posts[i], true);
     for (const Soldier& e : m_soldiers)
         if (e.enemy) {
             khy::ai::Order hold;
@@ -294,6 +296,18 @@ void PlatoonModule::buildField() {
         s.block({ x, 1.5f, 2.5f }, { 0.25f, 1.5f, 27.5f }, concrete);
         for (const float z : khy::steps<float>(-24.0f, 30.0f, 1.5f)) m_ai.addObstacle({ { x, 0, z }, 0.8f });
     }
+}
+
+std::vector<glm::vec3> PlatoonModule::levelPosts(const char* classname) const {
+    std::vector<glm::vec3> out;
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "range.level.json";
+    khy::Level level;
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return out;
+    for (const khy::LevelEntity& e : level.entities)
+        if (e.classname == classname) out.push_back(e.position);
+    return out;
 }
 
 bool PlatoonModule::loadCoverLevel() {
@@ -1050,7 +1064,8 @@ void PlatoonModule::updateHud(float dt) {
                       { std::string("Formation: ") + khy::formationName(m_formation) },
                       { "Squad: " + std::to_string(living(false).size()) + " of 6 standing, " + std::to_string(hp) + " health",
                         living(false).size() >= 4 ? "#6fe39a" : "#ff8a7a" },
-                      { "Enemies left: " + std::to_string(living(true).size()), "#aab3cc" } });
+                      { living(true).empty() ? std::string("Range cleared! Well done.") : "Enemies left: " + std::to_string(living(true).size()),
+                        living(true).empty() ? "#6fe39a" : "#aab3cc" } });
     // Prompt text: {action} shows that button on the device in use.
     // Attack and Focus fire are armed by a tap or click, then given with
     // the next one; a controller gives them at the ring directly.

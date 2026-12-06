@@ -196,6 +196,86 @@
     "model": "SM_Prop_Crate_01",
     "half": "0.75 0.75 0.75"
    }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    -8.0,
+    0,
+    -13.5
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    -2.5,
+    0,
+    -15.5
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    3.0,
+    0,
+    -13.5
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    8.5,
+    0,
+    -15.0
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    0.5,
+    0,
+    -20.0
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    -12.0,
+    0,
+    -9.0
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    12.0,
+    0,
+    -10.0
+   ],
+   "yaw": 0.0,
+   "props": {}
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    1.5,
+    0,
+    -11.0
+   ],
+   "yaw": 0.0,
+   "props": {}
   }
  ]
 }
