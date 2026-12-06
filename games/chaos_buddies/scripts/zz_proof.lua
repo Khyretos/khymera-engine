@@ -664,7 +664,10 @@ end
 -- PROOF=overview: the whole map from high up (a picture of the level's layout, G154 map 1)
 if mode == "overview" then
   local h = tonumber(khy.option("overview_height") or "") or 75
-  camera.hold(Vec(0, h, h * 0.75), Vec(0, 0, 0), { blend = 0 })
+  -- KHY_OPTION_OVERVIEW_AT=x,z: look at that spot instead of the middle (G117: a parachute drop onto the blue pad)
+  local ax, az = (khy.option("overview_at") or ""):match("^(%-?[%d.]+),(%-?[%d.]+)$")
+  local at = Vec(tonumber(ax) or 0, 0, tonumber(az) or 0)
+  camera.hold(at + Vec(0, h, h * 0.75), at, { blend = 0 })
   if ui.crosshair then ui.crosshair(false) end
   print("proof overview: camera at height " .. h)
 end
