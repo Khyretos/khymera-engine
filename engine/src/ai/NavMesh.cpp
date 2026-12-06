@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <span>
 #include <unordered_set>
 
 namespace khy::ai {
@@ -123,6 +124,80 @@ rcConfig recastConfig(const NavMeshSettings& s) {
     return cfg;
 }
 
+// Recast stands every surface on the top of its height cell, so the mesh comes out up to one cell height (0.2 m by
+// default) above the floor, and a floor that lies on a cell boundary (a ground at y = 0) a whole cell above it:
+// creatures that walk it float (the farm's animals, G259). Ground keeps the level's triangles and puts each vertex
+// of a built mesh back on the highest one under it that lies within that cell.
+class Ground {
+public:
+    Ground() = default;
+    Ground(std::span<const glm::vec3> vertices, std::span<const int> tris, float cellHeight)
+        : m_verts(vertices.begin(), vertices.end()), m_cellHeight(cellHeight) {
+        glm::vec2 hi(-1e30f);
+        for (const glm::vec3& v : vertices) {
+            m_lo = glm::min(m_lo, glm::vec2(v.x, v.z));
+            hi = glm::max(hi, glm::vec2(v.x, v.z));
+        }
+        constexpr float kBucket = 2.0f;
+        m_nx = std::clamp(int((hi.x - m_lo.x) / kBucket) + 1, 1, 1024);
+        m_nz = std::clamp(int((hi.y - m_lo.y) / kBucket) + 1, 1, 1024);
+        m_step = glm::max((hi - m_lo) / glm::vec2(float(m_nx), float(m_nz)), glm::vec2(1e-3f));
+        m_buckets.resize(size_t(m_nx) * size_t(m_nz));
+        for (size_t t = 0; t + 2 < tris.size(); t += 3) {
+            const glm::vec3 &a = m_verts[size_t(tris[t])], &b = m_verts[size_t(tris[t + 1])], &c = m_verts[size_t(tris[t + 2])];
+            const float d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+            if (std::abs(d) < 1e-8f) continue; // a wall: nothing stands on it
+            const glm::ivec2 c0 = cellOf(std::min({ a.x, b.x, c.x }), std::min({ a.z, b.z, c.z }));
+            const glm::ivec2 c1 = cellOf(std::max({ a.x, b.x, c.x }), std::max({ a.z, b.z, c.z }));
+            m_tris.push_back({ a, b, c, d });
+            for (int z = c0.y; z <= c1.y; ++z)
+                for (int x = c0.x; x <= c1.x; ++x) m_buckets[size_t(z) * size_t(m_nx) + size_t(x)].push_back(m_tris.size() - 1);
+        }
+        m_verts.clear(); // the triangles hold their corners
+        m_verts.shrink_to_fit();
+    }
+
+    bool empty() const { return m_tris.empty(); }
+
+    // Every vertex of every tile (the polygons' corners and the detail mesh's own points).
+    void apply(const dtNavMesh& mesh) const {
+        if (empty()) return;
+        for (int i = 0; i < mesh.getMaxTiles(); ++i) {
+            const dtMeshTile* tile = mesh.getTile(i);
+            if (!tile || !tile->header) continue;
+            for (int v = 0; v < tile->header->vertCount; ++v) drop(&tile->verts[v * 3]);
+            for (int v = 0; v < tile->header->detailVertCount; ++v) drop(&tile->detailVerts[v * 3]);
+        }
+    }
+
+private:
+    struct Tri { glm::vec3 a, b, c; float d; };
+    glm::ivec2 cellOf(float x, float z) const {
+        return { std::clamp(int((x - m_lo.x) / m_step.x), 0, m_nx - 1), std::clamp(int((z - m_lo.y) / m_step.y), 0, m_nz - 1) };
+    }
+    void drop(float* p) const {
+        const glm::ivec2 cell = cellOf(p[0], p[2]);
+        float best = -1e30f;
+        for (size_t i : m_buckets[size_t(cell.y) * size_t(m_nx) + size_t(cell.x)]) {
+            const Tri& t = m_tris[i];
+            const float u = ((p[0] - t.a.x) * (t.c.z - t.a.z) - (t.c.x - t.a.x) * (p[2] - t.a.z)) / t.d;
+            const float v = ((t.b.x - t.a.x) * (p[2] - t.a.z) - (p[0] - t.a.x) * (t.b.z - t.a.z)) / t.d;
+            constexpr float kEdge = -1e-4f;
+            if (u < kEdge || v < kEdge || u + v > 1.0f - kEdge) continue;
+            const float y = t.a.y + u * (t.b.y - t.a.y) + v * (t.c.y - t.a.y);
+            if (y <= p[1] + 1e-3f && y >= p[1] - m_cellHeight - 1e-3f) best = std::max(best, y);
+        }
+        if (best > -1e29f) p[1] = best;
+    }
+
+    std::vector<glm::vec3> m_verts;
+    std::vector<Tri> m_tris;
+    std::vector<std::vector<size_t>> m_buckets;
+    glm::vec2 m_lo{ 1e30f }, m_step{ 1.0f };
+    int m_nx = 1, m_nz = 1;
+    float m_cellHeight = 0.0f;
+};
+
 unsigned nextPow2(unsigned v) {
     v--;
     v |= v >> 1;
@@ -159,6 +234,7 @@ struct NavMesh::Impl {
     uint32_t revision = 0;
     bool dirty = false; // obstacles changed since the mesh was last up to date
     std::unordered_set<dtObstacleRef> obstacles; // added and not removed
+    Ground ground; // the level's triangles, which rebuilt tiles are put back down on
 
     ~Impl() { reset(); }
     void reset() {
@@ -167,6 +243,7 @@ struct NavMesh::Impl {
         if (mesh) dtFreeNavMesh(mesh);
         cache = nullptr;
         obstacles.clear();
+        ground = Ground{};
         dirty = false;
         query = nullptr;
         mesh = nullptr;
@@ -324,7 +401,9 @@ bool NavMesh::build(std::span<const glm::vec3> vertices, std::span<const uint32_
     unsigned char* data = nullptr;
     int dataSize = 0;
     if (!dtCreateNavMeshData(&params, &data, &dataSize)) return fail("Detour could not create the mesh data (too many vertices?)");
-    return m->finish(data, dataSize, error);
+    if (!m->finish(data, dataSize, error)) return false;
+    Ground(vertices, tris, cfg.ch).apply(*m->mesh);
+    return true;
 }
 
 bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& s,
@@ -473,6 +552,8 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
         for (int tx = 0; tx < tilesX; ++tx)
             if (dtStatusFailed(m->cache->buildNavMeshTilesAt(tx, tz, m->mesh))) return fail("Detour could not build a tile");
     if (polygonCount() == 0) return fail("nothing walkable (too steep, too small, or too low for the agent)");
+    m->ground = Ground(vertices, tris, base.ch); // kept: rebuilt tiles come out a cell high again
+    m->ground.apply(*m->mesh);
     return true;
 }
 
@@ -518,6 +599,7 @@ bool NavMesh::update() {
     bool upToDate = false;
     if (dtStatusFailed(m->cache->update(0.0f, m->mesh, &upToDate))) return false;
     if (m->dirty) {
+        m->ground.apply(*m->mesh);
         ++m->revision; // tiles were rebuilt by this call
         m->dirty = !upToDate;
     }

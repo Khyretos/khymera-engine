@@ -246,6 +246,38 @@ TEST(AiNavMesh, RejectsNothingWalkable) {
     EXPECT_FALSE(nav.load(std::vector<uint8_t>(10, 0), &error));
 }
 
+// G259: Recast stands a surface on the top of its height cell, so a ground at y = 0 came out a whole cell (0.2 m)
+// high and the farm's animals walked on air. The built mesh is put back on the triangles.
+TEST(AiNavMesh, TheMeshLiesOnTheFloorNotACellAboveIt) {
+    for (const float floorY : { 0.0f, 0.07f, 1.3f }) {
+        std::vector<glm::vec3> v;
+        std::vector<uint32_t> idx;
+        addQuad(v, idx, { -10, floorY, -10 }, { -10, floorY, 10 }, { 10, floorY, 10 }, { 10, floorY, -10 });
+        NavMesh nav;
+        std::string error;
+        ASSERT_TRUE(nav.build(v, idx, {}, &error)) << error;
+        glm::vec3 on;
+        ASSERT_TRUE(nav.nearestPoint({ -5, floorY + 0.5f, -5 }, on));
+        EXPECT_NEAR(on.y, floorY, 0.01f) << "floor at " << floorY;
+        const glm::vec3 walked = nav.moveAlongSurface({ -5, floorY, -5 }, { -3, floorY, -4 });
+        EXPECT_NEAR(walked.y, floorY, 0.01f) << "floor at " << floorY;
+        // Saved and loaded, it stays down.
+        NavMesh copy;
+        ASSERT_TRUE(copy.load(nav.save(), &error)) << error;
+        ASSERT_TRUE(copy.nearestPoint({ -5, floorY + 0.5f, -5 }, on));
+        EXPECT_NEAR(on.y, floorY, 0.01f);
+        // A tiled mesh too, also after an obstacle rebuilds its tiles.
+        NavMesh tiled;
+        ASSERT_TRUE(tiled.buildDynamic(v, idx, {}, {}, &error)) << error;
+        ASSERT_TRUE(tiled.nearestPoint({ -5, floorY + 0.5f, -5 }, on));
+        EXPECT_NEAR(on.y, floorY, 0.01f) << "tiled, floor at " << floorY;
+        ASSERT_NE(tiled.addBoxObstacle({ -4, floorY + 0.5f, -4 }, { 0.5f, 0.5f, 0.5f }), 0u);
+        tiled.updateAll(8);
+        ASSERT_TRUE(tiled.nearestPoint({ -6, floorY + 0.5f, -6 }, on));
+        EXPECT_NEAR(on.y, floorY, 0.01f) << "rebuilt tile, floor at " << floorY;
+    }
+}
+
 // ---- The world: farm scenarios
 
 // A wall with a 2 m doorway in the middle: the only way from z < 0 to z > 0.

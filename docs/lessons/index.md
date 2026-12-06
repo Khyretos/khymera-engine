@@ -343,7 +343,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (50)
+### world (51)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -373,6 +373,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |
 | [Take a room's furniture from one named pack, and fit each model to its real footprint](world/room-furniture-from-one-pack-at-real-size.md) | fix | 156g | 14 town furniture models were over 12 cm off their rule (a rug 5.86 m long, a laundry bin 1 m wide). Six were another pack's model of the same name: by bare name the first pack wins, so the rugs and stool were POLYGON Dungeon's, the drawers Heist's. The rest were POLYGON Town's own, some bigger than real. |
 | [Tag a pack once: generators ask for pieces by role and tag, on the kit's own grid](world/tag-a-kit-once-every-generator-asks-by-role.md) | fix | 171 | The dungeon generator named its pieces by file and assumed a 4 m cell; POLYGON_Dungeon's walls and tiles are 5 m, so walls overlapped a metre at every corner. The rule book's keys and gates were placed before the cell was set, on a 1 m grid. The town named its street pieces by file too. |
+| [The navmesh lies on the floor, not a height cell above it](world/the-navmesh-lies-on-the-floor.md) | fix | G259 | Kees's demo review: the farm's animals float above the floor. Their navmesh points were y = 0.200 on a ground at y = 0 (probe in the farm demo), so every creature walking a navmesh stood one cell height (0.2 m) up. |
 | [One-sided wall pieces get their backs, so rooms are walled from inside](world/walls-seen-from-inside.md) | fix | 218, 218d | Inside the town's buildings (the lift, the flats) the walls were not drawn: from inside you saw straight out; from just outside you saw the inside. |
 | [A living town is a schedule, not a brain](world/a-living-town-is-a-schedule.md) | technique | earlier | 3,000 people should look like they live in a town without thinking every frame. |
 | [Drawing a million animated people](world/a-million-animated-people.md) | technique | earlier | A person is 32 bytes on the GPU, not an object. |
