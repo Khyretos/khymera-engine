@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1146,
+  "functions": 1147,
   "documented": 1146,
   "draft": 0,
-  "missing": 0
+  "missing": 1
  },
  "tables": [
   {
@@ -40953,7 +40953,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:193"
+      "engine/src/TuneScript.cpp:197"
      ],
      "stability": "stable",
      "example": "tune.flag(\"weapons.sword\", true, \"Sword\", \"The hero can swing a sword\")",
@@ -40988,7 +40988,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:212"
+      "engine/src/TuneScript.cpp:216"
      ],
      "stability": "stable",
      "example": "local speed = tune.get(\"speed\") or 5"
@@ -41041,7 +41041,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:199"
+      "engine/src/TuneScript.cpp:203"
      ],
      "stability": "stable",
      "example": "tune.number(\"jump\", 11, 4, 20, \"Jump strength\", \"How high the hero jumps\")",
@@ -41052,6 +41052,29 @@
        "line": 25
       }
      ]
+    },
+    {
+     "id": "lua:tune.table",
+     "name": "table",
+     "qualified": "tune.table",
+     "signature": "tune.table()",
+     "tip": "",
+     "doc": "Every number and true/false in a table (and the tables in it) becomes a game setting \"<key>.<path>\" the editor shows (slider 0 to 4 times the value, or a tick box); the table gets the saved values now and each change at once. Call it once, where the table is made",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/TuneScript.cpp:217"
+     ],
+     "stability": "stable",
+     "node": "Game settings (a whole table)",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/00_balance.lua",
+       "line": 525
+      }
+     ],
+     "review": "missing"
     },
     {
      "id": "lua:tune.text",
@@ -41096,7 +41119,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/TuneScript.cpp:206"
+      "engine/src/TuneScript.cpp:210"
      ],
      "stability": "stable",
      "example": "tune.text(\"hammer.holster\", \"hip_right\", \"Holster\", \"Where it hangs\", { \"hip_right\", \"hip_left\", \"back\" })",

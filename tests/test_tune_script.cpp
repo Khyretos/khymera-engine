@@ -14,6 +14,7 @@
 #if KHY_ENABLE_LUA
 #include "khy/ScriptVM.h"
 
+#include <lauxlib.h>
 #include <lua.h>
 #endif
 
@@ -170,6 +171,63 @@ TEST(TuneScript, TextSettingsTypedOrPickedAndKept) {
 
     // A default that is not among the choices is the script's mistake, said at once.
     EXPECT_FALSE(vm.reloadString(R"(tune.text("x", "c", "X", nil, { "a", "b" }))", "bad.lua"));
+    fs::remove_all(dir);
+}
+#endif
+
+#if KHY_ENABLE_LUA
+// Editor-first audit (Kees 2026-12-06: every tunable editable in the editor): a game's whole balance table, nested tables
+// and arrays included, becomes settings with one call; saved values reach the table, and so does each change made after.
+TEST(TuneScript, AWholeTableBecomesSettingsAndFollowsTheEditor) {
+    const fs::path dir = freshFolder("khy_tune_table_");
+    {
+        std::ofstream f(dir / "tuning.json");
+        f << "{ \"balance.tools.claw.power\": 3 }";
+    }
+    ScriptTune tune;
+    ASSERT_EQ(loadTuneFile(tune, dir), 1);
+    ScriptVM vm;
+    bindTune(vm, tune);
+    std::vector<std::string> said;
+    vm.registerFunction("test", "say", [&said](lua_State* L) {
+        said.emplace_back(luaL_tolstring(L, 1, nullptr));
+        lua_pop(L, 1);
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(R"(
+        B = { tools = { claw = { power = 1, reach = 0.8, steel = false, name = "Claw" } }, gravity = 1.6, steps = { 2, 4 },
+              pay = function(m) return m end }
+        local same = tune.table("balance", B, "Balance")
+        test.say(tostring(same == B))
+        test.say(tostring(B.tools.claw.power))
+        shared.B = B
+    )", "balance.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    const std::string show = "local B = shared.B test.say(tostring(B.gravity) .. ' ' .. tostring(B.tools.claw.steel) .. ' ' .. tostring(B.steps[2]))";
+    ASSERT_EQ(said.size(), 2u);
+    EXPECT_EQ(said[0], "true");
+    EXPECT_EQ(said[1], "3"); // the saved value, written into the table
+    // Numbers and flags only (the name and the function are not settings), sorted, each with its path.
+    std::vector<std::string> keys;
+    for (const Tunable& t : tune.list) keys.push_back(t.key);
+    EXPECT_EQ(keys, (std::vector<std::string>{ "balance.gravity", "balance.steps.1", "balance.steps.2", "balance.tools.claw.power",
+                                               "balance.tools.claw.reach", "balance.tools.claw.steel" }));
+    const Tunable* reach = tune.find("balance.tools.claw.reach");
+    ASSERT_NE(reach, nullptr);
+    EXPECT_DOUBLE_EQ(reach->max, 0.8 * 4.0);
+    EXPECT_EQ(reach->label, "reach");
+    EXPECT_EQ(reach->source, "balance.lua");
+    EXPECT_EQ(tune.find("balance.tools.claw.steel")->kind, Tunable::Kind::Flag);
+    // The editor changes them: the table has the new values at once.
+    ASSERT_TRUE(tune.set("balance.gravity", 2.5));
+    ASSERT_TRUE(tune.set("balance.tools.claw.steel", 1.0));
+    ASSERT_TRUE(tune.set("balance.steps.2", 6.0));
+    ASSERT_TRUE(vm.runString(show, "show.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_EQ(said.size(), 3u);
+    EXPECT_EQ(said[2], "2.5 true 6");
+    ASSERT_TRUE(tune.reset("balance.gravity"));
+    ASSERT_TRUE(vm.runString(show, "show.lua"));
+    EXPECT_EQ(said[3], "1.6 true 6");
+    EXPECT_NE(readAll(dir / "tuning.json").find("balance.steps.2"), std::string::npos);
     fs::remove_all(dir);
 }
 #endif

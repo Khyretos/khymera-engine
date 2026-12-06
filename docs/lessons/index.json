@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 54
+   "count": 55
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 513,
+ "count": 514,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1221,6 +1221,7 @@
    "editor/a-pick-outlines-what-is-drawn",
    "editor/a-picked-asset-shows-its-model-and-grips",
    "editor/a-styles-grip-takes-the-gizmo",
+   "editor/a-whole-table-is-editable",
    "editor/assistant-conversations-are-tabs",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
@@ -7912,6 +7913,30 @@
    "purpose": "Every tool's grip, rest pose and holster can be seen and corrected in the editor while the game runs.",
    "path": "editor/a-tools-carry-is-set-in-the-editor.md",
    "words": 28
+  },
+  {
+   "id": "editor/a-whole-table-is-editable",
+   "title": "A game's whole balance table is editable in the editor with one line",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "tune",
+    "balance",
+    "editor-first",
+    "inspector"
+   ],
+   "what": "Editor-first audit 6 Dec: KD keeps hundreds of numbers in 00_balance.lua and CB keeps its numbers in data JSON files; none could be changed in the editor, only as code.",
+   "why": "Kees's rule: every tool and mechanic must be viewable and editable in the editor. A tune.number call per value would mean hundreds of lines, so it never happens.",
+   "how": "tune.table(key, t, label) walks the table (nested tables and arrays too), declares each number (slider 0 to 4x) and boolean (tick box) as a setting <key>.<path>, writes the saved value into the table and keeps a link so each editor change lands in the table at once. The Inspector groups settings by the key before its last dot and folds the groups. Test TuneScript.AWholeTableBecomesSettingsAndFollowsTheEditor.",
+   "purpose": "Balance is tuned by dragging sliders in the running game, not by editing code.",
+   "path": "editor/a-whole-table-is-editable.md",
+   "words": 36
   },
   {
    "id": "editor/assistant-conversations-are-tabs",

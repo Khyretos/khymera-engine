@@ -1175,7 +1175,9 @@ void EditorModule::gameSettingsInspector() {
         gui::tableSetupColumn("##reset", gui::TableColumnFlags::WidthFixed, gui::frameHeight());
         // Keys "<group>.<name>": with two groups or more (two vehicles, say) each gets its name over its settings,
         // in the order the groups were first declared. Without, the plain list as before.
-        auto groupOf = [](const std::string& key) { return key.substr(0, key.find('.') == std::string::npos ? 0 : key.find('.')); };
+        // tune.table keys run deeper ("balance.tools.claw.power"): the group is everything before the last dot, so a
+        // tool's numbers sit together under "balance > tools > claw", each group folding (hundreds of rows otherwise).
+        auto groupOf = [](const std::string& key) { return key.substr(0, key.rfind('.') == std::string::npos ? 0 : key.rfind('.')); };
         std::vector<std::string> groups;
         for (const Tunable& t : tune->list)
             if (const std::string g = groupOf(t.key); std::find(groups.begin(), groups.end(), g) == groups.end()) groups.push_back(g);
@@ -1186,17 +1188,24 @@ void EditorModule::gameSettingsInspector() {
                 return std::find(groups.begin(), groups.end(), groupOf(x.key)) < std::find(groups.begin(), groups.end(), groupOf(y.key));
             });
         std::string group = "\n"; // no group yet
+        bool groupOpen = true;
         for (const Tunable& t : rows) {
             if (grouped && groupOf(t.key) != group) {
                 group = groupOf(t.key);
                 std::string title = group.empty() ? std::string("Other") : group;
                 std::replace(title.begin(), title.end(), '_', ' ');
+                for (size_t dot = title.find('.'); dot != std::string::npos; dot = title.find('.', dot + 3)) title.replace(dot, 1, " > ");
                 gui::tableNextRow();
                 gui::tableNextColumn();
-                gui::alignTextToFramePadding();
-                gui::textColored(colourVec(ui::Colour::Lilac), "%s", title.c_str());
-                ui::tip(group.empty() ? "Settings whose keys have no group." : ("The settings saved as \"" + group + ".*\" in tuning.json.").c_str());
+                gui::pushStyleColor(gui::StyleColor::Text, colourVec(ui::Colour::Lilac));
+                groupOpen = gui::treeNodeEx(("##g" + group).c_str(), gui::TreeNodeFlags::NoTreePushOnOpen | gui::TreeNodeFlags::SpanAllColumns |
+                                                                         (rows.size() <= 40 ? gui::TreeNodeFlags::DefaultOpen : 0),
+                                            "%s", title.c_str());
+                gui::popStyleColor();
+                ui::tip(group.empty() ? "Settings whose keys have no group. Click to fold them away."
+                                      : ("The settings saved as \"" + group + ".*\" in tuning.json. Click to fold or open them.").c_str());
             }
+            if (!groupOpen) continue;
             gui::pushId(t.key.c_str());
             gui::tableNextRow();
             gui::tableNextColumn();

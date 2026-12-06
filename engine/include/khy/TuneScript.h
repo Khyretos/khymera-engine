@@ -3,6 +3,7 @@
 #include "khy/LuaApi.h"
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +19,8 @@ class ScriptVM;
 //   tune.number(key, default, min, max, label, hint) -> n   "jump", 11, 4, 20, "Jump strength", "How high a jump goes"
 //   tune.text(key, default, label, hint, choices) -> s  "tool.model", "hammer.glb", "Model", ..., {"a", "b"} (a pick list)
 //   tune.get(key) -> the value, or nil when nothing declared or saved it
+//   tune.table(key, t, label) -> t  every number and true/false in table t (and the tables in it) a setting
+//                                    "<key>.<path>", its value written back into t now and whenever the editor changes it
 //
 // The values live in the game's tuning.json (or .yml), next to game.json; a key it does not hold has its default. The
 // script asks where it uses the value (every frame is fine), so a change in the editor shows at once, with no reload.
@@ -55,6 +58,8 @@ struct ScriptTune {
     // Back to the script's default: the key leaves tuning.json.
     bool reset(const std::string& key, std::string* error = nullptr);
     [[nodiscard]] bool save(std::string* error = nullptr) const;
+    // Called after set() and reset() change a number or flag (tune.table writes the value back into its Lua table).
+    std::function<void(const Tunable&)> changed;
 };
 
 // Reads <folder>/tuning.json (or .yml): 0 when there is none, -1 with `error` when it can't be read, else how many values.
