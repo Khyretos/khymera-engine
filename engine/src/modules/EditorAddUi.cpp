@@ -15,6 +15,7 @@
 // Learned from (ideas only, no code copied): Godot's Add Child Node
 // (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
 // the picked one.
+#include "khy/RuntimeFolder.h"
 #include "khy/Layers.h"
 #include "khy/Isolation.h"
 #include "khy/modules/AudioModule.h"
@@ -1299,7 +1300,9 @@ void EditorModule::loadingScreenSettings(const std::string& folder) {
 
 void EditorModule::collisionLayersSettings() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const std::string folder = scripts ? scripts->projectFolder() : std::string();
+    // A C++ game without scripts (Climb Race) has no ScriptModule: its own project folder then, or The game's
+    // sections (Loading screen, Physics, Time of day) were missing for it.
+    const std::string folder = scripts ? scripts->projectFolder() : currentProjectFolder().string();
     if (folder.empty()) return;
     loadingScreenSettings(folder);
     // Physics: the world's settings a game may change (game.json "physics").
@@ -1393,6 +1396,7 @@ void EditorModule::collisionLayersSettings() {
             ui::endSection();
         }
     }
+    if (!scripts) return; // the layers' table edits the scripts' layers
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[32];
     std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "layer" : "layers");
