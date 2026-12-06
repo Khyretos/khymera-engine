@@ -425,7 +425,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (63)
+### editor (64)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -438,6 +438,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A panel says what it is in one line; the long steps open on request](editor/a-panel-says-what-it-is-in-one-line.md) | fix | G351 | The panel pass of 6 Dec (Kees: many small panels still unrefined): the Assistant's setup steps filled its whole column in every view when no model answered, and the UI view named twelve layers the same way, ui.open in <script>. |
 | [A tool's change shows on a paused game; joints move by IK and stop where they can't go](editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md) | fix | rule | In the Weapon Styles view (n74) Kees turned the thumb to 180 on all three axes, then to -180, and saved. Nothing changed on the fighter. The gizmo was on the bones, but dragging it showed nothing. The other hand had one number, not X/Y/Z. W did nothing on a finger. Nothing said what was unsaved or out of reach. |
 | [In the UI tab a pick outlines what is drawn; the UI view has no Files side bar](editor/a-pick-outlines-what-is-drawn.md) | fix | rule | Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing. |
+| [A structure's joints show in the scene and are picked there](editor/a-structures-joints-show-in-the-scene.md) | fix | G326 | Kees 6 Dec (via the coordinator): the nails and plaster holding a house could not be seen or picked in the editor, only made in Lua. |
 | [A thing in the scene tree goes by its name, its file in the tip](editor/a-thing-in-the-scene-tree-goes-by-its-name.md) | fix | G351 | The panel audit (EP-4): the player showed in the Scene tree as UAL1_Standard.fbx, its model file, because only a name given in the tree or by models.name was used. |
 | [A tool's carry at rest and where it hangs are set in the editor, not in a script](editor/a-tools-carry-is-set-in-the-editor.md) | fix | G293 | Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only. |
 | [A game's whole balance table is editable in the editor with one line](editor/a-whole-table-is-editable.md) | fix | rule | Editor-first audit 6 Dec: KD keeps hundreds of numbers in 00_balance.lua and CB keeps its numbers in data JSON files; none could be changed in the editor, only as code. |

@@ -15,8 +15,10 @@ Run it: `cd build/bin && ./khy game scribble_dungeon`. The page that describes t
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): none, it is Lua only.
-- 6 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `UI`, `Audio`, `Scripts`, `GameShell`.
+- Lua scripts: `scripts/00_levels.lua`, `scripts/dungeon.lua`.
+- Screens (RML/RCSS): `scripts/hud.rml`.
+- 10 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `twod`.
 - Read next: [manual/lesson-5-scribble-dungeon.md](../../manual/lesson-5-scribble-dungeon.md), [TWO_D.md](../../TWO_D.md).
 
