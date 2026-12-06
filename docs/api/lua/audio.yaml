@@ -12,13 +12,19 @@ page: docs/AUDIO.md
 functions:
 - name: sound
   tip: Loads a sound file once; returns its id, or nil and why.
-  doc: The same file always gives the same id. Up to 1024 different sounds.
-  params: [{name: file, type: string, doc: "Path inside the game's folder: \"sounds/bonk.wav\""}]
+  doc: |
+    The same file always gives the same id. Up to 1024 different sounds. "event:<name>" is the first recording of that
+    sound-library event (assets/sounds/sound_events.yaml): the way to use a library recording, since the library is the
+    PC's assets/sounds while developing and the cooked copy in an exported or installed game (it cooks the events the
+    game's sources name). A path into assets/sounds only works on the machine that has the packs.
+  params: [{name: file, type: string, doc: "Path inside the game's folder (\"sounds/bonk.wav\"), or \"event:<library event>\""}]
   returns:
   - {name: sound, type: integer|nil, doc: "For play and music"}
   - {name: reason, type: string|nil, doc: "Not found, or not a file this engine reads"}
   errors: ["must be a relative path inside the game's folder", "1024 different sounds are loaded already"]
-  example: local bonk = audio.sound("sounds/bonk.wav")
+  example: |
+    local bonk = audio.sound("sounds/bonk.wav")
+    local thump = audio.sound("event:cb.punch.heavy")
 - name: beep
   tip: A short made-up electronic beep (a timer, a detonator); returns a sound id for audio.play.
   doc: Made once for each pitch and length (khy/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.

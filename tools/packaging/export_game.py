@@ -611,7 +611,8 @@ def gathered_art(game, assets_dir):
 
 
 def sound_events(game, sounds_dir):
-    """Event names to cook: every small event (under 3 MB of files), and any the game's own sources name. Music and
+    """Event names to cook: every small event (under 3 MB of files), and any the game's own sources name (as the event or
+    as "event:<name>"). Music and
     ambience beds are the big ones: they come only when the run played them or the game names them."""
     mapping = sounds_dir / "sound_events.yaml"
     if not mapping.is_file():
@@ -626,7 +627,8 @@ def sound_events(game, sounds_dir):
     for name, e in events.items():
         files = e if isinstance(e, list) else (e.get("files", []) + e.get("heavy", []))
         size = sum((sounds_dir / f).stat().st_size for f in files if (sounds_dir / f).is_file())
-        if size < 3_000_000 or f'"{name}"' in blob or f"'{name}'" in blob:
+        # named as an event ("music.cb_match") or as a sound ("event:music.cb_match", audio.sound / audio.music)
+        if size < 3_000_000 or any(q in blob for q in (f'"{name}"', f"'{name}'", f'"event:{name}"', f"'event:{name}'")):
             out.append(name)
     return sorted(out)
 

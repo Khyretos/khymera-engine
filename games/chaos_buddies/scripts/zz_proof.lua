@@ -992,6 +992,7 @@ if mode == "carry" then
   local size = shared.cb.crateSize and shared.cb.crateSize() or 0.7
   local t0, step = khy.time(), 0
   local worst, worstBone, runDir = 0, nil, Vec(0, 0, -1)
+  local handOff, handOffAt, handFrames, handLoose = 0, "", 0, 0 -- the hands off the crate's faces (C1: "the arms still flail")
   local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
   hook.Add("Tick", "cb.proof.carry", function()
     local now = khy.time() - t0
@@ -1042,6 +1043,8 @@ if mode == "carry" then
       step = step + 1
       player.steer(nil); me.carry(nil)
       print(string.format("proof carry: done; body in the crate at worst %.0f mm (%s), 0 = clear", worst * 1000, worstBone or "-"))
+      print(string.format("proof carry: hands off the crate at worst %.0f mm (%s); more than 5 cm off in %d of %d frames",
+        handOff * 1000, handOffAt, handLoose, handFrames))
     end
     -- walking and running: the camera from the side every frame (steer() would ease it round behind)
     if step == #views + 2 or step == #views + 3 then
@@ -1064,6 +1067,26 @@ if mode == "carry" then
             local inside = into > 0 and math.abs(d:dot(side)) < size * 0.5 and math.abs(d.y) < size * 0.5
             if inside and into > worst then worst, worstBone = into, b end
           end
+        end
+        -- each hand's distance from the crate's surface (0 = on a face or inside it)
+        local stage = step <= #views + 1 and "turning" or (step == #views + 2 and "walking" or "running")
+        local loose = false
+        for _, b in ipairs({ "hand_l", "hand_r" }) do
+          local p = player.bone(b)
+          if p then
+            local d = p - c
+            local h = size * 0.5
+            local ox = math.max(0, math.abs(d:dot(f)) - h)
+            local oy = math.max(0, math.abs(d.y) - h)
+            local oz = math.max(0, math.abs(d:dot(side)) - h)
+            local off = math.sqrt(ox * ox + oy * oy + oz * oz)
+            if off > handOff then handOff, handOffAt = off, b .. " " .. stage end
+            if off > 0.05 then loose = true end
+          end
+        end
+        if step >= 1 and step <= #views + 3 then
+          handFrames = handFrames + 1
+          if loose then handLoose = handLoose + 1 end
         end
       end
     end

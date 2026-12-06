@@ -1,13 +1,14 @@
 -- luacheck: read globals cb
 -- _sfx.lua: Chaos Buddies' own punchy hit sounds, from data/sfx.json (Kees 2026-12-05: "the pinging noises of the
 -- wood falling down is very annoying ... not pinging and annoying sounds, but like kind of punchy sounds").
--- shared.cb.sfx(kind, at, k, material) plays a kind's layers at `at`, louder with k (0..1). Without the library files
--- (a machine without assets/sounds) it falls back to the engine's impact of `material`. A kind plays at most once
+-- shared.cb.sfx(kind, at, k, material) plays a kind's layers at `at`, louder with k (0..1). Each layer's sound is a
+-- sound-library event ("event:cb.punch.heavy", tools/sounds/sound_rules.json), never a path into assets/sounds: the
+-- installed game has the library cooked in its runtime, not the PC's folder (BUILD 2026-12-06: 0 of 7 found). Without
+-- them it falls back to the engine's impact of `material`. A kind plays at most once
 -- per 0.06 s so a burst of hits stays one thump. Loaded early (the _ sorts before the others).
 
 shared.cb = shared.cb or {}
 local data = cb.data("sfx") or {}
-local dir = data.dir or "assets/sounds/"
 
 local kinds, loaded, why = {}, 0, nil
 local off = khy.option and khy.option("sfx") == "0" -- KHY_OPTION_SFX=0: the old engine impacts (before/after films)
@@ -16,12 +17,12 @@ if not off and audio and audio.sound and audio.play then
   for name, layers in pairs(data.kinds or {}) do
     local list = {}
     for _, l in ipairs(layers) do
-      if cache[l.file] == nil then
-        local id, err = audio.sound(dir .. l.file)
-        cache[l.file] = id or false
-        why = why or err
+      if cache[l.sound] == nil then
+        local ok, id, err = pcall(audio.sound, l.sound)
+        cache[l.sound] = ok and id or false
+        why = why or (ok and err) or (not ok and tostring(id)) or nil
       end
-      if cache[l.file] then list[#list + 1] = { sound = cache[l.file], volume = l.volume or 1, pitch = l.pitch or { 1, 1 }, delay = l.delay or 0 } end
+      if cache[l.sound] then list[#list + 1] = { sound = cache[l.sound], volume = l.volume or 1, pitch = l.pitch or { 1, 1 }, delay = l.delay or 0 } end
     end
     if #list > 0 then kinds[name] = list; loaded = loaded + 1 end
   end

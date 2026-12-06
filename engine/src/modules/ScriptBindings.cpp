@@ -2088,6 +2088,24 @@ void ScriptModule::bindAudio() {
             return m_soundFiles[size_t(id - 1)];
         }
         const std::string name = luaL_checkstring(L, index);
+        // "event:<name>": the first recording of that sound-library event (assets/sounds/sound_events.yaml), wherever the
+        // library is: the PC's assets/sounds, or the cooked copy an exported or installed game carries (khy_cook --sounds
+        // cooks every event a game's sources name). A game names library recordings this way, never by a path into
+        // assets/sounds: that path is only right on the machine that has the packs (CB 2026-12-06: the installed game
+        // found none of its hit sounds or music).
+        if (name.rfind("event:", 0) == 0) {
+            const std::string event = name.substr(6);
+            const auto& events = audio->library().events();
+            const auto it = events.find(event);
+            if (it == events.end() || it->second.files.empty()) {
+                *why = "no event '" + event + "' with a recording in the sound library" + (audio->library().empty() ? " (there is none)" : "");
+                return nullptr;
+            }
+            const std::string path = (audio->library().root() / it->second.files.front()).string();
+            SoundHandle s = audio->cachedSound(path);
+            if (!s) *why = "'" + event + "': its recording '" + it->second.files.front() + "' doesn't load";
+            return s;
+        }
         if (!safeRelativePath(name)) khy::luaError(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
         // As models are found: a pack's copy, the game's folder (a project's imported sound), the scripts folder, the runtime.
         const std::vector<std::filesystem::path> files = assetFiles(name);
