@@ -446,11 +446,13 @@ Terrain::Rect Terrain::erode(const Erosion& e) {
     return touched;
 }
 
-float Terrain::moistureAt(int x, int z, const Biomes& b) const {
-    const GradientNoise gn(b.seed * 7919u + 17u);
-    const float scale = b.moistureScale > 0.0f ? b.moistureScale : m_size / 3.0f;
-    const float s = spacing();
-    const float wx = m_corner.x + float(x) * s, wz = m_corner.z + float(z) * s;
+namespace {
+// The moisture at sample (x, z) with the rules' noise made once (paintBiomes asks for every sample:
+// a noise made per sample shuffled its table a million times, most of the 5 s a 1025 x 1025 island took).
+float moistureWith(const Terrain& t, const GradientNoise& gn, int x, int z, const Terrain::Biomes& b) {
+    const float scale = b.moistureScale > 0.0f ? b.moistureScale : t.size() / 3.0f;
+    const float s = t.spacing();
+    const float wx = t.corner().x + float(x) * s, wz = t.corner().z + float(z) * s;
     float m = 0.5f + 0.35f * gn(wx / scale, wz / scale) + 0.15f * gn(wx / scale * 2.3f + 11.0f, wz / scale * 2.3f - 7.0f);
     // Hollows hold water: lower than the ground around (a few samples out) is wetter.
     float around = 0.0f;
@@ -458,12 +460,17 @@ float Terrain::moistureAt(int x, int z, const Biomes& b) const {
     for (int dz = -4; dz <= 4; dz += 4)
         for (int dx = -4; dx <= 4; dx += 4)
             if (dx || dz) {
-                around += sample(x + dx, z + dz);
+                around += t.sample(x + dx, z + dz);
                 ++count;
             }
-    m += std::clamp((around / float(count) - sample(x, z)) * 0.25f, -0.15f, 0.3f);
+    m += std::clamp((around / float(count) - t.sample(x, z)) * 0.25f, -0.15f, 0.3f);
     return std::clamp(m, 0.0f, 1.0f);
 }
+
+GradientNoise moistureNoise(const Terrain::Biomes& b) { return GradientNoise(b.seed * 7919u + 17u); }
+} // namespace
+
+float Terrain::moistureAt(int x, int z, const Biomes& b) const { return moistureWith(*this, moistureNoise(b), x, z, b); }
 
 Terrain::Rect Terrain::paintBiomes(const Biomes& b) {
     if (b.rules.empty()) return {};
@@ -483,10 +490,11 @@ Terrain::Rect Terrain::paintBiomes(const Biomes& b) {
     const float s = spacing();
     const auto [lowest, highest] = std::minmax_element(m_heights.begin(), m_heights.end());
     const float relief = std::max(*highest - *lowest, 1e-3f);
+    const GradientNoise gn = moistureNoise(b);
     for (int z = 0; z < m_n; ++z)
         for (int x = 0; x < m_n; ++x) {
             const float wx = m_corner.x + float(x) * s, wz = m_corner.z + float(z) * s;
-            const float h = m_corner.y + sample(x, z), slope = slopeAt(wx, wz), moist = moistureAt(x, z, b);
+            const float h = m_corner.y + sample(x, z), slope = slopeAt(wx, wz), moist = moistureWith(*this, gn, x, z, b);
             std::array<float, kLayers> w{};
             float left = 1.0f; // what earlier rules didn't take
             for (const Biome& r : b.rules) {
@@ -1189,8 +1197,22 @@ std::vector<Terrain::Placement> Terrain::scatter(const ScatterRule& rule) const 
     const float s = spacing();
     const int layer = rule.layer >= 0 && rule.layer < kLayers ? rule.layer : -1;
     std::unordered_map<int64_t, std::vector<glm::vec2>> kept; // rule.spacing: the points kept so far, by cell
-    for (int j = 0; j < cells; ++j)
-        for (int i = 0; i < cells; ++i) {
+    // A circle (pos, radius): only the cells round it, not the whole land (a 40 m meadow on a 4 km island
+    // went through 14 million cells for a thousand tufts). Each cell's point depends on its cell alone and the
+    // order stays the same, so the result is too. A clump pulls a point at most to a centre in the 3 x 3 clump
+    // cells round it (under 2.9 clump sizes away): cells that far out can still land inside.
+    int i0 = 0, i1 = cells - 1, j0 = 0, j1 = cells - 1;
+    if (rule.radius > 0.0f) {
+        const float reach = rule.radius + cell + (rule.clump > 0.0f ? 3.0f * std::max(0.5f, rule.clump) : 0.0f);
+        auto first = [&](float w, float corner) { return std::clamp(int(std::floor((w - reach - corner) / cell)), 0, cells); };
+        auto last = [&](float w, float corner) { return std::clamp(int(std::ceil((w + reach - corner) / cell)), -1, cells - 1); };
+        i0 = first(rule.centre.x, m_corner.x);
+        i1 = last(rule.centre.x, m_corner.x);
+        j0 = first(rule.centre.y, m_corner.z);
+        j1 = last(rule.centre.y, m_corner.z);
+    }
+    for (int j = j0; j <= j1; ++j)
+        for (int i = i0; i <= i1; ++i) {
             if (out.size() >= rule.maxCount) return out;
             // One point per cell, anywhere in it: random but steady (a hash of seed and cell).
             uint64_t h = (uint64_t(rule.seed) << 32) ^ (uint64_t(uint32_t(i)) * 0x9E3779B1ull) ^ (uint64_t(uint32_t(j)) * 0x85EBCA77ull << 16);

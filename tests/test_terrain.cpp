@@ -395,6 +395,68 @@ TEST(Terrain, ScatterFollowsTheRulesAndIsTheSameEveryTime) {
     EXPECT_TRUE(leaned);
 }
 
+// A circle only walks the cells round it (task 217b: a meadow on a 4 km island went through the whole land),
+// and gives what the whole land's scatter gives inside that circle, in the same order: plain and clumped.
+TEST(Terrain, ACircleScatterIsTheWholeLandsScatterInsideIt) {
+    Terrain t(400.0f, 101);
+    t.paint(glm::vec3(60.0f, 0.0f, -40.0f), 50.0f, 1);
+    for (const float clump : {0.0f, 6.0f}) {
+        Terrain::ScatterRule r;
+        r.density = 30.0f;
+        r.seed = 21;
+        r.clump = clump;
+        r.clumpPull = 0.9f;
+        r.maxCount = 1000000;
+        r.keepClear = {glm::vec3(50.0f, -30.0f, 8.0f)};
+        const std::vector<Terrain::Placement> whole = t.scatter(r);
+        r.centre = {55.0f, -35.0f};
+        r.radius = 37.0f;
+        const std::vector<Terrain::Placement> circle = t.scatter(r);
+        std::vector<Terrain::Placement> inside;
+        for (const Terrain::Placement& p : whole)
+            if (glm::length(glm::vec2(p.position.x, p.position.z) - r.centre) <= r.radius) inside.push_back(p);
+        ASSERT_GT(inside.size(), 500u) << "clump " << clump;
+        ASSERT_EQ(circle.size(), inside.size()) << "clump " << clump;
+        for (size_t i = 0; i < circle.size(); ++i) {
+            EXPECT_EQ(circle[i].position, inside[i].position) << "clump " << clump << " #" << i;
+            EXPECT_EQ(circle[i].yawDegrees, inside[i].yawDegrees);
+            EXPECT_EQ(circle[i].scale, inside[i].scale);
+        }
+        // A cap counts from the same first one.
+        r.maxCount = 50;
+        const std::vector<Terrain::Placement> capped = t.scatter(r);
+        ASSERT_EQ(capped.size(), 50u);
+        for (size_t i = 0; i < capped.size(); ++i) EXPECT_EQ(capped[i].position, inside[i].position);
+    }
+}
+
+// The moisture rules see is the same whether asked for one sample or painted over the whole land
+// (paintBiomes makes the noise once now).
+TEST(Terrain, BiomesPaintWithTheMoistureOneSampleSees) {
+    khy::Terrain t(300.0f, 129);
+    for (int z = 0; z < t.samples(); ++z)
+        for (int x = 0; x < t.samples(); ++x) t.setSample(x, z, 20.0f * std::sin(float(x) * 0.11f) * std::cos(float(z) * 0.07f));
+    khy::Terrain::Biomes b;
+    b.seed = 77;
+    b.blend = 0.0f;
+    khy::Terrain::Biome wet;
+    wet.layer = 1;
+    wet.minMoisture = 0.55f;
+    b.rules = { wet };
+    t.paintBiomes(b);
+    int wetCount = 0, dryCount = 0;
+    for (int z = 0; z < t.samples(); z += 3)
+        for (int x = 0; x < t.samples(); x += 3) {
+            const float m = t.moistureAt(x, z, b);
+            if (std::abs(m - 0.55f) < 0.002f) continue; // a zero blend still has a 1e-3 soft edge: part weights there
+            const bool isWet = m >= 0.55f;
+            EXPECT_EQ(t.weights(x, z)[1], isWet ? 255 : 0) << x << "," << z;
+            (isWet ? wetCount : dryCount)++;
+        }
+    EXPECT_GT(wetCount, 20);
+    EXPECT_GT(dryCount, 20);
+}
+
 // Clumps (Ghost of Tsushima's Voronoi grass clumps) and a minimum spacing between things of one rule.
 TEST(Terrain, ScatterGathersIntoClumpsAndKeepsItsSpacing) {
     Terrain t(100.0f, 101);

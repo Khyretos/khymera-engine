@@ -15,6 +15,7 @@
 // Learned from (ideas only, no code copied): Godot's Add Child Node
 // (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
 // the picked one.
+#include "khy/RuntimeFolder.h"
 #include "khy/Layers.h"
 #include "khy/Isolation.h"
 #include "khy/modules/AudioModule.h"
