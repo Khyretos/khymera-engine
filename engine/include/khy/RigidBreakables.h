@@ -502,6 +502,15 @@ public:
     bool joint(JointId id, JointInfo& out) const;
     // The joints still holding on `object` (only those on `part` when given), oldest first.
     std::vector<JointInfo> joints(ObjectId object, uint32_t part = UINT32_MAX) const;
+    // Where a joint sits now: the middle of the bond it ties (a surface joint: the middle of the faces it covers) in world
+    // space, which follows the piece as it moves, and the face's normal (from the first part towards the second). False
+    // when the joint is gone or both its pieces are.
+    struct JointAnchor {
+        glm::vec3 position{0.0f};
+        glm::vec3 normal{0.0f, 1.0f, 0.0f};
+        float area = 0.0f; // m^2 of the face it covers (a point joint: the bond it sits on)
+    };
+    bool jointAnchor(JointId id, JointAnchor& out) const;
     // After editing jointTypes(): recompute every bond's joint strength from the types as they are now.
     void jointTypesChanged();
     // Called for each joint that lets go: by overload, by its undo motion, because its bond broke. Not for removeJoint

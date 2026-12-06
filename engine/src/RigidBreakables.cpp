@@ -266,6 +266,35 @@ std::vector<RigidBreakables::JointInfo> RigidBreakables::joints(ObjectId id, uin
     return out;
 }
 
+bool RigidBreakables::jointAnchor(JointId id, JointAnchor& out) const {
+    for (const auto& [oid, o] : m_objects)
+        for (const Object::Joint& j : o.joints) {
+            if (j.info.id != id) continue;
+            glm::vec3 sum(0.0f), normal(0.0f);
+            float area = 0.0f;
+            size_t n = 0;
+            for (uint32_t k : j.bonds) {
+                const RigidFracture::Bond& b = o.fracture.bonds[k];
+                // The pose of whichever of its two pieces is still there (a part that fell moves, the other may stand).
+                const uint32_t c = chunkPresent(oid, b.a) ? b.a : chunkPresent(oid, b.b) ? b.b : UINT32_MAX;
+                if (c == UINT32_MAX) continue;
+                const glm::mat4 toWorld = chunkTransform(oid, c);
+                sum += glm::vec3(toWorld * glm::vec4(b.centre, 1.0f));
+                glm::vec3 nrm = glm::mat3(toWorld) * b.normal;
+                if (glm::dot(nrm, nrm) < 1e-8f) nrm = glm::vec3(0.0f, 1.0f, 0.0f);
+                normal += nrm;
+                area += b.area;
+                ++n;
+            }
+            if (n == 0) return false;
+            out.position = sum / float(n);
+            out.normal = glm::dot(normal, normal) > 1e-8f ? glm::normalize(normal) : glm::vec3(0.0f, 1.0f, 0.0f);
+            out.area = area;
+            return true;
+        }
+    return false;
+}
+
 void RigidBreakables::jointTypesChanged() {
     for (auto& [id, o] : m_objects) {
         for (Object::Joint& j : o.joints) {

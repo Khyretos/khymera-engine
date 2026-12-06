@@ -236,3 +236,29 @@ TEST(JointLibrary, JointsNeedRealPartsThatTouch) {
     EXPECT_EQ(w.rb.addJoint(w.id, d), 0u);
     EXPECT_EQ(w.rb.addJoint(999, d), 0u);
 }
+
+TEST(JointLibrary, AJointKnowsWhereItSitsAndNoLongerOnceItIsGone) {
+    Wall w(true);
+    const auto nails = w.nailRow();
+    w.run(1.0f);
+    khy::RigidBreakables::JointAnchor held;
+    ASSERT_TRUE(w.rb.jointAnchor(nails[0], held));
+    EXPECT_NEAR(held.position.x, 0.025f, 0.02f);    // on the stud's face
+    EXPECT_NEAR(std::fabs(held.normal.x), 1.0f, 0.01f); // the face stands in x
+    EXPECT_GT(held.area, 0.0f);
+    // Plaster: the middle of the face it covers.
+    khy::RigidBreakables::JointDesc d;
+    d.type = "plaster";
+    d.partA = 3;
+    d.partB = 1;
+    const auto plaster = w.rb.addJoint(w.id, d);
+    ASSERT_NE(plaster, 0u);
+    khy::RigidBreakables::JointAnchor face;
+    ASSERT_TRUE(w.rb.jointAnchor(plaster, face));
+    EXPECT_NEAR(face.position.z, 0.0f, 0.05f); // the middle stud
+    // Let every nail and the plaster go: the board falls, and the joints are gone.
+    for (auto j : nails) w.rb.unjoint(j, "pull");
+    w.rb.unjoint(plaster, "pry");
+    khy::RigidBreakables::JointAnchor gone;
+    EXPECT_FALSE(w.rb.jointAnchor(nails[0], gone));
+}
