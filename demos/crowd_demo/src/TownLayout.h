@@ -85,6 +85,11 @@ struct TownCheck {
     // Task 156i (validateCirculation): problems getting round a building (zero: a test keeps it so), and
     // what the buildings have: those of two storeys or more, stairs, lifts, halls and landings, corridors.
     int circulationProblems = 0;
+    // Task 156m (validateWalk, khy/WalkReach.h): pieces left out because a room or a piece already in could no longer be
+    // walked to with them; rooms and pieces that can't be walked to on the storeys as built (zero: a test keeps it so),
+    // of them those the empty storey already had (the plan's, not the furniture's); the storeys checked.
+    int walkDropped = 0, walkProblems = 0, walkShellProblems = 0, walkStoreys = 0;
+    int bedrooms = 0, bedroomsWithoutBed = 0; // the furnished bedrooms, those no bed could go in (none wanted)
     int tightStairFronts = 0; // task 204: stairs of shop/office blocks that open onto a one-cell core (counted, not a failure)
     int multiStorey = 0, stairs = 0, lifts = 0, halls = 0, corridors = 0;
     // The shops blocks of each district (FacadeKit: the centre, the shopping streets, the offices).
@@ -146,8 +151,21 @@ struct TownBuilding {
     int handEdits = 0; // wall places the hand edits changed in this building (0: none, or none that fit)
 };
 
+// Task 156m: one storey of a building's plan and the furniture that stayed, as the walk check saw them, kept for the
+// editor's walk grid (khy::BlueprintHost::blueprintWalk). The plan is in the building's kit frame (TownKit.h kitToWorld).
+struct TownStoreyWalk {
+    int unit = 0;      // the building (TownBuilding::unit)
+    int storey = 0;
+    glm::vec3 origin{ 0.0f };
+    float yaw = 0.0f;
+    float floorY = 0.0f; // the storey's floor above the plan's origin, m
+    StoreyPlan plan;
+    std::vector<PlanFurniture> items;
+};
+
 struct TownLayout {
     std::vector<TownBuilding> buildings; // the buildings with plans, in the order they were made
+    std::vector<TownStoreyWalk> walks;   // every storey of every plan, for the editor's walk grid
     std::vector<TownPiece> pieces;
     khy::CrowdWalkMap map;
     std::vector<khy::CrowdSpot> spots;

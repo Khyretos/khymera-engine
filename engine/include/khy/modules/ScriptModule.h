@@ -12,6 +12,7 @@
 #include "khy/EditorEdits.h"
 #include "khy/SceneFile.h"
 #include "khy/Interactions.h"
+#include "khy/VehicleRig.h"
 #include "khy/Prefab.h"
 #include "khy/Module.h"
 #include "khy/Uuid.h"
@@ -436,6 +437,11 @@ public:
     bool setObjectMotor(ModelModule::InstanceId instance, const std::string& part, bool on);
     // True when that part's motor runs on the copy.
     bool objectMotorOn(ModelModule::InstanceId instance, const std::string& part);
+    // KD gap 3: one step of the copy's vehicle rig from the game's input axes (interact.rig, and the Object tab's Try):
+    // null when it has no rig, or physics moves its shape already. stopObjectRig lets its parts go back.
+    const vehicle::RigState* stepObjectRig(ModelModule::InstanceId instance, const std::map<std::string, float>& inputs, float dt, std::string* why = nullptr);
+    void stopObjectRig(ModelModule::InstanceId instance);
+    bool objectRigOn(ModelModule::InstanceId instance) const;
     // The same for a model (by its asset); null when it has none.
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
     // Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in
@@ -1046,6 +1052,7 @@ private:
         bool done = false;
         std::vector<std::string> motors; // parts whose motor runs (interact.motor): a drill's bit spinning
         float motorTime = 0.0f;          // seconds the motors have run
+        std::shared_ptr<vehicle::Rig> rig; // its vehicle rig while driven (interact.rig): sticks and arm joints
     };
     std::unordered_map<uint32_t, PlayingObject> m_playingObjects;
     // The copy's key now (its animation, if any, with its running motors) and the animation's pivot.

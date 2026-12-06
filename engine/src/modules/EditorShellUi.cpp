@@ -543,6 +543,16 @@ bool EditorModule::runCommand(const std::string& id) {
         return true;
     }
     // "clip.turn=z:25": the clip viewer's picked bone turned about its own axis, as a drag of its rings (task 54).
+    // "vehicle.try=boom:1": the Object tab's Vehicle Try slider of that input set, the rig worked on the thing open there
+    // (pictures and tests, EditorObjectUi.cpp vehicleSection).
+    if (id.rfind("vehicle.try=", 0) == 0) {
+        const std::string arg = id.substr(12);
+        const size_t colon = arg.find(':');
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (colon == std::string::npos || !scripts || !m_objAnimOf) return false;
+        m_vehicleTry[arg.substr(0, colon)] = std::clamp(khy::toFloat(arg.substr(colon + 1).c_str()), -1.0f, 1.0f);
+        return scripts->stepObjectRig(m_objAnimOf, m_vehicleTry, 0.0f) != nullptr;
+    }
     if (id.rfind("clip.turn=", 0) == 0) return clipTurnStep(id.substr(10));
     // "clip.warp=find": the clip viewer's Find vault windows on the shown clip (task 46b, pictures).
     if (id == "clip.warp=find") return clipFindWarp();

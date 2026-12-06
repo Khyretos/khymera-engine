@@ -61,6 +61,7 @@ void ProcessRun::finish(const std::string& outcome) {
     m_outcome = outcome;
     m_tokens.clear();
     m_arrived.clear();
+    m_kept.clear();
     note(ProcessEvent::Kind::Ended, "", outcome);
 }
 
@@ -97,7 +98,10 @@ void ProcessRun::failToken(const Token& t, const std::string& on, const std::str
         const ProcessEdge& e = m_process.edges[static_cast<size_t>(ei)];
         if (e.on.empty() || e.on == "any" || e.on == on) {
             note(ProcessEvent::Kind::Left, id);
-            enter(indexOf(e.to), t.act, ei, 0);
+            if (t.count > 0.0 || t.total > 0.0) m_kept[t.node] = Kept{ t.count, t.total };
+            // The Recover path stays in the token's First race: if it comes back, the race's other ways still
+            // cancel it (and it cancels them), as the token it replaces did.
+            enter(indexOf(e.to), t.act, ei, t.group);
             return;
         }
     }
@@ -224,6 +228,11 @@ void ProcessRun::settle(Token t, bool ready) {
         return;
     }
     default: // events and Needs: they wait
+        if (const auto kept = m_kept.find(t.node); kept != m_kept.end()) { // back from its Recover path: what it had counted
+            t.count = kept->second.count;
+            t.total = kept->second.total;
+            m_kept.erase(kept);
+        }
         m_tokens.push_back(t);
         return;
     }
@@ -346,6 +355,9 @@ nlohmann::json ProcessRun::saveState() const {
     for (const auto& [node, edges] : m_arrived) arrived[m_process.nodes[static_cast<size_t>(node)].id] = edges;
     j["arrived"] = arrived;
     j["nextGroup"] = m_nextGroup;
+    nlohmann::json kept = nlohmann::json::object();
+    for (const auto& [node, k] : m_kept) kept[m_process.nodes[static_cast<size_t>(node)].id] = { { "count", k.count }, { "total", k.total } };
+    j["kept"] = kept;
     nlohmann::json facts = nlohmann::json::object();
     for (const auto& [k, v] : m_facts) facts[k] = v;
     j["facts"] = facts;
@@ -380,10 +392,19 @@ bool ProcessRun::loadState(const nlohmann::json& j, std::string* error) {
             if (node < 0) return fail("the saved state names a node that is not in the diagram: '" + it.key() + "'");
             arrived[node] = it->get<std::vector<int>>();
         }
+    std::map<int, Kept> keptCounts;
+    if (j.contains("kept") && j["kept"].is_object())
+        for (auto it = j["kept"].begin(); it != j["kept"].end(); ++it) {
+            const int node = indexOf(it.key());
+            if (node < 0) return fail("the saved state names a node that is not in the diagram: '" + it.key() + "'");
+            if (!it->is_object()) return fail("a kept count is {count, total}");
+            keptCounts[node] = Kept{ it->value("count", 0.0), it->value("total", 0.0) };
+        }
     m_started = j.value("started", false);
     m_outcome = j.value("outcome", std::string());
     m_tokens = std::move(tokens);
     m_arrived = std::move(arrived);
+    m_kept = std::move(keptCounts);
     m_nextGroup = j.value("nextGroup", 1);
     m_facts.clear();
     if (j.contains("facts") && j["facts"].is_object())

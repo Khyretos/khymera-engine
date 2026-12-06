@@ -131,6 +131,36 @@ functions:
   - {name: "on", type: boolean, doc: "Run it (true) or stop it"}
   returns: [{name: ok, type: boolean, doc: "The part has a motion"}]
   errors: ["not a model instance", "physics moves this copy's shape already"]
+- name: vehicle
+  tip: A model's vehicle rig - seat, cameras, sticks with their hands, arm joints and drive.
+  doc: |
+    Set in the Animation editor's Object tab, Vehicle (KD gap 3: boom lift, road roller, skid loader, excavator).
+    eye and look are the cockpit camera, chase the third-person camera, where they are now. Each control is a stick or
+    lever {name, id, part, hand (the Grab shape the hand holds), input, min, max}; each joint an arm joint {name, id,
+    part, input, min, max, speed, spin}. Input names are the game's own axes. Nil when the model has no rig.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  returns: [{name: rig, type: table, doc: "{seat, drive, maxSpeed, turnRate, hud, eye, look, chase, controls, joints}, or nil"}]
+  errors: ["not a model instance"]
+  source: engine/src/modules/ScriptInteractions.cpp:582
+- name: rig
+  tip: One step of a vehicle rig from the game's input axes - sticks follow, joints turn, parts move.
+  doc: |
+    inputs is a table of the game's axes now, -1..1 ({left_y = 1, boom = -0.5}). The sticks ease toward their inputs,
+    each arm joint turns at its speed while its input is held and stops at its limits (a spinning one, a drill head,
+    turns on), and the parts move, each after the part it hangs from. speed (m/s forward) and turn (degrees a second,
+    plus is right) come from the drive (tank: the two track inputs; car: throttle and steer) for the game to move the
+    body with. interact.rig(inst, nil) stops the rig.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: inputs, type: table, doc: "The game's axes, name = -1..1; nil stops the rig"}
+  - {name: dt, type: number, optional: true, doc: "Seconds (1/60 when left out)"}
+  returns: [{name: state, type: table, doc: "{speed, turn, controls = {name = -1..1}, joints = {name = degrees}}"}]
+  errors: ["not a model instance", "this thing has no vehicle rig", "physics moves this copy's shape already"]
+  example: |
+    local s = interact.rig(digger, { left_y = 1, right_y = 1, boom = 0.5 }, 1 / 60)
+    print(s.speed, s.turn, s.joints.boom)
+  source: engine/src/modules/ScriptInteractions.cpp:658
 - name: parts
   tip: A model's marked parts, their motion and whether it runs.
   doc: Empty when nothing is marked on this model.

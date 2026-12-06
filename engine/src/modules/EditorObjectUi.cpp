@@ -299,6 +299,18 @@ void EditorModule::objectAnimBody() {
                         glm::vec3 lo, hi;
                         if (interact::partBounds(*data, partName, lo, hi)) part.pivot = glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f), edited = true;
                     }
+                    // KD gap 3: the part it hangs from (an excavator's stick on its boom, the bucket on the stick).
+                    gui::textDisabled("Hangs from");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 10.0f);
+                    if (gui::beginCombo("##parent", part.parent.empty() ? "the body" : part.parent.c_str())) {
+                        if (gui::selectable("the body", part.parent.empty()) && !part.parent.empty()) part.parent.clear(), edited = true;
+                        for (const std::string& pn : names)
+                            if (pn != partName && gui::selectable(pn.c_str(), part.parent == pn) && part.parent != pn) part.parent = pn, edited = true;
+                        gui::endCombo();
+                    }
+                    ui::tip("The part it moves with first, before its own turn: the stick hangs from the boom, the bucket from the stick, "
+                            "so raising the boom raises the whole arm. The body: it moves with the thing alone.");
                     // Its own motion while its motor runs (Kees 2026-11-30: a drill's bit, a jackhammer's chisel, a wheel).
                     gui::textDisabled("Motion");
                     gui::sameLine();
@@ -346,6 +358,8 @@ void EditorModule::objectAnimBody() {
             }
         }
     }
+
+    vehicleSection(cur, key, *data, [&](const interact::Entry& next, const char* what) { change(next, what); });
 
     // Slots: the shapes, each mapped to a body point.
     {
@@ -880,4 +894,249 @@ void EditorModule::objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj
         }
 }
 
+// KD gap 3 (Kees 2026-12-06: "a change you can't reproduce in the editor is invalid"): a vehicle's rig, the seat, the
+// cockpit and chase cameras, the sticks and levers the hands hold, the arm joints the sticks move, and the drive. Try
+// moves the sticks on this copy as the game's interact.rig does, from sliders standing in for the game's axes.
+void EditorModule::vehicleSection(const interact::Entry& cur, const std::string& key, const ModelData& data,
+                                  const std::function<void(const interact::Entry&, const char*)>& change) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    const float fs = gui::fontSize();
+    const interact::Vehicle& v = cur.vehicle;
+    char badge[48];
+    std::snprintf(badge, sizeof badge, v.empty() ? "none" : "%d sticks, %d joints", int(v.controls.size()), int(v.joints.size()));
+    ui::Section sec(tb::SteeringWheel, "Vehicle", !v.empty(), nullptr, badge);
+    ui::explain("Vehicle", "Make it a vehicle the driver works from the seat: the seat, the cockpit (first person) and chase (third person) "
+                           "cameras, the sticks and levers the hands hold (each moves a part and is bound to one of the game's input axes), "
+                           "the arm joints (boom, stick, bucket, drill head) that turn while their input is held, and how it drives (tank: "
+                           "two tracks; car: throttle and steer). A game runs it with interact.rig(thing, inputs, dt) and reads it with "
+                           "interact.vehicle(thing). Every copy shares it.");
+    if (!sec) return;
+    (void)key;
+    std::vector<std::string> sits, grabs;
+    for (const interact::Shape& s : cur.shapes) {
+        if (s.kind == interact::ShapeKind::Sit) sits.push_back(s.name);
+        if (s.kind == interact::ShapeKind::Grab) grabs.push_back(s.name);
+    }
+    const std::vector<std::string> parts = interact::partNames(data);
+    if (v.empty()) {
+        if (ui::button(tb::SteeringWheel, "Make it a vehicle", "Gives it a vehicle rig: the first seat slot as the driver's seat, cameras at "
+                                                                "a driver's eye and behind it, tank drive. One undo step.")) {
+            interact::Entry next = cur;
+            next.vehicle.seat = sits.empty() ? "seat" : sits.front();
+            next.vehicle.drive = interact::DriveKind::Tank;
+            if (const interact::Shape* seat = cur.shape(next.vehicle.seat)) {
+                next.vehicle.cockpitEye = seat->position + glm::vec3(0.0f, 0.75f, 0.1f);
+                next.vehicle.chaseOffset = seat->position + glm::vec3(0.0f, 2.5f, -6.0f);
+            }
+            change(next, "make a vehicle");
+        }
+        return;
+    }
+    interact::Entry next = cur;
+    interact::Vehicle& w = next.vehicle;
+    bool edited = false;
+    // Combo of names with a first "none" choice.
+    auto pick = [&](const char* id, std::string& value, const std::vector<std::string>& options, const char* noneLabel) {
+        gui::setNextItemWidth(fs * 9.0f);
+        if (gui::beginCombo(id, value.empty() ? noneLabel : value.c_str())) {
+            if (gui::selectable(noneLabel, value.empty()) && !value.empty()) value.clear(), edited = true;
+            for (const std::string& o : options)
+                if (gui::selectable(o.c_str(), value == o) && value != o) value = o, edited = true;
+            gui::endCombo();
+        }
+    };
+    gui::textDisabled("Seat");
+    gui::sameLine(fs * 7.0f);
+    pick("##seat", w.seat, sits, "(no seat)");
+    ui::tip("The Sit slot the driver sits on (add one in Slots, or pose a body on it in the Animation Studio).");
+    gui::textDisabled("Cockpit eye");
+    gui::sameLine(fs * 7.0f);
+    gui::setNextItemWidth(fs * 15.0f);
+    edited |= gui::dragFloat3("##eye", &w.cockpitEye.x, 0.01f, -50.0f, 50.0f, "%.2f m");
+    ui::tip("First person: where the driver's eyes are, in the model's own space.");
+    gui::textDisabled("Looks");
+    gui::sameLine(fs * 7.0f);
+    gui::setNextItemWidth(fs * 15.0f);
+    edited |= gui::dragFloat3("##look", &w.cockpitLook.x, 0.01f, -1.0f, 1.0f, "%.2f");
+    ui::tip("First person: the way the driver looks (the model's forward is +z).");
+    gui::textDisabled("Chase camera");
+    gui::sameLine(fs * 7.0f);
+    gui::setNextItemWidth(fs * 15.0f);
+    edited |= gui::dragFloat3("##chase", &w.chaseOffset.x, 0.02f, -100.0f, 100.0f, "%.2f m");
+    ui::tip("Third person: where the camera sits, behind and above, in the model's own space; it looks at the vehicle.");
+    gui::textDisabled("Drive");
+    gui::sameLine(fs * 7.0f);
+    gui::setNextItemWidth(fs * 6.0f);
+    const char* drives[] = { "None", "Tank", "Car" };
+    if (gui::beginCombo("##drive", drives[int(w.drive)])) {
+        for (int k = 0; k < 3; ++k)
+            if (gui::selectable(drives[k], int(w.drive) == k) && int(w.drive) != k) w.drive = interact::DriveKind(k), edited = true;
+        gui::endCombo();
+    }
+    ui::tip("None: it stands (a boom lift on its outriggers). Tank: each track has its input, the left ahead of the right turns it "
+            "right (a skid loader, an excavator, a road roller's drum and wheels). Car: a throttle and a steer.");
+    if (w.drive != interact::DriveKind::None) {
+        gui::sameLine();
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::dragFloat("##speed", &w.maxSpeed, 0.05f, 0.0f, 60.0f, "%.2f m/s");
+        ui::tip("Its speed at full input.");
+        gui::sameLine();
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::dragFloat("##turn", &w.turnRate, 0.5f, 0.0f, 360.0f, "%.0f deg/s");
+        ui::tip("How fast it turns at full turn.");
+        std::string& a = w.drive == interact::DriveKind::Tank ? w.leftInput : w.throttleInput;
+        std::string& b = w.drive == interact::DriveKind::Tank ? w.rightInput : w.steerInput;
+        gui::textDisabled(w.drive == interact::DriveKind::Tank ? "Tracks" : "Throttle, steer");
+        gui::sameLine(fs * 7.0f);
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::inputText("##ina", a);
+        ui::tip("The game's input axis (its own name, as its script passes it to interact.rig).");
+        gui::sameLine();
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::inputText("##inb", b);
+        ui::tip("The game's input axis (its own name, as its script passes it to interact.rig).");
+    }
+    edited |= gui::checkbox("Show the sticks on the HUD", &w.hud);
+    ui::tip("The game draws the sticks and levers moving as the driver works them (its HUD reads interact.rig's controls).");
+
+    gui::separatorText("Sticks and levers");
+    int dropControl = -1;
+    for (size_t i = 0; i < w.controls.size(); ++i) {
+        interact::VehicleControl& c = w.controls[i];
+        gui::pushId(int(5000 + i));
+        gui::setNextItemWidth(fs * 8.0f);
+        edited |= gui::inputText("##name", c.name);
+        ui::tip("Its name (the HUD shows it; interact.rig's controls are by name).");
+        gui::sameLine();
+        gui::textDisabled("moves");
+        gui::sameLine();
+        pick("##part", c.part, parts, "(nothing)");
+        ui::tip("The lever's mesh part (mark it Animated in Parts: its pivot and axis turn it).");
+        gui::sameLine();
+        if (ui::iconButton(tb::Trash, "del", "Take this stick away.")) dropControl = int(i);
+        gui::indent();
+        gui::textDisabled("Hand");
+        gui::sameLine(fs * 5.0f);
+        pick("##hand", c.hand, grabs, "(no hand)");
+        ui::tip("The Grab slot the driver's hand holds (set it On the lever's part in Slots, so the hand goes with the stick).");
+        gui::sameLine();
+        gui::textDisabled("Input");
+        gui::sameLine();
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::inputText("##input", c.input);
+        ui::tip("The game's input axis that moves it (-1..1).");
+        gui::textDisabled("Range");
+        gui::sameLine(fs * 5.0f);
+        gui::setNextItemWidth(fs * 10.0f);
+        edited |= gui::dragFloat2("##range", &c.minDegrees, 0.5f, -180.0f, 180.0f, "%.0f deg");
+        ui::tip("The lever's angle at input -1 and at +1 (about its part's axis).");
+        if (!c.uuid.empty()) idLine(c.uuid, "interact.rig(thing, { " + (c.input.empty() ? std::string("input") : c.input) + " = 1 }, dt)");
+        gui::unindent();
+        gui::popId();
+    }
+    if (dropControl >= 0) w.controls.erase(w.controls.begin() + dropControl), edited = true;
+    if (ui::button(tb::Plus, "Add a stick", "A stick or lever the driver's hand holds, bound to one of the game's input axes.")) {
+        interact::VehicleControl c;
+        c.name = "stick " + std::to_string(w.controls.size() + 1);
+        c.input = w.controls.empty() ? "left_y" : "right_y";
+        if (!grabs.empty()) c.hand = grabs[std::min(w.controls.size(), grabs.size() - 1)];
+        w.controls.push_back(c);
+        edited = true;
+    }
+
+    gui::separatorText("Arm joints");
+    int dropJoint = -1;
+    for (size_t i = 0; i < w.joints.size(); ++i) {
+        interact::VehicleJoint& j = w.joints[i];
+        gui::pushId(int(6000 + i));
+        gui::setNextItemWidth(fs * 8.0f);
+        edited |= gui::inputText("##name", j.name);
+        ui::tip("Its name (boom, stick, bucket, drill).");
+        gui::sameLine();
+        gui::textDisabled("turns");
+        gui::sameLine();
+        pick("##part", j.part, parts, "(nothing)");
+        ui::tip("Its mesh part (mark it Animated in Parts, with its pivot, axis and the part it hangs from).");
+        gui::sameLine();
+        if (ui::iconButton(tb::Trash, "del", "Take this joint away.")) dropJoint = int(i);
+        gui::indent();
+        gui::textDisabled("Input");
+        gui::sameLine(fs * 5.0f);
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::inputText("##input", j.input);
+        ui::tip("The game's input axis that turns it while held (-1..1).");
+        gui::sameLine();
+        edited |= gui::checkbox("Spins", &j.spin);
+        ui::tip("It turns on and on while held, with no limits (a drill head); speed is then turns a second.");
+        gui::textDisabled(j.spin ? "Speed" : "Limits");
+        gui::sameLine(fs * 5.0f);
+        if (!j.spin) {
+            gui::setNextItemWidth(fs * 10.0f);
+            edited |= gui::dragFloat2("##lim", &j.minDegrees, 0.5f, -360.0f, 360.0f, "%.0f deg");
+            ui::tip("How far it turns each way from where the model has it.");
+            gui::sameLine();
+        }
+        gui::setNextItemWidth(fs * 6.0f);
+        edited |= gui::dragFloat("##speed", &j.speed, 0.5f, 0.0f, j.spin ? 20.0f : 360.0f, j.spin ? "%.1f turns/s" : "%.0f deg/s");
+        ui::tip(j.spin ? "Turns a second at full input." : "Degrees a second at full input.");
+        if (!j.uuid.empty()) idLine(j.uuid, "interact.rig(thing, { " + (j.input.empty() ? std::string("input") : j.input) + " = 1 }, dt)");
+        gui::unindent();
+        gui::popId();
+    }
+    if (dropJoint >= 0) w.joints.erase(w.joints.begin() + dropJoint), edited = true;
+    if (ui::button(tb::Plus, "Add a joint", "An arm joint (boom, stick, bucket, drill head) turned while its input is held.")) {
+        interact::VehicleJoint j;
+        const char* names[] = { "boom", "stick", "bucket", "drill" };
+        j.name = w.joints.size() < 4 ? names[w.joints.size()] : "joint " + std::to_string(w.joints.size() + 1);
+        j.input = j.name;
+        w.joints.push_back(j);
+        edited = true;
+    }
+    if (edited) {
+        next.ensureIds();
+        change(next, "vehicle");
+    }
+
+    // Try: sliders for each input, the rig stepped on this copy as the game does.
+    gui::separatorText("Try");
+    // When Try starts (the button, or a vehicle.try step of a picture run), the sliders and the sticks come into sight.
+    static uint32_t tryingOn = 0;
+    if (scripts->objectRigOn(m_objAnimOf) != (tryingOn == m_objAnimOf)) {
+        if (tryingOn != m_objAnimOf) gui::setScrollHereY(0.2f);
+        tryingOn = scripts->objectRigOn(m_objAnimOf) ? m_objAnimOf : 0;
+    }
+    std::vector<std::string> inputs;
+    auto addInput = [&](const std::string& n) {
+        if (!n.empty() && std::find(inputs.begin(), inputs.end(), n) == inputs.end()) inputs.push_back(n);
+    };
+    for (const interact::VehicleControl& c : v.controls) addInput(c.input);
+    for (const interact::VehicleJoint& j : v.joints) addInput(j.input);
+    if (v.drive == interact::DriveKind::Tank) addInput(v.leftInput), addInput(v.rightInput);
+    if (v.drive == interact::DriveKind::Car) addInput(v.throttleInput), addInput(v.steerInput);
+    bool on = scripts->objectRigOn(m_objAnimOf);
+    if (ui::toggle(tb::PlayerPlay, "Try it", &on, "Works the rig on this copy from the sliders below, as interact.rig does in the game."))
+        if (!on) scripts->stopObjectRig(m_objAnimOf), m_vehicleTry.clear();
+    for (const std::string& n : inputs) {
+        float& val = m_vehicleTry[n];
+        gui::setNextItemWidth(fs * 12.0f);
+        gui::sliderFloat(n.c_str(), &val, -1.0f, 1.0f, "%.2f");
+        ui::tip("Stands in for the game's input axis of this name.");
+    }
+    if (on) {
+        const vehicle::RigState* s = scripts->stepObjectRig(m_objAnimOf, m_vehicleTry, gui::deltaTime());
+        if (s) {
+            gui::textDisabled("speed %.2f m/s, turn %.1f deg/s", double(s->speed), double(s->turn));
+            for (const auto& [name, deg] : s->joints) gui::textDisabled("%s %.1f deg", name.c_str(), double(deg));
+            // The HUD's sticks: each control's deflection as a bar.
+            for (const auto& [name, d] : s->controls) {
+                gui::textDisabled("%s", name.c_str());
+                gui::sameLine(fs * 7.0f);
+                gui::progressBar(0.5f + 0.5f * d, glm::vec2(fs * 10.0f, 0.0f), "");
+            }
+        }
+    }
+}
+
 } // namespace khy
+

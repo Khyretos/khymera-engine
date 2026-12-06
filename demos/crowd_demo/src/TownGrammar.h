@@ -91,6 +91,7 @@ KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin, const HouseRules& 
 // the shop; with a stair core (ShopLot::coreLo), the hall and stair beside the shop and a landing on
 // each floor, the flat's door off it.
 struct StoreyPlan;
-std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& rng);
+// `flatTypes`: the flats' types (TownRules ApartmentRules::types; null: defaultFlatTypes()).
+std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& rng, const std::vector<FlatType>* flatTypes = nullptr);
 
 } // namespace khy_crowd

@@ -60,6 +60,8 @@ public:
     std::vector<khy::BlueprintBuilding> blueprintBuildings() const override;
     bool setBlueprintEdits(int id, const khy::blueprint::Edits& edits, std::string* why = nullptr) override;
     bool rebuildBlueprintWorld(std::string* why = nullptr) override;
+    // Task 156m: a storey's walk check as the town placed it (TownValidate.h walkPlanOf), for the editor's walk grid.
+    bool blueprintWalk(int id, int storey, khy::BlueprintWalk& out) const override;
     void renderTranslucent(const khy::RenderContext& ctx) override; // the town's glass (task 156j)
 
     enum class Scene : uint8_t { Town, Plane };

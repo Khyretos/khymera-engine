@@ -12,6 +12,7 @@
 #include "khy/Random.h"
 
 #include <algorithm>
+#include <numeric>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -55,7 +56,7 @@ struct Builder {
     bool dressRooms = true; // TownOptions::dress
 
     explicit Builder(const TownOptions& o)
-        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors), editsFor(o.editsFor), townSeed(o.seed) {
+        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors), flatTypes(&o.rules.flats.types), editsFor(o.editsFor), townSeed(o.seed) {
         dressRooms = o.dress;
     }
 
@@ -63,6 +64,7 @@ struct Builder {
     // cottages and a game's own: flats past it stay dark rather than steal a shop's light.
     size_t lampBudget = 1000; // CityRules::lampBudget
     const InteriorRules* interiors = nullptr;
+    const std::vector<FlatType>* flatTypes = nullptr; // task 156m
     static constexpr size_t kNoteLimit = 40;
     // The shell and plan checks (TownValidate.h) on one plan: their problems counted and the first noted.
     void checkKit(const KitPlan& plan, const KitBuilt& built, int firstUnit) {
@@ -77,10 +79,11 @@ struct Builder {
     // planUnit until its plans pass validatePlan (the same seed's next draws), at most `tries` times.
     std::vector<StoreyPlan> checkedPlans(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& planRng, int townUnit) {
         constexpr int kTries = 4;
-        std::vector<StoreyPlan> plans;
+        std::vector<StoreyPlan> plans, fallback;
+        int fallbackPassages = -1, fallbackTight = 0;
         for (int t = 0; t < kTries; ++t) {
-            plans = planUnit(plan, u, lot, planRng);
-            const std::vector<TownProblem> bad = validatePlan(plan, u, plans);
+            plans = planUnit(plan, u, lot, planRng, flatTypes);
+            std::vector<TownProblem> bad = validatePlan(plan, u, plans);
             // Task 156i: and every room and floor reached (stairs, lift, hallways).
             std::vector<TownProblem> way = validateCirculation(plan, u, plans);
             // Task 204: and the building rule book (street to every room, the roof, whole flats, room before the stairs).
@@ -88,6 +91,23 @@ struct Builder {
             for (TownProblem& extra : validateBuildingRules(plan, u, plans)) {
                 if (extra.check == "tight stair front") ++tight;
                 else way.push_back(std::move(extra));
+            }
+            // Task 156m: a bedroom people walk through (two doorways) has no room for its bed when small: tried again, the
+            // best kept when every try has one.
+            const int passages = (bad.empty() && way.empty()) ? bedroomPassages(plans) : 0;
+            if (bad.empty() && way.empty() && passages > 0 && t + 1 < kTries) {
+                if (fallbackPassages < 0 || passages < fallbackPassages) {
+                    fallback = plans;
+                    fallbackPassages = passages;
+                    fallbackTight = tight;
+                }
+                continue;
+            }
+            if (fallbackPassages >= 0 && (!bad.empty() || !way.empty() || passages > fallbackPassages)) {
+                plans = fallback;
+                bad.clear();
+                way.clear();
+                tight = fallbackTight;
             }
             if (bad.empty() && way.empty()) {
                 if (t > 0) ++out.check.plansRetried;
@@ -108,7 +128,7 @@ struct Builder {
                 out.check.planProblems += static_cast<int>(bad.size());
                 out.check.circulationProblems += static_cast<int>(way.size());
                 out.check.tightStairFronts += tight;
-                for (const std::vector<TownProblem>* list : { &bad, static_cast<const std::vector<TownProblem>*>(&way) })
+                for (const std::vector<TownProblem>* list : { static_cast<const std::vector<TownProblem>*>(&bad), static_cast<const std::vector<TownProblem>*>(&way) })
                     for (const TownProblem& p : *list)
                         if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("plans of town unit " + std::to_string(townUnit) + ": " + describe(p));
                 countCirculation(plan.units[u], plans);
@@ -223,9 +243,31 @@ struct Builder {
                 p.kit = static_cast<uint8_t>(plan.units[local].kit);
                 out.kit.push_back(p);
             }
-            if (s > 0 && !upper) continue;
+            TownStoreyWalk walkRecord;
+            walkRecord.unit = unit;
+            walkRecord.storey = static_cast<int>(s);
+            walkRecord.origin = plan.origin;
+            walkRecord.yaw = plan.yaw;
+            walkRecord.floorY = y;
+            walkRecord.plan = sp;
+            if (s > 0 && !upper) {
+                out.walks.push_back(std::move(walkRecord));
+                continue;
+            }
             const KitRoom& kr = out.rooms[static_cast<size_t>(room)];
             // One piece into the town if the storey passes the furniture checks with it; its index.
+            // Task 156m: what can't be walked to on the empty storey (the plan's own problems: none expected), and after
+            // each piece: one that leaves more is left out (Kees 2026-12-06: "this is exactly what you need to do every
+            // time you place something").
+            const InteriorRules::Reach reach = interiors->reach;
+            const bool walkCheck = reach != InteriorRules::Reach::None, spots = reach == InteriorRules::Reach::EverySpot;
+            const size_t shellWalk = walkCheck ? validateWalk(local, static_cast<int>(s), sp, {}, nullptr, false, spots).size() : 0;
+            size_t walkNow = shellWalk;
+            out.check.walkShellProblems += static_cast<int>(shellWalk);
+            if (shellWalk > 0 && out.check.notes.size() < kNoteLimit)
+                for (const TownProblem& p : validateWalk(local, static_cast<int>(s), sp, {}, nullptr, true, spots))
+                    out.check.notes.push_back("town " + std::to_string(unit) + " storey " + std::to_string(s) + ": " + describe(p));
+            ++out.check.walkStoreys;
             auto keep = [&](const PlanFurniture& f) -> int {
                 kept.push_back(f);
                 const std::vector<TownProblem> bad = validateFurniture(plan, local, static_cast<int>(s), sp, kept, *interiors);
@@ -234,6 +276,18 @@ struct Builder {
                     ++out.check.furnitureDropped;
                     if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("town " + std::to_string(unit) + ": left out " + describe(bad.back()));
                     return -1;
+                }
+                if (walkCheck && f.lift <= 0.05f) {
+                    const size_t walk = validateWalk(local, static_cast<int>(s), sp, kept, nullptr, false, spots).size();
+                    if (walk > walkNow) {
+                        if (out.check.notes.size() < kNoteLimit) {
+                            const std::vector<TownProblem> why = validateWalk(local, static_cast<int>(s), sp, kept, nullptr, true, spots);
+                            out.check.notes.push_back("town " + std::to_string(unit) + ": left out " + f.model + ": " + (why.empty() ? std::string("walk") : describe(why.back())));
+                        }
+                        kept.pop_back();
+                        ++out.check.walkDropped;
+                        return -1;
+                    }
                 }
                 glm::vec3 at = kitToWorld(plan, { f.at.x, 0.0f, f.at.y });
                 at.y = kr.mid.y + f.lift;
@@ -254,15 +308,50 @@ struct Builder {
                 return k;
             };
             const uint32_t storeyLook = look + static_cast<uint32_t>(s) * 13u;
-            for (size_t r = 0; r < sp.rooms.size(); ++r) {
+            // Task 156m: the essentials first, room by room in the rules' order (the bed, then the living room, then the
+            // bathroom...), then the small things and pictures of every room.
+            std::vector<size_t> byOrder(sp.rooms.size());
+            std::iota(byOrder.begin(), byOrder.end(), size_t{ 0 });
+            std::stable_sort(byOrder.begin(), byOrder.end(), [&](size_t a, size_t b) {
+                const RoomRule* ra = interiors->ruleFor(sp.rooms[a].kind);
+                const RoomRule* rb = interiors->ruleFor(sp.rooms[b].kind);
+                return (ra ? ra->order : 99) < (rb ? rb->order : 99);
+            });
+            std::vector<std::vector<PlanFurniture>> inRooms(sp.rooms.size());
+            for (const size_t r : byOrder) {
                 const RoomRule* rule = interiors->ruleFor(sp.rooms[r].kind);
-                std::vector<PlanFurniture> inRoom;
-                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), storeyLook, *interiors)) {
+                // Each spot tried with the storey's pieces so far: one that would leave a room or a piece out of reach is
+                // passed over for the next best (a bed turned so a long side is free).
+                const FurnitureAccept walkable = [&](const std::vector<PlanFurniture>& before, const PlanFurniture& c) {
+                    if (!walkCheck || c.lift > 0.05f) return true;
+                    std::vector<PlanFurniture> trial = kept;
+                    trial.insert(trial.end(), before.begin(), before.end());
+                    trial.push_back(c);
+                    return validateWalk(local, static_cast<int>(s), sp, trial, nullptr, false, spots).size() <= walkNow;
+                };
+                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), storeyLook, *interiors, walkable)) {
                     const int k = keep(f);
                     if (k < 0) continue;
-                    inRoom.push_back(f);
+                    inRooms[r].push_back(f);
                     if (rule) placeTops(*rule, f, k, plan, storeyLook + static_cast<uint32_t>(r) * 7u);
                 }
+            }
+            for (size_t r = 0; r < sp.rooms.size(); ++r) {
+                if (sp.rooms[r].kind != RoomKind::Bedroom) continue;
+                ++out.check.bedrooms;
+                if (std::none_of(inRooms[r].begin(), inRooms[r].end(), [](const PlanFurniture& f) { return f.model.find("_Bed_") != std::string::npos; })) {
+                    ++out.check.bedroomsWithoutBed;
+                    if (out.check.notes.size() < kNoteLimit)
+                        out.check.notes.push_back("town " + std::to_string(unit) + " storey " + std::to_string(s) + ": a bedroom of " + std::to_string(sp.rooms[r].cells.size()) + " cells without a bed (" + std::to_string(bedroomPassages({ sp })) + " passage bedrooms on it, rooms" + [&] {
+                                                         std::string k;
+                                                         for (const PlanRoom& pr : sp.rooms) k += std::string(" ") + roomKindName(pr.kind) + std::to_string(pr.cells.size());
+                                                         return k;
+                                                     }() + ")");
+                }
+            }
+            for (const size_t r : byOrder) {
+                const RoomRule* rule = interiors->ruleFor(sp.rooms[r].kind);
+                const std::vector<PlanFurniture>& inRoom = inRooms[r];
                 if (!rule || !dressRooms) continue;
                 // Task 156d: the small things (RoomClutter.h, by WFC), then pictures on its blank walls.
                 const uint64_t seed = static_cast<uint64_t>(storeyLook) * 2654435761ull + r * 977u + static_cast<uint64_t>(unit) * 131u + 7u;
@@ -275,6 +364,10 @@ struct Builder {
                 }
                 hangArt(*rule, sp, static_cast<int>(r), kept, plan, kr, room, seed);
             }
+            walkNow = walkCheck ? validateWalk(local, static_cast<int>(s), sp, kept, nullptr, false, spots).size() : 0;
+            out.check.walkProblems += static_cast<int>(walkNow);
+            walkRecord.items = kept;
+            out.walks.push_back(std::move(walkRecord));
         }
     }
     // Task 156d: a house's garden things (TownRules.h GardenRules), scattered by WFC (RoomClutter.h) on a

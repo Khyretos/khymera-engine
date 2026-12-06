@@ -17,6 +17,8 @@
 #include "FloorPlan.h"
 #include "TownKit.h"
 
+#include "khy/WalkReach.h"
+
 #include <string>
 #include <vector>
 
@@ -60,6 +62,27 @@ std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit,
 // One storey's furniture (furnishPlan over its rooms), against the rules' clearances.
 std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items,
                                            const InteriorRules& rules);
+
+// Task 156m, livable rooms (Kees 2026-12-06: "you should be able to get to all the places walking ... drawing a line with the
+// width of the character ... if you put a bed, I should be able to get to the bed and lie on the bed"): one storey as a walk
+// plan (khy/WalkReach.h): its walls with their doorways open, its stair and lift cells where people arrive, its outside doors
+// where they come in, and the furniture standing on the floor (rugs, things on tops and pictures left out). The targets are
+// every room (each cell, a room is reached when one of its cells is) and the side each piece is used from: a bed's long
+// sides, the front of a sink, a cooker, a wardrobe, a couch. `targetRoom` gives each target's room (-1 for a piece).
+khy::walkreach::Plan walkPlanOf(const StoreyPlan& sp, const std::vector<PlanFurniture>& items, std::vector<khy::walkreach::Target>* targets = nullptr,
+                                std::vector<int>* targetRoom = nullptr, bool spots = true);
+// The walk check of one storey: a problem "walk room" for a room a person can't walk into from the way in, "walk use" for a
+// piece they can't get to the side they use it from, each naming what blocks it. `result` gets the grid (for a picture).
+std::vector<TownProblem> validateWalk(size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items,
+                                      khy::walkreach::Result* result = nullptr, bool explain = true, bool spots = true);
+// The storey's walk grid as a top-down RGB picture (khy::walkreach::picture: walked floor pale green, each walk a blue line,
+// what can't be reached orange), a room's cells shown reached when the room is; `problems` gets validateWalk's.
+std::vector<uint8_t> walkPicture(const StoreyPlan& sp, const std::vector<PlanFurniture>& items, int scale, int* width, int* height,
+                                 std::vector<TownProblem>* problems = nullptr);
+// Task 156m: the bedrooms of the storeys with more than one doorway (people walk through them).
+int bedroomPassages(const std::vector<StoreyPlan>& storeys);
+// Whether a piece is used from a side (a bed, a couch, a sink...; not a plant, a lamp or a bedside table) and which.
+bool usedFrom(const std::string& model, khy::walkreach::Side& side);
 
 // The problems as one line each ("unit 3 storey 1: roof: cell (2, 0) has no roof").
 std::string describe(const TownProblem& problem);

@@ -75,7 +75,7 @@ float doorScore(RoomKind parent, RoomKind child) {
     case RoomKind::Landing:
     case RoomKind::Corridor: s = 3.0f; break;
     case RoomKind::Living: s = 2.0f; break;
-    case RoomKind::Bedroom: s = 0.8f; break;
+    case RoomKind::Bedroom: s = -2.0f; break; // task 156m: nobody walks through a bedroom (a one-cell one with two doorways has no room for a bed); still before a bathroom off the kitchen
     case RoomKind::Kitchen: s = 0.4f; break;
     default: s = -4.0f; break; // a bathroom is a dead end
     }
@@ -302,6 +302,40 @@ int StoreyPlan::roomAt(glm::ivec2 cell) const {
     return -1;
 }
 
+const std::vector<FlatType>& defaultFlatTypes() {
+    using K = RoomKind;
+    // A bedroom of one cell (2.24 m inside) takes a single bed only as a dead end (one doorway): walked through, no bed fits
+    // with its doorways free and a side to get in from (task 156m's walk check). So most bedrooms have two cells.
+    static const std::vector<FlatType> types{
+        { "one_room", 1, 1, { { K::Living, 0 } } },
+        { "studio", 2, 3, { { K::Living, 0 }, { K::Bath, 1 } } },
+        { "student", 4, 4, { { K::Living, 0 }, { K::Bedroom, 1 }, { K::Bath, 1 } } }, // a one-cell bedroom off a living room of two
+        { "one_bedroom", 5, 7, { { K::Hall, 1 }, { K::Living, 0 }, { K::Bath, 1 }, { K::Bedroom, 2 } } },
+        { "two_bedroom", 8, 10, { { K::Hall, 1 }, { K::Living, 0 }, { K::Bath, 1 }, { K::Bedroom, 2 }, { K::Bedroom, 2 } } },
+        { "three_bedroom", 11, 1000, { { K::Hall, 1 }, { K::Living, 0 }, { K::Kitchen, 1 }, { K::Bath, 1 }, { K::Bedroom, 2 }, { K::Bedroom, 2 }, { K::Bedroom, 2 } } },
+    };
+    return types;
+}
+
+std::vector<RoomWant> flatProgram(const std::vector<FlatType>& types, int cells, std::string* name) {
+    if (types.empty()) return { { RoomKind::Living, std::max(1, cells) } };
+    const FlatType* type = &types.back();
+    for (const FlatType& t : types)
+        if (cells >= t.minCells && cells <= t.maxCells) {
+            type = &t;
+            break;
+        }
+    if (name) *name = type->name;
+    int fixed = 0;
+    for (const RoomWant& w : type->rooms) fixed += w.target;
+    std::vector<RoomWant> p;
+    for (const RoomWant& w : type->rooms) {
+        const int n = w.target > 0 ? w.target : std::max(1, cells - fixed);
+        p.push_back({ w.kind, n });
+    }
+    return p;
+}
+
 std::vector<RoomWant> roomProgram(Program program, int cells) {
     std::vector<RoomWant> p;
     auto put = [&p](RoomKind k, int n) {
@@ -312,6 +346,14 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
         if (cells >= 6) {
             put(RoomKind::Hall, 1);
             put(RoomKind::Living, cells - 4);
+        } else if (cells == 4) {
+            // Task 156m: a narrow house on one storey (two by two): a living room of two cells with the kitchen in a corner
+            // (open plan, as the narrow houses of two storeys: Kees chose it 2026-12-06), so the bedroom and the bathroom
+            // both open onto it and neither is walked through.
+            p.push_back({ RoomKind::Living, 2, true });
+            put(RoomKind::Bedroom, 1);
+            put(RoomKind::Bath, 1);
+            break;
         } else {
             put(RoomKind::Living, std::max(1, cells - 3));
         }
@@ -324,6 +366,14 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
         {
             const int hall = cells >= 5 ? 2 : 0;
             put(RoomKind::Hall, hall);
+            if (cells == 3) {
+                // Task 156m: a narrow house (three cells round its stair): only two rooms can open onto the way in, so the
+                // living room has the kitchen in a corner (open plan) and a shower room is off it; upstairs the landing
+                // and a bedroom of two cells.
+                p.push_back({ RoomKind::Living, 2, true });
+                put(RoomKind::Bath, 1);
+                break;
+            }
             put(RoomKind::Living, std::min(2, cells));
             put(RoomKind::Kitchen, cells - hall - std::min(2, cells));
         }
@@ -331,7 +381,10 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
     case Program::HouseUpper: // over them: the landing, bedrooms and the bathroom
         // Task 156i: a landing at the stair's top whenever there is room for it and one more room, so
         // the bedrooms and the bathroom open onto it (not one through the other).
-        if (cells >= 3) {
+        if (cells == 3) { // task 156m: a narrow house's (its bathroom is downstairs: HouseGround)
+            put(RoomKind::Landing, 1);
+            put(RoomKind::Bedroom, 2);
+        } else if (cells >= 3) {
             const int landing = cells >= 5 ? 2 : 1; // task 204: two cells, so the stair has a free tile to step off to
             put(RoomKind::Landing, landing);
             const int rest = cells - landing - 1; // less the landing and the bathroom
@@ -352,22 +405,8 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
             left -= n;
         }
         break;
-    case Program::Flat: // a flat on one floor
-        if (cells <= 1) {
-            put(RoomKind::Living, 1);
-        } else if (cells <= 4) {
-            put(RoomKind::Living, cells == 2 ? 1 : cells - 2);
-            if (cells >= 3) put(RoomKind::Bedroom, 1);
-            put(RoomKind::Bath, 1);
-        } else {
-            const int bedrooms = cells >= 6 ? 2 : 1;
-            const int second = cells >= 7 ? 1 : 0;
-            put(RoomKind::Living, cells - 2 - bedrooms - second);
-            put(RoomKind::Kitchen, 1);
-            put(RoomKind::Bedroom, bedrooms);
-            put(RoomKind::Bedroom, second);
-            put(RoomKind::Bath, 1);
-        }
+    case Program::Flat: // a flat on one floor, by its type (task 156m)
+        p = flatProgram(defaultFlatTypes(), cells);
         break;
     }
     return p;
@@ -396,6 +435,7 @@ static StoreyPlan planStoreyOnce(const StoreyBrief& brief, const std::vector<Roo
         PlanRoom r;
         r.kind = w.kind;
         r.flat = brief.flat;
+        r.kitchenCorner = w.kitchenCorner;
         plan.rooms.push_back(r);
         target.push_back(std::max(1, w.target));
     }
@@ -654,6 +694,18 @@ std::vector<int> roomsWithoutWayIn(const StoreyPlan& plan) {
     return out;
 }
 
+size_t passageBedrooms(const StoreyPlan& plan) {
+    size_t n = 0;
+    for (size_t r = 0; r < plan.rooms.size(); ++r) {
+        if (plan.rooms[r].kind != RoomKind::Bedroom) continue;
+        int doors = 0;
+        for (const PlanWall& w : plan.walls)
+            if ((w.door || w.open) && (plan.roomAt(w.cell) == static_cast<int>(r) || plan.roomAt(w.cell + w.dir) == static_cast<int>(r))) ++doors;
+        if (doors > 1) ++n;
+    }
+    return n;
+}
+
 StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, khy::Rng& rng) {
     // Task 156i: Lopes et al. 2010 grow a plan several times and keep the best; here the first whose
     // rooms all reach the circulation (roomsWithoutWayIn), else the one with fewest left without.
@@ -663,7 +715,8 @@ StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& pro
     for (int t = 0; t < 2 * kTries && bestBad > 0; ++t) {
         // The second half of the tries may turn a spare bedroom into a corridor (bedroomsToCorridors).
         StoreyPlan plan = planStoreyOnce(brief, program, rng, t >= kTries);
-        const size_t bad = roomsWithoutWayIn(plan).size() + (planConnected(plan) ? 0u : 100u);
+        // Task 156m: then the fewest bedrooms people walk through (no bed fits a small one with its doorways free).
+        const size_t bad = (roomsWithoutWayIn(plan).size() + (planConnected(plan) ? 0u : 100u)) * 16u + passageBedrooms(plan);
         if (bad < bestBad) {
             bestBad = bad;
             best = std::move(plan);
@@ -741,7 +794,7 @@ bool footprintInRoom(const PlanRoom& room, glm::vec2 at, glm::vec2 facing, glm::
 
 std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, uint32_t look) { return furnishPlan(plan, roomIndex, look, defaultTownRules().interiors); }
 
-std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, uint32_t look, const InteriorRules& rules) {
+std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, uint32_t look, const InteriorRules& rules, const FurnitureAccept& accept) {
     std::vector<PlanFurniture> out;
     if (roomIndex < 0 || roomIndex >= static_cast<int>(plan.rooms.size())) return out;
     const PlanRoom& room = plan.rooms[static_cast<size_t>(roomIndex)];
@@ -779,7 +832,10 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
     // The room kind's rule (TownRules.h): its pieces, the small room's when it has one cell.
     const RoomRule* rule = rules.ruleFor(room.kind);
     if (!rule) return out;
-    const std::vector<FurnitureRule>& items = room.cells.size() == 1 && !rule->smallItems.empty() ? rule->smallItems : rule->items;
+    std::vector<FurnitureRule> items = room.cells.size() == 1 && !rule->smallItems.empty() ? rule->smallItems : rule->items;
+    // Task 156m: an open-plan living room takes the kitchen's pieces after its own.
+    if (room.kitchenCorner)
+        if (const RoomRule* kitchen = rules.ruleFor(RoomKind::Kitchen)) items.insert(items.end(), kitchen->items.begin(), kitchen->items.end());
     glm::vec2 lastAt(0.0f);
     bool haveLast = false;
     glm::vec2 firstAt(0.0f), firstFacing(0.0f);
@@ -789,8 +845,17 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
         PlanFurniture best;
         Box bestBox{}, bestClear{};
         FurnitureRule it = base;
+        // Task 156m: every spot it fits at this size, best first; the first `accept` takes (a person can still walk to
+        // every room and every piece with it there), else the next size down.
+        struct Spot {
+            float score;
+            PlanFurniture f;
+            Box box, clear;
+        };
+        std::vector<Spot> spots;
         for (const float scale : khy::steps<float>(1.0f, base.minScale - 1e-3f, -std::max(rules.shrinkStep, 0.01f))) {
         if (bestScore > -1e8f) break;
+        spots.clear();
         it.size = base.size * scale;
         for (const Edge& e : edges) {
             if (it.tall && !e.blank) continue;
@@ -815,17 +880,24 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
                     const glm::vec2 c = (x.lo + x.hi) * 0.5f;
                     s += (k == 0 ? 0.25f : 0.05f) * std::min(glm::length(at - c), 4.0f);
                 }
-                if (s <= bestScore) continue;
-                bestScore = s;
-                best.model = it.model;
-                best.at = at;
-                best.facing = e.inward;
-                best.size = it.size;
-                best.scale = it.size.x / std::max(base.size.x, 0.01f);
-                best.room = roomIndex;
-                bestBox = b;
-                bestClear = clear;
+                PlanFurniture f;
+                f.model = it.model;
+                f.at = at;
+                f.facing = e.inward;
+                f.size = it.size;
+                f.scale = it.size.x / std::max(base.size.x, 0.01f);
+                f.room = roomIndex;
+                spots.push_back({ s, f, b, clear });
             }
+        }
+        std::stable_sort(spots.begin(), spots.end(), [](const Spot& a, const Spot& b) { return a.score > b.score; });
+        for (const Spot& sp : spots) {
+            if (accept && !accept(out, sp.f)) continue;
+            bestScore = sp.score;
+            best = sp.f;
+            bestBox = sp.box;
+            bestClear = sp.clear;
+            break;
         }
         }
         if (bestScore <= -1e8f) continue;

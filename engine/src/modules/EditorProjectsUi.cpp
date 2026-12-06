@@ -185,7 +185,8 @@ void EditorModule::projectsPage() {
                       : p.library ? " A library: other projects build it in." : " Not built yet: ./khy build <name>.");
         if (!built) gui::pushStyleColor(gui::StyleColor::Text, hue(ui::Colour::Muted));
         // Not built: greyed and said in words too (meaning never by colour alone).
-        const std::string label = p.title + "   " + p.name + (built ? std::string() : p.library ? "   (library)" : "   (not built)");
+        const std::string label = p.title + "   " + p.name + (built ? std::string() : p.library ? "   (library)" : "   (not built)") +
+                                  (p.process.empty() ? std::string() : p.processOk ? "   (game process)" : "   (game process: can't be finished)");
         if (ui::selectable(p.kind == "demo" ? tb::Flask : tb::DeviceGamepad2, label.c_str(), s.selected == int(i), tip)) s.selected = int(i);
         if (!built) gui::popStyleColor();
         if (gui::isItemHovered() && gui::isMouseDoubleClicked(khy::MouseButton::Left)) {
@@ -221,6 +222,12 @@ void EditorModule::projectsPage() {
             else ui::message(ui::Colour::Warn, ("Not built yet: ./khy build " + (p.target.empty() ? p.name : p.target)).c_str());
         }
         if (!p.scripts.empty()) ui::hintf("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
+        // Task 209h: a game made from a process diagram says whether it can be finished, as the mini-game launcher does.
+        if (!p.process.empty()) {
+            if (p.processOk) ui::message(ui::Colour::Good, "Game process: can be finished from start to end (process.gpmn.json).");
+            else ui::message(ui::Colour::Warn, ("Game process can't be finished: " + p.processProblem).c_str());
+            ui::hint("View > Game process opens the diagram; KHY_PROCESS_FILE names the file to open.");
+        }
         ui::gap();
         // What it holds, by kind (counted once, the first time it is picked): name / count rows in a section.
         auto& counts = s.counts[size_t(s.selected)];

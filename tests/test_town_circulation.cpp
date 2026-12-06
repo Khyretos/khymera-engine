@@ -55,7 +55,8 @@ TEST(TownCirculation, EveryRoomAndFloorIsReached) {
         halls += t.check.halls;
     }
     EXPECT_GT(lifts, 24 * 4) << "the tall buildings and the offices have lifts";
-    EXPECT_GT(corridors, 24) << "some floors need a corridor";
+    // Task 156m: the flats have a hallway by their type (FlatType one_bedroom...), so fewer need a corridor cut (16 over 24 towns).
+    EXPECT_GT(corridors, 8) << "some floors need a corridor";
     std::printf("[ circulation ] %d buildings of 2+ storeys, %d stairs, %d lifts, %d halls and landings, %d corridors over 24 towns\n", multi, stairs, lifts, halls,
                 corridors);
 }

@@ -186,6 +186,58 @@ struct Part {
     float rate = 0.0f;   // turns or strokes a second
     float travel = 0.0f; // m, a stroke's length
     std::string uuid;    // its id ("id" in the file): found by it or by its mesh part's name
+    // The part it hangs from (its mesh part's name, "" for the body): it moves with that part first, then turns about its
+    // own pivot (an excavator's stick on its boom, the bucket on the stick, a lever on its console). "parent".
+    std::string parent;
+};
+
+// A vehicle's rig (KD gap 3, Kees 2026-12-06: drive a boom lift, a road roller, a skid loader, an excavator from its seat):
+// the driver's seat, the cockpit and chase cameras, the sticks and levers the hands hold, the arm joints the sticks
+// move, and how it drives. Set in the editor (Animation Studio, Object tab, Vehicle); "vehicle" in interactions.json.
+// Input names are the game's own axes (a game maps its pad and keys onto them: "left_y", "right_x", "boom"...).
+enum class DriveKind { None, Tank, Car };
+const char* driveKindName(DriveKind kind);
+bool driveKindFromName(const std::string& name, DriveKind& out);
+// A stick or lever: its mesh part (turned between minDegrees and maxDegrees about its axis as the input goes from -1 to
+// 1; the part's own pivot and axis from its mark), and the hand shape that holds it (a Grab shape: "hand_l").
+struct VehicleControl {
+    std::string name;            // "left stick"
+    std::string uuid;            // "id"
+    std::string part;            // the lever's mesh part ("" for none: a control seen only on the HUD)
+    std::string hand;            // the Grab shape the driver's hand goes to
+    std::string input;           // the game's input axis that moves it ("left_y")
+    float minDegrees = -25.0f, maxDegrees = 25.0f;
+    bool operator==(const VehicleControl&) const = default;
+};
+// An arm joint (boom, stick, bucket, drill head): its mesh part turned at up to `speed` degrees a second while its
+// input is held (-1..1), kept between minDegrees and maxDegrees; `spin`: it turns on and on instead (a drill head).
+struct VehicleJoint {
+    std::string name;            // "boom"
+    std::string uuid;            // "id"
+    std::string part;            // the mesh part (marked animated, with its pivot, axis and parent)
+    std::string input;
+    float minDegrees = -30.0f, maxDegrees = 45.0f;
+    float speed = 30.0f;         // degrees a second at full input (a spinning joint: turns a second x 360)
+    bool spin = false;
+    bool operator==(const VehicleJoint&) const = default;
+};
+struct Vehicle {
+    std::string seat;            // the Sit shape the driver sits on
+    glm::vec3 cockpitEye{ 0.0f, 1.6f, 0.0f };      // first person: the eye, model space
+    glm::vec3 cockpitLook{ 0.0f, 0.0f, 1.0f };     // and where it looks
+    glm::vec3 chaseOffset{ 0.0f, 3.0f, -7.0f };    // third person: the camera behind and above, model space
+    DriveKind drive = DriveKind::None;
+    float maxSpeed = 3.0f;       // m/s at full input
+    float turnRate = 40.0f;      // degrees a second at full turn
+    std::string leftInput = "left_y", rightInput = "right_y";   // tank: each track
+    std::string throttleInput = "left_y", steerInput = "left_x"; // car
+    std::vector<VehicleControl> controls;
+    std::vector<VehicleJoint> joints;
+    bool hud = true;             // the game shows the sticks moving
+    bool operator==(const Vehicle&) const = default;
+    bool empty() const { return seat.empty() && controls.empty() && joints.empty() && drive == DriveKind::None; }
+    const VehicleControl* control(const std::string& nameOrId) const;
+    const VehicleJoint* joint(const std::string& nameOrId) const;
 };
 
 // An object animation (G157 B): keys over time, each turning the whole thing about `pivot` and parts about their own
@@ -301,6 +353,7 @@ struct Entry {
     std::vector<Part> parts;          // the Animations screen's marks ("parts")
     std::vector<ObjectAnim> anims;    // its object animations ("anims")
     std::vector<KeyPose> poses;       // its named key poses ("poses")
+    Vehicle vehicle;                  // its vehicle rig ("vehicle"; empty for a thing that isn't driven)
     // The key pose with that name or id, or null.
     const KeyPose* keyPose(const std::string& nameOrId) const;
     // The body's points now as a key pose called `name` (no id yet: ensureIds gives one).
@@ -321,7 +374,7 @@ struct Entry {
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && carry.empty() && worn.empty() && parts.empty() && anims.empty() && poses.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && carry.empty() && worn.empty() && parts.empty() && anims.empty() && poses.empty() && vehicle.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is
