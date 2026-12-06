@@ -35190,7 +35190,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:297"
+      "engine/src/ScriptStore.cpp:316"
      ],
      "stability": "stable",
      "examples": [
@@ -35221,7 +35221,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:287"
+      "engine/src/ScriptStore.cpp:306"
      ],
      "stability": "stable",
      "example": "for _, s in ipairs(saves.list()) do print(s.slot, s.title, math.floor(s.playtime / 60) .. \" min played\") end",
@@ -35254,7 +35254,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:212"
+      "engine/src/ScriptStore.cpp:231"
      ],
      "stability": "stable",
      "example": "saves.migrate(1, function(d) d.hp = d.health; d.health = nil end)",
@@ -35293,7 +35293,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:254"
+      "engine/src/ScriptStore.cpp:273"
      ],
      "stability": "stable",
      "example": "local state, info = saves.read(\"slot 1\")\nif not state then print(\"can't load:\", info) end\n",
@@ -35336,7 +35336,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:303"
+      "engine/src/ScriptStore.cpp:322"
      ],
      "stability": "stable",
      "examples": [
@@ -35374,7 +35374,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:200"
+      "engine/src/ScriptStore.cpp:219"
      ],
      "stability": "stable",
      "examples": [
@@ -35437,7 +35437,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:228"
+      "engine/src/ScriptStore.cpp:247"
      ],
      "stability": "stable",
      "example": "saves.write(\"slot 1\", state, {title = \"The docks\", playtime = 3600})",
@@ -37426,7 +37426,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:107"
+      "engine/src/ScriptStore.cpp:126"
      ],
      "stability": "stable",
      "example": "local coins = store.add(\"coins\", 5)",
@@ -37470,7 +37470,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:93"
+      "engine/src/ScriptStore.cpp:112"
      ],
      "stability": "stable",
      "example": "for _, key in ipairs(store.keys(\"level.\")) do print(key, store.load(key)) end"
@@ -37504,7 +37504,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:79"
+      "engine/src/ScriptStore.cpp:98"
      ],
      "stability": "stable",
      "example": "local best = store.load(\"best\", 0)",
@@ -37563,7 +37563,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:88"
+      "engine/src/ScriptStore.cpp:107"
      ],
      "stability": "stable"
     },
@@ -37600,7 +37600,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptStore.cpp:71"
+      "engine/src/ScriptStore.cpp:90"
      ],
      "stability": "stable",
      "example": "store.save(\"best\", 120)",
