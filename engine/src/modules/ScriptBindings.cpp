@@ -1514,6 +1514,12 @@ void ScriptModule::bindUi() {
         lua_pushlstring(L, v.data(), v.size());
         return 1;
     });
+    // ui.focus(doc, id): gives the element the keyboard and pad focus; a text field then types what the player types (and
+    // a player on a pad gets the on-screen keyboard, VirtualInputModule).
+    vm.registerFunction("ui", "focus", [element](lua_State* L) {
+        element(L, "ui.focus").focus();
+        return 0;
+    });
     // ui.rml(doc, id, rml): markup.
     vm.registerFunction("ui", "rml", [element](lua_State* L) {
         element(L, "ui.rml").setMarkup(luaL_checkstring(L, 3));
