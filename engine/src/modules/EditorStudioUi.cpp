@@ -16,6 +16,7 @@
 #include "khy/Application.h"
 #include "khy/AssetCatalog.h"
 #include "khy/BodyClipping.h"
+#include "khy/DevTools.h"
 #include "khy/EditorClip.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -660,6 +661,26 @@ void EditorModule::studioTick() {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) return;
+    // Test hook (pictures of the Holding tab): KHY_EDITOR_HOLD=<asset key> stages the scene's first character, opens
+    // Holding and puts that asset in the copy's hand once the game has its models (a few seconds in).
+    static std::string holdHook = [] {
+        const char* v = dev::env("KHY_EDITOR_HOLD");
+        return std::string(v ? v : "");
+    }();
+    static int holdHookFrames = 0;
+    if (!holdHook.empty() && ++holdHookFrames > 180) {
+        if (!s.instance) {
+            studioOpenTab(1); // the Studio shows (closed, it takes the copy away), on Holding
+            for (const ModelModule::InstanceId id : models->instanceIds()) {
+                const ModelData* d = models->model(models->instanceModel(id));
+                if (d && d->isSkinned() && studioStageScene(id)) break;
+            }
+        } else if (!s.holding) {
+            studioHoldAsset(holdHook, false);
+            holdHook.clear();
+        }
+        if (holdHookFrames > 1200) holdHook.clear(); // nothing to stage: give up
+    }
     // A file asked for the stage has loaded.
     if (!s.waitingFor.empty()) {
         auto it = s.loads.find(s.waitingFor);
