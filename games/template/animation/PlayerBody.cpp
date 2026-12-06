@@ -3237,7 +3237,7 @@ PlayerBody::CarryGrip PlayerBody::chooseCarryGrip(const glm::vec3& sortedHalf, c
             half = sortedHalf;
         }
         float worst = 0.0f;
-        std::vector<khy::BodyCapsule> body;
+        std::vector<khy::CarryCapsule> body;
         float reachShort = 0.0f;
         static const bool noFit = std::getenv("KHY_NO_CARRY_FIT") != nullptr; // the old box check alone, for proofs
         // Bent forward under a piece on the back: the shoulders, chest and head too.

@@ -208,10 +208,10 @@ CarryHull carryBox(const glm::vec3& half, const glm::vec3& centre) {
     return h;
 }
 
-std::vector<CarryPart> carryParts(std::span<const BodyCapsule> capsules, float spacing) {
+std::vector<CarryPart> carryParts(std::span<const CarryCapsule> capsules, float spacing) {
     std::vector<CarryPart> parts;
     parts.reserve(capsules.size());
-    for (const BodyCapsule& c : capsules) {
+    for (const CarryCapsule& c : capsules) {
         CarryPart p;
         p.name = c.name;
         p.mayCarry = c.mayCarry;
@@ -228,11 +228,11 @@ std::vector<CarryPart> carryParts(std::span<const BodyCapsule> capsules, float s
     return parts;
 }
 
-CarryFit fitGrip(const DistanceMap& thing, const glm::mat4& thingPlace, std::span<const BodyCapsule> body, const CarryFitOptions& options) {
+CarryFit fitGrip(const DistanceMap& thing, const glm::mat4& thingPlace, std::span<const CarryCapsule> body, const CarryFitOptions& options) {
     const std::vector<CarryPart> parts = carryParts(body);
     return carryFit(thing, thingPlace, parts, options);
 }
-CarryFit fitGrip(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const BodyCapsule> body, const CarryFitOptions& options) {
+CarryFit fitGrip(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const CarryCapsule> body, const CarryFitOptions& options) {
     const std::vector<CarryPart> parts = carryParts(body);
     return carryFit(thing, thingPlace, parts, options);
 }

@@ -457,7 +457,7 @@ def drop_lock():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["crawl", "scenario", "all", "lessons", "undo"])
+    ap.add_argument("what", choices=["crawl", "scenario", "all", "lessons", "undo", "ai"])
     ap.add_argument("--port", type=int, default=7411)
     ap.add_argument("--out", required=True)
     ap.add_argument("--root", required=True)
@@ -495,6 +495,12 @@ def main():
             fails += n
             SUMMARY.append(f"lessons: {len(lessons.ROWS)} steps, {sum(1 for r in lessons.ROWS if r[2] == 'passed')} passed, {n} failed, "
                            f"{sum(1 for r in lessons.ROWS if r[2] == 'not replayed')} not replayed; report {args.out}/MANUAL_REPLAY.md, failures in tools/editor/uitest/U-FAIL.md")
+        if args.what == "ai":
+            import ai_proof
+            n = ai_proof.run(sess, args)
+            fails += n
+            SUMMARY.append(f"ai (236/237): {sum(1 for r in ai_proof.ROWS if r[2] == 'passed')} of {len(ai_proof.ROWS)} steps passed; "
+                           f"report {args.out}/MANUAL_REPLAY.md, pictures {args.out}/lesson7-*.png")
     except BaseException as ex:  # a crash of the test itself or of the editor, not a failed control
         crash = f"{type(ex).__name__}: {ex}"[:300]
     finally:

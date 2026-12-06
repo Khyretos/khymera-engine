@@ -756,6 +756,14 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         bcs.mMassPropertiesOverride.mMass = d.mass;
     }
+    if (bodyMotion == JPH::EMotionType::Kinematic && bcs.mOverrideMassProperties == JPH::EOverrideMassProperties::CalculateMassAndInertia &&
+        bcs.GetShape()->GetMassProperties().mMass <= 0.0f) {
+        // A kinematic triangle mesh (a body's hit pieces, BonePieceColliders) has no mass of its own, and Jolt wants one for
+        // anything that moves even though nothing pushes it: 1 kg and a unit inertia, never used.
+        bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
+        bcs.mMassPropertiesOverride.mMass = 1.0f;
+        bcs.mMassPropertiesOverride.mInertia = JPH::Mat44::sIdentity();
+    }
     JPH::BodyID id = m->bodies().CreateAndAddBody(bcs, d.motion == Motion::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
     if (!id.IsInvalid() && dynamic && d.shape == Shape::Sphere) {
         if (!m->rollersListening) {

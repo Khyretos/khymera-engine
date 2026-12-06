@@ -137,6 +137,29 @@ The recipe `docs/cookbook/recipes/settings_menu.lua` is a lamp that follows
 three settings of its own ([docs/api/lua/settings.yaml](api/lua/settings.yaml)
 has every call).
 
+### The menu template: which rows your game shows
+
+Every engine setting is on the Settings page of every game, so a player can try any of them (G149). A game
+that has no use for a row takes it off its own page; the setting keeps working from Lua and C++, only the row
+is gone, and a tab whose rows are all hidden goes too. Give a key, or a prefix ending in `*`
+([SETTINGS_REFERENCE.md](SETTINGS_REFERENCE.md) lists every key with what it costs and what it needs):
+
+```lua
+-- a 2D game: no clouds, no ray-traced shadows, no field of view
+settings.hide("graphics.cloud*", "graphics.shadowRays", "graphics.fieldOfView")
+settings.show("graphics.cloud*")                       -- back again
+```
+
+```cpp
+shell->hideSetting("graphics.cloud*");                 // false (and why) for a key that names no setting
+shell->settingShown("graphics.cloudDetail");           // false
+```
+
+A name that is no setting is an error, so a typo never hides nothing quietly. What the machine can't run
+is greyed out with why on its own (Vulkan only, no ray tracing, too few threads): don't hide a row for that.
+Unity's Player Settings, Godot's project settings and Unreal's scalability groups do the same split: the
+engine offers every switch, the game picks which the player sees.
+
 ## Load screen
 
 From the first second every game shows a window (task 217): the intro's

@@ -185,6 +185,7 @@ private:
         bool hasSwatch = false;
         bool focused = false, action = false, start = false, arrows = false;
         bool empty = false; // a text row showing its placeholder
+        std::string count;  // where the value is in its list ("2/4", DemoPanelModule::positionText); shown with the buttons
     };
     // One key of the on-screen keyboard.
     struct KeyView {

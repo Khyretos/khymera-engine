@@ -9,6 +9,7 @@
 #include "khy/DataFile.h"
 #include "khy/DevTools.h"
 #include "khy/Log.h"
+#include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/UiModule.h"
 #if KHY_ENABLE_NET && KHY_ENABLE_JOLT
@@ -70,7 +71,21 @@ const char* kLobbyRml = R"(
         .row.focused { background-color: #2a3a66; color: #ffffff; }
         .row .label { display: inline-block; width: 46%; }
         .row .value { display: inline-block; width: 54%; text-align: right; }
-        .row .arrow { color: #56a8ff; }
+        /* A value's back/forward buttons (like DemoPanelModule::stepperRml): on every value row so a finger or the
+           mouse can step it; the focused row's light up for Left/Right. Triangles are CSS borders (no font glyph). */
+        .row .step { display: inline-block; width: 18dp; height: 18dp; border-radius: 4dp; vertical-align: middle; cursor: pointer;
+                     background-color: #1b2440; border: 1dp #3a4a70; }
+        .row .step:hover { background-color: #3a4a86; border-color: #9fb8ff; }
+        .row .step:active { background-color: #56a8ff; }
+        .row.focused .step { background-color: #3d55a8; border-color: #cfd9ff; }
+        .row .tri { display: block; width: 0; height: 0; margin: 3dp 0 0 5dp; border-top: 6dp #00000000; border-bottom: 6dp #00000000; }
+        .row .tri.prev { border-right: 7dp #56a8ff; }
+        .row .tri.next { border-left: 7dp #56a8ff; margin-left: 6dp; }
+        .row.focused .tri.prev { border-right-color: #ffffff; }
+        .row.focused .tri.next { border-left-color: #ffffff; }
+        .row .pick { padding: 0 6dp; }
+        .row .count { font-size: 11dp; color: #7d869e; margin-right: 6dp; }
+        .row.focused .count { color: #cfd9ff; }
         .row .swatch { display: inline-block; width: 12dp; height: 12dp; border-radius: 6dp; margin-right: 6dp; vertical-align: -1dp; }
         .row.section { margin-top: 8dp; }
         .row.start { margin-top: 8dp; text-align: center; font-weight: bold; background-color: #1f3f2a; color: #b8f5c9; }
@@ -123,7 +138,7 @@ const char* kLobbyRml = R"(
                     <div data-for="row, r : seat.rows" class="row" data-class-focused="row.focused" data-class-start="row.start"
                          data-class-section="row.action" data-attr-data-seat="s" data-attr-data-row="r">
                         <span data-if="row.start">{{row.label}}</span>
-                        <span data-if="!row.start" class="label">{{row.label}}</span><span data-if="!row.start" class="value"><span data-if="row.has_swatch" class="swatch" data-style-background-color="row.swatch"></span><span class="arrow" data-if="row.arrows">&lt; </span><span data-class-empty="row.empty">{{row.value}}</span><span class="arrow" data-if="row.arrows"> &gt;</span></span>
+                        <span data-if="!row.start" class="label">{{row.label}}</span><span data-if="!row.start" class="value"><span data-if="row.has_swatch" class="swatch" data-style-background-color="row.swatch"></span><span class="step" data-if="row.arrows" data-dir="-1" data-attr-data-seat="s" data-attr-data-row="r"><span class="tri prev"></span></span><span class="pick" data-class-empty="row.empty">{{row.value}}</span><span class="count" data-if="row.arrows">{{row.count}}</span><span class="step" data-if="row.arrows" data-dir="1" data-attr-data-seat="s" data-attr-data-row="r"><span class="tri next"></span></span></span>
                     </div>
                 </div>
                 <div class="prompt" data-if="!seat.joined" data-rml="seat.prompt"></div>
@@ -193,8 +208,12 @@ bool LobbyModule::tapAt(float x, float y) {
     for (const ui::Element& e : m_doc.findByClass("row")) {
         const float fx = inside(e);
         if (fx < 0.0f) continue;
-        // "Colour   < Red >": the left half of the value steps back, the rest on.
-        m_lobby.tapRow(number(e, "data-seat"), number(e, "data-row"), fx > 0.46f && fx < 0.75f ? -1 : 1);
+        // A back/forward button steps that way; elsewhere on a value row the left half of the value steps back, the rest on.
+        int side = fx > 0.46f && fx < 0.75f ? -1 : 1;
+        for (const ui::Element& b : m_doc.findByClass("step"))
+            if (inside(b) >= 0.0f && number(b, "data-seat") == number(e, "data-seat") && number(b, "data-row") == number(e, "data-row"))
+                side = number(b, "data-dir") < 0 ? -1 : 1;
+        m_lobby.tapRow(number(e, "data-seat"), number(e, "data-row"), side);
         return true;
     }
     // Player 1's card before their first press: the tap is it (the screen
@@ -683,6 +702,7 @@ void LobbyModule::refreshUi() {
                     const size_t c = static_cast<size_t>(s.look[static_cast<size_t>(row.index)]);
                     rv.label = f.label;
                     rv.value = c < f.choices.size() ? f.choices[c] : "";
+                    rv.count = DemoPanelModule::positionText(static_cast<int>(c), static_cast<int>(f.choices.size()));
                     if (c < f.swatches.size()) {
                         rv.swatch = hex(f.swatches[c]);
                         rv.hasSwatch = true;
@@ -692,6 +712,7 @@ void LobbyModule::refreshUi() {
                     rv.label = o.label;
                     rv.action = o.choices.empty();
                     rv.value = o.choices.empty() ? "" : o.choices[static_cast<size_t>(o.value)];
+                    rv.count = DemoPanelModule::positionText(o.value, static_cast<int>(o.choices.size()));
                     if (l.isTextOption(o.id)) {
                         rv.action = false;
                         rv.value = l.text(o.id);
@@ -702,7 +723,8 @@ void LobbyModule::refreshUi() {
                     rv.start = true;
                     rv.label = "Start";
                 }
-                rv.arrows = rv.focused && !rv.action && !rv.start && !(row.kind == Lobby::Row::Kind::Option && l.isTextOption(l.options()[static_cast<size_t>(row.index)].id));
+                // Every value row shows its buttons (a finger or the mouse can step any seat's row); focus only lights them.
+                rv.arrows = !rv.action && !rv.start && !(row.kind == Lobby::Row::Kind::Option && l.isTextOption(l.options()[static_cast<size_t>(row.index)].id));
                 sv.rows.push_back(std::move(rv));
             }
         }
@@ -784,6 +806,7 @@ void LobbyModule::refreshUi() {
             r["action"] = rv.action;
             r["start"] = rv.start;
             r["arrows"] = rv.arrows;
+            r["count"] = rv.count;
             r["has_swatch"] = rv.hasSwatch;
             r["empty"] = rv.empty;
             return r;

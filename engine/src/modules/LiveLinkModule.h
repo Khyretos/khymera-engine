@@ -23,6 +23,7 @@
 #include "khy/Module.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <utility>
@@ -57,6 +58,10 @@ public:
     // One request line in, the reply line out, or "" when the reply comes on a later frame
     // (lua, shot): what the socket does, for tests that have no socket.
     std::string handle(uint64_t client, const std::string& line);
+    // A file an AI tool names: absolute as given; relative, from the first of `bases` (the project, the game folder) that
+    // has it, else from the nearest folder above them that has it (the engine folder, for "games/<game>/scripts/x.lua").
+    // Unchanged when none has it.
+    static std::string resolveFile(const std::string& path, const std::vector<std::filesystem::path>& bases);
     // open_at, highlight, clear_highlights, pulse, suggest, suggestions, accept, reject (khy/AiTools.h)
     std::string aiTool(const std::string& what, const std::string& arg, const std::string& argsJson, EditorModule* editor);
 
