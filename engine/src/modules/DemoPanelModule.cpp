@@ -502,6 +502,13 @@ void DemoPanelModule::applyState() {
     if (m_state == State::Active && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
 }
 
+bool DemoPanelModule::liveTextDue(double clock, double& lastAt, double period) {
+    // A hair of slack: 12 frames of 1/60 s add up to a little under 0.2 in floating point.
+    if (lastAt >= 0.0 && clock - lastAt < period - 1e-6) return false;
+    lastAt = clock;
+    return true;
+}
+
 float DemoPanelModule::stepValue(float value, float min, float max, float step, int direction) {
     // Snap to the step grid first, so a value typed in elsewhere (0.3333)
     // lands on a round number after one press.
@@ -746,6 +753,7 @@ bool DemoPanelModule::onPhone() const {
 }
 
 void DemoPanelModule::input(float dt) {
+    m_liveClock += double(std::max(0.0f, dt));
     // On a phone the open panel covered the top half of the screen (task
     // 131c): it starts folded up to its title there, unless the game or the
     // player already picked a state. Tapping the title opens it.
@@ -875,9 +883,7 @@ void DemoPanelModule::refresh() {
     bool focusLost = false;
     // Live text (a frame time, a count) is read five times a second, not every frame: each change makes RmlUi lay the
     // panel out again (PF6c), and nobody reads a number that changes sixty times a second.
-    const auto now = std::chrono::steady_clock::now();
-    const bool liveDue = now - m_liveAt >= std::chrono::milliseconds(200);
-    if (liveDue) m_liveAt = now;
+    const bool liveDue = liveTextDue(m_liveClock, m_liveAt);
     // Rows far outside the scrolled view are held at their height with nothing inside (.row.culled in demo_panel.rml): RmlUi
     // lays the whole document out again whenever anything in it changes, so a long panel is as dear as its drawn rows (PF6c).
     // Hysteresis (a page to cull, half a page to bring back) keeps a row from flipping while it is scrolled by.
