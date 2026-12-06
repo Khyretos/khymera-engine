@@ -1026,6 +1026,8 @@ if mode == "carry" then
   local t0, step = khy.time(), 0
   local worst, worstBone, runDir = 0, nil, Vec(0, 0, -1)
   local handOff, handOffAt, handFrames, handLoose = 0, "", 0, 0 -- the hands off the crate's faces (C1: "the arms still flail")
+  local perStage = {} -- stage -> {frames, loose, worst}: which part of the run the hands leave the crate in
+  local settleUntil = 0 -- the frames right after the teleport (the bones are still where the body was) are not counted
   local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
   hook.Add("Tick", "cb.proof.carry", function()
     local now = khy.time() - t0
@@ -1052,6 +1054,7 @@ if mode == "carry" then
       player.teleport(at, dir)
       print(string.format("proof carry: start %.0f %.0f facing %.0f %.0f", at.x, at.z, dir.x, dir.z))
       me.carry(size, Vec(0.78, 0.3, 0.22), true)
+      settleUntil = khy.time() + 0.5
       print(string.format("proof carry: carrying a %.2f m crate", size))
       -- KHY_OPTION_CARRYRUN=1: skip the turn round, straight to walking and running (shorter films)
       if khy.option and khy.option("carryrun") == "1" then step = #views + 1; t0 = t0 - (2 + step * 3 - now) end
@@ -1078,6 +1081,10 @@ if mode == "carry" then
       print(string.format("proof carry: done; body in the crate at worst %.0f mm (%s), 0 = clear", worst * 1000, worstBone or "-"))
       print(string.format("proof carry: hands off the crate at worst %.0f mm (%s); more than 5 cm off in %d of %d frames",
         handOff * 1000, handOffAt, handLoose, handFrames))
+      for _, st in ipairs({ "turning", "walking", "running" }) do
+        local r = perStage[st]
+        if r then print(string.format("proof carry: %s: hands more than 5 cm off in %d of %d frames, worst %.0f mm", st, r.loose, r.frames, r.worst * 1000)) end
+      end
     end
     -- walking and running: the camera from the side every frame (steer() would ease it round behind)
     if step == #views + 2 or step == #views + 3 then
@@ -1104,7 +1111,10 @@ if mode == "carry" then
         -- each hand's distance from the crate's surface (0 = on a face or inside it)
         local stage = step <= #views + 1 and "turning" or (step == #views + 2 and "walking" or "running")
         local loose = false
-        for _, b in ipairs({ "hand_l", "hand_r" }) do
+        local counted = khy.time() >= settleUntil
+        local r = perStage[stage] or { frames = 0, loose = 0, worst = 0 }
+        perStage[stage] = r
+        for _, b in ipairs(counted and { "hand_l", "hand_r" } or {}) do
           local p = player.bone(b)
           if p then
             local d = p - c
@@ -1114,12 +1124,14 @@ if mode == "carry" then
             local oz = math.max(0, math.abs(d:dot(side)) - h)
             local off = math.sqrt(ox * ox + oy * oy + oz * oz)
             if off > handOff then handOff, handOffAt = off, b .. " " .. stage end
+            if off > r.worst then r.worst = off end
             if off > 0.05 then loose = true end
           end
         end
-        if step >= 1 and step <= #views + 3 then
+        if counted and step >= 1 and step <= #views + 3 then
           handFrames = handFrames + 1
-          if loose then handLoose = handLoose + 1 end
+          r.frames = r.frames + 1
+          if loose then handLoose = handLoose + 1; r.loose = r.loose + 1 end
         end
       end
     end
