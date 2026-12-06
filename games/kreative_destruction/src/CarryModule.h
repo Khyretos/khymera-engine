@@ -61,6 +61,7 @@ public:
     float gripSide = 0.25f;
     float chestFollow = 1.0f; // 0..1: how much of the chest's bob and sway the piece goes with (1: all, the arms keep still)
     float maxSpeed = 9.0f; // m/s the pull may reach
+    float followMax = 5.0f; // m/s its place may carry it along (walking, turning); a faster move of the place is a jump (a grip change), not a speed for the piece
     float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
     // G163 (Kees 2026-11-28: "the hands should always touch the object"): the piece is put where the palms are, its grip

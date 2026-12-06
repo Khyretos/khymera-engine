@@ -4,19 +4,23 @@
 -- it takes to land mid-skip. TEST lines: a tap is a drop (no speed), a 60 ms hold a lob, the full charge the plank's
 -- fastest (its weight, his strength, never past 5 m); no assist (B.carry.throw.assist 0); the plank came to rest in the skip.
 local f, body = 0, nil
+local arcHeld = nil
 local function plank()
   for _, n in ipairs(shared.nails.list) do
     if n.out.z > 0.5 and n.pos.y > 0.9 and n.pos.y < 1.4 and not n.gone then return n end
   end
 end
 local lo, hi, thrownKg, before = nil, nil, 0, {}
-local lostAt
+local lostAt, waited
 hook.Add("Think", "zz_throw", function()
   -- a piece that leaves the hands before it should (BUILD 2026-11-30: another script removed the plank's body)
-  if f > 75 and f < 230 and carry.held and not carry.held() and not lostAt then
+  if f > 150 and f < 230 and carry.held and not carry.held() and not lostAt then
     lostAt = f
     print(("TEST lost: the piece left the hands at frame %d (the log's 'carry: the held piece' line says why)"):format(f))
   end
+  -- the pick-up walks up to the plank first, and how long that takes depends on the machine: wait (up to 600
+  -- updates) until it is in his hands before the rest of the test's frames go on
+  if f == 72 and not carry.held() and (waited or 0) < 600 then waited = (waited or 0) + 1; return end
   f = f + 1
   if f == 30 then
     local n = plank()
@@ -24,7 +28,8 @@ hook.Add("Think", "zz_throw", function()
     body = bodies and bodies[1]
     player.teleport(Vec(n.pos.x + 0.2, 0, n.pos.z + 1.6), Vec(0, 0, -1))
   end
-  if f == 70 and body then player.stow(true); print("TEST pick up: " .. tostring(carry.pickUp(body))) end
+  if f == 70 and body then shared.carryPickUp(carry.piece(body)) end -- the whole pick-up, as E does it (walks up first)
+  if f == 145 then print(("TEST pick up: %s (after waiting %d updates for the walk-up)"):format(tostring(carry.held() ~= nil), waited or 0)) end
   if f == 165 then
     -- a 2 m plank goes in end first (Kees 11:49: "thrown in a specific way"): R turns it along the facing
     print("TEST turned end first: " .. tostring(carry.turn(true)))
@@ -39,6 +44,7 @@ hook.Add("Think", "zz_throw", function()
     print(("TEST skip %.2f x %.2f x %.2f m, thrown along its %s"):format(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, facing.x ~= 0 and "x" or "z"))
     player.teleport(from, facing)
   end
+  if f == 230 and not carry.held() then print("TEST plan: nothing held, no throw"); f = 231 end
   if f == 230 then
     local tap = shared.carryThrowSpeed(0.03)
     local lob = shared.carryThrowSpeed(0.06)
@@ -66,8 +72,15 @@ hook.Add("Think", "zz_throw", function()
     local _, _, landAt, _, assisted = shared.carryThrowPlan(speed)
     print(("TEST plan: held %.2f s, assisted %s, lands at %s, %.2f m off the middle"):format(bestHold, tostring(assisted), tostring(landAt), bestOff))
     thrownKg = carry.held().mass
+    -- KHY_OPTION_ARCSHOT=1: the arc line drawn as the player sees it while holding, 60 frames before the throw
+    if khy.option("arcshot") then shared.carryShowArc(bestHold); arcHeld = { speed = speed, at = f + 60 }; return end
     for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
     shared.carryThrow(speed)
+  end
+  if arcHeld and f == arcHeld.at then
+    shared.carryShowArc(nil)
+    for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
+    shared.carryThrow(arcHeld.speed)
   end
   if khy.option("sidecam") and f > 150 and lo then -- KHY_OPTION_SIDECAM=1: a camera beside him and the skip for the clip
     local me = player.position()

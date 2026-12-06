@@ -38,9 +38,8 @@ local function declare(group, tbl, prefix, depth)
     elseif type(v) == "boolean" and tune.flag then
       tbl[k] = tune.flag(key, v, label(group, path), "Default in 00_balance.lua: " .. tostring(v))
       entries[#entries + 1] = { key = key, tbl = tbl, field = k }
-    elseif type(v) == "string" and tune.text then -- (a build with tune.text: a box to type in, e.g. a tool's model)
-      tbl[k] = tune.text(key, v, label(group, path), "Default in 00_balance.lua: " .. v)
-      entries[#entries + 1] = { key = key, tbl = tbl, field = k }
+    -- (text settings, e.g. a tool's model name: the engine's tune table has only flag and number, LuaCheck K101
+    -- 2026-12-06; strings stay in 00_balance.lua until an engine tune.text exists, an editor gap for the task list)
     elseif type(v) == "table" and depth < 1 and not getmetatable(v) and #v == 0 then
       declare(group, v, path, depth + 1)
     end
@@ -49,7 +48,7 @@ end
 
 -- At Init (every script has made its tables by then: site_base.lua's B.base, welcome_box.lua's B.welcomeBox).
 -- The tools, each its own group; then the systems (a table that is not there in this build is left out).
-local TUNED = { "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade" }
+local TUNED = { "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse" }
 hook.Add("Init", "00_tuning", function()
   for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
   for _, name in ipairs(TUNED) do

@@ -72,7 +72,9 @@ B.impact = {
 -- it settles there), turnRate (rad/s it swings round when you turn), caughtAt (m pushed off before it drops). throw = the
 -- hold-to-aim throw: speed min..max m/s over charge_s s of holding, up (the way up added to the facing), dots on the arc.
 B.carry = {
-  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, guard = 60, underUp = 0.15, holdStiff = 20, turnRate = 7, caughtAt = 0.3,
+  -- followMax: m/s its place may carry the piece along; a grip change jumps further than that and is not given to the
+  -- piece as a speed (Kees 2026-12-06: pieces flew away when the grip changed)
+  hold = { ahead = 0.28, chestUp = 1.12, chestFollow = 0, guard = 60, underUp = 0.15, holdStiff = 20, turnRate = 7, caughtAt = 0.3, followMax = 5,
            oneSide = 0.30, oneHandY = 0.80, oneAhead = 0.05 },
   -- One hand or two (carry.lua handsFor; Kees 2026-11-30): one if its thickest side a hand closes round is at most wrap m
   -- and its next side at most handSized m, and it is short (a brick) under oneHandKg (+ perStrength a strength point)
@@ -86,8 +88,10 @@ B.carry = {
   -- (superRange). The charge ring round the crosshair fills as it charges (no sweet spot); the arc grows with it.
   -- up: how far up the throw goes for each metre forward. assist: m round the skip a throw is steered in (0 = off);
   -- overRim: m over its rim.
-  throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 250, perStrength = 25, range = 5, superRange = 25,
-            up = 1.6, dots = 22, step = 0.04, assist = 0, overRim = 0.5, -- assist off (Kees 11:49: getting them in is the skill)
+  -- energy 250 -> 400 J, range 5 -> 7 m (Kees 2026-12-06: "throws need more force" to clear the skip's rim);
+  -- line: the arc drawn as a line (false: dots)
+  throw = { tap = 0.05, lob = 2.0, charge_s = 1.2, energy = 400, perStrength = 25, range = 7, superRange = 25, line = true,
+            up = 1.6, dots = 40, step = 0.04, assist = 0, overRim = 0.5, -- assist off (Kees 11:49: getting them in is the skill)
             -- Kees 2026-12-01 ("straighter the longer you hold"): aimed with Aim, the way up goes from `up` at a tap to
             -- upFull at a full charge, the camera's pitch added
             upFull = 0.35 },
@@ -421,7 +425,7 @@ B.nails = {
 -- heaviest loose steel piece it takes. hang: m out from the hip, up, forward; swing: the lantern spring.
 -- The camera fade (engine, CB 2026-12-06; Kees 11:25: walls between the camera and you fade smoothly, no dither; the
 -- camera stops only at the ground). amount 0 = solid .. 1 = gone; width: m of the soft circle. Editor: Game settings.
-B.cameraFade = { on = true, amount = 0.75, width = 1.2 }
+B.cameraFade = { on = true, amount = 0.75, width = 2.4 } -- width 2.4: CB film (1.2 showed a small hole from inside a wall)
 B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",
   radius = 2.0, height = 2.0, every = 0.1, fly = 7, mouth = 0.35, piecePull = 6,

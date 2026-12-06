@@ -44,6 +44,20 @@ input.define("carry.turn", "Turn what you carry: across you or end first", "R")
 local function chest() return player.position() + Vec(0, 1.2, 0) end
 -- How the piece is held in front of the body (B.carry.hold in 00_balance.lua; live: save the file and it applies)
 if carry and carry.tune and B.carry and B.carry.hold then carry.tune(B.carry.hold) end
+-- the editor's changes to B.carry.hold (Inspector > Game settings, carry.hold.*) go to the engine as they are made
+do
+  local was, clock = nil, 0
+  hook.Add("Think", "carry.tune", function(dt)
+    clock = clock + (dt or 0.016)
+    if clock < 0.5 or not (carry and carry.tune and B.carry and B.carry.hold) then return end
+    clock = 0
+    local parts = {}
+    for k, v in pairs(B.carry.hold) do if type(v) == "number" then parts[#parts + 1] = k .. "=" .. v end end
+    table.sort(parts)
+    local now = table.concat(parts, ",")
+    if now ~= was then was = now; carry.tune(B.carry.hold) end
+  end)
+end
 
 -- A piece the skip would pay $0.00 for (dust under 5 cm, or a 0.01 kg splinter: B.payFor) is not offered
 -- for pick-up: no "Pick up 0.0 kg wood" prompt over a crumb (coordinator 2026-11-26, soak M27).
@@ -201,6 +215,7 @@ local arcDoc = ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; pointer-events: none; }
   .d { position: absolute; width: 7dp; height: 7dp; margin-left: -3dp; margin-top: -3dp; border-radius: 4dp; background-color: #ffd84add; }
+  .seg { position: absolute; height: 0.55vh; margin-top: -0.27vh; transform-origin: 0% 50%; border-radius: 0.3vh; background-color: #ffd84ae6; }
   .land { position: absolute; width: 26dp; height: 26dp; margin-left: -13dp; margin-top: -13dp; border-radius: 13dp; border: 3dp #ffd84a; }
 </style></head><body id="root"></body></rml>]])
 local aiming = nil
@@ -333,15 +348,45 @@ local function plan(speed, k)
   return p, vel, landAt, dots, false
 end
 shared.carryThrowPlan = plan -- tests
+local arcShown = nil -- tests: the arc of a throw held this long, drawn as if aiming (shared.carryShowArc)
+shared.carryShowArc = function(hold) arcShown = hold end
 local function drawArc(speed, k)
   if not speed then ui.rml(arcDoc, "root", ""); ui.show(arcDoc, false); return end
   local p, _, landAt, dots, assisted = plan(speed, k)
   if not p then return end
   local out = {}
   local colour = assisted and ' style="background-color: #7dff6add;' or ' style="'
-  for _, d in ipairs(dots) do
-    local x, y = camera.toScreen(d)
-    if x then out[#out + 1] = ('<div class="d"%s left: %.2f%%; top: %.2f%%;"></div>'):format(colour, x * 100, y * 100) end
+  if TH.line ~= false and #dots >= 2 then
+    -- a line along the arc (Kees 2026-12-06: "a real arc line showing the trajectory"): a thin bar between each two
+    -- points on the screen, turned to join them. Lengths in vh: the screen's width over its height comes from how
+    -- far one metre across and one metre up the view land apart in front of the camera.
+    local eye, fwd = camera.position(), camera.forward()
+    local right = Vec(fwd.z, 0, -fwd.x)
+    right = right:length() > 1e-3 and right:normalized() or Vec(1, 0, 0)
+    local up = Vec(0, 1, 0)
+    local c = eye + fwd * 5
+    local cx, cy = camera.toScreen(c)
+    local rx = camera.toScreen(c + right)
+    local _, uy = camera.toScreen(c + up)
+    local aspect = (cx and rx and uy and math.abs(rx - cx) > 1e-4) and math.abs(uy - cy) / math.abs(rx - cx) or (16 / 9)
+    local px, py
+    for _, d in ipairs(dots) do
+      local x, y = camera.toScreen(d)
+      if x and px then
+        local dx, dy = (x - px) * 100 * aspect, (y - py) * 100 -- vh
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len > 0.05 and len < 60 then
+          out[#out + 1] = ('<div class="seg"%s left: %.2f%%; top: %.2f%%; width: %.2fvh; transform: rotate(%.1fdeg);"></div>')
+            :format(colour, px * 100, py * 100, len + 0.2, math.deg(math.atan(dy, dx)))
+        end
+      end
+      px, py = x, y
+    end
+  else
+    for _, d in ipairs(dots) do
+      local x, y = camera.toScreen(d)
+      if x then out[#out + 1] = ('<div class="d"%s left: %.2f%%; top: %.2f%%;"></div>'):format(colour, x * 100, y * 100) end
+    end
   end
   if landAt then
     local x, y = camera.toScreen(landAt)
@@ -503,6 +548,7 @@ hook.Add("Think", "carry.input", function(dt)
     if input.pressed("interact") and not treeOpen and not (shared.cartUse and shared.cartUse()) then pickUp() end
     return
   end
+  if arcShown then drawArc(throwSpeed(arcShown), chargeOf(arcShown) or 0) return end -- a test's held throw
   local aimHeld = input.held("aim")
   if not aimHeld then
     -- the grips (carry.grip) and the side

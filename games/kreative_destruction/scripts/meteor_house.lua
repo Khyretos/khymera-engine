@@ -31,6 +31,10 @@ B.meteorHouse = B.meteorHouse or {
   -- (0.2) or a wall the ball bounced off (0.35).
   wallChunk = 0.4,
   frontDoor = "open",  -- "open": the doorway stands open (its door leaf left out); "shut": the door in it, breakable
+  -- x the weight its bonds carry before giving (stress solver only; a hit's breaking is the materials' hit_strength).
+  -- 1 left the house crumbling with nothing touching it (Kees 2026-12-06 12:56; tests/house_settle.lua without the
+  -- meteorite: 14 loose pieces at f60, 321 at f1200, the inside's plasterboard and its mixed-material joins giving)
+  sturdiness = 3,
   insertHold = 0.4,    -- m^2 of bond between a window or door and its wall
   -- The walls' layers (Kees 2026-12-06), m: the height they stand to, plasterboard thickness (12.5 mm real; 0.05 is the
   -- smallest the breakables cut), the studs (wide along the wall, deep through it, every so far, the plates top and
@@ -473,7 +477,7 @@ if HS then
     print("meteor_house.lua: no slab: " .. tostring(whyNot))
   end
 end
-local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05 }
+local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05, sturdiness = H.sturdiness or 1 }
 if not id then print("meteor_house.lua: " .. tostring(err)) return end
 local furniture = {}
 -- The rooms, wall face to wall face (Kees 2026-12-01: "you also need to define your own walls"): the modules across,
