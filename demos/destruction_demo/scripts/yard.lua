@@ -359,7 +359,7 @@ for _, e in ipairs(lv.entities) do
     local p = e.props or {}
     local c = { e = e, name = p.name or "Crusher", bin = p.bin, top = tonumber(p.height) or 3.6, press = tonumber(p.press) or 1.1,
                 hold = tonumber(p.hold) or 0.5, rise = tonumber(p.rise) or 1.8, dust = p.dust or "dust,smoke,puff", dustScale = tonumber(p.dust_scale) or 2,
-                sound = p.sound or "event:impact.stone.heavy", volume = tonumber(p.volume) or 2, phase = "idle", t = 0 }
+                sound = p.sound or "event:impact.stone", volume = tonumber(p.volume) or 2, phase = "idle", t = 0 }
     local sz = vec3(p.size, Vec(4, 1.6, 3))
     c.size = sz
     local col = vec3(p.color, Vec(0.85, 0.7, 0.15))
@@ -392,11 +392,14 @@ hook.Add("Think", "yard.crusher", function(dt)
         if k >= 1 then
           c.phase, c.t = "hold", 0
           local x, z = c.e.pos.x, c.e.pos.z
+          local used = "none"
           for _, name in ipairs(nums_names(c.dust)) do
-            if fx and fx.play and fx.play(name, Vec(x, 0.5, z), { scale = c.dustScale, floor = 0 }) then break end
+            if fx and fx.play and fx.play(name, Vec(x, 1.7, z), { scale = c.dustScale, floor = 1.6 }) then used = name break end
           end
-          if c.snd and audio.play then audio.play(c.snd, { pos = Vec(x, 1, z), volume = c.volume }) end
+          local sound = c.snd and audio.play and audio.play(c.snd, { pos = Vec(x, 1, z), volume = c.volume }) and "played" or "none"
+          local before = money
           for _, b in ipairs(binState) do if b.name == c.bin then shared.yard.cash(b) end end
+          print(string.format("crusher: pressed the %s, paid $%.0f, dust effect %s, sound %s", c.bin or "?", money - before, used, sound))
         end
       elseif c.phase == "hold" then
         y = bottomY

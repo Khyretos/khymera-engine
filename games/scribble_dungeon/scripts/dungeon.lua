@@ -182,5 +182,5 @@ hook.Add("Tick", "dungeon", function(dt)
     end
   end
   if hy < -3 then respawn() end
-  twod.camera(math.max(8, math.min(W - 8, hx)), H * 0.5, H)
+  twod.camera(math.max(10.5, math.min(W - 10.5, hx)), H * 0.5, H) -- 10.5: half the width of a 16:9 view of H units
 end)

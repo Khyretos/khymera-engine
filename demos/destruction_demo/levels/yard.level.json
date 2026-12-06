@@ -460,8 +460,8 @@
     "hold": "0.5",
     "rise": "1.8",
     "dust": "dust,smoke,puff",
-    "dust_scale": "2",
-    "sound": "event:impact.stone.heavy",
+    "dust_scale": "3",
+    "sound": "event:impact.stone",
     "volume": "2"
    }
   },
