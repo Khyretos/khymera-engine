@@ -190,9 +190,13 @@ void PlatoonModule::init(khy::Application& app) {
     const char* names[] = { "Alpha 1", "Alpha 2", "Alpha 3", "Bravo 1", "Bravo 2", "Bravo 3" };
     for (uint32_t i = 0; i < 6; ++i) addSoldier(kFirstSoldier + i, names[i], { -5.0f + float(i) * 2.0f, 0.0f, 22.0f + float(i % 2) }, false);
     // The enemy's posts are the "enemy" entities of levels/range.level.json; these five are the fallback.
-    std::vector<glm::vec3> posts = levelPosts("enemy");
-    if (posts.empty()) posts = { { -8.0f, 0, -13.5f }, { -2.5f, 0, -15.5f }, { 3.0f, 0, -13.5f }, { 8.5f, 0, -15.0f }, { 0.5f, 0, -20.0f } };
-    for (uint32_t i = 0; i < posts.size(); ++i) addSoldier(kFirstEnemy + i, "Enemy " + std::to_string(i + 1), posts[i], true);
+    loadObjective();
+    if (m_pending.empty()) m_pending = { { 1, { -8.0f, 0, -13.5f } }, { 1, { -2.5f, 0, -15.5f } }, { 1, { 3.0f, 0, -13.5f } }, { 1, { 8.5f, 0, -15.0f } }, { 1, { 0.5f, 0, -20.0f } } };
+    for (const PendingEnemy& p : m_pending)
+        if (p.wave == 1) {
+            const uint32_t id = m_nextEnemy++;
+            addSoldier(id, "Enemy " + std::to_string(id - kFirstEnemy + 1), p.pos, true);
+        }
     for (const Soldier& e : m_soldiers)
         if (e.enemy) {
             khy::ai::Order hold;
@@ -423,6 +427,46 @@ void PlatoonModule::addSoldier(uint32_t id, const std::string& name, const glm::
     m_ai.addAgent(id, "soldier", pos, s.yaw);
     m_ai.setTeam(id, enemy ? 2 : 1);
     m_soldiers.push_back(std::move(s));
+}
+
+void PlatoonModule::loadObjective() {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "range.level.json";
+    khy::Level level;
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return;
+    for (const khy::LevelEntity& e : level.entities) {
+        auto prop = [&](const char* k) { auto it = e.props.find(k); return it != e.props.end() ? it->second : std::string(); };
+        if (e.classname == "objective") {
+            if (!prop("title").empty()) m_objTitle = prop("title");
+            if (!prop("done").empty()) m_objDone = prop("done");
+            if (!prop("wave_delay").empty()) m_waveDelay = float(khy::toDouble(prop("wave_delay").c_str()));
+        } else if (e.classname == "enemy") {
+            PendingEnemy p;
+            p.pos = e.position;
+            if (!prop("wave").empty()) p.wave = std::max(1, int(khy::toDouble(prop("wave").c_str())));
+            m_waveCount = std::max(m_waveCount, p.wave);
+            m_pending.push_back(p);
+        }
+    }
+}
+
+void PlatoonModule::updateWaves(float dt) {
+    if (m_wave >= m_waveCount || !living(true).empty()) { m_waveWait = 0.0f; return; }
+    m_waveWait += dt;
+    if (m_waveWait < m_waveDelay) return;
+    m_waveWait = 0.0f;
+    ++m_wave;
+    for (const PendingEnemy& p : m_pending)
+        if (p.wave == m_wave) {
+            const uint32_t id = m_nextEnemy++;
+            addSoldier(id, "Enemy " + std::to_string(id - kFirstEnemy + 1), p.pos, true);
+            khy::ai::Order hold;
+            hold.kind = khy::ai::Order::Kind::Hold;
+            hold.position = p.pos;
+            m_ai.order(id, hold);
+        }
+    khy::log::get(name())->info("wave {} of {} is on the field: {} enemies", m_wave, m_waveCount, living(true).size());
 }
 
 void PlatoonModule::reviveAll() {
@@ -938,6 +982,7 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
 void PlatoonModule::update(const khy::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += dt;
+    updateWaves(dt);
     if (m_quitAfter > 0.0f && m_clock > m_quitAfter) {
         m_app->window().requestClose();
     }
@@ -1064,8 +1109,8 @@ void PlatoonModule::updateHud(float dt) {
                       { std::string("Formation: ") + khy::formationName(m_formation) },
                       { "Squad: " + std::to_string(living(false).size()) + " of 6 standing, " + std::to_string(hp) + " health",
                         living(false).size() >= 4 ? "#6fe39a" : "#ff8a7a" },
-                      { living(true).empty() ? std::string("Range cleared! Well done.") : "Enemies left: " + std::to_string(living(true).size()),
-                        living(true).empty() ? "#6fe39a" : "#aab3cc" } });
+                      { living(true).empty() && m_wave >= m_waveCount ? m_objDone : m_objTitle + (m_waveCount > 1 ? " (wave " + std::to_string(m_wave) + " of " + std::to_string(m_waveCount) + ")" : std::string()) + ": enemies left " + std::to_string(living(true).size()),
+                        living(true).empty() && m_wave >= m_waveCount ? "#6fe39a" : "#aab3cc" } });
     // Prompt text: {action} shows that button on the device in use.
     // Attack and Focus fire are armed by a tap or click, then given with
     // the next one; a controller gives them at the ring directly.

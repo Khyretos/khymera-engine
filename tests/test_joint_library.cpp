@@ -23,7 +23,7 @@ struct Wall {
     khy::ScriptBreakables sb;
     khy::RigidBreakables& rb;
     uint32_t id = 0;
-    Wall(bool touching) : world([] {
+    Wall(bool touching, bool sheet = false) : world([] {
         khy::RigidWorld::Settings s;
         s.threads = 0;
         return s;
@@ -49,6 +49,13 @@ struct Wall {
         board.size = glm::vec3(0.0125f, 1.4f, 1.2f); // hangs 1 m above the ground
         board.touching = touching;
         parts.push_back(board);
+        if (sheet) { // a plasterboard sheet lying on the board's far face, it too only touching (part 4)
+            khy::StructurePart s;
+            s.centre = glm::vec3(0.03125f + 0.00625f + 0.0075f, 1.7f, 0.0f);
+            s.size = glm::vec3(0.015f, 1.4f, 1.2f);
+            s.touching = true;
+            parts.push_back(s);
+        }
         khy::RigidBreakables::Options o;
         o.structural = true;
         o.anchorBottom = -1.0f;
@@ -261,4 +268,30 @@ TEST(JointLibrary, AJointKnowsWhereItSitsAndNoLongerOnceItIsGone) {
     w.rb.unjoint(plaster, "pry");
     khy::RigidBreakables::JointAnchor gone;
     EXPECT_FALSE(w.rb.jointAnchor(nails[0], gone));
+}
+
+TEST(JointLibrary, PlasterBetweenTwoPartsThatBothOnlyTouchStillTiesThem) {
+    Wall w(true, true);
+    khy::RigidBreakables::JointDesc d;
+    d.type = "plaster";
+    d.partA = 4;
+    d.partB = 3;
+    EXPECT_NE(w.rb.addJoint(w.id, d), 0u) << "face to face parts get a bond even when both are 'touching'";
+}
+
+TEST(JointLibrary, TwoNailsOnTheSameBondEachShowWhereTheyWereDriven) {
+    Wall w(true);
+    khy::RigidBreakables::JointDesc a, b;
+    a.partA = b.partA = 3;
+    a.partB = b.partB = 1;
+    a.point = glm::vec3(0.025f, 1.2f, 0.0f);
+    b.point = glm::vec3(0.025f, 2.0f, 0.0f);
+    const auto ja = w.rb.addJoint(w.id, a), jb = w.rb.addJoint(w.id, b);
+    ASSERT_NE(ja, 0u);
+    ASSERT_NE(jb, 0u);
+    khy::RigidBreakables::JointAnchor pa, pb;
+    ASSERT_TRUE(w.rb.jointAnchor(ja, pa));
+    ASSERT_TRUE(w.rb.jointAnchor(jb, pb));
+    EXPECT_NEAR(pa.position.y, 1.2f, 0.01f);
+    EXPECT_NEAR(pb.position.y, 2.0f, 0.01f);
 }

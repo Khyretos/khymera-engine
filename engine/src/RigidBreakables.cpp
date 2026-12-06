@@ -204,6 +204,9 @@ RigidBreakables::JointId RigidBreakables::addJoint(ObjectId id, const JointDesc&
             }
         }
         j.bonds = { best };
+        j.placed = true;
+        j.localA = local;
+        j.localB = glm::vec3(glm::inverse(chunkTransform(id, f.bonds[best].b)) * glm::vec4(desc.point, 1.0f));
     }
     const JointId made = j.info.id;
     o.joints.push_back(std::move(j));
@@ -274,6 +277,18 @@ bool RigidBreakables::jointAnchor(JointId id, JointAnchor& out) const {
             float area = 0.0f;
             size_t n = 0;
             for (uint32_t k : j.bonds) {
+                if (j.placed) {
+                    const RigidFracture::Bond& pb = o.fracture.bonds[k];
+                    if (chunkPresent(oid, pb.a)) sum += glm::vec3(chunkTransform(oid, pb.a) * glm::vec4(j.localA, 1.0f));
+                    else if (chunkPresent(oid, pb.b)) sum += glm::vec3(chunkTransform(oid, pb.b) * glm::vec4(j.localB, 1.0f));
+                    else continue;
+                    const uint32_t pc = chunkPresent(oid, pb.a) ? pb.a : pb.b;
+                    glm::vec3 nrm = glm::mat3(chunkTransform(oid, pc)) * pb.normal;
+                    normal += glm::dot(nrm, nrm) < 1e-8f ? glm::vec3(0.0f, 1.0f, 0.0f) : nrm;
+                    area += pb.area;
+                    ++n;
+                    continue;
+                }
                 const RigidFracture::Bond& b = o.fracture.bonds[k];
                 // The pose of whichever of its two pieces is still there (a part that fell moves, the other may stand).
                 const uint32_t c = chunkPresent(oid, b.a) ? b.a : chunkPresent(oid, b.b) ? b.b : UINT32_MAX;

@@ -59,6 +59,7 @@ public:
     // Gravity times this for the loose pieces of every breakable made from now on, on top of each one's Options::gravity
     // (1 = the world's). Lua breakable.gravity, the editor's Watch panel (a breakable's row). KD 2026-12-05: "less floaty".
     static void setPieceGravity(float times) { s_pieceGravity = times < 0.0f ? 0.0f : (times > 10.0f ? 10.0f : times); }
+    // The piece-gravity multiplier now in effect (setPieceGravity).
     static float pieceGravity() { return s_pieceGravity; }
 
     // How a breakable is made: density, friction and how strong.
@@ -415,6 +416,7 @@ public:
     // piece; Kees: "invulnerable while held, breakable again the moment you let go"). Its own contacts damage nothing of
     // it; what it bumps still follows guardBody. Off again with false; it goes with the body.
     void protectBody(BodyId body, bool on);
+    // True while protectBody is on for `body`.
     bool isProtected(BodyId body) const { return m_protected.count(body) != 0; }
     // True when any of its bodies is awake (moving, or able to). None awake and the same version: no piece of it can
     // have moved since (fixed bodies never move, asleep ones only once woken).
@@ -469,12 +471,14 @@ public:
     // neighbours holds by joints alone. A joint also lets go when a bond it sits on breaks some other way (reason
     // "broken": a blast, releasePart). The types are data: see jointTypes().
     using JointId = uint64_t;
+    // What addJoint takes: the type, the two parts, where a point joint sits and how many.
     struct JointDesc {
         std::string type = "nail";              // a name in jointTypes()
         uint32_t partA = 0, partB = 0;          // the parts it ties (indices into the parts makeStructure was given)
         glm::vec3 point{0.0f};                  // world: where a point joint sits (the nearest bond between the parts); a surface joint ignores it
         float count = 1.0f;                     // how many of the type (a row of nails: 6; fractions scale the strength)
     };
+    // What a joint is now: its type, parts, strength and whether it is a surface joint.
     struct JointInfo {
         JointId id = 0;
         ObjectId object = 0;
@@ -488,6 +492,7 @@ public:
     // The joint types (the seven standard ones, plus what a game loads); edit them any time: a type's new strength
     // applies to the joints already made from it at the next jointTypesChanged().
     JointLibrary& jointTypes() { return *m_jointTypesUsed; }
+    // The joint types this object set uses (the standard ones plus loaded rows).
     const JointLibrary& jointTypes() const { return *m_jointTypesUsed; }
     // Use `library` (owned by the caller, outliving this) instead of the built-in one: the game's list, which the editor
     // edits before any structure exists. nullptr: the built-in one again.
@@ -499,6 +504,7 @@ public:
     // The undo motion of its type ("pull", "twist", "pry", "cut") lets it go; another motion does nothing. False
     // when it is not there or the motion is the wrong one (`force` lets any motion do it: a game's own rule).
     bool unjoint(JointId id, const std::string& motion, bool force = false);
+    // Fills `out` with the joint called `id`; false when there is none.
     bool joint(JointId id, JointInfo& out) const;
     // The joints still holding on `object` (only those on `part` when given), oldest first.
     std::vector<JointInfo> joints(ObjectId object, uint32_t part = UINT32_MAX) const;
@@ -509,7 +515,9 @@ public:
         glm::vec3 position{0.0f};
         glm::vec3 normal{0.0f, 1.0f, 0.0f};
         float area = 0.0f; // m^2 of the face it covers (a point joint: the bond it sits on)
+        // position: a point joint, where it was driven (carried with its piece); a surface joint, the middle of its face.
     };
+    // Fills `out` with where joint `id` sits now (following its piece); false when it is gone.
     bool jointAnchor(JointId id, JointAnchor& out) const;
     // After editing jointTypes(): recompute every bond's joint strength from the types as they are now.
     void jointTypesChanged();
@@ -699,6 +707,9 @@ private:
         struct Joint {
             JointInfo info;
             std::vector<uint32_t> bonds;
+            // A point joint: where it was driven, in the frame of each of its bond's two pieces, so the marker rides along.
+            bool placed = false;
+            glm::vec3 localA{0.0f}, localB{0.0f};
         };
         std::vector<Joint> joints;
         std::vector<uint32_t> gaveBonds;

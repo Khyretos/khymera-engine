@@ -92,6 +92,16 @@ private:
     struct Tracer { glm::vec3 from{0.0f}, to{0.0f}; float left = 0.0f; bool hit = false; };
 
     void buildField();
+    // Objective and waves, all from levels/range.level.json: an "objective" entity (props title, done, wave_delay)
+    // and "enemy" entities with a "wave" prop (1 = on the field at the start, 2 = comes when wave 1 is down, ...).
+    struct PendingEnemy { int wave = 1; glm::vec3 pos{0.0f}; };
+    void loadObjective();
+    void updateWaves(float dt);
+    std::vector<PendingEnemy> m_pending;
+    std::string m_objTitle = "Clear the range", m_objDone = "Range cleared! Well done.";
+    int m_wave = 1, m_waveCount = 1;
+    float m_waveDelay = 3.0f, m_waveWait = 0.0f;
+    uint32_t m_nextEnemy = kFirstEnemy;
     void reviveAll(); // the demo's loop: everyone alive at the start again, the enemy holding its line
     std::vector<glm::vec3> levelPosts(const char* classname) const; // the positions of that class in levels/range.level.json
     bool loadCoverLevel(); // levels/range.level.json; false: use the built-in list

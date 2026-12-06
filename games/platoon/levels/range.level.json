@@ -205,7 +205,9 @@
     -13.5
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "1"
+   }
   },
   {
    "class": "enemy",
@@ -215,7 +217,9 @@
     -15.5
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "1"
+   }
   },
   {
    "class": "enemy",
@@ -225,7 +229,9 @@
     -13.5
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "1"
+   }
   },
   {
    "class": "enemy",
@@ -235,7 +241,9 @@
     -15.0
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "1"
+   }
   },
   {
    "class": "enemy",
@@ -245,7 +253,9 @@
     -20.0
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "1"
+   }
   },
   {
    "class": "enemy",
@@ -255,7 +265,9 @@
     -9.0
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "2"
+   }
   },
   {
    "class": "enemy",
@@ -265,7 +277,9 @@
     -10.0
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "2"
+   }
   },
   {
    "class": "enemy",
@@ -275,7 +289,23 @@
     -11.0
    ],
    "yaw": 0.0,
-   "props": {}
+   "props": {
+    "wave": "2"
+   }
+  },
+  {
+   "class": "objective",
+   "pos": [
+    0,
+    0,
+    -10
+   ],
+   "yaw": 0.0,
+   "props": {
+    "title": "Hold the range",
+    "done": "Range cleared! Well done.",
+    "wave_delay": "3"
+   }
   }
  ]
 }
