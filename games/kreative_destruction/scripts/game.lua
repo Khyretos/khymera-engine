@@ -53,7 +53,7 @@ end
 -- Where things stand, read from the level (the defaults only if a spot is missing from it).
 local SITE = {
   start = Vec(0, 0, 11), startFacing = Vec(0, 0, -1),
-  plot = { min = Vec(-15, 0, -13), max = Vec(15, 0, 6) }, -- inside the fence: the "plot" box
+  plot = { min = Vec(-20, 0, -16), max = Vec(20, 0, 6) }, -- inside the fence: the "plot" box
   gate = 6,                      -- metres of open fence in the front (the front fence_line's gap)
   hut = Vec(0, 0, -5),           -- the middle of the hut's floor (scripts/hut.lua builds there)
   hutSize = Vec(4, 0, 3),        -- its footprint

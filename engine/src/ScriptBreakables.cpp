@@ -825,7 +825,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         if (!lua_istable(L, -1)) return luaL_error(L, "breakable.structure: parts must be a list of boxes");
         const int partsAt = lua_gettop(L);
         const lua_Integer n = luaL_len(L, partsAt);
-        if (n < 1 || n > 256) return luaL_error(L, "breakable.structure: 1 to 256 parts");
+        if (n < 1 || n > 1024) return luaL_error(L, "breakable.structure: 1 to 1024 parts");
         // Materials in the order the parts first name them.
         std::vector<RigidFracture::Material> materials;
         std::vector<StructurePart> parts;

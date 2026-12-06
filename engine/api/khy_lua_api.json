@@ -5440,7 +5440,7 @@
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
      "errors": [
-      "no parts, or more than 256",
+      "no parts, or more than 1024",
       "an unknown material",
       "a grain other than x, y or z",
       "this script already has 64 breakables"

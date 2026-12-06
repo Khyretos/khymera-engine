@@ -203,7 +203,7 @@ functions:
   returns:
   - {name: id, type: Handle|nil, doc: "The breakable's id"}
   - {name: reason, type: string|nil, doc: "When the physics world is full"}
-  errors: ["no parts, or more than 256", "an unknown material", "a grain other than x, y or z", "this script already has 64 breakables"]
+  errors: ["no parts, or more than 1024", "an unknown material", "a grain other than x, y or z", "this script already has 64 breakables"]
   example: |
     hall = breakable.structure{parts = {
       {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},

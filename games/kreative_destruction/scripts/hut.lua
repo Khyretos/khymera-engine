@@ -277,6 +277,7 @@ end
 HUT.model = (khy.option and khy.option("hut_model")) or HUT.model
 if HUT.model == "none" or HUT.model == "" then HUT.model = nil end -- KHY_OPTION_HUT_MODEL=none: the plank hut (its tests)
 local hutModel = HUT.model and models and models.load and models.load(HUT.model) or nil
+local synty = hutModel ~= nil -- the Synty shed (cut or modular), not the plank hut: its inside follows B.shed
 local hutPos = site.hut
 if HUT.model and not hutModel then print("hut.lua: WARNING: no model " .. tostring(HUT.model) .. " (is its Synty pack installed?): the plain plank hut instead") end
 -- The garden shed: the Synty shed's own pieces, each board, post, trim, hinge and roof strip its own part wearing its
@@ -321,7 +322,18 @@ end
 -- The nails (Kees 2026-11-29): where each is in the world, the plank it holds (a part index) and the way its head
 -- faces. The claw hammer's pull (next) works from this list.
 for _, nl in ipairs(nails) do nl.pos = hutPos + nl.pos end
-shared.hut = { id = hutId, pos = hutPos, parts = #parts, size = Vec(W, H, D), nails = nails }
+-- The floor inside the walls (shed_furniture.lua fits the shed's things in it): the corner posts' inner faces, the floor's
+-- height in the world, and the door's gap in the front (+z) wall, x from the middle.
+local inside
+if synty and shared.balance.shed then
+  local SH = shared.balance.shed
+  inside = { min = Vec(-SH.width / 2 + SH.post, 0, -SH.depth / 2 + SH.post), max = Vec(SH.width / 2 - SH.post, 0, SH.depth / 2 - SH.post),
+             floor = site.hut.y + y0, door = { SH.door.left, SH.door.right } }
+else
+  inside = { min = Vec(-W / 2 + HUT.post, 0, -D / 2 + HUT.post), max = Vec(W / 2 - HUT.post, 0, D / 2 - HUT.post),
+             floor = site.hut.y + y0, door = { door[1], door[2] } }
+end
+shared.hut = { id = hutId, pos = hutPos, parts = #parts, size = Vec(W, H, D), nails = nails, inside = inside, centre = site.hut }
 -- The same hut again elsewhere (town.lua builds the town's huts from these parts).
 shared.hutParts = parts
 -- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the

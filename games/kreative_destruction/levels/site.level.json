@@ -69,12 +69,12 @@
       "pos": [
         0.0,
         -0.246,
-        -3.5
+        -5.0
       ],
       "size": [
-        30.0,
+        40.0,
         0.5,
-        19.0
+        22.0
       ]
     }
   ],
@@ -91,9 +91,9 @@
     {
       "class": "wood_hut",
       "pos": [
+        -5.0,
         0.0,
-        0.0,
-        -5.0
+        -8.5
       ],
       "yaw": 0.0,
       "props": {
@@ -215,36 +215,6 @@
     {
       "class": "prop",
       "pos": [
-        -3.6,
-        0.0,
-        6.8
-      ],
-      "yaw": 0.0,
-      "props": {
-        "model": "SM_Prop_Cone_01",
-        "stand": "0.4 0.7 0.4",
-        "color": "1 0.45 0.1",
-        "solid": "false"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        3.6,
-        0.0,
-        6.8
-      ],
-      "yaw": 0.0,
-      "props": {
-        "model": "SM_Prop_Cone_01",
-        "stand": "0.4 0.7 0.4",
-        "color": "1 0.45 0.1",
-        "solid": "false"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
         5.0,
         0.0,
         6.3
@@ -259,9 +229,9 @@
     {
       "class": "prop",
       "pos": [
-        -6.5,
+        -13.2,
         0.0,
-        -7.0
+        -11.6
       ],
       "yaw": 0.0,
       "props": {
@@ -274,9 +244,9 @@
     {
       "class": "prop",
       "pos": [
-        -6.5,
+        -13.4,
         0.0,
-        -9.5
+        -8.6
       ],
       "yaw": 0.0,
       "props": {
@@ -330,9 +300,9 @@
     {
       "class": "prop",
       "pos": [
-        12.5,
+        -13.8,
         0.0,
-        -10.5
+        -12.0
       ],
       "yaw": 270.0,
       "props": {
@@ -359,53 +329,53 @@
     {
       "class": "fence_line",
       "pos": [
-        -15.0,
+        -20.0,
         0.0,
-        -13.0
+        -16.0
       ],
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Fence_Wire_01",
-        "to": "15 0 -13"
+        "to": "20 0 -16"
       }
     },
     {
       "class": "fence_line",
       "pos": [
-        -15.0,
+        -20.0,
         0.0,
-        -13.0
+        -16.0
       ],
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Fence_Wire_01",
-        "to": "-15 0 6"
+        "to": "-20 0 6"
       }
     },
     {
       "class": "fence_line",
       "pos": [
-        15.0,
+        20.0,
         0.0,
-        -13.0
+        -16.0
       ],
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Fence_Wire_01",
-        "to": "15 0 6"
+        "to": "20 0 6"
       }
     },
     {
       "class": "fence_line",
       "pos": [
-        -15.0,
+        -20.0,
         0.0,
         6.0
       ],
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Fence_Wire_01",
-        "to": "15 0 6",
+        "to": "20 0 6",
         "gap": "6"
       }
     },
@@ -425,9 +395,9 @@
     {
       "class": "concrete_slab",
       "pos": [
-        0.0,
+        -5.0,
         0.004,
-        -5.0
+        -8.5
       ],
       "yaw": 0.0,
       "props": {
@@ -462,7 +432,7 @@
       "pos": [
         8.0,
         0.0,
-        -8.0
+        -10.0
       ],
       "yaw": 0.0,
       "props": {
@@ -567,9 +537,9 @@
     {
       "class": "prop",
       "pos": [
-        -0.5,
+        -6.0,
         0.0,
-        -11.9
+        -12.4
       ],
       "yaw": 0.0,
       "props": {
@@ -582,9 +552,9 @@
     {
       "class": "prop",
       "pos": [
-        -1.0,
+        -1.6,
         0.0,
-        -9.6
+        -1.0
       ],
       "yaw": 90.0,
       "props": {
@@ -732,9 +702,9 @@
     {
       "class": "prop",
       "pos": [
-        12.9,
+        14.0,
         0.0,
-        -6.6
+        -5.0
       ],
       "yaw": 0.0,
       "props": {
@@ -747,9 +717,9 @@
     {
       "class": "prop",
       "pos": [
-        7.5,
+        -1.2,
         0.0,
-        -12.0
+        -12.2
       ],
       "yaw": 90.0,
       "props": {
@@ -757,111 +727,6 @@
         "stand": "1.6 1.1 2.9",
         "color": "0.5 0.45 0.4",
         "material": "Wood"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        6.0,
-        0.0,
-        -3.9
-      ],
-      "yaw": 90.0,
-      "props": {
-        "model": "SM_Prop_Barrier_Plastic_01",
-        "stand": "0.7 1 1.8",
-        "color": "0.9 0.2 0.15",
-        "material": "Plastic"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        8.1,
-        0.0,
-        -3.9
-      ],
-      "yaw": 90.0,
-      "props": {
-        "model": "SM_Prop_Barrier_Plastic_01",
-        "stand": "0.7 1 1.8",
-        "color": "0.9 0.2 0.15",
-        "material": "Plastic"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        10.2,
-        0.0,
-        -3.9
-      ],
-      "yaw": 90.0,
-      "props": {
-        "model": "SM_Prop_Barrier_Plastic_01",
-        "stand": "0.7 1 1.8",
-        "color": "0.9 0.2 0.15",
-        "material": "Plastic"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        5.3,
-        0.0,
-        -4.9
-      ],
-      "yaw": 0.0,
-      "props": {
-        "model": "SM_Prop_Rubble_Concrete_02",
-        "stand": "1.1 0.4 1.1",
-        "color": "0.6 0.58 0.55",
-        "material": "Stone"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        11.5,
-        0.0,
-        -5.0
-      ],
-      "yaw": 90.0,
-      "props": {
-        "model": "SM_Prop_Rubble_Concrete_01",
-        "stand": "0.65 0.25 0.75",
-        "color": "0.6 0.58 0.55",
-        "material": "Stone"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        4.5,
-        0.0,
-        -8.2
-      ],
-      "yaw": 0.0,
-      "props": {
-        "model": "SM_Prop_Rubble_Concrete_03",
-        "stand": "0.5 0.6 1.5",
-        "color": "0.6 0.58 0.55",
-        "material": "Stone"
-      }
-    },
-    {
-      "class": "prop",
-      "pos": [
-        4.6,
-        0.0,
-        -6.4
-      ],
-      "yaw": 180.0,
-      "props": {
-        "model": "SM_Prop_Rubble_Concrete_01",
-        "stand": "0.65 0.25 0.75",
-        "color": "0.6 0.58 0.55",
-        "material": "Stone"
       }
     },
     {
