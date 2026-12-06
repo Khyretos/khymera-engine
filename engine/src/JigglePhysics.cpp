@@ -589,8 +589,10 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
     if (o.breastZones && chest >= 0) {
         for (const glm::vec3& c : breastCentres) {
             out.breastZones.push_back(out.zones.size());
-            zone(chest, c, 0.105f * k, o.breastTravel * k);
+            zone(chest, c, o.breastZoneRadius * k, o.breastTravel * k);
             out.zones.back().settings = o.breastSkin;
+            out.zones.back().sideStiffness = o.breastSideStiffness;
+            out.zones.back().sideTravel = o.breastSideTravel;
         }
     }
     return out;
@@ -651,13 +653,24 @@ void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4
             const glm::vec3 v = s.pos - s.prev;
             s.prev = s.pos;
             s.pos += verletVelocity(v, a1 - a0, js) + kGravity * (js.gravity * h * h);
-            s.pos = glm::mix(s.pos, a1, pull(js, glm::length(s.pos - a1), z.maxOffset));
             glm::vec3 off = s.pos - a1;
-            const float l = glm::length(off);
-            if (l > z.maxOffset) {
-                off *= z.maxOffset / l;
-                s.pos = a1 + off;
+            const float p = pull(js, glm::length(off), z.maxOffset);
+            if (z.sideStiffness == 1.0f && z.sideTravel >= 1.0f) {
+                off *= 1.0f - p;
+                const float l = glm::length(off);
+                if (l > z.maxOffset) off *= z.maxOffset / l;
+            } else {
+                // Up and down on its own, across held harder and nearer (G262: a breast bounces, it hardly sways).
+                const glm::vec3 vertical(0.0f, off.y, 0.0f);
+                glm::vec3 across = off - vertical;
+                glm::vec3 up = vertical * (1.0f - p);
+                across *= 1.0f - std::min(1.0f, p * std::max(0.0f, z.sideStiffness));
+                if (std::abs(up.y) > z.maxOffset) up.y = std::copysign(z.maxOffset, up.y);
+                const float side = z.maxOffset * std::clamp(z.sideTravel, 0.0f, 1.0f), l = glm::length(across);
+                if (l > side) across *= side / l;
+                off = up + across;
             }
+            s.pos = a1 + off;
             s.offPrev = s.offCur;
             s.offCur = off;
         }

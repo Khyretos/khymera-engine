@@ -145,6 +145,15 @@ private:
     khy::ModelModule::InstanceId m_staticBody = 0; // a body with no skeleton, standing
     size_t m_bones = 0, m_zones = 0;
     std::vector<size_t> m_breastZones; // which of the skin zones are her breasts (left, right)
+    // KHY_JIGGLE_TRACE: the front of her left breast (one skin vertex), to log how far the jiggle moves it from
+    // where the animation alone puts it (bones and skin zone together: what is seen, G262).
+    struct Probe {
+        glm::vec3 pos{ 0.0f };
+        int joints[4]{};
+        float weights[4]{};
+        bool ok = false;
+    };
+    Probe m_probe;
 };
 
 } // namespace khy_jiggle
