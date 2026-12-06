@@ -27,6 +27,9 @@ using khy::ai::AgentId;
 
 namespace {
 
+// The dog's pictures: the dog file names none, so the project names the folder for tools/project/gather_assets.py (G246).
+[[maybe_unused]] constexpr const char* kDogPictures = "POLYGON_Dogs/Textures/*.png";
+
 bool envOn(const char* name) {
     const char* v = std::getenv(name);
     return v && *v && std::strcmp(v, "0") != 0;

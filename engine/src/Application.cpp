@@ -1521,6 +1521,7 @@ void Application::run() {
             for (Module* m : m_initOrder) {
                 safeInvoke(m, "update", [&] { m->update(updateCtx); });
             }
+            driftMoodClouds(*m_mood, m_lighting.weather, effectiveDt); // a mood's own clouds, while no weather runs
             m_cameraDirected = false;
             if (m_cameraDirector) {
                 m_gameplayCamera = m_camera;

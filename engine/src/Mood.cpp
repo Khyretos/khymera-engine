@@ -257,11 +257,22 @@ std::vector<std::string> namesIn(const std::vector<fs::path>& dirs, const char* 
 }
 
 const std::set<std::string>& knownKeys() {
-    static const std::set<std::string> k{ "title", "description", "sky", "sun", "fill", "fog", "look", "lut", "exposure", "ambience" };
+    static const std::set<std::string> k{ "title", "description", "sky", "sun", "fill", "fog", "look", "lut", "exposure", "ambience", "clouds", "cloudWind" };
     return k;
 }
 
 } // namespace
+
+bool driftMoodClouds(const Mood& mood, WeatherLook& look, float dt) {
+    if (mood.clouds <= 0.0f || look.clouds != mood.clouds) return false;
+    // Along the fill light's way (from the sun's side), three times the ground wind up there, as ScriptWeather does.
+    const glm::vec3 way = sunDirectionFrom(mood.sunAzimuthDegrees + 90.0f, 0.0f);
+    look.cloudOffset -= glm::vec2(way.x, way.z) * (mood.cloudWind * 3.0f * dt);
+    look.cloudOffset = glm::mod(look.cloudOffset + 1.0e5f, 2.0e5f) - 1.0e5f;
+    look.cloudMorph = std::fmod(look.cloudMorph + dt * (0.015f + 0.004f * mood.cloudWind), 4096.0f);
+    look.wind = glm::vec2(way.x, way.z) * mood.cloudWind;
+    return true;
+}
 
 glm::vec3 sunDirectionFrom(float azimuthDegrees, float elevationDegrees) {
     const float az = glm::radians(azimuthDegrees), el = glm::radians(elevationDegrees);
@@ -280,7 +291,7 @@ bool parseMood(const nlohmann::json& data, const fs::path& baseDir, Mood& out, s
     }
     for (auto it = data.begin(); it != data.end(); ++it) {
         if (!knownKeys().count(it.key())) {
-            if (error) *error = "unknown field '" + it.key() + "' (known: title, description, sky, sun, fill, fog, look, lut, exposure, ambience)";
+            if (error) *error = "unknown field '" + it.key() + "' (known: title, description, sky, sun, fill, fog, look, lut, exposure, ambience, clouds, cloudWind)";
             return false;
         }
     }
@@ -414,6 +425,8 @@ bool parseMood(const nlohmann::json& data, const fs::path& baseDir, Mood& out, s
         if (!m.lut) return false;
     }
     if (!readNumber(data, "exposure", "", m.exposure, error, 0.01f, 64.0f)) return false;
+    if (!readNumber(data, "clouds", "", m.clouds, error, 0.0f, 1.0f)) return false;
+    if (!readNumber(data, "cloudWind", "", m.cloudWind, error, 0.0f, 60.0f)) return false;
     if (auto a = data.find("ambience"); a != data.end()) {
         if (!a->is_string()) {
             if (error) *error = "ambience: the name of a looping sound in assets/ambience";
@@ -431,6 +444,9 @@ void Mood::applyTo(Lighting& lighting) const {
     lighting.grade = grade;
     lighting.lut = lut;
     lighting.exposure = exposure;
+    // The cloud layer over a gradient sky (an image sky has its own). A game's weather (khy::ScriptWeather) takes it over
+    // while it runs; Application drifts it with cloudWind otherwise.
+    lighting.weather.clouds = clouds;
 
     float elevation = sunElevationDegrees.value_or(35.0f);
     glm::vec3 color = sunColor.value_or(glm::vec3(1.0f, 0.96f, 0.9f));
@@ -537,6 +553,8 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
     const Mood& original = *loaded; // the file as it is now: only what differs from it gets written
     auto differs = [](float a, float b) { return std::abs(a - b) > 1e-4f; };
     if (differs(edited.exposure, original.exposure)) setYaml(lines, "", "exposure", number(edited.exposure));
+    if (differs(edited.clouds, original.clouds)) setYaml(lines, "", "clouds", number(edited.clouds));
+    if (differs(edited.cloudWind, original.cloudWind)) setYaml(lines, "", "cloudWind", number(edited.cloudWind));
     if (differs(edited.sunAzimuthDegrees, original.sunAzimuthDegrees)) setYaml(lines, "sun", "azimuth", number(edited.sunAzimuthDegrees));
     if (edited.sunElevationDegrees && (!original.sunElevationDegrees || differs(*edited.sunElevationDegrees, *original.sunElevationDegrees)))
         setYaml(lines, "sun", "elevation", number(*edited.sunElevationDegrees));

@@ -56,11 +56,19 @@ struct Mood {
     std::string lutName; // as the file names it (`lut: teal_orange`); empty = none
     float exposure = 1.0f;
     std::string ambience; // a looping sound's name (assets/ambience); empty = none
+    // Clouds over a gradient sky (`clouds: 0.4`, 0 clear .. 1 overcast) drifting at `cloudWind` m/s (`cloudWind: 6`):
+    // a sky that lives without a weather script (G264). 0 = none; a sky image keeps its own clouds.
+    float clouds = 0.0f;
+    float cloudWind = 4.0f;
 
     // Puts the mood into `lighting`: sky, lights[0] and [1], fog, grade,
-    // exposure. Other lights, shadows and the tone curve are left alone.
+    // exposure, the cloud layer. Other lights, shadows and the tone curve are left alone.
     void applyTo(Lighting& lighting) const;
 };
+
+// One frame of a mood's own clouds (Mood::clouds): they drift with cloudWind and slowly change shape. Leaves `look`
+// alone when the mood has none, or when something else (a weather script) set another cover. True when it moved them.
+bool driftMoodClouds(const Mood& mood, WeatherLook& look, float dt);
 
 // Direction towards the sun (y up) from azimuth/elevation in degrees, and back.
 glm::vec3 sunDirectionFrom(float azimuthDegrees, float elevationDegrees);

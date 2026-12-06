@@ -82,6 +82,15 @@ class GatherAssets(unittest.TestCase):
         with open(tex) as f:
             self.assertEqual(f.read(), "POLYGON_Town")
 
+    def test_a_picture_folder_named_in_cpp_comes_whole(self):
+        # G246: the dog file names no pictures; the game names the folders, one level each.
+        write(os.path.join(self.packs, "POLYGON_Dogs", "Textures", "PolygonDog_Labrador_01.png"), "lab")
+        write(os.path.join(self.packs, "POLYGON_Dogs", "Textures", "AltTextures", "PolygonDog_Labrador_02.png"), "lab2")
+        write(os.path.join(self.proj, "src", "Dog.cpp"), 'const char* k[] = { "POLYGON_Dogs/Textures/*.png" };\n')
+        self.run_tool()
+        self.assertTrue(self.copied("POLYGON_Dogs", "Textures", "PolygonDog_Labrador_01.png"))
+        self.assertFalse(self.copied("POLYGON_Dogs", "Textures", "AltTextures", "PolygonDog_Labrador_02.png"))
+
     def test_an_obj_brings_its_mtl_and_maps(self):
         self.lua('models.load("Barrel.obj")\n')
         self.run_tool()

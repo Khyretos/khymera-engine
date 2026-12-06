@@ -95,6 +95,15 @@ class Picking(unittest.TestCase):
         _r, events, _u, _m = m.build_mapping(doc, packs)
         self.assertNotIn("ambience.rain", events)
 
+    def test_an_excluded_name_takes_its_copies_but_not_packs_that_only_start_the_same(self):
+        doc = {"excludePacks": ["Sounds", "Interface_Bleeps_OGG (1)", "free-ambience-loops-audio"]}
+        self.assertTrue(m.excluded("Sounds", doc))
+        self.assertTrue(m.excluded("Sounds (2)", doc))
+        self.assertTrue(m.excluded("free-ambience-loops-audio-main", doc))
+        self.assertFalse(m.excluded("Sounds of Megacity", doc))  # the PC lost its Megacity track to the old prefix test
+        self.assertFalse(m.excluded("SoundsGood Music", doc))
+        self.assertFalse(m.excluded("Interface_Bleeps_OGG", doc))
+
     def test_fallback_borrows_another_events_files_and_says_so(self):
         doc = {"defaults": {"max": 2, "minSeconds": 0, "maxSeconds": 900},
                "rules": [{"event": "ambience.night_crickets", "all": [["night"]]},

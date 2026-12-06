@@ -32,11 +32,11 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 10
+   "count": 11
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 7
+   "count": 8
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -44,11 +44,11 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 17
+   "count": 18
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 45
+   "count": 46
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 28
+   "count": 29
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 31
+   "count": 32
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 494,
+ "count": 500,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1061,7 +1061,14 @@
    "feel/pickup-callout-dot-line-label"
   ],
   "G246": [
+   "assets/a-project-names-the-pictures-its-models-never-name",
    "cloth/satin-ties-are-too-fine-to-draw"
+  ],
+  "G247": [
+   "lighting/a-mood-never-falls-back-to-a-bare-sky"
+  ],
+  "G264": [
+   "lighting/a-mood-never-falls-back-to-a-bare-sky"
   ],
   "M2": [
    "feel/game-vision"
@@ -1191,6 +1198,7 @@
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "editor/the-assistant-stays-usable-while-it-works",
    "editor/the-assistants-answer-file-goes-through-the-write-guard",
+   "editor/the-files-list-compares-names-not-only-the-folder-time",
    "editor/the-studio-library-is-a-tree",
    "feel/every-effect-is-tunable",
    "feel/game-vision",
@@ -1205,6 +1213,7 @@
    "physics/the-faces-that-touch-are-tinted",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/a-projects-run-logs-never-ship",
+   "platforms/a-scripts-save-falls-back-to-the-users-data",
    "platforms/no-controller-in-the-browser",
    "platforms/the-vulkan-renderer-is-not-there-on-the-gl-tier",
    "platforms/windows-drive-letters-are-not-protocols",
@@ -1216,6 +1225,8 @@
    "process/modular-lego-bricks",
    "process/move-to-bottom-means-good-enough",
    "process/scripts-write-only-inside-the-game",
+   "sound/an-excluded-pack-takes-only-its-own-copies",
+   "testing/a-loader-test-reads-no-model-cache",
    "testing/speed-videos-show-fps",
    "testing/tests-clean-up-on-windows-too",
    "testing/tests-read-memory-through-the-engine",
@@ -4622,6 +4633,31 @@
    ],
    "path": "assets/a-name-in-many-packs-names-its-pack.md",
    "words": 173
+  },
+  {
+   "id": "assets/a-project-names-the-pictures-its-models-never-name",
+   "title": "A project names the pictures its models never name, so its own art copy has them",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G246"
+   ],
+   "tags": [
+    "assets",
+    "gather",
+    "synty",
+    "pet",
+    "farm",
+    "textures"
+   ],
+   "what": "Pet Companion drew every pet with the wrong pictures (G246). Its assets/ copy (and the farm demo's) was gathered on 22 Nov and holds the dog file and clips but not one POLYGON_Dogs picture.",
+   "why": "The dog file names no pictures (its materials only say Labrador_01): the engine finds them by material name, and the other coats are picked by a name built in code. gather_assets only copies what a project names; the pack look and engine-picture steps came on 25-26 Nov, after these copies were made.",
+   "how": "DogBody.cpp and FarmModule.cpp name the folders as globs (POLYGON_Dogs/Textures/*.png, .../AltTextures/*.png) so gather_assets copies them; DogBody warns when a dog material has no picture. Test: test_gather_assets test_a_picture_folder_named_in_cpp_comes_whole. Re-run gather_assets on projects gathered before 26 Nov.",
+   "purpose": "When a model looks wrong only inside a project: compare its MANIFEST.md with the pack, then name what the model never names.",
+   "path": "assets/a-project-names-the-pictures-its-models-never-name.md",
+   "words": 14
   },
   {
    "id": "assets/an-exports-packs-are-in-its-runtime-folder",
@@ -8975,6 +9011,29 @@
    "words": 19
   },
   {
+   "id": "editor/the-files-list-compares-names-not-only-the-folder-time",
+   "title": "The Files list sees a new file by its name, not only by the folder's time",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "files",
+    "windows",
+    "tests"
+   ],
+   "what": "On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list.",
+   "why": "FolderList::look() only compared each shown folder's last write time; on Windows the folder's time did not move (and cannot be set) in that test, as can happen in one clock tick anywhere.",
+   "how": "look() also lists the folder's names (once a second, only shown folders) and reads it again when they differ from the kept rows. The test adds a file and puts the folder time back.",
+   "purpose": "Watching a folder for changes: never trust its time alone; compare what it holds.",
+   "path": "editor/the-files-list-compares-names-not-only-the-folder-time.md",
+   "words": 30
+  },
+  {
    "id": "editor/the-studio-library-is-a-tree",
    "title": "The Animation Studio library is a tree: folders, arrows and icons",
    "area": "editor",
@@ -10975,6 +11034,30 @@
    "source": "job sheet TEST-102-box2d.md",
    "path": "libraries/write-tests-on-the-old-version-first.md",
    "words": 167
+  },
+  {
+   "id": "lighting/a-mood-never-falls-back-to-a-bare-sky",
+   "title": "A mood has clouds of its own, so a missing sky picture still leaves a living sky",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G264",
+    "G247"
+   ],
+   "tags": [
+    "sky",
+    "mood",
+    "clouds",
+    "weather"
+   ],
+   "what": "Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient.",
+   "why": "Only a weather script (ScriptWeather) put clouds in the sky; a mood had no clouds, and nothing moved them without weather.",
+   "how": "Mood fields clouds (0..1) and cloudWind (m/s), parsed, saved and in the editor's Sky rows; applyTo sets Lighting::weather.clouds; Application drifts them each frame (driftMoodClouds) unless a weather set another cover. Eleven engine moods set clouds. Test: Mood.CloudsDriftUnlessAWeatherSetsThem.",
+   "purpose": "A sky that must never look empty: give the mood clouds instead of relying on a picture or a script.",
+   "path": "lighting/a-mood-never-falls-back-to-a-bare-sky.md",
+   "words": 12
   },
   {
    "id": "lighting/count-lights-per-pixel",
@@ -13989,6 +14072,29 @@
    "words": 21
   },
   {
+   "id": "platforms/a-scripts-save-falls-back-to-the-users-data",
+   "title": "A script's relative save that can't be made where the game started goes to the user's data",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "saves",
+    "store",
+    "install",
+    "sqlite"
+   ],
+   "what": "On the installed n77 build walk_demo logged 'store.add: can't open the save save/scripts.db': every store.* and saves.* call of a script failed.",
+   "why": "ScriptModule's default store is sqlite:save/scripts.db, relative to wherever the game was started; an installed game is often started from a folder it may not write.",
+   "how": "ScriptStore::store(): when a relative sqlite file can't be opened, it opens the same name under userDataFolder('scripts') and logs where. Test: ScriptStore.ARelativeSaveThatCantBeMadeHereGoesToTheUsersData.",
+   "purpose": "Any file a game writes: never only relative to the start folder; fall back to the user's data folder.",
+   "path": "platforms/a-scripts-save-falls-back-to-the-users-data.md",
+   "words": 15
+  },
+  {
    "id": "platforms/a-windows-only-failure-is-usually-a-real-bug",
    "title": "A test that fails only on Windows is usually a real Windows bug",
    "area": "platforms",
@@ -15263,6 +15369,29 @@
    "words": 28
   },
   {
+   "id": "sound/an-excluded-pack-takes-only-its-own-copies",
+   "title": "An excluded sound pack takes its own copies with it, not every pack named alike",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "sounds",
+    "map_sounds",
+    "music",
+    "packs"
+   ],
+   "what": "While checking whether map_sounds could have removed Chaos Buddies' Megacity music: it deletes only the unpacked folders of excluded packs, and its exclusion test was too wide.",
+   "why": "A pack counted as excluded when its name only started like one: the exclusion \"Sounds\" (a loose folder) also took any pack whose name begins with Sounds. Not the Megacity loss: its pack is \"30 Sci-fi Space Trakcs Music Pack\", which no rule excludes; the track was never deleted: an installed game looked for it in the wrong folder (fixed in Chaos Buddies).",
+   "how": "excluded() takes a pack whose name is an excluded one plus only a copy tail: digits, main, master, copy, v2, ogg, wav, mp3, flac (\"Pack (1)\", \"pack-main\"). Test: test_map_sounds test_an_excluded_name_takes_its_copies_but_not_packs_that_only_start_the_same.",
+   "purpose": "Anything a tool deletes by name: match the name exactly or a known copy of it, never a prefix.",
+   "path": "sound/an-excluded-pack-takes-only-its-own-copies.md",
+   "words": 11
+  },
+  {
    "id": "sound/editor-sound-speed",
    "title": "The editor's sound player has a speed field",
    "area": "sound",
@@ -15510,6 +15639,29 @@
    "proof": [],
    "path": "testing/a-fact-written-in-many-places-gets-a-check.md",
    "words": 30
+  },
+  {
+   "id": "testing/a-loader-test-reads-no-model-cache",
+   "title": "A test of the model loader parses the file itself, never the model cache",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "tests",
+    "model-cache",
+    "fbx",
+    "floats"
+   ],
+   "what": "ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed.",
+   "why": "Each load has its own cache key (the options differ), and the PC's cache held one of the two from another build (Debug beside Release share the user cache): the rest-pose skinning that makes the bounds rounds differently there. Vertex positions are copied, not computed, so they matched.",
+   "how": "The test sets KHY_MODEL_CACHE=0 for its two loads (tests/TestEnv.h ScopedEnv), so both are parsed by the build under test.",
+   "purpose": "Any test that compares two loads of a file: turn the model cache off or point it at a fresh folder.",
+   "path": "testing/a-loader-test-reads-no-model-cache.md",
+   "words": 18
   },
   {
    "id": "testing/a-local-shortcut-hides-later-steps",

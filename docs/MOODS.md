@@ -94,7 +94,13 @@ look:
   slope: [0.95, 1.05, 0.95]
 exposure: 1.4
 ambience: night_crickets # a loop in assets/ambience (.flac, .wav or .mp3)
+clouds: 0.3              # drifting clouds over a gradient sky, 0 clear .. 1 overcast (a sky picture has its own)
+cloudWind: 4             # how fast they drift, m/s at the ground
 ```
+
+`clouds` also covers the gradient that stands in when a sky picture is not on the machine, so a
+mood never falls back to a bare sky; every engine mood sets it except `studio`, `cave`, `night` and `arena_night`. A game's
+weather (`weather.*`) takes the clouds over while it runs. The editor shows both under Sky.
 
 Colours are `"#rrggbb"` (what a colour picker gives you) or `[r, g, b]`
 numbers in linear light, which may go above 1 for bright things. A typo

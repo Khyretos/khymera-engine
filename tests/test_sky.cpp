@@ -166,6 +166,32 @@ exposure: 1.2
     EXPECT_LT(lighting.lights[0].direction.x, 0.0f);
 }
 
+// G264: a mood's own clouds, over the gradient (and the gradient that stands in for a missing sky picture).
+TEST(Mood, CloudsDriftUnlessAWeatherSetsThem) {
+    khy::Mood mood;
+    std::string error;
+    ASSERT_TRUE(khy::parseMood(nlohmann::json{ { "clouds", 0.4 }, { "cloudWind", 5 } }, ".", mood, &error)) << error;
+    EXPECT_FLOAT_EQ(mood.clouds, 0.4f);
+    EXPECT_FALSE(khy::parseMood(nlohmann::json{ { "clouds", 2 } }, ".", mood, &error)); // 0..1
+    ASSERT_TRUE(khy::parseMood(nlohmann::json{ { "clouds", 0.4 }, { "cloudWind", 5 } }, ".", mood, &error)) << error;
+    khy::Lighting lighting;
+    mood.applyTo(lighting);
+    EXPECT_FLOAT_EQ(lighting.weather.clouds, 0.4f);
+    // One second: 5 m/s at the ground is 15 m/s up there; the shapes change a little.
+    for (int i = 0; i < 60; ++i) EXPECT_TRUE(khy::driftMoodClouds(mood, lighting.weather, 1.0f / 60.0f));
+    EXPECT_NEAR(glm::length(lighting.weather.cloudOffset), 15.0f, 0.01f);
+    EXPECT_NEAR(lighting.weather.cloudMorph, 0.035f, 1e-4f);
+    // A weather script set its own cover: left alone.
+    lighting.weather.clouds = 0.8f;
+    const glm::vec2 was = lighting.weather.cloudOffset;
+    EXPECT_FALSE(khy::driftMoodClouds(mood, lighting.weather, 1.0f));
+    EXPECT_EQ(lighting.weather.cloudOffset, was);
+    // A mood without clouds touches nothing.
+    khy::Mood clear;
+    khy::WeatherLook look;
+    EXPECT_FALSE(khy::driftMoodClouds(clear, look, 1.0f));
+}
+
 TEST(Mood, RejectsMistakesByName) {
     khy::Mood mood;
     std::string error;

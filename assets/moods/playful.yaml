@@ -25,3 +25,4 @@ fog:
   maxOpacity: 0.6
 look: punchy
 exposure: 0.95
+clouds: 0.3   # the gradient's clouds (they drift and change shape)

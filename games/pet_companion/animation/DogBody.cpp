@@ -23,6 +23,15 @@ namespace {
 
 constexpr const char* kDogFile = "Unity_SK_Animals_Dog_01";
 constexpr float kPugHeight = 0.55f;
+// The pictures the dogs are drawn with. Nothing in the dog file names them (its materials only say "Labrador_01"): the
+// engine finds them by material name, and the other coats are picked by name in loadSynty. Named here so
+// tools/project/gather_assets.py copies them into this project with the model (G246: without them every pet was drawn
+// with whatever picture came closest).
+[[maybe_unused]] constexpr const char* kDogPictures[] = {
+    "POLYGON_Dogs/Textures/*.png",
+    "POLYGON_Dogs/Textures/AltTextures/*.png",
+    "Farm Animals Animated  by Quaternius/OBJ/Pug*.mtl",
+};
 
 glm::vec3 pos(const glm::mat4& m) { return glm::vec3(m[3]); }
 
@@ -242,6 +251,11 @@ bool DogBody::loadSynty(const Breed& b) {
             return false;
         }
         d.meshes = std::move(keep);
+        for (const khy::ModelMesh& m : d.meshes)
+            if (m.material < d.materials.size() && d.materials[m.material].albedoTexture.empty())
+                khy::log::get("Pet")->warn("dog: material '{}' has no picture here (copy POLYGON_Dogs/Textures into the project: "
+                                           "tools/project/gather_assets.py)",
+                                           d.materials[m.material].name);
         d.animations.clear();
         const fs::path anims = fs::path(asset->path).parent_path() / "Animations";
         for (const ClipFile& clip : kClips) {

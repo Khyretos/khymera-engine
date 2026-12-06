@@ -313,10 +313,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (10)
+### lighting (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A mood has clouds of its own, so a missing sky picture still leaves a living sky](lighting/a-mood-never-falls-back-to-a-bare-sky.md) | fix | G264, G247 | Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient. |
 | [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
@@ -328,12 +329,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Smooth a texture before its brightness is cut into steps](lighting/posterise-after-smoothing.md) | technique | 224 | Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
-### sound (7)
+### sound (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Use Kees's recorded sounds, never generated ones](sound/real-recordings-not-generated.md) | direction | 145, 145b | Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game. |
 | [A capture run decodes sounds in the frame that asks, not on a worker](sound/a-capture-run-decodes-sounds-in-the-asking-frame.md) | fix | 102d | With KHY_FIXED_DT and KHY_AUDIO=on, recordings were decoded on a worker thread, so a sound (and its caption) started on a different frame each run. |
+| [An excluded sound pack takes its own copies with it, not every pack named alike](sound/an-excluded-pack-takes-only-its-own-copies.md) | fix | rule | While checking whether map_sounds could have removed Chaos Buddies' Megacity music: it deletes only the unpacked folders of excluded packs, and its exclusion test was too wide. |
 | [The editor's sound player has a speed field](sound/editor-sound-speed.md) | fix | 218 | Kees asked for a playback speed number in the editor's sound player (drag from 0 to 10, type more), and said Stop deleted the sound. Stop only stops the voice in the Sound window, and nothing there deletes a file; the speed field is new. |
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [The engine reads Ogg Vorbis sound files](sound/ogg-vorbis-decoding.md) | fix | 218 | The engine could not decode an Ogg Vorbis file: the website's behind-wall.ogg had to be converted to WAV by hand. |
@@ -395,12 +397,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (17)
+### assets (18)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [The model cache kept texture paths of the folder a file was first loaded from](assets/a-cached-model-keeps-no-resolved-path.md) | fix | 196c | A dungeon run from the source tree looked for its wall textures in an old export folder (12 'Dungeons_Texture.psd not found' warnings) and drew untextured walls. |
 | [A model name in many packs: ASSETS.md picks the pack, and textures come along](assets/a-name-in-many-packs-names-its-pack.md) | fix | 223c | gather_assets.py took the first pack with a matching name (SM_Prop_Crate_01 is in 15 Synty packs), silently, and copied models without their textures (tech debt TD-24). |
+| [A project names the pictures its models never name, so its own art copy has them](assets/a-project-names-the-pictures-its-models-never-name.md) | fix | G246 | Pet Companion drew every pet with the wrong pictures (G246). Its assets/ copy (and the farm demo's) was gathered on 22 Nov and holds the dog file and clips but not one POLYGON_Dogs picture. |
 | [Exports ran on stand-in blocks: their packs are in the runtime folder](assets/an-exports-packs-are-in-its-runtime-folder.md) | fix | 196c | Five exported games logged 'asset catalog: 0 assets' while their folders held the pack models; the dungeon ran on plain blocks. |
 | [Store weapons render grey: find renamed textures by their words, bake ID-mask colours](assets/bake-id-mask-materials-and-find-renamed-textures.md) | fix | 202b | The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material. |
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |
@@ -417,7 +420,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (45)
+### editor (46)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -440,6 +443,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The assistant sends small pictures and saves as it goes; Quit returns to the editor](editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor.md) | fix | rule | Kees's voice notes of 4 Dec: the assistant became unusable with a 400 error after a wide screenshot; it asked 'is this the picture?', he said yes, and it waited 10 minutes; a hang lost the whole chat; Quit in a game started from the editor closed everything. |
 | [The assistant stays usable while it works; each skill and tool has its own switch](editor/the-assistant-stays-usable-while-it-works.md) | fix | rule | Kees, 3-4 Dec: settings, New conversation and the other buttons were greyed out while the assistant worked (only Reload was not); clicking Skills switched them all off instead of choosing which; code in an answer could not be copied; the usage circle sat at the end of the pills. |
 | [The assistant's answer file is written through the write guard, never a raw ofstream](editor/the-assistants-answer-file-goes-through-the-write-guard.md) | fix | rule | IsolationWrites.NoRawWritersInTheEditor failed: EditorAssistantUi.cpp wrote the saved answer with std::ofstream and create_directories. |
+| [The Files list sees a new file by its name, not only by the folder's time](editor/the-files-list-compares-names-not-only-the-folder-time.md) | fix | rule | On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list. |
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
@@ -557,13 +561,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (28)
+### platforms (29)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A dialog tool's exit code says which button, not whether it showed](platforms/a-closed-dialog-was-still-shown.md) | fix | 107d | Closing the old-CPU zenity box with the window X or Esc showed the same message a second time, from kdialog. |
 | [A destructor that can fail must not throw while an error unwinds](platforms/a-destructor-must-not-throw-while-unwinding.md) | fix | rule | Where the window could not present (Windows session 0), the game crashed in ~LogoIntro instead of leaving with the error. |
 | [A project's run logs never go into git or a package, at any depth](platforms/a-projects-run-logs-never-ship.md) | fix | rule | games/*/logs/editor-run.log (written by the editor at each start) kept coming back on the builder and would break packaging; one commit had already carried four of them into git (RELEASE_CHECKLIST purge list). |
+| [A script's relative save that can't be made where the game started goes to the user's data](platforms/a-scripts-save-falls-back-to-the-users-data.md) | fix | rule | On the installed n77 build walk_demo logged 'store.add: can't open the save save/scripts.db': every store.* and saves.* call of a script failed. |
 | [A browser demo that shows only sky, or stops as it starts](platforms/browser-demos-that-stop-or-show-sky.md) | fix | 158 | Most of the engine's demos showed only sky in a browser, or stopped at start with 'invalid state', 'indirect call to null' or 'unreachable executed'. |
 | [The package's art guard lets tag files through by rule, not by loosening it](platforms/let-tag-files-through-the-art-guard.md) | fix | 171 | After task 171, package.sh refused every package. Its paid-art guard matches any path with "polygon" or "/SourceFiles/" in it, and the new kit tag files are named after their packs (runtime/assets/kits/POLYGON_Dungeon.kit.json, POLYGON_City_SourceFiles.kit.json). The play folder stayed on an old build. |
 | [Browser controllers: start pads on the main thread, map raw ones](platforms/no-controller-in-the-browser.md) | fix | rule | No controller worked in any browser demo, and keys were not read until the game was clicked. |
@@ -632,13 +637,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (31)
+### testing (32)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A video never goes out with stand-in poses or missing assets](testing/no-stand-in-poses-in-videos.md) | direction | 46c | Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any. |
 | [Before/after speed videos show the fps counter on both sides](testing/speed-videos-show-fps.md) | direction | rule, 15k | A video for a speed-only change shows the fps counter on screen in both the before and the after clip. |
 | [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
+| [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |
 | [A fixed-step benchmark counts game seconds, so it measures the part of the game play does](testing/harness-measures-the-same-game.md) | fix | 159b | After 159, walk_demo under profile.sh (KHY_FIXED_DT=60) still ran about 20% slower than in play (307.8 against 384.1 fps; record 2.68 against 2.12 ms, simulate 0.16 against 0.06 ms). |
 | [Test-harness shortcuts must cost what play costs](testing/harness-work-matches-play.md) | fix | 159, 162c | Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play. |
 | [A measurement must not include the measuring](testing/measurement-must-not-include-the-measuring.md) | fix | 15k | The fps counter in recordings measured the camera, not the game: a frame also saved its picture. |
