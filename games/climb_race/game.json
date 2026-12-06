@@ -1,5 +1,5 @@
 {
-  "dayNight": { "hour": 17, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
+  "dayNight": { "hour": 17, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4, "keepMood": 1 },
   "id": "khy.climb_race",
   "title": "Climb Race",
   "description": "Race your friends and CPU climbers up a tour of six generated mountains, on one screen or online. Pick every hold yourself: triggers move your hands, bumpers your feet, hold jump to lunge; keep your feet on to save your stamina. Medals, a ghost of your best run, and party modes: Rockfall, Elimination, Time trial.",

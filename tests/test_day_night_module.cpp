@@ -67,3 +67,13 @@ TEST(DayNightModule, TheOptionsStartTheClockAndTheClouds) {
     EXPECT_NEAR(clock.hour, 10.0f, 0.01f);
     EXPECT_FLOAT_EQ(clock.dayLengthSeconds, 120.0f);
 }
+
+TEST(DayNightModule, KeepMoodIsReadAndWrittenBack) {
+    khy::DayNightModule::Options o;
+    EXPECT_EQ(o.keepMood, 0.0f) << "off unless the block asks";
+    ASSERT_TRUE(khy::DayNightModule::parseOptions("{\"keepMood\": 1}", o));
+    EXPECT_EQ(o.keepMood, 1.0f);
+    khy::DayNightModule::Options back;
+    ASSERT_TRUE(khy::DayNightModule::parseOptions(khy::DayNightModule::optionsJson(o), back));
+    EXPECT_EQ(back.keepMood, 1.0f);
+}

@@ -1344,6 +1344,12 @@ void EditorModule::collisionLayersSettings() {
                 slider("Cloud shadows", &o.cloudShadows, 0.0f, 2.0f, "%.2f", "How dark the ground is under clouds. Keep it under 1 for a view from above: full shadows made it near black in a test.");
                 slider("Cloud light", &o.cloudLight, 0.0f, 2.0f, "%.2f", "How strongly the sun lights the clouds.");
                 slider("Cloud glow", &o.cloudGlow, 0.0f, 2.0f, "%.2f", "The bright rim on the clouds at dawn and dusk.");
+                bool keep = o.keepMood > 0.0f;
+                if (gui::checkbox("Keep going when the game changes mood", &keep)) {
+                    o.keepMood = keep ? 1.0f : 0.0f;
+                    changed = true;
+                }
+                ui::explain("Keep going when the game changes mood", "Off: a mood the game picks later (a new level's look) stops the cycle. On: the cycle keeps running over it.");
                 slider("Cloud speed", &o.cloudMotion, 0.0f, 2.0f, "%.2f", "How fast the clouds drift and change shape.");
             }
             if (changed) {

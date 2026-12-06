@@ -8,7 +8,7 @@
 //   "dayNight": { "hour": 9, "dayLength": 900, "noon": 62, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8,
 //                 "clouds": 1, "cloudShadows": 0.4, "cloudLight": 1, "cloudGlow": 1.3, "cloudMotion": 1 }
 //
-// A mood chosen later (app.setMood) stops it, as it stops the Lua clock: that look wins. A game that already runs
+// A mood chosen later (app.setMood) stops it, as it stops the Lua clock: that look wins, unless the block says "keepMood": 1. A game that already runs
 // scripts uses scripts/daynight.lua instead (the same knobs). The cycle is local: it is not sent to other players
 // (ScriptClock does that for Lua games).
 #include "khy/DayNight.h"
@@ -35,6 +35,7 @@ public:
         float cloudLight = 1.0f;
         float cloudGlow = 1.3f;
         float cloudMotion = 1.0f;
+        float keepMood = 0.0f;      // 1: a mood the game picks later (Climb Race: one per mountain) does not stop the cycle; it keeps lighting over it
     };
     // Reads a "dayNight" block (as json text); what it leaves out keeps the default. False (and `error`) when the text is
     // not a JSON object or a value is not a number in range.

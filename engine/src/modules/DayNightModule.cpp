@@ -35,6 +35,7 @@ constexpr Knob kKnobs[] = {
     { "cloudLight", &DayNightModule::Options::cloudLight, 0.0f, 2.0f },
     { "cloudGlow", &DayNightModule::Options::cloudGlow, 0.0f, 2.0f },
     { "cloudMotion", &DayNightModule::Options::cloudMotion, 0.0f, 2.0f },
+    { "keepMood", &DayNightModule::Options::keepMood, 0.0f, 1.0f },
 };
 
 } // namespace
@@ -124,9 +125,11 @@ void DayNightModule::setOptions(const Options& options) {
 
 void DayNightModule::update(const UpdateContext& ctx) {
     if (!m_active || !m_app) return;
+    if (m_app->mood().name != m_mood && m_options.keepMood > 0.0f) m_mood = m_app->mood().name; // the game's own moods change; the cycle goes on
     if (m_app->mood().name != m_mood) { // someone chose a mood: that look wins
         m_active = false;
         m_clock.running = false;
+        khy::log::get("DayNight")->info("the cycle stopped: the game chose the mood '{}' (set \"keepMood\": 1 in the dayNight block to keep it going)", m_app->mood().name);
         return;
     }
     m_sinceSky += ctx.dt;
