@@ -198,6 +198,8 @@ void SandboxModule::init(khy::Application& app) {
     if (startWalking) setView(View::Walk);
     if (auto* ui = app.getModule<khy::UiModule>(); ui && ui->running()) {
         m_palette.attach(*ui);
+        m_buildBar.attach(*ui);
+        m_buildBar.onPress = [this](const std::string& id) { buildBarPressed(id); };
         m_palette.onPress = [this](const std::string& id) {
             // Walking with the mouse turning the view, a click is the tool,
             // not the picture the hidden pointer happens to be over.
@@ -2316,7 +2318,7 @@ bool SandboxModule::mouseOverUi() const {
     const auto& mouse = m_app->window().mouseState();
     const glm::vec2 p(mouse.x, mouse.y);
     return khy::ui::overlay::mouseOverToolWindow() ||
-           m_palette.contains(p) || graphEditorContains(p) || m_assetsPanel.contains(p) || m_toolsPanel.contains(p) ||
+           m_palette.contains(p) || m_buildBar.contains(p) || graphEditorContains(p) || m_assetsPanel.contains(p) || m_toolsPanel.contains(p) ||
            m_modePanel.contains(p);
 }
 
@@ -2455,6 +2457,22 @@ void SandboxModule::updatePalette() {
     const bool play = m_mode == Mode::Play;
     // Under the title and pause menus: out of the way (they take the clicks).
     m_palette.setVisible(play && !(m_shell && m_shell->menuOpen()));
+    const bool build = m_mode == Mode::Build;
+    m_buildBar.setVisible(build && !(m_shell && m_shell->menuOpen()));
+    if (build) {
+        const bool any = !m_selection.empty();
+        std::vector<PlayPalette::Cell> cells = {
+            { "b:move", "Move", "Move", "", m_gizmo == Gizmo::Move },
+            { "b:rotate", "Turn", "Turn", "", m_gizmo == Gizmo::Rotate },
+            { "b:scale", "Size", "Size", "", m_gizmo == Gizmo::Scale },
+            { "b:copy", "Copy", "Copy", "", false },
+            { "b:delete", "Delete", "Delete", "", false },
+            { "b:undo", "Undo", "Undo", "", false },
+            { "b:play", "Play", "Play!", "", false } };
+        m_buildBar.set(any ? "Drag the arrows to change it. Copy, Delete and Undo work on what is picked." : "Tap something in the world to pick it, then Move, Turn or Size it.", cells);
+        m_paletteCells = m_buildBar.cellCentres();
+        return;
+    }
     if (!play) {
         m_paletteCells.clear();
         return;
@@ -2526,6 +2544,18 @@ void SandboxModule::updatePalette() {
     for (const PlayPalette::Cell& c : cells) m_cellIds.push_back(c.id);
     m_palette.set(hint, cells);
     m_paletteCells = m_palette.cellCentres();
+}
+
+// G265: the Build bar's buttons do what the editor's keys do.
+void SandboxModule::buildBarPressed(const std::string& id) {
+    if (m_mode != Mode::Build) return;
+    if (id == "b:move") m_gizmo = Gizmo::Move;
+    else if (id == "b:rotate") m_gizmo = Gizmo::Rotate;
+    else if (id == "b:scale") m_gizmo = Gizmo::Scale;
+    else if (id == "b:copy") duplicateSelection();
+    else if (id == "b:delete") deleteSelection();
+    else if (id == "b:undo") undo();
+    else if (id == "b:play") setMode(Mode::Play);
 }
 
 void SandboxModule::palettePressed(const std::string& id) {
@@ -2862,6 +2892,7 @@ void SandboxModule::shutdown() {
     m_bat = 0;
     if (m_breakables) m_breakables->clear(); // PhysicsModule shuts down after us
     m_palette.detach(); // RmlUi goes down after us
+    m_buildBar.detach();
     m_assetsPanel.detach();
     m_toolsPanel.detach();
     m_modePanel.detach();

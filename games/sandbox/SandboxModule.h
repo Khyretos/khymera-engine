@@ -546,6 +546,8 @@ private:
     bool m_padPressing = false;
     std::vector<glm::vec2> m_paletteCells; // centres, left to right, from the last palette drawn
     PlayPalette m_palette;
+    PlayPalette m_buildBar; // G265: Build mode's big touch buttons (Move, Rotate, Scale, Copy, Delete, Undo, Play) in the same RmlUi row, for a finger
+    void buildBarPressed(const std::string& id);
     // Build mode's panels (RmlUi): the asset pictures, the tools and
     // settings, and the way back to Play.
     FormPanel m_assetsPanel{ "assets", "left: 10dp; top: 10dp; width: 300dp;" };
