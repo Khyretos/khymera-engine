@@ -303,6 +303,9 @@ if hutModel and not modular and shared.buildingParts then
   if parts and parts[1] and parts[1].cut then hutModel = nil end
 end
 
+-- G326: planks held by their nails alone (02_joints.lua; the joints are made once the structure is up)
+local nailedOnly = shared.fastenTargets and shared.fastenTargets(parts, nails) or 0
+if nailedOnly > 0 then print(("hut.lua: %d planks are held by their nails alone"):format(nailedOnly)) end
 local hutId, why = breakable.structure {
   pos = hutPos,
   model = hutModel,
@@ -314,6 +317,12 @@ local hutId, why = breakable.structure {
 if not hutId then
   print("hut.lua: the hut could not be built: " .. tostring(why))
   return
+end
+-- G326: every nail and screw is a joint between its plank and what it goes into (02_joints.lua): it adds its strength
+-- to that bond and lets go when pulled (nails.lua) or torn off.
+if shared.jointFastenings then
+  local made, missed = shared.jointFastenings(hutId, nails, hutPos)
+  if made + missed > 0 then print(("hut.lua: %d fastenings are joints (%d found nothing behind them)"):format(made, missed)) end
 end
 -- A work lamp under the roof: without it the inside is dark (PC, batch 26), and you look in there for the steel ridge.
 if HUT.lamp and light and light.point then
