@@ -1,9 +1,8 @@
 {
-  "// what": "Chaos Buddies music and ambience (Kees voice note 3 Dec, C4: 'ambient sound and music are still to do'). scripts/_music.lua plays one track per mood and crossfades between them. Files are under the sound library (assets/sounds/, gitignored; on Kees's PC the packs are installed there). A track that is missing is skipped with a log line saying which.",
-  "dir": "assets/sounds/",
+  "// what": "Chaos Buddies music and ambience (Kees voice note 3 Dec, C4: 'ambient sound and music are still to do'). scripts/_music.lua plays one track per mood and crossfades between them. Tracks are sound-library events (tools/sounds/sound_rules.json music.cb_*), so the PC's library and an installed game's cooked copy both have them. A track that is missing is skipped with a log line saying why.",
   "tracks": {
-    "match": { "file": "30 Sci-fi Space Trakcs Music Pack/30 Sci-fi Space Tracks/Loops/wav/26. Lights of the Megacity (Loop).wav", "volume": 0.32 },
-    "tense": { "file": "10 Medieval Tracks Music pack/Loops/wav/8. Throne of Storms.wav", "volume": 0.38 }
+    "match": { "sound": "event:music.cb_match", "volume": 0.32 },
+    "tense": { "sound": "event:music.cb_tense", "volume": 0.38 }
   },
   "// moods": "lobby: no music (the room's own sounds); match: from the walk-out; tense: a base within tense_pct of losing, or the last tense_s of a timed match; over: the win screen fades the music to over_volume.",
   "tense_pct": 15,
@@ -11,6 +10,6 @@
   "fade_s": 2.5,
   "over_volume": 0.12,
   "ambience": [
-    { "file": "Essentials_Series_NOX_SOUND/Essentials_Series_NOX_SOUND/Nature_Essentials_NOX_SOUND/Ambiance_Wind_Calm_Loop_Stereo.wav", "volume": 0.35 }
+    { "event": "ambience.wind_soft", "volume": 0.35 }
   ]
 }

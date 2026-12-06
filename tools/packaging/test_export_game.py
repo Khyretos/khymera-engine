@@ -45,6 +45,21 @@ class ExportGame(unittest.TestCase):
         self.tmp.cleanup()
 
     @unittest.skipIf(os.name == "nt", "play.sh is for Linux")
+    def test_big_sound_events_a_game_names_as_event_sounds_are_cooked(self):
+        # CB 2026-12-06: music named "event:music.cb_match" (audio.sound) must be cooked like one named "music.cb_match"
+        sounds = Path(self.tmp.name) / "sounds"
+        touch(sounds / "Music" / "big.wav", "x" * 3_100_000)
+        touch(sounds / "Music" / "other.wav", "x" * 3_100_000)
+        touch(sounds / "small.wav")
+        touch(sounds / "sound_events.yaml", "events:\n  music.cb_match:\n    files:\n      - \"Music/big.wav\"\n"
+              "  music.unused:\n    files:\n      - \"Music/other.wav\"\n  cb.knock:\n    files:\n      - \"small.wav\"\n")
+        saved = export_game.game_sources
+        export_game.game_sources = lambda game: '{ "sound": "event:music.cb_match" }'
+        try:
+            self.assertEqual(export_game.sound_events("chaos_buddies", sounds), ["cb.knock", "music.cb_match"])
+        finally:
+            export_game.game_sources = saved
+
     def test_play_script_starts_a_program_with_spaces_in_its_name(self):
         folder = Path(self.tmp.name) / "My Flat Game"
         touch(folder / "Tom's Flat Game", '#!/bin/sh\necho "started $1"\n', exe=True)

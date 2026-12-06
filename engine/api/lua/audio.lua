@@ -119,8 +119,11 @@ function audio.reverbZone(opts) end
 ---@param seconds? number Glide time (default 0.5)
 function audio.snapshot(volumes, seconds) end
 
---- The same file always gives the same id. Up to 1024 different sounds.
----@param file string Path inside the game's folder: "sounds/bonk.wav"
+--- The same file always gives the same id. Up to 1024 different sounds. "event:<name>" is the first recording of that
+--- sound-library event (assets/sounds/sound_events.yaml): the way to use a library recording, since the library is the
+--- PC's assets/sounds while developing and the cooked copy in an exported or installed game (it cooks the events the
+--- game's sources name). A path into assets/sounds only works on the machine that has the packs.
+---@param file string Path inside the game's folder ("sounds/bonk.wav"), or "event:<library event>"
 ---@return integer|nil sound For play and music
 ---@return string|nil reason Not found, or not a file this engine reads
 function audio.sound(file) end

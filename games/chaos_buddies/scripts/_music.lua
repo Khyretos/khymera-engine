@@ -4,25 +4,25 @@
 --   match   from the walk-out (data/music.json "match")
 --   tense   a base within tense_pct of losing, or the last tense_s of a timed match ("tense")
 --   over    the win screen: the track fades down to over_volume
--- Ambience: data/music.json "ambience" loops under the meadow birds (scenery.lua plays ambience.meadow_day).
+-- Ambience: data/music.json "ambience" library events loop under the meadow birds (scenery.lua plays ambience.meadow_day).
 -- KHY_OPTION_MUSIC=0 turns the music off (tests, films).
 local data = cb.data("music") or {}
 shared.cb = shared.cb or {}
 if not (audio and audio.music and audio.sound) then return end
 
-local DIR = data.dir or "assets/sounds/"
+-- each track is a sound-library event ("event:music.cb_match"): the PC's library and an installed game's cooked copy
 local function load(entry)
-  if not (entry and entry.file) then return nil, "not set" end
-  local ok, id = pcall(audio.sound, DIR .. entry.file)
+  if not (entry and entry.sound) then return nil, "not set" end
+  local ok, id, why = pcall(audio.sound, entry.sound)
   if ok and id then return id end
-  return nil, tostring(id)
+  return nil, tostring(ok and why or id)
 end
 
 local tracks, missing = {}, nil
 for mood, t in pairs(data.tracks or {}) do
   local id, why = load(t)
   if id then tracks[mood] = { id = id, volume = t.volume or 0.35 }
-  else missing = missing or (mood .. ": " .. t.file .. " (" .. why .. ")") end
+  else missing = missing or (mood .. ": " .. tostring(t.sound) .. " (" .. why .. ")") end
 end
 local off = khy.option("music") == "0"
 local found, wanted = 0, 0
@@ -36,8 +36,7 @@ print(string.format("music: %d of %d tracks found%s%s", found, wanted,
 -- ambience loops, started once per match load
 hook.Add("Init", "cb.music.ambience", function()
   for _, a in ipairs(data.ambience or {}) do
-    local id = load(a)
-    if id then audio.play(id, { loop = true, volume = a.volume or 0.3, category = "ambience" }) end
+    if a.event and audio.event then pcall(audio.event, a.event, { loop = true, volume = a.volume or 0.3, category = "ambience" }) end
   end
 end)
 
