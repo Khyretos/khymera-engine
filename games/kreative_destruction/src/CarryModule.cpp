@@ -494,7 +494,10 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         const glm::quat wantRot = glm::normalize(glm::quat_cast(want));
         const float k = 1.0f - std::exp(-ctx.dt * holdStiff);
         glm::quat rot = glm::normalize(glm::slerp(glm::dot(nowRot0, wantRot) < 0.0f ? -nowRot0 : nowRot0, wantRot, k));
-        const glm::vec3 follow0 = m_lastMidSet && ctx.dt > 1e-4f ? (midAt - m_lastMidAt) : glm::vec3(0.0f);
+        // (the body's move this frame, no more than followMax: a grip change moves midAt a metre at once, and taken as a
+        // move that set the piece going at 60 m/s, which threw it away when the hands let go: Kees 2026-12-06)
+        glm::vec3 follow0 = m_lastMidSet && ctx.dt > 1e-4f ? (midAt - m_lastMidAt) : glm::vec3(0.0f);
+        if (const float step = glm::length(follow0), most = followMax * ctx.dt; step > most) follow0 *= most / step;
         glm::vec3 mid = glm::mix(midNow + follow0, midAt, k);
         m_pin = std::min(1.0f, m_pin + ctx.dt / std::max(0.01f, pinIn));
         if (m_pin < 1.0f) { // from where it is (flying up from the pick-up) onto the hands
@@ -606,7 +609,10 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     }
     // Move with where it should be (walking, turning: before, it fell 0.45 m behind into the body), and close
     // the gap in about a tenth of a second, no faster than maxSpeed.
-    const glm::vec3 follow = m_lastMidSet && ctx.dt > 1e-4f ? (midAt - m_lastMidAt) / ctx.dt : glm::vec3(0.0f);
+    // How fast its place moves: the body walking and turning. A jump of the place (a grip change, the hands taking it
+    // again) is not a speed to give the piece: capped at followMax, so a piece the hands let go then just falls.
+    glm::vec3 follow = m_lastMidSet && ctx.dt > 1e-4f ? (midAt - m_lastMidAt) / ctx.dt : glm::vec3(0.0f);
+    if (const float fs = glm::length(follow); fs > followMax) follow *= followMax / fs;
     m_lastMidAt = midAt;
     m_lastMidSet = true;
     glm::vec3 v = follow + to / std::max(0.1f, ctx.dt * 6.0f);
@@ -685,7 +691,7 @@ void CarryModule::registerLua() {
         lift = std::clamp(static_cast<float>(luaL_optnumber(L, 1, 0.0)), 0.0f, 1.0f);
         return 0;
     });
-    // carry.tune{ahead, chestUp, chestFollow, guard, underUp, holdStiff, turnRate, caughtAt} -> the values now: how the piece is held in front of the
+    // carry.tune{ahead, chestUp, chestFollow, guard, underUp, holdStiff, turnRate, caughtAt, followMax} -> the values now: how the piece is held in front of the
     // body, live from Lua (00_balance.lua B.carry; Kees 2026-11-30: "show me what parameter you change").
     vm.registerFunction("carry", "tune", [this](lua_State* L) {
         if (lua_istable(L, 1)) {
@@ -709,10 +715,11 @@ void CarryModule::registerLua() {
             rd("holdStiff", holdStiff, 1.0f, 100.0f);
             rd("turnRate", turnRate, 0.5f, 30.0f);
             rd("caughtAt", caughtAt, 0.05f, 2.0f);
+            rd("followMax", followMax, 0.5f, 20.0f);
         }
         lua_newtable(L);
         auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
-        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("gripTopY", gripTopY); put("gripTopAhead", gripTopAhead); put("gripBackY", gripBackY); put("gripBackBehind", gripBackBehind); put("gripArmY", gripArmY); put("gripArmOut", gripArmOut); put("gripArmAhead", gripArmAhead); put("gripSide", gripSide); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt);
+        put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("gripTopY", gripTopY); put("gripTopAhead", gripTopAhead); put("gripBackY", gripBackY); put("gripBackBehind", gripBackBehind); put("gripArmY", gripArmY); put("gripArmOut", gripArmOut); put("gripArmAhead", gripArmAhead); put("gripSide", gripSide); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt); put("followMax", followMax);
         return 1;
     });
     // carry.turn([along]) -> along: the carried piece end first along the facing (true) or across the body (false);
