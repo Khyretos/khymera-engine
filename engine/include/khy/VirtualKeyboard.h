@@ -91,6 +91,18 @@ public:
     // Lets go of everything held (the keyboard closes, or the window loses focus).
     void releaseAll();
 
+    // A controller's cursor on the keys: the d-pad or a stick moves it, a button presses the key under it (kPadPointer).
+    static constexpr uint64_t kPadPointer = ~uint64_t(0);
+    // The key the cursor is on (an index into keys()).
+    int focus() const { return m_focus; }
+    // Puts the cursor on a key (kept inside the shown layer).
+    void setFocus(int index);
+    // Moves the cursor one key that way: dx wraps round its row, dy goes to the key above or below nearest in x (false at
+    // the top or bottom row, or for dx = dy = 0).
+    bool moveFocus(int dx, int dy);
+    // The button under the cursor goes down or up: the key is held as long as the button is.
+    void pressFocus(bool down);
+
     // The state of Shift, Ctrl and Alt, Caps, and whether a key is held now.
     Mod shift() const { return m_shift; }
     Mod ctrl() const { return m_ctrl; }
@@ -137,6 +149,7 @@ private:
     std::vector<Down> m_down;
     std::vector<Tap> m_taps;
     uint32_t m_serial = 1;
+    int m_focus = 0;
 };
 
 } // namespace khy

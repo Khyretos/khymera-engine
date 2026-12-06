@@ -53,6 +53,19 @@ public:
     // The keyboard itself, for tap(), type() and tests.
     VirtualKeyboard& keyboard() { return m_kb; }
 
+    // A controller types too (on by default; game.json "virtualInput": {"padTyping": false} turns it off): when a text field
+    // takes the keyboard and the player's last press was on a pad, the keyboard opens with a cursor on its keys, and the pads
+    // reach no game action until the field lets go (InputModule::setPadsTyping). D-pad or left stick moves the cursor,
+    // A (south) presses the key under it, B (east) is Backspace, X (west) a space, Y (north) Shift, Start Enter, Back closes.
+    void setPadTyping(bool on) { m_padTyping = on; }
+    bool padTyping() const { return m_padTyping; }
+    // Whether the keyboard is open for a pad now (its cursor drawn, the pads its own).
+    bool padHasKeyboard() const { return m_padOpen && m_shown; }
+    // One pad button while the pad has the keyboard: true when the keyboard used it. Public so a test can drive it.
+    bool padButton(PadButton button, bool down);
+    // The left stick while the pad has the keyboard: moves the cursor with a key repeat (first after 0.35 s, then every 0.1 s).
+    void padStick(float x, float y, double dt);
+
     // The page the keyboard draws (markup for the layer shown); a pure function of the layout, so a test can read it.
     static std::string markupFor(const VirtualKeyboard& kb, float heightShare);
 
@@ -72,6 +85,12 @@ private:
     uint32_t m_drawnSerial = 0;
     size_t m_drawnKeys = 0;
     bool m_wasTextInput = false;
+    // Controller typing (setPadTyping): the last press came from a pad, the keyboard is open for one, the stick and its repeat.
+    void updatePadTyping(double dt);
+    bool m_padTyping = true, m_lastWasPad = false, m_padOpen = false, m_padDismissed = false; // dismissed: Back closed it
+    float m_stickX = 0.0f, m_stickY = 0.0f;
+    int m_stickDx = 0, m_stickDy = 0;
+    double m_stickWait = 0.0;
 };
 
 } // namespace khy

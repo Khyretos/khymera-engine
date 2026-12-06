@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**582 headers, 12473 public declarations, 12468 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**582 headers, 12484 public declarations, 12479 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -451,7 +451,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat in the seat's own cl… | 8 | 8 |
 | `Video.h` | Playing video files (support matrix, docs/IMPORT_SUPPORT.md): AV1 video in a WebM file, the open video format of the web, with its Opus sou… | 27 | 27 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |
-| `VirtualKeyboard.h` | An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, stre… | 34 | 34 |
+| `VirtualKeyboard.h` | An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, stre… | 38 | 38 |
 | `VirtualPad.h` | A gamepad that isn't there: a program presses its buttons and moves its sticks. | 12 | 12 |
 | `VirtualTexturePages.h` | Virtual texturing's bookkeeping and settings, with no GPU in them (ENG-F09; the technique is explained in engine/src/backends/render/vulkan… | 43 | 43 |
 | `VirtualTextureSettings.h` | The player's say (Settings > TEXTURES, EngineSettings graphics.virtualTexturing and virtualTextureMb): whether games that use virtual textu… | 1 | 1 |
@@ -517,7 +517,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 75 | 75 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
-| `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 60 | 60 |
+| `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 62 | 62 |
 | `modules/InteractionModule.h` | The one interaction system every 3D game and demo shares (task 208, docs/INTERACTION.md). | 12 | 12 |
 | `modules/LightingControlsModule.h` | A real, working settings panel for this engine's actual multi-light system (see Application.h's Light/Lighting structs and LightingBuffer)… | 1 | 1 |
 | `modules/LoadingBarModule.h` | A progress bar over the game while something builds in the background (task 217): the crowd demo's town while the title menu already runs a… | 5 | 5 |
@@ -537,7 +537,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
 | `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 10 | 10 |
 | `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 30 | 30 |
-| `modules/VirtualInputModule.h` | Virtual input for games (task 231): an on-screen keyboard and a switch for the on-screen controller, as one module. | 12 | 12 |
+| `modules/VirtualInputModule.h` | Virtual input for games (task 231): an on-screen keyboard and a switch for the on-screen controller, as one module. | 17 | 17 |
 | `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 10 |
 | `modules/VoiceModule.h` | Voice chat (docs/NETWORKING.md "Voice"): the microphone, coded with Opus, sent through NetModule, played back where each speaker stands. | 26 | 26 |
 | `modules/WebMicInput.h` | The microphone in a browser (web builds only; docs/WEB.md "Voice chat"). | 6 | 6 |

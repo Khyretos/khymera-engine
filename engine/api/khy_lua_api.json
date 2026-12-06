@@ -44655,7 +44655,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:267"
+      "engine/src/modules/VirtualInputModule.cpp:358"
      ],
      "stability": "stable",
      "errors": [
@@ -44686,7 +44686,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:253"
+      "engine/src/modules/VirtualInputModule.cpp:344"
      ],
      "stability": "stable"
     },
@@ -44707,7 +44707,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:263"
+      "engine/src/modules/VirtualInputModule.cpp:354"
      ],
      "stability": "stable"
     },
@@ -44734,7 +44734,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:277"
+      "engine/src/modules/VirtualInputModule.cpp:368"
      ],
      "stability": "stable",
      "errors": [
@@ -44758,7 +44758,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:258"
+      "engine/src/modules/VirtualInputModule.cpp:349"
      ],
      "stability": "stable"
     },
@@ -44779,7 +44779,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:283"
+      "engine/src/modules/VirtualInputModule.cpp:374"
      ],
      "stability": "stable"
     }
@@ -45830,7 +45830,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:287"
+      "engine/src/modules/VirtualInputModule.cpp:378"
      ],
      "stability": "stable"
     },
@@ -45851,7 +45851,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:292"
+      "engine/src/modules/VirtualInputModule.cpp:383"
      ],
      "stability": "stable"
     }

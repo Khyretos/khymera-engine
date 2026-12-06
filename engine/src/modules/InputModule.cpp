@@ -817,26 +817,28 @@ void InputModule::frameStart(const UpdateContext& ctx) {
     // action, so the camera stays and nothing fires while the player uses a
     // menu; still masked until the click that took it back is let go.
     // A text field being typed into (a name, a chat line): the keyboard types, so its keys reach no action either
-    // (W types a w and doesn't walk), as in other engines' UI focus. Pads and the mouse still work.
+    // (W types a w and doesn't walk), as in other engines' UI focus. Pads and the mouse still work, unless the on-screen
+    // keyboard has the pads (setPadsTyping).
     class Masked : public InputState {
     public:
-        Masked(const InputState& base, bool mouse, bool keys) : m_base(base), m_mouse(mouse), m_keys(keys) {}
+        Masked(const InputState& base, bool mouse, bool keys, bool pads) : m_base(base), m_mouse(mouse), m_keys(keys), m_pads(pads) {}
         float value(const InputSource& s, const std::vector<uint32_t>* allowed) const override {
             if (m_mouse && (s.kind == SourceKind::MouseButton || s.kind == SourceKind::MouseMotion || s.kind == SourceKind::MouseWheel)) return 0.0f;
             if (m_keys && s.kind == SourceKind::Key) return 0.0f;
+            if (m_pads && (s.kind == SourceKind::GamepadButton || s.kind == SourceKind::GamepadAxis)) return 0.0f;
             return m_base.value(s, allowed);
         }
 
     private:
         const InputState& m_base;
-        bool m_mouse, m_keys;
+        bool m_mouse, m_keys, m_pads;
     };
     if (m_mouseMasked && !m_cursorFree && !m_app->window().anyMouseButtonDown()) m_mouseMasked = false;
     const bool typing = m_app && m_app->window().textInputActive();
     for (size_t i = 0; i < m_maps.size(); ++i) {
         const InputState& base = i == 0 && touchEnabled() ? static_cast<const InputState&>(withTouch) : m_devices;
-        const Masked masked(base, m_mouseMasked, typing);
-        m_maps[i]->update(m_mouseMasked || typing ? static_cast<const InputState&>(masked) : base, m_now);
+        const Masked masked(base, m_mouseMasked, typing, m_padsTyping);
+        m_maps[i]->update(m_mouseMasked || typing || m_padsTyping ? static_cast<const InputState&>(masked) : base, m_now);
     }
     if (!m_maps.empty() && m_maps[0]->pressed(kCursorFree)) setCursorFree(!m_cursorFree);
     // The game took the mouse itself (its bag closed and it grabbed again): it has it back.

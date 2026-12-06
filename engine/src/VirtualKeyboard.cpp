@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 
 namespace khy {
 
@@ -122,7 +123,56 @@ void VirtualKeyboard::rebuild() {
         m_rowStarts.push_back(m_keys.size());
         m_keys.insert(m_keys.end(), row.begin(), row.end());
     }
+    m_focus = std::clamp(m_focus, 0, std::max(0, int(m_keys.size()) - 1));
     ++m_serial;
+}
+
+void VirtualKeyboard::setFocus(int index) {
+    const int to = std::clamp(index, 0, std::max(0, int(m_keys.size()) - 1));
+    if (to == m_focus) return;
+    m_focus = to;
+    ++m_serial;
+}
+
+bool VirtualKeyboard::moveFocus(int dx, int dy) {
+    if (m_keys.empty() || (dx == 0 && dy == 0)) return false;
+    const auto rowOf = [this](int index) {
+        size_t r = 0;
+        while (r + 1 < m_rowStarts.size() && m_rowStarts[r + 1] <= size_t(index)) ++r;
+        return r;
+    };
+    const size_t row = rowOf(m_focus);
+    const size_t from = m_rowStarts[row], to = row + 1 < m_rowStarts.size() ? m_rowStarts[row + 1] : m_keys.size();
+    if (dy == 0) {
+        const int n = int(to - from);
+        const int at = int(size_t(m_focus) - from);
+        setFocus(int(from) + ((at + (dx > 0 ? 1 : -1)) % n + n) % n);
+        return true;
+    }
+    if ((dy < 0 && row == 0) || (dy > 0 && row + 1 >= m_rowStarts.size())) return false;
+    // The key of the next row whose middle is nearest the cursor's middle (in the drawn layout's units).
+    const std::vector<Box> all = boxes(1000.0f, 300.0f, 6.0f);
+    const Box& here = all[size_t(m_focus)];
+    const size_t target = dy < 0 ? row - 1 : row + 1;
+    const float mid = here.x + here.w * 0.5f;
+    int best = -1;
+    float bestGap = 1e9f;
+    for (const Box& b : all) {
+        if (rowOf(b.index) != target) continue;
+        const float gap = std::abs(b.x + b.w * 0.5f - mid);
+        if (gap < bestGap) {
+            bestGap = gap;
+            best = b.index;
+        }
+    }
+    if (best < 0) return false;
+    setFocus(best);
+    return true;
+}
+
+void VirtualKeyboard::pressFocus(bool down) {
+    if (down) press(kPadPointer, m_focus);
+    else release(kPadPointer);
 }
 
 void VirtualKeyboard::setLayer(Layer layer) {

@@ -15,6 +15,7 @@
 #include "khy/modules/UiModule.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <typeindex>
 
@@ -35,6 +36,7 @@ const char* kStyle = R"(
     .vkk.on { background-color: #ffcf5c; color: #0b0f1c; }
     .vkk.held { background-color: #ffffff; color: #0b0f1c; }
     .vkk.layer { background-color: #2f6fd6; }
+    .vkk.focus { border-width: 4dp; border-color: #ffcf5c; }
 </style>
 )";
 } // namespace
@@ -162,6 +164,7 @@ bool VirtualInputModule::applySettings(const std::string& json, std::string* why
     if (j.contains("autoShow") && j["autoShow"].is_boolean()) setAutoShow(j["autoShow"].get<bool>());
     if (j.contains("pad") && j["pad"].is_boolean()) showPad(j["pad"].get<bool>());
     if (j.contains("keyboard") && j["keyboard"].is_boolean()) showKeyboard(j["keyboard"].get<bool>());
+    if (j.contains("padTyping") && j["padTyping"].is_boolean()) setPadTyping(j["padTyping"].get<bool>());
     return true;
 }
 
@@ -176,6 +179,7 @@ void VirtualInputModule::frameStart(const UpdateContext& ctx) {
     if (m_pad && !m_padSent) showPad(true); // asked for before the app started: the input module is there now
     shareScreen(); // a keyboard asked for before the app started (main() calls showKeyboard) had no input module to tell
     m_kb.tick(double(ctx.dt));
+    updatePadTyping(double(ctx.dt));
     if (m_auto && gui::hasContext()) {
         const bool typing = gui::wantTextInput();
         if (typing != m_wasTextInput) showKeyboard(typing);
@@ -185,9 +189,82 @@ void VirtualInputModule::frameStart(const UpdateContext& ctx) {
     if (m_doc && m_shown) {
         if (m_kb.keys().size() != m_drawnKeys) build(); // the layer changed: other keys
         else if (m_kb.serial() != m_drawnSerial) redraw();
-        // The keys held now show it.
+        // The keys held now show it, and the pad's cursor.
+        const bool cursor = padHasKeyboard();
         for (size_t i = 0; i < m_kb.keys().size(); ++i)
-            if (ui::Element e = m_doc.find("vk" + std::to_string(i))) e.setClass("held", m_kb.held(int(i)));
+            if (ui::Element e = m_doc.find("vk" + std::to_string(i))) {
+                e.setClass("held", m_kb.held(int(i)));
+                e.setClass("focus", cursor && int(i) == m_kb.focus());
+            }
+    }
+}
+
+void VirtualInputModule::updatePadTyping(double dt) {
+    const bool typing = m_app && m_app->window().textInputActive();
+    if (!typing) m_padDismissed = false; // the next field opens it again
+    if (m_padTyping && typing && m_lastWasPad && !m_padOpen && !m_padDismissed) {
+        // A text field took the keyboard and the player is on a pad: the keyboard opens for the pad.
+        m_padOpen = true;
+        showKeyboard(true);
+    } else if (m_padOpen && (!typing || !m_padTyping || !m_shown)) {
+        // The field let go (or Back closed the keyboard): the pads go back to the game.
+        if (m_shown && !(m_auto && typing)) showKeyboard(false);
+        m_kb.pressFocus(false);
+        m_padOpen = false;
+    }
+    if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) input->setPadsTyping(padHasKeyboard());
+    if (padHasKeyboard()) padStick(m_stickX, m_stickY, dt);
+}
+
+bool VirtualInputModule::padButton(PadButton button, bool down) {
+    if (!padHasKeyboard()) return false;
+    switch (button) {
+    case PadButton::DpadUp: if (down) m_kb.moveFocus(0, -1); return true;
+    case PadButton::DpadDown: if (down) m_kb.moveFocus(0, 1); return true;
+    case PadButton::DpadLeft: if (down) m_kb.moveFocus(-1, 0); return true;
+    case PadButton::DpadRight: if (down) m_kb.moveFocus(1, 0); return true;
+    case PadButton::South: m_kb.pressFocus(down); return true;
+    case PadButton::East: if (down) m_kb.tap(Key::Backspace); return true;
+    case PadButton::West: if (down) m_kb.tap(Key::Space, " "); return true;
+    case PadButton::Start: if (down) m_kb.tap(Key::Return); return true;
+    case PadButton::North:
+        // Shift, as the Shift key itself: once for the next letter, twice quickly for caps.
+        if (down)
+            for (size_t i = 0; i < m_kb.keys().size(); ++i)
+                if (m_kb.keys()[i].kind == VirtualKeyboard::Kind::Shift) {
+                    m_kb.press(VirtualKeyboard::kPadPointer - 1, int(i));
+                    m_kb.release(VirtualKeyboard::kPadPointer - 1);
+                    break;
+                }
+        return true;
+    case PadButton::Back:
+        if (down) {
+            m_padDismissed = true; // stays shut for this field
+            showKeyboard(false);
+        }
+        return true;
+    default: return true; // every other button is the keyboard's too while it has the pad
+    }
+}
+
+void VirtualInputModule::padStick(float x, float y, double dt) {
+    constexpr float kOn = 0.6f, kOff = 0.4f;
+    const auto way = [&](float v, int was) { return std::abs(v) > (was ? kOff : kOn) ? (v > 0 ? 1 : -1) : 0; };
+    // The bigger of the two axes wins, so a stick held a little off straight moves one way only.
+    int dx = way(x, m_stickDx), dy = way(y, m_stickDy);
+    if (dx && dy) (std::abs(x) >= std::abs(y) ? dy : dx) = 0;
+    if (dx != m_stickDx || dy != m_stickDy) {
+        m_stickDx = dx;
+        m_stickDy = dy;
+        m_stickWait = 0.35;
+        if (dx || dy) m_kb.moveFocus(dx, dy);
+        return;
+    }
+    if (!dx && !dy) return;
+    m_stickWait -= dt;
+    if (m_stickWait <= 0.0) {
+        m_stickWait += 0.1;
+        m_kb.moveFocus(dx, dy);
     }
 }
 
@@ -214,6 +291,20 @@ void VirtualInputModule::onInput(const InputEvent& event) {
         ny = y / float(h);
         return true;
     };
+    // Which device the player last pressed: a text field taken after a pad press opens the keyboard for the pad.
+    switch (event.type) {
+    case EventType::PadButtonDown: m_lastWasPad = true; break;
+    case EventType::PadAxisMove: if (std::abs(event.value) > 0.5f) m_lastWasPad = true; break;
+    case EventType::KeyDown:
+    case EventType::MouseDown:
+    case EventType::TouchDown: m_lastWasPad = false; break;
+    default: break;
+    }
+    if (padHasKeyboard()) {
+        if (event.type == EventType::PadButtonDown || event.type == EventType::PadButtonUp) padButton(event.padButton, event.type == EventType::PadButtonDown);
+        if (event.type == EventType::PadAxisMove && event.padAxis == PadAxis::LeftX) m_stickX = event.value;
+        if (event.type == EventType::PadAxisMove && event.padAxis == PadAxis::LeftY) m_stickY = event.value;
+    }
     float nx = 0.0f, ny = 0.0f;
     switch (event.type) {
     case EventType::MouseDown:
