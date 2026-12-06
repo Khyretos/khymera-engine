@@ -359,7 +359,10 @@ void InteractionModule::layoutOutline() {
 
 // The debug view (developer builds, the ImGui layer over the picture):
 // every interactable near you outlined in grey with its name and whether it
-// is in reach. The white outline itself is RmlUi (layoutOutline).
+// is in reach. The white outline itself is RmlUi (layoutOutline). Drawn on
+// the foreground list: it shows with the developer panels hidden too (the
+// demos hide them until Ctrl+`), where the background list never reached the
+// screen (task 208 leftover).
 void InteractionModule::renderUi() {
     if (!m_settings.debug) return;
     const glm::vec2 viewport(gui::displaySize().x, gui::displaySize().y);
@@ -367,14 +370,14 @@ void InteractionModule::renderUi() {
     const Camera& c = m_app->camera();
     const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
     const glm::mat4 viewProj = engineProjection(c.fovDegrees, viewport.x / viewport.y, c.nearPlane, c.farPlane) * view;
-    gui::DrawList dl = gui::backgroundDrawList();
+    gui::DrawList dl = gui::foregroundDrawList();
     const Interactable* f = m_blocked ? nullptr : m_things.focused();
     const float r2 = m_settings.debugRadius * m_settings.debugRadius;
     auto each = [&](const Interactable& t) {
         const glm::vec3 d = t.worldCenter() - m_player.feet;
         if (glm::dot(d, d) > r2 || (f && t.id == f->id)) return;
         const std::vector<glm::vec2> hull = outlineHull(viewProj, viewport, t.world, t.center, t.half, 0.0f);
-        if (hull.size() < 3) return;
+            if (hull.size() < 3) return;
         std::vector<glm::vec2> pts;
         pts.reserve(hull.size());
         for (const glm::vec2& p : hull) pts.emplace_back(p.x, p.y);

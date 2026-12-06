@@ -377,8 +377,8 @@ void DebugUi::draw(rhi::CommandList* list) {
         m_renderer->draw(ImGui::GetDrawData(), list);
         return;
     }
-    if (m_fpsMode == 0) return;
-    // Hidden panels: only the foreground list, where the frame-rate readout is.
+    // Hidden panels: only the foreground list, where the frame-rate readout and the overlays a game asked for
+    // (KHY_INTERACT_DEBUG's outlines, ui::overlay) are; empty, nothing is drawn.
     ImDrawData* all = ImGui::GetDrawData();
     ImDrawList* fg = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
     if (!all || !fg || fg->CmdBuffer.empty() || fg->VtxBuffer.Size == 0) return;
