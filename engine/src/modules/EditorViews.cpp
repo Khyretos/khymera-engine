@@ -83,6 +83,10 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
           "The Material Editor: every material (a model's own, what things are made of) with every value, a preview ball, Save and Revert; "
           "and the Shaders tab: every shader with what it takes and its source.",
           &E::materialsPanel, &E::m_showMaterials },
+        // The Assets view's middle: the browser and the picked model, the stage beside (Kees 2026-12-06: its own purpose).
+        { kAssetStudio, bit(V::Assets), true, tb::Package, "Asset studio",
+          "Every model the game can place, and the picked one big, turned with the mouse: how it loads, what is in the file, its materials, Place.",
+          &E::assetStudioPanel, &E::m_showAssetStudio },
         // Bottom, in the Assets view.
         { kAsset, bit(V::Assets), false, tb::Package, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
         // The Animation view's tools (Kees 2026-12-06: the studio, the state machine and the clip viewer in the middle, not the
@@ -152,12 +156,14 @@ void EditorModule::openView(Workspace v, const char* tool) {
     if (tool) middle = tool;
     if (v == Workspace::Procedural && middle.empty()) middle = editor_windows::kWfc;
     if (v == Workspace::Animation && middle.empty()) middle = editor_windows::kStudio;
+    if (v == Workspace::Assets && middle.empty()) middle = editor_windows::kAssetStudio;
     switch (v) {
     case Workspace::Code: m_tab = Tab::Code; break;
     case Workspace::Ui: m_tab = Tab::Ui; break;
     case Workspace::Graph:
     case Workspace::Procedural:
     case Workspace::Animation:
+    case Workspace::Assets:
         m_tab = middle.empty() ? Tab::Graph : Tab::Tool;
         for (const ViewWindow& w : viewWindows())
             if (w.middle && middle == w.id) this->*w.shown = true;
@@ -257,7 +263,7 @@ bool EditorModule::viewStrip() {
         codeTabs();
         return true;
     }
-    if (m_view != Workspace::Graph && m_view != Workspace::Procedural && m_view != Workspace::Animation) return false;
+    if (m_view != Workspace::Graph && m_view != Workspace::Procedural && m_view != Workspace::Animation && m_view != Workspace::Assets) return false;
     if (gui::beginTabBar("##viewTools", gui::TabBarFlags::FittingPolicyScroll)) {
         const std::string middle = m_middle[size_t(m_view)];
         auto tab = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
@@ -298,7 +304,11 @@ void EditorModule::toolPage(const glm::vec4& area) {
     (this->*tool->draw)();
 }
 
-void EditorModule::animationStageLine(const glm::vec4& page, float toolWidth) {
+bool EditorModule::stageView() const {
+    return m_tab == Tab::Tool && (m_view == Workspace::Animation || m_view == Workspace::Assets);
+}
+
+void EditorModule::stageLine(const glm::vec4& page, float toolWidth) {
     const float grip = std::max(4.0f, std::round(gui::fontSize() * 0.35f));
     gui::setNextWindowPos(glm::vec2(page.x + toolWidth - grip * 0.5f, page.y));
     gui::setNextWindowSize(glm::vec2(grip, page.w));
@@ -306,13 +316,13 @@ void EditorModule::animationStageLine(const glm::vec4& page, float toolWidth) {
     gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                       gui::WindowFlags::NoBackground | gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNavFocus;
-    if (gui::begin("##AnimationStageLine", nullptr, flags)) {
+    if (gui::begin("##StageLine", nullptr, flags)) {
         gui::invisibleButton("##line", glm::vec2(grip, page.w));
         const bool hot = gui::isItemHovered() || gui::isItemActive();
         if (hot) gui::setMouseCursor(gui::Cursor::ResizeEW);
-        ui::tip("Drag to give the tool or the stage more room. The stage is the game: the Studio's copy stands there.");
+        ui::tip("Drag to give the tool or the stage more room. The stage is the game: the Studio's copy and a placed asset stand there.");
         if (gui::isItemActive() && page.z > 1.0f)
-            m_prefs.animationToolShare = std::clamp((gui::mousePos().x - page.x) / page.z, 0.25f, 0.85f);
+            m_prefs.stageToolShare = std::clamp((gui::mousePos().x - page.x) / page.z, 0.25f, 0.85f);
         if (gui::isItemDeactivated()) keepPrefs();
         gui::windowDrawList().addLineV(page.x + toolWidth, page.y, page.y + page.w, ui::colour(hot ? ui::Colour::Orange : ui::Colour::Violet, hot ? 1.0f : 0.8f), hot ? 2.0f : 1.0f);
     }

@@ -189,8 +189,9 @@ void EditorModule::fileHoverPreview(const std::string& path) {
     } else if (lowerExt(path) == ".mtl") {
         gui::textDisabled("Materials for .obj models. Click it to see each one on a ball, with its values, in the Inspector.");
     } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
+        codeBadge(path);
         ui::pushFont(ui::font(ui::Font::Code));
-        for (const std::string& line : fileHead(path)) gui::textUnformatted(line.empty() ? " " : line.c_str());
+        codeLines(path, fileHead(path));
         gui::popFont();
     } else if (kind == "sound") {
         gui::textDisabled("A sound. Double-click or right-click > Play to hear it.");
@@ -392,6 +393,43 @@ void EditorModule::inspectFile(const std::string& path) {
 }
 
 // The Inspector on a file picked in the Project panel: a big preview, what it is, and its buttons.
+// A model in a small studio that turns with the mouse (Kees 2026-12-06: "in the preview I should be able to rotate it
+// with the mouse"): as wide as the panel, square, at most `maxFonts` font sizes tall. Drag turns it round and tips it,
+// a double-click shows its front again; a model with no picture says why.
+void EditorModule::turnPreview(const std::string& path, const std::function<ModelLoadOptions()>& options, float maxFonts) {
+    const float fs = gui::fontSize();
+    const float avail = std::max(fs * 4.0f, gui::contentRegionAvail().x);
+    const float side = std::min(avail, fs * maxFonts);
+    const glm::vec2 frameAt = gui::cursorScreenPos();
+    const glm::vec2 frameEnd = frameAt + glm::vec2(avail, side);
+    gui::invisibleButton("##turnPreview", glm::vec2(avail, side));
+    if (m_previewPath != path) {
+        m_previewPath = path;
+        m_previewYaw = m_previewPitch = 0.0f;
+    }
+    if (gui::isItemActive()) {
+        m_previewYaw += gui::mouseDelta().x * 0.6f;
+        m_previewPitch = std::clamp(m_previewPitch + gui::mouseDelta().y * 0.6f, -80.0f, 80.0f);
+    }
+    if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) m_previewYaw = m_previewPitch = 0.0f;
+    if (gui::isItemHovered() || gui::isItemActive()) gui::setMouseCursor(gui::Cursor::ResizeAll);
+    ui::explain("Preview", "The model in a small studio. Drag to turn it round and tip it; double-click shows its front again.");
+    gui::DrawList dl = gui::windowDrawList();
+    const float round = fs * 0.3f;
+    dl.addRectFilled(frameAt, frameEnd, ui::colour(ui::Colour::Night, 0.6f), round);
+    const glm::vec2 at = frameAt + glm::vec2((avail - side) * 0.5f, 0.0f);
+    auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+    const ThumbnailModule::View turned = thumbs ? thumbs->turntable(path, options, m_previewYaw, m_previewPitch) : ThumbnailModule::View{};
+    if (turned.state == ThumbnailModule::State::Ready && turned.texture) dl.addImage(turned.texture, at, at + glm::vec2(side), turned.uv0, turned.uv1);
+    else filePicture(path, at, at + glm::vec2(side), tb::Cube, gui::colorU32(gui::StyleColor::Text));
+    dl.addRect(frameAt, frameEnd, ui::colour(ui::Colour::Slate), round, 1.0f);
+    if ((turned.state == ThumbnailModule::State::Failed || turned.state == ThumbnailModule::State::NoMesh) && turned.error) {
+        gui::pushTextWrapPos(0.0f);
+        ui::message(turned.state == ThumbnailModule::State::Failed ? ui::Colour::Bad : ui::Colour::Warn, ("No picture of it: " + *turned.error).c_str());
+        gui::popTextWrapPos();
+    }
+}
+
 bool EditorModule::fileInspector() {
     m_fileInspectorFocused = !m_inspectFile.empty() && m_inspectFile == m_fileSelected && gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
     if (m_inspectFile.empty()) return false;
@@ -426,53 +464,32 @@ bool EditorModule::fileInspector() {
     gui::textUnformatted(what);
     gui::popTextWrapPos();
     ui::gap();
-    if (kind == "picture" || kind == "model") {
+    if (kind == "model") {
+        turnPreview(path, [] { return ModelLoadOptions{}; });
+        ui::gap();
+        modelDetails(path);
+    } else if (kind == "picture") {
         // As wide as the panel, centred, in a frame that shows the area it takes (E1, Kees's b68 review): a picture keeps
-        // its shape (its width to height), a model gets a square; neither grows taller than about half a 1080p panel.
+        // its shape (its width to height) and grows no taller than about half a 1080p panel.
         int w = 0, h = 0;
-        const bool sized = kind == "picture" && editorImageSize(path, w, h) && w > 0 && h > 0;
+        const bool sized = editorImageSize(path, w, h) && w > 0 && h > 0;
         const float avail = std::max(fs * 4.0f, gui::contentRegionAvail().x);
         const float maxH = fs * 24.0f;
         glm::vec2 box(avail, sized ? avail * float(h) / float(w) : avail);
         if (box.y > maxH) box = glm::vec2(box.x * maxH / box.y, maxH);
         const glm::vec2 frameAt = gui::cursorScreenPos();
         const glm::vec2 frameEnd = frameAt + glm::vec2(avail, box.y);
-        // A model turns with the mouse (Kees 2026-12-06): drag to turn it round and tip it, double-click for the front again.
-        gui::invisibleButton("##filePreview", glm::vec2(avail, box.y));
-        if (kind == "model") {
-            if (m_previewPath != path) {
-                m_previewPath = path;
-                m_previewYaw = m_previewPitch = 0.0f;
-            }
-            if (gui::isItemActive()) {
-                m_previewYaw += gui::mouseDelta().x * 0.6f;
-                m_previewPitch = std::clamp(m_previewPitch + gui::mouseDelta().y * 0.6f, -80.0f, 80.0f);
-            }
-            if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) m_previewYaw = m_previewPitch = 0.0f;
-            if (gui::isItemHovered() || gui::isItemActive()) gui::setMouseCursor(gui::Cursor::ResizeAll);
-        }
-        ui::explain("Preview", kind == "picture" ? "The picture as it is in the file, fitted to the panel."
-                                                 : "The model in a small studio. Drag to turn it round and tip it; double-click shows its front again.");
+        gui::dummy(glm::vec2(avail, box.y));
+        ui::explain("Preview", "The picture as it is in the file, fitted to the panel.");
         gui::DrawList dl = gui::windowDrawList();
         const float round = fs * 0.3f;
         dl.addRectFilled(frameAt, frameEnd, ui::colour(ui::Colour::Night, 0.6f), round);
         const glm::vec2 at = frameAt + glm::vec2((avail - box.x) * 0.5f, 0.0f);
-        auto* thumbs = kind == "model" && m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
-        const ThumbnailModule::View turned = thumbs ? thumbs->turntable(path, [] { return ModelLoadOptions{}; }, m_previewYaw, m_previewPitch)
-                                                    : ThumbnailModule::View{};
-        if (turned.state == ThumbnailModule::State::Ready && turned.texture) dl.addImage(turned.texture, at, at + box, turned.uv0, turned.uv1);
-        else filePicture(path, at, at + box, tb::File, gui::colorU32(gui::StyleColor::Text));
+        filePicture(path, at, at + box, tb::File, gui::colorU32(gui::StyleColor::Text));
         dl.addRect(frameAt, frameEnd, ui::colour(ui::Colour::Slate), round, 1.0f);
-        if (kind == "model" && (turned.state == ThumbnailModule::State::Failed || turned.state == ThumbnailModule::State::NoMesh) && turned.error) {
-            gui::pushTextWrapPos(0.0f);
-            ui::message(turned.state == ThumbnailModule::State::Failed ? ui::Colour::Bad : ui::Colour::Warn,
-                        ("No picture of it: " + *turned.error).c_str());
-            gui::popTextWrapPos();
-        }
         if (sized) gui::textDisabled("%d x %d pixels", w, h);
         ui::gap();
-        if (kind == "picture") pictureDetails(path);
-        else modelDetails(path);
+        pictureDetails(path);
     } else if (kind == "sound") {
         soundPlayer(path);
         ui::gap();

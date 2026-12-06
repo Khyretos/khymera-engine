@@ -1101,6 +1101,18 @@
   "G297": [
    "editor/a-greyed-buttons-menu-still-opens"
   ],
+  "G348": [
+   "editor/every-workspace-has-its-own-middle"
+  ],
+  "G349": [
+   "editor/code-outside-the-code-view-is-coloured"
+  ],
+  "G350": [
+   "editor/a-model-file-turns-in-the-inspector"
+  ],
+  "G351": [
+   "editor/every-workspace-has-its-own-middle"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -1217,15 +1229,12 @@
    "destruction/no-piece-under-a-tenth-of-a-kilo-and-none-left-hanging",
    "destruction/very-fast-thin-throws-need-four-steps",
    "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
-   "editor/a-model-file-turns-in-the-inspector",
    "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "editor/a-pick-outlines-what-is-drawn",
    "editor/a-picked-asset-shows-its-model-and-grips",
    "editor/a-styles-grip-takes-the-gizmo",
    "editor/a-whole-table-is-editable",
    "editor/assistant-conversations-are-tabs",
-   "editor/code-outside-the-code-view-is-coloured",
-   "editor/every-workspace-has-its-own-middle",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
    "editor/panels-are-thin-and-the-side-bar-is-background",
@@ -7779,7 +7788,7 @@
    "status": "queued",
    "date": "2026-12-06",
    "tasks": [
-    "rule"
+    "G350"
    ],
    "tags": [
     "editor",
@@ -7998,7 +8007,7 @@
    "status": "queued",
    "date": "2026-12-06",
    "tasks": [
-    "rule"
+    "G349"
    ],
    "tags": [
     "editor",
@@ -8216,13 +8225,14 @@
   },
   {
    "id": "editor/every-workspace-has-its-own-middle",
-   "title": "The Animation view fills its middle with its tools, the stage beside them",
+   "title": "The Animation and Assets views fill the middle with their own tools, the stage beside",
    "area": "editor",
    "kind": "fix",
    "status": "queued",
    "date": "2026-12-06",
    "tasks": [
-    "rule"
+    "G348",
+    "G351"
    ],
    "tags": [
     "editor",
@@ -8232,12 +8242,12 @@
     "procedural",
     "layout"
    ],
-   "what": "Kees 6 Dec: the Animation view listed the scene tree and assets and showed the scene in the middle, the same as the Scene view. Its tools sat in the bottom panel, closed, so the view looked like a duplicate. It was built that way (82d00f3bd, Nov 23), not broken later.",
+   "what": "Kees 6 Dec: the Animation view showed the scene tree, the assets and the scene, the same as the Scene view, its tools closed in the bottom panel. The Assets view repeated Scene too. Built that way (82d00f3bd, Nov 23), not broken later.",
    "why": "A view that shows what another view shows has no purpose; every view needs its own job in the middle.",
-   "how": "Studio, State Machine, Clip Viewer, Weapon Styles and a new Procedural animation page are middle tools (EditorViews.cpp), picked from the side bar or the strip. The stage (the game) stays on the right; drag the line (prefs animationToolShare). Animation layers and the Timeline sit below.",
+   "how": "Animation: Studio, State Machine, Clip Viewer, Weapon Styles and a Procedural animation page fill the middle. Assets: the Asset studio (browser, the picked model turnable, how it loads, materials). The stage (the game) stays beside, picking and handles work there; drag the line (prefs stageToolShare).",
    "purpose": "Opening Animation shows the animation tools front and centre, never a second Scene view.",
    "path": "editor/every-workspace-has-its-own-middle.md",
-   "words": 48
+   "words": 50
   },
   {
    "id": "editor/generated-pieces-tell-their-story",

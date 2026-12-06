@@ -55,6 +55,7 @@ class ScriptBehavior;
 
 struct AnimEdits;
 struct ModelData;
+struct ModelLoadOptions;
 struct ItemDef;        // khy/Inventory.h
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
 struct ClipEdit;       // khy/AnimEdits.h
@@ -748,6 +749,8 @@ private:
     void pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect); // "Path traced  n / N samples" while the reference view is on
     void ragdollPanel(); // EditorRagdollUi.cpp
     void weaponStylePanel(); // EditorWeaponStyleUi.cpp
+    void turnPreview(const std::string& path, const std::function<ModelLoadOptions()>& options, float maxFonts = 24.0f); // EditorFilesUi.cpp
+    void assetStudioPanel(); // EditorAssetStudioUi.cpp: the Assets view's middle (the browser and the picked model)
     void proceduralAnimPanel(); // EditorProceduralAnimUi.cpp: the body's layers over the clip, their settings and code
     void weaponStyleLook(uint32_t body, bool hands); // the scene camera on a fighter's hands, or on all of it
     bool weaponStyleDirty() const;           // the shown style changed since its last save
@@ -979,7 +982,8 @@ private:
     void viewTools();                     // the side bar of Graph and Procedural: their tools
     bool viewStrip();                     // the strip over the middle for Code, Graph and Procedural; false: not drawn
     void toolPage(const glm::vec4& area); // a Graph or Procedural tool filling the middle (x, y, width, height)
-    void animationStageLine(const glm::vec4& page, float toolWidth); // the line between the Animation view's tool and its stage, dragged
+    void stageLine(const glm::vec4& page, float toolWidth); // the line between a tool and its stage (Animation, Assets), dragged
+    bool stageView() const; // the middle is a tool beside the stage (the game): the Animation and Assets views
     void codeTabs();                      // the open files as tabs (EditorCodeUi.cpp)
     void codeStatus();                    // the Code view's part of the status bar
     // The Material Editor (EditorMaterialUi.cpp, docs/EDITOR.md "The Material Editor"): its panel and tabs, and the
@@ -1683,7 +1687,8 @@ private:
     bool m_showRagdolls = false;
     bool m_showWeaponStyles = false;
     bool m_showProceduralAnim = false;
-    std::string m_previewPath;                         // the Inspector's turned model (fileInspector)
+    bool m_showAssetStudio = true;
+    std::string m_previewPath;                         // the turned model (turnPreview: the Inspector, the Asset studio)
     float m_previewYaw = 0.0f, m_previewPitch = 0.0f; // how far it is turned and tipped, degrees
     int m_proceduralBody = 0; // the Procedural animation page's picked body (an index into CharacterIk::live())
     std::string m_ragdollNote;

@@ -38,6 +38,7 @@ inline constexpr const char* kWorldCells = "###WorldCells"; // EditorWorldUi.cpp
 inline constexpr const char* kTwoD = "###TwoD"; // EditorTwoDUi.cpp (task 67)
 inline constexpr const char* kTerrain = "###Terrain"; // EditorTerrainUi.cpp (task 63)
 inline constexpr const char* kMaterials = "###Materials"; // EditorMaterialUi.cpp: the Material Editor and the shaders
+inline constexpr const char* kAssetStudio = "###AssetStudio"; // EditorAssetStudioUi.cpp: the Assets view's middle
 inline constexpr const char* kAsset = "###Asset"; // EditorAssetUi.cpp: the Assets view's picked model
 inline constexpr const char* kTimeline = "###Timeline"; // EditorTimelineUi.cpp (task 64)
 inline constexpr const char* kBehaviour = "###Behaviour"; // EditorBehaviourUi.cpp (task 65)

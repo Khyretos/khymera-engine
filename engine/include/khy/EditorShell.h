@@ -65,7 +65,7 @@ struct Prefs {
     // The scene view split in four: the game's view and top, front and side plans (task 158-4). For this run only:
     // not kept in prefs.json, so the editor always opens on the plain Scene view (a saved one surprised, 2026-11-22).
     bool blueprint = false;
-    float animationToolShare = 0.6f; // the Animation view's middle: the tool's share of the width, the stage has the rest (drag the line)
+    float stageToolShare = 0.6f; // the Animation and Assets views' middle: the tool's share of the width, the stage (the game) has the rest
     float labelColumn = 8.0f; // the Inspector's names column, in letter heights (drag the line between names and values)
     bool surfaceSnap = true; // things placed or dropped land on the surface under them (task 158-4)
     float snapMove = 0.5f;   // metres

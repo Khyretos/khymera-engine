@@ -5,7 +5,7 @@ area: editor
 kind: fix
 status: queued
 date: 2026-12-06
-tasks: [rule]
+tasks: [G349]
 tags: [editor, code, inspector, source-control, json, lua, colours]
 what: "Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code."
 why: "Text in the Code view's colours, with its language named, tells anyone at a glance that it is code and what kind."
