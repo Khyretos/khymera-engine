@@ -10,7 +10,8 @@
 local SITE_Z = -48
 local BAY_STEP = 8
 
--- name, the material id breakable.box takes, what you see, the line on the sign, the bay's floor colour
+-- The bays come from levels/material_site.level.json (the editor's Level panel: class "bay", props name, material,
+-- line, strength, color "r g b", wall "w h d"; class "car" = a breakable model). The table below is the fallback.
 local BAYS = {
   { "Glass",   "glass",   "Shatters into shards from where it was hit",            "strength 120", Vec(0.55, 0.72, 0.78) },
   { "Concrete", "concrete", "Cracks into slabs and rubble",                         "heavy and hard", Vec(0.62, 0.62, 0.6) },
@@ -19,17 +20,33 @@ local BAYS = {
   { "Ice",     "ice",     "Cracks into clear chunks",                              "brittle and slick", Vec(0.7, 0.85, 0.95) },
   { "Iron",    "iron",    "Does not break: it only dents (bends with FEMFX)",      "hits bounce off", Vec(0.35, 0.36, 0.4) },
 }
+local CARS = {}
+local function nums(s, n) local t = {} for v in tostring(s):gmatch("[-%d%.]+") do t[#t + 1] = tonumber(v) end return t end
+local okLv, lv = pcall(blockout.read, "levels/material_site.level.json")
+if okLv and lv and lv.entities then
+  local bays = {}
+  for _, e in ipairs(lv.entities) do
+    local p = e.props or {}
+    if e.class == "bay" then
+      local c = nums(p.color or "0.5 0.5 0.5")
+      bays[#bays + 1] = { p.name or "?", p.material or "stone", p.line or "", p.strength or "", Vec(c[1] or .5, c[2] or .5, c[3] or .5), e.pos, p.wall }
+    elseif e.class == "car" then CARS[#CARS + 1] = e end
+  end
+  if #bays > 0 then BAYS = bays end
+end
 
 local M = audio and audio.materials() or {}
 local made = {}   -- bay index -> breakable id
 local WALL = { size = Vec(3, 2.2, 0.4), height = 1.1 }
 
-local function bayX(i) return (i - (#BAYS + 1) / 2) * BAY_STEP end
+local function bayX(i) local p = BAYS[i][6] if p then return p.x end return (i - (#BAYS + 1) / 2) * BAY_STEP end
 
 local function build(i)
   local b = BAYS[i]
   if made[i] then breakable.remove(made[i]) made[i] = nil end
-  local id = breakable.box { pos = Vec(bayX(i), WALL.height, SITE_Z), size = WALL.size, material = b[2], seed = i }
+  local w = BAYS[i][7] and nums(BAYS[i][7]) or {}
+  local sz = (#w == 3) and Vec(w[1], w[2], w[3]) or WALL.size
+  local id = breakable.box { pos = Vec(bayX(i), sz.y / 2, SITE_Z), size = sz, material = b[2], seed = i }
   made[i] = id
 end
 
@@ -47,6 +64,14 @@ for i, b in ipairs(BAYS) do
                    actions = { { id = "restore", label = "Put the " .. b[1]:lower() .. " wall back" } },
                    on = function() build(i) end }
   end
+end
+
+-- Cars from the level: a breakable box of the car's size with the model on it (falls back to the plain box).
+for i, e in ipairs(CARS) do
+  local p, c = e.props or {}, nums((e.props or {}).size or "2 1.4 4.4")
+  local sz = Vec(c[1] or 2, c[2] or 1.4, c[3] or 4.4)
+  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = p.model }
+  if not pcall(breakable.box, args) then args.model = nil breakable.box(args) end
 end
 
 -- The sign speaks when you are near it: its name, what it does, and its strength.

@@ -1,0 +1,122 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "bay",
+   "pos": [
+    -20.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Glass",
+    "material": "glass",
+    "line": "Shatters into shards from where it was hit",
+    "strength": "strength 120",
+    "color": "0.55 0.72 0.78",
+    "wall": "3 2.2 0.4"
+   }
+  },
+  {
+   "class": "bay",
+   "pos": [
+    -12.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Concrete",
+    "material": "concrete",
+    "line": "Cracks into slabs and rubble",
+    "strength": "heavy and hard",
+    "color": "0.62 0.62 0.6",
+    "wall": "3 2.2 0.4"
+   }
+  },
+  {
+   "class": "bay",
+   "pos": [
+    -4.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Wood",
+    "material": "wood",
+    "line": "Splinters along its length",
+    "strength": "strength 400",
+    "color": "0.55 0.38 0.22",
+    "wall": "3 2.2 0.4"
+   }
+  },
+  {
+   "class": "bay",
+   "pos": [
+    4.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Stone",
+    "material": "stone",
+    "line": "Cracks into heavy chunks",
+    "strength": "strength 1500",
+    "color": "0.5 0.5 0.52",
+    "wall": "3 2.2 0.4"
+   }
+  },
+  {
+   "class": "bay",
+   "pos": [
+    12.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Ice",
+    "material": "ice",
+    "line": "Cracks into clear chunks",
+    "strength": "brittle and slick",
+    "color": "0.7 0.85 0.95",
+    "wall": "3 2.2 0.4"
+   }
+  },
+  {
+   "class": "bay",
+   "pos": [
+    20.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Iron",
+    "material": "iron",
+    "line": "Does not break: it only dents (bends with FEMFX)",
+    "strength": "hits bounce off",
+    "color": "0.35 0.36 0.4",
+    "wall": "3 2.2 0.4"
+   }
+  },
+  {
+   "class": "car",
+   "pos": [
+    0,
+    0,
+    -58
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "assets/synty/POLYGON_Prototype/FBX/SM_Veh_Car_Sports_01.fbx",
+    "material": "iron",
+    "size": "2 1.4 4.4"
+   }
+  }
+ ]
+}
