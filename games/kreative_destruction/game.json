@@ -25,7 +25,8 @@
     "Carry",
     "Cart",
     "AssetWarning",
-    "Thumbnails"
+    "Thumbnails",
+    "VirtualInput"
   ],
   "physics": {
     "overlapAllowed": 0.01,
