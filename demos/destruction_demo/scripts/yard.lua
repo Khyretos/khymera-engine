@@ -1,9 +1,10 @@
 -- yard.lua: the recycling yard loop, in data (G303 G308 G311 G312). levels/yard.level.json (editor Level panel):
 --   garage    pos = where a spawned vehicle stands            (props name)
 --   computer  pos = the garage computer; E opens its list     (props name)
---   vehicle   a catalogue entry, not placed: kind, capacity (kg), bed "w h d", tilt (deg), cost ($), color "r g b"
+--   vehicle   a catalogue entry, not placed: kind, capacity (kg), bed "w h d", tilt (deg), tiltSpeed (deg/s, 8), tipForce (N.m), cost ($), color "r g b"
 --   bin       pos; props name, size "w h d", prices "material=$ per kg,...", color. A bin pays only for the
 --             materials in its prices ("bins that pay by material"); the rest stays in the bin, unpaid.
+-- (vehicle prop tipForce, N.m, is the hinge motor's strength: a tipper with a big load needs about capacity x 2000.)
 -- A vehicle has a chassis, a bed on a hinge, and a capacity: its sign shows the load (kg of pieces lying on the bed)
 -- against the capacity and what the load is worth in the bins' best prices. E at the bed tips it; E again lowers it.
 -- The load limit closes a lid over the bed when it is full (v.lid), so loading really stops. One copy of each kind (a second one is bought, not spawned). Driving is not here: it needs the Synty vehicle models
@@ -19,10 +20,10 @@ local function vec3(s, d) local n = nums(s) return Vec(n[1] or d.x, n[2] or d.y,
 local okLv, lv = pcall(blockout.read, "levels/yard.level.json")
 if not (okLv and lv and lv.entities) then return end
 
-local garage, computer, catalogue, bins, levels, upgrade = nil, nil, {}, {}, {}, nil
+local garages, computer, catalogue, bins, levels, upgrade = {}, nil, {}, {}, {}, nil
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
-  if e.class == "garage" then garage = e
+  if e.class == "garage" then garages[#garages + 1] = e
   elseif e.class == "computer" then computer = e
   elseif e.class == "vehicle" then catalogue[#catalogue + 1] = p
   elseif e.class == "bin" then bins[#bins + 1] = e
@@ -158,17 +159,21 @@ end)
 -- ---- vehicles: chassis + hinged bed, capacity, tip
 local spawned = {}   -- kind -> vehicle
 shared.yard.vehicles = spawned
+local spawnVehicle
+shared.yard.bringOut = function(kind) for _, e in ipairs(catalogue) do if e.kind == kind then local cost = tonumber(e.cost) or 0 if cost <= money then money = money - cost return spawnVehicle(e) end return false end end end
 shared.yard.tip = function(kind)
   local v = spawned[kind]
   if not v then return end
-  v.tipped = not v.tipped
-  physics.motor(v.hinge, "position", v.tipped and v.tilt or 0, 200000)
+  v.tipped = not v.tipped -- the bed then rises or sinks at v.tiltSpeed deg/s (Think below), not in one snap that would fling the load
 end
 local function best(kind) local m = 0 for _, b in ipairs(binState) do for _, v in pairs(b.prices) do m = math.max(m, v) end end return m end
 
-local function spawnVehicle(entry)
+function spawnVehicle(entry)
   local kind = entry.kind
-  if spawned[kind] or not garage then return false end
+  if spawned[kind] then return false end
+  local garage
+  for _, gg in ipairs(garages) do if not gg.used then garage = gg gg.used = true break end end
+  if not garage then return false end -- every garage is taken (more garages come with the yard levels: add garage entities)
   local bed = vec3(entry.bed, Vec(2, 0.2, 3))
   local col = vec3(entry.color, Vec(0.5, 0.5, 0.5))
   local g = garage.pos
@@ -183,9 +188,9 @@ local function spawnVehicle(entry)
     physics.box { pos = Vec(g.x + s * (bed.x / 2 + 0.05), 1.25, rear + bed.z / 2 + 0.1), size = Vec(0.1, 0.6, bed.z), color = col, static = true }
   end
   physics.box { pos = Vec(g.x, 1.25, rear + bed.z + 0.15), size = Vec(bed.x, 0.6, 0.1), color = col, static = true } -- headboard
-  local bedBody = physics.box { pos = Vec(g.x, 1.1, rear + bed.z / 2 + 0.1), size = bed, color = col * 0.6, density = 800 }
+  local bedBody = physics.box { pos = Vec(g.x, 1.1, rear + bed.z / 2 + 0.1), size = bed, color = col * 0.6, density = 300, friction = 0.15 }
   local hinge = physics.joint { type = "hinge", a = chassis, b = bedBody, pos = Vec(g.x, 1.0, rear), axis = Vec(1, 0, 0), min = 0, max = tonumber(entry.tilt) or 45 }
-  local v = { kind = kind, capacity = tonumber(entry.capacity) or 500, bed = bedBody, hinge = hinge, tipped = false, size = bed,
+  local v = { kind = kind, tiltSpeed = tonumber(entry.tiltSpeed) or 8, tiltNow = 0, tipForce = tonumber(entry.tipForce) or 1000000, capacity = tonumber(entry.capacity) or 500, bed = bedBody, hinge = hinge, tipped = false, size = bed,
               centre = Vec(g.x, 1.4, rear + bed.z / 2 + 0.1), tilt = tonumber(entry.tilt) or 45,
               sign = sign and sign.add and sign.add { pos = Vec(g.x, 3.0, g.z), title = kind, text = "", reach = 25 } }
   -- the load limit stops loading: when the bed holds its capacity a red lid closes just over the load (a thin glass
@@ -247,8 +252,14 @@ if computer and interact and interact.add then
 end
 if catalogue[1] and (catalogue[1].cost == "0" or catalogue[1].cost == 0) then spawnVehicle(catalogue[1]) end -- the free pickup stands in garage 1 from the start
 
-hook.Add("Think", "yard.signs", function()
+hook.Add("Think", "yard.signs", function(dt)
   for _, v in pairs(spawned) do
+    local goal = v.tipped and v.tilt or 0
+    if v.tiltNow ~= goal then
+      local step = v.tiltSpeed * (dt or 1 / 60)
+      v.tiltNow = v.tiltNow < goal and math.min(goal, v.tiltNow + step) or math.max(goal, v.tiltNow - step)
+      physics.motor(v.hinge, "position", v.tiltNow, v.tipForce)
+    end
     local kg, worth, top, above = load(v)
     -- A hard cap: the lid closes as soon as the bed's load PLUS what is on its way in would pass the capacity, so the
     -- bed never holds more than capacity (kg is what is under the lid). It opens when the bed is tipped, or when the
