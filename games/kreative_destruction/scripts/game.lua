@@ -310,7 +310,11 @@ for _, e in ipairs(lv.entities) do
       shared.levelFootprints = shared.levelFootprints or {}
       table.insert(shared.levelFootprints, { name = pr.model, min = mid - sz * 0.5, max = mid + sz * 0.5 })
     end
-    if pr.cart == "true" then -- a cart you push: wheelbarrow.lua builds it here
+    if pr.enterable == "true" and A and A.path(pr.model) and models.load(A.path(pr.model)) then
+      -- a building you walk into (the base office): site_base.lua builds it, open, from its model
+      shared.enterableSpots = shared.enterableSpots or {}
+      table.insert(shared.enterableSpots, { pos = e.pos, yaw = e.yaw or 0, model = pr.model })
+    elseif pr.cart == "true" then -- a cart you push: wheelbarrow.lua builds it here
       shared.cartSpots = shared.cartSpots or {}
       table.insert(shared.cartSpots, { pos = e.pos, yaw = e.yaw or 0, model = pr.model, extras = extras, color = opts.color })
     elseif not looseProp(pr.model, e.pos, e.yaw or 0) then inst, size, body = place(pr.model, e.pos, e.yaw or 0, opts) end

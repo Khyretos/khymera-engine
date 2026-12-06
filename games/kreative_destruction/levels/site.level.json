@@ -178,7 +178,8 @@
       "props": {
         "model": "SM_Bld_Portable_Office_01",
         "stand": "6 2.8 2.6",
-        "color": "0.85 0.85 0.8"
+        "color": "0.85 0.85 0.8",
+        "enterable": "true"
       }
     },
     {
