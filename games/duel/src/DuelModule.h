@@ -9,6 +9,7 @@
 #include "khy/HitboxView.h"
 #include "khy/Locomotion.h"
 #include "khy/Hitboxes.h"
+#include "khy/Application.h"
 #include "khy/Module.h"
 #include "khy/Ragdoll.h"
 #include "khy/RigidWorld.h"
@@ -130,6 +131,8 @@ public:
 private:
     void loadCharacter();
     void buildArena();
+    void buildAmbience(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx); // levels/gym.level.json (G250)
+    void updateAmbience();
     void spawnFighters();
     void startRound(bool newMatch);
     void setTwoPlayers(bool on);
@@ -171,6 +174,8 @@ private:
     void thinkAi(float dt);
     Fighter m_fighters[2];
     std::unique_ptr<khy::DynamicMeshRenderer> m_arena, m_block;
+    std::unique_ptr<khy::DynamicMeshRenderer> m_crowd[4]; // the spectators, in four groups that bob out of step
+    std::vector<khy::Light> m_lamps;                       // the ring lamps (point lights)
 
     enum class Phase : uint8_t { Intro, Fight, RoundOver, MatchOver };
     Phase m_phase = Phase::Intro;

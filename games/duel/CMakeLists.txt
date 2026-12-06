@@ -5,6 +5,8 @@ target_link_libraries(duel PRIVATE khy_player khy_engine)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/duel/game.json)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/ui/duel_hud.rml ui/duel_hud.rml)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/data/boxer.yml data/boxer.yml)
+# The gym around the ring as a level the editor opens: crowd, lamps, banners, stools (G250).
+engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/levels/gym.level.json levels/gym.level.json)
 engine_copy_runtime_file(duel ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(duel ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})

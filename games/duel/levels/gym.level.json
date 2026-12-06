@@ -1,0 +1,174 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "spectators",
+   "pos": [
+    0,
+    0.0,
+    -6.5
+   ],
+   "yaw": 0,
+   "props": {
+    "count": "13",
+    "rows": "3",
+    "spacing": "1.1",
+    "seed": "1",
+    "row_rise": "0.45"
+   }
+  },
+  {
+   "class": "spectators",
+   "pos": [
+    -6.5,
+    0.0,
+    0
+   ],
+   "yaw": 90,
+   "props": {
+    "count": "11",
+    "rows": "3",
+    "spacing": "1.1",
+    "seed": "2",
+    "row_rise": "0.45"
+   }
+  },
+  {
+   "class": "spectators",
+   "pos": [
+    6.5,
+    0.0,
+    0
+   ],
+   "yaw": -90,
+   "props": {
+    "count": "11",
+    "rows": "3",
+    "spacing": "1.1",
+    "seed": "3",
+    "row_rise": "0.45"
+   }
+  },
+  {
+   "class": "spectators",
+   "pos": [
+    0,
+    0.0,
+    6.5
+   ],
+   "yaw": 180,
+   "props": {
+    "count": "13",
+    "rows": "3",
+    "spacing": "1.1",
+    "seed": "4",
+    "row_rise": "0.45"
+   }
+  },
+  {
+   "class": "ring_lamp",
+   "pos": [
+    -3.5,
+    6.5,
+    -3.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "color": "1 0.85 0.6",
+    "intensity": "6",
+    "range": "16"
+   }
+  },
+  {
+   "class": "ring_lamp",
+   "pos": [
+    3.5,
+    6.5,
+    -3.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "color": "1 0.85 0.6",
+    "intensity": "6",
+    "range": "16"
+   }
+  },
+  {
+   "class": "ring_lamp",
+   "pos": [
+    -3.5,
+    6.5,
+    3.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "color": "1 0.85 0.6",
+    "intensity": "6",
+    "range": "16"
+   }
+  },
+  {
+   "class": "ring_lamp",
+   "pos": [
+    3.5,
+    6.5,
+    3.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "color": "1 0.85 0.6",
+    "intensity": "6",
+    "range": "16"
+   }
+  },
+  {
+   "class": "banner",
+   "pos": [
+    0,
+    6.0,
+    -11.7
+   ],
+   "yaw": 0.0,
+   "props": {
+    "size": "9 2.2",
+    "color": "0.75 0.12 0.1",
+    "text_bar": "0.95 0.85 0.3"
+   }
+  },
+  {
+   "class": "stool",
+   "pos": [
+    -5.4,
+    0,
+    -5.4
+   ],
+   "yaw": 0.0,
+   "props": {
+    "color": "0.2 0.4 0.95"
+   }
+  },
+  {
+   "class": "stool",
+   "pos": [
+    5.4,
+    0,
+    5.4
+   ],
+   "yaw": 0.0,
+   "props": {
+    "color": "0.9 0.2 0.15"
+   }
+  },
+  {
+   "class": "info_player_start",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {}
+  }
+ ]
+}

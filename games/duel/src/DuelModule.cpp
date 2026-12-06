@@ -7,6 +7,7 @@
 
 #include "khy/Application.h"
 #include "khy/ui/Page.h"
+#include "khy/Level.h"
 #include "khy/Log.h"
 #include "khy/SphereImpostors.h"
 #include "khy/modules/DebugDrawModule.h"
@@ -18,7 +19,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <typeindex>
 
 namespace duel {
@@ -54,6 +57,33 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
     }
 }
 
+// A deterministic 0..1 from two integers: the crowd looks the same every run.
+float hash01(int a, int b) {
+    uint32_t h = static_cast<uint32_t>(a) * 374761393u + static_cast<uint32_t>(b) * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return static_cast<float>((h ^ (h >> 16)) & 0xFFFFu) / 65535.0f;
+}
+
+glm::vec3 vec3Prop(const khy::LevelEntity& e, const char* key, const glm::vec3& fallback) {
+    glm::vec3 c = fallback;
+    if (const auto it = e.props.find(key); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f %f", &c.x, &c.y, &c.z);
+    return c;
+}
+
+float numProp(const khy::LevelEntity& e, const char* key, float fallback) {
+    const auto it = e.props.find(key);
+    return it == e.props.end() || it->second.empty() ? fallback : std::strtof(it->second.c_str(), nullptr);
+}
+
+// A box turned about y round `origin` (local x right, z forward of the entity).
+void appendBoxAt(const glm::vec3& origin, float yawDeg, const glm::vec3& local, const glm::vec3& half, const glm::vec3& color,
+                 std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
+    const float a = glm::radians(yawDeg);
+    const glm::vec3 p = origin + glm::vec3(local.x * std::cos(a) + local.z * std::sin(a), local.y, -local.x * std::sin(a) + local.z * std::cos(a));
+    const bool turned = std::abs(std::sin(a)) > 0.5f;
+    appendBox(p, turned ? glm::vec3(half.z, half.y, half.x) : half, color, v, idx);
+}
+
 glm::vec3 flat(glm::vec3 v) {
     v.y = 0.0f;
     const float l = glm::length(v);
@@ -77,6 +107,7 @@ void DuelModule::shutdown() {
     }
     m_hudPage.reset();
     m_arena.reset();
+    for (auto& c : m_crowd) c.reset();
     m_block.reset();
     m_animSet.reset();
 }
@@ -292,6 +323,82 @@ void DuelModule::init(khy::Application& app) {
                                 m_fighters[1].name, m_level, m_ragdolls ? ", Jolt knockdowns" : ", no ragdoll physics");
 }
 
+void DuelModule::buildAmbience(std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "gym.level.json";
+    khy::Level gym;
+    std::error_code ec;
+    std::string error;
+    if (std::filesystem::exists(file, ec) && !gym.load(file.string(), &error)) khy::log::get(name())->warn("gym level {}: {}", file.generic_string(), error);
+    m_lamps.clear();
+    std::vector<khy::Vertex> cv[4];
+    std::vector<uint32_t> ci[4];
+    for (const khy::LevelEntity& e : gym.entities) {
+        if (e.classname == "spectators") {
+            const int count = static_cast<int>(numProp(e, "count", 12.0f)), rows = static_cast<int>(numProp(e, "rows", 2.0f)), seed = static_cast<int>(numProp(e, "seed", 0.0f));
+            const float spacing = numProp(e, "spacing", 1.3f), rise = numProp(e, "row_rise", 0.4f);
+            for (int r = 0; r < rows; ++r) {
+                // A bench for each row, and the people on it (they stand: it is a gym).
+                const float top = -0.5f + rise * static_cast<float>(r + 1); // the riser's top: the gym floor is at -0.5
+                appendBoxAt(e.position, e.yaw, { 0.0f, (top - 0.5f) * 0.5f, 0.9f * static_cast<float>(r) },
+                            { spacing * static_cast<float>(count) * 0.5f, (top + 0.5f) * 0.5f, 0.45f }, { 0.3f, 0.22f, 0.15f }, v, idx);
+                for (int i = 0; i < count; ++i) {
+                    const int key = seed * 1000 + r * 100 + i;
+                    if (hash01(key, 1) < 0.12f) continue; // an empty place
+                    const float x = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * spacing + (hash01(key, 2) - 0.5f) * 0.3f;
+                    const float y = -0.5f + rise * static_cast<float>(r + 1);
+                    const float z = 0.9f * static_cast<float>(r) + 0.05f;
+                    const float tall = 0.9f + 0.2f * hash01(key, 3);
+                    const glm::vec3 shirt = glm::vec3(0.25f + 0.65f * hash01(key, 4), 0.2f + 0.6f * hash01(key, 5), 0.2f + 0.6f * hash01(key, 6));
+                    const glm::vec3 skin = glm::mix(glm::vec3(0.95f, 0.78f, 0.62f), glm::vec3(0.45f, 0.3f, 0.2f), hash01(key, 7));
+                    auto& vv = cv[(i + r) % 4];
+                    auto& ii = ci[(i + r) % 4];
+                    appendBoxAt({ e.position.x, y + e.position.y, e.position.z }, e.yaw, { x, 0.45f * tall, z }, { 0.2f, 0.45f * tall, 0.13f }, { 0.12f, 0.13f, 0.2f }, vv, ii);
+                    appendBoxAt({ e.position.x, y + e.position.y, e.position.z }, e.yaw, { x, 1.1f * tall, z }, { 0.24f, 0.3f * tall, 0.14f }, shirt, vv, ii);
+                    appendBoxAt({ e.position.x, y + e.position.y, e.position.z }, e.yaw, { x, 1.55f * tall, z }, { 0.13f, 0.14f, 0.13f }, skin, vv, ii);
+                    if (hash01(key, 8) < 0.5f) { // arms up, cheering
+                        appendBoxAt({ e.position.x, y + e.position.y, e.position.z }, e.yaw, { x - 0.3f, 1.55f * tall, z }, { 0.06f, 0.3f, 0.06f }, skin, vv, ii);
+                        appendBoxAt({ e.position.x, y + e.position.y, e.position.z }, e.yaw, { x + 0.3f, 1.5f * tall, z }, { 0.06f, 0.3f, 0.06f }, skin, vv, ii);
+                    }
+                }
+            }
+        } else if (e.classname == "ring_lamp") {
+            // The fixture you can see; its light is set every frame (updateAmbience).
+            appendBox(e.position + glm::vec3(0.0f, 0.5f, 0.0f), { 0.03f, 1.0f, 0.03f }, { 0.2f, 0.2f, 0.2f }, v, idx);
+            appendBox(e.position, { 0.45f, 0.12f, 0.45f }, { 0.15f, 0.15f, 0.17f }, v, idx);
+            appendBox(e.position - glm::vec3(0.0f, 0.13f, 0.0f), { 0.36f, 0.03f, 0.36f }, { 1.0f, 0.92f, 0.75f }, v, idx);
+            khy::Light l;
+            l.enabled = true;
+            l.isDirectional = false;
+            l.position = e.position - glm::vec3(0.0f, 0.5f, 0.0f);
+            l.color = vec3Prop(e, "color", { 1.0f, 0.85f, 0.6f });
+            l.intensity = numProp(e, "intensity", 6.0f);
+            l.range = numProp(e, "range", 16.0f);
+            m_lamps.push_back(l);
+        } else if (e.classname == "banner") {
+            glm::vec2 size(9.0f, 2.2f);
+            if (const auto it = e.props.find("size"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f", &size.x, &size.y);
+            appendBoxAt(e.position, e.yaw, { 0.0f, 0.0f, 0.0f }, { size.x * 0.5f, size.y * 0.5f, 0.03f }, vec3Prop(e, "color", { 0.75f, 0.12f, 0.1f }), v, idx);
+            appendBoxAt(e.position, e.yaw, { 0.0f, 0.0f, 0.04f }, { size.x * 0.4f, size.y * 0.12f, 0.01f }, vec3Prop(e, "text_bar", { 0.95f, 0.85f, 0.3f }), v, idx);
+            appendBoxAt(e.position, e.yaw, { 0.0f, size.y * 0.25f, 0.04f }, { size.x * 0.4f, size.y * 0.04f, 0.01f }, vec3Prop(e, "text_bar", { 0.95f, 0.85f, 0.3f }), v, idx);
+        } else if (e.classname == "stool") {
+            const glm::vec3 c = vec3Prop(e, "color", { 0.9f, 0.9f, 0.9f });
+            appendBox(e.position + glm::vec3(0.0f, -0.1f, 0.0f), { 0.25f, 0.35f, 0.25f }, { 0.25f, 0.2f, 0.18f }, v, idx);
+            appendBox(e.position + glm::vec3(0.0f, 0.27f, 0.0f), { 0.3f, 0.04f, 0.3f }, c, v, idx);
+        }
+    }
+    for (int g = 0; g < 4; ++g) {
+        if (cv[g].empty()) continue;
+        m_crowd[g] = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        m_crowd[g]->upload(cv[g], ci[g]);
+    }
+}
+
+void DuelModule::updateAmbience() {
+    // The ring lamps are point lights (slots 4 and up; the mood owns the sun).
+    for (size_t i = 0; i < m_lamps.size() && 4 + i < m_app->lighting().lights.size(); ++i) m_app->lighting().lights[4 + i] = m_lamps[i];
+}
+
 void DuelModule::buildArena() {
     khy::RigidWorld& w = m_rigid->world();
     std::vector<khy::Vertex> v;
@@ -344,12 +451,11 @@ void DuelModule::buildArena() {
         t.normal = h.normal;
         return t;
     });
-    // Around the ring: benches and a back wall, so it reads as a gym.
+    // Around the ring: the back wall; the crowd stands in the gym level (levels/gym.level.json).
     appendBox({ 0.0f, 3.0f, -12.0f }, { 14.0f, 3.5f, 0.2f }, { 0.36f, 0.33f, 0.3f }, v, idx);
-    for (int i = -2; i <= 2; ++i) {
-        appendBox({ static_cast<float>(i) * 3.0f, -0.3f, -7.8f }, { 1.2f, 0.2f, 0.3f }, { 0.4f, 0.26f, 0.16f }, v, idx);
-        appendBox({ -7.8f, -0.3f, static_cast<float>(i) * 3.0f }, { 0.3f, 0.2f, 1.2f }, { 0.4f, 0.26f, 0.16f }, v, idx);
-    }
+    // The crowd, the lamps, the banners and the corner stools come from levels/gym.level.json (the editor's Level panel;
+    // G250). Classes: spectators, ring_lamp, banner, stool.
+    buildAmbience(v, idx);
     m_arena = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_arena->upload(v, idx);
 
@@ -781,6 +887,7 @@ void DuelModule::update(const khy::UpdateContext& ctx) {
     if (m_debugDraw && m_hitboxView.visible()) m_hitboxView.draw(*m_debugDraw, m_combat);
     updateCamera(dt);
     updateHud();
+    updateAmbience();
 
     m_clock += dt;
     if (m_quitAfter > 0.0f) {
@@ -811,6 +918,9 @@ void DuelModule::update(const khy::UpdateContext& ctx) {
 
 void DuelModule::render(const khy::RenderContext& ctx) {
     m_arena->draw(ctx, glm::mat4(1.0f), 0.0f, 0.85f);
+    // The crowd bobs: four groups, each a little out of step with the others (louder while a fight is on).
+    for (int g = 0; g < 4; ++g)
+        if (m_crowd[g]) m_crowd[g]->draw(ctx, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.06f * std::max(0.0f, std::sin(m_clock * 5.0f + static_cast<float>(g) * 1.7f)), 0.0f)), 0.0f, 0.85f);
     if (m_charModel) return;
     khy::RigidWorld& w = m_rigid->world();
     for (const Fighter& f : m_fighters) {
@@ -821,6 +931,8 @@ void DuelModule::render(const khy::RenderContext& ctx) {
 
 void DuelModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     m_arena->drawShadow(ctx, glm::mat4(1.0f));
+    for (int g = 0; g < 4; ++g)
+        if (m_crowd[g]) m_crowd[g]->drawShadow(ctx, glm::mat4(1.0f));
     if (m_charModel) return;
     khy::RigidWorld& w = m_rigid->world();
     for (const Fighter& f : m_fighters) {
