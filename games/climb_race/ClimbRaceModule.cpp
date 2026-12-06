@@ -5,6 +5,7 @@
 #include "khy/Application.h"
 #include "khy/DevTools.h"
 #include "khy/GrassField.h"
+#include "khy/Level.h"
 #include "khy/ImpactSynth.h"
 #include "khy/Log.h"
 #include "khy/SphereImpostors.h"
@@ -21,6 +22,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <typeindex>
@@ -247,6 +249,16 @@ void ClimbRaceModule::init(khy::Application& app) {
     if (!m_lobby || !m_lobby->isOpen()) startFromLobby();
 }
 
+void ClimbRaceModule::loadMeadow() {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "meadow.level.json";
+    std::string error;
+    m_meadow = khy::Level{};
+    std::error_code ec;
+    if (std::filesystem::exists(file, ec) && !m_meadow.load(file.string(), &error))
+        khy::log::get(name())->warn("meadow level {}: {}", file.generic_string(), error);
+}
+
 void ClimbRaceModule::buildScenery() {
     khy::RigidWorld& w = m_rigid->world();
     std::vector<khy::Vertex> v;
@@ -259,37 +271,45 @@ void ClimbRaceModule::buildScenery() {
     d.halfExtents = groundHalf;
     d.position = groundCenter;
     m_scenery.push_back(w.add(d));
-    // A ring of pines down both sides and across the back, more of them the further out (no collision:
-    // they stand outside the meadow's play area, which is the rock's front, never walked into).
-    for (int i = 0; i < 90; ++i) {
-        const bool side = i % 3 != 0;
-        const float u = hash01(i, 1), r = hash01(i, 2);
-        const float x = side ? (i % 2 ? 1.0f : -1.0f) * (34.0f + 60.0f * u * u) : -125.0f + 250.0f * u;
-        const float z = side ? -4.0f + 50.0f * r : 66.0f + 20.0f * r;
-        appendPine({ x, 0.0f, z }, 7.0f + 8.0f * hash01(i, 3), hash01(i, 4), v, idx);
-    }
-    // Flowers in the meadow, small bright boxes in the grass.
+    // The meadow's scenery comes from levels/meadow.level.json (the editor's Level panel: move a pine, change its
+    // height, add flowers, set the grass; G249). Classes: pine, flowers, bunting (see buildMountain), grass.
+    loadMeadow();
+    auto prop = [](const khy::LevelEntity& e, const char* key, float fallback) {
+        const auto it = e.props.find(key);
+        return it == e.props.end() || it->second.empty() ? fallback : std::strtof(it->second.c_str(), nullptr);
+    };
     static const glm::vec3 petals[5] = { { 1.0f, 0.9f, 0.2f }, { 0.95f, 0.95f, 0.95f }, { 0.9f, 0.35f, 0.55f }, { 0.55f, 0.5f, 0.95f }, { 1.0f, 0.55f, 0.15f } };
-    for (int i = 0; i < 260; ++i) {
-        const float x = -110.0f + 220.0f * hash01(i, 11), z = -8.0f + 70.0f * hash01(i, 12);
-        if (std::abs(std::fmod(std::abs(x) + 10.0f, 20.0f) - 10.0f) < 7.0f && z < 9.0f) continue; // keep each start strip clear
-        appendBox({ x, 0.25f, z }, { 0.03f, 0.25f, 0.03f }, { 0.2f, 0.45f, 0.15f }, v, idx);
-        appendBox({ x, 0.52f, z }, { 0.13f, 0.05f, 0.13f }, petals[i % 5], v, idx);
-    }
-    // The blades: grass that sways, except on the start strips where the climbers stand.
-    {
-        khy::GrassSettings gs;
-        gs.density = 22.0f;
-        gs.height = 0.38f;
-        gs.radius = 55.0f;
-        gs.seed = 249;
-        m_grass = std::make_unique<khy::GrassField>(*m_app, gs, [](float x, float z) {
-            khy::GrassGround g;
-            const bool inMeadow = std::abs(x) < 130.0f && z > -40.0f && z < 80.0f;
-            const bool strip = std::abs(std::fmod(std::abs(x) + 10.0f, 20.0f) - 10.0f) < 7.5f && z < 9.0f;
-            g.cover = inMeadow && !strip ? 1.0f : 0.0f;
-            return g;
-        });
+    for (const khy::LevelEntity& e : m_meadow.entities) {
+        if (e.classname == "pine") {
+            appendPine(e.position, prop(e, "height", 9.0f), prop(e, "tone", 0.5f), v, idx);
+        } else if (e.classname == "flowers") {
+            const int count = static_cast<int>(prop(e, "count", 20.0f)), seed = static_cast<int>(prop(e, "seed", 0.0f));
+            const float radius = prop(e, "radius", 10.0f);
+            for (int i = 0; i < count; ++i) {
+                const float a = 6.2831853f * hash01(i + 1000 * seed, 11), r = radius * std::sqrt(hash01(i + 1000 * seed, 12));
+                const glm::vec3 at = e.position + glm::vec3(std::cos(a) * r, 0.0f, std::sin(a) * r);
+                appendBox(at + glm::vec3(0.0f, 0.25f, 0.0f), { 0.03f, 0.25f, 0.03f }, { 0.2f, 0.45f, 0.15f }, v, idx);
+                appendBox(at + glm::vec3(0.0f, 0.52f, 0.0f), { 0.13f, 0.05f, 0.13f }, petals[(i + seed) % 5], v, idx);
+            }
+        } else if (e.classname == "grass" && !m_grass) {
+            // The blades: where they grow is the entity's box (size "x z" metres round it); the start strips stay bare.
+            khy::GrassSettings gs;
+            gs.density = prop(e, "density", 22.0f);
+            gs.height = prop(e, "height", 0.38f);
+            gs.radius = prop(e, "radius", 55.0f);
+            gs.seed = 249;
+            float sx = 260.0f, sz = 120.0f;
+            if (const auto it = e.props.find("size"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f", &sx, &sz);
+            const glm::vec3 centre = e.position;
+            const float clear = prop(e, "strip_clear", 7.5f);
+            m_grass = std::make_unique<khy::GrassField>(*m_app, gs, [centre, sx, sz, clear](float x, float z) {
+                khy::GrassGround g;
+                const bool inside = std::abs(x - centre.x) < sx * 0.5f && std::abs(z - centre.z) < sz * 0.5f;
+                const bool strip = std::abs(std::fmod(std::abs(x) + 10.0f, 20.0f) - 10.0f) < clear && z < 9.0f;
+                g.cover = inside && !strip ? 1.0f : 0.0f;
+                return g;
+            });
+        }
     }
     m_ground = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_ground->upload(v, idx);
@@ -371,10 +391,15 @@ void ClimbRaceModule::buildMountain(int lanes) {
         const glm::vec3 top(x0 * 0.3f, wall.summitY(), wall.summitZ() - 2.0f);
         appendBox(top + glm::vec3(0.0f, 1.5f, 0.0f), { 0.05f, 1.5f, 0.05f }, { 0.8f, 0.8f, 0.8f }, v, idx);
         appendBox(top + glm::vec3(0.45f, 2.7f, 0.0f), { 0.45f, 0.28f, 0.02f }, flags[li % 6], v, idx);
-        // Bunting across the start, between two poles (G249).
-        {
-            const float sz = wall.surfaceZ(0.0f, 0.5f) + kStartOut + 1.2f;
-            appendBunting({ -7.0f, 4.2f, sz }, { 7.0f, 4.2f, sz }, 0.9f, v, idx);
+        // Bunting across the start, between two poles: each "bunting" entity of the meadow level (G249).
+        for (const khy::LevelEntity& e : m_meadow.entities) {
+            if (e.classname != "bunting") continue;
+            auto num = [&e](const char* key, float fallback) {
+                const auto it = e.props.find(key);
+                return it == e.props.end() || it->second.empty() ? fallback : std::strtof(it->second.c_str(), nullptr);
+            };
+            const float sz = wall.surfaceZ(0.0f, 0.5f) + kStartOut + num("ahead", 1.2f), hw = num("half_width", 7.0f);
+            appendBunting({ e.position.x - hw, num("height", 4.2f), sz }, { e.position.x + hw, num("height", 4.2f), sz }, num("sag", 0.9f), v, idx);
         }
         // To the next face: a dark gully at the back, so there's no sky
         // between them (the faces' own sides are rock).

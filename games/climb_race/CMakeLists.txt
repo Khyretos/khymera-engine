@@ -11,6 +11,8 @@ foreach(mountain ${CLIMB_MOUNTAINS})
     get_filename_component(mountain_name ${mountain} NAME)
     engine_copy_runtime_file(climb_race ${mountain} mountains/${mountain_name})
 endforeach()
+# The meadow's scenery as a level the editor opens (Level panel): pines, flowers, bunting, grass (G249).
+engine_copy_runtime_file(climb_race ${CMAKE_CURRENT_SOURCE_DIR}/levels/meadow.level.json levels/meadow.level.json)
 engine_copy_runtime_file(climb_race ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(climb_race ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
