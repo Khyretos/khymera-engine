@@ -160,6 +160,7 @@ add_executable(khy_tests
     test_rulebook.cpp
     test_process.cpp
     test_process_run.cpp
+    test_break_the_city.cpp # task 209h: the game made only from a process diagram, the launcher list
     test_process_edit.cpp
     test_kids_menu.cpp
     test_script_process.cpp

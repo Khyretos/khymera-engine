@@ -32,8 +32,18 @@ process.start(p)
   Your game already knows when a coin is picked up or a wall breaks; one line in that hook tells the process.
 * `process.fail(p, "die")` (or `"timeout"`, `"error"`): a step with a matching Recover edge takes it; if none does, the
   game is lost. A step function that returns `false` is an `"error"`.
+* A Recover way that comes back to the goal it left (respawn, back to the entrance) finds the goal's count as it was:
+  falling off does not mend the buildings already down. It also stays in that goal's First race, so the clock still
+  cancels it (lesson `process/falling-off-does-not-mend-the-city`).
 * `process.needsDone(p, nodeId)`: the engine checked a Needs group's dependency graph and its goal is reached.
 * `process.fact(p, "score", 12)`: the numbers that Either, Any and Loop conditions read (`score >= 10`).
+
+## A whole game made this way
+
+[games/break_the_city](../games/break_the_city/README.md) (task 209h) is a game whose story is only its
+diagram: a generated city checked by a rule book, half of it to bring down in three minutes, a respawn
+when you fall. Its script answers the Generate and Do steps and signals what happens; the diagram decides
+who wins. The editor's Projects page marks such games "(game process)" and says whether they can be finished.
 
 ## Saving
 

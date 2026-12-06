@@ -35,6 +35,11 @@ struct Project {
     std::filesystem::path dir;    // the project's folder
     std::filesystem::path program;// the built program, empty when it is not built
     std::filesystem::path icon;   // game.json's "icon" (a picture in the folder), empty when it has none
+    // A game made from a process diagram (docs/PROCESS.md, task 209h): its process.gpmn.json, empty when it has none;
+    // whether the diagram can be finished, and else its first problem in plain words.
+    std::filesystem::path process;
+    bool processOk = false;
+    std::string processProblem;
 };
 
 // The engine's source folder: KHY_REPO, else the first folder up from `from`
@@ -51,6 +56,11 @@ std::filesystem::path findAgentTools(const std::filesystem::path& programs, cons
 std::string targetOf(const std::string& cmakeText);
 // Every project under `repo`, demos then games, by name; `programs` is the bin/ folder.
 std::vector<Project> list(const std::filesystem::path& repo, const std::filesystem::path& programs);
+// The mini-game launcher's list (docs/plans/gpmn.md section 8): the projects made from a process diagram, those that
+// can be finished first, then by title. A broken one stays in the list with its problem, so its maker can fix it.
+std::vector<Project> processGames(const std::vector<Project>& all);
+// Reads a project's process.gpmn.json into p.process, p.processOk and p.processProblem (nothing when it has none).
+void readProcess(Project& p);
 
 // The project a folder is (or the project a file is in): any folder with a game.json, inside the engine's games/ and
 // demos/ or anywhere else. One without a program of its own runs in the program its game.json's "host" names, else in

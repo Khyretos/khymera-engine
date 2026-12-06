@@ -676,7 +676,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (25)
+### process (26)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -688,6 +688,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A sent game talks to the friend, the export window talks to the maker](process/a-sent-game-shows-no-maker-notes.md) | fix | 223 | An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker. |
 | [A download shipped this PC's screenshots, saves and settings: pack by allow-list](process/downloads-ship-an-allow-list.md) | fix | 223 | The batch 60 editor download had 17 test screenshots, four save files, editor_cloth.json and a settings.json in runtime/; b52 Linux exports packed saves their own check run wrote. |
 | [Exported art could be lifted out: one sealed bundle, and no cooked art in caches](process/exported-art-is-sealed.md) | fix | 223 | In every export, CC0 art, fonts and sounds were ordinary files that tar, unzip, unsquashfs or 7z hand out; and exported games wrote the meshes of cooked (paid) FBX models into the player's model cache, unencrypted. |
+| [A Recover path back to a goal keeps what the goal had counted, and stays in its race](process/falling-off-does-not-mend-the-city.md) | fix | 209h | In Break the City, falling off the edge took the Destroy goal's Recover path (respawn) and came back to the goal with its count at 0, and outside the First race against the clock: the buildings already down no longer counted, and winning left the clock token running. |
 | [One player module for every game: a fix in one copy never reached the others](process/one-player-module-for-every-game.md) | fix | 158 | The starter game, Chaos Buddies and Kreative Destruction each had their own copy of PlayerModule (1254, 1796 and 1802 lines). Their Lua tables had drifted apart: player.push reached the starter game but not CB (BUILD copied it by hand), the starter's newer jump feel and stairs pace never reached KD or CB, and KD's evolved aimed swing lived beside an older copy in CB. |
 | [Lua's video.record writes only into the game's folder or user://, and only a .webm](process/scripts-write-only-inside-the-game.md) | fix | rule | video.record took any absolute path, so a script or a downloaded mod could write (overwrite) any file the player can, outside the game. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |

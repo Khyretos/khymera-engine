@@ -1,0 +1,32 @@
+{
+  "id": "engine.khy.break_the_city",
+  "title": "Break the City",
+  "description": "A game made only from a process diagram (process.gpmn.json): a small city is generated from a seed and checked by a rule book, then you have three minutes to bring half of it down with wrecking charges. Fall off the edge and you are put back. The proof of concept of the game process notation (task 209h).",
+  "host": "starter_game",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": [
+    "game",
+    "lua",
+    "process",
+    "kids",
+    "destruction"
+  ],
+  "engine_version": "0.3",
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "Stats",
+    "GameShell",
+    "InGameCode",
+    "VirtualInput",
+    "AssetWarning"
+  ]
+}

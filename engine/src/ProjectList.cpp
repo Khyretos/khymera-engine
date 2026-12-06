@@ -6,6 +6,7 @@
 #include "khy/UserData.h"
 #include "khy/ProjectRegistry.h"
 #include "khy/ProjectHealth.h"
+#include "khy/Process.h"
 
 #include "khy/RuntimeFolder.h"
 
@@ -175,6 +176,7 @@ Project readProject(const fs::path& d, const std::string& kind, const fs::path& 
             if (fs::is_regular_file(candidate / file, ec)) return candidate / file;
         return fs::path();
     };
+    readProcess(p);
     if (!p.target.empty()) p.program = programOf(p.target);
     // A game whose own program is not built (an install has no compiler) but that names a host runs there.
     if (p.program.empty() && !host.empty()) {
@@ -186,6 +188,42 @@ Project readProject(const fs::path& d, const std::string& kind, const fs::path& 
 }
 
 } // namespace
+
+void readProcess(Project& p) {
+    std::error_code ec;
+    const fs::path file = p.dir / "process.gpmn.json";
+    if (!fs::is_regular_file(file, ec)) return;
+    p.process = file;
+    p.processOk = false;
+    const nlohmann::json j = nlohmann::json::parse(readText(file), nullptr, false);
+    Process diagram;
+    std::string error;
+    if (j.is_discarded()) {
+        p.processProblem = "process.gpmn.json is not JSON";
+        return;
+    }
+    if (!Process::fromJson(j, diagram, &error)) {
+        p.processProblem = error;
+        return;
+    }
+    for (const ProcessProblem& problem : diagram.validate())
+        if (problem.severity == ProcessSeverity::Error) {
+            p.processProblem = problem.message;
+            return;
+        }
+    p.processOk = true;
+}
+
+std::vector<Project> processGames(const std::vector<Project>& all) {
+    std::vector<Project> out;
+    for (const Project& p : all)
+        if (!p.process.empty()) out.push_back(p);
+    std::stable_sort(out.begin(), out.end(), [](const Project& a, const Project& b) {
+        if (a.processOk != b.processOk) return a.processOk;
+        return a.title < b.title;
+    });
+    return out;
+}
 
 std::vector<Project> list(const fs::path& repo, const fs::path& programs) {
     std::vector<Project> out;

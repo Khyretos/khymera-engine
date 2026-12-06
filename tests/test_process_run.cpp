@@ -201,6 +201,65 @@ TEST(ProcessRun, SavesAndLoadsHalfWayThrough) {
     EXPECT_NE(error.find("nope"), std::string::npos);
 }
 
+// Task 209h, Break the city: falling off the city (die) goes round the respawn step and back to the Destroy goal. The
+// buildings already down stay counted, and the goal is still in its race against the clock.
+namespace {
+Process breakTheCity() {
+    return build({ { { "id", "s" }, { "kind", "start" } }, { { "id", "race" }, { "kind", "first" } },
+                   { { "id", "half" }, { "kind", "destroy" }, { "of", "buildings" }, { "percent", 50 } }, { { "id", "clock" }, { "kind", "timer" }, { "seconds", 180 } },
+                   { { "id", "respawn" }, { "kind", "do" }, { "call", "respawn" } }, { { "id", "w" }, { "kind", "win" } }, { { "id", "l" }, { "kind", "lose" } } },
+                 { E("s", "race"), E("race", "half"), E("race", "clock"), E("half", "w"), E("clock", "l"), R("half", "respawn", "die"), E("respawn", "half") });
+}
+} // namespace
+
+TEST(ProcessRun, ARecoverPathBackToACountingEventKeepsWhatItCounted) {
+    const Process p = breakTheCity();
+    Counting host;
+    ProcessRun run(p, &host);
+    ASSERT_TRUE(run.start());
+    run.signal("destroy", "buildings", 3, 10); // 30 %
+    run.fail("die");
+    EXPECT_EQ(host.steps, 1); // the respawn step ran
+    EXPECT_TRUE(at(run, "half"));
+    EXPECT_TRUE(at(run, "clock")); // the clock was not reset or lost
+    run.signal("destroy", "buildings", 1, 10); // 40 %: not yet
+    EXPECT_TRUE(run.running());
+    run.signal("destroy", "buildings", 1, 10); // 50 %
+    EXPECT_EQ(run.outcome(), "win");
+}
+
+TEST(ProcessRun, ARecoveredTokenStaysInItsRace) {
+    const Process p = breakTheCity();
+    Counting host;
+    ProcessRun run(p, &host);
+    ASSERT_TRUE(run.start());
+    run.fail("die");
+    ASSERT_TRUE(at(run, "half"));
+    run.update(180.0); // the clock wins the race: the goal brought back by Recover is cancelled with it
+    EXPECT_EQ(run.outcome(), "lose");
+    EXPECT_TRUE(run.tokens().empty());
+}
+
+TEST(ProcessRun, AKeptCountIsSavedWithTheTokens) {
+    // A Recover path that waits (here on a timer) before it comes back: a save in between keeps the count.
+    const Process p = build({ { { "id", "s" }, { "kind", "start" } }, { { "id", "c" }, { "kind", "collect" }, { "item", "coin" }, { "count", 3 } },
+                              { { "id", "wait" }, { "kind", "timer" }, { "seconds", 2 } }, { { "id", "w" }, { "kind", "win" } } },
+                            { E("s", "c"), E("c", "w"), R("c", "wait", "die"), E("wait", "c") });
+    ProcessRun a(p);
+    ASSERT_TRUE(a.start());
+    a.signal("collect", "coin", 2);
+    a.fail("die");
+    ASSERT_TRUE(at(a, "wait"));
+    const json saved = a.saveState();
+    ProcessRun b(p);
+    std::string error;
+    ASSERT_TRUE(b.loadState(saved, &error)) << error;
+    b.update(2.0);
+    ASSERT_TRUE(at(b, "c"));
+    b.signal("collect", "coin", 1); // 2 kept + 1
+    EXPECT_EQ(b.outcome(), "win");
+}
+
 TEST(ProcessRun, ReportsWhatHappenedInOrder) {
     const Process p = build({ { { "id", "s" }, { "kind", "start" } }, { { "id", "w" }, { "kind", "win" } } }, json::array({ E("s", "w") }));
     ProcessRun run(p);

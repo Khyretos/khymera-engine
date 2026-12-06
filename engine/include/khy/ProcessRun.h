@@ -109,6 +109,12 @@ private:
     std::vector<Token> m_tokens;
     std::map<int, std::vector<int>> m_arrived; // All join node -> the incoming edges a token has come by
     int m_nextGroup = 1;
+    // A counting event (Collect, Defeat, Destroy) left by its Recover path keeps what it had counted, for the token
+    // the path brings back to it: falling off the city does not mend the buildings already down (task 209h).
+    struct Kept {
+        double count = 0.0, total = 0.0;
+    };
+    std::map<int, Kept> m_kept;
     Facts m_facts;
     std::vector<std::string> m_path;
     std::vector<ProcessEvent> m_events;

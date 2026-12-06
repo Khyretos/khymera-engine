@@ -1,0 +1,24 @@
+{
+  "gpmn": 1,
+  "name": "Break the city (broken on purpose)",
+  "process": {
+    "nodes": [
+      { "id": "start", "kind": "start" },
+      { "id": "city", "kind": "generate", "what": "city", "book": "static", "seed": 7, "tries": 3 },
+      { "id": "race", "kind": "first" },
+      { "id": "half", "kind": "destroy", "of": "buildings", "percent": 50 },
+      { "id": "clock", "kind": "timer", "seconds": 180 },
+      { "id": "both", "kind": "all" },
+      { "id": "win", "kind": "win" }
+    ],
+    "edges": [
+      { "from": "start", "to": "city" },
+      { "from": "city", "to": "race" },
+      { "from": "race", "to": "half" },
+      { "from": "race", "to": "clock" },
+      { "from": "half", "to": "both" },
+      { "from": "clock", "to": "both" },
+      { "from": "both", "to": "win" }
+    ]
+  }
+}
