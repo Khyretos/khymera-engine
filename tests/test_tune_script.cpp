@@ -195,7 +195,7 @@ TEST(TuneScript, AWholeTableBecomesSettingsAndFollowsTheEditor) {
         return 0;
     });
     ASSERT_TRUE(vm.reloadString(R"(
-        B = { tools = { claw = { power = 1, reach = 0.8, steel = false, name = "Claw" } }, gravity = 1.6, steps = { 2, 4 },
+        B = { tools = { claw = { power = 1, reach = 0.8, steel = false, name = "Claw" } }, gravity = 1.6, steps = { 2, 4 }, kit = { { id = "magnet", kg = 5 } },
               pay = function(m) return m end }
         local same = tune.table("balance", B, "Balance")
         test.say(tostring(same == B))
@@ -209,7 +209,7 @@ TEST(TuneScript, AWholeTableBecomesSettingsAndFollowsTheEditor) {
     // Numbers and flags only (the name and the function are not settings), sorted, each with its path.
     std::vector<std::string> keys;
     for (const Tunable& t : tune.list) keys.push_back(t.key);
-    EXPECT_EQ(keys, (std::vector<std::string>{ "balance.gravity", "balance.steps.1", "balance.steps.2", "balance.tools.claw.power",
+    EXPECT_EQ(keys, (std::vector<std::string>{ "balance.gravity", "balance.kit.magnet.kg", "balance.steps.1", "balance.steps.2", "balance.tools.claw.power",
                                                "balance.tools.claw.reach", "balance.tools.claw.steel" }));
     const Tunable* reach = tune.find("balance.tools.claw.reach");
     ASSERT_NE(reach, nullptr);

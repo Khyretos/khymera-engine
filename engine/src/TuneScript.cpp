@@ -368,9 +368,21 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
                     for (const Key& k : keys) {
                         if (k.name.empty()) lua_rawgeti(L, at, k.index);
                         else lua_getfield(L, at, k.name.c_str());
-                        const std::string name = k.name.empty() ? std::to_string(k.index) : k.name;
-                        const std::string key = path + "." + name;
+                        std::string name = k.name.empty() ? std::to_string(k.index) : k.name;
                         const int type = lua_type(L, -1);
+                        // A list of things with an id or a name (KD's tools): "balance.tools.claw", not "balance.tools.1",
+                        // so a key stays with its tool when the list is reordered, and the group reads as the tool.
+                        if (k.name.empty() && type == LUA_TTABLE) {
+                            for (const char* field : { "id", "name" }) {
+                                lua_getfield(L, -1, field);
+                                const bool words = lua_type(L, -1) == LUA_TSTRING;
+                                if (words) name = lua_tostring(L, -1);
+                                lua_pop(L, 1);
+                                if (words) break;
+                            }
+                            std::replace(name.begin(), name.end(), '.', '_');
+                        }
+                        const std::string key = path + "." + name;
                         if (type == LUA_TTABLE) {
                             walk(lua_gettop(L), key, depth + 1);
                         } else if (type == LUA_TNUMBER || type == LUA_TBOOLEAN) {

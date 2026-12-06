@@ -1182,6 +1182,9 @@ void EditorModule::gameSettingsInspector() {
         for (const Tunable& t : tune->list)
             if (const std::string g = groupOf(t.key); std::find(groups.begin(), groups.end(), g) == groups.end()) groups.push_back(g);
         const bool grouped = std::count_if(groups.begin(), groups.end(), [](const std::string& g) { return !g.empty(); }) >= 2;
+        // A long list (a whole table, tune.table) reads best in A to Z order of its groups; a short one keeps the order the
+        // scripts declared it in.
+        if (tune->list.size() > 40) std::sort(groups.begin(), groups.end());
         std::vector<Tunable> rows(tune->list.begin(), tune->list.end()); // copies: set() may move the list
         if (grouped)
             std::stable_sort(rows.begin(), rows.end(), [&](const Tunable& x, const Tunable& y) {
@@ -1198,7 +1201,7 @@ void EditorModule::gameSettingsInspector() {
                 gui::tableNextRow();
                 gui::tableNextColumn();
                 gui::pushStyleColor(gui::StyleColor::Text, colourVec(ui::Colour::Lilac));
-                groupOpen = gui::treeNodeEx(("##g" + group).c_str(), gui::TreeNodeFlags::NoTreePushOnOpen | gui::TreeNodeFlags::SpanAllColumns |
+                groupOpen = gui::treeNodeEx(("##g" + group).c_str(), gui::TreeNodeFlags::NoTreePushOnOpen | gui::TreeNodeFlags::SpanAllColumns | gui::TreeNodeFlags::LabelSpanAllColumns |
                                                                          (rows.size() <= 40 ? gui::TreeNodeFlags::DefaultOpen : 0),
                                             "%s", title.c_str());
                 gui::popStyleColor();
