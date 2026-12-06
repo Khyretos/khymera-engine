@@ -320,6 +320,14 @@ int FontFaceHandleHarfBuzz::GenerateString(RenderManager& render_manager, Textur
 	int geometry_index = 0;
 	int line_width = 0;
 
+	// KHY: what the mesh list held before this string (an element's lines share one list), so a second pass
+	// (below) can take this pass's quads back out.
+	const size_t meshes_before = mesh_list.size();
+	Vector<Pair<size_t, size_t>> counts_before;
+	counts_before.reserve(meshes_before);
+	for (const TexturedMesh& m : mesh_list)
+		counts_before.emplace_back(m.mesh.vertices.size(), m.mesh.indices.size());
+
 	RMLUI_ASSERT(layer_configuration_index >= 0);
 	RMLUI_ASSERT(layer_configuration_index < (int)layer_configurations.size());
 
@@ -472,10 +480,18 @@ int FontFaceHandleHarfBuzz::GenerateString(RenderManager& render_manager, Textur
 	// contextual alternates: Caveat's "uc" in "Good luck!"). They were appended above, after this call already
 	// updated the layers, so they have no place in the texture and drew as gaps, for good (the text's geometry is
 	// kept until the face's version changes, and only updating the layers changes it). Update now and draw the
-	// string again: the second pass appends nothing new.
+	// string again, this pass's quads taken back out first: the second pass appends nothing new.
 	if (is_layers_dirty && base_layer)
+	{
+		mesh_list.resize(meshes_before);
+		for (size_t i = 0; i < meshes_before; ++i)
+		{
+			mesh_list[i].mesh.vertices.resize(counts_before[i].first);
+			mesh_list[i].mesh.indices.resize(counts_before[i].second);
+		}
 		return GenerateString(render_manager, mesh_list, string, position, colour, opacity, text_shaping_context, registered_languages,
 			layer_configuration_index);
+	}
 
 	return Rml::Math::Max(line_width, 0);
 }

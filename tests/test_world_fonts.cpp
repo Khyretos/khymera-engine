@@ -311,3 +311,38 @@ TEST_F(ShapedText, ComposedTextShowsInTheFieldAndTheChosenTextReplacesIt) {
 }
 
 } // namespace
+
+// Caveat (KD's handwriting font) swaps in other shapes of a letter by what is round it (contextual alternates), so
+// drawing a line can meet glyphs that measuring never added to the font texture. They must still be drawn (KD
+// 2026-12-06: "Good l  k!"), each once, and the lines already in the element's mesh list must stay as they were
+// (one list holds all of an element's lines; ENGINE review of 63de0efe5).
+TEST_F(ShapedText, GlyphsFirstMetWhileDrawingAreDrawnOnceEach) {
+    const fs::path caveat = fs::path(KHY_SOURCE_DIR) / "games/kreative_destruction/ui/fonts/Caveat-Regular.ttf";
+    if (!fs::exists(caveat)) GTEST_SKIP() << "no Caveat font";
+    ASSERT_TRUE(Rml::LoadFontFace(caveat.string()));
+    // A size nothing has drawn at: its texture starts empty, and this string is never measured first.
+    const Rml::FontFaceHandle face = s_engine->GetFontFaceHandle("caveat", Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal, 37);
+    ASSERT_NE(face, 0u);
+    const Rml::FontEffectsHandle effects = s_engine->PrepareFontEffects(face, {});
+    const Rml::String language = "en";
+    const Rml::TextShapingContext ctx{ language, Rml::Style::Direction::Auto, Rml::Style::FontKerning::Auto, 0.f };
+    auto quads = [](const Rml::TexturedMeshList& meshes) {
+        size_t n = 0;
+        for (const Rml::TexturedMesh& m : meshes) {
+            EXPECT_EQ(m.mesh.vertices.size() % 4, 0u);
+            EXPECT_EQ(m.mesh.indices.size(), m.mesh.vertices.size() / 4 * 6);
+            n += m.mesh.vertices.size() / 4;
+        }
+        return n;
+    };
+    const std::string line = "Good luck!"; // one quad per character (the space's is empty): 10
+    Rml::TexturedMeshList meshes;
+    s_engine->GenerateString(*s_render, face, effects, line, { 0, 0 }, Rml::ColourbPremultiplied(255, 255, 255, 255), 1.f, ctx, meshes);
+    EXPECT_EQ(quads(meshes), 10u) << "a glyph first met while drawing was left out, or drawn twice";
+    // The second line of the same element: the first line's quads stay, the second adds its own 10.
+    s_engine->GenerateString(*s_render, face, effects, line, { 0, 40 }, Rml::ColourbPremultiplied(255, 255, 255, 255), 1.f, ctx, meshes);
+    EXPECT_EQ(quads(meshes), 20u);
+    // A third line with letters this size has not drawn yet (it redraws itself): the first two lines' 20 stay, it adds its 8.
+    s_engine->GenerateString(*s_render, face, effects, "New guy.", { 0, 80 }, Rml::ColourbPremultiplied(255, 255, 255, 255), 1.f, ctx, meshes);
+    EXPECT_EQ(quads(meshes), 28u);
+}
