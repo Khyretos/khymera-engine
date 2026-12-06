@@ -11,7 +11,7 @@ local function plank()
   end
 end
 local lo, hi, thrownKg, before = nil, nil, 0, {}
-local lostAt, waited
+local lostAt, waited, plankAt
 hook.Add("Think", "zz_throw", function()
   -- a piece that leaves the hands before it should (BUILD 2026-11-30: another script removed the plank's body)
   if f > 150 and f < 230 and carry.held and not carry.held() and not lostAt then
@@ -26,9 +26,22 @@ hook.Add("Think", "zz_throw", function()
     local n = plank()
     local bodies = breakable.release(shared.hut.id, n.plank, Vec(0, 0, 0.6))
     body = bodies and bodies[1]
+    plankAt = Vec(n.pos.x, n.pos.y, n.pos.z)
     player.teleport(Vec(n.pos.x + 0.2, 0, n.pos.z + 1.6), Vec(0, 0, -1))
   end
-  if f == 70 and body then shared.carryPickUp(carry.piece(body)) end -- the whole pick-up, as E does it (walks up first)
+  if f == 70 then
+    local pc = body and carry.piece(body)
+    if not pc and plankAt then -- the freed plank may land as another body (it splits or merges as it falls):
+      -- the biggest loose piece within 1.5 m of where it came out
+      for _, q in ipairs(carry.inside(plankAt - Vec(1.5, 1.5, 1.5), plankAt + Vec(1.5, 1.5, 1.5)) or {}) do
+        if not pc or q.mass > pc.mass then pc = q end
+      end
+      body = pc and pc.body or body
+    end
+    local ok = pc and shared.carryPickUp(pc)
+    print(("TEST pieces near the plank: %d"):format(#(plankAt and carry.inside(plankAt - Vec(1.5, 1.5, 1.5), plankAt + Vec(1.5, 1.5, 1.5)) or {})))
+    print(("TEST pick-up asked: body %s, piece %s, answer %s"):format(tostring(body), tostring(pc ~= nil), tostring(ok)))
+  end -- the whole pick-up, as E does it (walks up first)
   if f == 145 then print(("TEST pick up: %s (after waiting %d updates for the walk-up)"):format(tostring(carry.held() ~= nil), waited or 0)) end
   if f == 165 then
     -- a 2 m plank goes in end first (Kees 11:49: "thrown in a specific way"): R turns it along the facing
@@ -39,7 +52,8 @@ hook.Add("Think", "zz_throw", function()
     local mid = (lo + hi) * 0.5
     -- end first the plank reaches 2.3 m ahead: further back than across. Along the skip's long side (PC check
     -- 2026-11-30: a 2 m plank across the real 1.8 m-wide Synty skip lay on its rims)
-    local from, facing = Vec(mid.x, 0, hi.z + 2.8), Vec(0, 0, -1)
+    -- (from the back: the yard kit's plank ramp now leans on the skip's front, +z, and a throw from there lands on it)
+    local from, facing = Vec(mid.x, 0, lo.z - 2.8), Vec(0, 0, 1)
     if hi.x - lo.x > hi.z - lo.z then from, facing = Vec(lo.x - 3.4, 0, mid.z), Vec(1, 0, 0) end -- the west end, the plank's front end clear of its wall
     print(("TEST skip %.2f x %.2f x %.2f m, thrown along its %s"):format(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, facing.x ~= 0 and "x" or "z"))
     player.teleport(from, facing)
@@ -72,6 +86,7 @@ hook.Add("Think", "zz_throw", function()
     local _, _, landAt, _, assisted = shared.carryThrowPlan(speed)
     print(("TEST plan: held %.2f s, assisted %s, lands at %s, %.2f m off the middle"):format(bestHold, tostring(assisted), tostring(landAt), bestOff))
     thrownKg = carry.held().mass
+    body = carry.held().body or body
     -- KHY_OPTION_ARCSHOT=1: the arc line drawn as the player sees it while holding, 60 frames before the throw
     if khy.option("arcshot") then shared.carryShowArc(bestHold); arcHeld = { speed = speed, at = f + 60 }; return end
     for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
@@ -96,6 +111,8 @@ hook.Add("Think", "zz_throw", function()
     for _, q in ipairs(inside or {}) do
       if not before[q.body] then newKg = newKg + (q.mass or 0) end
     end
+    local q = body and carry.piece(body)
+    if q then print(("TEST the thrown plank lies at %s (skip %s .. %s)"):format(tostring(q.pos), tostring(lo), tostring(hi))) end
     print(("TEST thrown: %.1f kg thrown, %.1f kg of new pieces in the skip, in it %s"):format(thrownKg, newKg,
       tostring(newKg > thrownKg * 0.9)))
   end

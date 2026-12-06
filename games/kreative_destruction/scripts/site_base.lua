@@ -31,7 +31,7 @@ B.base = B.base or {
   steps = { count = 3, depth = 0.32, width = 1.2 },
   desk = { at = Vec(-0.9, 0, 1.6), size = Vec(0.7, 0.75, 1.2) }, -- the computer's desk, by the far window
   board = { z0 = -2.1, z1 = 0.2, y0 = 1.0, y1 = 2.3, depth = 0.04, color = Vec(0.55, 0.42, 0.28) },
-  pegs = 6, reach = 1.6,
+  pegs = 12, pegCols = 4, reach = 1.6, -- one peg for every tool there is (Kees 16:08: the level 1 shed holds one of each)
 }
 local P = B.base
 
@@ -111,9 +111,11 @@ local bc = Vec(boardX, (Bd.y0 + Bd.y1) / 2, -W.z + t + Bd.depth / 2)
 physics.box { pos = toWorld(bc), size = Vec(Bd.z1 - Bd.z0, Bd.y1 - Bd.y0, Bd.depth), yaw = spot.yaw or 0, static = true, color = Bd.color }
 local pegs = {}
 for k = 1, P.pegs do
-  local col, row = (k - 1) % 3, math.floor((k - 1) / 3)
-  local x = boardX + (Bd.z1 - Bd.z0) * ((col + 0.5) / 3 - 0.5)
-  local y = Bd.y1 - (Bd.y1 - Bd.y0) * ((row + 0.5) / 2)
+  local cols = P.pegCols or 4
+  local rows = math.ceil(P.pegs / cols)
+  local col, row = (k - 1) % cols, math.floor((k - 1) / cols)
+  local x = boardX + (Bd.z1 - Bd.z0) * ((col + 0.5) / cols - 0.5)
+  local y = Bd.y1 - (Bd.y1 - Bd.y0) * ((row + 0.5) / rows)
   pegs[k] = { pos = toWorld(Vec(x, y, -W.z + t + Bd.depth + 0.08)) }
 end
 
@@ -127,8 +129,10 @@ local function modelFor(tool)
 end
 local byId = {}
 for _, tl in ipairs(B.tools or {}) do byId[tl.id] = tl end
--- Which tools hang: everything you own but the magnet (it is always on you) and what is in your hands.
-local function hangs(toolId) return S.tools and S.tools[toolId] and toolId ~= "magnet" and toolId ~= S.tool and byId[toolId] end
+-- Which tools hang: everything you own that you don't carry (loadout.lua: belt and back); the magnet is always on you.
+local function hangs(toolId)
+  return S.owned and S.owned[toolId] and not (S.tools and S.tools[toolId]) and toolId ~= "magnet" and byId[toolId]
+end
 local function refresh()
   local k = 1
   for _, pg in ipairs(pegs) do
@@ -145,13 +149,42 @@ local function refresh()
     end
   end
 end
-local function take(toolId)
-  if not hangs(toolId) or not (shared.tools and shared.tools.equip) then return false end
-  local ok = shared.tools.equip(toolId)
-  if ok then refresh(); hook.Run("ToolTaken", toolId) end
-  return ok
+-- The board's sign: what you carry, and why the last take was refused (Kees: tools are physical, belt and back).
+local boardSign, lastWhy = nil, nil
+local function signText()
+  local LO = shared.loadout
+  local belt, back = 0, 0
+  if LO then belt, back = LO.counts() end
+  local Lb = B.loadout or {}
+  return ("On you: belt %d/%d, back %d/%d"):format(belt, Lb.belt or 4, back, Lb.back or 2),
+         lastWhy or "E on a tool: take it. E on the wall with a tool in your hands: hang it back."
 end
-hook.Add("Init", "site_base.tools", refresh)
+local function sayBoard()
+  local title, text = signText()
+  if not boardSign and sign and sign.add then
+    boardSign = sign.add { pos = toWorld(bc + Vec(0, (Bd.y1 - Bd.y0) / 2 + 0.25, 0.1)), title = title, text = text, reach = 4 }
+  elseif boardSign then
+    sign.text(boardSign, title, text)
+  end
+end
+local function take(toolId)
+  if not hangs(toolId) or not shared.loadout then return false, "not on the wall" end
+  local ok, why = shared.loadout.take(toolId)
+  lastWhy = not ok and ("Can't take it: " .. tostring(why)) or nil
+  refresh(); sayBoard()
+  if ok then hook.Run("ToolTaken", toolId) end
+  return ok, why
+end
+local function putBack(toolId)
+  if not shared.loadout then return false end
+  local ok, why = shared.loadout.putBack(toolId)
+  lastWhy = nil
+  refresh(); sayBoard()
+  if ok then hook.Run("ToolHungBack", toolId or S.tool) end
+  return ok, why
+end
+hook.Add("Init", "site_base.tools", function() refresh(); sayBoard() end)
+hook.Add("ToolCarried", "site_base", function() refresh(); sayBoard() end)
 hook.Add("ToolBought", "site_base", function() refresh() end)
 hook.Add("ToolChanged", "site_base", function() refresh() end)
 
@@ -175,9 +208,18 @@ hook.Add("Think", "site_base", function(dt)
       end
     end
   end
-  if best and input.pressed("interact") then take(best.tool) end
+  if input.pressed("interact") then
+    if best then take(best.tool)
+    elseif S.tool then -- looking at the board (not at a tool on it) with a tool in your hands: hang it back
+      local to = bc
+      local boardAt = toWorld(to)
+      local d = boardAt - eye
+      local along = d.x * look.x + d.y * look.y + d.z * look.z
+      if along > 0 and d:length() < P.reach + 1.0 and (d - look * along):length() < (Bd.z1 - Bd.z0) * 0.6 then putBack(S.tool) end
+    end
+  end
 end)
 
-shared.base = { id = id, pos = spot.pos, yaw = spot.yaw or 0, inside = inside, toWorld = toWorld, pegs = pegs, take = take, steps = steps }
+shared.base = { id = id, pos = spot.pos, yaw = spot.yaw or 0, inside = inside, toWorld = toWorld, pegs = pegs, take = take, putBack = putBack, steps = steps }
 hook.Run("BaseBuilt", shared.base)
 print(("site_base.lua: the base office stands open (%d parts, %d steps, %d pegs on the tool wall)"):format(#parts, #steps, #pegs))

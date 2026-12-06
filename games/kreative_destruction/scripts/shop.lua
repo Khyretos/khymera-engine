@@ -133,7 +133,7 @@ end
 local function esc(text) return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")) end
 local function picRml(t) local f = picOf(t); return f and ('<img src="' .. esc(f) .. '"/>') or '<div class="pic"></div>' end
 local function priceText(t)
-  if S.tools[t.id] then return '<span class="owned">Owned</span>' end
+  if S.owned[t.id] then return '<span class="owned">Owned</span>' end
   if (t.price or 0) <= 0 then return "free" end
   if S.money >= t.price then return ("$%d"):format(math.floor(t.price + 0.5)) end
   return ('<span class="short">$%d (need $%d more)</span>'):format(t.price, math.ceil(t.price - S.money))
@@ -159,7 +159,7 @@ local function pageRml(t)
   if t.pries then facts[#facts + 1] = "pries planks" end
   if t.steel then facts[#facts + 1] = "cuts steel" end
   local btns
-  if S.tools[t.id] then
+  if S.owned[t.id] then
     btns = '<div class="btn" id="back">Back</div><span class="owned">You own it: it hangs on the base\'s wall.</span>'
   elseif S.money < (t.price or 0) then
     btns = '<div class="btn" id="back">Back</div>'
@@ -174,9 +174,9 @@ end
 
 local function buy(id)
   for _, t in ipairs(B.tools) do
-    if t.id == id and not S.tools[id] and S.money >= (t.price or 0) then
+    if t.id == id and not S.owned[id] and S.money >= (t.price or 0) then
       S.money = S.money - (t.price or 0)
-      S.tools[id] = true
+      S.owned[id] = true
       print(("shop.lua: bought the %s for $%d ($%d left)"):format(t.name, t.price or 0, S.money))
       hook.Run("ToolBought", id)
       return true
@@ -193,7 +193,7 @@ local function wire()
   if view.page then
     ui.onClick(doc, "back", function() show(nil) end)
     local t = byId[view.page]
-    if t and not S.tools[t.id] and S.money >= (t.price or 0) then
+    if t and not S.owned[t.id] and S.money >= (t.price or 0) then
       if view.confirm then
         ui.onClick(doc, "confirm", function() if buy(t.id) then view.confirm = false; refresh() end end)
       else

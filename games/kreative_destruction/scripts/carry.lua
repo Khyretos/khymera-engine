@@ -221,8 +221,8 @@ local arcDoc = ui.open([[
 local aiming = nil
 -- How fast this piece can be thrown at all: the throw's energy into its weight, and no further than the range (5 m,
 -- or the Super throw skill's) from where it is held, on the flat.
-local G0 = 9.81
 local function rangeAt(v, h)
+  local G0 = 9.81 * (B.pieceGravity or 1) -- the pieces' own fall (gravity() below)
   local a = math.atan(TH.up)
   local vx, vy = v * math.cos(a), v * math.sin(a)
   return vx * (vy + math.sqrt(vy * vy + 2 * G0 * math.max(0, h))) / G0
@@ -262,8 +262,12 @@ shared.carryThrowSpeed = function(heldFor) return throwSpeed(heldFor), chargeOf(
 -- The assist (Kees 2026-11-30: "it's too hard to get pieces in the container"): when that throw would come down within
 -- TH.assist m of the skip, and you face it, the piece is thrown on the arc that drops it in the skip's middle instead,
 -- over the rim by TH.overRim m. The arc and its ring turn green so you see it will go in. TH.assist = 0 turns it off.
-local G = 9.81
+-- Pieces fall at B.pieceGravity x 9.81 (tools.lua: breakable.gravity, "less floaty"): the arc must use the same, or
+-- the line shows a landing about a metre further than the piece really goes (carry_throw 2026-12-06: planned mid-skip,
+-- the plank hit the near rim). Read each time, so a change in the editor counts at once.
+local function gravity() return 9.81 * (B.pieceGravity or 1) end
 local function into(from, target, apexY) -- the velocity that goes from `from` up to apexY and down onto target
+  local G = gravity()
   local up, down = math.max(0.05, apexY - from.y), math.max(0.05, apexY - target.y)
   local vy = math.sqrt(2 * G * up)
   local T = vy / G + math.sqrt(2 * down / G)
@@ -274,7 +278,7 @@ end
 -- but its front end struck the skip's end wall and it bounced back out); where any of them first touches something is
 -- where the piece comes down (returned as its middle then).
 local function landing(pos, vel, ends, own)
-  local g = Vec(0, -G, 0)
+  local g = Vec(0, -gravity(), 0)
   local me = player.position()
   local dots = {}
   for i = 1, 90 do
