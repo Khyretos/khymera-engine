@@ -6,7 +6,7 @@
 --             materials in its prices ("bins that pay by material"); the rest stays in the bin, unpaid.
 -- A vehicle has a chassis, a bed on a hinge, and a capacity: its sign shows the load (kg of pieces lying on the bed)
 -- against the capacity and what the load is worth in the bins' best prices. E at the bed tips it; E again lowers it.
--- One copy of each kind (a second one is bought, not spawned). Driving is not here: it needs the Synty vehicle models
+-- The load limit closes a lid over the bed when it is full (v.lid), so loading really stops. One copy of each kind (a second one is bought, not spawned). Driving is not here: it needs the Synty vehicle models
 -- (vehicle.spawn); the vehicle stands where the garage computer put it and can be pushed by a tow of the bed's tilt.
 -- Pieces are counted with breakable.flying(0, true) (every loose piece: pos, mass, breakable id); a breakable's material is
 -- what this script was told when the demo built it (shared.yardMaterials[id], set by material_site.lua).
@@ -188,6 +188,10 @@ local function spawnVehicle(entry)
   local v = { kind = kind, capacity = tonumber(entry.capacity) or 500, bed = bedBody, hinge = hinge, tipped = false, size = bed,
               centre = Vec(g.x, 1.4, rear + bed.z / 2 + 0.1), tilt = tonumber(entry.tilt) or 45,
               sign = sign and sign.add and sign.add { pos = Vec(g.x, 3.0, g.z), title = kind, text = "", reach = 25 } }
+  -- the load limit stops loading: when the bed holds its capacity a red lid closes just over the load (a thin glass
+  -- plate, static) so more pieces bounce off; it opens when the bed is tipped or the load falls to 90%.
+  v.lid = physics.box { pos = Vec(g.x, -50, g.z), size = Vec(bed.x, 0.1, bed.z), color = Vec(1, 0.15, 0.1), glass = true, static = true }
+  v.lidOn = false
   spawned[kind] = v
   if interact and interact.add then
     interact.add { pos = Vec(g.x, 1.3, rear - 0.6), size = Vec(1.2, 1.0, 0.6), name = kind .. " bed", reach = 2.5,
@@ -198,17 +202,17 @@ local function spawnVehicle(entry)
 end
 
 local function load(v)
-  local kg, worth = 0, 0
-  local pr = best()
+  local kg, worth, top = 0, 0, 0
   for _, pc in ipairs(pieces()) do
     local d = pc.pos - v.centre
     if math.abs(d.x) < v.size.x / 2 and math.abs(d.z) < v.size.z / 2 and d.y > -0.5 and d.y < 2.5 then
       kg = kg + pc.mass
+      top = math.max(top, pc.pos.y + (pc.radius or 0))
       local m = shared.yardMaterials[pc.breakable]
       for _, b in ipairs(binState) do if m and b.prices[m] then worth = worth + pc.mass * b.prices[m] break end end
     end
   end
-  return kg, worth
+  return kg, worth, top
 end
 
 -- the garage computer: one list, one press spawns the next kind that is not out yet
@@ -237,8 +241,17 @@ if catalogue[1] and (catalogue[1].cost == "0" or catalogue[1].cost == 0) then sp
 
 hook.Add("Think", "yard.signs", function()
   for _, v in pairs(spawned) do
-    local kg, worth = load(v)
-    if sign and v.sign then sign.text(v.sign, v.kind .. (kg >= v.capacity and " (FULL)" or ""), string.format("load %.0f / %.0f kg, worth about $%.0f", kg, v.capacity, worth)) end
+    local kg, worth, top = load(v)
+    local want = kg >= v.capacity and not v.tipped or (v.lidOn and kg >= v.capacity * 0.9 and not v.tipped)
+    if want and not v.lidOn then
+      physics.setPosition(v.lid, Vec(v.centre.x, math.max(v.centre.y + 0.3, top + 0.3), v.centre.z))
+      v.lidOn = true
+      v.lidY = math.max(v.centre.y + 0.3, top + 0.3)
+    elseif not want and v.lidOn then
+      physics.setPosition(v.lid, Vec(v.centre.x, -50, v.centre.z))
+      v.lidOn = false
+    end
+    if sign and v.sign then sign.text(v.sign, v.kind .. (v.lidOn and " (FULL: closed)" or ""), string.format("load %.0f / %.0f kg, worth about $%.0f", kg, v.capacity, worth)) end
   end
   for _, b in ipairs(binState) do
     if sign and b.sign then
