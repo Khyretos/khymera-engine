@@ -4,6 +4,7 @@
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
+#include "khy/GrassField.h"
 #include "khy/ImpactSynth.h"
 #include "khy/Log.h"
 #include "khy/SphereImpostors.h"
@@ -59,6 +60,40 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
             v.push_back({ center + (n + u * k.x + w * k.y) * half, color, n, glm::vec2(0.0f) });
         if (glm::dot(glm::cross(u, w), n) >= 0.0f) idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
         else idx.insert(idx.end(), { base, base + 2, base + 1, base, base + 3, base + 2 });
+    }
+}
+
+// A deterministic 0..1 from two integers, so the scenery is the same every run (and on every machine).
+float hash01(int a, int b) {
+    uint32_t h = static_cast<uint32_t>(a) * 374761393u + static_cast<uint32_t>(b) * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return static_cast<float>((h ^ (h >> 16)) & 0xFFFFu) / 65535.0f;
+}
+
+// A pine: a trunk and four boxes that narrow toward the top (G249: the meadow had nothing on it).
+void appendPine(const glm::vec3& base, float height, float tone, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
+    appendBox(base + glm::vec3(0.0f, height * 0.12f, 0.0f), { height * 0.035f, height * 0.12f, height * 0.035f }, { 0.32f, 0.22f, 0.14f }, v, idx);
+    for (int i = 0; i < 4; ++i) {
+        const float t = static_cast<float>(i) / 3.0f;
+        const float half = height * (0.24f - 0.17f * t);
+        const glm::vec3 green(0.10f + 0.05f * tone, 0.30f + 0.12f * tone - 0.04f * t, 0.12f);
+        appendBox(base + glm::vec3(0.0f, height * (0.27f + 0.19f * static_cast<float>(i)), 0.0f), { half, height * 0.1f, half }, green, v, idx);
+    }
+}
+
+// A string of pennants between two poles, sagging in the middle.
+void appendBunting(const glm::vec3& a, const glm::vec3& b, float sag, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
+    static const glm::vec3 colors[5] = { { 0.95f, 0.25f, 0.2f }, { 1.0f, 0.8f, 0.2f }, { 0.25f, 0.6f, 0.95f }, { 0.35f, 0.8f, 0.35f }, { 0.95f, 0.95f, 0.9f } };
+    for (const glm::vec3& pole : { a, b }) appendBox({ pole.x, pole.y * 0.5f, pole.z }, { 0.07f, pole.y * 0.5f, 0.07f }, { 0.75f, 0.72f, 0.65f }, v, idx);
+    const int n = 30;
+    glm::vec3 prev = a;
+    for (int i = 1; i <= n; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(n);
+        glm::vec3 p = glm::mix(a, b, t);
+        p.y -= sag * 4.0f * t * (1.0f - t);
+        appendBox((prev + p) * 0.5f, glm::max(glm::abs(p - prev) * 0.5f, glm::vec3(0.012f)), { 0.2f, 0.2f, 0.2f }, v, idx); // the rope
+        if (i < n && i % 2 == 0) appendBox(p + glm::vec3(0.0f, -0.17f, 0.0f), { 0.13f, 0.17f, 0.012f }, colors[(i / 2) % 5], v, idx);
+        prev = p;
     }
 }
 
@@ -224,6 +259,38 @@ void ClimbRaceModule::buildScenery() {
     d.halfExtents = groundHalf;
     d.position = groundCenter;
     m_scenery.push_back(w.add(d));
+    // A ring of pines down both sides and across the back, more of them the further out (no collision:
+    // they stand outside the meadow's play area, which is the rock's front, never walked into).
+    for (int i = 0; i < 90; ++i) {
+        const bool side = i % 3 != 0;
+        const float u = hash01(i, 1), r = hash01(i, 2);
+        const float x = side ? (i % 2 ? 1.0f : -1.0f) * (34.0f + 60.0f * u * u) : -125.0f + 250.0f * u;
+        const float z = side ? -4.0f + 50.0f * r : 66.0f + 20.0f * r;
+        appendPine({ x, 0.0f, z }, 7.0f + 8.0f * hash01(i, 3), hash01(i, 4), v, idx);
+    }
+    // Flowers in the meadow, small bright boxes in the grass.
+    static const glm::vec3 petals[5] = { { 1.0f, 0.9f, 0.2f }, { 0.95f, 0.95f, 0.95f }, { 0.9f, 0.35f, 0.55f }, { 0.55f, 0.5f, 0.95f }, { 1.0f, 0.55f, 0.15f } };
+    for (int i = 0; i < 260; ++i) {
+        const float x = -110.0f + 220.0f * hash01(i, 11), z = -8.0f + 70.0f * hash01(i, 12);
+        if (std::abs(std::fmod(std::abs(x) + 10.0f, 20.0f) - 10.0f) < 7.0f && z < 9.0f) continue; // keep each start strip clear
+        appendBox({ x, 0.25f, z }, { 0.03f, 0.25f, 0.03f }, { 0.2f, 0.45f, 0.15f }, v, idx);
+        appendBox({ x, 0.52f, z }, { 0.13f, 0.05f, 0.13f }, petals[i % 5], v, idx);
+    }
+    // The blades: grass that sways, except on the start strips where the climbers stand.
+    {
+        khy::GrassSettings gs;
+        gs.density = 22.0f;
+        gs.height = 0.38f;
+        gs.radius = 55.0f;
+        gs.seed = 249;
+        m_grass = std::make_unique<khy::GrassField>(*m_app, gs, [](float x, float z) {
+            khy::GrassGround g;
+            const bool inMeadow = std::abs(x) < 130.0f && z > -40.0f && z < 80.0f;
+            const bool strip = std::abs(std::fmod(std::abs(x) + 10.0f, 20.0f) - 10.0f) < 7.5f && z < 9.0f;
+            g.cover = inMeadow && !strip ? 1.0f : 0.0f;
+            return g;
+        });
+    }
     m_ground = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_ground->upload(v, idx);
 }
@@ -304,6 +371,11 @@ void ClimbRaceModule::buildMountain(int lanes) {
         const glm::vec3 top(x0 * 0.3f, wall.summitY(), wall.summitZ() - 2.0f);
         appendBox(top + glm::vec3(0.0f, 1.5f, 0.0f), { 0.05f, 1.5f, 0.05f }, { 0.8f, 0.8f, 0.8f }, v, idx);
         appendBox(top + glm::vec3(0.45f, 2.7f, 0.0f), { 0.45f, 0.28f, 0.02f }, flags[li % 6], v, idx);
+        // Bunting across the start, between two poles (G249).
+        {
+            const float sz = wall.surfaceZ(0.0f, 0.5f) + kStartOut + 1.2f;
+            appendBunting({ -7.0f, 4.2f, sz }, { 7.0f, 4.2f, sz }, 0.9f, v, idx);
+        }
         // To the next face: a dark gully at the back, so there's no sky
         // between them (the faces' own sides are rock).
         const float gully = (wall.summitY() + 1.0f) * 0.5f; // up to just over the summit
@@ -660,6 +732,7 @@ void ClimbRaceModule::update(const khy::UpdateContext& ctx) {
     khy::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     updateNet(dt);
+    if (m_grass) m_grass->update(m_app->camera().position, dt);
     if (m_phase == Phase::Lobby) {
         updateLobby(dt);
         updateHud(dt);
@@ -840,6 +913,7 @@ void ClimbRaceModule::updateRockfall(float dt) {
 
 void ClimbRaceModule::render(const khy::RenderContext& ctx) {
     m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
+    if (m_grass) m_grass->render(ctx);
     khy::RigidWorld& w = m_rigid->world();
     for (const auto& lane : m_lanes) {
         lane->mesh->draw(ctx, glm::translate(glm::mat4(1.0f), lane->offset), 0.0f, 0.85f);

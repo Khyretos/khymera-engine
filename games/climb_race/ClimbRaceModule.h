@@ -7,6 +7,7 @@
 #include "khy/ClimbWall.h"
 #include "khy/Climber.h"
 #include "khy/Equipment.h"
+#include "khy/GrassField.h"
 #include "khy/HoldClimbPose.h"
 #include "khy/Locomotion.h"
 #include "khy/Module.h"
@@ -321,6 +322,7 @@ private:
     khy::Camera m_overview; // three players: the fourth quarter's view of the whole race
     std::vector<khy::RigidWorld::BodyId> m_scenery;
     std::unique_ptr<khy::DynamicMeshRenderer> m_ground, m_markers[4];
+    std::unique_ptr<khy::GrassField> m_grass; // the meadow's swaying blades (G249)
 
     // Party modes (Modes.cpp, DESIGN.md "Party modes"): the start menu's
     // Mode row (the host's, online).
