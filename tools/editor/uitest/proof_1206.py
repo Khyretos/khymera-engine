@@ -342,7 +342,47 @@ def g251_fort_level(ed, out, game):
     c.settle()
     c.settle()
     c.shot("fort-open")
-    return "levels/fort.level.json open in the Level panel"
+    texts = [i.text.strip() for i in ed.frame().dedup() if i.visible]
+    start = [t for t in texts if "player start" in t]
+    (c.dir / "problems.txt").write_text("\n".join(start) + "\n")
+    if any(t.startswith("No player start") for t in texts):
+        raise Missing("the Level panel still says: No player start")
+    return "levels/fort.level.json open in the Level panel; " + ("; ".join(start) or "no player-start problem listed")
+
+
+def g247d_time_of_day(ed, out, game):
+    """G247d: Inspector (nothing picked) > The game > Time of day: untick Volumetric clouds; game.json dayNight.clouds is 0."""
+    c = Check(ed, out, "G247d")
+    c.keep_trying()
+    c.settle()
+    before = json.loads((pathlib.Path(game) / "game.json").read_text()).get("dayNight")
+    (c.dir / "game.json-before.txt").write_text(json.dumps(before, indent=2) + "\n")
+    c.shot("inspector-nothing-picked")
+    c.click("Time of day")
+    c.shot("section-open")
+    c.keep_trying()
+    add = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Add a day/night cycle"]
+    if add:  # the block is there but the cycle is off (a mood chosen after the start stops it)
+        ed.click(add[0])
+        c.settle()
+        c.keep_trying()
+        c.settle()
+        c.shot("cycle-added")
+    box = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Volumetric clouds" and i.kind != "text"]
+    box = box or [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Volumetric clouds"]
+    if not box:
+        items_dump(ed, c.dir, "missing-clouds")
+        raise Missing("no Volumetric clouds tick under Time of day")
+    ed.click(box[0])
+    c.settle()
+    c.keep_trying()
+    c.settle()
+    c.shot("clouds-off")
+    after = json.loads((pathlib.Path(game) / "game.json").read_text()).get("dayNight")
+    (c.dir / "game.json-after.txt").write_text(json.dumps(after, indent=2) + "\n")
+    if not after or after.get("clouds") != 0:
+        raise Missing(f"game.json dayNight after the click is {after!r}")
+    return f"game.json dayNight before {json.dumps(before)} after {json.dumps(after)}"
 
 
 def g254_biome_buttons(ed, out, game):
@@ -373,10 +413,11 @@ def g254_biome_buttons(ed, out, game):
 # A check on another game: copied into the scratch repo before the editor starts, then opened (folder, title).
 GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
-            "G254": ("games/biomes", "biomes", "Khymera Biomes")}
+            "G254": ("games/biomes", "biomes", "Khymera Biomes"),
+            "G247d": ("games/climb_race", "climb_race", "Climb Race")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G101": g101_shown_after_play, "128": m128_mood_title}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G101": g101_shown_after_play, "128": m128_mood_title}
 BEFORE_OPEN = {"53": m53_launcher}
 
 
@@ -394,6 +435,7 @@ def run(sess, args):
         dst = pathlib.Path(args.repo) / "games" / other[1]
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(ROOT / other[0], dst)
+        game = dst  # the checks read that game's files
     ed = sess.start(repo=args.repo)
     for ident in [i for i in only if i in BEFORE_OPEN]:
         try:
