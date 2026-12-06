@@ -17,9 +17,7 @@ Run it: `cd build/bin && ./khy game first_lua_game`. The page that describes the
 ## What it is made of
 
 - Engine modules (from its `game.json`): none, it is Lua only.
-- Lua scripts: `scripts/targets.lua`.
-- Screens (RML/RCSS): `scripts/targets_hud.rml`.
-- 11 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- 9 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `breakable`, `button`, `ui`, `store`, `timer`, `hook`.
 - C++ headers worth reading: `khy/BulletDamage.h`, `khy/WorldButtons.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [SCRIPTING.md](../../SCRIPTING.md), [BREAKABLES.md](../../BREAKABLES.md), [STORAGE.md](../../STORAGE.md), [AUDIO.md](../../AUDIO.md).

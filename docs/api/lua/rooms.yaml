@@ -40,7 +40,7 @@ functions:
   source: engine/src/RoomFit.cpp:159
   stability: experimental
 - name: walk
-  tip: Checks a person can walk from the way in to every room and to the side of every piece they use.
+  tip: Checks a person can walk from the way in to every room and every piece they use.
   doc: |
     The walk check every building's placing runs (khy/WalkReach.h, task 156m; Kees 2026-12-06: "you should be able to get
     to all the places walking ... if you put a bed, I should be able to get to the bed and lie on the bed"). The floor is a
@@ -69,7 +69,7 @@ functions:
   source: engine/src/WalkReach.cpp:363
   stability: experimental
 - name: useSpot
-  tip: Gives the strip a piece is used from (a bed's long sides, a sink's front) as a walk target.
+  tip: Gives the strip a piece is used from (a bed's long sides, a sink's front) as a target.
   doc: |
     side "front": the strip `depth` (0.6 m) deep before the side `front` (a Vec, x and z) points to; "long": both long
     sides (a bed is got into from either); "any": all round (a table). The target keeps the piece's own box, so

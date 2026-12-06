@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./khy game duel`. The page that describes the game: [du
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `DebugDraw`, `UI`, `Audio`, `Duel`, `Stats`, `GameShell`, `VirtualInput`, `AssetWarning`.
 - Screens (RML/RCSS): `ui/duel_hud.rml`.
-- 20 files in the folder; C++ of its own besides `main.cpp`.
+- 21 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `combat`, `ragdoll`, `ai`.
 - C++ headers worth reading: `khy/Combat.h`, `khy/Ragdoll.h`, `khy/AnimRig.h`, `khy/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [COMBAT.md](../../COMBAT.md), [RAGDOLLS.md](../../RAGDOLLS.md), [AI.md](../../AI.md), [DATA_FILES.md](../../DATA_FILES.md).

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./khy game platoon`. The page that describes the game: 
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Platoon`, `Stats`, `DemoPanel`, `GameShell`.
 - Lua scripts: `scripts/platoon.lua`.
-- 13 files in the folder; C++ of its own besides `main.cpp`.
+- 14 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `order`, `ai`.
 - C++ headers worth reading: `khy/Orders.h`, `khy/OrderBridge.h`, `khy/OrderScript.h`, `khy/Picking.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI.md](../../AI.md), [COMMANDS.md](../../COMMANDS.md).

@@ -138,6 +138,17 @@ function interact.poses(inst) end
 ---@param id integer From interact.add
 function interact.remove(id) end
 
+--- inputs is a table of the game's axes now, -1..1 ({left_y = 1, boom = -0.5}). The sticks ease toward their inputs,
+--- each arm joint turns at its speed while its input is held and stops at its limits (a spinning one, a drill head,
+--- turns on), and the parts move, each after the part it hangs from. speed (m/s forward) and turn (degrees a second,
+--- plus is right) come from the drive (tank: the two track inputs; car: throttle and steer) for the game to move the
+--- body with. interact.rig(inst, nil) stops the rig.
+---@param inst InstanceId The model
+---@param inputs table The game's axes, name = -1..1; nil stops the rig
+---@param dt? number Seconds (1/60 when left out)
+---@return table state {speed, turn, controls = {name = -1..1}, joints = {name = degrees}}
+function interact.rig(inst, inputs, dt) end
+
 --- Any of interact.add's fields; the rest stay. enabled = false hides it (a picked-up lantern).
 ---@param id integer From interact.add
 ---@param changes table {enabled = false}, {pos = Vec}, {actions = {...}}
@@ -151,4 +162,12 @@ function interact.stop(inst) end
 ---@param inst InstanceId The model
 ---@return table tags Tag names
 function interact.tags(inst) end
+
+--- Set in the Animation editor's Object tab, Vehicle (KD gap 3: boom lift, road roller, skid loader, excavator).
+--- eye and look are the cockpit camera, chase the third-person camera, where they are now. Each control is a stick or
+--- lever {name, id, part, hand (the Grab shape the hand holds), input, min, max}; each joint an arm joint {name, id,
+--- part, input, min, max, speed, spin}. Input names are the game's own axes. Nil when the model has no rig.
+---@param inst InstanceId The model
+---@return table rig {seat, drive, maxSpeed, turnRate, hud, eye, look, chase, controls, joints}, or nil
+function interact.vehicle(inst) end
 

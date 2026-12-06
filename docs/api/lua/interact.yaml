@@ -144,7 +144,7 @@ functions:
   errors: ["not a model instance"]
   source: engine/src/modules/ScriptInteractions.cpp:582
 - name: rig
-  tip: One step of a vehicle rig from the game's input axes - sticks follow, joints turn, parts move.
+  tip: One step of a vehicle rig from input axes; sticks follow, joints turn, parts move.
   doc: |
     inputs is a table of the game's axes now, -1..1 ({left_y = 1, boom = -0.5}). The sticks ease toward their inputs,
     each arm joint turns at its speed while its input is held and stops at its limits (a spinning one, a drill head,

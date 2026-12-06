@@ -517,7 +517,7 @@ functions:
   source: games/template/animation/PlayerModule.cpp:2039
   stability: experimental
 - name: cameraFade
-  tip: Turns the camera fade on or off (what is between the camera and you turns semi-transparent).
+  tip: Turns the camera fade on or off (what is between camera and you turns see-through).
   doc: |
     The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
   params:

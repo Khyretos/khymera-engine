@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./khy game climb_race`. The page that describes the gam
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `ClimbRace`, `Stats`, `GameShell`.
 - Screens (RML/RCSS): `ui/climb_hud.rml`.
-- 28 files in the folder; C++ of its own besides `main.cpp`.
+- 29 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/ClimbWall.h`, `khy/Climber.h`, `khy/Viewports.h`, `khy/CameraRig.h`, `khy/ui/Page.h`, `khy/net/BitStream.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md), [ANTI_CHEAT.md](../../ANTI_CHEAT.md), [EQUIPMENT.md](../../EQUIPMENT.md), [MOVEMENT.md](../../MOVEMENT.md).
 

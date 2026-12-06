@@ -34,7 +34,7 @@ functions:
   - {name: value, type: number, doc: "The value now"}
   example: tune.number("jump", 11, 4, 20, "Jump strength", "How high the hero jumps")
 - name: text
-  tip: A text game setting (a file, a slot, a clip's name), a box or a pick list in the editor; returns it.
+  tip: A text game setting (a file, a slot, a clip's name), a box or pick list in the editor.
   doc: With choices the editor offers them as a pick list and a saved value that is not one of them gives the default. The words typed reach the game on Enter or leaving the box.
   params:
   - {name: key, type: string, doc: "The setting's name in tuning.json"}

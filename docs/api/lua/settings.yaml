@@ -64,7 +64,7 @@ functions:
 - name: hide
   tip: Takes rows this game has no use for off its Settings page (the menu template).
   doc: "Every engine setting is on the Settings page unless the game hides it. Give keys (\"graphics.shadowRays\") or prefixes ending in * (\"graphics.cloud*\"); a tab whose rows are all hidden goes too. The settings keep working from scripts and C++; only their rows are gone. settings.show puts them back."
-  params: [{name: keys, type: "string...", doc: "Keys or prefixes ending in *, as in docs/SETTINGS_REFERENCE.md"}]
+  params: [{name: keys, type: string, doc: "Any number of keys or prefixes ending in *, as in docs/SETTINGS_REFERENCE.md"}]
   returns: []
   errors: ["no setting has that key or prefix", "the game has no shared menu"]
   example: |
@@ -72,7 +72,7 @@ functions:
 - name: show
   tip: Puts rows settings.hide took off back on the Settings page.
   doc: Undoes settings.hide for exactly those keys or prefixes.
-  params: [{name: keys, type: "string...", doc: "What was given to settings.hide"}]
+  params: [{name: keys, type: string, doc: "Any number of keys, as given to settings.hide"}]
   returns: []
   errors: ["the game has no shared menu"]
 - name: tabs

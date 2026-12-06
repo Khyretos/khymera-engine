@@ -24,3 +24,23 @@ rooms = {}
 ---@return table result {placed = {{id, room, pos, quarter, yaw}...}, rejected = {{id, why}...}}
 function rooms.fit(spec) end
 
+--- side "front": the strip `depth` (0.6 m) deep before the side `front` (a Vec, x and z) points to; "long": both long
+--- sides (a bed is got into from either); "any": all round (a table). The target keeps the piece's own box, so
+--- rooms.walk also asks for the piece to be in sight.
+---@param spec table {id, kind, min, max, side, front, depth}
+---@return table target {id, kind, min, max, piece = {min, max}}
+function rooms.useSpot(spec) end
+
+--- The walk check every building's placing runs (khy/WalkReach.h, task 156m; Kees 2026-12-06: "you should be able to get
+--- to all the places walking ... if you put a bed, I should be able to get to the bed and lie on the bed"). The floor is a
+--- grid of `cell` (0.1 m) squares; each solid {id, min, max, fixed} (Vecs, x and z used) is grown by the walker's
+--- `radius` (0.3 m), so a gap narrower than a body is no way through and nobody squeezes past a corner. The walk starts
+--- at each of `entrances` (Vecs: the front door's step, a stair's top) and floods the floor. Each target {id, kind, min,
+--- max, piece = {min, max}} is reached when a square inside it is reached (and, with a piece, the piece is in sight
+--- from it, no wall between). For one that isn't, `blockedBy` names the one solid that alone closes the way: the pieces
+--- first, the nearest first, then the solids marked fixed (the walls). explain = false skips that (faster, for a
+--- placing loop that only counts).
+---@param spec table {min, max, cell, radius, entrances = {Vec...}, solids = {{id, min, max, fixed}...}, targets = {{id, kind, min, max, piece, group}...}, explain} (targets with the same group count as one: reached when any of them is, as a room of many squares)
+---@return table result {ok, unreached, share (of the free floor reached), targets = {{id, kind, reached, covered (reached, or another of its group is), walk (m), pos | blockedBy}...}} (unreached counts a group once)
+function rooms.walk(spec) end
+
