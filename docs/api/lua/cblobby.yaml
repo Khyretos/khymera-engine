@@ -14,6 +14,18 @@ functions:
     type: table
     doc: '{{main = Vec, trim = Vec}, ...}'
   stability: experimental
+- name: teams
+  tip: Each team's main and second colour, never two teams the same.
+  doc: |
+    A table keyed red, blue, green, yellow: {main = Vec, trim = Vec, name = "Red", index = 0, trimIndex = 9}. Red takes
+    player 1's picks, blue player 2's or the "Other team" lobby row; a team whose main colour is taken gets the next free
+    one. scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.
+  params: []
+  returns:
+  - name: teams
+    type: table
+    doc: '{red = {main = Vec, trim = Vec, name = string, index = number, trimIndex = number}, blue = ..., green = ..., yellow = ...}'
+  stability: experimental
 - name: done
   tip: Ends the walk out of the lobby room; the match's own view and split screen come back.
   doc: |

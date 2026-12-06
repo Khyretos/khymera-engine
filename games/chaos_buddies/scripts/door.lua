@@ -76,7 +76,7 @@ local function set(team, open)
   -- moved in this script's own hook (below): a body can only be removed by the script that
   -- made it, and set() is also called from rival.lua's hook
   d.replace = true
-  if audio then audio.impact(d.base.door.pos, "Metal", 0.4) end
+  shared.cb.sfx("metal_hit", d.base.door.pos, 0.4, "Metal")
   hook.Run("CbDoor", team, open) -- (online.lua: the same door on the other PCs)
 end
 

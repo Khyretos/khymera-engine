@@ -16,17 +16,17 @@ if mode ~= "1" and mode ~= "trace" then return end
 
 -- { distance body to body (m), held (s), name, should land }
 local CASES = {
-  { 0.65, 0.15, "tap close", true },
-  { 0.95, 0.15, "tap far", false },
+  { 0.65, 0.15, "tap_close", true },
+  { 0.95, 0.15, "tap_far", false },
   { 0.66, 0.60, "half", true },
-  { 1.15, 1.20, "full far", false },
+  { 1.15, 1.20, "full_far", false },
   { 0.66, 1.05, "sweet", true },
 }
 -- KHY_OPTION_SLAP_CASE=half (a case's first word): run only that case
 local only = khy.option and khy.option("slap_case")
 if only and only ~= "" then
   local keep = {}
-  for _, c in ipairs(CASES) do if c[3]:match("^%S+") == only or c[3] == only then keep[#keep + 1] = c end end
+  for _, c in ipairs(CASES) do if c[3]:sub(1, #only) == only then keep[#keep + 1] = c end end
   CASES = keep
 end
 local HAND = { "hand_r", "middle_03_r", "index_03_r", "ring_03_r", "pinky_03_r", "thumb_03_r" }
@@ -104,11 +104,28 @@ hook.Add("Tick", "zz.slaptest", function()
     case.prot = shared.cb.protectedFor and shared.cb.protectedFor("rival") or 0
     if case.prot > 0 and shared.cb.attack then shared.cb.attack("rival") end
     local r = shared.cb.rival()
-    shared.cb.rivalPark(r and r.pos or AT + FACE * case.d, FACE * -1, (EACH - SLAP_AT) / 30 + 2)
+    case.parkAt = r and r.pos or AT + FACE * case.d
+    shared.cb.rivalPark(case.parkAt, FACE * -1, (EACH - SLAP_AT) / 30 + 2)
     shared.cb.slapAs("p1", c[2])
   else
     local h = intoHead()
     if h then case.head = math.max(case.head, h) end
+    -- what a whiff is made of, in the result line itself (a PC run greps SLAPTEST only): was the slap pointed at the
+    -- head, the nearest the hand got and when, which way the body faced then, and how far the rival had moved
+    local r = shared.cb.rival()
+    if h and (not case.near or h > case.near) then
+      local f = player.facing and player.facing()
+      case.near, case.nearTick = h, into - SLAP_AT
+      case.nearYaw = f and math.deg(math.atan(f:cross(FACE).y, f:dot(FACE))) or nil
+      case.drift = r and case.parkAt and (r.pos - case.parkAt):length() or nil
+    end
+    if shared.cb.slapSwing and not case.pointKnown then
+      local t, _, _, pointed, wall = shared.cb.slapSwing("p1")
+      if t and (pointed or wall) then
+        case.pointKnown = true
+        case.pointed = pointed and (r and string.format("%.2f m from the rival's feet, %.2f up", (Vec(pointed.x, 0, pointed.z) - Vec(r.pos.x, 0, r.pos.z)):length(), pointed.y - r.pos.y) or "yes") or "a wall"
+      end
+    end
     if mode == "trace" and into <= SLAP_AT + 60 then
       local r = shared.cb.rival()
       print(string.format("SLAPTRACE %s t%d rival %.2f into head %s", case.name, into - SLAP_AT,
@@ -126,6 +143,11 @@ hook.Add("Tick", "zz.slaptest", function()
     local line = string.format("SLAPTEST %-9s rival %.2f m held %.2f s | %s at +%s ticks | energy %s | hand into head %.3f m | protection lifted %.1f s | %s",
       case.name, case.d, case.held, what, case.hitTick or "-", case.energy and string.format("%.0f%%", case.energy * 100) or "-",
       math.max(0, case.head), case.prot or 0, ok and "PASS" or "FAIL")
+    if not ok or mode == "trace" then
+      line = line .. string.format(" | why: pointed %s; nearest hand-head gap %s at +%s ticks, body %s deg off the rival, rival moved %s m",
+        case.pointed or "no", case.near and string.format("%.3f m", -case.near) or "-", case.nearTick or "-",
+        case.nearYaw and string.format("%.0f", case.nearYaw) or "-", case.drift and string.format("%.2f", case.drift) or "-")
+    end
     print(line)
     results[#results + 1] = line
   end

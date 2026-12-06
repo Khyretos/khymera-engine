@@ -198,6 +198,7 @@ public:
     glm::vec3 carryFace(int side) const; // the face of the carried piece a hand holds, out of it (world); 0 when none // 1: the right hand only (at the side), 2: both arms
     // Where a bone of the body is now (world), by the rig's name or its canonical one (hand_r, spine_03).
     std::optional<glm::vec3> bonePosition(const std::string& name) const;
+    float carryLean() const; // m the drawn chest is ahead of the feet (a carried crate goes forward with it)
     // G163: this frame's grip slots (in the posed box's frame) and the palms (world); false without a carry posed (PlayerBody).
     bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const;
     void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox);

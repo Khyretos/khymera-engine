@@ -22,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <typeindex>
+#include <cctype>
 #include <vector>
 
 namespace chaos {
@@ -43,6 +44,8 @@ std::vector<glm::vec3> colourSwatches() {
     for (const Paint& p : kPaints) out.push_back(p.rgb);
     return out;
 }
+constexpr int kPaintCount = static_cast<int>(std::size(kPaints));
+constexpr int kGrey = 9, kRed = 0, kBlue = 1, kGreen = 2, kYellow = 3;
 glm::vec3 paintAt(int i) { return kPaints[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(std::size(kPaints)) - 1))].rgb; }
 } // namespace
 
@@ -61,6 +64,14 @@ void VersusModule::init(khy::Application& app) {
     m_p1 = app.getModule<starter::PlayerModule>();
     m_p2 = app.getModule<BlueModule>();
     if (const char* s = khy::dev::env("KHY_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
+    // Touch (phone check 2026-12-01): the match's own moves, not the guess, which took every action on pad A and put
+    // "Play again" (win screen) and "Match setup" (lobby) buttons on the play screen. Ids the scripts define later
+    // (input.define) join the layout when they come.
+    if (m_input) {
+        khy::TouchLayoutOptions touch;
+        touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_stow", "cb_detonate" };
+        m_input->setTouchLayout(touch);
+    }
     khy::Lobby& l = m_lobby->lobby();
     l.setMaxCpus(0);
     // G153 (Kees 2026-11-29): each player's colours, and player 1's room and mode. The rooms themselves come next;
@@ -76,11 +87,42 @@ void VersusModule::init(khy::Application& app) {
                      if (khy::Lobby::Option* r = m_lobby->lobby().option("reroll")) r->visible = v == 2;
                  } });
     l.addOption({ "reroll", "Random map", { "Roll again" }, 0, false, [this] { ++m_rerolls; }, {} });
-    l.addOption({ "rival", "CPU rival", { "Off", "On" }, 1, true, {}, {} }); // (not "cpus": the engine's own CPU row, kept off)
+    // Enemies (Kees 2026-12-05: "you can set the number of enemies"): None, the rival alone, or the rival and up to 3 more
+    // CPUs on its base (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's own CPU row, kept off).
+    l.addOption({ "rival", "Enemies", { "None", "1", "2", "3", "4" }, 1, true, {}, {} });
     l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
     l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
+    // the other team's colour when no second player picks it (Kees 2026-12-05): Auto (blue, or the next colour free)
+    {
+        std::vector<std::string> foes{ "Auto" };
+        for (const std::string& n : colourNames()) foes.push_back(n);
+        l.addOption({ "foes", "Other team's colour", foes, 0, true, {}, {} });
+    }
     m_lobby->load();
+    // KHY_OPTION_TEAM_COLOURS=Green,Orange (pictures and tests): player 1's main colour and the "Other team's colour"
+    // row, by name, as if picked in the lobby (a clash is moved on by keepTeamsApart like a pick)
+    if (const char* tc = khy::dev::env("KHY_OPTION_TEAM_COLOURS"); tc && *tc) {
+        khy::Lobby& l = m_lobby->lobby();
+        const std::vector<std::string> names = colourNames();
+        std::string_view rest(tc);
+        for (int part = 0; part < 2 && !rest.empty(); ++part) {
+            const size_t comma = rest.find(',');
+            const std::string word(rest.substr(0, comma));
+            rest = comma == std::string_view::npos ? std::string_view() : rest.substr(comma + 1);
+            for (int i = 0; i < static_cast<int>(names.size()); ++i) {
+                if (names[static_cast<size_t>(i)].size() != word.size()) continue;
+                bool same = true;
+                for (size_t k = 0; k < word.size(); ++k) same = same && std::tolower(static_cast<unsigned char>(word[k])) == std::tolower(static_cast<unsigned char>(names[static_cast<size_t>(i)][k]));
+                if (!same) continue;
+                if (part == 0) { l.setLook(0, 0, i); m_lastMain[0] = i; }
+                else if (khy::Lobby::Option* foes = l.option("foes")) foes->value = i + 1;
+            }
+        }
+        keepTeamsApart();
+        const auto t = teamPaints();
+        khy::log::get(name())->info("team colours (KHY_OPTION_TEAM_COLOURS): red team {}, blue team {}", kPaints[static_cast<size_t>(t[0][0])].name, kPaints[static_cast<size_t>(t[1][0])].name);
+    }
     if (khy::Lobby::Option* r = l.option("reroll")) r->visible = l.option("map") && l.option("map")->value == 2; // a kept Random
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) {
@@ -132,6 +174,7 @@ void VersusModule::update(const khy::UpdateContext&) {
                 if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbLobbyRoom", room->choices[static_cast<size_t>(r)]);
         }
     }
+    if (m_lobby->isOpen()) keepTeamsApart();
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
     if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
     // while the lobby is up everyone shares its one view of the room; the split comes with Start
@@ -143,11 +186,13 @@ void VersusModule::update(const khy::UpdateContext&) {
     // Team colours on the mannequins (DECISIONS D15, TeamColor.h): player 1 red, player 2 blue.
     if (auto* models = m_app->getModule<khy::ModelModule>()) {
         if (!m_tinted1 && m_p1->bodyInstance()) {
-            chaos::paintTeam(*models, m_p1->bodyInstance(), false);
+            const auto t = teamPaints();
+            chaos::paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
             m_tinted1 = true;
         }
         if (!m_tinted2 && in() && m_p2->bodyInstance()) {
-            chaos::paintTeam(*models, m_p2->bodyInstance(), true);
+            const auto t = teamPaints();
+            chaos::paintColours(*models, m_p2->bodyInstance(), paintAt(t[1][0]), paintAt(t[1][1]));
             m_tinted2 = true;
         }
         if (m_fromLobby) paintPlayers();
@@ -210,19 +255,79 @@ void VersusModule::startFromLobby() {
     if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbLobbyStart", roomName, modeName);
 }
 
-// Each player in the colours they picked in the lobby (main on the body, second on the joints).
+// Each player in their team's colours (Kees 2026-12-05: a team wears the team's colours; player 1's team is the colours
+// player 1 picked, player 2 plays the other team).
 void VersusModule::paintPlayers() {
     auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
+    const auto t = teamPaints();
+    if (m_p1->bodyInstance()) paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
+    if (in() && m_p2->bodyInstance()) paintColours(*models, m_p2->bodyInstance(), paintAt(t[1][0]), paintAt(t[1][1]));
+}
+
+void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const {
+    const auto t = teamPaints();
+    const auto& c = t[static_cast<size_t>(std::clamp(team, 0, 3))];
+    main = paintAt(c[0]);
+    trim = paintAt(c[1]);
+}
+
+std::array<std::array<int, 2>, 4> VersusModule::teamPaints() const {
+    std::array<std::array<int, 2>, 4> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey } } };
     khy::Lobby& l = m_lobby->lobby();
     const std::vector<int> seats = l.joinedSeats();
-    auto paint = [&](size_t i, khy::ModelModule::InstanceId body) {
-        if (i >= seats.size() || !body) return;
-        const std::vector<int>& look = l.seat(seats[i]).look;
-        if (look.size() >= 2) paintColours(*models, body, paintAt(look[0]), paintAt(look[1]));
+    auto lookOf = [&](int seat, std::array<int, 2>& out) {
+        const std::vector<int>& look = l.seat(seat).look;
+        if (look.size() >= 2) out = { std::clamp(look[0], 0, kPaintCount - 1), std::clamp(look[1], 0, kPaintCount - 1) };
     };
-    paint(0, m_p1->bodyInstance());
-    if (in()) paint(1, m_p2->bodyInstance());
+    lookOf(seats.empty() ? 0 : seats[0], t[0]);
+    if (seats.size() >= 2) lookOf(seats[1], t[1]);
+    else if (const khy::Lobby::Option* foes = l.option("foes"); foes && foes->value > 0) t[1][0] = std::clamp(foes->value - 1, 0, kPaintCount - 1);
+    // no two teams the same main colour: a later team moves on to the next free one (red's own pick always stands)
+    for (size_t i = 1; i < t.size(); ++i) {
+        auto taken = [&](int c) {
+            for (size_t j = 0; j < i; ++j) if (t[j][0] == c) return true;
+            return false;
+        };
+        for (int n = 0; n < kPaintCount && taken(t[i][0]); ++n) t[i][0] = (t[i][0] + 1) % kPaintCount;
+    }
+    return t;
+}
+
+void VersusModule::keepTeamsApart() {
+    khy::Lobby& l = m_lobby->lobby();
+    const std::vector<int> seats = l.joinedSeats();
+    auto mainOf = [&](int seat) {
+        const std::vector<int>& look = l.seat(seat).look;
+        return look.empty() ? -1 : look[0];
+    };
+    const int s0 = seats.empty() ? 0 : seats[0];
+    const int m0 = mainOf(s0);
+    // a second player picks the other team's colours themselves: the row is only there without one
+    if (khy::Lobby::Option* foes = l.option("foes")) foes->visible = seats.size() < 2;
+    // which way a pick moved (Right = +1): it steps on past the colour the other team has
+    auto stepPast = [&](int now, int was, int other) {
+        if (now != other) return now;
+        const int dir = (was >= 0 && ((now - was + kPaintCount) % kPaintCount) > kPaintCount / 2) ? -1 : 1;
+        return (now + dir + kPaintCount) % kPaintCount;
+    };
+    if (seats.size() >= 2) {
+        const int s1 = seats[1];
+        const int m1 = mainOf(s1);
+        if (m0 >= 0 && m0 == m1) {
+            if (m0 != m_lastMain[0] && m1 == m_lastMain[1]) l.setLook(s0, 0, stepPast(m0, m_lastMain[0], m1)); // player 1 moved onto it
+            else l.setLook(s1, 0, stepPast(m1, m_lastMain[1], m0));
+        }
+        m_lastMain = { mainOf(s0), mainOf(s1) };
+    } else if (khy::Lobby::Option* foes = l.option("foes"); foes && foes->value > 0 && foes->value - 1 == m0) {
+        const int was = m_lastFoes > 0 ? m_lastFoes - 1 : -1;
+        if (m0 != m_lastMain[0] && foes->value == m_lastFoes) l.setLook(s0, 0, stepPast(m0, m_lastMain[0], foes->value - 1));
+        else foes->value = stepPast(foes->value - 1, was, m0) + 1;
+        m_lastMain[0] = mainOf(s0);
+    } else {
+        m_lastMain[0] = m0;
+    }
+    if (const khy::Lobby::Option* foes = l.option("foes")) m_lastFoes = foes->value;
 }
 
 void VersusModule::bringIn() {
@@ -267,23 +372,47 @@ void VersusModule::registerLua() {
     vm.registerFunction("cblobby", "seats", [this](lua_State* L) {
         khy::Lobby& l = m_lobby->lobby();
         const std::vector<int> seats = l.joinedSeats();
+        const auto teams = teamPaints(); // (a seat wears its team's colours: seat 1 the first team, seat 2 the other)
         lua_createtable(L, static_cast<int>(seats.size()), 0);
         for (size_t i = 0; i < seats.size(); ++i) {
-            const std::vector<int>& look = l.seat(seats[i]).look;
+            const std::array<int, 2>& c = teams[std::min<size_t>(i, 1)];
             lua_createtable(L, 0, 2);
-            khy::ScriptVM::pushVec3(L, paintAt(look.size() > 0 ? look[0] : 0));
+            khy::ScriptVM::pushVec3(L, paintAt(c[0]));
             lua_setfield(L, -2, "main");
-            khy::ScriptVM::pushVec3(L, paintAt(look.size() > 1 ? look[1] : 9));
+            khy::ScriptVM::pushVec3(L, paintAt(c[1]));
             lua_setfield(L, -2, "trim");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        return 1;
+    });
+    // cblobby.teams() -> {red = {main = Vec, trim = Vec, name = "Red", index = 0, trimIndex = 9}, blue = ..., green, yellow}:
+    // each team's colours (teamPaints: player 1's picks for red, player 2's or the "Other team" row for blue, never two
+    // the same). scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.
+    vm.registerFunction("cblobby", "teams", [this](lua_State* L) {
+        const auto t = teamPaints();
+        static const char* const kIds[] = { "red", "blue", "green", "yellow" };
+        lua_createtable(L, 0, 4);
+        for (size_t i = 0; i < t.size(); ++i) {
+            lua_createtable(L, 0, 5);
+            khy::ScriptVM::pushVec3(L, paintAt(t[i][0]));
+            lua_setfield(L, -2, "main");
+            khy::ScriptVM::pushVec3(L, paintAt(t[i][1]));
+            lua_setfield(L, -2, "trim");
+            lua_pushstring(L, kPaints[static_cast<size_t>(t[i][0])].name);
+            lua_setfield(L, -2, "name");
+            lua_pushinteger(L, t[i][0]);
+            lua_setfield(L, -2, "index");
+            lua_pushinteger(L, t[i][1]);
+            lua_setfield(L, -2, "trimIndex");
+            lua_setfield(L, -2, kIds[i]);
         }
         return 1;
     });
     // cblobby.options() -> {room = 0, map = 0, rival = 1, ...}: each lobby row's choice (from 0), for setup.lua
     vm.registerFunction("cblobby", "options", [this](lua_State* L) {
         khy::Lobby& l = m_lobby->lobby();
-        lua_createtable(L, 0, 7);
-        for (const char* id : { "room", "mode", "map", "rival", "crates", "win", "time" }) {
+        lua_createtable(L, 0, 8);
+        for (const char* id : { "room", "mode", "map", "rival", "crates", "win", "time", "foes" }) {
             if (const khy::Lobby::Option* o = l.option(id)) {
                 lua_pushinteger(L, o->value);
                 lua_setfield(L, -2, id);

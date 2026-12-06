@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 // Chaos Buddies MVP 1.11b: two players on one screen, red against blue
 // (docs/SPEC.md, TASKS 1.11b, DECISIONS D24). Learned from the dungeon demo's
@@ -62,10 +63,18 @@ public:
     void loadLobbyLook();
     // the lobby is up, or its room's walk-out is still playing: one shared view, no split yet
     bool inLobbyView() const;
+    // A team's colours (0 = player 1's / the host's team, 1 = the other), for whoever paints a body (Online.cpp)
+    void teamColours(int team, glm::vec3& main, glm::vec3& trim) const;
 
 private:
     void startFromLobby();
     void paintPlayers();
+    // Each team's colours as palette indices {main, trim} (Kees 2026-12-05): team 0 (red, player 1's) the colours
+    // player 1 picked; team 1 (blue) player 2's when they joined, else the lobby's "Other team" row (Auto: blue);
+    // teams 2 and 3 (4-base maps) green and yellow. No team shares another's main colour: a clash takes the next free one.
+    std::array<std::array<int, 2>, 4> teamPaints() const;
+    // While the lobby is up: player 2 and the "Other team" row skip player 1's main colour (and player 1 skips theirs)
+    void keepTeamsApart();
     void registerLua();
     void bringIn();
     void updateViews();
@@ -85,6 +94,8 @@ private:
     int m_lobbyStartIn = 0;    // KHY_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
     int m_rerolls = 0;    // presses of the lobby's "Roll again" (the Random map's new seed; cblobby.rerolls)
+    std::array<int, 2> m_lastMain{ -1, -1 }; // the seats' main colours last frame (keepTeamsApart: which way a pick moved)
+    int m_lastFoes = 0;
     int m_walkingOut = 0; // frames left for the lobby room's walk-out (cblobby.done ends it)
 };
 

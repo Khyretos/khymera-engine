@@ -129,7 +129,7 @@ local function breakIt(p, from, push)
   timer.Simple(0.05, function()
     breakable.blast(pos, math.max(p.size.x, p.size.y, p.size.z) * 0.9, 5e4, push or 3, dir)
   end)
-  if audio then audio.impact(pos, SND.wood, 0.9) end
+  shared.cb.sfx("wood_break", pos, 0.9, SND.wood)
   timer.Simple(30, function()
     for i, x in ipairs(live) do if x == id then table.remove(live, i); pcall(breakable.remove, id) break end end
   end)

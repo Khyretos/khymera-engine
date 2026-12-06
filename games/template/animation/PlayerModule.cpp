@@ -406,19 +406,34 @@ void PlayerModule::carry(float size, const glm::vec3& color, bool draw) {
 // or the hips dropping (PC match 2026-11-23: at 1.0 m high and 0.22 m out
 // the hands could not reach and the crate hung between the knees).
 namespace {
-constexpr float kCarryHeight = 1.15f; // the crate's middle above the feet
+// (1.15 until 2026-12-05; Kees, voice note 3 Dec: "carry the box lower", it showed in front of the face running)
+constexpr float kCarryHeight = 1.0f;  // the crate's middle above the feet
 constexpr float kCarryGap = 0.14f;    // from the body to the crate's back face
+constexpr float kCarryLeanMax = 0.35f; // m the crate may go forward with the leaning chest
+}
+
+// How far the drawn chest is ahead of the feet along the facing: running leans the body forward (the run clips), and a
+// crate kept where a standing chest is went into the body (Kees, voice note 3 Dec 12:33: "the box goes through the
+// character when running"). The crate goes forward with the chest.
+float PlayerModule::carryLean() const {
+    const std::optional<glm::vec3> chest = bonePosition("spine_03");
+    if (!chest) return 0.0f;
+    glm::vec3 f = facing();
+    f.y = 0.0f;
+    if (glm::dot(f, f) < 1e-6f) return 0.0f;
+    f = glm::normalize(f);
+    return std::clamp(glm::dot(*chest - position(), f), 0.0f, kCarryLeanMax);
 }
 
 glm::vec3 PlayerModule::carryCentre() const {
-    return position() + facing() * (m_carrySize * 0.5f + kCarryGap) + glm::vec3(0.0f, kCarryHeight, 0.0f);
+    return position() + facing() * (m_carrySize * 0.5f + kCarryGap + carryLean()) + glm::vec3(0.0f, kCarryHeight, 0.0f);
 }
 
 glm::mat4 PlayerModule::carryFrame() const {
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     // the body's front is -Z in its own frame
-    return glm::translate(t, glm::vec3(0.0f, kCarryHeight, -(m_carrySize * 0.5f + kCarryGap)));
+    return glm::translate(t, glm::vec3(0.0f, kCarryHeight, -(m_carrySize * 0.5f + kCarryGap + carryLean())));
 }
 
 namespace {

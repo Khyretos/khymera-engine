@@ -4,7 +4,10 @@
 --   guard   an enemy near your pad, near the ally, or running off with a crate: it chases and slaps them
 --   fetch   else it brings loose crates home to your pad (and now and then steals the top one off theirs)
 --   idle    nothing to do: it stands by your pad and tells you about it
--- Hits (slaps, shots, blasts, hammers) knock it back; health_hits of them send it home for good. One ally a team.
+-- Hits (slaps, shots, blasts, hammers) knock it back; health_hits of them send it home for good. One ordered ally a team.
+-- Extra CPU enemies (Kees 5 Dec, "you can set the number of enemies"): the lobby's Enemies row past 1 drops that many
+-- more onto the CPU's base at the start (shared.cb.setup.enemies; the first enemy is the rival, rival.lua); they work
+-- like an ally of that team: guard their pad, slap you, carry crates home.
 --
 -- For the other scripts, in shared.cb:
 --   airDrop{model, scale, tint, at, height, speed, yaw, clip, chute, onLand(pos, inst)}  anything that comes by
@@ -33,7 +36,12 @@ local GIVE_UP_S = 10     -- a chase that long without a slap: back to work
 local STEAL_EVERY = 30
 
 local TEAM_NAME = { red = "Red", blue = "Blue" }
+if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not the rival's blue (0.35 0.5 1.0)
+-- the teams' own colours (_colours.lua), lighter than the players' so an ally reads as a helper
+if shared.cb and shared.cb.teamColour then
+  for team in pairs(TINT) do local m = shared.cb.teamColour(team); TINT[team] = m * 0.6 + Vec(0.4, 0.4, 0.4) end
+end
 
 -- ---------------------------------------------------------------- what it says
 local LINES = {
@@ -108,14 +116,14 @@ hook.Add("Think", "cb.ally.drops", function(dt)
 end)
 
 -- ---------------------------------------------------------------- allies
-local allies = {}  -- team -> ally record
-local pending = {} -- team -> true while one is coming down
+local allies = {}  -- id -> ally record (an ordered ally: ally_<team>; an extra CPU enemy: cpu_<team>_<n>)
+local pending = {} -- team -> true while an ordered one is coming down
 
 local function enemyTeam(team) return team == "red" and "blue" or "red" end
 
 local function say(a, text)
   if not sign then return end
-  local title = TEAM_NAME[a.team] .. " ally"
+  local title = a.title
   if not a.sign then a.sign = sign.add { pos = a.pos + Vec(0, 2.3, 0), title = title, text = text, reach = 25 }
   else sign.text(a.sign, title, text) end
   a.saidAt = khy.time()
@@ -194,8 +202,9 @@ local function enemies(a)
   end
   local r = foe == "blue" and shared.cb.rival and shared.cb.rival()
   if r and r.pos and r.pos.y > -50 then list[#list + 1] = { id = "rival", pos = r.pos, carrying = r.carrying, kind = "rival" } end
-  local other = allies[foe]
-  if other and not other.out then list[#list + 1] = { id = other.id, pos = other.pos, carrying = other.held ~= nil, kind = "ally" } end
+  for _, other in pairs(allies) do
+    if other.team == foe and not other.out then list[#list + 1] = { id = other.id, pos = other.pos, carrying = other.held ~= nil, kind = "ally" } end
+  end
   return list
 end
 
@@ -258,8 +267,8 @@ local function knockOut(a, from, push)
   if a.capsule and character.valid(a.capsule) then character.remove(a.capsule) end
   a.capsule = nil
   say(a, line("out"))
-  if shared.cb.feed then shared.cb.feed(TEAM_NAME[a.team] .. "'s ally got sent packing!") end
-  print(string.format("ally: the %s ally is out", a.team))
+  if shared.cb.feed then shared.cb.feed(a.title .. " got sent packing!") end
+  print(string.format("ally: %s is out", a.id))
   local ok = false
   if ragdoll and a.inst then
     ok = ragdoll.add(a.inst, { mass = 75, tuning = "knockout" })
@@ -273,7 +282,7 @@ local function knockOut(a, from, push)
     if fx and fx.play then fx.play("confetti", a.pos + Vec(0, 0.8, 0)) end
     if a.inst then models.remove(a.inst); a.inst = nil end
     if a.sign then sign.remove(a.sign); a.sign = nil end
-    if allies[a.team] == a then allies[a.team] = nil end
+    if allies[a.id] == a then allies[a.id] = nil end
   end)
 end
 
@@ -303,25 +312,26 @@ shared.cb.allies = function()
   return list
 end
 
-local function spawnAlly(team, at)
+local function spawnAlly(team, at, extra)
   local a = {
-    id = "ally_" .. team, team = team, pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
+    id = extra and ("cpu_" .. team .. "_" .. extra) or ("ally_" .. team), team = team, summoned = not extra,
+    title = TEAM_NAME[team] .. (extra and (" CPU " .. extra) or " ally"), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
     knock = Vec(0, 0, 0), stunUntil = 0, busyUntil = 0, nextSlap = 0, nextSteal = 0, saidAt = 0,
   }
   local out = bases[team].gate and bases[team].gate.out
   if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
   a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT, tint = TINT[team] }) or nil
   if character then a.capsule = character.spawn { pos = a.pos, radius = 0.3, height = 1.8, solid = true } end
-  allies[team] = a
+  allies[a.id] = a
   say(a, line("land"))
-  if shared.cb.feed then shared.cb.feed(TEAM_NAME[team] .. "'s ally has landed!") end
-  print(string.format("ally: the %s ally landed at %.1f %.1f %.1f", team, a.pos.x, a.pos.y, a.pos.z))
+  if shared.cb.feed then shared.cb.feed(a.title .. " has landed!") end
+  print(string.format("ally: %s landed at %.1f %.1f %.1f", a.id, a.pos.x, a.pos.y, a.pos.z))
   return a
 end
 
 shared.cb.canSummon = function(team, kind)
   if kind ~= "ally" then return true end
-  return not allies[team] and not pending[team]
+  return not allies["ally_" .. team] and not pending[team]
 end
 shared.cb.summon = function(team, kind, at)
   if kind ~= "ally" or not shared.cb.canSummon(team, kind) then return false end
@@ -329,7 +339,7 @@ shared.cb.summon = function(team, kind, at)
   local pad = bases[team].pad
   local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
   pending[team] = true
-  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team] .. " ALLY INCOMING!", "A buddy is parachuting onto the " .. team .. " base.", TINT[team]) end
+  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team] .. " ALLY INCOMING!", "A buddy is parachuting onto the " .. TEAM_NAME[team]:lower() .. " base.", TINT[team]) end
   -- (summon is called from other scripts, crates.lua when the order's crates break: the drop is queued and made
   -- in this script's own hook, so its models are this script's)
   shared.cb.airDrop {
@@ -342,6 +352,39 @@ shared.cb.summon = function(team, kind, at)
   }
   print(string.format("ally: %s ordered an ally, coming down at %.1f %.1f", team, land.x, land.z))
   return true
+end
+
+-- Extra CPU enemies: dropped one after another onto the CPU base's pad once the match runs (not while the setup waits)
+local function dropEnemy(team, n)
+  if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true, cell = 0.15 } end
+  local pad = bases[team].pad
+  local side = Vec(((n % 2) * 2 - 1) * (1 + n * 0.6), 0, 0)
+  local land = nav.nearest((pad.stand or pad.centre) + side) or pad.centre
+  shared.cb.airDrop {
+    model = body, tint = TINT[team], at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
+    onLand = function(p, inst)
+      if inst then models.remove(inst) end
+      if not shared.cb.over then spawnAlly(team, p, n) end
+    end,
+  }
+end
+do
+  local setup = shared.cb.setup or {}
+  local count = tonumber(khy.option("enemies")) or setup.enemies or 1 -- KHY_OPTION_ENEMIES=3 (tests)
+  local foeTeam = "blue"
+  if (setup.cpus or 1) > 0 and khy.option("rival") ~= "0" and count > 1 and bases[foeTeam] then
+    print(string.format("ally: %d CPU enemies (the rival and %d more)", count, count - 1))
+    local n, waitUntil = 1, nil
+    timer.Create("cb.ally.enemies", 0.5, 0, function()
+      if shared.cb.over then return end
+      waitUntil = waitUntil or khy.time() + 3
+      if khy.time() < waitUntil then return end
+      n = n + 1
+      if n > count then timer.Remove("cb.ally.enemies"); return end
+      dropEnemy(foeTeam, n)
+      waitUntil = khy.time() + 2
+    end)
+  end
 end
 
 -- ---------------------------------------------------------------- the plan, 4 times a second
@@ -529,7 +572,7 @@ local function inCone(a, from, dir, reach, cone)
 end
 hook.Add("CbSlap", "cb.ally", function(from, dir, push, _, reach, who, how)
   if not (from and dir and reach) then return end
-  local aiSlap = who == "rival" or (type(who) == "string" and who:sub(1, 5) == "ally_")
+  local aiSlap = who == "rival" or (type(who) == "string" and (who:sub(1, 5) == "ally_" or who:sub(1, 4) == "cpu_"))
   for _, a in pairs(allies) do
     if who ~= a.id and not (who == "rival" and a.team == "blue") then
       local struck

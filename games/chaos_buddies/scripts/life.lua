@@ -8,6 +8,7 @@
 -- None of it touches the game's rules.
 
 local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9) }
+if shared.cb and shared.cb.teamColour then for team in pairs(TEAM) do TEAM[team] = (shared.cb.teamColour(team)) end end
 
 -- Flags ---------------------------------------------------------------------------------------------
 -- 10 m: well over the 4.5 m wall and the two-floor warehouse (Kees 2026-11-28: "barely hanging over the wall")

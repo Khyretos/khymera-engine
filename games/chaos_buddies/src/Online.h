@@ -117,6 +117,7 @@ private:
     void logErrors(float dt);
     void goneOffline();
     void tintTeams(bool online);
+    void paintSide(khy::ModelModule& models, khy::ModelModule::InstanceId body, bool blue);
 
     khy::Application* m_app = nullptr;
     khy::NetModule* m_net = nullptr;

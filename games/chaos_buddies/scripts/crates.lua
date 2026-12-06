@@ -646,7 +646,7 @@ local function splinters(at)
     timer.Simple(2.5 + math.random(), function() physics.remove(id) end)
   end
   if fx then fx.play("sparks", at) end
-  if audio then audio.impact(at, "Wood", 0.8) end
+  shared.cb.sfx("wood_break", at, 0.8, "Wood")
 end
 
 local function breakCrate(c)
