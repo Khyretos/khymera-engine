@@ -135,8 +135,11 @@ StressLimits RigidBreakables::baseLimits(const Object& o, uint32_t k) const {
 StressLimits RigidBreakables::jointExtra(const Object& o, uint32_t bond) const {
     StressLimits e;
     e.compression = e.tension = e.shear = 0.0f;
-    for (const Object::Joint& j : o.joints) {
-        if (std::find(j.bonds.begin(), j.bonds.end(), bond) == j.bonds.end()) continue;
+    const auto at = o.jointsAtBond.find(bond);
+    if (at == o.jointsAtBond.end()) return e;
+    for (uint32_t ji : at->second) {
+        const Object::Joint& j = o.joints[ji];
+        if (j.dead) continue;
         const float area = std::max(o.fracture.bonds[bond].area, 1e-6f);
         if (j.info.surface) { // Pa over the face: the same on every bond it covers
             e.tension += j.info.pull;
@@ -210,13 +213,43 @@ RigidBreakables::JointId RigidBreakables::addJoint(ObjectId id, const JointDesc&
     }
     const JointId made = j.info.id;
     o.joints.push_back(std::move(j));
+    indexJoint(o, uint32_t(o.joints.size() - 1));
+    m_jointObject[made] = id;
     for (uint32_t k : o.joints.back().bonds) refreshBond(o, k);
     return made;
 }
 
+void RigidBreakables::indexJoint(Object& o, uint32_t index) {
+    const Object::Joint& j = o.joints[index];
+    for (uint32_t k : j.bonds) o.jointsAtBond[k].push_back(index);
+    o.jointIndex[j.info.id] = index;
+    ++o.liveJoints;
+}
+
+// Throws the dead joints out of the list once they are half of it, and builds the indexes again.
+void RigidBreakables::compactJoints(Object& o) {
+    o.joints.erase(std::remove_if(o.joints.begin(), o.joints.end(), [](const Object::Joint& j) { return j.dead; }), o.joints.end());
+    o.jointsAtBond.clear();
+    o.jointIndex.clear();
+    o.liveJoints = 0;
+    for (uint32_t i = 0; i < o.joints.size(); ++i) indexJoint(o, i);
+}
+
 void RigidBreakables::dropJoint(Object& o, size_t index, const std::string& reason) {
-    const Object::Joint j = o.joints[index];
-    o.joints.erase(o.joints.begin() + std::ptrdiff_t(index));
+    Object::Joint& dead = o.joints[index];
+    if (dead.dead) return;
+    const Object::Joint j = dead; // a copy: the event and the refresh below read it
+    dead.dead = true;
+    --o.liveJoints;
+    o.jointIndex.erase(j.info.id);
+    m_jointObject.erase(j.info.id);
+    for (uint32_t k : j.bonds) {
+        auto at = o.jointsAtBond.find(k);
+        if (at == o.jointsAtBond.end()) continue;
+        auto& list = at->second;
+        list.erase(std::remove(list.begin(), list.end(), uint32_t(index)), list.end());
+        if (list.empty()) o.jointsAtBond.erase(at);
+    }
     for (uint32_t k : j.bonds) refreshBond(o, k);
     if (reason != "quiet") m_jointEvents.emplace_back(j.info, reason);
 }
@@ -229,35 +262,39 @@ void RigidBreakables::flushJointEvents() {
 }
 
 bool RigidBreakables::removeJoint(JointId id, const std::string& reason) {
-    for (auto& [oid, o] : m_objects)
-        for (size_t i = 0; i < o.joints.size(); ++i)
-            if (o.joints[i].info.id == id) {
-                dropJoint(o, i, reason);
-                flushJointEvents();
-                return true;
-            }
-    return false;
+    const auto where = m_jointObject.find(id);
+    if (where == m_jointObject.end()) return false;
+    const auto oi = m_objects.find(where->second);
+    if (oi == m_objects.end()) {
+        m_jointObject.erase(where);
+        return false;
+    }
+    Object& o = oi->second;
+    const auto at = o.jointIndex.find(id);
+    if (at == o.jointIndex.end()) return false;
+    dropJoint(o, at->second, reason);
+    if (o.joints.size() > 64 && o.liveJoints * 2 < o.joints.size()) compactJoints(o);
+    flushJointEvents();
+    return true;
 }
 
 bool RigidBreakables::unjoint(JointId id, const std::string& motion, bool force) {
-    for (const auto& [oid, o] : m_objects)
-        for (const Object::Joint& j : o.joints)
-            if (j.info.id == id) {
-                const JointType* t = jointTypes().find(j.info.type);
-                if (!force && t && t->undo != motion) return false;
-                return removeJoint(id, "undo:" + motion);
-            }
-    return false;
+    JointInfo info;
+    if (!joint(id, info)) return false;
+    const JointType* t = jointTypes().find(info.type);
+    if (!force && t && t->undo != motion) return false;
+    return removeJoint(id, "undo:" + motion);
 }
 
 bool RigidBreakables::joint(JointId id, JointInfo& out) const {
-    for (const auto& [oid, o] : m_objects)
-        for (const Object::Joint& j : o.joints)
-            if (j.info.id == id) {
-                out = j.info;
-                return true;
-            }
-    return false;
+    const auto where = m_jointObject.find(id);
+    if (where == m_jointObject.end()) return false;
+    const auto oi = m_objects.find(where->second);
+    if (oi == m_objects.end()) return false;
+    const auto at = oi->second.jointIndex.find(id);
+    if (at == oi->second.jointIndex.end()) return false;
+    out = oi->second.joints[at->second].info;
+    return true;
 }
 
 std::vector<RigidBreakables::JointInfo> RigidBreakables::joints(ObjectId id, uint32_t part) const {
@@ -265,14 +302,22 @@ std::vector<RigidBreakables::JointInfo> RigidBreakables::joints(ObjectId id, uin
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return out;
     for (const Object::Joint& j : it->second.joints)
-        if (part == UINT32_MAX || j.info.partA == part || j.info.partB == part) out.push_back(j.info);
+        if (!j.dead && (part == UINT32_MAX || j.info.partA == part || j.info.partB == part)) out.push_back(j.info);
     return out;
 }
 
 bool RigidBreakables::jointAnchor(JointId id, JointAnchor& out) const {
-    for (const auto& [oid, o] : m_objects)
-        for (const Object::Joint& j : o.joints) {
-            if (j.info.id != id) continue;
+    const auto where = m_jointObject.find(id);
+    if (where == m_jointObject.end()) return false;
+    const auto oi = m_objects.find(where->second);
+    if (oi == m_objects.end()) return false;
+    {
+        const ObjectId oid = oi->first;
+        const Object& o = oi->second;
+        const auto at = o.jointIndex.find(id);
+        if (at == o.jointIndex.end()) return false;
+        const Object::Joint& j = o.joints[at->second];
+        {
             glm::vec3 sum(0.0f), normal(0.0f);
             float area = 0.0f;
             size_t n = 0;
@@ -307,18 +352,19 @@ bool RigidBreakables::jointAnchor(JointId id, JointAnchor& out) const {
             out.area = area;
             return true;
         }
-    return false;
+    }
 }
 
 void RigidBreakables::jointTypesChanged() {
     for (auto& [id, o] : m_objects) {
         for (Object::Joint& j : o.joints) {
+            if (j.dead) continue;
             const JointType* t = jointTypes().find(j.info.type);
             if (!t) continue;
             j.info.pull = j.info.surface ? t->pull : t->pull * j.info.count;
             j.info.shear = j.info.surface ? t->shear : t->shear * j.info.count;
         }
-        for (uint32_t k = 0; k < o.rootBonds && !o.joints.empty(); ++k) refreshBond(o, k);
+        for (uint32_t k = 0; k < o.rootBonds && o.liveJoints > 0; ++k) refreshBond(o, k);
     }
 }
 
@@ -439,6 +485,8 @@ void RigidBreakables::remove(ObjectId id) {
         m_owner.erase(p.body);
         m_world.remove(p.body);
     }
+    for (const Object::Joint& j : it->second.joints)
+        if (!j.dead) m_jointObject.erase(j.info.id);
     m_objects.erase(it);
 }
 
@@ -1327,14 +1375,18 @@ void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
 
 size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     StressSolver& s = o.stress;
-    for (size_t i = o.joints.size(); i-- > 0;) { // a joint whose bond broke some other way lets go
-        const Object::Joint& j = o.joints[i];
-        if (std::all_of(j.bonds.begin(), j.bonds.end(), [&](uint32_t k) { return o.fracture.bonds[k].broken(); })) dropJoint(o, i, "broken");
-    }
     const size_t broken = o.fracture.brokenCount();
     if (o.stressHeldAt != SIZE_MAX) { // put to sleep: held as it lies until a bond breaks again
-        if (broken == o.stressHeldAt) return 0;
+        if (broken == o.stressHeldAt) return 0; // asleep: not one joint is looked at
         o.stressHeldAt = SIZE_MAX;
+    }
+    if (o.liveJoints > 0 && broken != o.jointsCheckedAt) { // a joint whose bond broke some other way lets go (only when a bond broke since)
+        o.jointsCheckedAt = broken;
+        for (size_t i = o.joints.size(); i-- > 0;) {
+            const Object::Joint& j = o.joints[i];
+            if (!j.dead && std::all_of(j.bonds.begin(), j.bonds.end(), [&](uint32_t k) { return o.fracture.bonds[k].broken(); })) dropJoint(o, i, "broken");
+        }
+        if (o.joints.size() > 64 && o.liveJoints * 2 < o.joints.size()) compactJoints(o);
     }
     const bool cut = o.fracture.chunks.size() > o.roots;
     if (broken != o.stressBroken || o.stressDirty) {
@@ -1401,15 +1453,19 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     o.stressPending = false;
     const std::vector<uint32_t> over = s.overloaded(o.options.maxStressBreaks);
     if (over.empty()) return used;
-    if (!o.joints.empty()) {
+    if (o.liveJoints > 0) {
         // A bond with joints on it lets them go first; it gives only if what is left can't carry the load either.
         bool let = false;
-        for (uint32_t k : over)
-            for (size_t i = o.joints.size(); i-- > 0;)
-                if (std::find(o.joints[i].bonds.begin(), o.joints[i].bonds.end(), k) != o.joints[i].bonds.end()) {
-                    dropJoint(o, i, "overload");
-                    let = true;
-                }
+        for (uint32_t k : over) {
+            const auto at = o.jointsAtBond.find(k);
+            if (at == o.jointsAtBond.end()) continue;
+            const std::vector<uint32_t> here = at->second; // a copy: dropping edits the list
+            for (size_t n = here.size(); n-- > 0;) {
+                dropJoint(o, here[n], "overload");
+                let = true;
+            }
+        }
+        if (o.joints.size() > 64 && o.liveJoints * 2 < o.joints.size()) compactJoints(o);
         if (let) {
             // Solve again with the weaker bonds: one with no joint left that is still over its own limit breaks on that
             // next solve, with the load as it is then.

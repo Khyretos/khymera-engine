@@ -710,8 +710,15 @@ private:
             // A point joint: where it was driven, in the frame of each of its bond's two pieces, so the marker rides along.
             bool placed = false;
             glm::vec3 localA{0.0f}, localB{0.0f};
+            bool dead = false; // let go: kept in `joints` until compactJoints so the indexes below stay valid
         };
         std::vector<Joint> joints;
+        // The joints at each root bond (indexes into `joints`) and by id, so a bond's joint strength, the overload and a
+        // lookup never walk every joint of a town (70,000 joints at 50 houses). liveJoints counts the ones not dead.
+        std::unordered_map<uint32_t, std::vector<uint32_t>> jointsAtBond;
+        std::unordered_map<JointId, uint32_t> jointIndex;
+        size_t liveJoints = 0;
+        size_t jointsCheckedAt = SIZE_MAX; // brokenCount when stepStress last looked for joints whose bond broke
         std::vector<uint32_t> gaveBonds;
         size_t gave = 0;
         // Each piece's box in object space (lo, hi), worked out once: a piece's hull never changes, and finding the
@@ -737,6 +744,9 @@ private:
     JointLibrary m_jointTypes;
     JointLibrary* m_jointTypesUsed = &m_jointTypes;
     JointId m_nextJoint = 1;
+    std::unordered_map<JointId, ObjectId> m_jointObject; // which object holds a joint (removeJoint, joint, unjoint)
+    static void indexJoint(Object& o, uint32_t index);
+    static void compactJoints(Object& o);
     std::vector<std::pair<JointInfo, std::string>> m_jointEvents;
     // The strength joints add to root bond k of o (Pa), and what a bond holds without them.
     StressLimits jointExtra(const Object& o, uint32_t bond) const;

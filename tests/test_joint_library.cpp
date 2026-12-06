@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -330,4 +331,92 @@ TEST(JointLibrary, PlasterBetweenTwoThinBoardsThinnerThanTheCell) {
     d.partA = 2;
     d.partB = 0;
     EXPECT_NE(sb.rigid().addJoint(id, d), 0u) << "the board on a stud";
+}
+
+// Joints at town scale (G326e): a structure with many boards, each nailed to three studs. Adding joints, stepping at rest
+// and letting a row go cost about the same per joint at 200 boards as at 25 (they used to walk every joint per bond).
+namespace {
+struct Town {
+    khy::RigidWorld world;
+    khy::ScriptBreakables sb;
+    khy::RigidBreakables& rb;
+    uint32_t id = 0;
+    std::vector<khy::RigidBreakables::JointId> joints;
+    double addSeconds = 0.0;
+    explicit Town(int boards) : world([] {
+        khy::RigidWorld::Settings s;
+        s.threads = 0;
+        return s;
+    }()), sb(world), rb(sb.rigid()) {
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        world.add(g);
+        khy::RigidFracture::Material wood;
+        EXPECT_TRUE(khy::structureMaterial("wood", wood));
+        std::vector<khy::StructurePart> parts;
+        for (float z : { -0.5f, 0.0f, 0.5f }) {
+            khy::StructurePart stud;
+            stud.centre = glm::vec3(0.0f, boards * 0.05f, z);
+            stud.size = glm::vec3(0.05f, boards * 0.1f, 0.1f);
+            stud.anchor = true;
+            parts.push_back(stud);
+        }
+        for (int b = 0; b < boards; ++b) {
+            khy::StructurePart board;
+            board.centre = glm::vec3(0.03125f, 0.05f + 0.1f * float(b), 0.0f);
+            board.size = glm::vec3(0.0125f, 0.09f, 1.2f);
+            board.touching = true;
+            parts.push_back(board);
+        }
+        khy::RigidBreakables::Options o;
+        o.structural = true;
+        o.anchorBottom = 0.2f;
+        khy::RigidFracture f = khy::makeStructure(parts, { wood }, khy::StructureOptions{});
+        std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.6f));
+        id = sb.makeStructure(std::move(f), glm::vec3(0.0f), o, std::move(colours), "town");
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int b = 0; b < boards; ++b)
+            for (uint32_t stud = 0; stud < 3; ++stud)
+                for (int n = 0; n < 4; ++n) {
+                    khy::RigidBreakables::JointDesc d;
+                    d.partA = 3 + uint32_t(b);
+                    d.partB = stud;
+                    d.point = glm::vec3(0.03f, 0.05f + 0.1f * float(b) + 0.01f * float(n), -0.5f + 0.5f * float(stud));
+                    if (const auto j = rb.addJoint(id, d)) joints.push_back(j);
+                }
+        addSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    }
+    double stepSeconds(int steps) {
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < steps; ++i) {
+            world.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, world.takeContacts());
+        }
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    }
+};
+} // namespace
+
+TEST(JointLibrary, JointsCostTheSamePerJointAtTownScale) {
+    Town small(25), big(200);
+    ASSERT_GT(small.joints.size(), 200u);
+    ASSERT_GT(big.joints.size(), small.joints.size() * 6);
+    const double perSmall = small.addSeconds / double(small.joints.size()), perBig = big.addSeconds / double(big.joints.size());
+    small.stepSeconds(30); // settle, then asleep
+    big.stepSeconds(30);
+    const double restSmall = small.stepSeconds(120), restBig = big.stepSeconds(120);
+    // Letting a row of joints go one by one, by their ids.
+    const auto u0 = std::chrono::steady_clock::now();
+    for (size_t i = 0; i < big.joints.size(); i += 2) big.rb.unjoint(big.joints[i], "pull", true);
+    const double unjointBig = std::chrono::duration<double>(std::chrono::steady_clock::now() - u0).count();
+    std::printf("joints: %zu -> %zu; add per joint %.1f -> %.1f us; 120 steps at rest %.1f -> %.1f ms; unjoint half of the big one %.1f ms\n", small.joints.size(),
+                big.joints.size(), perSmall * 1e6, perBig * 1e6, restSmall * 1e3, restBig * 1e3, unjointBig * 1e3);
+    EXPECT_LT(perBig, perSmall * 4.0 + 20e-6) << "adding a joint must not walk every joint";
+    EXPECT_EQ(big.rb.joints(big.id).size(), big.joints.size() - (big.joints.size() + 1) / 2);
+    khy::RigidBreakables::JointInfo gone;
+    EXPECT_FALSE(big.rb.joint(big.joints[0], gone));
+    EXPECT_TRUE(big.rb.joint(big.joints[1], gone));
 }
