@@ -162,6 +162,8 @@ only the edited values (comments and layout stay).
 
 ## Time of day
 
+A game without scripts adds `khy::DayNightModule` (khy/modules/DayNightModule.h): `app.addModule<khy::DayNightModule>(options)` starts the same clock and the volumetric clouds from C++ (hour, dayLength, moon light, cloud knobs); a mood chosen later stops it. It is local (not sent to other players).
+
 A mood is one moment. The clock moves through all of them: the sun rises
 in the east, crosses the south and sets in the west. The sky, the sun's
 colour and strength, and the exposure follow it, through golden hour and

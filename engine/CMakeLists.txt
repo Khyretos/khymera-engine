@@ -575,6 +575,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWiresUi.cpp
     src/modules/EditorLevelUi.cpp
     src/modules/EditorJointsUi.cpp
+    src/modules/DayNightModule.cpp
     src/modules/EditorProjectUi.cpp
     src/modules/EditorThingsUi.cpp
     src/modules/EditorLightsUi.cpp

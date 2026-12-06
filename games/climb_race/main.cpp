@@ -2,6 +2,7 @@
 // hold yourself (see ClimbRaceModule.h and README.md).
 #include "khy/Application.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/LobbyModule.h"
@@ -22,6 +23,11 @@ int main() {
         // Late afternoon sun raking across the rock face (assets/moods/golden_hour.yaml);
         // each mountain then sets its own (mountains/*.yaml, "mood:").
         app.setMood("golden_hour");
+        // Clouds and a day/night cycle that starts at golden hour (G247).
+        khy::DayNightModule::Options day;
+        day.hour = 17.0f;
+        day.dayLength = 900.0f;
+        app.addModule<khy::DayNightModule>(day);
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("climb_race_input.json");
