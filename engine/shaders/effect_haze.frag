@@ -31,8 +31,9 @@ void main() {
     float phase = fragFlame.x * 1.3;
     vec2 n = vec2(flameTurbulence(fragUV * 1.8, phase), flameTurbulence(fragUV * 1.8 + vec2(3.7, 1.9), phase)) - 0.5;
     // In pixels: a fraction of the card's width on screen, so far flames shimmer as much as near ones look.
+    // 0.12 of the card, up to 16 px (203b: at 0.06 / 10 px a wall torch's shimmer was under a pixel).
     float cardPixels = 1.0 / max(fwidth(fragUV.x), 1e-4);
-    vec2 offset = n * mask * min(cardPixels * 0.06, 10.0);
+    vec2 offset = n * mask * min(cardPixels * 0.12, 16.0);
     vec2 size = lighting.behind.yz;
     vec2 here = gl_FragCoord.xy / size;
     vec2 there = here + offset / size;
