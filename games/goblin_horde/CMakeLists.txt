@@ -7,7 +7,7 @@ engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/ui/horde_hud.r
 foreach(data goblin.yml waves.yml foes.yml heroes.yml)
     engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/data/${data} data/${data})
 endforeach()
-engine_copy_runtime_file(goblin_horde ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+engine_copy_runtime_file(goblin_horde ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(goblin_horde ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()

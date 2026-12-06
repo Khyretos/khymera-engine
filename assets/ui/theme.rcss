@@ -1,5 +1,5 @@
 /*
- * KHY UI Showcase — shared theme.
+ * Khymera UI — the shared theme every game's UI links (copied next to each game as ui/theme.rcss).
  *
  * Rules of thumb for this engine's RmlUi setup (see docs/BUGS.md):
  *   - Sizes in dp, never px. UiModule scales dp with window height and
@@ -8,7 +8,7 @@
  *     display: block (BUG-001). That's what the base section is for.
  *   - Text needs a font-family; the universal rule below covers every
  *     element (BUG-015/BUG-024 were rules that relied on inheritance).
- *   - Edit this file while the demo runs and press F5 to reload.
+ *   - Edit this file while a game runs (KHY_UI_ROOT) and press F5 to reload.
  */
 
 /* ---------- base ---------- */

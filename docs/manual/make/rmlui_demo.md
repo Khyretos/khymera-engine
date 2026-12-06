@@ -8,7 +8,7 @@ Run it: `cd build/bin && ./khy demo rmlui`. The page that describes the demo: [r
 
 ## Do this
 
-1. Copy `ui/theme.rcss` and the screen closest to yours.
+1. Copy `assets/ui/theme.rcss` and the screen closest to yours.
 2. In C++, make a `khy::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md).
 3. Bind a value in the page as `{{score}}`, repeat with `data-for`, click with `data-event-click`.
 4. Settings screens really change the engine through `SettingsModule`.
@@ -16,8 +16,8 @@ Run it: `cd build/bin && ./khy demo rmlui`. The page that describes the demo: [r
 ## What it is made of
 
 - Engine modules (from its `game.json`): `UI`, `Stats`, `Audio`, `Backdrop`, `DebugControl`, `Input`, `InputScreen`, `OrbitCamera`, `Settings`, `UiShowcase`.
-- Screens (RML/RCSS): `ui/dialog.rml`, `ui/hud.rml`, `ui/input.rml`, `ui/inventory.rml`, `ui/loading.rml`, `ui/main_menu.rml`, `ui/nav.rml`, `ui/settings.rml`, `ui/theme.rcss`.
-- 29 files in the folder; C++ of its own besides `main.cpp`.
+- Screens (RML/RCSS): `ui/dialog.rml`, `ui/hud.rml`, `ui/input.rml`, `ui/inventory.rml`, `ui/loading.rml`, `ui/main_menu.rml`, `ui/nav.rml`, `ui/settings.rml`.
+- 28 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/ui/Page.h`, `khy/EngineSettings.h`, `khy/InputMap.h`, `khy/modules/UiModule.h`, `khy/modules/SettingsModule.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [INPUT.md](../../INPUT.md), [PLATFORMS.md](../../PLATFORMS.md), [RENDERING_PRINCIPLES.md](../../RENDERING_PRINCIPLES.md).
 

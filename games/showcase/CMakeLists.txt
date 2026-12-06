@@ -36,7 +36,7 @@ endforeach()
 foreach(f showcase_hud.rml showcase_spawn.rml showcase_inventory.rml showcase_map.rml) # prefixed: rmlui_demo has a hud.rml in the same ui/
     engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/ui/${f} ui/${f})
 endforeach()
-engine_copy_runtime_file(khy_demo ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+engine_copy_runtime_file(khy_demo ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 # Synty art around the stations: a scene placed on the course itself. It
 # names pack assets only; without the packs the course stays plain.
 engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/course_art.scene.json course/course_art.scene.json)

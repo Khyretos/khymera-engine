@@ -5,7 +5,7 @@ khy_add_game(flying_demo src/main.cpp src/FlyingModule.cpp src/Flight.cpp src/Co
 target_link_libraries(flying_demo PRIVATE khy_engine)
 engine_copy_runtime_file(flying_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/flying_demo/game.json)
 engine_copy_runtime_file(flying_demo ${CMAKE_CURRENT_SOURCE_DIR}/ui/flying_hud.rml ui/flying_hud.rml)
-engine_copy_runtime_file(flying_demo ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+engine_copy_runtime_file(flying_demo ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(flying_demo ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()

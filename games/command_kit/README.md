@@ -65,7 +65,7 @@ command_kit_game(pet_companion)
 - `command_kit_game(<target>)` (defined in
   [CMakeLists.txt](CMakeLists.txt)) copies what the kit needs at run time
   in the runtime folder (`bin/runtime/`): `ui/command_hud.rml`, the shared
-  `ui/theme.rcss` from `demos/rmlui_demo/ui/`, the fonts
+  `ui/theme.rcss` from `assets/ui/`, the fonts
   `NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` and `NotoColorEmoji.ttf`
   (the wheel and buttons use emoji icons), and the shaders a model game
   draws with (`cube`, `shadow`, `model`, `model_instanced`,

@@ -1044,7 +1044,7 @@ KHY_SKIP_INTRO=1 KHY_CLIMB_MOUNTAIN=granite_tower KHY_CLIMB_AUTOPILOT=1 KHY_CLIM
 - **Generated**: the rock, holds, ledges, rocks, markers and meadow are
   meshes made in code.
 - **UI**: `ui/climb_hud.rml`, the shared theme
-  `demos/rmlui_demo/ui/theme.rcss`, and the Noto Sans fonts from
+  `assets/ui/theme.rcss`, and the Noto Sans fonts from
   `assets/fonts/` (all copied by CMakeLists.txt).
 - **Moods**: `assets/moods/*.yaml` (`golden_hour`, `morning`,
   `clear_day`, `sunset`, `overcast`, `misty_morning`).

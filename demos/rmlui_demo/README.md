@@ -244,7 +244,7 @@ files in [ui/](ui/):
 
 | File | Screen | What to look at |
 |---|---|---|
-| [theme.rcss](ui/theme.rcss) | shared | The base theme every document links: fonts, block elements, panels, buttons, form controls, tabs, scrollbars, animations, modals, focus rings. |
+| [theme.rcss](../../assets/ui/theme.rcss) | shared | The base theme every document links: fonts, block elements, panels, buttons, form controls, tabs, scrollbars, animations, modals, focus rings. |
 | [nav.rml](ui/nav.rml) | the top bar | `pointer-events: none` on the body and `auto` on the bar, `data-class-active` for the current tab, a `@media` rule that hides labels on narrow windows. |
 | [main_menu.rml](ui/main_menu.rml) | Main menu | Staggered entrance (same `slide-right` animation, delays 0.05 s to 0.35 s), a `radial-gradient` vignette, modal boxes with `data-if`, assignments in events (`data-event-click="show_credits = true"`). |
 | [settings.rml](ui/settings.rml) | Settings | `<tabset>`, checkboxes (`data-checked`), sliders and a `<select>` (`data-value`), radio buttons, a button that opens the Input screen (`data-event-click="go('input')"`), `data-attrif-disabled` on Revert, the `format()` filter on numbers. |
@@ -630,7 +630,7 @@ cast a shadow (it is skipped in `renderShadow()`).
 | Loading speed | `updateLoading()` | `14 + 10 * sin(step * 2.1)` percent per second | Uneven speed per step, like a real load. |
 | Tip rotation | `updateLoading()` | every 5 s | |
 | Input "just fired" flash | `refreshActions()` | 0.35 s | |
-| Colours, sizes, animations | [ui/theme.rcss](ui/theme.rcss) and each `.rml` `<style>` | | Edit and press F5 (with `KHY_UI_ROOT` for the source folder). |
+| Colours, sizes, animations | [assets/ui/theme.rcss](../../assets/ui/theme.rcss) and each `.rml` `<style>` | | Edit and press F5 (with `KHY_UI_ROOT` for the source folder). |
 
 ## Engine features it uses
 
@@ -674,7 +674,7 @@ cast a shadow (it is skipped in `renderShadow()`).
    [docs/SCRIPTING.md](../../docs/SCRIPTING.md)). Lua has no data models;
    for screens as rich as these (lists, two-way bound settings), write a
    C++ module like `ShowcaseModule`.
-2. **Copy the UI folder.** Copy `ui/theme.rcss` and `ui/assets/` into
+2. **Copy the UI folder.** Copy `assets/ui/theme.rcss` (the engine's) and `ui/assets/` into
    your game's `ui/`, and the `file(GLOB_RECURSE ...)` block from
    [CMakeLists.txt](CMakeLists.txt) so your files are copied to the
    runtime folder. Several games copy only `theme.rcss`; copy `assets/` too

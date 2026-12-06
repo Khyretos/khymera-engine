@@ -14,6 +14,8 @@ file(GLOB_RECURSE KHY_SHOWCASE_UI_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/ui
 foreach(ui_file ${KHY_SHOWCASE_UI_FILES})
     engine_copy_runtime_file(rmlui_demo ${CMAKE_CURRENT_SOURCE_DIR}/ui/${ui_file} ui/${ui_file})
 endforeach()
+# The shared theme every game's UI links (assets/ui/theme.rcss).
+engine_copy_runtime_file(rmlui_demo ${CMAKE_SOURCE_DIR}/assets/ui/theme.rcss ui/theme.rcss)
 
 foreach(shader cube.vert cube.frag shadow.vert shadow.frag rml_ui.vert rml_ui.frag rml_gradient.frag)
     engine_add_shader(rmlui_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})

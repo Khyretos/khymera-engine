@@ -1097,7 +1097,7 @@ The course itself needs no asset pack. What it loads:
   installed pack, from the Character panel.
 - **Fonts**: Noto Sans Regular, Bold, Italic and Noto Color Emoji (SIL
   Open Font License 1.1, `assets/fonts/`).
-- **UI theme**: `demos/rmlui_demo/ui/theme.rcss`.
+- **UI theme**: `assets/ui/theme.rcss`.
 - **Sky and ambience**: the `clear_day` mood ([MOODS.md](../../docs/MOODS.md)).
 - Licences for everything: [DEPENDENCIES.md](../../docs/DEPENDENCIES.md).
 
