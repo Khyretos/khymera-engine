@@ -1,7 +1,10 @@
 {
   "id": "engine.khy.scribble_dungeon",
   "title": "Scribble Dungeon",
-  "description": "In progress: the game of manual lesson 5, one dungeon in three views. Only its project folder so far; nothing to play yet.",
-  "version": "0.1.0",
-  "tags": ["2d"]
+  "description": "A small 2D platformer in three short levels: collect the coins, stomp or dodge the enemies, mind the spikes and reach the door. Levels are text in levels.lua.",
+  "host": "starter_game",
+  "version": "0.2.0",
+  "tags": ["2d", "lua"],
+  "modules": ["Settings", "Input", "UI", "Audio", "Scripts", "GameShell"],
+  "packs": []
 }

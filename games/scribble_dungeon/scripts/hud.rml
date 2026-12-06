@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <title>Scribble Dungeon</title>
+    <style>
+        body { width: 100%; height: 100%; color: #ffffff; font-family: Noto Sans; pointer-events: none; }
+        #hud { position: absolute; left: 16dp; top: 12dp; padding: 8dp 14dp; background-color: #10131ecc; border-radius: 8dp; font-size: 20dp; }
+        #hud span { display: inline-block; margin-right: 18dp; }
+        .big { color: #ffd166; font-size: 24dp; }
+        #msg { position: absolute; left: 50%; top: 38%; width: 520dp; margin-left: -260dp; text-align: center;
+               font-size: 32dp; color: #ffd166; background-color: #10131ecc; border-radius: 10dp; padding: 14dp; display: none; }
+        #msg.shown { display: block; }
+    </style>
+</head>
+<body>
+    <div id="hud"><span id="level">Level 1</span><span>Coins <span id="coins" class="big">0</span></span><span>Lives <span id="lives" class="big">3</span></span></div>
+    <div id="msg"></div>
+</body>
+</rml>
