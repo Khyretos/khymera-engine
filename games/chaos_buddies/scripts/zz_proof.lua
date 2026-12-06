@@ -555,6 +555,57 @@ if mode == "fpdown" then
   print("zz_proof.lua: fpdown proof")
   return
 end
+--   KHY_OPTION_PROOF=build   (KHY_OPTION_RIVAL=0) building with crates: on an open stretch you pick up a crate
+--                            and put it down, again and again, stepping one crate cell to the side after each
+--                            column of 2: a wall 3 wide and 2 high, square on the grid; then a 3rd and 4th on
+--                            one column (the 4th is too high: red, it drops beside). The camera watches.
+if mode == "build" then
+  if not (shared.cb.spawnCrate and shared.cb.pickUpAs and shared.cb.buildSpot) then print("zz_proof.lua: build proof needs crates.lua"); return end
+  local SIZE = shared.cb.crateSize()
+  local t0, i, nextAt, plan = khy.time(), 0, 3, {}
+  local base, side, fwd = nil, Vec(1, 0, 0), Vec(0, 0, -1)
+  for col = 0, 2 do plan[#plan + 1] = col; plan[#plan + 1] = col end
+  plan[#plan + 1] = 1; plan[#plan + 1] = 1
+  hook.Add("Tick", "cb.proof.build", function()
+    local t = khy.time() - t0
+    if not base and t > 1 then
+      -- the open spot: a grid cell's corner at the field's (-6, 20), facing -z, on whole cells
+      base = Vec(math.floor(-6 / SIZE) * SIZE + SIZE * 0.5, 0, math.floor(20 / SIZE) * SIZE + SIZE * 0.5)
+      player.teleport(base, fwd)
+      print("proof build: on the field, building a crate wall 3 wide")
+    end
+    if base then player.view("third", -25, 140) end
+    if base and t > nextAt and i < #plan then
+      local me = shared.cb.people.p1
+      local carrying = shared.cb.carriedBy("p1")
+      if not carrying then
+        i = i + 1
+        player.teleport(base + side * (plan[i] * SIZE), fwd)
+        local c = shared.cb.spawnCrate(player.position() + side * -1.2 + Vec(0, 0.4, 0))
+        nextAt = t + 0.3
+        c.state = "rest"
+        shared.cb.pickUpAs("p1", c)
+        nextAt = t + 1.2 -- carry it a moment: the green box shows where it goes
+      else
+        local spot, ok = shared.cb.buildSpot(me)
+        print(string.format("proof build: crate %d put down at %.2f %.2f %.2f, %s", i, spot.x, spot.y, spot.z, ok and "green" or "red (too high)"))
+        shared.cb.dropCarried("p1")
+        nextAt = t + 0.8
+      end
+    end
+    if base and i >= #plan and not shared.cb.carriedBy("p1") and t > nextAt + 2 then
+      nextAt = 1e9
+      local n = 0
+      for _, c in ipairs(shared.cb.cratesNear(base + fwd * 1.35 + side * SIZE, 2.5)) do
+        n = n + 1
+        print(string.format("proof build: crate at %.2f %.2f %.2f yaw %.0f", c.pos.x, c.pos.y, c.pos.z, c.yaw or 0))
+      end
+      print(string.format("proof build: done, %d crates in the wall area", n))
+    end
+  end)
+  print("zz_proof.lua: build proof")
+  return
+end
 --   KHY_OPTION_PROOF=sandbox (run with KHY_OPTION_SANDBOX=1 KHY_OPTION_RIVAL=0) you stand outside the blue
 --                            base looking at its house; at 4 s the house is blown down; the feed says it is
 --                            down, and 10 s later the field stands again (the proof starts over after the reload).

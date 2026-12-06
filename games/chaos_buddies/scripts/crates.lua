@@ -158,6 +158,9 @@ local function newCrate(at, state, id)
   return c
 end
 
+-- a crate resting at `at` (proofs and tests: KHY_OPTION_PROOF=build)
+shared.cb.spawnCrate = function(at) local c = newCrate(at, "fly"); return c end
+
 -- ---------------------------------------------------------------- drops
 -- Drop zones: the centre (big) and one just outside each gate (small); the
 -- pads are inside the walls (D35).
@@ -430,15 +433,70 @@ local function pickUp(person, c)
   person.speed(speeds[2])
 end
 
+-- Building with crates (Kees 2026-12-06 12:10, "infinitely build stuff"; the Sandbox): carrying, a see-through box
+-- shows where E puts the crate down: in front of you on a grid of crate cells (world-aligned, so crates line up into
+-- walls), on the ground or on the crate already there. Green: it goes there; red: too high to reach (no room). The
+-- crate is set straight there, square to the grid. Editable in crates.lua's Inspector (crates.build.*).
+local function buildSnap()
+  return tune.flag("crates.build.snap", true, "Build: crates snap to a grid",
+                   "Putting a crate down sets it square on a grid of crate cells, so crates stack into walls.")
+end
+local function buildReach()
+  return tune.number("crates.build.reach", 1.0, 0.5, 2.5, "Build: put-down distance (m)",
+                     "How far in front of you the crate goes down when building.")
+end
+local function buildMaxUp()
+  return tune.number("crates.build.maxHigh", 1.6, 0.5, 3, "Build: highest put-down (m)",
+                     "How high over your feet a crate's bottom can be put (on top of other crates).")
+end
+-- the cell in front of `person`: its centre, whether a crate can go there, the yaw (0: square to the world)
+local function buildSpot(person)
+  local feet, f = person.pos(), person.facing()
+  local ahead = feet + Vec(f.x, 0, f.z):normalized() * (buildReach() + SIZE * 0.5)
+  local cx = (math.floor(ahead.x / SIZE) + 0.5) * SIZE
+  local cz = (math.floor(ahead.z / SIZE) + 0.5) * SIZE
+  local top = physics.raycast(Vec(cx, feet.y + buildMaxUp() + HEIGHT + 0.5, cz), Vec(0, -1, 0), buildMaxUp() + HEIGHT + 3)
+  if not top then return Vec(cx, feet.y + HALF, cz), false, 0 end
+  local bottom = top.pos.y
+  local ok = bottom - feet.y <= buildMaxUp() and (top.normal == nil or top.normal.y > 0.7)
+  return Vec(cx, bottom + HALF + 0.01, cz), ok, 0
+end
+shared.cb.buildSpot = buildSpot -- proofs
+local ghostModel = models and models.load and models.load("models/ghost_box.obj") or nil
+local ghosts = {} -- person id -> the see-through box
+local function showGhost(person, on)
+  if not ghostModel then return end
+  local g = ghosts[person.id]
+  if not on then
+    if g then models.visible(g, false) end
+    return
+  end
+  local pos, ok = buildSpot(person)
+  if not g then g = models.spawn(ghostModel, { pos = pos, group = "crates/ghost" }); ghosts[person.id] = g end
+  models.visible(g, true)
+  models.move(g, pos, 0, Vec(SIZE, HEIGHT, SIZE))
+  local c = ok and Vec(0.35, 1.0, 0.45) or Vec(1.0, 0.3, 0.25)
+  models.tint(g, c)
+  models.glow(g, "", c * 0.6)
+  models.opacity(g, 0.45)
+end
+
 local function letGo(person, velocity)
   local st = stateOf(person)
   local c = st.c
   if not c then return end
   local at = person.carry() or (person.pos() + person.facing() * (SIZE * 0.5 + 0.12) + Vec(0, 1.15, 0))
+  local snapAt, snapOk = nil, false
+  if not velocity and buildSnap() then snapAt, snapOk = buildSpot(person) end
   person.carry(nil)
   person.speed(speeds[1])
   st.c, st.held = nil, false
-  shared.cb.release(c, at + person.facing() * 0.08, yawOf(person.facing()), velocity)
+  showGhost(person, false)
+  if snapAt and snapOk then
+    shared.cb.release(c, snapAt, 0, nil) -- square on its cell; it settles on what is under it
+  else
+    shared.cb.release(c, at + person.facing() * 0.08, yawOf(person.facing()), velocity)
+  end
   if following() then c.thrown = true end -- it flies here until the host's list has it
   hook.Run("CbCrateLetGo", c, person.id, velocity)
   if shared.cb.stow then shared.cb.stow(person.id, false) end -- the item comes back out
@@ -597,6 +655,7 @@ hook.Add("Think", "cb.crates.carry", function()
       local throw = khy.time() - st.start >= THROW_HOLD
       letGo(person, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or nil)
     end
+    showGhost(person, st.c ~= nil and buildSnap())
     -- the model between the hands, level, facing the way they face
     if st.c then
       local at = person.carry()
