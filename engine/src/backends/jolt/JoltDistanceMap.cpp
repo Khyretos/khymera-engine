@@ -82,7 +82,8 @@ public:
 
     JPH::Vec3 GetCenterOfMass() const override { return hull->GetCenterOfMass(); }
     JPH::AABox GetLocalBounds() const override { return bounds; }
-    JPH::uint GetSubShapeIDBitsRecursive() const override { return 0; }
+    // G300: the touches of one pair carry the way they push in their sub-shape id (kAxisBits, see add()).
+    JPH::uint GetSubShapeIDBitsRecursive() const override;
     // The thinnest of: its wrap, and its own thickest part (a cup's wall). Jolt checks the path of a body that moves more
     // than a share of this in one step, so with the wrap's value alone a cup could jump its own wall's width unchecked.
     float GetInnerRadius() const override { return inner; }
@@ -273,10 +274,35 @@ struct Touch {
     float depth;
 };
 
+// G300 (QUICK WINS 2026-12-06: the DistanceMap tests stopped on a Jolt check of debug builds, the same contact pair
+// reported twice). Jolt sorts a pair's touches into manifolds by their normal (PhysicsSystem's reduction collector: a
+// touch joins the first manifold whose first normal is within mContactNormalCosMaxDeltaRotation, 5 degrees by
+// default) and keeps each manifold under its pair of sub-shape ids. A distance map is one shape with no parts, so every
+// touch had the same id and two manifolds of one pair (a ring touching a ring on both sides) collided in the contact
+// cache (LockFreeHashMap::Create: the key is there already; a release build kept one and lost the other's warm start).
+// Each touch now carries the cell of an octahedral map of its push direction, 120 x 120 cells of about 2.3 degrees: two
+// touches in one cell are always within 5 degrees, so they join one manifold, and two manifolds never share an id. The
+// same direction gets the same id frame after frame, so the warm start finds its manifold again (as a mesh's triangle
+// ids do). 14 bits; the all-ones value (Jolt's "no id") is never used.
+constexpr JPH::uint kAxisBits = 14;
+constexpr int kAxisCells = 120;
+
+JPH::uint axisCell(const glm::vec3& axis) {
+    const float l1 = std::abs(axis.x) + std::abs(axis.y) + std::abs(axis.z);
+    if (l1 < 1e-12f) return 0;
+    glm::vec2 o(axis.x / l1, axis.z / l1);
+    if (axis.y < 0.0f) o = glm::vec2((1.0f - std::abs(o.y)) * (o.x >= 0.0f ? 1.0f : -1.0f), (1.0f - std::abs(o.x)) * (o.y >= 0.0f ? 1.0f : -1.0f));
+    const int u = std::clamp(int((o.x * 0.5f + 0.5f) * float(kAxisCells)), 0, kAxisCells - 1);
+    const int v = std::clamp(int((o.y * 0.5f + 0.5f) * float(kAxisCells)), 0, kAxisCells - 1);
+    return JPH::uint(u + v * kAxisCells);
+}
+
 void add(JPH::CollideShapeCollector& collector, const Touch& c, const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2) {
-    collector.AddHit(JPH::CollideShapeResult(toJ(c.on1), toJ(c.on2), toJ(c.axis), c.depth, s1.GetID(), s2.GetID(),
+    collector.AddHit(JPH::CollideShapeResult(toJ(c.on1), toJ(c.on2), toJ(c.axis), c.depth, s1.PushID(axisCell(c.axis), kAxisBits).GetID(), s2.GetID(),
                                              JPH::TransformedShape::sGetBodyID(collector.GetContext())));
 }
+
+JPH::uint MapShape::GetSubShapeIDBitsRecursive() const { return kAxisBits; }
 
 // How the two bodies of the pair under test move (JoltMapLookAhead writes it, the touch tests take it).
 struct PairMotion {
