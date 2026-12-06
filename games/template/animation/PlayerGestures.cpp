@@ -408,8 +408,17 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         std::optional<glm::quat> rot;
         if (m_reach.palm && m_palmKnown[i]) {
             const glm::vec3 n = *m_reach.palm;
-            glm::vec3 f = m_reach.fingers ? *m_reach.fingers : to - shoulder[i];
-            f -= n * glm::dot(f, n);
+            // The fingers along the wall the way the arm goes; where the arm goes mostly into the wall (a wall ahead) that
+            // way is short and turns the wrist past its range, so they lean up the wall instead, as a hand pressed on a
+            // wall ahead points up (G242 test: the palm 45 degrees off flat before, 7 after).
+            glm::vec3 f;
+            if (m_reach.fingers) f = *m_reach.fingers - n * glm::dot(*m_reach.fingers, n);
+            else {
+                const glm::vec3 arm = glm::length(to - shoulder[i]) > 1e-4f ? glm::normalize(to - shoulder[i]) : fwd;
+                const glm::vec3 along = arm - n * glm::dot(arm, n);
+                const glm::vec3 upWall = up - n * glm::dot(up, n);
+                f = along + upWall * std::max(0.0f, 1.0f - glm::length(along));
+            }
             if (glm::length(f) < 1e-3f) f = up - n * glm::dot(up, n);
             if (glm::length(f) > 1e-3f) {
                 auto frame = [](const glm::vec3& a, const glm::vec3& b) {

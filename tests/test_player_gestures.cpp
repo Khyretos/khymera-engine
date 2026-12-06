@@ -229,6 +229,40 @@ TEST(PlayerGestures, ReachPutsTheHandOnThePoint) {
     EXPECT_LT(g.state().reach, 0.01f);
 }
 
+// G242 (CB's slap): player.reach{palm = ...} lands the palm flat on a wall, not the knuckles or the hand's edge. Without
+// the option the clip's wrist turn decides. Two walls: one ahead (the body faces -z: palm along -z) and one on the right
+// (palm along +x), the hand at chest height.
+TEST(PlayerGestures, ReachWithAPalmLaysTheHandFlatOnTheWall) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const khy::HandRig hand = khy::makeHandRig(b.rig, false);
+    ASSERT_TRUE(hand.valid());
+    auto palmAngle = [&](const glm::vec3& point, const glm::vec3& into, bool withPalm, std::optional<glm::vec3> fingers = std::nullopt) {
+        khy::CharacterIk ik(b.rig, &b.rig);
+        Gestures g(b.rig);
+        if (withPalm) EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f, into, fingers));
+        else EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f));
+        const khy::Pose p = run(g, ik, corridor(0.0f), 0.9f, 0.0f);
+        const std::vector<glm::mat4> w = khy::poseToModel(b.rig, p);
+        const glm::mat3 r(b.toWorld * w[static_cast<size_t>(hand.hand)]);
+        const glm::vec3 n = glm::normalize(r * hand.palmNormal);
+        return glm::degrees(std::acos(std::clamp(glm::dot(n, into), -1.0f, 1.0f)));
+    };
+    struct Wall {
+        const char* name;
+        glm::vec3 point, into;
+    };
+    for (const Wall& wall : { Wall{ "ahead", glm::vec3(0.2f, 1.35f, -0.5f), glm::vec3(0.0f, 0.0f, -1.0f) },
+                              Wall{ "right", glm::vec3(0.42f, 1.35f, -0.3f), glm::vec3(1.0f, 0.0f, 0.0f) } }) {
+        const float flat = palmAngle(wall.point, wall.into, true), clip = palmAngle(wall.point, wall.into, false);
+        std::printf("palm to the wall %s: %.1f deg with palm=, %.1f deg without\n", wall.name, flat, clip);
+        // Ahead the palm lies flat (8 degrees; 45 before the fingers leaned up the wall). On the right the forearm's
+        // range stops the turn short (27; 23 even with the fingers given): a person turns the body for that slap.
+        EXPECT_LT(flat, wall.into.z < 0.0f ? 15.0f : 30.0f) << wall.name;
+        EXPECT_GT(clip - flat, 15.0f) << wall.name << ": the option is what turns it";
+    }
+}
+
 TEST(PlayerGestures, PickUpBendsDownGrabsOnceAndStandsUp) {
     Body& b = mannequin();
     if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
