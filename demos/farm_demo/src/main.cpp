@@ -1,17 +1,20 @@
 // The wildlife farm: you are a dog, and the animals around you live their
 // own lives on the AI core (see FarmModule.h, README.md, docs/AI.md).
 #include "khy/Application.h"
+#include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/modules/ScriptModule.h"
 #include "khy/modules/StatsModule.h"
 #include "khy/modules/UiModule.h"
 
 #include "FarmModule.h"
 
+#include <filesystem>
 #include <iostream>
 
 int main() {
@@ -33,6 +36,11 @@ int main() {
         // The HUD and settings (RmlUi). F1 is the farm's "what they think".
         app.addModule<khy::DemoPanelModule>("Farm").setDeveloperPanelsKey(false);
         app.addModule<farm::FarmModule>();
+        // scripts/farm.lua paints the land (grass, dirt paths between the gates, mud in the pig pen: G259); change
+        // it in the editor and the running farm repaints. An exported farm runs its own copy of the scripts.
+        std::error_code ec;
+        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED).setUiVisible(false); // the Scripts panel: F1 developer tools
         app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();
     } catch (const std::exception& e) {

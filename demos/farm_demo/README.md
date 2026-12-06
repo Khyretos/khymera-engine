@@ -133,8 +133,15 @@ with `khy::SceneFile::load`. If that fails, the error goes to the panel and
 `init` stops: no navmesh, no AI, no animals. The scene also sets the mood,
 the sun and the ambient light.
 
-The grass is one quad the size of the scene's `ground.size` (170 x 170 m),
-drawn by a `DynamicMeshRenderer`. The buildings, fences and trees come from
+The land is painted by `scripts/farm.lua` (G259): a flat terrain the size of
+the scene's `ground.size` (170 x 170 m) in four layers (grass, rock, dirt,
+mud), dirt paths worn between the yard, the three gates, the well, the barn,
+the farmhouse and the orchard, mud wall to wall in the pig pen and round the
+troughs and gates, and grass blades on the grass layer. Every number is at the
+top of the file: change it in the editor's Code view and save, and the running
+farm paints the land again. It stays flat because the animals walk on the
+navmesh made from the scene at y = 0. Without the script (or if
+`terrain.create` fails) the old plain green quad is drawn instead. The buildings, fences and trees come from
 **POLYGON Farm**: `khy::findAssetFolder` looks for `assets/synty` (or
 `KHY_ASSETS_DIR` / `KHY_SYNTY_DIR`), `AssetCatalog::scan` indexes it, and
 if `SM_Bld_Barn_01` is found, `khy::loadScene` places every object. Missing

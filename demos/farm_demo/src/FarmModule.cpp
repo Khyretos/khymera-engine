@@ -9,6 +9,8 @@
 #include "khy/DemoControls.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/InputModule.h"
+#include "khy/modules/ScriptModule.h"
+#include "khy/ScriptTerrain.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include "khy/modules/DemoPanelModule.h"
@@ -601,7 +603,10 @@ void FarmModule::update(const khy::UpdateContext& ctx) {
 }
 
 void FarmModule::render(const khy::RenderContext& ctx) {
-    if (m_ground) m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.95f);
+    // The flat green under everything, unless scripts/farm.lua made the painted land (grass, paths, mud: G259).
+    khy::ScriptModule* scripts = m_app->getModule<khy::ScriptModule>();
+    const bool painted = scripts && scripts->terrain() && scripts->terrain()->terrain();
+    if (m_ground && !painted) m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.95f);
     if (m_showNav && m_nav.valid()) {
         if (!m_navMesh) {
             m_navMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
