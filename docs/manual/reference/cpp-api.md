@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**582 headers, 12468 public declarations, 12463 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**582 headers, 12470 public declarations, 12465 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -60,11 +60,11 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Bytes.h` | bytes(text): a string's bytes as unsigned char, for loops that hash text or ask <cctype> about it. | 3 | 3 |
 | `Callout.h` | The pickup callout's layout (docs/CALLOUT.md): a dot on the middle of a thing in the world, a thin straight line from it to a small label p… | 4 | 4 |
 | `CameraCutout.h` | One call that shows the player through what is in front of the camera (TASKS 1.41: one camera for Chaos Buddies, Kreative Destruction and t… | 1 | 1 |
-| `CameraDirector.h` | Credit: see khy/CameraRig.h. | 16 | 16 |
+| `CameraDirector.h` | Credit: see khy/CameraRig.h. | 19 | 19 |
 | `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
 | `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 28 | 28 |
 | `CarryFit.h` | How well a carried thing sits on the body in one pose: how deep the arms cut into it, on how many spots it rests, and whether those spots a… | 15 | 15 |
-| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 59 | 59 |
+| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 58 | 58 |
 | `ChargedStrike.h` | A charged strike (Kees 2026-11-28: "the longer you hold it, the farther it goes behind ... | 11 | 11 |
 | `City.h` | A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road graph that grows by… | 29 | 29 |
 | `ClimbWall.h` | A generated mountain face to climb: the rock (a height field standing up, so slabs, vertical bands and overhangs), the holds on it, and res… | 28 | 28 |
@@ -399,7 +399,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `SoundLibrary.h` | Recorded sounds for the engine's sound events (task 145, docs/AUDIO.md "Sound library"): an impact on metal, a footstep on dirt, a menu cli… | 21 | 21 |
 | `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 23 | 23 |
 | `SpriteCatalog.h` | 2D images for menus and HUDs (Synty INTERFACE packs, icon packs, your own), found in the sprite folder: KHY_SPRITES_DIR, else assets/sprite… | 7 | 7 |
-| `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 29 | 29 |
+| `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 28 | 28 |
 | `StateMachine.h` | State machines (docs/STATE_MACHINES.md): one data-driven runtime that covers every kind games use. | 99 | 99 |
 | `SteamAudioSpatializer.h` | Learned from, uses as a library: Steam Audio (Valve, https://github.com/ValveSoftware/steam-audio, Apache-2.0): HRTF rendering, loaded at r… | 6 | 6 |
 | `Steps.h` | A loop over evenly spaced float values, without a float loop counter: `for (float x : khy::steps(0.0f, 1.0f, 0.25f))` gives 0, 0.25, 0.5, 0… | 6 | 6 |
@@ -531,7 +531,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, khy/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real khy::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around khy::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 180 | 180 |
+| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 181 | 181 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

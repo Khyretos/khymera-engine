@@ -1,15 +1,18 @@
 -- tutorial.lua (test): the foreman's first-day steps (foreman.lua, Kees 2026-11-29 "Tutorial: first day on the job").
 -- Each step's event is sent as the game sends it (the hooks the nails, the skip, the shop, the wheelbarrow, the tools and
--- the job run), one every 20 frames, and the step is printed after each: 1 .. 7, then 8 "Job done", 9 "look at this"
+-- the job run), one every 20 frames, and the step is printed after each: 1 .. 8, then 9 "Job done", 10 "look at this"
 -- (the skill tree opens), then the card goes. A wheelbarrow load counts only the pieces that were in it when it tipped:
 -- 2 paid from a load of 3 do not tick the first barrow step, the third does; 5 from one load tick the second.
+-- G231: the first two are a nail recycled in the skip and a look at the shop; a pulled nail alone ticks nothing.
+-- Run with KHY_OPTION_INTRO=off (the first morning, intro.lua, holds the work order back till it ends).
 local f = 0
 local function step() return shared.foreman.step() end
 local function log(what) print(("TEST f%d %s: step %d"):format(f, what, step())) end
 local function pay(body, mat) hook.Run("Paid", { body = body }, 1, mat or "wood", 5) end
 local events = {
-  function() hook.Run("NailPulled", nil, false); log("a nail out, the plank still held") end,
-  function() hook.Run("NailPulled", nil, true); log("the plank's last nail out") end,
+  function() hook.Run("NailPulled", nil, true); log("a nail out (not paid yet)") end,
+  function() hook.Run("NailsRecycled", 1, 0.05); log("the nail recycled in the skip") end,
+  function() hook.Run("ShopOpened"); log("the shop opened") end,
   function() pay(nil, "wood"); log("a plank paid") end,
   function() shared.state.tools.sledge = true; hook.Run("ToolBought", "sledge"); log("sledgehammer bought") end,
   function()

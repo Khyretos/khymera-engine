@@ -88,7 +88,8 @@ private:
     struct Piece {
         khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;
         uint32_t object = 0;
-        float mass = 0.0f;
+        float mass = 0.0f;  // kg, as the physics has it (at least minPieceMass)
+        float solid = 0.0f; // kg its stuff weighs (volume x density), under minPieceMass for a crumb
         float volume = 0.0f; // m^3 (job.lua weighs what is left of the hut by volume, as breakable.standing does)
         std::string material;
         glm::vec3 size{0.0f};

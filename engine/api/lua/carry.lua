@@ -10,7 +10,7 @@ carry = {}
 ---@param from Vec Where the ray starts (the eye)
 ---@param dir Vec Direction; need not be normalised
 ---@param max? number Metres (default 3)
----@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing pickable is hit
+---@return table piece A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing pickable is hit
 function carry.aim(from, dir, max) end
 
 --- The held piece stays dynamic and falls. Does nothing when nothing is held.
@@ -39,13 +39,13 @@ function carry.grip(kind, side) end
 function carry.hands(n) end
 
 --- Describes the piece picked up with carry.pickUp, or gives nothing when the hands are empty.
----@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty
+---@return table piece A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty
 function carry.held() end
 
 --- Lists the loose pieces (not the held one) whose centre of mass lies between min and max. Use it for goal zones and scoring.
 ---@param min Vec Low corner of the box
 ---@param max Vec High corner of the box
----@return table pieces A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}
+---@return table pieces A list of pieces, each piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}
 function carry.inside(min, max) end
 
 --- The piece is held at the chest (about 1.15 m); a skip or a cart with a high side needs it higher to get over the rim
@@ -72,7 +72,7 @@ function carry.pickUp(body) end
 --- The same table carry.held gives, for any loose piece's body: where it lies, its size and mass, so a script can
 --- walk the player up to it before carry.pickUp (KD carry.lua: up to its side, then bend down to it).
 ---@param body Handle The piece's body (a hit's body, breakable.release's bodies)
----@return table piece A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece
+---@return table piece A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece
 function carry.piece(body) end
 
 --- Kees 2026-12-01 (place: "a green transparent example of where the piece will be placed"). The piece keeps the way

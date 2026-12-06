@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 
 using khy::Camera;
@@ -197,4 +198,50 @@ TEST(CameraDirector, HoldingEveryFrameFollowsAMovingShotAndKeepsTheBlendRunning)
         e.update(1.0f / 60.0f, f);
     }
     EXPECT_NEAR(f.position.x, 10.0f, 0.01f);
+}
+
+// A hit's kick (KD 2026-12-05, game feel): the view turns toward `away` fast, peaks in the first fifth, and is back
+// where it was at the end; the field of view widens with it; a weaker kick does not cut a stronger one short.
+TEST(CameraDirector, AKickTurnsTheViewAwayFromTheHitAndComesBack) {
+    auto angleTo = [](const Camera& c, const glm::vec3& dir) {
+        const glm::vec3 f = glm::normalize(c.target - c.position);
+        return glm::degrees(std::acos(std::clamp(glm::dot(f, glm::normalize(dir)), -1.0f, 1.0f)));
+    };
+    const Camera g = gameplay();
+    const glm::vec3 fwd = glm::normalize(g.target - g.position);
+    CameraDirector d;
+    d.kick(glm::vec3(1, 0, 0), 4.0f, 0.2f, 3.0f); // away along +x, across the view
+    float peak = 0.0f, fovPeak = 0.0f;
+    Camera c;
+    for (int i = 0; i < 13; ++i) { // 0.2 s at 60 fps, and one frame for the rounding
+        c = gameplay();
+        d.update(1.0f / 60.0f, c);
+        peak = std::max(peak, angleTo(c, fwd));
+        fovPeak = std::max(fovPeak, c.fovDegrees - 60.0f);
+        if (i == 2) {
+            EXPECT_GT(c.target.x, 0.0f) << "it turns toward +x";
+        }
+    }
+    EXPECT_NEAR(peak, 4.0f, 0.5f);
+    EXPECT_NEAR(fovPeak, 3.0f, 0.4f);
+    EXPECT_FALSE(d.kicking());
+    EXPECT_LT(angleTo(c, fwd), 0.05f) << "back where it was";
+    EXPECT_FLOAT_EQ(CameraDirector::kickEnvelope(0.2f), 1.0f);
+    EXPECT_FLOAT_EQ(CameraDirector::kickEnvelope(0.0f), 0.0f);
+    EXPECT_FLOAT_EQ(CameraDirector::kickEnvelope(1.0f), 0.0f);
+    // straight back along the view (a wall ahead, its normal toward the camera): the view kicks up
+    CameraDirector up;
+    up.kick(-fwd, 3.0f, 0.2f);
+    Camera u = gameplay();
+    up.update(0.04f, u);
+    EXPECT_GT(glm::normalize(u.target - u.position).y, fwd.y);
+    // a weaker kick while a strong one is out does not replace it
+    CameraDirector s;
+    s.kick(glm::vec3(1, 0, 0), 6.0f, 0.3f);
+    Camera a = gameplay();
+    s.update(0.05f, a);
+    s.kick(glm::vec3(-1, 0, 0), 1.0f, 0.3f);
+    Camera b = gameplay();
+    s.update(0.01f, b);
+    EXPECT_GT(b.target.x, 0.0f);
 }

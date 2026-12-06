@@ -13,7 +13,9 @@ impact = {}
 
 --- Every amount is at force 1. shake 0..1 and shake_seconds; hit_stop (real seconds, 0..0.5) at hit_stop_speed
 --- (the game's speed meanwhile, 0.05) above hit_stop_from (force); lines 0..1 and lines_seconds; flash (a light's
---- intensity) and flash_range; fx and sound (names, or false for none). A new kind starts as blunt.
+--- intensity) and flash_range; kick (degrees, 0..15: the view jolts away from the face hit, along impact.hit's
+--- normal, and springs back), kick_seconds and fov_punch (degrees wider at the jolt's peak); fx and sound (names, or
+--- false for none). A new kind starts as blunt.
 ---@param kind string The kind's name
 ---@param settings table Any of the fields above
 function impact.define(kind, settings) end
@@ -27,7 +29,7 @@ function impact.get(kind) end
 --- and sound at the hit, each by the kind's amount times force. fx = false or sound = false leaves those out (a
 --- game that plays its own).
 ---@param opts {at: Vec, normal?: Vec, force?: number, kind?: string, fx?: boolean, sound?: boolean, viewer?: number|number[]} The hit
----@return table did {shake, hit_stop, lines, flash}: the amounts used
+---@return table did {shake, hit_stop, kick, lines, flash}: the amounts used
 function impact.hit(opts) end
 
 --- The built-in kinds and the ones a game defined.

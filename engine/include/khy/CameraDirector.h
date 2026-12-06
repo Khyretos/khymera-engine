@@ -52,6 +52,13 @@ public:
     void stop();
     // strength: 0..1 (1 = a big explosion next to the player); stacks up to 1.
     void shake(float strength, float seconds);
+    // A jolt (a hit's recoil): the view turns `degrees` toward `away` (world; the part of it across the view counts),
+    // fast out and eased back over `seconds`, the field of view `fovDegrees` wider at the peak. A new kick replaces a
+    // weaker one still running. Nothing under Reduce motion.
+    void kick(const glm::vec3& away, float degrees, float seconds, float fovDegrees = 0.0f);
+    bool kicking() const { return m_kickLeft > 0.0f; }
+    // 0..1: how far the running kick is out (0 at its start and end, 1 at its peak).
+    static float kickEnvelope(float t);
 
     // The camera is the director's (a path, a hold, or blending out of one).
     bool directing() const { return m_phase != Phase::Idle; }
@@ -86,6 +93,8 @@ private:
     Camera m_last;                // what update() showed last
     bool m_hasLast = false;
     float m_shake = 0.0f, m_shakeLeft = 0.0f, m_shakeTotal = 0.0f, m_shakeTime = 0.0f;
+    glm::vec3 m_kickAway{0.0f};
+    float m_kickDegrees = 0.0f, m_kickFov = 0.0f, m_kickLeft = 0.0f, m_kickTotal = 0.0f;
 };
 
 } // namespace khy

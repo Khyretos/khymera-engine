@@ -687,6 +687,8 @@ public:
     // impact.hit in split screen (docs/IMPACT.md): player `player`'s (1..4) speed now, 1 or a hit-stop's speed. A game's
     // player code multiplies its animation and movement dt by it, so only the hitter and the one hit stop for a moment.
     float impactSpeed(int player) const { return m_impactViews.speed(player - 1); }
+    // impact.*'s kinds of hit and scales (the same as impact.define / impact.scale), for the editor's Hit feel section.
+    ImpactFeedback& impactFeedback() { return m_impact; }
 
     // Called by the UI click listener; runs at the next update.
     void queueClick(int document, const std::string& elementId);

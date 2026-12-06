@@ -33,12 +33,19 @@ B.impulsePerMomentum = 800 / (0.57 * 6.0)
 B.pieceGravity = 1.6
 B.impact = {
   kinds = {
-    hammer = { shake = 0.35, shake_seconds = 0.22, hit_stop = 0.06, hit_stop_from = 0.35, lines = 0.45, sound = "weapon.hit" },
-    sledge = { shake = 0.75, shake_seconds = 0.35, hit_stop = 0.1, hit_stop_from = 0.3, lines = 0.6, sound = "weapon.hit" },
+    -- kick: degrees the view jolts back off the face hit (engine impact kick, KD 2026-12-05 game feel), fov_punch:
+    -- degrees wider at its peak. ESTIMATES by feel: a hammer a twitch, the sledge a shove, C4 a slam.
+    hammer = { shake = 0.35, shake_seconds = 0.22, hit_stop = 0.06, hit_stop_from = 0.35, lines = 0.45, sound = "weapon.hit",
+               kick = 0.8, kick_seconds = 0.14 },
+    sledge = { shake = 0.75, shake_seconds = 0.35, hit_stop = 0.1, hit_stop_from = 0.3, lines = 0.6, sound = "weapon.hit",
+               kick = 2.2, kick_seconds = 0.24, fov_punch = 2.0 },
     breaker = { shake = 0.12, shake_seconds = 0.12, hit_stop = 0, lines = 0, sound = false },
-    ring = { shake = 0.15, shake_seconds = 0.15, hit_stop = 0.04, hit_stop_from = 0.5, lines = 0, sound = "weapon.clash" },
-    plank = { shake = 0.3, shake_seconds = 0.25, hit_stop = 0.07, hit_stop_from = 0.2, lines = 0.35, sound = "break.wood" },
-    c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false },
+    ring = { shake = 0.15, shake_seconds = 0.15, hit_stop = 0.04, hit_stop_from = 0.5, lines = 0, sound = "weapon.clash",
+             kick = 1.2, kick_seconds = 0.12 }, -- off steel: a short sharp jolt back, more than the hammer's into wood
+    plank = { shake = 0.3, shake_seconds = 0.25, hit_stop = 0.07, hit_stop_from = 0.2, lines = 0.35, sound = "break.wood",
+              kick = 0.6, kick_seconds = 0.18 },
+    c4 = { shake = 1.0, shake_seconds = 0.8, hit_stop = 0.12, hit_stop_from = 0.1, lines = 0.9, lines_seconds = 0.45, flash = 40, flash_range = 14, sound = false,
+           kick = 3.0, kick_seconds = 0.4, fov_punch = 4.0 },
   },
   -- What the hit lands on (Kees 2026-12-01: "hitting a cement wall giving out a little dust, it actually making contact
   -- and a mini bounce since hitting things that are hard actually give feedback"). hard: x the hit's force for the shake
@@ -288,6 +295,9 @@ B.look = {
                                      tint = Vec(0.70, 0.49, 0.31), tint_amount = 0.4 },
     ["*/textures/grass_ground/*"] = { strength = 1, soften = 0.9, levels = 3, saturation = 1.2, tint = Vec(0.45, 0.62, 0.28), tint_amount = 0.45 },
     ["*/textures/dirt_aerial_02/*"] = { strength = 1, soften = 0.95, levels = 3, saturation = 1.0, tint = Vec(0.72, 0.52, 0.34), tint_amount = 0.6 },
+    -- the shed boards' broken faces and open sides (materials below): fresh sawn wood, light and warm
+    ["*/textures/Wood089/*"] = { strength = 1, soften = 0.85, levels = 4, step_softness = 0.3, saturation = 1.0,
+                                 tint = Vec(0.85, 0.72, 0.55), tint_amount = 0.25 },
     ["*/textures/tarred_gravel/*"] = { strength = 1, soften = 0.95, levels = 3, saturation = 0.9, tint = Vec(0.36, 0.37, 0.40), tint_amount = 0.5 },
   },
   -- The light in soft bands on the ground and what you break (shading.toon); the Synty props keep theirs.
@@ -327,8 +337,13 @@ B.look = {
     -- the fresh wood or metal inside (they were flat colour, user 2026-12-04). tint: the picture's colour (shed_board's
     -- own colour is the dark shadow between boards, so the tint is given here). The house's roofing, frame and
     -- furniture are "like wood" and already take wood's picture.
-    shed_board = { texture = "assets/textures/fine_grained_wood/color.jpg", size = 0.6, tint = { 0.9, 0.8, 0.65 } },
-    cladding = { texture = "assets/textures/fine_grained_wood/color.jpg", size = 0.6, tint = { 0.9, 0.8, 0.65 } },
+    -- Wood089 (ambientCG): fine_grained_wood is a dark stain, (66, 48, 33) on average, and with this tint and the broken
+    -- face's shade it came out near (56, 36, 20): the inside boards looked dark and rusty (BUILD's n76 film, 5 Dec).
+    -- Wood089 is a plain grey-brown grain, (116, 100, 89), pulled toward fresh pine by its stylize line above.
+    -- tint 1: without one a "like" material with its own colour paints the picture that colour (shed_board's is the
+    -- near-black between boards).
+    shed_board = { texture = "assets/textures/Wood089/color.png", size = 0.6, tint = { 1, 1, 1 } },
+    cladding = { texture = "assets/textures/Wood089/color.png", size = 0.6, tint = { 1, 1, 1 } },
     sheet_steel = { texture = "assets/textures/metal_plate_02/color.jpg", size = 1.0 },
   },
   -- A light post's lamp, unless the entity says otherwise (props light_height, color "r g b", intensity, range).
@@ -498,7 +513,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
 B.save = { slot = "progress", every = 60,
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName" } }
 
 shared.balance = B
 

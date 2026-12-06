@@ -1505,6 +1505,15 @@ void ScriptModule::bindUi() {
         element(L, "ui.text").setText(luaL_tolstring(L, 3, nullptr));
         return 0;
     });
+    // ui.value(doc, id [, value]) -> value: what a form field (<input type="text">, a <select>, a range) holds; a value given
+    // puts it in first. A name the player typed is read with it; show it with ui.text, never ui.rml.
+    vm.registerFunction("ui", "value", [element](lua_State* L) {
+        const ui::Element e = element(L, "ui.value");
+        if (!lua_isnoneornil(L, 3)) e.setValue(luaL_tolstring(L, 3, nullptr));
+        const std::string v = e.value();
+        lua_pushlstring(L, v.data(), v.size());
+        return 1;
+    });
     // ui.rml(doc, id, rml): markup.
     vm.registerFunction("ui", "rml", [element](lua_State* L) {
         element(L, "ui.rml").setMarkup(luaL_checkstring(L, 3));

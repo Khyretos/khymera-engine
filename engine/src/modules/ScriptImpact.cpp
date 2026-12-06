@@ -41,6 +41,9 @@ void readKind(lua_State* L, int t, ImpactFeedback::Kind& k) {
     k.linesSeconds = ScriptVM::fieldNumber(L, t, "lines_seconds", k.linesSeconds);
     k.flash = ScriptVM::fieldNumber(L, t, "flash", k.flash);
     k.flashRange = ScriptVM::fieldNumber(L, t, "flash_range", k.flashRange);
+    k.kick = ScriptVM::fieldNumber(L, t, "kick", k.kick);
+    k.kickSeconds = ScriptVM::fieldNumber(L, t, "kick_seconds", k.kickSeconds);
+    k.fovPunch = ScriptVM::fieldNumber(L, t, "fov_punch", k.fovPunch);
     lua_getfield(L, t, "fx");
     if (lua_isstring(L, -1)) k.fx = lua_tostring(L, -1); else if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) k.fx.clear();
     lua_pop(L, 1);
@@ -50,6 +53,9 @@ void readKind(lua_State* L, int t, ImpactFeedback::Kind& k) {
     if (k.shake < 0.0f || k.shake > 1.0f) khy::luaError(L, "impact.define: shake %f is outside 0..1", static_cast<double>(k.shake));
     if (k.hitStop < 0.0f || k.hitStop > 0.5f) khy::luaError(L, "impact.define: hit_stop %f is outside 0..0.5 seconds", static_cast<double>(k.hitStop));
     if (k.lines < 0.0f || k.lines > 1.0f) khy::luaError(L, "impact.define: lines %f is outside 0..1", static_cast<double>(k.lines));
+    if (k.kick < 0.0f || k.kick > 15.0f) khy::luaError(L, "impact.define: kick %f is outside 0..15 degrees", static_cast<double>(k.kick));
+    if (k.kickSeconds < 0.02f || k.kickSeconds > 2.0f) khy::luaError(L, "impact.define: kick_seconds %f is outside 0.02..2", static_cast<double>(k.kickSeconds));
+    if (k.fovPunch < 0.0f || k.fovPunch > 20.0f) khy::luaError(L, "impact.define: fov_punch %f is outside 0..20 degrees", static_cast<double>(k.fovPunch));
 }
 
 void pushKind(lua_State* L, const ImpactFeedback::Kind& k) {
@@ -57,7 +63,7 @@ void pushKind(lua_State* L, const ImpactFeedback::Kind& k) {
     auto num = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
     num("shake", k.shake); num("shake_seconds", k.shakeSeconds); num("hit_stop", k.hitStop); num("hit_stop_speed", k.hitStopScale);
     num("hit_stop_from", k.hitStopFrom); num("lines", k.lines); num("lines_seconds", k.linesSeconds); num("flash", k.flash);
-    num("flash_range", k.flashRange);
+    num("flash_range", k.flashRange); num("kick", k.kick); num("kick_seconds", k.kickSeconds); num("fov_punch", k.fovPunch);
     lua_pushstring(L, k.fx.c_str()); lua_setfield(L, -2, "fx");
     lua_pushstring(L, k.sound.c_str()); lua_setfield(L, -2, "sound");
 }
@@ -211,11 +217,14 @@ void ScriptModule::bindImpact() {
             for (int v = 0; v < views; ++v) {
                 if (!(reach & (1u << v))) continue;
                 if (r.shake > 0.0f) m_viewShake[static_cast<size_t>(v)].shake(r.shake, r.shakeSeconds);
+                if (r.kick > 0.0f || r.fovPunch > 0.0f) m_viewShake[static_cast<size_t>(v)].kick(normal, r.kick, r.kickSeconds, r.fovPunch);
                 m_impactViews.stop(v, r.hitStop, r.hitStopScale);
                 m_impactViews.lines(v, r.lines, r.linesSeconds);
             }
         } else {
             if (r.shake > 0.0f) m_director.shake(r.shake, r.shakeSeconds);
+            // the jolt: away from the face it hit, along its normal (a hammer bouncing off a wall throws the view back)
+            if (r.kick > 0.0f || r.fovPunch > 0.0f) m_director.kick(normal, r.kick, r.kickSeconds, r.fovPunch);
             if (r.hitStop > 0.0f && m_app) {
                 // a stop already running is only made longer; the speed to go back to is the one before the first
                 if (m_hitStopLeft <= 0.0f) m_hitStopRestore = m_app->timeScale();
@@ -259,12 +268,14 @@ void ScriptModule::bindImpact() {
         lua_newtable(L); // what it did, for tests and tuning
         lua_pushnumber(L, r.shake); lua_setfield(L, -2, "shake");
         lua_pushnumber(L, r.hitStop); lua_setfield(L, -2, "hit_stop");
+        lua_pushnumber(L, r.kick); lua_setfield(L, -2, "kick");
         lua_pushnumber(L, r.lines); lua_setfield(L, -2, "lines");
         lua_pushnumber(L, r.flash); lua_setfield(L, -2, "flash");
         return 1;
     });
     // impact.define(kind, {shake, shake_seconds, hit_stop, hit_stop_speed, hit_stop_from, lines, lines_seconds, flash,
-    // flash_range, fx, sound}): changes (or adds) a kind of hit; fields left out keep their value.
+    // flash_range, kick, kick_seconds, fov_punch, fx, sound}): changes (or adds) a kind of hit; fields left out keep
+    // their value. kick: degrees the view jolts away from the face hit (along impact.hit's normal) and springs back.
     vm.registerFunction("impact", "define", [this](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
         luaL_checktype(L, 2, LUA_TTABLE);

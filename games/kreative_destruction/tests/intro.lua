@@ -1,0 +1,47 @@
+-- intro.lua (test): the first morning (scripts/intro.lua, G231). --frames 2400, KHY_OPTION_SAVE=off (a new game),
+-- KHY_OPTION_METEOR=off. The player walks up to the contractor and presses E, signs with E as a pad player does (the
+-- name field left empty: "New guy"), then walks to the foreman when he calls; his lines move on by themselves.
+-- TEST lines: each step and the frame it came, the name kept, the tool in the hands after the handover, how far the car got before it went, the foreman's work order hidden
+-- during the intro and shown after, and its first task. With --shots the camera holds on the contractor, the contract,
+-- the car and the foreman.
+local f, called = 0, false
+local function nearContractor() return Vec(1.8, 0, 0.2) end
+local SITE = shared.site
+local start = SITE.start
+local seen = {}
+hook.Add("IntroStep", "zz_intro", function(step)
+  seen[#seen + 1] = step
+  print(("TEST f%d step %s"):format(f, step))
+  if step == "handover" then print(("TEST handover: name %s, in the hands %s"):format(tostring(shared.state.playerName), tostring(shared.state.tool))) end
+end)
+hook.Add("IntroDone", "zz_intro", function(skipped)
+  print(("TEST f%d intro done (skipped %s), work order task 1: %s"):format(f, tostring(skipped), shared.foreman.steps[1].task))
+end)
+local carX
+hook.Add("Think", "zz_intro", function()
+  f = f + 1
+  local st = shared.intro.step()
+  if f == 5 then print(("TEST start: step %s, introDone %s"):format(st, tostring(shared.state.introDone))) end
+  if f == 30 then player.teleport(start + nearContractor(), Vec(0, 0, 1)) end
+  if f == 40 and st == "greet" then shared.intro.press() end
+  if f == 60 and st == "contract" then
+    print("TEST contract open, panel " .. tostring(shared.panelOpen))
+    camera.hold(start + Vec(1, 1.7, -0.5), start + Vec(1.8, 1.4, 1.4), { blend = 0 })
+  end
+  if f == 70 and st == "contract" then shared.intro.press() end -- the pad's way: E signs with what the field holds
+  if st == "leave" then
+    local c = shared.intro.car()
+    if c then carX = c.x end
+  end
+  if st == "leave" and f % 60 == 0 then camera.hold(start + Vec(0, 2.5, -3), shared.intro.car(), { blend = 0 }) end
+  if st == "call" and not called then
+    called = true
+    print(("TEST f%d the foreman calls; work order shown %s"):format(f, tostring(shared.foreman.cardShown and shared.foreman.cardShown())))
+    camera.release()
+    player.teleport(shared.foreman.spot + Vec(0, 0, 2), Vec(0, 0, -1))
+  end
+  if f == 2350 then
+    print(("TEST end: steps %s, car got to x %.1f, step now %s, work order shown %s"):format(table.concat(seen, " > "),
+      carX or -1, st, tostring(shared.foreman.cardShown())))
+  end
+end)

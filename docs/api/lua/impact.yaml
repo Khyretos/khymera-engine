@@ -29,14 +29,16 @@ functions:
     - {name: sound, type: boolean, optional: true, default: "true", doc: "false: no sound"}
     - {name: viewer, type: "number|number[]", optional: true, default: "every view", doc: "Split screen: the players whose views shake, show lines and stop (the hitter and the one hit)"}
   returns:
-  - {name: did, type: table, doc: "{shake, hit_stop, lines, flash}: the amounts used"}
+  - {name: did, type: table, doc: "{shake, hit_stop, kick, lines, flash}: the amounts used"}
   example: impact.hit{ at = hit.pos, normal = hit.normal, force = 0.8, kind = "blunt" }
 - name: define
   tip: Changes or adds a kind of hit; fields left out keep their value.
   doc: |
     Every amount is at force 1. shake 0..1 and shake_seconds; hit_stop (real seconds, 0..0.5) at hit_stop_speed
     (the game's speed meanwhile, 0.05) above hit_stop_from (force); lines 0..1 and lines_seconds; flash (a light's
-    intensity) and flash_range; fx and sound (names, or false for none). A new kind starts as blunt.
+    intensity) and flash_range; kick (degrees, 0..15: the view jolts away from the face hit, along impact.hit's
+    normal, and springs back), kick_seconds and fov_punch (degrees wider at the jolt's peak); fx and sound (names, or
+    false for none). A new kind starts as blunt.
   params:
   - {name: kind, type: string, doc: "The kind's name"}
   - {name: settings, type: table, doc: "Any of the fields above"}

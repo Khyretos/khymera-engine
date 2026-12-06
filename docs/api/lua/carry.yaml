@@ -23,7 +23,7 @@ functions:
   returns:
   - name: piece
     type: table
-    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing
+    doc: 'A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing
       pickable is hit'
   source: games/kreative_destruction/src/CarryModule.cpp:121
   stability: experimental
@@ -59,7 +59,7 @@ functions:
   returns:
   - name: piece
     type: table
-    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty'
+    doc: 'A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty'
   source: games/kreative_destruction/src/CarryModule.cpp:145
   stability: experimental
 - name: piece
@@ -72,7 +72,7 @@ functions:
   returns:
   - name: piece
     type: table
-    doc: 'A piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece'
+    doc: 'A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece'
   source: games/kreative_destruction/src/CarryModule.cpp
   stability: experimental
 - name: lift
@@ -101,7 +101,7 @@ functions:
   returns:
   - name: pieces
     type: table
-    doc: 'A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}'
+    doc: 'A list of pieces, each piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}'
   source: games/kreative_destruction/src/CarryModule.cpp:167
   stability: experimental
 - name: materialAt

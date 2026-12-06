@@ -127,3 +127,12 @@ function ui.text(doc, id, text) end
 ---@return boolean valid true when it is a document this script opened and has not closed
 function ui.valid(doc) end
 
+--- For <input type="text">, <select> and range fields. While a text field has the keyboard, the keyboard types
+--- into it and its keys press no game action (W types a w, the player doesn't walk); pads and the mouse still
+--- work. Show what a player typed with ui.text, never ui.rml.
+---@param doc Handle A document this script opened
+---@param id string The field's id
+---@param value? any Put in the field first
+---@return string value What the field holds now ("" for an element that is no field)
+function ui.value(doc, id, value) end
+

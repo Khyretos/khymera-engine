@@ -81,6 +81,19 @@ functions:
   returns: []
   errors: ["not a document this script opened", "the document has no element with id"]
   example: ui.text(hud, "score", score)
+- name: value
+  tip: Reads (and sets) what a form field holds - a typed name, a picked option.
+  doc: |
+    For <input type="text">, <select> and range fields. While a text field has the keyboard, the keyboard types
+    into it and its keys press no game action (W types a w, the player doesn't walk); pads and the mouse still
+    work. Show what a player typed with ui.text, never ui.rml.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The field's id"}
+  - {name: value, type: any, optional: true, doc: "Put in the field first"}
+  returns: [{name: value, type: string, doc: "What the field holds now (\"\" for an element that is no field)"}]
+  errors: ["not a document this script opened", "the document has no element with id"]
+  example: local name = ui.value(card, "name")
 - name: rml
   tip: Replaces what is inside an element with RML markup.
   doc: For text a player typed, use ui.text, which can't be read as markup.

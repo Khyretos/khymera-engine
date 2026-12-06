@@ -495,6 +495,32 @@ void EditorModule::soundGraphPanel() {
         ui::tip("A body that just made a sound waits this long before its next one: a piece rattling to rest does not ping.");
     }
 
+    // ---- how a hit feels on screen (khy/ImpactFeedback.h, the same as Lua impact.define) ----
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (scripts && gui::collapsingHeader("Hit feel")) {
+        ImpactFeedback& feel = scripts->impactFeedback();
+        ui::tip("Each kind of hit a game's impact.hit uses: the camera's shake and kick, the hit-stop and speed lines, at "
+                "force 1. A script's impact.define sets them too (the last one wins).");
+        for (auto& [name, k] : feel.kinds) {
+            if (!gui::treeNode(name.c_str())) continue;
+            gui::pushId(name.c_str());
+            gui::sliderFloat("Shake", &k.shake, 0.0f, 1.0f, "%.2f");
+            gui::sliderFloat("Shake seconds", &k.shakeSeconds, 0.02f, 2.0f, "%.2f s");
+            gui::sliderFloat("Kick", &k.kick, 0.0f, 15.0f, "%.1f deg");
+            ui::tip("The view jolts this far away from the face it hit (along the hit's normal), then springs back.");
+            gui::sliderFloat("Kick seconds", &k.kickSeconds, 0.02f, 2.0f, "%.2f s");
+            gui::sliderFloat("FOV punch", &k.fovPunch, 0.0f, 20.0f, "%.1f deg");
+            ui::tip("The field of view widens this much at the kick's peak.");
+            gui::sliderFloat("Hit-stop", &k.hitStop, 0.0f, 0.5f, "%.2f s");
+            gui::sliderFloat("Hit-stop from force", &k.hitStopFrom, 0.0f, 1.0f, "%.2f");
+            gui::sliderFloat("Speed lines", &k.lines, 0.0f, 1.0f, "%.2f");
+            gui::popId();
+            gui::treePop();
+        }
+        gui::sliderFloat("All shake and kick", &feel.scales.shake, 0.0f, 2.0f, "x%.2f");
+        gui::sliderFloat("All hit-stops", &feel.scales.hitStop, 0.0f, 2.0f, "x%.2f");
+    }
+
     // ---- top row: pick, new, save, undo, redo, play ----
     gui::setNextItemWidth(fs * 14.0f);
     if (gui::beginCombo("##sound", v.open ? fs::path(v.path).filename().string().c_str() : "No sound open")) {
