@@ -17,6 +17,7 @@
 #include "khy/AssetCatalog.h"
 #include "khy/BodyClipping.h"
 #include "khy/DevTools.h"
+#include "khy/Equipment.h"
 #include "khy/EditorClip.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -667,7 +668,15 @@ void EditorModule::studioTick() {
         const char* v = dev::env("KHY_EDITOR_HOLD");
         return std::string(v ? v : "");
     }();
-    static int holdHookFrames = 0;
+    // KHY_EDITOR_HOLD=<asset key>@player: the game's player holds it too, then wears it on its hip (player.stow), and
+    // the Move tool is on, for pictures of the gizmo on where it hangs.
+    static int holdHookFrames = 0, stowAt = 0;
+    static const bool hookPlayer = [] {
+        const size_t at = holdHook.rfind("@player");
+        if (at == std::string::npos || at + 7 != holdHook.size()) return false;
+        holdHook.erase(at);
+        return true;
+    }();
     if (!holdHook.empty() && ++holdHookFrames > 180) {
         if (!s.instance) {
             studioOpenTab(1); // the Studio shows (closed, it takes the copy away), on Holding
@@ -677,9 +686,19 @@ void EditorModule::studioTick() {
             }
         } else if (!s.holding) {
             studioHoldAsset(holdHook, false);
+            if (hookPlayer) {
+                studioHoldAsset(holdHook, true);
+                stowAt = holdHookFrames + 90;
+                m_tool = Tool::Move;
+            }
             holdHook.clear();
         }
         if (holdHookFrames > 1200) holdHook.clear(); // nothing to stage: give up
+    }
+    if (stowAt > 0 && ++holdHookFrames >= stowAt) {
+        stowAt = 0;
+        if (auto* sc = m_app->getModule<ScriptModule>(); sc && !sc->vm().runString("player.holster({ slot = \"hip_right\" }) player.stow(true)", "editor"))
+            m_status = "player.stow failed";
     }
     // A file asked for the stage has loaded.
     if (!s.waitingFor.empty()) {
@@ -2077,6 +2096,14 @@ void EditorModule::studioCarryAndWorn(const std::string& key) {
     number("Tilt out", "##worntilt", w.tiltOut, 10.0f, 0.5f, -45.0f, 45.0f, "%.0f deg", "Hanging, its bottom out from the leg (it clears the thigh).");
     number("Loop below top", "##wornloop", w.loopBelowTop, 0.06f, 0.002f, -0.5f, 0.5f, "%.3f m", "The belt loop under the thing's top (its head rests on it).");
     number("Out from hip", "##wornout", w.out, 0.09f, 0.002f, -0.3f, 0.3f, "%.3f m", "The belt loop out from the hip's skin.");
+    // The worn spot as a handle in the scene: the player wearing this on a hip reports where (khy::ShownEquip).
+    m_wornGizmoKey = key;
+    m_wornGizmoFrame = gui::frameCount();
+    ShownEquip shownNow;
+    if (shownEquip(key, EquipSlot::HipRight, shownNow) || shownEquip(key, EquipSlot::HipLeft, shownNow))
+        ui::hintf("Worn on the player now: with the Move tool (W) drag the handle at its top in the scene to set Loop below top and Out from hip.");
+    else
+        ui::hintf("Try it on the player and let it hang on a hip (player.stow) to place it with a handle in the scene.");
 
     if (changedNow) {
         studioPut(key, before, next, "carry and worn");
@@ -2093,6 +2120,53 @@ void EditorModule::studioCarryAndWorn(const std::string& key) {
         dragging = false;
         if (const interact::Entry* now = scripts->interactions().get(dragKey)) studioPut(dragKey, dragBefore, *now, "carry and worn");
     }
+}
+
+// The gizmo on where the player's tool hangs (the Holding tab's worn values showing): its top in the hip's socket, up by
+// Loop below top and out by Out from hip. Dragging it writes both, as dragging the two numbers does; Ctrl+S keeps them.
+bool EditorModule::studioWornGizmo(GizmoTarget& out) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || m_wornGizmoKey.empty() || gui::frameCount() - m_wornGizmoFrame > 2) return false; // the section is not showing
+    ShownEquip shown;
+    if (!shownEquip(m_wornGizmoKey, EquipSlot::HipRight, shown) && !shownEquip(m_wornGizmoKey, EquipSlot::HipLeft, shown)) return false;
+    glm::mat4 hip = shown.parent;
+    for (int c = 0; c < 3; ++c) hip[c] = glm::vec4(glm::normalize(glm::vec3(hip[c])), 0.0f); // axes only: metres stay metres
+    out.matrix = hip * shown.own;
+    out.allowed = gui::gizmo::Translate;
+    out.fallback = gui::gizmo::Translate;
+    out.label = m_wornGizmoKey + ": where it hangs";
+    const std::string key = m_wornGizmoKey;
+    out.set = [this, key, hip](const glm::mat4& m) {
+        auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!sc) return;
+        const glm::vec3 at(glm::inverse(hip) * m[3]);
+        const interact::Entry* had = sc->interactions().get(key);
+        interact::Entry next = had ? *had : interact::Entry{};
+        next.worn.loopBelowTop = std::clamp(at.y, -0.5f, 0.5f);
+        next.worn.out = std::clamp(at.z, -0.3f, 0.3f);
+        sc->interactions().put(key, next);
+        m_interactDirty = true; // Save interactions (Ctrl+S) keeps it
+    };
+    // Undo as the two values, never a world matrix: the body under the tool moves between the drag and an undo.
+    out.save = [this, key] {
+        auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        const interact::Entry* e = sc ? sc->interactions().get(key) : nullptr;
+        auto one = [](const std::optional<float>& v) { return v ? std::to_string(*v) : std::string("-"); };
+        return e ? one(e->worn.loopBelowTop) + " " + one(e->worn.out) : std::string("- -");
+    };
+    out.load = [this, key](const std::string& text) {
+        auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!sc) return;
+        const interact::Entry* had = sc->interactions().get(key);
+        interact::Entry next = had ? *had : interact::Entry{};
+        const size_t space = text.find(' ');
+        auto one = [](const std::string& word) { return word.empty() || word == "-" ? std::optional<float>() : std::optional<float>(std::stof(word)); };
+        next.worn.loopBelowTop = one(text.substr(0, space));
+        next.worn.out = one(space == std::string::npos ? std::string() : text.substr(space + 1));
+        sc->interactions().put(key, next);
+        m_interactDirty = true;
+    };
+    return true;
 }
 
 void EditorModule::studioPoseSection() {

@@ -1,6 +1,7 @@
 #include "PlayerModule.h"
 #include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
+#include "khy/Equipment.h"
 
 #include "PlayerBody.h"
 #include "khy/modules/DebugDrawModule.h"
@@ -1464,6 +1465,18 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             applyWorn(e);
         }
     }
+    // Where the held tool hangs on a hip, for the editor's gizmo on the worn spot (Animation Studio > Holding): the hip's
+    // socket, and the tool's top in it (up by loopBelowTop, out by out). Dragging that point sets both.
+    if (m_mannequin && m_heldModel && m_mannequin->stowed() && m_mannequin->holsterHip())
+        if (auto* scripts = m_app->getModule<khy::ScriptModule>()) {
+            const PlayerBody::Holster& h = m_mannequin->holster();
+            khy::ShownEquip shown;
+            shown.item = scripts->assetOfModel(m_heldModel);
+            shown.slot = h.slot;
+            shown.parent = *m_mannequin->holsterHip();
+            shown.own = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, h.loopBelowTop, h.out));
+            if (!shown.item.empty()) khy::reportShownEquip(shown);
+        }
     g_updateTiming.start();
     // The editor moved a warp window or contact (task 46b): the next vault and mantle play it.
     if (m_mannequin && khy::watch::animEditsGeneration() != m_warpEditsSeen) {

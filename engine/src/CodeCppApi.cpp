@@ -13241,6 +13241,7 @@ constexpr ApiEntry kEntries[] = {
     { "studioToolList", "void studioToolList()", "Holding: the game's tools, to hold one on the copy or try it on the player", "khy/modules/EditorModule.h" },
     { "studioUseClips", "int studioUseClips(const ModelData& source, const std::string& path, bool matchRest)", "Makes `source`'s clips playable by the copy (as made when the bones match by name, else retargeted); the first one's index.", "khy/modules/EditorModule.h" },
     { "studioWalk", "void studioWalk()", "", "khy/modules/EditorModule.h" },
+    { "studioWornGizmo", "bool studioWornGizmo(GizmoTarget& out)", "the viewport gizmo on where the player's tool hangs on a hip (Holding's worn values)", "khy/modules/EditorModule.h" },
     { "studioWriteItem", "bool studioWriteItem(const ItemDef& next)", "its hold and worn places into the items file (or tried in memory, below)", "khy/modules/EditorModule.h" },
     { "stun", "void stun(float seconds)", "Stuns it for `seconds` (not while down or dead).", "khy/Combat.h" },
     { "Stunned", "khy::State::Stunned", "One of khy::State: What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead.", "khy/Combat.h" },

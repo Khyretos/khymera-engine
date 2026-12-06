@@ -425,7 +425,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (49)
+### editor (50)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -454,6 +454,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The Files list sees a new file by its name, not only by the folder's time](editor/the-files-list-compares-names-not-only-the-folder-time.md) | fix | rule | On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list. |
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
+| [Where a tool hangs on the hip is dragged in the scene, not typed](editor/where-a-tool-hangs-is-dragged-in-the-scene.md) | fix | G293 | The Holding tab set a worn tool's belt loop only as two numbers (Loop below top, Out from hip). Kees wants to see and place where a tool sits when it is put away, like the grip, by eye in the scene. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
 | [A picked asset shows its model and grips in the Asset panel](editor/a-picked-asset-shows-its-model-and-grips.md) | technique | rule | Kees, 4 Dec (E10): selecting a prop in the asset viewer should show its 3D model with the grip settings editable right there, not only in Inspector > Interactions. |
 | [A style's grip on the handle takes the gizmo in the Weapon Styles view](editor/a-styles-grip-takes-the-gizmo.md) | technique | rule | Kees's per-style grip (At and Turn under Grip on the handle) was typed numbers only, while the other hand, the free hand and the elbows already took the gizmo when their numbers were clicked. |

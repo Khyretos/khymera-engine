@@ -1899,7 +1899,10 @@ like Unreal's Persona or Unity's Animation window preview:
   swings, tilt out, belt loop) set the thing's `"carry"` and `"worn"` in `interactions.json`. Greyed values are the
   game's own (its script's `player.hold` and `player.holster` options); drag one to set it, the arrow
   gives it back. The player re-reads them a few times a second, so a change shows on it while the game runs; each
-  change is one undo step and **Save interactions** (Ctrl+S) keeps them.
+  change is one undo step and **Save interactions** (Ctrl+S) keeps them. While the player wears it on a hip, the
+  scene shows a handle at the thing's top (Move tool, W): drag it up, down, in or out and Loop below top and Out from
+  hip follow, so you place where it hangs by eye. `KHY_EDITOR_HOLD=<asset>` opens this tab with the asset in the
+  copy's hand (for pictures); `KHY_EDITOR_HOLD=<asset>@player` also has the player hold it and wear it on the right hip.
   The Assets view's Asset panel has the same two buttons under **See it held** for the picked model (E10).
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
   it with the same solve as `player.ride` (khy/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`
