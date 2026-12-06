@@ -13,15 +13,15 @@
 
 namespace {
 
-using khy::BodyCapsule;
+using khy::CarryCapsule;
 
 // KD's wall plank: 2 m long (x), 0.04 thick (y), 0.4 wide (z).
 const glm::vec3 kPlankHalf(1.0f, 0.02f, 0.2f);
 
 // Both forearms pointing forward (z) from the elbows at z = 0, level, with a palm at the end of each; their tops at
 // height `top`. A plank on them lies with its middle at z = 0.25, clear of the upper arms.
-std::vector<BodyCapsule> cradle(float top, float apart = 0.36f) {
-    std::vector<BodyCapsule> body;
+std::vector<CarryCapsule> cradle(float top, float apart = 0.36f) {
+    std::vector<CarryCapsule> body;
     for (int side = -1; side <= 1; side += 2) {
         const float x = float(side) * apart * 0.5f;
         const char* s = side < 0 ? "left" : "right";
@@ -73,7 +73,7 @@ TEST(CarryFit, APlankHeldAtOneEndHangsOver) {
 TEST(CarryFit, TheCradleBeatsTwoPalmsThatCutInALittle) {
     const std::vector<khy::CarryHull> plank{khy::carryBox(kPlankHalf)};
     const khy::CarryFit cradled = khy::fitGrip(plank, at({0.0f, 1.02f, 0.25f}), cradle(1.0f));
-    std::vector<BodyCapsule> overhead; // arms straight up, a palm under the plank on each side, 6 mm into it
+    std::vector<CarryCapsule> overhead; // arms straight up, a palm under the plank on each side, 6 mm into it
     for (int side = -1; side <= 1; side += 2) {
         const float x = float(side) * 0.2f;
         overhead.push_back({{x, 1.5f, 0.0f}, {x, 1.95f, 0.0f}, 0.038f, false, side < 0 ? "left arm" : "right arm"});
@@ -86,7 +86,7 @@ TEST(CarryFit, TheCradleBeatsTwoPalmsThatCutInALittle) {
     std::printf("[carry fit] plank: cradle score %.1f (clip %.1f mm, %zu spots), overhead 6 mm in score %.1f (clip %.1f mm, %zu spots)\n", double(cradled.score),
                 double(cradled.deepest * 1000.0f), cradled.rests.size(), double(up.score), double(up.deepest * 1000.0f), up.rests.size());
     // Overhead with the palms flush under it: two spots, weight between them. Good, but the cradle's four win.
-    for (BodyCapsule& c : overhead)
+    for (CarryCapsule& c : overhead)
         if (c.mayCarry) c.a.y -= 0.006f, c.b.y -= 0.006f;
     const khy::CarryFit flushUp = khy::fitGrip(plank, at({0.0f, 2.02f, 0.0f}), overhead);
     EXPECT_EQ(flushUp.clippedParts, 0u);

@@ -82,17 +82,17 @@ CarryHull carryBox(const glm::vec3& halfSize, const glm::vec3& centre = glm::vec
 CarryFit carryFit(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const CarryPart> parts, const CarryFitOptions& options = {});
 
 // A body part as the capsule the player's body already has for it: from a to b in the world, radius r.
-struct BodyCapsule {
+struct CarryCapsule {
     glm::vec3 a{0.0f}, b{0.0f};
     float r = 0.04f;
     bool mayCarry = false;
     std::string name;
 };
 // Turns body capsules into parts with surface points about `spacing` apart.
-std::vector<CarryPart> carryParts(std::span<const BodyCapsule> capsules, float spacing = 0.015f);
+std::vector<CarryPart> carryParts(std::span<const CarryCapsule> capsules, float spacing = 0.015f);
 // One grip of one thing: call it for each grip and keep the lowest score.
-CarryFit fitGrip(const DistanceMap& thing, const glm::mat4& thingPlace, std::span<const BodyCapsule> body, const CarryFitOptions& options = {});
-CarryFit fitGrip(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const BodyCapsule> body, const CarryFitOptions& options = {});
+CarryFit fitGrip(const DistanceMap& thing, const glm::mat4& thingPlace, std::span<const CarryCapsule> body, const CarryFitOptions& options = {});
+CarryFit fitGrip(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const CarryCapsule> body, const CarryFitOptions& options = {});
 
 // Points on a capsule along its own y axis (a limb's shape), about `spacing` apart, for CarryPart::points.
 std::vector<glm::vec3> capsulePoints(float radius, float halfHeight, float spacing = 0.02f);
