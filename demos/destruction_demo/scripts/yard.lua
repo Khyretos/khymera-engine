@@ -20,7 +20,7 @@ local function vec3(s, d) local n = nums(s) return Vec(n[1] or d.x, n[2] or d.y,
 local okLv, lv = pcall(blockout.read, "levels/yard.level.json")
 if not (okLv and lv and lv.entities) then return end
 
-local garages, computer, catalogue, bins, levels, upgrade = {}, nil, {}, {}, {}, nil
+local garages, computer, catalogue, bins, levels, upgrade, parking, sortmap = {}, nil, {}, {}, {}, nil, nil, {}
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
   if e.class == "garage" then garages[#garages + 1] = e
@@ -28,7 +28,67 @@ for _, e in ipairs(lv.entities) do
   elseif e.class == "vehicle" then catalogue[#catalogue + 1] = p
   elseif e.class == "bin" then bins[#bins + 1] = e
   elseif e.class == "yardlevel" then levels[#levels + 1] = { level = tonumber(p.level) or (#levels + 2), cost = tonumber(p.cost) or 0, text = p.text or "" }
-  elseif e.class == "upgrade" then upgrade = e end
+  elseif e.class == "upgrade" then upgrade = e
+  elseif e.class == "parking" then parking = e
+  elseif e.class == "sortmap" then sortmap = e.props or {} end
+end
+
+-- ---- the parking lot (G327): every vehicle has to fit at once, with spare bays and road room. The same rules as
+-- tools/ci/check_yard_parking.py: garages >= vehicles + spare; each garage holds the biggest vehicle (bed.x + 0.6 wide,
+-- bed.z + 2.2 long) inside the lot with `road` metres left free in front; neighbours a vehicle width + gap apart.
+-- Painted bays show where each one stands (thin plates, no collision).
+shared.yard = shared.yard or {}
+local function parkingCheck()
+  local errors = {}
+  if not parking then return errors end
+  local pp = parking.props or {}
+  local lot = nums(pp.lot or "40 20")
+  local gap, road, spare = tonumber(pp.gap) or 1, tonumber(pp.road) or 6, tonumber(pp.spare) or 2
+  local w, d = 0, 0
+  for _, v in ipairs(catalogue) do
+    local bed = vec3(v.bed, Vec(2, 0.2, 3))
+    w, d = math.max(w, bed.x + 0.6), math.max(d, bed.z + 2.2)
+  end
+  if #garages < #catalogue + spare then errors[#errors + 1] = #garages .. " garages for " .. #catalogue .. " vehicles + " .. spare .. " spare" end
+  for _, g in ipairs(garages) do
+    local name = (g.props or {}).name or "garage"
+    if math.abs(g.pos.x - parking.pos.x) + w / 2 > lot[1] / 2 then errors[#errors + 1] = name .. ": the biggest vehicle sticks out of the lot sideways" end
+    if g.pos.z - d / 2 < parking.pos.z - lot[2] / 2 or g.pos.z + d / 2 > parking.pos.z + lot[2] / 2 - road then
+      errors[#errors + 1] = name .. ": the biggest vehicle leaves less than " .. road .. " m of road in the lot"
+    end
+    physics.box { pos = Vec(g.pos.x, 0.02, g.pos.z), size = Vec(w, 0.04, d), color = Vec(0.35, 0.36, 0.38), static = true }
+  end
+  table.sort(garages, function(a, b) return a.pos.x < b.pos.x end)
+  for i = 2, #garages do
+    if math.abs(garages[i].pos.z - garages[i - 1].pos.z) < 1 and garages[i].pos.x - garages[i - 1].pos.x < w + gap then
+      errors[#errors + 1] = ((garages[i - 1].props or {}).name or "?") .. " and " .. ((garages[i].props or {}).name or "?") .. " are too close"
+    end
+  end
+  return errors
+end
+-- ---- the sort map (G329): which bin takes which material, and what a piece of it is called. Class sortmap: material =
+-- bin name (default = the bin for a material not listed), label_<material> = the name to show ("Scrap metal").
+-- shared.yard.binFor(material) -> bin name; shared.yard.labelFor(material) -> the name; shared.yard.sortMap() -> the
+-- whole table { material = { bin, label, built } } (built: the bin is already built at this yard level).
+shared.yard.binFor = function(material) return sortmap[material] or sortmap.default end
+shared.yard.labelFor = function(material) return sortmap["label_" .. tostring(material)] or tostring(material) end
+shared.yard.sortMap = function()
+  local out = {}
+  for key, bin in pairs(sortmap) do
+    if key ~= "default" and not key:find("^label_") then
+      local built = false
+      for _, b in ipairs(shared.yard.bins or {}) do if b.name == bin then built = true end end
+      out[key] = { bin = bin, label = shared.yard.labelFor(key), built = built }
+    end
+  end
+  return out
+end
+
+local parkingErrors = parkingCheck()
+shared.yard.parkingErrors = parkingErrors
+if parking then
+  if #parkingErrors == 0 then print("parking check: every vehicle fits (" .. #garages .. " bays for " .. #catalogue .. " vehicles)")
+  else for _, e in ipairs(parkingErrors) do print("parking check FAILED: " .. e) end end
 end
 
 -- prices: "wood=0.3,iron=1.2" ($ per kg), or "balance" / "balance:iron,wood" = the Kreative Destruction game's own
@@ -90,6 +150,8 @@ buildBin = function(i, e)
   end
 end
 
+local function nums_names(s) local t = {} for n in tostring(s or ""):gmatch("[^,%s]+") do t[#t + 1] = n end return t end
+
 local function inside(b, pos)
   return math.abs(pos.x - b.pos.x) < b.size.x / 2 and math.abs(pos.z - b.pos.z) < b.size.z / 2 and pos.y < b.size.y + 1.5
 end
@@ -108,7 +170,8 @@ local function binContents(b)
   return kg, total, unpaid, ids
 end
 
-shared.yard = { binContents = binContents, bins = binState, money = function() return money end, level = function() return yardLevel end }
+shared.yard.binContents, shared.yard.bins = binContents, binState
+shared.yard.money, shared.yard.level = function() return money end, function() return yardLevel end
 shared.yard.cash = function(b)
   local _, total, _, ids = binContents(b)
   for id in pairs(ids) do pcall(breakable.remove, id) end
@@ -282,6 +345,69 @@ hook.Add("Think", "yard.signs", function(dt)
     if sign and b.sign then
       local kg, total, unpaid = binContents(b)
       sign.text(b.sign, b.name, string.format("pays $%.0f%s", total, unpaid > 0 and string.format(", %.0f kg not taken", unpaid) or ""))
+    end
+  end
+end)
+
+-- ---- the crusher (G328): a press frame over a bin (class "crusher", props bin = the bin's name, height = how high the
+-- plate waits, press / hold / rise = seconds, dust = fx name (a comma list: the first that exists), dust_scale, sound =
+-- audio.sound file or "event:..", volume). E presses: the plate comes down, at the bottom there is dust and a crunch, and
+-- everything in the bin is gone and paid (shared.yard.cash), then the plate rises. All of it is level data.
+local crushers = {}
+for _, e in ipairs(lv.entities) do
+  if e.class == "crusher" then
+    local p = e.props or {}
+    local c = { e = e, name = p.name or "Crusher", bin = p.bin, top = tonumber(p.height) or 3.6, press = tonumber(p.press) or 1.1,
+                hold = tonumber(p.hold) or 0.5, rise = tonumber(p.rise) or 1.8, dust = p.dust or "dust,smoke,puff", dustScale = tonumber(p.dust_scale) or 2,
+                sound = p.sound or "event:impact.stone.heavy", volume = tonumber(p.volume) or 2, phase = "idle", t = 0 }
+    local sz = vec3(p.size, Vec(4, 1.6, 3))
+    c.size = sz
+    local col = vec3(p.color, Vec(0.85, 0.7, 0.15))
+    local x, z = e.pos.x, e.pos.z
+    for _, sx in ipairs { -1, 1 } do for _, sy in ipairs { -1, 1 } do
+      physics.box { pos = Vec(x + sx * (sz.x / 2 + 0.3), (c.top + 1.2) / 2, z + sy * (sz.z / 2 + 0.3)), size = Vec(0.4, c.top + 1.2, 0.4), color = col * 0.7, static = true }
+    end end
+    physics.box { pos = Vec(x, c.top + 1.3, z), size = Vec(sz.x + 1.0, 0.5, sz.z + 1.0), color = col * 0.7, static = true }
+    c.plate = physics.box { pos = Vec(x, c.top, z), size = Vec(sz.x - 0.3, 0.3, sz.z - 0.3), color = col, static = true }
+    c.rod = physics.box { pos = Vec(x, c.top + 0.6, z), size = Vec(0.3, 1.2, 0.3), color = col * 0.5, static = true }
+    c.snd = audio and audio.sound and audio.sound(c.sound) or nil
+    if interact and interact.add then
+      interact.add { pos = Vec(x, 1.0, z + sz.z / 2 + 1.2), size = Vec(0.9, 1.2, 0.5), name = c.name, reach = 2.5,
+                     actions = { { id = "press", label = "Press the " .. (c.bin or "bin"):lower() } },
+                     on = function() if c.phase == "idle" then c.phase, c.t = "down", 0 end end }
+    end
+    crushers[#crushers + 1] = c
+  end
+end
+shared.yard.crushers = crushers
+local bottomY = 0.4
+hook.Add("Think", "yard.crusher", function(dt)
+  for _, c in ipairs(crushers) do
+    if c.phase ~= "idle" then
+      c.t = c.t + dt
+      local y = c.top
+      if c.phase == "down" then
+        local k = math.min(1, c.t / c.press)
+        y = c.top - (c.top - bottomY) * k * k -- gathers speed, like a press
+        if k >= 1 then
+          c.phase, c.t = "hold", 0
+          local x, z = c.e.pos.x, c.e.pos.z
+          for _, name in ipairs(nums_names(c.dust)) do
+            if fx and fx.play and fx.play(name, Vec(x, 0.5, z), { scale = c.dustScale, floor = 0 }) then break end
+          end
+          if c.snd and audio.play then audio.play(c.snd, { pos = Vec(x, 1, z), volume = c.volume }) end
+          for _, b in ipairs(binState) do if b.name == c.bin then shared.yard.cash(b) end end
+        end
+      elseif c.phase == "hold" then
+        y = bottomY
+        if c.t >= c.hold then c.phase, c.t = "up", 0 end
+      else
+        local k = math.min(1, c.t / c.rise)
+        y = bottomY + (c.top - bottomY) * k
+        if k >= 1 then c.phase = "idle" end
+      end
+      physics.setPosition(c.plate, Vec(c.e.pos.x, y, c.e.pos.z))
+      physics.setPosition(c.rod, Vec(c.e.pos.x, y + 0.75, c.e.pos.z))
     end
   end
 end)

@@ -5,9 +5,9 @@
   {
    "class": "garage",
    "pos": [
-    -30,
+    3.0,
     0,
-    -70
+    -78.0
    ],
    "yaw": 0.0,
    "props": {
@@ -17,9 +17,9 @@
   {
    "class": "computer",
    "pos": [
-    -24,
+    22.0,
     0,
-    -62
+    -66.0
    ],
    "yaw": 0.0,
    "props": {
@@ -292,9 +292,9 @@
   {
    "class": "garage",
    "pos": [
-    -18,
+    9.0,
     0,
-    -70
+    -78.0
    ],
    "yaw": 0.0,
    "props": {
@@ -315,6 +315,178 @@
     "prices": "stone=0.12,concrete=0.15,wood=0.3,iron=1.2,glass=0.4,ice=0.05",
     "level": "1",
     "color": "0.5 0.35 0.2"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Flatbed",
+    "capacity": "900",
+    "bed": "2.2 0.2 4",
+    "tilt": "0",
+    "cost": "2000",
+    "color": "0.7 0.7 0.75"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Small tipper",
+    "capacity": "1500",
+    "bed": "2.2 0.2 3.5",
+    "tilt": "45",
+    "cost": "8000",
+    "color": "0.85 0.4 0.2"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Semi tipper",
+    "capacity": "3000",
+    "bed": "2.5 0.2 7",
+    "tilt": "50",
+    "cost": "30000",
+    "color": "0.3 0.6 0.35"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    15.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 3"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    21.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 4"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    27.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 5"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    33.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 6"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    39.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 7"
+   }
+  },
+  {
+   "class": "parking",
+   "pos": [
+    22.0,
+    0,
+    -76.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "lot": "44 24",
+    "gap": "1",
+    "road": "6",
+    "spare": "2"
+   }
+  },
+  {
+   "class": "crusher",
+   "pos": [
+    -40,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Crusher",
+    "bin": "Mixed bin",
+    "size": "4 1.6 3",
+    "height": "3.6",
+    "press": "1.1",
+    "hold": "0.5",
+    "rise": "1.8",
+    "dust": "dust,smoke,puff",
+    "dust_scale": "2",
+    "sound": "event:impact.stone.heavy",
+    "volume": "2"
+   }
+  },
+  {
+   "class": "sortmap",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "default": "Mixed bin",
+    "wood": "Wood bin",
+    "iron": "Metal bin",
+    "glass": "Mixed bin",
+    "concrete": "Mixed bin",
+    "stone": "Mixed bin",
+    "ice": "Mixed bin",
+    "label_wood": "Timber",
+    "label_iron": "Scrap metal",
+    "label_glass": "Broken glass",
+    "label_concrete": "Concrete rubble",
+    "label_stone": "Stone",
+    "label_ice": "Ice"
    }
   }
  ]
