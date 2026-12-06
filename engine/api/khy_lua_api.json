@@ -43531,7 +43531,7 @@
      "name": "focus",
      "qualified": "ui.focus",
      "signature": "ui.focus(doc, id)",
-     "tip": "Puts the keyboard and pad focus on an element - a text field then takes what the player types.",
+     "tip": "Puts the keyboard and pad focus on an element, so a text field takes the typing.",
      "doc": "A text field with the focus types what the keyboard types (and its keys press no game action). A player whose\nlast press was on a pad gets the on-screen keyboard with a cursor when the game has VirtualInputModule\n(docs/VIRTUAL_INPUT.md). Buttons and other elements take the focus too, for menus.\n",
      "params": [
       {
