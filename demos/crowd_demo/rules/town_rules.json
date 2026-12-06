@@ -5,7 +5,139 @@
     "core_min_storeys": 2,
     "core_on_corners": true,
     "elevator_from_storeys": 4,
-    "elevators": true
+    "elevators": true,
+    "flat_types": [
+      {
+        "max_cells": 1,
+        "min_cells": 1,
+        "name": "one_room",
+        "rooms": [
+          {
+            "cells": 0,
+            "kind": "living"
+          }
+        ]
+      },
+      {
+        "max_cells": 3,
+        "min_cells": 2,
+        "name": "studio",
+        "rooms": [
+          {
+            "cells": 0,
+            "kind": "living"
+          },
+          {
+            "cells": 1,
+            "kind": "bath"
+          }
+        ]
+      },
+      {
+        "max_cells": 4,
+        "min_cells": 4,
+        "name": "student",
+        "rooms": [
+          {
+            "cells": 0,
+            "kind": "living"
+          },
+          {
+            "cells": 1,
+            "kind": "bedroom"
+          },
+          {
+            "cells": 1,
+            "kind": "bath"
+          }
+        ]
+      },
+      {
+        "max_cells": 7,
+        "min_cells": 5,
+        "name": "one_bedroom",
+        "rooms": [
+          {
+            "cells": 1,
+            "kind": "hall"
+          },
+          {
+            "cells": 0,
+            "kind": "living"
+          },
+          {
+            "cells": 1,
+            "kind": "bath"
+          },
+          {
+            "cells": 2,
+            "kind": "bedroom"
+          }
+        ]
+      },
+      {
+        "max_cells": 10,
+        "min_cells": 8,
+        "name": "two_bedroom",
+        "rooms": [
+          {
+            "cells": 1,
+            "kind": "hall"
+          },
+          {
+            "cells": 0,
+            "kind": "living"
+          },
+          {
+            "cells": 1,
+            "kind": "bath"
+          },
+          {
+            "cells": 2,
+            "kind": "bedroom"
+          },
+          {
+            "cells": 2,
+            "kind": "bedroom"
+          }
+        ]
+      },
+      {
+        "max_cells": 1000,
+        "min_cells": 11,
+        "name": "three_bedroom",
+        "rooms": [
+          {
+            "cells": 1,
+            "kind": "hall"
+          },
+          {
+            "cells": 0,
+            "kind": "living"
+          },
+          {
+            "cells": 1,
+            "kind": "kitchen"
+          },
+          {
+            "cells": 1,
+            "kind": "bath"
+          },
+          {
+            "cells": 2,
+            "kind": "bedroom"
+          },
+          {
+            "cells": 2,
+            "kind": "bedroom"
+          },
+          {
+            "cells": 2,
+            "kind": "bedroom"
+          }
+        ]
+      }
+    ]
   },
   "city": {
     "courtyard_tree": true,
@@ -131,6 +263,16 @@
         "turn": 0.0
       },
       {
+        "model": "POLYGON_Town/SM_Prop_Bed_Single_01",
+        "scale": 0.78,
+        "turn": 0.0
+      },
+      {
+        "model": "POLYGON_Town/SM_Prop_Bed_Double_01",
+        "scale": 0.8,
+        "turn": 0.0
+      },
+      {
         "model": "SM_Prop_Plant_02",
         "scale": 0.62,
         "turn": 0.0
@@ -160,6 +302,7 @@
     ],
     "pack": "POLYGON_Town",
     "piece_gap": 0.03,
+    "reach": "every_spot",
     "rooms": {
       "bath": {
         "clutter": [
@@ -217,6 +360,7 @@
             "tall": false
           }
         ],
+        "order": 2,
         "rug": false,
         "tops": [],
         "wall_art": {
@@ -273,11 +417,11 @@
         "items": [
           {
             "front": 0.6,
-            "min_scale": 0.8,
+            "min_scale": 0.9,
             "model": "POLYGON_Town/SM_Prop_Bed_Double_01",
             "size": [
-              2.1,
-              2.6
+              1.68,
+              2.08
             ],
             "tall": false
           },
@@ -322,15 +466,16 @@
             "tall": false
           }
         ],
+        "order": 0,
         "rug": true,
         "small_room_items": [
           {
             "front": 0.5,
-            "min_scale": 0.8,
+            "min_scale": 0.9,
             "model": "POLYGON_Town/SM_Prop_Bed_Single_01",
             "size": [
-              1.7,
-              2.7
+              1.33,
+              2.11
             ],
             "tall": false
           },
@@ -424,6 +569,7 @@
             "tall": false
           }
         ],
+        "order": 6,
         "rug": false,
         "tops": [],
         "wall_art": {
@@ -474,6 +620,7 @@
             "tall": false
           }
         ],
+        "order": 6,
         "rug": false,
         "tops": [],
         "wall_art": {
@@ -564,6 +711,7 @@
             "tall": false
           }
         ],
+        "order": 3,
         "rug": false,
         "tops": [
           {
@@ -637,6 +785,7 @@
             "tall": false
           }
         ],
+        "order": 6,
         "rug": false,
         "tops": [],
         "wall_art": {
@@ -757,6 +906,7 @@
             "tall": false
           }
         ],
+        "order": 1,
         "rug": true,
         "tops": [
           {
@@ -854,6 +1004,7 @@
             "tall": false
           }
         ],
+        "order": 4,
         "rug": false,
         "small_room_items": [
           {

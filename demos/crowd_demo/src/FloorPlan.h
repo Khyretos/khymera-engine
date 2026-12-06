@@ -21,6 +21,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,7 @@ struct PlanRoom {
     RoomKind kind = RoomKind::Living;
     std::vector<glm::ivec2> cells;
     int flat = -1;
+    bool kitchenCorner = false; // task 156m: a living room with the kitchen in a corner (RoomWant::kitchenCorner)
 };
 
 // An edge between cell `cell` and cell `cell + dir` (dir one of the four axes) with an inside wall on it,
@@ -93,8 +95,22 @@ enum class Program : uint8_t { HouseGround, HouseOnly, HouseUpper, Flat, Office 
 struct RoomWant {
     RoomKind kind;
     int target; // cells
+    bool kitchenCorner = false; // task 156m: a living room with the kitchen's pieces too (open plan)
 };
 std::vector<RoomWant> roomProgram(Program program, int cells);
+// Task 156m, the flat's type (Kees 2026-12-06: "a one bedroom flat would be a hallway, a bathroom, a living room, a bedroom
+// ... or a one room flat, or a student flat"): the rooms a flat of `minCells` to `maxCells` cells is given, in the order
+// they grow (the first takes the entry cell), each of `target` cells; one of target 0 takes the cells left over.
+struct FlatType {
+    std::string name;
+    int minCells = 1, maxCells = 1;
+    std::vector<RoomWant> rooms;
+};
+// One room; studio (the room and a bathroom); student (a bedroom, a bathroom, the room); one bedroom (a hallway, the living
+// room, a bathroom, a bedroom); two and three bedrooms (and a kitchen of its own).
+const std::vector<FlatType>& defaultFlatTypes();
+// The rooms of the first type a flat of `cells` cells fits (`name` gets its name); the last type when none fits.
+std::vector<RoomWant> flatProgram(const std::vector<FlatType>& types, int cells, std::string* name = nullptr);
 
 // Grows the program's rooms over the brief's free cells (Lopes et al.'s constrained growth), then
 // puts the inside walls on every edge between two rooms and a doorway on one edge of each pair that
@@ -110,6 +126,8 @@ std::vector<RoomWant> roomProgram(Program program, int cells);
 // one cell and stay in one piece). The doors then come from the circulation first: a room reached
 // through a hall, landing or corridor is never given its door from a bedroom or a kitchen.
 StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, khy::Rng& rng);
+// Task 156m: the bedrooms with more than one doorway (walked through: in a small one no bed fits with the doorways free).
+size_t passageBedrooms(const StoreyPlan& plan);
 
 // A piece of furniture placed in a plan room (the plan's frame, metres, cell (0, 0)'s corner at the
 // origin, y up): its model, footprint middle and the direction its front faces (into the room), and
@@ -130,7 +148,10 @@ struct PlanFurniture {
 std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int room, uint32_t look);
 // The same by another rule set's furniture lists and clearances (TownRules.h).
 struct InteriorRules;
-std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int room, uint32_t look, const InteriorRules& rules);
+// Task 156m: asked of each spot a piece could go, best first, with the room's pieces placed before it: false passes it
+// over for the next (the town's walk check: every room and every piece used must still be walked to).
+using FurnitureAccept = std::function<bool(const std::vector<PlanFurniture>& before, const PlanFurniture& candidate)>;
+std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int room, uint32_t look, const InteriorRules& rules, const FurnitureAccept& accept = {});
 
 // A footprint (middle, width along `facing`'s side, depth along `facing`) is inside the plan room's
 // cells, `margin` metres in from its walls.

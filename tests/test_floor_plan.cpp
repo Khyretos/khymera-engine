@@ -106,9 +106,16 @@ TEST(FloorPlan, EveryHouseHasItsRoomsAndEveryRoomIsReached) {
                 living += count(plans[s], RoomKind::Living);
                 stairs += count(plans[s], RoomKind::Stair);
             }
-            EXPECT_GE(bedrooms, 1);
-            EXPECT_EQ(baths, 1);
-            EXPECT_EQ(kitchens, 1);
+            // Task 156m: a narrow house of two storeys has its kitchen in the living room (open plan, RoomWant::kitchenCorner).
+            int corners = 0;
+            for (const StoreyPlan& sp : plans)
+                for (const PlanRoom& r : sp.rooms) corners += r.kitchenCorner ? 1 : 0;
+            std::string rooms;
+            for (const StoreyPlan& sp : plans)
+                for (const PlanRoom& r : sp.rooms) rooms += std::string(" ") + khy_crowd::roomKindName(r.kind) + std::to_string(r.cells.size());
+            EXPECT_GE(bedrooms, 1) << rooms;
+            EXPECT_EQ(baths, 1) << rooms;
+            EXPECT_EQ(kitchens + corners, 1) << rooms;
             EXPECT_EQ(living, 1);
             if (h.storeys == 2) {
                 ++twoStorey;

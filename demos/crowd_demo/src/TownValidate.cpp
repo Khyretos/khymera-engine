@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <map>
 #include <set>
@@ -270,6 +271,177 @@ std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int
         }
     }
     return out;
+}
+
+bool usedFrom(const std::string& model, khy::walkreach::Side& side) {
+    std::string m = model;
+    std::transform(m.begin(), m.end(), m.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    for (const char* skip : { "rug", "bedside", "nightstand", "night_stand", "lamp", "plant", "picture", "frame", "chair", "stool", "bin", "mat" })
+        if (m.find(skip) != std::string::npos) return false;
+    if (m.find("bed") != std::string::npos) {
+        side = khy::walkreach::Side::Long;
+        return true;
+    }
+    if (m.find("table") != std::string::npos && m.find("coffee") == std::string::npos && m.find("tv") == std::string::npos) {
+        side = khy::walkreach::Side::Any;
+        return true;
+    }
+    for (const char* used : { "couch", "sofa", "desk", "wardrobe", "cupboard", "cabinet", "shelf", "bookcase", "kitchen", "counter", "oven", "stove",
+                              "cooker", "fridge", "sink", "toilet", "bath", "shower", "dresser", "drawer", "washing", "tv" })
+        if (m.find(used) != std::string::npos) {
+            side = khy::walkreach::Side::Front;
+            return true;
+        }
+    return false;
+}
+
+khy::walkreach::Plan walkPlanOf(const StoreyPlan& sp, const std::vector<PlanFurniture>& items, std::vector<khy::walkreach::Target>* targets,
+                                std::vector<int>* targetRoom, bool spots) {
+    namespace wr = khy::walkreach;
+    const float M = kKitModule, t = kKitWallHalf;
+    wr::Plan plan;
+    plan.cell = 0.1f;
+    plan.radius = 0.3f;
+    glm::vec2 lo(1e9f), hi(-1e9f);
+    for (const PlanRoom& r : sp.rooms)
+        for (const glm::ivec2 c : r.cells) {
+            lo = glm::min(lo, glm::vec2(c) * M);
+            hi = glm::max(hi, glm::vec2(c + 1) * M);
+        }
+    if (lo.x > hi.x) return plan;
+    plan.bounds = { lo - glm::vec2(1.0f), hi + glm::vec2(1.0f) };
+    auto same = [](const PlanWall& a, glm::ivec2 c, glm::ivec2 d) { return (a.cell == c && a.dir == d) || (a.cell == c + d && a.dir == -d); };
+    // A wall on the edge of cell c toward d, from corner to corner, a doorway (0.8 to 1.7 m along it, as the kit's) left open.
+    auto wall = [&](glm::ivec2 c, glm::ivec2 d, bool door, const char* id) {
+        const glm::vec2 mid = (glm::vec2(c) + glm::vec2(0.5f)) * M + glm::vec2(d) * (0.5f * M);
+        const glm::vec2 along(std::fabs(static_cast<float>(d.y)), std::fabs(static_cast<float>(d.x)));
+        const glm::vec2 across(std::fabs(static_cast<float>(d.x)), std::fabs(static_cast<float>(d.y)));
+        const glm::vec2 a = mid - along * (0.5f * M + t);
+        auto piece = [&](float from, float to) { // metres along the edge from a
+            const glm::vec2 p = a + along * from, q = a + along * to;
+            plan.solids.push_back({ id, { glm::min(p, q) - across * t, glm::max(p, q) + across * t }, true });
+        };
+        if (!door) piece(0.0f, M + 2.0f * t);
+        else {
+            piece(0.0f, t + 0.8f);
+            piece(t + 1.7f, M + 2.0f * t);
+        }
+    };
+    for (size_t ri = 0; ri < sp.rooms.size(); ++ri) {
+        const PlanRoom& r = sp.rooms[ri];
+        for (const glm::ivec2 c : r.cells)
+            for (const glm::ivec2 d : { glm::ivec2(1, 0), glm::ivec2(-1, 0), glm::ivec2(0, 1), glm::ivec2(0, -1) }) {
+                const glm::ivec2 e = c + d;
+                if (contains(r.cells, e)) continue;
+                const auto inner = std::find_if(sp.walls.begin(), sp.walls.end(), [&](const PlanWall& w) { return same(w, c, d); });
+                if (inner != sp.walls.end()) {
+                    if (!inner->open) wall(c, d, inner->door || inner->lift, inner->lift ? "lift wall" : inner->door ? "inside wall (doorway)" : "inside wall");
+                    continue;
+                }
+                const auto outer = std::find_if(sp.outerDoors.begin(), sp.outerDoors.end(), [&](const PlanWall& w) { return same(w, c, d); });
+                if (outer != sp.outerDoors.end()) {
+                    wall(c, d, true, "front wall (door)");
+                    plan.entrances.push_back((glm::vec2(c) + glm::vec2(0.5f)) * M + glm::vec2(d) * (0.5f * M + 0.45f)); // on the step outside
+                    continue;
+                }
+                wall(c, d, false, sp.roomAt(e) >= 0 ? "wall" : "outside wall");
+            }
+        // People arrive on this storey up its stair or out of its lift.
+        if (r.kind == RoomKind::Stair || r.kind == RoomKind::Elevator)
+            for (const glm::ivec2 c : r.cells) plan.entrances.push_back((glm::vec2(c) + glm::vec2(0.5f)) * M);
+    }
+    std::vector<wr::Target> ts;
+    std::vector<int> rooms;
+    for (size_t ri = 0; ri < sp.rooms.size(); ++ri) {
+        const PlanRoom& r = sp.rooms[ri];
+        // A shop's floor has its own street door and furniture (Interiors.h), not the plan's.
+        if (r.kind == RoomKind::Stair || r.kind == RoomKind::Elevator || r.kind == RoomKind::Shop) continue;
+        for (const glm::ivec2 c : r.cells) {
+            ts.push_back(wr::roomTarget("room " + std::to_string(ri), { glm::vec2(c) * M + glm::vec2(t), glm::vec2(c + 1) * M - glm::vec2(t) }));
+            ts.back().group = "room " + std::to_string(ri); // walked into when any of its cells is
+            rooms.push_back(static_cast<int>(ri));
+        }
+    }
+    for (size_t i = 0; i < items.size(); ++i) {
+        const PlanFurniture& f = items[i];
+        if (f.lift > 0.05f || f.model.find("Rug") != std::string::npos) continue; // on a top, or walked over
+        const Box b = footprint(f.at, f.facing, f.size);
+        const std::string id = f.model + " #" + std::to_string(i);
+        plan.solids.push_back({ id, { b.lo, b.hi } });
+        wr::Side side;
+        if (!spots || !usedFrom(f.model, side)) continue;
+        ts.push_back(wr::useSpot(id, f.model, { b.lo, b.hi }, side, f.facing, 0.6f));
+        rooms.push_back(-1);
+    }
+    if (targets) *targets = std::move(ts);
+    if (targetRoom) *targetRoom = std::move(rooms);
+    return plan;
+}
+
+std::vector<TownProblem> validateWalk(size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items, khy::walkreach::Result* result,
+                                      bool explain, bool spots) {
+    std::vector<TownProblem> out;
+    std::vector<khy::walkreach::Target> targets;
+    std::vector<int> rooms;
+    khy::walkreach::Plan plan = walkPlanOf(sp, items, &targets, &rooms, spots);
+    plan.explain = explain;
+    if (plan.entrances.empty() || targets.empty()) return out;
+    khy::walkreach::Result r = khy::walkreach::check(plan, targets);
+    std::map<int, const khy::walkreach::TargetResult*> roomMiss; // a room is reached when any of its cells is
+    std::set<int> roomHit;
+    for (size_t i = 0; i < r.targets.size(); ++i) {
+        const khy::walkreach::TargetResult& tr = r.targets[i];
+        const int room = rooms[i];
+        if (room >= 0) {
+            if (tr.reached) roomHit.insert(room);
+            else if (!roomMiss.count(room)) roomMiss[room] = &tr;
+            continue;
+        }
+        if (!tr.reached)
+            out.push_back({ "walk use", tr.kind + " can't be reached from the side it is used from" + (explain ? " (blocked by " + tr.blockedBy + ")" : std::string()),
+                            static_cast<int>(unit), storey });
+    }
+    for (const auto& [room, tr] : roomMiss)
+        if (!roomHit.count(room))
+            out.push_back({ "walk room", std::string("the ") + roomKindName(sp.rooms[static_cast<size_t>(room)].kind) + " can't be walked into" +
+                                             (explain ? " (blocked by " + tr->blockedBy + ")" : std::string()),
+                            static_cast<int>(unit), storey });
+    if (result) *result = std::move(r);
+    return out;
+}
+
+int bedroomPassages(const std::vector<StoreyPlan>& storeys) {
+    int n = 0;
+    for (const StoreyPlan& sp : storeys)
+        for (size_t r = 0; r < sp.rooms.size(); ++r) {
+            if (sp.rooms[r].kind != RoomKind::Bedroom) continue;
+            int doors = 0;
+            for (const PlanWall& w : sp.walls)
+                if ((w.door || w.open) && (sp.roomAt(w.cell) == static_cast<int>(r) || sp.roomAt(w.cell + w.dir) == static_cast<int>(r))) ++doors;
+            if (doors > 1) ++n;
+        }
+    return n;
+}
+
+std::vector<uint8_t> walkPicture(const StoreyPlan& sp, const std::vector<PlanFurniture>& items, int scale, int* width, int* height,
+                                 std::vector<TownProblem>* problems) {
+    std::vector<khy::walkreach::Target> targets;
+    std::vector<int> rooms;
+    const khy::walkreach::Plan plan = walkPlanOf(sp, items, &targets, &rooms);
+    const khy::walkreach::Result r = khy::walkreach::check(plan, targets);
+    std::set<int> reachedRooms;
+    for (size_t i = 0; i < r.targets.size(); ++i)
+        if (rooms[i] >= 0 && r.targets[i].reached) reachedRooms.insert(rooms[i]);
+    std::vector<khy::walkreach::Target> shown;
+    khy::walkreach::Result keptResult = r;
+    keptResult.targets.clear();
+    for (size_t i = 0; i < r.targets.size(); ++i) {
+        if (rooms[i] >= 0 && !r.targets[i].reached && reachedRooms.count(rooms[i])) continue; // a room's far cell behind its bed
+        shown.push_back(targets[i]);
+        keptResult.targets.push_back(r.targets[i]);
+    }
+    if (problems) *problems = validateWalk(0, 0, sp, items);
+    return khy::walkreach::picture(keptResult, plan, shown, scale, width, height);
 }
 
 std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys) {

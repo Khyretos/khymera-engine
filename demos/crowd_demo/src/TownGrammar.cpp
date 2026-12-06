@@ -211,8 +211,9 @@ std::vector<HouseLot> suburbBlockLots(khy::Rng& rng, const HouseRules& rules) {
         h.lotSize = glm::ivec2(mid - lo);
         h.face = rng.chance(0.5f) ? k.faceA : k.faceB;
         const int w = rng.chance(rules.wideChance) ? 3 : 2; // along the front
-        constexpr int d = 2;                                  // front to back (the quarter's 4 cells: a front garden, the house, a back garden)
         h.storeys = rng.chance(w == 2 ? rules.twoStoreysNarrow : rules.twoStoreysWide) ? 2 : 1;
+        // Front to back: the quarter's 4 cells hold a front garden, the house, a back garden.
+        constexpr int d = 2;
         h.style = static_cast<uint8_t>(rng.below(kFacadeStyles));
         h.rhythm = static_cast<uint8_t>(rng.below(2)); // plain or alternating windows: a house, not an office
         h.look = static_cast<uint8_t>(rng.below(20));
@@ -282,7 +283,8 @@ KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin, const HouseRules& 
     return plan;
 }
 
-std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& rng) {
+std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, khy::Rng& rng, const std::vector<FlatType>* flatTypes) {
+    const std::vector<FlatType>& types = flatTypes ? *flatTypes : defaultFlatTypes();
     const KitUnit& k = plan.units[u];
     std::vector<StoreyPlan> out(static_cast<size_t>(std::max(0, k.storeys)));
     const bool stair = k.stairCell.x >= 0;
@@ -310,6 +312,7 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
         brief.flat = s;
         if (lot) brief.blankBeyond = blankBeyond(s);
         std::vector<RoomWant> program;
+        bool flatHere = false; // task 156m
         PlanRoom stairRoom;
         stairRoom.kind = RoomKind::Stair;
         if (stair) {
@@ -381,7 +384,8 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
                 const int free = static_cast<int>(brief.cells.size() - core.cells.size()) - (stair ? 1 : 0) - (lift ? 1 : 0);
                 // Task 156j: a mixed tower's top storeys are flats (KitUnit::flatsFrom).
                 const bool officeHere = office && !(k.flatsFrom > 0 && s >= k.flatsFrom);
-                program = roomProgram(officeHere ? Program::Office : Program::Flat, free);
+                program = officeHere ? roomProgram(Program::Office, free) : flatProgram(types, free);
+                flatHere = !officeHere;
             }
         } else {
             if (s == 0) continue; // a shop with no core: its own furniture (Interiors.h), no plan
@@ -397,9 +401,28 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
                 }
             }
             brief.entryCell = entry;
-            program = roomProgram(Program::Flat, static_cast<int>(brief.cells.size()));
+            program = flatProgram(types, static_cast<int>(brief.cells.size()));
+            flatHere = true;
         }
         out[static_cast<size_t>(s)] = planStorey(brief, program, rng);
+        // Task 156m: a flat whose bedroom could only be walked through (a row of cells off the landing: no bed fits it with
+        // its doorways free) is planned again without it: its living room takes the cells, a studio.
+        if (flatHere && passageBedrooms(out[static_cast<size_t>(s)]) > 0 && std::any_of(program.begin(), program.end(), [](const RoomWant& w) { return w.kind == RoomKind::Living; })) {
+            std::vector<RoomWant> fewer;
+            int spare = 0;
+            for (const RoomWant& w : program) {
+                if (w.kind == RoomKind::Bedroom && spare == 0) spare = w.target; // the first bedroom
+                else fewer.push_back(w);
+            }
+            for (RoomWant& w : fewer)
+                if (w.kind == RoomKind::Living) {
+                    w.target += spare;
+                    break;
+                }
+            StoreyPlan again = planStorey(brief, fewer, rng);
+            if (passageBedrooms(again) < passageBedrooms(out[static_cast<size_t>(s)]) && roomsWithoutWayIn(again).empty() && planConnected(again))
+                out[static_cast<size_t>(s)] = std::move(again);
+        }
     }
     return out;
 }

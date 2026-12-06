@@ -56,6 +56,9 @@ struct ApartmentRules {
     bool coreOnCorners = true;
     bool elevators = true;
     int elevatorFromStoreys = 4;
+    // Task 156m: the flats' types by their size (FloorPlan.h FlatType: one room, studio, student, one bedroom with a
+    // hallway...), the first that fits a flat's cells; "flat_types" in the rules file.
+    std::vector<FlatType> types = defaultFlatTypes();
 };
 
 // The suburb's houses.
@@ -107,6 +110,10 @@ struct RoomRule {
     std::vector<TopRule> tops;
     std::vector<std::string> art;           // pictures for a blank wall (an inside one, nothing in front)
     int artCount = 0;                       // at most this many in the room
+    // Task 156m (Kees 2026-12-06: "you start with the essentials... the bed, and then the living room stuff, and then
+    // bathroom stuff... then the accessories"): the rooms' big pieces go in by this order, lowest first, each piece kept
+    // only when every room and every piece already in can still be walked to; the small things and pictures after all.
+    int order = 5;
 };
 // Task 156g: a model whose own size or facing differs from the real thing it stands for (measured on
 // soucouyant: the demo's "furniture size:" lines). Placed `turn` degrees more about its up axis (its
@@ -126,6 +133,12 @@ struct InteriorRules {
     float doorAlong = 0.75f;     // a doorway's clear zone: half its width along the wall
     float doorDepth = 1.0f;      // and how far into each room
     float shrinkStep = 0.05f;    // a piece that fits nowhere tries again this much smaller
+    // Task 156m, the scenario's walking rule (Kees 2026-12-06: "in every scenario has their own fixed rules that should
+    // never be overridden ... for basic house building or town building, everything needs to be reachable from the
+    // entrance"): EverySpot (the livable town: every room and the side every piece is used from), Rooms (every room;
+    // a piece may stand in another's way), None (no walk check: a world where a barricade or rubble blocks on purpose).
+    enum class Reach : uint8_t { EverySpot, Rooms, None };
+    Reach reach = Reach::EverySpot;
     std::vector<RoomRule> rooms;
     // The pack the rooms' and gardens' models are looked for in first (TownPiece::preferPack): names like
     // SM_Prop_Rug_01 are in six packs, and the first found was POLYGON Dungeon's (task 156g).

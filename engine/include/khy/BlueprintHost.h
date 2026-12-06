@@ -8,6 +8,7 @@
 //   class MyTown : public khy::Module, public khy::BlueprintHost { ... };
 
 #include "khy/Blueprint.h"
+#include "khy/WalkReach.h"
 
 #include <glm/glm.hpp>
 
@@ -45,6 +46,15 @@ inline glm::vec2 blueprintWorldToDoc(const BlueprintBuilding& b, glm::vec2 w) {
     return local - glm::vec2(float(b.doc.width), float(b.doc.height)) * b.doc.cell * 0.5f;
 }
 
+// Task 156m: one storey of a building as its walk check sees it (khy/WalkReach.h): the plan and its targets (rooms, the
+// places each piece is used from) in the host's own frame, x and z on the floor, and that frame in the world (x, the
+// floor's height, z -> world), for the editor's walk grid over the plans and over the models in the scene.
+struct BlueprintWalk {
+    walkreach::Plan plan;
+    std::vector<walkreach::Target> targets;
+    glm::mat4 toWorld{ 1.0f };
+};
+
 // What a module implements to let the editor edit its buildings' inside walls (all four are called on the main thread).
 class BlueprintHost {
 public:
@@ -57,6 +67,12 @@ public:
     virtual bool setBlueprintEdits(int id, const blueprint::Edits& edits, std::string* why = nullptr) = 0;
     // Makes the world again, with the kept edits laid over the plans. False (and why) when it cannot.
     virtual bool rebuildBlueprintWorld(std::string* why = nullptr) = 0;
+    // The walk check of one storey of a building, as the host lays its rooms and furniture out. False when the host has
+    // none for it (the default: a host without a walk check).
+    virtual bool blueprintWalk(int id, int storey, BlueprintWalk& out) const {
+        (void)id, (void)storey, (void)out;
+        return false;
+    }
 };
 
 } // namespace khy

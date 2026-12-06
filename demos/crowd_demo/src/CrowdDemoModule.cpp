@@ -4,6 +4,7 @@
 #include "CrowdDemoModule.h"
 #include "TownStream.h"
 #include "TownWalk.h"
+#include "TownValidate.h"
 #include "khy/FramePacing.h"
 #include "khy/RuntimeFolder.h"
 
@@ -572,6 +573,23 @@ std::vector<khy::BlueprintBuilding> CrowdDemoModule::blueprintBuildings() const 
         out.push_back(std::move(n));
     }
     return out;
+}
+
+bool CrowdDemoModule::blueprintWalk(int id, int storey, khy::BlueprintWalk& out) const {
+    for (const TownStoreyWalk& w : m_layout.walks) {
+        if (w.unit != id || w.storey != storey) continue;
+        out.targets.clear();
+        out.plan = walkPlanOf(w.plan, w.items, &out.targets);
+        // The kit frame (kitToWorld: turned by yaw about the origin) as a matrix: local x, the floor's height, z.
+        KitPlan frame;
+        frame.origin = w.origin;
+        frame.yaw = w.yaw;
+        const glm::vec3 o = kitToWorld(frame, { 0.0f, w.floorY, 0.0f });
+        out.toWorld = glm::mat4(glm::vec4(kitToWorld(frame, { 1.0f, w.floorY, 0.0f }) - o, 0.0f), glm::vec4(0.0f, 1.0f, 0.0f, 0.0f),
+                                glm::vec4(kitToWorld(frame, { 0.0f, w.floorY, 1.0f }) - o, 0.0f), glm::vec4(o, 1.0f));
+        return true;
+    }
+    return false;
 }
 
 bool CrowdDemoModule::setBlueprintEdits(int id, const khy::blueprint::Edits& edits, std::string* why) {

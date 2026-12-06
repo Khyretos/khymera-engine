@@ -39,3 +39,50 @@ functions:
     for _, x in ipairs(r.rejected) do print(x.id .. " left out: " .. x.why) end
   source: engine/src/RoomFit.cpp:159
   stability: experimental
+- name: walk
+  tip: Checks a person can walk from the way in to every room and to the side of every piece they use.
+  doc: |
+    The walk check every building's placing runs (khy/WalkReach.h, task 156m; Kees 2026-12-06: "you should be able to get
+    to all the places walking ... if you put a bed, I should be able to get to the bed and lie on the bed"). The floor is a
+    grid of `cell` (0.1 m) squares; each solid {id, min, max, fixed} (Vecs, x and z used) is grown by the walker's
+    `radius` (0.3 m), so a gap narrower than a body is no way through and nobody squeezes past a corner. The walk starts
+    at each of `entrances` (Vecs: the front door's step, a stair's top) and floods the floor. Each target {id, kind, min,
+    max, piece = {min, max}} is reached when a square inside it is reached (and, with a piece, the piece is in sight
+    from it, no wall between). For one that isn't, `blockedBy` names the one solid that alone closes the way: the pieces
+    first, the nearest first, then the solids marked fixed (the walls). explain = false skips that (faster, for a
+    placing loop that only counts).
+  params:
+  - name: spec
+    type: table
+    doc: '{min, max, cell, radius, entrances = {Vec...}, solids = {{id, min, max, fixed}...}, targets = {{id, kind, min, max, piece, group}...}, explain} (targets with the same group count as one: reached when any of them is, as a room of many squares)'
+  returns:
+  - name: result
+    type: table
+    doc: '{ok, unreached, share (of the free floor reached), targets = {{id, kind, reached, covered (reached, or another of its group is), walk (m), pos | blockedBy}...}} (unreached counts a group once)'
+  example: |
+    local bed = rooms.useSpot { id = "bed-uuid", kind = "bed", min = Vec(6.4, 0, 0.05), max = Vec(7.9, 0, 2.05), side = "long" }
+    local r = rooms.walk { min = Vec(-0.5, 0, -0.8), max = Vec(8.3, 0, 6.3), entrances = { Vec(1, 0, -0.6) },
+      solids = { { id = "south wall", min = Vec(1.4, 0, -0.05), max = Vec(8.05, 0, 0.05), fixed = true },
+                 { id = "bed-uuid", min = bed.piece.min, max = bed.piece.max } },
+      targets = { { id = "bedroom", kind = "room", min = Vec(5.05, 0, 0.05), max = Vec(7.95, 0, 2.95) }, bed } }
+    for _, t in ipairs(r.targets) do if not t.reached then print(t.kind .. " blocked by " .. t.blockedBy) end end
+  source: engine/src/WalkReach.cpp:363
+  stability: experimental
+- name: useSpot
+  tip: Gives the strip a piece is used from (a bed's long sides, a sink's front) as a walk target.
+  doc: |
+    side "front": the strip `depth` (0.6 m) deep before the side `front` (a Vec, x and z) points to; "long": both long
+    sides (a bed is got into from either); "any": all round (a table). The target keeps the piece's own box, so
+    rooms.walk also asks for the piece to be in sight.
+  params:
+  - name: spec
+    type: table
+    doc: '{id, kind, min, max, side, front, depth}'
+  returns:
+  - name: target
+    type: table
+    doc: '{id, kind, min, max, piece = {min, max}}'
+  example: |
+    local sink = rooms.useSpot { id = "sink-uuid", kind = "sink", min = Vec(2.7, 0, 0.05), max = Vec(3.5, 0, 0.55), side = "front", front = Vec(0, 0, 1) }
+  source: engine/src/WalkReach.cpp:443
+  stability: experimental

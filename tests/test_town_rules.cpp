@@ -304,7 +304,10 @@ TEST(RoomClutter, TownIsDressedAndChecked) {
     const TownLayout dressed = buildTown(o);
     const TownCheck& c = dressed.check;
     EXPECT_EQ(c.clutterFailed, 0) << firstNotes(c);
-    EXPECT_GT(c.clutterPlaced, 50);
+    // Task 156m: a small thing only goes where every room and every piece can still be walked to (Kees 2026-12-06: the
+    // one rule of a livable town), so a few spots a thing used to stand in are now left free: 43 for this seed, was 50+.
+    EXPECT_GT(c.clutterPlaced, 40);
+    EXPECT_EQ(c.walkProblems, 0) << firstNotes(c);
     EXPECT_GT(c.topsPlaced, 50);
     EXPECT_GT(c.artHung, 20);
     EXPECT_GT(c.gardenItems, 10);

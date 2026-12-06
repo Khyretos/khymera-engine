@@ -56,6 +56,14 @@ bool spotFrom(const std::string& k, ClutterSpot& s) {
 void dress(RoomRule& room) {
     const std::vector<std::string> art{ "SM_Prop_Art_01", "SM_Prop_Art_02", "SM_Prop_Art_03", "SM_Prop_Art_04", "SM_Prop_Art_05", "SM_Prop_Art_06" };
     switch (room.kind) {
+    case RoomKind::Bedroom: room.order = 0; break;
+    case RoomKind::Living: room.order = 1; break;
+    case RoomKind::Bath: room.order = 2; break;
+    case RoomKind::Kitchen: room.order = 3; break;
+    case RoomKind::Office: room.order = 4; break;
+    default: room.order = 6; break;
+    }
+    switch (room.kind) {
     case RoomKind::Bedroom:
         room.clutter = { bit("SM_Prop_LaundryBin_01", { 0.45f, 0.30f }, ClutterSpot::Wall, 1.0f, 1), bit("SM_Prop_PotPlant_04", { 0.30f, 0.33f }, ClutterSpot::Corner, 1.0f, 1),
                          bit("SM_Prop_CardboardBox_01", { 0.45f, 0.4f }, ClutterSpot::Wall, 0.4f, 1), bit("SM_Prop_Laundry_Pile_01", { 0.45f, 0.45f }, ClutterSpot::Floor, 0.2f, 1) };
@@ -125,10 +133,10 @@ TownRules makeDefaults() {
         RoomRule bed;
         bed.kind = RoomKind::Bedroom;
         bed.rug = true;
-        bed.items = { item("POLYGON_Town/SM_Prop_Bed_Double_01", { 2.10f, 2.60f }, false, 0.6f, 0.8f), item("SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f),
+        bed.items = { item("POLYGON_Town/SM_Prop_Bed_Double_01", { 1.68f, 2.08f }, false, 0.6f, 0.9f), item("SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f),
                       item("SM_Prop_Wardrobe_01", { 1.24f, 0.57f }, true, 0.7f), item("SM_Prop_Dresser_01", { 0.87f, 0.58f }, false, 0.6f),
                       item("SM_Prop_PotPlant_01", { 0.5f, 0.5f }, false, 0.0f) };
-        bed.smallItems = { item("POLYGON_Town/SM_Prop_Bed_Single_01", { 1.70f, 2.70f }, false, 0.5f, 0.8f), item("SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f),
+        bed.smallItems = { item("POLYGON_Town/SM_Prop_Bed_Single_01", { 1.33f, 2.11f }, false, 0.5f, 0.9f), item("SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f),
                            item("SM_Prop_Dresser_01", { 0.87f, 0.58f }, false, 0.6f) };
         rooms.push_back(bed);
     }
@@ -193,6 +201,10 @@ TownRules makeDefaults() {
         { "SM_Prop_Heater_01", 0.0f, 0.72f },      // 0.63 x 0.39 -> 0.45 x 0.28 (clutter fits a 0.5 m cell)
         { "SM_Prop_LaundryBin_01", 0.0f, 0.45f },  // 1.01 x 0.66 -> 0.45 x 0.30, a laundry basket
         { "SM_Prop_PetBowl_01", 0.0f, 0.66f },     // 0.46 x 0.53 -> 0.30 x 0.35
+        // Task 156m: POLYGON Town's beds are Synty-chunky (khy_model_info: the single 1.70 x 2.70 m, the double 2.10 x 2.60):
+        // at a real length (about 2.1 m) a single bed fits a one-cell bedroom (2.24 m inside) with a side free to get in.
+        { "POLYGON_Town/SM_Prop_Bed_Single_01", 0.0f, 0.78f }, // -> 1.33 x 2.11
+        { "POLYGON_Town/SM_Prop_Bed_Double_01", 0.0f, 0.8f },  // -> 1.68 x 2.08
         // Task 156k: POLYGON Town's big leafy plant, a living room's corner clutter (0.45 x 0.45 rule, a 0.5 m
         // cell): 0.72 x 0.71, 1.43 high (khy_model_info, PC run 2026-11-15 21:20) -> 0.45 x 0.44, 0.89 high.
         { "SM_Prop_Plant_02", 0.0f, 0.62f },
@@ -368,6 +380,15 @@ std::string townRulesJson(const TownRules& r) {
     j["apartments"] = { { "core_min_frontage", r.flats.coreMinFrontage }, { "core_min_storeys", r.flats.coreMinStoreys }, { "core_at_end_chance", r.flats.coreAtEndChance },
                         { "core_on_corners", r.flats.coreOnCorners },        { "elevators", r.flats.elevators },
                         { "elevator_from_storeys", r.flats.elevatorFromStoreys } };
+    {
+        json types = json::array();
+        for (const FlatType& t : r.flats.types) {
+            json rooms = json::array();
+            for (const RoomWant& w : t.rooms) rooms.push_back({ { "kind", kindKey(w.kind) }, { "cells", w.target } });
+            types.push_back({ { "name", t.name }, { "min_cells", t.minCells }, { "max_cells", t.maxCells }, { "rooms", rooms } });
+        }
+        j["apartments"]["flat_types"] = types;
+    }
     j["houses"] = { { "wide_chance", r.houses.wideChance },
                     { "two_storeys_narrow", r.houses.twoStoreysNarrow },
                     { "two_storeys_wide", r.houses.twoStoreysWide },
@@ -377,7 +398,7 @@ std::string townRulesJson(const TownRules& r) {
         json items = json::array(), small = json::array();
         for (const FurnitureRule& f : room.items) items.push_back(itemJson(f));
         for (const FurnitureRule& f : room.smallItems) small.push_back(itemJson(f));
-        json o{ { "items", items }, { "rug", room.rug } };
+        json o{ { "items", items }, { "rug", room.rug }, { "order", room.order } };
         if (!small.empty()) o["small_room_items"] = small;
         if (!room.centre.model.empty()) o["centre"] = itemJson(room.centre);
         json clutter = json::array(), tops = json::array();
@@ -397,7 +418,8 @@ std::string townRulesJson(const TownRules& r) {
     }
     j["interiors"] = { { "wall_gap", r.interiors.wallGap },    { "piece_gap", r.interiors.pieceGap },     { "door_along", r.interiors.doorAlong },
                        { "door_depth", r.interiors.doorDepth }, { "shrink_step", r.interiors.shrinkStep }, { "rooms", rooms },
-                       { "pack", r.interiors.pack },            { "models", models } };
+                       { "pack", r.interiors.pack },            { "models", models },
+                       { "reach", r.interiors.reach == InteriorRules::Reach::None ? "none" : r.interiors.reach == InteriorRules::Reach::Rooms ? "rooms" : "every_spot" } };
     json garden = json::array();
     for (const ClutterRule& c : r.gardens.items) garden.push_back(bitJson(c));
     j["gardens"] = { { "items", garden }, { "empty_weight", r.gardens.emptyWeight }, { "max_items", r.gardens.maxItems } };
@@ -445,8 +467,35 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
         }
         if (j.contains("apartments")) {
             const json& c = j["apartments"];
-            if (!rd.known(c, { "core_min_frontage", "core_min_storeys", "core_at_end_chance", "core_on_corners", "elevators", "elevator_from_storeys" }, "apartments"))
+            if (!rd.known(c, { "core_min_frontage", "core_min_storeys", "core_at_end_chance", "core_on_corners", "elevators", "elevator_from_storeys", "flat_types" }, "apartments"))
                 throw std::runtime_error(rd.error);
+            if (c.contains("flat_types")) {
+                r.flats.types.clear();
+                for (const json& t : c["flat_types"]) {
+                    if (!rd.known(t, { "name", "min_cells", "max_cells", "rooms" }, "apartments.flat_types")) throw std::runtime_error(rd.error);
+                    FlatType ft;
+                    rd.get(t, "name", ft.name);
+                    rd.get(t, "min_cells", ft.minCells);
+                    rd.get(t, "max_cells", ft.maxCells);
+                    if (t.contains("rooms"))
+                        for (const json& w : t["rooms"]) {
+                            if (!rd.known(w, { "kind", "cells" }, "apartments.flat_types." + ft.name)) throw std::runtime_error(rd.error);
+                            std::string kind;
+                            RoomWant want{ RoomKind::Living, 0 };
+                            rd.get(w, "kind", kind);
+                            rd.get(w, "cells", want.target);
+                            bool found = false;
+                            for (const RoomKind k : kKinds)
+                                if (kind == kindKey(k)) {
+                                    want.kind = k;
+                                    found = true;
+                                }
+                            if (!found) throw std::runtime_error("apartments.flat_types." + ft.name + ": unknown room kind \"" + kind + "\"");
+                            ft.rooms.push_back(want);
+                        }
+                    r.flats.types.push_back(ft);
+                }
+            }
             rd.get(c, "core_min_frontage", r.flats.coreMinFrontage);
             rd.get(c, "core_min_storeys", r.flats.coreMinStoreys);
             rd.get(c, "core_at_end_chance", r.flats.coreAtEndChance);
@@ -464,7 +513,15 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
         }
         if (j.contains("interiors")) {
             const json& c = j["interiors"];
-            if (!rd.known(c, { "wall_gap", "piece_gap", "door_along", "door_depth", "shrink_step", "rooms", "pack", "models" }, "interiors")) throw std::runtime_error(rd.error);
+            if (!rd.known(c, { "wall_gap", "piece_gap", "door_along", "door_depth", "shrink_step", "rooms", "pack", "models", "reach" }, "interiors")) throw std::runtime_error(rd.error);
+            if (c.contains("reach")) {
+                std::string reach;
+                rd.get(c, "reach", reach);
+                if (reach == "every_spot") r.interiors.reach = InteriorRules::Reach::EverySpot;
+                else if (reach == "rooms") r.interiors.reach = InteriorRules::Reach::Rooms;
+                else if (reach == "none") r.interiors.reach = InteriorRules::Reach::None;
+                else throw std::runtime_error("interiors.reach: \"" + reach + "\" is not every_spot, rooms or none");
+            }
             rd.get(c, "pack", r.interiors.pack);
             if (c.contains("models")) {
                 r.interiors.models.clear();
@@ -499,8 +556,9 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
                     if (!found) throw std::runtime_error("interiors.rooms: unknown room kind \"" + it.key() + "\"");
                     const std::string where = "interiors.rooms." + it.key();
                     const json& v = it.value();
-                    if (!rd.known(v, { "items", "small_room_items", "rug", "centre", "clutter", "empty_weight", "tops", "wall_art" }, where)) throw std::runtime_error(rd.error);
+                    if (!rd.known(v, { "items", "small_room_items", "rug", "centre", "clutter", "empty_weight", "tops", "wall_art", "order" }, where)) throw std::runtime_error(rd.error);
                     rd.get(v, "rug", room.rug);
+                    rd.get(v, "order", room.order);
                     if (v.contains("centre") && !rd.item(v["centre"], room.centre, where + ".centre")) throw std::runtime_error(rd.error);
                     if (v.contains("clutter") && !rd.bits(v["clutter"], room.clutter, where + ".clutter")) throw std::runtime_error(rd.error);
                     rd.get(v, "empty_weight", room.emptyWeight);
