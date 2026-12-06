@@ -131,6 +131,11 @@ WindowPin defaultWindowSize(int gameWidth, int gameHeight, int screenWidth, int 
     return { w, h };
 }
 
+WindowPin editorWindowSize(int screenWidth, int screenHeight) {
+    const bool known = screenWidth > 0 && screenHeight > 0;
+    return { known ? std::min(1920, screenWidth) : 1920, known ? std::min(1080, screenHeight) : 1080 };
+}
+
 WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked) {
     if (!pin.pinned()) return asked;
     return { false, false, pin.width, pin.height };
@@ -190,9 +195,10 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     if (!m_pin.pinned() && editor && std::string(editor) == "1") {
         SDL_Rect area{};
         const SDL_DisplayID display = SDL_GetPrimaryDisplay();
-        const bool known = display && SDL_GetDisplayUsableBounds(display, &area);
-        width = static_cast<uint32_t>(known ? std::min(1920, area.w) : 1920);
-        height = static_cast<uint32_t>(known ? std::min(1080, area.h) : 1080);
+        if (!display || !SDL_GetDisplayUsableBounds(display, &area)) area = SDL_Rect{};
+        const WindowPin size = editorWindowSize(area.w, area.h);
+        width = static_cast<uint32_t>(size.width);
+        height = static_cast<uint32_t>(size.height);
     } else if (!m_pin.pinned()) {
         SDL_Rect area{};
         const SDL_DisplayID display = SDL_GetPrimaryDisplay();

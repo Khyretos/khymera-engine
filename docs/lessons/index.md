@@ -425,7 +425,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (53)
+### editor (54)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -453,6 +453,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The assistant sends small pictures and saves as it goes; Quit returns to the editor](editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor.md) | fix | rule | Kees's voice notes of 4 Dec: the assistant became unusable with a 400 error after a wide screenshot; it asked 'is this the picture?', he said yes, and it waited 10 minutes; a hang lost the whole chat; Quit in a game started from the editor closed everything. |
 | [The assistant stays usable while it works; each skill and tool has its own switch](editor/the-assistant-stays-usable-while-it-works.md) | fix | rule | Kees, 3-4 Dec: settings, New conversation and the other buttons were greyed out while the assistant worked (only Reload was not); clicking Skills switched them all off instead of choosing which; code in an answer could not be copied; the usage circle sat at the end of the pills. |
 | [The assistant's answer file is written through the write guard, never a raw ofstream](editor/the-assistants-answer-file-goes-through-the-write-guard.md) | fix | rule | IsolationWrites.NoRawWritersInTheEditor failed: EditorAssistantUi.cpp wrote the saved answer with std::ofstream and create_directories. |
+| [The editor opens at 1920 x 1080, or what the screen offers](editor/the-editor-opens-at-1080p.md) | fix | G124 | Kees 27 Nov: the editor should start at 1080p unless he changed it. It did, but the size was worked out inline in the window code, with no test to show it. |
 | [The Files list sees a new file by its name, not only by the folder's time](editor/the-files-list-compares-names-not-only-the-folder-time.md) | fix | rule | On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list. |
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The UI tab's page stays in front of the panels docked in the middle](editor/the-ui-page-stays-in-front.md) | fix | G289 | A cloud picture of the UI tab showed the Problems panel (docked in the middle, it comes forward on a warning) drawn over the UI page, see-through, with the page's layers and frame under it. |

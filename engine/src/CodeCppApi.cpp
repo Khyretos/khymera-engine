@@ -3632,6 +3632,7 @@ constexpr ApiEntry kEntries[] = {
     { "EditorModule", "class khy::EditorModule", "The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the running game.", "khy/modules/EditorModule.h" },
     { "EditorOverrides", "struct khy::EditorOverrides", "The edits to things scripts placed, by a stable key: the script file and the how-manyth models.spawn of that script it is (\"level.lua#3\").", "khy/EditorEdits.h" },
     { "EditorShape", "struct khy::EditorShape", "A shape the editor added to a map, and its static body (0 when deleted).", "khy/ScriptTwoD.h" },
+    { "editorWindowSize", "WindowPin editorWindowSize(int screenWidth, int screenHeight)", "The size the editor opens at (KHY_EDITOR=1) when nothing pins it, whatever the game's own size (Kees 2026-11-27, G124): 1920 x 1080, less on a screen that of...", "khy/Window.h" },
     { "edits", "const ZoneEdits& edits() const { return m_edits; }", "", "khy/ScriptZones.h" },
     { "edits", "const std::vector<Edit>& edits() const { return m_edits; }", "Every edit applied so far, oldest first (to save or replay them).", "khy/VoxelField.h" },
     { "edits", "static std::shared_ptr<const nlohmann::json> edits()", "", "khy/ParticleLibrary.h" },
