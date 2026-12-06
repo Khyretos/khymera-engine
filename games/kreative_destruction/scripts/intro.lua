@@ -5,7 +5,8 @@
 --
 -- A new game only (no money yet, the foreman's list not started). The steps (S.intro):
 --   greet     the contractor waits on the pavement by his car, a speech cloud over him; walk up and press E
---   contract  the contract: type your name (a pad keeps "New guy"), Sign; the HIRED stamp lands on it
+--   contract  the contract: type your name (a pad types on the on-screen keyboard; left empty it is "New guy"),
+--             Sign; the HIRED stamp lands on it
 --   handover  "Here's your claw hammer. Good luck!": the claw comes into your hands
 --   leave     he walks to his car, gets in, and it drives off down the street
 --   call      the foreman: "Hey, new guy! Come over here!" until you are by him
@@ -202,6 +203,9 @@ local function openContract()
   shared.setPanel(true)
   ui.show(doc, true)
   if player.captureMouse then player.captureMouse(false) end
+  -- The name field takes the keys at once: the keyboard types into it, and a pad gets the engine's on-screen keyboard
+  -- (VirtualInputModule: A types, B deletes, Back closes it; then E / the pad's pick-up button signs).
+  if ui.focus then ui.focus(doc, "name") end
 end
 
 local stampAt
