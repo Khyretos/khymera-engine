@@ -36802,12 +36802,12 @@
      "id": "lua:settings.hide",
      "name": "hide",
      "qualified": "settings.hide",
-     "signature": "settings.hide(keys)",
+     "signature": "settings.hide(...)",
      "tip": "Takes rows this game has no use for off its Settings page (the menu template).",
      "doc": "Every engine setting is on the Settings page unless the game hides it. Give keys (\"graphics.shadowRays\") or prefixes ending in * (\"graphics.cloud*\"); a tab whose rows are all hidden goes too. The settings keep working from scripts and C++; only their rows are gone. settings.show puts them back.",
      "params": [
       {
-       "name": "keys",
+       "name": "...",
        "type": "string",
        "doc": "Any number of keys or prefixes ending in *, as in docs/SETTINGS_REFERENCE.md"
       }
@@ -36929,12 +36929,12 @@
      "id": "lua:settings.show",
      "name": "show",
      "qualified": "settings.show",
-     "signature": "settings.show(keys)",
+     "signature": "settings.show(...)",
      "tip": "Puts rows settings.hide took off back on the Settings page.",
      "doc": "Undoes settings.hide for exactly those keys or prefixes.",
      "params": [
       {
-       "name": "keys",
+       "name": "...",
        "type": "string",
        "doc": "Any number of keys, as given to settings.hide"
       }

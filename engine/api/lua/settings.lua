@@ -16,8 +16,8 @@ function settings.add(setting) end
 function settings.get(key) end
 
 --- Every engine setting is on the Settings page unless the game hides it. Give keys ("graphics.shadowRays") or prefixes ending in * ("graphics.cloud*"); a tab whose rows are all hidden goes too. The settings keep working from scripts and C++; only their rows are gone. settings.show puts them back.
----@param keys string Any number of keys or prefixes ending in *, as in docs/SETTINGS_REFERENCE.md
-function settings.hide(keys) end
+---@param ... string Any number of keys or prefixes ending in *, as in docs/SETTINGS_REFERENCE.md
+function settings.hide(...) end
 
 --- A list of every setting, the engine's then the game's, in the menu's order. Each is {key, tab, group, label, hint, kind = "toggle"|"slider"|"choice", value}, plus min, max and step for a slider and options and values for a choice. With tab, only that tab's.
 ---@param tab? string Only this tab's ("Graphics")
@@ -34,8 +34,8 @@ function settings.open(tab) end
 function settings.set(key, value) end
 
 --- Undoes settings.hide for exactly those keys or prefixes.
----@param keys string Any number of keys, as given to settings.hide
-function settings.show(keys) end
+---@param ... string Any number of keys, as given to settings.hide
+function settings.show(...) end
 
 --- The names settings.add and settings.open take, in the menu's order.
 ---@return string[] tabs "Display", "Graphics", "Effects", "Sound", "Controls", "Accessibility", "Game"
