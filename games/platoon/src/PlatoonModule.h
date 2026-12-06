@@ -93,6 +93,7 @@ private:
 
     void buildField();
     void reviveAll(); // the demo's loop: everyone alive at the start again, the enemy holding its line
+    bool loadCoverLevel(); // levels/range.level.json; false: use the built-in list
     void addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& half);
     void addSoldier(uint32_t id, const std::string& name, const glm::vec3& pos, bool enemy);
     Soldier* soldier(uint32_t id);

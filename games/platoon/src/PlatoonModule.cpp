@@ -6,6 +6,10 @@
 #include "khy/Application.h"
 #include "khy/DevTools.h"
 #include "khy/Log.h"
+#include "khy/Level.h"
+#include "khy/RuntimeFolder.h"
+#include <filesystem>
+#include <cstdio>
 #include "khy/Picking.h"
 #include "khy/SphereImpostors.h"
 #include "khy/modules/DemoPanelModule.h"
@@ -268,17 +272,21 @@ void PlatoonModule::buildField() {
     s.ground(45.0f, { 0.36f, 0.42f, 0.3f });
     // No-man's-land: crates and barriers to hide behind on the way over,
     // the enemy's walls at the far end.
-    addCover("SM_Prop_Crate_01", { -7.0f, 0, 9.0f }, 10.0f, { 0.75f, 0.75f, 0.75f });
-    addCover("SM_Prop_Crate_02", { -1.5f, 0, 8.0f }, -15.0f, { 0.75f, 0.75f, 0.75f });
-    addCover("SM_Prop_Barrier_01", { 4.0f, 0, 9.5f }, 0.0f, { 1.6f, 0.6f, 0.35f });
-    addCover("SM_Prop_Crate_01", { 9.5f, 0, 7.5f }, 30.0f, { 0.75f, 0.75f, 0.75f });
-    addCover("SM_Prop_Barrier_01", { -4.0f, 0, 1.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
-    addCover("SM_Prop_Crate_03", { 2.0f, 0, 0.0f }, 45.0f, { 0.75f, 0.75f, 0.75f });
-    addCover("SM_Prop_Barrier_01", { 7.5f, 0, 1.5f }, 0.0f, { 1.6f, 0.6f, 0.35f });
-    addCover("SM_Prop_Barrier_01", { -8.0f, 0, -12.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
-    addCover("SM_Prop_Barrier_01", { -2.5f, 0, -14.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
-    addCover("SM_Prop_Barrier_01", { 3.0f, 0, -12.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
-    addCover("SM_Prop_Barrier_01", { 8.5f, 0, -13.5f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+    // The cover is levels/range.level.json (the editor's Level panel: class "cover", props model and half "x y z",
+    // pos, yaw). The list below is the fallback when the file is missing.
+    if (!loadCoverLevel()) {
+        addCover("SM_Prop_Crate_01", { -7.0f, 0, 9.0f }, 10.0f, { 0.75f, 0.75f, 0.75f });
+        addCover("SM_Prop_Crate_02", { -1.5f, 0, 8.0f }, -15.0f, { 0.75f, 0.75f, 0.75f });
+        addCover("SM_Prop_Barrier_01", { 4.0f, 0, 9.5f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+        addCover("SM_Prop_Crate_01", { 9.5f, 0, 7.5f }, 30.0f, { 0.75f, 0.75f, 0.75f });
+        addCover("SM_Prop_Barrier_01", { -4.0f, 0, 1.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+        addCover("SM_Prop_Crate_03", { 2.0f, 0, 0.0f }, 45.0f, { 0.75f, 0.75f, 0.75f });
+        addCover("SM_Prop_Barrier_01", { 7.5f, 0, 1.5f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+        addCover("SM_Prop_Barrier_01", { -8.0f, 0, -12.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+        addCover("SM_Prop_Barrier_01", { -2.5f, 0, -14.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+        addCover("SM_Prop_Barrier_01", { 3.0f, 0, -12.0f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+        addCover("SM_Prop_Barrier_01", { 8.5f, 0, -13.5f }, 0.0f, { 1.6f, 0.6f, 0.35f });
+    }
     // The enemy's back wall and the range's side walls (no cover spots).
     const glm::vec3 concrete(0.55f, 0.56f, 0.6f);
     s.block({ 0, 1.5f, -24 }, { 10, 1.5f, 0.25f }, concrete);
@@ -286,6 +294,24 @@ void PlatoonModule::buildField() {
         s.block({ x, 1.5f, 2.5f }, { 0.25f, 1.5f, 27.5f }, concrete);
         for (const float z : khy::steps<float>(-24.0f, 30.0f, 1.5f)) m_ai.addObstacle({ { x, 0, z }, 0.8f });
     }
+}
+
+bool PlatoonModule::loadCoverLevel() {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "range.level.json";
+    khy::Level level;
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return false;
+    int n = 0;
+    for (const khy::LevelEntity& e : level.entities) {
+        if (e.classname != "cover") continue;
+        const auto m = e.props.find("model");
+        glm::vec3 half(0.75f);
+        if (const auto h = e.props.find("half"); h != e.props.end()) std::sscanf(h->second.c_str(), "%f %f %f", &half.x, &half.y, &half.z);
+        addCover(m != e.props.end() ? m->second.c_str() : "SM_Prop_Crate_01", e.position, e.yaw, half);
+        ++n;
+    }
+    return n > 0;
 }
 
 void PlatoonModule::addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& half) {

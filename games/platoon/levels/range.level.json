@@ -1,0 +1,201 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "cover",
+   "pos": [
+    -7.0,
+    0,
+    9.0
+   ],
+   "yaw": 10.0,
+   "props": {
+    "model": "SM_Prop_Crate_01",
+    "half": "0.75 0.75 0.75"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -1.5,
+    0,
+    8.0
+   ],
+   "yaw": -15.0,
+   "props": {
+    "model": "SM_Prop_Crate_02",
+    "half": "0.75 0.75 0.75"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    4.0,
+    0,
+    9.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    9.5,
+    0,
+    7.5
+   ],
+   "yaw": 30.0,
+   "props": {
+    "model": "SM_Prop_Crate_01",
+    "half": "0.75 0.75 0.75"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -4.0,
+    0,
+    1.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    2.0,
+    0,
+    0.0
+   ],
+   "yaw": 45.0,
+   "props": {
+    "model": "SM_Prop_Crate_03",
+    "half": "0.75 0.75 0.75"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    7.5,
+    0,
+    1.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -8.0,
+    0,
+    -12.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -2.5,
+    0,
+    -14.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    3.0,
+    0,
+    -12.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    8.5,
+    0,
+    -13.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -12.0,
+    0,
+    -4.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    12.0,
+    0,
+    -5.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Barrier_01",
+    "half": "1.6 0.6 0.35"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    0.0,
+    0,
+    -7.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Crate_02",
+    "half": "0.75 0.75 0.75"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    1.5,
+    0,
+    -7.5
+   ],
+   "yaw": 20.0,
+   "props": {
+    "model": "SM_Prop_Crate_01",
+    "half": "0.75 0.75 0.75"
+   }
+  }
+ ]
+}
