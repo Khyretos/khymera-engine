@@ -58,7 +58,7 @@ KHY_PHYSICS_SCENES=breaktest ./demos/physics_demo        # start with a scene al
 |---|---|---|
 | `KHY_PHYSICS_SCENES=a,b,...` | spawns scenes on the first physics tick: `glass`, `brick`, `ball`, `car`, `lava`, `cube`, `plastic`, `breaktest` | `PhysicsModule::fixedUpdate` |
 | `KHY_PHYSICS_THREADS=<n>` | FEMFX worker threads (default: the usable cores, within the engine's resource budget) | `PhysicsModule::init` |
-| `KHY_PHYSICS_BENCH=<ticks>` | the scripted benchmark: spawns a fixed list of scenes at fixed ticks, logs a `BENCH RESULT:` line, writes a report and quits | `PhysicsModule::init`, `benchTick` |
+| `KHY_PHYSICS_BENCH=<ticks>` | the scripted benchmark: spawns a fixed list of scenes at fixed ticks, logs a `BENCH RESULT:` line, writes a report and quits; with `KHY_PHYSICS_SCENES=glass,glass,...` it times those scenes instead of its own list (G261: 5 glass slabs) | `PhysicsModule::init`, `benchTick` |
 | `KHY_BENCH_DIR=<dir>` | where the benchmark report goes | `writeBenchReport` |
 
 `cmake -P tools/run_physics_benchmarks.cmake` runs the benchmark once per

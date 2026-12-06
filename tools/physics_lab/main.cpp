@@ -27,6 +27,10 @@
 //       frame against a few parts a frame (default 6, what the demo does).
 //   khy_physics_lab bodycase [shield|arm|arrow|all] [threads]
 //       One person, one case: what it did (chips, bend, arrow speeds).
+//   khy_physics_lab slabs [most] [threads] [steps]
+//       G261 (Kees 2026-12-01: "5 slabs get slow"): 1..most glass panes dropped together as the physics demo's Glass
+//       scene drops them (12x1x12 cells, 2 x 0.15 x 2 m, radial pattern, 20 m/s, the demo's spread), each count timed
+//       per step with FEMFX's own stage times, the pieces, broad-phase pairs and contacts.
 #include "AMD_FEMFX.h"
 #include "khy/Parse.h"
 #include "khy/BreakGraph.h"
@@ -864,6 +868,71 @@ int runBodies(int threads, const std::string& counts, const std::string& csvPath
 
 } // namespace
 
+// G261: N panes at once, timed per FEMFX stage.
+int runSlabs(int most, int threads, int steps) {
+    std::printf("slabs  steps avg ms  max ms   | handoff comps implicit contacts wake islands solve return (avg ms) | pieces  pairs  contacts  worst step at\n");
+    for (int n = 1; n <= most; ++n) {
+        ThreadPool pool(threads);
+        const PoolScope poolScope(&pool);
+        FmScene* scene = makeScene(threads, static_cast<uint>(4 * n), static_cast<uint>(1024 * n));
+        std::vector<LabBreakable> panes(static_cast<size_t>(n));
+        for (int i = 0; i < n; ++i) {
+            // The demo's spread: handles 7, 9, 11, ... (PhysicsModule::spawnScene GlassSheet jitter), 3 m over the spawn height.
+            const int h = 7 + 2 * i;
+            const float jx = static_cast<float>((h * 43) % 200) / 100.0f - 1.0f, jz = static_cast<float>((h * 71) % 200) / 100.0f - 1.0f;
+            khy::TetMeshData box = gridBox({ 12, 1, 12 }, { 2.0f, 0.15f, 2.0f });
+            khy::FractureSeedOptions o;
+            o.pattern = khy::FracturePattern::Radial;
+            o.chunkSize = 0.5f;
+            o.seed = khy::fractureSeed(1, static_cast<uint32_t>(h));
+            o.hasImpactPoint = true;
+            khy::BakedFracture b = khy::bakeFracture(box, o);
+            LabBreakable& lb = panes[static_cast<size_t>(i)];
+            lb.mesh = b.cut.mesh;
+            lb.graph = khy::BreakGraph(b.cut.mesh, b.cut.chunkOfTet, b.cut.tetStrength);
+            Mat m = kGlass;
+            m.fracture = 1.5e5f; // the demo's glass
+            lb.graph.arm(m.fracture);
+            lb.mat = m;
+            lb.origin = { jx * 2.0f, 8.0f, jz * 2.0f };
+            lb.partOf.assign(b.cut.mesh.tets.size(), nullptr);
+            lb.localOf.assign(b.cut.mesh.tets.size(), 0);
+            std::vector<uint32_t> all(b.cut.mesh.tets.size());
+            for (uint32_t t = 0; t < all.size(); ++t) all[t] = t;
+            spawnPart(scene, lb, all, nullptr, { 0.0f, -20.0f, 0.0f });
+        }
+        double total = 0.0, worst = 0.0;
+        int worstAt = 0;
+        double stage[FM_STEP_STAGE_COUNT] = {};
+        double pairs = 0.0, contacts = 0.0;
+        for (int step = 0; step < steps; ++step) {
+            const double t0 = nowMs();
+            FmUpdateScene(scene, 1.0f / 60.0f);
+            for (LabBreakable& lb : panes) updateBreakable(scene, lb);
+            const double dt = nowMs() - t0;
+            total += dt;
+            if (dt > worst) worst = dt, worstAt = step;
+            const FmStepStageTimes& st = FmGetSceneStepStageTimes(*scene);
+            double prev = 0.0;
+            for (int k = 0; k < FM_STEP_STAGE_COUNT; ++k) {
+                stage[k] += std::max(0.0, st.endUs[k] - prev) / 1000.0;
+                prev = std::max(prev, st.endUs[k]);
+            }
+            pairs += st.numBroadPhasePairs;
+            contacts += st.numDistanceContacts;
+        }
+        size_t pieces = 0;
+        for (const LabBreakable& lb : panes) pieces += lb.parts.size();
+        std::printf("%5d %6d %8.2f %8.2f   |", n, steps, total / steps, worst);
+        for (double v : stage) std::printf(" %6.2f", v / steps);
+        std::printf("  | %6zu %6.0f %9.0f  %d\n", pieces, pairs / steps, contacts / steps, worstAt);
+        for (LabBreakable& lb : panes)
+            for (Object* p : lb.parts) destroy(scene, p);
+        FmDestroyScene(scene);
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "fracture";
     if (mode == "fracture") {
@@ -895,6 +964,7 @@ int main(int argc, char** argv) {
     if (mode == "rest") return runRest(argc > 2 ? khy::toInt(argv[2]) : 3);
     if (mode == "bodyspawn") return runBodySpawn(argc > 2 ? khy::toInt(argv[2]) : 1, argc > 3 ? khy::toInt(argv[3]) : 6, argc > 4 ? argv[4] : "1,2,4,8");
     if (mode == "bodies") return runBodies(argc > 2 ? khy::toInt(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
+    if (mode == "slabs") return runSlabs(argc > 2 ? khy::toInt(argv[2]) : 5, argc > 3 ? khy::toInt(argv[3]) : 1, argc > 4 ? khy::toInt(argv[4]) : 600);
     if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? khy::toInt(argv[3]) : 1);
     std::printf("usage: khy_physics_lab fracture [voronoi|splinters|shards|radial|all] [seeds] [threads]\n");
     return 2;

@@ -2260,7 +2260,9 @@ void PhysicsModule::publishTimingWindow(double now) {
 void PhysicsModule::benchTick(uint64_t tickIndex) {
     if (m_benchDone) return;
     if (m_benchStartSeconds == 0.0) m_benchStartSeconds = nowSeconds();
-    switch (tickIndex) {
+    // G261: KHY_PHYSICS_SCENES=glass,glass,... with the benchmark times those scenes alone (5 glass slabs), not its own list.
+    static const bool ownScenes = std::getenv("KHY_PHYSICS_SCENES") != nullptr;
+    if (!ownScenes) switch (tickIndex) {
         case 30:  spawnScene(Scene::GlassSheet); break;
         case 90:  spawnScene(Scene::Brick); break;
         case 150: spawnScene(Scene::CarCrash); break;
