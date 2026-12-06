@@ -451,6 +451,12 @@ TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
     EXPECT_EQ(names(), (std::vector<std::string>{ "enemies", "cube.lua", "Ghost.lua", "main.lua" })) << "by name, ignoring case";
     EXPECT_FALSE(list.look()) << "nothing changed since";
     EXPECT_EQ(list.kept(), 1u);
+    // A file whose folder time did not move (Windows n77; the same clock tick): found by its name.
+    const auto before = fs::last_write_time(dir / "scripts");
+    std::ofstream(dir / "scripts" / "zed.lua") << "-- zed\n";
+    fs::last_write_time(dir / "scripts", before, ec);
+    EXPECT_TRUE(list.look());
+    EXPECT_EQ(names().size(), 5u);
     fs::remove_all(dir, ec);
 }
 

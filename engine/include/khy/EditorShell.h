@@ -202,12 +202,14 @@ public:
     const std::vector<Row>& rows(const std::string& dir);
     // The editor wrote files: every folder is read again when next shown.
     void forget();
-    // Folders whose time on disk changed since they were read are read again when next shown; true when any was.
+    // Folders whose time on disk or whose names changed since they were read are read again when next shown; true when
+    // any was.
     bool look();
     // How many folders are kept in memory.
     size_t kept() const { return m_rows.size(); }
 
 private:
+    bool sameNames(const std::string& dir) const; // the folder still holds the names its kept rows show
     std::map<std::string, std::vector<Row>> m_rows;
     std::map<std::string, std::filesystem::file_time_type> m_times;
 };

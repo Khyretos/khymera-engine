@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 45
+   "count": 46
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 498,
+ "count": 499,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1198,6 +1198,7 @@
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "editor/the-assistant-stays-usable-while-it-works",
    "editor/the-assistants-answer-file-goes-through-the-write-guard",
+   "editor/the-files-list-compares-names-not-only-the-folder-time",
    "editor/the-studio-library-is-a-tree",
    "feel/every-effect-is-tunable",
    "feel/game-vision",
@@ -9007,6 +9008,29 @@
    "purpose": "Editor: nothing the editor writes escapes the project's allowed folders unseen.",
    "path": "editor/the-assistants-answer-file-goes-through-the-write-guard.md",
    "words": 19
+  },
+  {
+   "id": "editor/the-files-list-compares-names-not-only-the-folder-time",
+   "title": "The Files list sees a new file by its name, not only by the folder's time",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "files",
+    "windows",
+    "tests"
+   ],
+   "what": "On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list.",
+   "why": "FolderList::look() only compared each shown folder's last write time; on Windows the folder's time did not move (and cannot be set) in that test, as can happen in one clock tick anywhere.",
+   "how": "look() also lists the folder's names (once a second, only shown folders) and reads it again when they differ from the kept rows. The test adds a file and puts the folder time back.",
+   "purpose": "Watching a folder for changes: never trust its time alone; compare what it holds.",
+   "path": "editor/the-files-list-compares-names-not-only-the-folder-time.md",
+   "words": 30
   },
   {
    "id": "editor/the-studio-library-is-a-tree",

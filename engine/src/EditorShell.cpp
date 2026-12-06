@@ -460,12 +460,32 @@ void FolderList::forget() {
     m_times.clear();
 }
 
+// The folder's time alone misses a file made in the same instant it was last read, and on Windows a folder's time can
+// lag behind a file made in it (n77: Ghost.lua never showed): the names it holds are compared too.
+bool FolderList::sameNames(const std::string& dir) const {
+    const auto kept = m_rows.find(dir);
+    if (kept == m_rows.end()) return true;
+    std::vector<std::string> now;
+    std::error_code ec;
+    for (std::filesystem::directory_iterator d(dir, ec), end; !ec && d != end && now.size() < 50000; d.increment(ec)) {
+        std::string name = d->path().filename().string();
+        if (!name.empty() && name[0] != '.') now.push_back(std::move(name));
+    }
+    if (ec || now.size() != kept->second.size()) return false;
+    std::vector<std::string> was;
+    was.reserve(kept->second.size());
+    for (const Row& r : kept->second) was.push_back(r.name);
+    std::sort(now.begin(), now.end());
+    std::sort(was.begin(), was.end());
+    return now == was;
+}
+
 bool FolderList::look() {
     bool any = false;
     for (auto it = m_times.begin(); it != m_times.end();) {
         std::error_code ec;
         const auto now = std::filesystem::last_write_time(it->first, ec);
-        if (ec || now != it->second) {
+        if (ec || now != it->second || !sameNames(it->first)) {
             m_rows.erase(it->first);
             it = m_times.erase(it);
             any = true;
