@@ -80,14 +80,14 @@ class Check:
         return p
 
 
-def open_project(ed, out):
+def open_project(ed, out, names=("uitest_lua", "UI Test Lua Game")):
     c = Check(ed, out, "_open")
     c.settle()
     c.click("All projects")
-    got = c.find("uitest_lua") or c.find("UI Test Lua Game")
+    got = [g for n in names for g in c.find(n)]
     if not got:
         items_dump(ed, c.dir, "missing-project")
-        raise Missing("uitest_lua is not on All projects")
+        raise Missing(f"{names[0]} is not on All projects")
     ed.click(got[0])
     c.settle()
     button = [i for i in c.find("Open") if i.kind == "button"] or c.find("Open")
@@ -305,8 +305,29 @@ def m53_launcher(ed, out):
     return f"{len(n)} demo rows on screen"
 
 
+def g263_melt_presets(ed, out, game):
+    """G263: the melt demo's blocks are data/melt_presets.json: Code view, the file open in the editor."""
+    c = Check(ed, out, "G263")
+    c.keep_trying()
+    c.click("Code", window="ActivityBar")
+    c.shot("code-view")
+    row = [i for i in ed.frame().dedup() if i.visible and i.text.strip() == "data"]
+    if row:
+        ed.click(row[0])
+        c.settle()
+    f = [i for i in ed.frame().dedup() if i.visible and i.text.strip().endswith("melt_presets.json")]
+    if not f:
+        items_dump(ed, c.dir, "missing-presets")
+        raise Missing("melt_presets.json is not in the Code view's files")
+    ed.click(f[0], double=True)
+    c.settle()
+    c.settle()
+    c.shot("presets-open")
+    return "data/melt_presets.json open in the Code view"
+
+
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G101": g101_shown_after_play, "128": m128_mood_title}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G101": g101_shown_after_play, "128": m128_mood_title}
 BEFORE_OPEN = {"53": m53_launcher}
 
 
@@ -318,6 +339,11 @@ def run(sess, args):
     for f in (ROOT / "demos" / "dungeon_demo" / "models").glob("torch.*"):
         (game / "models" / f.name).write_bytes(f.read_bytes())
     only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(BEFORE_OPEN) + list(CHECKS)
+    if only == ["G263"]:  # the melt demo's own project, copied into the scratch repo before the editor starts
+        import shutil
+        dst = pathlib.Path(args.repo) / "games" / "melt_demo"
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(ROOT / "demos" / "melt_demo", dst)
     ed = sess.start(repo=args.repo)
     for ident in [i for i in only if i in BEFORE_OPEN]:
         try:
@@ -325,7 +351,10 @@ def run(sess, args):
         except (Missing, kkui.UiError) as ex:
             RESULTS.append((ident, "FAILED", str(ex)))
             (pathlib.Path(args.out) / ident / "BROKEN.txt").write_text(f"{ident}: {ex}\n")
-    open_project(ed, args.out)
+    if only == ["G263"]:
+        open_project(ed, args.out, ("melt_demo", "Khymera Melt Demo"))
+    else:
+        open_project(ed, args.out)
     for ident in [i for i in only if i in CHECKS]:
         try:
             note = CHECKS[ident](ed, args.out, game) or ""
