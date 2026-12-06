@@ -34,7 +34,7 @@ KHY_MELT_PRESET=3 ./demos/melt_demo     # start with the aluminium block
 
 | Variable | Effect |
 |---|---|
-| `KHY_MELT_PRESET=0..3` | the starting block: 0 ice, 1 wax, 2 chocolate, 3 aluminium (clamped to that range) |
+| `KHY_MELT_PRESET=0..4` | the starting block: 0 ice, 1 wax, 2 chocolate, 3 aluminium, 4 butter (clamped to that range) |
 | `KHY_MELT_FILL=N` | start with N particles of lava already poured, beside the block (the budget grows to fit), and log the liquid's timings every 5 s: for measuring big liquids |
 | `KHY_FLUID_GPU=0` / `shared` | the liquid's neighbour search on the CPU only / on the graphics queue (a GPU with one queue); see `khy/FluidGpu.h` |
 | `KHY_FLUID_GPU_CHECK=1` | search on GPU and CPU both and log how often they differed (slow) |
@@ -82,7 +82,7 @@ window; the panel's "Quit" row, just above "Hide panel", does.
 | Row | Kind | Range |
 |---|---|---|
 | Controls line | text | the four actions as button prompts for the device in hand |
-| Block | choice | the four presets; changing it resets |
+| Block | choice | the five presets; changing it resets |
 | Shape | choice | Block, Arch (a deck on two legs), Table (a slab on four legs), Cap on a stalk; changing it resets |
 | Pour lava | toggle | |
 | Smooth liquid surface | toggle | |
@@ -113,6 +113,7 @@ above the block. The block is 0.5 m on each side. What you should see:
 
 | Block | Melts at | Starts at | What happens |
 |---|---|---|---|
+| Butter (melts, pools, sets) | 32 C | 18 C | melts at once under the lava, runs thin, pools on the stone and sets again (G263) |
 | Ice (melts to water) | 0 C | -15 C | eats inward from where the lava lands; the water runs off and cools the lava around it into crust |
 | Wax (softens, re-hardens) | 60 C | 20 C | slumps; the molten wax stiffens as it cools and sets again below 45 C |
 | Chocolate | 35 C | 18 C | melts fastest (highest melt rate); sets again below 25 C |

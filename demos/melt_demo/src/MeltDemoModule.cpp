@@ -39,6 +39,9 @@ const MeltDemoModule::BlockPreset kPresets[] = {
     // Aluminium keeps ~half its strength at 300 C and little near 660 C.
     { "Aluminium (glows, then melts)", 660.0f, 20.0f, 1.5f, 0.002f, 4.0f, { 0.78f, 0.8f, 0.84f }, { 0.85f, 0.86f, 0.9f },
       [] { khy::FluidMaterial m; m.viscosityHot = 0.02f; m.viscosityCold = 0.12f; m.hotTemperature = 900.0f; m.solidifyTemperature = 600.0f; return m; }(), true, 40.0f, 2700.0f, 400.0f, 8.0f },
+    // Butter (G263: "butter melting in a pan"): melts early, runs thin and pools, sets again as it cools (like wax, softer).
+    { "Butter (melts, pools, sets)", 32.0f, 18.0f, 1.0f, 0.005f, 1.0f, { 1.0f, 0.9f, 0.45f }, { 0.98f, 0.82f, 0.28f },
+      [] { khy::FluidMaterial m; m.viscosityHot = 0.03f; m.viscosityCold = 0.2f; m.hotTemperature = 90.0f; m.solidifyTemperature = 20.0f; return m; }(), false, 10.0f, 960.0f, 15.0f, 0.7f },
 };
 constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
 
