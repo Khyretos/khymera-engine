@@ -1167,6 +1167,10 @@ private:
     void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what); // one undo step for a prefab change
     void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed); // applies a component edit (undo, save, live copies)
     void collisionLayersSettings(); // the game's page: the layers' names in game.json
+    void loadingScreenSettings(const std::string& folder); // the game's page: the load screen's tips in game.json
+    char m_loadingTips[4096] = {};  // Game settings > Loading screen: one tip a line, as typed
+    float m_loadingTipSeconds = 4.0f;
+    std::string m_loadingTipsFolder; // whose game.json the box was read from
     void inspectorTitle(const std::string& title, const std::string& id); // the name (double-click or F2 renames), the ID and copy
     bool m_inspectorFocused = false, m_inspRenaming = false, m_inspRenameFocus = false;
     uint32_t m_inspRenameOf = 0;

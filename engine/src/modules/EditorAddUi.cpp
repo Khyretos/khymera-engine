@@ -1248,10 +1248,60 @@ bool editGameJson(const std::string& folder, const std::function<void(nlohmann::
 }
 } // namespace
 
+// The load screen's tips (khy/LoadingTips.h): game.json "loading", one tip a line in a box; the next start shows them.
+void EditorModule::loadingScreenSettings(const std::string& folder) {
+    if (m_loadingTipsFolder != folder) {
+        m_loadingTipsFolder = folder;
+        const GameManifest manifest = currentProjectManifest(folder);
+        std::string text;
+        for (const std::string& tip : manifest.loadingTips) text += tip + "\n";
+        std::snprintf(m_loadingTips, sizeof m_loadingTips, "%s", text.c_str());
+        m_loadingTipSeconds = manifest.loadingTipSeconds > 0.0f ? manifest.loadingTipSeconds : LoadingTips{}.seconds;
+    }
+    size_t count = 0;
+    for (const char* c = m_loadingTips; *c; ++c) count += *c == '\n' || (c[1] == 0 && *c != '\n');
+    char summary[32];
+    std::snprintf(summary, sizeof summary, count ? "%zu tips" : "the engine's tips", count);
+    if (!ui::section(tb::Hourglass, "Loading screen", false,
+                     "What the load screen says while the game starts: the step and how far it is (always), and above it one tip at a "
+                     "time. Kept in the game's game.json as \"loading\"; the next start shows them. No tips: the engine's own.",
+                     summary))
+        return;
+    gui::textUnformatted("Tips, one a line");
+    gui::setNextItemWidth(-1.0f);
+    gui::inputTextMultiline("##loadingTips", m_loadingTips, sizeof m_loadingTips, glm::vec2(-1.0f, gui::fontSize() * 6.0f));
+    ui::explain("Tips", "Fun lines or tips the player reads while the game loads, one at a time (\"Tip: steel pays more at the skip\").");
+    gui::alignTextToFramePadding();
+    gui::textUnformatted("Each tip");
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 5.0f);
+    gui::dragFloat("##tipSeconds", &m_loadingTipSeconds, 0.1f, 0.5f, 60.0f, "%.1f s");
+    ui::explain("Each tip", "How long each tip stays before the next one.");
+    if (ui::button(tb::DeviceFloppy, "Save tips", "Writes the tips to the game's game.json (\"loading\").")) {
+        std::vector<std::string> tips;
+        std::stringstream lines(m_loadingTips);
+        for (std::string line; std::getline(lines, line);)
+            if (line.find_first_not_of(" \t\r") != std::string::npos) tips.push_back(line);
+        const float seconds = std::clamp(m_loadingTipSeconds, 0.5f, 60.0f);
+        const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+            if (tips.empty()) {
+                j.erase("loading");
+                return;
+            }
+            j["loading"] = nlohmann::ordered_json{ { "tips", tips }, { "tipSeconds", seconds } };
+        });
+        m_status = ok ? (tips.empty() ? "No tips: the load screen shows the engine's own." : "Loading tips saved in game.json: the next start shows them.")
+                      : "game.json is not a JSON object, so the tips were not written: fix it in the Code view first.";
+        m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+    }
+    ui::endSection();
+}
+
 void EditorModule::collisionLayersSettings() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::string folder = scripts ? scripts->projectFolder() : std::string();
     if (folder.empty()) return;
+    loadingScreenSettings(folder);
     // Physics: the world's settings a game may change (game.json "physics").
     if (auto* rb = m_app->getModule<RigidBodyModule>()) {
         const float now = rb->world().overlapAllowed();

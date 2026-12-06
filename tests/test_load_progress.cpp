@@ -1,5 +1,6 @@
 // The load screen's bar (khy/LoadProgress.h, task 217).
 #include "khy/LoadProgress.h"
+#include "khy/LoadingTips.h"
 
 #include <gtest/gtest.h>
 
@@ -60,4 +61,34 @@ TEST(LoadProgress, RemembersWhatEachStepTook) {
     p.finished(7, 1.0); // not a step: ignored
     EXPECT_EQ(p.measured().size(), 2u);
     EXPECT_DOUBLE_EQ(p.measured().at("b"), 30.0);
+}
+
+// The lines with the bar (khy/LoadingTips.h, Kees 2026-12-06: a percentage, what it is busy with, fun text).
+TEST(LoadingTips, TheStepLineSaysWhatAndHowFarInPlainWords) {
+    EXPECT_EQ(LoadingTips::stepWords("Models", false), "Loading models");
+    EXPECT_EQ(LoadingTips::stepWords("RigidBodies", false), "Waking up the physics");
+    EXPECT_EQ(LoadingTips::stepWords("CrowdTown", false), "Starting CrowdTown");
+    EXPECT_EQ(LoadingTips::stepWords("Building the town", false), "Building the town") << "a mid-game load's words";
+    EXPECT_EQ(LoadingTips::stepWords("Models", true), "Models") << "a module's own words as they are";
+    EXPECT_EQ(LoadingTips::percent(0.424f), "42%");
+    EXPECT_EQ(LoadingTips::percent(2.0f), "100%") << "clamped";
+    EXPECT_EQ(LoadingTips::percent(-1.0f), "0%");
+    LoadProgress p;
+    p.begin({ "Input", "Town" });
+    EXPECT_FALSE(p.saidWords());
+    p.step(1);
+    p.sub(0.3f, "Building the town");
+    EXPECT_TRUE(p.saidWords());
+}
+
+TEST(LoadingTips, TipsTakeTurnsTheGamesOwnElseTheEngines) {
+    LoadingTips none;
+    ASSERT_FALSE(LoadingTips::engineTips().empty());
+    EXPECT_EQ(none.at(0.0f), LoadingTips::engineTips()[0]);
+    EXPECT_EQ(none.at(4.1f), LoadingTips::engineTips()[1]);
+    LoadingTips game{ { "Wisdom is not for sale", "Steel pays more at the skip" }, 2.0f };
+    EXPECT_EQ(game.at(0.5f), "Wisdom is not for sale");
+    EXPECT_EQ(game.at(2.5f), "Steel pays more at the skip");
+    EXPECT_EQ(game.at(4.5f), "Wisdom is not for sale") << "round again";
+    EXPECT_EQ(game.at(-3.0f), "Wisdom is not for sale");
 }

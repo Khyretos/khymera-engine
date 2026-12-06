@@ -118,7 +118,7 @@ local scenes = {
   {
     name = "Wrecking ball",
     hint = "A steel ball on a chain of 14 links swings down from a gantry into a stack of crates.",
-    cam = { pos = Vec(7.5, 3.2, 5.5), look = Vec(1.2, 2, 0), fov = 55 },
+    cam = { pos = Vec(5.5, 3.4, 4.6), look = Vec(0.6, 2.6, 0), fov = 55 },
     build = function()
       ground()
       for _, z in ipairs({ -0.8, 0.8 }) do box { pos = Vec(0, 3, z), size = Vec(0.25, 6, 0.25), static = true, color = STEEL } end
@@ -127,7 +127,7 @@ local scenes = {
       local a = math.rad(swingAngle())
       local top, len = Vec(0, 5.95, 0), linkLength() * 1.6 * 14
       local dir = Vec(-math.sin(a), -math.cos(a), 0)
-      local links = along(top, top + dir * len, linkLength() * 1.6, 0.04, STEEL, linkMass(), false, nil, M.Metal)
+      local links = along(top, top + dir * len, linkLength() * 1.6, 0.07, STEEL, linkMass(), false, nil, M.Metal)
       local r = 0.45
       local at = top + dir * len
       local ball = keep(physics.sphere { pos = at + dir * r, radius = r, density = ballMass(), color = Vec(0.2, 0.2, 0.22), material = M.Metal or 0 })

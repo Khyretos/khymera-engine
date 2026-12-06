@@ -162,6 +162,7 @@ public:
     // Starts reading the asset packs in the background and sets the scripts up; the scripts run in afterInit.
     void init(Application& app) override;
     void afterInit(Application& app) override; // runs the scripts, once every module has started up
+    bool loadingTips(LoadingTips& out) const override; // the game's game.json "loading" (the load screen's tips)
     // Moves the 2D toolkit's bodies, then calls the scripts' Tick hook.
     void fixedUpdate(const FixedUpdateContext& ctx) override;
     uint64_t stateHash() const override; // the 2D toolkit's bodies and rigid bodies (0 without them)

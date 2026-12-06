@@ -60,6 +60,10 @@ constexpr float kTaglineCap = 0.030f; // capital height
 constexpr float kSignature = 0.0895f; // the maker's signature picture's height (0.085 for the art, plus its 4 px clear border)
 // The brand's heading face (docs/BRANDING.md), next to every program (engine/CMakeLists.txt).
 constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.ttf";
+// The load screen's step and tip (every program copies Noto Sans next to it).
+constexpr const char* kTextFont = "assets/fonts/NotoSans-Regular.ttf";
+constexpr float kStepCap = 0.011f; // the step's and the percentage's capital height, just over the bar (between it and the motto)
+constexpr float kTipCap = 0.013f;  // the tip's, at the bottom under the maker's signature
 
 } // namespace
 
@@ -96,6 +100,9 @@ LogoIntro::~LogoIntro() {
     try {
         for (Art* art : { &m_logo, &m_tagline, &m_maker })
             if (art->set) m_app.gpu().releaseBindGroup(art->set);
+        for (LiveLine* line : { &m_step, &m_percent, &m_tip })
+            for (Art& art : line->slots)
+                if (art.set) m_app.gpu().releaseBindGroup(art.set);
     } catch (const std::exception& e) {
         log::get("Intro")->warn("could not release the logo's picture: {}", e.what());
     } catch (...) {
@@ -137,7 +144,7 @@ void LogoIntro::loadPicture(Art& art, const unsigned char* png, std::size_t size
     stbi_image_free(pixels);
 }
 
-void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking) {
+void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking, bool capitals) {
     std::vector<unsigned char> font;
     if (!readFile(fontPath, font)) {
         log::get("Intro")->warn("'{}' not found next to the executable; the intro plays without its lines", fontPath);
@@ -149,8 +156,9 @@ void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float
         return;
     }
     std::string caps = text;
-    for (char& c : caps)
-        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    if (capitals)
+        for (char& c : caps)
+            if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
     const float scale = stbtt_ScaleForPixelHeight(&info, pixelHeight);
     float advanceSum = 0.0f;
     for (const char* c = caps.c_str(); *c; ++c) {
@@ -161,7 +169,7 @@ void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float
     }
     const int pad = static_cast<int>(pixelHeight * 0.2f); // room for italic letters leaning past their advance
     const int width = static_cast<int>(std::ceil(advanceSum - tracking * pixelHeight)) + 2 * pad;
-    const int height = static_cast<int>(std::ceil(pixelHeight)) + 2 * pad;
+    const int height = static_cast<int>(std::ceil(pixelHeight * (capitals ? 1.0f : 1.3f))) + 2 * pad; // room under the line for g, p, y
     std::vector<uint8_t> rgba(static_cast<size_t>(width) * static_cast<size_t>(height) * 4, 0);
     for (size_t i = 0; i < rgba.size(); i += 4) rgba[i] = rgba[i + 1] = rgba[i + 2] = 255;
 
@@ -169,7 +177,7 @@ void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     stbtt_GetCodepointBox(&info, 'H', &x0, &y0, &x1, &y1);
     art.capHeight = static_cast<float>(y1) * scale;
-    const float baseline = (static_cast<float>(height) + art.capHeight) * 0.5f;
+    const float baseline = (static_cast<float>(height) + art.capHeight) * 0.5f - (capitals ? 0.0f : pixelHeight * 0.1f);
     float x = static_cast<float>(pad);
     for (const char* c = caps.c_str(); *c; ++c) {
         int advance = 0, lsb = 0;
@@ -195,19 +203,44 @@ void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float
     makeArt(art, rgba.data(), width, height);
 }
 
+void LogoIntro::setLoadText(const std::string& step, const std::string& percent, const LoadingTips& tips) {
+    const auto now = std::chrono::steady_clock::now();
+    if (!m_textSince) m_textSince = now;
+    m_stepWant = step;
+    m_percentWant = percent;
+    m_tipWant = tips.at(std::chrono::duration<float>(now - *m_textSince).count());
+}
+
+void LogoIntro::releaseArt(Art& art) {
+    if (art.set) m_app.gpu().releaseBindGroup(art.set);
+    art = Art{};
+}
+
+void LogoIntro::updateLine(LiveLine& line, const std::string& words, float pixelHeight) {
+    if (line.current >= 0 && line.words[line.current] == words) return;
+    // The next slot: last used kSlots - 1 frames ago at the least (one new picture a drawn frame), past the frames in flight.
+    const int next = (line.current + 1) % LiveLine::kSlots;
+    releaseArt(line.slots[next]);
+    line.words[next] = words;
+    if (!words.empty()) makeLine(line.slots[next], kTextFont, words.c_str(), pixelHeight, 0.0f, false);
+    line.current = next;
+}
+
 bool LogoIntro::update(float dt) {
     m_time = std::min(m_time + std::max(dt, 0.0f), kDuration);
     return m_time < kDuration;
 }
 
-void LogoIntro::draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint) {
+void LogoIntro::draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint, float x, float align) {
     if (!art.texture || tint.a <= 0.0f) return;
     const float aspect = m_app.renderer().aspectRatio();
     // The picture fills `height`; its clear border (makeArt) lies outside that.
     const float halfH = height * (art.size.y + 2.0f * art.border) / std::max(art.size.y, 1.0f);
     const float halfW = height * (art.size.x + 2.0f * art.border) / std::max(art.size.y, 1.0f) / std::max(aspect, 1e-3f); // NDC: 2 units = one screen height
     const float mid = centre * 2.0f - 1.0f;
-    const ArtPush push{ { -halfW, mid - halfH, halfW, mid + halfH }, tint };
+    const float content = height * art.size.x / std::max(art.size.y, 1.0f) / std::max(aspect, 1e-3f); // half the picture's width, without the border
+    const float cx = x - align * content;
+    const ArtPush push{ { cx - halfW, mid - halfH, cx + halfW, mid + halfH }, tint };
     list.bindPipeline(*m_picture);
     list.bindGroups(*m_picture, 0, std::span<const rhi::BindGroup>(&art.set, 1));
     list.pushConstants(*m_picture, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
@@ -244,6 +277,19 @@ void LogoIntro::render(rhi::CommandList& list) {
     // Kreative Kompas's signature, in its own colours (never tinted).
     draw(list, m_maker, 0.905f, kSignature * textScale, { 1.0f, 1.0f, 1.0f, easeOutCubic(progress(t, 1.7f, 0.7f)) });
 
+    // The load screen's lines: what it is doing over the bar's left end and how far over its right end (the bar is
+    // at 0.8417, logo_backdrop.frag, min(0.2778, 0.42 aspect) screen heights to each side), and the tip at the bottom.
+    if (m_bar >= 0.0f) {
+        updateLine(m_step, m_stepWant, 40.0f);
+        updateLine(m_percent, m_percentWant, 40.0f);
+        updateLine(m_tip, m_tipWant, 40.0f);
+        const float barEnd = std::min(0.2778f, 0.42f * aspect) * 2.0f / std::max(aspect, 1e-3f); // NDC
+        const glm::vec4 white{ 1.0f, 1.0f, 1.0f, 0.9f }, grey{ 0.62f, 0.62f, 0.66f, 1.0f };
+        if (m_step.current >= 0) draw(list, m_step.slots[m_step.current], 0.823f, lineHeight(m_step.slots[m_step.current], kStepCap), white, -barEnd, -1.0f);
+        if (m_percent.current >= 0)
+            draw(list, m_percent.slots[m_percent.current], 0.823f, lineHeight(m_percent.slots[m_percent.current], kStepCap), white, barEnd, 1.0f);
+        if (m_tip.current >= 0) draw(list, m_tip.slots[m_tip.current], 0.968f, lineHeight(m_tip.slots[m_tip.current], kTipCap), grey);
+    }
     // The load screen's bar.
     if (m_bar >= 0.0f) {
         BackdropPush b{ { m_barClock, aspect, 1.0f, 0.0f }, { 2.0f, std::clamp(m_bar, 0.0f, 1.0f), 0.0f, 0.0f } };

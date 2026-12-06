@@ -173,6 +173,14 @@ bool ScriptModule::runsHere(const std::string& path, bool authority) {
     return true;
 }
 
+bool ScriptModule::loadingTips(LoadingTips& out) const {
+    const GameManifest manifest = currentProjectManifest(gameFolder());
+    if (manifest.loadingTips.empty()) return false;
+    out.tips = manifest.loadingTips;
+    if (manifest.loadingTipSeconds > 0.0f) out.seconds = manifest.loadingTipSeconds;
+    return true;
+}
+
 std::string ScriptModule::gameFolder() const {
     std::filesystem::path dir(m_dir);
     if (!dir.has_filename()) dir = dir.parent_path(); // "games/x/scripts/"

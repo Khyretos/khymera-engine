@@ -36,6 +36,7 @@
 #include "khy/ShadowMap.h"
 #include "khy/Texture.h"
 #include "khy/LoadProgress.h"
+#include "khy/LoadingTips.h"
 
 #include <glm/glm.hpp>
 #include <algorithm>
@@ -1231,6 +1232,7 @@ private:
     PressTracker m_intro;
     bool m_loadMidGame = false; // showLoadScreen's, not the start's
     LoadProgress m_loadProgress;
+    LoadingTips m_loadTips; // the load screen's tips (a module's, else the engine's)
     std::chrono::steady_clock::time_point m_loadLastDraw{};
     float m_loadClock = 0.0f;
     std::string m_loadTimesPath;
