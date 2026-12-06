@@ -1,0 +1,238 @@
+// The joint library (khy/JointLibrary.h) and joints on a structure's bonds (RigidBreakables::addJoint): a board
+// that only touches its studs holds by its nails and plaster, and falls without them.
+#include "khy/JointLibrary.h"
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
+#include "khy/RigidWorld.h"
+#include "khy/ScriptBreakables.h"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+// Three anchored studs (parts 1-3, z = -0.5, 0, 0.5) and a 1.2 x 1.4 m board (part 4, about 13 kg) against their
+// faces. touching: the board only touches (holds by joints); otherwise it is bonded to the studs like any wood.
+struct Wall {
+    khy::RigidWorld world;
+    khy::ScriptBreakables sb;
+    khy::RigidBreakables& rb;
+    uint32_t id = 0;
+    Wall(bool touching) : world([] {
+        khy::RigidWorld::Settings s;
+        s.threads = 0;
+        return s;
+    }()), sb(world), rb(sb.rigid()) {
+        khy::RigidWorld::BodyDesc g;
+        g.shape = khy::RigidWorld::Shape::Box;
+        g.motion = khy::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        world.add(g);
+        khy::RigidFracture::Material wood;
+        EXPECT_TRUE(khy::structureMaterial("wood", wood));
+        std::vector<khy::StructurePart> parts;
+        for (float z : { -0.5f, 0.0f, 0.5f }) {
+            khy::StructurePart stud;
+            stud.centre = glm::vec3(0.0f, 1.2f, z);
+            stud.size = glm::vec3(0.05f, 2.4f, 0.1f);
+            stud.anchor = true;
+            parts.push_back(stud);
+        }
+        khy::StructurePart board;
+        board.centre = glm::vec3(0.03125f, 1.7f, 0.0f);
+        board.size = glm::vec3(0.0125f, 1.4f, 1.2f); // hangs 1 m above the ground
+        board.touching = touching;
+        parts.push_back(board);
+        khy::RigidBreakables::Options o;
+        o.structural = true;
+        o.anchorBottom = -1.0f;
+        o.armAfterSeconds = 0.2f;
+        khy::RigidFracture f = khy::makeStructure(parts, { wood }, khy::StructureOptions{});
+        std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.6f));
+        id = sb.makeStructure(std::move(f), glm::vec3(0.0f), o, std::move(colours), "wall");
+    }
+    void run(float seconds) {
+        for (int i = 0; i < int(seconds * 60.0f); ++i) {
+            world.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, world.takeContacts());
+        }
+    }
+    // How far the board (part index 3) has dropped, m.
+    float boardDrop() const {
+        const khy::RigidFracture* f = rb.fracture(id);
+        for (uint32_t c = 0; c < f->chunks.size(); ++c)
+            if (f->partOf(c) == 3 && rb.chunkPresent(id, c))
+                return 1.7f - glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y;
+        return 99.0f;
+    }
+    std::vector<khy::RigidBreakables::JointId> nailRow(const char* type = "nail") {
+        std::vector<khy::RigidBreakables::JointId> out;
+        for (uint32_t stud = 0; stud < 3; ++stud)
+            for (float y : { 1.2f, 2.2f }) {
+                khy::RigidBreakables::JointDesc d;
+                d.type = type;
+                d.partA = 3;
+                d.partB = stud;
+                d.point = glm::vec3(0.03f, y, -0.5f + 0.5f * float(stud));
+                const auto j = rb.addJoint(id, d);
+                EXPECT_NE(j, 0u);
+                out.push_back(j);
+            }
+        return out;
+    }
+};
+
+} // namespace
+
+TEST(JointLibrary, StartsWithTheSevenTypesAndTakesDataRows) {
+    khy::JointLibrary lib;
+    ASSERT_NE(lib.find("nail"), nullptr);
+    EXPECT_EQ(lib.find("nail")->undo, "pull");
+    EXPECT_EQ(lib.find("screw")->undo, "twist");
+    EXPECT_EQ(lib.find("bracket")->undo, "pry");
+    EXPECT_EQ(lib.find("rebar")->undo, "cut");
+    EXPECT_EQ(lib.find("plaster")->kind, khy::JointKind::Surface);
+    EXPECT_EQ(lib.types().size(), 7u);
+    const uint64_t v = lib.version();
+    std::string err;
+    ASSERT_TRUE(lib.parseJson(R"({"joints":[{"name":"nail","pull":300,"tool":"pliers"},{"name":"staple","pull":80,"shear":120,"undo":"pry","tie":"hammer","tieTool":"stapler"}]})", &err)) << err;
+    EXPECT_GT(lib.version(), v);
+    EXPECT_FLOAT_EQ(lib.find("nail")->pull, 300.0f);
+    EXPECT_FLOAT_EQ(lib.find("nail")->shear, 900.0f); // a row changes only what it names
+    EXPECT_EQ(lib.find("nail")->tool, "pliers");
+    ASSERT_NE(lib.find("staple"), nullptr);
+    EXPECT_EQ(lib.types().size(), 8u);
+    EXPECT_FALSE(lib.parseJson(R"({"joints":[{"name":"bad","undo":"wiggle"}]})", &err));
+    EXPECT_NE(err.find("undo"), std::string::npos);
+    EXPECT_FALSE(lib.parseJson(R"({"joints":[{"pull":1}]})", &err)); // no name
+    // Round trip through a file.
+    const std::string path = ::testing::TempDir() + "joints_test.json";
+    ASSERT_TRUE(lib.saveJson(path, &err)) << err;
+    khy::JointLibrary again;
+    ASSERT_TRUE(again.loadJson(path, &err)) << err;
+    EXPECT_EQ(again.toJson(), lib.toJson());
+    std::remove(path.c_str());
+}
+
+TEST(JointLibrary, ABoardThatOnlyTouchesFallsWithoutJoints) {
+    Wall w(true);
+    w.run(2.0f);
+    EXPECT_GT(w.boardDrop(), 0.5f) << "a touching board with nothing tying it stays up";
+}
+
+TEST(JointLibrary, TheSameBoardBondedLikeAnyWoodStaysWithoutJoints) {
+    Wall w(false);
+    w.run(2.0f);
+    EXPECT_LT(w.boardDrop(), 0.01f);
+}
+
+TEST(JointLibrary, NailsHoldItAndPullingThemOneByOneDropsItAtTheLast) {
+    Wall w(true);
+    const auto nails = w.nailRow();
+    ASSERT_EQ(nails.size(), 6u);
+    EXPECT_EQ(w.rb.joints(w.id).size(), 6u);
+    w.run(2.0f);
+    EXPECT_LT(w.boardDrop(), 0.01f) << "six nails hold a 13 kg board";
+    int heard = 0;
+    std::string lastReason;
+    w.rb.onJointLetGo = [&](const khy::RigidBreakables::JointInfo& info, const std::string& why) {
+        ++heard;
+        lastReason = why;
+        EXPECT_EQ(info.type, "nail");
+    };
+    EXPECT_FALSE(w.rb.unjoint(nails[0], "twist")) << "a nail does not come out by twisting";
+    EXPECT_EQ(w.rb.joints(w.id).size(), 6u);
+    // Pull them one by one, a second and a half apart. A board with a single nail left swings off its pivot (the rest of
+    // its weight is a torque one nail cannot take), so it drops by the last one at the latest: the test checks that it
+    // holds while at least two nails are in (four pulled) and that no nail is left when it is down.
+    size_t pulled = 0;
+    for (size_t i = 0; i < nails.size(); ++i) {
+        khy::RigidBreakables::JointInfo info;
+        if (w.rb.joint(nails[i], info)) {
+            EXPECT_TRUE(w.rb.unjoint(nails[i], "pull"));
+            ++pulled;
+        }
+        w.run(1.5f);
+        if (i < 4) {
+            EXPECT_LT(w.boardDrop(), 0.01f) << "still held after " << i + 1 << " nails pulled";
+        }
+    }
+    std::printf("nails pulled by hand before it dropped: %zu of 6 (the rest let go by overload)\n", pulled);
+    EXPECT_GT(w.boardDrop(), 0.5f) << "no nail left";
+    EXPECT_EQ(heard, 6) << "every nail lets go once, by hand or by overload";
+    EXPECT_FALSE(lastReason.empty());
+    EXPECT_TRUE(w.rb.joints(w.id).empty());
+}
+
+TEST(JointLibrary, PlasterHoldsTheBoardAsAFaceNotAtPoints) {
+    Wall w(true);
+    khy::RigidBreakables::JointDesc d;
+    d.type = "plaster";
+    d.partA = 3;
+    d.partB = 0;
+    ASSERT_NE(w.rb.addJoint(w.id, d), 0u);
+    d.partB = 1;
+    const auto mid = w.rb.addJoint(w.id, d);
+    d.partB = 2;
+    ASSERT_NE(w.rb.addJoint(w.id, d), 0u);
+    w.run(2.0f);
+    EXPECT_LT(w.boardDrop(), 0.01f);
+    // Plaster is undone by prying, not pulling.
+    EXPECT_FALSE(w.rb.unjoint(mid, "pull"));
+    EXPECT_TRUE(w.rb.unjoint(mid, "pry"));
+}
+
+TEST(JointLibrary, ANailThatCannotCarryItsShareLetsGoByOverloadAndTheBoardFalls) {
+    Wall w(true);
+    w.rb.jointTypes().set([&] {
+        khy::JointType t = *w.rb.jointTypes().find("nail");
+        t.shear = 5.0f; // six nails carry 30 N, the board weighs 124 N
+        t.pull = 5.0f;
+        return t;
+    }());
+    w.nailRow();
+    std::vector<std::string> reasons;
+    w.rb.onJointLetGo = [&](const khy::RigidBreakables::JointInfo&, const std::string& why) { reasons.push_back(why); };
+    w.run(3.0f);
+    EXPECT_GT(w.boardDrop(), 0.5f);
+    ASSERT_EQ(reasons.size(), 6u);
+    for (const std::string& r : reasons) EXPECT_EQ(r, "overload");
+}
+
+TEST(JointLibrary, EditingATypeChangesTheJointsAlreadyMade) {
+    Wall w(true);
+    const auto nails = w.nailRow();
+    w.run(1.0f);
+    ASSERT_LT(w.boardDrop(), 0.01f);
+    khy::JointType t = *w.rb.jointTypes().find("nail");
+    t.shear = 5.0f;
+    ASSERT_TRUE(w.rb.jointTypes().set(t));
+    w.rb.jointTypesChanged();
+    w.run(3.0f);
+    EXPECT_GT(w.boardDrop(), 0.5f) << "the nails got weaker";
+    (void)nails;
+}
+
+TEST(JointLibrary, JointsNeedRealPartsThatTouch) {
+    Wall w(true);
+    khy::RigidBreakables::JointDesc d;
+    d.partA = 3;
+    d.partB = 3;
+    EXPECT_EQ(w.rb.addJoint(w.id, d), 0u); // a part to itself
+    d.partB = 9;
+    EXPECT_EQ(w.rb.addJoint(w.id, d), 0u); // no such part
+    d.partB = 0;
+    d.type = "teleport";
+    EXPECT_EQ(w.rb.addJoint(w.id, d), 0u); // no such type
+    d.type = "nail";
+    d.partA = 0;
+    d.partB = 1; // two studs: no face shared
+    EXPECT_EQ(w.rb.addJoint(w.id, d), 0u);
+    EXPECT_EQ(w.rb.addJoint(999, d), 0u);
+}

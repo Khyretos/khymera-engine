@@ -115,6 +115,7 @@ function Asset:as(what) end
 ---| "Shutdown" # Runs once as the game or server stops; tidy up here.
 ---| "Contact" # Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
 ---| "FastenerLetGo" # A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).
+---| "JointLetGo" # A joint (nail, screw, plaster, glue...) let go of two parts of a structure.
 ---| "Break" # A breakable object broke into pieces; gets its id.
 ---| "BreakableHit" # The hits of DebrisHit as (pos, velocity, h), for a game that wants where and how fast.
 ---| "DebrisHit" # A fast broken piece flew into a physics character; h has character, pos, speed and energy.

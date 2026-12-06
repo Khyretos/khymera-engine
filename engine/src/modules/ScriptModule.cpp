@@ -426,6 +426,12 @@ void ScriptModule::init(Application& app) {
     if (world && !femfx) {
         m_rigidBreakables = std::make_unique<ScriptBreakables>(*world);
         m_rigidBreakables->bind(*m_vm);
+        // The game's joint types: its joints.json, when it has one, on top of the standard seven.
+        m_rigidBreakables->rigid().useJointTypes(&m_jointTypes);
+        if (const std::filesystem::path jf = std::filesystem::path(gameFolder()) / "joints.json"; std::filesystem::exists(jf)) {
+            std::string why;
+            if (!m_jointTypes.loadJson(jf.string(), &why)) log::get("scripts")->warn("joints.json: {}", why);
+        }
         // breakable.box{model=}: the model's triangles with the colour of its picture at each corner (a flat colour
         // where it has no picture), centred on its bounds. Made once for each model.
         m_rigidBreakables->modelLook = [this, models = app.getModule<ModelModule>(), cache = std::unordered_map<long long, std::shared_ptr<const BreakableLook>>()](long long id) mutable {

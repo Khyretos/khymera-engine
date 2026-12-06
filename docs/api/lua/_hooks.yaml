@@ -42,6 +42,14 @@
   args:
     - {name: id, type: Handle, doc: "The fastener"}
     - {name: f, type: table, doc: "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"}
+- name: JointLetGo
+  side: both
+  tip: A joint (nail, screw, plaster, glue...) let go of two parts of a structure.
+  doc: "breakable.joint*: reason is \"overload\" (its bond carried more than the joints and material hold), \"undo:<motion>\" (breakable.unjoint) or \"broken\" (a bond it sat on broke some other way). Ping it, drop the nail, score the pull."
+  args:
+    - {name: joint, type: Handle, doc: "The joint's id"}
+    - {name: info, type: table, doc: "{id, type, a, b, pos, count, pull, shear, surface}, as breakable.joint_get gives it"}
+    - {name: reason, type: string, doc: "overload, undo:pull, undo:twist, undo:pry, undo:cut or broken"}
 - name: Break
   side: both
   tip: A breakable object broke into pieces; gets its id.

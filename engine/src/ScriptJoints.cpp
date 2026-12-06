@@ -1,0 +1,167 @@
+// breakable.joint* (khy/ScriptJoints.h).
+#include "khy/ScriptJoints.h"
+
+#include "khy/RigidBreakables.h"
+#include "khy/ScriptVM.h"
+
+#include "khy/LuaAux.h"
+#include <lua.h>
+
+#include <algorithm>
+#include <string>
+
+namespace khy {
+
+namespace {
+
+void pushJoint(lua_State* L, const RigidBreakables::JointInfo& j) {
+    lua_createtable(L, 0, 10);
+    lua_pushinteger(L, lua_Integer(j.id));
+    lua_setfield(L, -2, "id");
+    lua_pushstring(L, j.type.c_str());
+    lua_setfield(L, -2, "type");
+    lua_pushinteger(L, lua_Integer(j.partA) + 1);
+    lua_setfield(L, -2, "a");
+    lua_pushinteger(L, lua_Integer(j.partB) + 1);
+    lua_setfield(L, -2, "b");
+    ScriptVM::pushVec3(L, j.point);
+    lua_setfield(L, -2, "pos");
+    lua_pushnumber(L, j.count);
+    lua_setfield(L, -2, "count");
+    lua_pushnumber(L, j.pull);
+    lua_setfield(L, -2, "pull");
+    lua_pushnumber(L, j.shear);
+    lua_setfield(L, -2, "shear");
+    lua_pushboolean(L, j.surface);
+    lua_setfield(L, -2, "surface");
+}
+
+void pushType(lua_State* L, const JointType& t) {
+    lua_createtable(L, 0, 9);
+    const auto str = [&](const char* k, const std::string& v) {
+        lua_pushstring(L, v.c_str());
+        lua_setfield(L, -2, k);
+    };
+    str("name", t.name);
+    str("kind", t.kind == JointKind::Point ? "point" : "surface");
+    str("model", t.model);
+    lua_pushnumber(L, t.pull);
+    lua_setfield(L, -2, "pull");
+    lua_pushnumber(L, t.shear);
+    lua_setfield(L, -2, "shear");
+    str("undo", t.undo);
+    str("tool", t.tool);
+    str("tie", t.tie);
+    str("tie_tool", t.tieTool);
+}
+
+} // namespace
+
+void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
+    // breakable.joint(id, {type = "nail", a, b, pos, count}) -> joint id, or nil: ties parts a and b (1-based, as
+    // breakable.structure's list) of structure `id`. pos (Vec, world) is where a point joint sits; count scales it.
+    vm.registerFunction("breakable", "joint", [&rigid](lua_State* L) {
+        const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        RigidBreakables::JointDesc d;
+        d.type = ScriptVM::fieldString(L, 2, "type", "nail");
+        const float a = ScriptVM::fieldNumber(L, 2, "a", 0.0f), b = ScriptVM::fieldNumber(L, 2, "b", 0.0f);
+        if (a < 1.0f || b < 1.0f) return luaL_error(L, "breakable.joint: a and b are part numbers (1 = the first part)");
+        if (!rigid.jointTypes().find(d.type)) return luaL_error(L, "breakable.joint: no joint type '%s' (breakable.joint_types lists them)", d.type.c_str());
+        d.partA = uint32_t(a) - 1;
+        d.partB = uint32_t(b) - 1;
+        d.point = ScriptVM::fieldVec3(L, 2, "pos", d.point);
+        d.count = std::clamp(ScriptVM::fieldNumber(L, 2, "count", 1.0f), 0.01f, 1000.0f);
+        const RigidBreakables::JointId j = rigid.addJoint(id, d);
+        if (!j) lua_pushnil(L);
+        else lua_pushinteger(L, lua_Integer(j));
+        return 1;
+    });
+    // breakable.unjoint(joint, motion [, force]) -> true when it let go: motion must be its type's undo ("pull", "twist",
+    // "pry", "cut") unless force.
+    vm.registerFunction("breakable", "unjoint", [&rigid](lua_State* L) {
+        const RigidBreakables::JointId j = RigidBreakables::JointId(std::max<lua_Integer>(luaL_checkinteger(L, 1), 0));
+        lua_pushboolean(L, rigid.unjoint(j, luaL_checkstring(L, 2), lua_toboolean(L, 3) != 0));
+        return 1;
+    });
+    // breakable.joints(id [, part]) -> {{id, type, a, b, pos, count, pull, shear, surface}, ...}: the ones still holding
+    vm.registerFunction("breakable", "joints", [&rigid](lua_State* L) {
+        const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
+        const lua_Integer part = luaL_optinteger(L, 2, 0);
+        const auto list = rigid.joints(id, part >= 1 ? uint32_t(part - 1) : UINT32_MAX);
+        lua_createtable(L, int(list.size()), 0);
+        for (size_t i = 0; i < list.size(); ++i) {
+            pushJoint(L, list[i]);
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
+    // breakable.joint_get(joint) -> the same table, or nil when it has let go
+    vm.registerFunction("breakable", "joint_get", [&rigid](lua_State* L) {
+        RigidBreakables::JointInfo info;
+        if (!rigid.joint(RigidBreakables::JointId(std::max<lua_Integer>(luaL_checkinteger(L, 1), 0)), info)) lua_pushnil(L);
+        else pushJoint(L, info);
+        return 1;
+    });
+    // breakable.joint_types() -> {{name, kind, model, pull, shear, undo, tool, tie, tie_tool}, ...}
+    vm.registerFunction("breakable", "joint_types", [&rigid](lua_State* L) {
+        const auto& types = rigid.jointTypes().types();
+        lua_createtable(L, int(types.size()), 0);
+        for (size_t i = 0; i < types.size(); ++i) {
+            pushType(L, types[i]);
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
+    // breakable.joint_type{name, kind = "point"|"surface", model, pull, shear, undo, tool, tie, tie_tool}: adds a type or
+    // changes the one with that name (only the fields given change); joints already made follow.
+    vm.registerFunction("breakable", "joint_type", [&rigid](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string name = ScriptVM::fieldString(L, 1, "name", "");
+        JointType t;
+        if (const JointType* old = rigid.jointTypes().find(name)) t = *old;
+        t.name = name;
+        const std::string kind = ScriptVM::fieldString(L, 1, "kind", t.kind == JointKind::Point ? "point" : "surface");
+        if (kind != "point" && kind != "surface") return luaL_error(L, "breakable.joint_type: kind is point or surface");
+        t.kind = kind == "point" ? JointKind::Point : JointKind::Surface;
+        t.model = ScriptVM::fieldString(L, 1, "model", t.model);
+        t.pull = ScriptVM::fieldNumber(L, 1, "pull", t.pull);
+        t.shear = ScriptVM::fieldNumber(L, 1, "shear", t.shear);
+        t.undo = ScriptVM::fieldString(L, 1, "undo", t.undo);
+        t.tool = ScriptVM::fieldString(L, 1, "tool", t.tool);
+        t.tie = ScriptVM::fieldString(L, 1, "tie", t.tie);
+        t.tieTool = ScriptVM::fieldString(L, 1, "tie_tool", t.tieTool);
+        std::string err;
+        if (!rigid.jointTypes().set(t, &err)) return luaL_error(L, "breakable.joint_type: %s", err.c_str());
+        rigid.jointTypesChanged();
+        return 0;
+    });
+    // breakable.load_joint_types(path) -> ok, error: a joints.json (JointLibrary::loadJson), in the game folder
+    vm.registerFunction("breakable", "load_joint_types", [&rigid](lua_State* L) {
+        std::string err;
+        const bool ok = rigid.jointTypes().loadJson(luaL_checkstring(L, 1), &err);
+        if (ok) rigid.jointTypesChanged();
+        lua_pushboolean(L, ok);
+        lua_pushstring(L, err.c_str());
+        return 2;
+    });
+    vm.registerFunction("breakable", "save_joint_types", [&rigid](lua_State* L) {
+        std::string err;
+        const bool ok = rigid.jointTypes().saveJson(luaL_checkstring(L, 1), &err);
+        lua_pushboolean(L, ok);
+        lua_pushstring(L, err.c_str());
+        return 2;
+    });
+    // The JointLetGo(joint, info, reason) hook: info as breakable.joint_get gave it; reason "overload", "undo:<motion>"
+    // or "broken" (a bond it sat on broke some other way).
+    rigid.onJointLetGo = [&vm](const RigidBreakables::JointInfo& info, const std::string& reason) {
+        vm.callHookWith("JointLetGo", [&info, &reason](lua_State* L) {
+            lua_pushinteger(L, lua_Integer(info.id));
+            pushJoint(L, info);
+            lua_pushstring(L, reason.c_str());
+            return 3;
+        });
+    };
+}
+
+} // namespace khy

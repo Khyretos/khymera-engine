@@ -152,6 +152,121 @@ functions:
   returns: [{name: bodies, type: table, doc: "The freed part's bodies (one when it holds together); empty when there is no such part"}]
   example: |
     hook.Add("FastenerLetGo", "hut.release", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)
+- name: joint
+  tip: Ties two parts of a structure with a nail, screw, plaster, glue or any joint type; it adds strength to their bond.
+  doc: |
+    One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,
+    screw, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the
+    face the parts share. The strength is added to the bond between the parts, so a part marked touching holds by
+    its joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason "overload"); the bond
+    only gives if what is left cannot carry the load. A joint also lets go on its type's undo motion
+    (breakable.unjoint) and when its bond breaks some other way. Rigid structures only.
+  params:
+  - {name: id, type: Handle, doc: "A breakable.structure"}
+  - name: opts
+    type: table
+    doc: "The joint"
+    fields:
+    - {name: type, type: string, optional: true, default: "\"nail\"", doc: "A name from breakable.joint_types()"}
+    - {name: a, type: integer, doc: "One part's index in the parts list, from 1"}
+    - {name: b, type: integer, doc: "The other part's index"}
+    - {name: pos, type: Vec, optional: true, doc: "Where a point joint sits (world); the nearest bond between the parts takes it"}
+    - {name: count, type: number, optional: true, default: "1", doc: "How many of the type (a row of 6 nails); surface joints ignore it"}
+  returns: [{name: joint, type: integer|nil, doc: "The joint's id; nil when the parts share no bond"}]
+  errors: ["a or b is not a part number", "an unknown joint type"]
+  example: |
+    local nail = breakable.joint(wall, {type = "nail", a = 4, b = 1, pos = Vec(0.03, 0.6, -0.5)})
+    breakable.joint(wall, {type = "plaster", a = 4, b = 2})
+  stability: experimental
+- name: unjoint
+  tip: Lets a joint go with its undo motion (pull a nail, twist a screw, pry a bracket, cut a rebar).
+  doc: |
+    The motion must be the one the joint's type names as its undo (breakable.joint_types: undo); any other
+    does nothing and returns false, unless force is true. The JointLetGo hook runs with reason "undo:<motion>".
+    What the joint held may now fall: the bond is checked again on the next step.
+  params:
+  - {name: joint, type: integer, doc: "From breakable.joint"}
+  - {name: motion, type: string, doc: "pull, twist, pry or cut"}
+  - {name: force, type: boolean, optional: true, default: "false", doc: "Any motion lets go"}
+  returns: [{name: ok, type: boolean, doc: "True when it let go"}]
+  example: |
+    if breakable.unjoint(nail, "pull") then audio.play("clink", hand) end
+  stability: experimental
+- name: joints
+  tip: The joints still holding on a structure, or on one of its parts.
+  doc: A list of {id, type, a, b, pos, count, pull, shear, surface}. pull and shear are what the joint adds (N; a surface joint Pa).
+  params:
+  - {name: id, type: Handle, doc: "A breakable.structure"}
+  - {name: part, type: integer, optional: true, doc: "Only joints on this part (from 1)"}
+  returns: [{name: list, type: table, doc: "The joints"}]
+  example: |
+    for _, j in ipairs(breakable.joints(wall, 4)) do print(j.type, j.pull) end
+  stability: experimental
+- name: joint_get
+  tip: One joint's data, nil once it has let go.
+  doc: The same table breakable.joints lists and the JointLetGo hook gets.
+  params:
+  - {name: joint, type: integer, doc: "From breakable.joint"}
+  returns: [{name: info, type: table|nil, doc: "{id, type, a, b, pos, count, pull, shear, surface}"}]
+  example: |
+    local holding = breakable.joint_get(nail) ~= nil
+  stability: experimental
+- name: joint_types
+  tip: "The joint library: every type with its strength, undo motion and tools."
+  doc: |
+    A list of {name, kind, model, pull, shear, undo, tool, tie, tie_tool}. kind is "point" (strength in N per joint)
+    or "surface" (Pa over the shared face). undo is the motion that lets it go (pull, twist, pry, cut) and tool the
+    tool that does it best; tie and tie_tool are how a construction mode makes it. Standard: nail, screw, bracket,
+    rebar, plaster, glue, mortar. The editor edits the same list (Level > Joints).
+  params: []
+  returns: [{name: types, type: table, doc: "The types"}]
+  example: |
+    for _, t in ipairs(breakable.joint_types()) do print(t.name, t.undo, t.tool) end
+  stability: experimental
+- name: joint_type
+  tip: Adds a joint type or changes one (only the fields you give change); joints already made follow.
+  doc: "Data for the library: a game's own staple, a stronger nail. Strengths are never negative; undo must be pull, twist, pry or cut."
+  params:
+  - name: opts
+    type: table
+    doc: "The type"
+    fields:
+    - {name: name, type: string, doc: "The type's name"}
+    - {name: kind, type: string, optional: true, doc: "point or surface"}
+    - {name: model, type: string, optional: true, doc: "The picture for it"}
+    - {name: pull, type: number, optional: true, doc: "Holds against pulling apart: N per joint, Pa for surface"}
+    - {name: shear, type: number, optional: true, doc: "Holds against sliding: the same units"}
+    - {name: undo, type: string, optional: true, doc: "pull, twist, pry or cut"}
+    - {name: tool, type: string, optional: true, doc: "The tool that undoes it best"}
+    - {name: tie, type: string, optional: true, doc: "The motion that makes it (hammer, drive, spread, pour, bolt)"}
+    - {name: tie_tool, type: string, optional: true, doc: "The tool that makes it"}
+  returns: []
+  errors: ["a kind other than point or surface", "no name, a negative strength, or an undo that is not pull, twist, pry or cut"]
+  example: |
+    breakable.joint_type{name = "staple", pull = 80, shear = 120, undo = "pry", tool = "pliers"}
+  stability: experimental
+- name: load_joint_types
+  tip: Loads a joints.json (rows of joint types) into the library.
+  doc: "Each row adds a type or changes the one with its name. Format {\"joints\": [{\"name\", \"kind\", \"model\", \"pull\", \"shear\", \"undo\", \"tool\", \"tie\", \"tieTool\"}]}."
+  params:
+  - {name: path, type: string, doc: "The file"}
+  returns:
+  - {name: ok, type: boolean, doc: "True when it loaded"}
+  - {name: error, type: string, doc: "Why not (empty when ok)"}
+  example: |
+    local ok, err = breakable.load_joint_types("data/joints.json")
+  stability: experimental
+- name: save_joint_types
+  tip: Writes the library to a joints.json.
+  doc: The editor's Level > Joints panel saves the same file.
+  params:
+  - {name: path, type: string, doc: "The file"}
+  returns:
+  - {name: ok, type: boolean, doc: "True when it was written"}
+  - {name: error, type: string, doc: "Why not (empty when ok)"}
+  example: |
+    breakable.save_joint_types("data/joints.json")
+  stability: experimental
 - name: partOf
   tip: Which part of a structure a body (a piece someone hit or holds) belongs to, from 1.
   doc: |
@@ -190,7 +305,7 @@ functions:
     doc: "The structure"
     fields:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its parts' positions start from"}
-    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it). Turned: right + up (its own axes, size.x along right, size.y along up; models.islands gives them) or rotation = Vec(pitch, yaw, roll) degrees; a turned part bonds where its faces lie on another's. joins = {k, ...}: also joined to those parts (1-based) where they come nearest, by joinArea m^2 (default 0.004; a sloping roof sheet on a wall's top edge). model = ModelId: the part wears its own model, fitted to its box along right/up (a Synty plank on a plank part); with cut = {pos, right, up} the model is placed unscaled instead (its middle at pos, its own x along right) and the part keeps only the triangles inside its box (a hinge cut out of a whole shed). A part with a model shows only that model, whole and in pieces"}
+    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\", touching = false}. touching = true: the part only touches its neighbours (bonds carry pressing, next to nothing pulled or slid) and holds by breakable.joint ties alone. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it). Turned: right + up (its own axes, size.x along right, size.y along up; models.islands gives them) or rotation = Vec(pitch, yaw, roll) degrees; a turned part bonds where its faces lie on another's. joins = {k, ...}: also joined to those parts (1-based) where they come nearest, by joinArea m^2 (default 0.004; a sloping roof sheet on a wall's top edge). model = ModelId: the part wears its own model, fitted to its box along right/up (a Synty plank on a plank part); with cut = {pos, right, up} the model is placed unscaled instead (its middle at pos, its own x along right) and the part keeps only the triangles inside its box (a hinge cut out of a whole shed). A part with a model shows only that model, whole and in pieces"}
     - {name: model, type: ModelId, optional: true, doc: "Drawn as this model while whole; the parts are in its own space (models.islands), and each piece wears the model's picture on its outer faces (a Synty shed rebuilt piece by piece)"}
     - {name: ground, type: boolean, optional: true, default: "true", doc: "The pieces at its foot stand on the ground (held)"}
     - {name: layers, type: integer, optional: true, default: "1", doc: "Collision layers for the camera's see-through: physics.layer(\"Walls\") lets it be hidden between camera and player (breakable.setLayers)"}

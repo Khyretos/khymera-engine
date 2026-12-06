@@ -2,6 +2,7 @@
 // Credit: see khy/Wfc.h.
 
 #include "khy/ImpactFeedback.h"
+#include "khy/JointLibrary.h"
 #include "khy/CrowdShapes.h"
 #include "khy/LiveWatch.h"
 #include "khy/ui/Element.h"
@@ -691,6 +692,9 @@ public:
     // breakable.*'s rigid breakables (Jolt), null until a script made one
     // or without Jolt: a game's guns break them (khy/BulletDamage.h).
     ScriptBreakables* rigidBreakables() { return m_rigidBreakables.get(); }
+    // The game's joint types (khy/JointLibrary.h): the standard seven plus <game>/joints.json, loaded when the scripts
+    // start; breakable.joint* and the editor's Level > Joint types read and change this one list.
+    JointLibrary& jointTypes() { return m_jointTypes; }
     // impact.hit in split screen (docs/IMPACT.md): player `player`'s (1..4) speed now, 1 or a hit-stop's speed. A game's
     // player code multiplies its animation and movement dt by it, so only the hitter and the one hit stop for a moment.
     float impactSpeed(int player) const { return m_impactViews.speed(player - 1); }
@@ -796,6 +800,7 @@ private:
     void updateImpact(float dt);
     void shakeViews(float dt); // the split-screen views' shakes, after gameplay filled Application::views()
     ImpactFeedback m_impact;
+    JointLibrary m_jointTypes;
     float m_hitStopLeft = 0.0f, m_hitStopSpeed = 1.0f, m_hitStopRestore = 1.0f;
     ImpactViews m_impactViews;
     std::array<CameraDirector, ImpactViews::kMax> m_viewShake;

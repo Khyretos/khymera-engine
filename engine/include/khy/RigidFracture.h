@@ -92,6 +92,8 @@ struct RigidFracture {
     // Structures (makeStructure): which of the parts it was given each piece came from (index into that list); empty
     // for other objects. A piece cut later out of one (Chunk::parent) belongs to its parent's part (partOf).
     std::vector<uint32_t> partOfChunk;
+    // Per part given (StructurePart::touching): 1 = only touches its neighbours, holds by joints alone.
+    std::vector<uint8_t> partTouching;
     // The part piece `chunk` came from, UINT32_MAX when it isn't a structure's.
     uint32_t partOf(uint32_t chunk) const;
     std::vector<std::vector<uint32_t>> bondsOfChunk; // bond indices per chunk
@@ -168,6 +170,9 @@ struct StructurePart {
     // wall's top edge touches it along a line, no face, so it is joined where the two come nearest, by joinArea m^2.
     std::vector<uint32_t> joins;
     float joinArea = 0.004f;
+    // Only touches the parts next to it: its bonds carry pressing (a board on a stud takes weight) but next to nothing
+    // pulled or slid, until joints tie it (RigidBreakables::addJoint: nails, screws, plaster). Without any it falls.
+    bool touching = false;
 };
 // How to build a structure: cell size and bond strength.
 struct StructureOptions {

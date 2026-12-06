@@ -82,6 +82,45 @@ function breakable.gravity(times) end
 ---@return table|nil result {hits, depth (0..1 through), through, cut, cracked, flew, spalled (of flew, thrown back out of the hit face), breakable}, nil when nothing breakable is in reach
 function breakable.hit(pos, dir, impulse, reach) end
 
+--- One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,
+--- screw, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the
+--- face the parts share. The strength is added to the bond between the parts, so a part marked touching holds by
+--- its joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason "overload"); the bond
+--- only gives if what is left cannot carry the load. A joint also lets go on its type's undo motion
+--- (breakable.unjoint) and when its bond breaks some other way. Rigid structures only.
+---@param id Handle A breakable.structure
+---@param opts {type?: string, a: integer, b: integer, pos?: Vec, count?: number} The joint
+---@return integer|nil joint The joint's id; nil when the parts share no bond
+function breakable.joint(id, opts) end
+
+--- The same table breakable.joints lists and the JointLetGo hook gets.
+---@param joint integer From breakable.joint
+---@return table|nil info {id, type, a, b, pos, count, pull, shear, surface}
+function breakable.joint_get(joint) end
+
+--- Data for the library: a game's own staple, a stronger nail. Strengths are never negative; undo must be pull, twist, pry or cut.
+---@param opts {name: string, kind?: string, model?: string, pull?: number, shear?: number, undo?: string, tool?: string, tie?: string, tie_tool?: string} The type
+function breakable.joint_type(opts) end
+
+--- A list of {name, kind, model, pull, shear, undo, tool, tie, tie_tool}. kind is "point" (strength in N per joint)
+--- or "surface" (Pa over the shared face). undo is the motion that lets it go (pull, twist, pry, cut) and tool the
+--- tool that does it best; tie and tie_tool are how a construction mode makes it. Standard: nail, screw, bracket,
+--- rebar, plaster, glue, mortar. The editor edits the same list (Level > Joints).
+---@return table types The types
+function breakable.joint_types() end
+
+--- A list of {id, type, a, b, pos, count, pull, shear, surface}. pull and shear are what the joint adds (N; a surface joint Pa).
+---@param id Handle A breakable.structure
+---@param part? integer Only joints on this part (from 1)
+---@return table list The joints
+function breakable.joints(id, part) end
+
+--- Each row adds a type or changes the one with its name. Format {"joints": [{"name", "kind", "model", "pull", "shear", "undo", "tool", "tie", "tieTool"}]}.
+---@param path string The file
+---@return boolean ok True when it loaded
+---@return string error Why not (empty when ok)
+function breakable.load_joint_types(path) end
+
 --- The index in the structure's parts list of the part a body came from. A body holding pieces of
 --- several parts (a whole wall) gives the part nearest pos. Rigid kind only.
 ---@param id Handle A breakable.structure
@@ -134,6 +173,12 @@ function breakable.release(id, part, push) end
 ---@param id Handle From breakable.box or ball
 function breakable.remove(id) end
 
+--- The editor's Level > Joints panel saves the same file.
+---@param path string The file
+---@return boolean ok True when it was written
+---@return string error Why not (empty when ok)
+function breakable.save_joint_types(path) end
+
 --- Only what is on the see-through's layers (player.seeThrough) may be hidden between the camera and the player. A breakable is on the first layer until this, or breakable.structure{layers = ...}, says otherwise. It changes what may be hidden, not what collides.
 ---@param id Handle From breakable.structure (or breakable.box)
 ---@param layers integer A mask: physics.layer("Walls")
@@ -174,6 +219,15 @@ function breakable.structure(opts) end
 ---@param id Handle From breakable.structure
 ---@param x number Above 0
 function breakable.sturdiness(id, x) end
+
+--- The motion must be the one the joint's type names as its undo (breakable.joint_types: undo); any other
+--- does nothing and returns false, unless force is true. The JointLetGo hook runs with reason "undo:<motion>".
+--- What the joint held may now fall: the bond is checked again on the next step.
+---@param joint integer From breakable.joint
+---@param motion string pull, twist, pry or cut
+---@param force? boolean Any motion lets go (default false)
+---@return boolean ok True when it let go
+function breakable.unjoint(joint, motion, force) end
 
 --- Forgets a pin made with breakable.pin. Unknown pins are ignored.
 ---@param pin integer From breakable.pin

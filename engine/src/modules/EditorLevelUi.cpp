@@ -17,6 +17,8 @@
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
 #include "khy/ScriptLevel.h"
+#include "EditorJointsUi.h"
+#include "khy/ScriptBreakables.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
@@ -1114,6 +1116,14 @@ void EditorModule::levelPanel() {
             if (canGo) ui::tip("Pick the shape this problem is about.");
             gui::popId();
         }
+        ui::endSection();
+    }
+    // Joint types (khy/JointLibrary.h): the game's list of nails, screws, plaster..., editable here, saved to joints.json.
+    if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        scripts && ui::section(tb::ArrowsJoin, "Joint types", false, "The ways two pieces of a structure are tied (nail, screw, bracket, rebar, plaster, glue, mortar): strength, undo motion and tool. Saved to the game's joints.json.", "")) {
+        static std::string jointNote;
+        if (drawJointTypes(scripts->jointTypes(), (std::filesystem::path(gameFolderOf(*this, m_app)) / "joints.json").string(), jointNote))
+            if (auto* breakables = scripts->rigidBreakables()) breakables->rigid().jointTypesChanged();
         ui::endSection();
     }
     if (v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {

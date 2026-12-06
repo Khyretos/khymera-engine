@@ -1,10 +1,12 @@
 #pragma once
 // RigidBreakables: pre-cut objects that break on Jolt (ENG-F34).
+#include "khy/JointLibrary.h"
 #include "khy/RigidFracture.h"
 #include "khy/RigidWorld.h"
 #include "khy/StressSolver.h"
 #include "khy/net/BreakableLink.h"
 
+#include <functional>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
@@ -459,6 +461,53 @@ public:
     // pieces stay bonded to each other, it is no longer held by the world, and its bodies get `push` (m/s). Returns
     // the bodies it is now (none for an unknown object or part).
     std::vector<BodyId> releasePart(ObjectId object, uint32_t part, const glm::vec3& push = glm::vec3(0.0f));
+    // Joints (khy/JointLibrary.h): ties between two parts of a structure, a type from jointTypes() each. A joint adds
+    // its strength to the bond between the parts it ties: a point joint (nail, screw) its N spread over the bond it
+    // sits at, a surface joint (plaster, glue) its Pa over every bond the parts share. When that bond is overloaded the
+    // joints on it let go first (reason "overload") and the bond only gives if it is still over what is left, so a
+    // board held by three nails drops when they pull out, not before. A part that is only StructurePart::touching its
+    // neighbours holds by joints alone. A joint also lets go when a bond it sits on breaks some other way (reason
+    // "broken": a blast, releasePart). The types are data: see jointTypes().
+    using JointId = uint64_t;
+    struct JointDesc {
+        std::string type = "nail";              // a name in jointTypes()
+        uint32_t partA = 0, partB = 0;          // the parts it ties (indices into the parts makeStructure was given)
+        glm::vec3 point{0.0f};                  // world: where a point joint sits (the nearest bond between the parts); a surface joint ignores it
+        float count = 1.0f;                     // how many of the type (a row of nails: 6; fractions scale the strength)
+    };
+    struct JointInfo {
+        JointId id = 0;
+        ObjectId object = 0;
+        std::string type;
+        uint32_t partA = 0, partB = 0;
+        glm::vec3 point{0.0f};                  // world, as given
+        float count = 1.0f;
+        float pull = 0.0f, shear = 0.0f;        // N it adds against pulling / sliding (a surface joint: Pa x the face it covers)
+        bool surface = false;
+    };
+    // The joint types (the seven standard ones, plus what a game loads); edit them any time: a type's new strength
+    // applies to the joints already made from it at the next jointTypesChanged().
+    JointLibrary& jointTypes() { return *m_jointTypesUsed; }
+    const JointLibrary& jointTypes() const { return *m_jointTypesUsed; }
+    // Use `library` (owned by the caller, outliving this) instead of the built-in one: the game's list, which the editor
+    // edits before any structure exists. nullptr: the built-in one again.
+    void useJointTypes(JointLibrary* library) { m_jointTypesUsed = library ? library : &m_jointTypes; }
+    // Ties parts partA and partB of `object`. 0 when there is no such structure, type or parts, or they share no bond.
+    JointId addJoint(ObjectId object, const JointDesc& desc);
+    // Lets it go with `reason`; false when it is not there.
+    bool removeJoint(JointId id, const std::string& reason = "removed");
+    // The undo motion of its type ("pull", "twist", "pry", "cut") lets it go; another motion does nothing. False
+    // when it is not there or the motion is the wrong one (`force` lets any motion do it: a game's own rule).
+    bool unjoint(JointId id, const std::string& motion, bool force = false);
+    bool joint(JointId id, JointInfo& out) const;
+    // The joints still holding on `object` (only those on `part` when given), oldest first.
+    std::vector<JointInfo> joints(ObjectId object, uint32_t part = UINT32_MAX) const;
+    // After editing jointTypes(): recompute every bond's joint strength from the types as they are now.
+    void jointTypesChanged();
+    // Called for each joint that lets go: by overload, by its undo motion, because its bond broke. Not for removeJoint
+    // with reason "quiet". Runs after the step (or the call) that did it, never inside the solver.
+    std::function<void(const JointInfo&, const std::string& reason)> onJointLetGo;
+
     // The part (index into the parts given) a body's piece nearest `point` came from; UINT32_MAX when it isn't a
     // structure's piece.
     uint32_t partOfBody(ObjectId object, BodyId body, const glm::vec3& point) const;
@@ -637,6 +686,12 @@ private:
         };
         std::vector<Hinge> hinges;
         std::unordered_map<uint32_t, float> bentBefore;
+        // Joints (addJoint): each with the root bonds it adds strength to.
+        struct Joint {
+            JointInfo info;
+            std::vector<uint32_t> bonds;
+        };
+        std::vector<Joint> joints;
         std::vector<uint32_t> gaveBonds;
         size_t gave = 0;
         // Each piece's box in object space (lo, hi), worked out once: a piece's hull never changes, and finding the
@@ -659,6 +714,16 @@ private:
     // Whether a group of chunks holds an anchor (a structural object's fixed part).
     bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
     // Builds the object's stress graph: a node per original chunk, the bonds between them.
+    JointLibrary m_jointTypes;
+    JointLibrary* m_jointTypesUsed = &m_jointTypes;
+    JointId m_nextJoint = 1;
+    std::vector<std::pair<JointInfo, std::string>> m_jointEvents;
+    // The strength joints add to root bond k of o (Pa), and what a bond holds without them.
+    StressLimits jointExtra(const Object& o, uint32_t bond) const;
+    StressLimits baseLimits(const Object& o, uint32_t bond) const;
+    void refreshBond(Object& o, uint32_t bond);
+    void dropJoint(Object& o, size_t index, const std::string& reason);
+    void flushJointEvents();
     void buildStress(Object& o, const glm::quat& rotation);
     // Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.
     size_t stepStress(ObjectId id, Object& o, size_t work); // the bond-iterations it used

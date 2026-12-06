@@ -411,6 +411,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         }
     }
     first[parts.size()] = uint32_t(out.chunks.size());
+    out.partTouching.assign(given.size(), 0);
+    for (size_t gi = 0; gi < given.size(); ++gi) out.partTouching[gi] = given[gi].touching ? 1 : 0;
     out.partOfChunk.assign(out.chunks.size(), 0);
     for (size_t pi = 0; pi < parts.size(); ++pi)
         for (uint32_t c = first[pi]; c < first[pi + 1]; ++c) out.partOfChunk[c] = givenOf[pi];

@@ -96,6 +96,188 @@ bool RigidBreakables::isFixed(const Object& o, const std::vector<uint32_t>& chun
     return false;
 }
 
+// What a bond between two pieces holds on its own: the weaker material's limits (stone on steel grips by mixedGrip),
+// scaled by the structure's sturdiness. A bond to a part that only touches (StructurePart::touching) holds pressing
+// but next to nothing pulled or slid: joints do the holding there.
+StressLimits RigidBreakables::baseLimits(const Object& o, uint32_t k) const {
+    const RigidFracture& f = o.fracture;
+    const RigidFracture::Bond& b = f.bonds[k];
+    auto material = [&](uint32_t c) -> const RigidFracture::Material* {
+        return f.materials.empty() ? nullptr : &f.materials[std::min<size_t>(f.chunks[c].material, f.materials.size() - 1)];
+    };
+    const RigidFracture::Material *ma = material(b.a), *mb = material(b.b);
+    StressLimits lim = o.options.limits;
+    if (ma && mb) {
+        lim.compression = std::min(ma->limits.compression, mb->limits.compression);
+        lim.tension = std::min(ma->limits.tension, mb->limits.tension);
+        lim.shear = std::min(ma->limits.shear, mb->limits.shear);
+        if (f.chunks[b.a].material != f.chunks[b.b].material) {
+            lim.compression *= o.options.mixedGrip;
+            lim.tension *= o.options.mixedGrip;
+            lim.shear *= o.options.mixedGrip;
+        }
+    }
+    lim.compression *= o.strengthScale;
+    lim.tension *= o.strengthScale;
+    lim.shear *= o.strengthScale;
+    if (!f.partTouching.empty()) {
+        const uint32_t pa = f.partOf(b.a), pb = f.partOf(b.b);
+        const auto touching = [&](uint32_t p) { return p < f.partTouching.size() && f.partTouching[p]; };
+        if (pa != pb && (touching(pa) || touching(pb))) {
+            constexpr float kTouchingPa = 10.0f; // a few newtons a face: nothing you could hang a board on
+            lim.tension = std::min(lim.tension, kTouchingPa);
+            lim.shear = std::min(lim.shear, kTouchingPa);
+        }
+    }
+    return lim;
+}
+
+StressLimits RigidBreakables::jointExtra(const Object& o, uint32_t bond) const {
+    StressLimits e;
+    e.compression = e.tension = e.shear = 0.0f;
+    for (const Object::Joint& j : o.joints) {
+        if (std::find(j.bonds.begin(), j.bonds.end(), bond) == j.bonds.end()) continue;
+        const float area = std::max(o.fracture.bonds[bond].area, 1e-6f);
+        if (j.info.surface) { // Pa over the face: the same on every bond it covers
+            e.tension += j.info.pull;
+            e.shear += j.info.shear;
+        } else { // N, shared by the bonds it sits at (one)
+            e.tension += j.info.pull / (area * float(j.bonds.size()));
+            e.shear += j.info.shear / (area * float(j.bonds.size()));
+        }
+    }
+    return e;
+}
+
+void RigidBreakables::refreshBond(Object& o, uint32_t k) {
+    if (k >= o.stress.bonds.size()) return;
+    StressLimits lim = baseLimits(o, k);
+    const StressLimits extra = jointExtra(o, k);
+    lim.tension += extra.tension;
+    lim.shear += extra.shear;
+    o.stress.bonds[k].limits = lim;
+    o.stressDirty = true;
+}
+
+RigidBreakables::JointId RigidBreakables::addJoint(ObjectId id, const JointDesc& desc) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || it->second.fracture.partOfChunk.empty() || !it->second.options.structural) return 0;
+    Object& o = it->second;
+    const JointType* type = jointTypes().find(desc.type);
+    if (!type || desc.partA == desc.partB || desc.count <= 0.0f) return 0;
+    const RigidFracture& f = o.fracture;
+    // The root bonds between the two parts, still holding.
+    std::vector<uint32_t> between;
+    for (uint32_t k = 0; k < o.rootBonds; ++k) {
+        const RigidFracture::Bond& b = f.bonds[k];
+        if (b.broken()) continue;
+        const uint32_t pa = f.partOf(b.a), pb = f.partOf(b.b);
+        if ((pa == desc.partA && pb == desc.partB) || (pa == desc.partB && pb == desc.partA)) between.push_back(k);
+    }
+    if (between.empty()) return 0;
+    Object::Joint j;
+    j.info.id = m_nextJoint++;
+    j.info.object = id;
+    j.info.type = type->name;
+    j.info.partA = desc.partA;
+    j.info.partB = desc.partB;
+    j.info.point = desc.point;
+    j.info.count = desc.count;
+    j.info.surface = type->kind == JointKind::Surface;
+    j.info.pull = type->pull * desc.count;
+    j.info.shear = type->shear * desc.count;
+    if (j.info.surface) {
+        j.bonds = between;
+        j.info.pull = type->pull; // Pa: more of it is more coverage, not more strength per m^2
+        j.info.shear = type->shear;
+    } else {
+        // The bond whose middle is nearest the point.
+        const glm::mat4 toLocal = glm::inverse(chunkTransform(id, f.bonds[between.front()].a));
+        const glm::vec3 local = glm::vec3(toLocal * glm::vec4(desc.point, 1.0f));
+        uint32_t best = between.front();
+        float bd = std::numeric_limits<float>::max();
+        for (uint32_t k : between) {
+            const glm::vec3 d = f.bonds[k].centre - local;
+            if (glm::dot(d, d) < bd) {
+                bd = glm::dot(d, d);
+                best = k;
+            }
+        }
+        j.bonds = { best };
+    }
+    const JointId made = j.info.id;
+    o.joints.push_back(std::move(j));
+    for (uint32_t k : o.joints.back().bonds) refreshBond(o, k);
+    return made;
+}
+
+void RigidBreakables::dropJoint(Object& o, size_t index, const std::string& reason) {
+    const Object::Joint j = o.joints[index];
+    o.joints.erase(o.joints.begin() + std::ptrdiff_t(index));
+    for (uint32_t k : j.bonds) refreshBond(o, k);
+    if (reason != "quiet") m_jointEvents.emplace_back(j.info, reason);
+}
+
+void RigidBreakables::flushJointEvents() {
+    std::vector<std::pair<JointInfo, std::string>> events;
+    events.swap(m_jointEvents);
+    if (onJointLetGo)
+        for (const auto& [info, why] : events) onJointLetGo(info, why);
+}
+
+bool RigidBreakables::removeJoint(JointId id, const std::string& reason) {
+    for (auto& [oid, o] : m_objects)
+        for (size_t i = 0; i < o.joints.size(); ++i)
+            if (o.joints[i].info.id == id) {
+                dropJoint(o, i, reason);
+                flushJointEvents();
+                return true;
+            }
+    return false;
+}
+
+bool RigidBreakables::unjoint(JointId id, const std::string& motion, bool force) {
+    for (const auto& [oid, o] : m_objects)
+        for (const Object::Joint& j : o.joints)
+            if (j.info.id == id) {
+                const JointType* t = jointTypes().find(j.info.type);
+                if (!force && t && t->undo != motion) return false;
+                return removeJoint(id, "undo:" + motion);
+            }
+    return false;
+}
+
+bool RigidBreakables::joint(JointId id, JointInfo& out) const {
+    for (const auto& [oid, o] : m_objects)
+        for (const Object::Joint& j : o.joints)
+            if (j.info.id == id) {
+                out = j.info;
+                return true;
+            }
+    return false;
+}
+
+std::vector<RigidBreakables::JointInfo> RigidBreakables::joints(ObjectId id, uint32_t part) const {
+    std::vector<JointInfo> out;
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return out;
+    for (const Object::Joint& j : it->second.joints)
+        if (part == UINT32_MAX || j.info.partA == part || j.info.partB == part) out.push_back(j.info);
+    return out;
+}
+
+void RigidBreakables::jointTypesChanged() {
+    for (auto& [id, o] : m_objects) {
+        for (Object::Joint& j : o.joints) {
+            const JointType* t = jointTypes().find(j.info.type);
+            if (!t) continue;
+            j.info.pull = j.info.surface ? t->pull : t->pull * j.info.count;
+            j.info.shear = j.info.surface ? t->shear : t->shear * j.info.count;
+        }
+        for (uint32_t k = 0; k < o.rootBonds && !o.joints.empty(); ++k) refreshBond(o, k);
+    }
+}
+
 void RigidBreakables::buildStress(Object& o, const glm::quat& rotation) {
     StressSolver& s = o.stress;
     const RigidFracture& f = o.fracture;
@@ -125,21 +307,10 @@ void RigidBreakables::buildStress(Object& o, const glm::quat& rotation) {
             sb.normal = glm::dot(d, d) > 1e-12f ? glm::normalize(d) : glm::vec3(0.0f, 1.0f, 0.0f);
         }
         const RigidFracture::Material *ma = material(b.a), *mb = material(b.b);
-        StressLimits lim = o.options.limits;
-        if (ma && mb) {
-            lim.compression = std::min(ma->limits.compression, mb->limits.compression);
-            lim.tension = std::min(ma->limits.tension, mb->limits.tension);
-            lim.shear = std::min(ma->limits.shear, mb->limits.shear);
-            if (f.chunks[b.a].material != f.chunks[b.b].material) {
-                lim.compression *= o.options.mixedGrip;
-                lim.tension *= o.options.mixedGrip;
-                lim.shear *= o.options.mixedGrip;
-            }
-        }
-        lim.compression *= o.strengthScale;
-        lim.tension *= o.strengthScale;
-        lim.shear *= o.strengthScale;
-        sb.limits = lim;
+        sb.limits = baseLimits(o, uint32_t(k));
+        const StressLimits extra = jointExtra(o, uint32_t(k));
+        sb.limits.tension += extra.tension;
+        sb.limits.shear += extra.shear;
         // Two slices of a bending member (steel, Structure.cpp sliceBending) join as stiffly as the member was whole:
         // left as soft as any face that size, the columns gave their load to the brick between them, which broke
         // (Demolition.AnExactBuildingStands..., ~100 bonds).
@@ -688,6 +859,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         solveFrom(m_objects.begin(), first);
     }
     m_stressMs = sw.ms();
+    flushJointEvents();
     trimDebris();
     findDebrisHits();
 }
@@ -1111,6 +1283,10 @@ void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
 
 size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     StressSolver& s = o.stress;
+    for (size_t i = o.joints.size(); i-- > 0;) { // a joint whose bond broke some other way lets go
+        const Object::Joint& j = o.joints[i];
+        if (std::all_of(j.bonds.begin(), j.bonds.end(), [&](uint32_t k) { return o.fracture.bonds[k].broken(); })) dropJoint(o, i, "broken");
+    }
     const size_t broken = o.fracture.brokenCount();
     if (o.stressHeldAt != SIZE_MAX) { // put to sleep: held as it lies until a bond breaks again
         if (broken == o.stressHeldAt) return 0;
@@ -1181,6 +1357,23 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     o.stressPending = false;
     const std::vector<uint32_t> over = s.overloaded(o.options.maxStressBreaks);
     if (over.empty()) return used;
+    if (!o.joints.empty()) {
+        // A bond with joints on it lets them go first; it gives only if what is left can't carry the load either.
+        bool let = false;
+        for (uint32_t k : over)
+            for (size_t i = o.joints.size(); i-- > 0;)
+                if (std::find(o.joints[i].bonds.begin(), o.joints[i].bonds.end(), k) != o.joints[i].bonds.end()) {
+                    dropJoint(o, i, "overload");
+                    let = true;
+                }
+        if (let) {
+            // Solve again with the weaker bonds: one with no joint left that is still over its own limit breaks on that
+            // next solve, with the load as it is then.
+            flushJointEvents();
+            o.stressDirty = true;
+            return used;
+        }
+    }
     for (uint32_t k : over) {
         o.fracture.bonds[k].health = 0.0f;
         s.bonds[k].broken = true;
@@ -1914,10 +2107,12 @@ void RigidBreakables::setStrengthScale(ObjectId id, float scale) {
     Object& o = it->second;
     const float k = std::max(scale, 1e-4f) / std::max(o.strengthScale, 1e-4f);
     o.strengthScale = std::max(scale, 1e-4f);
-    for (StressSolver::Bond& b : o.stress.bonds) {
+    for (size_t i = 0; i < o.stress.bonds.size(); ++i) {
+        StressSolver::Bond& b = o.stress.bonds[i];
+        const StressLimits extra = i < o.rootBonds ? jointExtra(o, uint32_t(i)) : StressLimits{ 0.0f, 0.0f, 0.0f }; // joints don't scale with sturdiness
         b.limits.compression *= k;
-        b.limits.tension *= k;
-        b.limits.shear *= k;
+        b.limits.tension = (b.limits.tension - extra.tension) * k + extra.tension;
+        b.limits.shear = (b.limits.shear - extra.shear) * k + extra.shear;
     }
     o.stressDirty = true;
 }

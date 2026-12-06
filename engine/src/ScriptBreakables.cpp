@@ -4,6 +4,7 @@
 #include "khy/ScriptBullets.h"
 #include "khy/ShellTets.h"
 #include "khy/BreakablePin.h"
+#include "khy/ScriptJoints.h"
 #include "khy/LuaAux.h"
 
 #include "khy/DevTools.h"
@@ -544,6 +545,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (khy/BreakablePin.h)
     bindBullets(vm, *this);         // bullet.fire / made (khy/ScriptBullets.h)
     bindFasteners(vm, *m_fasteners); // fastener.* (khy/ScriptFasteners.h)
+    bindJoints(vm, m_rigid);         // breakable.joint* (khy/ScriptJoints.h)
     // The shared materials (khy/MaterialLibrary.h, task 220, docs/MATERIALS.md).
     // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
     // crush_energy, breaks, cell_spread, piece, grain, dent, color, metallic, roughness, sound, particles, indestructible} or nil
@@ -889,6 +891,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 }
             lua_pop(L, 1);
             part.joinArea = std::clamp(ScriptVM::fieldNumber(L, t, "joinArea", part.joinArea), 1e-5f, 10.0f);
+            // touching = true: only touches its neighbours, held by breakable.joint ties alone (a board with no nails falls).
+            part.touching = ScriptVM::fieldBool(L, t, "touching", false);
             lua_getfield(L, t, "model");
             std::shared_ptr<const BreakableLook> partModel;
             if (!lua_isnil(L, -1)) {
