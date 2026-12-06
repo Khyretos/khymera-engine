@@ -164,6 +164,130 @@
     "auto": "1",
     "color": "0.2 0.6 0.7"
    }
+  },
+  {
+   "class": "shed",
+   "pos": [
+    -30,
+    0,
+    -58
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Tool shed"
+   }
+  },
+  {
+   "class": "loadout",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "belt": "4",
+    "back": "2",
+    "total": "6"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Magnet",
+    "size": "small",
+    "copies": "1"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Claw hammer",
+    "size": "small",
+    "copies": "1"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Crowbar",
+    "size": "small",
+    "copies": "1"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Impact driver",
+    "size": "small",
+    "copies": "1"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Sledgehammer",
+    "size": "big",
+    "copies": "1"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Jackhammer",
+    "size": "big",
+    "copies": "1"
+   }
+  },
+  {
+   "class": "tool",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Hand breaker",
+    "size": "big",
+    "copies": "1"
+   }
   }
  ]
 }
