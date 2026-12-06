@@ -191,7 +191,7 @@ B.tools = {
   { id = "grinder", name = "Steel saw (grinder)", model = "SM_Tool_Angle_Grinder_01", price = 400, power = 1, kind = "breaker",
     headMass = 0.5, headSpeed = 3.0, impulse = 3000, radius = 0.15, push = 0, every = 0.25, hitAt = 0, reach = 1.5, stamina = 0.8,
     steel = true, grip = 0.1, shake = 0.02,
-    about = "Cuts steel only: hold the trigger on a post or a beam and it comes loose. Pick it up and sell it: steel pays best." },
+    about = "Cuts steel: hold the trigger on a post or a beam and it comes loose (brick or wood only slowly). Pick it up and sell it: steel pays best." },
   { id = "c4", name = "C4", model = "SM_Prop_C4_01", price = 800, power = 6, kind = "c4", charges = 4,
     headMass = 0.6, headSpeed = 0, impulse = 90000, radius = 2.0, push = 14, every = 0.5, hitAt = 0, reach = 2.0, stamina = 0,
     steel = false, grip = 0.05, shake = 0.5,
@@ -288,6 +288,11 @@ B.payFor = function(mass, material, longest)
   local dollars = mass * (B.price[material] or B.price.stone) * B.sizeBonus(longest)
   return math.floor(dollars * 100 + 0.5) / 100
 end
+-- Any tool breaks any material (G319, Kees 2026-12-06 16:08), the wrong one slower: a light tool on steel or the
+-- grinder on anything but steel bites offTool x its force; `hits` blows on one spot (within radius m, at most forget s
+-- apart) that break nothing wear it, and the next blow there hits boost x as hard, at least `reach` m wide (a small
+-- disc's bite reaches no bond between the wall's chunks). ESTIMATES by feel.
+B.anyTool = { offTool = 0.35, hits = 5, boost = 4, reach = 0.3, radius = 0.15, forget = 6 }
 -- Salvage (G318, Kees 2026-12-06 16:08): a piece taken off whole with a careful tool (its nails pulled with the claw, or
 -- pried off with the crowbar) pays `bonus` x in the skip while it is still that one piece: at least `whole` of its
 -- weight (broken up, it pays as scrap).

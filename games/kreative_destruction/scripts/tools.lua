@@ -161,6 +161,22 @@ local function dustFor(name, color)
   end
   return dustMade[id] and id or nil
 end
+-- The spots blows have worn without breaking anything (G319): { pos, n blows, t last }.
+local wear = {}
+local function wearAt(pos, A)
+  local now = khy.time()
+  local keep, found = {}, nil
+  for _, w in ipairs(wear) do
+    if now - w.t <= (A.forget or 6) then
+      keep[#keep + 1] = w
+      if not found and (w.pos - pos):length() <= (A.radius or 0.15) then found = w end
+    end
+  end
+  wear = keep
+  if not found then found = { pos = pos, n = 0 }; wear[#wear + 1] = found end
+  found.t = now
+  return found
+end
 local function materialFeel(raw, mat, hit, force, broken)
   local M = (B.impact or {}).materials or {}
   local m = M[raw] or M[mat]
@@ -208,20 +224,25 @@ local function land(t, target, rel)
   -- sheet still drives through: the blast below breaks what is weak around it (the boards the hinge is on); the
   -- steel's own bonds hold (BUILD 2026-11-30: sweet-spot sledge hits on the shed door "show sparks but no damage").
   local heavy = (t.power or 1) >= B.heavyTool
-  if mat == "steel" and not t.steel and not heavy then
-    if impact and impact.hit then impact.hit { at = hit.pos, normal = hit.normal, force = B.impactForce(t, rel, 0), kind = "ring", fx = false } end
-    hook.Run("ToolHit", t, hit, 0, mat)
-    return
-  end
-  if t.steel and t.kind == "breaker" and mat ~= "steel" then
-    hook.Run("ToolHit", t, hit, 0, mat) -- the grinder's disc only cuts steel
-    return
-  end
   local power = t.impulse * B.strengthBonus(S.strength) * (rel and rel.damage or 1)
   local radius, push = t.radius * (rel and rel.radius or 1), t.push * (rel and rel.force or 1)
+  -- G319 (Kees 2026-12-06 16:08): any tool breaks any material, the wrong one just slower. A hammer on steel rings and
+  -- a grinder on brick or wood bites only `offTool` of its force; every blow that breaks nothing wears that spot, and
+  -- after B.anyTool.hits of them there (within `radius` m, `forget` s apart at most) the next one breaks through.
+  local A = B.anyTool or {}
+  local wrong = (mat == "steel" and not t.steel and not heavy) or (t.steel and t.kind == "breaker" and mat ~= "steel")
+  local spot = wearAt(hit.pos, A)
+  local worn = spot.n >= (A.hits or 5)
+  if wrong then power = power * (A.offTool or 0.35) end
+  if worn then power, radius = power * (A.boost or 4), math.max(radius, A.reach or 0.3) end -- through: wider too (a small disc's bite reaches no bond)
+  if wrong and not worn and mat == "steel" and impact and impact.hit then
+    impact.hit { at = hit.pos, normal = hit.normal, force = B.impactForce(t, rel, 0), kind = "ring", fx = false }
+  end
   if rel and rel.sweet then fx.play("sparks", hit.pos, { normal = hit.normal, scale = 0.8 }) end
   -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
   local broken = breakable.blast(hit.pos - hit.normal * 0.01, radius, power, push)
+  if broken > 0 then spot.n = 0 else spot.n = spot.n + 1 end
+  shared.tools.lastWear = { n = spot.n, worn = worn, wrong = wrong, broken = broken }
   if broken > 40 then fx.play("dust", hit.pos, { normal = hit.normal, scale = 0.5 + 0.1 * t.power }) end
   local force = B.impactForce(t, rel, broken)
   local feel = materialFeel(raw, mat, hit, force, broken)
@@ -348,6 +369,7 @@ local function swing(style)
   return true
 end
 shared.tools.swing = swing
+shared.tools.land = land -- tests (any_tool.lua): a blow at a point
 
 -- Proof switch (b43, the PC films): KHY_OPTION_GIVE=sledge (a comma list of tool ids) starts with those
 -- tools owned and the first one in your hands, without buying them. The tool bar shows them too.
