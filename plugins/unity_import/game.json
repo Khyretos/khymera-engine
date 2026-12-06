@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.unity_import_demo",
   "title": "Khymera Unity Import Demo",
   "description": "Unity Asset Store packs as the engine reads them, in one world with four places: a pack's clip on its own skeleton beside our mannequin playing it retargeted, every model of a pack textured from the pack's own materials, the animal packs roaming a meadow, and the packs' particle systems rebuilt as our effects with how each one translated. Needs the packs unpacked in assets/unity-store/ (or KHY_UNITY_STORE_DIR).",

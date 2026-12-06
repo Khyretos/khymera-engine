@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 18, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.particles_demo",
   "title": "Khymera Particles Demo",
   "description": "Every ready-made particle effect in the engine's library, one at a time or all at once: fire, explosions, smoke, dust, sparks, wood and stone chips, glass, splashes, rain, snow, leaves, confetti, fireworks, magic and more. Each one is a few lines of YAML to copy and change.",

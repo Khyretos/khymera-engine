@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -20,6 +21,8 @@ int main() {
         khy::Application app("Khymera Engine - Jiggle Demo", 1280, 720);
         // A bright cartoon sky for bouncy things (assets/moods/playful.yaml).
         app.setMood("clear_day"); // a real sky (G262, Kees 1 Dec: "the plain plane is boring")
+
+        app.addModule<khy::DayNightModule>("jiggle_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.camera().farPlane = 100.0f;
         // Controls are actions (keyboard or controller, rebindable); the
         // settings panel is RmlUi (khy::DemoPanelModule, on the right).

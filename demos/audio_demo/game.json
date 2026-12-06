@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.audio_demo",
   "title": "Khymera Audio Demo",
   "description": "Every case the audio engine handles, one station each: open field, small stone room, great hall, padded room, sounds through wood/glass/stone walls, a sound coming round through a door, falling crates of six materials, footsteps on six grounds, a tick circling your head (binaural) and navigation pings. Turning the camera turns your ears.",

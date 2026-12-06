@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoPanelModule.h"
@@ -24,6 +25,7 @@ int main() {
         khy::Application app("Khymera Engine - Audio Demo", 1280, 720);
         // A clear day in an open field, so the sounds are the story (assets/moods/clear_day.yaml).
         app.setMood("clear_day");
+        app.addModule<khy::DayNightModule>("audio_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.camera().farPlane = 200.0f;
         // Controls are actions (keyboard or controller, rebindable); the
         // demo's panel is RmlUi (khy::DemoPanelModule, on the right).

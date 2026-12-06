@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoPanelModule.h"
@@ -20,6 +21,7 @@ int main() {
     try {
         khy::Application app("Khymera Engine - Unity Import Demo", 1280, 720);
         app.setMood("playful");
+        app.addModule<khy::DayNightModule>("unity_import_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.addModule<khy::InputModule>("unity_import_demo_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (khy/DemoControls.h).
         app.addModule<khy::DemoControlsModule>();

@@ -1,6 +1,7 @@
 // Procedural animation demo: creatures walking without clips, looking at
 // you and reacting to hits (see ProceduralDemoModule.h and README.md).
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -21,6 +22,7 @@ int main() {
         khy::Application app("Khymera Engine - Procedural Animation", 1280, 720);
         // A fresh morning for the creatures to walk in (assets/moods/morning.yaml).
         app.setMood("morning");
+        app.addModule<khy::DayNightModule>("procedural_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::RigidBodyModule>();

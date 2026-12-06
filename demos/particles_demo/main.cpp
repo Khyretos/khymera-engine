@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoPanelModule.h"
@@ -20,6 +21,7 @@ int main() {
         // Dusk: fire, sparks and magic glow against a darker sky, and the
         // sun is still low enough to light smoke and confetti from the side.
         app.setMood("dusk");
+        app.addModule<khy::DayNightModule>("particles_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.addModule<khy::InputModule>("particles_demo_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (khy/DemoControls.h).
         app.addModule<khy::DemoControlsModule>();
