@@ -201,7 +201,7 @@ fi
 # --- Every demo must be there and executable. ---------------------------
 # demos holds paths inside the package: games/khy_demo, demos/cloth_demo ...
 demos=()
-for d in games/khy_demo games/sandbox demos/physics_demo demos/melt_demo demos/jiggle_demo demos/sea_demo demos/imgui_demo \
+for d in games/khy_demo games/sandbox demos/physics_demo demos/melt_demo demos/jiggle_demo demos/sea_demo \
 	demos/rmlui_demo demos/audio_demo games/climb_race demos/flying_demo games/racing demos/procedural_demo \
 	demos/cloth_demo demos/farm_demo games/pet_companion games/platoon games/duel games/goblin_horde games/cookbook; do
 	if [ -f "$stage/$d$exe" ]; then demos+=("$d"); fi

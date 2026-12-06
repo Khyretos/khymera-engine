@@ -58,11 +58,6 @@ demos:
     title: "UI: RmlUi menus"
     quick: false
 
-  - id: imgui_demo
-    exe: imgui_demo
-    title: "UI: Dear ImGui panels"
-    quick: false
-
   - id: sandbox
     exe: sandbox
     title: "Sandbox: play mode"
@@ -196,9 +191,10 @@ demos:
 
   # ---- Not in the friends' benchmark ------------------------------------
   - id: anim_demo
-    exe: anim_demo
+    exe: retarget_proof
     title: "Animation: walking in a circle, many lights"
     env:
+      KHY_ANIM_AT: "1"
       KHY_ANIM_MOVE: "0,1"
       KHY_ANIM_CIRCLE: "4"
       KHY_ANIM_LIGHTS: "32"

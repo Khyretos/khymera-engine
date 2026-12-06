@@ -123,7 +123,7 @@ void AnimDemoModule::init(khy::Application& app) {
             l.isDirectional = false;
             const auto column = i % side, row = i / side;
             const float u = (static_cast<float>(column) + 0.5f) / static_cast<float>(side), v = (static_cast<float>(row) + 0.5f) / static_cast<float>(side);
-            l.position = glm::vec3(-8.5f + 17.0f * u, 0.4f, -8.5f + 17.0f * v);
+            l.position = m_origin + glm::vec3(-8.5f + 17.0f * u, 0.4f, -8.5f + 17.0f * v);
             const float hue = static_cast<float>(i % 7) / 7.0f;
             l.color = glm::clamp(glm::abs(glm::fract(glm::vec3(hue) + glm::vec3(1.0f, 2.0f / 3.0f, 1.0f / 3.0f)) * 6.0f - 3.0f) - 1.0f, 0.0f, 1.0f);
             l.intensity = 3.0f;
@@ -135,23 +135,39 @@ void AnimDemoModule::init(khy::Application& app) {
     if (const char* view = std::getenv("KHY_ANIM_VIEW")) {
         float dpy[3] = {};
         if (khy::parseFloats(view, dpy, 3) == 3)
-            if (auto* orbit = app.getModule<khy::OrbitCameraModule>()) orbit->setView(glm::vec3(0.0f, 1.0f, 0.0f), dpy[0], dpy[1], dpy[2]);
+            if (auto* orbit = app.getModule<khy::OrbitCameraModule>()) orbit->setView(m_origin + glm::vec3(0.0f, 1.0f, 0.0f), dpy[0], dpy[1], dpy[2]);
     }
     // The controls every demo shares (khy/DemoControls.h): the left stick or
     // WASD walk the mannequin, the camera follows it and turns with the
     // right stick or a right-drag.
     if (auto* in = app.getModule<khy::InputModule>()) khy::demo_controls::define(in->map(0));
-    if (auto* orbit = app.getModule<khy::OrbitCameraModule>()) orbit->setWalkMoves(false);
+    m_position = m_origin;
     if (auto* c = app.getModule<khy::DemoControlsModule>()) {
         auto* in = app.getModule<khy::InputModule>();
-        c->prompt("move", "walk the mannequin");
+        c->prompt("move", "walk the mannequin", [this] { return m_active; });
         // "walk" has a key (Alt) but no controller button: on a pad the stick walks when pushed a little.
-        c->prompt("walk", "hold: walk, not run", [in] { return in && in->promptStyle(0) == khy::PromptStyle::Keyboard; });
+        c->prompt("walk", "hold: walk, not run", [this, in] { return m_active && in && in->promptStyle(0) == khy::PromptStyle::Keyboard; });
     }
     buildScenery();
     buildTentacles();
     loadCharacters();
     buildPanel();
+    // KHY_ANIM_AT=1: start at the animation tools (pictures, checks).
+    if (const char* at = std::getenv("KHY_ANIM_AT"); at && at[0] == '1') m_active = true;
+    const bool start = m_active;
+    m_active = !start;
+    setActive(start);
+}
+
+void AnimDemoModule::setActive(bool on) {
+    if (on == m_active) return;
+    m_active = on;
+    auto* orbit = m_app ? m_app->getModule<khy::OrbitCameraModule>() : nullptr;
+    if (!orbit) return;
+    // At the tools the stick walks the mannequin, not the camera.
+    orbit->setWalkMoves(!on);
+    if (on) orbit->setView(m_position + glm::vec3(0.0f, 1.0f, 0.0f), 7.5f, -0.3f, 0.6f);
+    else orbit->setView(m_elsewhere, m_elsewhereView.x, m_elsewhereView.y, m_elsewhereView.z);
 }
 
 void AnimDemoModule::loadCharacters() {
@@ -250,7 +266,8 @@ void AnimDemoModule::update(const khy::UpdateContext& ctx) {
         if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_hero)) khy::poseToLocals(shownPose(), *locals);
         copyPose();
     }
-    if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) orbit->setTarget(m_position + glm::vec3(0.0f, 1.0f, 0.0f));
+    if (m_active)
+        if (auto* orbit = m_app->getModule<khy::OrbitCameraModule>()) orbit->setTarget(m_position + glm::vec3(0.0f, 1.0f, 0.0f));
     // Each tentacle reaches for the mannequin's head when it is near
     // enough, else it sways about over its root.
     const glm::vec3 head = m_position + glm::vec3(0.0f, 1.65f, 0.0f);
@@ -271,7 +288,8 @@ void AnimDemoModule::steer(float dt) {
         stick = glm::length(m_forcedMove) * glm::vec2(std::sin(a), std::cos(a));
     }
     bool slow = false;
-    if (!m_forced) {
+    if (!m_active && !m_forced) stick = glm::vec2(0.0f); // somewhere else: it stands
+    else if (!m_forced) {
         if (auto* in = m_app->getModule<khy::InputModule>()) {
             stick = in->map(0).axis2("move");
             slow = in->map(0).held("walk");
@@ -291,10 +309,10 @@ void AnimDemoModule::steer(float dt) {
     // Speeds up and slows down over a quarter of a second or so.
     m_velocity += (want - m_velocity) * (1.0f - std::exp(-6.0f * dt));
     m_position += m_velocity * dt;
-    const glm::vec2 flat(m_position.x, m_position.z);
+    const glm::vec2 flat(m_position.x - m_origin.x, m_position.z - m_origin.z);
     if (glm::length(flat) > kArena) {
         const glm::vec2 in = glm::normalize(flat) * kArena;
-        m_position = glm::vec3(in.x, 0.0f, in.y);
+        m_position = m_origin + glm::vec3(in.x, 0.0f, in.y);
     }
     // The mannequin faces -Z at yaw 0.
     glm::vec3 facing = look;
@@ -316,7 +334,7 @@ void AnimDemoModule::copyPose() {
     for (int i = 0; i < 2; ++i) {
         if (!m_copy[i] || !m_retarget[i].valid()) continue;
         if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_copy[i])) m_retarget[i].apply(hero, *locals);
-        const glm::mat4 at = glm::rotate(glm::translate(glm::mat4(1.0f), kCopyAt[i]), glm::radians(m_yaw), glm::vec3(0, 1, 0));
+        const glm::mat4 at = glm::rotate(glm::translate(glm::mat4(1.0f), m_origin + kCopyAt[i]), glm::radians(m_yaw), glm::vec3(0, 1, 0));
         m_models->setTransform(m_copy[i], at);
     }
 }
@@ -342,15 +360,17 @@ void AnimDemoModule::reach(Tentacle& t, const glm::vec3& target) {
 void AnimDemoModule::buildScenery() {
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
-    khy::appendBoxBetween(v, idx, glm::vec3(-9.0f, -0.2f, -9.0f), glm::vec3(9.0f, 0.0f, 9.0f), glm::vec3(0.32f, 0.34f, 0.36f));
+    const glm::vec3 o = m_origin;
+    khy::appendBoxBetween(v, idx, o + glm::vec3(-9.0f, -0.2f, -9.0f), o + glm::vec3(9.0f, 0.0f, 9.0f), glm::vec3(0.32f, 0.34f, 0.36f));
     // Plinths under the A-pose copies and the tentacles' roots.
-    for (const glm::vec3& c : kCopyAt) khy::appendBoxBetween(v, idx, c - glm::vec3(0.4f, 0.0f, 0.4f), c + glm::vec3(0.4f, 0.05f, 0.4f), glm::vec3(0.45f, 0.4f, 0.35f));
-    m_tentacles[0].base = glm::vec3(2.4f, 0.0f, -1.6f);
-    m_tentacles[1].base = glm::vec3(2.4f, 0.0f, 1.6f);
+    for (const glm::vec3& c : kCopyAt)
+        khy::appendBoxBetween(v, idx, o + c - glm::vec3(0.4f, 0.0f, 0.4f), o + c + glm::vec3(0.4f, 0.05f, 0.4f), glm::vec3(0.45f, 0.4f, 0.35f));
+    m_tentacles[0].base = o + glm::vec3(2.4f, 0.0f, -1.6f);
+    m_tentacles[1].base = o + glm::vec3(2.4f, 0.0f, 1.6f);
     m_tentacles[1].ccd = true;
     for (Tentacle& t : m_tentacles) {
         khy::appendBoxBetween(v, idx, t.base - glm::vec3(0.3f, 0.0f, 0.3f), t.base + glm::vec3(0.3f, 0.12f, 0.3f), glm::vec3(0.3f, 0.25f, 0.3f));
-        t.base.y = 0.12f;
+        t.base.y = o.y + 0.12f;
         t.points.clear();
         for (int i = 0; i < kJoints; ++i) t.points.push_back(t.base + glm::vec3(0.0f, kSegment * static_cast<float>(i), 0.0f));
     }
@@ -358,7 +378,7 @@ void AnimDemoModule::buildScenery() {
     // A clear glass block in front of the tentacles (drawTranslucent: uv.x = density, uv.y = milkiness).
     std::vector<khy::Vertex> g;
     std::vector<uint32_t> gi;
-    khy::appendBoxBetween(g, gi, glm::vec3(1.2f, 0.0f, -1.2f), glm::vec3(1.8f, 1.6f, 1.2f), glm::vec3(0.85f, 0.95f, 1.0f));
+    khy::appendBoxBetween(g, gi, o + glm::vec3(1.2f, 0.0f, -1.2f), o + glm::vec3(1.8f, 1.6f, 1.2f), glm::vec3(0.85f, 0.95f, 1.0f));
     for (khy::Vertex& x : g) x.uv = glm::vec2(0.15f, 0.0f);
     m_glass->upload(g, gi);
 }
@@ -426,6 +446,10 @@ std::string AnimDemoModule::weightRow(int row) const {
 void AnimDemoModule::buildPanel() {
     auto* panel = m_app->getModule<khy::DemoPanelModule>();
     if (!panel) return;
+    auto& where = panel->section("Animation tools");
+    where.text("Beside the rows: a mannequin on a 2D blend space, A-pose copies with and without rest matching, and two reaching tentacles.");
+    where.button("Go to the animation tools", [this] { setActive(true); }).showIf([this] { return !m_active; });
+    where.button("Back to the retarget rows", [this] { setActive(false); }).showIf([this] { return m_active; });
     auto& blend = panel->section("2D blend space");
     blend.text("Move with WASD or the left stick; the mannequin faces where the camera looks. Hold walk to walk.");
     blend.text([this] { return weightRow(-1); });

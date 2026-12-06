@@ -21,9 +21,24 @@ namespace khy_anim {
 //    matching (the arms stay low), one with it (they match).
 //  - Two tentacles reaching for the mannequin's head when it comes near: FABRIK (no limits)
 //    and CCD with a bend limit per joint and damping (khy::ccdPoints).
+//
+// It lives beside the retarget proof's rows (G253: the animation demo had no purpose on its own): its floor stands at
+// `origin`, and it steers the mannequin and the camera only while it is the place being looked at (setActive).
 class AnimDemoModule : public khy::Module {
 public:
+    explicit AnimDemoModule(const glm::vec3& origin = glm::vec3(0.0f), bool startActive = true)
+        : m_origin(origin), m_active(startActive) {}
     const char* name() const override { return "AnimDemo"; }
+    // Goes to the animation tools (the stick walks the mannequin, the camera follows it) or leaves them (the mannequin
+    // stands, the camera is free and goes back to `elsewhere`, distance, pitch, yaw).
+    void setActive(bool on);
+    // Whether the animation tools are the place being looked at.
+    bool active() const { return m_active; }
+    // Where the camera goes back to when the animation tools are left: target, distance, pitch, yaw.
+    void setElsewhere(const glm::vec3& target, float distance, float pitch, float yaw) {
+        m_elsewhere = target;
+        m_elsewhereView = glm::vec3(distance, pitch, yaw);
+    }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
@@ -50,6 +65,9 @@ private:
     void buildPanel();
     std::string weightRow(int row) const; // -1: the parameters; 0..: the clips weighted, heaviest first
 
+    glm::vec3 m_origin{0.0f};  // where its floor's middle stands
+    bool m_active = true;
+    glm::vec3 m_elsewhere{0.0f}, m_elsewhereView{11.0f, -0.55f, 0.0f};
     khy::Application* m_app = nullptr;
     khy::ModelModule* m_models = nullptr;
     std::unique_ptr<khy::DynamicMeshRenderer> m_ground, m_arms, m_glass;

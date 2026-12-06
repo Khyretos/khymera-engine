@@ -216,6 +216,19 @@
   "web": ""
  },
  {
+  "id": "battle-test",
+  "folder": "battle_test",
+  "kind": "plus",
+  "title": "Battle Test",
+  "summary": "A trainee in the starter level with every weapon style on keys and body contact on: try the styles, and set their keys and hand poses in the editor (View > Weapon Styles).",
+  "intro": "A trainee in the starter level (the base world, 60 m wide here) with every weapon that fights from a style file, for two things: trying the styles yourself, and setting their keys and hand poses in the editor.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "battle_test",
+  "web": ""
+ },
+ {
   "id": "first-lua-game",
   "folder": "first_lua_game",
   "kind": "plus",
@@ -521,57 +534,6 @@
   "web": ""
  },
  {
-  "id": "anim-demo",
-  "folder": "anim_demo",
-  "kind": "plus",
-  "title": "Khymera Animation Demo",
-  "summary": "The engine's animation tools side by side: a mannequin steered through a 2D blend space of walk and run in eight directions, two A-pose copies playing its pose with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD with bend limits. Needs the Universal Animation Library in assets/animations/.",
-  "intro": "The engine's animation tools side by side on one floor:",
-  "try": [],
-  "controls": {
-   "head": [
-    "What",
-    "Keyboard / mouse",
-    "Controller"
-   ],
-   "rows": [
-    [
-     "Walk the mannequin (the camera follows)",
-     "W A S D",
-     "left stick"
-    ],
-    [
-     "Turn the camera",
-     "right-drag",
-     "right stick"
-    ],
-    [
-     "Camera closer / further",
-     "wheel",
-     "d-pad up / down"
-    ],
-    [
-     "Settings panel",
-     "F3",
-     "View"
-    ],
-    [
-     "Pause menu (Controls page: rebind, Reset)",
-     "Esc",
-     "Start"
-    ],
-    [
-     "Controls bar big / small",
-     "H",
-     "-"
-    ]
-   ]
-  },
-  "packs": [],
-  "program": "anim_demo",
-  "web": ""
- },
- {
   "id": "audio-demo",
   "folder": "audio_demo",
   "kind": "plus",
@@ -686,7 +648,7 @@
   "kind": "plus",
   "title": "Khymera Cloth and Hair Demo",
   "summary": "Cloth and hair on Jolt soft bodies with the engine's clipping protection: silk, cotton, denim, wool, leather and satin draped and blowing in the wind, a blanket, sheet and throw piled on a bed, a hammock and a tennis net catching balls, a runner's cape and a curtain, four heads of long, wavy, curly and short hair turning in the wind, and a stress scene that measures what cloth costs.",
-  "intro": "Six scenes of things that are soft and thin:",
+  "intro": "Scenes of things that are soft and thin:",
   "try": [],
   "controls": {
    "head": [
@@ -1139,67 +1101,6 @@
   "web": ""
  },
  {
-  "id": "imgui-demo",
-  "folder": "imgui_demo",
-  "kind": "plus",
-  "title": "Khymera ImGui Demo",
-  "summary": "A dedicated demo for Dear ImGui: wraps ImGui's own built-in ShowDemoWindow(), the library's canonical showcase of every widget type it supports (buttons, sliders, color pickers, drag/drop, tables, trees, tabs, menus, popups, text editing, plotting, and more), against a minimal grid + orbit-camera backdrop.",
-  "intro": "A grid on the ground, an orbit camera, and Dear ImGui's own demo window: every widget the library has (buttons, sliders, colour pickers, drag and drop, tables, trees, tabs, menus, popups, text input, plots) in one big window, plus a small \"ImGui Showcase\" note that tells you the big window is the showcase. The engine's own developer panels (\"Performance\", \"Debug Control\", \"Camera\") sit next to it.",
-  "try": [],
-  "controls": {
-   "head": [
-    "Action",
-    "Keyboard / mouse",
-    "Controller"
-   ],
-   "rows": [
-    [
-     "Use any widget",
-     "Mouse (click, drag, scroll inside windows), keyboard to type in text fields",
-     "no controller binding yet"
-    ],
-    [
-     "Move / resize / collapse a window",
-     "Drag the title bar / drag the corner / click the arrow",
-     "no controller binding yet"
-    ],
-    [
-     "Orbit the camera",
-     "Left-drag on empty space",
-     "no controller binding yet"
-    ],
-    [
-     "Pan the camera",
-     "Right-drag on empty space",
-     "no controller binding yet"
-    ],
-    [
-     "Zoom",
-     "Scroll wheel on empty space",
-     "no controller binding yet"
-    ],
-    [
-     "Auto-orbit on/off, speed",
-     "\"Camera\" panel",
-     "no controller binding yet"
-    ],
-    [
-     "Pause / step one frame",
-     "\"Debug Control\" panel",
-     "no controller binding yet"
-    ],
-    [
-     "Quit",
-     "Esc (the window's default) or close the window",
-     ""
-    ]
-   ]
-  },
-  "packs": [],
-  "program": "imgui_demo",
-  "web": ""
- },
- {
   "id": "jiggle-demo",
   "folder": "jiggle_demo",
   "kind": "plus",
@@ -1562,6 +1463,19 @@
   "web": ""
  },
  {
+  "id": "physics-theory",
+  "folder": "physics_theory",
+  "kind": "plus",
+  "title": "Khymera Physics Theory",
+  "summary": "The contact theory to look at: the same rings, pipes, cups, dumbbells, balls and crates dropped three times side by side. One wrap per thing (the usual default), automatic convex pieces, and the model's real faces (distance map, one plane per pair, gap rule), with each pane's step time, bodies awake and how deep things sit in each other.",
+  "intro": "The contact theory of `research/contact-theory.md`, to look at. The same things are dropped three times side by side. Each pane is its own physics world; only the collision shape of the dented things differs.",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "physics_theory",
+  "web": ""
+ },
+ {
   "id": "procedural-demo",
   "folder": "procedural_demo",
   "kind": "plus",
@@ -1660,7 +1574,7 @@
   "folder": "retarget_proof",
   "kind": "plus",
   "title": "Khymera Retarget Proof",
-  "summary": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so.",
+  "summary": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so. Beside the rows, the animation tools: a mannequin on a 2D blend space, A-pose copies with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD.",
   "intro": "One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through `khy::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the auto-mapper working on real clips.",
   "try": [],
   "controls": null,

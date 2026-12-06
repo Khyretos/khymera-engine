@@ -1998,13 +1998,8 @@ if(KHY_ENABLE_FEMFX)
     add_subdirectory(demos/physics_demo)
 endif()
 
-# A dedicated demo for Dear ImGui — see demos/imgui_demo/src/main.cpp for
-# details. Always built (no gate) — has no dependency beyond the core
-# engine, unlike physics_demo.
-add_subdirectory(demos/imgui_demo)
-
 # A dedicated demo for RmlUi — see demos/rmlui_demo/src/main.cpp for
-# details. Always built, same reasoning as imgui_demo above.
+# details. Always built (no gate): it has no dependency beyond the core engine.
 add_subdirectory(demos/rmlui_demo)
 add_subdirectory(games/sandbox)
 add_subdirectory(demos/melt_demo)
@@ -2043,7 +2038,6 @@ endif()
 if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/worlds_demo)
 endif()
-add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/retarget_proof)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)

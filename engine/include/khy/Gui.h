@@ -1374,7 +1374,7 @@ bool isOver(); // the mouse is over a handle
 
 // ---- the frame (DebugUi and the tests call these, modules never do)
 
-// A window that shows every widget the tool UI has, with code for each (the imgui_demo demo).
+// A window that shows every widget the tool UI has, with code for each (Dear ImGui's own demo window).
 void showDemoWindow(bool* open = nullptr);
 
 } // namespace khy::gui

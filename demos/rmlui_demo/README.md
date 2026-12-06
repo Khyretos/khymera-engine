@@ -644,7 +644,7 @@ cast a shadow (it is skipped in `renderShadow()`).
 | Orbit camera with UI mouse capture | `OrbitCameraModule` ([khy/modules/OrbitCameraModule.h](../../engine/include/khy/modules/OrbitCameraModule.h)) | |
 | Lit meshes and shadow map | `Pipeline`, `Mesh`, `ShadowMap` ([khy/Pipeline.h](../../engine/include/khy/Pipeline.h), [khy/Mesh.h](../../engine/include/khy/Mesh.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
 | Moods (lighting presets) | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
-| ImGui developer panels (pause, stats) | `DebugControlModule`, `StatsModule` | see [../imgui_demo/README.md](../imgui_demo/README.md) |
+| ImGui developer panels (pause, stats) | `DebugControlModule`, `StatsModule` | see [khy/Gui.h](../../engine/include/khy/Gui.h) |
 
 ## Assets
 

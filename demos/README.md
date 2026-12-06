@@ -6,7 +6,6 @@ what you see and which keys to press; the build puts the programs in
 
 | Demo | Feature |
 |---|---|
-| `anim_demo/` | Animation tools side by side |
 | `audio_demo/` | Ten listening stations, one per sound feature |
 | `cloth_demo/` | Cloth and other soft, thin things |
 | `crowd_demo/` | Thousands of people living in a small town |
@@ -14,7 +13,6 @@ what you see and which keys to press; the build puts the programs in
 | `dungeon_demo/` | A dungeon in the dark, lit by the torch you carry |
 | `farm_demo/` | Animals that live their own lives (you are the dog) |
 | `flying_demo/` | Stunt planes |
-| `imgui_demo/` | Dear ImGui panels |
 | `jiggle_demo/` | Secondary motion: lag, overshoot, settle |
 | `physics_theory/` | Contact theory side by side: one wrap, convex pieces, real faces |
 | `melt_demo/` | Lava melting a block |

@@ -82,7 +82,7 @@ The Animation panel of the [editor](editor.md) shows every layer live.
 |---|---|
 | [`procedural_demo`](make/procedural_demo.md) | Four creatures with no clips: the layer order in the smallest form |
 | [`walk_demo`](make/walk_demo.md) | One walk clip; slopes, stairs, tight spaces, reaching |
-| [`anim_demo`](make/anim_demo.md) | Blend spaces, retargeting, layer masks |
+| [`retarget_proof`](make/retarget_proof.md) | Retargeting by bone slots; beside it blend spaces, rest matching, CCD against FABRIK |
 | [`jiggle_demo`](make/jiggle_demo.md) | Secondary motion |
 | [`cookbook`](make/cookbook.md) | Look-at, two-bone IK, foot placement in 20 lines each |
 | [`duel`](make/duel.md), [`tennis`](make/tennis.md) | Stance, guard and swings by IK |

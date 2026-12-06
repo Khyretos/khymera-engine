@@ -72,11 +72,6 @@ demos:
     title: "UI: RmlUi menus"
     quick: false
 
-  - id: imgui_demo
-    exe: imgui_demo
-    title: "UI: Dear ImGui panels"
-    quick: false
-
   - id: sandbox
     exe: sandbox
     title: "Sandbox: play mode"
