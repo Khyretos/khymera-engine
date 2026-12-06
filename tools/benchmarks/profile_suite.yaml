@@ -238,7 +238,7 @@ demos:
     title: "Rollback fight: the arena"
 
   - id: unity_import_demo
-    exe: unity_import_demo
+    exe: unity_import
     title: "Unity import: drone over the packs"
     env: { KHY_UNITY_DRONE: "1" }
 

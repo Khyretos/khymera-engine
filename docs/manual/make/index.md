@@ -49,5 +49,4 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)](jiggle_demo.md) | `jiggle_demo` | demo |
 | [soft, bendy and breakable objects (jelly, wood that splinters, crash damage)](physics_demo.md) | `physics_demo` | demo |
 | [the shared parts of a "tell others what to do" game](command_kit.md) | `command_kit` | game |
-| [using Unity Asset Store packs in your game](unity_import_demo.md) | `unity_import_demo` | demo |
 | [water you can pour, splash and float things on](water_demo.md) | `water_demo` | demo |

@@ -21,7 +21,6 @@ worlds_demo
 flying_demo
 farm_demo
 ragdoll_demo
-unity_import_demo
 duel
 goblin_horde
 pet_companion

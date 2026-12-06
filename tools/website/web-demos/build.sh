@@ -8,7 +8,7 @@
 . "$(dirname "$0")/common.sh"
 TARGETS=${*:-"starter_game destruction_demo physics_demo walk_demo voxel_demo wfc_demo worlds_demo dungeon_demo
 particles_demo jiggle_demo cloth_demo melt_demo water_demo sea_demo ragdoll_demo procedural_demo retarget_proof
-audio_demo rmlui_demo crowd_demo farm_demo unity_import_demo flying_demo khy_demo duel goblin_horde platoon
+audio_demo rmlui_demo crowd_demo farm_demo flying_demo khy_demo duel goblin_horde platoon
 pet_companion sandbox character_creator cookbook biomes climb_race racing party tennis rollback_fight two_d_demo
 first_lua_game"}
 mkdir -p "$WORK/results" "$WORK/emcache" "$WORK/logs"

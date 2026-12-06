@@ -22,7 +22,6 @@ what you see and which keys to press; the build puts the programs in
 | `rmlui_demo/` | Real game screens in RmlUi |
 | `sea_demo/` | Ships on an open sea |
 | `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |
-| `unity_import_demo/` | Unity Asset Store packs as the engine reads them |
 | `ragdoll_demo/` | Seven scenes of a powered ragdoll: stairs, a blast, a wall, hits, a ramp, eight bodies, and getting up from the back and the belly |
 | `walk_demo/` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |
 | `voxel_demo/` | Voxel worlds you dig and build in: a hill with caves in a hole cut in the terrain, a sharp stone ruin, a block plot, and the same hill at 0.5 m and 0.25 m with what each costs |

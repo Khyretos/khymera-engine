@@ -2039,7 +2039,9 @@ if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/worlds_demo)
 endif()
 add_subdirectory(demos/retarget_proof)
-add_subdirectory(demos/unity_import_demo)
+# Unity Asset Store import (G261: no longer a demo; the start of a plugin). Still built, so its code and tests stay
+# alive until the plugin system takes it.
+add_subdirectory(plugins/unity_import)
 add_subdirectory(demos/jiggle_demo)
 add_subdirectory(demos/physics_theory)
 add_subdirectory(demos/farm_demo)

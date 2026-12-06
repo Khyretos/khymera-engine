@@ -530,17 +530,6 @@
   headers: [BoneAutoMap.h, AnimRig.h, Animator.h, ProceduralAnim.h]
   docs: [MOVEMENT.md, PROCEDURAL_ANIMATION.md]
 
-- id: unity_import_demo
-  kind: demo
-  want: "using Unity Asset Store packs in your game"
-  pitch: "Models and clips are read straight from the FBX files; Unity's import settings become small JSON files."
-  steps:
-    - "Keep the packs on your own disk (they are never in git); point `KHY_ASSETS_DIR` at them."
-    - "Run the import tool for a pack; it writes JSON beside each model."
-    - "Retarget any clip pack onto your character (`matchBones`, `retargetAnimations`)."
-    - "What only Unity can run (C# scripts, its shaders) does not come over."
-  docs: [ASSETS.md, INPUT.md]
-
 - id: rmlui_demo
   kind: demo
   want: "any player-facing UI: menus, settings, inventory, HUD, dialogue, loading"

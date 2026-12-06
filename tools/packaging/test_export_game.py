@@ -168,7 +168,6 @@ class ExportGame(unittest.TestCase):
             export_game.PROJECT_FOLDERS.clear()
         self.assertEqual(code, 0, printed)
         self.assertIn("needs packs: khy_demo shows Unity Asset Store packs", printed)
-        self.assertEqual(export_game.needs_packs("unity_import_demo"), "Unity Asset Store packs")
         self.assertEqual(export_game.needs_packs("retarget_proof"), "")
 
     def test_no_temporary_folder_is_left_behind(self):

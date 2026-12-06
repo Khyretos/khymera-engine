@@ -125,7 +125,7 @@ add_executable(khy_tests
     ${CMAKE_SOURCE_DIR}/games/tennis/src/NetTennis.cpp
     test_unity_store.cpp
     test_unity_skin_bind.cpp
-    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src/UnityStore.cpp
+    ${CMAKE_SOURCE_DIR}/plugins/unity_import/src/UnityStore.cpp
     test_flight.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Flight.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Course.cpp
@@ -203,7 +203,7 @@ add_executable(khy_tests
     test_demolition.cpp
     ${CMAKE_SOURCE_DIR}/demos/destruction_demo/Demolition.cpp
     test_unity_closeup.cpp
-    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src/CloseUp.cpp
+    ${CMAKE_SOURCE_DIR}/plugins/unity_import/src/CloseUp.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
@@ -548,8 +548,8 @@ target_sources(khy_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/ga
 # The starter player's crawl on hands and knees (task 122d).
 target_sources(khy_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
 target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
-# The Unity import demo's pack library (test_unity_store.cpp).
-target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src)
+# The Unity import's pack library (plugins/unity_import, test_unity_store.cpp).
+target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/unity_import/src)
 
 # The shipped moods (assets/moods/), built in the same way for test_sky.cpp.
 file(GLOB KHY_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)

@@ -1,4 +1,7 @@
-# Unity import demo
+# Unity import (the start of a plugin)
+
+No longer a demo (G261, Kees 2026-12-01: it becomes a plugin later). It is still built (`bin/games/unity_import`) so
+the code and its tests stay alive; the text below still calls it the demo.
 
 Unity Asset Store packs as the engine reads them, in one world with four
 places. Nothing here runs Unity code: models and clips come straight from
@@ -67,9 +70,9 @@ python3 tools/unity_store/unpack_unitypackage.py <folder of .unitypackage files>
 python3 tools/unity_store/unity_import.py assets/unity-store       # clip lists, controller graphs
 python3 tools/unity_store/unity_materials.py assets/unity-store    # khy-materials.json per pack
 python3 tools/unity_store/unity_particles.py assets/unity-store    # khy-effects.json per pack
-cmake --build build --target unity_import_demo
+cmake --build build --target unity_import
 cd build/bin
-KHY_UNITY_STORE_DIR=/path/to/assets/unity-store ./demos/unity_import_demo
+KHY_UNITY_STORE_DIR=/path/to/assets/unity-store ./games/unity_import
 ```
 
 An exported copy of this demo never holds the packs (they are licensed to whoever bought them): it starts, and a
