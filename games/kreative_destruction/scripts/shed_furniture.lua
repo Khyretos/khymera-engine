@@ -1,6 +1,6 @@
 -- shed_furniture.lua: what stands in the shed (TASKS M2b, D-24: "furniture inside the hut: breakable or carried, pays
--- by material"). A garden shed's things: a workbench on the back wall, a tool cabinet and a work shelf on the sides, a
--- hose reel, a bucket, a paint can and a fuel can. Each its own breakable (its Synty model fitted to its box): break it
+-- by material"). A garden shed's things: a work shelf on the side, a bucket, a paint can
+-- and a fuel can: few, so there is room to walk in and swing (Kees 2026-12-06: "everything is very tight"). Each its own breakable (its Synty model fitted to its box): break it
 -- or carry it whole, and the skip pays for what it is made of.
 --
 -- They go in by rooms.fit (the engine's shared fitting, as the meteor house's furniture): one room, the floor inside the
@@ -30,10 +30,7 @@ B.shedFurniture = B.shedFurniture or {
   },
   -- id (UUID), model, x, z (from the shed's middle; -z the back), material, against a wall, stand-in size
   items = {
-    { "4e432f5a-bc90-4e1f-8455-e51e725adc9a", "POLYGON_Town/SM_Prop_Workbench_01", 0.0, -0.8, "shed_wood", true, Vec(1.3, 0.9, 0.6) },
-    { "04c0b974-546c-4fb2-b1ae-59e1de18b7a5", "POLYGON_Town/SM_Prop_ToolCabinet_01", -0.8, 0.1, "shed_steel", true, Vec(0.6, 1.1, 0.45) },
     { "71282cd8-0a0e-41f3-ab85-3c7e5e34b519", "POLYGON_Town/SM_Prop_WorkShelf_01", 0.8, -0.1, "shed_wood", true, Vec(0.9, 1.5, 0.4) },
-    { "89758868-25bf-47d8-91f8-27c5536741e8", "POLYGON_Town/SM_Prop_HoseReel_01", 0.75, 0.75, "shed_plastic", false, Vec(0.45, 0.55, 0.35) },
     { "052d4ea3-e25c-4bb1-8ec6-aa0f94308fbf", "POLYGON_Town/SM_Prop_Bucket_01", -0.6, 0.8, "shed_plastic", false, Vec(0.3, 0.32, 0.3) },
     { "6fbf7f3a-53a0-4184-908b-93d074a243c1", "POLYGON_Construction/SM_Prop_Paint_Can_Closed_White_01", 0.45, -0.35, "shed_steel", false, Vec(0.2, 0.24, 0.2) },
     { "a94b8f4d-ea96-40c7-935d-4a3ef96462cd", "POLYGON_Construction/SM_Prop_GasCan_01", -0.45, -0.35, "shed_steel", false, Vec(0.32, 0.34, 0.18) },
