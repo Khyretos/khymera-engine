@@ -175,7 +175,10 @@ void read(lua_State* L, int table, Kind kind, script_net::BodySpawn& d) {
     d.position = ScriptVM::fieldVec3(L, table, "pos", glm::vec3(0, 2, 0));
     d.velocity = ScriptVM::fieldVec3(L, table, "velocity", glm::vec3(0.0f));
     d.radius = std::clamp(ScriptVM::fieldNumber(L, table, "radius", 0.25f), 0.02f, 100.0f);
-    d.halfExtents = glm::clamp(ScriptVM::fieldVec3(L, table, "size", glm::vec3(0.5f)) * 0.5f, glm::vec3(0.01f), glm::vec3(100.0f));
+    // A moving box up to 200 m a side; a static one (ground out to the horizon, physics.ground) up to 10 km.
+    const bool fixedInPlace = ScriptVM::fieldBool(L, table, "static", false);
+    d.halfExtents = glm::clamp(ScriptVM::fieldVec3(L, table, "size", glm::vec3(0.5f)) * 0.5f, glm::vec3(0.01f),
+                               glm::vec3(fixedInPlace ? kMaxStaticHalfExtent : kMaxMovingHalfExtent));
     d.halfHeight = 0.0f;
     d.points.clear();
     if (kind == Kind::Capsule) {
