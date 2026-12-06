@@ -635,84 +635,117 @@ CrowdTown::BodyClips CrowdTown::clipsOf(const CrowdBodyBake& bake) {
     return out;
 }
 
-void CrowdTown::setMap(CrowdWalkMap map) {
-    m_map = std::move(map);
-    if (m_map.nodes.size() >= 0xFFFFu) m_map.nodes.resize(0xFFFEu);
-    m_adjacent.assign(m_map.nodes.size(), {});
-    for (uint32_t i = 0; i < m_map.links.size(); ++i) {
-        const CrowdWalkMap::Link& l = m_map.links[i];
-        if (l.a >= m_map.nodes.size() || l.b >= m_map.nodes.size()) continue;
-        m_adjacent[l.a].push_back(i);
-        m_adjacent[l.b].push_back(i);
-    }
-    route();
-    // The grid covers the map and a margin.
-    glm::vec2 lo(1e30f), hi(-1e30f);
-    for (const CrowdWalkMap::Node& n : m_map.nodes) {
-        lo = glm::min(lo, glm::vec2(n.pos.x, n.pos.z));
-        hi = glm::max(hi, glm::vec2(n.pos.x, n.pos.z));
-    }
-    if (m_map.nodes.empty()) lo = hi = glm::vec2(0.0f);
-    m_gridMin = lo - glm::vec2(20.0f);
-    m_gridSize = glm::max(glm::ivec2(1), glm::ivec2(glm::ceil((hi - lo + glm::vec2(40.0f)) / m_cell)));
-    setSpots(std::move(m_spots));
-}
-
+namespace {
+// The grid's cell size (CrowdTown::m_cell).
+constexpr float kTownCell = 2.0f;
 // A spot is walked to in a straight line from a pavement node this near (no further: the line could cross a road or a wall).
 constexpr float kSpotReach = 8.0f;
 
-void CrowdTown::setSpots(std::vector<CrowdSpot> spots) {
-    m_spots = std::move(spots);
-    m_seats.assign(m_spots.size(), {});
-    m_spotNode.assign(m_spots.size(), 0);
-    m_spotsNear.assign(m_map.nodes.size(), {});
-    for (size_t s = 0; s < m_spots.size(); ++s) {
-        m_seats[s].assign(static_cast<size_t>(std::max(1, m_spots[s].capacity)), -1);
-        float best = 1e30f;
-        for (uint32_t n = 0; n < m_map.nodes.size(); ++n) {
-            const float d = glm::length(m_map.nodes[n].pos - m_spots[s].pos);
-            if (d < best) {
-                best = d;
-                m_spotNode[s] = n;
-            }
-        }
-        for (uint32_t n = 0; n < m_map.nodes.size(); ++n)
-            if (glm::length(m_map.nodes[n].pos - m_spots[s].pos) < kSpotReach) m_spotsNear[n].push_back(static_cast<uint32_t>(s));
-    }
-    for (Walker& w : m_walkers) {
-        w.spot = w.seat = -1;
-        if (w.state == ToSpot || w.state == AtSpot) w.state = Walking;
-    }
-}
-
-void CrowdTown::route() {
-    // For every goal, a shortest-path tree over the links: m_next[goal * N + n] is the node after n.
-    const size_t N = m_map.nodes.size();
-    m_next.assign(N * N, 0xFFFFu);
+// For every goal, a shortest-path tree over the links: next[goal * N + n] is the node after n.
+void routeMap(const CrowdWalkMap& map, const std::vector<std::vector<uint32_t>>& adjacent, std::vector<uint16_t>& next) {
+    const size_t N = map.nodes.size();
+    next.assign(N * N, 0xFFFFu);
     std::vector<float> dist(N);
     using Item = std::pair<float, uint32_t>;
     for (uint32_t g = 0; g < N; ++g) {
         std::fill(dist.begin(), dist.end(), std::numeric_limits<float>::infinity());
         std::priority_queue<Item, std::vector<Item>, std::greater<Item>> open;
         dist[g] = 0.0f;
-        m_next[g * N + g] = static_cast<uint16_t>(g);
+        next[g * N + g] = static_cast<uint16_t>(g);
         open.push({ 0.0f, g });
         while (!open.empty()) {
             const auto [d, n] = open.top();
             open.pop();
             if (d > dist[n]) continue;
-            for (uint32_t li : m_adjacent[n]) {
-                const CrowdWalkMap::Link& l = m_map.links[li];
+            for (uint32_t li : adjacent[n]) {
+                const CrowdWalkMap::Link& l = map.links[li];
                 const uint32_t o = l.a == n ? l.b : l.a;
                 // Crossings cost a little more: people keep to the pavement when it's as short.
-                const float len = glm::length(m_map.nodes[o].pos - m_map.nodes[n].pos) * (l.crossing >= 0 ? 1.15f : 1.0f);
+                const float len = glm::length(map.nodes[o].pos - map.nodes[n].pos) * (l.crossing >= 0 ? 1.15f : 1.0f);
                 if (d + len < dist[o]) {
                     dist[o] = d + len;
-                    m_next[g * N + o] = static_cast<uint16_t>(n); // from o, step to n
+                    next[g * N + o] = static_cast<uint16_t>(n); // from o, step to n
                     open.push({ dist[o], o });
                 }
             }
         }
+    }
+}
+
+// Each spot's nearest node, and per node the spots within reach (one pass, squared lengths).
+void spotTables(const CrowdWalkMap& map, const std::vector<CrowdSpot>& spots, std::vector<uint32_t>& spotNode,
+                std::vector<std::vector<uint32_t>>& spotsNear) {
+    spotNode.assign(spots.size(), 0);
+    spotsNear.assign(map.nodes.size(), {});
+    constexpr float reach2 = kSpotReach * kSpotReach;
+    for (size_t s = 0; s < spots.size(); ++s) {
+        float best = std::numeric_limits<float>::infinity();
+        for (uint32_t n = 0; n < map.nodes.size(); ++n) {
+            const glm::vec3 d = map.nodes[n].pos - spots[s].pos;
+            const float d2 = glm::dot(d, d);
+            if (d2 < best) {
+                best = d2;
+                spotNode[s] = n;
+            }
+            if (d2 < reach2) spotsNear[n].push_back(static_cast<uint32_t>(s));
+        }
+    }
+}
+} // namespace
+
+CrowdTown::Prepared CrowdTown::prepare(CrowdWalkMap map, std::vector<CrowdSpot> spots) {
+    Prepared p;
+    p.map = std::move(map);
+    p.spots = std::move(spots);
+    if (p.map.nodes.size() >= 0xFFFFu) p.map.nodes.resize(0xFFFEu);
+    p.adjacent.assign(p.map.nodes.size(), {});
+    for (uint32_t i = 0; i < p.map.links.size(); ++i) {
+        const CrowdWalkMap::Link& l = p.map.links[i];
+        if (l.a >= p.map.nodes.size() || l.b >= p.map.nodes.size()) continue;
+        p.adjacent[l.a].push_back(i);
+        p.adjacent[l.b].push_back(i);
+    }
+    routeMap(p.map, p.adjacent, p.next);
+    // The grid covers the map and a margin.
+    glm::vec2 lo(1e30f), hi(-1e30f);
+    for (const CrowdWalkMap::Node& n : p.map.nodes) {
+        lo = glm::min(lo, glm::vec2(n.pos.x, n.pos.z));
+        hi = glm::max(hi, glm::vec2(n.pos.x, n.pos.z));
+    }
+    if (p.map.nodes.empty()) lo = hi = glm::vec2(0.0f);
+    p.gridMin = lo - glm::vec2(20.0f);
+    p.gridSize = glm::max(glm::ivec2(1), glm::ivec2(glm::ceil((hi - lo + glm::vec2(40.0f)) / kTownCell)));
+    spotTables(p.map, p.spots, p.spotNode, p.spotsNear);
+    return p;
+}
+
+void CrowdTown::use(Prepared p) {
+    m_map = std::move(p.map);
+    m_adjacent = std::move(p.adjacent);
+    m_next = std::move(p.next);
+    m_gridMin = p.gridMin;
+    m_gridSize = p.gridSize;
+    m_spots = std::move(p.spots);
+    m_spotNode = std::move(p.spotNode);
+    m_spotsNear = std::move(p.spotsNear);
+    m_seats.assign(m_spots.size(), {});
+    for (size_t s = 0; s < m_spots.size(); ++s) m_seats[s].assign(static_cast<size_t>(std::max(1, m_spots[s].capacity)), -1);
+    for (Walker& w : m_walkers) {
+        w.spot = w.seat = -1;
+        if (w.state == ToSpot || w.state == AtSpot) w.state = Walking;
+    }
+}
+
+void CrowdTown::setMap(CrowdWalkMap map) { use(prepare(std::move(map), std::move(m_spots))); }
+
+void CrowdTown::setSpots(std::vector<CrowdSpot> spots) {
+    m_spots = std::move(spots);
+    m_seats.assign(m_spots.size(), {});
+    for (size_t s = 0; s < m_spots.size(); ++s) m_seats[s].assign(static_cast<size_t>(std::max(1, m_spots[s].capacity)), -1);
+    spotTables(m_map, m_spots, m_spotNode, m_spotsNear);
+    for (Walker& w : m_walkers) {
+        w.spot = w.seat = -1;
+        if (w.state == ToSpot || w.state == AtSpot) w.state = Walking;
     }
 }
 

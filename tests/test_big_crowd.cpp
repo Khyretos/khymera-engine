@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <gtest/gtest.h>
 
+#include <thread>
+
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -237,6 +239,34 @@ TEST(BigCrowd, TownWalkersStayOnTheirWaysAndRepeat) {
     const khy::CrowdTown::Walker& w0 = a.walkers()[0];
     EXPECT_NEAR(out[0].posYaw.x, (w0.pos.x + w0.prevPos.x) * 0.5f, 1e-4f);
     (void)waiting;
+}
+
+// Task 217c: the routes made on a worker (prepare) and put in at once (use) give the very same town as setMap and
+// setSpots on the main thread.
+TEST(BigCrowd, ATownMadeReadyOnAWorkerWalksTheSame) {
+    std::vector<khy::CrowdSpot> spots;
+    khy::CrowdSpot bench;
+    bench.pos = glm::vec3(10.0f, 0.0f, 2.0f);
+    bench.action = khy::CrowdAction::Sit;
+    bench.capacity = 3;
+    spots.push_back(bench);
+    auto walk = [](khy::CrowdTown& town) {
+        town.settings().stopChance = 0.5f;
+        town.populate(200, { 3, 2 }, 7);
+        for (int t = 0; t < 300; ++t) town.step(1.0f / 30.0f, nullptr);
+        return town.stateHash();
+    };
+    khy::CrowdTown a;
+    a.setMap(blocks());
+    a.setSpots(spots);
+    khy::CrowdTown::Prepared ready;
+    std::thread worker([&] { ready = khy::CrowdTown::prepare(blocks(), spots); });
+    worker.join();
+    khy::CrowdTown b;
+    b.use(std::move(ready));
+    ASSERT_EQ(b.map().nodes.size(), a.map().nodes.size());
+    ASSERT_EQ(b.spots().size(), 1u);
+    EXPECT_EQ(walk(a), walk(b));
 }
 
 TEST(BigCrowd, PeopleKeepTheirDistance) {
