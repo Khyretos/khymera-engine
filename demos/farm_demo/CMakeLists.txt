@@ -13,6 +13,7 @@ foreach(f ${FARM_SCRIPT_FILES})
     engine_copy_runtime_file(farm_demo ${f} games/farm_demo/scripts/${fname})
 endforeach()
 engine_copy_runtime_file(farm_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/farm_demo/game.json)
+engine_copy_runtime_file(farm_demo ${CMAKE_CURRENT_SOURCE_DIR}/levels/farm.level.json levels/farm.level.json)
 engine_copy_runtime_file(farm_demo ${CMAKE_SOURCE_DIR}/assets/scenes/farm.scene.json scenes/farm.scene.json)
 # Quaternius' CC0 livestock (docs/DEPENDENCIES.md): the animals where the packs are not there, a web build say.
 foreach(f Cow.fbx Horse.fbx Pig.fbx Sheep.fbx LICENSE.txt)

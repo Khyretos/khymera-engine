@@ -2,6 +2,7 @@
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
+#include "khy/Level.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
 #include "khy/Profiler.h"
@@ -17,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -196,9 +198,48 @@ void FarmModule::init(khy::Application& app) {
         buildPanel(); // still shows m_status: what's missing and where to put it
         return;
     }
+    loadMud();
     buildNavMesh();
     setupAi();
     buildPanel();
+}
+
+void FarmModule::loadMud() {
+    const char* base = khy::runtimeBasePath();
+    const fs::path file = fs::path(base ? base : "") / "levels" / "farm.level.json";
+    khy::Level level;
+    std::error_code ec;
+    if (!fs::exists(file, ec) || !level.load(file.string(), nullptr)) return;
+    for (const khy::LevelEntity& e : level.entities) {
+        auto prop = [&](const char* k) { auto it = e.props.find(k); return it != e.props.end() ? it->second : std::string(); };
+        if (e.classname == "mud") {
+            Mud m;
+            m.centre = { e.position.x, e.position.z };
+            if (!prop("radius").empty()) m.radius = std::stof(prop("radius"));
+            else if (!prop("half").empty()) std::sscanf(prop("half").c_str(), "%f %f", &m.half.x, &m.half.y);
+            m_mud.push_back(m);
+        } else if (e.classname == "dirt_rules") {
+            if (!prop("dirty_per_second").empty()) m_dirtyRate = std::stof(prop("dirty_per_second"));
+            if (!prop("clean_per_second").empty()) m_cleanRate = std::stof(prop("clean_per_second"));
+            if (!prop("most").empty()) m_dirtMost = std::clamp(std::stof(prop("most")), 0.0f, 1.0f);
+            if (!prop("color").empty()) std::sscanf(prop("color").c_str(), "%f %f %f", &m_mudColour.x, &m_mudColour.y, &m_mudColour.z);
+        }
+    }
+}
+
+// Standing in mud dirties an animal, and it wears off slowly; the tint is the coat darkened toward the mud colour.
+void FarmModule::updateDirt(Animal& a, const glm::vec3& at, float dt) {
+    bool inMud = false;
+    for (const Mud& m : m_mud) {
+        const glm::vec2 d = glm::vec2(at.x, at.z) - m.centre;
+        if (m.radius > 0.0f ? glm::dot(d, d) <= m.radius * m.radius : (std::fabs(d.x) <= m.half.x && std::fabs(d.y) <= m.half.y)) inMud = true;
+    }
+    a.dirt = std::clamp(a.dirt + (inMud ? m_dirtyRate : -m_cleanRate) * dt, 0.0f, 1.0f);
+    if (a.dirt > 0.5f && !a.saidDirty) {
+        a.saidDirty = true;
+        khy::log::get(name())->info("dirt: a {} got muddy at ({:.1f}, {:.1f})", a.species, at.x, at.z);
+    }
+    if (a.instance) m_models->setTint(a.instance, glm::mix(glm::vec3(1.0f), m_mudColour, a.dirt * m_dirtMost));
 }
 
 bool FarmModule::loadLevel() {
@@ -598,6 +639,7 @@ void FarmModule::update(const khy::UpdateContext& ctx) {
                                        glm::vec3(look.scale));
         m_models->setTransform(a.instance, t);
         showAnim(a.instance, look, ag->anim, a.playing);
+        updateDirt(a, ag->position, dt);
     }
     updateCamera(dt);
 }

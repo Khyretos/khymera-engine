@@ -1,0 +1,16 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  { "class": "dirt_rules", "pos": [0, 0, 0], "yaw": 0.0,
+    "props": { "dirty_per_second": "0.35", "clean_per_second": "0.015", "most": "0.8", "color": "0.30 0.21 0.13" } },
+  { "class": "mud", "pos": [0, 0, -27], "yaw": 0.0, "props": { "half": "4.6 4.6" } },
+  { "class": "mud", "pos": [2.5, 0, -29], "yaw": 0.0, "props": { "radius": "1.8" } },
+  { "class": "mud", "pos": [-25, 0, 22], "yaw": 0.0, "props": { "radius": "1.6" } },
+  { "class": "mud", "pos": [30, 0, 28], "yaw": 0.0, "props": { "radius": "1.8" } },
+  { "class": "mud", "pos": [-27.5, 0, 1.5], "yaw": 0.0, "props": { "radius": "1.4" } },
+  { "class": "mud", "pos": [25, 0, 1.5], "yaw": 0.0, "props": { "radius": "1.6" } },
+  { "class": "mud", "pos": [0, 0, -20], "yaw": 0.0, "props": { "radius": "1.5" } },
+  { "class": "mud", "pos": [8, 0, -14], "yaw": 0.0, "props": { "radius": "1.2" } }
+ ]
+}

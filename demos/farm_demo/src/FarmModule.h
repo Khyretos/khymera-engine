@@ -54,7 +54,17 @@ private:
         std::string species;
         khy::ModelModule::InstanceId instance = 0;
         std::string playing;
+        float dirt = 0.0f; // 0 clean .. 1 caked in mud (G259)
+        bool saidDirty = false;
     };
+    // Mud and how fast an animal picks it up (levels/farm.level.json: "mud" entities and one "dirt_rules").
+    struct Mud { glm::vec2 centre{0.0f}, half{0.0f}; float radius = 0.0f; }; // radius > 0: a puddle, else a patch of half sizes
+    void loadMud();
+    void updateDirt(Animal& a, const glm::vec3& at, float dt);
+    std::vector<Mud> m_mud;
+    float m_dirtyRate = 0.35f, m_cleanRate = 0.015f, m_dirtMost = 0.8f;
+    glm::vec3 m_mudColour{0.30f, 0.21f, 0.13f};
+    float m_dirtDog = 0.0f;
 
     bool loadLevel();
     void buildNavMesh();
