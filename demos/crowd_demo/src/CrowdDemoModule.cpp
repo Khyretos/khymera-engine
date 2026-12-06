@@ -117,10 +117,14 @@ struct CrowdDemoModule::TownBuild {
     std::vector<float> tops;
     std::set<std::string> sizeChecked;
     int sizeOff = 0;
+    // Task 217c: the walkers' routes (every pavement node's shortest way to every other, ~360 ms in the
+    // cloud) made on a worker while the pieces and the buildings go up; the last steps one a frame.
+    std::future<khy::CrowdTown::Prepared> routes;
+    int rest = 0;
     // The frames it took (task 217b): each share and the whole frame round it, for the log at the end.
     std::chrono::steady_clock::time_point lastFrame{};
     double lastShareMs = 0.0, sharesMs = 0.0, worstFrameMs = 0.0, worstShareMs = 0.0;
-    int frames = 0;
+    int frames = 0, worstFrameAt = 0;
     // How far along the whole build is, 0..1 (the bar).
     float fraction(const TownLayout& l) const {
         switch (phase) {
@@ -801,6 +805,14 @@ bool CrowdDemoModule::townStep(double budgetMs) {
     TownBuild& b = *m_build;
     const auto start = std::chrono::steady_clock::now();
     auto spent = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); };
+    // Task 217c: a step that can't be cut up says how long it took when it is longer than a 30 fps frame,
+    // so the log names what makes each long frame behind the load screen.
+    auto timed = [&](const char* what, auto&& step) {
+        const auto t0 = std::chrono::steady_clock::now();
+        step();
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        if (ms > 33.0) khy::log::get(name())->info("town step '{}' took {:.0f} ms in one frame", what, ms);
+    };
     if (b.phase == TownBuild::Phase::Plan) {
         if (b.plan.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return true;
         TownBuild::Plan plan = b.plan.get();
@@ -824,9 +836,9 @@ bool CrowdDemoModule::townStep(double budgetMs) {
         m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
         // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
         if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
-        startEdge(); // the island digs the lake and grows the meadows it names
-        addTrails();
-        islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f);
+        timed("edge", [&] { startEdge(); }); // the island digs the lake and grows the meadows it names
+        timed("trails", [&] { addTrails(); });
+        timed("island", [&] { islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f); });
         // What the follow camera keeps clear of.
         for (const TownPiece& p : m_layout.pieces) {
             const float r = p.model.find("Tree") != std::string::npos        ? 1.6f
@@ -841,6 +853,10 @@ bool CrowdDemoModule::townStep(double budgetMs) {
             pieceAt[k] = glm::rotate(glm::translate(glm::mat4(1.0f), m_layout.pieces[k].pos), glm::radians(m_layout.pieces[k].yaw), glm::vec3(0, 1, 0));
         m_pieceSpawned.assign(m_layout.pieces.size(), 0);
         b.tops.assign(m_layout.pieces.size(), 0.0f);
+        // The pavements and the places to stop are final now (addTrails added the island's): their routes on a worker.
+        b.routes = std::async(std::launch::async, [map = m_layout.map, spots = m_layout.spots]() mutable {
+            return khy::CrowdTown::prepare(std::move(map), std::move(spots));
+        });
         b.phase = m_city ? TownBuild::Phase::Pieces : TownBuild::Phase::Kit;
         m_dresser.stats.fromPack = m_dresser.stats.boxes = 0;
         if (!m_city) {
@@ -856,7 +872,10 @@ bool CrowdDemoModule::townStep(double budgetMs) {
             b.phase = TownBuild::Phase::Kit;
             break;
         }
+        const auto p0 = std::chrono::steady_clock::now();
         spawnTownPiece(b.piece++);
+        if (const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - p0).count(); ms > 33.0)
+            khy::log::get(name())->info("town step 'piece {} ({})' took {:.0f} ms in one frame", b.piece - 1, m_layout.pieces[b.piece - 1].model, ms);
         if (spent() > budgetMs) return true;
     }
     while (b.phase == TownBuild::Phase::Kit) {
@@ -867,10 +886,10 @@ bool CrowdDemoModule::townStep(double budgetMs) {
                                             m_layout.rooms.size(), m_dresser.stats.fromPack, m_dresser.stats.office, m_dresser.stats.boxes);
                 khy::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_dresser.stats.wallImages, m_dresser.stats.plainWalls);
                 khy::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_dresser.stats.seamlessSurfaces, m_dresser.seamless ? "on" : "off");
-                makeSignals();
-                applyWalls();
+                timed("signals", [&] { makeSignals(); });
+                timed("walls", [&] { applyWalls(); });
             } else {
-                applyWalls();
+                timed("walls", [&] { applyWalls(); });
             }
             b.phase = TownBuild::Phase::Rest;
             break;
@@ -881,24 +900,38 @@ bool CrowdDemoModule::townStep(double budgetMs) {
         b.kit = end;
         if (spent() > budgetMs) return true;
     }
-    if (b.phase == TownBuild::Phase::Rest) {
-        makeLamps(m_build->pieceAt);
-        makeTour();
-        m_town.setMap(m_layout.map);
-        m_town.setSpots(m_layout.spots);
-        {
-            TownLife life = makeTownLife(m_layout, m_town, 11);
-            addEdgeLife(life);
-            m_life.setPlaces(std::move(life.places), std::move(life.jobs));
+    // The last steps, each its own frame when the share is small (task 217c: they were one 650 ms frame).
+    while (b.phase == TownBuild::Phase::Rest) {
+        switch (b.rest) {
+        case 0: timed("lamps", [&] { makeLamps(m_build->pieceAt); }); break;
+        case 1: timed("tour", [&] { makeTour(); }); break;
+        case 2:
+            // The routes from the worker; not ready yet: the next frame (all at once: wait for them).
+            if (budgetMs < 1e8 && b.routes.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return true;
+            timed("routes", [&] { m_town.use(b.routes.get()); });
+            break;
+        case 3:
+            timed("town life", [&] {
+                TownLife life = makeTownLife(m_layout, m_town, 11);
+                addEdgeLife(life);
+                m_life.setPlaces(std::move(life.places), std::move(life.jobs));
+            });
+            break;
+        case 4:
+            khy::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
+                                        m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
+            timed("people", [&] { populateTown(); });
+            break;
+        default: {
+            if (!m_island) timed("edge places", [&] { placeEdge(); }); // on the flat ground (with the island: once it stands, applyIsland)
+            const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - b.started).count();
+            khy::log::get(name())->info("town built in {:.1f} s ({})", secs, m_streamTown ? "a little each frame" : "all at once");
+            m_build.reset();
+            return false;
         }
-        khy::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
-                                    m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
-        populateTown();
-        if (!m_island) placeEdge(); // on the flat ground (with the island: once it stands, applyIsland)
-        const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - b.started).count();
-        khy::log::get(name())->info("town built in {:.1f} s ({})", secs, m_streamTown ? "a little each frame" : "all at once");
-        m_build.reset();
-        return false;
+        }
+        ++b.rest;
+        if (spent() > budgetMs) return true;
     }
     return true;
 }
@@ -1632,12 +1665,20 @@ void CrowdDemoModule::frameStart(const khy::UpdateContext& /*ctx*/) {
     const auto now = std::chrono::steady_clock::now();
     const double frameMs = b.frames > 0 ? std::chrono::duration<double, std::milli>(now - b.lastFrame).count() : 0.0;
     const double share = m_townBudgetFixed ? m_townBudgetMs : townShareMs(frameMs, b.lastShareMs);
+    if (frameMs > b.worstFrameMs) b.worstFrameAt = b.frames; // which frame of the build (0: the first after the load screen)
     b.worstFrameMs = std::max(b.worstFrameMs, frameMs);
     const auto stepStart = std::chrono::steady_clock::now();
     const int framesSoFar = b.frames;
+    const int worstFrameAt = b.worstFrameAt;
     const double worstFrame = b.worstFrameMs, sharesBefore = b.sharesMs, worstShareBefore = b.worstShareMs;
+    const int phaseBefore = static_cast<int>(b.phase);
     const bool more = townStep(share);
     const double took = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - stepStart).count();
+    if (took > 33.0) {
+        static const char* kPhases[] = { "plan", "setup", "pieces", "kit", "rest", "done" };
+        khy::log::get(name())->info("town share {:.0f} ms over its {:.1f} ms budget (phase {} to {})", took, share, kPhases[phaseBefore],
+                                    m_build ? kPhases[static_cast<int>(m_build->phase)] : "done");
+    }
     if (m_build) {
         m_build->lastFrame = now;
         m_build->lastShareMs = took;
@@ -1645,8 +1686,8 @@ void CrowdDemoModule::frameStart(const khy::UpdateContext& /*ctx*/) {
         m_build->worstShareMs = std::max(m_build->worstShareMs, took);
         ++m_build->frames;
     } else {
-        khy::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms",
-                                    framesSoFar + 1, sharesBefore + took, (sharesBefore + took) / (framesSoFar + 1), std::max(worstShareBefore, took), worstFrame);
+        khy::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms (frame {} of the build)",
+                                    framesSoFar + 1, sharesBefore + took, (sharesBefore + took) / (framesSoFar + 1), std::max(worstShareBefore, took), worstFrame, worstFrameAt);
     }
     if (m_bar) {
         if (more && m_build) m_bar->show(m_build->label(), m_build->fraction(m_layout));

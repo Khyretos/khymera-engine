@@ -275,6 +275,23 @@ public:
 
     // Gives the town its map.
     void setMap(CrowdWalkMap map);
+    // A map and its places made ready without a town: the routes are every node's shortest way to every
+    // other (hundreds of milliseconds for a town of a thousand nodes), so a game makes them on a worker
+    // thread and puts them in with use() in one quick step (task 217c: the crowd town's 650 ms frame).
+    struct Prepared {
+        CrowdWalkMap map;
+        std::vector<CrowdSpot> spots;
+        std::vector<std::vector<uint32_t>> adjacent;
+        std::vector<uint16_t> next;
+        std::vector<uint32_t> spotNode;
+        std::vector<std::vector<uint32_t>> spotsNear;
+        glm::vec2 gridMin{ 0.0f };
+        glm::ivec2 gridSize{ 1 };
+    };
+    // Safe on any thread: touches no town.
+    static Prepared prepare(CrowdWalkMap map, std::vector<CrowdSpot> spots);
+    // The same as setMap(p.map) then setSpots(p.spots), without the work.
+    void use(Prepared p);
     // Ground under the walkers off the town's flat pavements (a trail over the hills to a
     // cottage): true and its height at (x, z), or false to keep the height they have. Called
     // from step's worker threads: it must be safe to call from several at once.
@@ -355,8 +372,6 @@ public:
     enum State : uint8_t { Walking, Waiting, ToSpot, AtSpot, Chatting, Arrived };
 
 private:
-    // For every goal, the next node on the shortest way from each node (Dijkstra over the links).
-    void route();
     // The walker's target: `node`, in its lane across the walkway.
     void aimAtNode(Walker& w) const;
     // The walker's body's clip length for `a`, seconds (1 without clips).

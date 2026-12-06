@@ -13,6 +13,7 @@
 #include "khy/SphereImpostors.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -40,7 +41,7 @@ public:
     void reset();
 
     struct BlockPreset {
-        const char* name;
+        std::string name;
         float meltingPoint, startTemperature, heatCapacity, meltRate, conduction;
         glm::vec3 solidColor, liquidColor;
         khy::FluidMaterial liquid;
@@ -79,6 +80,14 @@ private:
     std::vector<khy::FluidSurfaceRenderer::Particle> m_surfaceScratch;
     bool m_smoothSurface = true;   // screen-space fluid surface vs. raw particles
     int m_preset = 0;
+    // The blocks (G263): data/melt_presets.json in the game's folder, read again when it changes (the editor's
+    // Code view saves it); the built-in five when it is missing or broken.
+    std::vector<BlockPreset> m_presets;
+    std::string m_presetFile;
+    std::filesystem::file_time_type m_presetStamp{};
+    float m_presetCheck = 0.0f;
+    void loadPresets();
+    const BlockPreset& preset() const { return m_presets[static_cast<size_t>(m_preset)]; }
     // What the block looks like: a block, an arch, a table, a cap on a
     // stalk (shapes whose top must come down when what holds it melts).
     int m_shape = 0;

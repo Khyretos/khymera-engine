@@ -12,7 +12,11 @@
 #include "khy/modules/InputModule.h"
 
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -29,6 +33,7 @@ const glm::vec3 kSpout(0.0f, 1.5f, 0.0f);
 
 // Values tuned by eye to "feel" right in a ~1 minute pour, not measured
 // from real materials (relative melting points and behaviour are real).
+// The built-in five, used when data/melt_presets.json is missing or broken (the file holds the same values).
 const MeltDemoModule::BlockPreset kPresets[] = {
     { "Ice (melts to water)", 0.0f, -15.0f, 1.0f, 0.002f, 1.5f, { 0.78f, 0.9f, 1.0f }, { 0.25f, 0.5f, 0.85f },
       [] { khy::FluidMaterial m; m.viscosityHot = 0.01f; m.viscosityCold = 0.02f; m.hotTemperature = 100.0f; return m; }(), false, 0.0f, 920.0f, 4.0f, 1.0f },
@@ -43,7 +48,42 @@ const MeltDemoModule::BlockPreset kPresets[] = {
     { "Butter (melts, pools, sets)", 32.0f, 18.0f, 1.0f, 0.005f, 1.0f, { 1.0f, 0.9f, 0.45f }, { 0.98f, 0.82f, 0.28f },
       [] { khy::FluidMaterial m; m.viscosityHot = 0.03f; m.viscosityCold = 0.2f; m.hotTemperature = 90.0f; m.solidifyTemperature = 20.0f; return m; }(), false, 10.0f, 960.0f, 15.0f, 0.7f },
 };
-constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
+// One block from the file: every field optional (a missing one keeps the default), the name required.
+bool readPreset(const nlohmann::json& j, MeltDemoModule::BlockPreset& p) {
+    if (!j.is_object() || !j.contains("name") || !j["name"].is_string() || j["name"].get<std::string>().empty()) return false;
+    auto num = [&](const nlohmann::json& o, const char* key, float& out) {
+        if (o.contains(key) && o[key].is_number()) out = o[key].get<float>();
+    };
+    auto colour = [&](const char* key, glm::vec3& out) {
+        if (!j.contains(key) || !j[key].is_array() || j[key].size() != 3) return;
+        for (int i = 0; i < 3; ++i)
+            if (j[key][i].is_number()) out[i] = std::clamp(j[key][i].get<float>(), 0.0f, 1.0f);
+    };
+    p.name = j["name"].get<std::string>();
+    num(j, "meltingPoint", p.meltingPoint);
+    num(j, "startTemperature", p.startTemperature);
+    num(j, "heatCapacity", p.heatCapacity);
+    num(j, "meltRate", p.meltRate);
+    num(j, "conduction", p.conduction);
+    colour("solidColor", p.solidColor);
+    colour("liquidColor", p.liquidColor);
+    if (j.contains("liquid") && j["liquid"].is_object()) {
+        const nlohmann::json& l = j["liquid"];
+        num(l, "viscosityHot", p.liquid.viscosityHot);
+        num(l, "viscosityCold", p.liquid.viscosityCold);
+        num(l, "hotTemperature", p.liquid.hotTemperature);
+        num(l, "solidifyTemperature", p.liquid.solidifyTemperature);
+    }
+    if (j.contains("incandescent") && j["incandescent"].is_boolean()) p.incandescent = j["incandescent"].get<bool>();
+    num(j, "softening", p.softening);
+    num(j, "massDensity", p.massDensity);
+    num(j, "weakening", p.weakening);
+    num(j, "strength", p.strength);
+    p.heatCapacity = std::max(0.01f, p.heatCapacity);
+    p.massDensity = std::max(1.0f, p.massDensity);
+    p.strength = std::max(0.0f, p.strength);
+    return true;
+}
 
 float rand01(uint32_t& s) {
     s ^= s << 13; s ^= s >> 17; s ^= s << 5;
@@ -78,8 +118,9 @@ void MeltDemoModule::init(khy::Application& app) {
     std::vector<khy::Vertex> gv = { { { -s, 0, -s }, g, { 0, 1, 0 }, { 0, 0 } }, { { s, 0, -s }, g, { 0, 1, 0 }, { 0, 0 } },
                                     { { s, 0, s }, g, { 0, 1, 0 }, { 0, 0 } }, { { -s, 0, s }, g, { 0, 1, 0 }, { 0, 0 } } };
     m_ground->upload(gv, { 0, 2, 1, 0, 3, 2 });
-    // KHY_MELT_PRESET=0..3 picks the starting block (screenshots, sharing).
-    if (const char* e = std::getenv("KHY_MELT_PRESET")) m_preset = std::clamp(khy::toInt(e), 0, kPresetCount - 1);
+    // KHY_MELT_PRESET=0..4 picks the starting block (screenshots, sharing).
+    loadPresets();
+    if (const char* e = std::getenv("KHY_MELT_PRESET")) m_preset = std::clamp(khy::toInt(e), 0, static_cast<int>(m_presets.size()) - 1);
     // KHY_MELT_FILL=N starts with N particles of lava already poured (the
     // budget grows to fit): for measuring big liquids, CPU against GPU.
     if (const char* e = std::getenv("KHY_MELT_FILL")) m_fill = static_cast<size_t>(std::clamp(khy::toInt(e), 0, 200000));
@@ -93,8 +134,53 @@ void MeltDemoModule::init(khy::Application& app) {
     buildPanel();
 }
 
+// The blocks from data/melt_presets.json (KHY_MELT_PRESETS names another file): the game's project folder first (what
+// the editor edits), else the copy beside the program. Missing or broken: the built-in five, and the log says why.
+void MeltDemoModule::loadPresets() {
+    namespace fs = std::filesystem;
+    if (m_presetFile.empty()) {
+        std::vector<fs::path> where;
+        if (const char* e = std::getenv("KHY_MELT_PRESETS")) where.emplace_back(e);
+        if (const char* e = std::getenv("KHY_PROJECT_DIR")) where.push_back(fs::path(e) / "data" / "melt_presets.json");
+        where.emplace_back("games/melt_demo/data/melt_presets.json");
+        for (const fs::path& f : where) {
+            std::error_code ec;
+            if (fs::exists(f, ec)) {
+                m_presetFile = f.string();
+                break;
+            }
+        }
+    }
+    std::vector<BlockPreset> read;
+    std::string why = "no data/melt_presets.json";
+    if (!m_presetFile.empty()) {
+        std::error_code ec;
+        m_presetStamp = fs::last_write_time(m_presetFile, ec);
+        try {
+            std::ifstream in(m_presetFile, std::ios::binary);
+            const nlohmann::json j = nlohmann::json::parse(in);
+            if (j.contains("presets") && j["presets"].is_array())
+                for (const nlohmann::json& e : j["presets"]) {
+                    BlockPreset p = kPresets[0];
+                    if (readPreset(e, p)) read.push_back(std::move(p));
+                }
+            why = read.empty() ? "no block with a name in \"presets\"" : "";
+        } catch (const std::exception& ex) {
+            why = ex.what();
+        }
+    }
+    if (read.empty()) {
+        if (!m_presetFile.empty() || m_presets.empty()) khy::log::get(name())->warn("melt blocks: {} ({}); the built-in five", why, m_presetFile);
+        if (m_presets.empty()) m_presets.assign(std::begin(kPresets), std::end(kPresets));
+    } else {
+        khy::log::get(name())->info("melt blocks: {} from {}", read.size(), m_presetFile);
+        m_presets = std::move(read);
+    }
+    m_preset = std::clamp(m_preset, 0, static_cast<int>(m_presets.size()) - 1);
+}
+
 void MeltDemoModule::reset() {
-    const BlockPreset& p = kPresets[m_preset];
+    const BlockPreset& p = preset();
 #if KHY_ENABLE_JOLT
     // The pieces hold the old block and world: they go first.
     m_pieces.reset();
@@ -266,8 +352,19 @@ void MeltDemoModule::fixedUpdate(const khy::FixedUpdateContext& ctx) {
     }
 }
 
-void MeltDemoModule::update(const khy::UpdateContext&) {
-    const BlockPreset& p = kPresets[m_preset];
+void MeltDemoModule::update(const khy::UpdateContext& ctx) {
+    // The blocks' file saved again (the editor's Code view): read it and start the block again.
+    m_presetCheck += ctx.dt;
+    if (m_presetCheck > 1.0f && !m_presetFile.empty()) {
+        m_presetCheck = 0.0f;
+        std::error_code ec;
+        const auto stamp = std::filesystem::last_write_time(m_presetFile, ec);
+        if (!ec && stamp != m_presetStamp) {
+            loadPresets();
+            reset();
+        }
+    }
+    const BlockPreset& p = preset();
     auto upload = [&p](const khy::MeltVolume& vol, khy::DynamicMeshRenderer& mesh) {
         const auto& pos = vol.meshPositions();
         const auto& nrm = vol.meshNormals();
@@ -304,7 +401,7 @@ void MeltDemoModule::update(const khy::UpdateContext&) {
 
 void MeltDemoModule::render(const khy::RenderContext& ctx) {
     m_ground->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
-    const BlockPreset& p = kPresets[m_preset];
+    const BlockPreset& p = preset();
     m_blockMesh->draw(ctx, glm::mat4(1.0f), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
 #if KHY_ENABLE_JOLT
     if (m_pieces)
@@ -320,7 +417,7 @@ void MeltDemoModule::render(const khy::RenderContext& ctx) {
 // paths (smooth surface and raw spheres).
 void MeltDemoModule::prepass(const khy::PrepassContext& ctx) {
     if (ctx.sceneCovered) return; // only feeds render()
-    const BlockPreset& p = kPresets[m_preset];
+    const BlockPreset& p = preset();
     const auto& pos = m_fluid->positions();
     const auto& temp = m_fluid->temperatures();
     const auto& mat = m_fluid->materials();
@@ -367,7 +464,7 @@ void MeltDemoModule::defineInput() {
     auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     std::vector<std::string> names;
-    for (const BlockPreset& p : kPresets) names.push_back(p.name);
+    for (const BlockPreset& p : m_presets) names.push_back(p.name);
     c->items("Block", names, [this] { return m_preset; }, [this](int i) {
         m_preset = i;
         reset();
@@ -391,7 +488,7 @@ void MeltDemoModule::buildPanel() {
     auto& s = panel->section("Melt");
     s.text("{fire} pour  {item.next} next block  {scene.next} next shape  {interact} smooth surface  {reset} start again");
     std::vector<std::string> names;
-    for (const BlockPreset& p : kPresets) names.push_back(p.name);
+    for (const BlockPreset& p : m_presets) names.push_back(p.name);
     s.choice("Block", &m_preset, names, [this] { reset(); });
     s.choice("Shape", &m_shape, { "Block", "Arch", "Table", "Cap on a stalk" }, [this] { reset(); });
     s.toggle("Pour lava", &m_pouring);
@@ -435,7 +532,7 @@ void MeltDemoModule::buildPanel() {
     s.text("Weight: the block carries itself down to the ground; hot joints get weaker, and what can't be carried comes down.");
     // Live: the block keeps melting as it was, only how it carries itself changes.
     auto applyWeight = [this] {
-        const BlockPreset& p = kPresets[m_preset];
+        const BlockPreset& p = preset();
         khy::MeltMaterial& mm = m_block->material();
         const khy::StressLimits toy = khy::MeltMaterial{}.strength;
         const float k = p.strength * m_strengthScale;
