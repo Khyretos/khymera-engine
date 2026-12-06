@@ -25,6 +25,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/GameManifest.h"
+#include "khy/RuntimeFolder.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
 #include "khy/ShapeMesh.h"
@@ -1300,7 +1301,9 @@ void EditorModule::loadingScreenSettings(const std::string& folder) {
 
 void EditorModule::collisionLayersSettings() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const std::string folder = scripts ? scripts->projectFolder() : std::string();
+    // A game without a scripts folder (a C++ showcase or tool) still has its project folder and game.json.
+    std::string folder = scripts ? scripts->projectFolder() : std::string();
+    if (folder.empty()) folder = currentProjectFolder().string();
     if (folder.empty()) return;
     loadingScreenSettings(folder);
     // Physics: the world's settings a game may change (game.json "physics").
@@ -1434,6 +1437,7 @@ void EditorModule::collisionLayersSettings() {
         }
     }
 #endif
+    if (!scripts) return; // the layers are the scripts' (ScriptModule::collisionLayerNames)
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[32];
     std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "layer" : "layers");

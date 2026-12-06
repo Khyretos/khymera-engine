@@ -17,6 +17,7 @@
 
 #include "khy/Gui.h"
 #include "khy/GameManifest.h"
+#include "khy/RuntimeFolder.h"
 #include <cstdio>
 #include <cstdlib>
 #include <iterator>
@@ -694,9 +695,9 @@ void PhysicsModule::init(Application& app) {
 
     log::get(name())->info("FEMFX scene created (ground + {} object(s), cap={})", m_objects.size(), kMaxObjects);
 
-    // The game's split limit a step (game.json "physics": {"breaksPerStep": 2}; Game settings > Physics). KHY_PHYSICS_BREAKS_PER_STEP
+    // The game's split limit a step (game.json "physics": {"breaksPerStep": 2}; Game settings > Breaking). KHY_PHYSICS_BREAKS_PER_STEP
     // wins, for before/after runs (0 = no limit, as before G245).
-    if (const int said = currentProjectManifest({}).breaksPerStep; said >= 0) m_breaksPerStep = said;
+    if (const int said = currentProjectManifest(currentProjectFolder().string()).breaksPerStep; said >= 0) m_breaksPerStep = said;
     if (const char* breaks = std::getenv("KHY_PHYSICS_BREAKS_PER_STEP")) m_breaksPerStep = std::max(0, khy::toInt(breaks));
     m_timingWindowStart = nowSeconds();
     m_stepTiming.log = dev::flag("KHY_PHYSICS_TIMING");
