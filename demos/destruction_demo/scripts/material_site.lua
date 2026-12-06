@@ -11,7 +11,7 @@ local SITE_Z = -48
 local BAY_STEP = 8
 
 -- The bays come from levels/material_site.level.json (the editor's Level panel: class "bay", props name, material,
--- line, strength, color "r g b", wall "w h d"; class "car" = a breakable model). The table below is the fallback.
+-- line, strength, color "r g b", wall "w h d", sign_reach metres the sign can be read from; class "car" = a breakable model). The table below is the fallback.
 local BAYS = {
   { "Glass",   "glass",   "Shatters into shards from where it was hit",            "strength 120", Vec(0.55, 0.72, 0.78) },
   { "Concrete", "concrete", "Cracks into slabs and rubble",                         "heavy and hard", Vec(0.62, 0.62, 0.6) },
@@ -29,7 +29,7 @@ if okLv and lv and lv.entities then
     local p = e.props or {}
     if e.class == "bay" then
       local c = nums(p.color or "0.5 0.5 0.5")
-      bays[#bays + 1] = { p.name or "?", p.material or "stone", p.line or "", p.strength or "", Vec(c[1] or .5, c[2] or .5, c[3] or .5), e.pos, p.wall }
+      bays[#bays + 1] = { p.name or "?", p.material or "stone", p.line or "", p.strength or "", Vec(c[1] or .5, c[2] or .5, c[3] or .5), e.pos, p.wall, tonumber(p.sign_reach) or 40 }
     elseif e.class == "car" then CARS[#CARS + 1] = e end
   end
   if #bays > 0 then BAYS = bays end
@@ -81,7 +81,7 @@ end
 for i, b in ipairs(BAYS) do
   local at = Vec(bayX(i) - 2.4, 2.2, SITE_Z + 2.6)
   if sign and sign.add then
-    sign.add { pos = at, title = b[1], text = b[3] .. " (" .. b[4] .. ")", reach = 14 }
+    sign.add { pos = at, title = b[1], text = b[3] .. " (" .. b[4] .. ")", reach = b[8] or 40 }
   end
 end
 if not (sign and sign.add) then
