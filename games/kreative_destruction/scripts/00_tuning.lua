@@ -48,9 +48,12 @@ end
 
 -- At Init (every script has made its tables by then: site_base.lua's B.base, welcome_box.lua's B.welcomeBox).
 -- The tools, each its own group; then the systems (a table that is not there in this build is left out).
-local TUNED = { "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse", "loadout" }
+local TUNED = { "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse", "loadout", "salvage", "anyTool" }
 hook.Add("Init", "00_tuning", function()
   for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
+  -- the yard levels and vehicles (G317 prices), each its own group like the tools
+  for _, y in ipairs(B.yardLevels or {}) do declare("yard_level_" .. y.level, y, nil, 0) end
+  for _, v in ipairs(B.vehicles or {}) do declare("vehicle_" .. v.kind, v, nil, 0) end
   for _, name in ipairs(TUNED) do
     if type(B[name]) == "table" then declare(name, B[name], nil, 0) end
   end

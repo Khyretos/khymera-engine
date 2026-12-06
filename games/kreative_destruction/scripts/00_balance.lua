@@ -191,7 +191,7 @@ B.tools = {
   { id = "grinder", name = "Steel saw (grinder)", model = "SM_Tool_Angle_Grinder_01", price = 400, power = 1, kind = "breaker",
     headMass = 0.5, headSpeed = 3.0, impulse = 3000, radius = 0.15, push = 0, every = 0.25, hitAt = 0, reach = 1.5, stamina = 0.8,
     steel = true, grip = 0.1, shake = 0.02,
-    about = "Cuts steel only: hold the trigger on a post or a beam and it comes loose. Pick it up and sell it: steel pays best." },
+    about = "Cuts steel: hold the trigger on a post or a beam and it comes loose (brick or wood only slowly). Pick it up and sell it: steel pays best." },
   { id = "c4", name = "C4", model = "SM_Prop_C4_01", price = 800, power = 6, kind = "c4", charges = 4,
     headMass = 0.6, headSpeed = 0, impulse = 90000, radius = 2.0, push = 14, every = 0.5, hitAt = 0, reach = 2.0, stamina = 0,
     steel = false, grip = 0.05, shake = 0.5,
@@ -288,6 +288,37 @@ B.payFor = function(mass, material, longest)
   local dollars = mass * (B.price[material] or B.price.stone) * B.sizeBonus(longest)
   return math.floor(dollars * 100 + 0.5) / 100
 end
+-- Prices (G317, Kees 2026-12-06 16:08 agreed: yard levels $500 to $40k, about $60k in all; vehicles $2k to $30k, they
+-- "should cost a lot"). The 28 h pacing target earns about $128k (GDD section 8): tools $2,450 + yard $60k + vehicles
+-- $55.5k = $118k, so the last vehicle or yard level lands near the 28 h mark. The yard (in-order worker's yard.lua,
+-- level entities `yardlevel` / vehicle catalogue) reads these as "balance", like the bins read B.price. ESTIMATES.
+B.yardLevels = {
+  { level = 2, cost = 500, adds = "split bins: wood and metal pay apart" },
+  { level = 3, cost = 1000, adds = "garage 2" },
+  { level = 4, cost = 1500, adds = "tool shed slot 4, a second claw" },
+  { level = 5, cost = 2000, adds = "split bins: stone and glass" },
+  { level = 6, cost = 2500, adds = "garage 3" },
+  { level = 7, cost = 3000, adds = "tool shed slot 5, second copies of the crowbar and sledge" },
+  { level = 8, cost = 3500, adds = "garage 4" },
+  { level = 9, cost = 6000, adds = "tool shed slot 6, the bins pay 10% more" },
+  { level = 10, cost = 40000, adds = "auto sorter: drive in, tip, everything sorted and paid" },
+}
+B.vehicles = {
+  { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
+  { kind = "flatbed", cost = 2000, capacity = 900 },
+  { kind = "small_tipper", cost = 8000, capacity = 1500, tips = true },
+  { kind = "mini_excavator", cost = 15000, capacity = 0, about = "digs and grabs; no bed" },
+  { kind = "semi_tipper", cost = 30000, capacity = 3000, tips = true },
+}
+-- Any tool breaks any material (G319, Kees 2026-12-06 16:08), the wrong one slower: a light tool on steel or the
+-- grinder on anything but steel bites offTool x its force; `hits` blows on one spot (within radius m, at most forget s
+-- apart) that break nothing wear it, and the next blow there hits boost x as hard, at least `reach` m wide (a small
+-- disc's bite reaches no bond between the wall's chunks). ESTIMATES by feel.
+B.anyTool = { offTool = 0.35, hits = 5, boost = 4, reach = 0.3, radius = 0.15, forget = 6 }
+-- Salvage (G318, Kees 2026-12-06 16:08): a piece taken off whole with a careful tool (its nails pulled with the claw, or
+-- pried off with the crowbar) pays `bonus` x in the skip while it is still that one piece: at least `whole` of its
+-- weight (broken up, it pays as scrap).
+B.salvage = { bonus = 1.5, whole = 0.9, label = "salvaged" }
 -- XP: 1 per kg delivered (SPEC), plus 1 per 10 bonds broken (tools.lua's ToolHit).
 B.xpPerKg = 1
 B.xpPerBonds = 0.1 -- 1 XP per 10 bonds broken
