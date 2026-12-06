@@ -394,6 +394,7 @@ local function compareReport()
     at(gpu, 0.5), at(gpu, 0.95), mean(gpu), gpu[#gpu] or 0, info and info.count or 0, timing.waitMs / math.max(1, timing.waits), timing.probeMs, terrain.scattered(), table.concat(parts, ","), table.concat(mparts, ",")))
 end
 
+local pickerRefresh -- the picker's redraw (set below, once the picker exists)
 local function show(i)
   current = (i - 1) % #biomes + 1
   for _, inst in ipairs(spawned) do models.remove(inst) end
@@ -405,7 +406,37 @@ local function show(i)
   if terrain.exists() then terrain.remove() end
   biomes[current][2]()
   compareSetup()
+  if pickerRefresh then pickerRefresh() end
   khy.log(string.format("biomes: %s, %d things scattered", biomes[current][1], terrain.scattered()))
+end
+
+-- The biome picker (G254): one button per biome, so nobody needs to know the 1-3 keys, and a Tour/Hold button.
+-- A button is a biomes[] row: add one there and it gets a button. Touch and mouse both work.
+local picker = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
+  div { display: block; }
+  #bar { position: absolute; left: 50%; bottom: 6%; margin-left: -300dp; width: 600dp; padding: 8dp 10dp; border-radius: 10dp;
+         background-color: #141a26e6; text-align: center; }
+  .btn { display: inline-block; width: 128dp; height: 36dp; line-height: 36dp; margin: 3dp; border-radius: 6dp;
+         background-color: #ffffff1e; font-size: 15dp; cursor: pointer; text-align: center; }
+  .btn:hover { background-color: #ffffff3c; }
+  .btn.on { background-color: #3f9b4f; font-weight: bold; }
+  #now { font-size: 13dp; color: #b8b4ac; margin-top: 4dp; }
+</style></head><body><div id="bar"><div id="row"></div><div id="now"></div></div></body></rml>]])
+pickerRefresh = function()
+  if not picker then return end
+  local rml = {}
+  for i, b in ipairs(biomes) do
+    rml[#rml + 1] = ('<div class="btn%s" id="biome_%d">%d  %s</div>'):format(i == current and " on" or "", i, i, b[1])
+  end
+  rml[#rml + 1] = ('<div class="btn%s" id="hold">%s</div>'):format(holding and " on" or "", holding and "Holding" or "Touring")
+  ui.rml(picker, "row", table.concat(rml))
+  for i = 1, #biomes do
+    ui.onClick(picker, "biome_" .. i, function() holding = true; show(i) end) -- a picked biome stays until you tour again
+  end
+  ui.onClick(picker, "hold", function() holding = not holding; pickerRefresh() end)
+  ui.text(picker, "now", ("%s%s"):format(biomes[current] and biomes[current][1] or "", holding and "  (stays; click Touring to go on)" or "  (next one after the flight)"))
 end
 
 input.define("biomes.meadow", "Meadow forest", "1")
@@ -425,6 +456,7 @@ hook.Add("Think", "biomes.keys", function()
   end
   if input.pressed("biomes.hold") then
     holding = not holding
+    if pickerRefresh then pickerRefresh() end
     khy.log(holding and "biomes: holding this one" or "biomes: touring again")
   end
 end)
