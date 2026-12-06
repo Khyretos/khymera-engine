@@ -1,0 +1,617 @@
+{
+ "broken_modules": [],
+ "config": {
+  "fixed_update_hz": "60",
+  "frame_cap": "none",
+  "game": "Kreative Kompas Engine - Audio Demo",
+  "hitch_rule": "frame > 2.00 x median of the last 61 frames and > median + 8 ms",
+  "measure_s": 20.0,
+  "mood": "clear_day",
+  "msaa": "1",
+  "render_resolution": "960x540",
+  "render_scale": "0.75",
+  "suite_item": "audio_demo",
+  "uncapped": true,
+  "vsync": "off",
+  "warmup_s": 3.0,
+  "worker_threads": "2"
+ },
+ "events": [
+  {
+   "t_s": -3.0,
+   "what": "window resized to 1280x720"
+  }
+ ],
+ "events_not_listed": 0,
+ "format": "kke-benchmark-game/1",
+ "hitches": [],
+ "hitches_not_listed": 0,
+ "load_s": 0.843,
+ "modules": [
+  {
+   "avg_ms_per_frame": 1.87,
+   "init_ms": 91.586,
+   "name": "Audio",
+   "worst_call": "update",
+   "worst_call_ms": 109.114,
+   "worst_frame_ms": 109.117
+  },
+  {
+   "avg_ms_per_frame": 0.239,
+   "init_ms": 39.911,
+   "name": "UI",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.271,
+   "worst_frame_ms": 0.495
+  },
+  {
+   "avg_ms_per_frame": 0.078,
+   "init_ms": 3.905,
+   "name": "DemoPanel",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.106,
+   "worst_frame_ms": 0.107
+  },
+  {
+   "avg_ms_per_frame": 0.072,
+   "init_ms": 225.469,
+   "name": "Models",
+   "worst_call": "renderShadow",
+   "worst_call_ms": 0.031,
+   "worst_frame_ms": 0.093
+  },
+  {
+   "avg_ms_per_frame": 0.06,
+   "init_ms": 1.38,
+   "name": "AudioDemo",
+   "worst_call": "update",
+   "worst_call_ms": 1.072,
+   "worst_frame_ms": 1.073
+  },
+  {
+   "avg_ms_per_frame": 0.024,
+   "init_ms": 0.334,
+   "name": "SoundVisualizer",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.238,
+   "worst_frame_ms": 0.24
+  },
+  {
+   "avg_ms_per_frame": 0.022,
+   "init_ms": 188.243,
+   "name": "Input",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.024,
+   "worst_frame_ms": 0.028
+  },
+  {
+   "avg_ms_per_frame": 0.017,
+   "init_ms": 1.778,
+   "name": "RigidBodies",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 0.081,
+   "worst_frame_ms": 0.164
+  },
+  {
+   "avg_ms_per_frame": 0.01,
+   "init_ms": 0.009,
+   "name": "OrbitCamera",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.017,
+   "worst_frame_ms": 0.021
+  },
+  {
+   "avg_ms_per_frame": 0.006,
+   "init_ms": 0.0,
+   "name": "Stats",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.009,
+   "worst_frame_ms": 0.01
+  },
+  {
+   "avg_ms_per_frame": 0.004,
+   "init_ms": 9.292,
+   "name": "GameShell",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.01,
+   "worst_frame_ms": 0.011
+  },
+  {
+   "avg_ms_per_frame": 0.002,
+   "init_ms": 0.001,
+   "name": "DebugControl",
+   "worst_call": "frameEnd",
+   "worst_call_ms": 0.001,
+   "worst_frame_ms": 0.002
+  }
+ ],
+ "per_second": {
+  "columns": [
+   "t_s",
+   "fps",
+   "frame_avg_ms",
+   "frame_max_ms",
+   "gpu_avg_ms",
+   "events_avg_ms",
+   "simulate_avg_ms",
+   "update_avg_ms",
+   "gpu_wait_avg_ms",
+   "record_avg_ms",
+   "present_avg_ms",
+   "idle_avg_ms",
+   "rss_mb",
+   "hitches"
+  ],
+  "rows": [
+   [
+    0.0,
+    6.939,
+    144.112,
+    164.214,
+    140.516,
+    0.019,
+    0.173,
+    0.079,
+    0.037,
+    0.53,
+    143.266,
+    0.009,
+    299.176,
+    0
+   ],
+   [
+    1.0,
+    7.196,
+    138.965,
+    159.745,
+    130.484,
+    0.017,
+    0.137,
+    0.034,
+    0.048,
+    0.271,
+    138.45,
+    0.009,
+    302.816,
+    0
+   ],
+   [
+    2.0,
+    5.969,
+    167.538,
+    253.129,
+    147.118,
+    0.017,
+    0.144,
+    21.863,
+    0.049,
+    0.419,
+    145.036,
+    0.009,
+    306.566,
+    0
+   ],
+   [
+    3.0,
+    6.524,
+    153.277,
+    173.651,
+    146.941,
+    0.017,
+    0.148,
+    0.047,
+    0.051,
+    0.428,
+    152.578,
+    0.009,
+    306.566,
+    0
+   ],
+   [
+    4.0,
+    5.696,
+    175.562,
+    225.054,
+    151.214,
+    0.016,
+    0.165,
+    0.049,
+    0.046,
+    0.447,
+    174.83,
+    0.009,
+    306.602,
+    0
+   ],
+   [
+    5.0,
+    4.515,
+    221.477,
+    235.686,
+    215.361,
+    0.019,
+    0.139,
+    0.063,
+    0.049,
+    0.354,
+    220.843,
+    0.009,
+    306.609,
+    0
+   ],
+   [
+    6.0,
+    5.376,
+    186.001,
+    219.812,
+    206.091,
+    0.017,
+    0.138,
+    0.084,
+    0.047,
+    0.36,
+    185.346,
+    0.009,
+    310.129,
+    0
+   ],
+   [
+    7.0,
+    6.644,
+    150.522,
+    182.158,
+    146.253,
+    0.018,
+    0.14,
+    0.049,
+    0.05,
+    0.412,
+    149.844,
+    0.009,
+    310.133,
+    0
+   ],
+   [
+    8.0,
+    6.371,
+    156.951,
+    182.448,
+    159.374,
+    0.018,
+    0.145,
+    0.069,
+    0.05,
+    0.346,
+    156.313,
+    0.01,
+    313.652,
+    0
+   ],
+   [
+    9.0,
+    5.96,
+    167.775,
+    236.94,
+    141.953,
+    0.019,
+    0.155,
+    14.211,
+    0.051,
+    0.482,
+    152.847,
+    0.009,
+    313.957,
+    0
+   ],
+   [
+    10.0,
+    6.068,
+    164.789,
+    175.756,
+    167.96,
+    0.017,
+    0.156,
+    0.047,
+    0.045,
+    0.468,
+    164.046,
+    0.009,
+    317.477,
+    0
+   ],
+   [
+    11.0,
+    6.141,
+    162.846,
+    175.952,
+    165.194,
+    0.018,
+    0.147,
+    0.055,
+    0.055,
+    0.403,
+    162.159,
+    0.009,
+    317.477,
+    0
+   ],
+   [
+    12.0,
+    6.397,
+    156.314,
+    181.461,
+    151.608,
+    0.019,
+    0.141,
+    0.164,
+    0.053,
+    0.422,
+    155.507,
+    0.009,
+    317.734,
+    0
+   ],
+   [
+    13.0,
+    6.242,
+    160.201,
+    173.138,
+    157.258,
+    0.018,
+    0.147,
+    0.056,
+    0.048,
+    0.37,
+    159.553,
+    0.009,
+    317.738,
+    0
+   ],
+   [
+    14.0,
+    5.755,
+    173.765,
+    191.009,
+    176.367,
+    0.017,
+    0.143,
+    0.055,
+    0.049,
+    0.381,
+    173.11,
+    0.009,
+    317.738,
+    0
+   ],
+   [
+    15.0,
+    6.147,
+    162.68,
+    181.874,
+    157.672,
+    0.019,
+    0.182,
+    0.189,
+    0.047,
+    0.463,
+    161.771,
+    0.009,
+    318.191,
+    0
+   ],
+   [
+    16.0,
+    5.843,
+    171.139,
+    200.958,
+    165.657,
+    0.017,
+    0.147,
+    0.056,
+    0.046,
+    0.402,
+    170.462,
+    0.009,
+    318.191,
+    0
+   ],
+   [
+    17.0,
+    6.315,
+    158.356,
+    180.706,
+    157.238,
+    0.019,
+    0.145,
+    0.053,
+    0.049,
+    0.396,
+    157.685,
+    0.009,
+    318.191,
+    0
+   ],
+   [
+    18.0,
+    6.051,
+    165.254,
+    207.326,
+    165.742,
+    0.02,
+    0.15,
+    0.682,
+    0.047,
+    0.388,
+    163.955,
+    0.011,
+    322.047,
+    0
+   ],
+   [
+    19.0,
+    6.378,
+    156.788,
+    178.67,
+    150.304,
+    0.018,
+    0.151,
+    0.048,
+    0.052,
+    0.426,
+    156.084,
+    0.01,
+    322.121,
+    0
+   ]
+  ]
+ },
+ "screenshots": [
+  {
+   "file": "shots/audio_demo_worst-frame_225ms_at-4.9s.jpg",
+   "kind": "worst-frame",
+   "t_s": 4.9,
+   "value": 225.1
+  },
+  {
+   "file": "shots/audio_demo_view-1-of-3_at-2.1s.jpg",
+   "kind": "view-1-of-3",
+   "t_s": 2.1,
+   "value": 0.0
+  },
+  {
+   "file": "shots/audio_demo_slowest-second_3fps_at-6.2s.jpg",
+   "kind": "slowest-second",
+   "t_s": 6.2,
+   "value": 3.5
+  },
+  {
+   "file": "shots/audio_demo_fastest-second_7fps_at-8.1s.jpg",
+   "kind": "fastest-second",
+   "t_s": 8.1,
+   "value": 6.6
+  },
+  {
+   "file": "shots/audio_demo_view-2-of-3_at-10.1s.jpg",
+   "kind": "view-2-of-3",
+   "t_s": 10.1,
+   "value": 0.0
+  },
+  {
+   "file": "shots/audio_demo_view-3-of-3_at-18.1s.jpg",
+   "kind": "view-3-of-3",
+   "t_s": 18.1,
+   "value": 0.0
+  }
+ ],
+ "stages_ms": {
+  "events": {
+   "avg": 0.018,
+   "max": 0.025,
+   "p50": 0.018,
+   "p95": 0.024,
+   "p99": 0.025
+  },
+  "gpu_wait": {
+   "avg": 0.049,
+   "max": 0.083,
+   "p50": 0.049,
+   "p95": 0.059,
+   "p99": 0.061
+  },
+  "idle": {
+   "avg": 0.009,
+   "max": 0.015,
+   "p50": 0.009,
+   "p95": 0.01,
+   "p99": 0.014
+  },
+  "present": {
+   "avg": 160.174,
+   "max": 235.082,
+   "p50": 155.742,
+   "p95": 205.943,
+   "p99": 226.663
+  },
+  "record": {
+   "avg": 0.412,
+   "max": 0.748,
+   "p50": 0.481,
+   "p95": 0.609,
+   "p99": 0.663
+  },
+  "simulate": {
+   "avg": 0.15,
+   "max": 0.366,
+   "p50": 0.146,
+   "p95": 0.173,
+   "p99": 0.285
+  },
+  "update": {
+   "avg": 1.935,
+   "max": 109.141,
+   "p50": 0.06,
+   "p95": 0.871,
+   "p99": 83.107
+  }
+ },
+ "summary": {
+  "fps_0_1pct_low": 3.951,
+  "fps_1pct_low": 3.951,
+  "fps_avg": 6.145,
+  "frame_ms": {
+   "avg": 162.746,
+   "max": 253.129,
+   "p50": 159.326,
+   "p95": 219.812,
+   "p99": 236.94
+  },
+  "frames": 105,
+  "gpu_ms": {
+   "avg": 157.471,
+   "max": 233.539,
+   "p50": 153.84,
+   "p95": 199.554,
+   "p99": 223.188
+  },
+  "hitches": {
+   "count": 0,
+   "freeze": 0,
+   "major": 0,
+   "minor": 0,
+   "per_minute": 0.0,
+   "time_lost_ms": 0.0
+  },
+  "memory_mb": {
+   "end": 322.121,
+   "peak": 322.121,
+   "start": 276.484
+  },
+  "screenshot_frames": 18,
+  "seconds": 20.107,
+  "sim_behind_frames": 105,
+  "verdict": "too slow"
+ },
+ "system": {
+  "build_type": "Release",
+  "compiler": "gcc 13-posix",
+  "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+  "cpu_logical_cores": "4",
+  "cpu_usable_cores": "4",
+  "display": "1920x1080 @ 60 Hz",
+  "engine_commit": "0229251b21",
+  "engine_version": "windows-native",
+  "gpu": "llvmpipe (LLVM 23.1.2, 256 bits)",
+  "gpu_driver": "llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2)",
+  "gpu_driver_version": "109060100",
+  "gpu_memory_mb": "16312",
+  "gpu_pci_id": "10005:0000",
+  "gpu_type": "cpu (software)",
+  "hardware_target": "desktop",
+  "host": "DESKTOP-387PPHP",
+  "os": "Windows",
+  "os_version": "Windows 10.0.19044",
+  "platform_backend": "desktop",
+  "ram_mb": "16312",
+  "vulkan_api_version": "1.4.354"
+ }
+}

@@ -1,0 +1,14 @@
+[2026-12-06 05:11:55.599][engine][Application][Kreative Kompas Engine - ImGui Demo][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-06 05:11:55.599][engine][Application][Kreative Kompas Engine - ImGui Demo][info]: UI profile: desktop
+[2026-12-06 05:11:55.599][engine][Governor][Kreative Kompas Engine - ImGui Demo][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 1.00
+[2026-12-06 05:11:55.604][engine][VulkanDevice][Kreative Kompas Engine - ImGui Demo][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-06 05:11:55.604][engine][VulkanDevice][Kreative Kompas Engine - ImGui Demo][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-06 05:11:55.730][engine][SwapChain][Kreative Kompas Engine - ImGui Demo][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-06 05:11:55.731][engine][Application][Kreative Kompas Engine - ImGui Demo][info]: Hardware target: software-gpu (the only Vulkan device is a CPU: llvmpipe (LLVM 23.1.2, 256 bits))
+[2026-12-06 05:11:55.731][engine][Governor][Kreative Kompas Engine - ImGui Demo][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 0.75
+[2026-12-06 05:11:55.731][engine][Application][Kreative Kompas Engine - ImGui Demo][info]: MSAA 1x (software rasteriser)
+[2026-12-06 05:11:55.736][engine][Application][Kreative Kompas Engine - ImGui Demo][info]: mood 'studio' (assets/moods/studio.yaml)
+[2026-12-06 05:11:55.739][engine][Benchmark][Kreative Kompas Engine - ImGui Demo][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-06 05:11:55.794][engine][Governor][Kreative Kompas Engine - ImGui Demo][info]: budget: 2 worker thread(s), frame cap 0, background cap 0, render scale 0.75
+[2026-12-06 05:12:19.125][engine][Benchmark][Kreative Kompas Engine - ImGui Demo][info]: benchmark: 6 screenshot(s) in C:/forgejo-runner/work/137d5084e8486794/hostexecutor/results/bench/run_20261206_050805/reports/shots
+[2026-12-06 05:12:19.126][engine][Benchmark][Kreative Kompas Engine - ImGui Demo][info]: benchmark: 313 frames, 16.5 fps avg, 10.3 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\137d5084e8486794\hostexecutor\results\bench\run_20261206_050805\reports\imgui_demo.json
