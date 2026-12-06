@@ -343,6 +343,12 @@
     "height": "0.4",
     "radius": "50"
    }
+  },
+  {
+   "class": "info_player_start",
+   "pos": [0, 0.05, 2],
+   "yaw": 0,
+   "props": {}
   }
  ]
 }

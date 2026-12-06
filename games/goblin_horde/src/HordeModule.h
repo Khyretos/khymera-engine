@@ -368,6 +368,7 @@ private:
     std::unique_ptr<khy::DynamicMeshRenderer> m_arena, m_block, m_marks, m_stock;
     std::unique_ptr<khy::SphereImpostorRenderer> m_spheres;
     std::unique_ptr<khy::ParticleEffects> m_fx;
+    glm::vec3 m_heroStart{0.0f, 0.05f, 2.0f}; // the fort level's info_player_start: the heroes stand in a ring round it
     khy::Level m_fort;                  // levels/fort.level.json: Synty walls, pines, rocks, grass (the editor's Level panel)
     void loadFort();
     void placeFort(bool& hideWalls, bool& hidePines);

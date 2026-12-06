@@ -128,7 +128,7 @@ void HordeModule::buildHeroes(const std::vector<Entry>& entries) {
             h->bot = m_bot && h->slot == 0;
         }
         const float a = 6.283f * static_cast<float>(m_heroes.size()) / static_cast<float>(std::max<size_t>(1, entries.size()));
-        spawnHero(*h, glm::vec3(std::sin(a) * 1.6f, 0.05f, 2.0f + std::cos(a) * 1.6f));
+        spawnHero(*h, m_heroStart + glm::vec3(std::sin(a) * 1.6f, 0.0f, std::cos(a) * 1.6f)); // round the fort level's info_player_start
         m_heroes.push_back(std::move(h));
     }
     if (m_net && !netClient() && !netHost()) m_net->playerName = entries.empty() ? "Player" : entries.front().name;

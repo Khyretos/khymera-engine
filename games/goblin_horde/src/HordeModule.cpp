@@ -356,7 +356,13 @@ void HordeModule::loadFort() {
     std::error_code ec;
     std::string error;
     m_fort = khy::Level{};
+    m_heroStart = glm::vec3(0.0f, 0.05f, 2.0f);
     if (std::filesystem::exists(file, ec) && !m_fort.load(file.string(), &error)) khy::log::get(name())->warn("fort level {}: {}", file.generic_string(), error);
+    for (const khy::LevelEntity& e : m_fort.entities) // the player start the Level panel checks for: the heroes stand round it
+        if (e.classname == "info_player_start" || e.classname == "player_start") {
+            m_heroStart = e.position;
+            break;
+        }
 }
 
 // The fort's scenery from the level (G251). Entity classes, all editable in the Level panel:
