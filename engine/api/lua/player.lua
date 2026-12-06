@@ -24,10 +24,10 @@ function player.body() end
 ---@return Vec pos its world position, nil for no such bone or no body
 function player.bone(name) end
 
---- The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
+--- The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
 ---@param on? boolean true turns it on, false off
 ---@param amount? number how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
----@param width? number how wide the cone is at you, in metres (1.2 to start with)
+---@param width? number how wide the cone is at you, in metres (2.4 to start with, your whole body)
 ---@return boolean on whether it is on now
 ---@return number amount the amount now
 ---@return number width the width now, in metres
@@ -148,6 +148,14 @@ function player.holster(holster) end
 --- For scripted tours and tests.
 ---@param options? table {hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise
 function player.jump(options) end
+
+--- The height (m, a held jump's top over the ground) stays whatever rise is: a heavier rise only takes off faster, so
+--- the jump spends less time in the air. shortHop is the gravity going up once the button is let go (keep it at least
+--- rise, or a tap goes higher than a hold). Fields left out keep their value. Chaos Buddies sets it from arena.lua's
+--- Inspector (arena.jump.*).
+---@param feel? table {height = m, rise = x, fall = x, shortHop = x}: gravity times x
+---@return table feel {height, rise, fall, shortHop} now
+function player.jumpFeel(feel) end
 
 --- A gesture of the body; see player.gestures.
 ---@param pos? Vec World point; nil stops

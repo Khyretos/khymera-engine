@@ -449,7 +449,27 @@ struct SeeThroughSetting {
     float inner = 1.0f;   // inside the circle: 1 gone .. 0 solid
     float radius = 0.9f;  // m round your middle
 } g_seeThrough;
+// The jump's feel, one for the game (player.jumpFeel; every PlayerModule, player 2 and friends online too). gen counts the
+// calls, so each player applies a change once and the walk's own settings stay as they are until then.
+struct JumpFeelSetting {
+    uint32_t gen = 0;
+    float height = 0.0f;  // m, the held jump's top over the ground (0: as the game's walk made it)
+    float rise = 1.0f;    // gravity times this going up with the button held
+    float fall = 1.7f;    // gravity times this past the top
+    float shortHop = 1.0f; // gravity times this going up with the button let go
+} g_jumpFeel;
 } // namespace
+
+void PlayerModule::applyJumpFeel() {
+    m_jumpFeelGen = g_jumpFeel.gen;
+    if (!m_loco || g_jumpFeel.height <= 0.0f) return;
+    khy::Locomotion::Settings& ls = m_loco->settings();
+    const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
+    ls.riseGravity = g_jumpFeel.rise;
+    ls.fallGravity = g_jumpFeel.fall;
+    ls.shortHopGravity = g_jumpFeel.shortHop;
+    ls.jumpSpeed = std::sqrt(2.0f * g * g_jumpFeel.rise * g_jumpFeel.height); // v^2 = 2 g h: the same top at any rise
+}
 
 void PlayerModule::face(const glm::vec3& dir) {
     if (!m_loco || !std::isfinite(dir.x) || !std::isfinite(dir.z) || dir.x * dir.x + dir.z * dir.z <= 1e-6f) return;
@@ -1059,6 +1079,47 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, m_noJump);
         return 1;
     });
+    // player.jumpFeel([{height, rise, fall, shortHop}]) -> that table now: the jump's height (m, held) and the gravity
+    // going up (button held), past the top, and going up with the button let go. The height stays whatever rise is: a
+    // heavier rise only takes off faster, so the jump spends less time in the air (CB game feel 2026-12-06). Every player.
+    vm.registerFunction("player", "jumpFeel", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            auto num = [&](const char* k, float& v, float lo, float hi) {
+                lua_getfield(L, 1, k);
+                if (lua_isnumber(L, -1)) {
+                    const float x = static_cast<float>(lua_tonumber(L, -1));
+                    if (std::isfinite(x)) v = std::clamp(x, lo, hi);
+                }
+                lua_pop(L, 1);
+            };
+            JumpFeelSetting j = g_jumpFeel;
+            if (j.height <= 0.0f && m_loco) { // first call: start from this player's walk
+                const auto& ls = m_loco->settings();
+                const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
+                j.rise = ls.riseGravity, j.fall = ls.fallGravity, j.shortHop = ls.shortHopGravity;
+                j.height = ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(j.rise, 0.1f));
+            }
+            num("height", j.height, 0.1f, 5.0f);
+            num("rise", j.rise, 0.2f, 5.0f);
+            num("fall", j.fall, 0.2f, 6.0f);
+            num("shortHop", j.shortHop, 0.2f, 6.0f);
+            j.gen = g_jumpFeel.gen + 1;
+            g_jumpFeel = j;
+            applyJumpFeel();
+        }
+        lua_createtable(L, 0, 4);
+        const auto& ls = m_loco ? m_loco->settings() : khy::Locomotion::Settings{};
+        const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
+        lua_pushnumber(L, ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(ls.riseGravity, 0.1f)));
+        lua_setfield(L, -2, "height");
+        lua_pushnumber(L, ls.riseGravity);
+        lua_setfield(L, -2, "rise");
+        lua_pushnumber(L, ls.fallGravity);
+        lua_setfield(L, -2, "fall");
+        lua_pushnumber(L, ls.shortHopGravity);
+        lua_setfield(L, -2, "shortHop");
+        return 1;
+    });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's
     // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now.
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
@@ -1495,6 +1556,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // player.speedScale (Chaos Buddies' crates, Kreative Destruction's speed stat): every gait a share slower or faster, applied
     // when the scale changes, so the walk's own settings changed meanwhile are not undone. (Scaling the stick instead read
     // as a slow walk: 1 m/s on the PC, CB batch 25.)
+    if (m_jumpFeelGen != g_jumpFeel.gen) applyJumpFeel();
     if (m_speedScale != m_appliedScale) {
         khy::Locomotion::Settings& ls = m_loco->settings();
         if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed, ls.crouchSpeed);

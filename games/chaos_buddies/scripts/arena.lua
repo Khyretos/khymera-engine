@@ -662,3 +662,28 @@ local function applySeeThrough()
 end
 applySeeThrough()
 hook.Add("Think", "cb.arena.seeThrough", applySeeThrough)
+
+-- Game feel (2026-12-06, "less floaty"): the jump keeps its 1.08 m top (every vault and ledge it reaches) but goes up
+-- and comes down faster, so it spends about a fifth less time in the air (0.83 -> 0.67 s). player.jumpFeel, every
+-- player. Editable in arena.lua's Inspector (tuning.json), the game follows at once. KHY_OPTION_JUMP_FEEL=0 keeps the
+-- walk's own jump, to compare.
+local JUMP_FEEL = khy.option("jump_feel") ~= "0"
+local jumpSet = nil
+local function applyJumpFeel()
+    if not (JUMP_FEEL and player and player.jumpFeel) then return end
+    local h = tune.number("arena.jump.height", 1.08, 0.3, 2.5, "Jump height",
+                          "How high (m) a held jump lifts your feet. Ledges and vaults need about 1 m.")
+    local rise = tune.number("arena.jump.rise", 1.6, 0.5, 4, "Jump rise gravity",
+                             "Gravity times this going up. Higher: the same height, reached faster (less floaty).")
+    local fall = tune.number("arena.jump.fall", 2.4, 0.5, 5, "Jump fall gravity",
+                             "Gravity times this past the top. Higher: you drop back down faster.")
+    local hop = tune.number("arena.jump.shortHop", 2.6, 0.5, 6, "Short hop gravity",
+                            "Gravity times this going up once you let go of jump (a tap hops lower).")
+    local key = string.format("%.3f %.3f %.3f %.3f", h, rise, fall, hop)
+    if key ~= jumpSet then
+        jumpSet = key
+        player.jumpFeel({ height = h, rise = rise, fall = fall, shortHop = math.max(hop, rise) })
+    end
+end
+applyJumpFeel()
+hook.Add("Think", "cb.arena.jumpFeel", applyJumpFeel)

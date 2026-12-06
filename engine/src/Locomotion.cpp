@@ -666,7 +666,7 @@ void Locomotion::updateAir(const Input& in, float dt, bool grounded) {
     ci.move = h;
     ci.airSteer = 1e6f;
     // Falling: heavier; still rising from a jump whose button is let go: a lower hop.
-    ci.gravityScale = vel.y < 0.0f ? s.fallGravity : (m_inJump && !in.upHeld ? s.shortHopGravity : 1.0f);
+    ci.gravityScale = vel.y < 0.0f ? s.fallGravity : (m_inJump ? (in.upHeld ? s.riseGravity : s.shortHopGravity) : 1.0f);
     m_world.setCharacterInput(m_id, ci);
 }
 
