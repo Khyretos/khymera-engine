@@ -1,5 +1,6 @@
 #include "MeltDemoModule.h"
 #include "khy/Parse.h"
+#include "khy/Isolation.h"
 
 #include "khy/Application.h"
 #include "khy/EditorWatch.h"
@@ -157,7 +158,7 @@ void MeltDemoModule::loadPresets() {
         std::error_code ec;
         m_presetStamp = fs::last_write_time(m_presetFile, ec);
         try {
-            std::ifstream in(m_presetFile, std::ios::binary);
+            khy::isolation::ifstream in(m_presetFile, std::ios::binary);
             const nlohmann::json j = nlohmann::json::parse(in);
             if (j.contains("presets") && j["presets"].is_array())
                 for (const nlohmann::json& e : j["presets"]) {
