@@ -1139,6 +1139,10 @@ Code's settings search, which takes you to the setting
 tests: `KHY_EDITOR_SEARCH=<words>` types into the box when it opens,
 `KHY_EDITOR_SEARCH_PICK=<frames>` presses Enter that many frames later.
 
+`KHY_PICK_FOLDER=<path>` (developer builds) answers every folder dialog with that path at once, for tests and pictures on
+a machine with no folder dialog (the launcher's Open folder... in the cloud runner, proof check U2). The live link's `ping`
+also says `mouseCaptured` (who has the mouse: proof check G123).
+
 ## Help: the manual in the editor
 
 The **book** button in the activity bar (above Home) opens the **Manual** tab inside the editor: the pages on the left
