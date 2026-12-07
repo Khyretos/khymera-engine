@@ -230,12 +230,16 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     };
     std::vector<float> minRadius; // PF6: 0 for the views, the cascade's own for its casters
     minRadius.reserve(planes.capacity() + 1);
+    std::vector<uint8_t> lodBias; // PF6: casters of the far cascades one level coarser (KHY_SHADOW_LOD_BIAS=n, 0 = off)
+    lodBias.reserve(planes.capacity() + 1);
     for (uint32_t v = 0; v < fv.count; ++v) {
         add(fv.viewProj[v]);
         minRadius.push_back(0.0f);
+        lodBias.push_back(0);
         for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
             add(fv.cascades[v][c]);
             minRadius.push_back(shadowMinRadius(fv.cascades[v][c]));
+            lodBias.push_back(c >= ShadowMap::kCascades / 2 ? m_shadowLodBias : 0);
         }
     }
     // Cross-fades (first view, as updateLods and buildBatches): one more pass with view 0's planes holds the
@@ -266,6 +270,8 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     lod.fadeStep = m_gpuFadeStep;
     lod.occlusion = { occlusion, m_gpuOccluderPass, fv.viewProj[0] };
     lod.minRadius = std::move(minRadius); // the fade pass (after these) gets 0
+    m_gpuLodBias = lodBias;
+    lod.lodBias = std::move(lodBias);
     m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
     if constexpr (dev::kEnabled) {
         // Every ten seconds or so, in development builds: how many indirect draws the passes recorded.
@@ -317,11 +323,14 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shad
         m_gpuGroupSeen.assign(m_gpuGroupCull.size(), 0);
     }
     const bool allLevels = pass == m_gpuFadePass;
+    // A shadow pass with a level bias draws copies up to that many levels coarser than the camera's.
+    const uint32_t bias = shadow && pass < m_gpuLodBias.size() ? m_gpuLodBias[pass] : 0u;
     auto empty = [&](const GpuDrawRef& d) {
         const GpuGroupCull& c = m_gpuGroupCull[d.group];
         uint8_t& seen = m_gpuGroupSeen[d.group];
         if (seen == 0) seen = c.levels != 0 && frustum.intersectsAabb(c.lo, c.hi) ? 1 : 2;
-        return seen == 2 || (!allLevels && !((c.levels >> static_cast<uint32_t>(d.lod)) & 1u));
+        const uint32_t possible = gpuCullPossibleLevels(c.levels, bias);
+        return seen == 2 || (!allLevels && !((possible >> static_cast<uint32_t>(d.lod)) & 1u));
     };
     // Runs: draws in a row that need the same state are one call (several indirect commands when the device
     // draws them so). Draws the culling above knows are empty don't break a run (they draw nothing whatever is

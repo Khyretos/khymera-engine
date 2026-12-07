@@ -38,6 +38,18 @@ static_assert(sizeof(GpuCullSlot) == 144, "shaders/gpu_cull.comp reads this layo
 constexpr uint32_t kGpuCullDrawn = 1; // info.y: the GPU path draws it
 constexpr uint32_t kGpuCullNoCutout = 2; // info.y: the see-through never cuts it (ModelModule::mayHide false)
 
+// PF6: a far sun cascade draws its casters `bias` levels coarser than the camera's (gpu_cull.comp does the same sum), but
+// never past the group's last level. The level a copy lands on, and the set of levels (a bit mask) a pass must
+// expect when the camera's copies can be at the levels of `mask`: every landing level is in it.
+constexpr uint32_t gpuCullShadowLevel(uint32_t level, uint32_t bias, uint32_t groupLevels) {
+    const uint32_t top = groupLevels > 0 ? groupLevels - 1 : 0;
+    return level + bias < top ? level + bias : top;
+}
+constexpr uint32_t gpuCullPossibleLevels(uint32_t mask, uint32_t bias) {
+    for (uint32_t k = 0; k < bias; ++k) mask |= mask << 1;
+    return mask;
+}
+
 // The slots the GPU culling reads.
 class GpuCullSlots {
 // Gives a free slot.

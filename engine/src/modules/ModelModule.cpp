@@ -186,6 +186,7 @@ void ModelModule::init(Application& app) {
         const int extra = std::min(app.resourceBudget().workerThreads, hw) - 1;
         if (extra > 0) m_skinWorkers = std::make_unique<SkinWorkers>(std::min(extra, 15));
     }
+    if (const char* bias = std::getenv("KHY_SHADOW_LOD_BIAS")) m_shadowLodBias = static_cast<uint8_t>(std::clamp(std::atoi(bias), 0, 4));
     if (const char* minTexels = std::getenv("KHY_SHADOW_MIN_TEXELS")) // PF6, A/B runs: 0 = every caster in every cascade
         m_shadowMinTexels = std::max(0.0f, static_cast<float>(std::atof(minTexels)));
     {

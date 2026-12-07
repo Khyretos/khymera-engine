@@ -222,7 +222,7 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     std::vector<GpuView> views(passes);
     for (uint32_t p = 0; p < passes; ++p) {
         for (int i = 0; i < 6; ++i) views[p].planes[i] = planes[p][static_cast<size_t>(i)];
-        views[p].limits = glm::vec4(p < lod.minRadius.size() ? lod.minRadius[p] : 0.0f, 0.0f, 0.0f, 0.0f);
+        views[p].limits = glm::vec4(p < lod.minRadius.size() ? lod.minRadius[p] : 0.0f, p < lod.lodBias.size() ? 16.0f * lod.lodBias[p] : 0.0f, 0.0f, 0.0f);
         views[p].viewProj = lod.occlusion.viewProj;
     }
     const bool occlusion = lod.occlusion.on && passes > 1;

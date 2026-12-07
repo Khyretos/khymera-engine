@@ -204,7 +204,8 @@ void main() {
         lodState[i] = LodState((s.info.z << 4) | next, from, fade, fresh(i) ? 0u : lodState[i].pad); // pad: seen last frame (PF7)
         return;
     }
-    uint flags = uint(views[pass].limits.y);
+    uint flags = uint(views[pass].limits.y) & 15u;
+    uint lodBias = uint(views[pass].limits.y) >> 4; // a far sun cascade: casters one level coarser (PF6)
     bool seen = inView(pass, s.lo.xyz, s.hi.xyz);
     if (flags == 1u) {
         seen = seen && !occluded(pass, s.lo.xyz, s.hi.xyz);
@@ -214,6 +215,7 @@ void main() {
     }
     if (!seen) return;
     uint level = levelOf(i);
+    level = min(level + lodBias, max(groups[g].y, 1u) - 1u);
     // The cross-fade pass (view 0's frustum): fading copies at the level they
     // leave, in the pixels the new one has not taken (khy::lodFadeKeep).
     uint from = fadeFromOf(i);

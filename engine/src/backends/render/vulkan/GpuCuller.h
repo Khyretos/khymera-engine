@@ -53,6 +53,9 @@ public:
         // PF6, per pass (empty: none): copies whose world bounds' half diagonal is under it are skipped there
         // (sun cascades: casters too small for its texels; ModelModule::mightBeVisible makes the same test).
         std::vector<float> minRadius;
+        // PF6, per pass (empty: none): how many levels coarser than the camera's a pass draws its copies (the far sun cascades'
+        // casters; limits.y bits 4 up in the shader). The cross-fade pass and the views stay at 0.
+        std::vector<uint8_t> lodBias;
         // PF7 occlusion: pass 0 (the first view's camera) is left for recordLate(), which tests it against the
         // depth pyramid (hiz()); `occluders` is a pass with view 0's planes that gets only the copies pass 0
         // saw last frame, for the occluders' depth drawn in between. viewProj: that camera's.

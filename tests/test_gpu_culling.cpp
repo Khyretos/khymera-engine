@@ -153,4 +153,23 @@ TEST(GpuCulling, EveryVisibleCopyIsDrawnOnceByItsGroupAndLevel) {
     }
 }
 
+// PF6: a far cascade's casters one or two levels coarser: the level a copy lands on is never past the group's last, and is always one
+// the culling's skip test expects (else the draw would be skipped and the shadow vanish).
+TEST(GpuCulling, ACoarserShadowLevelIsAlwaysAnExpectedOne) {
+    for (uint32_t levels = 1; levels <= 8; ++levels)
+        for (uint32_t bias = 0; bias <= 4; ++bias)
+            for (uint32_t mask = 1; mask < (1u << levels); ++mask)
+                for (uint32_t l = 0; l < levels; ++l) {
+                    if (!((mask >> l) & 1u)) continue;
+                    const uint32_t at = khy::gpuCullShadowLevel(l, bias, levels);
+                    EXPECT_LT(at, levels);
+                    EXPECT_GE(at, l);
+                    EXPECT_LE(at, l + bias);
+                    EXPECT_TRUE((khy::gpuCullPossibleLevels(mask, bias) >> at) & 1u) << "levels " << levels << " bias " << bias << " level " << l;
+                }
+    EXPECT_EQ(khy::gpuCullShadowLevel(0, 1, 1), 0u) << "a model without levels stays at 0";
+    EXPECT_EQ(khy::gpuCullShadowLevel(2, 1, 4), 3u);
+    EXPECT_EQ(khy::gpuCullShadowLevel(3, 1, 4), 3u);
+}
+
 } // namespace
