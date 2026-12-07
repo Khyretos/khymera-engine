@@ -56,6 +56,7 @@ void SettingsModule::apply() {
         m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
         m_app->setContactShadows(g.contactShadows);
         m_app->setShadowCacheFrames(g.shadowCacheFrames);
+        m_app->setShadowLodBias(g.shadowLodBias);
         m_app->setLightProbeVisibility(g.probeVisibility); // ENG-F01
         m_app->renderer().setShadingRatePlayer(g.shadingRate, g.shadingRateStrength); // ENG-F06
     }

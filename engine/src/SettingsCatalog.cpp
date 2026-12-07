@@ -254,6 +254,11 @@ std::vector<SettingInfo> build() {
                 KHY_FIELD(graphics.shadowCacheFrames), { 1, 2, 4 }, { "Every frame", "Every 2nd frame", "Every 4th frame" })
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
+    b.choiceInt("graphics.shadowLodBias", "Far shadow detail",
+                "How detailed the things casting the farthest shadows are. Coarser is faster; the far shadow loses a little shape.",
+                KHY_FIELD(graphics.shadowLodBias), { 0, 1, 2 }, { "Full", "A level coarser", "Two levels coarser" })
+        .vulkanOnly = true;
+    b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.choice("graphics.shadowRays", "Ray-traced shadows",
              "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.",
              KHY_FIELD(graphics.shadowRays), { "off", "khy", "classic", "khy_software", "classic_software" },
@@ -576,6 +581,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     g.taa = false;
     g.contactShadows = d.contactShadows;
     g.shadowCacheFrames = d.shadowCacheFrames;
+    g.shadowLodBias = d.shadowLodBias;
     g.shadowRays = "off";
     g.globalIllumination = false;
     g.reflections = "off";

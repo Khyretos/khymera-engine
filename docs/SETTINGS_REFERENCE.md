@@ -485,6 +485,24 @@ How often the farthest shadows are drawn again. Less often is faster; far shadow
 | `2` | Every 2nd frame | - |
 | `4` | Every 4th frame | - |
 
+#### Far shadow detail
+
+How detailed the things casting the farthest shadows are. Coarser is faster; the far shadow loses a little shape.
+
+| | |
+|---|---|
+| Key | `graphics.shadowLodBias` |
+| Kind | one of the choices below |
+| Default | `"1"` |
+| Needs | Vulkan only |
+| Lua | `settings.set("graphics.shadowLodBias", "1")` |
+
+| Value | Shown as | Needs |
+|---|---|---|
+| `0` | Full | - |
+| `1` | A level coarser | - |
+| `2` | Two levels coarser | - |
+
 #### Ray-traced shadows
 
 Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.

@@ -1501,6 +1501,10 @@ void Application::resetRayScene() {
 
 float Application::shadowRayMs() const { return m_shadowRayPass ? m_shadowRayPass->lastMs() : 0.0f; }
 
+void Application::setShadowLodBias(int levels) {
+    m_shadowLodBias = std::clamp(m_shadowLodBiasEnv ? *m_shadowLodBiasEnv : levels, 0, 2);
+}
+
 void Application::setShadowCacheFrames(int frames) {
     m_shadowCacheFrames = std::clamp(m_shadowCacheEnv ? *m_shadowCacheEnv : frames, 1, 8);
     if (m_shadowCacheFrames == 1) m_farCascade.valid = false;

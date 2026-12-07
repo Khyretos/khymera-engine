@@ -71,6 +71,18 @@ TEST(EngineSettings, CmaaIsOffByDefaultAndKept) {
     EXPECT_FALSE(back == EngineSettings{});
 }
 
+TEST(EngineSettings, ShadowLodBiasIsOneByDefaultKeptAndClamped) {
+    EXPECT_EQ(EngineSettings{}.graphics.shadowLodBias, 1);
+    EngineSettings s;
+    s.graphics.shadowLodBias = 2;
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
+    EXPECT_EQ(back.graphics.shadowLodBias, 2);
+    EXPECT_FALSE(back == EngineSettings{});
+    s.graphics.shadowLodBias = 9;
+    s.sanitize();
+    EXPECT_EQ(s.graphics.shadowLodBias, 2);
+}
+
 TEST(EngineSettings, HashedAlphaIsOffByDefaultAndKept) {
     EXPECT_FALSE(EngineSettings{}.graphics.hashedAlpha);
     EngineSettings s;

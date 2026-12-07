@@ -758,6 +758,10 @@ public:
     // and at once when the sun turns, the camera moves past a tenth of its reach, or the views change. The graphics
     // setting "shadowCacheFrames" or KHY_SHADOW_CACHE=n.
     void setShadowCacheFrames(int frames);
+    // PF6: the far sun cascades' casters this many levels of detail coarser (0..2), the graphics setting "shadowLodBias" or
+    // KHY_SHADOW_LOD_BIAS=n.
+    void setShadowLodBias(int levels);
+    int shadowLodBias() const { return m_shadowLodBias; }
     // Sun-shadow cascades drawn last frame (the far one skipped while cached), for the benchmark and tests.
     uint32_t shadowCascadesDrawn() const { return m_shadowCascadesDrawn; }
     // KHY_SHADOW_SPLIT=1 (profiling): a GPU zone round one kind of shadow caster ("hair", "mesh") in the cascade or face
@@ -1396,6 +1400,8 @@ private:
         bool valid = false;
     } m_farCascade;
     int m_shadowCacheFrames = 4; // EngineSettings' default
+    int m_shadowLodBias = 1;     // EngineSettings' default
+    std::optional<int> m_shadowLodBiasEnv; // KHY_SHADOW_LOD_BIAS wins over the setting
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;
     std::unordered_map<std::string, uint32_t> m_shadowSplitIds; // "shadow c1 Models" -> its "gpu: " zone id

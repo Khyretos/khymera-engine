@@ -291,6 +291,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_shadowRaysSoftwareEnv = shadowRaysSoftwareFromName(env);
         setShadowRays(*m_shadowRaysEnv, *m_shadowRaysSoftwareEnv);
     }
+    if (const char* env = dev::env("KHY_SHADOW_LOD_BIAS"); env && *env) {
+        m_shadowLodBiasEnv = std::clamp(khy::toInt(env), 0, 2);
+        setShadowLodBias(*m_shadowLodBiasEnv);
+    }
     // KHY_SHADOW_CACHE=n: the far sun-shadow cascade drawn every n frames (PF8; 1 = every frame), whatever the settings say.
     if (const char* env = dev::env("KHY_SHADOW_CACHE"); env && *env) {
         m_shadowCacheEnv = std::clamp(khy::toInt(env), 1, 8);
