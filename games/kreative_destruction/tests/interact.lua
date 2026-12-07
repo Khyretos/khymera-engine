@@ -1,0 +1,32 @@
+-- interact.lua (test): one E for everything (02_interact.lua; G338/G340, Kees n89 2026-12-06 23:47: "E flashes, I click
+-- many times"; "the foreman's E loses to the computer's"). The player stands in the base where both the foreman and the
+-- computer are in reach; the camera looks at the foreman, then at the computer, then halfway. TEST lines: who E goes to
+-- each time, and how often the winner changed over 40 still frames (flicker: should be 0). KHY_OPTION_METEOR=off.
+local f, last, flips = 0, nil, 0
+local function both()
+  local fm = shared.foreman and shared.foreman.where and shared.foreman.where()
+  local sh = shared.shop and shared.shop.spot and shared.shop.spot()
+  return fm, sh
+end
+hook.Add("Think", "zz_interact", function()
+  f = f + 1
+  local fm, sh = both()
+  if not (fm and sh) then if f == 30 then print("TEST no foreman or computer") end return end
+  if f == 30 then
+    local mid = (fm + sh) * 0.5
+    player.teleport(Vec(mid.x, fm.y, mid.z), Vec(0, 0, -1))
+    print(("TEST foreman %.1f m, computer %.1f m apart"):format(0, (fm - sh):length()))
+  end
+  local p = player.position()
+  local eye = p + Vec(0, 1.6, 0)
+  local look = (f < 100) and fm + Vec(0, 1.3, 0) or (f < 170) and sh + Vec(0, 1.0, 0) or ((fm + sh) * 0.5 + Vec(0, 1.2, 0))
+  if f > 30 then camera.hold(eye, look, { blend = 0 }) end
+  local w = shared.interact.winner()
+  if f > 50 and f < 90 or f > 120 and f < 160 then
+    if last and w ~= last then flips = flips + 1 end
+    last = w
+  end
+  if f == 90 then print(("TEST looking at the foreman: E goes to %s (changes in 40 frames: %d)"):format(tostring(w), flips)); last, flips = nil, 0 end
+  if f == 160 then print(("TEST looking at the computer: E goes to %s (changes in 40 frames: %d)"):format(tostring(w), flips)) end
+  if f == 200 then print(("TEST looking between: E goes to %s"):format(tostring(w))) end
+end)

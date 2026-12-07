@@ -52,7 +52,8 @@ local FOREMAN = {
     path = { Vec(1.0, 0, 1.37), Vec(2.4, -1, 1.37) }, -- y: 0 = the base's floor, -1 = the ground
     doorSide = Vec(-1.1, 0, 0.4),                       -- m from the truck's middle, in its own space (driver's side)
   },
-  reach = 1.6, -- m you stand within to talk to him (E; the computer's 1.8 m is measured from its desk)
+  reach = 2.6, -- m you stand within to talk to him (E; Kees 2026-12-06 n89: 1.6 was "far too close"; who E goes to
+               -- when the computer is in reach too is whichever you look at, 02_interact.lua)
   -- what you can ask him (E by him opens the list; 1-4 or a click picks one)
   questions = {
     { q = "How does the skip work?", a = "Anything you break, carry it to the skip and drop it in, or throw it. It pays by weight and by what it's made of: steel pays best, dust pays nothing. Nails go on your magnet; empty it standing by the skip." },
@@ -79,12 +80,17 @@ end
 -- The steps (style A, Kees 2026-11-29: the job as a taped note, ticked off in pencil): the task on the list, what he
 -- says, and the flag (did[...]) that ticks it.
 FOREMAN.barrowFirst, FOREMAN.barrowFull = 3, 5
+FOREMAN.rubble = 3 -- G343: pieces of the wrecked house to the skip before the shed
 FOREMAN.steps = {
   -- G231 (Kees 2026-11-30): break a bit of the shed, recycle a nail, check the shop. Kees 2026-12-06 12:20: you start
   -- with a basic hammer that can't pull nails; the claw hammer is the first buy, $10. So: a plank first (the money),
   -- the claw on the computer (the shop), then a nail: the magnet on your belt catches it, the skip pays for it.
+  -- G343 (Kees n89 2026-12-06 23:47): the game opens on the wrecked house; the rubble first, then the little shed that
+  -- "miraculously survived" with the hammer. FOREMAN.rubble pieces of the house brought to the skip tick it.
+  { task = ("Clear the rubble: %d pieces of the house to the skip"):format(FOREMAN.rubble or 3), flag = "rubble",
+    line = "Well, a rock fell on it. Our job's the same as always: bring it all to the ground. Start with the rubble, carry it to the skip." },
   { task = "Bring a plank to the skip", flag = "paidWood",
-    line = "Knock a plank off the shed with the hammer, pick it up and bring it to the skip. A whole plank pays well." },
+    line = "That little shed next door miraculously survived. Not for long: knock a plank off it with the hammer and bring it to the skip." },
   { task = ("Buy a claw hammer ($%d)"):format(clawPrice()), flag = "claw",
     line = ("See the computer in the base? That's the shop. A claw hammer is $%d: it pulls the nails your hammer can't."):format(clawPrice()) },
   { task = "Pull a nail, recycle it in the skip", flag = "nailPaid",
@@ -221,13 +227,17 @@ if S.tutorialV == 2 then
   local was = S.tutorial or 1
   S.tutorial = was > 7 and LAST + 3 or (was > 1 and was + 2 or 1)
   S.tutorialV = 3
-elseif S.tutorialV ~= 3 and S.tutorialV ~= 4 then
+elseif S.tutorialV ~= 3 and S.tutorialV ~= 4 and S.tutorialV ~= 5 then
   if (S.tutorial or 1) > 4 then S.tutorial = LAST + 3 else S.tutorial = 1 end
   S.tutorialV = 3
 end
 if S.tutorialV == 3 then
   if (S.tutorial or 1) <= 3 then S.tutorial = 1 end
   S.tutorialV = 4
+end
+if S.tutorialV == 4 then -- V5 (G343): the rubble step came first; a save past the start keeps its place, one on
+  if (S.tutorial or 1) > 1 then S.tutorial = S.tutorial + 1 end
+  S.tutorialV = 5
 end
 S.tutorial = S.tutorial or 1
 local doneClock = 0
@@ -289,7 +299,12 @@ hook.Add("NailsRecycled", "foreman", function() did.nailPaid = true; advance() e
 hook.Add("ShopOpened", "foreman", function() did.shop = true; advance() end)
 hook.Add("Paid", "foreman", function(p, _, mat)
   if shared.materialFamily and shared.materialFamily[mat] then mat = shared.materialFamily[mat] end
-  if mat == "wood" then did.paidWood = true end
+  -- a piece of the wrecked house (the meteor house, meteor_house.lua) counts toward the rubble step (G343)
+  local h = shared.meteorHouse
+  if p and p.body and h and h.id and breakable.partOf and breakable.partOf(h.id, p.body) then
+    did.rubblePaid = (did.rubblePaid or 0) + 1
+    if did.rubblePaid >= (FOREMAN.rubble or 3) then did.rubble = true end
+  elseif mat == "wood" then did.paidWood = true end
   if p and p.body and load.bodies[p.body] then
     load.bodies[p.body] = nil
     load.paid = load.paid + 1
@@ -388,7 +403,10 @@ hook.Add("Think", "foreman.talk", function()
   if not p then return end
   local near = not man.leaving and not S.foremanGone and Vec(p.x - spot.x, 0, p.z - spot.z):length() <= FOREMAN.reach and math.abs(p.y - spot.y) < 1.2
   local introBusy = shared.intro and shared.intro.running and shared.intro.running()
-  local pressed = pokedAsk == "open" or input.pressed("interact")
+  -- one E for everything (02_interact.lua): he offers himself while you're near; E talks only when he is the one looked at
+  if near and shared.interact then shared.interact.offer("foreman", spot + Vec(0, 1.3, 0), FOREMAN.reach, "Talk to the foreman") end
+  local useE = shared.interact and shared.interact.pressed("foreman") or (not shared.interact and input.pressed("interact"))
+  local pressed = pokedAsk == "open" or (asking and input.pressed("interact")) or (not asking and useE)
   if asking then
     local pick = type(pokedAsk) == "number" and pokedAsk or nil
     for i = 1, #FOREMAN.questions do if input.pressed("tool." .. i) then pick = i end end
@@ -400,7 +418,7 @@ hook.Add("Think", "foreman.talk", function()
   pokedAsk = nil
   -- the prompt over his head
   local x, y
-  if near and not asking and not introBusy then x, y = camera.toScreen(spot + Vec(0, 2.0, 0)) end
+  if near and not asking and not introBusy and (not shared.interact or shared.interact.mine("foreman")) then x, y = camera.toScreen(spot + Vec(0, 2.0, 0)) end
   if x then
     ui.rml(qDoc, "tipF", '<prompt action="interact" label=""/> Talk to the foreman')
     ui.property(qDoc, "tipF", "left", ("%.1f%%"):format(x * 100 - 8))
@@ -504,11 +522,20 @@ local function farewell(dt)
       byeGo("drive")
     end
   elseif bye.step == "drive" then
-    -- away from the base, turning onto the street (+X, as the contractor's car goes)
+    -- away from the base along the truck spot's route (the level entity's props "route": points "x y z; x y z", G341
+    -- Kees n89: "it can't drive out"): out through the fence's gate, then onto the street (+X, as the contractor's car
+    -- goes). Without a route: straight round to +X as before.
     local D = F.drive
     ute.speed = math.min(D.top, ute.speed + D.accel * dt)
     local k = math.min(1, bye.t / D.turn)
     local want = 90
+    local route = shared.uteSpot and shared.uteSpot.route
+    if route then
+      ute.leg = ute.leg or 1
+      local to = route[ute.leg]
+      while to and Vec(to.x - ute.pos.x, 0, to.z - ute.pos.z):length() < 1.5 do ute.leg = ute.leg + 1; to = route[ute.leg] end
+      if to then want = math.deg(math.atan(to.x - ute.pos.x, to.z - ute.pos.z)); k = 1 end
+    end
     local diff = ((want - ute.head + 180) % 360) - 180
     ute.head = ute.head + diff * math.min(1, k * dt * 3)
     local r = math.rad(ute.head)
@@ -549,7 +576,7 @@ hook.Add("Think", "foreman.spawn", function(dt)
   if man.inst or man.body or bye.step then farewell(dt or 0.016) end
   keepWear()
 end)
-shared.foreman = { steps = FOREMAN.steps, spot = spot, step = function() return S.tutorial end, did = did, show = show, cardShown = function() return cardShown end,
+shared.foreman = { steps = FOREMAN.steps, spot = spot, where = function() return spot end, step = function() return S.tutorial end, did = did, show = show, cardShown = function() return cardShown end,
   -- tests: talk to him, ask question i (each done in this script's next Think)
   talk = function() pokedAsk = "open" end, ask = function(i) pokedAsk = i end,
   asking = function() return asking, answer end, questions = FOREMAN.questions,

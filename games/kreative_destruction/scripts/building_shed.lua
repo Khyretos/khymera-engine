@@ -17,7 +17,7 @@
 
 local B = shared.balance
 B.shed = B.shed or {
-  width = 2.30,       -- m, x: outside of the corner posts
+  width = 3.40,       -- m, x: outside of the corner posts (G345, Kees n89 "too tight": was 2.30, the Synty shed's own)
   depth = 2.46,       -- m, z
   slabOut = 0.5,      -- m the concrete slab reaches out round it (hut.lua; K5, Kees 2026-12-03)
   wall = 2.00,        -- m, the side walls' top (the plates' top)

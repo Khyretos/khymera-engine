@@ -75,8 +75,10 @@ end
 shared.carryWorth = worthCarrying -- false for a piece the skip pays nothing for (tests read it)
 
 local held = false
+local heldPiece = nil -- what you carry, for the carried-item line (G330)
 local function letGo()
   held = false
+  heldPiece = nil
   if player.stowed and player.stowed() then player.stow(false) end -- the tool comes back
   hook.Run("CarryDropped")
 end
@@ -93,6 +95,7 @@ local function take(p)
     if carry.hands then carry.hands(handsFor(p)) end
     if carry.grip then carry.grip("auto", 0) end
     held = true
+    heldPiece = p
     hook.Run("CarryPicked", p)
   else
     letGo()
@@ -148,7 +151,9 @@ local prompt = ui.open([[
   .tip .key { color: #ffd84a; font-weight: bold; }
   .tip.heavy { color: #ff8a7a; }
   .held { position: absolute; left: 41%; top: 82%; }
-  .pad { position: absolute; left: 3%; top: 58%; width: 300dp; height: 200dp; }
+  .pad { position: absolute; left: 2%; bottom: 3%; width: 300dp; height: 200dp; } /* G337: low on the left (Kees n89) */
+  .item { position: absolute; left: 41%; top: 77%; font-size: 15dp; color: #f4f2ee; background-color: #14141aaa; padding: 3dp 8dp; border-radius: 4dp; }
+  .item .what { color: #ffd84a; font-weight: bold; }
   .pad .cell { position: absolute; width: 96dp; font-size: 13dp; text-align: center; color: #f4f2ee; background-color: #14141aaa; padding: 3dp 2dp; border-radius: 4dp; }
   .pad .cell.on { background-color: #e07a1fcc; color: #14141a; }
   .pad .mid { position: absolute; left: 112dp; top: 62dp; width: 76dp; height: 44dp; border-radius: 22dp; background-color: #14141a66; font-size: 12dp; text-align: center; color: #c8c4bc; padding-top: 12dp; }
@@ -157,6 +162,22 @@ local prompt = ui.open([[
 </style></head><body id="root"></body></rml>]])
 ui.show(prompt, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "carry", function(on) ui.show(prompt, on) end)
+-- The carried-item line (G330): "Plank  2.40 kg  wood  timber -> wood bin". What you can edit: B.debris in 00_balance.lua
+-- (names and kinds), the yard's sort map in the editor's Level panel (which bin). shared.carryLine(p) -> the line's RML.
+local function carryLine(p)
+  if not p then return nil end
+  local D = B.debris or {}
+  local mat = (p.material and p.material ~= "") and p.material or "stone"
+  local k = (D.kinds or {})[mat] or { kind = mat, long = "Piece", chunk = "Piece" }
+  local d = p.sides or p.size or Vec(0, 0, 0)
+  local long, thin = math.max(d.x, d.y, d.z), math.min(d.x, d.y, d.z)
+  local name = (long >= (D.longFrom or 0.9) and thin < (D.thinUnder or 0.2)) and k.long or k.chunk
+  local bin = shared.yard and shared.yard.binFor and shared.yard.binFor(mat)
+  local kg = p.mass or 0
+  return ('<span class="what">%s</span> &nbsp; %.2f kg &nbsp; %s &nbsp; %s%s'):format(name, kg, mat, k.kind, bin and (" &rarr; " .. bin) or "")
+end
+shared.carryLine = carryLine
+
 local tipWas, tipClock = nil, 0
 local aimMode = "throw" -- what Fire does while aiming with a piece: "throw" or "place" (carry.mode switches)
 local function showTip(dt)
@@ -185,8 +206,13 @@ local function showTip(dt)
       side(-1, "carry.left", "Left hand side", 14) .. side(1, "carry.right", "Right hand side", 156) .. '</div>' ..
       ('<div class="tip held"><prompt action="aim" label="Aim"/> then <prompt action="fire" label="%s"/> <prompt action="carry.mode" label="%s"/> &nbsp; <prompt action="carry.turn" label="Turn"/> <prompt action="carry.drop" label="Drop"/></div>')
       :format(aimMode == "place" and "PLACE it" or "THROW it", aimMode == "place" and "switch to throw" or "switch to place")
+    local line = shared.carryLine and shared.carryLine(heldPiece)
+    if line then out = out .. ('<div class="item">%s</div>'):format(line) end
   elseif carry then
     local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
+    -- one E for everything (02_interact.lua): the piece offers itself; its label only while it is the one E takes
+    if p and shared.interact then shared.interact.offer("carry", p.pos, 6, "Pick up") end
+    if p and shared.interact and not shared.interact.mine("carry") then p = nil end
     if p then
       local x, y = camera.toScreen(p.pos + Vec(0, 0.25, 0))
       if x then
@@ -549,7 +575,8 @@ hook.Add("Think", "carry.input", function(dt)
     -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
     local treeOpen = shared.skills and shared.skills.isOpen and shared.skills.isOpen() -- the notebook open: Use picks nothing up (skills.lua)
     -- by a wheelbarrow's handles, Use takes them (or lets go of the one pushed: wheelbarrow.lua)
-    if input.pressed("interact") and not treeOpen and not (shared.cartUse and shared.cartUse()) then pickUp() end
+    local useE = shared.interact and shared.interact.pressed("carry") or (not shared.interact and input.pressed("interact"))
+    if useE and not treeOpen and not (shared.cartUse and shared.cartUse()) then pickUp() end
     return
   end
   if arcShown then drawArc(throwSpeed(arcShown), chargeOf(arcShown) or 0) return end -- a test's held throw

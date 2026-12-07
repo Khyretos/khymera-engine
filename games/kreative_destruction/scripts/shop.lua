@@ -231,9 +231,12 @@ hook.Add("Think", "shop", function(dt)
   if #pending > 0 then local todo = pending; pending = {}; for _, f in ipairs(todo) do f() end end
   clock = clock + (dt or 0.016)
   local close = near()
+  -- one E for everything (02_interact.lua): the computer offers itself; E opens it only when it is the one looked at
+  if close and spot and shared.interact then shared.interact.offer("shop", spot + Vec(0, 1.0, 0), range, "Use the computer") end
+  local useE = shared.interact and shared.interact.pressed("shop") or (not shared.interact and input.pressed("interact"))
   if open then
     if input.pressed("interact") or not close then setOpen(false) end
-  elseif close and input.pressed("interact") and not (shared.carrying and shared.carrying()) then
+  elseif close and useE and not (shared.carrying and shared.carrying()) then
     setOpen(true)
     view.page, view.confirm = nil, false
     refresh()
@@ -242,7 +245,7 @@ hook.Add("Think", "shop", function(dt)
   if clock >= 0.1 then
     clock = 0
     local tip = ""
-    if close and not open then
+    if close and not open and (not shared.interact or shared.interact.mine("shop")) then
       local x, y = camera.toScreen(spot + Vec(0, desk.y + 0.55, 0))
       if x then
         tip = ('<prompt action="interact" label=""/> Use the computer (tools for sale)')

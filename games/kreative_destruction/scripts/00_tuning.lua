@@ -48,7 +48,7 @@ end
 
 -- At Init (every script has made its tables by then: site_base.lua's B.base, welcome_box.lua's B.welcomeBox).
 -- The tools, each its own group; then the systems (a table that is not there in this build is left out).
-local TUNED = { "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse", "loadout", "salvage", "anyTool" }
+local TUNED = { "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse", "loadout", "salvage", "anyTool", "shed", "debris", "interact", "cart" }
 hook.Add("Init", "00_tuning", function()
   for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
   -- the yard levels and vehicles (G317 prices), each its own group like the tools
@@ -77,8 +77,9 @@ local fadeWas
 hook.Add("Think", "00_tuning.fade", function()
   local c = B.cameraFade
   if not (c and player.cameraFade) then return end
-  local now = ("%s %.3f %.3f"):format(tostring(c.on), c.amount, c.width)
-  if now ~= fadeWas then fadeWas = now; player.cameraFade(c.on, c.amount, c.width) end
+  local now = ("%s %.3f %.3f %.3f"):format(tostring(c.on), c.amount, c.width, c.edge or c.amount)
+  -- (the 4th value, the rim's fade, is CB's n89 engine change d2b70d18a; an engine without it ignores it)
+  if now ~= fadeWas then fadeWas = now; player.cameraFade(c.on, c.amount, c.width, c.edge or c.amount) end
 end)
 
 shared.tuning = { keys = function() local out = {} for i, e in ipairs(entries) do out[i] = e.key end return out end }

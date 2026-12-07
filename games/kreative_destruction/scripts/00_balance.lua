@@ -119,8 +119,11 @@ B.cart = {
   -- top, the slope width m wide rising slope m per m
   -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
   -- deep, gap m off the skip, boards `board` m wide `slit` apart, `plank` m thick; the skip's panel moves to its long side.
+  -- landings (G344, Kees n89): the slope in flights with a flat landing and a 90 degree turn between each (0: one straight);
+  -- turn: which way the flights turn at a landing, 1 = toward the end's outward side, -1 = the other way (site: away
+  -- from the front fence, which the outward turn ran into).
   ramp = { at = "end", over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24),
-           endDeck = 2.0, lip = 0.35, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
+           endDeck = 2.0, landings = 1, turn = -1, lip = 0.35, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -319,6 +322,21 @@ B.anyTool = { offTool = 0.35, hits = 5, boost = 4, reach = 0.3, radius = 0.15, f
 -- pried off with the crowbar) pays `bonus` x in the skip while it is still that one piece: at least `whole` of its
 -- weight (broken up, it pays as scrap).
 B.salvage = { bonus = 1.5, whole = 0.9, label = "salvaged" }
+-- The carried-item line (G330, Kees 2026-12-06 22:15: "when you pick something up it shows what it is, the material, the
+-- kind of debris and how many kg"): what each material is called as debris and which pile it goes on. The yard's own
+-- sort map (shared.yard.binFor, levels/yard.level.json "sortmap") wins where it has the material. Names by shape:
+-- longer than `longFrom` m and thin (`thinUnder` m) is a `long` name, else a `chunk` name. ESTIMATES (words).
+B.debris = {
+  longFrom = 0.9, thinUnder = 0.2,
+  kinds = {
+    wood = { kind = "timber", long = "Plank", chunk = "Wood offcut" }, frame = { kind = "timber", long = "Stud", chunk = "Wood offcut" },
+    roofing = { kind = "timber", long = "Roof board", chunk = "Roof piece" }, furniture = { kind = "timber", long = "Board", chunk = "Furniture piece" },
+    brick = { kind = "rubble", long = "Brick row", chunk = "Brick" }, concrete = { kind = "rubble", long = "Concrete beam", chunk = "Concrete chunk" },
+    stone = { kind = "rubble", long = "Stone slab", chunk = "Stone" }, steel = { kind = "metal", long = "Steel bar", chunk = "Steel piece" },
+    appliance = { kind = "metal", long = "Appliance part", chunk = "Appliance part" }, glass = { kind = "glass", long = "Glass pane", chunk = "Glass shard" },
+    drywall = { kind = "plasterboard", long = "Plasterboard", chunk = "Plasterboard piece" }, plasterboard = { kind = "plasterboard", long = "Plasterboard", chunk = "Plasterboard piece" },
+  },
+}
 -- XP: 1 per kg delivered (SPEC), plus 1 per 10 bonds broken (tools.lua's ToolHit).
 B.xpPerKg = 1
 B.xpPerBonds = 0.1 -- 1 XP per 10 bonds broken
@@ -379,7 +397,9 @@ B.look = {
     -- toon tint above). false: the bare painted ground.
     blades = { layer = "grass", density = 90, height = 0.28, heightSpread = 0.4, width = 0.05, bend = 0.55, tilt = 0.45,
       clumpSize = 1.4, clumpPull = 0.55, clumpHeight = 0.4, dry = 0.2, translucency = 0.4, wind = 1,
-      radius = 40, near = 12, rootColor = Vec(0.13, 0.20, 0.05), tipColor = Vec(0.42, 0.56, 0.17),
+      -- radius 90 m, full density to 24 m then thinning (Kees 2026-12-06 23:05: "the grass is only a patch round the
+      -- character", was 40 / 12)
+      radius = 90, near = 24, rootColor = Vec(0.13, 0.20, 0.05), tipColor = Vec(0.42, 0.56, 0.17),
       dryColor = Vec(0.60, 0.52, 0.24), pushRadius = 0.6 },
   },
   -- The pictures on what you break (materials.define texture: the outer faces; broken faces show the colour), a
@@ -470,7 +490,10 @@ B.nails = {
 -- heaviest loose steel piece it takes. hang: m out from the hip, up, forward; swing: the lantern spring.
 -- The camera fade (engine, CB 2026-12-06; Kees 11:25: walls between the camera and you fade smoothly, no dither; the
 -- camera stops only at the ground). amount 0 = solid .. 1 = gone; width: m of the soft circle. Editor: Game settings.
-B.cameraFade = { on = true, amount = 0.75, width = 2.4 } -- width 2.4: CB film (1.2 showed a small hole from inside a wall)
+-- width 2.4: CB film (1.2 showed a small hole from inside a wall). Kees 2026-12-06 n89 (G339): "the centre, you should
+-- see the character perfectly, 95%, and the rest 80%": amount is the centre's see-through; edge the rest of the faded
+-- area (passed once the engine fade takes it: asked of CB; until then the whole circle is `amount`).
+B.cameraFade = { on = true, amount = 0.95, edge = 0.8, width = 2.4 }
 B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",
   radius = 2.0, height = 2.0, every = 0.1, fly = 7, mouth = 0.35, piecePull = 6,
@@ -586,9 +609,9 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 
 -- M10 (scripts/save.lua): your progress is kept in a save slot, written when something changes (a pay-out, a level, a
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
-B.save = { slot = "progress", every = 60,
+B.save = { slot = "progress", every = 60, freshStart = true, -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess" } }
 
 shared.balance = B
 

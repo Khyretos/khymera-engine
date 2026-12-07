@@ -258,6 +258,45 @@ local function fenceLine(model, from, to, gapWidth)
   end
 end
 
+-- A row of Synty ground tiles (Kees 2026-12-06 23:05: "we have road elements from Synty, why a black pavement out of our
+-- own textures?"): level entity class "tile_row", from its pos to props `to` ("x y z"), tiles of props `model` (the Town
+-- pack's SM_Env_Road_01 / SM_Env_Sidewalk_Straight_01, 5 x 5 m) side by side, each turned `yaw` (0/90/180/270) and filling
+-- its own cell, the row's pos being the cells' low corner (smallest x and z). `lift` m up (default 0.012: above the ground
+-- box under it, which stays as the walkable floor). No collider of their own. Grass blades keep off them (look.lua reads
+-- shared.bladesKeepOutExtra). What you can edit: the entity in the editor's Level panel (pos, to, model, yaw, lift).
+local function tileRow(model, from, to, yaw, lift)
+  local path = A.path(model)
+  local m = path and models.load(path)
+  if not m then missing[#missing + 1] = model; return 0 end
+  local lo, hi = models.bounds(m)
+  local q = math.floor(((yaw or 0) % 360) / 90 + 0.5) % 4
+  -- the model's box turned by the yaw (quarter turns), its low corner and size on the ground
+  local function turn(x, z)
+    if q == 1 then return z, -x elseif q == 2 then return -x, -z elseif q == 3 then return -z, x end
+    return x, z
+  end
+  local ax, az = turn(lo.x, lo.z)
+  local bx, bz = turn(hi.x, hi.z)
+  local minX, minZ = math.min(ax, bx), math.min(az, bz)
+  local sx, sz = math.abs(bx - ax), math.abs(bz - az)
+  if sx < 0.5 or sz < 0.5 then return 0 end
+  local x0, z0 = math.min(from.x, to.x), math.min(from.z, to.z)
+  local nx = math.max(1, math.floor((math.abs(to.x - from.x)) / sx + 0.5))
+  local nz = math.max(1, math.floor((math.abs(to.z - from.z)) / sz + 0.5))
+  local y = from.y + (lift or 0.012) - hi.y -- the tile's top surface at ground + lift
+  local n = 0
+  for i = 0, nx - 1 do
+    for k = 0, nz - 1 do
+      local cx, cz = x0 + i * sx, z0 + k * sz
+      models.spawn(m, { pos = Vec(cx - minX, y, cz - minZ), yaw = yaw or 0, group = "Ground tiles" })
+      n = n + 1
+    end
+  end
+  shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
+  table.insert(shared.bladesKeepOutExtra, { lo = Vec(x0, -1, z0), hi = Vec(x0 + nx * sx, 1, z0 + nz * sz) })
+  return n
+end
+
 -- A loose prop (B.props.loose): a real physics object of the model's own shape, weight and material, that topples,
 -- breaks and can be carried. nil when it can't be (no pack, no breakables, a turned prop): place() it instead.
 local PROPS = (shared.balance.props or {}).loose or {}
@@ -317,7 +356,12 @@ for _, e in ipairs(lv.entities) do
     elseif pr.driver == "foreman" and (shared.state and not shared.state.foremanGone) then
       -- the foreman's truck (Kees 2026-12-06 13:04: he drives off in it when the tutorial is done): foreman.lua places
       -- and drives it; once he has gone it is not there
-      shared.uteSpot = { pos = e.pos, yaw = e.yaw or 0, model = pr.model, stand = opts.stand, color = opts.color }
+      local route -- props "route": "x y z; x y z; ..." the way he drives out (foreman.lua), edited in the Level panel
+      for p in (pr.route or ""):gmatch("[^;]+") do
+        local v = vecOf(p)
+        if v then route = route or {}; route[#route + 1] = v end
+      end
+      shared.uteSpot = { pos = e.pos, yaw = e.yaw or 0, model = pr.model, stand = opts.stand, color = opts.color, route = route }
     elseif pr.driver == "foreman" then -- (gone)
     elseif pr.cart == "true" then -- a cart you push: wheelbarrow.lua builds it here
       shared.cartSpots = shared.cartSpots or {}
@@ -328,6 +372,9 @@ for _, e in ipairs(lv.entities) do
     if SITE.skip and (e.pos - SITE.skip):length() < 0.5 then
       shared.skipProp = { inst = inst, body = body, model = pr.model, yaw = e.yaw or 0, opts = opts }
     end
+  elseif e.class == "tile_row" then
+    local to = vecOf(pr.to)
+    if to and pr.model then tileRow(pr.model, e.pos, to, tonumber(pr.yaw) or e.yaw or 0, tonumber(pr.lift)) end
   elseif e.class == "fence_line" then
     local to = vecOf(pr.to)
     if to then fenceLine(pr.model or "SM_Prop_Fence_Wire_01", e.pos, to, tonumber(pr.gap)) end
