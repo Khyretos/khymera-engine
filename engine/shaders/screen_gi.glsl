@@ -28,6 +28,28 @@ layout(push_constant) uniform Push {
 
 const float PI = 3.14159265;
 
+#ifdef SHADE_ONLY
+// AO-B: 16 rays over the cosine-weighted hemisphere (equal share of the light each), golden-angle spiral, tangent space.
+const vec3 kRay[16] = vec3[16](
+    vec3(0.17678, 0.00000, 0.98425),
+    vec3(-0.22577, 0.20683, 0.95197),
+    vec3(0.03456, -0.39377, 0.91856),
+    vec3(0.28457, 0.37117, 0.88388),
+    vec3(-0.52222, -0.09237, 0.84779),
+    vec3(0.49470, -0.31468, 0.81009),
+    vec3(-0.16547, 0.61553, 0.77055),
+    vec3(-0.31556, -0.60759, 0.72887),
+    vec3(0.68464, 0.25003, 0.68465),
+    vec3(-0.71226, 0.29401, 0.63738),
+    vec3(0.34335, -0.73373, 0.58630),
+    vec3(0.25373, 0.80893, 0.53033),
+    vec3(-0.76475, -0.44319, 0.46771),
+    vec3(0.89713, -0.19723, 0.39528),
+    vec3(-0.54751, 0.77877, 0.30619),
+    vec3(-0.12649, -0.97609, 0.17678));
+#endif
+
+
 // View-space position of full-resolution pixel p (its centre), or w = 0 for the sky.
 // AO-A (after CORTAO, MIT, Isheden 2026): a perspective projection has no mixing of x and y into z or w, so the inverse
 // is two multiply-adds per axis and one for w instead of the 4x4 product each of the 64 samples used to do.
@@ -84,6 +106,43 @@ void main() {
     vec3 normal = normalize(cross(dy, dx));
     if (dot(normal, -c.xyz) < 0.0) normal = -normal;
 
+#ifdef SHADE_ONLY
+    // AO-B "shade only (fast)", after CORTAO (MIT, Daniel Isheden, 2026): each depth sample is a small disc (a ball with the
+    // pixel's footprint as radius) that blocks the rays of the 16 it covers; the blocked bits are OR-ed, shade = bits / 16.
+    // Fixed spiral, same for every pixel and frame: no noise. No bounce light (no scene-light read), bounce = 0.
+    {
+        float depthS = -c.z;
+        vec3 Ps = c.xyz + normal * (0.002 * depthS);
+        float radiusS = pc.sizeRadius.z;
+        int samples = int(pc.counts.y);
+        float radiusPx = radiusS * pc.counts.z / depthS;
+        vec3 up = abs(normal.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+        vec3 tx = normalize(cross(up, normal)), ty = cross(normal, tx);
+        uint blocked = 0u;
+        for (int k = 0; k < samples; ++k) {
+            float f = (float(k) + 0.5) / float(samples);
+            float dist = max(1.5, radiusPx * f * f);
+            float ang = float(k) * 2.39996323;
+            ivec2 q = ivec2(floor(vec2(p) + vec2(cos(ang), -sin(ang)) * dist + 0.5));
+            if (q.x < 0 || q.y < 0 || q.x >= full.x || q.y >= full.y) continue;
+            vec4 sp = viewPos(q);
+            if (sp.w == 0.0) continue;
+            float rs = 0.5 * dist * depthS / pc.counts.z + 0.01; // the ball: half the world size of the step, a hair more
+            vec3 centre = sp.xyz + normalize(sp.xyz) * rs - Ps;
+            float len = length(centre);
+            if (len > radiusS || len < 1e-4) continue;
+            vec3 dir = centre / len;
+            float cosA = sqrt(max(0.0, 1.0 - min(1.0, (rs * rs) / (len * len))));
+            for (int i = 0; i < 16; ++i) {
+                vec3 rd = kRay[i].x * tx + kRay[i].y * ty + kRay[i].z * normal;
+                if (dot(rd, dir) > cosA) blocked |= 1u << uint(i);
+            }
+        }
+        imageStore(giOut, half_, vec4(0.0, 0.0, 0.0, 1.0 - float(bitCount(blocked)) / 16.0));
+        imageStore(giDepthOut, half_, vec4(depthS));
+        return;
+    }
+#endif
     float depth = -c.z;
     vec3 P = c.xyz + normal * (0.002 * depth);
     vec3 V = normalize(-P);

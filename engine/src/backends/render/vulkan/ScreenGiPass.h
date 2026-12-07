@@ -50,13 +50,13 @@ private:
     };
     void ensureImages(VkExtent2D full);
     void destroyImages();
-    VkPipeline pipeline(bool multisampled);
+    VkPipeline pipeline(bool multisampled, bool shadeOnly);
 
     VulkanDevice& m_device;
     VkSampler m_nearest = VK_NULL_HANDLE, m_linear = VK_NULL_HANDLE;
     VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
     VkPipelineLayout m_layout = VK_NULL_HANDLE;
-    VkPipeline m_pipelines[2] = { VK_NULL_HANDLE, VK_NULL_HANDLE }; // single-sampled depth, multisampled
+    VkPipeline m_pipelines[4] = {}; // single-sampled depth, multisampled; then the same two for shade only (AO-B)
     VkDescriptorPool m_pool = VK_NULL_HANDLE;
     VkDescriptorSet m_sets[Renderer::kMaxFramesInFlight] = {};
     Image m_light, m_depth;

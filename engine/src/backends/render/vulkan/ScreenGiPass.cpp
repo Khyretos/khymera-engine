@@ -86,10 +86,10 @@ ScreenGiPass::~ScreenGiPass() {
     if (m_linear) vkDestroySampler(dev, m_linear, nullptr);
 }
 
-VkPipeline ScreenGiPass::pipeline(bool multisampled) {
-    VkPipeline& p = m_pipelines[multisampled ? 1 : 0];
+VkPipeline ScreenGiPass::pipeline(bool multisampled, bool shadeOnly) {
+    VkPipeline& p = m_pipelines[(shadeOnly ? 2 : 0) + (multisampled ? 1 : 0)];
     if (p) return p;
-    VkShaderModule comp = loadShaderModule(m_device, multisampled ? "shaders/screen_gi_ms.comp.spv" : "shaders/screen_gi.comp.spv");
+    VkShaderModule comp = loadShaderModule(m_device, shadeOnly ? (multisampled ? "shaders/screen_ao_ms.comp.spv" : "shaders/screen_ao.comp.spv") : (multisampled ? "shaders/screen_gi_ms.comp.spv" : "shaders/screen_gi.comp.spv"));
     VkComputePipelineCreateInfo cp{};
     cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
     cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -162,7 +162,7 @@ void ScreenGiPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRende
         return;
     }
     const bool ms = scene.depthSamples > 1;
-    const auto p = pipeline(ms);
+    const auto p = pipeline(ms, s.shadeOnly);
 
     // This slot's set: the slot's previous frame has finished (Renderer::beginFrame waited on it).
     const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];

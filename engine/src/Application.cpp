@@ -348,9 +348,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_volumetricFogEnv = true;
         setVolumetricFog(true);
     }
-    if (const char* env = dev::env("KHY_GI"); env && env[0] == '1') {
+    if (const char* env = dev::env("KHY_GI"); env && (env[0] == '1' || env[0] == '2')) {
         m_screenGiEnv = true;
         setScreenGi(true);
+        m_screenGiSettings.shadeOnly = env[0] == '2'; // KHY_GI=2: shade only (fast), AO-B
     }
     m_mood = std::make_unique<Mood>();
     if (const char* env = dev::env("KHY_MOOD"); env && *env) m_moodOverride = env;

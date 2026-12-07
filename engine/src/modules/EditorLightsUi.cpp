@@ -432,6 +432,9 @@ void EditorModule::giPanel() {
             slider("##radius", gi.radius, 0.1f, 10.0f, "%.2f m", t, gui::SliderFlags::Logarithmic);
             rowName("Thickness", "Thickness", "How deep each thing on screen is taken to be: light passes behind thinner things (a pole doesn't darken the wall).");
             slider("##thick", gi.thickness, 0.01f, 2.0f, "%.2f m", t, gui::SliderFlags::Logarithmic);
+            rowName("Fast", "Shade only (fast)", "Corner shade only, no bounced colour: 16 ray bits and `Steps` depth samples on a fixed pattern (CORTAO's way, without noise). Cheaper. To compare.");
+            t.changed |= gui::checkbox("##shadeonly", &gi.shadeOnly);
+            t.note();
             rowName("Old way", "Horizon only", "Every sample infinitely thick, as GTAO does: the reference this method beats. To compare.");
             t.changed |= gui::checkbox("##horizon", &gi.horizonOnly);
             t.note();

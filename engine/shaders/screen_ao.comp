@@ -1,0 +1,5 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// Screen-space shade only (fast), single-sampled depth (engine/shaders/screen_gi.glsl, AO-B).
+#define SHADE_ONLY
+#include "screen_gi.glsl"
