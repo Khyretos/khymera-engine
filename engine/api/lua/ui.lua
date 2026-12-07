@@ -128,6 +128,16 @@ function ui.profile() end
 ---@param value string Its value: "40%"
 function ui.property(doc, id, name, value) end
 
+--- Draws a charge, a cooldown or a wait as one continuous band filled clockwise from the top
+--- (docs/manual/howto/make-a-charge-ring.md). The options change its look and stay until changed again:
+--- mark = {from, to} marks a stretch (a sweet spot), false takes it off; fill, track, markColour and markFill
+--- are colours ("#ffc840", "#00000060"); thickness is the band's width in dp.
+---@param doc Handle A document this script opened
+---@param id string The <ring> element's id
+---@param value number How full, 0 to 1 (clamped)
+---@param look? table {mark = {0.7, 0.85}, fill = "#ffc840", track, markColour, markFill, thickness = 6}
+function ui.ring(doc, id, value, look) end
+
 --- For text a player typed, use ui.text, which can't be read as markup.
 ---@param doc Handle A document this script opened
 ---@param id string The element's id

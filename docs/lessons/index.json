@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 11
+   "count": 12
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 530,
+ "count": 531,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1304,6 +1304,7 @@
    "ui/a-demo-menu-folds-away-under-a-finger",
    "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",
    "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too",
+   "ui/charge-rings-are-one-smooth-band",
    "world/crowds-walk-as-capsules-and-stand-in-their-limbs",
    "world/scatter-grows-in-clumps",
    "world/trees-are-grown-into-free-space"
@@ -17392,6 +17393,33 @@
    "related": [],
    "path": "ui/an-accessibility-overlay-is-opt-in-in-a-demo-too.md",
    "words": 37
+  },
+  {
+   "id": "ui/charge-rings-are-one-smooth-band",
+   "title": "Charge rings are one smooth band that fills, never a ring of dots or segments",
+   "area": "ui",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "ui",
+    "hud",
+    "charge",
+    "ring",
+    "rmlui",
+    "feel"
+   ],
+   "what": "KD's swing, pull and throw charge (36 rotated divs) and CB's slap (40 dots) drew their charge as separate pieces round the crosshair: they read as little circles, not a ring filling up (Kees 7 Dec 18:49).",
+   "why": "RmlUi has no arc, so each game built its ring from many small boxes, each its own element, with gaps between them.",
+   "how": "The engine's <ring> element (khy/ui/Ring.h) draws one band with a one-pixel soft edge, filled clockwise from the top, with an optional marked stretch and its own filled colour; Lua fills it with ui.ring(doc, id, value, look). How-to: docs/manual/howto/make-a-charge-ring.md.",
+   "purpose": "Every charge, cooldown or wait shown as a ring, in every game and the editor, uses the one smooth ring: fix its look once and all follow.",
+   "kees": "I like a continuous ring, a nice ring that fills up, not within circles, but continuously",
+   "source": "Kees, project chat, 2026-12-07 18:49",
+   "path": "ui/charge-rings-are-one-smooth-band.md",
+   "words": 41
   },
   {
    "id": "ui/finding-untranslated-words",

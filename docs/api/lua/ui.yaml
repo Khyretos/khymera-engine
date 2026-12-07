@@ -180,6 +180,21 @@ functions:
   returns: []
   errors: ["isn't a valid property", "the document has no element with id"]
   example: ui.property(hud, "health", "width", math.floor(hp) .. "%")
+- name: ring
+  tip: Fills a <ring> element (a smooth ring round a centre) to a value from 0 to 1.
+  doc: |
+    Draws a charge, a cooldown or a wait as one continuous band filled clockwise from the top
+    (docs/manual/howto/make-a-charge-ring.md). The options change its look and stay until changed again:
+    mark = {from, to} marks a stretch (a sweet spot), false takes it off; fill, track, markColour and markFill
+    are colours ("#ffc840", "#00000060"); thickness is the band's width in dp.
+  params:
+  - {name: doc, type: Handle, doc: "A document this script opened"}
+  - {name: id, type: string, doc: "The <ring> element's id"}
+  - {name: value, type: number, doc: "How full, 0 to 1 (clamped)"}
+  - {name: look, type: table, optional: true, doc: "{mark = {0.7, 0.85}, fill = \"#ffc840\", track, markColour, markFill, thickness = 6}"}
+  returns: []
+  errors: ["value must be a number from 0 to 1", "must be a colour like \"#ffc840\"", "the document has no element with id"]
+  example: ui.ring(hud, "charge", held / 1.2, {mark = {0.7, 0.85}, markFill = "#5ce05c"})
 - name: animate
   tip: Glides an element's property to a value over some seconds, with an easing.
   doc: |

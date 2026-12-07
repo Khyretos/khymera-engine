@@ -17,6 +17,7 @@
 #include "khy/GameManifest.h"
 #include "khy/Isolation.h"
 #include "khy/Text.h"
+#include "khy/ui/Ring.h"
 #include "khy/DevTools.h"
 #include "khy/LuaAux.h"
 #include "khy/MaterialGraph.h"
@@ -1981,6 +1982,46 @@ void ScriptModule::bindUi() {
         const char* prop = luaL_checkstring(L, 3);
         const char* value = luaL_checkstring(L, 4);
         if (!element(L, "ui.property").setProperty(prop, value)) return luaL_error(L, "ui.property: '%s: %s' isn't a valid property", prop, value);
+        return 0;
+    });
+    // ui.ring(doc, id, value [, {mark = {from, to} | false, fill, track, markColour, markFill, thickness}]): fills a <ring>
+    // (khy/ui/Ring.h, docs/manual/howto/make-a-charge-ring.md) to value 0..1; the options change its look, left out they stay.
+    vm.registerFunction("ui", "ring", [element](lua_State* L) {
+        const ui::Element e = element(L, "ui.ring");
+        const double value = luaL_checknumber(L, 3);
+        if (!std::isfinite(value)) return luaL_error(L, "ui.ring: value must be a number from 0 to 1");
+        char text[64];
+        std::snprintf(text, sizeof text, "%.4f", std::clamp(value, 0.0, 1.0));
+        e.setAttribute("value", text);
+        if (!lua_istable(L, 4)) return 0;
+        lua_getfield(L, 4, "mark");
+        if (lua_istable(L, -1)) {
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            const double from = luaL_checknumber(L, -2), to = luaL_checknumber(L, -1);
+            lua_pop(L, 2);
+            std::snprintf(text, sizeof text, "%.4f %.4f", from, to);
+            e.setAttribute("mark", text);
+        } else if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
+            e.setAttribute("mark", "");
+        }
+        lua_pop(L, 1);
+        const std::pair<const char*, const char*> colours[] = { { "fill", "fill" }, { "track", "track" }, { "markColour", "mark-color" }, { "markFill", "mark-fill" } };
+        for (const auto& [field, attribute] : colours) {
+            lua_getfield(L, 4, field);
+            if (lua_isstring(L, -1)) {
+                glm::vec4 check;
+                if (!ui::parseRingColour(lua_tostring(L, -1), check)) return luaL_error(L, "ui.ring: %s must be a colour like \"#ffc840\" or \"#ffc84080\"", field);
+                e.setAttribute(attribute, lua_tostring(L, -1));
+            }
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 4, "thickness");
+        if (lua_isnumber(L, -1)) {
+            std::snprintf(text, sizeof text, "%.2f", std::max(0.0, lua_tonumber(L, -1)));
+            e.setAttribute("thickness", text);
+        }
+        lua_pop(L, 1);
         return 0;
     });
     auto ownedDoc = [this](lua_State* L, const char* what) -> Document& {

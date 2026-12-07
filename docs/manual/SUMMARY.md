@@ -71,6 +71,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Declare a function and hook an event](howto/declare-a-function.md)
 - [Check your code (validation)](howto/code-validation.md)
 - [Let players move the HUD](howto/let-players-move-the-hud.md)
+- [Make a charge ring for an action](howto/make-a-charge-ring.md)
 - [Find anything: Search Everything](howto/search-everything.md)
 - [Export a game for Windows, Linux or Android](howto/export-a-game.md)
 - [Export a game to the web](howto/export-to-web.md)

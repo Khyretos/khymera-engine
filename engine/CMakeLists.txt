@@ -372,6 +372,7 @@ set(ENGINE_SOURCES
     src/ui/Overlay.cpp
     src/ui/Tools.cpp
     src/ui/Panel.cpp
+    src/ui/Ring.cpp
     src/backends/sdl/UserData.cpp
     src/ui/GraphEditor.cpp
     src/ui/FormPanel.cpp

@@ -1,6 +1,7 @@
 // khy::ui::Element and khy::ui::Document on RmlUi (docs/BACKENDS.md "UI"). Handles hold the library's pointers as void*;
 // only this folder turns them back.
 #include "khy/ui/Element.h"
+#include "khy/ui/Ring.h"
 
 #include "khy/RmlTextSafety.h"
 #include "khy/modules/UiModule.h"
@@ -8,6 +9,8 @@
 #include "RmlAccess.h"
 
 #include <cmath>
+#include <cstdio>
+#include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -129,6 +132,78 @@ protected:
     }
 };
 
+// Turns an engine Mesh into RmlUi geometry (premultiplied colours, as RmlUi wants them).
+Rml::Mesh toRml(const Mesh& m) {
+    Rml::Mesh mesh;
+    mesh.vertices.reserve(m.vertices.size());
+    auto byte = [](float v) { return Rml::byte(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+    for (const Mesh::Vertex& v : m.vertices) {
+        const Rml::Colourb c(byte(v.colour.r), byte(v.colour.g), byte(v.colour.b), byte(v.colour.a));
+        mesh.vertices.push_back(Rml::Vertex{ Rml::Vector2f(v.at.x, v.at.y), c.ToPremultiplied(), Rml::Vector2f(0.0f, 0.0f) });
+    }
+    mesh.indices = m.indices;
+    return mesh;
+}
+
+// <ring value="0.4" mark="0.7 0.85" thickness="6" fill="#ffc840" track="#00000059" mark-color="#ffffffcc" mark-fill="#5ce05c">:
+// a ring that fills clockwise from the top, one smooth band (khy/ui/Ring.h). Its size is the element's (width and height);
+// thickness is in dp; fill defaults to the RCSS color. The triangles are made again only when an attribute or the size
+// changes.
+class RingElement final : public Rml::Element {
+public:
+    explicit RingElement(const Rml::String& tag) : Rml::Element(tag) {}
+
+protected:
+    void OnAttributeChange(const Rml::ElementAttributes& changed) override {
+        Rml::Element::OnAttributeChange(changed);
+        m_dirty = true;
+    }
+    void OnPropertyChange(const Rml::PropertyIdSet& changed) override {
+        Rml::Element::OnPropertyChange(changed);
+        if (changed.Contains(Rml::PropertyId::Color)) m_dirty = true;
+    }
+    void OnResize() override {
+        Rml::Element::OnResize();
+        m_dirty = true;
+    }
+    void OnRender() override {
+        Rml::RenderManager* rm = GetRenderManager();
+        if (!rm) return;
+        const Rml::Vector2f size = GetBox().GetSize(Rml::BoxArea::Content);
+        const float dp = GetContext() ? GetContext()->GetDensityIndependentPixelRatio() : 1.0f;
+        if (m_dirty || size != m_size || dp != m_dp) {
+            m_dirty = false;
+            m_size = size;
+            m_dp = dp;
+            RingLook look;
+            look.value = GetAttribute<float>("value", 0.0f);
+            const Rml::Colourb c = GetComputedValues().color();
+            look.fill = glm::vec4(c.red, c.green, c.blue, c.alpha) / 255.0f;
+            auto colour = [this](const char* name, glm::vec4& out) { parseRingColour(GetAttribute<Rml::String>(name, ""), out); };
+            colour("fill", look.fill);
+            colour("track", look.track);
+            colour("mark-color", look.mark);
+            colour("mark-fill", look.markFill);
+            const Rml::String mark = GetAttribute<Rml::String>("mark", "");
+            if (std::sscanf(mark.c_str(), "%f %f", &look.markFrom, &look.markTo) != 2) look.markFrom = look.markTo = -1.0f;
+            const float radius = 0.5f * std::min(size.x, size.y);
+            look.thickness = GetAttribute<float>("thickness", 0.0f) * dp;
+            if (!(look.thickness > 0.0f)) look.thickness = std::max(2.0f, radius * 0.22f);
+            Mesh m;
+            const Rml::Vector2f padding = GetBox().GetPosition(Rml::BoxArea::Content);
+            ringMesh(m, look, glm::vec2(padding.x + size.x * 0.5f, padding.y + size.y * 0.5f), radius);
+            m_geometry = m.indices.empty() ? Rml::Geometry() : rm->MakeGeometry(toRml(m));
+        }
+        if (m_geometry) m_geometry.Render(GetAbsoluteOffset(Rml::BoxArea::Border));
+    }
+
+private:
+    Rml::Geometry m_geometry;
+    Rml::Vector2f m_size{ -1.0f, -1.0f };
+    float m_dp = 0.0f;
+    bool m_dirty = true;
+};
+
 } // namespace
 
 namespace rml {
@@ -136,6 +211,8 @@ namespace rml {
 void registerElements() {
     static Rml::ElementInstancerGeneric<DrawElement> draw;
     Rml::Factory::RegisterElementInstancer("draw", &draw);
+    static Rml::ElementInstancerGeneric<RingElement> ring;
+    Rml::Factory::RegisterElementInstancer("ring", &ring);
 }
 
 void dispatch(Rml::Event& event, const ElementHandler& fn) {
