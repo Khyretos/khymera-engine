@@ -2,6 +2,7 @@
  "grid": 0.5,
  "brushes": [],
  "entities": [
+  { "class": "info_player_start", "pos": [0, 0, 8], "yaw": 180.0 },
   { "class": "dirt_rules", "pos": [0, 0, 0], "yaw": 0.0,
     "props": { "dirty_per_second": "0.35", "clean_per_second": "0.015", "most": "0.8", "color": "0.30 0.21 0.13" } },
   { "class": "mud", "pos": [0, 0, -27], "yaw": 0.0, "props": { "half": "4.6 4.6" } },
