@@ -20,6 +20,7 @@
 #include "khy/LuaAux.h"
 #include "khy/MaterialGraph.h"
 #include "khy/MaterialLibrary.h"
+#include "khy/RigidBreakables.h"
 #include "khy/Parse.h"
 #include "khy/ProjectHistory.h"
 #include "khy/RuntimeFolder.h"
@@ -1434,6 +1435,117 @@ void ScriptModule::bindBreakables() {
     });
     vm.registerFunction("breakable", "count", [this](lua_State* L) {
         lua_pushinteger(L, lua_Integer(m_breakables.size()));
+        return 1;
+    });
+    // G384: breakable.hit, breakable.crack and breakable.blast as on Jolt (ScriptBreakables.cpp), on FEMFX's wear:
+    // each hit on a spot wears the piece there by 1/crack.hits, so the hit after `hits` breaks it out and throws it
+    // at crack.burst; a blast wears every piece within its radius by impulse/400 (1 = loose) and throws what it
+    // freed at `push`. The settings are the same CrackSettings, shared by every script.
+    auto crackSettings = std::make_shared<RigidBreakables::CrackSettings>();
+    struct Spot { uint32_t breakable; glm::vec3 at; int hits; };
+    auto spots = std::make_shared<std::vector<Spot>>();
+    auto ownsHandle = [this](uint32_t h) {
+        return std::any_of(m_breakables.begin(), m_breakables.end(), [h](const Breakable& b) { return b.handle == h; });
+    };
+    vm.registerFunction("breakable", "hit", [femfx, crackSettings, spots, ownsHandle](lua_State* L) {
+        const glm::vec3 at = ScriptVM::toVec3(L, 1);
+        const glm::vec3 dir = ScriptVM::toVec3(L, 2);
+        if (!(glm::dot(dir, dir) > 1e-8f) || !(glm::dot(dir, dir) < 1e12f)) return luaL_error(L, "breakable.hit: dir must be a direction (into what is hit)");
+        const float impulse = std::clamp(float(luaL_optnumber(L, 3, 5e5)), 0.0f, 1e9f);
+        const float reach = std::clamp(float(luaL_optnumber(L, 4, 0.5)), 0.0f, 10.0f);
+        const glm::vec3 d = glm::normalize(dir);
+        const IPhysicsWorld::Hit ray = femfx->physicsRaycast(at - d * reach, d, 2.0f * reach + 0.01f);
+        const PhysicsModule::ObjectHandle part = ray.hit ? PhysicsModule::ObjectHandle(ray.body) : PhysicsModule::kInvalidHandle;
+        const PhysicsModule::ObjectHandle owner = part != PhysicsModule::kInvalidHandle ? femfx->breakableOfPart(part) : PhysicsModule::kInvalidHandle;
+        if (owner == PhysicsModule::kInvalidHandle || !ownsHandle(uint32_t(owner))) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const RigidBreakables::CrackSettings& c = *crackSettings;
+        Spot* spot = nullptr;
+        for (Spot& sp : *spots)
+            if (sp.breakable == uint32_t(owner) && glm::length(sp.at - ray.point) <= c.spot) spot = &sp;
+        if (!spot) {
+            spots->push_back({ uint32_t(owner), ray.point, 0 });
+            spot = &spots->back();
+        }
+        const int hitsNeeded = std::max(1, int(std::lround(c.hits)));
+        const bool wasThrough = spot->hits >= hitsNeeded;
+        ++spot->hits;
+        const size_t before = femfx->brokenBorderCount(owner);
+        // The impulse scales the wear as on Jolt's cut (5e5 N s: one share a hit).
+        const float share = std::clamp(impulse / 5e5f, 0.0f, 10.0f) / float(hitsNeeded + 1);
+        femfx->wearPiece(part, ray.point, wasThrough ? 10.0f : share);
+        size_t flew = 0;
+        if (wasThrough && c.burst > 0.0f) flew = femfx->physicsBlast(ray.point + d * (c.width * 0.5f), std::max(c.width, 0.05f), c.burst);
+        lua_createtable(L, 0, 8);
+        lua_pushinteger(L, spot->hits);
+        lua_setfield(L, -2, "hits");
+        lua_pushnumber(L, std::min(1.0, double(spot->hits) / double(hitsNeeded)));
+        lua_setfield(L, -2, "depth");
+        lua_pushboolean(L, spot->hits >= hitsNeeded);
+        lua_setfield(L, -2, "through");
+        lua_pushinteger(L, 0);
+        lua_setfield(L, -2, "cut");
+        lua_pushinteger(L, lua_Integer(femfx->brokenBorderCount(owner) - before));
+        lua_setfield(L, -2, "cracked");
+        lua_pushinteger(L, lua_Integer(flew));
+        lua_setfield(L, -2, "flew");
+        lua_pushinteger(L, 0);
+        lua_setfield(L, -2, "spalled");
+        lua_pushinteger(L, lua_Integer(owner));
+        lua_setfield(L, -2, "breakable");
+        return 1;
+    });
+    vm.registerFunction("breakable", "crack", [crackSettings](lua_State* L) {
+        const auto& fields = RigidBreakables::crackFields();
+        if (lua_istable(L, 1)) {
+            lua_pushnil(L);
+            while (lua_next(L, 1)) {
+                lua_pop(L, 1);
+                const char* key = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "?";
+                if (std::none_of(fields.begin(), fields.end(), [key](const RigidBreakables::CrackField& f) { return std::string_view(f.key) == key; }))
+                    return luaL_error(L, "breakable.crack: no setting '%s' (spot, width, widen, hits, open, tilt, burst, spall, cut, maxThrough)", key);
+            }
+            for (const RigidBreakables::CrackField& f : fields) {
+                lua_getfield(L, 1, f.key);
+                if (!lua_isnil(L, -1)) {
+                    const float v = float(luaL_checknumber(L, -1));
+                    if (!(v >= f.min && v <= f.max)) return luaL_error(L, "breakable.crack: %s must be %f to %f", f.key, double(f.min), double(f.max));
+                    (*crackSettings).*f.value = v;
+                }
+                lua_pop(L, 1);
+            }
+        } else if (!lua_isnoneornil(L, 1)) {
+            return luaL_error(L, "breakable.crack: give a table of settings, or nothing to read them");
+        }
+        lua_createtable(L, 0, int(fields.size()));
+        for (const RigidBreakables::CrackField& f : fields) {
+            lua_createtable(L, 0, 5);
+            lua_pushnumber(L, double((*crackSettings).*f.value));
+            lua_setfield(L, -2, "value");
+            lua_pushstring(L, f.label);
+            lua_setfield(L, -2, "label");
+            lua_pushstring(L, f.hint);
+            lua_setfield(L, -2, "hint");
+            lua_pushnumber(L, double(f.min));
+            lua_setfield(L, -2, "min");
+            lua_pushnumber(L, double(f.max));
+            lua_setfield(L, -2, "max");
+            lua_setfield(L, -2, f.key);
+        }
+        return 1;
+    });
+    vm.registerFunction("breakable", "blast", [femfx](lua_State* L) {
+        const glm::vec3 at = ScriptVM::toVec3(L, 1);
+        const float radius = float(luaL_checknumber(L, 2));
+        if (!(radius > 0.0f) || radius > 100.0f) return luaL_error(L, "breakable.blast: radius must be above 0 (metres)");
+        const float impulse = std::clamp(float(luaL_optnumber(L, 3, 400.0)), 0.0f, 1e9f);
+        const float push = std::clamp(float(luaL_optnumber(L, 4, 0.0)), 0.0f, 100.0f);
+        // 5th (dir, or {dir, reach}) is accepted as on Jolt; FEMFX throws out of the blast's middle.
+        const size_t broken = femfx->wearWithin(at, radius, impulse / 400.0f);
+        if (push > 0.0f) femfx->physicsBlast(at, radius, push);
+        lua_pushinteger(L, lua_Integer(broken));
         return 1;
     });
     // breakable.flying([minSpeed [, resting]]) -> the pieces of the script's breakables moving faster than minSpeed m/s

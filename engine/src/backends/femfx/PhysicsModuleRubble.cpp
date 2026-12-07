@@ -378,19 +378,68 @@ bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const 
 // (khy::PieceWear). `radius` is unused: the piece is the spot.
 bool PhysicsModule::physicsWear(uint64_t body, const glm::vec3& point, float energy, float /*radius*/) {
     if (!fm(m_scene) || !(energy > 0.0f)) return false;
-    const auto it = m_objects.find(static_cast<ObjectHandle>(body));
-    if (it == m_objects.end() || !it->second->tetMesh) return false;
     const ObjectHandle ph = static_cast<ObjectHandle>(body);
-    Breakable* owner = nullptr;
-    for (auto& [bh, b] : m_breakables)
-        if (std::find(b.parts.begin(), b.parts.end(), ph) != b.parts.end()) { owner = &b; break; }
-    if (!owner || owner->follower || owner->armPending) return false; // not breakable, its host breaks it, or still settling
-    Breakable& b = *owner;
+    const auto bit = m_breakables.find(breakableOfPart(ph));
+    if (bit == m_breakables.end()) return false;
+    const Breakable& b = bit->second;
+    const float spot = b.material.wearEnergy > 0.0f ? b.material.wearEnergy : b.material.fractureStressThreshold * 0.1f;
+    if (!(spot > 0.0f)) return false;
+    return wearPiece(ph, point, energy / spot);
+}
+
+PhysicsModule::ObjectHandle PhysicsModule::breakableOfPart(ObjectHandle part) const {
+    for (const auto& [bh, b] : m_breakables)
+        if (std::find(b.parts.begin(), b.parts.end(), part) != b.parts.end()) return bh;
+    return kInvalidHandle;
+}
+
+size_t PhysicsModule::wearWithin(const glm::vec3& center, float radius, float strength) {
+    if (!fm(m_scene) || !(radius > 0.0f) || !(strength > 0.0f)) return 0;
+    const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
+    const glm::vec3 c = center / s;
+    const float r = radius / s;
+    size_t broken = 0;
+    for (auto& [bh, b] : m_breakables) {
+        if (b.follower || b.armPending) continue;
+        const size_t before = b.graph.brokenBorderCount();
+        const std::vector<ObjectHandle> parts = b.parts;
+        for (ObjectHandle ph : parts) {
+            const auto it = m_objects.find(ph);
+            if (it == m_objects.end() || !it->second->tetMesh || it->second->bakedTetOf.empty()) continue;
+            SpawnedTet& part = *it->second;
+            const AMD::FmTetMesh& mesh = *part.tetMesh;
+            if (!boundsOverlap(toG(AMD::FmGetMinPosition(mesh)), toG(AMD::FmGetMaxPosition(mesh)), c - glm::vec3(r), c + glm::vec3(r))) continue;
+            auto same = [&b, ph](uint32_t t) { return b.partOfTet[t] == ph; };
+            bool broke = false;
+            for (uint32_t t = 0; t < part.bakedTetOf.size(); ++t) {
+                const uint32_t bt = part.bakedTetOf[t];
+                if (!b.graph.isBorderTet(bt)) continue;
+                const AMD::FmTetVertIds ids = AMD::FmGetTetVertIds(mesh, t);
+                glm::vec3 mid(0.0f);
+                for (int k = 0; k < 4; ++k) mid += toG(AMD::FmGetVertPosition(mesh, ids.ids[k]));
+                const float d = glm::length(mid * 0.25f - c);
+                if (d > r) continue;
+                broke |= b.graph.wear(bt, strength * (1.0f - 0.5f * d / r), same);
+            }
+            if (broke && part.breakPending < 0) part.breakPending = 2;
+        }
+        broken += b.graph.brokenBorderCount() - before;
+    }
+    return broken;
+}
+
+bool PhysicsModule::wearPiece(ObjectHandle body, const glm::vec3& point, float share) {
+    if (!fm(m_scene) || !(share > 0.0f)) return false;
+    const auto it = m_objects.find(body);
+    if (it == m_objects.end() || !it->second->tetMesh) return false;
+    const ObjectHandle ph = body;
+    const auto bit = m_breakables.find(breakableOfPart(ph));
+    if (bit == m_breakables.end() || bit->second.follower || bit->second.armPending) return false; // not breakable, its host breaks it, or still settling
+    Breakable& b = bit->second;
     SpawnedTet& part = *it->second;
     const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
     const glm::vec3 c = point / s;
-    const float spot = b.material.wearEnergy > 0.0f ? b.material.wearEnergy : b.material.fractureStressThreshold * 0.1f;
-    if (!(spot > 0.0f) || part.bakedTetOf.empty()) return false;
+    if (part.bakedTetOf.empty()) return false;
     // The piece hit: that of the tet whose centre is nearest the spot.
     uint32_t chunk = 0;
     float nearest = FLT_MAX;
@@ -404,7 +453,6 @@ bool PhysicsModule::physicsWear(uint64_t body, const glm::vec3& point, float ene
             chunk = b.graph.chunkOf(part.bakedTetOf[t]);
         }
     }
-    const float share = energy / spot;
     auto same = [&](uint32_t t) { return b.partOfTet[t] == ph; };
     bool broke = false, any = false;
     for (uint32_t bt : part.bakedTetOf) {

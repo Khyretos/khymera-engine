@@ -556,6 +556,14 @@ public:
     bool physicsImpulse(uint64_t body, const glm::vec3& point, const glm::vec3& impulse, float radius) override;
     // IPhysicsWorld: adds a hit's energy to the piece it landed in (FEMFX wears the whole piece).
     bool physicsWear(uint64_t body, const glm::vec3& point, float energy, float radius) override;
+    // G384, what Lua's breakable.hit and breakable.blast need on FEMFX (the Jolt side: RigidBreakables::crackHit, blast).
+    // The breakable a part belongs to (kInvalidHandle: none, or not a part).
+    ObjectHandle breakableOfPart(ObjectHandle part) const;
+    // Wears the piece of `part` nearest `point` by `share` of what loosens it (1 = loose now; physicsWear in shares).
+    bool wearPiece(ObjectHandle part, const glm::vec3& point, float share);
+    // Wears every piece with a tet centre within `radius` of `center`: `strength` at the middle, less towards the edge
+    // (1 = loose). Borders broken (they split from the next step), over every breakable.
+    size_t wearWithin(const glm::vec3& center, float radius, float strength);
     // IPhysicsWorld: bounds of every movable piece overlapping the box, appended.
     void physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const override;
 

@@ -34,7 +34,9 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <array>
 #include <iterator>
+#include <map>
 #include <numeric>
 #include <string_view>
 #include <tuple>
@@ -440,6 +442,53 @@ std::vector<Vertex>& picturedList(std::vector<std::pair<uint8_t, std::vector<Ver
     return tex.emplace_back(slot, std::vector<Vertex>()).second;
 }
 
+// breakable.ball's look: a UV sphere 1 m across (8 rings, 12 segments), scaled to the ball.
+const std::shared_ptr<const BreakableLook>& ballLook() {
+    static const std::shared_ptr<const BreakableLook> ball = [] {
+        auto b = std::make_shared<BreakableLook>();
+        const int rings = 8, segs = 12;
+        auto at = [&](int i, int j) {
+            const float th = 3.14159265f * float(i) / float(rings), ph = 6.28318531f * float(j) / float(segs);
+            return glm::vec3(std::sin(th) * std::cos(ph), std::cos(th), std::sin(th) * std::sin(ph)) * 0.5f;
+        };
+        auto corner = [&](const glm::vec3& p) {
+            Vertex v{};
+            v.position = p;
+            v.normal = glm::normalize(p);
+            b->corners.push_back(v);
+        };
+        for (int i = 0; i < rings; ++i)
+            for (int j = 0; j < segs; ++j) {
+                const glm::vec3 a = at(i, j), c = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1);
+                if (i > 0) { corner(a); corner(d); corner(c); }
+                if (i < rings - 1) { corner(a); corner(e); corner(d); }
+            }
+        b->size = glm::vec3(1.0f);
+        return b;
+    }();
+    return ball;
+}
+
+// Moves a tet mesh's outside corners (those of faces only one tet has) onto the ball of `radius` round its origin.
+void roundOntoBall(TetMeshData& tets, float radius) {
+    std::map<std::array<uint32_t, 3>, int> faces;
+    static constexpr int kFace[4][3] = { { 0, 1, 2 }, { 0, 1, 3 }, { 0, 2, 3 }, { 1, 2, 3 } };
+    for (const auto& t : tets.tets)
+        for (const auto& f : kFace) {
+            std::array<uint32_t, 3> k = { t[size_t(f[0])], t[size_t(f[1])], t[size_t(f[2])] };
+            std::sort(k.begin(), k.end());
+            ++faces[k];
+        }
+    std::vector<bool> outside(tets.vertices.size(), false);
+    for (const auto& [k, n] : faces)
+        if (n == 1)
+            for (uint32_t v : k) outside[v] = true;
+    for (size_t v = 0; v < tets.vertices.size(); ++v) {
+        const float len = glm::length(tets.vertices[v]);
+        if (outside[v] && len > 1e-6f) tets.vertices[v] *= radius / len;
+    }
+}
+
 // A convex solid as its faces (convex polygons, counter-clockwise seen
 // from outside), each on the object's outside or a crack: what crumble()
 // cuts with Voronoi planes. Exact, and microseconds per piece.
@@ -738,6 +787,45 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             Item& made = m_items.back();
             made.model = model;
             made.modelScale = d.size / glm::max(model->size, glm::vec3(1e-4f));
+        }
+        lua_pushinteger(L, lua_Integer(id));
+        return 1;
+    });
+    // breakable.ball{pos, radius = 0.15, velocity, material = "iron", seed, arm = 0} -> id: a ball that can break things and
+    // be broken (G384: the same call as on FEMFX). A sphere of triangles voxelised into the breakable, as box{model=}.
+    vm.registerFunction("breakable", "ball", [this, &vm](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string src = vm.currentSourceCopy();
+        size_t mine = 0;
+        for (const Item& i : m_items) mine += i.source == src;
+        if (mine >= maxPerScript) return luaL_error(L, "breakable.ball: this script already has %d breakables", int(maxPerScript));
+        lua_getfield(L, 1, "material");
+        const bool hasMaterial = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+        if (!hasMaterial) {
+            lua_pushstring(L, "iron");
+            lua_setfield(L, 1, "material");
+        }
+        uint8_t netLook = 0;
+        std::string materialId;
+        const Look look = lookArg(L, 1, "breakable.ball", netLook, materialId);
+        const float r = std::clamp(ScriptVM::fieldNumber(L, 1, "radius", 0.15f), 0.03f, 2.0f);
+        const std::shared_ptr<const BreakableLook>& unitBall = ballLook();
+        script_net::RigidBoxSpawn d;
+        d.look = netLook;
+        d.size = glm::vec3(2.0f * r);
+        d.pattern = int(look.pattern);
+        d.chunk = std::clamp(ScriptVM::fieldNumber(L, 1, "chunk", std::min(look.chunk, r)), 0.05f, 20.0f);
+        d.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
+        d.strength = std::max(1.0f, ScriptVM::fieldNumber(L, 1, "strength", look.strength));
+        d.armSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 0.0f), 0.0f, 600.0f);
+        d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0));
+        d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
+        const uint32_t id = make(d, src, false, unitBall, materialId, MaterialTuning{});
+        if (!id) {
+            lua_pushnil(L);
+            lua_pushstring(L, "the physics world is full");
+            return 2;
         }
         lua_pushinteger(L, lua_Integer(id));
         return 1;
@@ -1254,6 +1342,9 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
         // put things in and it caves in where it is hit, not a block of cardboard.
         if (info && info->shell > 0.0f && !tets.tets.empty()) keepShell(tets, p, idx, std::max(info->shell, 0.03f));
         if (tets.tets.empty()) tets = boxTets(d.size); // an open or empty mesh: the box after all
+        // A ball: the voxels' outside corners moved out onto the sphere, so it rolls (G384). Left stepped, it landed on
+        // the flat faces the voxels leave at its poles and rocked to a stop like a box (0.29 m against a box's 0.33).
+        if (model == ballLook()) roundOntoBall(tets, 0.5f * std::min({ d.size.x, d.size.y, d.size.z }));
     } else if (tets.tets.empty()) {
         tets = boxTets(d.size);
     }

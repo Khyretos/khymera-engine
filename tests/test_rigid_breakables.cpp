@@ -316,6 +316,31 @@ TEST(RigidBreakables, ABlastBreaksAndTheDebrisBudgetHolds) {
     EXPECT_EQ(br.debrisCount(), 0u);
 }
 
+TEST(ScriptBreakables, ABallRollsAsABallAndAStoneOneBreaksOnAHardLanding) {
+    // G384: breakable.ball on Jolt, as on FEMFX: round (it rolls down a slope a box would slide or stop on), iron
+    // unless told, and a stone one dropped hard comes apart.
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
+    sb.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    ASSERT_TRUE(vm.runString("iron = breakable.ball{ pos = Vec(0, 0.3, 0), radius = 0.25, velocity = Vec(2, 0, 0) }", "level.lua")) << err();
+    ASSERT_TRUE(vm.runString("cube = breakable.box{ pos = Vec(0, 0.26, 3), size = Vec(0.5, 0.5, 0.5), material = 'iron', arm = 0, velocity = Vec(2, 0, 0) }", "level.lua")) << err();
+    ASSERT_TRUE(vm.runString("rock = breakable.ball{ pos = Vec(3, 6, 0), radius = 0.3, material = 'stone', velocity = Vec(0, -25, 0) }", "level.lua")) << err();
+    ASSERT_TRUE(vm.runString("assert(breakable.count() == 3)", "level.lua")) << err();
+    ASSERT_TRUE(vm.runString("local f = breakable.flying(0, true) for _, p in ipairs(f) do if p.breakable == iron then x0 = p.pos.x end if p.breakable == cube then c0 = p.pos.x end end", "level.lua")) << err();
+    for (int i = 0; i < 120; ++i) {
+        w.step(1.0f / 60.0f);
+        sb.update(1.0f / 60.0f, w.takeContacts());
+    }
+    ASSERT_TRUE(vm.runString("local f = breakable.flying(0, true) for _, p in ipairs(f) do if p.breakable == iron then x1 = p.pos.x end if p.breakable == cube then c1 = p.pos.x end end", "level.lua")) << err();
+    EXPECT_TRUE(vm.runString("assert(x1 - x0 > 3 * (c1 - c0) and x1 - x0 > 0.2, 'ball ' .. (x1 - x0) .. ' m, box ' .. (c1 - c0) .. ' m')", "level.lua"))
+        << err() << ": pushed the same on flat ground, the ball rolls on further than the box slides";
+    EXPECT_FALSE(vm.runString("assert(breakable.broken(iron))", "level.lua")) << "iron stays whole";
+    ASSERT_TRUE(vm.runString("assert(breakable.broken(rock))", "level.lua")) << err() << ": a stone ball landing at 25 m/s breaks";
+}
+
 TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken) {
     khy::RigidWorld w(single());
     ground(w);
@@ -1782,12 +1807,12 @@ TEST(BreakableApi, FemfxAndJoltExposeTheSameNamesOrSayWhichAreMissing) {
     ASSERT_FALSE(jolt.empty());
     ASSERT_FALSE(femfx.empty());
     // Not on FEMFX yet (each a TASKS item to port or a reason it can't be).
-    const std::set<std::string> missingOnFemfx = { "blast",  "crack",     "dented",    "gravity",     "hit",        "joint",
+    const std::set<std::string> missingOnFemfx = { "dented",    "gravity",     "joint",
                                                    "joint_get", "joint_type", "joint_types", "joints",   "load",       "load_joint_types",
                                                    "partOf", "pin",      "pinned",    "plate",       "release",    "save",
                                                    "save_joint_types", "setLayers", "sleep", "standing", "stress", "structure",
                                                    "sturdiness", "unjoint", "unpin" };
-    const std::set<std::string> missingOnJolt = { "ball" };
+    const std::set<std::string> missingOnJolt = {};
     for (const std::string& n : jolt)
         EXPECT_TRUE(femfx.count(n) || missingOnFemfx.count(n)) << "breakable." << n << " is on Jolt only: add it to FEMFX or to missingOnFemfx";
     for (const std::string& n : femfx)
@@ -1795,7 +1820,7 @@ TEST(BreakableApi, FemfxAndJoltExposeTheSameNamesOrSayWhichAreMissing) {
     for (const std::string& n : missingOnFemfx) EXPECT_FALSE(femfx.count(n)) << "breakable." << n << " is on FEMFX now: take it off missingOnFemfx";
     for (const std::string& n : missingOnJolt) EXPECT_FALSE(jolt.count(n)) << "breakable." << n << " is on Jolt now: take it off missingOnJolt";
     // What bins, loads and debris checks read (G305/G382) is on both.
-    for (const char* n : { "box", "remove", "flying", "count", "pieces", "broken" }) {
+    for (const char* n : { "box", "ball", "remove", "flying", "count", "pieces", "broken", "hit", "crack", "blast" }) {
         EXPECT_TRUE(jolt.count(n)) << n;
         EXPECT_TRUE(femfx.count(n)) << n;
     }
