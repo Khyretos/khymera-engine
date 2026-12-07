@@ -73,6 +73,7 @@ std::filesystem::path videoRecordPath(const std::string& asked, const std::strin
 namespace script_net {
 struct BodySpawn; // ScriptBodySpawn.h / net/ScriptSpawns.h
 } // namespace script_net
+class CharacterIk;
 class DynamicMeshRenderer;
 struct MaterialLook; // MaterialLibrary.h
 class RigidWorld;
@@ -372,6 +373,8 @@ public:
     ModelModule::InstanceId spawnPrefab(const std::string& name, const glm::mat4& at, const std::string& source, std::string* why = nullptr);
     void reapPrefabs(); // copies whose model is gone drop their parts now (ScriptPrefabs.cpp)
     const std::string* prefabOf(ModelModule::InstanceId instance) const; // its prefab's name; null: not a prefab copy
+    // Every prefab copy's prefab name by its instance, at once (the scene tree names a few thousand rows a frame: prefabOf scans).
+    std::unordered_map<ModelModule::InstanceId, std::string> prefabNames() const;
     // The prefab changed in memory (the editor): every copy makes its parts again.
     void prefabChanged(const std::string& name);
     // Only its parts' places changed (the editor's gizmo): the copies put them again, nothing made anew.
@@ -553,6 +556,12 @@ public:
     // The scripts folder the editor's edit files (editor_placed.json, editor_anim.json, ...) are read from and saved to:
     // the project's own when the scripts run from a copy outside it, else scriptsDir().
     std::filesystem::path editsDir() const;
+    // The Procedural animation page's saved settings (G351 EP-6): editsDir()/editor_procedural.json, the keys of
+    // CharacterIk::settingFields(). Every body (CharacterIk) gets them once it is made, after the game's own code set it
+    // up; read again when the file changes (developer builds).
+    std::filesystem::path proceduralSettingsFile() const;
+    // Gives every body the saved settings again (the page's "Back to saved").
+    void reapplyProceduralSettings() { m_ikGiven.clear(); }
     // Where scene.load looks, in order: <game folder>/scenes, then the shared
     // assets/scenes/ folder (KHY_SCENES_DIR). Only folders that exist.
     std::vector<std::string> sceneFolders() const;
@@ -1019,6 +1028,13 @@ private:
     std::string findAssetKey(const std::string& path);
     // Reads the interactions file again when it changed (developer builds, twice a second).
     void updateInteractions(float dt);
+    // editor_procedural.json: read at the start and when it changes (developer builds), given to each new body (ScriptAnim.cpp).
+    void updateProceduralSettings(float dt);
+    std::string m_ikFileText;                       // the file as last read ("": none)
+    std::filesystem::file_time_type m_ikFileTime{}; // its time then
+    bool m_ikFileRead = false;
+    double m_ikScan = 0.0;
+    std::vector<const CharacterIk*> m_ikGiven; // the bodies that have it
     // "body" shapes (interact::ShapeKind::Body): one kinematic box per shape, per copy of an asset that has them,
     // kept where the copy stands. Looked over again when the table or the number of copies changes; a moved copy
     // moves its boxes. Few copies have bodies, so the frame cost is a matrix compare each.

@@ -4692,6 +4692,7 @@ contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_ma
 folder of projects, open a folder, make a new one with a name, an icon per project.
 include "khy/Isolation.h"
 include "khy/modules/EditorModule.h"
+include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/modules/EditorTwoDTools.cpp`

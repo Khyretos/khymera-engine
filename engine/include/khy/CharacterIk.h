@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -455,6 +456,22 @@ public:
     const HumanArm& arm(Side side) const { return m_arm[side]; }
     // The settings, to change in place.
     Settings& settings() { return m_s; }
+
+    // The settings the editor's Procedural animation page shows and a game saves (G351 EP-6), by key: "feet.maxDrop".
+    struct SettingField {
+        const char* key;
+        float* (*number)(Settings&); // one of the three
+        bool* (*flag)(Settings&);
+        int* (*whole)(Settings&);
+    };
+    // Every saved setting, in the page's order.
+    static const std::vector<SettingField>& settingFields();
+    static const SettingField* settingField(const char* key); // null: no such key
+    // Every field of settingFields() as a JSON object (the file <game>/animation/procedural.json).
+    static std::string settingsToJson(const Settings& s);
+    // Sets the fields the JSON names, keeps the rest; a key it doesn't know or a value of the wrong kind is skipped and
+    // said in `why`. False: not a JSON object (`s` untouched).
+    static bool settingsFromJson(const std::string& json, Settings& s, std::string* why = nullptr);
 
 private:
     // Leans the chest with the body's smoothed acceleration (forward, back, into turns).

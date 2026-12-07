@@ -30,6 +30,7 @@
 #include "khy/Log.h"
 #include "khy/LightPortals.h"
 #include "khy/Mood.h"
+#include "khy/LiveWatch.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
@@ -1113,6 +1114,15 @@ void EditorModule::appendModelRows(std::vector<Item>& out) const {
     std::unordered_map<uint32_t, std::string> names;
     const auto ids = models->instanceIds();
     out.reserve(out.size() + ids.size());
+    // A prefab copy is named by its prefab, a watched body by its watch name ("Player", not UAL1_Standard.fbx: G351 EP-4);
+    // the file is in the row's tip.
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto shownNames = scripts ? scripts->prefabNames() : std::unordered_map<ModelModule::InstanceId, std::string>{};
+    // A body a game lets the tools watch is named as it is there ("Player": the template's player, KD's and CB's).
+    for (const watch::Player& w : watch::players())
+        if (w.instance && !w.name.empty()) shownNames.try_emplace(ModelModule::InstanceId(w.instance), w.name);
+    for (const watch::AnimatorEntry& w : watch::animators())
+        if (w.instance && !w.name.empty()) shownNames.try_emplace(ModelModule::InstanceId(w.instance), w.name);
     for (ModelModule::InstanceId id : ids) {
         auto [it, added] = names.try_emplace(uint32_t(models->instanceModel(id)));
         if (added) {
@@ -1123,7 +1133,8 @@ void EditorModule::appendModelRows(std::vector<Item>& out) const {
         // A name given in the tree (F2) or by a script (models.name) is shown instead of the file's.
         std::string label = models->name(id);
         if (label.empty()) {
-            label = it->second;
+            const auto pf = shownNames.find(id);
+            label = pf != shownNames.end() ? pf->second + " #" : it->second;
             label += std::to_string(id);
         }
         out.push_back({ Item::Kind::Model, id, std::move(label) });

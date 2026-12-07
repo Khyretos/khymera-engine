@@ -2965,6 +2965,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
         // (they read no names and no tooltips on the scene tree's rows, mouse tests b34).
         auto rowWhy = [&]() -> std::string {
+            if (item && item->kind == Kind::Model && models) {
+                // The row shows the thing's name (its own, its prefab's): its file goes here (G351 EP-4).
+                const std::string file = models->modelPath(models->instanceModel(item->id));
+                return kindExplain(item->kind) + (file.empty() ? std::string() : " File: " + file + ".");
+            }
             if (item) return kindExplain(item->kind);
             if (i == 0) return "The running game. Its parts are grouped by kind below, live: they change as the game runs. Click it to see the game's "
                                "own settings (weapons, jump, speed...) in the Inspector.";

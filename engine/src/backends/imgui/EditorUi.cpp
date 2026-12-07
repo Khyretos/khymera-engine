@@ -1220,6 +1220,10 @@ void tabTips() {
         ImGuiDockNode* node = w->DockNode;
         if (!node || !node->TabBar || w->TabId == 0) continue;
         const TabTip* t = tabTipOf(w->Name);
+        // A tab drawn as its icon alone (narrow row, G351 EP-5) with no tip of its own: its name is the tip.
+        TabTip named;
+        if (!t)
+            if (const std::string* n = gui::iconOnlyTabName(w->ID)) named.what = *n, t = &named;
         if (!t) continue;
         std::string all = t->what;
         if (!t->explanation.empty()) all += (all.back() == '.' ? " " : ". ") + t->explanation;

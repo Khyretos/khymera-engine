@@ -11,9 +11,11 @@
 #include "khy/ModelAsset.h"
 
 #include <glm/gtc/quaternion.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <cstdlib>
 #include <string>
 
@@ -1700,6 +1702,100 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
         pose[end].r = glm::normalize(glm::inverse(parentModel) * (turn * footModel));
         world = poseToModel(rig, pose);
     }
+}
+
+// ---- the settings as a file (G351 EP-6: the editor's Procedural animation page saves them with the game)
+
+const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
+    static const std::vector<SettingField> kFields = {
+        { "strideScale", [](Settings& s) { return &s.strideScale; }, nullptr, nullptr },
+        { "stairs.on", nullptr, [](Settings& s) { return &s.stairs.on; }, nullptr },
+        { "stairs.minRisers", nullptr, nullptr, [](Settings& s) { return &s.stairs.minRisers; } },
+        { "stairs.maxTread", [](Settings& s) { return &s.stairs.maxTread; }, nullptr, nullptr },
+        { "stairStandReach", [](Settings& s) { return &s.stairStandReach; }, nullptr, nullptr },
+        { "stairMaxRaise", [](Settings& s) { return &s.stairMaxRaise; }, nullptr, nullptr },
+        { "lean", [](Settings& s) { return &s.lean; }, nullptr, nullptr },
+        { "maxLean", [](Settings& s) { return &s.maxLean; }, nullptr, nullptr },
+        { "leanSmoothing", [](Settings& s) { return &s.leanSmoothing; }, nullptr, nullptr },
+        { "turn.on", nullptr, [](Settings& s) { return &s.turn.on; }, nullptr },
+        { "turn.hipsHalfLife", [](Settings& s) { return &s.turn.hipsHalfLife; }, nullptr, nullptr },
+        { "turn.maxTwist", [](Settings& s) { return &s.turn.maxTwist; }, nullptr, nullptr },
+        { "turn.standingSpeed", [](Settings& s) { return &s.turn.standingSpeed; }, nullptr, nullptr },
+        { "settle.on", nullptr, [](Settings& s) { return &s.settle.on; }, nullptr },
+        { "settle.perLandingSpeed", [](Settings& s) { return &s.settle.perLandingSpeed; }, nullptr, nullptr },
+        { "settle.perBraking", [](Settings& s) { return &s.settle.perBraking; }, nullptr, nullptr },
+        { "settle.maxDip", [](Settings& s) { return &s.settle.maxDip; }, nullptr, nullptr },
+        { "settle.frequency", [](Settings& s) { return &s.settle.frequency; }, nullptr, nullptr },
+        { "settle.damping", [](Settings& s) { return &s.settle.damping; }, nullptr, nullptr },
+        { "feet.maxDrop", [](Settings& s) { return &s.feet.maxDrop; }, nullptr, nullptr },
+        { "feet.pelvisDropSpeed", [](Settings& s) { return &s.feet.pelvisDropSpeed; }, nullptr, nullptr },
+        { "feet.smoothing", [](Settings& s) { return &s.feet.smoothing; }, nullptr, nullptr },
+        { "feet.riseSmoothing", [](Settings& s) { return &s.feet.riseSmoothing; }, nullptr, nullptr },
+        { "footLock.on", nullptr, [](Settings& s) { return &s.footLock.on; }, nullptr },
+        { "footLock.maxStretch", [](Settings& s) { return &s.footLock.maxStretch; }, nullptr, nullptr },
+        { "footLock.maxStretchSingle", [](Settings& s) { return &s.footLock.maxStretchSingle; }, nullptr, nullptr },
+        { "footLock.releaseTime", [](Settings& s) { return &s.footLock.releaseTime; }, nullptr, nullptr },
+        { "footLock.releaseSpeed", [](Settings& s) { return &s.footLock.releaseSpeed; }, nullptr, nullptr },
+        { "footLock.groundSettle", [](Settings& s) { return &s.footLock.groundSettle; }, nullptr, nullptr },
+        { "balance.on", nullptr, [](Settings& s) { return &s.balance.on; }, nullptr },
+        { "balance.aheadMax", [](Settings& s) { return &s.balance.aheadMax; }, nullptr, nullptr },
+        { "tall.on", nullptr, [](Settings& s) { return &s.tall.on; }, nullptr },
+        { "tall.reach", [](Settings& s) { return &s.tall.reach; }, nullptr, nullptr },
+        { "tall.maxRaise", [](Settings& s) { return &s.tall.maxRaise; }, nullptr, nullptr },
+        { "tall.maxDrop", [](Settings& s) { return &s.tall.maxDrop; }, nullptr, nullptr },
+        { "tall.riseHalfLife", [](Settings& s) { return &s.tall.riseHalfLife; }, nullptr, nullptr },
+        { "tall.dropHalfLife", [](Settings& s) { return &s.tall.dropHalfLife; }, nullptr, nullptr },
+        { "steady.on", nullptr, [](Settings& s) { return &s.steady.on; }, nullptr },
+        { "steady.halfLife", [](Settings& s) { return &s.steady.halfLife; }, nullptr, nullptr },
+        { "steady.heavyHalfLife", [](Settings& s) { return &s.steady.heavyHalfLife; }, nullptr, nullptr },
+        { "steady.heavyKg", [](Settings& s) { return &s.steady.heavyKg; }, nullptr, nullptr },
+        { "steady.lightKeep", [](Settings& s) { return &s.steady.lightKeep; }, nullptr, nullptr },
+        { "steady.bodyKg", [](Settings& s) { return &s.steady.bodyKg; }, nullptr, nullptr },
+        { "steady.shiftMax", [](Settings& s) { return &s.steady.shiftMax; }, nullptr, nullptr },
+        { "handBlend", [](Settings& s) { return &s.handBlend; }, nullptr, nullptr },
+        { "footBlend", [](Settings& s) { return &s.footBlend; }, nullptr, nullptr },
+        { "groundBlend", [](Settings& s) { return &s.groundBlend; }, nullptr, nullptr },
+    };
+    return kFields;
+}
+
+const CharacterIk::SettingField* CharacterIk::settingField(const char* key) {
+    for (const SettingField& f : settingFields())
+        if (std::strcmp(f.key, key) == 0) return &f;
+    return nullptr;
+}
+
+std::string CharacterIk::settingsToJson(const Settings& settings) {
+    Settings s = settings; // the accessors take a non-const one
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    for (const SettingField& f : settingFields()) {
+        if (f.number) j[f.key] = *f.number(s);
+        else if (f.flag) j[f.key] = *f.flag(s);
+        else j[f.key] = *f.whole(s);
+    }
+    return j.dump(2) + "\n";
+}
+
+bool CharacterIk::settingsFromJson(const std::string& text, Settings& s, std::string* why) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (!j.is_object()) {
+        if (why) *why = j.is_discarded() ? "not JSON" : "not a JSON object of settings";
+        return false;
+    }
+    std::string skipped;
+    for (const auto& [key, value] : j.items()) {
+        const SettingField* f = settingField(key.c_str());
+        const bool ok = f && ((f->number && value.is_number()) || (f->flag && value.is_boolean()) || (f->whole && value.is_number_integer()));
+        if (!ok) {
+            skipped += (skipped.empty() ? "" : ", ") + key;
+            continue;
+        }
+        if (f->number) *f->number(s) = value.get<float>();
+        else if (f->flag) *f->flag(s) = value.get<bool>();
+        else *f->whole(s) = value.get<int>();
+    }
+    if (why) *why = skipped.empty() ? std::string() : "skipped (unknown or the wrong kind of value): " + skipped;
+    return true;
 }
 
 } // namespace khy

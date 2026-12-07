@@ -11,6 +11,9 @@
 
 #include "khy/AnimPlayer.h"
 #include "khy/AnimRig.h"
+#include "khy/CharacterIk.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 #include "khy/MotionMatching.h"
 #include "khy/ProceduralAnim.h"
 #include "khy/ScriptVM.h"
@@ -23,6 +26,7 @@
 #include <memory>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -718,6 +722,43 @@ void ScriptModule::fireAnimHooks() {
             lua_setfield(L, -2, "isEnd");
             return 1;
         });
+    }
+}
+
+std::filesystem::path ScriptModule::proceduralSettingsFile() const { return editsDir() / "editor_procedural.json"; }
+
+void ScriptModule::updateProceduralSettings(float dt) {
+    if ((m_ikScan -= double(dt)) <= 0.0 && (!m_ikFileRead || dev::kEnabled)) {
+        m_ikScan = 0.5;
+        m_ikFileRead = true;
+        const std::filesystem::path file = proceduralSettingsFile();
+        std::error_code ec;
+        const auto time = std::filesystem::last_write_time(file, ec);
+        if (ec) {
+            m_ikFileText.clear(); // none (or taken away): the bodies keep what they have
+            m_ikFileTime = {};
+        } else if (time != m_ikFileTime) {
+            m_ikFileTime = time;
+            std::ifstream in(file, std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (text != m_ikFileText) {
+                m_ikFileText = std::move(text);
+                m_ikGiven.clear(); // changed: every body gets it again
+                std::string why;
+                CharacterIk::Settings probe;
+                if (!CharacterIk::settingsFromJson(m_ikFileText, probe, &why) || !why.empty())
+                    log::get(name())->warn("{}: {}", file.generic_string(), why);
+            }
+        }
+    }
+    if (m_ikFileText.empty()) return;
+    const std::vector<CharacterIk*> bodies = CharacterIk::live();
+    std::erase_if(m_ikGiven, [&](const CharacterIk* b) { return std::find(bodies.begin(), bodies.end(), b) == bodies.end(); });
+    for (CharacterIk* b : bodies) {
+        // Once it has its bones (a body made empty and filled later, as the template's player is, gets it then).
+        if (!b->valid() || std::find(m_ikGiven.begin(), m_ikGiven.end(), b) != m_ikGiven.end()) continue;
+        (void)CharacterIk::settingsFromJson(m_ikFileText, b->settings()); // a bad file was said above
+        m_ikGiven.push_back(b);
     }
 }
 

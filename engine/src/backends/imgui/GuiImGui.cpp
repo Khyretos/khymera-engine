@@ -17,6 +17,8 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <unordered_map>
 #include <utility>
 
 namespace khy::gui {
@@ -125,7 +127,59 @@ int frameCount() { return ImGui::GetFrameCount(); }
 
 // ---- windows
 
-bool begin(const char* name, bool* open, int flags) { return ImGui::Begin(name, open, flags); }
+namespace {
+// G351 EP-5 (Kees: bottom tabs cut to "Rigi...", "Scri...", "Perf..."): each tab's width with its whole name, and the
+// names of the tabs drawn as their icon alone.
+std::unordered_map<ImGuiID, float>& fullTabWidths() {
+    static std::unordered_map<ImGuiID, float> widths;
+    return widths;
+}
+std::unordered_map<ImGuiID, std::string>& iconOnlyNames() {
+    static std::unordered_map<ImGuiID, std::string> names;
+    return names;
+}
+// What a tab with this label takes on its row: the words, the padding, the close cross, the gap to the next tab.
+float tabWidthOf(const char* begin, const char* end) {
+    const ImGuiStyle& s = ImGui::GetStyle();
+    return ImGui::CalcTextSize(begin, end).x + s.FramePadding.x * 2.0f + s.ItemInnerSpacing.x * 2.0f + ImGui::GetFontSize();
+}
+} // namespace
+
+const std::string* iconOnlyTabName(ImGuiID windowId) {
+    const auto it = iconOnlyNames().find(windowId);
+    return it == iconOnlyNames().end() ? nullptr : &it->second;
+}
+
+bool begin(const char* name, bool* open, int flags) {
+    // A title "<icon>  Name###Id" docked in a tab row too narrow for every whole name shows "<icon>###Id": the icons
+    // fit and none is cut to "Rigi..."; the name is the tab's tooltip (ui::tabTips). The id stays, so the window, its
+    // place and its settings stay too. Measured with every tab's whole name (kept from its own begin), so a row
+    // that turns to icons does not turn back the next frame for being short now.
+    const char* hashes = std::strstr(name, "###");
+    const char* space = hashes && static_cast<unsigned char>(name[0]) >= 0x80 ? std::strchr(name, ' ') : nullptr;
+    ImGuiWindow* w = space && space < hashes ? ImGui::FindWindowByName(name) : nullptr;
+    if (!w) return ImGui::Begin(name, open, flags);
+    fullTabWidths()[w->ID] = tabWidthOf(name, hashes);
+    ImGuiDockNode* node = w->DockNode;
+    bool iconOnly = false;
+    if (node && node->TabBar && node->Windows.Size >= 2 && !node->IsHiddenTabBar()) {
+        float need = 0.0f;
+        for (ImGuiWindow* o : node->Windows) {
+            const auto known = fullTabWidths().find(o->ID);
+            need += known != fullTabWidths().end() ? known->second : tabWidthOf(o->Name, ImGui::FindRenderedTextEnd(o->Name));
+        }
+        iconOnly = need > node->Size.x - ImGui::GetFrameHeight() * 2.0f; // less the row's menu arrow and its margin
+    }
+    if (!iconOnly) {
+        iconOnlyNames().erase(w->ID);
+        return ImGui::Begin(name, open, flags);
+    }
+    const char* words = space;
+    while (words < hashes && *words == ' ') ++words;
+    iconOnlyNames()[w->ID] = std::string(words, hashes);
+    const std::string shortTitle = std::string(static_cast<const char*>(name), space) + hashes;
+    return ImGui::Begin(shortTitle.c_str(), open, flags);
+}
 void end() { ImGui::End(); }
 bool beginChild(const char* id, Vec2 size, int childFlags, int windowFlags) { return ImGui::BeginChild(id, iv(size), childFlags, windowFlags); }
 bool beginChild(Id id, Vec2 size, int childFlags, int windowFlags) { return ImGui::BeginChild(id, iv(size), childFlags, windowFlags); }

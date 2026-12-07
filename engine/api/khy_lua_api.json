@@ -1832,7 +1832,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:406"
+      "engine/src/modules/ScriptAnim.cpp:410"
      ],
      "stability": "stable",
      "example": "anim.event(hero, \"Walk\", 0.25, \"footstep\")",
@@ -1869,7 +1869,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:601"
+      "engine/src/modules/ScriptAnim.cpp:605"
      ],
      "stability": "stable",
      "errors": [
@@ -1907,7 +1907,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:456"
+      "engine/src/modules/ScriptAnim.cpp:460"
      ],
      "stability": "stable",
      "errors": [
@@ -1942,7 +1942,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:363"
+      "engine/src/modules/ScriptAnim.cpp:367"
      ],
      "stability": "stable",
      "examples": [
@@ -1993,7 +1993,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:222"
+      "engine/src/modules/ScriptAnim.cpp:226"
      ],
      "stability": "stable",
      "example": "anim.inertialize(hero, true, 0.1)",
@@ -2081,7 +2081,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:242"
+      "engine/src/modules/ScriptAnim.cpp:246"
      ],
      "stability": "stable",
      "example": "anim.layer(hero, 1, {weight = 1, fade = 0.2, mask = {\"spine_01\"}})",
@@ -2181,7 +2181,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:489"
+      "engine/src/modules/ScriptAnim.cpp:493"
      ],
      "stability": "stable",
      "example": "anim.extractRootMotion(man)\nanim.match(hero, { clips = { \"Idle_Loop\", \"Walk_Loop\", \"Jog_Fwd_Loop\", \"Sprint_Loop\" } })\n",
@@ -2225,7 +2225,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:552"
+      "engine/src/modules/ScriptAnim.cpp:556"
      ],
      "stability": "stable",
      "example": "local x, y = input.axis(\"move\")\nanim.matchGoal(hero, Vec(x, 0, -y) * 3)\n",
@@ -2262,7 +2262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:572"
+      "engine/src/modules/ScriptAnim.cpp:576"
      ],
      "stability": "stable",
      "examples": [
@@ -2331,7 +2331,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:289"
+      "engine/src/modules/ScriptAnim.cpp:293"
      ],
      "stability": "stable",
      "example": "anim.mixer(hero, \"move\", {param = \"speed\", children = {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}})\nanim.play(hero, \"move\", 0.2)\n",
@@ -2439,7 +2439,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:201"
+      "engine/src/modules/ScriptAnim.cpp:205"
      ],
      "stability": "stable",
      "example": "anim.play(hero, \"Jump_Start\", {fade = 0.1, mode = \"fromStart\", loop = false})",
@@ -2499,7 +2499,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:463"
+      "engine/src/modules/ScriptAnim.cpp:467"
      ],
      "stability": "stable",
      "examples": [
@@ -2542,7 +2542,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:354"
+      "engine/src/modules/ScriptAnim.cpp:358"
      ],
      "stability": "stable",
      "example": "anim.set(hero, \"speed\", physics.velocity(body):length(), 12)",
@@ -2584,7 +2584,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:398"
+      "engine/src/modules/ScriptAnim.cpp:402"
      ],
      "stability": "stable",
      "errors": [
@@ -2619,7 +2619,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:378"
+      "engine/src/modules/ScriptAnim.cpp:382"
      ],
      "stability": "stable",
      "example": "if anim.state(hero, \"Attack\").finished then anim.play(hero, \"Idle\", 0.2) end"
@@ -2653,7 +2653,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:235"
+      "engine/src/modules/ScriptAnim.cpp:239"
      ],
      "stability": "stable",
      "examples": [
@@ -2702,7 +2702,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:474"
+      "engine/src/modules/ScriptAnim.cpp:478"
      ],
      "stability": "stable",
      "example": "local at = anim.strikeAt(body, \"Sword_Regular_A\", \"hand_r\", \"pelvis\")\nif at then anim.play(body, \"Sword_Regular_A\", { layer = 1, mode = \"fromStart\", loop = false, speed = at / 0.25 }) end\n",
@@ -2749,7 +2749,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:389"
+      "engine/src/modules/ScriptAnim.cpp:393"
      ],
      "stability": "stable",
      "errors": [
@@ -2789,7 +2789,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:425"
+      "engine/src/modules/ScriptAnim.cpp:429"
      ],
      "stability": "stable",
      "examples": [
@@ -2831,7 +2831,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:368"
+      "engine/src/modules/ScriptAnim.cpp:372"
      ],
      "stability": "stable",
      "errors": [
@@ -13721,7 +13721,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:475"
+      "engine/src/modules/EditorModule.cpp:476"
      ],
      "stability": "stable",
      "examples": [
@@ -13773,7 +13773,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:599"
+      "engine/src/modules/EditorModule.cpp:600"
      ],
      "stability": "stable"
     },
@@ -13800,7 +13800,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:670"
+      "engine/src/modules/EditorModule.cpp:671"
      ],
      "stability": "stable",
      "errors": [
@@ -13824,7 +13824,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:682"
+      "engine/src/modules/EditorModule.cpp:683"
      ],
      "stability": "stable",
      "examples": [
@@ -13857,7 +13857,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:675"
+      "engine/src/modules/EditorModule.cpp:676"
      ],
      "stability": "stable",
      "errors": [
@@ -13892,7 +13892,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:660"
+      "engine/src/modules/EditorModule.cpp:661"
      ],
      "stability": "stable",
      "errors": [
@@ -13916,7 +13916,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:512"
+      "engine/src/modules/EditorModule.cpp:513"
      ],
      "stability": "stable",
      "examples": [
@@ -13948,7 +13948,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:435"
+      "engine/src/modules/EditorModule.cpp:436"
      ],
      "stability": "stable",
      "errors": [
@@ -13984,7 +13984,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:453"
+      "engine/src/modules/EditorModule.cpp:454"
      ],
      "stability": "experimental"
     },
@@ -14042,7 +14042,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:417"
+      "engine/src/modules/EditorModule.cpp:418"
      ],
      "stability": "stable",
      "errors": [
@@ -14084,7 +14084,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:378"
+      "engine/src/modules/EditorModule.cpp:379"
      ],
      "stability": "experimental"
     },
@@ -14143,7 +14143,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:397"
+      "engine/src/modules/EditorModule.cpp:398"
      ],
      "stability": "stable",
      "errors": [
@@ -14178,7 +14178,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:565"
+      "engine/src/modules/EditorModule.cpp:566"
      ],
      "stability": "stable"
     },
@@ -14213,7 +14213,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:637"
+      "engine/src/modules/EditorModule.cpp:638"
      ],
      "stability": "stable"
     },
@@ -14257,7 +14257,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:584"
+      "engine/src/modules/EditorModule.cpp:585"
      ],
      "stability": "stable",
      "errors": [
@@ -14288,7 +14288,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:348"
+      "engine/src/modules/EditorModule.cpp:349"
      ],
      "stability": "stable"
     },
@@ -14315,7 +14315,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:488"
+      "engine/src/modules/EditorModule.cpp:489"
      ],
      "stability": "stable",
      "examples": [
@@ -14385,7 +14385,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:354"
+      "engine/src/modules/EditorModule.cpp:355"
      ],
      "stability": "stable",
      "errors": [
@@ -14428,7 +14428,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:644"
+      "engine/src/modules/EditorModule.cpp:645"
      ],
      "stability": "stable"
     },
@@ -14449,7 +14449,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:681"
+      "engine/src/modules/EditorModule.cpp:682"
      ],
      "stability": "stable",
      "examples": [
@@ -14481,7 +14481,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:443"
+      "engine/src/modules/EditorModule.cpp:444"
      ],
      "stability": "experimental"
     },
@@ -14507,7 +14507,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:449"
+      "engine/src/modules/EditorModule.cpp:450"
      ],
      "stability": "experimental"
     },
@@ -14534,7 +14534,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:498"
+      "engine/src/modules/EditorModule.cpp:499"
      ],
      "stability": "stable",
      "examples": [
@@ -14578,7 +14578,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:684"
+      "engine/src/modules/EditorModule.cpp:685"
      ],
      "stability": "stable",
      "examples": [
@@ -14605,7 +14605,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:656"
+      "engine/src/modules/EditorModule.cpp:657"
      ],
      "stability": "stable",
      "errors": [
@@ -14647,7 +14647,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:593"
+      "engine/src/modules/EditorModule.cpp:594"
      ],
      "stability": "stable"
     },
@@ -14674,7 +14674,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:518"
+      "engine/src/modules/EditorModule.cpp:519"
      ],
      "stability": "stable",
      "examples": [
@@ -14719,7 +14719,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:612"
+      "engine/src/modules/EditorModule.cpp:613"
      ],
      "stability": "stable"
     },
@@ -14767,7 +14767,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:547"
+      "engine/src/modules/EditorModule.cpp:548"
      ],
      "stability": "stable",
      "examples": [
@@ -14812,7 +14812,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:503"
+      "engine/src/modules/EditorModule.cpp:504"
      ],
      "stability": "stable",
      "examples": [
@@ -14839,7 +14839,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:680"
+      "engine/src/modules/EditorModule.cpp:681"
      ],
      "stability": "stable",
      "examples": [
@@ -14878,7 +14878,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:389"
+      "engine/src/modules/EditorModule.cpp:390"
      ],
      "stability": "experimental"
     },
@@ -14910,7 +14910,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:624"
+      "engine/src/modules/EditorModule.cpp:625"
      ],
      "stability": "stable"
     }
@@ -21535,7 +21535,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:636"
+      "engine/src/modules/ScriptAnim.cpp:640"
      ],
      "stability": "stable",
      "errors": [
@@ -21949,7 +21949,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:623"
+      "engine/src/modules/ScriptAnim.cpp:627"
      ],
      "stability": "stable",
      "errors": [
@@ -22491,7 +22491,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:679"
+      "engine/src/modules/ScriptAnim.cpp:683"
      ],
      "stability": "stable",
      "errors": [
@@ -32362,7 +32362,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:562"
+      "engine/src/modules/ScriptPrefabs.cpp:569"
      ],
      "stability": "stable"
     },
@@ -32389,7 +32389,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:579"
+      "engine/src/modules/ScriptPrefabs.cpp:586"
      ],
      "stability": "stable"
     },
@@ -32416,7 +32416,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:539"
+      "engine/src/modules/ScriptPrefabs.cpp:546"
      ],
      "stability": "stable",
      "errors": [
@@ -32457,7 +32457,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:524"
+      "engine/src/modules/ScriptPrefabs.cpp:531"
      ],
      "stability": "stable",
      "errors": [
@@ -32559,7 +32559,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:495"
+      "engine/src/modules/ScriptPrefabs.cpp:502"
      ],
      "stability": "stable",
      "examples": [
@@ -32592,7 +32592,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:572"
+      "engine/src/modules/ScriptPrefabs.cpp:579"
      ],
      "stability": "stable"
     }

@@ -10,8 +10,11 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
+#include "khy/modules/ScriptModule.h"
 
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -23,15 +26,14 @@ namespace {
 namespace tb = ui::icons::tb;
 using S = CharacterIk::Settings;
 
-// One setting: its name, what it does, its range, and where it lives in the settings.
+// One setting: its name, what it does, its range, and its key in CharacterIk::settingFields() (a number, an on/off or a
+// whole number there), which is also its key in the saved file.
 struct Setting {
     const char* name;
     const char* tip;
     float min, max;
     const char* format;
-    float* (*number)(S&); // a number, or
-    bool* (*flag)(S&);    // an on/off, or
-    int* (*whole)(S&) = nullptr; // a whole number
+    const char* key;
 };
 
 // One layer, in the order of CharacterIk::apply.
@@ -42,80 +44,78 @@ struct Layer {
     std::vector<Setting> settings;
 };
 
-#define KHY_NUM(path) [](S& s) { return &s.path; }, nullptr
-#define KHY_FLAG(path) nullptr, [](S& s) { return &s.path; }
+#define "path" [](S& s) { return &s.path; }, nullptr
+#define "path" nullptr, [](S& s) { return &s.path; }
 
 const std::vector<Layer>& layers() {
     static const std::vector<Layer> kLayers = {
         { "Stride", "The clip's steps stretched to the ground speed, so the feet do not slide.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "Stride scale", "The clip's stride times this.", 0.5f, 1.5f, "%.2f", KHY_NUM(strideScale) } } },
+          { { "Stride scale", "The clip's stride times this.", 0.5f, 1.5f, "%.2f", "strideScale" } } },
         { "Stair gait", "On a flight of stairs (two risers or more) the feet step tread by tread and the hips go up over them. A single kerb is walked as flat ground.",
           "engine/src/animation/procedural/StairGait.cpp",
-          { { "On", "The stair gait on or off.", 0, 0, nullptr, KHY_FLAG(stairs.on) },
-            { "Risers for a flight", "Risers in a row before it is a flight of stairs.", 1, 6, nullptr, nullptr, nullptr, [](S& s) { return &s.stairs.minRisers; } },
-            { "Deepest tread (m)", "A tread deeper than this ends the flight.", 0.2f, 2.0f, "%.2f", KHY_NUM(stairs.maxTread) },
-            { "Standing reach", "On stairs the hips go up until the standing legs are this straight.", 0.9f, 1.0f, "%.3f", KHY_NUM(stairStandReach) },
-            { "Hips higher at most (m)", "On stairs, the hips above the clip's at most.", 0.0f, 0.4f, "%.2f", KHY_NUM(stairMaxRaise) } } },
+          { { "On", "The stair gait on or off.", 0, 0, nullptr, "stairs.on" },
+            { "Risers for a flight", "Risers in a row before it is a flight of stairs.", 1, 6, nullptr, "stairs.minRisers" },
+            { "Deepest tread (m)", "A tread deeper than this ends the flight.", 0.2f, 2.0f, "%.2f", "stairs.maxTread" },
+            { "Standing reach", "On stairs the hips go up until the standing legs are this straight.", 0.9f, 1.0f, "%.3f", "stairStandReach" },
+            { "Hips higher at most (m)", "On stairs, the hips above the clip's at most.", 0.0f, 0.4f, "%.2f", "stairMaxRaise" } } },
         { "Lean", "The body leans into speeding up, slowing down and turns.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "Lean (deg per m/s2)", "Degrees of lean per m/s2 of speed change.", 0.0f, 5.0f, "%.2f", KHY_NUM(lean) },
-            { "Lean at most (deg)", "The most it leans.", 0.0f, 30.0f, "%.1f", KHY_NUM(maxLean) },
-            { "Smoothing (1/s)", "How fast the lean follows.", 1.0f, 30.0f, "%.1f", KHY_NUM(leanSmoothing) } } },
+          { { "Lean (deg per m/s2)", "Degrees of lean per m/s2 of speed change.", 0.0f, 5.0f, "%.2f", "lean" },
+            { "Lean at most (deg)", "The most it leans.", 0.0f, 30.0f, "%.1f", "maxLean" },
+            { "Smoothing (1/s)", "How fast the lean follows.", 1.0f, 30.0f, "%.1f", "leanSmoothing" } } },
         { "Turn order", "The head turns first, the hips trail it.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "On", "Turn order on or off.", 0, 0, nullptr, KHY_FLAG(turn.on) },
-            { "Hips trail (s)", "How far the hips trail a turn (0: no trail).", 0.0f, 0.4f, "%.2f", KHY_NUM(turn.hipsHalfLife) },
-            { "Twist at most (deg)", "Between the hips and the head at most.", 0.0f, 90.0f, "%.0f", KHY_NUM(turn.maxTwist) },
-            { "Standing turn speed (deg/s)", "The hips turn no faster than this standing (0: no limit).", 0.0f, 720.0f, "%.0f", KHY_NUM(turn.standingSpeed) } } },
+          { { "On", "Turn order on or off.", 0, 0, nullptr, "turn.on" },
+            { "Hips trail (s)", "How far the hips trail a turn (0: no trail).", 0.0f, 0.4f, "%.2f", "turn.hipsHalfLife" },
+            { "Twist at most (deg)", "Between the hips and the head at most.", 0.0f, 90.0f, "%.0f", "turn.maxTwist" },
+            { "Standing turn speed (deg/s)", "The hips turn no faster than this standing (0: no limit).", 0.0f, 720.0f, "%.0f", "turn.standingSpeed" } } },
         { "Landing dip", "The hips dip on landing and on braking, then spring back.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "On", "The landing dip on or off.", 0, 0, nullptr, KHY_FLAG(settle.on) },
-            { "Dip per landing speed (m per m/s)", "Dip per m/s of falling speed at touch-down.", 0.0f, 0.2f, "%.3f", KHY_NUM(settle.perLandingSpeed) },
-            { "Dip per braking (m per m/s2)", "Dip per m/s2 of slowing down.", 0.0f, 0.02f, "%.4f", KHY_NUM(settle.perBraking) },
-            { "Dip at most (m)", "The deepest dip.", 0.0f, 0.5f, "%.2f", KHY_NUM(settle.maxDip) },
-            { "Spring (Hz)", "How fast the hips spring back.", 0.5f, 6.0f, "%.1f", KHY_NUM(settle.frequency) },
-            { "Damping", "1: no bounce; lower: a little give.", 0.1f, 1.5f, "%.2f", KHY_NUM(settle.damping) } } },
+          { { "On", "The landing dip on or off.", 0, 0, nullptr, "settle.on" },
+            { "Dip per landing speed (m per m/s)", "Dip per m/s of falling speed at touch-down.", 0.0f, 0.2f, "%.3f", "settle.perLandingSpeed" },
+            { "Dip per braking (m per m/s2)", "Dip per m/s2 of slowing down.", 0.0f, 0.02f, "%.4f", "settle.perBraking" },
+            { "Dip at most (m)", "The deepest dip.", 0.0f, 0.5f, "%.2f", "settle.maxDip" },
+            { "Spring (Hz)", "How fast the hips spring back.", 0.5f, 6.0f, "%.1f", "settle.frequency" },
+            { "Damping", "1: no bounce; lower: a little give.", 0.1f, 1.5f, "%.2f", "settle.damping" } } },
         { "Feet on the ground", "The feet onto the ground under them (slopes, steps), the footstep planning, and how far the hips go down for the standing foot.",
           "engine/src/animation/procedural/FootPlacer.cpp",
-          { { "Hips down at most (m)", "How far the hips may go down for a standing foot.", 0.0f, 1.0f, "%.2f", KHY_NUM(feet.maxDrop) },
-            { "Hips down speed (m/s)", "The hips go down no faster than this (stepping off a kerb).", 0.1f, 3.0f, "%.2f", KHY_NUM(feet.pelvisDropSpeed) },
-            { "Following down (1/s)", "Feet following the ground down.", 1.0f, 60.0f, "%.0f", KHY_NUM(feet.smoothing) },
-            { "Following up (1/s)", "Feet following the ground up (onto a step).", 1.0f, 100.0f, "%.0f", KHY_NUM(feet.riseSmoothing) } } },
+          { { "Hips down at most (m)", "How far the hips may go down for a standing foot.", 0.0f, 1.0f, "%.2f", "feet.maxDrop" },
+            { "Hips down speed (m/s)", "The hips go down no faster than this (stepping off a kerb).", 0.1f, 3.0f, "%.2f", "feet.pelvisDropSpeed" },
+            { "Following down (1/s)", "Feet following the ground down.", 1.0f, 60.0f, "%.0f", "feet.smoothing" },
+            { "Following up (1/s)", "Feet following the ground up (onto a step).", 1.0f, 100.0f, "%.0f", "feet.riseSmoothing" } } },
         { "Foot locks", "A planted foot stays where it landed until the clip pulls it too far, then lets go or takes a small step.",
           "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "On", "Foot locks on or off.", 0, 0, nullptr, KHY_FLAG(footLock.on) },
-            { "Stretch to let go (m)", "How far the clip may pull a held foot before it lets go.", 0.05f, 0.6f, "%.2f", KHY_NUM(footLock.maxStretch) },
-            { "Stretch on one foot (m)", "The same while only one foot stands.", 0.05f, 0.8f, "%.2f", KHY_NUM(footLock.maxStretchSingle) },
-            { "Letting go (s)", "How long a foot takes to let go of its hold.", 0.0f, 0.6f, "%.2f", KHY_NUM(footLock.releaseTime) },
-            { "Letting go speed (m/s)", "How fast a foot moves letting go.", 0.2f, 6.0f, "%.2f", KHY_NUM(footLock.releaseSpeed) },
-            { "Settling (1/s)", "A held foot settles onto the ground under it this fast.", 0.0f, 40.0f, "%.0f", KHY_NUM(footLock.groundSettle) } } },
+          { { "On", "Foot locks on or off.", 0, 0, nullptr, "footLock.on" },
+            { "Stretch to let go (m)", "How far the clip may pull a held foot before it lets go.", 0.05f, 0.6f, "%.2f", "footLock.maxStretch" },
+            { "Stretch on one foot (m)", "The same while only one foot stands.", 0.05f, 0.8f, "%.2f", "footLock.maxStretchSingle" },
+            { "Letting go (s)", "How long a foot takes to let go of its hold.", 0.0f, 0.6f, "%.2f", "footLock.releaseTime" },
+            { "Letting go speed (m/s)", "How fast a foot moves letting go.", 0.2f, 6.0f, "%.2f", "footLock.releaseSpeed" },
+            { "Settling (1/s)", "A held foot settles onto the ground under it this fast.", 0.0f, 40.0f, "%.0f", "footLock.groundSettle" } } },
         { "Balance rules", "Never both feet ahead of the hips; a foot letting go never kicks out further or higher than where it was held and where the clip has it.",
           "engine/src/animation/procedural/Balance.cpp",
-          { { "On", "The balance rules on or off.", 0, 0, nullptr, KHY_FLAG(balance.on) },
-            { "Foot ahead at most (m)", "How far ahead of the hips a foot may be while the other one is too.", 0.0f, 0.4f, "%.2f", KHY_NUM(balance.aheadMax) } } },
+          { { "On", "The balance rules on or off.", 0, 0, nullptr, "balance.on" },
+            { "Foot ahead at most (m)", "How far ahead of the hips a foot may be while the other one is too.", 0.0f, 0.4f, "%.2f", "balance.aheadMax" } } },
         { "Stand tall", "The hips as high as the standing legs allow, over the supporting foot.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "On", "Stand tall on or off.", 0, 0, nullptr, KHY_FLAG(tall.on) },
-            { "Reach", "Share of the leg's length a standing leg stretches to.", 0.85f, 1.0f, "%.3f", KHY_NUM(tall.reach) },
-            { "Raise at most (m)", "Hips above the clip's at most.", 0.0f, 0.4f, "%.2f", KHY_NUM(tall.maxRaise) },
-            { "Drop at most (m)", "Hips below where the other layers put them at most.", 0.0f, 0.4f, "%.2f", KHY_NUM(tall.maxDrop) },
-            { "Rise (s)", "How fast the hips go up.", 0.0f, 0.5f, "%.2f", KHY_NUM(tall.riseHalfLife) },
-            { "Drop (s)", "How fast the hips go down.", 0.0f, 0.5f, "%.2f", KHY_NUM(tall.dropHalfLife) } } },
+          { { "On", "Stand tall on or off.", 0, 0, nullptr, "tall.on" },
+            { "Reach", "Share of the leg's length a standing leg stretches to.", 0.85f, 1.0f, "%.3f", "tall.reach" },
+            { "Raise at most (m)", "Hips above the clip's at most.", 0.0f, 0.4f, "%.2f", "tall.maxRaise" },
+            { "Drop at most (m)", "Hips below where the other layers put them at most.", 0.0f, 0.4f, "%.2f", "tall.maxDrop" },
+            { "Rise (s)", "How fast the hips go up.", 0.0f, 0.5f, "%.2f", "tall.riseHalfLife" },
+            { "Drop (s)", "How fast the hips go down.", 0.0f, 0.5f, "%.2f", "tall.dropHalfLife" } } },
         { "Held items", "A hand holding something stops swinging with the walk (a heavier item steadier), and the hips shift against the weight.",
           "engine/src/animation/procedural/HeldArm.cpp",
-          { { "On", "Held items on or off.", 0, 0, nullptr, KHY_FLAG(steady.on) },
-            { "Light item (s)", "How slowly a light item's hand follows the clip's average.", 0.0f, 1.5f, "%.2f", KHY_NUM(steady.halfLife) },
-            { "Heavy item (s)", "And a heavy one's.", 0.0f, 2.0f, "%.2f", KHY_NUM(steady.heavyHalfLife) },
-            { "Heavy from (kg)", "Heavy from here on.", 1.0f, 40.0f, "%.1f", KHY_NUM(steady.heavyKg) },
-            { "Light swing kept", "Share of the walk's swing a weightless item keeps.", 0.0f, 1.0f, "%.2f", KHY_NUM(steady.lightKeep) },
-            { "Body (kg)", "What the character weighs, for the weight shift.", 30.0f, 200.0f, "%.0f", KHY_NUM(steady.bodyKg) },
-            { "Hip shift at most (m)", "The pelvis moves against the items at most this far.", 0.0f, 0.2f, "%.3f", KHY_NUM(steady.shiftMax) } } },
+          { { "On", "Held items on or off.", 0, 0, nullptr, "steady.on" },
+            { "Light item (s)", "How slowly a light item's hand follows the clip's average.", 0.0f, 1.5f, "%.2f", "steady.halfLife" },
+            { "Heavy item (s)", "And a heavy one's.", 0.0f, 2.0f, "%.2f", "steady.heavyHalfLife" },
+            { "Heavy from (kg)", "Heavy from here on.", 1.0f, 40.0f, "%.1f", "steady.heavyKg" },
+            { "Light swing kept", "Share of the walk's swing a weightless item keeps.", 0.0f, 1.0f, "%.2f", "steady.lightKeep" },
+            { "Body (kg)", "What the character weighs, for the weight shift.", 30.0f, 200.0f, "%.0f", "steady.bodyKg" },
+            { "Hip shift at most (m)", "The pelvis moves against the items at most this far.", 0.0f, 0.2f, "%.3f", "steady.shiftMax" } } },
         { "Hands and feet contacts", "Hands reaching for a ledge and feet on a wall fade in and out so nothing pops.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "Hand blend (1/s)", "A hand contact fading in or out.", 1.0f, 40.0f, "%.0f", KHY_NUM(handBlend) },
-            { "Foot blend (1/s)", "A planted foot fading in or out.", 1.0f, 40.0f, "%.0f", KHY_NUM(footBlend) },
-            { "Ground blend (1/s)", "Feet on the ground switching on or off.", 1.0f, 40.0f, "%.0f", KHY_NUM(groundBlend) } } },
+          { { "Hand blend (1/s)", "A hand contact fading in or out.", 1.0f, 40.0f, "%.0f", "handBlend" },
+            { "Foot blend (1/s)", "A planted foot fading in or out.", 1.0f, 40.0f, "%.0f", "footBlend" },
+            { "Ground blend (1/s)", "Feet on the ground switching on or off.", 1.0f, 40.0f, "%.0f", "groundBlend" } } },
     };
     return kLayers;
 }
 
-#undef KHY_NUM
-#undef KHY_FLAG
 } // namespace
 
 void EditorModule::proceduralAnimPanel() {
@@ -175,6 +175,29 @@ void EditorModule::proceduralAnimPanel() {
         }
     }
     S* s = shown.empty() ? nullptr : &shown[size_t(m_proceduralBody)]->settings();
+    // Saved with the game (G351 EP-6): every body gets the file once it is made, in the game and in the editor.
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (s && scripts) {
+        const std::filesystem::path file = scripts->proceduralSettingsFile();
+        std::error_code ec;
+        const bool saved = std::filesystem::exists(file, ec);
+        if (ui::button(tb::DeviceFloppy, "Save for the game",
+                       "Writes these settings to the game's editor_procedural.json (beside its scripts): every body gets them when it is "
+                       "made, also in the game you hand out. The game's own code sets a body up first; the file wins over it.")) {
+            std::filesystem::create_directories(file.parent_path(), ec);
+            std::ofstream out(file, std::ios::binary | std::ios::trunc);
+            out << CharacterIk::settingsToJson(*s);
+            m_status = out.good() ? "Saved: " + file.generic_string() : "Can't write " + file.generic_string();
+            m_statusUntil = float(gui::time()) + 6.0f;
+        }
+        if (saved) {
+            gui::sameLine();
+            if (ui::button(tb::ArrowBackUp, "Back to saved", "Every body takes the saved settings again: what the sliders changed since is undone."))
+                scripts->reapplyProceduralSettings();
+        }
+        gui::textDisabled("%s", saved ? ("Saved in " + file.filename().string() + ": every body starts with it.").c_str()
+                                      : "Not saved: a slider changes the body until the game stops.");
+    }
 
     int n = 0;
     for (const Layer& layer : layers()) {
@@ -192,11 +215,13 @@ void EditorModule::proceduralAnimPanel() {
             gui::textDisabled("%s", layer.file);
             if (s && ui::beginProps("procprops")) {
                 for (const Setting& row : layer.settings) {
+                    const CharacterIk::SettingField* f = CharacterIk::settingField(row.key);
+                    if (!f) continue; // a key the engine no longer has
                     ui::prop(row.name, row.tip);
-                    const std::string id = std::string("##") + row.name;
-                    if (row.flag) gui::checkbox(id.c_str(), row.flag(*s));
-                    else if (row.whole) gui::sliderInt(id.c_str(), row.whole(*s), int(row.min), int(row.max));
-                    else gui::sliderFloat(id.c_str(), row.number(*s), row.min, row.max, row.format);
+                    const std::string id = std::string("##") + row.key;
+                    if (f->flag) gui::checkbox(id.c_str(), f->flag(*s));
+                    else if (f->whole) gui::sliderInt(id.c_str(), f->whole(*s), int(row.min), int(row.max));
+                    else gui::sliderFloat(id.c_str(), f->number(*s), row.min, row.max, row.format);
                 }
                 ui::endProps();
             }
