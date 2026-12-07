@@ -351,6 +351,75 @@ def g251_fort_level(ed, out, game):
     return "levels/fort.level.json open in the Level panel; " + ("; ".join(start) or "no player-start problem listed")
 
 
+def g259_farm_mud(ed, out, game):
+    """G259: the farm's mud patches and dirt rules are levels/farm.level.json: View > Level, Open > farm: mud and dirt_rules."""
+    c = Check(ed, out, "G259")
+    c.keep_trying()
+    command(c, "Level")
+    c.shot("level-panel")
+    c.click("Open")
+    c.shot("open-list")
+    got = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "farm"]
+    if not got:
+        items_dump(ed, c.dir, "missing-farm")
+        raise Missing("no farm in the Level panel's Open list")
+    ed.click(got[0])
+    c.settle()
+    c.settle()
+    c.keep_trying()
+    c.settle()
+    c.shot("farm-open")
+    texts = [i.text.strip() for i in ed.frame().dedup() if i.visible]
+    (c.dir / "texts.txt").write_text("\n".join(texts) + "\n")
+    # The Level panel's own fields are not in the probe's list, and the views draw each entity's class name (dirt_rules,
+    # mud) as labels, not controls: the check is that Open listed farm and it was clicked; the picture shows the rest.
+    return "levels/farm.level.json open in the Level panel (Open > farm); dirt_rules and mud entities in the Top/Front/Side/3D views"
+
+
+G79_GRAPH = {"name": "g79", "nodes": [
+    {"id": 1, "type": "flow:start", "pos": [0.0, 0.0]},
+    {"id": 2, "type": "call:node.hudText", "pos": [260.0, 0.0],
+     "values": {"name": "g79", "text": "Colour pin: orange", "x": "40", "y": "220", "color": "1 0.5 0.1"}}],
+    "links": [{"from": [1, ">"], "to": [2, ">"]}]}
+
+
+def g79_colour_pin(ed, out, game):
+    """G79: graphs/g79.graph.json (Start -> Show text on screen, Colour 1 0.5 0.1): the node with its Colour pin in the
+    Node Graph, then Play: the line shows in orange."""
+    c = Check(ed, out, "G79")
+    c.keep_trying()
+    # Graph workspace > Node Graph tab > In this game: the g79.graph.json card. (Files' double-click on a .graph.json
+    # is meant to open it here too: in this cloud run it did not, see the note in PROOF.md.)
+    c.click("Graph", window="ActivityBar")
+    c.settle()
+    graph = []
+    for attempt in range(3):
+        c.keep_trying()
+        card = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip().startswith("g79.graph.json")
+                and "Project" not in (i.window or "") and "SideBar" not in (i.window or "")]
+        if card:
+            ed.click(card[0])
+            for _ in range(3):
+                c.settle()
+        graph = [i for i in ed.frame().dedup() if i.visible and ("Show text on screen" in (i.text + " " + (i.tip or "")) or i.text.strip().endswith("g79"))]
+        if graph:
+            break
+    c.shot("node-graph")
+    if not graph:
+        items_dump(ed, c.dir, "no-graph")
+        raise Missing("the Node Graph did not open g79 (no Show text on screen node)")
+    run = [i for i in ed.frame().dedup() if i.visible and i.enabled and "StatusBar" in (i.window or "") and "is paused" in (i.tip or "")]
+    if not run:
+        items_dump(ed, c.dir, "missing-run")
+        raise Missing("no Paused button in the status bar")
+    ed.click(run[0])
+    c.click("Scene", window="ActivityBar")
+    time.sleep(6)
+    c.settle()
+    c.shot("playing")
+    return "graphs/g79.graph.json in the Node Graph (Colour pin), then the orange line in play"
+
+
 def g247d_time_of_day(ed, out, game):
     """G247d: Inspector (nothing picked) > The game > Time of day: untick Volumetric clouds; game.json dayNight.clouds is 0."""
     c = Check(ed, out, "G247d")
@@ -500,10 +569,11 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
             "G254": ("games/biomes", "biomes", "Khymera Biomes"),
             "G247d": ("games/climb_race", "climb_race", "Climb Race"),
-            "G152": ("games/climb_race", "climb_race", "Climb Race")}
+            "G152": ("games/climb_race", "climb_race", "Climb Race"),
+            "G259": ("demos/farm_demo", "farm_demo", "Khymera Farm")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title}
 BEFORE_OPEN = {"53": m53_launcher}
 
 
@@ -511,6 +581,8 @@ def run(sess, args):
     game = prepare(args.repo)
     (game / "game.json").exists() or (game / "game.json").write_text(json.dumps({"id": "uitest.lua", "title": "UI Test Lua Game"}, indent=2))
     (game / "scripts" / "hide_on_play.lua").write_text(HIDE)
+    (game / "graphs").mkdir(exist_ok=True)
+    (game / "graphs" / "g79.graph.json").write_text(json.dumps(G79_GRAPH, indent=1))
     (game / "models").mkdir(exist_ok=True)
     for f in (ROOT / "demos" / "dungeon_demo" / "models").glob("torch.*"):
         (game / "models" / f.name).write_bytes(f.read_bytes())
