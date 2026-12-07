@@ -756,6 +756,47 @@ local pos, yaw = models.position(wolf)
   Removing a model (`models.remove`) or unloading the script takes its
   mind away too.
 
+## The developer console
+
+Developer builds (not exported games, not release builds) have a console: **Shift+`** (the **~** key) opens it over
+the game, Escape closes it. While it is open the game hears no keys. Tab finishes a command's name (twice lists the
+matches), Up and Down walk back through what you typed. `help` lists every command with its line of help.
+
+Built in: `help`, `clear`, `fps`, `timescale 0.5`, `god` (switches the `god` flag), `flag <name> [on|off]`,
+`lua <line>` (runs the line in the game's script, as typed; `lua @other.lua <line>` for another script),
+`scene <name>` (loads scenes/<name>), `reset_progress` (forgets `store.*` and the save slots, then runs the
+`ResetProgress` hook so scripts clear what they keep themselves).
+
+`hitches` (or `KHY_HITCH_MS=20`) logs every frame over 16.7 ms (or the limit given) with what took the time, slowest
+first. `trailer a`, fly the drone (F4) somewhere, `trailer b`, `trailer go 6`: a six-second eased camera move from a to
+b with the UI hidden, for clean footage (Z, X and R do the same while the drone flies; `trailer off` gives the camera
+back). The assistant and tests type lines too: the live link's `console` request (`./khy live console "god"`, or the
+khy MCP `live` tool) answers with what the line printed.
+
+A game adds its own commands. What the function returns is shown; the words after the name come in a table. A
+reloaded script takes its commands with it.
+
+```lua
+if console then -- nil in an exported game
+  console.command("lives", "Sets the lives: lives 99", function(args)
+    lives = tonumber(args[1]) or 99
+    return "lives " .. lives
+  end)
+  console.command("max_level", "Every level and tool unlocked", function() unlockAll() end)
+end
+-- Flags are switches for cheats: "flag infinite_health" (or god) turns one on.
+local function hurt(amount) -- the game's own damage
+  if console and console.flag("god") then return end
+  health = health - amount
+end
+hook.Add("ConsoleFlag", "mygame", function(name, on) print(name, on) end) -- told when one changes
+hook.Add("ResetProgress", "mygame", function() best = 0 end)
+```
+
+`console.print(...)` writes a line, `console.run("score 9")` types one, `console.flag(name[, on])` reads (or sets) a
+flag, `console.isOpen()`. From C++: `khy::DevConsole::get().add(name, help, fn)` (khy/DevConsole.h).
+Break the Targets (games/first_lua_game) has `round`, `score`, `time` and the `infinite_time` flag as an example.
+
 ## Saving
 
 What should still be there next time (a best score, what a player

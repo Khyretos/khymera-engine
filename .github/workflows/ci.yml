@@ -175,6 +175,10 @@ jobs:
       - name: Run unit tests (shipping)
         run: ./build-ship/bin/tests/khy_tests
 
+      # G357: the games that ship hold no developer tool (console, live link, hitch log): fails the build if one does.
+      - name: No developer tools in the shipping games
+        run: python3 tools/ci/check_no_dev_tools.py build-ship/bin/games/starter_game build-ship/bin/games/sandbox
+
   build-test-and-coverage:
     runs-on: ubuntu-24.04
     steps:

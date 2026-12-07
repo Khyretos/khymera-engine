@@ -1,0 +1,99 @@
+#pragma once
+
+// The developer console: a line to type commands into, over any game (Kees 6 Dec: "a console window in our game or
+// the engine, to set up scenes from a tutorial, a superpower moment, max level, everything unlocked").
+//
+// ~ (Shift + the key left of 1) opens and closes it in developer builds; an exported or shipping game has none
+// (khy/DevTools.h). Up and Down walk the lines typed before, Tab finishes a command's name, Esc closes it. While it
+// is open the game hears no keys.
+//
+// Built in: help, clear, timescale, fps, flag, god, lua, scene, reset_progress (khy::DevConsoleModule and
+// ScriptModule add them). A game adds its own from Lua:
+//
+//   console.command("max_level", "Every level and tool unlocked", function(args) progress.level = 50 return "level 50" end)
+//   console.command("lives", "Set the lives: lives 99", function(args) lives = tonumber(args[1]) or 99 end)
+//   if console.flag("god") then health = max_health end   -- god (or flag god) switches it
+//
+// A command's function gets the words after its name (as text) and may return text to show. A script that is
+// reloaded or removed takes its commands with it.
+
+#include <cstddef>
+#include <deque>
+#include <functional>
+#include <map>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+class DevConsole {
+public:
+    // The words after the command's name -> what to show ("" for nothing).
+    using Fn = std::function<std::string(const std::vector<std::string>& args)>;
+    struct Command {
+        std::string name, help, owner;
+        Fn fn;
+    };
+
+    // The one the game's modules and scripts share.
+    static DevConsole& get();
+
+    // Adds (or replaces) a command. `owner` names who added it ("engine", "lua:<script>") for removeOwner.
+    void add(const std::string& name, const std::string& help, Fn fn, const std::string& owner = "engine");
+    void remove(const std::string& name);
+    // Removes every command `owner` added (a script reloaded).
+    void removeOwner(const std::string& owner);
+    // Removes every command whose owner starts with `prefix` ("lua:": all of the scripts').
+    void removeOwnersStartingWith(const std::string& prefix);
+    bool has(const std::string& name) const { return m_commands.count(name) != 0; }
+    const std::map<std::string, Command>& commands() const { return m_commands; }
+
+    // Runs a typed line: "> line" and what it said go to the log, the line to the history. Returns what it said.
+    std::string run(const std::string& line);
+    // While a command runs: the line after its name exactly as typed, quotes kept (the lua command runs it as code).
+    const std::string& rest() const { return m_rest; }
+    // The words of a line: split at spaces, "quoted words" kept together.
+    static std::vector<std::string> split(const std::string& line);
+
+    // The names starting with the line's first word, in order.
+    std::vector<std::string> complete(const std::string& prefix) const;
+    // Tab: the line with its first word finished as far as every match agrees (a single match gets a space after it).
+    std::string completeLine(const std::string& line) const;
+
+    // The lines typed before, newest last; Up/Down walk them (historyStep(-1) is the one before).
+    const std::vector<std::string>& history() const { return m_history; }
+    // -1: an older line, +1: a newer one; "" past the newest.
+    std::string historyStep(int direction);
+
+    // What was shown, oldest first (the last kMaxLog lines).
+    static constexpr size_t kMaxLog = 200;
+    const std::deque<std::string>& log() const { return m_log; }
+    // Lines printed since the start (the log keeps the last ones): the difference across a call is what it printed.
+    uint64_t printed() const { return m_printed; }
+    void print(const std::string& text); // one or more lines
+    void clear() { m_log.clear(); }
+
+    // Switches the game asks about (god, infinite lives...): console.flag(name) in Lua.
+    bool flag(const std::string& name) const;
+    void setFlag(const std::string& name, bool on);
+    const std::map<std::string, bool>& flags() const { return m_flags; }
+    // Told when a flag changes (the scripts get the ConsoleFlag hook).
+    void setFlagListener(std::function<void(const std::string&, bool)> listener) { m_onFlag = std::move(listener); }
+
+    bool open() const { return m_open; }
+    void setOpen(bool open) { m_open = open; }
+
+private:
+    std::map<std::string, Command> m_commands;
+    std::vector<std::string> m_history;
+    std::string m_rest;
+    uint64_t m_printed = 0;
+    int m_historyAt = 0; // m_history.size(): the line being typed
+    std::deque<std::string> m_log;
+    std::map<std::string, bool> m_flags;
+    std::function<void(const std::string&, bool)> m_onFlag;
+    bool m_open = false;
+};
+
+} // namespace khy

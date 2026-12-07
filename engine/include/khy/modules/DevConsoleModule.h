@@ -1,0 +1,48 @@
+#pragma once
+
+// The developer console over any game (khy/DevConsole.h): ~ (Shift + the key left of 1) opens it, the game hears
+// no keys while it is open, Enter runs the line, Up/Down the lines before, Tab finishes a name, Esc closes it.
+// Application adds it to every developer build (not an exported or shipping game). Built-in commands: help, clear,
+// timescale, fps, flag, god; ScriptModule adds lua, scene, reset_progress and the games' own (console.command).
+
+#include "khy/HitchLog.h"
+#include "khy/InputEvent.h"
+#include "khy/Module.h"
+
+#include <string>
+#include <vector>
+
+namespace khy {
+
+class DevConsoleModule : public Module {
+public:
+    const char* name() const override { return "DevConsole"; }
+    bool drawsOnGlTier() const override { return true; }
+    void init(Application& app) override;
+    void update(const UpdateContext& ctx) override;
+    void renderUi() override;
+    void shutdown() override;
+
+    // Opens or closes it (as ~ does).
+    void setOpen(bool open);
+    bool open() const;
+    // The line being typed (tests, pictures).
+    const std::string& line() const { return m_line; }
+    // A key or typed text as if from the keyboard; true when the console took it (the game does not hear it).
+    bool handle(const InputEvent& e);
+    // The built-in commands (help, clear, timescale, fps, flag, god), on `app` (may be null: the ones it needs say so).
+    static void addBuiltIns(Application* app);
+    // The hitch log (G355, khy/HitchLog.h): fed every frame from the profiler's module times.
+    HitchLog& hitches() { return m_hitches; }
+    std::string hitchesCommand(const std::vector<std::string>& args);
+
+private:
+    Application* m_app = nullptr;
+    int m_claim = 0;
+    std::string m_line;
+    bool m_skipText = false; // the ~ that opened it also arrives as typed text
+    int m_fps = 0;
+    HitchLog m_hitches;
+};
+
+} // namespace khy

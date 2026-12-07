@@ -13,6 +13,7 @@
 #include "khy/EditorUi.h"
 #include "khy/GameManifest.h"
 #include "khy/InputDevices.h"
+#include "khy/DevConsole.h"
 #include "khy/Log.h"
 #include "khy/UiProbe.h"
 #include "khy/Window.h"
@@ -579,6 +580,26 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         // The answer once the log thread has written what it printed (a few frames, at least 0.1 s).
         m_pending.push_back({ client, 3, 0.1, seq, what });
         return {};
+    }
+    if (what == "console") { // G358: a line typed into the developer console (khy/DevConsole.h) as ~ would; "help" lists them
+        DevConsole& con = DevConsole::get();
+        if (arg.empty() || arg == "list") {
+            json list = json::array();
+            for (const auto& [name, c] : con.commands()) list.push_back({ { "name", name }, { "help", c.help }, { "owner", c.owner } });
+            json flags = json::object();
+            for (const auto& [name, on] : con.flags()) flags[name] = on;
+            return json{ { "ok", true }, { "commands", list }, { "flags", flags } }.dump();
+        }
+        const uint64_t before = con.printed();
+        const std::string said = con.run(arg);
+        json lines = json::array();
+        const auto& log = con.log();
+        const size_t fresh = static_cast<size_t>(std::min<uint64_t>(con.printed() - before, log.size()));
+        for (size_t i = log.size() - fresh; i < log.size(); ++i) lines.push_back(log[i]);
+        const bool unknown = said.rfind("No command '", 0) == 0;
+        json r = { { "ok", !unknown }, { "said", said }, { "lines", lines } };
+        if (unknown) r["error"] = said;
+        return r.dump();
     }
     if (what == "command") {
         if (!editor) return fail("no editor in this program (a shipping build?)");

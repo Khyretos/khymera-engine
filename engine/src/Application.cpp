@@ -25,6 +25,7 @@
 #include "khy/modules/InputModule.h"
 #include "modules/LiveLinkModule.h"
 #include "live/LiveServer.h"
+#include "khy/modules/DevConsoleModule.h"
 #include "khy/modules/DroneCameraModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ThumbnailModule.h"
@@ -192,7 +193,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     installCoverageFlush();
     // The live link listens before anything heavy starts (the GPU, the modules), so a test that started this program can ping it
     // and read how far it got, instead of waiting on a program that is only slow.
-    if (dev::flag("KHY_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
+    if constexpr (dev::kEnabled) // compiled out of shipping builds (tools/ci/check_no_dev_tools.py)
+        if (dev::flag("KHY_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
     m_title = title;
     markStart("the window library and the window opened");
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -992,6 +994,10 @@ void Application::run() {
         bool drone = false;
         for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
         if (!drone && !isExportedGame()) addModule<DroneCameraModule>();
+        // The developer console (Kees 6 Dec): ~ over every game, commands from the engine and the game's scripts.
+        bool console = false;
+        for (const auto& m : m_modules) console = console || dynamic_cast<DevConsoleModule*>(m.get()) != nullptr;
+        if (!console && !isExportedGame()) addModule<DevConsoleModule>();
         // The live link (task 227): KHY_LIVE=1 lets ./khy live and AI agents talk to this run.
         if (dev::flag("KHY_LIVE") && !isExportedGame()) addModule<LiveLinkModule>();
     }

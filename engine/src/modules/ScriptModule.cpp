@@ -3,6 +3,8 @@
 #include "khy/GameManifest.h"
 #include "../AssetImage.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/DevConsole.h"
+#include "khy/ScriptConsole.h"
 #include "khy/InputDevices.h"
 #include "khy/InputKeys.h"
 #include "khy/modules/InteractionModule.h"
@@ -340,6 +342,7 @@ void ScriptModule::init(Application& app) {
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
     m_vm->onUnload = [this](const std::string& source) {
         releaseScript(source);
+        if constexpr (dev::kEnabled) DevConsole::get().removeOwner("lua:" + source); // its console commands (console.command)
         for (auto it = m_signOwner.begin(); it != m_signOwner.end();) {
             if (it->second == source) {
                 m_signs.remove(it->first);
@@ -1003,6 +1006,13 @@ void ScriptModule::bindOptions(ScriptVM& vm) {
     });
 }
 
+// console.*: the developer console's Lua side (khy/ScriptConsole.h).
+// console.* only in developer builds: a shipping game's scripts see console == nil (and the console's code is not in it,
+// tools/ci/check_no_dev_tools.py).
+void ScriptModule::bindConsole() {
+    if constexpr (dev::kEnabled) bindDevConsole(*m_vm, DevConsole::get());
+}
+
 void ScriptModule::bindAll() {
     ScriptVM& vm = *m_vm;
     Application* app = m_app;
@@ -1025,6 +1035,7 @@ void ScriptModule::bindAll() {
         return 1;
     });
     vm.registerFunction("khy", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
+    bindConsole();
     // khy.gameName() -> this game's own name: its game.json "title", else its folder's name. For headings and screens that
     // must say the player's game, not the program it runs in.
     vm.registerFunction("khy", "gameName", [this](lua_State* L) {
@@ -2869,6 +2880,10 @@ body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; 
 
 void ScriptModule::shutdown() {
     if (m_vm && m_inited) m_vm->callHook("Shutdown");
+    if constexpr (dev::kEnabled) {
+        DevConsole::get().removeOwnersStartingWith("lua:"); // they call into this VM
+        DevConsole::get().setFlagListener({});
+    }
     m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
     if (m_app) {
         releaseAll();

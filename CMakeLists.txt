@@ -1592,6 +1592,12 @@ function(khy_add_game TARGET)
     if(KHY_HOT_RELOAD)
         khy_hot_host_program(${TARGET})
     endif()
+    # G357: a shipping game that still holds a developer tool (console, live link, hitch log) fails its build.
+    if(KHY_SHIPPING AND Python3_EXECUTABLE AND NOT IOS)
+        add_custom_command(TARGET ${TARGET} POST_BUILD
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/ci/check_no_dev_tools.py $<TARGET_FILE:${TARGET}>
+            COMMENT "No developer tools in ${TARGET}" VERBATIM)
+    endif()
 endfunction()
 
 # khy_hot_host_program(<target>): the program exports the engine's names, so the hot modules it loads call the engine

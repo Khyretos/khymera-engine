@@ -81,6 +81,10 @@ cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_SHIPPING=ON
   `KHY_SKIP_INTRO`, `KHY_INTRO_AT`, `KHY_HIDE_UI`, `KHY_USE_EVERYTHING`,
   `KHY_SCRIPTS_DIR`.
 
+The developer console (~), its Lua `console.*`, the hitch log and the live link (`KHY_LIVE`) are compiled out too, and
+checked: in a shipping build every game's build ends with `tools/ci/check_no_dev_tools.py`, which looks for each tool's
+own text inside the program and fails the build naming any it finds (CI runs it on the shipping job's games as well).
+
 Compiled out rather than switched off, because a switch is a byte in a
 file or in memory, and flipping bytes is what cheat tools do. Game code
 uses the same pieces:
