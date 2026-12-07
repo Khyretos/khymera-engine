@@ -5179,6 +5179,8 @@ constexpr ApiEntry kEntries[] = {
     { "gpuChoiceFromName", "GpuChoice gpuChoiceFromName(const std::string& name)", "", "khy/GlFrame.h" },
     { "gpuChoiceName", "const char* gpuChoiceName(GpuChoice choice)", "\"auto\", \"vulkan\", \"gl\", \"gles\"", "khy/GlFrame.h" },
     { "gpuCullingActive", "bool gpuCullingActive() const { return m_gpuCulling; }", "True when culling is running on the GPU.", "khy/modules/ModelModule.h" },
+    { "gpuCullPossibleLevels", "constexpr uint32_t gpuCullPossibleLevels(uint32_t mask, uint32_t bias)", "", "khy/GpuCulling.h" },
+    { "gpuCullShadowLevel", "constexpr uint32_t gpuCullShadowLevel(uint32_t level, uint32_t bias, uint32_t groupLevels)", "PF6: a far sun cascade draws its casters `bias` levels coarser than the camera's (gpu_cull.comp does the same sum), but never past the group's last level.", "khy/GpuCulling.h" },
     { "GpuCullSlot", "struct khy::GpuCullSlot", "What the shader reads per instance (std430: 144 bytes).", "khy/GpuCulling.h" },
     { "GpuCullSlots", "class khy::GpuCullSlots", "The slots the GPU culling reads.", "khy/GpuCulling.h" },
     { "GpuDecal", "struct khy::GpuDecal", "A decal as the lit shaders read it (engine/shaders/lighting_ubo.glsl's DecalData, std430).", "khy/Decals.h" },

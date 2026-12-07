@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**603 headers, 12794 public declarations, 12768 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**603 headers, 12796 public declarations, 12769 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -159,7 +159,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `GeometryArena.h` | Shared vertex and index buffers that meshes are copied into on the GPU (ModelModule's GPU-culled meshes: a pass binds them once and draws r… | 14 | 14 |
 | `GitRepo.h` | A project's Git, for the editor's Source Control panel (G151, docs/EDITOR.md "Source Control"). | 20 | 20 |
 | `GlFrame.h` | The GL tier's frame (docs/plans/rhi.md R2): what Application draws with when KHY_RENDERER=gl or gles. | 33 | 33 |
-| `GpuCulling.h` | Credit: culling the instances in a compute shader and writing the draw commands for indirect draws is the GPU-driven pipeline of Haar and A… | 11 | 11 |
+| `GpuCulling.h` | Credit: culling the instances in a compute shader and writing the draw commands for indirect draws is the GPU-driven pipeline of Haar and A… | 13 | 12 |
 | `GpuParticleRing.h` | The slots of one kind's GPU particles (ENG-G18 part 4): a particle is written into a slot once, when it is born, and drawn from it until it… | 6 | 6 |
 | `GpuSkin.h` | GPU skinning (ENG-G08); khy::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing khy::Vertex into each skinned… | 4 | 4 |
 | `GrassField.h` | A field of grass drawn blade by blade (shaders/grass.vert, grass.frag), the way Ghost of Tsushima's grass is made (Eric Wohllaib, "Procedur… | 17 | 17 |

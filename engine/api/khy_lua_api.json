@@ -3424,7 +3424,7 @@
       },
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 38
+       "line": 41
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
@@ -4560,7 +4560,7 @@
       },
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 49
+       "line": 52
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
@@ -5558,7 +5558,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 46
+       "line": 49
       },
       {
        "path": "games/break_the_city/scripts/game.lua",
@@ -7164,7 +7164,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 94
+       "line": 98
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
@@ -12956,7 +12956,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1521
+       "line": 1541
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -13063,7 +13063,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1647
+       "line": 1667
       }
      ]
     },
@@ -13095,7 +13095,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1656
+       "line": 1676
       }
      ]
     },
@@ -13134,7 +13134,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1649
+       "line": 1669
       }
      ]
     },
@@ -13161,7 +13161,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1636
+       "line": 1656
       }
      ]
     },
@@ -13256,7 +13256,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1665
+       "line": 1685
       }
      ]
     },
@@ -19669,7 +19669,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 65
+       "line": 69
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
@@ -31284,6 +31284,10 @@
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\n",
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1463
+      },
+      {
        "path": "games/chaos_buddies/scripts/arena.lua",
        "line": 660
       },
@@ -31669,7 +31673,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1457
+       "line": 1477
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -33162,7 +33166,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1488
+       "line": 1508
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -38375,7 +38379,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 84
+       "line": 88
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
@@ -39401,7 +39405,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1531
+       "line": 1551
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -43212,6 +43216,10 @@
      "node": "Game setting (number)",
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1456
+      },
+      {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
        "line": 25
       },
@@ -43230,10 +43238,6 @@
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
        "line": 456
-      },
-      {
-       "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 20
       }
      ]
     },
