@@ -609,9 +609,10 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 
 -- M10 (scripts/save.lua): your progress is kept in a save slot, written when something changes (a pay-out, a level, a
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
-B.save = { slot = "progress", every = 60, freshStart = true, -- freshStart: every launch a new game (testing; false for a release)
+-- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
+B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles" } }
 
 shared.balance = B
 

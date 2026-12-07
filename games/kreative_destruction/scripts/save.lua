@@ -38,6 +38,24 @@ for _, h in ipairs({ "PaidOut", "LevelUp", "ToolBought", "SkillLearned", "JobDon
   hook.Add(h, "save." .. h, function() now(h) end)
 end
 hook.Add("PlayMode", "save.new", function(mode) if mode == "new" then reset() end end)
+-- G322 (Kees 2026-12-06 17:07): "New game, tutorial skipped" for players who did it once: a new game in the state the
+-- tutorial ends in (the contract signed, the waiver's yard access, the foreman's list done and him gone; the basic
+-- hammer and the magnet, as a new game has), started where B.save.skipTo says (the town). The free pickup
+-- (S.vehicles.pickup) waits for the garage (G308). What you can edit: B.save.skipTo.
+local function skipTutorial()
+  reset()
+  local steps = shared.foreman and shared.foreman.steps or {}
+  S.introDone, S.yardAccess, S.foremanGone = true, true, true
+  S.tutorial, S.tutorialV = #steps + 3, 5
+  S.vehicles = S.vehicles or {}
+  S.vehicles.pickup = true
+  hook.Run("TutorialSkipped")
+  now("tutorial skipped")
+  print("save.lua: a new game with the tutorial skipped")
+  if SV.skipTo then hook.Run("PlayMode", SV.skipTo) end
+end
+hook.Add("PlayMode", "save.skip", function(mode) if mode == "skip" then skipTutorial() end end)
+shared.skipTutorial = skipTutorial -- tests
 -- The menu's Play again (main.cpp): the scripts are about to run again, so the progress is written first.
 hook.Add("LevelRestart", "save.restart", function() now("level restart") end)
 local clock = 0
