@@ -262,6 +262,8 @@ set(ENGINE_SOURCES
     src/ResourceGovernor.cpp
     src/DynamicResolution.cpp
     src/HardwareTarget.cpp
+    src/DeviceProfile.cpp
+    src/CrashGuard.cpp
     src/UiProfile.cpp
     src/FrameStats.cpp
     src/Viewports.cpp
@@ -807,6 +809,8 @@ if(KHY_UNITY_BUILD)
         src/HairEdits.cpp
         src/Haptics.cpp
         src/HardwareTarget.cpp
+        src/DeviceProfile.cpp
+        src/CrashGuard.cpp
         src/Hitboxes.cpp
         src/HumanEyes.cpp
         src/HumanPack.cpp

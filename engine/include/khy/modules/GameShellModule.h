@@ -338,6 +338,8 @@ private:
         enum class Kind : uint8_t { Heading, Text, Note, SliderF, SliderI, Choice, Toggle, Button, Binding } kind = Kind::Button;
         std::string label;
         std::string hint; // shown under the menu while the row has the focus
+        // A red line under the hint while the row has the focus (the device profile's "may struggle, at your own risk", khy/DeviceProfile.h).
+        std::function<std::string()> warn;
         std::function<std::string()> live;
         std::function<float*()> f;
         std::function<int*()> i;

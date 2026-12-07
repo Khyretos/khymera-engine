@@ -601,6 +601,20 @@ void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
     // R4; KHY_RENDERER=vulkan or the Renderer row brings them back), and rows or choices needing ray tracing, variable-rate
     // shading or more processor threads than there are.
     const MachineCaps caps = m_app ? m_app->machineCaps() : MachineCaps{};
+    // The device profile (docs/DEVICE_PROFILE.md): what this device is, and what its profile switched off, at the top of Graphics.
+    if (tab == SettingsTab::Graphics && m_app) {
+        const DeviceInfo device = m_app->deviceInfo();
+        Row head;
+        head.kind = Row::Kind::Note;
+        head.label = deviceHeaderText(device);
+        addRow(std::move(head));
+        if (const std::string note = deviceProfileNote(deviceTier(device.targetName)); !note.empty()) {
+            Row profile;
+            profile.kind = Row::Kind::Note;
+            profile.label = note;
+            addRow(std::move(profile));
+        }
+    }
     std::string group;
     auto heading = [&](const std::string& g) {
         if (g == group) return;
@@ -635,6 +649,25 @@ void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, 
     if (info.restart) r.hint += " " + tr("Changes after a restart.");
     if (info.visible) r.visible = [&s, v = info.visible] { return v(s); };
     if (caps) r.locked = tr(settingLockedBy(info, *caps));
+    if (caps && m_app && !heavyOptionCost(info.key).empty()) {
+        // Heavy for a phone or a weak PC: red while the player has it above what the device's profile starts on. Never blocks.
+        r.warn = [this, &s, info] {
+            EngineSettings base = m_app->targetDefaultSettings();
+            bool heavier = false;
+            switch (info.kind) {
+            case SettingInfo::Kind::Toggle: heavier = info.toggle && *info.toggle(s) && !*info.toggle(base); break;
+            case SettingInfo::Kind::Slider: {
+                const float now = info.number ? *info.number(s) : info.whole ? float(*info.whole(s)) : 0.0f;
+                const float was = info.number ? *info.number(base) : info.whole ? float(*info.whole(base)) : 0.0f;
+                heavier = now > was + 1e-4f;
+                break;
+            }
+            case SettingInfo::Kind::Choice: heavier = info.getIndex && info.getIndex(s) > info.getIndex(base); break;
+            }
+            const DeviceInfo device = m_app->deviceInfo();
+            return tr(riskWarning(info.key, deviceTier(device.targetName), device.gpu, heavier));
+        };
+    }
     if (caps && r.locked.empty())
         for (size_t k = 0; k < info.optionNeeds.size(); ++k) {
             r.optionLocked.resize(info.optionNeeds.size());
@@ -1208,6 +1241,12 @@ void GameShellModule::buildPage() {
     case Page::None:
         break;
     case Page::Title:
+        if (m_app && !m_app->safeStartNotice().empty()) { // a reset or a crash-loop safe start (docs/SAFE_START.md): said once, at the top
+            Row note;
+            note.kind = Row::Kind::Note;
+            note.label = m_app->safeStartNotice();
+            addRow(std::move(note));
+        }
         if (m_modes.empty()) button("Play", [play] { play(""); });
         else button("Play", [push] { push(Page::Modes); });
 #if KHY_SHELL_HAS_NET
@@ -1731,9 +1770,13 @@ void GameShellModule::refresh() {
                            "moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.");
             if (!r.locked.empty()) about = r.locked + ". " + about;
         }
-        if (about != m_aboutShown) {
-            m_aboutShown = about;
-            if (ui::Element e = m_doc.find("about")) e.setMarkup(escapeRmlText(about));
+        std::string markup = escapeRmlText(about);
+        if (m_focus < m_rows.size() && rowVisible(m_rows[m_focus]) && m_rows[m_focus].warn)
+            if (const std::string warn = m_rows[m_focus].warn(); !warn.empty())
+                markup += "<br/><span style=\"color: #ff5a4a;\">" + escapeRmlText(warn) + "</span>";
+        if (markup != m_aboutShown) {
+            m_aboutShown = markup;
+            if (ui::Element e = m_doc.find("about")) e.setMarkup(markup);
         }
         // Full screen: the pane on the right says it all again, bigger, with every choice.
         if (bindingsView()) {

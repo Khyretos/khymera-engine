@@ -14,6 +14,7 @@
 #include "khy/Viewports.h"
 #include "khy/ResourceGovernor.h"
 #include "khy/HardwareTarget.h"
+#include "khy/DeviceProfile.h"
 #include "khy/UiProfile.h"
 #include "khy/Reflections.h"
 #include "khy/ColorLut.h"
@@ -1070,6 +1071,11 @@ public:
     const HardwareTarget& hardwareTarget() const { return *m_target.target; }
     // The default settings for this machine's hardware target, with the game's own game.json "settings" over them.
     EngineSettings targetDefaultSettings() const;
+    // What this machine is (khy/DeviceProfile.h): the GPU name (known once Vulkan is up), cores and RAM, and the hardware target's name.
+    DeviceInfo deviceInfo() const;
+    // A sentence for the player when this start was a reset or a crash-loop safe start (khy/CrashGuard.h); "" on a normal start.
+    // The shell shows it once at the top of the title screen and the log has it.
+    const std::string& safeStartNotice() const { return m_safeStartNotice; }
 
     // What kind of screen the menus are made for (khy/UiProfile.h): phone,
     // desktop or console, from the hardware target or KHY_UI_PROFILE.
@@ -1530,6 +1536,10 @@ private:
     bool m_sceneCovered = false;
     ResourceBudget m_budget;
     TargetChoice m_target;
+    std::string m_gpuName;          // Vulkan's device name, set when the device is picked
+    std::string m_safeStartNotice;  // see safeStartNotice()
+    double m_runSeconds = 0.0;      // seconds this run has lasted; at CrashGuard's kStableSeconds the start counts as good
+    bool m_runStable = false;
     UiProfile m_uiProfile = UiProfile::Desktop;
     float m_effectiveLimit = 0.0f;
     std::string m_gameSettingsJson;   // the game.json "settings" overlay (GameManifest::settingsJson), read at startup

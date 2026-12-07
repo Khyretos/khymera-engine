@@ -1,6 +1,7 @@
 // Credit: see khy/ToneMap.h.
 #include "khy/GameManifest.h"
 #include "khy/Application.h"
+#include "khy/CrashGuard.h"
 #include "khy/ModelPrefetch.h"
 #include "ApplicationParts.h"
 #include "CoverageFlush.h"
@@ -234,6 +235,16 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         else Localization::get().useSystemLanguage();
         log::get("Application")->info("language: {}", Localization::get().language());
     }
+    // Fail-safe (docs/SAFE_START.md): a reset asked for, or the third bad start in a row, moves the saved settings aside before anything
+    // loads them, so a setting that crashes the game can never lock the player out.
+    {
+        const std::filesystem::path dir = std::filesystem::current_path();
+        const crashguard::StartResult start = crashguard::onStart(dir, crashguard::resetAsked(dir));
+        if (!start.message.empty()) {
+            m_safeStartNotice = start.message;
+            log::get("Application")->warn("{}", start.message);
+        }
+    }
     // Crash reports (docs/CRASH_REPORTS.md): a file in the crash folder when the game dies; nothing is sent.
     {
         crash::Options crashOptions;
@@ -445,7 +456,19 @@ void startQuitWatchdog() {
 
 } // namespace
 
+DeviceInfo Application::deviceInfo() const {
+    DeviceInfo i;
+    const platform::DeviceHints hints = platform::deviceHints();
+    i.gpu = m_gpuName;
+    i.targetName = m_target.target ? m_target.target->name : std::string();
+    i.targetLabel = m_target.target ? m_target.target->displayName : std::string();
+    i.cores = hints.logicalCores;
+    i.ramMb = hints.systemRamMb;
+    return i;
+}
+
 Application::~Application() {
+    crashguard::markStable(std::filesystem::current_path()); // reached by a normal exit: the next start is a normal one
     if (m_videoRec) { // quitting while recording: the file is written with what was recorded
         std::string why;
         if (!stopVideoRecording(&why)) log::get("Video")->error("recording at quit: {}", why);
@@ -1405,6 +1428,10 @@ void Application::run() {
         }
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
+        if (!m_runStable && (m_runSeconds += dt) >= crashguard::kStableSeconds) { // a run this long was a good one
+            m_runStable = true;
+            crashguard::markStable(std::filesystem::current_path());
+        }
         if (m_harness) m_harness->count(static_cast<double>(dt)); // before KHY_FIXED_DT replaces it
         float totalTime = std::chrono::duration<float>(now - startTime).count();
         if (m_harness && m_harness->fixedDt) { // repeatable runs: frame time from the frame count

@@ -72,6 +72,8 @@ pages, searchable, are at <https://khyretos.github.io/khymera-engine/>. Start wi
 | [RENDERING_PRINCIPLES.md](RENDERING_PRINCIPLES.md) | Rendering doctrine: no dithering, a clean image every frame, what we took from Threat Interactive |
 | [PERFORMANCE_NOTES.md](PERFORMANCE_NOTES.md) | What RayFire and Chaos do for destruction at scale, and what Khymera took from it |
 | [PLATFORMS.md](PLATFORMS.md) | What runs where, hardware targets (Steam Deck, phones...), build presets, consoles |
+| [DEVICE_PROFILE.md](DEVICE_PROFILE.md) | The device profile: what the engine detects, the mobile profile, the red "at your own risk" lines |
+| [SAFE_START.md](SAFE_START.md) | Crash-loop detection and resetting the settings without getting into the game |
 | [SCALING.md](SCALING.md) | Worst cases, multiplayer limits and platform support |
 | [BENCHMARKS.md](BENCHMARKS.md) | The stress test, khy_bench, hardware profiles, tracked results |
 | [HARDWARE_TESTS.md](HARDWARE_TESTS.md) | Checks only real hardware can answer |

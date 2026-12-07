@@ -1,0 +1,100 @@
+#include "khy/CrashGuard.h"
+#include "khy/DeviceProfile.h"
+#include "khy/HardwareTarget.h"
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
+using namespace khy;
+
+namespace {
+fs::path freshDir(const char* name) {
+    const fs::path d = fs::temp_directory_path() / name;
+    fs::remove_all(d);
+    fs::create_directories(d);
+    return d;
+}
+void touch(const fs::path& p, const char* text = "{}") { std::ofstream(p) << text; }
+} // namespace
+
+TEST(DeviceProfile, TiersAndHeader) {
+    EXPECT_EQ(deviceTier("android"), DeviceTier::Mobile);
+    EXPECT_EQ(deviceTier("software-gpu"), DeviceTier::Weak);
+    EXPECT_EQ(deviceTier("desktop"), DeviceTier::Desktop);
+    DeviceInfo i;
+    i.gpu = "Adreno (TM) 730";
+    i.cores = 8;
+    i.ramMb = 7900;
+    i.targetLabel = "Android phone/tablet";
+    EXPECT_EQ(deviceHeaderText(i), "Your device: Adreno (TM) 730 | 8 cores | 8 GB RAM | profile: Android phone/tablet");
+    EXPECT_FALSE(deviceProfileNote(DeviceTier::Mobile).empty());
+    EXPECT_TRUE(deviceProfileNote(DeviceTier::Desktop).empty());
+}
+
+TEST(DeviceProfile, WarningsOnlyOnWeakDevicesAndOnlyForHeavyOptions) {
+    EXPECT_TRUE(riskWarning("graphics.shadows", DeviceTier::Desktop, "RTX", true).empty());
+    EXPECT_TRUE(riskWarning("graphics.brightness", DeviceTier::Mobile, "Adreno", true).empty());
+    const std::string on = riskWarning("graphics.shadows", DeviceTier::Mobile, "Adreno (TM) 730", true);
+    EXPECT_NE(on.find("Adreno (TM) 730"), std::string::npos);
+    EXPECT_NE(on.find("own risk"), std::string::npos);
+    EXPECT_NE(on.find("--reset-settings"), std::string::npos);
+    EXPECT_NE(riskWarning("graphics.shadows", DeviceTier::Mobile, "Adreno", false).find("Off by default"), std::string::npos);
+}
+
+TEST(DeviceProfile, MobileProfileIsCleanByDefault) {
+    const EngineSettings s = settingsForTarget(*findHardwareTarget("android"));
+    EXPECT_FALSE(s.graphics.shadows);
+    EXPECT_FALSE(s.graphics.contactShadows);
+    EXPECT_FALSE(s.graphics.bloom);
+    EXPECT_FALSE(s.graphics.volumetricFog);
+    EXPECT_FALSE(s.graphics.globalIllumination);
+    EXPECT_LT(s.performance.renderScale, 1.0f);
+    EXPECT_TRUE(settingsForTarget(*findHardwareTarget("desktop")).graphics.contactShadows);
+}
+
+TEST(CrashGuard, ThirdBadStartInARowMovesTheSettingsAside) {
+    const fs::path d = freshDir("khy_crashguard_loop");
+    touch(d / "settings.json", R"({"graphics":{"msaa":8}})");
+    EXPECT_FALSE(crashguard::onStart(d, false).safeMode); // start 1, then it crashes (the lock stays)
+    EXPECT_FALSE(crashguard::onStart(d, false).safeMode); // start 2 (1 bad start before)
+    const auto third = crashguard::onStart(d, false);     // start 3 (2 bad starts before)
+    EXPECT_FALSE(third.safeMode);
+    const auto fourth = crashguard::onStart(d, false);
+    EXPECT_TRUE(fourth.safeMode);
+    EXPECT_FALSE(fs::exists(d / "settings.json"));
+    EXPECT_TRUE(fs::exists(d / "settings.json.backup"));
+    EXPECT_FALSE(fourth.message.empty());
+    EXPECT_FALSE(crashguard::onStart(d, false).safeMode); // the counter started again
+}
+
+TEST(CrashGuard, AStableRunClearsTheCount) {
+    const fs::path d = freshDir("khy_crashguard_stable");
+    touch(d / "settings.json");
+    for (int i = 0; i < 10; ++i) {
+        EXPECT_FALSE(crashguard::onStart(d, false).safeMode);
+        crashguard::markStable(d); // each run was fine
+    }
+    EXPECT_TRUE(fs::exists(d / "settings.json"));
+}
+
+TEST(CrashGuard, ResetOnRequestKeepsABackup) {
+    const fs::path d = freshDir("khy_crashguard_reset");
+    touch(d / "settings.json");
+    touch(d / "settings.yml");
+    const auto r = crashguard::onStart(d, true);
+    EXPECT_TRUE(r.resetAsked);
+    EXPECT_EQ(r.movedAside.size(), 2u);
+    EXPECT_FALSE(fs::exists(d / "settings.json"));
+    EXPECT_TRUE(fs::exists(d / "settings.yml.backup"));
+}
+
+TEST(CrashGuard, AResetFileAsksForAReset) {
+    const fs::path d = freshDir("khy_crashguard_file");
+    EXPECT_FALSE(crashguard::resetAsked(d));
+    touch(d / "reset-settings", "");
+    EXPECT_TRUE(crashguard::resetAsked(d));
+    EXPECT_FALSE(fs::exists(d / "reset-settings")); // used once
+}

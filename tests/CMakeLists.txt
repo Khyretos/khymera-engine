@@ -212,6 +212,7 @@ add_executable(khy_tests
     ${CMAKE_SOURCE_DIR}/plugins/unity_import/src/CloseUp.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
+    test_device_profile.cpp
     test_frame_stats.cpp
     test_frame_pacing.cpp
     test_profiler.cpp
