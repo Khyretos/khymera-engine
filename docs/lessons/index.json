@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 70
+   "count": 71
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 531,
+ "count": 532,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1258,6 +1258,7 @@
    "editor/a-styles-grip-takes-the-gizmo",
    "editor/a-whole-table-is-editable",
    "editor/assistant-conversations-are-tabs",
+   "editor/demo-panel-live-text-showed-unplaced",
    "editor/editor-read-every-project-file-each-frame",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
@@ -8231,6 +8232,30 @@
    "source": "thread lesson file lessons/visual-scripting-blocks-and-rules.md",
    "path": "editor/data-driven-picture-blocks.md",
    "words": 312
+  },
+  {
+   "id": "editor/demo-panel-live-text-showed-unplaced",
+   "title": "The demo panel's live readouts showed as a word-wrapped column while the panel was hidden",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "demo-panel",
+    "rmlui",
+    "pf6c",
+    "scene-view"
+   ],
+   "what": "PC n106, cloth_demo in the editor: a column of unreadable stacked words at the top left of the Scene view.",
+   "why": "PF6c draws the panel's live readouts in their own small document, placed over their rows only in refresh(). A hidden panel (the editor open, KHY_HIDE_UI) skips refresh(), so that document stayed visible at its unplaced default: every readout at 0,0 with no width, one word per line.",
+   "how": "draw() hides the live document with the panel, and its clip starts display: none until refresh() places it (DemoPanelModule.cpp, demo_panel_live.rml).",
+   "purpose": "A second document drawn over another must be shown and hidden with it, and start hidden until it is placed.",
+   "path": "editor/demo-panel-live-text-showed-unplaced.md",
+   "words": 12
   },
   {
    "id": "editor/dependency-view-lays-itself-out",

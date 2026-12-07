@@ -870,6 +870,10 @@ void DemoPanelModule::draw() {
     if (show != m_docShown) {
         m_docShown = show;
         m_doc.root().setProperty("visibility", show ? "visible" : "hidden");
+        // The live readouts' own document (PF6c) goes with it: it is placed only in refresh(), which a hidden panel skips,
+        // so with the editor open from the start it stayed at its unplaced default, a column of word-wrapped numbers in
+        // the scene view's corner (PC n106, cloth_demo).
+        if (m_live) m_live.root().setProperty("visibility", show ? "visible" : "hidden");
     }
     if (m_dirty) build();
     // The frame-rate readout (khy/FpsCounter.h) has the top left corner: a left panel starts under it. Folded
