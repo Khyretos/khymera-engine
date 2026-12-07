@@ -270,7 +270,7 @@ std::vector<SettingInfo> build() {
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.choiceInt("graphics.hairShadowDetail", "Hair shadow detail",
-                "How many hairs and how much of each cast the sun's shadow. Balanced looks the same and is much faster; Fast is a little softer.",
+                "How many hairs and how much of each cast the sun's shadow. Fast looks the same up close at a third of Full's cost.",
                 KHY_FIELD(graphics.hairShadowDetail), { 0, 1, 2 }, { "Full", "Balanced", "Fast" })
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };

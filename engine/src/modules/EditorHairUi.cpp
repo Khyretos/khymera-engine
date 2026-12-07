@@ -491,7 +491,7 @@ void EditorModule::hairPanel() {
         }
         ui::explain("Shadow detail", "How much of the hair casts the sun's shadow, in each shadow cascade. Full: every strand and point. Balanced: strands "
                     "thinner than a shadow texel cast as fewer, wider ones (the same shade), hair more than 4 layers deep thins out, and segments "
-                    "shorter than a texel join. Fast: half that depth, segments two texels long. The player's Graphics setting (Hair shadow detail) "
+                    "shorter than a texel join. Fast (the default): half that depth, segments two texels long. The player's Graphics setting (Hair shadow detail) "
                     "decides when the game starts.");
         const Application::HairShadowCount& n = m_app->hairShadowLastFrame();
         gui::pushTextWrapPos(0.0f); // the panel's width: the line wraps

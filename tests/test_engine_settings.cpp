@@ -141,9 +141,10 @@ TEST(EngineSettings, FxaaIsOffByDefaultAndKept) {
     EXPECT_FALSE(back == EngineSettings{}) << "a changed FXAA row counts as a changed setting";
 }
 
-// PF6: hair shadow detail is Balanced by default, kept through the file, clamped to Full .. Fast; Low preset is Fast.
-TEST(EngineSettings, HairShadowDetailIsBalancedByDefaultKeptAndClamped) {
-    EXPECT_EQ(EngineSettings{}.graphics.hairShadowDetail, 1);
+// PF6: hair shadow detail is Fast by default (PC n106: a third of Full's cost, the same up close), kept through the file,
+// clamped to Full .. Fast; the Low and High presets are Fast too.
+TEST(EngineSettings, HairShadowDetailIsFastByDefaultKeptAndClamped) {
+    EXPECT_EQ(EngineSettings{}.graphics.hairShadowDetail, 2);
     EngineSettings s;
     s.graphics.hairShadowDetail = 0;
     const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
@@ -154,6 +155,10 @@ TEST(EngineSettings, HairShadowDetailIsBalancedByDefaultKeptAndClamped) {
     EngineSettings low;
     khy::applyQualityPreset(low, khy::QualityPreset::Low);
     EXPECT_EQ(low.graphics.hairShadowDetail, 2);
+    EngineSettings high;
+    high.graphics.hairShadowDetail = 0;
+    khy::applyQualityPreset(high, khy::QualityPreset::High);
+    EXPECT_EQ(high.graphics.hairShadowDetail, 2);
 }
 
 TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {

@@ -475,7 +475,7 @@ cascade draws only what changes the depth map (`HairRenderer::shadowLod`,
 docs/HAIR.md): ribbons thinner than a texel as fewer, wider ones with the
 same average coverage, hair overlapping more than 4 layers thinned out, and
 segments shorter than a texel joined. Setting `hairShadowDetail` (Full,
-Balanced the default, Fast in the Low preset; `KHY_HAIR_SHADOW_LOD=0/1/2`).
+Balanced, Fast the default: PC n106 cloth_hair 4.68 / 3.24 / 1.43 ms; `KHY_HAIR_SHADOW_LOD=0/1/2`).
 cloth_hair's six heads: about 18 M shadow triangles a frame before, under a
 third after.
 

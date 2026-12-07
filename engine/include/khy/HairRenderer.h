@@ -89,7 +89,7 @@ public:
         float widthScale = 1.0f; // ribbons this much wider
     };
     // Graphics setting hairShadowDetail (Application::hairShadowDetail): 0 Full (every strand and point, as before
-    // PF6), 1 Balanced (the default), 2 Fast (half the density, segments two texels long).
+    // PF6), 1 Balanced, 2 Fast (half the density, segments two texels long; the default).
     static ShadowLod shadowLod(const ShadowLodInput& in, int detail);
     // The overlap density Balanced (1) and Fast (2) keep: a texel inside the hair is covered this many times over.
     static constexpr float kShadowDensity[3] = { 0.0f, 4.0f, 2.0f };

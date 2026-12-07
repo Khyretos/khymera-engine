@@ -767,7 +767,7 @@ public:
     // KHY_SHADOW_LOD_BIAS=n.
     void setShadowLodBias(int levels);
     int shadowLodBias() const { return m_shadowLodBias; }
-    // Hair shadow detail (PF6, HairRenderer::shadowLod): 0 Full, 1 Balanced (default), 2 Fast. The graphics
+    // Hair shadow detail (PF6, HairRenderer::shadowLod): 0 Full, 1 Balanced, 2 Fast (default). The graphics
     // setting "hairShadowDetail".
     void setHairShadowDetail(int detail) { m_hairShadowDetail = detail < 0 ? 0 : (detail > 2 ? 2 : detail); }
     int hairShadowDetail() const { return m_hairShadowDetail; }
@@ -1436,7 +1436,7 @@ private:
     int m_shadowCacheFrames = 4; // EngineSettings' default
     int m_shadowLodBias = 2;     // EngineSettings' default
     std::optional<int> m_shadowLodBiasEnv; // KHY_SHADOW_LOD_BIAS wins over the setting
-    int m_hairShadowDetail = 1;  // EngineSettings' default
+    int m_hairShadowDetail = 2;  // EngineSettings' default
     HairShadowCount m_hairShadowNow, m_hairShadowLast;
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;

@@ -267,12 +267,17 @@ under "Shadows (all hair)", with what the last frame drew):
   is dropped. This is TressFX's shadow LOD share, chosen per cascade from the
   hair's own numbers instead of fixed.
 - **Segments a texel long.** Points closer than a texel along a strand are
-  joined (every 2nd, 4th or 8th point, two segments at least). A joined coil or
-  plait casts its whole width, not its thin chord.
+  joined (every 2nd, 4th or 8th point, two segments at least). A joined coil
+  casts as much as the helix it stands for: its length over the chord wider, at
+  most its whole width (`HairStyle::coil` turns and `coilRadius`); a plait casts
+  its whole width. (The whole width for every coil made a solid band: Fast was
+  7% darker than Full on the twist-out head at n106; 1.6% lighter now.)
 
 Full draws every strand and point (as before; `KHY_HAIR_SHADOW_LOD=0`, `1` or
-`2` forces Full, Balanced or Fast for A/B runs), Balanced is the default, Fast keeps half the depth and
-two-texel segments (the Low preset). In cloth_hair's six heads (39,636 hairs
+`2` forces Full, Balanced or Fast for A/B runs). Fast, the default since 7 Dec
+(PC n106 sun shadows of cloth_hair: Full 4.68, Balanced 3.24, Fast 1.43 ms; the
+close-up compare showed no visible difference once joined coils kept their
+shade), keeps half the depth and two-texel segments; Balanced is a step up. In cloth_hair's six heads (39,636 hairs
 of up to 97 points) Full put about 18 million triangles into three cascades
 a frame; Balanced draws under a third of them (test
 `HairShadow.ClothHairCascadesDrawUnderAThird`).

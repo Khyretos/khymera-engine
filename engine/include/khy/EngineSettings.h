@@ -113,8 +113,9 @@ struct EngineSettings {
         int shadowLodBias = 2;
         // Hair shadow detail (PF6, HairRenderer::shadowLod): 0 Full (every strand and point of every hair in every
         // cascade), 1 Balanced (strands thinner than a shadow texel or overlapping deeper than 4 layers thinned out,
-        // segments shorter than a texel joined), 2 Fast (half that density, segments two texels long).
-        int hairShadowDetail = 1;
+        // segments shorter than a texel joined), 2 Fast (half that density, segments two texels long; the default: PC n106
+        // cloth_hair 4.68 / 3.24 / 1.43 ms, no difference seen in the close-up compare).
+        int hairShadowDetail = 2;
         // Light probes (ENG-F01): probe visibility keeps their light from leaking through walls (a
         // little GPU time where a game uses probes); glowLight: how much glowing materials light
         // the rooms around them, 0 (off) .. 1 (as the game made them).
