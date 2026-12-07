@@ -55,6 +55,7 @@
 #include "khy/Terrain.h"
 #include "khy/TerrainStream.h"
 #include "khy/ScriptWater.h"
+#include "khy/ScriptSurf.h"
 #include "khy/ScriptTwoD.h"
 #endif
 #if KHY_ENABLE_NET
@@ -420,6 +421,15 @@ void ScriptModule::init(Application& app) {
         if (m_terrain) m_terrain->waterAdded(lo, hi, bank, level);
     });
     m_water->bind(*m_vm);
+    // surf.* (G369): breakers from the session's shared clock, so every player has the same waves.
+    m_surf = std::make_unique<ScriptSurf>();
+    m_surf->writeFolder = [this] { return projectFolder(); };
+    m_surf->readFolder = [this] { return gameFolder(); };
+    m_surf->clock = [&app] {
+        if (auto* net = app.getModule<NetModule>()) return net->sharedTime();
+        return app.replayTime();
+    };
+    m_surf->bind(*m_vm);
     // breakable.* (ENG-F34): FEMFX's when the game has it, else rigid pieces on Jolt.
 #if KHY_ENABLE_FEMFX
     const bool femfx = app.getModule<PhysicsModule>() != nullptr;
@@ -2904,6 +2914,7 @@ void ScriptModule::shutdown() {
         m_app->setProbeAlbedoSource(this, {});
     }
     m_water.reset();
+    m_surf.reset();
     unbindRigidReplication();
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     if (m_rigidBreakables) MaterialLibrary::shared().setBodyLookup({});

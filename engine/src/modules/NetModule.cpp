@@ -92,6 +92,15 @@ double NetModule::now() const {
     return duration<double>(steady_clock::now().time_since_epoch()).count(); // no Application (tools)
 }
 
+double NetModule::sharedTime() const {
+    if (m_server) return m_server->sessionTime();
+    if (m_client) {
+        const double t = m_client->serverTime(now());
+        if (t >= 0.0) return t;
+    }
+    return m_app ? m_app->replayTime() : now();
+}
+
 namespace {
 constexpr const char* kNetStream = net::kReplayNetStream; // the replay's stream (Application::recordReplayData)
 }

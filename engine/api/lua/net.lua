@@ -83,6 +83,12 @@ function net.solid(player, solid) end
 ---@return table tbl The synced table
 function net.table(name) end
 
+--- The host's own session time; a client's estimate of it from the snapshots (a few ms off); offline the
+--- game's own time. Anything computed from this number alone (surf waves, surf.height) looks the same on
+--- every machine without being sent.
+---@return number t Seconds
+function net.time() end
+
 --- fn(event, key, row, old) with event "insert", "update", "delete", "ready" (the first rows
 --- are in) or "error". A filter {court = 3} keeps the rows whose fields are equal. The view's
 --- :rows() and :get(key) read its copy.

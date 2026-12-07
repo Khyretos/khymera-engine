@@ -76,6 +76,7 @@ struct ThingsViewState;  // the Things panel's (EditorThingsUi.cpp)
 struct MediaState;       // the sound preview and the table view (EditorMediaUi.cpp)
 struct LevelViewState;   // the Level panel's (EditorLevelUi.cpp)
 struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
+struct SurfViewState;    // the Surf spot panel's (EditorSurfUi.cpp, G369)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
 struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
@@ -774,6 +775,10 @@ private:
     bool zonesDirty() const;
     bool saveZones(std::string* message = nullptr);
     void wiresPanel();
+    // View > Surf spot (G369): a game's surf spot edited live, saved to surf/<name>.surf.json, with a preview.
+    void surfPanel();
+    void showSurf();
+    SurfViewState& surfView() const;
     void wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each wire as a line between its things in the scene view
     void wiresStep(WiresViewState& v, ScriptModule& scripts); // KHY_EDITOR_WIRES_STEP (EditorWiresUi.cpp)
     WiresViewState& wiresView() const;
@@ -1729,6 +1734,8 @@ private:
     bool m_showHistory = false; // History (EditorProjectUi.cpp)
     mutable std::shared_ptr<WiresViewState> m_wiresView;
     bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
+    bool m_showSurf = false;  // the Surf spot panel (EditorSurfUi.cpp)
+    mutable std::shared_ptr<SurfViewState> m_surfView;
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;
     bool m_showDocs = false; // the Docs panel (EditorDocsUi.cpp)

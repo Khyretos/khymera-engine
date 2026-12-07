@@ -444,6 +444,7 @@ void ServerScripts::bind() {
 
     // net.* as in a game (docs/SCRIPTING.md), from the server's side.
     vm.registerFunction("net", "role", [](lua_State* L) { lua_pushstring(L, "server"); return 1; });
+    vm.registerFunction("net", "time", [this](lua_State* L) { lua_pushnumber(L, m_net.sessionTime()); return 1; }); // the shared clock (clients: NetClient::serverTime)
     vm.registerFunction("net", "isServer", [](lua_State* L) { lua_pushboolean(L, 1); return 1; });
     vm.registerFunction("net", "connected", [this](lua_State* L) { lua_pushboolean(L, m_net.running()); return 1; });
     vm.registerFunction("net", "playerId", [](lua_State* L) { lua_pushinteger(L, 0); return 1; }); // the server, as the host is

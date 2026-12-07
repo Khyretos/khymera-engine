@@ -1927,6 +1927,12 @@ void ScriptModule::bindNet() {
         }
         m_netInbox.push_back({std::string(e.payload.begin(), zero), std::string(zero + 1, e.payload.end()), int(e.fromPlayer)});
     });
+    // net.time() -> seconds on the session's shared clock (NetModule::sharedTime): the same for every player at the
+    // same moment, so waves and anything else computed from it alone look the same everywhere
+    vm.registerFunction("net", "time", [net](lua_State* L) {
+        lua_pushnumber(L, net->sharedTime());
+        return 1;
+    });
     vm.registerFunction("net", "role", [net](lua_State* L) {
         lua_pushstring(L, net->role() == NetModule::Role::Host ? "host" : net->role() == NetModule::Role::Client ? "client" : "offline");
         return 1;

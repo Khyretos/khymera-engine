@@ -478,6 +478,7 @@ set(ENGINE_SOURCES
     src/MpmWater.cpp
     src/MpmWaterGpu.cpp
     src/Ocean.cpp
+    src/SurfWave.cpp
     src/FloatingBodies.cpp
     src/OceanRenderer.cpp
     src/GrassField.cpp
@@ -577,6 +578,7 @@ set(ENGINE_SOURCES
     src/modules/EditorAiUi.cpp
     src/modules/EditorZonesUi.cpp
     src/modules/EditorWiresUi.cpp
+    src/modules/EditorSurfUi.cpp
     src/modules/EditorLevelUi.cpp
     src/modules/EditorJointsUi.cpp
     src/modules/DayNightModule.cpp
@@ -1258,7 +1260,7 @@ else()
 endif()
 
 if(ENGINE_ENABLE_LUA)
-    target_sources(khy_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/RoomFit.cpp src/WalkReach.cpp src/VehicleRig.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/ScriptBodySpawn.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptEditorScenes.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSlots.cpp src/modules/ScriptVehicles.cpp src/modules/VehicleRider.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptImpact.cpp src/modules/ScriptNesting.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
+    target_sources(khy_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/RoomFit.cpp src/WalkReach.cpp src/VehicleRig.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptSurf.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/ScriptBodySpawn.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptEditorScenes.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSlots.cpp src/modules/ScriptVehicles.cpp src/modules/VehicleRider.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptImpact.cpp src/modules/ScriptNesting.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
     if(KHY_ENABLE_NET AND NOT EMSCRIPTEN)
         target_sources(khy_engine PRIVATE src/server/ServerScripts.cpp)
     endif()

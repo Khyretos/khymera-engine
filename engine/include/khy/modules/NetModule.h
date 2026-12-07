@@ -316,6 +316,10 @@ public:
     net::MoveCheckSettings moveCheckSettings;
     // How many moves the server refused.
     size_t refusedMoves() const { return m_server ? m_server->refusedMoves() : 0; }
+    // The session's shared clock, seconds: the host's own session time, a client's estimate of it, offline the
+    // game's own time. Everyone in a session reads (nearly) the same number at the same moment, so things computed
+    // from it alone (surf waves, khy/SurfWave.h) need nothing sent. Lua net.time().
+    double sharedTime() const;
 
     // --- fog of war (host; khy/net/Visibility.h, docs/ANTI_CHEAT.md): a
     // client is only sent the players its player could see (through the

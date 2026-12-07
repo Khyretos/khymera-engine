@@ -15,6 +15,16 @@ functions:
   doc: '"server" in a dedicated khy_server.'
   params: []
   returns: [{name: role, type: string, doc: "\"offline\", \"host\", \"client\" or \"server\""}]
+- name: time
+  tip: Seconds on the session's shared clock - the same for every player at the same moment.
+  doc: |
+    The host's own session time; a client's estimate of it from the snapshots (a few ms off); offline the
+    game's own time. Anything computed from this number alone (surf waves, surf.height) looks the same on
+    every machine without being sent.
+  params: []
+  returns: [{name: t, type: number, doc: "Seconds"}]
+  example: |
+    local t = net.time()
 - name: isServer
   tip: True where the game's truth is kept (offline, host or server).
   doc: Only there can synced tables change.
