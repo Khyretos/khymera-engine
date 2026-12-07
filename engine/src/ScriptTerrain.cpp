@@ -626,7 +626,11 @@ void ScriptTerrain::render(const RenderContext& ctx) {
             else m_meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
             ++m_drawnLastFrame;
         }
-    if (m_blades) m_blades->render(ctx);
+    if (m_blades) {
+        const int zone = m_app->beginSceneSplitNamed("scene Scripts: grass blades");
+        m_blades->render(ctx);
+        m_app->endSceneSplit(zone);
+    }
 }
 
 void ScriptTerrain::renderShadow(const ShadowRenderContext& ctx) {

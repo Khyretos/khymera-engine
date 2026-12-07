@@ -838,10 +838,15 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         if (!drawScene) m_farCascade.valid = false; // the far tile isn't drawn with this frame's matrix
         if (drawScene) {
             const int sunShadows = m_renderer->beginGpuZone(gpuZoneId("sun shadows"));
-            m_shadowMap->beginRenderPass(cmd, !drawFarCascade); // keep: the far tiles hold last frame's depth
+            // Shadows off (settings, the phone profile): the pass still runs, so the map is cleared and left readable,
+            // but no caster is drawn. Before this the casters were drawn anyway: 9 ms of "sun shadows" on the Xiaomi
+            // in CB with shadows=false (7 Dec capture). The far tile is redrawn when shadows come back.
+            const bool sunCasters = m_lighting.shadowsEnabled;
+            if (!sunCasters) m_farCascade.valid = false;
+            m_shadowMap->beginRenderPass(cmd, sunCasters && !drawFarCascade); // keep: the far tiles hold last frame's depth
             m_shadowCascadesDrawn = 0;
             m_hairShadowNow = {};
-            for (uint32_t i = 0; i < viewCount; ++i) {
+            for (uint32_t i = 0; sunCasters && i < viewCount; ++i) {
                 for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
                     const uint32_t tile = i * ShadowMap::kCascades + c;
                     if (!drawFarCascade && c + 1 == ShadowMap::kCascades) continue; // cached (PF8)
@@ -1539,7 +1544,11 @@ int Application::beginShadowSplit(const ShadowRenderContext& ctx, const char* ty
 
 int Application::beginSceneSplit(const char* prefix, const Module* m) {
     if (!m_shadowSplit || !m_renderer) return -1;
-    const std::string name = std::string(prefix) + m->name();
+    return beginSceneSplitNamed(std::string(prefix) + m->name());
+}
+
+int Application::beginSceneSplitNamed(const std::string& name) {
+    if (!m_shadowSplit || !m_renderer) return -1;
     auto [it, added] = m_shadowSplitIds.try_emplace(name, 0u);
     if (added) it->second = Profiler::get().intern("gpu: " + name);
     // KHY_SCENE_SPLIT_PASSES=1 (tile GPUs: a timestamp inside a render pass reads ~0, the work is done when the pass ends): the pass is

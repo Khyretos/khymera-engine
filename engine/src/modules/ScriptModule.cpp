@@ -3,9 +3,9 @@
 #include "khy/GameManifest.h"
 #include "../AssetImage.h"
 #include "khy/modules/ScriptModule.h"
-#include "khy/Picking.h"
 #include "khy/DevConsole.h"
 #include "khy/ScriptConsole.h"
+#include "khy/Picking.h"
 #include "khy/InputDevices.h"
 #include "khy/InputKeys.h"
 #include "khy/modules/InteractionModule.h"
@@ -2645,16 +2645,26 @@ void ScriptModule::render(const RenderContext& ctx) {
     // Only what the camera's frustum touches (a house's pieces behind you were all drawn, then clipped by the GPU).
     const Frustum view = Frustum::fromViewProj(ctx.proj * ctx.view);
     auto seen = [&view](const MeshBox& b) { return !b.valid() || view.intersectsAabb(b.lo, b.hi); };
-    if (m_batchIndices && seen(m_batchBox)) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
-    if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
-    for (const auto& [key, b] : m_pieces) {
-        if (b.list == 2 || !b.indices || !seen(b.box)) continue;
-        const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
-        b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
-    }
-    m_terrain->render(ctx);
-    m_voxels->render(ctx);
-    m_water->render(ctx);
+    // KHY_SHADOW_SPLIT=1 (+ KHY_SCENE_SPLIT_PASSES=1 on a tile GPU): a GPU zone per part, "gpu: scene Scripts: <part>".
+    auto part = [this](const char* name, auto&& draw) {
+        const int z = m_app->beginSceneSplitNamed(std::string("scene Scripts: ") + name);
+        draw();
+        m_app->endSceneSplit(z);
+    };
+    part("bodies", [&] {
+        if (m_batchIndices && seen(m_batchBox)) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
+        if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
+    });
+    part("pieces", [&] {
+        for (const auto& [key, b] : m_pieces) {
+            if (b.list == 2 || !b.indices || !seen(b.box)) continue;
+            const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
+            b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
+        }
+    });
+    part("terrain", [&] { m_terrain->render(ctx); });
+    part("voxels", [&] { m_voxels->render(ctx); });
+    part("water", [&] { m_water->render(ctx); });
     // The breaking waves ride the drawn sea's small waves (water.sea), when there is one.
     if (m_surf && m_surf->loaded()) {
         const OceanWaves* sea = nullptr;

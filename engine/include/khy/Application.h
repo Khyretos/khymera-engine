@@ -791,6 +791,7 @@ public:
     // pass what it returned to endShadowSplit.
     int beginShadowSplit(const ShadowRenderContext& ctx, const char* type);
     void endSceneSplit(int zone);
+    int beginSceneSplitNamed(const std::string& zone); // the same for a part inside a module ("scene Scripts: terrain"); -1 when the switch is off
     int beginSceneSplit(const char* prefix, const Module* m); // same switch: "gpu: scene <module>" round a module's main-pass draw (endShadowSplit ends it)
     void endShadowSplit(int zone);
     // Light probes (ENG-F15, khy/LightProbes.h): the light from all around

@@ -66,13 +66,16 @@ if T and terrain and terrain.create then
     -- you walk. B.look.terrain.blades = false keeps the bare ground.
     -- Density is editable (Inspector, game row: "Grass density", 0 = no blades) and KHY_OPTION_GRASS_DENSITY=<n> overrides it for a test run
     -- (the phone's scene pass: Scripts-drawn content is 46 ms of 130 in the 7 Dec capture; this is how it is A/B tested).
+    -- A phone (touch) starts with 30 blades per m2 out to 20 m (7 Dec Xiaomi: 90 blades = 107.8 ms GPU, 30 @ 20 m = 98.5): the same
+    -- sliders, only lighter defaults; a player or the editor can raise them.
+    local phone = input and input.style and input.style() == "touch"
     local density = tonumber(khy.option("grass_density"))
     if T.blades and tune and tune.number then
-      density = density or tune.number("grass.density", T.blades.density or 90, 0, 300, "Grass density (blades per m2)",
+      density = density or tune.number("grass.density", phone and 30 or T.blades.density or 90, 0, 300, "Grass density (blades per m2)",
         "How thick the grass blades are. 0 leaves the bare ground. Costs GPU time, most on a phone. Applies when the level loads.")
     end
     if T.blades and tune and tune.number then
-      T.blades.radius = tonumber(khy.option("grass_radius")) or tune.number("grass.radius", T.blades.radius or 40, 8, 120, "Grass draw distance (m)",
+      T.blades.radius = tonumber(khy.option("grass_radius")) or tune.number("grass.radius", phone and 20 or T.blades.radius or 40, 8, 120, "Grass draw distance (m)",
         "How far from the camera grass is drawn. Shorter is cheaper, most on a phone. Applies when the level loads.")
       T.blades.near = tune.number("grass.near", T.blades.near or 12, 2, 60, "Grass full-density distance (m)",
         "Out to here every blade is drawn; from there to the draw distance fewer and wider ones. Applies when the level loads.")

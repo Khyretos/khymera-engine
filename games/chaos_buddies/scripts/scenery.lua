@@ -149,9 +149,14 @@ hook.Add("Init", "scenery.sky", function()
   -- the mountains are 95 to 190 m out: draw that far (the default is 100 m)
   if camera and camera.range then camera.range(400) end
   if weather and weather.set then weather.set("clear", 0) end
-  if sky and sky.cloudVolume then sky.cloudVolume(1) end
-  -- soft cloud shadows: at full strength one cloud over the small arena made the whole field dark
-  if sky and sky.cloudShadows then sky.cloudShadows(0.3) end
+  -- A phone (touch) keeps the device profile's flat clouds and no cloud shadows: the volumetric clouds were 14.9 ms of
+  -- the Xiaomi's frame (7 Dec capture). The engine default is already 1 (full 3D clouds) everywhere else.
+  local phone = input and input.style and input.style() == "touch"
+  if not phone then
+    if sky and sky.cloudVolume then sky.cloudVolume(1) end
+    -- soft cloud shadows: at full strength one cloud over the small arena made the whole field dark
+    if sky and sky.cloudShadows then sky.cloudShadows(0.3) end
+  end
   if audio and audio.event then
     local okA, voice = pcall(audio.event, "ambience.meadow_day", { loop = true, volume = 0.5 })
     print("scenery: ambience " .. ((okA and voice) and "playing" or "not found (" .. tostring(voice) .. ")"))
