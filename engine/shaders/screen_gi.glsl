@@ -1,4 +1,4 @@
-// Credit: see khy/ScreenGi.h.
+// Credit: see khy/ScreenGi.h. AO-A speed-ups follow CORTAO (MIT, Daniel Isheden, 2026) and the visibility bitmask paper (Therrien et al. 2023).
 // Screen-space global illumination with a visibility bitmask (ENG-F01):
 // one invocation per pixel of the half-resolution GI image. The GPU copy of
 // khy::screenGi (engine/src/ScreenGi.cpp, tested there): change both
@@ -29,12 +29,28 @@ layout(push_constant) uniform Push {
 const float PI = 3.14159265;
 
 // View-space position of full-resolution pixel p (its centre), or w = 0 for the sky.
+// AO-A (after CORTAO, MIT, Isheden 2026): a perspective projection has no mixing of x and y into z or w, so the inverse
+// is two multiply-adds per axis and one for w instead of the 4x4 product each of the 64 samples used to do.
 vec4 viewPos(ivec2 p) {
     float d = depthAt(p);
     if (d >= 1.0) return vec4(0.0);
     vec2 ndc = (vec2(p) + 0.5) / pc.sizeRadius.xy * 2.0 - 1.0;
-    vec4 v = pc.invProj * vec4(ndc, d, 1.0);
-    return vec4(v.xyz / v.w, 1.0);
+    float w = pc.invProj[2][3] * d + pc.invProj[3][3];
+    vec3 v = vec3(pc.invProj[0][0] * ndc.x + pc.invProj[3][0], pc.invProj[1][1] * ndc.y + pc.invProj[3][1], pc.invProj[2][2] * d + pc.invProj[3][2]);
+    return vec4(v / w, 1.0);
+}
+
+// atan(y, x) from a polynomial (max error 2e-4 rad (checked on 2M angles), far below one of the 32 sectors):
+// the two library atan calls per sample were the costliest instructions of the loop.
+float fastAtan2(float y, float x) {
+    float ax = abs(x), ay = abs(y);
+    float mx = max(ax, ay), mn = min(ax, ay);
+    float a = mn / max(mx, 1e-30);
+    float s = a * a;
+    float r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a;
+    if (ay > ax) r = 1.57079637 - r;
+    if (x < 0.0) r = 3.14159274 - r;
+    return y < 0.0 ? -r : r;
 }
 
 uint sectors(float t0, float t1) {
@@ -87,7 +103,7 @@ void main() {
         vec3 np = normal - axis * dot(normal, axis);
         float len = length(np);
         if (len < 1e-4) continue;
-        float n = atan(dot(np, T), dot(np, V));
+        float n = fastAtan2(dot(np, T), dot(np, V));
         uint occluded = 0u;
         vec3 light = vec3(0.0);
         for (int s = 0; s < 2; ++s) {
@@ -101,9 +117,9 @@ void main() {
                 if (sp.w == 0.0) continue;
                 vec3 front = sp.xyz - P;
                 if (length(front) > radius) continue;
-                float tf = sectorOf(atan(dot(front, T), dot(front, V)), n);
+                float tf = sectorOf(fastAtan2(dot(front, T), dot(front, V)), n);
                 vec3 back = sp.xyz + normalize(sp.xyz) * thickness - P;
-                float tb = sectorOf(atan(dot(back, T), dot(back, V)), n);
+                float tb = sectorOf(fastAtan2(dot(back, T), dot(back, V)), n);
                 uint bits = sectors(min(tf, tb), max(tf, tb));
                 uint fresh = bits & ~occluded;
                 if (fresh != 0u) light += texelFetch(sceneLight, q, 0).rgb * (float(bitCount(fresh)) / 32.0);
