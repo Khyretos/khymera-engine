@@ -37,8 +37,8 @@ nothing that belongs to another job is in the way. Problems, Output and the Lua 
 | **Code** | Files, Search | The open files as tabs across the top; the text in colour while you type, line numbers, underlines, completion under the cursor | Problems (this file's counts and the cursor's line are in the status bar), the Lua console | double-click a script, `game.json`, a `.rml`, `.md` ...; click a problem |
 | **Graph** | The diagrams: Node Graph, Events, Dependencies, World Blueprint | The picked one, full size (tabs on top switch) | | open a graph file, an events, dependencies or World Blueprint command |
 | **Procedural** | The generators: Wave Function Collapse, Voxels, Kit | The picked one, full size | | run a generator command |
-| **Animation** | Scene tree, Assets | The game, to watch the character | Animation, State Machine, Clip Viewer, the game's own panels | open an Animation, State Machine or Clip Viewer command |
-| **Assets** | Assets, Files | The game: drag an asset in to place it | | |
+| **Animation** | Its tools: Animation Studio, State Machine, Clip Viewer, Weapon Styles, Procedural animation | The picked tool, with the stage (the game, where the character moves) beside it; drag the line between them | Animation (layers, blends, events), Timeline | open an Animation Studio, State Machine, Clip Viewer or Weapon Styles command |
+| **Assets** | (hidden: the browser is in the middle) | The Asset studio: every model to place on the left, the picked one big and turned with the mouse, how it loads, what is in the file, its materials, Place; the stage (the game) beside it | Asset (axes, grips, use of a placed copy), Materials | double-click a model in the scene, Show in Assets |
 | **UI** | Files | The UI editor on a real screen shape | | open the UI tab, Ctrl+Shift+U |
 
 Clicking the view you are in again hides or shows its side bar (Ctrl+B does too). The inspector is on the right in

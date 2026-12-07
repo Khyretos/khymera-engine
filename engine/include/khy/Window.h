@@ -44,6 +44,9 @@ std::vector<std::string> processArguments();
 // so a 4K screen gets a window that is not tiny and a small screen one that
 // fits. Unknown screen (0 x 0): the game's own size.
 WindowPin defaultWindowSize(int gameWidth, int gameHeight, int screenWidth, int screenHeight);
+// The size the editor opens at (KHY_EDITOR=1) when nothing pins it, whatever the game's own size (Kees 2026-11-27,
+// G124): 1920 x 1080, less on a screen that offers less. Unknown screen (0 x 0): 1920 x 1080.
+WindowPin editorWindowSize(int screenWidth, int screenHeight);
 // The mode the window takes when a game asks for this one: the ask itself,
 // or windowed at the pinned size while a size is pinned.
 struct WindowMode {

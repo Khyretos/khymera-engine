@@ -1245,9 +1245,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     gui::dock::put(kProblems, bottom);
     gui::dock::put(kOutput, bottom);
     gui::dock::put(kAnimation, bottom);
-    gui::dock::put(kMachine, bottom);
-    gui::dock::put(kStudio, bottom);
-    gui::dock::put(kClips, bottom);
+    // The State Machine, the Clip Viewer and the Studio fill the Animation view's middle (EditorViews.cpp toolPage).
     gui::dock::put(kLook, bottom);
     gui::dock::put(kCloth, bottom);
     gui::dock::put("###SceneView", middle); // the game's own panel in the middle (EditorShellUi.cpp centre)
@@ -1821,7 +1819,8 @@ void EditorModule::renderUi() {
                 std::strstr(w.name, kClips) || std::strstr(w.name, kStudio) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kProcess) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
-                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound)) // the middle's tools (EditorViews.cpp)
+                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound) || std::strstr(w.name, kWeaponStyles) ||
+                std::strstr(w.name, kProceduralAnim)) // the middle's tools (EditorViews.cpp)
                 continue;
             if (problems != 0) gui::dock::put(w.name, problems);
         }

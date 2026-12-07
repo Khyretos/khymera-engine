@@ -1077,28 +1077,35 @@ void EditorModule::assistantPanel() {
     pingDone(s);
     if (s.link == AssistantState::Link::Missing) {
         // The setup card: what is wrong in plain words, the three steps, the guide and Retry (Kees: the local AI as the editor's assistant).
+        // Folded to one line and Retry (EP-1, the panel pass of 2026-12-06: the steps filled the whole column in every view); the
+        // steps open under "How to set it up".
         gui::beginChild("##setup", glm::vec2(0.0f, 0.0f), gui::ChildFlags::Borders | gui::ChildFlags::AutoResizeY);
-        ui::heading(tb::PlugConnectedX, "Set up the AI assistant");
+        ui::icon(tb::PlugConnectedX, ui::colour(ui::Colour::Warn));
+        gui::sameLine();
         gui::pushTextWrapPos(0.0f);
-        gui::textWrapped("The assistant needs a model server to talk to, and none answered: %s.", s.linkWhy.c_str());
-        gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
-                         "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");
-        gui::textWrapped("2. Tell the editor about it: copy tools/agent/assistant.example.yaml to ~/.config/khy/assistant.yaml and "
-                         "put your model's name in it (and its address and key file, for a server on another computer).");
-        gui::textWrapped("3. Press Retry. (Or use a hosted AI with your own key: the second guide.)");
+        gui::textWrapped("No AI model answers: %s.", s.linkWhy.c_str());
         gui::popTextWrapPos();
-        if (ui::button(tb::Book, "AI setup guide", "Open the manual's page on setting up a model on your own computer (docs/setup/assistant-local.md) in "
-                                                    "the Manual tab: every step, and what each field of the config means."))
-            openManualPage("docs/setup/assistant-local.md");
-        gui::sameLine();
-        if (ui::button(tb::Cloud, "Use a hosted AI", "Open the manual's page on using a hosted AI instead (docs/setup/assistant-frontier.md): "
-                                                     "the easiest way, with your own API key."))
-            openManualPage("docs/setup/assistant-frontier.md");
-        gui::sameLine();
-        if (ui::button(tb::Refresh, "Retry", "Read the config again and ask the model's server whether it is there now.")) setUp(s, m_app);
-        gui::sameLine();
-        if (ui::button(tb::Settings, "Open the config", "Open the config in use in the Code view, to put your model in it."))
-            if (!s.config.empty()) openCode(s.config.string());
+        if (ui::button(tb::Refresh, "Retry##setupTop", "Read the config again and ask the model's server whether it is there now.")) setUp(s, m_app);
+        if (gui::treeNodeEx("How to set it up##assistantSetup", 0)) {
+            gui::pushTextWrapPos(0.0f);
+            gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
+                             "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");
+            gui::textWrapped("2. Tell the editor about it: copy tools/agent/assistant.example.yaml to ~/.config/khy/assistant.yaml and "
+                             "put your model's name in it (and its address and key file, for a server on another computer).");
+            gui::textWrapped("3. Press Retry. (Or use a hosted AI with your own key: the second guide.)");
+            gui::popTextWrapPos();
+            if (ui::button(tb::Book, "AI setup guide", "Open the manual's page on setting up a model on your own computer (docs/setup/assistant-local.md) in "
+                                                        "the Manual tab: every step, and what each field of the config means."))
+                openManualPage("docs/setup/assistant-local.md");
+            gui::sameLine();
+            if (ui::button(tb::Cloud, "Use a hosted AI", "Open the manual's page on using a hosted AI instead (docs/setup/assistant-frontier.md): "
+                                                         "the easiest way, with your own API key."))
+                openManualPage("docs/setup/assistant-frontier.md");
+            gui::sameLine();
+            if (ui::button(tb::Settings, "Open the config", "Open the config in use in the Code view, to put your model in it."))
+                if (!s.config.empty()) openCode(s.config.string());
+            gui::treePop();
+        }
         gui::endChild();
     } else if (!s.config.empty() && s.config.filename() == "assistant.example.yaml") {
         ui::hint("Using the example config (Ollama on this PC). To set your own: docs/setup/assistant-frontier.md (a hosted AI, easy) or docs/setup/assistant-local.md (advanced).");

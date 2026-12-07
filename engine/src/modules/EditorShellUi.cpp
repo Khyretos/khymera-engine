@@ -55,6 +55,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 #include <filesystem>
@@ -495,6 +496,26 @@ bool EditorModule::runCommand(const std::string& id) {
         scripts->consoleRun(line);
         return true;
     }
+    // "inspect=scripts/00_balance.lua": that file of the project shown in the Inspector, as a click in the Project panel
+    // shows it; "inspect=models/magnet.obj@60" also turns a model's preview 60 degrees, as a drag does (tests and pictures).
+    if (id.rfind("inspect=", 0) == 0) {
+        std::string rel = id.substr(8);
+        float turn = 0.0f;
+        if (const size_t at = rel.rfind('@'); at != std::string::npos) {
+            turn = std::strtof(rel.c_str() + at + 1, nullptr);
+            rel.resize(at);
+        }
+        const std::filesystem::path file = std::filesystem::path(fileProjectRoot()) / rel;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(file, ec)) return false;
+        m_hasSelection = false;
+        inspectFile(file.string());
+        m_showInspector = true;
+        m_previewPath = file.string();
+        m_previewYaw = turn;
+        m_previewPitch = 0.0f;
+        return true;
+    }
     // "dock.lose=###Scripts (Lua)": that panel moved into a dock that is not part of the layout, as when the layout lost
     // its dock while Play hid it (tests and pictures of the redock after Play, EditorModule.cpp).
     if (id.rfind("dock.lose=", 0) == 0) {
@@ -743,7 +764,7 @@ void EditorModule::registerCommands() {
     auto view = [this](Activity a) {
         return [this, a] {
             // The scene tree, the systems and the assets live in the scene views: go to one that lists it.
-            const bool scene = m_view == Workspace::Scene || m_view == Workspace::Animation;
+            const bool scene = m_view == Workspace::Scene;
             if ((a == Activity::Scene && !scene) || (a == Activity::Systems && m_view != Workspace::Scene)) openView(Workspace::Scene);
             if (a == Activity::Assets && !scene && m_view != Workspace::Assets) openView(Workspace::Assets);
             m_prefs.activity = int(a);
@@ -789,8 +810,15 @@ void EditorModule::registerCommands() {
         "onto it, with the frames where a limb goes through the body marked.",
         [this] {
             m_showStudio = true;
-            openView(Workspace::Animation);
+            openView(Workspace::Animation, editor_windows::kStudio);
             focusWindow(editor_windows::kStudio);
+        });
+    add("view.proceduralAnimation", "View", "Procedural Animation", "", tb::Walk,
+        "The layers that move a body over its clip (feet on the ground, balance, stairs, held items), in their order, with every live body's "
+        "settings as sliders and each layer's code.",
+        [this] {
+            m_showProceduralAnim = true;
+            openView(Workspace::Animation, editor_windows::kProceduralAnim);
         });
     add("scene.objectAnimations", "Scene", "Animations of the Picked Thing", "", tb::Movie,
         "The picked model's own screen: its moving parts (wheels, a kickstand, a door), its slots (seat, hands, feet), who can use it "
@@ -877,8 +905,8 @@ void EditorModule::registerCommands() {
             { "workspace.code", W::Code, tb::Code, "Go to the Code View", "The game's text files in tabs." },
             { "workspace.graph", W::Graph, tb::GitFork, "Go to the Graph View", "The node graph, events, dependencies and World Blueprint." },
             { "workspace.procedural", W::Procedural, tb::Brackets, "Go to the Procedural View", "Wave Function Collapse, voxels and kits." },
-            { "workspace.animation", W::Animation, tb::User, "Go to the Animation View", "Animation, State Machine and Clip Viewer with the scene." },
-            { "workspace.assets", W::Assets, tb::Package, "Go to the Assets View", "The game's models and the installed packs." },
+            { "workspace.animation", W::Animation, tb::User, "Go to the Animation View", "The Animation Studio, State Machine, Clip Viewer, Weapon Styles and Procedural animation, the stage beside them." },
+            { "workspace.assets", W::Assets, tb::Package, "Go to the Asset Studio", "Every model to place, the picked one big and turnable, its materials; the stage beside." },
             { "workspace.ui", W::Ui, tb::Browser, "Go to the UI View", "The game's menus and HUD on a real screen shape." },
         };
         for (const Ws& w : kWorkspaces) add(w.id, "View", w.title, "", w.icon, w.tip, [this, v = w.w] { openView(v); });
@@ -2380,9 +2408,11 @@ void EditorModule::activityBar() {
             { Workspace::Procedural, tb::Brackets, ui::Colour::Orange, "Procedural",
               "Switches to the Procedural workspace, which makes things by rule: Wave Function Collapse, voxel worlds and the kit of pieces they build with. Use it to generate a level instead of placing every piece by hand." },
             { Workspace::Animation, tb::User, ui::Colour::Magenta, "Animation",
-              "Switches to the Animation workspace, which shows characters moving: the Animation panel, the state machine and the clip viewer, with the scene in view. Use it to tune how a character walks or fights." },
+              "Switches to the Animation workspace: the Animation Studio, the State Machine, the Clip Viewer, Weapon Styles and Procedural animation fill the middle, "
+              "the stage where the character moves beside them, the Animation layers and the Timeline below. Use it to tune how a character walks or fights." },
             { Workspace::Assets, tb::Package, ui::Colour::Lime, "Assets",
-              "Switches to the Assets workspace, which lists the game's models and the installed packs, so you can drag one into the scene to place it, or press Place." },
+              "Switches to the Asset studio: every model the game can place on the left, the picked one big in the middle, turned with the mouse, "
+              "with how it loads, what is in the file and its materials; the stage beside it, where Place puts a copy to set its axes and grips." },
             { Workspace::Ui, tb::Browser, ui::Colour::Teal, "UI",
               "The game's menus and HUD on a real screen shape: pick, move and size elements, then Save into the .rml files." },
         };
@@ -2663,8 +2693,8 @@ std::vector<EditorModule::Activity> EditorModule::sideLists() const {
     case Workspace::Code: return { A::Files, A::Search };
     case Workspace::Graph:
     case Workspace::Procedural: return { A::Tools };
-    case Workspace::Animation: return { A::Scene, A::Assets };
-    case Workspace::Assets: return { A::Assets };
+    case Workspace::Animation: return { A::Tools }; // its tools fill the middle; the scene tree is the Scene view's (Kees 2026-12-06)
+    case Workspace::Assets: return {}; // the browser fills the middle (the Asset studio); Scene keeps its own Assets tab
     // The UI view lists its pages and their elements in its own left column; the game's files added nothing there (Kees
     // 2026-12-04), so its side bar is hidden as Ctrl+B hides it.
     case Workspace::Ui: return {};
@@ -4078,13 +4108,20 @@ void EditorModule::centre() {
     // The blueprint layout (task 158-4): the game in the top-left quarter, the plans in the rest (EditorBuilderUi.cpp).
     m_planArea = m_prefs.blueprint ? m_sceneUi : glm::vec4(0.0f);
     if (m_prefs.blueprint && m_tab == Tab::Scene) m_sceneUi = glm::vec4(m_sceneUi.x, m_sceneUi.y, std::floor(m_sceneUi.z * 0.5f), std::floor(m_sceneUi.w * 0.5f));
+    // The Animation and Assets views: the tool on the left of the middle, the stage (the game, where the Studio's copy and a
+    // placed asset stand) on the right, the line between them dragged to share the width (prefs stageToolShare).
+    const bool onStage = stageView();
+    const glm::vec4 middlePage(pos.x, pos.y + stripH, size.x, size.y - stripH);
+    const float toolW = std::floor(middlePage.z * std::clamp(m_prefs.stageToolShare, 0.25f, 0.85f));
+    const glm::vec4 stage(middlePage.x + toolW, middlePage.y, middlePage.z - toolW, middlePage.w);
+    if (onStage) m_sceneUi = stage; // picking, the handles and the overlays work on the stage as in the Scene view
     {
         const glm::uvec2 frame = m_app->frameSize();
         // Not when the strip's own Play button just closed the editor: the game gets the whole window.
         if (m_open && (m_prefs.sceneView || m_tab == Tab::Ui) && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
             const float sx = float(frame.x) / gui::displaySize().x, sy = float(frame.y) / gui::displaySize().y;
             const glm::vec4 page(pos.x, pos.y + stripH, size.x, size.y - stripH);
-            const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : page;
+            const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : onStage ? stage : page;
             m_sceneRect = ScreenRect{ std::round(area.x * sx), std::round(area.y * sy), std::round(area.z * sx), std::round(area.w * sy) };
             m_app->setGameArea(m_sceneRect);
         } else {
@@ -4099,7 +4136,8 @@ void EditorModule::centre() {
         return;
     }
     if (m_tab == Tab::Tool) {
-        toolPage(glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH));
+        toolPage(onStage ? glm::vec4(middlePage.x, middlePage.y, toolW, middlePage.w) : middlePage);
+        if (onStage) stageLine(middlePage, toolW);
         return;
     }
     // A page over the rest of the middle (the game keeps running under it).

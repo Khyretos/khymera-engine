@@ -216,7 +216,7 @@ void EditorModule::watchFor(bool animation, const std::string& name) {
 }
 
 bool EditorModule::showStateMachine(const std::string& name) {
-    openView(Workspace::Animation);
+    openView(Workspace::Animation, editor_windows::kMachine);
     MachineViewState& v = machineView();
     v.sources = machineSources(m_app);
     m_showMachine = true;

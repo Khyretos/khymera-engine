@@ -38,6 +38,13 @@ bool codeServerSettled(const CodeState& c, std::string* busy = nullptr);
 // The Code view's ground: darker than the panels in a dark look (the page and the text box share it).
 uint32_t codeBackground();
 
+// Code shown outside the Code view (the Inspector's first lines of a file, Source Control's diffs; Kees 2026-12-06:
+// "at least show it with the colours ... so that you know you're dealing with code"): codeBadge says what it is (an icon
+// and the language: "JSON", "Lua"), codeLines draws lines in the Code view's colours. `diff`: each line starts with
+// git's +, - or space, drawn in green, red or dim with the rest coloured as code.
+void codeBadge(const std::string& path);
+void codeLines(const std::string& path, const std::vector<std::string>& lines, bool diff = false);
+
 // Test and screenshot steps for KHY_EDITOR_RUN ("code.type=phys", see docs/EDITOR.md "Code tab"): open=<file>,
 // type=<text> (\n newline, \t tab, \c comma), goto=<line>[:<col>], edit=0|1, hover=<line>:<col> (holds the tooltip
 // there), complete (what Ctrl+Space does), save. False for an unknown step.

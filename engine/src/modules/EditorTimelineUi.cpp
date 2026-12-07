@@ -73,7 +73,8 @@ uint32_t rowColour(int row) { return row % 2 ? khy::ui::rgba(255, 255, 255, 10) 
 
 bool EditorModule::showTimeline() {
     m_showTimeline = true;
-    openView(Workspace::Animation, editor_windows::kTimeline);
+    openView(Workspace::Animation); // the Timeline sits in the bottom panel, under the tool
+    focusWindow(editor_windows::kTimeline);
     return true;
 }
 
@@ -150,7 +151,7 @@ void EditorModule::timelineTick() {
             }
             if (m_tlHookPlay) st->play(m_tlId);
             else st->seek(m_tlId, m_tlHookTime);
-            openView(Workspace::Animation, editor_windows::kTimeline);
+            openView(Workspace::Animation);
         } else if (m_tlHookFrames > 600) {
             m_tlHookPending = false;
         }

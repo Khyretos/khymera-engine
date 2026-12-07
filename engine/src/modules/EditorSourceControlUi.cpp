@@ -24,6 +24,8 @@
 #include "khy/modules/ScriptModule.h"
 
 #include "EditorCode.h"
+
+#include "EditorCode.h"
 #include "EditorWindows.h"
 
 #include <nlohmann/json.hpp>
@@ -383,7 +385,7 @@ void EditorModule::sourceControlPanel() {
                 ui::tip(kindWord(c.kind));
                 gui::sameLine();
                 if (gui::selectable(c.path.c_str(), false, 0, glm::vec2(gui::contentRegionAvail().x - fs * 7.6f, 0.0f)) && c.kind != 'D')
-                    openCode((fs::path(s.folder) / c.path).string());
+                    openByKind((fs::path(s.folder) / c.path).string()); // a model in Assets, a script in Code (Kees 2026-12-06: an .obj opened as text)
                 gui::sameLine();
                 const bool open = s.diffPath == c.path;
                 if (ui::iconButton(open ? tb::ChevronUp : tb::FileDiff, "diff", open ? "Hide the diff." : "Show what changed in this file (its diff): lines added in green, removed in red.")) {
@@ -403,21 +405,27 @@ void EditorModule::sourceControlPanel() {
                 }
                 if (s.diffPath == c.path) {
                     const long n = std::count(s.diffText.begin(), s.diffText.end(), '\n');
+                    codeBadge(c.path);
+                    gui::pushStyleColor(gui::StyleColor::ChildBg, codeBackground());
                     gui::beginChild("##diff", glm::vec2(0.0f, std::clamp(float(n), 3.0f, 18.0f) * gui::textLineHeightWithSpacing() + fs * 0.6f), gui::ChildFlags::Borders,
                                     gui::WindowFlags::HorizontalScrollbar);
+                    std::vector<std::string> lines;
                     size_t at = 0;
                     while (at < s.diffText.size()) {
                         size_t end = s.diffText.find('\n', at);
                         if (end == std::string::npos) end = s.diffText.size();
-                        const std::string line = s.diffText.substr(at, end - at);
+                        std::string line = s.diffText.substr(at, end - at);
                         at = end + 1;
                         // The header lines of git's diff say what the file is; the panel already does.
                         if (line.rfind("diff --git", 0) == 0 || line.rfind("index ", 0) == 0 || line.rfind("--- ", 0) == 0 || line.rfind("+++ ", 0) == 0) continue;
-                        const ui::Colour colour = line.rfind("@@", 0) == 0 ? ui::Colour::Info : !line.empty() && line[0] == '+' ? ui::Colour::Good
-                                                : !line.empty() && line[0] == '-' ? ui::Colour::Bad : ui::Colour::Muted;
-                        gui::textColored(gui::toVec4(ui::colour(colour)), "%s", line.c_str());
+                        lines.push_back(std::move(line));
                     }
+                    // The changed lines in the Code view's colours, the + and - in green and red (Kees 2026-12-06).
+                    ui::pushFont(ui::font(ui::Font::Code));
+                    codeLines(c.path, lines, true);
+                    gui::popFont();
                     gui::endChild();
+                    gui::popStyleColor();
                 }
                 gui::popId();
             }

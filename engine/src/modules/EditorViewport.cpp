@@ -132,7 +132,7 @@ void EditorModule::stopFlying() {
 
 bool EditorModule::claimEvent(const InputEvent& e) {
     m_heldKeys.onEvent(e); // every key, claimed or not: the free camera reads it with the keyboard's state (tapes' keys reach only this)
-    if (!m_app || !m_open || m_tab != Tab::Scene || m_gameInput || m_sceneUi.z < 1.0f) return false;
+    if (!m_app || !m_open || (m_tab != Tab::Scene && !stageView()) || m_gameInput || m_sceneUi.z < 1.0f) return false;
     // A controller's buttons and sticks are the editor's here (task 79, EditorPadUi.cpp reads the pads' state): Start
     // doesn't also open the game's pause menu. Plugging pads in and out still reaches the game.
     switch (e.type) {
@@ -252,7 +252,7 @@ bool EditorModule::claimEvent(const InputEvent& e) {
 
 void EditorModule::updateFlight(float dt) {
     if (!m_app) return;
-    if (!m_open || !m_freeCam || m_tab != Tab::Scene) {
+    if (!m_open || !m_freeCam || (m_tab != Tab::Scene && !stageView())) {
         // Not while the drone camera (F4, task 217) flies the view: it is that module's override.
         if (const auto* drone = m_app->getModule<DroneCameraModule>(); !drone || !drone->flying()) m_app->setCameraOverride(std::nullopt);
         if (!m_open) stopFlying();
@@ -754,7 +754,7 @@ void EditorModule::sceneToolbar() {
 
 void EditorModule::sceneOverlay() {
     m_overHandle = false;
-    if (!m_app || m_tab != Tab::Scene || m_sceneUi.z < 8.0f || m_sceneUi.w < 8.0f) return;
+    if (!m_app || (m_tab != Tab::Scene && !stageView()) || m_sceneUi.z < 8.0f || m_sceneUi.w < 8.0f) return;
     if (!m_app->views().empty()) return; // split screen: which view would a click mean?
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return;
