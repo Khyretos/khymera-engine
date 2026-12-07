@@ -50,6 +50,13 @@ for _, e in ipairs(lv.entities) do
 end
 
 shared.yard = shared.yard or {}
+-- E spots (G338/G340): each offers itself to 02_interact.lua's one E every frame (the thing looked at wins, only its
+-- prompt shows) instead of the engine's own interact zones, which answered E beside the rest and flickered.
+local spots = {}
+local function useSpot(o)
+  spots[#spots + 1] = { key = "yard." .. #spots .. "." .. tostring(o.name), pos = o.pos, reach = o.reach or 2.5,
+                        label = (o.actions and o.actions[1] and o.actions[1].label) or o.name, on = o.on }
+end
 local yard = shared.yard
 S.yardLevel = S.yardLevel or 1
 
@@ -151,8 +158,8 @@ local function buildBin(e)
               pay = tonumber(p.pay) or 1, auto = p.auto == "1" or p.auto == 1 }
   b.sign = sign and sign.add and sign.add { pos = at + Vec(0, size.y + 1.0, 0), title = b.name, text = "", reach = 20 }
   binState[#binState + 1] = b
-  if interact and interact.add then
-    interact.add { pos = at + Vec(0, 1.0, size.z / 2 + 0.6), size = Vec(0.8, 1.2, 0.5), name = b.name, reach = 2.5,
+  do
+    useSpot { pos = at + Vec(0, 1.0, size.z / 2 + 0.6), size = Vec(0.8, 1.2, 0.5), name = b.name, reach = 2.5,
                    actions = { { id = "cash", label = "Cash out the " .. b.name:lower() } },
                    on = function() yard.cash(b) end }
   end
@@ -229,8 +236,8 @@ local function spawnVehicle(entry)
               centre = Vec(g.x, 1.4, rear + bed.z / 2 + 0.1), rear = Vec(g.x, 0, rear) }
   v.sign = sign and sign.add and sign.add { pos = Vec(g.x, 3.0, g.z), title = kind, text = "", reach = 25 }
   spawned[kind] = v
-  if interact and interact.add and tilt > 0 then
-    interact.add { pos = Vec(g.x, 1.3, rear - 0.6), size = Vec(1.2, 1.0, 0.6), name = kind .. " bed", reach = 2.5,
+  if tilt > 0 then
+    useSpot { pos = Vec(g.x, 1.3, rear - 0.6), size = Vec(1.2, 1.0, 0.6), name = kind .. " bed", reach = 2.5,
                    actions = { { id = "tip", label = "Tip / lower the bed" } },
                    on = function() v.tipped = not v.tipped end }
   end
@@ -352,8 +359,8 @@ local function buildDesk()
   local u = W(upgrade.pos)
   physics.box { pos = u + Vec(0, 0.5, 0), size = Vec(1.6, 1.0, 0.8), color = Vec(0.5, 0.35, 0.2), static = true }
   deskSign = sign and sign.add and sign.add { pos = u + Vec(0, 2.2, 0), title = "Yard office", text = "", reach = 20 }
-  if interact and interact.add then
-    interact.add { pos = u + Vec(0, 1.2, 0.8), size = Vec(1.4, 1, 0.6), name = "Yard office", reach = 2.5,
+  do
+    useSpot { pos = u + Vec(0, 1.2, 0.8), size = Vec(1.4, 1, 0.6), name = "Yard office", reach = 2.5,
                    actions = { { id = "upgrade", label = "Upgrade the yard" } },
                    on = function()
                      local r, nxt = yard.upgrade()
@@ -371,8 +378,7 @@ local function buildComputer()
   local c = W(computer.pos)
   physics.box { pos = c + Vec(0, 0.5, 0), size = Vec(1.0, 1.0, 0.6), color = Vec(0.2, 0.2, 0.25), static = true }
   physics.box { pos = c + Vec(0, 1.25, 0), size = Vec(0.9, 0.5, 0.1), color = Vec(0.2, 0.7, 0.9), static = true }
-  if not (interact and interact.add) then return end
-  interact.add { pos = c + Vec(0, 1.2, 0.6), size = Vec(1, 1, 0.6), name = (computer.props or {}).name or "Garage computer", reach = 2.5,
+    useSpot { pos = c + Vec(0, 1.2, 0.6), size = Vec(1, 1, 0.6), name = (computer.props or {}).name or "Garage computer", reach = 2.5,
                  actions = { { id = "spawn", label = "Bring out the next vehicle" } },
                  on = function()
                    for _, e in ipairs(catalogue) do
@@ -409,8 +415,8 @@ local function buildCrushers()
       c.plate = physics.box { pos = at + Vec(0, c.top, 0), size = Vec(sz.x - 0.3, 0.3, sz.z - 0.3), color = col, static = true }
       c.rod = physics.box { pos = at + Vec(0, c.top + 0.6, 0), size = Vec(0.3, 1.2, 0.3), color = col * 0.5, static = true }
       c.snd = audio and audio.sound and audio.sound(c.sound) or nil
-      if interact and interact.add then
-        interact.add { pos = at + Vec(0, 1.0, sz.z / 2 + 1.2), size = Vec(0.9, 1.2, 0.5), name = c.name, reach = 2.5,
+      do
+        useSpot { pos = at + Vec(0, 1.0, sz.z / 2 + 1.2), size = Vec(0.9, 1.2, 0.5), name = c.name, reach = 2.5,
                        actions = { { id = "press", label = "Press the " .. (c.bin or "bin"):lower() } },
                        on = function() if c.phase == "idle" then c.phase, c.t = "down", 0 end end }
       end
@@ -445,6 +451,10 @@ local function buildGround()
   physics.box { pos = gp + Vec(0, -0.25, 0), size = Vec(gs[1] or 120, 0.5, gs[2] or 50), color = Vec(0.42, 0.40, 0.36), material = M.Stone or 0, static = true }
 end
 
+local function realPickup()
+  if shared.pickup and shared.pickup.spawn then shared.pickup.spawn() end
+  return shared.pickup and shared.pickup.id and shared.pickup.id() ~= nil
+end
 local function build()
   if built then return end
   built = true
@@ -462,7 +472,9 @@ local function build()
   buildComputer()
   buildCrushers()
   buildBoard()
-  for _, e in ipairs(catalogue) do if priceOf(e.kind) == 0 then spawnVehicle(e) end end -- the free pickup, garage 1
+  for _, e in ipairs(catalogue) do -- the free pickup, garage 1 (a stand-in: not when your real one drives, pickup.lua)
+    if priceOf(e.kind) == 0 and not (e.kind == "Pickup" and realPickup()) then spawnVehicle(e) end
+  end
   print(("yard.lua: the yard stands at (%.0f, %.0f): %d bins at yard level %d"):format(OFF.x, OFF.z, #binState, S.yardLevel))
   hook.Run("YardBuilt")
 end
@@ -517,7 +529,7 @@ end
 
 -- The pickup on the town's road (built with the town): a parked stand-in with a bed you load, E drives
 local function buildTownPickup()
-  if townBed then return end
+  if townBed or realPickup() then return end -- the real one drives (pickup.lua); this stand-in is for without it
   local p, bed = TOWN_PICKUP.pos, TOWN_PICKUP.bed or Vec(2, 0.2, 3)
   local col = Vec(0.2, 0.45, 0.8)
   -- along the road (+x): the cab at +x, the bed behind it
@@ -536,8 +548,8 @@ local function buildTownPickup()
   physics.box { pos = Vec(rear + bed.z + 0.15, 1.25, p.z), size = Vec(0.1, 0.6, bed.x), color = col, static = true }
   townBed = { centre = centre, size = Vec(bed.z, bed.y, bed.x) }
   townBed.sign = sign and sign.add and sign.add { pos = p + Vec(0, 3.0, 0), title = "Your pickup", text = "", reach = 25 }
-  if interact and interact.add then
-    interact.add { pos = p + Vec(len / 2 - 0.9, 1.2, -(bed.x / 2 + 0.6)), size = Vec(1.0, 1.2, 0.6), name = "Your pickup", reach = 2.6,
+  do
+    useSpot { pos = p + Vec(len / 2 - 0.9, 1.2, -(bed.x / 2 + 0.6)), size = Vec(1.0, 1.2, 0.6), name = "Your pickup", reach = 2.6,
                    actions = { { id = "drive", label = "Drive to the yard" } },
                    on = function()
                      local ok, why = yard.trip("yard")
@@ -549,8 +561,8 @@ end
 hook.Add("TownBuilt", "yard.pickup", function() if hasPickup() then buildTownPickup() end end)
 hook.Add("YardBuilt", "yard.pickupBack", function()
   local v = spawned.Pickup
-  if not (v and interact and interact.add) then return end
-  interact.add { pos = v.rear + Vec(-1.8, 1.2, 1.5), size = Vec(0.6, 1.2, 1.0), name = "Your pickup", reach = 2.6,
+  if not v then return end
+  useSpot { pos = v.rear + Vec(-1.8, 1.2, 1.5), size = Vec(0.6, 1.2, 1.0), name = "Your pickup", reach = 2.6,
                  actions = { { id = "drive", label = "Drive to town" } },
                  on = function() yard.trip("town") end }
 end)
@@ -574,6 +586,12 @@ local sortClock = 0
 local bottomY = 0.4
 hook.Add("Think", "yard", function(dt)
   dt = dt or 1 / 60
+  if shared.interact then
+    for _, s in ipairs(spots) do
+      shared.interact.offer(s.key, s.pos, s.reach, s.label)
+      if shared.interact.pressed(s.key) then s.on() end
+    end
+  end
   if townBed and townBed.sign and sign then
     local kg = 0
     for _, p in ipairs(bedPieces(townBed.centre, townBed.size)) do kg = kg + p.mass end

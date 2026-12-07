@@ -312,7 +312,17 @@ B.yardLevels = {
 }
 -- The yard (yard.lua, levels/yard.level.json): `offset` is added to every position in that file (it sits past the
 -- town, off the land, on its own ground); `townPickup` is where your pickup is parked on the town's road (pos, bed "w h d").
-B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) } }
+-- `pickup`: your drivable pickup (pickup.lua): the model, where it is parked and which way it faces, its open bed (bed m
+-- long from the tail at `rear` m in the model's space, its floor's top `bedFloor` m up, sides `bedWall` m high,
+-- `halfWidth` m), `door` (m ahead of the middle: where E gets in), `capacity` kg (the sign). `road`: the road's strips
+-- from the town to the yard (from, to, width m); the pickup parks behind the town's road, clear of the skip's walkway.
+-- `verge`: plain ground under the road and the yard (corners from, to; its top `top` m), so off the road you drive on
+-- dirt, not off the world; `fallBack` m under it the pickup is put back where it was last on the road.
+B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
+           pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
+                      bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800 },
+           road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
+           verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
 B.vehicles = {
   { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
   { kind = "flatbed", cost = 2000, capacity = 900 },

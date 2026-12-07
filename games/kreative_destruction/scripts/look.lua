@@ -73,10 +73,16 @@ if T and terrain and terrain.create then
         local frames = 0
         local function rect(lo, hi, list) list[#list + 1] = { lo = lo - Vec(0.15, 0, 0.15), hi = hi + Vec(0.15, 0, 0.15) } end
         shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {} -- other scripts add { lo = Vec, hi = Vec }
+        local apply
         hook.Add("Think", "look.bladesKeepOut", function()
           frames = frames + 1
           if frames ~= 3 then return end
           hook.Remove("Think", "look.bladesKeepOut")
+          apply()
+        end)
+        -- again when a script lays something on the land later (the pickup's road and parking: pickup.lua)
+        shared.bladesKeepOutRefresh = function() if frames >= 3 then apply() end end
+        apply = function()
           local list = {}
           for _, st in pairs(shared.structures or {}) do
             for _, p in ipairs(st.parts or {}) do
@@ -97,7 +103,7 @@ if T and terrain and terrain.create then
           for _, r in ipairs(groundBoxes) do list[#list + 1] = r end
           for _, r in ipairs(shared.bladesKeepOutExtra) do list[#list + 1] = r end
           print(("look.lua: grass blades kept out of %d places"):format(terrain.bladesKeepOut(list)))
-        end)
+        end
       end
       if okB and terrain.bladesPush and hook and player and player.position then
         hook.Add("Think", "look.blades", function()
