@@ -4,6 +4,7 @@
 #include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
 #include "khy/ScriptVoxels.h"
+#include "khy/Terrain.h"
 
 #include <gtest/gtest.h>
 
@@ -190,4 +191,108 @@ TEST(ScriptVoxels, FarGroundIsCoarserAndComesBack) {
     settle();
     EXPECT_EQ(f.voxels.worlds()[0]->stats.coarseChunks, 0u);
     EXPECT_NEAR(double(f.voxels.worlds()[0]->stats.triangles), double(fullTris), 0.05 * double(fullTris));
+}
+
+// 163 P2: holes = true cuts the terrain where the world owns the ground once it is drawn, and puts it back when
+// switched off, regenerated (then cut again) and removed. Only the samples it took come back.
+TEST(ScriptVoxels, HolesCutTheTerrainOnceReadyAndPutItBack) {
+    Fixture f;
+    Terrain land(64.0f, 65); // flat, 1 m spacing, corner (-32, 0, -32)
+    land.setHole(32, 32, true); // the game's own hole at (0, 0)
+    f.voxels.setGround([&](float x, float z, float& h) {
+        if (!land.contains(x, z)) return false;
+        h = land.heightAt(x, z);
+        return true;
+    });
+    int cuts = 0, fills = 0;
+    ScriptVoxels::TerrainHoles holes;
+    holes.cut = [&](const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken) -> uint64_t {
+        ++cuts;
+        land.cutArea(lo, hi, radius, taken);
+        return 7;
+    };
+    holes.fill = [&](uint64_t which, const std::vector<uint32_t>& samples) {
+        ++fills;
+        EXPECT_EQ(which, 7u);
+        land.fillSamples(samples);
+    };
+    f.voxels.setTerrainHoles(holes);
+    ASSERT_TRUE(f.run(R"(
+      w = voxel.create{ name = "owned", pos = Vec(-8, -4, -8), size = Vec(16, 8, 16), cell = 0.5, seed = 2,
+        ground = "terrain", holes = true, edge = 4, caves = 0, overhang = 0 }
+    )")) << f.error();
+    EXPECT_EQ(land.holeCount(), 1u) << "nothing is cut before the voxel ground is drawn";
+    f.voxels.finish();
+    // Half the 4 m edge fade inside the box: x and z from -6 to 6, 13 x 13 samples, one a hole already.
+    EXPECT_EQ(cuts, 1);
+    EXPECT_EQ(land.holeCount(), size_t(13 * 13));
+    EXPECT_TRUE(land.holeSample(32 - 6, 32 + 6));
+    EXPECT_FALSE(land.holeSample(32 - 7, 32));
+    ASSERT_TRUE(f.run("n = voxel.holes(w, false)")) << f.error();
+    EXPECT_EQ(land.holeCount(), 1u);
+    ASSERT_TRUE(f.run("n = voxel.holes(w)")) << f.error();
+    EXPECT_EQ(land.holeCount(), size_t(13 * 13));
+    EXPECT_EQ(f.str("n"), "168");
+    EXPECT_NE(ScriptVoxels::toLua(*f.voxels.worlds()[0]).find("holes = true"), std::string::npos);
+    // Regenerated: the terrain back while it is made, cut again once it is drawn.
+    ASSERT_TRUE(f.run("voxel.regenerate(w, { seed = 3 })")) << f.error();
+    EXPECT_EQ(land.holeCount(), 1u);
+    f.voxels.finish();
+    EXPECT_EQ(land.holeCount(), size_t(13 * 13));
+    ASSERT_TRUE(f.run("voxel.remove(w)")) << f.error();
+    EXPECT_EQ(land.holeCount(), 1u);
+    EXPECT_TRUE(land.holeSample(32, 32));
+    EXPECT_EQ(cuts, fills);
+    // Holes need the terrain as the ground.
+    EXPECT_FALSE(f.run("voxel.create{ pos = Vec(0, 0, 0), size = Vec(8, 8, 8), holes = true }"));
+    EXPECT_NE(f.error().find("holes = true"), std::string::npos);
+}
+
+// 163 P2: the shared material table. A material that names a terrain layer is drawn with the terrain's look; a
+// chunk is drawn that way only when every vertex has a layer, and the layer travels in the uv's corner.
+TEST(ScriptVoxels, MaterialsBorrowTheTerrainsLayers) {
+    EXPECT_EQ(ScriptVoxels::layerUv(0), glm::vec2(0.0f, 0.0f));
+    EXPECT_EQ(ScriptVoxels::layerUv(1), glm::vec2(1.0f, 0.0f));
+    EXPECT_EQ(ScriptVoxels::layerUv(2), glm::vec2(0.0f, 1.0f));
+    EXPECT_EQ(ScriptVoxels::layerUv(3), glm::vec2(1.0f, 1.0f));
+    Fixture f;
+    f.voxels.setGround([](float, float, float& h) {
+        h = 4.0f;
+        return true;
+    });
+    const char* names[] = { "grass", "rock", "dirt", "snow" };
+    ScriptVoxels::TerrainLayers layers;
+    layers.index = [&](const std::string& n) {
+        for (int i = 0; i < 4; ++i)
+            if (n == names[i]) return i;
+        return -1;
+    };
+    f.voxels.setTerrainLayers(layers);
+    const std::string make = R"(
+      w = voxel.create{ name = "layered", pos = Vec(0, 0, 0), size = Vec(16, 8, 16), cell = 0.5, seed = 5,
+        ground = "terrain", caves = 0, overhang = 0, edge = 0,
+        materials = {
+          { name = "grass", color = Vec(0.3, 0.5, 0.2), layer = "grass", steep = "dirt" },
+          { name = "dirt", color = Vec(0.45, 0.33, 0.22), layer = DIRT },
+          { name = "stone", color = Vec(0.5, 0.5, 0.5), layer = "rock" },
+        } }
+    )";
+    ASSERT_TRUE(f.run("DIRT = 'dirt'" + make)) << f.error();
+    f.voxels.finish();
+    const ScriptVoxels::World& all = *f.voxels.worlds()[0];
+    size_t drawn = 0;
+    for (const auto& c : all.chunks) drawn += c.triangles ? 1 : 0;
+    ASSERT_GT(drawn, 0u);
+    EXPECT_EQ(all.stats.layeredChunks, drawn) << "every material has a layer: every chunk with triangles";
+    EXPECT_NE(ScriptVoxels::toLua(all).find("layer = \"grass\""), std::string::npos);
+    // A layer the terrain doesn't have: that material shows its colour, so the chunks holding it do too.
+    ASSERT_TRUE(f.run("voxel.remove(w) DIRT = 'mud'" + make)) << f.error();
+    f.voxels.finish();
+    const ScriptVoxels::World& some = *f.voxels.worlds()[0];
+    size_t withLayer = 0;
+    for (const auto& c : some.chunks) withLayer += c.layered ? 1 : 0;
+    EXPECT_EQ(some.stats.layeredChunks, withLayer);
+    // A layer needs the terrain as the ground.
+    EXPECT_FALSE(f.run("voxel.create{ pos = Vec(0, 0, 0), size = Vec(8, 8, 8), materials = { { name = 'a', layer = 'grass' } } }"));
+    EXPECT_NE(f.error().find("ground = 'terrain'"), std::string::npos);
 }

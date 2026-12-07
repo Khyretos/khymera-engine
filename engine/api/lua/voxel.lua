@@ -28,7 +28,7 @@ function voxel.build(w, pos, radius, material, opts) end
 --- The ground is the terrain's heights (ground = "terrain") or noise hills (groundY, hills),
 --- plus ledges (overhang) and tunnels (caves), plus solid or carved boxes (blocks). Without
 --- materials it uses grass on dirt on stone. Edits made before it is ready wait for it.
----@param opts {name?: string, pos?: Vec, size?: Vec, cell?: number, seed?: number, mesher?: string, ground?: string, hasGround?: boolean, groundY?: number, hills?: number, hillScale?: number, overhang?: number, overhangScale?: number, caves?: number, caveScale?: number, caveRadius?: number, caveDepth?: number, edge?: number, sink?: number, round?: number, topDepth?: number, soilDepth?: number, top?: string, soil?: string, stone?: string, bias?: number, flatSharp?: boolean, materials?: table, blocks?: table, deformable?: any} The world
+---@param opts {name?: string, pos?: Vec, size?: Vec, cell?: number, seed?: number, mesher?: string, ground?: string, holes?: boolean, hasGround?: boolean, groundY?: number, hills?: number, hillScale?: number, overhang?: number, overhangScale?: number, caves?: number, caveScale?: number, caveRadius?: number, caveDepth?: number, edge?: number, sink?: number, round?: number, topDepth?: number, soilDepth?: number, top?: string, soil?: string, stone?: string, bias?: number, flatSharp?: boolean, materials?: table, blocks?: table, deformable?: any} The world
 ---@return integer  The world
 function voxel.create(opts) end
 
@@ -59,6 +59,12 @@ function voxel.distance(w, pos) end
 ---@return number distance The setting now
 ---@return integer levels The levels now
 function voxel.farGround(distance, levels) end
+
+--- The terrain samples halfway into the world's edge fade (the box, or its round zone) become holes, so caves and digs open to the sky and the voxel ground is what is walked on and drawn; the terrain's cut rim lies just over the voxel ground, which follows the same heights there. Done once the world is drawn (at once when it already is), again after each regenerate, and undone when the world is removed or its script goes. Only the samples it took come back: holes a script or the brush made stay. The editor's Voxels panel has the same switch.
+---@param w integer The world (ground = 'terrain')
+---@param on? boolean false puts the terrain back (default true)
+---@return integer  Terrain samples cut now (0 while it is still being made)
+function voxel.holes(w, on) end
 
 --- name, mesher, state ('filling', 'meshing', 'ready'), cell, chunks, surfaceChunks,
 --- mixedChunks, fieldBytes, meshBytes, triangles, edits, points, and the milliseconds fillMs

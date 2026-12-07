@@ -32,6 +32,7 @@ functions:
     - {name: seed, type: number, optional: true, default: "1", doc: "The same seed makes the same world on every machine"}
     - {name: mesher, type: string, optional: true, default: "smooth", doc: "'smooth' (marching cubes), 'sharp' (dual contouring), 'nets' (surface nets) or 'blocks' (greedy cubes)"}
     - {name: ground, type: string, optional: true, doc: "'terrain': the ground follows the terrain's heights; left out: noise hills"}
+    - {name: holes, type: boolean, optional: true, default: "false", doc: "ground = 'terrain' only: once drawn, the terrain gives way halfway into the edge fade (one owner per spot), and comes back when the world goes; voxel.holes switches it"}
     - {name: hasGround, type: boolean, optional: true, default: "true", doc: "false: only the blocks (a ruin standing on the land)"}
     - {name: groundY, type: number, optional: true, default: "half the height", doc: "Metres above pos.y (noise hills)"}
     - {name: hills, type: number, optional: true, default: "3", doc: "Metres up and down (noise hills)"}
@@ -44,7 +45,7 @@ functions:
     - {name: caveDepth, type: number, optional: true, default: "2.5", doc: "Metres of ground kept over a tunnel (0: they open to the sky)"}
     - {name: edge, type: number, optional: true, default: "3", doc: "Metres at the box's sides over which ledges and caves fade out"}
     - {name: sink, type: number, optional: true, default: "0", doc: "Metres the ground sinks at the edge, under the terrain around it"}
-    - {name: round, type: number, optional: true, default: "0", doc: "A round world of this radius (fits a terrain.hole)"}
+    - {name: round, type: number, optional: true, default: "0", doc: "A round world of this radius (holes = true cuts the terrain round it)"}
     - {name: topDepth, type: number, optional: true, default: "0.4", doc: "Metres of the top material (at least one cell)"}
     - {name: soilDepth, type: number, optional: true, default: "2.5", doc: "Soil down to this depth, stone below"}
     - {name: top, type: string, optional: true, doc: "The top material's name (the first material)"}
@@ -52,7 +53,7 @@ functions:
     - {name: stone, type: string, optional: true, doc: "The stone material's name (the third)"}
     - {name: bias, type: number, optional: true, default: "0.05", doc: "Sharp mesher: pull to the cell's middle (0 the planes only .. 1 surface nets)"}
     - {name: flatSharp, type: boolean, optional: true, default: "true", doc: "Sharp materials drawn with flat faces"}
-    - {name: materials, type: table, optional: true, doc: "List of {name, color = Vec, sharp, sound, physics, steep = name}; steep is drawn on steep faces"}
+    - {name: materials, type: table, optional: true, doc: "List of {name, color = Vec, sharp, sound, physics, steep = name, layer = name}; steep is drawn on steep faces; layer (ground = 'terrain') draws it like that terrain layer: its textures, tint and scale, triplanar"}
     - {name: blocks, type: table, optional: true, doc: "List of {min = Vec, max = Vec, material = name, carve = true}: solid boxes, or carved rooms"}
     - {name: deformable, type: any, optional: true, doc: "true: everywhere; a list of {min, max} boxes; left out: nowhere"}
   returns: [{type: integer, doc: "The world"}]
@@ -195,6 +196,14 @@ functions:
   - {name: levels, type: integer, optional: true, doc: "1 to 3: every 2nd, 4th or 8th point at the farthest"}
   returns: [{name: distance, type: number, doc: "The setting now"}, {name: levels, type: integer, doc: "The levels now"}]
   example: voxel.farGround(60, 2)
+- name: holes
+  tip: Cuts the terrain away where the world owns the ground, or puts it back.
+  doc: "The terrain samples halfway into the world's edge fade (the box, or its round zone) become holes, so caves and digs open to the sky and the voxel ground is what is walked on and drawn; the terrain's cut rim lies just over the voxel ground, which follows the same heights there. Done once the world is drawn (at once when it already is), again after each regenerate, and undone when the world is removed or its script goes. Only the samples it took come back: holes a script or the brush made stay. The editor's Voxels panel has the same switch."
+  params:
+  - {name: w, type: integer, doc: "The world (ground = 'terrain')"}
+  - {name: on, type: boolean, optional: true, default: "true", doc: "false puts the terrain back"}
+  returns: [{type: integer, doc: "Terrain samples cut now (0 while it is still being made)"}]
+  example: voxel.holes(hill)
 - name: show
   tip: Shows or hides a world (it keeps colliding).
   doc: "A hidden world is not drawn but keeps its static bodies, so things still stand on it and rays still hit it."

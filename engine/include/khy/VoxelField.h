@@ -65,6 +65,7 @@ struct Material {
     uint32_t physics = 0;     // the physics material (footsteps, impacts)
     std::string sound;        // audio event when dug ("impact.dirt")
     uint8_t steep = 0;        // drawn as this material where the face is steep (grass on a cliff shows its soil); 0 = itself
+    std::string layer;        // the terrain layer it looks like ("grass"): its textures, tint and scale, triplanar; "" = `color`
 };
 
 // A box of one material added to the ground (a ruin wall, a block, a pillar).

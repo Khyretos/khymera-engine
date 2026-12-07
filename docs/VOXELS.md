@@ -127,12 +127,48 @@ check), from a copy of their points, so digging meanwhile is safe.
   triangles) and `ScriptVoxels.FarGroundIsCoarserAndComesBack`.
 - Collision uses the same mesh: far chunks collide with the coarser ground.
 
+## On the terrain: holes and shared layers
+
+A world with `ground = "terrain"` follows the terrain's heights; two more settings make
+it one ground with the terrain round it (phase P2 in docs/PROCEDURAL_WORLDS.md).
+
+**Holes, one owner per spot.** With `holes = true` the terrain gives way where the world
+owns the ground: every terrain sample halfway into the edge fade (inside the box less
+half of `edge` on each side, or inside `round - edge / 2` for a round world) becomes a
+hole (`Terrain::cutArea`), so caves and digs open to the sky and the player walks on the
+voxels; the terrain's collision goes there too. Halfway in, the voxel ground is at most
+half of `sink` under the terrain's heights, so the terrain's cut rim lies just over it
+and nothing shows through the join. The cut waits until the world is drawn (no hole with
+nothing under it), is put back while the world is made again (`voxel.regenerate`) and
+cut again after, and is undone when the world is removed or its script goes. Only the
+samples it took come back (`Terrain::fillSamples`): holes a script or the brush made stay.
+
+**Shared layers.** A material can name one of the terrain's layers, `layer = "grass"`.
+Then it is drawn like that layer: the same texture, tint, scale, height blending and
+detiling as the terrain round it (terrain_layers.glsl, the same code), always from the
+sides too (triplanar: caves have walls and roofs). The mesh carries each vertex's layer
+in its uv as a corner of a square (`ScriptVoxels::layerUv`), so between two materials
+the weights blend smoothly across a triangle (voxel_ground.frag). A chunk is drawn this
+way when every vertex in it has a layer; otherwise, and before the terrain's textured
+look is ready, it shows the materials' colours (the colours stay on the vertices). A
+material's `steep` substitute uses its own layer, so steep grass shows the dirt layer.
+
+- Editor: Voxels panel, "Cut the terrain over it" per world (with how many samples it
+  cut), "Looks like" per material (its colour, or one of the terrain's layers), and how
+  many chunks are drawn with the terrain's layers.
+- Lua: `holes = true` and `materials = { { name = "grass", layer = "grass" }, ... }` in
+  `voxel.create`; `voxel.holes(w, false)` puts the terrain back.
+- Tests: `Terrain.CutAreaTakesOnlyGroundAndFillPutsBackOnlyThat`,
+  `ScriptVoxels.HolesCutTheTerrainOnceReadyAndPutItBack`,
+  `ScriptVoxels.MaterialsBorrowTheTerrainsLayers`.
+- The voxel demo's hill uses both.
+
 ## Not yet
 
 This is the first round (Kees: an initial implementation, worked out more
-later). Later phases in docs/PROCEDURAL_WORLDS.md: clipmaps for far terrain, materials with textures (the
-voxel grass is a flat colour beside the terrain's textured grass), navmesh
-per chunk, streaming, and a GPU fill.
+later). Later phases in docs/PROCEDURAL_WORLDS.md: clipmaps for far terrain, textures for
+worlds that don't stand on a terrain (a material table of their own), navmesh per
+chunk, streaming, and a GPU fill.
 
 ## Sources
 

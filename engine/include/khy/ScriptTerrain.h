@@ -58,6 +58,13 @@ public:
 
     // The terrain.
     Terrain* terrain() { return m_terrain.get(); }
+    // The layer named `name` (TerrainLayer::name, case as written), or -1: what a voxel material's `layer` names.
+    int layerIndex(const std::string& name) const;
+    // Draws a voxel chunk with the terrain's layers (TerrainLook::drawVoxels); false when the textured look can't
+    // draw now (not made yet, textured off): the chunk then shows its own colours.
+    bool drawVoxels(const RenderContext& ctx, DynamicMeshRenderer& mesh);
+    // Counts the terrains made here: tells one terrain from the next one at the same address (voxel holes).
+    uint64_t made() const { return m_made; }
     // Water was put on the land (khy::ScriptWater: a river or a lake): marks the ground
     // under it and up to `bank` metres above it wet (Terrain::markWater; drawn dark and
     // glossy), and takes away what was scattered there (trees in a river). `level` gives
@@ -168,6 +175,7 @@ private:
     Application* m_app;
     RigidWorld* m_world;
     std::unique_ptr<Terrain> m_terrain;
+    uint64_t m_made = 0;
     std::unique_ptr<TerrainChunks> m_chunks;
     std::unique_ptr<TerrainLook> m_look;
     float m_lookHeightBlend = 0.5f, m_lookDetiling = 0.6f; // terrain.look, kept for a new TerrainLook

@@ -975,3 +975,32 @@ TEST(Terrain, WaterMarksTheGroundWetAndKeepsScatterOffIt) {
     EXPECT_NEAR(wettest, 1.0f, 1e-3f);
     EXPECT_EQ(driest, 0.0f);
 }
+
+// 163 P2: a voxel world that owns the ground cuts the terrain under it and puts back only what it took.
+TEST(Terrain, CutAreaTakesOnlyGroundAndFillPutsBackOnlyThat) {
+    khy::Terrain t(32.0f, 33); // 1 m spacing, corner at (-16, 0, -16)
+    t.setHole(16, 16, true);   // a hole a script made at (0, 0)
+    std::vector<uint32_t> taken;
+    const khy::Terrain::Rect r = t.cutArea(glm::vec2(-3.0f), glm::vec2(3.0f), 0.0f, taken);
+    EXPECT_EQ(taken.size(), size_t(7 * 7 - 1)); // the box's samples, not the one that was a hole already
+    EXPECT_EQ(t.holeCount(), size_t(7 * 7));
+    // The triangles round the box's samples changed: one sample further each way.
+    EXPECT_EQ(r.x0, 12);
+    EXPECT_EQ(r.x1, 20);
+    EXPECT_FALSE(t.holeSample(12, 16));
+    EXPECT_TRUE(t.holeSample(13, 16));
+    // Cutting it again takes nothing.
+    std::vector<uint32_t> again;
+    EXPECT_TRUE(t.cutArea(glm::vec2(-3.0f), glm::vec2(3.0f), 0.0f, again).empty());
+    EXPECT_TRUE(again.empty());
+    // Back: the script's hole stays.
+    EXPECT_FALSE(t.fillSamples(taken).empty());
+    EXPECT_EQ(t.holeCount(), 1u);
+    EXPECT_TRUE(t.holeSample(16, 16));
+    // A circle round the box's middle: samples within the radius only.
+    std::vector<uint32_t> round;
+    t.cutArea(glm::vec2(-8.0f), glm::vec2(8.0f), 2.0f, round);
+    EXPECT_EQ(round.size(), size_t(13 - 1)); // 13 samples within 2 m of (0, 0), less the old hole
+    t.fillSamples(round);
+    EXPECT_EQ(t.holeCount(), 1u);
+}

@@ -10,7 +10,8 @@
 // Shared by terrain.frag (every pixel, every frame), terrain_vt_bake.frag
 // (once per virtual texture page, ENG-F09) and terrain_vt.frag (its steep
 // ground). The includer declares controlMap, layer0..3 and a push block `pc`
-// that starts like khy::TerrainLook's TerrainPush:
+// that starts like khy::TerrainLook's TerrainPush. With TERRAIN_VERTEX_WEIGHTS defined the includer sets a global
+// vec4 terrainVertexWeights instead of reading the control map. The push block:
 //   vec4 area;    corner x, corner z, size in metres, samples per side
 //   vec4 scale;   metres per repeat, per layer
 //   vec4 tint[4]; rgb: multiplies the texture; w: roughness
@@ -52,13 +53,17 @@ vec4 layerSample(sampler2D t, float scale, vec3 p, vec3 dpx, vec3 dpy, vec3 side
 // dpx and dpy: how p moves to the next pixel (or texel, when baking).
 vec4 terrainSurface(vec3 p, vec3 n, vec3 dpx, vec3 dpy) {
     // The control map's texel centres sit on the samples.
+#if defined(TERRAIN_VERTEX_WEIGHTS)
+    // The weights come with the mesh, not from the control map (voxel_ground.frag: a voxel world's materials).
+    vec4 w = terrainVertexWeights;
+#elif defined(TERRAIN_CONTROL_GRADIENTS)
     vec2 cuv = ((p.xz - pc.area.xy) / pc.area.z * (pc.area.w - 1.0) + 0.5) / pc.area.w;
-#ifdef TERRAIN_CONTROL_GRADIENTS
     // Gradients from dpx/dpy (what texture() takes from the pixel quad), so this may
     // run in a branch (terrain_vt.frag's steep ground) or with a texel's step (the bake).
     float toControl = (pc.area.w - 1.0) / (pc.area.z * pc.area.w);
     vec4 w = textureGrad(controlMap, cuv, dpx.xz * toControl, dpy.xz * toControl);
 #else
+    vec2 cuv = ((p.xz - pc.area.xy) / pc.area.z * (pc.area.w - 1.0) + 0.5) / pc.area.w;
     vec4 w = texture(controlMap, cuv);
 #endif
     w /= max(dot(w, vec4(1.0)), 1e-4);

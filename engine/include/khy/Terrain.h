@@ -233,6 +233,13 @@ public:
     bool holeSample(int x, int z) const; // false off the grid
     // Over a triangle a hole took away (false off the terrain).
     bool isHole(float worldX, float worldZ) const;
+    // Holes over a footprint another ground owns (a voxel world, ScriptVoxels): a circle round the middle of
+    // [lo, hi] with `radius` (> 0), else the box [lo, hi] (world x, z). The samples it took (z * resolution + x,
+    // only those that were ground) are added to `taken`, so fillSamples puts back exactly those and leaves the
+    // holes a script or the brush made. Returns the samples whose triangles changed (empty: none).
+    Rect cutArea(const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken);
+    // Ground back at samples cutArea took; returns the samples whose triangles changed.
+    Rect fillSamples(const std::vector<uint32_t>& samples);
 
     // ---- water on the ground (rivers, lakes; khy::ScriptWater marks it): per
     // sample 0 dry .. 1 under water, in between the wet bank just above the

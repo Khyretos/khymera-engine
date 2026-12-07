@@ -407,6 +407,27 @@ void ScriptModule::init(Application& app) {
         h = t->heightAt(x, z);
         return true;
     });
+    // holes = true: the terrain gives way where a voxel world owns the ground; the chunks, scatter and collision follow.
+    ScriptVoxels::TerrainHoles holes;
+    holes.cut = [this](const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken) -> uint64_t {
+        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t) return 0;
+        const Terrain::Rect r = t->cutArea(lo, hi, radius, taken);
+        if (!r.empty()) m_terrain->edited(r);
+        return m_terrain->made();
+    };
+    holes.fill = [this](uint64_t made, const std::vector<uint32_t>& samples) {
+        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t || m_terrain->made() != made) return; // another terrain now: those samples aren't its
+        const Terrain::Rect r = t->fillSamples(samples);
+        if (!r.empty()) m_terrain->edited(r);
+    };
+    m_voxels->setTerrainHoles(std::move(holes));
+    // The shared material table: a voxel material with `layer` is drawn like that terrain layer.
+    ScriptVoxels::TerrainLayers layers;
+    layers.index = [this](const std::string& name) { return m_terrain ? m_terrain->layerIndex(name) : -1; };
+    layers.draw = [this](const RenderContext& ctx, DynamicMeshRenderer& mesh) { return m_terrain && m_terrain->drawVoxels(ctx, mesh); };
+    m_voxels->setTerrainLayers(std::move(layers));
     m_voxels->bind(*m_vm);
     m_water = std::make_unique<ScriptWater>(&app);
     // Rivers and lakes know the ground under them (shore foam, shallows), and mark it wet

@@ -74,6 +74,12 @@ TerrainLook::TerrainLook(Application& app) : m_app(app) {
     config.pushConstantRange = { rhi::kFragment, 0, sizeof(TerrainPush) };
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_layout.get() };
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/terrain.vert.spv", tierShader(app.glTier(), "shaders/terrain.frag.spv"), config);
+    // Voxel worlds that share the terrain's layers (163 P2): the same set and push, weights from the mesh.
+    try {
+        m_voxelPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/terrain.vert.spv", tierShader(app.glTier(), "shaders/voxel_ground.frag.spv"), config);
+    } catch (const std::exception& e) {
+        log::get("terrain")->warn("voxel ground with the terrain's layers is off ({}): voxel materials show their colours", e.what());
+    }
 
     // Virtual texturing (ENG-F09): set 2 is the live set plus page table, atlas and feedback;
     // the bake's set 0 is the layers plus the heights and the pages to make.
@@ -394,8 +400,8 @@ void TerrainLook::rebuildSet() {
     m_set = group;
 }
 
-void TerrainLook::draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t) {
-    if (!ready()) return;
+namespace {
+TerrainPush lookPush(const Terrain& t, float heightBlend, bool triplanar, float detiling) {
     TerrainPush pc{};
     const glm::vec3 c = t.corner();
     pc.area = glm::vec4(c.x, c.z, t.size(), float(t.samples()));
@@ -405,6 +411,20 @@ void TerrainLook::draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, cons
         pc.tint[i] = glm::vec4(glm::max(l.tint, glm::vec3(0.0f)), std::clamp(l.roughness, 0.03f, 1.0f));
     }
     pc.options = glm::vec4(std::max(0.0f, heightBlend), triplanar ? 1.0f : 0.0f, std::clamp(detiling, 0.0f, 1.0f), 0.0f);
+    return pc;
+}
+} // namespace
+
+bool TerrainLook::drawVoxels(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t) {
+    if (!ready() || !m_voxelPipeline) return false;
+    TerrainPush pc = lookPush(t, heightBlend, true, detiling); // caves have walls and roofs: always from the sides too
+    mesh.drawWith(ctx, *m_voxelPipeline, m_set, &pc, sizeof(pc), rhi::kFragment);
+    return true;
+}
+
+void TerrainLook::draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t) {
+    if (!ready()) return;
+    TerrainPush pc = lookPush(t, heightBlend, triplanar, detiling);
     if (drawsVirtual()) {
         TerrainVtPush vp{ pc, {} };
         vp.look.options.w = std::clamp(liveSteepness, 0.0f, 1.0f);

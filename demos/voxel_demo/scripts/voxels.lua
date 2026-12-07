@@ -86,6 +86,17 @@ local MATERIALS = {
   { name = "sand", color = Vec(0.8, 0.7, 0.5), sound = "impact.dirt", physics = M.Dirt or 0 },
 }
 local BUILDABLE = { "dirt", "stone", "brick", "sand", "grass" }
+-- The hill stands on the terrain, so its materials look like the terrain's layers (the shared material table):
+-- its grass is the terrain's grass texture, triplanar on the cave walls. A chunk is drawn that way when every
+-- material in it has a layer, so the built ones borrow one too.
+local LAYER = { grass = "grass", dirt = "dirt", stone = "rock", brick = "rock", sand = "dirt" }
+local HILL_MATERIALS = {}
+for i, m in ipairs(MATERIALS) do
+  local c = {}
+  for k, v in pairs(m) do c[k] = v end
+  c.layer = LAYER[m.name]
+  HILL_MATERIALS[i] = c
+end
 
 -- The lowest and highest ground over a box (to size a world round it).
 local function span(x0, z0, x1, z1)
@@ -110,9 +121,9 @@ local function add(key, spec)
 end
 
 -- The hill: ground = the terrain's heights, caves under it, ledges on its sides, a ramp down into a
--- tunnel and a room carved in from the south. The hole in the terrain is smaller than the round
--- voxel zone, and the voxel ground sinks a little in its last metres (sink), so the terrain's edge
--- always lies over the voxels: one owner per spot, no gap to see through.
+-- tunnel and a room carved in from the south. holes = true: the terrain gives way halfway into the
+-- edge fade once the hill is drawn, and the voxel ground sinks a little in its last metres (sink), so
+-- the terrain's cut edge always lies over the voxels: one owner per spot, no gap to see through.
 local lo, hi = span(-HILL_R, -HILL_R, HILL_R, HILL_R)
 local hillCell = tonumber(opt("cell") or "") or 0.5
 local ROOF = 2.2 -- metres of ground kept over the tunnel and the room (ledges dip about 1.5 m)
@@ -138,13 +149,12 @@ local cave = { room = Vec(0, roomFloor, 2) }
 add("hill", {
   name = "hill (caves, marching cubes)", seed = 164, cell = hillCell, mesher = opt("mesher") or "smooth",
   pos = Vec(-HILL_R - 2, math.min(lo, roomFloor) - 8, -HILL_R - 2), size = Vec(2 * HILL_R + 4, hi - math.min(lo, roomFloor) + 14, 2 * HILL_R + 4),
-  ground = "terrain", round = HILL_R, edge = 5, sink = 0.05,
+  ground = "terrain", holes = true, round = HILL_R, edge = 5, sink = 0.05, materials = HILL_MATERIALS,
   caves = 0.55, caveScale = 16, caveRadius = 1.7, caveDepth = 3,
   overhang = 0.45, overhangScale = 8, topDepth = 0.35, soilDepth = 2.5,
   blocks = carve,
   deformable = true,
 })
-terrain.hole(HILL, HILL_R - 3)
 
 -- The ruin: cut stone on the land, sharp. Not deformable.
 local RUIN = Vec(44, 0, -8)
@@ -231,7 +241,7 @@ mist.set({ thickness = 0.6, density = 0.25, coverage = 0.45, drift = 0.2, base =
 
 -- ------------------------------------------------------------------ places to go
 local STATIONS = {
-  { name = "hill", at = Vec(0, 0, HILL_R + 10), look = Vec(0, 6, 0), say = "A hill with caves and ledges: voxels in a round hole cut in the terrain" },
+  { name = "hill", at = Vec(0, 0, HILL_R + 10), look = Vec(0, 6, 0), say = "A hill with caves and ledges: the terrain gives way to the voxels, which wear its layers" },
   { name = "cave", at = Vec(0, 0, 8), look = Vec(0, 0, 0), say = "The cave room: carved into the field, lit by the brazier" },
   { name = "ruin", at = RUIN + Vec(0, 0, 12), look = RUIN, say = "Cut stone with dual contouring: sharp corners. Not marked deformable" },
   { name = "blocks", at = BLOCKS + Vec(0, 0, 12), look = BLOCKS, say = "The same kind of field as blocks (greedy meshing)" },

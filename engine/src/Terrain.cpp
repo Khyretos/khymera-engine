@@ -1005,6 +1005,58 @@ Terrain::Rect Terrain::hole(const glm::vec3& at, float radius, bool cut) {
     return out;
 }
 
+namespace {
+// The triangles round a sample reach one sample further.
+Terrain::Rect grown(Terrain::Rect r, int n) {
+    r.x0 = std::max(0, r.x0 - 1);
+    r.z0 = std::max(0, r.z0 - 1);
+    r.x1 = std::min(n - 1, r.x1 + 1);
+    r.z1 = std::min(n - 1, r.z1 + 1);
+    return r;
+}
+} // namespace
+
+Terrain::Rect Terrain::cutArea(const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken) {
+    if (m_n < 2 || !(hi.x > lo.x) || !(hi.y > lo.y)) return {};
+    const float s = spacing();
+    const glm::vec2 mid = (lo + hi) * 0.5f;
+    const bool round = radius > 0.0f;
+    const glm::vec2 a = round ? mid - glm::vec2(radius) : lo, b = round ? mid + glm::vec2(radius) : hi;
+    Rect r;
+    r.x0 = std::max(0, int(std::ceil((a.x - m_corner.x) / s)));
+    r.z0 = std::max(0, int(std::ceil((a.y - m_corner.z) / s)));
+    r.x1 = std::min(m_n - 1, int(std::floor((b.x - m_corner.x) / s)));
+    r.z1 = std::min(m_n - 1, int(std::floor((b.y - m_corner.z) / s)));
+    if (r.empty()) return {};
+    bool changed = false;
+    for (int z = r.z0; z <= r.z1; ++z)
+        for (int x = r.x0; x <= r.x1; ++x) {
+            if (round) {
+                const float dx = m_corner.x + float(x) * s - mid.x, dz = m_corner.z + float(z) * s - mid.y;
+                if (dx * dx + dz * dz > radius * radius) continue;
+            }
+            if (holeSample(x, z)) continue;
+            setHole(x, z, true);
+            taken.push_back(uint32_t(z) * uint32_t(m_n) + uint32_t(x));
+            changed = true;
+        }
+    return changed ? grown(r, m_n) : Rect{};
+}
+
+Terrain::Rect Terrain::fillSamples(const std::vector<uint32_t>& samples) {
+    Rect r{ m_n, m_n, -1, -1 };
+    for (uint32_t i : samples) {
+        const int x = int(i % uint32_t(std::max(1, m_n))), z = int(i / uint32_t(std::max(1, m_n)));
+        if (z >= m_n || !holeSample(x, z)) continue;
+        setHole(x, z, false);
+        r.x0 = std::min(r.x0, x);
+        r.z0 = std::min(r.z0, z);
+        r.x1 = std::max(r.x1, x);
+        r.z1 = std::max(r.z1, z);
+    }
+    return r.x1 < 0 ? Rect{} : grown(r, m_n);
+}
+
 void Terrain::setHole(int x, int z, bool hole) {
     if (x < 0 || z < 0 || x >= m_n || z >= m_n) return;
     uint8_t& h = m_holes[size_t(z) * size_t(m_n) + size_t(x)];

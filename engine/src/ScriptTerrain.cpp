@@ -346,6 +346,17 @@ void ScriptTerrain::release(const std::string& source) {
     if (m_stream && m_streamOwner == source) stopStream();
 }
 
+int ScriptTerrain::layerIndex(const std::string& name) const {
+    if (!m_terrain || name.empty()) return -1;
+    for (int i = 0; i < Terrain::kLayers; ++i)
+        if (m_terrain->layers[size_t(i)].name == name) return i;
+    return -1;
+}
+
+bool ScriptTerrain::drawVoxels(const RenderContext& ctx, DynamicMeshRenderer& mesh) {
+    return m_terrain && m_look && m_look->ready() && m_look->drawVoxels(ctx, mesh, *m_terrain);
+}
+
 size_t ScriptTerrain::waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank,
                                  const std::function<bool(const glm::vec2&, float&)>& level) {
     if (!m_terrain) return 0;
@@ -867,6 +878,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_pop(L, 1);
     clear();
     m_terrain = std::move(t);
+    ++m_made;
     m_owner = src;
     // Chunks of 32 cells, bigger on big terrains so there are never more than 16 x 16 to draw.
     const int cells = std::max(32, (m_terrain->samples() - 1 + 15) / 16);

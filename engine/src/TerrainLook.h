@@ -83,6 +83,10 @@ public:
     bool ready() const { return static_cast<bool>(m_set); }
     // Draws one chunk mesh (world space, from Terrain::buildMesh) with this look.
     void draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t);
+    // Draws one voxel chunk (khy::ScriptVoxels, world space) with `t`'s layers: the layer of each vertex comes in its
+    // uv (ScriptVoxels::layerUv), triplanar always (voxel_ground.frag). False when it can't draw (not ready, or
+    // the shader isn't there): the caller draws the chunk's own colours.
+    bool drawVoxels(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t);
 
     size_t controlUploads() const { return m_controlUploads; } // control maps sent so far
     // What each layer shows now: the image's path, or "pattern:<kind>".
@@ -97,6 +101,7 @@ private:
     Application& m_app;
     std::unique_ptr<rhi::BindGroupLayout> m_layout;
     std::unique_ptr<Pipeline> m_pipeline;
+    std::unique_ptr<Pipeline> m_voxelPipeline; // voxel_ground.frag, null when it couldn't be made
     rhi::BindGroup m_set{};
     uint64_t m_group = 0; // rhi::BindGroup handle of m_set
     std::vector<uint8_t> m_control;

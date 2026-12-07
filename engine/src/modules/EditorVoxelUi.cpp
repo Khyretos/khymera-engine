@@ -14,7 +14,9 @@
 #include "khy/Application.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
+#include "khy/ScriptTerrain.h"
 #include "khy/ScriptVoxels.h"
+#include "khy/Terrain.h"
 #include "khy/modules/ScriptModule.h"
 
 #include "khy/Gui.h"
@@ -98,9 +100,20 @@ void EditorModule::voxelsPanel() {
             gui::text("fill %.1f ms   mesh %.1f ms (worker time)   ready after %.1f ms", st.fillMs, st.meshMs, st.readyMs);
             gui::text("%zu triangles   field %.1f MB   meshes %.1f MB", st.triangles, double(w.field->memoryBytes()) / 1048576.0, double(st.meshBytes) / 1048576.0);
             if (st.coarseChunks) gui::text("%zu chunks drawn coarser (far ground)", st.coarseChunks);
+            if (st.layeredChunks) gui::text("%zu chunks drawn with the terrain's layers", st.layeredChunks);
             gui::text("last edit %.2f ms on the main thread, re-meshed in %.1f ms   %zu edits", st.lastEditMs, st.lastRemeshMs, w.field->edits().size());
             gui::checkbox("Shown", &w.visible);
             ui::tip("Draw this world, or hide it (it keeps its collision).");
+            if (w.groundFromTerrain) {
+                bool holes = w.holes;
+                if (gui::checkbox("Cut the terrain over it", &holes)) vox->cutTerrain(w, holes);
+                ui::tip("On: the terrain gives way where this world owns the ground (inside its edge fade), so caves and digs "
+                        "open to the sky and you walk on the voxels. Off: the terrain is put back. Lua: holes = true.");
+                if (w.holesIn) {
+                    gui::sameLine();
+                    gui::textDisabled("%zu terrain samples cut", w.holeSamples.size());
+                }
+            }
             // The mesher: applied at once.
             voxel::MeshOptions mo = w.mesh;
             int m = int(mo.mesher);
@@ -209,6 +222,26 @@ void EditorModule::voxelsPanel() {
                     ui::tip("Sharp: flat cut faces with the sharp mesher (stone). Off: smooth (soil).");
                     gui::sameLine();
                     gui::textDisabled("%s", mat.sound.c_str());
+                    // The shared material table: look like one of the terrain's layers (ground = "terrain").
+                    ScriptTerrain* landScript = scripts ? scripts->terrain() : nullptr;
+                    if (w.groundFromTerrain && landScript && landScript->terrain()) {
+                        const Terrain& land = *landScript->terrain();
+                        const char* names[1 + Terrain::kLayers];
+                        names[0] = "its colour";
+                        int pick = 0;
+                        for (int li = 0; li < Terrain::kLayers; ++li) {
+                            names[li + 1] = land.layers[size_t(li)].name.c_str();
+                            if (!mat.layer.empty() && land.layers[size_t(li)].name == mat.layer) pick = li + 1;
+                        }
+                        ui::fieldLabel("Looks like");
+                        if (gui::combo("##looks like", &pick, names, 1 + Terrain::kLayers)) {
+                            mat.layer = pick == 0 ? std::string() : land.layers[size_t(pick - 1)].name;
+                            vox->remesh(w, w.mesh); // the layer goes on the vertices when a chunk is uploaded
+                        }
+                        ui::tip("Draw this material like a layer of the terrain round the world: the same textures, tint and scale, "
+                                "from the sides too, so the voxel ground and the terrain meet without a seam. Every material needs one "
+                                "for a chunk to be drawn this way. Lua: materials {layer = \"grass\"}.");
+                    }
                     gui::popId();
                 }
                 gui::treePop();

@@ -72,7 +72,10 @@ void pushMaterial(lua_State* L, const voxel::Field& f, uint8_t id) {
 
 ScriptVoxels::ScriptVoxels(Application* app, RigidWorld* world) : m_app(app), m_world(world) {}
 
-ScriptVoxels::~ScriptVoxels() { clear(); }
+ScriptVoxels::~ScriptVoxels() {
+    m_holes = {}; // the terrain may be gone already: it is going with this
+    clear();
+}
 
 BackgroundJobs& ScriptVoxels::jobs() {
     if (!m_jobs) {
@@ -193,16 +196,36 @@ void ScriptVoxels::upload(World& w, int index, const voxel::ChunkMesh& m) {
     c.lo = m.lo;
     c.hi = m.hi;
     ++w.stats.uploads;
+    // The shared material table: each material's terrain layer, looked up once per upload (-1: its colour).
+    // w.recipe, not the field's copy: the editor changes the layer there and re-meshes.
+    std::vector<int> layerOf(std::min(f.recipe().materials.size(), w.recipe.materials.size()) + 1, -1);
+    if (w.groundFromTerrain && m_layers.index)
+        for (size_t id = 1; id < layerOf.size(); ++id) {
+            const std::string& name = w.recipe.materials[id - 1].layer;
+            if (!name.empty()) layerOf[id] = m_layers.index(name);
+        }
+    auto shownMaterial = [&](size_t i) {
+        uint8_t mat = m.materials[i];
+        const voxel::Material& base = f.material(mat);
+        if (base.steep && m.normals[i].y < settings.steepSlope) mat = base.steep;
+        return mat;
+    };
+    if (c.layered) --w.stats.layeredChunks;
+    c.layered = !m.positions.empty();
+    for (size_t i = 0; i < m.positions.size() && c.layered; ++i) {
+        const uint8_t mat = shownMaterial(i);
+        c.layered = mat < layerOf.size() && layerOf[mat] >= 0;
+    }
+    if (c.layered) ++w.stats.layeredChunks;
     if (m_app && !m.positions.empty()) {
         std::vector<Vertex> verts(m.positions.size());
         for (size_t i = 0; i < m.positions.size(); ++i) {
-            uint8_t mat = m.materials[i];
-            const voxel::Material& base = f.material(mat);
-            if (base.steep && m.normals[i].y < settings.steepSlope) mat = base.steep;
+            const uint8_t mat = shownMaterial(i);
             const glm::vec3 col = f.material(mat).color * (1.0f + settings.tint * wobble(m.positions[i]));
             verts[i].position = m.positions[i];
             verts[i].normal = m.normals[i];
-            verts[i].color = glm::clamp(col, glm::vec3(0.0f), glm::vec3(1.0f));
+            verts[i].color = glm::clamp(col, glm::vec3(0.0f), glm::vec3(1.0f)); // also when layered: shown if the look can't draw
+            if (c.layered) verts[i].uv = layerUv(layerOf[mat]);
         }
         if (!c.mesh) {
             c.mesh = std::make_unique<DynamicMeshRenderer>(*m_app);
@@ -296,6 +319,7 @@ void ScriptVoxels::update(float dt) {
             if (w.state == State::Meshing) {
                 w.state = State::Ready;
                 w.stats.readyMs = nowMs() - w.startedAt;
+                if (w.holes) applyHoles(w, true); // the terrain gives way once the ground under it is drawn
                 w.stats.triangles = w.stats.meshBytes = 0;
                 for (const Chunk& c : w.chunks) {
                     w.stats.triangles += c.triangles;
@@ -363,6 +387,7 @@ void ScriptVoxels::regenerate(World& w, const voxel::Recipe& recipe, bool keepEd
         edits.insert(edits.begin(), w.field->edits().begin(), w.field->edits().end());
     }
     w.recipe = recipe;
+    applyHoles(w, false); // the terrain back while it is made again (the box, edge or round zone may change)
     startFill(w);
     w.waiting = std::move(edits);
 }
@@ -434,7 +459,8 @@ void ScriptVoxels::render(const RenderContext& ctx) {
     for (auto& w : m_worlds) {
         if (!w->visible) continue;
         for (Chunk& c : w->chunks)
-            if (c.mesh && c.triangles && fr.intersectsAabb(c.lo, c.hi)) c.mesh->draw(ctx, glm::mat4(1.0f), 0.0f, settings.roughness);
+            if (c.mesh && c.triangles && fr.intersectsAabb(c.lo, c.hi) && !(c.layered && m_layers.draw && m_layers.draw(ctx, *c.mesh)))
+                c.mesh->draw(ctx, glm::mat4(1.0f), 0.0f, settings.roughness);
     }
 }
 
@@ -464,14 +490,19 @@ void ScriptVoxels::finish() {
     }
 }
 
+void ScriptVoxels::dropWorld(World& w) {
+    for (auto& t : w.fills) {
+        t->cancel();
+        t->wait();
+    }
+    for (Chunk& c : w.chunks) dropChunk(c);
+    applyHoles(w, false);
+}
+
 void ScriptVoxels::release(const std::string& source) {
     for (auto it = m_worlds.begin(); it != m_worlds.end();) {
         if ((*it)->source == source) {
-            for (auto& t : (*it)->fills) {
-                t->cancel();
-                t->wait();
-            }
-            for (Chunk& c : (*it)->chunks) dropChunk(c);
+            dropWorld(**it);
             it = m_worlds.erase(it);
         } else {
             ++it;
@@ -480,14 +511,47 @@ void ScriptVoxels::release(const std::string& source) {
 }
 
 void ScriptVoxels::clear() {
-    for (auto& w : m_worlds) {
-        for (auto& t : w->fills) {
-            t->cancel();
-            t->wait();
-        }
-        for (Chunk& c : w->chunks) dropChunk(c);
-    }
+    for (auto& w : m_worlds) dropWorld(*w);
     m_worlds.clear();
+}
+
+void ScriptVoxels::ownedGround(const World& w, glm::vec2& lo, glm::vec2& hi, float& radius) {
+    const voxel::Recipe& r = w.recipe;
+    // Halfway into the edge fade: the voxel ground there is at most half of `sink` under the terrain's heights, so the
+    // terrain's cut rim lies just over it (no gap to see through), and the caves and ledges are half back.
+    const float edge = 0.5f * std::max(0.0f, r.edge);
+    const glm::vec2 a(r.origin.x, r.origin.z), b = a + glm::vec2(r.size.x, r.size.z);
+    if (r.round > 0.0f) {
+        lo = a;
+        hi = b;
+        radius = std::max(0.0f, r.round - edge);
+    } else {
+        lo = a + glm::vec2(edge);
+        hi = b - glm::vec2(edge);
+        radius = 0.0f;
+    }
+}
+
+void ScriptVoxels::applyHoles(World& w, bool cut) {
+    if (!cut) {
+        if (w.holesIn && m_holes.fill) m_holes.fill(w.holesIn, w.holeSamples);
+        w.holesIn = 0;
+        w.holeSamples.clear();
+        return;
+    }
+    if (w.holesIn || w.state != State::Ready || !m_holes.cut || !w.groundFromTerrain || !w.recipe.hasGround) return;
+    glm::vec2 lo, hi;
+    float radius = 0.0f;
+    ownedGround(w, lo, hi, radius);
+    if (w.recipe.round > 0.0f && radius <= 0.0f) return;
+    w.holesIn = m_holes.cut(lo, hi, radius, w.holeSamples);
+    if (!w.holesIn) w.holeSamples.clear();
+}
+
+void ScriptVoxels::cutTerrain(World& w, bool cut) {
+    w.holes = cut;
+    applyHoles(w, false);
+    if (cut) applyHoles(w, true);
 }
 
 void ScriptVoxels::readRecipe(lua_State* L, int t, World& w) {
@@ -535,6 +599,9 @@ void ScriptVoxels::readRecipe(lua_State* L, int t, World& w) {
             mat.sharp = V::fieldBool(L, m, "sharp", false);
             mat.sound = V::fieldString(L, m, "sound", "");
             mat.physics = uint32_t(std::max(0.0f, V::fieldNumber(L, m, "physics", 0.0f)));
+            mat.layer = V::fieldString(L, m, "layer", "");
+            if (!mat.layer.empty() && V::fieldString(L, t, "ground", "") != "terrain")
+                luaError(L, "voxel.create: materials[%d] has layer = '%s', a terrain layer, so the world needs ground = 'terrain'", int(i), mat.layer.c_str());
             steepNames.push_back(V::fieldString(L, m, "steep", ""));
             r.materials.push_back(mat);
             lua_pop(L, 1);
@@ -615,6 +682,9 @@ void ScriptVoxels::readRecipe(lua_State* L, int t, World& w) {
     } else {
         r.ground = nullptr;
     }
+    // holes = true: the terrain cut away where this world owns the ground (ground = "terrain" only).
+    w.holes = V::fieldBool(L, t, "holes", false);
+    if (w.holes && !w.groundFromTerrain) luaError(L, "voxel.create: holes = true cuts the terrain, so it needs ground = 'terrain'");
     const glm::dvec3 pts = glm::dvec3(r.size) / double(r.cell) + 1.0;
     if (pts.x * pts.y * pts.z > double(settings.maxPoints))
         luaError(L, "voxel.create: %.0f x %.0f x %.0f points is more than %llu: a bigger cell or a smaller world", pts.x, pts.y, pts.z, static_cast<unsigned long long>(settings.maxPoints));
@@ -634,7 +704,7 @@ std::string ScriptVoxels::toLua(const World& w) {
     };
     o << "voxel.create{\n  name = \"" << w.name << "\", seed = " << r.seed << ", cell = " << r.cell << ", mesher = \"" << voxel::mesherName(w.mesh.mesher) << "\",\n";
     o << "  pos = " << vec(r.origin) << ", size = " << vec(r.size) << ",\n";
-    if (w.groundFromTerrain) o << "  ground = \"terrain\",\n";
+    if (w.groundFromTerrain) o << "  ground = \"terrain\"," << (w.holes ? " holes = true," : "") << "\n";
     else o << "  groundY = " << r.groundY << ", hills = " << r.hills << ", hillScale = " << r.hillScale << ",\n";
     if (!r.hasGround) o << "  hasGround = false,\n";
     o << "  overhang = " << r.overhang << ", overhangScale = " << r.overhangScale << ",\n";
@@ -648,6 +718,7 @@ std::string ScriptVoxels::toLua(const World& w) {
         o << "    { name = \"" << m.name << "\", color = " << vec(m.color) << (m.sharp ? ", sharp = true" : "");
         if (!m.sound.empty()) o << ", sound = \"" << m.sound << "\"";
         if (m.steep && m.steep <= r.materials.size()) o << ", steep = \"" << r.materials[m.steep - 1].name << "\"";
+        if (!m.layer.empty()) o << ", layer = \"" << m.layer << "\"";
         o << " },\n";
     }
     o << "  },\n";
@@ -690,11 +761,7 @@ void ScriptVoxels::bind(ScriptVM& vm) {
         const int id = int(luaL_checkinteger(L, 1));
         for (auto it = m_worlds.begin(); it != m_worlds.end(); ++it)
             if ((*it)->id == id) {
-                for (auto& t : (*it)->fills) {
-                    t->cancel();
-                    t->wait();
-                }
-                for (Chunk& c : (*it)->chunks) dropChunk(c);
+                dropWorld(**it);
                 m_worlds.erase(it);
                 lua_pushboolean(L, 1);
                 return 1;
@@ -855,6 +922,15 @@ void ScriptVoxels::bind(ScriptVM& vm) {
         World& w = need(L, 1, "voxel.show");
         w.visible = lua_isnone(L, 2) || lua_toboolean(L, 2) != 0;
         return 0;
+    });
+    // voxel.holes(w [, on = true]): the terrain cut away where the world owns the ground (put back with false)
+    vm.registerFunction("voxel", "holes", [this, need](lua_State* L) {
+        World& w = need(L, 1, "voxel.holes");
+        const bool on = lua_isnoneornil(L, 2) || lua_toboolean(L, 2) != 0;
+        if (on && !w.groundFromTerrain) luaError(L, "voxel.holes: the world's ground isn't the terrain (ground = 'terrain')");
+        cutTerrain(w, on);
+        lua_pushinteger(L, lua_Integer(w.holeSamples.size()));
+        return 1;
     });
     // voxel.regenerate(w [, {cell, seed, caves, overhang, hills}]) -> remade (edits replayed)
     vm.registerFunction("voxel", "regenerate", [this, need](lua_State* L) {

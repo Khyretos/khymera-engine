@@ -69,6 +69,29 @@ public:
     using Ground = std::function<bool(float x, float z, float& height)>;
     // Sets what the ground under the voxels is.
     void setGround(Ground ground) { m_ground = std::move(ground); }
+    // holes = true (voxel.create): the terrain is cut away where the world owns the ground (inside its edge) and
+    // put back when the world goes, one owner per spot (ownedGround). `cut(lo, hi, radius, taken)` cuts a circle round the middle
+    // of [lo, hi] (radius > 0) or the box, adds the samples it took to `taken` and returns which terrain it cut
+    // (0: none); `fill(terrain, samples)` puts them back if that terrain is still there.
+    struct TerrainHoles {
+        std::function<uint64_t(const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken)> cut;
+        std::function<void(uint64_t terrain, const std::vector<uint32_t>& samples)> fill;
+    };
+    // Sets how the terrain is cut under a world with holes = true.
+    void setTerrainHoles(TerrainHoles holes) { m_holes = std::move(holes); }
+    // The shared material table (ground = "terrain"): a material with `layer`, a terrain layer's name, is drawn like
+    // that layer of the terrain round it, with the same textures, tint and scale, triplanar (TerrainLook::drawVoxels),
+    // so the voxel ground and the terrain meet without a seam. `index(name)` gives the layer (-1: none); `draw` draws
+    // one chunk with the terrain's look and returns false when it can't now (the chunk then shows its colours).
+    struct TerrainLayers {
+        std::function<int(const std::string& name)> index;
+        std::function<bool(const RenderContext& ctx, DynamicMeshRenderer& mesh)> draw;
+    };
+    // Sets how materials borrow the terrain's layers.
+    void setTerrainLayers(TerrainLayers layers) { m_layers = std::move(layers); }
+    // The uv a vertex showing terrain layer `layer` (0..3) carries: a corner of the unit square, so the weights blend
+    // bilinearly across a triangle between two materials (voxel_ground.frag reads them back).
+    static glm::vec2 layerUv(int layer) { return glm::vec2(float(layer & 1), float((layer >> 1) & 1)); }
 
     // The settings: chunk uploads per frame, colour wobble and so on.
     struct Settings {
@@ -95,6 +118,7 @@ public:
         double lastRemeshMs = 0.0;  // wall time from that edit to its chunks drawn
         size_t triangles = 0, meshBytes = 0, surfaceChunks = 0, uploads = 0;
         size_t coarseChunks = 0;    // chunks drawn coarser than full (far ground)
+        size_t layeredChunks = 0;   // chunks drawn with the terrain's layers (TerrainLayers)
     };
     // The mesh a worker made and how long it took.
     struct MeshResult {
@@ -116,6 +140,7 @@ public:
         int lod = 0;
         uint8_t finerSides = 0;
         bool lodMesher = false;
+        bool layered = false;        // every vertex shows a terrain layer: drawn with the terrain's look
     };
     // How a world is doing: filling, meshing or ready.
     enum class State : uint8_t { Filling, Meshing, Ready };
@@ -126,6 +151,9 @@ public:
         voxel::Recipe recipe;
         voxel::MeshOptions mesh;
         bool groundFromTerrain = false;
+        bool holes = false;                 // the terrain cut away over it (TerrainHoles)
+        uint64_t holesIn = 0;               // the terrain it cut (0: none)
+        std::vector<uint32_t> holeSamples;  // the samples it took
         std::unique_ptr<voxel::Field> field;
         std::vector<Chunk> chunks;
         State state = State::Filling;
@@ -147,6 +175,12 @@ public:
     void regenerate(World& w, const voxel::Recipe& recipe, bool keepEdits = true);
     // Every chunk meshed again with these options (the mesher, the dual contouring bias).
     void remesh(World& w, const voxel::MeshOptions& options);
+    // Editor and Lua: the terrain cut away over the world (or put back): now when it is ready, else once it is, and
+    // again after each regenerate.
+    void cutTerrain(World& w, bool cut);
+    // Where the world owns the ground (holes): the box half its edge fade inside its sides (radius 0), or the
+    // circle half the edge fade inside its round zone.
+    static void ownedGround(const World& w, glm::vec2& lo, glm::vec2& hi, float& radius);
     // An edit as voxel.dig does it: applied now when the world is ready, else when it is.
     bool edit(World& w, const voxel::Edit& e, std::string* why = nullptr);
     // The Lua table that makes this world (the editor's Copy as Lua).
@@ -160,11 +194,15 @@ private:
     void updateLod(World& w); // levels from the camera, re-meshing chunks whose level or sides changed
     void upload(World& w, int index, const voxel::ChunkMesh& m);
     void dropChunk(Chunk& c);
+    void dropWorld(World& w); // its jobs stopped, its chunks gone, the terrain under it put back
+    void applyHoles(World& w, bool cut);
     void retireMesh(Chunk& c); // through Application::retire: a frame in flight may still draw it
     void readRecipe(lua_State* L, int index, World& w);
     Application* m_app;
     RigidWorld* m_world;
     Ground m_ground;
+    TerrainHoles m_holes;
+    TerrainLayers m_layers;
     std::unique_ptr<BackgroundJobs> m_jobs;
     std::vector<std::unique_ptr<World>> m_worlds;
     int m_nextId = 1;
