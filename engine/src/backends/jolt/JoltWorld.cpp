@@ -676,6 +676,38 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         const float radius = std::clamp(d.hullRadius, 0.0f, 0.05f);
         if (keyed) {
             if (m->keyedHulls.size() > Impl::kMaxPartHulls) m->keyedHulls.clear();
+            // The hulls not made yet, made on worker threads first (CB load time 2026-12-07: a base's wall and house are
+            // hundreds of hulls, one after another on the main thread). The same hulls as below would make, in any order.
+            {
+                std::vector<size_t> missing;
+                for (size_t k = 0; k < count; ++k) {
+                    const std::vector<glm::vec3>* part = d.partRefs[k];
+                    if (!part || part->size() < 4) return kNoBody;
+                    const auto it = m->keyedHulls.find(d.partKeys[k]);
+                    if (it == m->keyedHulls.end() || !it->second.shape || it->second.radius != radius || it->second.density != d.density)
+                        missing.push_back(k);
+                }
+                const size_t hw = std::max(1u, std::thread::hardware_concurrency());
+                const size_t threads = std::min<size_t>(missing.size() / 32, hw > 1 ? hw - 1 : 1);
+                if (threads > 1) {
+                    std::vector<JPH::ShapeRefC> made(missing.size());
+                    std::atomic<size_t> next{ 0 };
+                    auto work = [&] {
+                        for (size_t i = next++; i < missing.size(); i = next++) made[i] = hullOf(*d.partRefs[missing[i]]);
+                    };
+                    std::vector<std::thread> pool;
+                    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+                    work();
+                    for (std::thread& t : pool) t.join();
+                    for (size_t i = 0; i < missing.size(); ++i) {
+                        if (!made[i]) continue; // made again below, which gives up the body the usual way
+                        Impl::KeyedHull& known = m->keyedHulls[d.partKeys[missing[i]]];
+                        known.shape = made[i];
+                        known.radius = radius;
+                        known.density = d.density;
+                    }
+                }
+            }
             for (size_t k = 0; k < count; ++k) {
                 const std::vector<glm::vec3>* part = d.partRefs[k];
                 if (!part || part->size() < 4) return kNoBody;

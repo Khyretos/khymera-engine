@@ -854,7 +854,11 @@ void ScriptModule::scanFolder(bool reloadChanged) {
         auto it = std::find_if(m_files.begin(), m_files.end(), [&](const ScriptFile& f) { return f.path == path; });
         if (it == m_files.end()) {
             ScriptFile f{path, mtime, false};
+            const auto runFrom = std::chrono::steady_clock::now();
             f.ok = m_vm->runFile(path);
+            // A slow script at the start, named (load time work: which file the wait is in)
+            if (const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runFrom).count(); ms >= 150.0)
+                log::get(name())->info("{}: {:.0f} ms to load", std::filesystem::path(path).filename().string(), ms);
             m_files.push_back(f);
             checkScriptPages(path);
             if (reloadChanged) log(path, "loaded");
