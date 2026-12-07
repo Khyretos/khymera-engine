@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 
 using khy::shapefit::Collider;
 using khy::shapefit::Frustum;
@@ -221,4 +223,58 @@ TEST(ShapeFit, NoFittedPartReachesBelowTheModel) {
         for (const glm::vec3& p : khy::shapefit::hullPoints(f)) lowest = std::min(lowest, p.y);
         EXPECT_GE(lowest, -1e-4f) << "nothing below the floor";
     }
+}
+
+// G376: fits kept on disk between starts (Chaos Buddies fitted five props on every start).
+TEST(ShapeFit, AFitKeptOnDiskComesBackTheSameAndAChangedModelFitsAgain) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("khy-fitcache-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const std::string model = (dir / "post.obj").string(), file = (dir / "fits.bin").string();
+    { std::ofstream(model) << "v 0 0 0\n"; }
+    Mesh m;
+    addBox(m, { -2.0f, -0.5f, -0.5f }, { 0.0f, 0.5f, 0.5f });
+    addBox(m, { 0.0f, -0.5f, -0.5f }, { 0.4f, 2.5f, 0.5f });
+    khy::shapefit::Options o;
+    o.maxParts = 4;
+    const auto fitted = khy::shapefit::fit(m.p, m.i, o);
+    ASSERT_GE(fitted.parts.size(), 2u);
+    const std::string key = khy::shapefit::FitCache::keyFor(model, o);
+    ASSERT_FALSE(key.empty());
+    EXPECT_TRUE(khy::shapefit::FitCache::keyFor((dir / "missing.obj").string(), o).empty());
+    {
+        khy::shapefit::FitCache cache(file);
+        khy::shapefit::Result r;
+        EXPECT_FALSE(cache.find(key, r));
+        cache.keep(key, fitted);
+    }
+    // A new start: read back from the file, every field the same.
+    khy::shapefit::FitCache again(file);
+    khy::shapefit::Result r;
+    ASSERT_TRUE(again.find(key, r));
+    ASSERT_EQ(r.parts.size(), fitted.parts.size());
+    EXPECT_EQ(r.coverage, fitted.coverage);
+    EXPECT_EQ(r.spill, fitted.spill);
+    for (size_t k = 0; k < r.parts.size(); ++k) {
+        EXPECT_EQ(r.parts[k].centre, fitted.parts[k].centre);
+        EXPECT_EQ(r.parts[k].half, fitted.parts[k].half);
+        EXPECT_EQ(r.parts[k].rotation, fitted.parts[k].rotation);
+        EXPECT_EQ(r.parts[k].points, fitted.parts[k].points);
+        EXPECT_EQ(r.parts[k].planes, fitted.parts[k].planes);
+    }
+    // Other options, or the model file changed: another key, so it is fitted again.
+    khy::shapefit::Options six = o;
+    six.maxParts = 6;
+    EXPECT_NE(khy::shapefit::FitCache::keyFor(model, six), key);
+    { std::ofstream(model) << "v 0 0 0\nv 1 0 0\n"; }
+    EXPECT_NE(khy::shapefit::FitCache::keyFor(model, o), key);
+    // A file of another format is started over by the next keep, and then reads.
+    { std::ofstream(file, std::ios::trunc) << "not a fit file"; }
+    khy::shapefit::FitCache bad(file);
+    EXPECT_FALSE(bad.find(key, r));
+    bad.keep(key, fitted);
+    khy::shapefit::FitCache fixed(file);
+    EXPECT_TRUE(fixed.find(key, r));
+    fs::remove_all(dir);
 }

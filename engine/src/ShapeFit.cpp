@@ -9,6 +9,9 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <numeric>
 #include <queue>
 
@@ -640,6 +643,139 @@ float volume(const Frustum& part) {
             for (int x = 0; x < n; ++x)
                 if (part.sdf(part.centre - ext + (glm::vec3(float(x), float(y), float(z)) + 0.5f) * cell) <= 0.0f) ++in;
     return float(in) * cell * cell * cell;
+}
+
+// ---- FitCache
+namespace {
+constexpr char kFitMagic[8] = { 'K', 'H', 'Y', 'F', 'I', 'T', 'S', '1' };
+
+struct Out {
+    std::string b;
+    template <class T>
+    void pod(const T& v) { b.append(reinterpret_cast<const char*>(&v), sizeof v); }
+    template <class T>
+    void list(const std::vector<T>& v) {
+        pod(uint32_t(v.size()));
+        if (!v.empty()) b.append(reinterpret_cast<const char*>(v.data()), v.size() * sizeof(T));
+    }
+    void text(const std::string& t) {
+        pod(uint32_t(t.size()));
+        b += t;
+    }
+};
+
+struct In {
+    const char* p;
+    const char* end;
+    template <class T>
+    bool pod(T& v) {
+        if (size_t(end - p) < sizeof v) return false;
+        std::memcpy(&v, p, sizeof v);
+        p += sizeof v;
+        return true;
+    }
+    template <class T>
+    bool list(std::vector<T>& v) {
+        uint32_t n = 0;
+        if (!pod(n) || n > 4096u || size_t(end - p) < size_t(n) * sizeof(T)) return false;
+        v.resize(n);
+        if (n) std::memcpy(v.data(), p, size_t(n) * sizeof(T));
+        p += size_t(n) * sizeof(T);
+        return true;
+    }
+    bool text(std::string& t) {
+        uint32_t n = 0;
+        if (!pod(n) || n > 65536u || size_t(end - p) < n) return false;
+        t.assign(p, n);
+        p += n;
+        return true;
+    }
+};
+
+std::string record(const std::string& key, const Result& r) {
+    Out o;
+    o.text(key);
+    o.pod(r.coverage);
+    o.pod(r.spill);
+    o.pod(r.solidVolume);
+    o.pod(uint32_t(r.parts.size()));
+    for (const Frustum& f : r.parts) {
+        o.pod(f.centre);
+        o.pod(f.rotation);
+        o.pod(f.half);
+        o.pod(f.roundness);
+        o.pod(f.taper);
+        o.pod(f.dilation);
+        o.list(f.points);
+        o.list(f.planes);
+    }
+    return o.b;
+}
+} // namespace
+
+FitCache::FitCache(std::string file) : m_file(std::move(file)) {}
+
+std::string FitCache::keyFor(const std::string& modelFile, const Options& o) {
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(modelFile, ec);
+    if (ec || modelFile.empty()) return {};
+    const auto time = std::filesystem::last_write_time(modelFile, ec);
+    if (ec) return {};
+    char opts[160];
+    std::snprintf(opts, sizeof opts, "|%llu|%lld|v%d g%d p%d c%.4f m%.4f", static_cast<unsigned long long>(size),
+                  static_cast<long long>(time.time_since_epoch().count()), kVersion, o.grid, o.maxParts, static_cast<double>(o.coverage),
+                  static_cast<double>(o.minPartShare));
+    return std::filesystem::absolute(modelFile, ec).generic_string() + opts;
+}
+
+void FitCache::read() {
+    m_read = true;
+    if (m_file.empty()) return;
+    std::ifstream f(m_file, std::ios::binary);
+    if (!f) return;
+    const std::string data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    if (data.size() < sizeof kFitMagic || std::memcmp(data.data(), kFitMagic, sizeof kFitMagic) != 0) {
+        m_restart = true;
+        return;
+    }
+    In in{ data.data() + sizeof kFitMagic, data.data() + data.size() };
+    while (in.p < in.end) {
+        std::string key;
+        Result r;
+        uint32_t n = 0;
+        if (!in.text(key) || !in.pod(r.coverage) || !in.pod(r.spill) || !in.pod(r.solidVolume) || !in.pod(n) || n > 64u) return;
+        r.parts.resize(n);
+        for (Frustum& p : r.parts)
+            if (!in.pod(p.centre) || !in.pod(p.rotation) || !in.pod(p.half) || !in.pod(p.roundness) || !in.pod(p.taper) || !in.pod(p.dilation) ||
+                !in.list(p.points) || !in.list(p.planes))
+                return;
+        m_kept[key] = std::move(r);
+    }
+}
+
+bool FitCache::find(const std::string& key, Result& out) {
+    if (key.empty()) return false;
+    if (!m_read) read();
+    const auto it = m_kept.find(key);
+    if (it == m_kept.end()) return false;
+    out = it->second;
+    return true;
+}
+
+void FitCache::keep(const std::string& key, const Result& result) {
+    if (key.empty()) return;
+    if (!m_read) read();
+    m_kept[key] = result;
+    if (m_file.empty()) return;
+    std::error_code ec;
+    const bool fresh = m_restart || std::filesystem::file_size(m_file, ec) < sizeof kFitMagic || ec;
+    m_restart = false;
+    if (fresh) std::filesystem::create_directories(std::filesystem::path(m_file).parent_path(), ec);
+    std::ofstream f(m_file, fresh ? std::ios::binary | std::ios::trunc : std::ios::binary | std::ios::app);
+    if (!f) return;
+    if (fresh) f.write(kFitMagic, sizeof kFitMagic);
+    const std::string r = record(key, result);
+    f.write(r.data(), static_cast<std::streamsize>(r.size()));
 }
 
 } // namespace khy::shapefit

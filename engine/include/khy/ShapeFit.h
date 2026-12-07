@@ -20,6 +20,8 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <cstdint>
+#include <map>
+#include <string>
 #include <vector>
 
 namespace khy {
@@ -95,5 +97,29 @@ struct Collider {
 
 // The part's volume in cubic metres, counted on a fine grid.
 [[nodiscard]] float volume(const Frustum& part);
+
+// Fits kept on disk between starts (G376, Chaos Buddies' start: props.lua fitted five Synty props on every start, 0.1 to
+// 0.7 s each). An append-only file of records (key, then the result); a key names the model file, its size and time and
+// the options, so an edited model or other options fit again. kVersion goes in every key: bump it when fit() changes.
+// A file that does not read (another format, a torn last record from two games writing) is read up to there.
+class FitCache {
+public:
+    static constexpr int kVersion = 1;
+    explicit FitCache(std::string file);
+    // The key for a model file and options; empty when the file is not there (nothing is kept then).
+    [[nodiscard]] static std::string keyFor(const std::string& modelFile, const Options& options);
+    // A fit kept for this key, read from the file the first time.
+    [[nodiscard]] bool find(const std::string& key, Result& out);
+    // Keeps a fit: in memory, and appended to the file.
+    void keep(const std::string& key, const Result& result);
+    [[nodiscard]] const std::string& file() const { return m_file; }
+
+private:
+    void read();
+    std::string m_file;
+    bool m_read = false;
+    bool m_restart = false; // the file is another format: the next keep starts it over
+    std::map<std::string, Result> m_kept;
+};
 
 } // namespace khy::shapefit

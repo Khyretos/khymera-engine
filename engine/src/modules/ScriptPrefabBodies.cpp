@@ -18,6 +18,7 @@
 #include "khy/Mood.h"
 #include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
+#include "khy/ModelCache.h"
 #include "khy/ScriptBodySpawn.h"
 #include "khy/ShapeMesh.h"
 #include "khy/net/ScriptSpawns.h"
@@ -30,6 +31,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -1080,7 +1082,22 @@ void ScriptModule::bindPrefabComponents() {
             if (!(o.coverage >= 0.5f && o.coverage <= 1.0f)) return luaL_error(L, "shapes.fit: coverage is from 0.5 to 1");
             if (o.grid < 8 || o.grid > 96) return luaL_error(L, "shapes.fit: grid is from 8 to 96, not %d", o.grid);
         }
-        const shapefit::Result r = shapefit::fitModel(*data, o);
+        // Kept on disk between starts (shapefit::FitCache, next to the model cache): CB's props fitted on every start (G376).
+        static shapefit::FitCache cache([] {
+            const std::string models = modelcache::folder();
+            return models.empty() ? std::string() : (std::filesystem::path(models).parent_path() / "shape-fits.bin").string();
+        }());
+        const std::string key = shapefit::FitCache::keyFor(models->modelPath(id), o);
+        shapefit::Result r;
+        if (!cache.find(key, r)) {
+            const auto from = std::chrono::steady_clock::now();
+            r = shapefit::fitModel(*data, o);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+            if (ms >= 20.0)
+                log::get("Scripts")->info("shapes.fit: {} in {:.0f} ms ({} part(s)){}", std::filesystem::path(models->modelPath(id)).filename().string(), ms,
+                                          r.parts.size(), key.empty() ? "" : ", kept for the next start");
+            cache.keep(key, r);
+        }
         lua_createtable(L, 0, 4);
         lua_createtable(L, int(r.parts.size()), 0);
         int n = 0;
