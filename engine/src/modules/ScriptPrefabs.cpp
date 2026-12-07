@@ -376,6 +376,13 @@ const std::string* ScriptModule::prefabOf(ModelModule::InstanceId instance) cons
     return nullptr;
 }
 
+std::unordered_map<ModelModule::InstanceId, std::string> ScriptModule::prefabNames() const {
+    std::unordered_map<ModelModule::InstanceId, std::string> out;
+    out.reserve(m_livePrefabs.size());
+    for (const LivePrefab& live : m_livePrefabs) out.emplace(live.instance, live.name);
+    return out;
+}
+
 void ScriptModule::remakeTypedShapes(const std::map<std::string, prefab::ShapeInfo>& before) {
     for (const std::string& n : m_prefabLib.names()) {
         const prefab::Prefab* p = m_prefabLib.get(n);

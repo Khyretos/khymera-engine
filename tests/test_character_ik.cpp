@@ -217,3 +217,41 @@ TEST(CharacterIk, EveryLiveBodyIsListedForTheEditor) {
     }
     EXPECT_EQ(khy::CharacterIk::live().size(), before);
 }
+
+// G351 EP-6: the Procedural animation page saves a body's settings with the game and every body takes them back.
+TEST(CharacterIk, SettingsGoThroughTheSavedFileUnchanged) {
+    khy::CharacterIk::Settings s;
+    s.balance.aheadMax = 0.27f;
+    s.stairs.on = !s.stairs.on;
+    s.stairs.minRisers = 4;
+    s.feet.maxDrop = 0.61f;
+    const std::string file = khy::CharacterIk::settingsToJson(s);
+    khy::CharacterIk::Settings back;
+    std::string why = "unset";
+    ASSERT_TRUE(khy::CharacterIk::settingsFromJson(file, back, &why));
+    EXPECT_EQ(why, "");
+    EXPECT_FLOAT_EQ(back.balance.aheadMax, 0.27f);
+    EXPECT_EQ(back.stairs.on, s.stairs.on);
+    EXPECT_EQ(back.stairs.minRisers, 4);
+    EXPECT_FLOAT_EQ(back.feet.maxDrop, 0.61f);
+    // Every field is in the file, under its own key, and the keys are unique.
+    for (const auto& f : khy::CharacterIk::settingFields()) {
+        EXPECT_NE(file.find(std::string("\"") + f.key + "\""), std::string::npos) << f.key;
+        EXPECT_EQ(khy::CharacterIk::settingField(f.key), &f) << f.key;
+        EXPECT_EQ(int(f.number != nullptr) + int(f.flag != nullptr) + int(f.whole != nullptr), 1) << f.key;
+    }
+}
+
+TEST(CharacterIk, ASavedFileSetsOnlyWhatItNamesAndSaysWhatItSkipped) {
+    khy::CharacterIk::Settings s;
+    const float lean = s.lean;
+    std::string why;
+    ASSERT_TRUE(khy::CharacterIk::settingsFromJson(R"({ "tall.reach": 0.9, "tall.on": 3, "nope": 1 })", s, &why));
+    EXPECT_FLOAT_EQ(s.tall.reach, 0.9f);
+    EXPECT_EQ(s.tall.on, khy::CharacterIk::Settings{}.tall.on); // a number where on/off goes: skipped
+    EXPECT_FLOAT_EQ(s.lean, lean);
+    EXPECT_NE(why.find("tall.on"), std::string::npos);
+    EXPECT_NE(why.find("nope"), std::string::npos);
+    EXPECT_FALSE(khy::CharacterIk::settingsFromJson("[1, 2]", s, &why));
+    EXPECT_FALSE(khy::CharacterIk::settingsFromJson("{ broken", s, &why));
+}

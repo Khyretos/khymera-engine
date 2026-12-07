@@ -6,7 +6,13 @@
 
 #include <imgui.h>
 
+#include <string>
+
 namespace khy::gui {
+
+// A docked tab drawn as its icon alone because its tab row is too narrow for every name (G351 EP-5, gui::begin): its
+// name ("Rigid bodies (Jolt)"), for the tab's tooltip. Null: the tab shows its name.
+const std::string* iconOnlyTabName(ImGuiID windowId);
 
 inline ImVec2 iv(Vec2 v) { return ImVec2(v.x, v.y); }
 inline ImVec4 iv(Vec4 v) { return ImVec4(v.x, v.y, v.z, v.w); }

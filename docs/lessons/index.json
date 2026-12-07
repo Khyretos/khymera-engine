@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 59
+   "count": 63
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 518,
+ "count": 522,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1112,7 +1112,11 @@
   ],
   "G351": [
    "editor/a-panel-says-what-it-is-in-one-line",
-   "editor/every-workspace-has-its-own-middle"
+   "editor/a-thing-in-the-scene-tree-goes-by-its-name",
+   "editor/every-workspace-has-its-own-middle",
+   "editor/narrow-tab-rows-show-icons",
+   "editor/procedural-settings-are-saved-with-the-game",
+   "editor/the-plain-editor-sends-a-game-to-its-own-program"
   ],
   "M2": [
    "feel/game-vision"
@@ -7951,6 +7955,29 @@
    "words": 93
   },
   {
+   "id": "editor/a-thing-in-the-scene-tree-goes-by-its-name",
+   "title": "A thing in the scene tree goes by its name, its file in the tip",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "scene-tree",
+    "names",
+    "polish"
+   ],
+   "what": "The panel audit (EP-4): the player showed in the Scene tree as UAL1_Standard.fbx, its model file, because only a name given in the tree or by models.name was used.",
+   "why": "Many things share one model file (every character body is the same mannequin), so a file name tells them apart from nothing.",
+   "how": "A row's name is its own name, else its prefab's (ScriptModule::prefabNames), else the name a game watches its body under (watch::players, the template's Player), else the file. The file is in the row's tooltip.",
+   "purpose": "The tree reads as the scene's things: Player, not a file.",
+   "path": "editor/a-thing-in-the-scene-tree-goes-by-its-name.md",
+   "words": 7
+  },
+  {
    "id": "editor/a-tools-carry-is-set-in-the-editor",
    "title": "A tool's carry at rest and where it hangs are set in the editor, not in a script",
    "area": "editor",
@@ -8673,6 +8700,29 @@
    "words": 96
   },
   {
+   "id": "editor/narrow-tab-rows-show-icons",
+   "title": "A tab row too narrow for its names shows the icons, the names in the tips",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "tabs",
+    "docking",
+    "polish"
+   ],
+   "what": "The panel audit (EP-5): in a narrow bottom panel the tabs were cut to Rigi..., Scri..., Perf..., which name nothing.",
+   "why": "A cut word is worse than an icon: the icon is whole and every tab already has one.",
+   "how": "gui::begin measures each docked tab with its whole name; when the row's tabs need more than the row has, every tab with an icon is drawn as its icon alone (same ### id, so place and settings stay) and its name becomes its tooltip.",
+   "purpose": "Every tab stays recognisable at any panel width.",
+   "path": "editor/narrow-tab-rows-show-icons.md",
+   "words": 10
+  },
+  {
    "id": "editor/node-graph-without-a-library",
    "title": "A node graph editor in Dear ImGui without a node library",
    "area": "editor",
@@ -8919,6 +8969,30 @@
    "source": "thread lesson file editor/phase1/lesson.md",
    "path": "editor/problems-panel-from-spdlog.md",
    "words": 279
+  },
+  {
+   "id": "editor/procedural-settings-are-saved-with-the-game",
+   "title": "Procedural animation settings are saved with the game and every body takes them",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "animation",
+    "procedural",
+    "editor-first",
+    "save"
+   ],
+   "what": "The panel audit (EP-6): the Procedural animation page changed a live body only; the settings were gone when the game stopped.",
+   "why": "Editor-first: a setting the editor changes and can't keep is not editable.",
+   "how": "Save for the game writes CharacterIk::settingsToJson to editor_procedural.json beside the scripts. ScriptModule reads it at start (and on change in dev builds) and gives it to each body once it has bones, after the game's own set-up; Back to saved gives it again.",
+   "purpose": "Tuning the feet, lean and balance in the editor lasts and ships with the game.",
+   "path": "editor/procedural-settings-are-saved-with-the-game.md",
+   "words": 90
   },
   {
    "id": "editor/proof-pictures-fill-the-frame",
@@ -9374,6 +9448,28 @@
    "purpose": "Watching a folder for changes: never trust its time alone; compare what it holds.",
    "path": "editor/the-files-list-compares-names-not-only-the-folder-time.md",
    "words": 30
+  },
+  {
+   "id": "editor/the-plain-editor-sends-a-game-to-its-own-program",
+   "title": "The editor on its own, started on a game, shows the launcher and says why",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "launcher",
+    "projects"
+   ],
+   "what": "The panel audit (EP-7): khy_editor started with KHY_PROJECT_DIR on Kreative Destruction ran none of its scripts and showed an empty scene with no word why.",
+   "why": "The editor on its own has no script module: a game with scripts only runs in its own program, with the editor around it.",
+   "how": "When khy_editor has no ScriptModule and the project has a scripts folder, it opens the launcher with that game picked and a message: this is the editor on its own, press Open to edit the game in its own program.",
+   "purpose": "Opening a game the wrong way says so and offers the right way instead of showing an empty scene.",
+   "path": "editor/the-plain-editor-sends-a-game-to-its-own-program.md",
+   "words": 5
   },
   {
    "id": "editor/the-studio-library-is-a-tree",

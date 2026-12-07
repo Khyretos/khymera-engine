@@ -14,6 +14,7 @@
 // folder of projects, open a folder, make a new one with a name, an icon per project.
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
+#include "khy/modules/ScriptModule.h"
 
 #include "../ProjectList.h"
 #include "EditorWindows.h"
@@ -607,7 +608,13 @@ bool EditorModule::startScreenActive() {
             if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr) live->takePortBack();
         };
         const char* project = std::getenv("KHY_PROJECT_DIR");
-        const bool ownProject = project && *project;
+        bool ownProject = project && *project;
+        // G351 EP-7 (the n89 scare): khy_editor started on a game (KHY_PROJECT_DIR) runs none of its scripts, so the scene
+        // stood empty with no word why. A game with scripts runs in its own program: the launcher shows instead, with
+        // the game picked and why, and Open opens it there.
+        std::error_code scriptsEc;
+        const bool wrongProgram = ownProject && m_app && !m_app->getModule<ScriptModule>() && fs::is_directory(fs::path(project) / "scripts", scriptsEc);
+        if (wrongProgram) ownProject = false;
         // Every editor that opens a project remembers it for the Recent list, however it was opened.
         if (ownProject) projects::addRecent(recentFile(), project);
         const char* page = std::getenv("KHY_EDITOR_PAGE");
@@ -615,9 +622,9 @@ bool EditorModule::startScreenActive() {
         // Engine on a folder, a folder dropped on the program).
         std::string open;
         if (const char* asked = std::getenv("KHY_OPEN"); asked && *asked) open = asked;
-        else if (!ownProject) open = projects::folderArgument();
+        else if (!ownProject && !wrongProgram) open = projects::folderArgument();
         const bool assistantAlone = page && std::string(page) == "assistant"; // the popped-out chat (EditorAssistantUi.cpp)
-        s.active = !assistantAlone && !ownProject && ((page && std::string(page) == "projects") || !open.empty() || projects::startedAsEditor());
+        s.active = !assistantAlone && !ownProject && ((page && std::string(page) == "projects") || !open.empty() || wrongProgram || projects::startedAsEditor());
         if (s.active) {
             load(s);
             if (std::any_of(s.all.begin(), s.all.end(), [&](const projects::Project& p) { return openedAt(s, p.dir) != 0; })) {
@@ -629,6 +636,17 @@ bool EditorModule::startScreenActive() {
                 s.place = Place::Recent;
             }
             if (!open.empty() && openFolder(s, open) && m_app) m_app->window().postQuit();
+            if (wrongProgram) {
+                projects::addRecent(recentFile(), project); // listed under Recent, picked
+                load(s);
+                s.selected = canon(fs::path(project));
+                s.place = Place::Recent;
+                s.firstRun = false;
+                s.status = "This program is the editor on its own: it runs no game's scripts, so " + fs::path(project).filename().string() +
+                           " would open empty. Its game runs in its own program: press Open to edit it there.";
+                s.statusBad = true;
+                log::get("Editor")->warn("KHY_PROJECT_DIR={} given to the editor on its own: it runs no game scripts; the launcher shows it to open in its own program", project);
+            }
         }
     }
     return s.active;
