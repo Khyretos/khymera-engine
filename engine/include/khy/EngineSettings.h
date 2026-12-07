@@ -100,8 +100,8 @@ struct EngineSettings {
         // shadows from 7.40 to 4.23 ms, the picture within 0.06% of every frame.
         int shadowCacheFrames = 4;
         // PF6: the far sun cascades (the two farthest) draw their casters this many detail levels coarser than the camera's:
-        // 0 = the camera's levels, 1 (default), 2. On the PC (biomes with art) the sun shadows went 3.29 -> 2.23 -> 1.75 ms.
-        int shadowLodBias = 1;
+        // 0 = the camera's levels, 1, 2 (default). On the PC (biomes with art) the sun shadows went 3.29 -> 2.23 -> 1.75 ms.
+        int shadowLodBias = 2;
         // Light probes (ENG-F01): probe visibility keeps their light from leaking through walls (a
         // little GPU time where a game uses probes); glowLight: how much glowing materials light
         // the rooms around them, 0 (off) .. 1 (as the game made them).

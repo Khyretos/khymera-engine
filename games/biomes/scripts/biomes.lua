@@ -533,4 +533,9 @@ end)
 
 -- The far stand-in for those two cells: drawn while they are not all loaded and the camera is within 400 m. The file is
 -- made by the editor's World panel (pick the two cells, Bake HLOD, name it hlod_a); until it exists the game says so once.
-world.hlod { name = "hlod_a", cells = { "tile_0_0", "tile_1_0" }, model = "scripts/hlod/hlod_a.obj", distance = 400 }
+-- Only for that panel: the two cells hold nothing in the game (load spawns nothing), so the stand-in showed as a few big
+-- white slabs of the blockout walls in the middle of the meadow forest. Start the game with KHY_OPTION_WORLD_DEMO=1 (editor
+-- sessions on the World panel) to register it.
+if khy.option and khy.option("world_demo") == "1" then
+  world.hlod { name = "hlod_a", cells = { "tile_0_0", "tile_1_0" }, model = "scripts/hlod/hlod_a.obj", distance = 400 }
+end

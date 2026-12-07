@@ -493,9 +493,9 @@ How detailed the things casting the farthest shadows are. Coarser is faster; the
 |---|---|
 | Key | `graphics.shadowLodBias` |
 | Kind | one of the choices below |
-| Default | `"1"` |
+| Default | `"2"` |
 | Needs | Vulkan only |
-| Lua | `settings.set("graphics.shadowLodBias", "1")` |
+| Lua | `settings.set("graphics.shadowLodBias", "2")` |
 
 | Value | Shown as | Needs |
 |---|---|---|

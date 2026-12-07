@@ -1400,7 +1400,7 @@ private:
         bool valid = false;
     } m_farCascade;
     int m_shadowCacheFrames = 4; // EngineSettings' default
-    int m_shadowLodBias = 1;     // EngineSettings' default
+    int m_shadowLodBias = 2;     // EngineSettings' default
     std::optional<int> m_shadowLodBiasEnv; // KHY_SHADOW_LOD_BIAS wins over the setting
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;
