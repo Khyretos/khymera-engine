@@ -215,3 +215,19 @@ TEST(BreakableBake, ABadFileSaysWhy) {
     EXPECT_EQ(rb.restore(snap, glm::vec3(0.0f), 0, &reason), 0u);
     EXPECT_EQ(reason, "it has no pieces");
 }
+
+// KD 2026-12-07: a wreck baked on the PC kept its textures as /media/... paths, so on the phone the house walls came
+// out white. The file keeps them from the assets folder on; relative ones stay as they are.
+TEST(BreakableBake, TexturesAreKeptFromTheAssetsFolder) {
+    auto look = std::make_shared<khy::BreakableLook>();
+    look->textures = { "/media/gaming-1/builds/play/runtime/assets/synty/PolygonTown/Textures/Town_01.png",
+                       "assets/textures/brick.png", "C:\\games\\kd\\assets\\synty\\x.png", "/somewhere/else/y.png" };
+    khy::BakedBreakable b;
+    b.model = look;
+    const std::string text = khy::bakedBreakablesJson({ b }, "t");
+    EXPECT_NE(text.find("\"assets/synty/PolygonTown/Textures/Town_01.png\""), std::string::npos) << text.substr(0, 400);
+    EXPECT_EQ(text.find("/media/"), std::string::npos);
+    EXPECT_NE(text.find("\"assets/textures/brick.png\""), std::string::npos);
+    EXPECT_NE(text.find("\"assets/synty/x.png\""), std::string::npos);
+    EXPECT_NE(text.find("\"/somewhere/else/y.png\""), std::string::npos); // no assets folder in it: as it was
+}

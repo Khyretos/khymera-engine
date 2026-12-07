@@ -303,6 +303,19 @@ bool snapshotOf(const json& j, RigidBreakables::Snapshot& s, std::string& why) {
     return true;
 }
 
+// A texture as the bake keeps it: from the assets folder on ("assets/synty/PolygonTown/Textures/x.png"), not the PC's
+// absolute path, so a phone or another PC finds it under its own game, packs or runtime folder (ScriptModule::
+// resolveTexture). KD 2026-12-07: the phone's baked wreck had /media/... paths, its walls came out white.
+std::string bakedTexturePath(const std::string& path) {
+    if (path.empty() || path.front() != '/') {
+        if (path.size() < 3 || path[1] != ':') return path; // relative already (a Windows drive is absolute too)
+    }
+    std::string p = path;
+    std::replace(p.begin(), p.end(), '\\', '/');
+    const size_t at = p.find("/assets/");
+    return at == std::string::npos ? path : p.substr(at + 1);
+}
+
 json lookJson(const BreakableLook& l) {
     // Corners as columns of 11 floats: position, colour, normal, uv.
     std::vector<float> corners;
@@ -314,7 +327,12 @@ json lookJson(const BreakableLook& l) {
     if (!l.uv.empty()) j["uv"] = pack(l.uv);
     if (!l.triangleTexture.empty()) j["triangleTexture"] = pack(l.triangleTexture);
     if (!l.triangleTint.empty()) j["triangleTint"] = pack(l.triangleTint);
-    if (!l.textures.empty()) j["textures"] = l.textures;
+    if (!l.textures.empty()) {
+        std::vector<std::string> kept;
+        kept.reserve(l.textures.size());
+        for (const std::string& t : l.textures) kept.push_back(bakedTexturePath(t));
+        j["textures"] = kept;
+    }
     if (!l.asset.empty()) j["asset"] = l.asset;
     return j;
 }

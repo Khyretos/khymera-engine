@@ -160,8 +160,12 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
             if (was.empty()) e.setProperty("display", "block");
             was = want;
         }
-        // Its bottom middle on the anchor; nearer signs a little bigger.
-        std::snprintf(buf, sizeof(buf), "%.1fpx", double(p.anchor.x - origin.x));
+        // Its bottom middle on the anchor; nearer signs a little bigger. Kept whole on the screen across (KD on the
+        // phone 2026-12-07: the contractor's "You the new guy?" ran off the right edge): its width as last laid out.
+        float x = p.anchor.x - origin.x;
+        const float half = e.width() * p.scale * 0.5f, margin = 8.0f;
+        if (half > 0.0f && frame.x > 2.0f * (half + margin)) x = std::clamp(x, half + margin, frame.x - half - margin);
+        std::snprintf(buf, sizeof(buf), "%.1fpx", double(x));
         e.setProperty("left", buf);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(p.anchor.y - origin.y));
         e.setProperty("top", buf);
