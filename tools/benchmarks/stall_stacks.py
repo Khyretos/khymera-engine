@@ -5,7 +5,9 @@ the event pump") and names the frames inside the program with addr2line.
     python3 tools/benchmarks/stall_stacks.py <report.json or folder> [--bin <folder with the programs>]
 
 Frames like "surf_demo+0x1a2b3" become "SDL_UDEV_Poll (surf_demo)"; library frames stay as they are.
-Prints one block per stack, the most sampled first, over every report given.
+Prints one block per stack, the most sampled first, over every report given; then the stacks of other
+threads caught inside the same library during a stall ("meanwhile in thread ...": who holds the lock or
+connection the watched thread waits for).
 """
 import argparse
 import json
@@ -64,7 +66,7 @@ def main():
         except (OSError, ValueError):
             continue
         for s in data.get("stall_stacks", []) or []:
-            k = (s.get("scope", "?"), tuple(s.get("frames", [])))
+            k = (s.get("scope", "?"), s.get("meanwhile_thread", ""), tuple(s.get("frames", [])))
             e = stacks.setdefault(k, {"samples": 0, "slow_calls": 0, "worst_ms": 0.0, "runs": set()})
             e["samples"] += s.get("samples", 0)
             e["slow_calls"] += s.get("slow_calls", 0)
@@ -73,8 +75,9 @@ def main():
     if not stacks:
         print("no stall_stacks in these reports (run with KHY_STALL_SAMPLE=<ms>)")
         return 1
-    for (scope, frames), e in sorted(stacks.items(), key=lambda kv: -kv[1]["samples"]):
-        print(f"{scope}: {e['samples']} samples in {e['slow_calls']} slow calls, worst {e['worst_ms']:.2f} ms, in {', '.join(sorted(e['runs']))}")
+    for (scope, thread, frames), e in sorted(stacks.items(), key=lambda kv: (kv[0][1] != "", -kv[1]["samples"])):
+        who = f" [meanwhile in thread '{thread}']" if thread else ""
+        print(f"{scope}{who}: {e['samples']} samples in {e['slow_calls']} slow calls, worst {e['worst_ms']:.2f} ms, in {', '.join(sorted(e['runs']))}")
         for f in frames:
             print("    " + name(f))
     return 0

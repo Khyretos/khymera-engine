@@ -122,9 +122,10 @@ void StatsModule::stallSamplerUi() {
     gui::text("%d of %d pumps over the limit", sampler.slowScopes(), sampler.watchedScopes());
     gui::sameLine();
     if (ui::button(tb::Trash, "Clear", "Forget the stacks counted so far.")) sampler.clear();
-    for (const StallSampler::Stack& st : sampler.stacks(5)) {
+    for (const StallSampler::Stack& st : sampler.stacks(8)) {
         gui::separator();
-        gui::text("%d samples, %d slow pumps, worst %.2f ms", st.samples, st.stalls, st.worstMs);
+        if (!st.thread.empty()) gui::text("Meanwhile, thread '%s' in the same library (%d slow pumps):", st.thread.c_str(), st.stalls);
+        else gui::text("%d samples, %d slow pumps, worst %.2f ms", st.samples, st.stalls, st.worstMs);
         for (const std::string& f : st.frames) gui::textWrapped("  %s", f.c_str());
     }
 }

@@ -10,6 +10,8 @@
 //
 //   { StallSampler::Scope watch("SDL_PumpEvents"); SDL_PumpEvents(); }
 //
+// Once per slow scope the other threads are sampled too, and those inside the same library are kept
+// (Stack::thread): a wait on a shared lock or connection names who holds it.
 // Each slow scope is logged (the first 20), and stacks() lists the stacks counted so far; a
 // benchmark writes them into its report ("stall_stacks"). The frame names read like
 // "libwayland-client.so.0 wl_display_dispatch_queue_pending+0x52", or "demo+0x1a2b3" for code
@@ -35,6 +37,10 @@ public:
         int samples = 0;                // samples taken in this stack
         int stalls = 0;                 // slow scopes that had at least one sample here
         double worstMs = 0.0;           // the longest of those scopes
+        // "": the watched thread. Else another thread caught meanwhile (its name, /proc comm): once per slow
+        // scope every other thread is sampled, and a stack is kept when it is inside a library the watched
+        // thread was stuck in (libwayland-client: who else holds the window connection).
+        std::string thread;
     };
 
     // The one sampler (it watches the thread that calls begin(), the main thread for SDL_PumpEvents).
@@ -82,7 +88,13 @@ private:
     StallSampler();
     void run();
     void startThread();
-    void record(const std::vector<std::vector<void*>>& samples, double ms, const char* name);
+    // Other threads: their name and one stack each (Linux: /proc/self/task, a signal each).
+    struct ThreadSample {
+        std::string thread;
+        std::vector<void*> frames;
+    };
+    void sampleOthers(std::vector<ThreadSample>& out);
+    void record(const std::vector<std::vector<void*>>& samples, const std::vector<ThreadSample>& others, double ms, const char* name);
 
     std::atomic<double> m_limitMs{ 0.0 };
     std::atomic<uint64_t> m_generation{ 0 }; // odd while a scope runs
@@ -92,6 +104,7 @@ private:
     std::atomic<int> m_slowScopes{ 0 };
     std::atomic<int> m_watched{ 0 };
     uintptr_t m_target = 0; // the watched thread (pthread_t on Linux)
+    long m_targetTid = 0;   // its kernel thread id
 
     std::thread m_thread;
     std::atomic<bool> m_stop{ false };

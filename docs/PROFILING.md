@@ -135,9 +135,12 @@ hot-plug checks and the tray. A clock round the call can't say which of them is 
 `khy::StallSampler` (`khy/StallSampler.h`) samples it: when the pump runs past a limit, a
 helper thread takes stack samples of the main thread every 0.5 ms while it is still
 inside, and counts them per stack. The frames name the library and function
-(`libwayland-client.so.0 wl_display_dispatch_queue_pending+0x52`); code inside the
-program, SDL included (it is linked in), reads `demo+0x1a2b3`, which
-`addr2line -f -e demo 0x1a2b3` turns into a function name.
+(`libwayland-client.so.0 wl_display_dispatch_queue_pending+0x52`). Code inside the
+program, SDL included (it is linked in), is named from the program's own symbol table
+(read once from `/proc/self/exe` the first time it's needed):
+`Wayland_PumpEvents+0x8c (demo)`. Only a stripped program shows `demo+0x1a2b3`, which
+`addr2line -f -e demo 0x1a2b3` on an unstripped copy names (tools/benchmarks/stall_stacks.py
+does that for reports).
 
 - Editor: Performance panel, "What stalls the event pump": the limit (0 = off), how many
   pumps went over it, and the top stacks.
@@ -146,6 +149,17 @@ program, SDL included (it is linked in), reads `demo+0x1a2b3`, which
   benchmark writes `stall_stacks` into its report.
 - Off it costs nothing; on, a pump under the limit costs one wake of the helper thread.
   Linux only for now (a real-time signal and `backtrace()`).
+- **Who else.** A pump stuck waiting (`pthread_cond_wait` inside `wl_display_read_events`:
+  libwayland lets one thread read the connection only after every thread that announced a
+  read has read) is waiting for another thread. So once per slow pump the helper also
+  samples every other thread of the program and keeps the ones inside a library the main
+  thread was stuck in (not libc or libstdc++): the log line ends "meanwhile thread
+  'name' in: ...", the panel shows "Meanwhile, thread ...", and the report's stack has
+  `meanwhile_thread`. The name is the thread's own (`/proc/self/task/<id>/comm`).
+- PC result 7 Dec (Hyprland, RX 9070 XT, 45 demos at 1.5 ms): 37 of 53 samples were the pump
+  in `wl_display_read_events` waiting like that, 9 libwayland polling, none D-Bus, udev,
+  libdecor or audio; worst pumps about 5 ms (10.8 ms once). Present runs on the main thread,
+  so the other reader is not the engine's present: the "who else" samples name it.
 
 ## Ranking the systems
 
