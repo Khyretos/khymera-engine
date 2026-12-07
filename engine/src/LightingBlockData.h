@@ -72,7 +72,7 @@ struct LightingUBOData {
     glm::vec4 probeDims;         // xyz = probes on each axis
     glm::vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
     glm::vec4 portals[LightPortals::kMax * 5]; // center + intensity, halfU + tint.r, halfV + tint.g, roomMin + tint.b, roomMax
-    glm::vec4 weather;           // ENG-F81: x = wetness, y = snow cover, z = cloud cover, w = 0
+    glm::vec4 weather;           // ENG-F81: x = wetness, y = snow cover, z = cloud cover, w = the sky's horizon haze (sine of Fog::horizonHaze)
     glm::vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = the volumetric clouds (0..1, 0 = the flat layer)
     glm::vec4 skyLife;           // khy::SkyLife as drawn: x = twinkle, y = star colours, z = Milky Way, w = meteors
     glm::vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s)

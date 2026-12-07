@@ -342,5 +342,13 @@ void main() {
     if (volume) c = c * heaps.a + heaps.rgb; // the heaps below the cirrus
     if (pc.debug.x == 2.0) { outColor = vec4(c, 1.0); return; } // no fog
     c = fogAlong(c, lighting.cameraPos.xyz, dir, pc.debug.y > 0.0 ? pc.debug.y : -1.0); // debug.y: KHY_SKY_FOG_DISTANCE, metres of air the sky is seen through (0: to infinity)
+    // Horizon haze (Fog::horizonHaze, G387): seen from above the fog, a ray just over level leaves it at once while a level one never
+    // does, so the fog jumps from thin to its cap right at the horizon, a hard line. The haze eases it up to the cap over a band of sky.
+    float hazeBand = lighting.weather.w;
+    if (hazeBand > 0.0 && lighting.fogColor.a > 0.0) {
+        float cap = lighting.fogParams.z, already = fogAmount(lighting.cameraPos.xyz, dir, -1.0);
+        float haze = cap * (dir.y > 0.0 ? exp(-dir.y / hazeBand) : 1.0);
+        if (haze > already) c = mix(c, fogInscatter(dir), (haze - already) / max(1.0 - already, 1e-3));
+    }
     outColor = vec4(c, 1.0);
 }

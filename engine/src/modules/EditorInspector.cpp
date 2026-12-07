@@ -591,6 +591,9 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             moodProp("Fog", "Glow to the sun", "How much the fog shines looking towards the sun.", PropKind::Float,
                      [](const Mood& m) { return PropValue(m.fog.sunScatter); }, [](Mood& m, const PropValue& v) { m.fog.sunScatter = asFloat(v); }, "",
                      0.0f, 10.0f, 0.01f);
+            moodProp("Fog", "Horizon haze", "Degrees above the horizon over which the sky fades into the fog, so no hard line shows where they meet. 0 = none.",
+                     PropKind::Float, [](const Mood& m) { return PropValue(m.fog.horizonHaze); },
+                     [](Mood& m, const PropValue& v) { m.fog.horizonHaze = asFloat(v); }, "deg", 0.0f, 90.0f, 0.1f);
             moodProp("Fog", "Colour from sky", "Take the fog's colour from the sky's horizon (on) or use Colour below (off).", PropKind::Bool,
                      [](const Mood& m) { return PropValue(m.fog.colorFromSky); }, [](Mood& m, const PropValue& v) { m.fog.colorFromSky = asBool(v); },
                      "", 0.0f, 0.0f, 0.01f, kLiveKept);

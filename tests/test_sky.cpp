@@ -274,6 +274,7 @@ TEST(Mood, SavingKeepsColoursAndFogShape) {
     m->fillColor += glm::vec3(0.0005f); // under one sRGB step: unchanged in the file
     m->fog.heightFalloff = 0.2f;
     m->fog.sunScatter = 1.5f;
+    m->fog.horizonHaze = 8.5f;
     const fs::path to = dir / "out" / "c.yaml";
     ASSERT_TRUE(khy::saveMoodChanges(*m, to, &error)) << error;
     std::ifstream in(to);
@@ -290,6 +291,7 @@ TEST(Mood, SavingKeepsColoursAndFogShape) {
     EXPECT_NEAR(savedSun.b, 0.25f, 0.01f);
     EXPECT_FLOAT_EQ(back->fog.heightFalloff, 0.2f);
     EXPECT_FLOAT_EQ(back->fog.sunScatter, 1.5f);
+    EXPECT_FLOAT_EQ(back->fog.horizonHaze, 8.5f);
     EXPECT_FLOAT_EQ(back->fog.density, 0.001f);
     // Brighter than white: linear numbers.
     back->sunColor = glm::vec3(2.0f, 1.0f, 0.5f);

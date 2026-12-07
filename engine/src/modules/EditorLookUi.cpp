@@ -1223,6 +1223,9 @@ void EditorModule::lookSide() {
                 slider("##fmax", m.fog.maxOpacity, 0.0f, 1.0f, "%.2f", t);
                 rowName("Sun glow", "How much it glows towards the sun", "Light scattered forward: looking into the sun the fog turns bright and warm.");
                 slider("##fsun", m.fog.sunScatter, 0.0f, 4.0f, "%.2f", t);
+                rowName("Horizon haze", "How far above the horizon the sky fades into the fog",
+                        "Degrees. Seen from above the fog, the sky would meet it in a hard line at the horizon; 5 fades it in. 0 = none.");
+                slider("##fhaze", m.fog.horizonHaze, 0.0f, 30.0f, "%.1f deg", t);
                 rowName("Colour", "The fog's colour", "From the sky: the horizon's colour (it matches the sky). Off: a colour of its own.");
                 if (gui::checkbox("From the sky##fogsky", &m.fog.colorFromSky)) t.changed = true;
                 t.note();

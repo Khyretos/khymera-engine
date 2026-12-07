@@ -134,7 +134,11 @@ the ground and walls, which a sky alone leaves out.
 Height fog: thickest at `height` (world y), thinning out upward, towards
 the sky's colour a little above the horizon, glowing where you look into
 the sun (`sunScatter`). It's worked out exactly per pixel (Inigo Quilez's
-analytic height fog), so it never flickers or shows noise.
+analytic height fog), so it never flickers or shows noise. Seen from
+above the fog, the sky would meet it in a hard line at the horizon (rays
+just over level leave the fog at once, level ones never do);
+`horizonHaze` (degrees, 5 by default, 0 = none) fades the sky into the
+fog's `maxOpacity` over that band above the horizon (G387).
 
 ### Look
 
