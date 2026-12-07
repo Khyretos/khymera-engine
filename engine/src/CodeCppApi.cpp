@@ -8386,6 +8386,7 @@ constexpr ApiEntry kEntries[] = {
     { "Nothing", "khy::voice::Kind::Nothing", "One of khy::voice::Kind: What comes out: nothing yet, a frame or a lost frame.", "khy/voice/JitterBuffer.h" },
     { "notifyFinished", "void notifyFinished(uint32_t unit, const UnitOrder& o, bool ok)", "Calls every listener's `finished`.", "khy/Orders.h" },
     { "notifyOrdered", "void notifyOrdered(uint32_t unit, const UnitOrder& o)", "Calls every listener's `ordered`.", "khy/Orders.h" },
+    { "notMirrored", "void notMirrored(uint32_t body)", "A ground body FEMFX must not see as a box (PhysicsBridgeModule::ignore).", "khy/ScriptTerrain.h" },
     { "notoCjkFaceIndex", "int notoCjkFaceIndex(CjkRegion region)", "The face index of that region in NotoSansCJK-Regular.ttc (JP 0, KR 1, SC 2, TC 3, HK 4).", "khy/WorldFonts.h" },
     { "NotoSans", "khy::editor::TextFace::NotoSans", "", "khy/EditorShell.h" },
     { "NotoSans", "khy::ui::TextFace::NotoSans", "One of khy::ui::TextFace: The panels' text font: Inter (the default, an interface face drawn to be easy to read at small sizes), Fira Code or Noto Sans.", "khy/EditorUi.h" },
