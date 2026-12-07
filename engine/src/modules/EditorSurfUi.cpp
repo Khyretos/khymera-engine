@@ -8,6 +8,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
+#include "khy/Isolation.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/ScriptSurf.h"
 #include "khy/SurfWave.h"
@@ -192,9 +193,9 @@ void EditorModule::surfPanel() {
             v.spot.name = name;
             const std::string path = ScriptSurf::spotPath(folder, name);
             std::error_code ec;
-            std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+            khy::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec);
             std::string why;
-            if (v.spot.saveJson(path, &why)) {
+            if (khy::isolation::checkWrite(path, &why) && v.spot.saveJson(path, &why)) {
                 v.file = path;
                 v.note = "Saved " + path;
             } else {
@@ -338,9 +339,9 @@ void EditorModule::surfPanel() {
                 bd.name = boardName;
                 const std::string path = ScriptSurf::boardPath(folder, boardName);
                 std::error_code ec;
-                std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+                khy::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec);
                 std::string why;
-                if (bd.saveJson(path, &why)) {
+                if (khy::isolation::checkWrite(path, &why) && bd.saveJson(path, &why)) {
                     v.boardFile = path;
                     v.boardNote = "Saved " + path;
                 } else {
