@@ -220,15 +220,18 @@ local function buildEndRamp(lo, hi, top, mid, R)
     end
     return topAt + dir * fl, fl
   end
-  local function landing(at, y) -- a flat square of boards `width` across on four posts, its middle at `at`
-    add(physics.box { pos = Vec(at.x, y / 2, at.z), size = Vec(width, y, width), static = true, visible = false, friction = 0.9 })
-    for k = 0, math.floor(width / (board + slit)) - 1 do
-      local c = at + out * (-width / 2 + (k + 0.5) * (board + slit))
+  -- the landings: `landingSize` m square (room to turn a barrow and yourself behind it: its length and a step, ~2.6 m;
+  -- a flight's width is too small, the feet walk off the side as it turns)
+  local lw = math.max(width, R.landingSize or width)
+  local function landing(at, y) -- a flat square of boards `lw` across on four posts, its middle at `at`
+    add(physics.box { pos = Vec(at.x, y / 2, at.z), size = Vec(lw, y, lw), static = true, visible = false, friction = 0.9 })
+    for k = 0, math.floor(lw / (board + slit)) - 1 do
+      local c = at + out * (-lw / 2 + (k + 0.5) * (board + slit))
       n = n + 1
-      add(physics.box { pos = Vec(c.x, y - thick / 2 - 0.004, c.z), size = box(width, board) + Vec(0, thick, 0), static = true, color = shade(n), friction = 0.9 })
+      add(physics.box { pos = Vec(c.x, y - thick / 2 - 0.004, c.z), size = box(lw, board) + Vec(0, thick, 0), static = true, color = shade(n), friction = 0.9 })
     end
     for _, a in ipairs({ -1, 1 }) do for _, b in ipairs({ -1, 1 }) do
-      local c = at + out * (a * (width / 2 - 0.08)) + across * (b * (width / 2 - 0.08))
+      local c = at + out * (a * (lw / 2 - 0.08)) + across * (b * (lw / 2 - 0.08))
       add(physics.box { pos = Vec(c.x, (y - thick) / 2, c.z), size = Vec(0.1, y - thick, 0.1), static = true, color = shade(7) * 0.8 })
     end end
   end
@@ -236,15 +239,19 @@ local function buildEndRamp(lo, hi, top, mid, R)
   local edge = deckMid + side * (wide / 2)
   local at, dir, y = edge, side, top
   local firstDir = side
+  local down = { Vec(deckMid.x, top, deckMid.z), Vec(edge.x, top, edge.z) } -- the way, from the deck down
   for i = 1, flights do
     local lowY = top * (flights - i) / flights
     local stop = flight(at, dir, y, lowY)
     y = lowY
     if i < flights then
       local turnTo = (i % 2 == 1) and out * ((R.turn or 1) < 0 and -1 or 1) or side -- 90 degrees at each landing: out away from the skip, then on along the side
-      local mid = stop + dir * (width / 2)
+      local mid = stop + dir * (lw / 2)
       landing(mid, y)
-      at, dir = mid + turnTo * (width / 2), turnTo
+      local onTo = mid - dir * (lw / 2) -- where the flight above leaves the landing (the way down comes in there)
+      down[#down + 1] = Vec(onTo.x, y, onTo.z)
+      down[#down + 1] = Vec(mid.x, y, mid.z)
+      at, dir = mid + turnTo * (lw / 2), turnTo
     else
       at = stop
     end
@@ -252,6 +259,10 @@ local function buildEndRamp(lo, hi, top, mid, R)
   local up = firstDir * -1 -- up the first flight (the way onto the deck)
   ramp.top, ramp.out, ramp.run = top, out, up
   ramp.foot = at + dir * 1.2
+  -- the way up for a walker (tests, a helper): the foot, each landing's middle and the foot of the flight above it,
+  -- the deck's side, the deck
+  ramp.path = { Vec(ramp.foot.x, 0, ramp.foot.z) }
+  for k = #down, 1, -1 do ramp.path[#ramp.path + 1] = down[k] end
   ramp.deck = Vec(deckMid.x, top, deckMid.z)
   ramp.tipFrom = Vec(deckMid.x, top, deckMid.z) + out * (deep / 2 - 0.45)
 end

@@ -1,6 +1,6 @@
 -- The wheelbarrow (wheelbarrow.lua): three boards put in its tray, its handles taken, pushed to the ramp's foot,
--- up the ramp to the skip's rim, tipped in. Prints how many ride along, where it got to, and how many land in the
--- skip. NOBUILD=1 F=900 kdtests.sh wheelbarrow
+-- up the walkway (flights and landings, R.path) to the skip's rim, tipped in. Prints how many ride along, where it got to,
+-- and how many land in the skip. tests/run.sh wheelbarrow 1800
 local f = 0
 local c, R, lo, hi
 local boards = {}
@@ -49,23 +49,71 @@ hook.Add("Think", "zz_barrow", function()
   if f > 120 and phase == "load" then phase = "toFoot" end
   local me = player.position()
   if phase == "toFoot" then
-    -- line up 2.5 m before the foot first, so the barrow comes onto the ramp straight
-    local run = Vec(R.run.x, 0, R.run.z):normalized()
-    local aim = R.lined and R.foot or (R.foot - run * 2.5)
-    local d = Vec(aim.x - me.x, 0, aim.z - me.z)
-    if not R.lined and d:length() < 0.45 then
-      R.lined = true; log("lined up f%d, in the tray %d", f, #shared.cartLoad(c))
-    elseif R.lined and d:length() < 0.45 then
+    -- line up before the foot first, so the barrow comes onto the ramp straight: out to the side, 2.5 m before the foot,
+    -- then the foot, steering the wheel (it leads the feet by a metre; a 180 degree turn on the spot pulls it backward)
+    local up1 = R.path and (R.path[2] - R.path[1]) or R.run -- up the bottom flight
+    local run = Vec(up1.x, 0, up1.z):normalized()
+    if not R.line then
+      local perp = Vec(run.z, 0, -run.x)
+      if Vec(me.x - R.foot.x, 0, me.z - R.foot.z):dot(perp) < 0 then perp = perp * -1 end
+      R.line = { R.foot - run * 3.5 + perp * 2.0, R.foot - run * 2.5, R.foot }
+      R.lineAt = 1
+    end
+    local st = cart.state(c.id)
+    local aim = R.line[R.lineAt]
+    local d = Vec(aim.x - st.wheel.x, 0, aim.z - st.wheel.z)
+    if d:length() < 0.5 and R.lineAt < #R.line then
+      R.lineAt = R.lineAt + 1
+      log("lined up %d of %d f%d, in the tray %d", R.lineAt - 1, #R.line - 1, f, #shared.cartLoad(c))
+    elseif d:length() < 0.5 then
       phase = "up"; log("at the ramp's foot f%d, in the tray %d, pushing %s", f, #shared.cartLoad(c), tostring(shared.pushingCart()))
     elseif f > 900 then phase = "up"; log("did not reach the ramp's foot by f900: me %s", tostring(me))
     else player.steer(d:normalized()) end
   elseif phase == "up" then
-    local d = Vec(R.deck.x - me.x, 0, R.deck.z - me.z)
+    -- along the walkway (G344: flights with 90 degree landings), point by point (R.path), the barrow ahead of the feet
+    R.leg = R.leg or 2
+    local to = R.path and R.path[R.leg] or R.deck
+    local st = cart.state(c.id)
+    -- the next point when the wheel is there, or past it along the way from the point before (it may pass beside it)
+    local from = R.path and R.path[R.leg - 1]
+    local along = from and Vec(to.x - from.x, 0, to.z - from.z):normalized()
+    local past = along and Vec(st.wheel.x - to.x, 0, st.wheel.z - to.z):dot(along) > 0
+    if R.path and R.leg < #R.path and (Vec(to.x - st.wheel.x, 0, to.z - st.wheel.z):length() < 0.5 or past) then
+      R.leg = R.leg + 1; to = R.path[R.leg]
+      log("leg %d of %d f%d, wheel y %.2f", R.leg, #R.path, f, st.wheel.y)
+    end
+    local d = Vec(to.x - me.x, 0, to.z - me.z)
+    if R.leg < #(R.path or {}) then d = Vec(to.x - st.wheel.x, 0, to.z - st.wheel.z) end
+    -- at a landing the feet go onto it before the barrow turns (from the flight below, the turn swings them off its side)
+    -- (R.path: the foot, then per landing its middle and the foot of the flight above, then the deck's side and the deck;
+    -- a landing's middle is at an even place)
+    local corner = R.path and R.leg >= 3 and (R.leg - 1) % 2 == 0 and R.leg - 1 <= #R.path - 3 and R.path[R.leg - 1]
+    if corner and (R.feetOn or 0) < R.leg - 1 then
+      local c = Vec(corner.x - me.x, 0, corner.z - me.z)
+      if c:length() < 0.6 then R.feetOn = R.leg - 1; log("feet on the landing f%d", f) else d = c end
+    elseif corner then
+      -- on the landing: the wheel aims a metre up the next flight, on its middle line (to the flight's foot only, it
+      -- came at it from the side and stopped at the landing's edge beside the flight)
+      local on = Vec(to.x - corner.x, 0, to.z - corner.z):normalized()
+      local aim = to + on * 1.0
+      d = Vec(aim.x - st.wheel.x, 0, aim.z - st.wheel.z)
+    end
+    -- stuck (its wheel stopped at an edge it would drop off): back up a little, as a player would, then go on
+    if f % 30 == 0 then
+      if R.wasWheel and Vec(st.wheel.x - R.wasWheel.x, 0, st.wheel.z - R.wasWheel.z):length() < 0.03 and not R.backTill then
+        R.backTill = f + 24; log("stuck f%d: backing up", f)
+      end
+      R.wasWheel = st.wheel
+      log("f%d leg %d to %s wheel %s d %s", f, R.leg, tostring(to), tostring(st.wheel), tostring(d))
+    end
+    if R.backTill then
+      if f < R.backTill then d = Vec(-st.forward.x, 0, -st.forward.z) else R.backTill = nil end
+    end
     -- On the deck and held by its edge (the barrow's wheel at the far rim stops the feet: Round 7 "walks into the
     -- handles") counts as there too.
     local held = me.y > R.top - 0.05 and R.lastMe and (me - R.lastMe):length() < 0.01
     R.lastMe = me
-    if d:length() < 0.3 or held or f > 1500 then
+    if d:length() < 0.3 or held or f > 1600 then
       player.steer(nil); phase = "turn"; R.turnAt = f
       log("on the deck f%d at %s, height %.2f, in the tray %d", f, tostring(me), me.y, #shared.cartLoad(c))
       player.stand(me, R.out * -1, { seconds = 1.5 })
