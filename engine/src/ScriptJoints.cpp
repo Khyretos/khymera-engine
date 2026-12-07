@@ -79,14 +79,7 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         }
         // nil and why, so a game author sees what to change.
         lua_pushnil(L);
-        const RigidFracture* f = rigid.fracture(id);
-        std::string why;
-        if (!f || f->partOfChunk.empty()) why = "no breakable.structure with that id";
-        else if (d.partA >= f->partTouching.size() || d.partB >= f->partTouching.size())
-            why = "the structure has " + std::to_string(f->partTouching.size()) + " parts, a and b must be 1.." + std::to_string(f->partTouching.size());
-        else if (d.partA == d.partB) why = "a and b are the same part";
-        else why = "parts " + std::to_string(d.partA + 1) + " and " + std::to_string(d.partB + 1) +
-                   " share no face that still holds (they must touch face to face with no gap, and neither may be broken off)";
+        const std::string why = rigid.whyNoJoint(id, d);
         lua_pushstring(L, why.c_str());
         return 2;
     });

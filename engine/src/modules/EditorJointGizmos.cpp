@@ -78,19 +78,72 @@ bool EditorModule::jointTarget(RigidBreakables*& rb, uint32_t& object) const {
     return false;
 }
 
-// After a click picked a structure: the piece under the click, so only its joints show (none: all of them).
-void EditorModule::jointPartAt(float x, float y) {
-    m_jointPart = UINT32_MAX;
+// The structure's part under a screen point and where the ray met it (false: the click missed the structure).
+bool EditorModule::jointPieceAt(float x, float y, uint32_t& part, glm::vec3& point) const {
     RigidBreakables* rb = nullptr;
     uint32_t object = 0;
     glm::mat4 view, proj;
-    if (!jointTarget(rb, object) || !viewMatrices(view, proj)) return;
+    if (!jointTarget(rb, object) || !viewMatrices(view, proj)) return false;
     auto* bodies = m_app->getModule<RigidBodyModule>();
-    if (!bodies) return;
+    if (!bodies) return false;
     const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
     const RigidWorld::RayHit hit = bodies->world().raycast(ray.origin, ray.direction, 500.0f);
-    if (hit.hit && rb->ownerOf(hit.body) == object) m_jointPart = rb->partOfBody(object, hit.body, hit.point);
+    if (!hit.hit || rb->ownerOf(hit.body) != object) return false;
+    part = rb->partOfBody(object, hit.body, hit.point);
+    point = hit.point;
+    return part != UINT32_MAX;
+}
+
+// After a click picked a structure: the piece under the click, so only its joints show (none: all of them).
+void EditorModule::jointPartAt(float x, float y) {
+    m_jointPart = UINT32_MAX;
+    glm::vec3 point;
+    uint32_t part = UINT32_MAX;
+    if (jointPieceAt(x, y, part, point)) m_jointPart = part;
+}
+
+// Add a joint (Kees 2026-12-06, editor-first: a joint made in the editor, not only in a script): the first click picks a
+// part and the spot (where a nail goes in), the second the part it ties to. A miss says so and waits again.
+bool EditorModule::jointAddClick(float x, float y) {
+    RigidBreakables* rb = nullptr;
+    uint32_t object = 0;
+    if (!jointTarget(rb, object)) {
+        m_jointAdding = 0;
+        return false;
+    }
+    uint32_t part = UINT32_MAX;
+    glm::vec3 point;
+    if (!jointPieceAt(x, y, part, point)) {
+        m_jointAddNote = "That click missed the structure: click one of its parts.";
+        return true;
+    }
+    if (m_jointAdding == 1) {
+        m_jointAddA = part;
+        m_jointAddPoint = point;
+        m_jointPart = part; // its joints show, so a second one is not added on top unseen
+        m_jointAdding = 2;
+        m_jointAddNote = "Part " + std::to_string(part + 1) + ": now click the part to tie it to.";
+        return true;
+    }
+    RigidBreakables::JointDesc d;
+    d.type = m_jointAddType;
+    d.partA = m_jointAddA;
+    d.partB = part;
+    d.point = m_jointAddPoint;
+    d.count = float(std::max(1, m_jointAddCount));
+    if (const std::string why = rb->whyNoJoint(object, d); !why.empty()) {
+        m_jointAddNote = "No joint: " + why + ".";
+    } else if (const RigidBreakables::JointId made = rb->addJoint(object, d)) {
+        m_pickedJoint = made;
+        m_jointAddNote = d.type + " added between parts " + std::to_string(d.partA + 1) + " and " + std::to_string(d.partB + 1) +
+                         ". Bake wreck keeps it with the structure.";
+    } else {
+        m_jointAddNote = "No joint was made.";
+    }
+    m_jointAdding = 1; // ready for the next one
+    m_jointAddA = UINT32_MAX;
+    return true;
 }
 
 void EditorModule::jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
@@ -112,6 +165,54 @@ void EditorModule::jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     if (m_pickedJoint && std::none_of(joints.begin(), joints.end(), [&](const auto& j) { return j.id == m_pickedJoint; })) m_pickedJoint = 0;
     const float r = std::max(3.0f, gui::fontSize() * 0.28f);
     const glm::vec2 mouse = gui::mousePos();
+    // Pictures and tests: KHY_EDITOR_JOINT_ADD=<type>:<x,y,z>:<x,y,z> adds a joint the way a person does, by two clicks
+    // (the world points projected onto the view, 20 frames apart, from frame 240 so a KHY_EDITOR_RUN camera move is done),
+    // and leaves Add on so the picture shows it.
+    static int addStep = 0;
+    static std::vector<glm::vec3> addAt;
+    if (addStep == 0)
+        if (const char* want = dev::env("KHY_EDITOR_JOINT_ADD"); want && *want) {
+            std::string spec(want);
+            const size_t c1 = spec.find(':');
+            if (c1 != std::string::npos) {
+                m_jointAddType = spec.substr(0, c1);
+                for (size_t at = c1 + 1; at < spec.size();) {
+                    const size_t next = std::min(spec.find(':', at), spec.size());
+                    glm::vec3 p(0.0f);
+                    if (std::sscanf(spec.substr(at, next - at).c_str(), "%f,%f,%f", &p.x, &p.y, &p.z) == 3) addAt.push_back(p);
+                    at = next + 1;
+                }
+            }
+            addStep = addAt.size() == 2 ? 1 : -1;
+            if (addStep == 1) m_jointAdding = 1;
+        }
+    if (addStep >= 1 && addStep <= 2) {
+        static int last = 220;
+        glm::vec2 at;
+        if (gui::frameCount() - last >= 20 && editor::projectPoint(viewProj, rect, addAt[size_t(addStep - 1)], at)) {
+            last = gui::frameCount();
+            m_click = at;
+            ++addStep;
+        }
+    }
+    if (m_jointAdding) {
+        // Adding: every click in the view is for the joint (it picks nothing else), and the cursor says which click is next.
+        m_overHandle = true;
+        if (m_jointAdding == 2) {
+            glm::vec2 at;
+            if (editor::projectPoint(viewProj, rect, m_jointAddPoint, at)) {
+                dl.addCircleFilled(at, r, ui::colour(jointHue(m_jointAddType)));
+                dl.addCircle(at, r * 2.0f, ui::colour(ui::Colour::Orange), 0, 2.0f);
+                dl.addLine(at, mouse, ui::colour(ui::Colour::Orange, 0.7f), 1.5f);
+            }
+        }
+        const char* next = m_jointAdding == 1 ? "Click where it goes in (the first part)" : "Click the part to tie it to";
+        dl.addText(mouse + glm::vec2(r * 3.0f, -r), ui::colour(ui::Colour::Neon), (m_jointAddType + ": " + next).c_str());
+        if (m_click) {
+            jointAddClick(m_click->x, m_click->y);
+            m_click.reset();
+        }
+    }
     const RigidBreakables::JointInfo* under = nullptr;
     glm::vec2 underAt(0.0f);
     float best = r * 2.2f;
@@ -149,7 +250,7 @@ void EditorModule::jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
             underAt = at;
         }
     }
-    if (!under) return;
+    if (!under || m_jointAdding) return;
     // Over a marker: it is a handle (the click picks the joint, not what lies behind it), with a tip that says what it is.
     m_overHandle = true;
     dl.addCircle(underAt, r * 1.8f, ui::colour(ui::Colour::Neon), 0, 1.5f);
@@ -178,10 +279,40 @@ void EditorModule::jointInspector() {
                      "click a marker or a row to pick one. The types are edited in Level > Joint types.",
                      summary))
         return;
+    // Add a joint: pick the type and how many, then two clicks in the scene (jointAddClick).
+    if (m_jointAdding && gui::isKeyPressed(Key::Escape, false)) m_jointAdding = 0;
+    gui::setNextItemWidth(std::max(gui::fontSize() * 6.0f, gui::contentRegionAvail().x - gui::fontSize() * 6.0f));
+    if (gui::beginCombo("##jointAddType", m_jointAddType.c_str())) {
+        for (const JointType& t : rb->jointTypes().types()) {
+            gui::pushStyleColor(gui::StyleColor::Text, gui::toVec4(ui::colour(jointHue(t.name))));
+            if (gui::selectable(t.name.c_str(), t.name == m_jointAddType)) m_jointAddType = t.name;
+            gui::popStyleColor();
+        }
+        gui::endCombo();
+    }
+    if (gui::isItemHovered()) gui::setTooltip("The joint type to add (the types and their strengths are in Level > Joint types).");
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 5.0f);
+    if (gui::inputInt("##jointAddCount", &m_jointAddCount)) m_jointAddCount = std::clamp(m_jointAddCount, 1, 1000);
+    if (gui::isItemHovered()) gui::setTooltip("How many of it at that spot (a row of 6 nails holds 6 times one).");
+    if (!m_jointAdding) {
+        if (ui::button(tb::Plus, "Add a joint",
+                       "Then click in the scene where it goes in (the first part) and then the part it ties to. The two parts must "
+                       "touch face to face. Keep clicking pairs to add more; Escape or Done stops. Bake wreck keeps them with the "
+                       "structure.")) {
+            m_jointAdding = 1;
+            m_jointAddA = UINT32_MAX;
+            m_jointAddNote = "Click where it goes in: the first part.";
+        }
+    } else if (ui::button(tb::Check, "Done", "Stop adding joints (Escape does the same).")) {
+        m_jointAdding = 0;
+    }
+    if (!m_jointAddNote.empty()) gui::textWrapped("%s", m_jointAddNote.c_str());
+    if (!m_jointAdding && m_jointAddNote.find("Click") == 0) m_jointAddNote.clear();
     if (all.empty()) {
         ui::emptyState(tb::Link, "No joints",
-                       "A script ties parts with breakable.joint{type = \"nail\", a = 1, b = 2, pos = Vec(...)}; they show here and in "
-                       "the scene.");
+                       "Add one above, or a script ties parts with breakable.joint{type = \"nail\", a = 1, b = 2, pos = Vec(...)}; "
+                       "they show here and in the scene.");
         ui::endSection();
         return;
     }
@@ -234,8 +365,8 @@ void EditorModule::jointInspector() {
             m_pickedJoint = 0;
         }
         gui::sameLine();
-        if (ui::button(tb::Trash, "Remove", "Takes the joint away at once, whatever the motion (it says \"removed\" to the game). Not saved: the "
-                                            "game's script makes its joints when it builds the structure.")) {
+        if (ui::button(tb::Trash, "Remove", "Takes the joint away at once, whatever the motion (it says \"removed\" to the game). Bake wreck keeps "
+                                            "the structure as it is now; otherwise the game's script makes its joints again the next run.")) {
             rb->removeJoint(j.id);
             m_pickedJoint = 0;
         }

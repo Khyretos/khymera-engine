@@ -219,6 +219,28 @@ RigidBreakables::JointId RigidBreakables::addJoint(ObjectId id, const JointDesc&
     return made;
 }
 
+std::string RigidBreakables::whyNoJoint(ObjectId id, const JointDesc& desc) const {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || it->second.fracture.partOfChunk.empty()) return "no breakable.structure with that id";
+    const Object& o = it->second;
+    if (!o.options.structural) return "it is not a structure (breakable.structure makes one; a plain breakable has no parts to tie)";
+    if (!jointTypes().find(desc.type)) return "no joint type '" + desc.type + "' (Level > Joint types lists them)";
+    const size_t parts = o.fracture.partTouching.size();
+    if (desc.partA >= parts || desc.partB >= parts)
+        return "the structure has " + std::to_string(parts) + " parts, a and b must be 1.." + std::to_string(parts);
+    if (desc.partA == desc.partB) return "a and b are the same part";
+    if (desc.count <= 0.0f) return "the count must be more than 0";
+    const RigidFracture& f = o.fracture;
+    for (uint32_t k = 0; k < o.rootBonds; ++k) {
+        const RigidFracture::Bond& b = f.bonds[k];
+        if (b.broken()) continue;
+        const uint32_t pa = f.partOf(b.a), pb = f.partOf(b.b);
+        if ((pa == desc.partA && pb == desc.partB) || (pa == desc.partB && pb == desc.partA)) return {};
+    }
+    return "parts " + std::to_string(desc.partA + 1) + " and " + std::to_string(desc.partB + 1) +
+           " share no face that still holds (they must touch face to face with no gap, and neither may be broken off)";
+}
+
 void RigidBreakables::indexJoint(Object& o, uint32_t index) {
     const Object::Joint& j = o.joints[index];
     for (uint32_t k : j.bonds) o.jointsAtBond[k].push_back(index);

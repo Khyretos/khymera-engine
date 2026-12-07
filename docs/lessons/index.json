@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 64
+   "count": 65
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 524,
+ "count": 525,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1105,6 +1105,7 @@
    "editor/a-greyed-buttons-menu-still-opens"
   ],
   "G326": [
+   "editor/a-joint-is-added-by-two-clicks-in-the-scene",
    "editor/a-structures-joints-show-in-the-scene"
   ],
   "G348": [
@@ -7766,6 +7767,32 @@
    "purpose": "Settings behind a button stay reachable even while the button itself can't be pressed.",
    "path": "editor/a-greyed-buttons-menu-still-opens.md",
    "words": 27
+  },
+  {
+   "id": "editor/a-joint-is-added-by-two-clicks-in-the-scene",
+   "title": "A joint is added in the editor by two clicks: the spot, then the part it ties to",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G326"
+   ],
+   "tags": [
+    "editor",
+    "joints",
+    "nails",
+    "screws",
+    "plaster",
+    "breakables",
+    "editor-first"
+   ],
+   "what": "After the joint markers, joints could be seen and removed in the editor but only made by a script's breakable.joint, so a house's nails could not be placed where they are tuned.",
+   "why": "Editor-first: a change that cannot be made in the editor is not valid, and a nail is placed by pointing at it.",
+   "how": "Inspector > Joints: pick a type and a count, press Add a joint, click the spot on the first part, then the part it ties to. RigidBreakables::whyNoJoint gives the reason when no joint is made (same part, parts not touching, unknown type), shared with breakable.joint. Bake wreck keeps added joints (they are in the snapshot).",
+   "purpose": "Nails, screws and plaster are placed on a structure in the editor, kept with Bake wreck.",
+   "path": "editor/a-joint-is-added-by-two-clicks-in-the-scene.md",
+   "words": 51
   },
   {
    "id": "editor/a-lights-script-is-one-click-away",

@@ -846,6 +846,8 @@ private:
     // says what it is and lets it go. jointPartAt narrows them to the piece a click hit.
     bool jointTarget(RigidBreakables*& rb, uint32_t& object) const;
     void jointPartAt(float x, float y);
+    bool jointPieceAt(float x, float y, uint32_t& part, glm::vec3& point) const; // the structure's part under a screen point
+    bool jointAddClick(float x, float y); // Add a joint: a click on the first part, then on the part to tie it to
     void jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void jointInspector();
     // E9 scene cameras (EditorInspector.cpp): a placed model made by + Add > Camera (its prefab has a "view" part), or the one
@@ -1428,6 +1430,12 @@ private:
     bool studioWornGizmo(GizmoTarget& out); // the viewport gizmo on where the player's tool hangs on a hip (Holding's worn values)
     uint64_t m_pickedJoint = 0;             // the joint picked in the scene or the Inspector (RigidBreakables::JointId)
     uint32_t m_jointPart = UINT32_MAX;      // only this part's joints show (UINT32_MAX: all of the structure's)
+    int m_jointAdding = 0;                  // Add a joint: 0 off, 1 waiting for the first part, 2 for the part to tie it to
+    std::string m_jointAddType = "nail";    // the type it adds (a name in the structure's joint types)
+    int m_jointAddCount = 1;                // how many of it (a row of nails)
+    uint32_t m_jointAddA = UINT32_MAX;      // the first part clicked
+    glm::vec3 m_jointAddPoint{ 0.0f };      // where it was clicked (a point joint sits there)
+    std::string m_jointAddNote;             // what the last add did, or why it made none
     std::string m_wornGizmoKey;             // the thing studioCarryAndWorn showed last
     int m_wornGizmoFrame = -100;            // the frame it showed it
     // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).

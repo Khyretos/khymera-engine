@@ -425,7 +425,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (64)
+### editor (65)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -433,6 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A click on a script opens it in the Code view; any model gets a script from its menu](editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md) | fix | rule | Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once. |
 | [A game's words (a model's file, a slot, a clip) are editor settings too](editor/a-games-words-are-settings-too.md) | fix | G293 | KD moved every tool number into tune.number so it shows in Inspector > Game settings, but a tool's model file, its holster slot and its clip names had no way into the editor: tune did only numbers and flags. |
 | [A greyed button's right-click menu still opens (the assistant's microphone pick)](editor/a-greyed-buttons-menu-still-opens.md) | fix | G297 | The assistant's mic button is greyed until a speech server is set up, and while an answer runs. Its right-click menu, where you pick the microphone, then never opened: a greyed item is not hovered, so beginPopupContextItem never fires. |
+| [A joint is added in the editor by two clicks: the spot, then the part it ties to](editor/a-joint-is-added-by-two-clicks-in-the-scene.md) | fix | G326 | After the joint markers, joints could be seen and removed in the editor but only made by a script's breakable.joint, so a house's nails could not be placed where they are tuned. |
 | [A light's script is one click away, like a model's (E8)](editor/a-lights-script-is-one-click-away.md) | fix | G291 | Kees (voice notes 3-4 Dec): any item should take or show its script. Models had Add Script / Open Script; a light's right-click menu had nothing, so a lamp a script placed gave no way to its code. |
 | [A model file's preview in the Inspector turns with the mouse](editor/a-model-file-turns-in-the-inspector.md) | fix | G350 | Kees 6 Dec: a model file (a magnet .obj) showed a flat icon in the Inspector, and he expected a 3D preview he could turn with the mouse. |
 | [A panel says what it is in one line; the long steps open on request](editor/a-panel-says-what-it-is-in-one-line.md) | fix | G351 | The panel pass of 6 Dec (Kees: many small panels still unrefined): the Assistant's setup steps filled its whole column in every view when no model answered, and the UI view named twelve layers the same way, ui.open in <script>. |

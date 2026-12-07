@@ -500,6 +500,10 @@ public:
     void useJointTypes(JointLibrary* library) { m_jointTypesUsed = library ? library : &m_jointTypes; }
     // Ties parts partA and partB of `object`. 0 when there is no such structure, type or parts, or they share no bond.
     JointId addJoint(ObjectId object, const JointDesc& desc);
+    // Why addJoint(object, desc) would make no joint, in words a game author or an editor user can act on ("a and b are
+    // the same part", "parts 4 and 3 share no face that still holds ..."); empty when it would make one. breakable.joint
+    // and the editor's Add a joint both say this.
+    std::string whyNoJoint(ObjectId object, const JointDesc& desc) const;
     // Lets it go with `reason`; false when it is not there.
     bool removeJoint(JointId id, const std::string& reason = "removed");
     // The undo motion of its type ("pull", "twist", "pry", "cut") lets it go; another motion does nothing. False

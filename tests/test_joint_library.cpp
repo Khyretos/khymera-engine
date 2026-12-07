@@ -420,3 +420,39 @@ TEST(JointLibrary, JointsCostTheSamePerJointAtTownScale) {
     EXPECT_FALSE(big.rb.joint(big.joints[0], gone));
     EXPECT_TRUE(big.rb.joint(big.joints[1], gone));
 }
+
+// The editor's Add a joint and breakable.joint say why no joint was made, from one place (RigidBreakables::whyNoJoint),
+// and say nothing when addJoint will make one.
+TEST(JointLibrary, WhyNoJointSaysWhatToChangeAndNothingWhenItWorks) {
+    Wall w(true);
+    khy::RigidBreakables::JointDesc d;
+    d.type = "nail";
+    d.partA = 3; // the board
+    d.partB = 1; // the middle stud it touches
+    d.point = glm::vec3(0.03f, 1.5f, 0.0f);
+    EXPECT_EQ(w.rb.whyNoJoint(w.id, d), "");
+    const auto made = w.rb.addJoint(w.id, d);
+    EXPECT_NE(made, 0u);
+    khy::RigidBreakables::JointDesc same = d;
+    same.partB = 3;
+    EXPECT_EQ(w.rb.whyNoJoint(w.id, same), "a and b are the same part");
+    khy::RigidBreakables::JointDesc apart = d;
+    apart.partA = 0; // two studs 0.5 m apart share no face
+    apart.partB = 2;
+    EXPECT_NE(w.rb.whyNoJoint(w.id, apart).find("share no face"), std::string::npos);
+    EXPECT_EQ(w.rb.addJoint(w.id, apart), 0u); // and addJoint agrees
+    khy::RigidBreakables::JointDesc typo = d;
+    typo.type = "nial";
+    EXPECT_NE(w.rb.whyNoJoint(w.id, typo).find("no joint type 'nial'"), std::string::npos);
+    khy::RigidBreakables::JointDesc far = d;
+    far.partB = 9;
+    EXPECT_NE(w.rb.whyNoJoint(w.id, far).find("has 4 parts"), std::string::npos);
+    EXPECT_NE(w.rb.whyNoJoint(w.id + 99, d).find("no breakable.structure"), std::string::npos);
+    // An added joint is in the structure's snapshot, so Bake wreck keeps it.
+    khy::RigidBreakables::Snapshot snap;
+    ASSERT_TRUE(w.rb.snapshot(w.id, snap));
+    ASSERT_EQ(snap.joints.size(), 1u);
+    EXPECT_EQ(snap.joints[0].type, "nail");
+    EXPECT_EQ(snap.joints[0].partA, 3u);
+    EXPECT_EQ(snap.joints[0].partB, 1u);
+}
