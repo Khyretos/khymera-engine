@@ -31639,7 +31639,7 @@
      "name": "carryHold",
      "qualified": "player.carryHold",
      "signature": "player.carryHold(height?, gap?) -> height, gap",
-     "tip": "Sets where player.carry holds its crate (height of its middle, gap in front of the body); returns both.",
+     "tip": "Sets where player.carry holds its crate (height, gap to the body); returns both.",
      "doc": "The crate's middle `height` m above the feet (1.0 to start with) and its back face `gap` m in front of the body (0.14). Lower is how a person carries a box with the arms hanging; the arms reach for the crate wherever it is. Leave both out to read them.\n",
      "params": [
       {
