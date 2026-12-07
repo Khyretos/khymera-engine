@@ -1,0 +1,59 @@
+#version 450
+// Fast approximate anti-aliasing (PF10, an option beside SMAA): one pass over the finished scene image, before the tone map.
+// The idea is FXAA (Timothy Lottes, NVIDIA, 2009): find edges from the brightness of the 3x3 pixels round one, and blend
+// along the edge. This is our own short version of it (no search along the edge), written from that idea.
+// Credit: Lottes, "FXAA", NVIDIA 2009; the one-pass edge blend. Cheaper and softer than SMAA.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D sceneColor; // the finished scene (HDR, linear)
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D fxaaOut;
+
+layout(push_constant) uniform Push {
+    vec4 params; // x = least contrast to smooth, y = share of the edge blend (0..1)
+} pc;
+
+// Brightness after a light tone curve, so a very bright pixel doesn't make every neighbour look like an edge.
+float luma(vec3 c) {
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    return l / (1.0 + l);
+}
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = textureSize(sceneColor, 0);
+    if (p.x >= size.x || p.y >= size.y) return;
+    ivec2 hi = size - 1;
+    vec3 cM = texelFetch(sceneColor, p, 0).rgb;
+    vec3 cN = texelFetch(sceneColor, clamp(p + ivec2(0, -1), ivec2(0), hi), 0).rgb;
+    vec3 cS = texelFetch(sceneColor, clamp(p + ivec2(0, 1), ivec2(0), hi), 0).rgb;
+    vec3 cW = texelFetch(sceneColor, clamp(p + ivec2(-1, 0), ivec2(0), hi), 0).rgb;
+    vec3 cE = texelFetch(sceneColor, clamp(p + ivec2(1, 0), ivec2(0), hi), 0).rgb;
+    float lM = luma(cM), lN = luma(cN), lS = luma(cS), lW = luma(cW), lE = luma(cE);
+    float lo = min(lM, min(min(lN, lS), min(lW, lE)));
+    float hiL = max(lM, max(max(lN, lS), max(lW, lE)));
+    float range = hiL - lo;
+    if (range < max(pc.params.x, 0.125 * hiL)) {
+        imageStore(fxaaOut, p, vec4(cM, 1.0));
+        return;
+    }
+    float lNW = luma(texelFetch(sceneColor, clamp(p + ivec2(-1, -1), ivec2(0), hi), 0).rgb);
+    float lNE = luma(texelFetch(sceneColor, clamp(p + ivec2(1, -1), ivec2(0), hi), 0).rgb);
+    float lSW = luma(texelFetch(sceneColor, clamp(p + ivec2(-1, 1), ivec2(0), hi), 0).rgb);
+    float lSE = luma(texelFetch(sceneColor, clamp(p + ivec2(1, 1), ivec2(0), hi), 0).rgb);
+    // Is the edge horizontal (a change from the row above to the row below) or vertical?
+    float edgeH = abs(lN + lS - 2.0 * lM) * 2.0 + abs(lNE + lSE - 2.0 * lE) + abs(lNW + lSW - 2.0 * lW);
+    float edgeV = abs(lE + lW - 2.0 * lM) * 2.0 + abs(lNE + lNW - 2.0 * lN) + abs(lSE + lSW - 2.0 * lS);
+    bool horizontal = edgeH >= edgeV;
+    // The side of the edge this pixel blends towards: the one that differs more from it.
+    float l1 = horizontal ? lN : lW, l2 = horizontal ? lS : lE;
+    vec3 c1 = horizontal ? cN : cW, c2 = horizontal ? cS : cE;
+    bool first = abs(l1 - lM) >= abs(l2 - lM);
+    vec3 across = first ? c1 : c2;
+    float grad = first ? abs(l1 - lM) : abs(l2 - lM);
+    // A lone bright or dark pixel (sub-pixel detail) blends by how far it is from its neighbours' average.
+    float avg = (2.0 * (lN + lS + lW + lE) + lNW + lNE + lSW + lSE) * (1.0 / 12.0);
+    float sub = clamp((abs(avg - lM) / range - 0.25) * 1.3333, 0.0, 1.0);
+    float edge = clamp(grad / range, 0.0, 1.0) * 0.5; // up to half way over the edge
+    float blend = max(sub * sub * 0.75, edge) * pc.params.y;
+    imageStore(fxaaOut, p, vec4(mix(cM, across, blend), 1.0));
+}

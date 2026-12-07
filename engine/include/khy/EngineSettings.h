@@ -46,6 +46,9 @@ struct EngineSettings {
         // shading and alpha tests that MSAA can't smooth. One frame, no ghosting.
         // On by default (Kees, 2026-10-18); TAA comes as an option beside it.
         bool smaa = true;
+        // Fast approximate anti-aliasing (Application::setFxaa, PF10): one cheap pass, softer than SMAA, for weak
+        // machines. Off by default; SMAA wins when both are on.
+        bool fxaa = false;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;

@@ -114,6 +114,8 @@
     "Multisampling": "Multisampling",
     "Smooths the edges of shapes.": "Maakt de randen van vormen glad.",
     "Edge smoothing (SMAA)": "Randen gladmaken (SMAA)",
+    "Fast edge smoothing (FXAA)": "Snel randen gladmaken (FXAA)",
+    "One cheap pass that smooths edges, softer than SMAA. For weak machines; SMAA wins if both are on.": "Eén goedkope stap die randen gladmaakt, zachter dan SMAA. Voor zwakke machines; SMAA wint als beide aan staan.",
     "Smooths the edges multisampling misses, such as leaves and fences. Costs little.": "Maakt randen glad die multisampling mist, zoals bladeren en hekken. Kost weinig.",
     "Temporal smoothing (TAA)": "Gladmaken over tijd (TAA)",
     "The smoothest edges when standing still, a little softer while moving.": "De gladste randen als je stilstaat, iets zachter in beweging.",

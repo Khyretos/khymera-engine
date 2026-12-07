@@ -228,6 +228,9 @@ std::vector<SettingInfo> build() {
     b.toggle("graphics.smaa", "Edge smoothing (SMAA)", "Smooths the edges multisampling misses, such as leaves and fences. Costs little.",
              KHY_FIELD(graphics.smaa))
         .vulkanOnly = true;
+    b.toggle("graphics.fxaa", "Fast edge smoothing (FXAA)", "One cheap pass that smooths edges, softer than SMAA. For weak machines; SMAA wins if both are on.",
+             KHY_FIELD(graphics.fxaa))
+        .vulkanOnly = true;
     b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");

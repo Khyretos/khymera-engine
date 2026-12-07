@@ -114,6 +114,8 @@
     "Multisampling": "Multimuestreo",
     "Smooths the edges of shapes.": "Suaviza los bordes de las formas.",
     "Edge smoothing (SMAA)": "Suavizado de bordes (SMAA)",
+    "Fast edge smoothing (FXAA)": "Suavizado rápido de bordes (FXAA)",
+    "One cheap pass that smooths edges, softer than SMAA. For weak machines; SMAA wins if both are on.": "Un paso barato que suaviza los bordes, más blando que SMAA. Para equipos modestos; SMAA gana si ambos están activados.",
     "Smooths the edges multisampling misses, such as leaves and fences. Costs little.": "Suaviza los bordes que el multimuestreo no alcanza, como hojas y vallas. Cuesta poco.",
     "Temporal smoothing (TAA)": "Suavizado temporal (TAA)",
     "The smoothest edges when standing still, a little softer while moving.": "Los bordes más suaves al estar quieto, algo más blandos en movimiento.",

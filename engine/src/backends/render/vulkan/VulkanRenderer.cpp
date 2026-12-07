@@ -12,6 +12,7 @@
 #include "DofPass.h"
 #include "MotionBlurPass.h"
 #include "SmaaPass.h"
+#include "FxaaPass.h"
 #include "TaaPass.h"
 #include "Fsr2Pass.h"
 #include "Fsr3Upscaler.h"
@@ -51,6 +52,7 @@ VulkanRenderer::~VulkanRenderer() {
     waitDeviceIdle(m_device->device());
     m_retired.releaseAll();
     m_smaa.reset();
+    m_fxaa.reset();
     m_bloom.reset();
     m_lutTexture.reset();
     m_identityLut.reset();
@@ -1028,6 +1030,12 @@ void VulkanRenderer::beginOverlayPass() {
         if (!m_smaa) m_smaa = std::make_unique<SmaaPass>(*m_device);
         m_smaa->record(cmd, m_currentFrame, t.colorView, t.extent);
         m_postSource = m_smaa->output();
+        m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
+    } else if (m_fxaaOn && !m_fsr2Ran) {
+        // PF10: the cheap option beside SMAA, over the same image.
+        if (!m_fxaa) m_fxaa = std::make_unique<FxaaPass>(*m_device);
+        m_fxaa->record(cmd, m_currentFrame, t.colorView, t.extent);
+        m_postSource = m_fxaa->output();
         m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
     }
     const bool taa = m_taaOn && t.depthSampleView != VK_NULL_HANDLE;

@@ -375,6 +375,18 @@ Smooths the edges multisampling misses, such as leaves and fences. Costs little.
 | Needs | Vulkan only |
 | Lua | `settings.set("graphics.smaa", true)` |
 
+#### Fast edge smoothing (FXAA)
+
+One cheap pass that smooths edges, softer than SMAA. For weak machines; SMAA wins if both are on.
+
+| | |
+|---|---|
+| Key | `graphics.fxaa` |
+| Kind | on / off (`true`, `false`) |
+| Default | `false` |
+| Needs | Vulkan only |
+| Lua | `settings.set("graphics.fxaa", false)` |
+
 #### Temporal smoothing (TAA)
 
 The smoothest edges when standing still, a little softer while moving.

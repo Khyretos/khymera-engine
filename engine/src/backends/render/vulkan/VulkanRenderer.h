@@ -58,6 +58,7 @@ struct OverlayTarget {
 //       renderer.endFrame();                   // ends render pass, submits, presents
 //   }
 class SmaaPass;
+class FxaaPass;
 class TaaPass;
 class Fsr2Pass;
 class BloomPass;
@@ -252,6 +253,7 @@ private:
     Window& m_window;
     std::unique_ptr<VulkanDevice> m_device;
     std::unique_ptr<SmaaPass> m_smaa; // made the first time SMAA is on
+    std::unique_ptr<FxaaPass> m_fxaa; // made the first time FXAA is on (PF10)
     std::unique_ptr<BloomPass> m_bloom; // made the first time bloom is on
     std::unique_ptr<ColorLutTexture> m_lutTexture, m_identityLut; // the LUT on the GPU; a 2^3 identity bound while there is none
     VkImageView m_bloomSource = VK_NULL_HANDLE; // this frame's bloom (GENERAL), or none

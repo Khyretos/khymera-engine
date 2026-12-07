@@ -77,6 +77,9 @@ public:
     void setSmaa(bool on) { m_smaaOn = on; }
     // True when SMAA is on.
     bool smaa() const { return m_smaaOn; }
+    // PF10: fast approximate anti-aliasing (one cheap pass, softer than SMAA), an option beside SMAA; SMAA wins when both are on.
+    void setFxaa(bool on) { m_fxaaOn = on; }
+    bool fxaa() const { return m_fxaaOn; }
     // Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2,
     // khy/Taa.h): needs the scene's depth readable (setSceneDepthReadable)
     // and each frame the (jittered) viewProj it was drawn with
@@ -350,6 +353,7 @@ protected:
     Fsr2Camera m_fsr2Camera;
     bool m_fsr2CameraSet = false;
     bool m_smaaOn = false;
+    bool m_fxaaOn = false;
     bool m_bloomOn = true;
     std::shared_ptr<const ColorLut> m_lut;
     bool m_dofOn = false;

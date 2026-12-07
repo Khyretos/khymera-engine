@@ -338,6 +338,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_taaEnv = env[0] == '1';
         setTaa(*m_taaEnv);
     }
+    if (const char* env = dev::env("KHY_FXAA"); env && *env) {
+        m_fxaaEnv = env[0] == '1';
+        setFxaa(*m_fxaaEnv);
+    }
     if (const char* env = dev::env("KHY_SMAA"); env && *env) {
         m_smaaEnv = env[0] == '1';
         setSmaa(*m_smaaEnv);
