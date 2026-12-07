@@ -85,8 +85,15 @@ local doc = ui.open([[
           color: #f4f2ee; background-color: #b5651d; border-radius: 6dp; }
   #sign:hover { background-color: #d07a2a; }
   #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
-  /* phone, portrait: the speech card sits over the stick and the buttons, so it goes up above them */
-  @media (orientation: portrait) { body.touch #say { bottom: 38%; width: 92%; left: 4%; margin-left: 0; box-sizing: border-box; } }
+  /* phone, portrait: the speech card sits over the stick and the buttons, so it goes up above them, right of the tool
+     bar's left column (slots 6..50dp from the edge) and narrower, a squarer note (Kees 7 Dec: "behind the left toolbar
+     ... more squared and smaller") */
+  @media (orientation: portrait) {
+    body.touch #say { bottom: 38%; width: 58%; left: 64dp; margin-left: 0; box-sizing: border-box; padding: 8dp 14dp; }
+    body.touch #who { font-size: 20dp; }
+    body.touch #line { font-size: 22dp; }
+    body.touch #next { font-size: 16dp; }
+  }
   #stamp { display: none; position: absolute; right: 40dp; bottom: 70dp; padding: 6dp 18dp; font-size: 54dp; font-weight: bold;
            color: #b02a1e; border-width: 5dp; border-color: #b02a1e; border-radius: 8dp; transform: rotate(-14deg); opacity: 0; }
 </style></head>

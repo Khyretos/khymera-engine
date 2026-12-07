@@ -116,12 +116,13 @@ B.carryLoad = { free = 0.25, atLimit = 0.55, ease = 0.3 }
 -- legs come about 0.1 m off the ground.
 -- Tipping (G304, the ramp into the pickup's bed): with those grips a tip to 1.5 m only leaned the tray 33-47 degrees and
 -- the load lay against its upright front. The model's front leans out 0.29 m over its 0.25 m height (FBX), so frontLean
--- 0.29; tipped the tray is slick (tipFriction, the shake that empties it), the grips go to tipUp 1.75 m and up to
+-- 0.29; tipped the tray is slick (tipFriction, the shake that empties it; 0.1 left the load resting on the leaned front
+-- at full tip on Kees's PC, n103: that face slopes only ~19 degrees then), the grips go to tipUp 1.75 m and up to
 -- tipReach m forward, so it turns over its wheel instead of rolling back off the tailgate.
 B.cart = {
   shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
             wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.36, gripY = 0.835, gripAt = -0.82, density = 300,
-            friction = 0.8, frontLean = 0.29, tipFriction = 0.1 },
+            friction = 0.8, frontLean = 0.29, tipFriction = 0.02 },
   handleUp = 1.0, handleAhead = 0.42, tipUp = 1.75, tipReach = 0.6, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m

@@ -25,7 +25,7 @@ ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x72
       "KHY_ANIMATIONS_DIR=${KHY_ANIMATIONS_DIR:-$(cd "$HERE/../.." && pwd)/assets/animations}") # UAL1/UAL2: no stand-in poses
 case "$NAME" in
   sledge_shed) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01 KHY_OPTION_GIVE=sledge) ;;
-  shed_model|wreck_house) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01) ;;
+  shed_model) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01) ;;
   crowbar_pry) ENVS+=(KHY_OPTION_HUT_MODEL=none KHY_OPTION_GIVE=crowbar) ;;
   hold_run|impact_feel|save_progress) ;;
   *) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;;
