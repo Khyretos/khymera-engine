@@ -260,6 +260,9 @@ void InteractionModule::layoutOutline() {
         const glm::mat4 viewProj = engineProjection(c.fovDegrees, frame.x / frame.y, c.nearPlane, c.farPlane) * view;
         hull = outlineHull(viewProj, frame, f->world, f->center, f->half, m_settings.pad * s);
         if (hull.size() > size_t(kEdges)) hull.clear();
+        // a thing at or behind the camera's eye projects to no point (NaN): no outline then, not a "-nanpx" style
+        for (const glm::vec2& q : hull)
+            if (!std::isfinite(q.x) || !std::isfinite(q.y)) { hull.clear(); break; }
     }
     const bool outline = hull.size() >= 3;
     if (!m_doc && (outline || !m_shown.empty())) {

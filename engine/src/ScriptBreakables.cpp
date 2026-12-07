@@ -958,11 +958,22 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         ro.strengthScale = std::clamp(ScriptVM::fieldNumber(L, 1, "sturdiness", 1.0f), 1e-3f, 1e3f);
         ro.mixedGrip = std::clamp(ScriptVM::fieldNumber(L, 1, "grip", 1.5f), 0.1f, 100.0f);
         std::vector<glm::vec3> colors;
+        // A structure made only of glass (shatters, smooth: lookOf) draws see-through like a glass box (KD's double
+        // glazing, Kees 2026-12-07: "make the glass look like glass"); one with any other material draws solid.
+        bool allGlass = !materials.empty();
+        for (const RigidFracture::Material& mat : materials) {
+            uint8_t net = 0;
+            const MaterialInfo* info = MaterialLibrary::shared().find(mat.name);
+            if (!info || !lookOf(*info, net).glass) { allGlass = false; break; }
+        }
         RigidFracture f = khy::makeStructure(parts, materials, so);
         colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + modelCentre;
         const uint32_t id = makeStructure(std::move(f), at, ro, std::move(colors), src);
+        if (id && allGlass)
+            for (Item& i : m_items)
+                if (i.id == id) i.glass = true;
         if (id && model)
             for (Item& i : m_items)
                 if (i.id == id) {
