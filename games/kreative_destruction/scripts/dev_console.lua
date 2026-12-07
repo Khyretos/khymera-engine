@@ -11,7 +11,7 @@
 --   kd_stamina           stamina always full (the flag infinite_stamina; KD has no health to lose)
 --   kd_reset             a fresh game now (also the engine's reset_progress, through the ResetProgress hook)
 --   kd_character [n]     play as character n (its own level, money, tools; G323), no n: which one plays
---   kd_bake [file]       after the meteorite: the wreck baked to levels/house_aftermath.json (G331, loaded at start after)
+--   kd_bake [file]       after the meteorite: the wreck baked to assets/baked/house_aftermath.json (G331, loaded at start after)
 local con = rawget(_G, "console")
 if type(con) ~= "table" or not con.command then return end
 local B = shared.balance
@@ -129,7 +129,7 @@ end
 con.command("kd_reset", "A fresh game now: level 1, no money, the hammer", reset)
 hook.Add("ResetProgress", "devConsole.reset", reset)
 
-con.command("kd_bake", "After the meteorite: bake the wreck to levels/house_aftermath.json (loaded at start from then on)", function(args)
+con.command("kd_bake", "After the meteorite: bake the wreck to assets/baked/house_aftermath.json (loaded at start from then on)", function(args)
   local H = shared.meteorHouse
   if not (H and H.bake) then say("no meteorite house in this level") return end
   if not H.smashed then say("the meteorite hasn't come down yet: wait for it, then kd_bake") return end

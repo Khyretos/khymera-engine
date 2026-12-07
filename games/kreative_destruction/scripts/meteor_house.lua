@@ -87,7 +87,10 @@ B.meteorHouse = B.meteorHouse or {
   -- Netherlands"): Dutch windows are double glazed (HR++: two 4-6 mm panes round a 12-16 mm gap; ESTIMATE from
   -- glazier listings). Each pane is its own sheet of `glassMaterial`, in a structure of its own so it draws
   -- see-through (a structure shows as glass only when all of it is glass); `chunk`: m, what a pane shatters into.
-  baked = "house_aftermath", -- G331: levels/<baked>.json, the wreck loaded instead of the strike (none there: the strike runs)
+  -- G331: the baked wreck, loaded instead of the strike (none there: the strike runs). It holds the Synty furniture's
+  -- triangles, so it is paid art: it lives in assets/ (never in git or a bundle; the art install brings it). PC n92:
+  -- 17 breakables, 538 bodies in 80 ms against about 6 s for the strike.
+  baked = "assets/baked/house_aftermath.json",
   glazing = { panes = 2, thick = 0.006, gap = 0.016, chunk = 0.25 },
   glassMaterial = "window_glass",
   window_glass = { like = "glass", label = "Window glass", color = { 0.93, 0.96, 0.95 } },
@@ -755,7 +758,7 @@ hook.Run("MeteorDown", id, at)
 end
 
 -- G331 a baked wreck (Kees 2026-12-06 23:06: "the meteorite should disappear"; engine breakable.save / breakable.load):
--- with levels/<H.baked>.json there, the wreck is loaded asleep just as it was baked, instead of the strike being run
+-- with the file H.baked there (assets/baked/house_aftermath.json), the wreck is loaded asleep just as it was baked, instead of the strike being run
 -- at every start (KHY_OPTION_BAKED=off runs the strike anyway). Bake it: the dev console's kd_bake after the strike,
 -- or the editor (Inspector, a breakable's row: Wreck file + Bake wreck). The file holds, in this order: the slab, the
 -- house, the window glass, the furniture (shared.meteorHouse.bakeIds()). Fire and scorch marks are not in it: they are

@@ -94,3 +94,6 @@ games/**/logs/
 demos/**/logs/
 games/**/*.log
 demos/**/*.log
+
+# G331 baked wrecks hold the paid Synty furniture triangles: never in git
+games/*/levels/*_aftermath.json
