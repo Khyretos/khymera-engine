@@ -10,6 +10,15 @@ doc: |
   reset_progress, hitches.
 page: docs/SCRIPTING.md
 functions:
+- name: command
+  tip: Adds your own command to the developer console.
+  doc: 'Typing "name a b" calls fn({"a", "b"}) and shows what it returns. A reloaded script takes its command with it. The help line may be left out: console.command(name, fn).'
+  params:
+  - {name: name, type: string, doc: "The command, no spaces"}
+  - {name: help, type: string, optional: true, doc: "One line shown by help"}
+  - {name: fn, type: function, doc: "Runs with the words typed after the name; what it returns is shown"}
+  returns: []
+  example: console.command("round", "Starts a new round", function(args) return "round " .. (args[1] or "1") end)
 - name: _register
   tip: Used by console.command; call console.command instead.
   doc: Adds the name and help line to the console's list; console.command (written in Lua) hooks your function to "ConsoleCommand:<name>" so a reloaded script takes it with it.

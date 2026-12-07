@@ -66,7 +66,7 @@ void bindDevConsole(ScriptVM& vm, DevConsole& con) {
     // engine tables as read-only views, so it is loaded here in the real globals, not run as a script.
     static constexpr char kCommand[] = R"(
 local console, hook = console, hook
-return function(name, help, fn)
+function console.command(name, help, fn)
   if type(help) == "function" then fn, help = help, "" end
   assert(type(name) == "string" and not name:find(" "), "console.command: a name without spaces")
   assert(type(fn) == "function", "console.command: a function to run")
@@ -78,12 +78,7 @@ return function(name, help, fn)
 end
 )";
     if (lua_State* L = vm.state()) {
-        if (luaL_loadbufferx(L, kCommand, sizeof(kCommand) - 1, "=console", "t") == LUA_OK && lua_pcall(L, 0, 1, 0) == LUA_OK) {
-            lua_getglobal(L, "console");
-            lua_pushvalue(L, -2);
-            lua_setfield(L, -2, "command");
-            lua_pop(L, 2);
-        } else {
+        if (luaL_loadbufferx(L, kCommand, sizeof(kCommand) - 1, "=console", "t") != LUA_OK || lua_pcall(L, 0, 0, 0) != LUA_OK) {
             lua_pop(L, 1); // the error; there is no console.command then
         }
     }

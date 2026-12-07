@@ -62,7 +62,7 @@ TEST(Bloom, InfiniteAndNaNPixelsNeverMakeNaNOrABlackBlock) {
         EXPECT_GE(c.x, 0.0f);
     }
     // Far from both, the flat 0.2 is still there: nothing went black.
-    EXPECT_GT(out.light[static_cast<size_t>(40 * 64 + 50)].x, 0.1f);
+    EXPECT_GT(out.light[static_cast<size_t>(20 * out.width + 25)].x, 0.1f); // bloom() answers at half size
 }
 
 TEST(Bloom, OneHotPixelCannotFlareIntoABlob) {

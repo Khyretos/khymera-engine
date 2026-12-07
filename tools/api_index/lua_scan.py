@@ -3,7 +3,7 @@
 The truth of what exists: each `registerFunction("table", "name", ...)`, each
 documented binding (`registerFunction(api("name", ...))` and the ApiFunction
 lists bound in a loop: play, rules, orders, ai), and each
-`function table.name(...)` in ScriptVM.cpp's Lua bootstrap. For every one it
+`function table.name(...)` in ScriptVM.cpp's Lua bootstrap (and ScriptConsole.cpp's). For every one it
 also reads the binding's body and guesses what it takes and gives back
 (luaL_checknumber(L, 1) is a required number first, fieldVec3(L, 1, "pos", ...)
 is a `pos` field of a table first, lua_pushboolean is a boolean result), which
@@ -216,7 +216,7 @@ def scan(root=ROOT):
                             doc = strings[-1] if len(strings) >= 2 else ""
                             add(table, name, rel, line_of(m.start()), guess=_loop_guess(code, blank, name),
                                 cpp_doc=_unescape(doc), cpp_label=label, cpp_params=_api_params(code, blank, m.start()))
-                if n == "ScriptVM.cpp":
+                if n in ("ScriptVM.cpp", "ScriptConsole.cpp"):  # functions written in Lua
                     for i, line in enumerate(code.split("\n"), 1):
                         s = line.strip()
                         m = LUA_FN.match(s)

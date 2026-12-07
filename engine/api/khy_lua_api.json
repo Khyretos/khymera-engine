@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1187,
-  "documented": 1187,
+  "functions": 1188,
+  "documented": 1188,
   "draft": 0,
   "missing": 0
  },
@@ -12714,6 +12714,49 @@
      ],
      "stability": "stable",
      "example": "console.command(\"round\", \"Starts a new round\", function(args) return \"round \" .. (args[1] or \"1\") end)"
+    },
+    {
+     "id": "lua:console.command",
+     "name": "command",
+     "qualified": "console.command",
+     "signature": "console.command(name, help?, fn)",
+     "tip": "Adds your own command to the developer console.",
+     "doc": "Typing \"name a b\" calls fn({\"a\", \"b\"}) and shows what it returns. A reloaded script takes its command with it. The help line may be left out: console.command(name, fn).",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The command, no spaces"
+      },
+      {
+       "name": "help",
+       "type": "string",
+       "optional": true,
+       "doc": "One line shown by help"
+      },
+      {
+       "name": "fn",
+       "type": "function",
+       "doc": "Runs with the words typed after the name; what it returns is shown"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptConsole.cpp:69"
+     ],
+     "stability": "stable",
+     "example": "console.command(\"round\", \"Starts a new round\", function(args) return \"round \" .. (args[1] or \"1\") end)",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/console.lua",
+       "line": 32
+      },
+      {
+       "path": "games/showcase/scripts/targets.lua",
+       "line": 233
+      }
+     ]
     },
     {
      "id": "lua:console.flag",

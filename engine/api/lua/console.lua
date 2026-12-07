@@ -16,6 +16,12 @@ console = {}
 ---@param help? string One line shown by help
 function console._register(name, help) end
 
+--- Typing "name a b" calls fn({"a", "b"}) and shows what it returns. A reloaded script takes its command with it. The help line may be left out: console.command(name, fn).
+---@param name string The command, no spaces
+---@param help? string One line shown by help
+---@param fn function Runs with the words typed after the name; what it returns is shown
+function console.command(name, help, fn) end
+
 --- Flags start off. Setting one fires the hook ConsoleFlag(name, on) for every script.
 ---@param name string The flag, e.g. "god" or "infinite_time"
 ---@param on? boolean Switch it on or off
