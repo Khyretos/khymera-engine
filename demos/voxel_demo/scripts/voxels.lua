@@ -25,12 +25,15 @@
 --   DIGBENCH=<n>   once ready: n digs on the hill, then log what a dig costs (main thread, re-mesh)
 --   NOTREES=1      no scattered trees and rocks (a cheaper test run)
 --   VIEW=<name>    hold the camera on one shot: overview, hill, top, cave, tunnel, ruin, blocks, compare (stills)
+--   FAR=<m>        far ground: smooth chunks past m metres meshed coarser (voxel.farGround; editor Voxels panel)
 
 local opt = khy.option or function() return nil end
 if player then pcall(player.steer, nil) end
 local M = audio and audio.materials() or {}
 local TOUR = opt("tour") == "1"
 local DIGBENCH = tonumber(opt("digbench") or "") or 0
+local FAR = tonumber(opt("far") or "")
+if FAR and voxel.farGround then voxel.farGround(FAR, 2) end
 
 -- ------------------------------------------------------------------ Synty pieces (fallbacks without)
 local missing = {}

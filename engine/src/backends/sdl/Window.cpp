@@ -8,6 +8,7 @@
 #include "khy/DevTools.h"
 #include "khy/EngineSettings.h"
 #include "khy/Log.h"
+#include "khy/StallSampler.h"
 #include "khy/VulkanLibrary.h"
 
 #include <stb_image.h>
@@ -365,7 +366,11 @@ bool Window::pollEvents(const EventCallback& onEvent) {
     // The pad thread updates SDL's joysticks itself while it runs (khy/PadReader.h).
     if (SDL_WasInit(SDL_INIT_JOYSTICK) && !PadReader::get().threaded()) SDL_UpdateJoysticks();
     const Clock::time_point t1 = Clock::now();
-    SDL_PumpEvents();
+    {
+        // Off by default: with a limit set, a slow pump gets stack samples that name the part (PF6d).
+        StallSampler::Scope watch("SDL_PumpEvents");
+        SDL_PumpEvents();
+    }
     const Clock::time_point t2 = Clock::now();
     m_pumpTimes.padsMs = ms(tPump, t1);
     m_pumpTimes.padLockMs = lockMs;

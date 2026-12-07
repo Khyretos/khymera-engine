@@ -1,5 +1,6 @@
 // voxel.* (khy/ScriptVoxels.h, docs/VOXELS.md, task 164).
 #include "khy/ScriptVoxels.h"
+#include "khy/VoxelLod.h"
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
@@ -139,6 +140,30 @@ void ScriptVoxels::startMesh(World& w, int index, bool gatherHere) {
     ++c.version;
     const uint64_t version = c.version;
     const voxel::MeshOptions options = w.mesh;
+    c.lodMesher = lodOn(w);
+    if (c.lodMesher) {
+        // Far ground (khy/VoxelLod.h): every chunk of a smooth world is meshed this way while it is on,
+        // so a full chunk and a coarser one share their side's vertices.
+        voxel::LodBlock block;
+        block.lo = w.field->chunkCoord(index) * voxel::kChunk;
+        block.lod = c.lod;
+        block.cells = voxel::kChunk >> c.lod;
+        block.finerSides = c.finerSides;
+        auto lin = std::make_shared<voxel::LodInput>();
+        const voxel::Field* field = w.field.get();
+        if (gatherHere) voxel::gatherLod(*field, block, *lin);
+        c.ticketVersion = version;
+        c.ticket = jobs().submit([field, block, lin, gatherHere]() {
+            if (!gatherHere) voxel::gatherLod(*field, block, *lin); // the field holds still while it is first meshed
+            MeshResult r;
+            r.mesh = std::make_shared<voxel::ChunkMesh>();
+            const double t0 = nowMs();
+            voxel::meshLod(*lin, *r.mesh);
+            r.ms = nowMs() - t0;
+            return r;
+        });
+        return;
+    }
     std::shared_ptr<voxel::ChunkInput> input;
     if (gatherHere) {
         input = std::make_shared<voxel::ChunkInput>();
@@ -293,7 +318,14 @@ void ScriptVoxels::update(float dt) {
                 }
             }
         }
+        // Far ground: four times a second, the levels from where the camera is now.
+        if (w.state == State::Ready && !w.editInFlight && m_clock >= m_lodCheckAt) {
+            updateLod(w);
+            w.stats.triangles = 0;
+            for (const Chunk& c : w.chunks) w.stats.triangles += c.triangles;
+        }
     }
+    if (m_clock >= m_lodCheckAt) m_lodCheckAt = m_clock + 0.25;
 }
 
 bool ScriptVoxels::edit(World& w, const voxel::Edit& e, std::string* why) {
@@ -346,7 +378,58 @@ void ScriptVoxels::remesh(World& w, const voxel::MeshOptions& options) {
         if (w.field->chunkHasSurface(int(i)) || w.chunks[i].triangles) startMesh(w, int(i), w.state == State::Ready);
 }
 
+bool ScriptVoxels::lodOn(const World& w) const { return settings.lodDistance > 0.0f && w.mesh.mesher == voxel::Mesher::Smooth; }
+
+void ScriptVoxels::updateLod(World& w) {
+    const voxel::Field& f = *w.field;
+    const glm::ivec3 dims = f.chunks();
+    const bool on = lodOn(w) && m_hasEye;
+    const int levels = std::clamp(settings.lodLevels, 0, 3); // at least 4 cells a side
+    std::vector<int> want(w.chunks.size(), 0);
+    if (on) {
+        for (size_t i = 0; i < want.size(); ++i) {
+            const glm::vec3 centre = f.origin() + (glm::vec3(f.chunkCoord(int(i)) * voxel::kChunk) + float(voxel::kChunk / 2)) * f.cell();
+            want[i] = std::min(levels, int(glm::distance(m_eye, centre) / settings.lodDistance));
+        }
+        // Neighbours differ by one level at most (a transition slab joins one step only).
+        for (int pass = 0; pass < levels; ++pass)
+            for (size_t i = 0; i < want.size(); ++i) {
+                const glm::ivec3 c = f.chunkCoord(int(i));
+                for (int s = 0; s < 6; ++s) {
+                    glm::ivec3 n = c;
+                    n[s / 2] += (s & 1) ? 1 : -1;
+                    if (glm::any(glm::lessThan(n, glm::ivec3(0))) || glm::any(glm::greaterThanEqual(n, dims))) continue;
+                    want[i] = std::min(want[i], want[size_t(f.chunkIndex(n))] + 1);
+                }
+            }
+    }
+    int starts = 0;
+    size_t coarse = 0;
+    for (size_t i = 0; i < w.chunks.size(); ++i) {
+        if (!f.chunkHasSurface(int(i))) continue;
+        Chunk& ch = w.chunks[i];
+        uint8_t sides = 0;
+        const glm::ivec3 c = f.chunkCoord(int(i));
+        for (int s = 0; s < 6 && want[i] > 0; ++s) {
+            glm::ivec3 n = c;
+            n[s / 2] += (s & 1) ? 1 : -1;
+            if (glm::any(glm::lessThan(n, glm::ivec3(0))) || glm::any(glm::greaterThanEqual(n, dims))) continue;
+            if (want[size_t(f.chunkIndex(n))] == want[i] - 1) sides |= uint8_t(1u << s);
+        }
+        coarse += want[i] > 0 ? 1 : 0;
+        if (want[i] == ch.lod && sides == ch.finerSides && ch.lodMesher == lodOn(w)) continue;
+        if (starts >= 16) continue; // the rest next time: a turn of the camera never floods the workers
+        ch.lod = want[i];
+        ch.finerSides = sides;
+        startMesh(w, int(i), true);
+        ++starts;
+    }
+    w.stats.coarseChunks = coarse;
+}
+
 void ScriptVoxels::render(const RenderContext& ctx) {
+    m_eye = glm::vec3(glm::inverse(ctx.view)[3]);
+    m_hasEye = true;
     const Frustum fr = Frustum::fromViewProj(ctx.proj * ctx.view);
     for (auto& w : m_worlds) {
         if (!w->visible) continue;
@@ -758,6 +841,14 @@ void ScriptVoxels::bind(ScriptVM& vm) {
         }
         lua_pushstring(L, voxel::mesherName(w.mesh.mesher));
         return 1;
+    });
+    // voxel.farGround([distance, levels]) -> distance, levels (every world; khy/VoxelLod.h)
+    vm.registerFunction("voxel", "farGround", [this](lua_State* L) {
+        if (lua_isnumber(L, 1)) settings.lodDistance = std::max(0.0f, float(lua_tonumber(L, 1)));
+        if (lua_isnumber(L, 2)) settings.lodLevels = std::clamp(int(lua_tointeger(L, 2)), 1, 3);
+        lua_pushnumber(L, double(settings.lodDistance));
+        lua_pushinteger(L, settings.lodLevels);
+        return 2;
     });
     // voxel.show(w, visible)
     vm.registerFunction("voxel", "show", [need](lua_State* L) {

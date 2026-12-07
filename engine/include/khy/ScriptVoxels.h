@@ -59,6 +59,11 @@ public:
     void clear();
     // Waits for every job (tests and headless runs): the worlds are ready after it.
     void finish();
+    // Where the camera is, for the far ground levels: render() sets it each frame; tests and headless runs call this.
+    void setCamera(const glm::vec3& eye) {
+        m_eye = eye;
+        m_hasEye = true;
+    }
 
     // ground = "terrain": the height of the heightfield at (x, z); false off it.
     using Ground = std::function<bool(float x, float z, float& height)>;
@@ -74,6 +79,10 @@ public:
         bool collision = true;
         int threads = 0;            // workers; 0 = cores - 2 (at least 1)
         size_t maxPoints = size_t(96) << 20; // per world (2 bytes each when every chunk holds samples)
+        // Far ground, smooth mesher only (khy/VoxelLod.h): chunks farther than this from the camera are
+        // meshed from every 2nd point, twice as far every 4th, up to lodLevels; 0 = every chunk full.
+        float lodDistance = 0.0f;   // metres
+        int lodLevels = 2;
     };
     Settings settings;
 
@@ -85,6 +94,7 @@ public:
         double lastEditMs = 0.0;    // main thread: the edit and gathering the chunks it touched
         double lastRemeshMs = 0.0;  // wall time from that edit to its chunks drawn
         size_t triangles = 0, meshBytes = 0, surfaceChunks = 0, uploads = 0;
+        size_t coarseChunks = 0;    // chunks drawn coarser than full (far ground)
     };
     // The mesh a worker made and how long it took.
     struct MeshResult {
@@ -102,6 +112,10 @@ public:
         uint64_t ticketVersion = 0;
         std::shared_ptr<voxel::ChunkMesh> ready; // made, waiting for an upload slot
         uint64_t readyVersion = 0;
+        // Far ground: the level and finer sides it is (being) meshed at, and whether by VoxelLod.
+        int lod = 0;
+        uint8_t finerSides = 0;
+        bool lodMesher = false;
     };
     // How a world is doing: filling, meshing or ready.
     enum class State : uint8_t { Filling, Meshing, Ready };
@@ -142,6 +156,8 @@ private:
     BackgroundJobs& jobs();
     void startFill(World& w);
     void startMesh(World& w, int chunk, bool gatherHere);
+    bool lodOn(const World& w) const;
+    void updateLod(World& w); // levels from the camera, re-meshing chunks whose level or sides changed
     void upload(World& w, int index, const voxel::ChunkMesh& m);
     void dropChunk(Chunk& c);
     void retireMesh(Chunk& c); // through Application::retire: a frame in flight may still draw it
@@ -153,6 +169,9 @@ private:
     std::vector<std::unique_ptr<World>> m_worlds;
     int m_nextId = 1;
     double m_clock = 0.0; // seconds since made (update's dt summed; the wall clock for stats)
+    glm::vec3 m_eye{ 0.0f };   // the camera, from the last render (far ground levels)
+    bool m_hasEye = false;
+    double m_lodCheckAt = 0.0;
 };
 
 } // namespace khy

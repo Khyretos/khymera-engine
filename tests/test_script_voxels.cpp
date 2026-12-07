@@ -6,6 +6,9 @@
 #include "khy/ScriptVoxels.h"
 
 #include <gtest/gtest.h>
+
+#include <chrono>
+#include <thread>
 #include <lua.h>
 
 using namespace khy;
@@ -155,4 +158,36 @@ TEST(ScriptVoxels, CopyAsLuaMakesTheSameWorld) {
     f.voxels.finish();
     ASSERT_EQ(f.voxels.worlds().size(), 2u);
     EXPECT_EQ(f.voxels.worlds()[0]->field->hash(), f.voxels.worlds()[1]->field->hash());
+}
+
+TEST(ScriptVoxels, FarGroundIsCoarserAndComesBack) {
+    // 4 x 4 chunks of smooth ground at a 1 m cell, the camera at one corner: with far ground on, the
+    // chunks over 40 m away are meshed from every 2nd or 4th point (khy/VoxelLod.h); off, all full again.
+    Fixture f;
+    ASSERT_TRUE(f.run(R"(
+      w = voxel.create{ name = "far", pos = Vec(0, 0, 0), size = Vec(128, 32, 128), cell = 1.0, seed = 3,
+        groundY = 12, hills = 4, caves = 0, overhang = 0, materials = { { name = "dirt", color = Vec(0.4, 0.3, 0.2) } } }
+    )")) << f.error();
+    f.voxels.finish();
+    auto settle = [&] {
+        for (int i = 0; i < 60; ++i) {
+            f.voxels.update(0.3f);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        f.voxels.finish();
+    };
+    f.voxels.setCamera(glm::vec3(0.0f, 20.0f, 0.0f));
+    settle();
+    const size_t fullTris = f.voxels.worlds()[0]->stats.triangles;
+    ASSERT_TRUE(f.run("d, l = voxel.farGround(40, 2)")) << f.error();
+    settle();
+    const ScriptVoxels::Stats far = f.voxels.worlds()[0]->stats;
+    std::printf("[ voxels ] full %zu triangles; far ground on: %zu, %zu chunks coarser\n", fullTris, far.triangles, far.coarseChunks);
+    EXPECT_DOUBLE_EQ(std::stod(f.str("d")), 40.0);
+    EXPECT_GE(far.coarseChunks, 8u);
+    EXPECT_LT(double(far.triangles), 0.6 * double(fullTris));
+    ASSERT_TRUE(f.run("voxel.farGround(0)")) << f.error();
+    settle();
+    EXPECT_EQ(f.voxels.worlds()[0]->stats.coarseChunks, 0u);
+    EXPECT_NEAR(double(f.voxels.worlds()[0]->stats.triangles), double(fullTris), 0.05 * double(fullTris));
 }

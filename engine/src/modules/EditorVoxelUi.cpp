@@ -76,6 +76,12 @@ void EditorModule::voxelsPanel() {
         ui::tip("How rough the voxel surfaces are: low is glossy (wet rock), high is matte (soil).");
         gui::checkbox("Collision", &s.collision);
         ui::itemTip("Each chunk a static Jolt mesh. Off: chunks meshed from now on don't collide.");
+        ui::fieldLabel("Far ground coarser from");
+        gui::sliderFloat("##far ground coarser from", &s.lodDistance, 0.0f, 200.0f, s.lodDistance > 0.0f ? "%.0f m" : "off");
+        ui::itemTip("Smooth worlds only. Chunks farther than this from the camera are built from every 2nd point (a quarter of the triangles), twice as far from every 4th; thin joining strips keep the ground closed where two levels meet (Transvoxel). Off: every chunk full.");
+        ui::fieldLabel("Far ground levels");
+        gui::sliderInt("##far ground levels", &s.lodLevels, 1, 3);
+        ui::itemTip("How many times coarser the farthest ground gets: 1 = every 2nd point, 2 = every 4th, 3 = every 8th.");
     }
     for (const auto& wp : vox->worlds()) {
         ScriptVoxels::World& w = *wp;
@@ -91,6 +97,7 @@ void EditorModule::voxelsPanel() {
             gui::textWrapped("%d x %d x %d chunks of 32^3 points, %zu with the surface, %zu holding samples", c.x, c.y, c.z, st.surfaceChunks, w.field->mixedChunks());
             gui::text("fill %.1f ms   mesh %.1f ms (worker time)   ready after %.1f ms", st.fillMs, st.meshMs, st.readyMs);
             gui::text("%zu triangles   field %.1f MB   meshes %.1f MB", st.triangles, double(w.field->memoryBytes()) / 1048576.0, double(st.meshBytes) / 1048576.0);
+            if (st.coarseChunks) gui::text("%zu chunks drawn coarser (far ground)", st.coarseChunks);
             gui::text("last edit %.2f ms on the main thread, re-meshed in %.1f ms   %zu edits", st.lastEditMs, st.lastRemeshMs, w.field->edits().size());
             gui::checkbox("Shown", &w.visible);
             ui::tip("Draw this world, or hide it (it keeps its collision).");

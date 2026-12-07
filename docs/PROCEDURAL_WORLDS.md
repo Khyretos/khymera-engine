@@ -185,7 +185,7 @@ Order: the research now; building phases after 156 and 122c.
 |---|---|---|
 | **P0** | This plan, `docs/PROCEDURAL_WORLDS.md`, lesson `world/each-technique-in-its-place` | — |
 | **P1** | `VoxelField` + `Isosurface` (MC, greedy, surface nets) + `VoxelWorld` (chunks, worker re-mesh, Jolt mesh shapes). Tests: watertight, same seed same mesh, chunk borders match bit-for-bit, edits replay | **164 voxels demo** (one round: dig and build, block or smooth toggle, shared controls), W1. **Done in task 164** (docs/VOXELS.md): dual contouring landed here too; the runtime lives in `ScriptVoxels` rather than a separate VoxelWorld |
-| **P2** | Transvoxel LOD; terrain holes (`Terrain::setHole` exists) + field samples the heightfield (one owner per spot); triplanar shared material table | caves under the hills |
+| **P2** | Transvoxel LOD; terrain holes (`Terrain::setHole` exists) + field samples the heightfield (one owner per spot); triplanar shared material table | caves under the hills. **Transvoxel LOD done** (`khy/VoxelLod.h`, docs/VOXELS.md "Far ground"); holes and triplanar still to come |
 | **P3** | Dual contouring + QEF + octree simplification; "sharp" materials; CMS evaluated as an option | carved stone, blocks on smooth ground (W2) |
 | **P4** | Geometry clipmaps for `Terrain` | big worlds, far land |
 | **P5** | `WorldRecipe`: seed tree, regions, zones, stage order, worker runner, `.kkworld` cache, editor view of the stages | everything after |

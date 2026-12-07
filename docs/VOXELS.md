@@ -104,17 +104,43 @@ sharpness; Copy as Lua gives the `voxel.create` table. The shared settings
 (chunks a frame, colour wobble, steep slope, roughness, collision) are at
 the top.
 
+## Far ground
+
+Smooth worlds can draw far chunks from fewer points (`khy/VoxelLod.h`, phase P2 in
+docs/PROCEDURAL_WORLDS.md). A chunk farther than the "far ground" distance from the
+camera is meshed from every 2nd point (32 points a side become 16 cells: about a
+quarter of the triangles), twice as far from every 4th, up to the levels setting.
+Neighbours differ by one level at most. Where a coarse chunk meets a finer one, a thin
+strip of transition cells joins them (Eric Lengyel's Transvoxel algorithm, 2010): its
+finer side gets exactly the vertices the finer chunk makes there, and the coarse
+chunk's outer cells move in by half a cell to make room, so the ground stays closed
+with no crack and no skirt. While it is on, every chunk of a smooth world is meshed
+this way (Lengyel's marching cubes tables, so both sides of every join agree); off,
+the usual marching cubes again. Four times a second the levels are worked out from
+the camera, and changed chunks are meshed again on the workers (16 at most per
+check), from a copy of their points, so digging meanwhile is safe.
+
+- Editor: Voxels panel, "Far ground coarser from" (metres, off) and "Far ground levels".
+- Lua: `voxel.farGround(60, 2)`; `voxel.farGround(0)` turns it off.
+- Tests: tests/test_voxel_lod.cpp (no open edge where a coarse block meets one or two
+  finer ones, the faces point out, a ball keeps its volume, a quarter of the
+  triangles) and `ScriptVoxels.FarGroundIsCoarserAndComesBack`.
+- Collision uses the same mesh: far chunks collide with the coarser ground.
+
 ## Not yet
 
 This is the first round (Kees: an initial implementation, worked out more
-later). Later phases in docs/PROCEDURAL_WORLDS.md: Transvoxel seams between
-detail levels and clipmaps for far ground, materials with textures (the
+later). Later phases in docs/PROCEDURAL_WORLDS.md: clipmaps for far terrain, materials with textures (the
 voxel grass is a flat colour beside the terrain's textured grass), navmesh
 per chunk, streaming, and a GPU fill.
 
 ## Sources
 
-Learned from, reimplemented; no code or tables copied.
+Learned from, reimplemented; no code or tables copied, except Lengyel's Transvoxel
+tables (MIT, engine/src/TransvoxelTables.inc, third_party/LICENSES/Transvoxel-MIT.txt).
+
+- Lengyel, E. 2010. Voxel-Based Terrain for Real-Time Virtual Simulations (PhD thesis, UC Davis):
+  the Transvoxel algorithm. https://transvoxel.org/
 
 - Lorensen, W. E. and Cline, H. E. 1987. Marching Cubes. SIGGRAPH.
 - Bourke, P. 1994. Polygonising a scalar field (corner and edge numbering).
