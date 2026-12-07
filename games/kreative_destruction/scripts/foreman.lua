@@ -197,7 +197,10 @@ local doc = ui.open([[
   /* Style A, "site notes" (Kees 2026-11-29): the job is a work order taped up top right, ticked off in pencil. */
   body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; pointer-events: none; }
   div { display: block; }
-  #card { display: none; position: absolute; top: 20dp; right: 24dp; width: 300dp; padding: 12dp 18dp 14dp 18dp;
+  #order_note { position: absolute; top: 20dp; right: 24dp; width: 336dp; } /* the box the HUD layout moves (data-hud) */
+  /* upright, under the engine's pause button (top right), whose spot would cover the coffee ring that tucks it away */
+  .khy-portrait #order_note { top: 96dp; }
+  #card { display: none; position: relative; left: 0dp; width: 300dp; padding: 12dp 18dp 14dp 18dp;
           decorator: image(../ui/paper_order.png cover); transform: rotate(1.2deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
   .tape { position: absolute; top: -10dp; width: 64dp; height: 22dp; decorator: image(../ui/tape.png fill); }
   #tl { left: -14dp; transform: rotate(-30deg); } #tr { right: -14dp; transform: rotate(30deg); }
@@ -212,10 +215,11 @@ local doc = ui.open([[
   .now { font-weight: bold; }
   #more { font-size: 20dp; color: #b02a1e; margin-top: 3dp; }
 </style></head>
-<body><div id="card"><div class="tape" id="tl"></div><div class="tape" id="tr"></div>
-<div id="who"></div><div id="line"></div><div id="list"></div><div id="more"></div></div></body></rml>]])
+<body><div id="order_note" data-hud="order" data-hud-label="Work order"><div id="card"><div id="card_ring"></div><div class="tape" id="tl"></div><div class="tape" id="tr"></div>
+<div id="who"></div><div id="line"></div><div id="list"></div><div id="more"></div></div></div></body></rml>]])
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "foreman", function(on) ui.show(doc, on) end)
+shared.hudNote(doc, "card", "order") -- tap: to the front; its coffee ring: tucked away (02_hud_notes.lua)
 ui.text(doc, "who", "Work order #1")
 
 local did = shared.foremanDid or {}

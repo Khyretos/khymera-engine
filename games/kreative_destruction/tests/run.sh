@@ -13,7 +13,7 @@ ROOT=$(cd "$HERE/../.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "${T:?}"' EXIT
 mkdir -p "$T/scripts"
-cp "$HERE"/scripts/*.lua "$T/scripts/"
+cp "$HERE"/scripts/*.lua "$HERE"/scripts/*.json "$T/scripts/" # the editor's placements (editor_placed.json) too
 # Everything else the game reads (models, ui, levels, assets, interactions.json...) linked beside the scripts.
 for x in "$HERE"/*; do
   n=$(basename "$x")

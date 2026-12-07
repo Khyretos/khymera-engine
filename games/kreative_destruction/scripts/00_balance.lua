@@ -129,9 +129,10 @@ B.cart = {
   -- deep, gap m off the skip, boards `board` m wide `slit` apart, `plank` m thick; the skip's panel moves to its long side.
   -- landings (G344, Kees n89): the slope in flights with a flat landing and a 90 degree turn between each (0: one straight);
   -- turn: which way the flights turn at a landing, 1 = toward the end's outward side, -1 = the other way (site: away
-  -- from the front fence, which the outward turn ran into).
+  -- from the front fence, which the outward turn ran into). landingSize: each landing m square, room to turn the barrow
+  -- with yourself behind it (a flight's width is too small: the feet walked off its side in the turn).
   ramp = { at = "end", over = 0.05, landing = 3.0, deckWide = 2.2, width = 1.3, slope = 0.42, color = Vec(0.42, 0.33, 0.24),
-           endDeck = 2.0, landings = 1, turn = -1, lip = 0.35, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
+           endDeck = 2.0, landings = 1, landingSize = 2.6, turn = -1, lip = 0.35, gap = 0.03, board = 0.2, slit = 0.02, plank = 0.04 },
 }
 -- A tool this strong (power) breaks the wood round a steel fitting it hits instead of ringing off (tools.lua land)
 B.heavyTool = 3
@@ -520,6 +521,12 @@ B.nails = {
 -- collision layers fades. The house, shed, base and town buildings are on "Walls" (shared.wallLayers); boxes, items,
 -- tools, debris, the pickup are not and stay solid. game.json "seeThroughLayers" (the editor's Camera page) names the
 -- same layer; a prefab or body is put on it with the editor's layer picker.
+-- The paper notes up top (02_hud_notes.lua, Kees 2026-12-07): tap one to bring it forward, tap its coffee ring to tuck it
+-- away. Per note: side it tucks to ("left"/"right"), width = its dp across (its padding too), strip = dp of it left showing when tucked, ring = the printed ring's middle in % of the note,
+-- ringSize = dp of the ring's tap spot. Where a note sits is the HUD layout's (data-hud). time: s the tuck takes; tuckedOpacity: how solid a tucked note stays.
+B.hudNotes = { time = 0.35, tuckedOpacity = 0.85,
+  money = { side = "left", width = 272, strip = 34, ring = { 82, 22 }, ringSize = 48 },
+  order = { side = "right", width = 336, strip = 34, ring = { 82, 18 }, ringSize = 48 } }
 B.cameraFade = { on = true, amount = 0.95, edge = 0.8, width = 2.4, layers = "Walls" }
 B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",

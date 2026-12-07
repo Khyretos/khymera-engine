@@ -15,7 +15,8 @@ local doc = ui.open([[
   /* Style A, "site notes" (Kees 2026-11-29): pencil on dirty paper. Art: ui/*.png (tools/ui_paper.py), font Caveat. */
   body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; pointer-events: none; }
   div { display: block; }
-  #panel { position: absolute; top: 18dp; left: 20dp; width: 240dp; padding: 10dp 16dp 14dp 16dp;
+  #money_note { position: absolute; top: 18dp; left: 20dp; width: 272dp; } /* the box the HUD layout moves (data-hud) */
+  #panel { position: relative; left: 0dp; width: 240dp; padding: 10dp 16dp 14dp 16dp;
            decorator: image(../ui/paper_note.png cover); transform: rotate(-1.5deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
   #tape { position: absolute; left: 70dp; top: -12dp; width: 90dp; height: 24dp; decorator: image(../ui/tape.png fill); transform: rotate(3deg); }
   #money { font-size: 42dp; font-weight: bold; line-height: 44dp; }
@@ -35,8 +36,9 @@ local doc = ui.open([[
   #lvl .close { font-size: 18dp; color: #5a5448; text-align: center; margin-top: 8dp; }
 </style></head>
 <body>
-  <div id="panel">
+  <div id="money_note" data-hud="money" data-hud-label="Money and level"><div id="panel">
     <div id="tape"></div>
+    <div id="panel_ring"></div>
     <div id="money">$0.00</div>
     <div id="level">Level 1</div>
     <div class="bar"><div class="fill" id="xpfill"></div></div>
@@ -44,7 +46,7 @@ local doc = ui.open([[
     <div class="bar"><div class="fill" id="enfill"></div></div>
     <div id="carry"></div>
     <div id="points"></div>
-  </div>
+  </div></div>
   <div id="lvl">
     <div class="title">Level up</div>
     <div class="left" id="left"></div>
@@ -56,6 +58,7 @@ local doc = ui.open([[
 </body>
 </rml>]])
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
+shared.hudNote(doc, "panel", "money") -- tap: to the front; its coffee ring: tucked away (02_hud_notes.lua)
 hook.Add("HudShown", "hud", function(on)
   ui.show(doc, on)
   if ui.crosshair then ui.crosshair(on) end -- the crosshair too
