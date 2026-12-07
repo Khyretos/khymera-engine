@@ -1160,7 +1160,18 @@ def export_apk(build, game, out, version, say, cooked=None, manual=False):
         inner += ["--cooked", f"/src/dist/_apk/{game}/cooked"]
     if not shutil.which("docker"):
         raise ExportError("an Android export packs in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
-    compose = ["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, "--entrypoint", inner[0], "android"]
+    # A named release key (docs/ANDROID.md): its folder goes into the container read-only at the same path, so build_apk.py
+    # finds it and the password file beside it. Without one the APK gets the local test key.
+    key = os.environ.get("KHY_ANDROID_KEYSTORE", "")
+    signing = []
+    if key:
+        key = Path(key).expanduser().absolute()
+        if not key.is_file():
+            raise ExportError(f"KHY_ANDROID_KEYSTORE names {key}, which does not exist")
+        signing = ["-v", f"{key.parent}:{key.parent}:ro", "-e", f"KHY_ANDROID_KEYSTORE={key}"]
+        if os.environ.get("KHY_ANDROID_KEYSTORE_PASSWORD"):
+            signing += ["-e", "KHY_ANDROID_KEYSTORE_PASSWORD"]  # passed by name: never on a command line
+    compose = ["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, *signing, "--entrypoint", inner[0], "android"]
     run_lines(compose + inner[1:], say, "packing the APK")
     subprocess.run(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, "--entrypoint", "chown", "android",
                     "-R", f"{os.getuid()}:{os.getgid()}", "/src/dist/_apk"], capture_output=True)
