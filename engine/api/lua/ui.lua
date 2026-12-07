@@ -69,6 +69,10 @@ function ui.focus(doc, id) end
 ---@return string why Why not, when it didn't
 function ui.font(path) end
 
+--- A share of the screen's height (0.12 = 12% down); 0 while the readout is off (Settings > Graphics > Frame rate on screen).
+---@return number bottom 0..1 of the screen's height, 0 when off
+function ui.fpsBox() end
+
 --- For cards the player taps to bring forward. The engine's menus and on-screen keyboard still come over it when they open.
 ---@param doc Handle From ui.open or ui.load
 function ui.front(doc) end

@@ -13,6 +13,7 @@
 //   reason, so a script can carry on; a wrong argument raises an error.
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
+#include "DebugUi.h"
 #include "khy/GameManifest.h"
 #include "khy/Isolation.h"
 #include "khy/Text.h"
@@ -2020,6 +2021,12 @@ void ScriptModule::bindUi() {
         if (lua_isnoneornil(L, 2) || lua_toboolean(L, 2)) d.doc.show(true);
         else d.doc.hide();
         return 0;
+    });
+    // ui.fpsBox() -> bottom: where the frame-rate readout (top left, Settings > Graphics) ends, as a share of the screen's
+    // height, 0 while it is off: a game's HUD in that corner starts under it (as the engine's demo panel does).
+    vm.registerFunction("ui", "fpsBox", [this](lua_State* L) {
+        lua_pushnumber(L, m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f);
+        return 1;
     });
     // ui.front(doc): lays the document over this game's other documents (a card tapped comes forward; Unity's
     // Transform.SetAsLastSibling, Godot's move_to_front). The engine's own pages (menus, the on-screen keyboard) raise

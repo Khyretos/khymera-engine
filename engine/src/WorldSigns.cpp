@@ -165,7 +165,10 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         float x = p.anchor.x - origin.x;
         const float half = e.width() * p.scale * 0.5f, margin = 8.0f;
         if (half > 0.0f && frame.x > 2.0f * (half + margin)) x = std::clamp(x, half + margin, frame.x - half - margin);
-        std::snprintf(buf, sizeof(buf), "%.1fpx", double(x));
+        // Placed by its left edge, not its middle and translate(-50%): an absolute box near the right edge is only as wide
+        // as the room left of it, so it wrapped narrower than measured and still ran into the edge (phone n105, 7 Dec).
+        const float unscaled = e.width() * 0.5f;
+        std::snprintf(buf, sizeof(buf), "%.1fpx", double(x - unscaled));
         e.setProperty("left", buf);
         // The game's top band (setClearTop): a sign reaching into it fades out over its own height, so it never
         // lies over the top HUD (pushing it down would put it over whatever sits under the band).
@@ -174,7 +177,7 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         const float alpha = p.alpha * bandAlpha(y, height, band);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(y));
         e.setProperty("top", buf);
-        std::snprintf(buf, sizeof(buf), "translate(-50%%, -100%%) scale(%.3f)", double(p.scale));
+        std::snprintf(buf, sizeof(buf), "translate(0, -100%%) scale(%.3f)", double(p.scale));
         e.setProperty("transform", buf);
         e.setProperty("transform-origin", "50% 100%");
         std::snprintf(buf, sizeof(buf), "%.3f", double(alpha));
