@@ -93,6 +93,9 @@ public:
     // ray queries in fragment and compute shaders after it. The slot's
     // previous frame must be done with it (after Renderer::beginFrame).
     void build(VkCommandBuffer cmd, uint32_t slot);
+    // Only this frame's new and moved geometry (the bottom levels), so a GPU zone can time them apart from the
+    // top level (task 126); build() then has none left to do. The software scene does it all in build().
+    void buildBottomLevels(VkCommandBuffer cmd);
     VkAccelerationStructureKHR topLevel(uint32_t slot) const { return m_top[slot % kSlots].handle; }
 
     // Software only. Where the sun is and what the shadow rays will see this

@@ -375,6 +375,10 @@ void RayScene::growTop(Top& top, uint32_t count) {
                                            BufferMemory::Device);
 }
 
+void RayScene::buildBottomLevels(VkCommandBuffer cmd) {
+    if (!m_software) recordPending(cmd);
+}
+
 void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
     if (m_software) return m_software->build(cmd, slot);
     Top& top = m_top[slot % kSlots];
