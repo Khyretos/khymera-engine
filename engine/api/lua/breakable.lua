@@ -90,7 +90,8 @@ function breakable.hit(pos, dir, impulse, reach) end
 --- (breakable.unjoint) and when its bond breaks some other way. Rigid structures only. Returns nil and a reason when it cannot (no such structure, part numbers out of range, no shared face still holding).
 ---@param id Handle A breakable.structure
 ---@param opts {type?: string, a: integer, b: integer, pos?: Vec, count?: number} The joint
----@return integer|nil joint The joint's id; nil when the parts share no bond
+---@return integer|nil joint The joint's id; nil when it cannot be made
+---@return string|nil why With nil: the reason (no such structure, part numbers out of range, no shared face still holding)
 function breakable.joint(id, opts) end
 
 --- The same table breakable.joints lists and the JointLetGo hook gets.

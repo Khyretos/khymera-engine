@@ -45,6 +45,16 @@ functions:
   returns:
   - {name: value, type: string, doc: "The words now"}
   example: tune.text("hammer.holster", "hip_right", "Holster", "Where it hangs", { "hip_right", "hip_left", "back" })
+- name: table
+  tip: Every number and true/false in a table becomes a game setting, grouped by sub-table.
+  doc: Each value is a setting "<key>.<path>" (a slider from 0 to 4 times the value, or a tick box). The saved values are written into the table now, and each change in the editor at once, so the script keeps reading its own table. Call it once, where the table is made.
+  params:
+  - {name: key, type: string, doc: "The settings' prefix in tuning.json"}
+  - {name: table, type: table, doc: "The table of numbers and true/false (nested tables and arrays too)"}
+  - {name: label, type: "string|nil", doc: "The group's name in the editor"}
+  returns:
+  - {name: table, type: table, doc: "The same table, with the saved values in it"}
+  example: local B = tune.table("balance", { speed = 5, jump = 7, friendlyFire = false }, "Balance")
 - name: get
   tip: A game setting's value by key (nil when nothing declared or saved it).
   doc: It does not declare the setting, so the editor does not list it.

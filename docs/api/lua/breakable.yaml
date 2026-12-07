@@ -172,7 +172,10 @@ functions:
     - {name: b, type: integer, doc: "The other part's index"}
     - {name: pos, type: Vec, optional: true, doc: "Where a point joint sits (world); the nearest bond between the parts takes it"}
     - {name: count, type: number, optional: true, default: "1", doc: "How many of the type (a row of 6 nails); surface joints ignore it"}
-  returns: [{name: joint, type: integer|nil, doc: "The joint's id; nil when the parts share no bond"}]
+  returns:
+  - {name: joint, type: integer|nil, doc: "The joint's id; nil when it cannot be made"}
+  - {name: why, type: "string|nil", doc: "With nil: the reason (no such structure, part numbers out of range, no shared face still holding)"}
+  returns_vary: true
   errors: ["a or b is not a part number", "an unknown joint type"]
   example: |
     local nail = breakable.joint(wall, {type = "nail", a = 4, b = 1, pos = Vec(0.03, 0.6, -0.5)})

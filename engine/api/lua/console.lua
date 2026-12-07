@@ -3,21 +3,35 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- The developer console (khy/DevConsole.h, docs/SCRIPTING.md "The developer console"). Shift+` opens it in
+--- developer builds; shipping builds (KHY_SHIPPING) have none, and these functions do nothing there. A script adds
+--- commands with console.command(name, help, fn): typing "name a b" calls fn({"a", "b"}) and shows what it returns.
+--- Flags (console.flag) are on/off switches such as god or infinite_time that the game's scripts read; switching one
+--- fires the hook ConsoleFlag(name, on). Built-in commands: help, clear, fps, timescale, god, flag, lua, scene,
+--- reset_progress, hitches.
 console = {}
 
----
-function console._register() end
+--- Adds the name and help line to the console's list; console.command (written in Lua) hooks your function to "ConsoleCommand:<name>" so a reloaded script takes it with it.
+---@param name string The command, no spaces
+---@param help? string One line shown by help
+function console._register(name, help) end
 
----
-function console.flag() end
+--- Flags start off. Setting one fires the hook ConsoleFlag(name, on) for every script.
+---@param name string The flag, e.g. "god" or "infinite_time"
+---@param on? boolean Switch it on or off
+---@return boolean on Whether it is on now
+function console.flag(name, on) end
 
----
+--- The console takes the keyboard while it is open.
+---@return boolean open Open now
 function console.isOpen() end
 
----
-function console.print() end
+--- Each value goes through tostring.
+---@param ... any What to show
+function console.print(...) end
 
----
-function console.run() end
+--- For scripts and tests; the line runs at once, built-in commands and the game's own alike.
+---@param line string The command line, e.g. "god on"
+---@return string said What the command printed (empty when nothing)
+function console.run(line) end
 

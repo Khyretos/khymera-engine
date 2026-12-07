@@ -24,6 +24,13 @@
   tip: Runs once as the game or server stops; tidy up here.
   doc: Runs once as the game (or a dedicated server) stops.
   args: []
+- name: ConsoleFlag
+  side: client
+  tip: A developer console flag was switched (god, infinite_time ...); gets the name and on.
+  doc: Fires when a console flag changes (the god command, flag <name> [on|off], or console.flag(name, on) from a script). Developer builds only (docs/SCRIPTING.md "The developer console").
+  args:
+    - {name: name, type: string, doc: "The flag"}
+    - {name: on, type: boolean, doc: "On now"}
 - name: Contact
   side: both
   tip: Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
