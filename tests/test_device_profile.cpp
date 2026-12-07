@@ -98,3 +98,20 @@ TEST(CrashGuard, AResetFileAsksForAReset) {
     EXPECT_TRUE(crashguard::resetAsked(d));
     EXPECT_FALSE(fs::exists(d / "reset-settings")); // used once
 }
+
+TEST(DeviceProfile, WordsGoThroughTheTranslatorAndKeepTheirParts) {
+    const Translate dutch = [](const std::string& s) -> std::string {
+        if (s == "Your device: %1") return "Jouw apparaat: %1";
+        if (s == "%1 cores") return "%1 kernen";
+        return s;
+    };
+    DeviceInfo i;
+    i.gpu = "Adreno (TM) 730";
+    i.cores = 8;
+    EXPECT_EQ(deviceHeaderText(i, dutch), "Jouw apparaat: Adreno (TM) 730 | 8 kernen");
+    const std::string w = riskWarning("graphics.bloom", DeviceTier::Mobile, "Adreno (TM) 730", true, dutch);
+    EXPECT_NE(w.find("Adreno (TM) 730"), std::string::npos);
+    EXPECT_NE(w.find("bloom blurs the whole picture"), std::string::npos); // no translation given for this cost: English stays
+    EXPECT_EQ(w.find("%1"), std::string::npos);
+    EXPECT_EQ(w.find("%2"), std::string::npos);
+}

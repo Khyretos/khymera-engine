@@ -606,9 +606,9 @@ void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
         const DeviceInfo device = m_app->deviceInfo();
         Row head;
         head.kind = Row::Kind::Note;
-        head.label = deviceHeaderText(device);
+        head.label = deviceHeaderText(device, tr);
         addRow(std::move(head));
-        if (const std::string note = deviceProfileNote(deviceTier(device.targetName)); !note.empty()) {
+        if (const std::string note = deviceProfileNote(deviceTier(device.targetName), tr); !note.empty()) {
             Row profile;
             profile.kind = Row::Kind::Note;
             profile.label = note;
@@ -665,7 +665,7 @@ void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, 
             case SettingInfo::Kind::Choice: heavier = info.getIndex && info.getIndex(s) > info.getIndex(base); break;
             }
             const DeviceInfo device = m_app->deviceInfo();
-            return tr(riskWarning(info.key, deviceTier(device.targetName), device.gpu, heavier));
+            return riskWarning(info.key, deviceTier(device.targetName), device.gpu, heavier, tr);
         };
     }
     if (caps && r.locked.empty())

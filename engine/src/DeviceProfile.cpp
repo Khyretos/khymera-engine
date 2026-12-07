@@ -37,6 +37,13 @@ const Cost kHeavy[] = {
     { "performance.renderScale", "a render scale above the profile's draws more pixels" },
 };
 
+
+std::string t(const Translate& tr, const std::string& english) { return tr ? tr(english) : english; }
+std::string fill(std::string text, const std::string& a, const std::string& b = {}) {
+    for (const auto& [mark, value] : { std::pair<const char*, const std::string*>{ "%1", &a }, { "%2", &b } })
+        if (const size_t at = text.find(mark); at != std::string::npos) text.replace(at, 2, *value);
+    return text;
+}
 } // namespace
 
 DeviceTier deviceTier(const std::string& name) {
@@ -45,22 +52,21 @@ DeviceTier deviceTier(const std::string& name) {
     return DeviceTier::Desktop;
 }
 
-std::string deviceHeaderText(const DeviceInfo& i) {
-    std::string out = "Your device: ";
-    out += i.gpu.empty() ? "GPU not known yet" : i.gpu;
-    if (i.cores) out += " | " + std::to_string(i.cores) + " cores";
-    if (i.ramMb > 0) out += " | " + std::to_string((i.ramMb + 512) / 1024) + " GB RAM";
-    if (!i.targetLabel.empty()) out += " | profile: " + i.targetLabel;
+std::string deviceHeaderText(const DeviceInfo& i, const Translate& tr) {
+    std::string out = fill(t(tr, "Your device: %1"), i.gpu.empty() ? t(tr, "GPU not known yet") : i.gpu);
+    if (i.cores) out += " | " + fill(t(tr, "%1 cores"), std::to_string(i.cores));
+    if (i.ramMb > 0) out += " | " + fill(t(tr, "%1 GB RAM"), std::to_string((i.ramMb + 512) / 1024));
+    if (!i.targetLabel.empty()) out += " | " + fill(t(tr, "profile: %1"), i.targetLabel);
     return out;
 }
 
-std::string deviceProfileNote(DeviceTier tier) {
+std::string deviceProfileNote(DeviceTier tier, const Translate& tr) {
     switch (tier) {
     case DeviceTier::Mobile:
-        return "This device starts on the mobile profile: lower render scale and no shadows, contact shadows or heavy effects, so it runs "
-               "cool and smooth. Every option is still here; the heavy ones are marked in red.";
+        return t(tr, "This device starts on the mobile profile: lower render scale and no shadows, contact shadows or heavy effects, so it runs "
+                     "cool and smooth. Every option is still here; the heavy ones are marked in red.");
     case DeviceTier::Weak:
-        return "This device is on the low-power profile. Every option is still here; the heavy ones are marked in red.";
+        return t(tr, "This device is on the low-power profile. Every option is still here; the heavy ones are marked in red.");
     case DeviceTier::Desktop: break;
     }
     return {};
@@ -72,15 +78,16 @@ std::string heavyOptionCost(const std::string& key) {
     return {};
 }
 
-std::string riskWarning(const std::string& key, DeviceTier tier, const std::string& gpu, bool heavier) {
+std::string riskWarning(const std::string& key, DeviceTier tier, const std::string& gpu, bool heavier, const Translate& tr) {
     if (tier == DeviceTier::Desktop) return {};
     const std::string cost = heavyOptionCost(key);
     if (cost.empty()) return {};
-    const std::string device = gpu.empty() ? std::string("this device") : gpu;
+    const std::string device = gpu.empty() ? t(tr, "this device") : gpu;
     if (heavier)
-        return "Your device (" + device + ") may struggle: " + cost + ". Turning it on is at your own risk, the game may run slowly or crash. "
-               "If it does, start the game with --reset-settings or clear the app's data to get the default settings back.";
-    return "Off by default on " + device + ": " + cost + ". You can turn it on, at your own risk.";
+        return fill(t(tr, "Your device (%1) may struggle: %2. Turning it on is at your own risk, the game may run slowly or crash. "
+                          "If it does, start the game with --reset-settings or clear the app's data to get the default settings back."),
+                    device, t(tr, cost));
+    return fill(t(tr, "Off by default on %1: %2. You can turn it on, at your own risk."), device, t(tr, cost));
 }
 
 } // namespace khy
