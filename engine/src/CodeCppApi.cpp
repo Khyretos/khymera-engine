@@ -5575,6 +5575,7 @@ constexpr ApiEntry kEntries[] = {
     { "hasUnsavedChanges", "bool hasUnsavedChanges() const { return m_settings != m_saved; }", "", "khy/modules/SettingsModule.h" },
     { "hasVisibility", "bool hasVisibility() const { return m_depth && m_depth->size() == m_probes.size() * kDepthTileTexels; }", "", "khy/LightProbes.h" },
     { "hasVm", "bool hasVm() const { return m_vm != nullptr; }", "false until init() has run", "khy/modules/ScriptModule.h" },
+    { "hasWorld", "bool hasWorld() const { return m_world != nullptr; }", "False before init() (a module that starts earlier, such as ScriptModule in destruction_demo, may ask).", "khy/modules/RigidBodyModule.h" },
     { "Hat", "enum class khy::Hat", "Every input device SDL can see, with an identity that survives restarts and hot-plugging, and a value for every InputSource (InputState).", "khy/InputDevices.h" },
     { "hatDown", "bool hatDown(int hat, Hat direction) const", "True while a joystick hat (0 is the first) points that way.", "khy/InputDevices.h" },
     { "hazePipeline", "Pipeline& hazePipeline()", "", "khy/ParticleEffects.h" },
