@@ -187,6 +187,14 @@ functions:
   - {name: name, type: string, optional: true, doc: "'smooth', 'sharp', 'nets' or 'blocks'"}
   returns: [{type: string, doc: "The mesher now"}]
   example: voxel.mesher(w, "blocks")
+- name: farGround
+  tip: Far ground built from fewer points (smooth worlds), or reads the setting.
+  doc: "Chunks of smooth worlds farther than distance metres from the camera are meshed from every 2nd point (a quarter of the triangles), twice as far from every 4th, up to levels steps. Thin joining strips keep the surface closed where two levels meet (the Transvoxel algorithm), and a chunk is meshed again on the workers when the camera moves it to another level. 0 turns it off. The editor's Voxels panel has the same two settings."
+  params:
+  - {name: distance, type: number, optional: true, doc: "Metres; 0 = every chunk full"}
+  - {name: levels, type: integer, optional: true, doc: "1 to 3: every 2nd, 4th or 8th point at the farthest"}
+  returns: [{name: distance, type: number, doc: "The setting now"}, {name: levels, type: integer, doc: "The levels now"}]
+  example: voxel.farGround(60, 2)
 - name: show
   tip: Shows or hides a world (it keeps colliding).
   doc: "A hidden world is not drawn but keeps its static bodies, so things still stand on it and rays still hit it."

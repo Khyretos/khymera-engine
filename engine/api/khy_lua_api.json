@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1187,
-  "documented": 1181,
+  "functions": 1188,
+  "documented": 1182,
   "draft": 0,
   "missing": 6
  },
@@ -46860,7 +46860,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:700"
+      "engine/src/ScriptVoxels.cpp:783"
      ],
      "stability": "stable",
      "example": "voxel.build(w, hit, 1, \"stone\", { shape = \"cube\" })",
@@ -47109,7 +47109,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:595"
+      "engine/src/ScriptVoxels.cpp:678"
      ],
      "stability": "stable",
      "example": "local w = voxel.create{ pos = Vec(-16, 0, -16), size = Vec(32, 16, 32), caves = 0.6, deformable = true }",
@@ -47151,7 +47151,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:746"
+      "engine/src/ScriptVoxels.cpp:829"
      ],
      "stability": "stable",
      "example": "if voxel.deformable(w, hit) then voxel.dig(w, hit, 1) end"
@@ -47198,7 +47198,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:698"
+      "engine/src/ScriptVoxels.cpp:781"
      ],
      "stability": "stable",
      "example": "voxel.dig(w, hit, 1.2)",
@@ -47248,7 +47248,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:740"
+      "engine/src/ScriptVoxels.cpp:823"
      ],
      "stability": "stable",
      "example": "local inside = voxel.distance(w, p) < 0",
@@ -47258,6 +47258,46 @@
        "line": 90
       }
      ]
+    },
+    {
+     "id": "lua:voxel.farGround",
+     "name": "farGround",
+     "qualified": "voxel.farGround",
+     "signature": "voxel.farGround(distance?, levels?) -> distance, levels",
+     "tip": "Far ground built from fewer points (smooth worlds), or reads the setting.",
+     "doc": "Chunks of smooth worlds farther than distance metres from the camera are meshed from every 2nd point (a quarter of the triangles), twice as far from every 4th, up to levels steps. Thin joining strips keep the surface closed where two levels meet (the Transvoxel algorithm), and a chunk is meshed again on the workers when the camera moves it to another level. 0 turns it off. The editor's Voxels panel has the same two settings.",
+     "params": [
+      {
+       "name": "distance",
+       "type": "number",
+       "optional": true,
+       "doc": "Metres; 0 = every chunk full"
+      },
+      {
+       "name": "levels",
+       "type": "integer",
+       "optional": true,
+       "doc": "1 to 3: every 2nd, 4th or 8th point at the farthest"
+      }
+     ],
+     "returns": [
+      {
+       "name": "distance",
+       "type": "number",
+       "doc": "The setting now"
+      },
+      {
+       "name": "levels",
+       "type": "integer",
+       "doc": "The levels now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:846"
+     ],
+     "stability": "stable",
+     "example": "voxel.farGround(60, 2)"
     },
     {
      "id": "lua:voxel.info",
@@ -47281,7 +47321,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:637"
+      "engine/src/ScriptVoxels.cpp:720"
      ],
      "stability": "stable",
      "example": "print(voxel.info(w).triangles)",
@@ -47320,7 +47360,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:787"
+      "engine/src/ScriptVoxels.cpp:878"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(voxel.list()) do print(voxel.info(w).name) end"
@@ -47352,7 +47392,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:726"
+      "engine/src/ScriptVoxels.cpp:809"
      ],
      "stability": "stable",
      "example": "local m = voxel.material(w, feet)"
@@ -47385,7 +47425,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:752"
+      "engine/src/ScriptVoxels.cpp:835"
      ],
      "stability": "stable",
      "example": "voxel.mesher(w, \"blocks\")",
@@ -47441,7 +47481,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:702"
+      "engine/src/ScriptVoxels.cpp:785"
      ],
      "stability": "stable",
      "example": "voxel.paint(w, hit, 2, \"dirt\")",
@@ -47503,7 +47543,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:706"
+      "engine/src/ScriptVoxels.cpp:789"
      ],
      "stability": "stable",
      "example": "local p, n, m = voxel.ray(w, camera.position(), camera.forward(), 8)",
@@ -47560,7 +47600,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:623"
+      "engine/src/ScriptVoxels.cpp:706"
      ],
      "stability": "stable",
      "example": "local done, f = voxel.ready(w)",
@@ -47649,7 +47689,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:769"
+      "engine/src/ScriptVoxels.cpp:860"
      ],
      "stability": "stable",
      "example": "voxel.regenerate(w, { cell = 0.25 })",
@@ -47686,7 +47726,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:606"
+      "engine/src/ScriptVoxels.cpp:689"
      ],
      "stability": "stable",
      "example": "voxel.remove(w)"
@@ -47715,7 +47755,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:763"
+      "engine/src/ScriptVoxels.cpp:854"
      ],
      "stability": "stable",
      "example": "voxel.show(w, false)"
@@ -47763,7 +47803,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:704"
+      "engine/src/ScriptVoxels.cpp:787"
      ],
      "stability": "stable",
      "example": "voxel.smooth(w, hit, 2)",
@@ -47801,7 +47841,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptVoxels.cpp:733"
+      "engine/src/ScriptVoxels.cpp:816"
      ],
      "stability": "stable",
      "example": "audio.play(voxel.sound(w, m), p)",

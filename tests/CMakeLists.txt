@@ -309,6 +309,7 @@ add_executable(khy_tests
     test_surf_breakers.cpp
     test_surf_rider.cpp
     test_stall_sampler.cpp
+    test_voxel_lod.cpp
     test_breakable_buckets.cpp
     test_first_person_body.cpp
     test_camera_director.cpp

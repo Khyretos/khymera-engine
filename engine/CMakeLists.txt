@@ -482,6 +482,7 @@ set(ENGINE_SOURCES
     src/SurfBreakers.cpp
     src/SurfRider.cpp
     src/StallSampler.cpp
+    src/VoxelLod.cpp
     src/FloatingBodies.cpp
     src/OceanRenderer.cpp
     src/GrassField.cpp
@@ -1370,7 +1371,10 @@ execute_process(COMMAND git rev-parse --short=10 HEAD WORKING_DIRECTORY ${CMAKE_
 if(NOT _khy_commit_rc EQUAL 0 OR _khy_commit STREQUAL "")
     set(_khy_commit "unknown")
 endif()
-target_compile_definitions(khy_engine PRIVATE KHY_VERSION_NAME="${KHY_VERSION_NAME}" KHY_GIT_COMMIT="${_khy_commit}")
+# Only the two files that print them get the commit: on the whole target, every new commit plus a
+# reconfigure rebuilt all of khy_engine (~900 steps) for two strings.
+set_source_files_properties(src/modules/EditorShellUi.cpp src/backends/sdl/SystemInfo.cpp PROPERTIES
+                            COMPILE_DEFINITIONS "KHY_VERSION_NAME=\"${KHY_VERSION_NAME}\";KHY_GIT_COMMIT=\"${_khy_commit}\"")
 
 # The key cooked art is encrypted with (khy/CookedFile.h, docs/COOKED_ART.md).
 # Two git-ignored files, so the public repository never holds either and

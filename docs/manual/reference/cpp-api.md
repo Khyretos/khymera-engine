@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**603 headers, 12793 public declarations, 12767 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**604 headers, 12800 public declarations, 12774 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -381,7 +381,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over khy::Timeline (docs/TIMELINE.md). | 15 | 15 |
 | `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 69 | 69 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 64 | 64 |
-| `ScriptVoxels.h` | Credit: see khy/Isosurface.h. | 21 | 21 |
+| `ScriptVoxels.h` | Credit: see khy/Isosurface.h. | 22 | 22 |
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (khy::OceanWaves, the… | 22 | 22 |
 | `ScriptWeather.h` | ScriptWeather: the weather.* Lua API over khy::Weather (docs/MOODS.md "Weather"). | 21 | 21 |
 | `ScriptWfc.h` | Credit: see khy/Wfc.h. | 9 | 9 |
@@ -475,6 +475,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `VolumetricFog.h` | Volumetric fog (ENG-F03): the height fog (khy::Fog) lit for real, with the sun's shadow (light shafts) and the point lights (halos), in a g… | 5 | 5 |
 | `VoronoiFracture.h` | Learned from, written anew (nothing copied): Voronoi 1908, "Nouvelles applications des parametres continus a la theorie des formes quadrati… | 10 | 10 |
 | `VoxelField.h` | Credit: see khy/Isosurface.h. | 42 | 42 |
+| `VoxelLod.h` | VoxelLod: smooth voxel ground meshed coarser far away, without cracks where a coarse block meets a finer one (docs/PROCEDURAL_WORLDS.md pha… | 6 | 6 |
 | `VoxelTets.h` | Turns any triangle mesh into a tetrahedral volume that FEMFX can simulate, at runtime, in milliseconds — the engine's answer to "make this… | 13 | 13 |
 | `Vrm.h` | A VRM avatar (docs/ANIME.md): the glTF-based format VRoid Studio and most anime-style character tools export. | 15 | 15 |
 | `VrmClothes.h` | The wardrobe on a VRoid avatar (docs/ANIME.md "Clothes"): the garments of khy::garments() cut from the avatar's own skin, the same cuts the… | 2 | 2 |

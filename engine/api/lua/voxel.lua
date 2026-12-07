@@ -53,6 +53,13 @@ function voxel.dig(w, pos, radius, opts) end
 ---@return number  Metres
 function voxel.distance(w, pos) end
 
+--- Chunks of smooth worlds farther than distance metres from the camera are meshed from every 2nd point (a quarter of the triangles), twice as far from every 4th, up to levels steps. Thin joining strips keep the surface closed where two levels meet (the Transvoxel algorithm), and a chunk is meshed again on the workers when the camera moves it to another level. 0 turns it off. The editor's Voxels panel has the same two settings.
+---@param distance? number Metres; 0 = every chunk full
+---@param levels? integer 1 to 3: every 2nd, 4th or 8th point at the farthest
+---@return number distance The setting now
+---@return integer levels The levels now
+function voxel.farGround(distance, levels) end
+
 --- name, mesher, state ('filling', 'meshing', 'ready'), cell, chunks, surfaceChunks,
 --- mixedChunks, fieldBytes, meshBytes, triangles, edits, points, and the milliseconds fillMs
 --- (wall), meshMs (worker time), readyMs, editMs (the last edit on the main thread) and
