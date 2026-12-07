@@ -760,6 +760,11 @@ public:
     void setShadowCacheFrames(int frames);
     // Sun-shadow cascades drawn last frame (the far one skipped while cached), for the benchmark and tests.
     uint32_t shadowCascadesDrawn() const { return m_shadowCascadesDrawn; }
+    // KHY_SHADOW_SPLIT=1 (profiling): a GPU zone round one kind of shadow caster ("hair", "mesh") in the cascade or face
+    // being drawn, "gpu: shadow c<cascade> <type>". beginShadowSplit returns -1 (nothing timed) when the switch is off;
+    // pass what it returned to endShadowSplit.
+    int beginShadowSplit(const ShadowRenderContext& ctx, const char* type);
+    void endShadowSplit(int zone);
     // Light probes (ENG-F15, khy/LightProbes.h): the light from all around
     // baked into a box of points, used in place of the sky's ambient inside
     // it (rooms lose the sky's blue, sunlit walls bounce their colour).
@@ -1392,6 +1397,8 @@ private:
     int m_shadowCacheFrames = 4; // EngineSettings' default
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;
+    std::unordered_map<std::string, uint32_t> m_shadowSplitIds; // "shadow c1 Models" -> its "gpu: " zone id
+    bool m_shadowSplit = false; // KHY_SHADOW_SPLIT=1: a GPU zone per module and cascade in the sun shadow pass
     std::string m_upscalerEnv;               // KHY_UPSCALER
     ContactShadowSettings m_contactShadowSettings;
     BackendPtr<ClusterLightPass> m_clusterLights; // made the first time there are many lights (ENG-F08)
@@ -1534,6 +1541,19 @@ private:
     std::unique_ptr<ReplayRun> m_replay;
     // Saves the benchmark's pictures next to its report.
     void writeBenchmarkShots(const std::filesystem::path& dir, const std::string& name);
+};
+
+// A GPU zone round a kind of shadow caster while it is in scope (Application::beginShadowSplit; nothing unless KHY_SHADOW_SPLIT=1).
+class ShadowSplit {
+public:
+    ShadowSplit(Application& app, const ShadowRenderContext& ctx, const char* type) : m_app(app), m_zone(app.beginShadowSplit(ctx, type)) {}
+    ~ShadowSplit() { m_app.endShadowSplit(m_zone); }
+    ShadowSplit(const ShadowSplit&) = delete;
+    ShadowSplit& operator=(const ShadowSplit&) = delete;
+
+private:
+    Application& m_app;
+    int m_zone;
 };
 
 } // namespace khy

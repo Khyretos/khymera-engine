@@ -293,6 +293,7 @@ void AnimeRenderer::draw(const RenderContext& ctx) {
 
 void AnimeRenderer::drawShadow(const ShadowRenderContext& ctx) {
     if (!m_built || !m_visible || m_version == 0 || !ctx.list) return;
+    const ShadowSplit split(m_app, ctx, "anime");
     upload(ctx.frameIndex);
     const FrameData& f = m_frames[ctx.frameIndex];
     if (!f.vertices) return;

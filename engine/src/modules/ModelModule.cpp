@@ -2989,8 +2989,11 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     // below skips them. Point lights stay on the CPU path.
     // Task 148c: a point light's faces walk only the copies within its reach (pointCandidates).
     const std::vector<PointCandidate>* nearLight = m_showMeshes && ctx.pointLight >= 0 && m_pointCull ? &pointCandidates(ctx.pointLight) : nullptr;
-    const bool gpu = m_showMeshes && ctx.pointLight < 0 &&
-                     drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
+    bool gpu = false;
+    if (m_showMeshes && ctx.pointLight < 0) {
+        const ShadowSplit split(*m_app, ctx, "models gpu-culled");
+        gpu = drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
+    }
     if (gpu) m_shadowPipeline->bind(*ctx.list);
     // Instanced groups first; what they drew is skipped below.
     if (m_showMeshes) {
@@ -3005,6 +3008,7 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
         buildPoseBatches(lightFrustum, m_poseBatches, m_instanceData, false);
         uploadInstances(pass, ctx.frameIndex, m_instanceData);
         if (!m_batches.empty() || !m_poseBatches.empty()) {
+            const ShadowSplit split(*m_app, ctx, "models instanced");
             m_instancedShadowPipeline->bind(*ctx.list);
             ShadowPushConstants pc{ ctx.lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
             ctx.list->pushConstants(*m_instancedShadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
@@ -3081,6 +3085,7 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
         }
         if (caster.bound != m_shadowPipeline.get()) m_shadowPipeline->bind(*ctx.list); // the next instance expects the plain one
     };
+    const ShadowSplit singles(*m_app, ctx, "models single");
     if (nearLight) {
         for (const PointCandidate& c : *nearLight)
             if (drawCandidate(lightFrustum, c.lo, c.hi, c.flags)) drawSingle(*c.inst);

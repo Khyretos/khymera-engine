@@ -338,6 +338,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_taaEnv = env[0] == '1';
         setTaa(*m_taaEnv);
     }
+    if (const char* env = dev::env("KHY_SHADOW_SPLIT"); env && *env) m_shadowSplit = env[0] == '1';
     if (const char* env = dev::env("KHY_CMAA"); env && *env) {
         m_cmaaEnv = env[0] == '1';
         setCmaa(*m_cmaaEnv);

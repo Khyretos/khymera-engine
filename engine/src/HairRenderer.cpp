@@ -318,6 +318,7 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
     const uint32_t perHair = uint32_t(m_strands.pointsPerHair() - 1) * 6u;
     const uint32_t drawn = std::max<uint32_t>(1u, uint32_t(drawnHairs()) / k);
     m_shadowStrands += drawn;
+    const ShadowSplit split(m_app, ctx, "hair");
     prepare(ctx.frameIndex);
     m_shared->shadowPipeline->bind(*ctx.list);
     ctx.list->bindGroups(*m_shared->shadowPipeline, 0, { &m_frames[ctx.frameIndex].set, 1 });

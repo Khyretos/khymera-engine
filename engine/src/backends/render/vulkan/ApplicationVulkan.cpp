@@ -841,7 +841,19 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                     shadowCtx.cascade = c;
                     shadowCtx.tile = tile;
                     for (Module* m : m_initOrder) {
+                        // KHY_SHADOW_SPLIT=1 (profiling): the GPU time of each module's casters in each cascade, as
+                        // "gpu: shadow c<cascade> <module>" (view 1 and up add "v<view>"). Off: no zones, no queries.
+                        int splitZone = -1;
+                        if (m_shadowSplit) {
+                            char name[96];
+                            if (i == 0) std::snprintf(name, sizeof name, "shadow c%u %s", c, m->name());
+                            else std::snprintf(name, sizeof name, "shadow v%u c%u %s", i, c, m->name());
+                            auto [it, added] = m_shadowSplitIds.try_emplace(name, 0u);
+                            if (added) it->second = Profiler::get().intern(std::string("gpu: ") + name);
+                            splitZone = m_renderer->beginGpuZone(it->second);
+                        }
                         safeInvoke(m, "renderShadow", [&] { m->renderShadow(shadowCtx); });
+                        if (splitZone >= 0) m_renderer->endGpuZone(splitZone);
                     }
                 }
             }
@@ -1402,6 +1414,20 @@ const rhi::BindGroupLayout& Application::refractionRayLayout() {
 
 // The setters below are asked for by settings, games and scripts on every tier: without a Vulkan renderer (the OpenGL tier,
 // m_renderer is null) they keep what was asked and do nothing.
+int Application::beginShadowSplit(const ShadowRenderContext& ctx, const char* type) {
+    if (!m_shadowSplit || !m_renderer || ctx.pointLight >= 0) return -1;
+    char name[96];
+    if (ctx.viewIndex == 0) std::snprintf(name, sizeof name, "shadow c%u %s", ctx.cascade, type);
+    else std::snprintf(name, sizeof name, "shadow v%u c%u %s", ctx.viewIndex, ctx.cascade, type);
+    auto [it, added] = m_shadowSplitIds.try_emplace(name, 0u);
+    if (added) it->second = Profiler::get().intern(std::string("gpu: ") + name);
+    return m_renderer->beginGpuZone(it->second);
+}
+
+void Application::endShadowSplit(int zone) {
+    if (zone >= 0 && m_renderer) m_renderer->endGpuZone(zone);
+}
+
 void Application::setCmaa(bool on) {
     if (m_renderer) m_renderer->setCmaa(m_cmaaEnv ? *m_cmaaEnv : on);
 }

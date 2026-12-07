@@ -379,6 +379,7 @@ void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeli
 
 void DynamicMeshRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::mat4& model) {
     if (m_indices.empty()) return;
+    const ShadowSplit split(m_app, ctx, "mesh");
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     m_shadowPipeline->bind(*ctx.list);

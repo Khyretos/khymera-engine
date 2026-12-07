@@ -330,7 +330,11 @@ bool VulkanRenderer::beginFrame() {
         m_recreatePending = false;
         recreateSwapChain();
     }
-    vkWaitForFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
+    {
+        // Split out of "engine: begin frame" so a capture says which wait is long (the frame slot's GPU work, or the present).
+        KHY_PROFILE_SCOPE("wait: GPU frame fence");
+        vkWaitForFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
+    }
     m_device->sweepDeferred(); // views and images dropped a few frames ago, now unused
     m_occlusionReadThisFrame = false; // this slot's depth map is finished now: occlusionMap() reads it
     collectCapture(m_currentFrame); // the fence says this slot's copy is done
@@ -353,9 +357,13 @@ bool VulkanRenderer::beginFrame() {
         m_timestampPoolHasData[m_currentFrame] = false; // read once, even if this frame goes no further
     }
 
-    VkResult result = vkAcquireNextImageKHR(
-        m_device->device(), m_swapChain->handle(), UINT64_MAX,
-        m_imageAvailable[m_currentFrame], VK_NULL_HANDLE, &m_currentImageIndex);
+    VkResult result;
+    {
+        KHY_PROFILE_SCOPE("wait: swapchain image (present/vsync)");
+        result = vkAcquireNextImageKHR(
+            m_device->device(), m_swapChain->handle(), UINT64_MAX,
+            m_imageAvailable[m_currentFrame], VK_NULL_HANDLE, &m_currentImageIndex);
+    }
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR) {
         recreateSwapChain();
