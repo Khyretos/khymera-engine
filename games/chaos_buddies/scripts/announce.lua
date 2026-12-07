@@ -3,7 +3,7 @@
 --   shared.cb.announce(title, line, colour)   colour: a Vec (0..2 per channel, as the crate tints)
 -- It pops in, stays SHOW seconds, fades out over FADE; a new one replaces the old. A chime plays with it
 -- (the engine's own synthesized metal ring: the game has no fanfare sound yet).
--- KHY_OPTION_ANNOUNCE_TEST=1 shows one 2 s in (for pictures).
+-- KHY_OPTION_ANNOUNCE_TEST=1 shows one 2 s in (for pictures); =s shows it s seconds in.
 
 shared.cb = shared.cb or {}
 
@@ -21,11 +21,17 @@ local banner = ui.open([[
          text-align: center; background-color: #140e1ee6; border-radius: 16dp; border-width: 4dp; border-color: #ffb020; }
   #title { font-size: 44dp; font-weight: bold; color: #ffc640; font-effect: outline(4dp #1c1424); }
   #line { font-size: 20dp; color: #f2eee6; margin-top: 4dp; }
+  /* a phone held upright: the banner fits the screen's width and its title wraps (cut at the right edge before);
+     under the item hint card (top quarter), right of the item column, over the view for its few seconds */
+  @media (orientation: portrait) {
+    #box { top: 38%; left: 76dp; right: 3%; margin-left: 0; width: auto; padding: 12dp 10dp 14dp 10dp; }
+    #title { white-space: normal; }
+  }
 </style></head>
 <body><div id="box"><div id="title"></div><div id="line"></div></div></body>
 </rml>]])
 
-local shownAt = nil
+local shownAt, shownTitle = nil, nil
 
 local function hex(c)
   local function ch(x) return math.max(0, math.min(255, math.floor(math.min(1, x) * 255 + 0.5))) end
@@ -45,8 +51,10 @@ local function show(title, line, colour)
   ui.property(banner, "box", "border-color", hex(c))
   ui.property(banner, "box", "display", "block")
   ui.property(banner, "box", "opacity", "1")
-  shownAt = khy.time()
-  if shared.cb.feed then shared.cb.feed(title) end
+  -- the event list gets it once the banner is gone (phone n108, 7 Dec: the list's line sat right above the banner,
+  -- the title twice); a banner replaced early still leaves its line there
+  if shownAt and shownTitle and shared.cb.feed then shared.cb.feed(shownTitle) end
+  shownAt, shownTitle = khy.time(), title
   if audio and audio.impact then
     local at = camera and camera.position and camera.position() or Vec(0, 2, 0)
     audio.impact(at, "Metal", 1)
@@ -70,10 +78,15 @@ hook.Add("Think", "cb.announce", function()
   if age > K.SHOW then
     local a = math.max(0, 1 - (age - K.SHOW) / K.FADE)
     ui.property(banner, "box", "opacity", string.format("%.2f", a))
-    if a <= 0 then ui.property(banner, "box", "display", "none"); shownAt = nil end
+    if a <= 0 then
+      ui.property(banner, "box", "display", "none")
+      if shownTitle and shared.cb.feed then shared.cb.feed(shownTitle) end
+      shownAt, shownTitle = nil, nil
+    end
   end
 end)
 
-if khy.option and khy.option("announce_test") == "1" then
-  timer.Simple(2, function() shared.cb.announce("LEGENDARY CRATE INCOMING!", "Worth 5 crates. It lands in the middle.", Vec(2.0, 0.8, 0.15)) end)
+local announceTest = khy.option and tonumber(khy.option("announce_test") or "") -- 1: 2 s in; more: that many seconds in
+if announceTest then
+  timer.Simple(announceTest == 1 and 2 or announceTest, function() shared.cb.announce("LEGENDARY CRATE INCOMING!", "Worth 5 crates. It lands in the middle.", Vec(2.0, 0.8, 0.15)) end)
 end

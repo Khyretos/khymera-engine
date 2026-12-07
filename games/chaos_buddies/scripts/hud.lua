@@ -811,8 +811,19 @@ local function keysFor(style) KEYS.p1 = style == "keyboard" and KEYBOARD or styl
 hook.Add("InputStyle", "cb.hud.keys", keysFor)
 if input.style then keysFor(input.style()) end
 -- On a phone health and the toolbar step out of the stick and the buttons (the "touch" rules in hudRml).
+-- The frame-rate readout (Settings > Graphics, top left) lay over the red base's badge on the phone (n108, 7 Dec):
+-- with touch controls the scores start under it while it is on (on a wide screen they sit clear of it, in the middle).
+local fpsWas, touchNow = nil, false
+local function underFps(force)
+  local b = (touchNow and ui.fpsBox) and ui.fpsBox() or 0
+  if b == fpsWas and not force then return end
+  fpsWas = b
+  if hud then ui.property(hud, "top", "top", b > 0 and string.format("%.2f%%", b * 100) or "0") end
+end
 local function touchLayout(style)
+  touchNow = style == "touch"
   if hud then ui.class(hud, "hudbody", "touch", style == "touch"); ui.class(hud, "hudbody", "col", COLUMN) end
+  underFps(true)
 end
 -- A tap (or click) on a slot takes it in hand: the hand slot puts your item away (slap), tool and weapon take that one.
 local function slotClicks()
@@ -834,7 +845,7 @@ hook.Add("Think", "cb.hud.me", function()
   if not (cbs and cbs.each) then return end
   local now = khy.time()
   local slow = now >= nextSlow
-  if slow then nextSlow = now + 0.1 end
+  if slow then nextSlow = now + 0.1; underFps() end
   if slow then prop("me2", "display", cbs.count() > 1 and "block" or "none") end
   cbs.each(function(person)
     local n, keys = person.n, KEYS[person.id] or KEYS.p1

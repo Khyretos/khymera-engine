@@ -1476,6 +1476,20 @@ shared.cb.detonate = function(who)
   if n > 0 and person and person.strike then person.strike({ "Interact", "Punch_Jab" }, { rate = 1.3 }) end
   return n
 end
+-- The phone's "Set off your C4" button shows only while there is C4 to set off: in the bag or stuck somewhere
+-- (phone n108, 7 Dec: offered with only the fist). Player 1's touch controls; keys and pads are untouched.
+local c4Offered = nil
+hook.Add("Think", "cb.items.c4offer", function()
+  if not input.offer then return end
+  local b, any = bag.p1, false
+  for _, slot in ipairs({ "tool", "weapon" }) do
+    if b and b[slot] and b[slot].key == "c4" then any = true end
+  end
+  for _, c in ipairs(charges) do
+    if c.who == "p1" and not c.armed then any = true end
+  end
+  if any ~= c4Offered then c4Offered = any; input.offer("cb_detonate", any) end
+end)
 -- The countdown: a beep every 0.15 s from each charge, then the blast.
 hook.Add("Tick", "cb.items.c4arm", function()
   local now = khy.time()
