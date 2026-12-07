@@ -46865,6 +46865,10 @@
        "line": 58
       },
       {
+       "path": "games/kreative_destruction/tests/fade_pickup.lua",
+       "line": 17
+      },
+      {
        "path": "games/kreative_destruction/tests/pickup_drive.lua",
        "line": 22
       }
