@@ -461,6 +461,7 @@ struct SeeThroughSetting {
     float inner = 1.0f;   // inside the circle: 1 gone .. 0 solid
     float edge = -1.0f;   // at the circle's rim (player.cameraFade's 4th): below 0, inner all across
     float radius = 0.9f;  // m round your middle
+    bool fadeLayersGiven = false; // player.cameraFade's 5th was given once: its layers stay (else every layer)
 } g_seeThrough;
 // The jump's feel, one for the game (player.jumpFeel; every PlayerModule, player 2 and friends online too). gen counts the
 // calls, so each player applies a change once and the walk's own settings stay as they are until then.
@@ -2385,7 +2386,7 @@ void PlayerModule::registerGesturesLua() {
     // between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start with).
     // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
     // `outside` (0..1, 0.5 to start with): how see-through the rest of the wall in the way is, outside the circle.
-    // player.cameraFade([on [, amount [, width [, edge]]]]) -> on, amount, width, edge: the camera fade for every player (Kees 2026-12-06,
+    // player.cameraFade([on [, amount [, width [, edge [, layers]]]]]) -> on, amount, width, edge, layers: the camera fade for every player (Kees 2026-12-06,
     // G117: "everything that is in the ray area that is not the player or an opponent gets semi-transparent ... where you
     // can see the character and the object still a little bit, and no ... little square thingy"). What is between the
     // camera and you, in a cone `width` m wide round your middle (2.4 to start with: your whole body) and a circle a third of the screen wide, on any layer, turns `amount`
@@ -2402,7 +2403,14 @@ void PlayerModule::registerGesturesLua() {
         // with only the 1.2 m cone the wall filled the screen round a small window).
         g_seeThrough.share = 0.35f;
         g_seeThrough.outside = 0.0f;
-        g_seeThrough.layers = ~0u;
+        // `layers` (5th, a mask: physics.layer("Walls")): only what is on them fades (Kees 2026-12-07: "items ... should
+        // remain completely opaque", walls fade). Left out: what an earlier call gave, else every layer (as before).
+        if (lua_isnumber(L, 5)) {
+            g_seeThrough.layers = uint32_t(std::clamp(lua_tonumber(L, 5), 0.0, 4294967295.0));
+            g_seeThrough.fadeLayersGiven = true;
+        } else if (!g_seeThrough.fadeLayersGiven) {
+            g_seeThrough.layers = ~0u;
+        }
         if (lua_isnumber(L, 2)) g_seeThrough.inner = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
         else if (g_seeThrough.inner >= 1.0f) g_seeThrough.inner = 0.75f;
         if (lua_isnumber(L, 3)) g_seeThrough.radius = std::clamp(float(lua_tonumber(L, 3)) * 0.5f, 0.1f, 5.0f);
@@ -2413,7 +2421,8 @@ void PlayerModule::registerGesturesLua() {
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.inner));
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.radius * 2.0f));
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.edge < 0.0f ? g_seeThrough.inner : g_seeThrough.edge));
-        return 4;
+        lua_pushinteger(L, lua_Integer(g_seeThrough.layers));
+        return 5;
     });
     vm.registerFunction("player", "seeThrough", [](lua_State* L) {
         g_seeThrough.set = true;

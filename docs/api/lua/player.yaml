@@ -519,7 +519,7 @@ functions:
 - name: cameraFade
   tip: Turns the camera fade on or off (what is between camera and you turns see-through).
   doc: |
-    The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
+    The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
   params:
   - name: "on"
     type: boolean
@@ -537,6 +537,10 @@ functions:
     type: number
     doc: "how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across"
     optional: true
+  - name: layers
+    type: integer
+    doc: "which layers fade (a mask: physics.layer(\"Walls\")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer"
+    optional: true
   returns:
   - name: "on"
     type: boolean
@@ -550,8 +554,12 @@ functions:
   - name: edge
     type: number
     doc: the rim's amount now (the amount when none was given)
+  - name: layers
+    type: integer
+    doc: the layers that fade now
   example: |
     player.cameraFade(true)          -- 75% see-through, 2.4 m wide
+    player.cameraFade(true, 0.95, 2.4, 0.8, physics.layer("Walls")) -- only walls fade
     player.cameraFade(true, 0.6, 1.5)
     player.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim
 - name: seeThrough

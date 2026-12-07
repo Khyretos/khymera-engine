@@ -24,16 +24,18 @@ function player.body() end
 ---@return Vec pos its world position, nil for no such bone or no body
 function player.bone(name) end
 
---- The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on any layer, turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
+--- The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
 ---@param on? boolean true turns it on, false off
 ---@param amount? number how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
 ---@param width? number how wide the cone is at you, in metres (2.4 to start with, your whole body)
 ---@param edge? number how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across
+---@param layers? integer which layers fade (a mask: physics.layer("Walls")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer
 ---@return boolean on whether it is on now
 ---@return number amount the amount now
 ---@return number width the width now, in metres
 ---@return number edge the rim's amount now (the amount when none was given)
-function player.cameraFade(on, amount, width, edge) end
+---@return integer layers the layers that fade now
+function player.cameraFade(on, amount, width, edge, layers) end
 
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)
