@@ -56,8 +56,8 @@ std::vector<glm::vec3> skyDomeLight(const Sky& sky, const SkyImage* image, float
 float fogDensityAt(const Fog& fog, float y);
 // How much of what lies `distance` m along `dir` from `from` the fog hides, 0..maxOpacity (see above).
 float fogAmount(const Fog& fog, const glm::vec3& from, const glm::vec3& dir, float distance);
-// Fog::maxOpacity as a soft ceiling (the shaders' fogSoftCap): `amount` unchanged well below `cap`, easing into `cap` over the last 0.2
-// (cubic smooth minimum, so no hard line where the fog meets its cap), exactly `cap` from 0.2 past it; cap >= 1 changes nothing.
+// Fog::maxOpacity as a soft ceiling (the shaders' fogSoftCap): `amount` unchanged up to half of `cap`, then an exponential approach
+// that never quite reaches `cap` (slope 1 at the join): no hard line where the fog meets its cap. cap >= 1 changes nothing.
 float fogSoftCap(float amount, float cap);
 // How far one can see through it looking level from height `y`: the
 // distance at which it hides `share` of what is there; < 0 when it never does.

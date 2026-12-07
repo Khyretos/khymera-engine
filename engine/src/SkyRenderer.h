@@ -69,7 +69,8 @@ private:
     std::shared_ptr<const EnvMap> m_reflectionsSource; // what m_reflections was made from
     std::shared_ptr<const EnvMap> m_pendingReflections; // the next map, for recordUploads()
     bool m_asyncUploads = true;
-    float m_debug = 0.0f; // KHY_SKY_DEBUG=1 gradient only, 2 gradient and clouds (no fog), 3 gradient and fog (no clouds): to find which term draws a line
+    float m_skyFogDistance = 0.0f; // KHY_SKY_FOG_DISTANCE=m: the sky seen through that many metres of fog instead of all of it (0, the default)
+    float m_debug = 0.0f; // KHY_SKY_DEBUG=1 gradient only, 2 gradient and clouds (no fog), 3 gradient and fog (no clouds), 4 fog amount, 5 analytic fog amount, 6 camera height / ray elevation / fog volume flag: to find which term draws a line
     size_t m_quietSwaps = 0;
     uint32_t m_reflectionLevels = 0;
     std::unique_ptr<rhi::BindGroupLayout> m_layout;

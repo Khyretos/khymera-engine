@@ -392,17 +392,18 @@ TEST(EditorLook, KhyMoodHoldsTheGameButNotTheEditor) {
 }
 
 // G387: the fog's cap was a hard min(), so the fog's growth with the view's elevation stopped dead where it reached the cap: a hard line
-// across the sky. The soft cap leaves the fog alone below the band, never goes past the cap and has no corner at it.
+// across the sky. The soft cap leaves the fog alone up to half the cap, never reaches the cap and has no corner anywhere.
 TEST(EditorLook, FogSoftCapHasNoCornerAtTheCap) {
     using khy::editor::fogSoftCap;
-    EXPECT_FLOAT_EQ(fogSoftCap(0.3f, 0.8f), 0.3f);          // well below: untouched
-    EXPECT_NEAR(fogSoftCap(1.0f, 0.8f), 0.8f, 1e-6f);       // 0.2 past: the cap
+    EXPECT_FLOAT_EQ(fogSoftCap(0.3f, 0.8f), 0.3f);          // up to half the cap: untouched
+    EXPECT_LT(fogSoftCap(5.0f, 0.8f), 0.8f);                // never quite the cap ...
+    EXPECT_GT(fogSoftCap(5.0f, 0.8f), 0.79f);               // ... but close to it
     EXPECT_FLOAT_EQ(fogSoftCap(0.97f, 1.0f), 0.97f);        // no cap: untouched
     float worstSlopeStep = 0.0f, previousSlope = 1.0f, last = 0.0f, hardWorst = 0.0f, hardPrev = 1.0f, hardLast = 0.0f;
-    for (int i = 1; i <= 1000; ++i) {
+    for (int i = 1; i <= 3000; ++i) { // amounts up to 3: the sky towards the horizon grows far past the cap
         const float a = static_cast<float>(i) / 1000.0f;
         const float soft = fogSoftCap(a, 0.8f), hard = std::min(a, 0.8f);
-        EXPECT_LE(soft, 0.8f + 1e-6f);
+        EXPECT_LE(soft, 0.8f);
         EXPECT_GE(soft, last - 1e-6f) << "never gets thinner as the fog thickens";
         const float slope = (soft - last) * 1000.0f, hardSlope = (hard - hardLast) * 1000.0f;
         if (i > 1) {

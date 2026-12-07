@@ -939,7 +939,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             for (Module* m : m_initOrder) {
                 const int splitZone = beginSceneSplit("scene ", m);
                 safeInvoke(m, "render", [&] { m->render(renderCtx); });
-                endShadowSplit(splitZone);
+                endSceneSplit(splitZone);
             }
             m_renderer->endGpuZone(opaqueZone);
             if (behindOn || contactNow) {
@@ -970,7 +970,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             for (Module* m : m_initOrder) {
                 const int splitZone = beginSceneSplit("translucent ", m);
                 safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
-                endShadowSplit(splitZone);
+                endSceneSplit(splitZone);
             }
             m_renderer->endGpuZone(translucentZone);
             renderCtx.refraction = false;
@@ -1485,7 +1485,20 @@ int Application::beginSceneSplit(const char* prefix, const Module* m) {
     const std::string name = std::string(prefix) + m->name();
     auto [it, added] = m_shadowSplitIds.try_emplace(name, 0u);
     if (added) it->second = Profiler::get().intern("gpu: " + name);
-    return m_renderer->beginGpuZone(it->second);
+    // KHY_SCENE_SPLIT_PASSES=1 (tile GPUs: a timestamp inside a render pass reads ~0, the work is done when the pass ends): the pass is
+    // closed before the zone starts and again before it ends, so the zone holds the module's draws and the tile flush they cost.
+    // Every split adds a colour and depth load and store, so only the ranking between modules means anything.
+    if (m_sceneSplitPasses) m_renderer->pauseScenePass();
+    const int zone = m_renderer->beginGpuZone(it->second);
+    if (m_sceneSplitPasses) m_renderer->resumeScenePass();
+    return zone;
+}
+
+void Application::endSceneSplit(int zone) {
+    if (zone < 0 || !m_renderer) return;
+    if (m_sceneSplitPasses) m_renderer->pauseScenePass();
+    m_renderer->endGpuZone(zone);
+    if (m_sceneSplitPasses) m_renderer->resumeScenePass();
 }
 
 void Application::endShadowSplit(int zone) {

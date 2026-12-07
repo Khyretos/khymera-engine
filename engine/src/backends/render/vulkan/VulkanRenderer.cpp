@@ -3,6 +3,7 @@
 #include "VulkanCommandList.h"
 #include "QueueWait.h"
 #include "khy/Profiler.h"
+#include <unordered_map>
 #include "khy/Log.h"
 
 #include "BloomPass.h"
@@ -970,6 +971,21 @@ void VulkanRenderer::setColorLut(std::shared_ptr<const ColorLut> lut) {
     m_lutTexture = m_lut && m_lut->size >= 2 ? std::make_unique<ColorLutTexture>(*m_device, *m_lut) : nullptr;
 }
 
+namespace {
+// A GPU zone round a part of the post chain (the phone's "post and overlay" took 12.4 ms: which part?). Named "gpu: <name>".
+struct PostZone {
+    VulkanRenderer& r;
+    int zone;
+    PostZone(VulkanRenderer& renderer, const char* name) : r(renderer), zone(-1) {
+        static std::unordered_map<const char*, uint32_t> ids; // names are string literals: one id each
+        auto [it, added] = ids.try_emplace(name, 0u);
+        if (added) it->second = Profiler::get().intern(std::string("gpu: ") + name);
+        zone = r.beginGpuZone(it->second);
+    }
+    ~PostZone() { r.endGpuZone(zone); }
+};
+} // namespace
+
 void VulkanRenderer::beginOverlayPass() {
     if (!m_inScenePass && m_overlayOpen) {
         // Same pass continues: only undo a split-screen view's viewport.
@@ -986,6 +1002,8 @@ void VulkanRenderer::beginOverlayPass() {
     VkExtent2D postExtent = t.extent;
     // FSR 3.1 or 2 (ENG-F14): the scene up to display size, temporally, before anything else reads it.
     m_fsr2Ran = m_fsr3Ran = false;
+    std::optional<PostZone> postZone;
+    postZone.emplace(*this, "post: upscaler");
     if (fsr2Wanted() && m_fsr2CameraSet && t.depthSampleView != VK_NULL_HANDLE && m_scenePassSamples <= 1) {
         if (!m_fsr2) m_fsr2 = std::make_unique<Fsr2Pass>(*m_device);
         Fsr2Pass::Frame f;
@@ -1033,6 +1051,8 @@ void VulkanRenderer::beginOverlayPass() {
     m_fsr2HavePrev = m_fsr2Ran;
     m_fsr2CameraSet = false;
     m_upscaledWith = m_fsr3Ran ? Upscaler::Fsr3 : m_fsr2Ran ? Upscaler::Fsr2 : !scaled() ? Upscaler::Bilinear : m_upscaler == Upscaler::Bilinear ? Upscaler::Bilinear : Upscaler::Fsr1;
+    postZone.reset();
+    postZone.emplace(*this, "post: anti-aliasing");
     if (m_smaaOn && !m_fsr2Ran) {
         // Anti-aliasing over the finished scene, before the tone map reads it (outside any pass).
         if (!m_smaa) m_smaa = std::make_unique<SmaaPass>(*m_device);
@@ -1058,6 +1078,8 @@ void VulkanRenderer::beginOverlayPass() {
         m_taaPrevViewProj = m_taaViewProj;
     }
     m_taaHavePrev = taa;
+    postZone.reset();
+    postZone.emplace(*this, "post: depth of field and motion blur");
     if (m_dofOn && t.depthSampleView != VK_NULL_HANDLE && !m_fsr2Ran) { // render size only, for now
         // Depth of field over the anti-aliased light, before bloom spreads it.
         if (!m_dof) m_dof = std::make_unique<DofPass>(*m_device);
@@ -1087,6 +1109,8 @@ void VulkanRenderer::beginOverlayPass() {
         m_depthMap->forget(); // off or split: an old map would hide things wrongly when it comes back
     }
     m_lastDepthSamples = m_scenePassSamples;
+    postZone.reset();
+    postZone.emplace(*this, "post: bloom");
     m_bloomSource = VK_NULL_HANDLE;
     if (m_bloomOn) {
         // Bloom over the anti-aliased light, mixed in by the tone map.
@@ -1094,6 +1118,7 @@ void VulkanRenderer::beginOverlayPass() {
         m_bloom->record(cmd, m_currentFrame, m_postSource, m_postSourceLayout, postExtent);
         m_bloomSource = m_bloom->output();
     }
+    postZone.reset();
 
     // Frame generation (setFrameGeneration): only over FSR 3.1's images, not with a headset,
     // and with a spare swapchain image for the generated picture.

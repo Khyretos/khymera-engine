@@ -86,10 +86,10 @@ float fogDensityAt(const Fog& fog, float y) {
 
 float fogSoftCap(float amount, float cap) {
     if (cap >= 1.0f) return std::clamp(amount, 0.0f, 1.0f);
-    const float k = std::min(0.2f, cap);
-    if (k <= 0.0f) return 0.0f;
-    const float h = std::max(k - std::abs(amount - cap), 0.0f) / k;
-    return std::clamp(std::min(amount, cap) - h * h * h * k / 6.0f, 0.0f, cap);
+    const float k0 = 0.5f * cap, room = cap - k0;
+    if (room <= 0.0f) return 0.0f;
+    if (amount <= k0) return std::max(amount, 0.0f);
+    return k0 + room * (1.0f - std::exp(-(amount - k0) / room));
 }
 
 float fogAmount(const Fog& fog, const glm::vec3& from, const glm::vec3& dir, float distance) {

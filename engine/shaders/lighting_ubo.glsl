@@ -754,13 +754,15 @@ float fogDepth(vec3 ro, vec3 rd, float dist) {
     }
     return depth;
 }
-// Fog::maxOpacity as a soft ceiling (khy::fogSoftCap): a hard min() made the fog's growth stop dead where it met the cap, a hard
-// line across the sky (G387). The cubic smooth minimum eases into it over the last 0.2; 1 (no cap) leaves the fog alone.
+// Fog::maxOpacity as a soft ceiling (khy::fogSoftCap). A hard min() made the fog stop growing dead where it met the cap, and
+// towards the horizon the fog grows steeply, so that was a hard line across the sky (G387). Untouched up to half the cap, then
+// an exponential approach that never quite arrives (slope 1 at the join, falling smoothly): no corner, no plateau edge.
+// A cap of 1 (none) leaves the fog alone.
 float fogSoftCap(float amount, float cap) {
     if (cap >= 1.0) return clamp(amount, 0.0, 1.0);
-    float k = min(0.2, cap);
-    float h = max(k - abs(amount - cap), 0.0) / k;
-    return clamp(min(amount, cap) - h * h * h * k / 6.0, 0.0, cap);
+    float k0 = 0.5 * cap, room = cap - k0;
+    if (amount <= k0) return max(amount, 0.0);
+    return k0 + room * (1.0 - exp(-(amount - k0) / room));
 }
 
 float fogAmount(vec3 ro, vec3 rd, float dist) { return fogSoftCap(1.0 - exp(-fogDepth(ro, rd, dist)), lighting.fogParams.z); }

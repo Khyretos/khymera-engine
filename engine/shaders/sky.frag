@@ -292,6 +292,20 @@ void main() {
     vec3 dir = normalize(b.xyz / b.w - a.xyz / a.w);
     vec3 c;
     if (pc.debug.x == 1.0) { outColor = vec4(skyGradient(dir), 1.0); return; } // the gradient alone
+    if (pc.debug.x == 4.0) { // how much fog hides the sky here, 0 black .. 1 white (what the picture uses: volume grid or analytic)
+        float fd = pc.debug.y > 0.0 ? pc.debug.y : -1.0;
+        float amount = 1.0 - (fogAlong(vec3(1.0), lighting.cameraPos.xyz, dir, fd).r - fogAlong(vec3(0.0), lighting.cameraPos.xyz, dir, fd).r);
+        outColor = vec4(vec3(amount), 1.0);
+        return;
+    }
+    if (pc.debug.x == 5.0) { // the analytic fog's amount alone (no grid, no mist), and 6: red = amount, green = the soft-capped one, blue = fog volume in use
+        outColor = vec4(vec3(fogAmount(lighting.cameraPos.xyz, dir, -1.0)), 1.0);
+        return;
+    }
+    if (pc.debug.x == 6.0) { // camera height / 100 in red, elevation of this pixel's ray in green, fog volume in use in blue
+        outColor = vec4(lighting.cameraPos.y / 100.0, clamp(dir.y, 0.0, 1.0), lighting.fogVolume.x, 1.0);
+        return;
+    }
     if (skyKind() == 2) {
         c = imageSky(dir);
     } else {
@@ -327,6 +341,6 @@ void main() {
     if (skyKind() == 1) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon
     if (volume) c = c * heaps.a + heaps.rgb; // the heaps below the cirrus
     if (pc.debug.x == 2.0) { outColor = vec4(c, 1.0); return; } // no fog
-    c = fogAlong(c, lighting.cameraPos.xyz, dir, -1.0);
+    c = fogAlong(c, lighting.cameraPos.xyz, dir, pc.debug.y > 0.0 ? pc.debug.y : -1.0); // debug.y: KHY_SKY_FOG_DISTANCE, metres of air the sky is seen through (0: to infinity)
     outColor = vec4(c, 1.0);
 }

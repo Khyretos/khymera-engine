@@ -762,7 +762,7 @@ public:
     // and at once when the sun turns, the camera moves past a tenth of its reach, or the views change. The graphics
     // setting "shadowCacheFrames" or KHY_SHADOW_CACHE=n.
     void setShadowCacheFrames(int frames);
-    // PF6: the far sun cascades' casters this many levels of detail coarser (0..2), the graphics setting "shadowLodBias" or
+    // PF6: the far sun cascades' casters this many levels of detail coarser (0..2; the cascade before them one less), the graphics setting "shadowLodBias" or
     // KHY_SHADOW_LOD_BIAS=n.
     void setShadowLodBias(int levels);
     int shadowLodBias() const { return m_shadowLodBias; }
@@ -772,6 +772,7 @@ public:
     // being drawn, "gpu: shadow c<cascade> <type>". beginShadowSplit returns -1 (nothing timed) when the switch is off;
     // pass what it returned to endShadowSplit.
     int beginShadowSplit(const ShadowRenderContext& ctx, const char* type);
+    void endSceneSplit(int zone);
     int beginSceneSplit(const char* prefix, const Module* m); // same switch: "gpu: scene <module>" round a module's main-pass draw (endShadowSplit ends it)
     void endShadowSplit(int zone);
     // Light probes (ENG-F15, khy/LightProbes.h): the light from all around
@@ -1414,6 +1415,7 @@ private:
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;
     std::unordered_map<std::string, uint32_t> m_shadowSplitIds; // "shadow c1 Models" -> its "gpu: " zone id
+    bool m_sceneSplitPasses = false; // KHY_SCENE_SPLIT_PASSES=1 with KHY_SHADOW_SPLIT=1: the scene pass closed around each module's zone (tile GPUs)
     bool m_shadowSplit = false; // KHY_SHADOW_SPLIT=1: a GPU zone per module and cascade in the sun shadow pass
     std::string m_upscalerEnv;               // KHY_UPSCALER
     ContactShadowSettings m_contactShadowSettings;
