@@ -60,7 +60,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 probeDims;         // xyz = probes on each axis
     vec4 portalInfo;        // light portals (ENG-F17): x = how many, y = the sky's share left inside their rooms
     vec4 portals[40];       // 5 per portal: center + intensity, halfU, halfV, roomMin, roomMax; tint in the w's of halfU/halfV/roomMin
-    vec4 weather;           // ENG-F81 (khy::WeatherLook): x = wetness, y = snow cover, z = cloud cover, w = the sky's fog distance (Fog::skyDistance, 0 = infinite)
+    vec4 weather;           // ENG-F81 (khy::WeatherLook): x = wetness, y = snow cover, z = cloud cover
     vec4 cloudLayer;        // xy = the clouds' drift (m), z = their height above the camera (m), w = volumetric (0 = the flat layer)
     vec4 skyLife;           // a living sky (khy::SkyLife as drawn): x = twinkle, y = star colours, z = Milky Way, w = meteors
     vec4 cloudLife;         // x = cloud shape phase, y = cloud light, z = cloud shadows, w = sky time (s, wraps hourly)

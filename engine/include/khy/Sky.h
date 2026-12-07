@@ -160,8 +160,6 @@ struct Fog {
     bool colorFromSky = true;    // use the sky's horizon colour
     glm::vec3 color{0.6f, 0.68f, 0.76f}; // when colorFromSky is false (linear)
     float sunScatter = 0.6f;     // how strongly fog glows towards the sun
-    float skyDistance = 600.0f;  // metres of air the sky is seen through (0 = all the way to infinity). The fog thickens like 1/elevation towards the
-                                 // horizon and is flat below it: to infinity that is a hard line across an empty sky (G387); 600 m removes it
 };
 
 // The colour look, applied inside the tone curve. The standard ASC CDL

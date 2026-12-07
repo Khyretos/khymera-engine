@@ -134,10 +134,7 @@ the ground and walls, which a sky alone leaves out.
 Height fog: thickest at `height` (world y), thinning out upward, towards
 the sky's colour a little above the horizon, glowing where you look into
 the sun (`sunScatter`). It's worked out exactly per pixel (Inigo Quilez's
-analytic height fog), so it never flickers or shows noise. `skyDistance`
-(metres, 600 by default, 0 = all the way) is how much air the sky is seen
-through: to infinity the fog grows like 1/elevation towards the horizon
-and stays flat below it, a hard line across an empty sky.
+analytic height fog), so it never flickers or shows noise.
 
 ### Look
 
