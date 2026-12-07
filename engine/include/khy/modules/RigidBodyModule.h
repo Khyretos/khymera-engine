@@ -35,6 +35,8 @@ public:
 
     // The physics world.
     RigidWorld& world() { return *m_world; }
+    // False before init() (a module that starts earlier, such as ScriptModule in destruction_demo, may ask).
+    bool hasWorld() const { return m_world != nullptr; }
     // Every contact reported by the steps of this frame (cleared at the
     // start of the next). The one place contacts are taken from the world,
     // so several listeners (audio, particles, damage) can all read them;
