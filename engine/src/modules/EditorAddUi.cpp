@@ -21,6 +21,7 @@
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DayNightModule.h"
 #include "khy/modules/EditorModule.h"
+#include "khy/UpscalerPlugins.h"
 
 #include "khy/Application.h"
 #include "khy/AssetIds.h"
@@ -1359,6 +1360,31 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Time of day saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            ui::endSection();
+        }
+    }
+    // Vendor upscalers (task 129): shims a player dropped into the game's upscalers/ folder (FSR 4, DLSS, XeSS builds made
+    // against khy/UpscalerPlugin.h). Listed with why a file was skipped; nothing here switches one on yet.
+    {
+        static std::string scannedFolder;
+        static std::vector<UpscalerPluginFound> found;
+        const std::string upscalerDir = folder + "/upscalers";
+        if (scannedFolder != upscalerDir) {
+            found = scanUpscalerPlugins(upscalerDir);
+            scannedFolder = upscalerDir;
+        }
+        char note[32];
+        std::snprintf(note, sizeof note, "%zu found", found.size());
+        if (ui::section(tb::Rocket, "Vendor upscalers", false,
+                        "Drop a vendor's upscaler shim (a .so, .dll or .dylib built against khy/UpscalerPlugin.h) into the game's upscalers/ folder. "
+                        "The engine ships none: the vendor's own files are not ours to include. See docs/UPSCALER_PLUGINS.md.", note)) {
+            if (found.empty()) gui::textDisabled("Nothing in upscalers/ yet.");
+            for (const UpscalerPluginFound& f : found) {
+                const std::string file = f.path.substr(f.path.find_last_of("/\\") == std::string::npos ? 0 : f.path.find_last_of("/\\") + 1);
+                if (f.usable) gui::text("%s  (%s %s)  usable", f.name.c_str(), f.vendor.c_str(), f.version.c_str());
+                else gui::textDisabled("%s: %s", file.c_str(), f.why.c_str());
+            }
+            if (ui::button(tb::Refresh, "Look again", "Scans the upscalers/ folder again, after dropping a file in.")) scannedFolder.clear();
             ui::endSection();
         }
     }

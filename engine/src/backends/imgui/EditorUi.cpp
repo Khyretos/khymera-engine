@@ -1936,10 +1936,18 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     }
     float right = mx.x - st.FramePadding.x;
     if (summary && *summary) {
+        // The name comes first (a header read "Time of ..." beside a long summary at a narrow panel width): the summary
+        // gets what is left after the whole name, cut with "..." when it does not fit, and dropped under 3 characters wide.
         const float sw = ImGui::CalcTextSize(summary).x;
-        if (right - sw > x + fs * 4.0f) {
+        const float nameW = ImGui::CalcTextSize(title, ImGui::FindRenderedTextEnd(title)).x + st.ItemSpacing.x;
+        const float room = right - (x + nameW);
+        if (room >= sw) {
             dl->AddText(ImVec2(right - sw, y), ImGui::GetColorU32(ImGuiCol_TextDisabled), summary);
             right -= sw + st.ItemSpacing.x;
+        } else if (room >= fs * 3.0f) {
+            const char* sEnd = summary + std::strlen(summary);
+            ImGui::RenderTextEllipsis(dl, ImVec2(right - room, y), ImVec2(right, y + fs), right, summary, sEnd, nullptr);
+            right -= room + st.ItemSpacing.x;
         }
     }
     const char* end = ImGui::FindRenderedTextEnd(title);
