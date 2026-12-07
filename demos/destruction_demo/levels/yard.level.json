@@ -304,14 +304,14 @@
   {
    "class": "bin",
    "pos": [
-    -18,
+    9,
     0,
-    -77.6
+    -85.9
    ],
    "yaw": 0.0,
    "props": {
     "name": "Tipper bin",
-    "size": "5 2.2 8",
+    "size": "5 0.8 8",
     "prices": "stone=0.12,concrete=0.15,wood=0.3,iron=1.2,glass=0.4,ice=0.05",
     "level": "1",
     "color": "0.5 0.35 0.2"

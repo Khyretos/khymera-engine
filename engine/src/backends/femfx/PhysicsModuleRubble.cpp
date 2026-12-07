@@ -149,6 +149,8 @@ bool PhysicsModule::convertToRubble(ObjectHandle piece) {
     r.material = part.material;
     r.textureSet = part.textureSet;
     r.position = info.center;
+    r.mass = info.mass;
+    r.size = info.size;
     bool truncated = false;
     buildSurface(part, r.verts, truncated);
     if (r.verts.empty()) return false;

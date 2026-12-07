@@ -339,6 +339,15 @@ public:
     // Its centre of mass and mean velocity, every piece together. False
     // for an unknown handle.
     bool objectMotion(ObjectHandle handle, glm::vec3& center, glm::vec3& velocity) const;
+    // Each piece of the object on its own (one until it breaks; every part of a breakable): centre of mass, mean
+    // velocity, mass (kg, its vertices' masses) and the radius of a ball round its bounds. What Lua's
+    // breakable.flying lists on FEMFX, as RigidBreakables::flying does on Jolt (bins, loads, debris hits).
+    struct PieceState {
+        glm::vec3 center{ 0.0f }, velocity{ 0.0f };
+        float mass = 0.0f, radius = 0.0f;
+        bool asleep = false;
+    };
+    std::vector<PieceState> pieceStates(ObjectHandle handle) const;
     // Every vertex's velocity through `change(position, velocity)`, which
     // returns the new velocity: the same added to all of them is a kick
     // (its wobble stays), a turn about the centre is spin, a push along a
@@ -689,6 +698,7 @@ private:
         rhi::BindGroup textureSet{};
         glm::vec3 position{0.0f};                         // physics units
         glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+        float mass = 0.0f, size = 0.0f;                   // kg and largest extent (m) at handoff, for pieceStates()
     };
     std::unordered_map<ObjectHandle, Rubble> m_rubble;
     // Whether a broken-off part may leave FEMFX as rubble: awake, done splitting, one baked chunk and small enough.
