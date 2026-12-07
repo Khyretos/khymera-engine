@@ -557,7 +557,7 @@ local function turnY(v, deg)
 end
 local function keepWear()
   for _, w in ipairs(man.wear or {}) do
-    if not man.inst then models.remove(w.inst); w.inst = nil
+    if not man.inst then if w.inst then models.remove(w.inst); w.inst = nil end
     elseif w.inst then
       local head = models.bonePosition(man.inst, w.bone)
       if head then
@@ -579,6 +579,7 @@ end)
 shared.foreman = { steps = FOREMAN.steps, spot = spot, where = function() return spot end, step = function() return S.tutorial end, did = did, show = show, cardShown = function() return cardShown end,
   -- tests: talk to him, ask question i (each done in this script's next Think)
   talk = function() pokedAsk = "open" end, ask = function(i) pokedAsk = i end,
+  truck = function() return ute.pos, ute.head, bye.step end, -- tests (truck_out.lua)
   asking = function() return asking, answer end, questions = FOREMAN.questions,
   bye = function() return bye.step, bye.t end, ute = function() return ute.pos, ute.inst ~= nil end,
   man = function() return man.inst ~= nil, man.yaw end, farewell = FOREMAN.farewell }
