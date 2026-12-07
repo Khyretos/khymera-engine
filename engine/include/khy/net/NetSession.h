@@ -275,6 +275,8 @@ public:
     // reports being there, at most for `seconds`. False for an unknown player.
     bool placePlayer(uint8_t id, const glm::vec3& position, double seconds = 10.0);
     size_t refusedMoves() const { return m_refusedMoves; } // by checkMove
+    // Seconds since the server started: the session's shared clock (clients read it as NetClient::serverTime).
+    double sessionTime() const { return m_now - m_start; }
     size_t refusedEvents() const { return m_refusedEvents; } // by authority or checkEvent
 
     // Who decides what, per player role (khy/net/Authority.h,
@@ -536,6 +538,10 @@ public:
     std::function<void(const BreakMsg&)> onBreak;              // break your copy along these borders
     std::function<void(const VoiceMsg&)> onVoice;              // someone's voice for us (speaker = their id)
     std::function<void(uint32_t tick, const NetPlayerState&)> onInputAck; // input replay: our player after our input `tick`
+
+    // The server's session clock (NetServer::sessionTime) at our time `now`, from the snapshots' send times; -1 until
+    // the first one arrived. What waves, music and anything else everyone must see the same way are computed from.
+    double serverTime(double now) const { return m_clock.valid() ? m_clock.senderNow(now) : -1.0; }
 
 private:
     // Another player as the client knows it: name, look, its states over time, and the newest snapshot that carried it.

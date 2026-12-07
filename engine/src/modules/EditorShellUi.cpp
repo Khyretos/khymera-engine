@@ -1106,6 +1106,9 @@ void EditorModule::registerCommands() {
     add("view.wires", "View", "Wires", "", tb::Hierarchy2,
         "The Wires panel: join one thing's output to another's input (a button to a door), drawn as lines in the scene view; saved in wires.json.",
         [this] { showWires(); });
+    add("view.surf", "View", "Surf spot", "", tb::Ripple,
+        "The Surf spot panel: the swell and the breaking waves of a surf spot (sets, how they stand up and peel), live in the running game; saved in surf/<name>.surf.json.",
+        [this] { showSurf(); });
     add("view.zones", "View", "Zones", "", tb::RulerMeasure,
         "The Zones panel: every trigger area live, drawn in the scene view, with its place and size edited while the game runs; saved in zones.json.",
         [this] { showZones(); });

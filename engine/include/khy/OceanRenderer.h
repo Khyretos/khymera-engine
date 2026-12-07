@@ -83,7 +83,9 @@ public:
     OceanRenderer(Application& app, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, float cellSize);
     // Swaps that surface for a new one (a river whose flow changed): the old one is
     // handed back once the frames in flight are done with it.
-    void setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
+    // A surface made again every frame (the breaking waves, khy/SurfBreakers.h) goes in HostVisible memory: no
+    // upload wait.
+    void setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Mesh::Memory memory = Mesh::Memory::DeviceLocal);
     void drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos);
     // The hulls the water stays out of this frame (at most kMaxMasks; the rest are
     // ignored). Set before drawOcean each frame they move; an empty list clears them.

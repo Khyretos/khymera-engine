@@ -67,6 +67,13 @@ function net.send(name, data, player) end
 ---@param group integer 0..65535
 function net.setGroup(player, group) end
 
+--- Sent every network tick (NetModule::setLocalPlayer) and slid between ticks on the other machines, where
+--- net.states() reads it. Fields left out keep their value. Nearby voice chat comes from pos (plus the mouth
+--- height), so set it where your player is, even on a surfboard. state and flags are the game's own (a surfer:
+--- paddling, riding, wiped out); teleported says the next jump in pos is real (a respawn), not to be slid.
+---@param s {pos?: Vec, velocity?: Vec, yaw?: number, state?: integer, flags?: integer, speed?: number, progress?: number, aux?: number, teleported?: boolean} The state
+function net.setState(s) end
+
 --- A list of up to 64 groups; nil shows only their own.
 ---@param player integer The player
 ---@param groups? integer[] Groups to see
@@ -77,11 +84,21 @@ function net.showGroups(player, groups) end
 ---@param solid boolean true: collides
 function net.solid(player, solid) end
 
+--- A player the server hides from you (groups, fog of war) is left out. Not including this machine's player.
+---@return table[] list {id, name, pos, velocity, yaw, state, flags, speed, progress, aux} each
+function net.states() end
+
 --- Keys are whole numbers or text, a row is plain values. Watchers get the rows once, then only
 --- the changes, once a frame. Only where the sv_ scripts run can it change.
 ---@param name string The table's name
 ---@return table tbl The synced table
 function net.table(name) end
+
+--- The host's own session time; a client's estimate of it from the snapshots (a few ms off); offline the
+--- game's own time. Anything computed from this number alone (surf waves, surf.height) looks the same on
+--- every machine without being sent.
+---@return number t Seconds
+function net.time() end
 
 --- fn(event, key, row, old) with event "insert", "update", "delete", "ready" (the first rows
 --- are in) or "error". A filter {court = 3} keeps the rows whose fields are equal. The view's

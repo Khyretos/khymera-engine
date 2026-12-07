@@ -1,0 +1,114 @@
+table: surf
+module: ScriptModule
+tip: A surf spot's breaking waves - sets, peel, whitewater - the same for every player.
+doc: |
+  A surf spot (docs/SURF.md, khy/SurfWave.h): the open sea's swell plus breaking waves that come in sets,
+  stand up and peel along their crest. Everything is computed from the session's shared clock (net.time),
+  so every player sees the same waves and nothing about them is sent. The spot is a data file,
+  <game>/surf/<name>.surf.json, made and edited in the editor's View > Surf spot (live while the game runs).
+page: docs/SURF.md
+functions:
+- name: load
+  tip: Loads surf/<name>.surf.json and uses it; returns true, or nil and why.
+  doc: The game's written folder is looked in first (the editor saves there), then the game's own.
+  params:
+  - {name: name, type: string, doc: "The spot's name (or a path ending in .json)"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when it loaded"}
+  - {name: error, type: string, optional: true, doc: "Why not"}
+  example: |
+    assert(surf.load("reef"))
+  stability: experimental
+- name: time
+  tip: The shared clock the waves follow (net.time).
+  doc: The same number net.time gives; offline the game's own time.
+  params: []
+  returns: [{name: t, type: number, doc: "Seconds"}]
+  stability: experimental
+- name: height
+  tip: The water's height at a point, swell and breakers, at the shared clock or a given time.
+  doc: Also surf.height(x, z [, t]). 0 before surf.load.
+  params:
+  - {name: pos, type: Vec, doc: "Where (x and z count)"}
+  - {name: t, type: number, optional: true, doc: "Seconds on the shared clock (default now)"}
+  returns: [{name: height, type: number, doc: "Metres"}]
+  example: |
+    local y = surf.height(board.pos)
+  stability: experimental
+- name: face
+  tip: What the water does at a point - height, slope, flow, which wave, broken or not, the lip.
+  doc: |
+    stage: 0 rising, 1 pitching at the break line, above 1 broken there. toPeel: metres along the crest to
+    the peel, + still unbroken (the shoulder), - already broken. lip 0..1: how far the lip is thrown out.
+  params:
+  - {name: pos, type: Vec, doc: "Where"}
+  - {name: t, type: number, optional: true, doc: "Seconds on the shared clock (default now)"}
+  returns: [{name: face, type: table, doc: "{height, normal, flow, wave, waveHeight, steepness, stage, toPeel, onFace, broken, lip}"}]
+  example: |
+    local f = surf.face(board.pos)
+    if f.onFace and not f.broken then print("riding, " .. f.toPeel .. " m ahead of the peel") end
+  stability: experimental
+- name: crests
+  tip: The breaking waves on their way in, seaward first.
+  doc: index is the wave's number in the schedule (the same on every machine); travelled is metres from where it rose; along is where its crest is now, metres from the peak along the waves' travel (+ towards the beach); breaksAt the clock time its peel starts.
+  params:
+  - {name: t, type: number, optional: true, doc: "Seconds on the shared clock (default now)"}
+  returns: [{name: list, type: table, doc: "{{index, height, travelled, along, breaksAt}, ...}"}]
+  example: |
+    for _, c in ipairs(surf.crests()) do print(c.index, c.height) end
+  stability: experimental
+- name: board
+  tip: Loads surf/<name>.board.json, the board every surfer rides; returns true, or nil and why.
+  doc: |
+    The board's feel (paddling, catching, pop-up, carving, falling off, the leash) is a data file the editor's
+    Surf spot view edits under Surfboard, live while the game runs. Surfers already in the water switch to it.
+  params:
+  - {name: name, type: string, doc: "The board's name (or a path ending in .json)"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when it loaded"}
+  - {name: error, type: string, optional: true, doc: "Why not"}
+  example: |
+    surf.board("shortboard")
+  stability: experimental
+- name: rider
+  tip: Puts a surfer lying on their board on the water; returns its id.
+  doc: |
+    The surfer is stepped every frame on the shared clock's waves: paddling, catching a wave, popping up,
+    riding and carving, wiping out with the board on its leash (docs/SURF.md). Steer it with surf.control.
+  params:
+  - {name: pos, type: Vec, doc: "Where (x and z count; it floats on the water)"}
+  - {name: heading, type: number, optional: true, default: "0", doc: "Degrees, from +x towards +z"}
+  returns: [{name: id, type: number, doc: "For surf.control, surf.riderState, surf.removeRider"}]
+  example: |
+    local me = surf.rider(Vec(0, 0, 20), 0)
+  stability: experimental
+- name: control
+  tip: Steers a surfer - paddle, turn or lean, pop up, bail.
+  doc: Fields left out keep their value. popUp and bail are presses, used once by the next step; popUp only works with the wave caught (riderState.caught).
+  params:
+  - {name: id, type: number, doc: "From surf.rider"}
+  - {name: control, type: table, doc: "{paddle = 0..1, turn = -1..1 (+ right), popUp = bool, bail = bool}"}
+  returns: []
+  example: |
+    surf.control(me, {paddle = input.axis("move_y"), turn = input.axis("move_x"), popUp = input.pressed("jump")})
+  stability: experimental
+- name: riderState
+  tip: Where a surfer is and what they are doing, and what happened since the last call.
+  doc: |
+    state: "paddling", "popping up", "riding" or "wipeout". events: "caught", "popup", "ride", "wipeout",
+    "surfaced", "recovered", "kickout" since the last call. rider is where the surfer is (away from the
+    board in a wipeout, at most the leash's length); under is the seconds left held under water.
+  params:
+  - {name: id, type: number, doc: "From surf.rider"}
+  returns: [{name: state, type: table|nil, doc: "{state, position, velocity, heading, speed, up, rider, caught, wave, rideTime, under, events}"}]
+  example: |
+    local s = surf.riderState(me)
+    for _, e in ipairs(s.events) do if e == "wipeout" then audio.play("splash", s.rider) end end
+  stability: experimental
+- name: removeRider
+  tip: Takes a surfer out of the water.
+  doc: The id is no longer valid afterwards (surf.riderState gives nil). A player leaving the beach.
+  params:
+  - {name: id, type: number, doc: "From surf.rider"}
+  returns: []
+  stability: experimental

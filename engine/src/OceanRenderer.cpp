@@ -76,9 +76,9 @@ OceanRenderer::OceanRenderer(Application& app, const std::vector<Vertex>& vertic
     makePipeline(app);
 }
 
-void OceanRenderer::setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices) {
+void OceanRenderer::setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Mesh::Memory memory) {
     if (m_grid) m_app->retire(std::move(m_grid));
-    m_grid = std::make_unique<Mesh>(m_app->gpu(), vertices, indices);
+    m_grid = std::make_unique<Mesh>(m_app->gpu(), vertices, indices, memory);
 }
 
 OceanRenderer::~OceanRenderer() {

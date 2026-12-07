@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1174,
+  "functions": 1187,
   "tables_shown": 62,
-  "tables": 103
+  "tables": 104
  },
  "chapters": [
   {
@@ -3052,6 +3052,7 @@
    "example:cookbook/recipes/languages",
    "example:cookbook/recipes/talking_head"
   ],
+  "surf": [],
   "terrain": [
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -4452,6 +4453,7 @@
   "shapes",
   "sign",
   "slots",
+  "surf",
   "tune",
   "vehicle",
   "video",

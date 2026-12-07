@@ -55,6 +55,7 @@
 #include "khy/Terrain.h"
 #include "khy/TerrainStream.h"
 #include "khy/ScriptWater.h"
+#include "khy/ScriptSurf.h"
 #include "khy/ScriptTwoD.h"
 #endif
 #if KHY_ENABLE_NET
@@ -420,6 +421,15 @@ void ScriptModule::init(Application& app) {
         if (m_terrain) m_terrain->waterAdded(lo, hi, bank, level);
     });
     m_water->bind(*m_vm);
+    // surf.* (G369): breakers from the session's shared clock, so every player has the same waves.
+    m_surf = std::make_unique<ScriptSurf>(&app);
+    m_surf->writeFolder = [this] { return projectFolder(); };
+    m_surf->readFolder = [this] { return gameFolder(); };
+    m_surf->clock = [&app] {
+        if (auto* net = app.getModule<NetModule>()) return net->sharedTime();
+        return app.replayTime();
+    };
+    m_surf->bind(*m_vm);
     // breakable.* (ENG-F34): FEMFX's when the game has it, else rigid pieces on Jolt.
 #if KHY_ENABLE_FEMFX
     const bool femfx = app.getModule<PhysicsModule>() != nullptr;
@@ -2415,6 +2425,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
     pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
     m_water->update(ctx.dt);
+    if (m_surf) m_surf->update(ctx.dt); // surfers (G371) on the shared clock's waves
+    // The breaking waves' spray (G370): puffs off the lips and where they land, drawn by the scripts' particles.
+    if (m_surf && m_surf->loaded() && m_app && m_surf->waves().spot().brk.spray > 0.0f) {
+        m_surf->spray(ctx.dt, shownCamera().position, m_surfSpray);
+        if (!m_surfSpray.empty()) {
+            fxLibrary();
+            for (const SurfSpray& p : m_surfSpray) m_fxEffects->smoke(p.position, p.velocity, glm::vec3(0.93f, 0.96f, 0.98f), p.radius, 1.4f, 0.5f);
+        }
+    }
     m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
     m_voxels->update(ctx.dt);                          // voxel chunks made on the workers: drawn and collided
     slowFrame.mark("ragdolls..voxels");
@@ -2581,6 +2600,13 @@ void ScriptModule::render(const RenderContext& ctx) {
     m_terrain->render(ctx);
     m_voxels->render(ctx);
     m_water->render(ctx);
+    // The breaking waves ride the drawn sea's small waves (water.sea), when there is one.
+    if (m_surf && m_surf->loaded()) {
+        const OceanWaves* sea = nullptr;
+        for (const auto& l : m_water->lakes())
+            if (l->sea) sea = &l->waves;
+        m_surf->render(ctx, sea, m_water->time());
+    }
 }
 
 void ScriptModule::renderTranslucent(const RenderContext& ctx) {
@@ -2904,6 +2930,7 @@ void ScriptModule::shutdown() {
         m_app->setProbeAlbedoSource(this, {});
     }
     m_water.reset();
+    m_surf.reset();
     unbindRigidReplication();
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     if (m_rigidBreakables) MaterialLibrary::shared().setBodyLookup({});

@@ -1,0 +1,32 @@
+{
+  "dayNight": { "hour": 15, "dayLength": 1800, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 0.5, "cloudShadows": 0.3 },
+  "id": "engine.khy.surf_demo",
+  "title": "Khymera Surf",
+  "description": "Surf with friends: waves come in sets, stand up and peel along their crest, the same for every player because each computes them from the shared clock. Paddle out, catch one, pop up, carve along the shoulder and try not to get caught by the lip. Online, hang out on the beach and in the lineup and talk with nearby voice chat; V watches another surfer. The spot and the board are files the editor's Surf spot view edits live.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": ["demo", "surf", "water", "ocean", "multiplayer", "voice", "physics"],
+  "engine_version": "0.3",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Network",
+    "Voice",
+    "Scripts",
+    "VoiceHud",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": { "vram_mb": 512, "vulkan_api_version": "1.2" },
+    "recommended": { "vram_mb": 2048, "vulkan_api_version": "1.3" },
+    "notes": "Plain shapes for the surfers: no art pack is needed. docs/SURF.md has the Steam Deck and phone frame budget."
+  }
+}

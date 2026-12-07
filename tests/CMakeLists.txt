@@ -305,6 +305,9 @@ add_executable(khy_tests
     test_json_form.cpp
     test_breakable_pin.cpp
     test_breakable_bake.cpp
+    test_surf_wave.cpp
+    test_surf_breakers.cpp
+    test_surf_rider.cpp
     test_breakable_buckets.cpp
     test_first_person_body.cpp
     test_camera_director.cpp

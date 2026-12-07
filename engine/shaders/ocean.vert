@@ -109,6 +109,12 @@ void main() {
     }
     pos += disp;
     fragShore = inColor.b >= 1.5 ? vec4(inNormal.x, inNormal.y, inNormal.z, inColor.b - 2.0) : vec4(1000.0, 0.0, 0.0, 0.0);
+    if (inColor.b < -0.5) {
+        // A breaking wave's sheet (khy::buildSurfBreakers): it rides the sea's small waves, its normal is the
+        // sheet's own tilted by their ripples, and its foam (inColor.g) is whitewater on the open sea.
+        n = normalize(inNormal) * max(n.y, 0.2) + vec3(n.x, 0.0, n.z);
+        fragShore = vec4(1000.0, 0.0, inColor.g, inColor.g > 0.0 ? 1.0 : 0.0);
+    }
     fragTime = pc.misc.x;
     fragPos = pos;
     fragNormal = normalize(n);
