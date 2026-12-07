@@ -53,6 +53,8 @@ int main() {
         shell.addMode({ "town", "The town", "Huts and brick houses on steel posts: buy bigger tools and take it all down" });
         // M10: progress is saved (scripts/save.lua); this starts over.
         shell.addMode({ "new", "New game", "Start over: your money, tools, stats and skills go back to the start" });
+        // G322 (Kees 2026-12-06 17:07): for players who did the tutorial once (scripts/save.lua, B.save.skipTo).
+        shell.addMode({ "skip", "New game, tutorial skipped", "Start over in the town with the basic hammer and the magnet: no first job, no foreman" });
         // Picking a level again (the menu's Play after playing) starts it over: every script runs again from its file,
         // so the hut, the house and the site are built afresh and what lay about is gone (Kees 2026-12-04: "selecting
         // the hut again does not reset"). Progress stays: save.lua writes it first and 01_state.lua keeps shared.state.

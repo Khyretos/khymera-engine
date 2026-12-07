@@ -40,6 +40,7 @@ hook.Add("Think", "zz_intro", function()
     camera.release()
     player.teleport(shared.foreman.spot + Vec(0, 0, 2), Vec(0, 0, -1))
   end
+  if st == "talk" and f % 90 == 0 then shared.intro.press() end -- E through his lines (one more since the waiver, G315)
   if f == 2350 then
     print(("TEST end: steps %s, car got to x %.1f, step now %s, work order shown %s"):format(table.concat(seen, " > "),
       carX or -1, st, tostring(shared.foreman.cardShown())))

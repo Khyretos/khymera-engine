@@ -353,6 +353,7 @@ end)
 shared.intro.car = function() return car.pos end -- tests
 shared.intro.press = function() poked = true end -- tests: E, once
 hook.Add("Init", "intro.spawn", spawnAll)
+hook.Add("TutorialSkipped", "intro", function() if step ~= "done" then finish(true) end end) -- G322 (save.lua)
 hook.Add("NewGame", "intro", function()
   if khy and khy.option and khy.option("intro") == "off" then return end
   S.introDone = nil
