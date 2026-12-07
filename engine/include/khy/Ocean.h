@@ -52,6 +52,9 @@ public:
     // inverts that with a few fixed-point iterations (converges fast for
     // steepness < 1).
     float height(const glm::vec2& xz, float t) const;
+    // The height and its slope (dh/dx, dh/dz) at (x, z) in one go: the slope comes from the waves' own
+    // derivatives at the point found for the height, not from four more height look-ups.
+    float heightAndSlope(const glm::vec2& xz, float t, glm::vec2& slope) const;
     // Surface normal and the water's own velocity at (x, z).
     glm::vec3 normal(const glm::vec2& xz, float t) const;
     glm::vec3 velocity(const glm::vec2& xz, float t) const;

@@ -5625,6 +5625,7 @@ constexpr ApiEntry kEntries[] = {
     { "height", "int height() const { return m_height; }", "(its height)", "khy/Video.h" },
     { "height", "int height() const { return static_cast<int>(rows.size()); }", "How many rows.", "khy/RuleBook.h" },
     { "height", "uint32_t height() const { return m_height; }", "The height.", "khy/GlFrame.h" },
+    { "heightAndSlope", "float heightAndSlope(const glm::vec2& xz, float t, glm::vec2& slope) const", "The height and its slope (dh/dx, dh/dz) at (x, z) in one go: the slope comes from the waves' own derivatives at the point found for the height, not from four...", "khy/Ocean.h" },
     { "heightAt", "bool heightAt(float x, float z, float& height) const", "Height and normal of loaded ground at (x, z); false when no loaded tile covers it.", "khy/TerrainStream.h" },
     { "heightAt", "float heightAt(float worldX, float worldZ) const", "World height at (x, z), on the same two triangles per cell as the collision (diagonal from (x, z) to (x+1, z+1)); clamped at the edges.", "khy/Terrain.h" },
     { "HeightField", "khy::Shape::HeightField", "One of khy::Shape: The shapes a body can have.", "khy/RigidWorld.h" },

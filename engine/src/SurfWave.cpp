@@ -327,14 +327,14 @@ SurfFace SurfWaves::face(const glm::vec2& xz, double t) const {
         f.onFace = p.along > b.startDistance + c.travelled && h > 0.05f;
     }
     const float swellT = float(std::fmod(t, 3600.0));
-    const float swell = m_spot.swell.empty() ? m_spot.seaLevel : m_swell.height(xz, swellT);
+    // The slope: the swell's from its own derivatives, the breakers' with the list of crests already in hand.
+    glm::vec2 swellSlope(0.0f);
+    const float swell = m_spot.swell.empty() ? m_spot.seaLevel : m_swell.heightAndSlope(xz, swellT, swellSlope);
     f.height = swell + best;
-    // The slope: the swell's and the breakers' (with the list of crests already in hand, not looked up four times).
     const float e = 0.1f;
-    auto swellAt = [&](const glm::vec2& at) { return m_spot.swell.empty() ? 0.0f : m_swell.height(at, swellT); };
     const glm::vec2 ex(e, 0.0f), ez(0.0f, e);
-    const float hx = swellAt(xz + ex) - swellAt(xz - ex) + breakers(xz + ex) - breakers(xz - ex);
-    const float hz = swellAt(xz + ez) - swellAt(xz - ez) + breakers(xz + ez) - breakers(xz - ez);
+    const float hx = 2.0f * e * swellSlope.x + breakers(xz + ex) - breakers(xz - ex);
+    const float hz = 2.0f * e * swellSlope.y + breakers(xz + ez) - breakers(xz - ez);
     f.normal = glm::normalize(glm::vec3(-hx, 2.0f * e, -hz));
     f.steepness = std::clamp(std::acos(std::clamp(f.normal.y, -1.0f, 1.0f)) / (0.5f * kPi), 0.0f, 1.0f);
     // The water's movement: the swell's orbit, and the breaker carrying water with it (a bore pushes hardest).
