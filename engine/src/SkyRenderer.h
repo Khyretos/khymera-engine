@@ -69,6 +69,7 @@ private:
     std::shared_ptr<const EnvMap> m_reflectionsSource; // what m_reflections was made from
     std::shared_ptr<const EnvMap> m_pendingReflections; // the next map, for recordUploads()
     bool m_asyncUploads = true;
+    float m_debug = 0.0f; // KHY_SKY_DEBUG=1 gradient only, 2 gradient and clouds (no fog), 3 gradient and fog (no clouds): to find which term draws a line
     size_t m_quietSwaps = 0;
     uint32_t m_reflectionLevels = 0;
     std::unique_ptr<rhi::BindGroupLayout> m_layout;

@@ -15,11 +15,12 @@
 namespace khy {
 
 namespace {
-struct SkyPush { glm::mat4 invViewProj; };
+struct SkyPush { glm::mat4 invViewProj; glm::vec4 debug; };
 } // namespace
 
 SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     // KHY_SKY_UPLOAD_WAIT=1: the clock's reflection maps uploaded the old way, waiting for the GPU (A/B, task 148).
+    if (const char* d = std::getenv("KHY_SKY_DEBUG"); d && *d) m_debug = static_cast<float>(std::atoi(d));
     if (const char* v = std::getenv("KHY_SKY_UPLOAD_WAIT"); v && std::string(v) == "1") m_asyncUploads = false;
     // Set 1: the sky image (R1i: a bind group the device makes).
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
@@ -123,7 +124,7 @@ void SkyRenderer::draw(rhi::CommandList& list, const glm::mat4& view, const glm:
     list.bindPipeline(*m_pipeline);
     const rhi::BindGroup groups[2] = { lighting, m_group };
     list.bindGroups(*m_pipeline, 0, groups);
-    SkyPush pc{ glm::inverse(proj * view) };
+    SkyPush pc{ glm::inverse(proj * view), glm::vec4(m_debug, 0.0f, 0.0f, 0.0f) };
     list.pushConstants(*m_pipeline, rhi::kFragment, 0, sizeof(pc), &pc);
     list.draw(3, 1, 0, 0);
 }

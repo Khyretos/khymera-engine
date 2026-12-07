@@ -9,7 +9,7 @@
 // the same colour.
 layout(location = 0) in vec2 ndc;
 layout(location = 0) out vec4 outColor;
-layout(push_constant) uniform Sky { mat4 invViewProj; } pc;
+layout(push_constant) uniform Sky { mat4 invViewProj; vec4 debug; } pc; // debug.x: KHY_SKY_DEBUG
 
 #include "lighting_ubo.glsl"
 #include "clouds_volume.glsl"
@@ -291,6 +291,7 @@ void main() {
     vec4 a = pc.invViewProj * vec4(ndc, 0.0, 1.0), b = pc.invViewProj * vec4(ndc, 1.0, 1.0);
     vec3 dir = normalize(b.xyz / b.w - a.xyz / a.w);
     vec3 c;
+    if (pc.debug.x == 1.0) { outColor = vec4(skyGradient(dir), 1.0); return; } // the gradient alone
     if (skyKind() == 2) {
         c = imageSky(dir);
     } else {
@@ -308,13 +309,13 @@ void main() {
     float relief = 0.5;
     // The clouds: the flat layer, or (cloudLayer.w > 0) the volumetric one in its place.
     bool volume = skyKind() == 1 && KHY_CLOUDS_VOLUMETRIC;
-    vec2 cloud = skyKind() == 1 && !volume ? cloudAt(dir, at, relief) : vec2(0.0);
+    vec2 cloud = skyKind() == 1 && !volume && pc.debug.x != 3.0 ? cloudAt(dir, at, relief) : vec2(0.0);
     vec4 heaps = vec4(0.0, 0.0, 0.0, 1.0);
 #ifndef KHY_GL_TIER
-    if (volume) heaps = lighting.cloudImage.x > 0.5 ? textureLod(cloudImage, gl_FragCoord.xy * lighting.cloudImage.yz, 0.0)
+    if (volume && pc.debug.x != 3.0) heaps = lighting.cloudImage.x > 0.5 ? textureLod(cloudImage, gl_FragCoord.xy * lighting.cloudImage.yz, 0.0)
                                                     : cloudVolume(dir, lighting.cloudLayer.w, gl_FragCoord.xy);
 #endif
-    float cirrus = skyKind() == 1 ? cirrusAt(dir) : 0.0;
+    float cirrus = skyKind() == 1 && pc.debug.x != 3.0 ? cirrusAt(dir) : 0.0;
     if (skyKind() == 1 && dir.y > 0.0) {
         // Stars, meteors and moon (ENG-F82): above the horizon, fading into its haze,
         // and gone behind even thin cloud (they are faint next to it).
@@ -325,6 +326,7 @@ void main() {
     }
     if (skyKind() == 1) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon
     if (volume) c = c * heaps.a + heaps.rgb; // the heaps below the cirrus
+    if (pc.debug.x == 2.0) { outColor = vec4(c, 1.0); return; } // no fog
     c = fogAlong(c, lighting.cameraPos.xyz, dir, -1.0);
     outColor = vec4(c, 1.0);
 }
