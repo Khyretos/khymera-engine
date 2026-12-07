@@ -77,6 +77,7 @@ namespace script_net {
 struct BodySpawn; // ScriptBodySpawn.h / net/ScriptSpawns.h
 } // namespace script_net
 class CharacterIk;
+class Equipment;
 class DynamicMeshRenderer;
 struct MaterialLook; // MaterialLibrary.h
 class RigidWorld;
@@ -243,6 +244,21 @@ public:
     std::string placedParent(const std::string& key) const;
     std::vector<std::string> placedChildren(const std::string& key) const; // direct children, sorted
     bool placedIsUnder(const std::string& key, const std::string& ancestor) const; // ancestor somewhere above key
+    // G293 (Kees's voice note E10: "how do you make a character grab an item, the inspector holding a clipboard?"): any
+    // character holds a thing in a hand, with no script. The item rides the hand bone with its first grab point (Assets >
+    // Where a hand holds it) in the palm, as player.hold puts it; grip edits show at once. `where`: "right hand" (also
+    // "" and "right"), "left hand" ("left"), or the name of one of the character's slots (slots.*, a bone frame).
+    // False and why when the character has no such hand or slot, or no skeleton. models.hold / models.letGo in Lua.
+    bool holdIn(ModelModule::InstanceId character, ModelModule::InstanceId item, const std::string& where, std::string* why = nullptr);
+    void letGo(ModelModule::InstanceId item); // it stays where it was
+    ModelModule::InstanceId heldBy(ModelModule::InstanceId item) const; // 0: nothing holds it
+    std::string heldWhere(ModelModule::InstanceId item) const;           // "": nothing holds it
+    // The places `character` can hold things: "right hand", "left hand" (when its skeleton has them) and its slots.
+    std::vector<std::string> holdPlaces(ModelModule::InstanceId character) const;
+    // The same for placed models (editor_placed.json "held"): the child held by its parent at `where` ("" = only nested,
+    // it keeps its own place). False and why when it has no parent or the parent can't hold it there.
+    bool setPlacedHeld(const std::string& child, const std::string& where, std::string* why = nullptr);
+    std::string placedHeld(const std::string& key) const;
     // Moves `instance` to `to` and every placed child under it by the same change (recursively), keeping the
     // children's edits for Save when `keep` (the editor's moves; a script's move keeps none).
     void moveWithChildren(ModelModule::InstanceId instance, const glm::mat4& to, bool keep = false);
@@ -890,6 +906,16 @@ private:
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
+    struct Hold {
+        ModelModule::InstanceId character = 0;
+        std::string where;
+    };
+    std::map<ModelModule::InstanceId, Hold> m_holds;                       // holdIn: item -> who holds it, where
+    mutable std::map<ModelModule::ModelId, std::shared_ptr<Equipment>> m_holdRigs; // the palms of each character model, measured once
+    bool holdFrame(ModelModule::InstanceId character, ModelModule::InstanceId item, const std::string& where, int& bone,
+                   glm::mat4& inBone, std::string* why);
+    const Equipment* holdRig(ModelModule::ModelId model) const; // m_holdRigs, made the first time
+    void updateHolds(); // every frame: placed "held" entries, then each hold on its bone with the grip as it is now
     std::optional<Uuid> m_projectId;                // entityId's namespace (ScriptIds.cpp)
     std::map<std::string, std::string> m_retiredIds; // removeEditorModel: key -> its UUID, given back when an undo adds it again
     std::map<ModelModule::InstanceId, Uuid> m_transientIds; // random ids of things with no key, for this run

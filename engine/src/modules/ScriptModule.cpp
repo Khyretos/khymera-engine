@@ -2295,6 +2295,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     updateFlashes(ctx.dt);
     updateImpact(ctx.dt);
     updateVehicles();
+    updateHolds(); // G293: characters holding things (ScriptNesting.cpp)
     for (Document& d : m_documents)
         if (d.playerScale) applyDocumentScale(d); // the player may have moved "Menu and HUD size"
     m_dt = ctx.dt;

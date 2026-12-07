@@ -777,6 +777,37 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                            return PropValue(n.empty() ? parent : n);
                                        },
                                        "Set in the Scene tree (drag onto a model) or with models.setParent."));
+            // G293: a character holds it (the inspector NPC with a clipboard): nested under a character, pick the hand.
+            if (const std::string parent = scripts->placedParent(key); !parent.empty())
+                if (const uint32_t by = scripts->placedInstance(parent)) {
+                    const std::vector<std::string> places = scripts->holdPlaces(by);
+                    if (!places.empty()) {
+                        std::vector<std::string> choices{ "Not held (only follows)" };
+                        choices.insert(choices.end(), places.begin(), places.end());
+                        Prop held = prop("Model", "Held in", "The character it hangs under holds it there: in a hand by its grip (Assets > Where a hand "
+                                         "holds it; a grip moved there shows in the hand at once), or in one of the character's slots. Saved with "
+                                         "the scene, no script needed; models.hold does the same from a script.",
+                                         PropKind::Choice,
+                                         [scripts, key, choices, by] {
+                                             // The editor's choice, else a script's models.hold by this same character.
+                                             std::string w = scripts->placedHeld(key);
+                                             const uint32_t item = scripts->placedInstance(key);
+                                             if (w.empty() && item && scripts->heldBy(item) == by) w = scripts->heldWhere(item);
+                                             const auto it = std::find(choices.begin() + 1, choices.end(), w);
+                                             return PropValue(it == choices.end() ? 0 : int(it - choices.begin()));
+                                         },
+                                         [self, scripts, key, choices](const PropValue& v) {
+                                             const int i = std::clamp(asInt(v), 0, int(choices.size()) - 1);
+                                             std::string why;
+                                             if (scripts->setPlacedHeld(key, i == 0 ? std::string() : choices[size_t(i)], &why)) return;
+                                             self->m_status = "Can't hold it there: " + why + ".";
+                                             self->m_statusUntil = float(gui::time()) + 6.0f;
+                                         },
+                                         kPlacedKept);
+                        held.choices = choices;
+                        out.push_back(std::move(held));
+                    }
+                }
             // E9: a camera of the scene (+ Add > Camera, or any model the game looks from): Godot's Camera3D.current.
             if (self->isSceneCamera(id)) {
                 out.push_back(prop("Scene camera", "The game looks from here", "On: the game shows what this camera sees (a cutscene still wins while it "

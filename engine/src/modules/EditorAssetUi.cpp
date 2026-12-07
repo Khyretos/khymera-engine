@@ -342,6 +342,9 @@ void EditorModule::assetPanel() {
             studioHoldAsset(key, true);
         gui::endDisabled();
         if (key.empty()) ui::hint("Make it a prefab or a pack asset first: a hold is kept with its asset.");
+        // G293: any character in the scene, not only the player (the inspector holding a clipboard).
+        ui::hint("A character in the scene holds it: drag a copy onto the character in the Scene tree, then pick a hand under Inspector > "
+                 "Model > Held in (models.hold from a script). The grip above sets how the hand holds it.");
         ui::endSection();
     }
     ui::endSplit();

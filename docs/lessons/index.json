@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 65
+   "count": 66
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 525,
+ "count": 526,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1099,6 +1099,7 @@
   "G293": [
    "editor/a-games-words-are-settings-too",
    "editor/a-tools-carry-is-set-in-the-editor",
+   "editor/any-character-holds-an-item-by-its-grip",
    "editor/where-a-tool-hangs-is-dragged-in-the-scene"
   ],
   "G297": [
@@ -8085,6 +8086,31 @@
    "purpose": "Balance is tuned by dragging sliders in the running game, not by editing code.",
    "path": "editor/a-whole-table-is-editable.md",
    "words": 36
+  },
+  {
+   "id": "editor/any-character-holds-an-item-by-its-grip",
+   "title": "Any character holds an item in a hand by its grip, set in the Inspector",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G293"
+   ],
+   "tags": [
+    "editor",
+    "holding",
+    "grip",
+    "characters",
+    "npc",
+    "editor-first"
+   ],
+   "what": "Only the player could hold a thing (player.hold). An NPC with a clipboard needed a script that moved the item to a bone position every frame, as KD's foreman does with his helmet.",
+   "why": "Kees asked for a clear way to make a character hold an item, and editor-first means it must be set without code.",
+   "how": "Nest the item under the character in the Scene tree, then Inspector > Model > Held in: right hand, left hand or one of its slots. ScriptModule::holdIn puts the item's first grab point in the palm that Equipment measures, as player.hold does. It is saved as editor_placed.json held. Lua: models.hold, models.letGo, models.heldBy.",
+   "purpose": "A character in a scene holds a prop in its hand with no script, and the grip edits show in that hand.",
+   "path": "editor/any-character-holds-an-item-by-its-grip.md",
+   "words": 63
   },
   {
    "id": "editor/assistant-conversations-are-tabs",

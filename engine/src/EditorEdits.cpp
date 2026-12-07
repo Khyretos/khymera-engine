@@ -194,6 +194,14 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             it = loop ? parents.erase(it) : std::next(it);
         }
     }
+    held.clear();
+    if (j.contains("held")) {
+        if (!j["held"].is_object()) return fail("\"held\" is not an object");
+        for (const auto& [key, where] : j["held"].items()) {
+            if (!where.is_string()) return fail("held." + key + " is not a hand or slot name");
+            if (!where.get<std::string>().empty()) held[key] = where.get<std::string>();
+        }
+    }
     cameras.clear();
     viewCamera.clear();
     if (j.contains("cameras")) {
@@ -291,6 +299,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     }
     if (!ids.empty()) j["ids"] = ids;
     if (!parents.empty()) j["parents"] = parents;
+    if (!held.empty()) j["held"] = held;
     if (!cameras.empty()) {
         nlohmann::json cs = nlohmann::json::object();
         for (const auto& [key, c] : cameras) {

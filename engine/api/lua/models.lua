@@ -121,6 +121,23 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
+--- The character holding a model (models.hold), or nil.
+---@param item InstanceId A model
+---@return InstanceId|nil character Who holds it
+function models.heldBy(item) end
+
+--- The item rides the character's hand bone with its first grab point (the editor's Assets > Where a hand
+--- holds it) in the palm, measured on the character's own hand, as player.hold places it. A grab point
+--- moved in the editor shows in the hand at once. Any skinned character can hold: an NPC with a clipboard,
+--- a shopkeeper with a mug. The editor does the same with no script: nest the item under the character,
+--- then Inspector > Model > Held in.
+---@param character InstanceId A model with a skeleton
+---@param item InstanceId The model it holds
+---@param where? string "right hand" (the default), "left hand", or one of its slots (slots.list)
+---@return boolean ok False when it can't hold it there
+---@return string|nil why The reason, in words
+function models.hold(character, item, where) end
+
 --- The model drawn once in a 3/4 view on a transparent background, 128 px square, as a PNG in the
 --- picture cache (khy::ThumbnailModule; never in the project: a pack's pictures stay on the player's
 --- machine). Show it with <img src="..."> in a ui document. The first frames it is nil, "working": ask
@@ -142,6 +159,10 @@ function models.inGroup(group) end
 ---@param model ModelId From models.load
 ---@return table islands {{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count
 function models.islands(model) end
+
+--- Whoever holds the model (models.hold) lets go; it stays where it was.
+---@param item InstanceId The held model
+function models.letGo(item) end
 
 --- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
 --- down. A script that places a generated town, forest or level may need more: models.limit(8000)

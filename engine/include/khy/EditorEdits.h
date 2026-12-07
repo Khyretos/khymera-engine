@@ -130,6 +130,9 @@ struct EditorOverrides {
     // parent's, by the keys above. A child keeps its own place in `models` (where it is in the world); moving the parent in
     // the editor or from a script moves its children with it. Any depth; never a loop.
     std::map<std::string, std::string> parents;
+    // Held (G293): a child its parent holds in a hand, by the keys above: "editor#7" -> "right hand" ("left hand", or one of
+    // the parent's slots). It rides the hand bone, its grab point in the palm (ScriptModule::holdIn); its own place is kept.
+    std::map<std::string, std::string> held;
     // Scene cameras (E9; Godot's Camera3D "Current", Unity's camera component): a placed Camera (+ Add > Camera) by its key,
     // with how it looks; `viewCamera` names the one the game looks from ("" = the game's own camera, as its code sets it).
     struct SceneCamera {

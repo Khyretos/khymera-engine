@@ -8,6 +8,9 @@
 // Learned from (ideas only, no code copied): Godot's Node3D parenting and Camera3D.current
 // (https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
 // and Unity's Transform.SetParent (https://docs.unity3d.com/ScriptReference/Transform.SetParent.html).
+#include "khy/AnimRig.h"
+#include "khy/Equipment.h"
+#include "khy/Interactions.h"
 #include "khy/LuaAux.h"
 #include "khy/modules/ScriptModule.h"
 #include "khy/Application.h"
@@ -17,6 +20,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -103,6 +107,169 @@ bool ScriptModule::sceneCameraShot(const std::string& key, glm::vec3& position, 
     return true;
 }
 
+// ---- G293: a character holds a thing (Unreal's sockets, Godot's BoneAttachment3D: ideas only). The palm frame is
+// Equipment's (measured on the rest pose, as the player's hands), the item's grip its first grab point (as player.hold).
+
+namespace {
+
+// "right hand" / "left hand" for the ways a hand is named; anything else is a slot's name as it was given.
+std::string handOf(const std::string& where) {
+    std::string w;
+    for (char c : where) w += char(std::tolower(static_cast<unsigned char>(c)));
+    if (w.empty() || w == "right" || w == "right hand" || w == "hand_r" || w == "r") return "right hand";
+    if (w == "left" || w == "left hand" || w == "hand_l" || w == "l") return "left hand";
+    return {};
+}
+
+int slotBoneOf(const ModelData& rig, const std::string& name) {
+    if (const int exact = rig.findBone(name); exact >= 0) return exact;
+    const std::string want = canonicalBoneName(name);
+    for (size_t i = 0; i < rig.bones.size(); ++i)
+        if (canonicalBoneName(rig.bones[i].name) == want) return static_cast<int>(i);
+    return -1;
+}
+
+} // namespace
+
+const Equipment* ScriptModule::holdRig(ModelModule::ModelId model) const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const ModelData* rig = models ? models->model(model) : nullptr;
+    if (!rig || rig->bones.empty()) return nullptr;
+    std::shared_ptr<Equipment>& eq = m_holdRigs[model];
+    if (!eq) eq = std::make_shared<Equipment>(*rig);
+    return eq.get();
+}
+
+bool ScriptModule::holdFrame(ModelModule::InstanceId character, ModelModule::InstanceId item, const std::string& where, int& bone,
+                             glm::mat4& inBone, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto fail = [why](std::string s) {
+        if (why) *why = std::move(s);
+        return false;
+    };
+    if (!models || !models->instanceModel(character) || !models->instanceModel(item)) return fail("the character or the item is gone");
+    if (character == item) return fail("a thing can't hold itself");
+    const ModelModule::ModelId model = models->instanceModel(character);
+    const ModelData* rig = models->model(model);
+    if (!rig || rig->bones.empty()) return fail("it has no skeleton to hold anything with (only a character can)");
+    // The item's grip: its first grab point, else its origin.
+    ItemGrip grip;
+    if (const interact::Entry* e = interactionsOf(item))
+        if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) {
+            grip.frame = g->local();
+            if (g->halfSize.x > 0.0f) grip.radius = g->halfSize.x + g->fingerRoom;
+        }
+    const std::string hand = handOf(where);
+    if (hand.empty()) {
+        const interact::Entry* ce = interactionsOf(character);
+        const int i = ce ? ce->find(where) : -1;
+        if (i < 0 || ce->shapes[size_t(i)].kind != interact::ShapeKind::Slot)
+            return fail("it has no hand or slot called '" + where + "' (right hand, left hand, or a slot from slots.list)");
+        const interact::Shape& slot = ce->shapes[size_t(i)];
+        bone = slotBoneOf(*rig, slot.bone);
+        if (bone < 0) return fail("it has no bone '" + slot.bone + "' for slot '" + where + "'");
+        inBone = slot.local() * glm::inverse(grip.frame);
+        return true;
+    }
+    const Equipment* eq = holdRig(model);
+    const int side = hand == "right hand" ? 1 : 0;
+    if (!eq->hand(side).valid()) return fail("its skeleton has no " + hand + " (hand, finger and forearm bones)");
+    Equippable thing;
+    thing.grips = { grip };
+    bone = eq->hand(side).hand;
+    inBone = eq->inHand(side, thing, 0);
+    return true;
+}
+
+bool ScriptModule::holdIn(ModelModule::InstanceId character, ModelModule::InstanceId item, const std::string& where, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    int bone = -1;
+    glm::mat4 inBone(1.0f);
+    if (!models || !holdFrame(character, item, where, bone, inBone, why)) return false;
+    models->attach(item, character, bone, inBone);
+    const std::string hand = handOf(where);
+    m_holds[item] = Hold{ character, hand.empty() ? where : hand }; // "right" kept as "right hand", as the Inspector lists it
+    return true;
+}
+
+void ScriptModule::letGo(ModelModule::InstanceId item) {
+    if (m_holds.erase(item) == 0) return;
+    if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->detach(item);
+}
+
+ModelModule::InstanceId ScriptModule::heldBy(ModelModule::InstanceId item) const {
+    const auto it = m_holds.find(item);
+    return it == m_holds.end() ? 0 : it->second.character;
+}
+
+std::string ScriptModule::heldWhere(ModelModule::InstanceId item) const {
+    const auto it = m_holds.find(item);
+    return it == m_holds.end() ? std::string() : it->second.where;
+}
+
+std::vector<std::string> ScriptModule::holdPlaces(ModelModule::InstanceId character) const {
+    std::vector<std::string> out;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const Equipment* eq = models ? holdRig(models->instanceModel(character)) : nullptr;
+    if (!eq) return out;
+    if (eq->hand(1).valid()) out.push_back("right hand");
+    if (eq->hand(0).valid()) out.push_back("left hand");
+    if (const interact::Entry* ce = const_cast<ScriptModule*>(this)->interactionsOf(character))
+        for (const interact::Shape& s : ce->shapes)
+            if (s.kind == interact::ShapeKind::Slot) out.push_back(s.name);
+    return out;
+}
+
+std::string ScriptModule::placedHeld(const std::string& key) const {
+    const auto it = m_placed.held.find(key);
+    return it == m_placed.held.end() ? std::string() : it->second;
+}
+
+bool ScriptModule::setPlacedHeld(const std::string& child, const std::string& where, std::string* why) {
+    const ModelModule::InstanceId item = child.empty() ? 0 : placedInstance(child);
+    if (where.empty()) {
+        m_placed.held.erase(child);
+        if (item) letGo(item);
+        return true;
+    }
+    const std::string parent = placedParent(child);
+    const ModelModule::InstanceId by = parent.empty() ? 0 : placedInstance(parent);
+    if (!item || !by) {
+        if (why) *why = "nest it under the character first (drag it onto the character in the Scene tree)";
+        return false;
+    }
+    if (!holdIn(by, item, where, why)) return false;
+    m_placed.held[child] = where;
+    return true;
+}
+
+void ScriptModule::updateHolds() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    // The placed ones: held by their parent as the file says (a reload or Play may have made new copies).
+    for (const auto& [child, where] : m_placed.held) {
+        const ModelModule::InstanceId item = placedInstance(child);
+        const std::string parent = placedParent(child);
+        const ModelModule::InstanceId by = parent.empty() ? 0 : placedInstance(parent);
+        if (!item || !by) continue;
+        const auto it = m_holds.find(item);
+        const std::string hand = handOf(where);
+        if (it == m_holds.end() || it->second.character != by || it->second.where != (hand.empty() ? where : hand)) holdIn(by, item, where);
+    }
+    // Every hold again with the grip as it is now, so a grab point moved in the editor shows in the hand at once.
+    for (auto it = m_holds.begin(); it != m_holds.end();) {
+        int bone = -1;
+        glm::mat4 inBone(1.0f);
+        if (!holdFrame(it->second.character, it->first, it->second.where, bone, inBone, nullptr)) {
+            if (models->instanceModel(it->first)) models->detach(it->first);
+            it = m_holds.erase(it);
+            continue;
+        }
+        models->attach(it->first, it->second.character, bone, inBone);
+        ++it;
+    }
+}
+
 void ScriptModule::bindNesting() {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -145,6 +312,33 @@ void ScriptModule::bindNesting() {
                 return 1;
             }
         lua_pushnil(L);
+        return 1;
+    });
+    // models.hold(character, item [, where]) -> true, or false + why (G293): the character holds it in its right hand (where
+    // "left hand", or one of its slots), by the item's first grab point, until models.letGo; grip edits show at once.
+    vm.registerFunction("models", "hold", [this, models](lua_State* L) {
+        const auto character = ModelModule::InstanceId(luaL_checkinteger(L, 1));
+        const auto item = ModelModule::InstanceId(luaL_checkinteger(L, 2));
+        const std::string where = luaL_optstring(L, 3, "right hand");
+        std::string why;
+        if (!models->instanceModel(character)) why = "models.hold: the character is not a model";
+        else if (!models->instanceModel(item)) why = "models.hold: the item is not a model";
+        const bool ok = why.empty() && holdIn(character, item, where, &why);
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
+    // models.letGo(item): whoever holds it lets go; it stays where it was.
+    vm.registerFunction("models", "letGo", [this](lua_State* L) {
+        letGo(ModelModule::InstanceId(luaL_checkinteger(L, 1)));
+        return 0;
+    });
+    // models.heldBy(item) -> the character holding it (models.hold), or nil.
+    vm.registerFunction("models", "heldBy", [this](lua_State* L) {
+        const ModelModule::InstanceId by = heldBy(ModelModule::InstanceId(luaL_checkinteger(L, 1)));
+        if (by) lua_pushinteger(L, lua_Integer(by));
+        else lua_pushnil(L);
         return 1;
     });
     // models.setParent(child, parent or nil) -> true, or false + why: hangs child under parent (it stays where it is and

@@ -233,3 +233,32 @@ TEST(EditorEdits, ParentsAndSceneCamerasReadBackAndALoopIsCut) {
     EXPECT_FALSE(in.load(file, &error));
     std::filesystem::remove_all(dir);
 }
+
+// G293: a child its parent character holds ("Held in" in the Inspector) is kept with the placed models; an empty one is not.
+TEST(EditorEdits, HeldInAHandReadsBackAndAnEmptyOneIsDropped) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_held_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.parents["editor#2"] = "editor#1";
+    out.held["editor#2"] = "left hand";
+    out.held["editor#3"] = "clipboard_slot";
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.held, out.held);
+    {
+        std::ofstream f(file, std::ios::binary | std::ios::trunc);
+        f << R"({"held": {"a": "right hand", "b": ""}})";
+    }
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.held.size(), 1u);
+    EXPECT_EQ(in.held.at("a"), "right hand");
+    {
+        std::ofstream f(file, std::ios::binary | std::ios::trunc);
+        f << R"({"held": {"a": 3}})";
+    }
+    EXPECT_FALSE(in.load(file, &error));
+    std::filesystem::remove_all(dir);
+}

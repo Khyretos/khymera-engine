@@ -463,6 +463,33 @@ functions:
   - {name: why, type: "string|nil", doc: "The reason when refused"}
   example: |
     local ok, why = models.setParent(handle, door)
+- name: hold
+  tip: A character holds a model in a hand (or a slot) by its grip, until models.letGo.
+  doc: |
+    The item rides the character's hand bone with its first grab point (the editor's Assets > Where a hand
+    holds it) in the palm, measured on the character's own hand, as player.hold places it. A grab point
+    moved in the editor shows in the hand at once. Any skinned character can hold: an NPC with a clipboard,
+    a shopkeeper with a mug. The editor does the same with no script: nest the item under the character,
+    then Inspector > Model > Held in.
+  params:
+  - {name: character, type: InstanceId, doc: "A model with a skeleton"}
+  - {name: item, type: InstanceId, doc: "The model it holds"}
+  - {name: where, type: string, optional: true, doc: "\"right hand\" (the default), \"left hand\", or one of its slots (slots.list)"}
+  returns:
+  - {name: ok, type: boolean, doc: "False when it can't hold it there"}
+  - {name: why, type: "string|nil", doc: "The reason, in words"}
+  example: |
+    local man = models.spawn(models.load("characters/inspector"), {pos = Vec(2, 0, 0)})
+    local board = models.spawn(models.load("props/clipboard"))
+    local ok, why = models.hold(man, board, "left hand")
+    if not ok then print(why) end
+- name: letGo
+  tip: Whoever holds the model (models.hold) lets go; it stays where it was.
+  params: [{name: item, type: InstanceId, doc: "The held model"}]
+- name: heldBy
+  tip: The character holding a model (models.hold), or nil.
+  params: [{name: item, type: InstanceId, doc: "A model"}]
+  returns: [{name: character, type: "InstanceId|nil", doc: "Who holds it"}]
 - name: parent
   tip: What a placed model hangs under, or nil.
   doc: The model set with models.setParent or nested in the editor.
