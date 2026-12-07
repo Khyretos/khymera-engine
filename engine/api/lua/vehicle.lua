@@ -28,11 +28,11 @@ function vehicle.reset(id, pos, yaw) end
 --- Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
 --- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
---- seat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or
+--- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top and bedWall its sides' height, m). Gives nil and the reason when the model has no two or
 --- four wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
