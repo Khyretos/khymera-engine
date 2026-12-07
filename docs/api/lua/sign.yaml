@@ -56,3 +56,13 @@ functions:
   params: []
   returns: [{name: n, type: integer, doc: "Signs of this script"}]
   example: print(sign.count())
+- name: clearTop
+  tip: Keeps signs out of a band at the top of the screen, so the game's top HUD stays readable.
+  doc: |
+    A share of the screen's height (0 to 0.5) no sign shows in: a sign that reaches into it fades out, all of it gone
+    once it is wholly inside. It is the same for every script. 0, the default, lets signs go anywhere. Left out, it
+    only answers.
+  params: [{name: share, type: number, optional: true, doc: "The band's height as a share of the screen's, 0 to 0.5"}]
+  returns: [{name: share, type: number, doc: "The band now"}]
+  errors: []
+  example: sign.clearTop(0.2)

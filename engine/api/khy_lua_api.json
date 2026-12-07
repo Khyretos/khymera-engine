@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1199,
-  "documented": 1199,
+  "functions": 1200,
+  "documented": 1200,
   "draft": 0,
   "missing": 0
  },
@@ -38672,6 +38672,41 @@
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
        "line": 781
+      }
+     ]
+    },
+    {
+     "id": "lua:sign.clearTop",
+     "name": "clearTop",
+     "qualified": "sign.clearTop",
+     "signature": "sign.clearTop(share?) -> share",
+     "tip": "Keeps signs out of a band at the top of the screen, so the game's top HUD stays readable.",
+     "doc": "A share of the screen's height (0 to 0.5) no sign shows in: a sign that reaches into it fades out, all of it gone\nonce it is wholly inside. It is the same for every script. 0, the default, lets signs go anywhere. Left out, it\nonly answers.\n",
+     "params": [
+      {
+       "name": "share",
+       "type": "number",
+       "optional": true,
+       "doc": "The band's height as a share of the screen's, 0 to 0.5"
+      }
+     ],
+     "returns": [
+      {
+       "name": "share",
+       "type": "number",
+       "doc": "The band now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1286"
+     ],
+     "stability": "stable",
+     "example": "sign.clearTop(0.2)",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/arena.lua",
+       "line": 518
       }
      ]
     },

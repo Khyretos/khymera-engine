@@ -13,6 +13,13 @@ sign = {}
 ---@return integer id For the other sign functions
 function sign.add(sign) end
 
+--- A share of the screen's height (0 to 0.5) no sign shows in: a sign that reaches into it fades out, all of it gone
+--- once it is wholly inside. It is the same for every script. 0, the default, lets signs go anywhere. Left out, it
+--- only answers.
+---@param share? number The band's height as a share of the screen's, 0 to 0.5
+---@return number share The band now
+function sign.clearTop(share) end
+
 --- Signs placed by other scripts are not counted.
 ---@return integer n Signs of this script
 function sign.count() end

@@ -167,12 +167,17 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         if (half > 0.0f && frame.x > 2.0f * (half + margin)) x = std::clamp(x, half + margin, frame.x - half - margin);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(x));
         e.setProperty("left", buf);
-        std::snprintf(buf, sizeof(buf), "%.1fpx", double(p.anchor.y - origin.y));
+        // The game's top band (setClearTop): a sign reaching into it fades out over its own height, so it never
+        // lies over the top HUD (pushing it down would put it over whatever sits under the band).
+        const float y = p.anchor.y - origin.y;
+        const float band = m_clearTop * frame.y, height = e.height() * p.scale;
+        const float alpha = p.alpha * bandAlpha(y, height, band);
+        std::snprintf(buf, sizeof(buf), "%.1fpx", double(y));
         e.setProperty("top", buf);
         std::snprintf(buf, sizeof(buf), "translate(-50%%, -100%%) scale(%.3f)", double(p.scale));
         e.setProperty("transform", buf);
         e.setProperty("transform-origin", "50% 100%");
-        std::snprintf(buf, sizeof(buf), "%.3f", double(p.alpha));
+        std::snprintf(buf, sizeof(buf), "%.3f", double(alpha));
         e.setProperty("opacity", buf);
     }
 }

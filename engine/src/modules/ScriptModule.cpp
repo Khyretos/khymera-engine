@@ -1281,6 +1281,13 @@ void ScriptModule::bindAll() {
         m_signOwner.erase(id);
         return 0;
     });
+    // sign.clearTop([share]) -> share: a band at the top of the screen (0..0.5 of its height) signs fade out in, so
+    // the game's top HUD stays readable (WorldSigns::setClearTop); 0 (the default) lets them go anywhere.
+    vm.registerFunction("sign", "clearTop", [this](lua_State* L) {
+        if (lua_isnumber(L, 1)) m_signs.setClearTop(float(lua_tonumber(L, 1)));
+        lua_pushnumber(L, lua_Number(m_signs.clearTop()));
+        return 1;
+    });
     // sign.count() -> the signs this script placed
     vm.registerFunction("sign", "count", [this](lua_State* L) {
         lua_Integer n = 0;

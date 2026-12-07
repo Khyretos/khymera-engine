@@ -47,3 +47,17 @@ TEST(WorldSigns, SignsLandWhereTheyHangAndFadeWithDistance) {
     signs.clear();
     EXPECT_TRUE(signs.layout(cam, view).empty());
 }
+
+// A game's top band (sign.clearTop, CB 7 Dec: "Red base" over the base badges): a sign fades out as it slides into it.
+TEST(WorldSigns, ASignFadesOutInTheGamesTopBand) {
+    khy::WorldSigns signs;
+    EXPECT_FLOAT_EQ(signs.clearTop(), 0.0f);
+    signs.setClearTop(0.9f);
+    EXPECT_FLOAT_EQ(signs.clearTop(), 0.5f) << "at most half the screen";
+    signs.setClearTop(-1.0f);
+    EXPECT_FLOAT_EQ(signs.clearTop(), 0.0f);
+    EXPECT_FLOAT_EQ(khy::WorldSigns::bandAlpha(300.0f, 40.0f, 0.0f), 1.0f) << "no band: always shown";
+    EXPECT_FLOAT_EQ(khy::WorldSigns::bandAlpha(300.0f, 40.0f, 200.0f), 1.0f) << "wholly under the band";
+    EXPECT_FLOAT_EQ(khy::WorldSigns::bandAlpha(220.0f, 40.0f, 200.0f), 0.5f) << "half way in";
+    EXPECT_FLOAT_EQ(khy::WorldSigns::bandAlpha(190.0f, 40.0f, 200.0f), 0.0f) << "its bottom in the band: gone";
+}

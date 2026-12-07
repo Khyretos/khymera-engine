@@ -58,6 +58,18 @@ public:
     const Sign* find(uint32_t id) const;
     /// How many signs there are.
     size_t count() const { return m_signs.size(); }
+    /// A band at the top of the screen (a share of its height, 0..0.5) no sign shows in: a sign reaching into it fades
+    /// out, so a game's top HUD (scores, badges) stays readable (CB on the PC 7 Dec: "Red base" over the base badges).
+    /// 0 (the default): signs go anywhere.
+    void setClearTop(float share) { m_clearTop = share < 0.0f ? 0.0f : (share > 0.5f ? 0.5f : share); }
+    float clearTop() const { return m_clearTop; }
+    /// How much of a sign shows against that band: 1 when its top (bottom `y` less `height`, window points) is under
+    /// the band's edge `band`, 0 once its bottom is in the band, between as it slides in.
+    static float bandAlpha(float y, float height, float band) {
+        if (band <= 0.0f || height <= 0.0f || y - height >= band) return 1.0f;
+        const float a = (y - band) / height;
+        return a < 0.0f ? 0.0f : (a > 1.0f ? 1.0f : a);
+    }
 
     /// Where each readable sign lands on a `viewport` (window points) seen from `camera`, nearest last (so it draws on
     /// top). Signs behind the camera, off the screen or out of reach are left out.
@@ -76,6 +88,7 @@ public:
     WorldSigns& operator=(const WorldSigns&) = delete;
 
 private:
+    float m_clearTop = 0.0f;
     struct Entry {
         uint32_t id;
         Sign sign;
