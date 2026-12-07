@@ -306,6 +306,9 @@ B.yardLevels = {
   { level = 9, cost = 6000, adds = "tool shed slot 6, the bins pay 10% more" },
   { level = 10, cost = 40000, adds = "auto sorter: drive in, tip, everything sorted and paid" },
 }
+-- The yard (yard.lua, levels/yard.level.json): `offset` is added to every position in that file (it sits past the
+-- town, off the land, on its own ground); `townPickup` is where your pickup is parked on the town's road (pos, bed "w h d").
+B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) } }
 B.vehicles = {
   { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
   { kind = "flatbed", cost = 2000, capacity = 900 },
@@ -612,7 +615,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.

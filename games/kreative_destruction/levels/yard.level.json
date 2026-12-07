@@ -1,0 +1,408 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "garage",
+   "pos": [
+    3.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 1",
+    "level": "1"
+   }
+  },
+  {
+   "class": "computer",
+   "pos": [
+    22.0,
+    0,
+    -66.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage computer"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Pickup",
+    "capacity": "500",
+    "bed": "2 0.2 3",
+    "tilt": "40",
+    "color": "0.2 0.45 0.8"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -40,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Mixed bin",
+    "size": "4 1.6 3",
+    "color": "0.3 0.5 0.3",
+    "level": "1",
+    "takes": "all",
+    "pay": "1"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -40,
+    0,
+    -78
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Metal bin",
+    "size": "4 1.6 3",
+    "color": "0.45 0.45 0.55",
+    "level": "2",
+    "takes": "sorted",
+    "pay": "1.5"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -48,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Wood bin",
+    "size": "4 1.6 3",
+    "color": "0.6 0.4 0.2",
+    "level": "2",
+    "takes": "sorted",
+    "pay": "1.5"
+   }
+  },
+  {
+   "class": "upgrade",
+   "pos": [
+    -34,
+    0,
+    -58
+   ],
+   "yaw": 0.0,
+   "props": {
+    "levels": "balance"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -48,
+    0,
+    -78
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Auto sorter",
+    "size": "4 1.6 3",
+    "level": "10",
+    "auto": "1",
+    "color": "0.2 0.6 0.7",
+    "takes": "all",
+    "pay": "1.2"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    9.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 2",
+    "level": "3"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -18,
+    0,
+    -77.6
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Tipper bin",
+    "size": "5 2.2 8",
+    "level": "1",
+    "color": "0.5 0.35 0.2",
+    "takes": "all",
+    "pay": "1"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Flatbed",
+    "capacity": "900",
+    "bed": "2.2 0.2 4",
+    "tilt": "0",
+    "color": "0.7 0.7 0.75"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Small tipper",
+    "capacity": "1500",
+    "bed": "2.2 0.2 3.5",
+    "tilt": "45",
+    "color": "0.85 0.4 0.2"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "kind": "Semi tipper",
+    "capacity": "3000",
+    "bed": "2.5 0.2 7",
+    "tilt": "50",
+    "color": "0.3 0.6 0.35"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    15.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 3",
+    "level": "6"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    21.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 4",
+    "level": "8"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    27.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 5",
+    "level": "8"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    33.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 6",
+    "level": "8"
+   }
+  },
+  {
+   "class": "garage",
+   "pos": [
+    39.0,
+    0,
+    -78.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Garage 7",
+    "level": "8"
+   }
+  },
+  {
+   "class": "parking",
+   "pos": [
+    22.0,
+    0,
+    -76.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "lot": "44 24",
+    "gap": "1",
+    "road": "6",
+    "spare": "2"
+   }
+  },
+  {
+   "class": "crusher",
+   "pos": [
+    -40,
+    0,
+    -70
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Crusher",
+    "bin": "Mixed bin",
+    "size": "4 1.6 3",
+    "height": "3.6",
+    "press": "1.1",
+    "hold": "0.5",
+    "rise": "1.8",
+    "dust": "dust,smoke,puff",
+    "dust_scale": "3",
+    "sound": "event:impact.stone",
+    "volume": "2"
+   }
+  },
+  {
+   "class": "sortmap",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "default": "Mixed bin",
+    "wood": "Wood bin",
+    "frame": "Wood bin",
+    "furniture": "Wood bin",
+    "steel": "Metal bin",
+    "appliance": "Metal bin",
+    "brick": "Stone bin",
+    "concrete": "Stone bin",
+    "stone": "Stone bin",
+    "glass": "Glass bin",
+    "drywall": "Mixed bin",
+    "roofing": "Mixed bin",
+    "label_wood": "Timber",
+    "label_frame": "Window and door frames",
+    "label_furniture": "Furniture",
+    "label_steel": "Scrap metal",
+    "label_appliance": "Appliances",
+    "label_brick": "Brick rubble",
+    "label_concrete": "Concrete rubble",
+    "label_stone": "Stone",
+    "label_glass": "Glass",
+    "label_drywall": "Drywall",
+    "label_roofing": "Roofing"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -56,
+    0,
+    -70
+   ],
+   "props": {
+    "name": "Stone bin",
+    "size": "4 1.6 3",
+    "takes": "sorted",
+    "pay": "1.5",
+    "color": "0.55 0.55 0.5",
+    "level": "5"
+   }
+  },
+  {
+   "class": "bin",
+   "pos": [
+    -56,
+    0,
+    -78
+   ],
+   "props": {
+    "name": "Glass bin",
+    "size": "4 1.6 3",
+    "takes": "sorted",
+    "pay": "1.5",
+    "color": "0.5 0.7 0.75",
+    "level": "5"
+   }
+  },
+  {
+   "class": "sortboard",
+   "pos": [
+    -44,
+    0,
+    -62
+   ],
+   "props": {
+    "name": "Sort map",
+    "near": "6"
+   }
+  },
+  {
+   "class": "arrive",
+   "pos": [
+    -30,
+    0,
+    -62
+   ],
+   "props": {
+    "facing": "0 0 -1"
+   }
+  },
+  {
+   "class": "ground",
+   "pos": [
+    -6,
+    0,
+    -72
+   ],
+   "props": {
+    "size": "120 50"
+   }
+  }
+ ]
+}
