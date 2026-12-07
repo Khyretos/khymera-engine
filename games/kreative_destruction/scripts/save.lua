@@ -13,21 +13,31 @@ if not saves or not saves.write then
   return
 end
 local off = khy.option("save") == "off"
-local slot = SV.slot or "progress"
+-- G323: the playing character's own slot (01_state.lua shared.saveSlotOf); the profile is the part that carries over
+local P = shared.profile or {}
+local function slot() return shared.saveSlotOf and shared.saveSlotOf(P.character) or (SV.slot or "progress") end
+local function saveProfile()
+  if off then return false end
+  local data = {}
+  for _, k in ipairs((SV.profile or {}).keys or {}) do data[k] = P[k] end
+  return saves.write((SV.profile or {}).slot or "profile", data, { title = "Profile" })
+end
 
 local played = 0
 local function now(why)
   if off then return false end
   local data = {}
   for _, k in ipairs(SV.keys or {}) do data[k] = S[k] end
-  local ok, reason = saves.write(slot, data, { title = ("Level %d, $%.0f"):format(S.level or 1, S.money or 0), playtime = played })
+  -- the foreman gone = the tutorial done once: the profile remembers it for every character (G323)
+  if S.foremanGone and not P.tutorialDone then P.tutorialDone = true; saveProfile() end
+  local ok, reason = saves.write(slot(), data, { title = ("Level %d, $%.0f"):format(S.level or 1, S.money or 0), playtime = played })
   if not ok then print("save.lua: not saved: " .. tostring(reason)) end
   if ok and why then print("save.lua: saved (" .. why .. ")") end
   return ok
 end
 
 local function reset()
-  if not off then saves.remove(slot) end
+  if not off then saves.remove(slot()) end
   shared.freshState(S)
   if shared.skills and shared.skills.apply then shared.skills.apply() end
   print("save.lua: a new game: progress back to the start")
@@ -67,4 +77,21 @@ hook.Add("Think", "save.clock", function(dt)
     now()
   end
 end)
-shared.save = { now = now, reset = reset }
+-- G323: play as character n: this one's progress is saved, then n's is read (a fresh start when n has none) and the
+-- character goes on where n was (in the town once its tutorial is done).
+local function character(n)
+  n = math.max(1, math.floor(tonumber(n) or 1))
+  now("character change")
+  P.character = n
+  saveProfile()
+  for k in pairs(S) do S[k] = nil end
+  shared.freshState(S)
+  local had = shared.readProgress and shared.readProgress(S, slot())
+  if shared.skills and shared.skills.apply then shared.skills.apply() end
+  print(("save.lua: playing character %d (%s)"):format(n, had and "its progress" or "a fresh start"))
+  hook.Run("CharacterChanged", n, had)
+  hook.Run("ToolsChanged")
+  if S.foremanGone then hook.Run("PlayMode", SV.skipTo or "town") end
+  return had
+end
+shared.save = { now = now, reset = reset, character = character, profile = saveProfile, slot = slot }

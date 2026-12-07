@@ -10,6 +10,7 @@
 --   kd_money [amount]    money (default 10000)
 --   kd_stamina           stamina always full (the flag infinite_stamina; KD has no health to lose)
 --   kd_reset             a fresh game now (also the engine's reset_progress, through the ResetProgress hook)
+--   kd_character [n]     play as character n (its own level, money, tools; G323), no n: which one plays
 --   kd_bake [file]       after the meteorite: the wreck baked to levels/house_aftermath.json (G331, loaded at start after)
 local con = rawget(_G, "console")
 if type(con) ~= "table" or not con.command then return end
@@ -134,4 +135,13 @@ con.command("kd_bake", "After the meteorite: bake the wreck to levels/house_afte
   if not H.smashed then say("the meteorite hasn't come down yet: wait for it, then kd_bake") return end
   local n, why = H.bake(word(args, 1))
   say(n and ("baked %s breakables"):format(tostring(n)) or ("not baked: " .. tostring(why)))
+end)
+
+con.command("kd_character", "Play as character N: its own level, money and tools (only the tutorial skip carries over)", function(args)
+  local n = tonumber(word(args, 1))
+  local P = shared.profile or {}
+  if not n then say(("character %d plays (tutorial done once: %s)"):format(P.character or 1, P.tutorialDone and "yes" or "no")) return end
+  if not (shared.save and shared.save.character) then say("no saves in this build") return end
+  local had = shared.save.character(n)
+  say(("character %d: %s"):format(math.floor(n), had and "progress loaded" or "a fresh start"))
 end)

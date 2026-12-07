@@ -612,7 +612,11 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles" } }
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles" },
+           -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
+           -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
+           -- character playing. Dev console: kd_character N.
+           profile = { slot = "profile", keys = { "tutorialDone", "cosmetics", "character" } } }
 
 shared.balance = B
 

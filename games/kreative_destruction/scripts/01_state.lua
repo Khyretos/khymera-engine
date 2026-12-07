@@ -29,6 +29,39 @@ local function fresh(s)
   return s
 end
 shared.freshState = fresh
+-- G323 (Kees 2026-12-06 17:10, decided: a fresh start per character): each character has its own save slot (B.save.slot
+-- for character 1, B.save.slot .. "_" .. n for character n: its level, money, yard and tools). Only the profile
+-- (B.save.profile: the tutorial done once, cosmetics, which character plays) carries over between characters.
+local PROFILE = (B.save or {}).profile or {}
+local function slotOf(n)
+  local base = (B.save or {}).slot or "progress"
+  n = math.max(1, math.floor(tonumber(n) or 1))
+  return n > 1 and (base .. "_" .. n) or base
+end
+shared.saveSlotOf = slotOf
+shared.profile = shared.profile or { character = 1 }
+local function readInto(s, slot)
+  if khy.option("save") == "off" or not (saves and saves.exists and saves.exists(slot)) then return false end
+  local data, info = saves.read(slot)
+  if type(data) ~= "table" then
+    print("01_state.lua: the saved progress can't be read (" .. tostring(info) .. "): a fresh start")
+    return false
+  end
+  for _, k in ipairs((B.save or {}).keys or {}) do if data[k] ~= nil then s[k] = data[k] end end
+  s.energy = B.staminaMax(s.stamina)
+  s.tools = s.tools or {}
+  -- (an older save, from before tools were carried: everything it owned was in s.tools, and is owned now; what
+  -- you carry is then trimmed to the belt and back, B.loadout, below)
+  if type(s.owned) ~= "table" then s.owned = {}; for id, on in pairs(s.tools) do if on then s.owned[id] = true end end end
+  for id, on in pairs(fresh({}).owned) do if on then s.owned[id] = true end end -- the starter tools, in an older save too
+  if s.tools.magnet then s.tools.magnet = nil; s.magnet = true end -- (an older save: the magnet was a tool)
+  s.owned.magnet = nil
+  if s.magnet == nil then s.magnet = true end
+  if s.yardAccess == nil and (s.introDone or s.playerName) then s.yardAccess = true end -- signed before the waiver (G315) was in it
+  print(("01_state.lua: progress loaded (%s): level %d, $%.2f"):format(slot, s.level or 1, s.money or 0))
+  return true
+end
+shared.readProgress = readInto
 if not shared.state then
   local s = fresh({})
   -- M10: what was saved (save.lua) on top; KHY_OPTION_SAVE=off starts fresh and saves nothing (tests).
@@ -39,25 +72,12 @@ if not shared.state then
   local freshStart = S.freshStart ~= false
   if tune and tune.flag then freshStart = tune.flag("save.freshStart", freshStart, "save freshStart", "Start every launch from a fresh game (testing). Default in 00_balance.lua B.save.freshStart") end
   if freshStart then print("01_state.lua: a fresh start (B.save.freshStart: Game settings > save freshStart)") end
-  if not freshStart and khy.option("save") ~= "off" and saves and saves.exists and saves.exists(S.slot or "progress") then
-    local data, info = saves.read(S.slot or "progress")
-    if type(data) == "table" then
-      for _, k in ipairs(S.keys or {}) do if data[k] ~= nil then s[k] = data[k] end end
-      s.energy = B.staminaMax(s.stamina)
-      s.tools = s.tools or {}
-      -- (an older save, from before tools were carried: everything it owned was in s.tools, and is owned now; what
-      -- you carry is then trimmed to the belt and back, B.loadout, below)
-      if type(s.owned) ~= "table" then s.owned = {}; for id, on in pairs(s.tools) do if on then s.owned[id] = true end end end
-      for id, on in pairs(fresh({}).owned) do if on then s.owned[id] = true end end -- the starter tools, in an older save too
-      if s.tools.magnet then s.tools.magnet = nil; s.magnet = true end -- (an older save: the magnet was a tool)
-      s.owned.magnet = nil
-      if s.magnet == nil then s.magnet = true end
-      if s.yardAccess == nil and (s.introDone or s.playerName) then s.yardAccess = true end -- signed before the waiver (G315) was in it
-      print(("01_state.lua: progress loaded: level %d, $%.2f"):format(s.level or 1, s.money or 0))
-    else
-      print("01_state.lua: the saved progress can't be read (" .. tostring(info) .. "): a fresh start")
-    end
+  local profile = shared.profile
+  if khy.option("save") ~= "off" and saves and saves.exists and saves.exists(PROFILE.slot or "profile") then
+    local data = saves.read(PROFILE.slot or "profile")
+    if type(data) == "table" then for _, k in ipairs(PROFILE.keys or {}) do if data[k] ~= nil then profile[k] = data[k] end end end
   end
+  if not freshStart then readInto(s, slotOf(profile.character)) end
   shared.state = s
 end
 
