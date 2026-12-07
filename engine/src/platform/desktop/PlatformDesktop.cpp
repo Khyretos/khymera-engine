@@ -502,7 +502,10 @@ std::string bundledFilesDir(std::string* note) {
     }
     fs::remove(stamp, ec); // an interrupted unpack starts over next time
     std::string data;
+    size_t failed = 0; // one bad file must not leave the rest of the game behind
+    std::string firstFailed;
     for (const std::string& rel : paths) {
+        ec.clear();
         const fs::path target = root / rel;
         fs::create_directories(target.parent_path(), ec);
         const fs::path part = target.string() + ".part";
@@ -515,12 +518,11 @@ std::string bundledFilesDir(std::string* note) {
         if (written) fs::rename(part, target, ec);
         if (!written || ec) {
             fs::remove(part, ec);
-            say("could not unpack " + rel + " to " + root.string() + (ec ? ": " + ec.message() : std::string()));
-            return storage;
+            if (failed++ == 0) firstFailed = "; could not unpack " + rel + (ec ? ": " + ec.message() : std::string());
         }
     }
-    std::ofstream(stamp, std::ios::binary) << manifest;
-    say("unpacked " + std::to_string(paths.size()) + " game files to " + root.string());
+    if (failed == 0) std::ofstream(stamp, std::ios::binary) << manifest; // else the next start tries again
+    say("unpacked " + std::to_string(paths.size() - failed) + " of " + std::to_string(paths.size()) + " game files to " + root.string() + firstFailed);
     return storage;
 #else
     (void)note;

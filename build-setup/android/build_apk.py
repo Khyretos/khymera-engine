@@ -271,7 +271,21 @@ def find_bundletool(args):
         f"put bundletool-all-{BUNDLETOOL_VERSION}.jar at {candidates[0]} or pass --bundletool")
 
 
-def write_bundle(work, proto_apk, libs, abi, strip, bundletool, out_unsigned):
+def set_aside_named(assets, aside):
+    """Moves assets with non-ASCII names out of aapt2's folder, as (file, name in the zip). aapt2 writes such a name as
+    other characters than khy_bundle.txt has, so the phone finds no such asset; zipfile keeps the UTF-8 name."""
+    moved = []
+    for f in sorted(p for p in assets.rglob("*") if p.is_file()):
+        rel = f.relative_to(assets).as_posix()
+        if not rel.isascii():
+            to = aside / rel
+            to.parent.mkdir(parents=True, exist_ok=True)
+            f.rename(to)
+            moved.append((to, "assets/" + rel))
+    return moved
+
+
+def write_bundle(work, proto_apk, libs, abi, strip, bundletool, out_unsigned, named=()):
     """An App Bundle's base module from aapt2's proto-format APK: the
     manifest under manifest/, the code under dex/, the rest as it is;
     bundletool then turns the module into the .aab."""
@@ -282,6 +296,8 @@ def write_bundle(work, proto_apk, libs, abi, strip, bundletool, out_unsigned):
             if name == "AndroidManifest.xml":
                 name = "manifest/AndroidManifest.xml"
             dst.writestr(name, src.read(item))
+        for file, name in named:
+            dst.write(file, name)
         dst.write(work / "dex" / "classes.dex", "dex/classes.dex")
         for lib in libs:
             stripped = work / "lib" / lib.name
@@ -509,12 +525,13 @@ def main():
     out = Path(args.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, KHY_KS_PASS=password)
+    named = set_aside_named(assets, work / "named")
     if args.aab:
         proto = work / "proto.apk"
         run([tools / "aapt2", "link", "--proto-format", "-o", proto, "-I", android_jar, "--manifest", work / "AndroidManifest.xml",
              "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(target_sdk), "-A", assets, work / "res" / "res.zip"])
         unsigned_aab = work / "unsigned.aab"
-        base = write_bundle(work, proto, libs, abi, strip, bundletool, unsigned_aab)
+        base = write_bundle(work, proto, libs, abi, strip, bundletool, unsigned_aab, named)
         if args.store and base.stat().st_size > PLAY_BASE_MODULE_LIMIT:
             die(f"the base module is {base.stat().st_size / 2**20:.0f} MB; Play takes at most {PLAY_BASE_MODULE_LIMIT // 2**20} MB "
                 "(bigger games need asset packs, not set up yet)")
@@ -536,10 +553,17 @@ def main():
          "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(target_sdk), "-A", assets, work / "res" / "res.zip"])
     with zipfile.ZipFile(unsigned, "a", compression=zipfile.ZIP_DEFLATED) as apk:
         apk.write(work / "dex" / "classes.dex", "classes.dex")
+        for file, name in named:
+            apk.write(file, name)
         for lib in libs:
             stripped = work / "lib" / lib.name
             run([strip, "--strip-unneeded", "-o", stripped, lib])
             apk.write(stripped, f"lib/{abi}/{lib.name}")
+    with zipfile.ZipFile(unsigned) as apk:
+        have = set(apk.namelist())
+    missing = [rel for _, rel in bundle if "assets/" + rel not in have]
+    if missing:
+        die(f"{len(missing)} file(s) of khy_bundle.txt are not in the APK under that name, e.g. {missing[0]}")
     aligned = work / "aligned.apk"
     run([tools / "zipalign", "-P", "16", "-f", "4", unsigned, aligned])
 
