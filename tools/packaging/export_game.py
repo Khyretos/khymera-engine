@@ -577,7 +577,48 @@ def referenced_art(game, assets_dir, traced_packs=(), scenes=()):
         hits = idx.get(name, [])
         mine = [h for h in hits if pack_of(h, assets_dir) in traced_packs]
         refs.update(mine or hits)
+    refs.update(own_model_maps(game, assets_dir))
     return sorted(refs)
+
+
+MTL_MAP = re.compile(r"^\s*(?:map_\w+|bump|disp|norm)\s+(?:-\S+\s+\S+\s+)*(.+?)\s*$", re.I)
+
+
+def own_model_maps(game, assets_dir):
+    """The pack pictures the project's own .obj models name in their .mtl files (models/ground_gravel.mtl:
+    map_Kd ../assets/synty/<pack>/Textures/Terrain/Gravel_Texture_01.png): [Path]. A short recording run that never
+    reaches the ground tiles leaves them out of the trace, and the engine looks for <project>/assets/synty/X in
+    runtime/assets/synty/X of a download, so the file at <assets_dir>/X ships. A map that points elsewhere: the pack
+    file of that name, if only one pack has it."""
+    project = project_folder(game)
+    if not project or not project.is_dir():
+        return []
+    own = (project / "assets" / "synty").resolve()
+    idx = None
+    out = set()
+    for mtl in project.rglob("*.mtl"):
+        rel_parts = mtl.relative_to(project).parts
+        if "assets" in rel_parts or "docs" in rel_parts:
+            continue
+        for line in mtl.read_text(errors="replace").splitlines():
+            m = MTL_MAP.match(line)
+            if not m:
+                continue
+            written = m.group(1).replace("\\", "/")
+            target = Path(os.path.normpath(mtl.parent / written))
+            try:
+                inside = target.resolve().relative_to(own)
+            except ValueError:
+                inside = None
+            if inside is not None and (Path(assets_dir) / inside).is_file():
+                out.add(Path(assets_dir) / inside)
+                continue
+            if idx is None:
+                idx = synty_index(assets_dir)
+            hits = idx.get(Path(written).name.lower(), [])
+            if len(hits) == 1:
+                out.add(hits[0])
+    return sorted(out)
 
 
 def main_textures(models):

@@ -458,6 +458,36 @@ elif sys.argv[1] == "--bundle":
         finally:
             shutil.rmtree(base, ignore_errors=True)
 
+    def test_the_pack_pictures_a_projects_own_obj_names_ship_without_the_run_opening_them(self):
+        # Phone n105: CB's ground tiles (models/ground_gravel.obj, map_Kd ../assets/synty/<pack>/...) came out flat:
+        # the short recording never reached them and only pack model names were followed.
+        base = Path(tempfile.mkdtemp()).resolve()
+        try:
+            packs = base / "synty"
+            gravel = packs / "POLYGON_Meadow" / "Textures" / "Terrain" / "Gravel_Texture_01.png"
+            touch(gravel)
+            touch(packs / "POLYGON_Meadow" / "Textures" / "Terrain" / "Unused_Texture_01.png")
+            touch(packs / "POLYGON_Town" / "Textures" / "Brick_Brown_01.png")
+            touch(packs / "POLYGON_A" / "Textures" / "Twice.png")
+            touch(packs / "POLYGON_B" / "Textures" / "Twice.png")
+            proj = base / "games" / "yard"
+            touch(proj / "game.json", '{"title": "Yard"}')
+            touch(proj / "scripts" / "main.lua", 'models.load("models/ground_gravel.obj")\n')
+            touch(proj / "models" / "ground_gravel.obj", "mtllib ground_gravel.mtl\n")
+            touch(proj / "models" / "ground_gravel.mtl",
+                  "newmtl gravel\nmap_Kd ../assets/synty/POLYGON_Meadow/Textures/Terrain/Gravel_Texture_01.png\n")
+            touch(proj / "models" / "wall.mtl", "newmtl w\nmap_Kd -s 2 2 1 C:\\art\\Brick_Brown_01.png\nmap_Bump Twice.png\n")
+            touch(proj / "assets" / "synty" / "x.mtl", "map_Kd ../../../synty/POLYGON_Town/Textures/Unused.png\n")
+            export_game.use_project_folder("yard", proj)
+            refs = export_game.referenced_art("yard", packs)
+            self.assertIn(gravel, refs)
+            self.assertIn(packs / "POLYGON_Town" / "Textures" / "Brick_Brown_01.png", refs)  # by name: one pack has it
+            self.assertFalse(any(p.name in ("Twice.png", "Unused_Texture_01.png") for p in refs), refs)
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+            export_game._INDEX.clear()
+            shutil.rmtree(base, ignore_errors=True)
+
     def test_a_dungeon_the_scripts_ask_for_and_the_project_lacks_is_named(self):
         proj = Path(self.tmp.name) / "My Dungeon"
         touch(proj / "game.json", '{"title": "My Dungeon"}')
