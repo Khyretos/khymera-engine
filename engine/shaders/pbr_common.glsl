@@ -216,6 +216,7 @@ vec3 srgbToLinear(vec3 c) {
 // Derivatives: call it before any discard.
 #ifndef KHY_COMPUTE // derivatives: fragment shaders only (compute includes this for the shadow lookups)
 float specularAAKernel(vec3 normalWorld) {
+    if ((kLite & 1) != 0) return 0.0;
     vec3 n = normalize(normalWorld);
     vec3 du = dFdx(n);
     vec3 dv = dFdy(n);
@@ -255,6 +256,7 @@ vec3 shadeSurface(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 po
 // the texture is read with this pixel's own gradients, so it filters right
 // even though the loop is not uniform across the quad.
 void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
+    if ((kLite & 8) != 0) return;
 #ifdef KHY_GL_TIER
     return; // no decals on the GL tier (lighting_ubo.glsl)
 #else
@@ -295,6 +297,7 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
 #endif
 
 void applyWeather(inout vec3 albedo, inout vec2 metallicRoughness, vec3 pos, vec3 N) {
+    if ((kLite & 8) != 0) return;
     float wetness = lighting.weather.x, snowCover = lighting.weather.y * WEATHER_SNOW_SCALE;
     if (wetness <= 0.0 && snowCover <= 0.0) return;
     float up = N.y;
@@ -429,7 +432,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     // Many lights (ENG-F08): only the ones this pixel's cell lists (khy::clusterIndex).
 #ifndef KHY_GL_TIER
     uint manyCount = uint(lighting.clusterParams.x + 0.5);
-    if (manyCount > 0u) {
+    if (manyCount > 0u && (kLite & 16) == 0) {
         float viewDepth = (lighting.viewProj * vec4(fragPosWorld, 1.0)).w;
         uint first = 0u, count = 0u;
         bool all = lighting.clusterParams.w > 0.5; // KHY_CLUSTERS=0: every light, for comparison

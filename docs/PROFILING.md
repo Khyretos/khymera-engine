@@ -343,3 +343,24 @@ Tested in `tests/test_profiler.cpp` (nesting, valid JSON, threads, limits,
 the rolling window, the GPU track, allocation counting per thread, aligned
 and array allocations, the allocation counters in a capture, the cost of
 counting).
+
+## What one part of the lighting costs on a device: `KHY_LITE_DEBUG`
+
+A phone is bound by the per-pixel cost of the lit shaders. `KHY_LITE_DEBUG=<bits>` leaves parts of that lighting out of every
+lit shader (a fragment specialization constant, id 253, `kLite` in `engine/shaders/lighting_ubo.glsl`), so one capture per bit
+shows what that part costs on the device. 0 or unset: everything on, the normal picture. The pictures change, so this is for
+measuring, not a setting.
+
+| Bit | Leaves out |
+|---|---|
+| 1 | specular anti-aliasing (the derivative kernel) |
+| 2 | cloud shadows |
+| 4 | contact and ray shadow lookups |
+| 8 | decals and weather |
+| 16 | the many-lights loop |
+| 32 | the sky reflection (the prefiltered map; the flat ambient stands in) |
+| 64 | fog |
+| 128 | baked light probes (the sky's ambient alone) |
+
+Add bits together (`KHY_LITE_DEBUG=255` leaves them all out). A part that is off in the scene anyway (cloud shadows on a phone
+profile) changes nothing: the pictures show which. Not on the GL tier (no specialization constants there).

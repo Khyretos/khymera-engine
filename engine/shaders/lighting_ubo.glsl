@@ -12,6 +12,17 @@
 #define POINT_SHADOW_FACES 24 // khy::ShadowMap::kMaxPointShadows * khy::ShadowMap::kPointFaces
 #define MAX_LIGHTS 16 // khy::Lighting::kMaxLights
 
+// KHY_LITE_DEBUG=<bits> (profiling the phone's per-pixel cost; 0 = everything on, as always): each bit leaves one part of the
+// lighting out of every lit shader, so one capture per bit shows what that part costs on the device. 1 specular anti-aliasing,
+// 2 cloud shadows, 4 contact and ray shadow lookups, 8 decals and weather, 16 the many-lights loop, 32 sky reflection (the
+// prefiltered map; the flat ambient stands in), 64 fog, 128 baked probes (the sky's ambient alone). The GL tier has no
+// specialization constants: no switch there.
+#ifndef KHY_GL_TIER
+layout(constant_id = 253) const int kLite = 0;
+#else
+const int kLite = 0;
+#endif
+
 struct GPULight {
     vec4 directionOrPosition; // xyz = direction or position; w = 1.0 if positional (point), 0.0 if directional
     vec4 colorIntensity;      // rgb = color; a = intensity (<=0 means disabled)
@@ -197,6 +208,7 @@ float shadowRayAt(vec3 worldPos) {
 #ifdef KHY_GL_TIER
     return -1.0;
 #else
+    if ((kLite & 4) != 0) return -1.0;
     if (lighting.shadowRays.x < 0.5) return -1.0;
     vec4 c = lighting.shadowRayViewProj * vec4(worldPos, 1.0);
     vec2 uv = c.xy / c.w * 0.5 + 0.5;
@@ -213,6 +225,7 @@ float pointRayAt(vec3 worldPos) {
 #ifdef KHY_GL_TIER
     return -1.0;
 #else
+    if ((kLite & 4) != 0) return -1.0;
     if (lighting.shadowRays.x < 0.5) return -1.0;
     vec4 c = lighting.shadowRayViewProj * vec4(worldPos, 1.0);
     vec2 uv = c.xy / c.w * 0.5 + 0.5;
@@ -235,6 +248,7 @@ float contactShadowAt(vec3 worldPos) {
 #ifdef KHY_GL_TIER
     return 1.0;
 #else
+    if ((kLite & 4) != 0) return 1.0;
     if (lighting.contactShadows.x < 0.5) return 1.0;
     vec4 c = lighting.contactViewProj * vec4(worldPos, 1.0);
     vec2 uv = c.xy / c.w * 0.5 + 0.5;
@@ -448,7 +462,7 @@ vec3 ambientAt(vec3 worldPos, vec3 n, float clouds) {
 #ifdef KHY_GL_TIER
     return sky;
 #else
-    if (lighting.probeMin.w < 0.5) return sky;
+    if (lighting.probeMin.w < 0.5 || (kLite & 128) != 0) return sky;
     vec3 t = (worldPos + n * (0.25 * min(lighting.probeCell.x, min(lighting.probeCell.y, lighting.probeCell.z))) - lighting.probeMin.xyz)
            / lighting.probeCell.xyz;
     vec3 outside = max(max(-t, t - (lighting.probeDims.xyz - 1.0)), vec3(0.0));
@@ -487,7 +501,7 @@ vec3 ambientIrradiance(vec3 n) {
 // i is roughness i / (levels - 1)), or the ambient SH when there is no map.
 vec3 skyReflection(vec3 r, float roughness) {
     float top = lighting.envMap.x;
-    if (top <= 0.0) return ambientIrradiance(r);
+    if (top <= 0.0 || (kLite & 32) != 0) return ambientIrradiance(r);
     vec2 uv = vec2(0.5 + atan(r.x, -r.z) / (2.0 * 3.14159265), acos(clamp(r.y, -1.0, 1.0)) / 3.14159265); // khy::equirectUv
     return textureLod(skyReflections, uv, roughness * top).rgb;
 }
@@ -710,6 +724,7 @@ float cloudVolumeDepth(vec3 worldPos, vec3 l) {
 // Shadows move over the ground as the clouds drift. Weaker under full
 // overcast, where the weather has already dimmed the sun itself.
 float cloudShadowAt(vec3 worldPos) {
+    if ((kLite & 2) != 0) return 1.0;
     float cover = lighting.weather.z, strength = lighting.cloudLife.z;
     if (cover <= 0.0 || strength <= 0.0 || lighting.lights[0].directionOrPosition.w > 0.5) return 1.0;
     vec3 l = sunDirection();
@@ -912,6 +927,7 @@ vec3 fogAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
 }
 
 vec3 applyFog(vec3 color, vec3 worldPos) {
+    if ((kLite & 64) != 0) return color;
     if (lighting.fogColor.a <= 0.0 && lighting.mistGrid.w < 2.0) return color;
     vec3 ro = lighting.cameraPos.xyz;
     vec3 d = worldPos - ro;

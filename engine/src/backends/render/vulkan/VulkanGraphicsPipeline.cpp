@@ -90,6 +90,10 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     const uint32_t debugBits = envBits | (g_hashedAlpha ? 8u : 0u);
     specEntries.push_back({ 254u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(debugBits);
+    // Constant id 253: KHY_LITE_DEBUG (bits that leave one part of the lighting out, engine/shaders/lighting_ubo.glsl; 0 unset).
+    static const uint32_t liteBits = [] { const char* e = std::getenv("KHY_LITE_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    specEntries.push_back({ 253u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
+    specData.push_back(liteBits);
     VkSpecializationInfo specInfo{};
     specInfo.mapEntryCount = static_cast<uint32_t>(specEntries.size());
     specInfo.pMapEntries = specEntries.data();
