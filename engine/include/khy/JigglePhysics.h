@@ -224,6 +224,11 @@ public:
         glm::vec3 local{ 0.0f }; // centre in the bone's local space
         float radius = 0.1f;
         float maxOffset = 0.05f; // metres the skin may be displaced
+        // Across (sideways and front to back, in the world: up is +y) against up and down. sideStiffness: a multiple
+        // of the pull across (1 = the same both ways; 3 holds it across and lets it bounce up and down, as a breast
+        // does, G262). sideTravel: the most it moves across, a share of maxOffset (1 = a round limit as before).
+        float sideStiffness = 1.0f;
+        float sideTravel = 1.0f;
         JiggleSettings settings;
     };
     JiggleSkin() = default;
@@ -276,16 +281,21 @@ struct HumanoidSoftTissue {
     // limit in a sprint: much softer and it resonates with the stride and sits
     // on the limit (measured on the demo's tour).
     bool breastZones = true;
-    float breastTravel = 0.05f;
+    float breastTravel = 0.055f;
+    // Across against up and down for the breast zones (JiggleSkin::Zone sideStiffness, sideTravel): a breast
+    // bounces up and down when the body jogs and hardly sways (G262: the round limit let it sag and sway only).
+    float breastSideStiffness = 3.0f;
+    float breastSideTravel = 0.4f;
+    float breastZoneRadius = 0.125f; // metres for a 1.8 m person: the zone's reach round the breast's centre
     JiggleSettings breastSkin = [] {
         JiggleSettings s;
-        s.stiffness = 0.2f; s.soften = 0.5f; s.drag = 0.05f; s.airDrag = 0.01f; s.gravity = 0.12f;
+        s.stiffness = 0.15f; s.soften = 0.5f; s.drag = 0.08f; s.airDrag = 0.01f; s.gravity = 0.05f;
         return s;
     }();
     JiggleSettings breast = [] {
         JiggleSettings s;
         s.stiffness = 0.16f; s.soften = 0.5f; s.stretch = 0.18f; s.angleLimit = 32.0f;
-        s.drag = 0.1f; s.airDrag = 0.02f; s.gravity = 0.4f;
+        s.drag = 0.1f; s.airDrag = 0.02f; s.gravity = 0.2f;
         return s;
     }();
     JiggleSettings glute = [] {
