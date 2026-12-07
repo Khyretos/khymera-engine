@@ -1,0 +1,128 @@
+#include "khy/HudLayout.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace khy {
+
+const char* HudLayout::shapeName(HudShape shape) { return shape == HudShape::Portrait ? "portrait" : "landscape"; }
+
+HudPlacement HudLayout::placement(HudShape shape, const std::string& id) const {
+    const auto& m = m_shapes[index(shape)];
+    const auto it = m.find(id);
+    return it == m.end() ? HudPlacement{} : it->second;
+}
+
+void HudLayout::set(HudShape shape, const std::string& id, HudPlacement placement) {
+    if (!std::isfinite(placement.offset.x) || !std::isfinite(placement.offset.y)) placement.offset = glm::vec2(0.0f);
+    placement.scale = std::isfinite(placement.scale) ? std::clamp(placement.scale, kMinScale, kMaxScale) : 1.0f;
+    auto& m = m_shapes[index(shape)];
+    const auto it = m.find(id);
+    if (placement.isDefault()) {
+        if (it == m.end()) return;
+        m.erase(it);
+    } else if (it != m.end() && it->second == placement) {
+        return;
+    } else {
+        m[id] = placement;
+    }
+    ++m_revision;
+}
+
+void HudLayout::moveBy(HudShape shape, const std::string& id, const glm::vec2& delta) {
+    HudPlacement p = placement(shape, id);
+    p.offset += delta;
+    set(shape, id, p);
+}
+
+void HudLayout::scaleBy(HudShape shape, const std::string& id, float factor) {
+    HudPlacement p = placement(shape, id);
+    p.scale *= factor;
+    set(shape, id, p);
+}
+
+void HudLayout::setHidden(HudShape shape, const std::string& id, bool hidden) {
+    HudPlacement p = placement(shape, id);
+    p.hidden = hidden;
+    set(shape, id, p);
+}
+
+void HudLayout::reset(HudShape shape) {
+    auto& m = m_shapes[index(shape)];
+    if (m.empty()) return;
+    m.clear();
+    ++m_revision;
+}
+
+void HudLayout::placedBox(const HudPlacement& placement, const glm::vec2& lo, const glm::vec2& hi, float shortSide, glm::vec2& outLo,
+                          glm::vec2& outHi) {
+    const glm::vec2 mid = (lo + hi) * 0.5f + placement.offset * shortSide;
+    const glm::vec2 half = (hi - lo) * 0.5f * placement.scale;
+    outLo = mid - half;
+    outHi = mid + half;
+}
+
+glm::vec2 HudLayout::keepOnScreen(const glm::vec2& lo, const glm::vec2& hi, const glm::vec2& screen) {
+    glm::vec2 move(0.0f);
+    for (int a = 0; a < 2; ++a) {
+        if (hi[a] - lo[a] >= screen[a]) move[a] = -lo[a]; // bigger than the screen: its start on the edge
+        else if (lo[a] < 0.0f) move[a] = -lo[a];
+        else if (hi[a] > screen[a]) move[a] = screen[a] - hi[a];
+    }
+    return move;
+}
+
+glm::vec2 HudLayout::keepClear(const glm::vec2& lo, const glm::vec2& hi, const glm::vec2& screen, const glm::vec2& viewBand) {
+    const float top = std::clamp(std::min(viewBand.x, viewBand.y), 0.0f, 1.0f) * screen.y;
+    const float bottom = std::clamp(std::max(viewBand.x, viewBand.y), 0.0f, 1.0f) * screen.y;
+    if (hi.y <= top || lo.y >= bottom || bottom <= top) return glm::vec2(0.0f);
+    const float h = hi.y - lo.y;
+    const bool fitsTop = h <= top, fitsBottom = h <= screen.y - bottom;
+    const float up = top - hi.y;         // to end on the band's top (negative)
+    const float down = bottom - lo.y;    // to start on its bottom (positive)
+    const bool nearerTop = -up <= down;
+    if (fitsTop && (nearerTop || !fitsBottom)) return glm::vec2(0.0f, up);
+    if (fitsBottom) return glm::vec2(0.0f, down);
+    // Fits neither band: against the nearer edge of the screen.
+    return glm::vec2(0.0f, nearerTop ? -lo.y : screen.y - hi.y);
+}
+
+nlohmann::json HudLayout::save() const {
+    nlohmann::json j = nlohmann::json::object();
+    for (HudShape shape : { HudShape::Landscape, HudShape::Portrait }) {
+        const auto& m = m_shapes[index(shape)];
+        if (m.empty()) continue;
+        nlohmann::json s = nlohmann::json::object();
+        for (const auto& [id, p] : m) s[id] = { { "x", p.offset.x }, { "y", p.offset.y }, { "scale", p.scale }, { "hidden", p.hidden } };
+        j[shapeName(shape)] = std::move(s);
+    }
+    return j;
+}
+
+bool HudLayout::load(const nlohmann::json& j) {
+    m_shapes[0].clear();
+    m_shapes[1].clear();
+    ++m_revision;
+    if (!j.is_object()) return false;
+    for (HudShape shape : { HudShape::Landscape, HudShape::Portrait }) {
+        const auto s = j.find(shapeName(shape));
+        if (s == j.end() || !s->is_object()) continue;
+        for (const auto& [id, e] : s->items()) {
+            if (id.empty() || !e.is_object()) continue;
+            HudPlacement p;
+            auto num = [&](const char* key, float& out) {
+                if (const auto v = e.find(key); v != e.end() && v->is_number()) out = v->get<float>();
+            };
+            num("x", p.offset.x);
+            num("y", p.offset.y);
+            num("scale", p.scale);
+            if (const auto h = e.find("hidden"); h != e.end() && h->is_boolean()) p.hidden = h->get<bool>();
+            set(shape, id, p);
+        }
+    }
+    return true;
+}
+
+} // namespace khy

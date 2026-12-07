@@ -12,6 +12,7 @@
     "femfx"
   ],
   "engine_version": "0.3",
+  "hud": { "editable": true, "portraitView": [0.3, 0.7] },
   "modules": [
     "Settings",
     "Input",

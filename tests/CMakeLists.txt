@@ -74,6 +74,7 @@ add_executable(khy_tests
     test_day_night.cpp
     test_touch_gestures.cpp
     test_touch_controls.cpp
+    test_hud_layout.cpp
     test_demo_panel.cpp
     test_voxel_fracture.cpp
     test_interior_fill.cpp

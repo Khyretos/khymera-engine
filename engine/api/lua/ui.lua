@@ -49,6 +49,11 @@ function ui.crosshair(on) end
 ---@param on? boolean Default true; false stops it
 function ui.draggable(doc, id, on) end
 
+--- The same editor as the shell's Edit HUD layout: drag a part to move it, the wheel or Smaller and Bigger to size it,
+--- Hide, Reset and Done. On an upright screen the game's own view is shaded and the parts are kept off it.
+---@param on? boolean false closes it; the default opens it
+function ui.editHud(on) end
+
 --- A text field with the focus types what the keyboard types (and its keys press no game action). A player whose
 --- last press was on a pad gets the on-screen keyboard with a cursor when the game has VirtualInputModule
 --- (docs/VIRTUAL_INPUT.md). Buttons and other elements take the focus too, for menus.
@@ -64,9 +69,17 @@ function ui.focus(doc, id) end
 ---@return string why Why not, when it didn't
 function ui.font(path) end
 
---- For cards the player taps to bring forward. The engine's menus and on-screen keyboard still come over it when they open.
----@param doc Handle From ui.open or ui.load
-function ui.front(doc) end
+--- Mark a part of a page with data-hud="score" (and data-hud-label="Score" for the name players see). With this on,
+--- the game shell's Settings > Display has Edit HUD layout and Reset HUD layout, and the layout is kept per player in
+--- hud_layout.json, one for upright screens and one for sideways ones. game.json "hud": {"editable": true} turns it on
+--- at start; the editor's The game > HUD sets that. See docs/HUD_LAYOUT.md.
+---@param on? boolean true lets players change the HUD, false stops it
+---@return boolean was Whether they could before the call
+function ui.hudEditable(on) end
+
+--- Read a moment after the pages open (they are found once a frame has laid them out).
+---@return table parts A list of {id = "score", label = "Score"}
+function ui.hudParts() end
 
 --- A mod pack's document of the same name wins over the game's own (docs/MODDING.md).
 ---@param file string Relative path: "hud.rml"

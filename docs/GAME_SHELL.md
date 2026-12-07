@@ -63,7 +63,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
 
 | Tab | What is on it |
 |---|---|
-| Display | window mode (windowed, borderless or exclusive full screen), resolution (windowed size, or the monitor's mode in exclusive full screen), monitor, VSync, frame cap, background frame rate, frame rate on screen, render scale, upscaler (Automatic, FSR 3.1, FSR 2, FSR 1, bilinear) and its sharpening, frame generation, field of view, brightness, menu and HUD size, menu layout, renderer |
+| Display | window mode (windowed, borderless or exclusive full screen), resolution (windowed size, or the monitor's mode in exclusive full screen), monitor, VSync, frame cap, background frame rate, frame rate on screen, render scale, upscaler (Automatic, FSR 3.1, FSR 2, FSR 1, bilinear) and its sharpening, frame generation, field of view, brightness, menu and HUD size, menu layout, renderer; **Edit HUD layout** and **Reset HUD layout** when the game lets players move its HUD ([Players move the HUD](HUD_LAYOUT.md)) |
 | Graphics | **Quality** preset (Low, Medium, High, Ultra; Custom once a row below changes), multisampling, SMAA, TAA, shadows and their detail, contact shadows, ray-traced shadows, bounced light, reflections, light probes, glow light, variable-rate shading, far-model detail, picture cards, hidden-object culling, texture streaming, detail and memory, virtual textures, use the whole computer, worker threads |
 | Effects | bloom, depth of field, motion blur, light in the air (volumetric fog), the weather, water and sky amounts (0 = off) |
 | Sound | volume, music, effects, voices, menus and alerts, quiet in the background |
@@ -266,6 +266,7 @@ shell->blockPause = [this] { return m_cutscene; };
 | `KHY_MAIN_MENU=settings` / `controls` | Opens that page 1.5 s in |
 | `KHY_MAIN_MENU=settings:graphics` | The Settings page on that tab (display, graphics, effects, sound, controls, accessibility, game) |
 | `KHY_MAIN_MENU=settings:controls:3` | That tab with its fourth row that does something focused (screenshots of the right-hand pane) |
+| `KHY_MAIN_MENU=hud` | The HUD layout editor 1.5 s in (`hud:8`: 8 s in, once the HUD has something in it), for a game whose HUD players may move |
 | `KHY_MAIN_MENU=touch` | The touch layout editor 1.5 s in (with `KHY_PROMPT_STYLE=touch KHY_UI_PROFILE=phone KHY_WINDOW=2400x1080` a phone on a PC) |
 
 The pure parts (simple remapping, frame caps, typed join addresses) are

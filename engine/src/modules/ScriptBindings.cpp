@@ -1891,6 +1891,36 @@ void ScriptModule::bindUi() {
         lua_pushboolean(L, was);
         return 1;
     });
+    // ui.hudEditable([on]) -> was: whether players may move, size and hide the parts of the HUD marked data-hud (the
+    // shell's Settings > Display > Edit HUD layout; game.json "hud": {"editable": true} sets it at start).
+    vm.registerFunction("ui", "hudEditable", [this](lua_State* L) {
+        auto* ui = m_app->getModule<UiModule>();
+        const bool was = ui && ui->hudEditable();
+        if (ui && !lua_isnone(L, 1)) ui->setHudEditable(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, was);
+        return 1;
+    });
+    // ui.editHud([on = true]): opens (or closes, saving) the HUD layout editor over the game, as the shell's button does.
+    vm.registerFunction("ui", "editHud", [this](lua_State* L) {
+        if (auto* ui = m_app->getModule<UiModule>()) ui->editHud(lua_isnone(L, 1) || lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    // ui.hudParts() -> list of {id = "score", label = "Score"}: the parts of the HUD the open pages mark data-hud.
+    vm.registerFunction("ui", "hudParts", [this](lua_State* L) {
+        lua_newtable(L);
+        auto* ui = m_app->getModule<UiModule>();
+        if (!ui) return 1;
+        int i = 0;
+        for (const auto& [id, label] : ui->hudElements()) {
+            lua_newtable(L);
+            lua_pushstring(L, id.c_str());
+            lua_setfield(L, -2, "id");
+            lua_pushstring(L, label.c_str());
+            lua_setfield(L, -2, "label");
+            lua_rawseti(L, -2, ++i);
+        }
+        return 1;
+    });
     // ui.font("fonts/Caveat.ttf") -> ok, why: a font face of the game's own (a .ttf/.otf in the game
     // folder or a pack), for any document's RCSS `font-family` by its family name from then on.
     vm.registerFunction("ui", "font", [this](lua_State* L) {

@@ -39,6 +39,34 @@ functions:
   returns: [{name: was, type: boolean, doc: "Whether it showed before the call"}]
   errors: []
   example: ui.crosshair(true)
+- name: hudEditable
+  tip: Lets players move, size and hide the HUD parts marked data-hud; returns if they could.
+  doc: |
+    Mark a part of a page with data-hud="score" (and data-hud-label="Score" for the name players see). With this on,
+    the game shell's Settings > Display has Edit HUD layout and Reset HUD layout, and the layout is kept per player in
+    hud_layout.json, one for upright screens and one for sideways ones. game.json "hud": {"editable": true} turns it on
+    at start; the editor's The game > HUD sets that. See docs/HUD_LAYOUT.md.
+  params: [{name: on, type: boolean, optional: true, doc: "true lets players change the HUD, false stops it"}]
+  returns: [{name: was, type: boolean, doc: "Whether they could before the call"}]
+  errors: []
+  example: ui.hudEditable(true)
+- name: editHud
+  tip: Opens the HUD layout editor over the game (false closes it and saves the layout).
+  doc: |
+    The same editor as the shell's Edit HUD layout: drag a part to move it, the wheel or Smaller and Bigger to size it,
+    Hide, Reset and Done. On an upright screen the game's own view is shaded and the parts are kept off it.
+  params: [{name: on, type: boolean, optional: true, doc: "false closes it; the default opens it"}]
+  returns: []
+  errors: []
+  example: ui.editHud()
+- name: hudParts
+  tip: The parts of the HUD the open pages mark with data-hud, as a list of {id, label}.
+  doc: Read a moment after the pages open (they are found once a frame has laid them out).
+  params: []
+  returns: [{name: parts, type: table, doc: 'A list of {id = "score", label = "Score"}'}]
+  errors: []
+  example: |
+    for _, p in ipairs(ui.hudParts()) do print(p.id, p.label) end
 - name: font
   tip: Loads a font file of the game's own, for any document's font-family by its family name.
   doc: |

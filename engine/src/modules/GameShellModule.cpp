@@ -940,6 +940,11 @@ void GameShellModule::init(Application& app) {
         m_openAt = 1.5f;
         m_openPage = Page::Controls;
         m_openTouchEdit = true;
+    } else if (const char* hv = dev::env("KHY_MAIN_MENU"); hv && (std::strcmp(hv, "hud") == 0 || std::strncmp(hv, "hud:", 4) == 0)) {
+        // KHY_MAIN_MENU=hud (or hud:<seconds>, once the game's HUD has something in it): the HUD layout editor (screenshots).
+        m_openAt = hv[3] == ':' ? std::max(0.1f, static_cast<float>(std::atof(hv + 4))) : 1.5f;
+        m_openPage = Page::Settings;
+        m_openHudEdit = true;
     } else if (envIs("settings") || envIs("controls") || envIs("mods")) {
         m_openAt = 1.5f;
         m_openPage = envIs("settings") ? Page::Settings : envIs("mods") ? Page::Mods : Page::Controls;
@@ -1151,6 +1156,38 @@ void GameShellModule::startTouchEdit() {
     m_touchEditing = true;
     showDocument(m_doc, false); // the game (still frozen) shows behind the controls
     m_input->editTouch(true);
+}
+
+void GameShellModule::addHudRows() {
+    UiModule* ui = m_app->getModule<UiModule>();
+    if (!ui || !ui->hudEditable() || ui->hudElements().empty()) return;
+    auto row = [this](Row::Kind kind, const char* label, const char* hint, std::function<void()> fn) {
+        Row r;
+        r.kind = kind;
+        r.label = label;
+        r.hint = hint;
+        r.onChange = std::move(fn);
+        addRow(std::move(r));
+    };
+    row(Row::Kind::Heading, "HUD", "", nullptr);
+    row(Row::Kind::Button, "Edit HUD layout", "Move, size or hide parts of the HUD, on the game itself. A phone keeps one layout upright and one sideways.",
+        [this] { startHudEdit(); });
+    row(Row::Kind::Button, "Reset HUD layout", "Every part of the HUD back where the game puts it, upright and sideways.", [this] {
+        if (UiModule* u = m_app->getModule<UiModule>()) {
+            u->hudLayout().reset(HudShape::Landscape);
+            u->hudLayout().reset(HudShape::Portrait);
+            (void)u->saveHudLayout();
+        }
+    });
+    row(Row::Kind::Heading, "", "", nullptr);
+}
+
+void GameShellModule::startHudEdit() {
+    UiModule* ui = m_app->getModule<UiModule>();
+    if (!ui) return;
+    m_hudEditing = true;
+    showDocument(m_doc, false); // the game (still frozen) shows behind its HUD
+    ui->editHud(true);
 }
 
 void GameShellModule::quitGame() {
@@ -1384,6 +1421,7 @@ void GameShellModule::buildPage() {
         if (m_confirmLeft < 0.0f) m_confirmBefore = s.graphics;
         addSettingsTab(m_settingsTab, s);
         heading("");
+        if (m_settingsTab == SettingsTab::Display) addHudRows();
         if (m_settingsTab == SettingsTab::Controls) {
             button("Change buttons", [push] { push(Page::Controls); });
             m_rows.back().hint = "Which key or button does what, for the keyboard and mouse or a controller.";
@@ -2131,6 +2169,13 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
         captureEvent(e);
         return;
     }
+    if (m_hudEditing) {
+        // The HUD editor's own bar has the screen; Esc or B is Done.
+        if ((e.type == khy::EventType::KeyDown && e.key == khy::Key::Escape) ||
+            (e.type == khy::EventType::PadButtonDown && e.padButton == khy::PadButton::East))
+            if (UiModule* ui = m_app->getModule<UiModule>()) ui->editHud(false);
+        return;
+    }
     if (m_touchEditing) {
         // The touch layout's own bar has the screen; Esc or B is Done.
         if ((e.type == khy::EventType::KeyDown && e.key == khy::Key::Escape) ||
@@ -2335,12 +2380,23 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
                 startTouchEdit();
                 m_openTouchEdit = false;
             }
+            if (m_openHudEdit) {
+                buildPage();
+                startHudEdit();
+                m_openHudEdit = false;
+            }
         }
     }
     if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle() && !netBusy()) setFrozen(true); // also while hidden: a project opens paused
     if (m_frozen && netBusy()) setFrozen(false); // joining or online (KHY_NET=join behind the title): the game runs, or it never connects
     if (m_hidden) return;
     findFriends(ctx.dt);
+    if (m_hudEditing) {
+        if (const UiModule* ui = m_app->getModule<UiModule>(); ui && ui->editingHud()) return;
+        m_hudEditing = false; // Done: back to the Settings page
+        showDocument(m_doc, true);
+        m_dirty = true;
+    }
     if (m_touchEditing) {
         if (m_input && m_input->touch().editing()) return;
         m_touchEditing = false; // Done: back to the Controls page

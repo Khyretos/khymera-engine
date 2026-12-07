@@ -20,6 +20,7 @@
 #include "khy/Isolation.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/DayNightModule.h"
+#include "khy/modules/UiModule.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/UpscalerPlugins.h"
 
@@ -1253,6 +1254,61 @@ bool editGameJson(const std::string& folder, const std::function<void(nlohmann::
 }
 } // namespace
 
+namespace {
+// The player's HUD layout (docs/HUD_LAYOUT.md): whether players may move, size and hide the parts of the HUD a page marks
+// data-hud, and the band an upright phone keeps for the game's view. Used at once and saved in game.json "hud". Gives the
+// status line to show ("" for none).
+std::string hudSettings(UiModule& ui, const std::string& folder) {
+    const auto parts = ui.hudElements();
+    char note[48];
+    std::snprintf(note, sizeof note, ui.hudEditable() ? "players move it, %zu parts" : "fixed, %zu parts", parts.size());
+    if (!ui::section(tb::LayoutDashboard, "HUD", false,
+                     "Whether players can move, size and hide the parts of the HUD in Settings > Display > Edit HUD layout. A part "
+                     "can change when its page marks it data-hud=\"name\" (data-hud-label=\"Words\" names it). Kept in game.json "
+                     "as \"hud\"; used at once. See the manual's Players move the HUD.",
+                     note))
+        return {};
+    bool changed = false;
+    bool editable = ui.hudEditable();
+    if (gui::checkbox("Players can move the HUD", &editable)) {
+        ui.setHudEditable(editable);
+        changed = true;
+    }
+    ui::explain("Players can move the HUD", "On: the game's menu has Edit HUD layout and Reset HUD layout under Settings > Display, and "
+                                            "each player's layout is kept in hud_layout.json.");
+    glm::vec2 band = ui.hudViewBand();
+    gui::alignTextToFramePadding();
+    gui::textUnformatted("Upright: the game's view");
+    gui::sameLine();
+    gui::setNextItemWidth(std::min(gui::fontSize() * 9.0f, gui::contentRegionAvail().x));
+    float range[2] = { band.x * 100.0f, band.y * 100.0f };
+    if (gui::dragFloat2("##hudBand", range, 0.5f, 0.0f, 100.0f, "%.0f%%")) {
+        ui.setHudViewBand(glm::vec2(range[0], range[1]) / 100.0f);
+        changed = true;
+    }
+    ui::explain("Upright: the game's view", "On a phone held upright, the band of the screen's height (from the top, in %) the game's own "
+                                            "view takes. The HUD editor shades it and moves parts dropped on it to the edges above and below.");
+    if (parts.empty()) {
+        gui::textDisabled("No page open now marks a part with data-hud.");
+    } else {
+        std::string names;
+        for (const auto& [id, label] : parts) names += (names.empty() ? "" : ", ") + label;
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Parts: %s", names.c_str());
+        gui::popTextWrapPos();
+        if (ui::button(tb::Pointer, "Try the HUD editor", "Opens the players' HUD editor over the game; Done closes it and saves the layout."))
+            ui.editHud(true);
+    }
+    ui::endSection();
+    if (!changed) return {};
+    const glm::vec2 b = ui.hudViewBand();
+    const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+        j["hud"] = nlohmann::ordered_json{ { "editable", ui.hudEditable() }, { "portraitView", { b.x, b.y } } };
+    });
+    return ok ? "HUD settings saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+}
+} // namespace
+
 // The load screen's tips (khy/LoadingTips.h): game.json "loading", one tip a line in a box; the next start shows them.
 void EditorModule::loadingScreenSettings(const std::string& folder) {
     if (m_loadingTipsFolder != folder) {
@@ -1309,6 +1365,13 @@ void EditorModule::collisionLayersSettings() {
     if (folder.empty()) folder = currentProjectFolder().string();
     if (folder.empty()) return;
     loadingScreenSettings(folder);
+    if (auto* uiModule = m_app->getModule<UiModule>()) {
+        const std::string status = hudSettings(*uiModule, folder);
+        if (!status.empty()) {
+            m_status = status;
+            m_statusUntil = float(gui::time()) + 4.0f;
+        }
+    }
     // Time of day and clouds: game.json "dayNight" (khy::DayNightModule, G247). A game with the module and no block shows
     // a button that adds one; with a block the values are sliders, used at once and saved to game.json.
     if (auto* day = m_app->getModule<DayNightModule>()) {

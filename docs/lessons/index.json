@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 68
+   "count": 69
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 528,
+ "count": 529,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1129,6 +1129,9 @@
    "editor/narrow-tab-rows-show-icons",
    "editor/procedural-settings-are-saved-with-the-game",
    "editor/the-plain-editor-sends-a-game-to-its-own-program"
+  ],
+  "G394": [
+   "editor/players-move-the-hud-per-screen-shape"
   ],
   "M2": [
    "feel/game-vision"
@@ -8977,6 +8980,31 @@
    ],
    "path": "editor/play-means-the-editor-steps-aside.md",
    "words": 182
+  },
+  {
+   "id": "editor/players-move-the-hud-per-screen-shape",
+   "title": "Players move, size and hide HUD parts, one layout upright and one sideways",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G394"
+   ],
+   "tags": [
+    "hud",
+    "ui",
+    "rmlui",
+    "phone",
+    "portrait",
+    "game-shell",
+    "layout"
+   ],
+   "what": "Every game can let players move, size and hide the parts of its HUD a page marks data-hud. Settings > Display > Edit HUD layout opens an editor over the frozen game. The layout is saved per player in hud_layout.json, one for wide screens and one for upright ones.",
+   "why": "Kees 7 Dec: most games want an editable HUD, and an upright phone must keep the HUD on the edges, off the main view. A per-game hard-coded layout cannot do that for every player and screen.",
+   "how": "khy/HudLayout.h keeps the placements (offset in short sides of the screen, scale, hidden) per shape. HudOverlay applies them as a CSS transform and visibility, restyling only on change, and draws the editor. On upright screens, parts dropped on the game's view band move to the nearer edge.",
+   "path": "editor/players-move-the-hud-per-screen-shape.md",
+   "words": 50
   },
   {
    "id": "editor/prefabs-carry-their-parts",

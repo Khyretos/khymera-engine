@@ -3,6 +3,7 @@
 #include "khy/Module.h"
 #include "khy/Capabilities.h"
 #include "khy/AccessKitBridge.h"
+#include "khy/HudLayout.h"
 #include "khy/UiAccess.h"
 #include "khy/ui/Element.h"
 
@@ -185,6 +186,35 @@ public:
     // Whether the game UI is hidden (setHidden).
     bool hidden() const { return m_hidden; }
 
+    // ---- the player's HUD layout (docs/HUD_LAYOUT.md): elements a page marks with data-hud="name" (and data-hud-label="Score")
+    // can be moved, sized and hidden by the player, per screen shape. A game switches it on in game.json ("hud": {"editable":
+    // true}), in the editor (The game > HUD) or with Lua ui.hudEditable(true); the game shell then offers Edit HUD layout.
+    // Reads game.json "hud" of this game: `game` is its folder, or its name under the program's marketplace folder (a C++
+    // game: "tennis"). KHY_PROJECT_DIR wins. Lua games get it from ScriptModule.
+    void useGameSettings(const std::string& game);
+    // Whether players may change this game's HUD layout.
+    void setHudEditable(bool editable) { m_hudEditable = editable; }
+    // True when the game lets players change its HUD layout (setHudEditable).
+    bool hudEditable() const { return m_hudEditable; }
+    // On an upright screen the game's own view is this band of the height (0.25..0.75: the middle half); the HUD keeps off it.
+    void setHudViewBand(const glm::vec2& band);
+    // The band setHudViewBand gave.
+    glm::vec2 hudViewBand() const { return m_hudBand; }
+    // The layout: where each marked element goes. Changes show on the next frame.
+    HudLayout& hudLayout() { return m_hudLayout; }
+    // The layout, to read.
+    const HudLayout& hudLayout() const { return m_hudLayout; }
+    // The marked elements on the open pages: (data-hud, its label).
+    std::vector<std::pair<std::string, std::string>> hudElements() const;
+    // Opens the layout editor over the game (or closes it, saving): drag, size, hide, Reset, Done.
+    void editHud(bool editing);
+    // True while the layout editor is open.
+    bool editingHud() const { return m_hudEditing; }
+    // Writes the layout to hud_layout.json (next to input.json); false when it can't be written.
+    bool saveHudLayout() const;
+    // Reads hud_layout.json over an empty layout; false when there is none or it can't be read.
+    bool loadHudLayout();
+
     // Reloads every open document's stylesheet from disk — bound to F5
     // (and Ctrl+R) so .rcss edits show up without restarting.
     void reloadStyleSheets();
@@ -214,6 +244,10 @@ private:
     void showScreenButtonPressed(uint64_t pointer, ui::Element button);
         bool m_finderSet = false;
     std::unique_ptr<class TouchOverlay> m_touchOverlay; // draws InputModule's touch controls
+    std::unique_ptr<class HudOverlay> m_hudOverlay;     // applies m_hudLayout to the pages, draws its editor
+    HudLayout m_hudLayout;
+    glm::vec2 m_hudBand{ 0.25f, 0.75f };
+    bool m_hudEditable = false, m_hudEditing = false;
     bool m_initialised = false;
     Application* m_app = nullptr; // needed each frame in update() to detect window resize
 

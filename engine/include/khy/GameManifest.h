@@ -71,6 +71,9 @@ struct GameManifest {
     // The on-screen keyboard and controller switches (VirtualInputModule::useGameSettings), game.json "virtualInput":
     // {"keyboard": false, "pad": false, "autoShow": false, "height": 0.4}, as JSON text; "" when it has none.
     std::string virtualInputJson;
+    // The player's HUD layout switches (UiModule, docs/HUD_LAYOUT.md), game.json "hud": {"editable": true, "portraitView":
+    // [0.25, 0.75]}, as JSON text; "" when it has none (players can't move the HUD). Edited in the editor's The game > HUD.
+    std::string hudJson;
     // game.json "dayNight": {"hour": 9, "dayLength": 900, "noon": 62, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1,
     // "cloudShadows": 0.4, "cloudLight": 1, "cloudGlow": 1.3, "cloudMotion": 1} as JSON text; "" when it has none: the game has
     // no day/night cycle of its own (khy::DayNightModule reads it, the editor's The game > Time of day edits it).

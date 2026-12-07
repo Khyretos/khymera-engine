@@ -270,6 +270,8 @@ void ScriptModule::init(Application& app) {
     if (const char* d = dev::env("KHY_SCRIPTS_DIR"); d && *d) m_dir = d;
     // The asset packs are read on a worker thread while the rest starts up (a big pack cache takes seconds).
     startCatalogScan();
+    // The player's HUD layout switches of this game (game.json "hud", docs/HUD_LAYOUT.md).
+    if (auto* ui = app.getModule<UiModule>()) ui->useGameSettings(gameFolder());
     // A project run by another game's program (a Lua game from the launcher) starts with its own look, not that
     // program's: game.json "mood" (the starter kits say "studio" or "playful").
     if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) {

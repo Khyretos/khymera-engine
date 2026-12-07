@@ -53,23 +53,23 @@
     </style>
 </head>
 <body data-model="tennis">
-    <div id="board" data-if="t0.name != ''">
+    <div id="board" data-hud="score" data-hud-label="Score" data-if="t0.name != ''">
         <div class="row"><span class="serve" data-class-on="t0.serving"></span><span class="name">{{t0.name}}</span><span class="sets">{{t0.sets}}</span><span class="points">{{t0.points}}</span></div>
         <div class="row"><span class="serve" data-class-on="t1.serving"></span><span class="name">{{t1.name}}</span><span class="sets">{{t1.sets}}</span><span class="points">{{t1.points}}</span></div>
     </div>
-    <div id="banner" data-if="banner != ''">{{banner}}</div>
-    <div id="ranking" data-if="ranking != ''"><div class="title">Matches won here</div>{{ranking}}</div>
+    <div id="banner" data-hud="banner" data-hud-label="Match banner" data-if="banner != ''">{{banner}}</div>
+    <div id="ranking" data-hud="ranking" data-hud-label="Matches won" data-if="ranking != ''"><div class="title">Matches won here</div>{{ranking}}</div>
     <div id="call" data-if="call != '' || sub != ''">
         <div class="big">{{call}}</div>
         <div class="sub">{{sub}}</div>
     </div>
-    <div id="meters">
+    <div id="meters" data-hud="meters" data-hud-label="Stamina and power">
         <div class="meter" data-for="p : meters">
             <span class="timing">{{p.timing}}</span><span class="who">{{p.name}}</span>
             <div class="bar stamina"><div class="fill" data-style-width="(p.stamina * 100) + '%'"></div></div>
             <div class="bar power" data-if="p.charging"><div class="fill" data-style-width="(p.power * 100) + '%'"></div></div>
         </div>
     </div>
-    <div id="hint" data-if="hint != ''" data-rml="hint"></div>
+    <div id="hint" data-hud="hint" data-hud-label="Hint" data-if="hint != ''" data-rml="hint"></div>
 </body>
 </rml>

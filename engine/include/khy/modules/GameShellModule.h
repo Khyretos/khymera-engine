@@ -464,6 +464,8 @@ private:
     std::string touchPreviewRml() const;
     // Adds the TOUCH SCREEN rows to the controls page (edit the layout and its settings).
     void addTouchRows();
+    // Adds the HUD rows to the Display tab when the game lets players move its HUD (UiModule::hudEditable).
+    void addHudRows();
     // Prompt text ({key:Q}, {ui.accept}) turned into glyphs.
     std::string prompts(const std::string& text) const;
     // The device the controls page shows: keyboard and mouse, or controller.
@@ -472,6 +474,8 @@ private:
     void findFriends(float dt);
     // Hides the menu and opens the touch layout editor over the frozen game.
     void startTouchEdit();
+    // Hides the menu and opens the HUD layout editor over the frozen game (UiModule::editHud).
+    void startHudEdit();
 
     Application* m_app = nullptr;
     InputModule* m_input = nullptr;
@@ -532,6 +536,8 @@ private:
     bool m_lobbySuspended = false;
     bool m_lobbyRowsAdded = false;
     bool m_touchEditing = false; // the Controls page is hidden while the touch layout is edited
+    bool m_hudEditing = false;   // the Settings page is hidden while the HUD layout is edited
+    bool m_openHudEdit = false;  // KHY_MAIN_MENU=hud: the HUD layout editor
     bool m_settingsChanged = false;
     bool m_menuWasOpen = false;  // what scripts last heard (hook "Menu")
     bool m_bindingsChanged = false;

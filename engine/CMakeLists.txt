@@ -164,7 +164,9 @@ set(ENGINE_SOURCES
     src/Diagnostic.cpp
     src/TouchGestures.cpp
     src/TouchControls.cpp
+    src/HudLayout.cpp
     src/backends/rmlui/TouchOverlay.cpp
+    src/backends/rmlui/HudOverlay.cpp
     src/VoxelTets.cpp
     src/ShellTets.cpp
     src/Breakables.cpp

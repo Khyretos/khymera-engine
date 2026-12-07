@@ -12,6 +12,9 @@
 #include "khy/RuntimeFolder.h"
 
 #include "TouchOverlay.h"
+#include "HudOverlay.h"
+#include "khy/DataFile.h"
+#include "khy/GameManifest.h"
 #include "khy/Accessibility.h"
 #include "khy/Application.h"
 #include "khy/Bidi.h"
@@ -47,6 +50,7 @@
 #include <chrono>
 #include <functional>
 #include <filesystem>
+#include <nlohmann/json.hpp>
 #include <system_error>
 #include <iostream>
 #include <stdexcept>
@@ -654,6 +658,11 @@ void UiModule::init(Application& app) {
         </style></head><body><div id="ch"><div id="h" class="bar"></div><div id="v" class="bar"></div><div id="dot"></div></div></body></rml>)";
     m_state->crosshairDoc = m_state->context->LoadDocumentFromMemory(kCrosshairRml, "crosshair");
 
+    // The player's HUD layout (docs/HUD_LAYOUT.md): game.json "hud": {"editable": true, "portraitView": [0.25, 0.75]}.
+    m_hudOverlay = std::make_unique<HudOverlay>(m_state->context, m_hudLayout);
+    useGameSettings({});
+    loadHudLayout();
+
     if (m_glRenderInterface) std::cout << "[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)" << '\n';
     else std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << '\n';
 }
@@ -675,6 +684,55 @@ static constexpr float kReferenceHeight = 900.0f;
 int UiModule::addBeforeLayout(std::function<void()> fn) {
     m_beforeLayout.emplace_back(m_nextBeforeLayout, std::move(fn));
     return m_nextBeforeLayout++;
+}
+
+void UiModule::useGameSettings(const std::string& game) {
+    std::string folder = game;
+    if (!folder.empty() && !std::filesystem::is_directory(folder))
+        if (const char* base = runtimeBasePath()) folder = (std::filesystem::path(base) / "marketplace" / game).string();
+    const GameManifest manifest = currentProjectManifest(folder);
+    if (manifest.hudJson.empty()) return;
+    const nlohmann::json hud = nlohmann::json::parse(manifest.hudJson, nullptr, false);
+    if (const auto e = hud.find("editable"); e != hud.end() && e->is_boolean()) m_hudEditable = e->get<bool>();
+    if (const auto v = hud.find("portraitView"); v != hud.end() && v->is_array() && v->size() == 2 && (*v)[0].is_number() && (*v)[1].is_number())
+        setHudViewBand(glm::vec2((*v)[0].get<float>(), (*v)[1].get<float>()));
+}
+
+void UiModule::setHudViewBand(const glm::vec2& band) {
+    const float a = std::clamp(std::min(band.x, band.y), 0.0f, 1.0f), b = std::clamp(std::max(band.x, band.y), 0.0f, 1.0f);
+    m_hudBand = glm::vec2(a, b);
+}
+
+std::vector<std::pair<std::string, std::string>> UiModule::hudElements() const {
+    return m_hudOverlay ? m_hudOverlay->elements() : std::vector<std::pair<std::string, std::string>>{};
+}
+
+void UiModule::editHud(bool editing) {
+    if (editing == m_hudEditing) return;
+    m_hudEditing = editing;
+    if (!editing && !saveHudLayout()) log::get(name())->warn("could not save the HUD layout to hud_layout.json");
+}
+
+bool UiModule::saveHudLayout() const {
+    std::string error;
+    if (datafile::saveFile(std::filesystem::path("hud_layout.json"), m_hudLayout.save(), &error)) return true;
+    log::get(name())->warn("hud_layout.json: {}", error);
+    return false;
+}
+
+bool UiModule::loadHudLayout() {
+    nlohmann::json j;
+    std::string error;
+    bool exists = false;
+    if (!datafile::loadPath("hud_layout.json", j, &error, &exists)) {
+        if (exists) log::get(name())->warn("hud_layout.json: {} (the game's own HUD layout)", error);
+        return false;
+    }
+    if (!m_hudLayout.load(j)) {
+        log::get(name())->warn("hud_layout.json is not an object: the game's own HUD layout");
+        return false;
+    }
+    return true;
 }
 
 void UiModule::removeBeforeLayout(int id) {
@@ -742,6 +800,10 @@ void UiModule::renderUi() {
     const auto t0 = Clock::now();
     if (m_prompts) m_prompts->refresh(m_app->getModule<InputModule>());
     if (m_touchOverlay) m_touchOverlay->update(m_origin.x, m_origin.y);
+    if (m_hudOverlay) {
+        m_hudOverlay->update(glm::vec2(static_cast<float>(wanted.x), static_cast<float>(wanted.y)), m_hudEditing, m_hudBand);
+        if (m_hudOverlay->takeDone()) editHud(false);
+    }
     const uint64_t a1 = counting ? alloc::thisThread().count : 0;
     const auto t1 = Clock::now();
     for (size_t i = 0; i < m_beforeLayout.size(); ++i) // by index: a callback may add another
@@ -1281,6 +1343,7 @@ void UiModule::shutdown() {
             input->setUiHitTest(nullptr);
         }
     m_touchOverlay.reset();
+    m_hudOverlay.reset();
     m_finderSet = false;
     m_state->pressedButtons.clear();
     if (m_state->context && m_state->earcons)

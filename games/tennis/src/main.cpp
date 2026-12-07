@@ -38,7 +38,7 @@ int main() {
         // (the courts are drawn by the game) and no starting objects.
         app.addModule<khy::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0).setDrawGround(false);
         app.addModule<khy::ModelModule>();
-        app.addModule<khy::UiModule>();
+        app.addModule<khy::UiModule>().useGameSettings("tennis"); // game.json "hud": players move, size and hide the HUD
         app.addModule<khy::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<khy::GameShellModule>("Tennis", "Singles, doubles and the sport center");

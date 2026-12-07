@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**267 files cited, 5 still to trace** (the list is in
+**270 files cited, 8 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2266,7 +2266,7 @@ section 8): FEM muscle cages over a skeleton, a wooden shield and a steel
 sword as FEM bodies held by their grips, and an arrow that slows inside
 what it passes through. Pure geometry and maths, no FEMFX: unit-tested in
 tests/test_soft_body_lab.cpp; khy/SoftBodyBench.h runs them in a FEMFX
-scene (the physics demo's Bodies lab and `khy_physics_lab bodies`).
+scene (the physics bench's Bodies lab and `khy_physics_lab bodies`).
 
 Ideas learned from, reimplemented here (nothing copied):
  - Muscle cage with inner nodes on the bone: the "embedded skeleton" set-up of
@@ -2627,6 +2627,38 @@ Learned from, written anew (nothing copied):
 
 ```text
 Closest point to p on triangle (a, b, c) (Ericson, Real-Time Collision Detection 5.1.5).
+```
+
+## `engine/include/khy/WalkReach.h`
+
+```text
+WalkReach: can a person walk from the way in to every room and to every piece they would use? (Kees 2026-12-06: "you
+should be able to get to all the places walking ... drawing a line with the width of the character ... if you put a bed,
+I should be able to get to the bed and lie on the bed ... If there is a night table next to the bed, it should not
+interrupt me ... there should be navigation from the entrance of whatever building space you make to each and every room".)
+Shared by every game that makes or dresses rooms: the crowd demo's city, Kreative Destruction's house, a dungeon's rooms.
+Pure CPU, no world, no window.
+
+  khy::walkreach::Plan plan;
+  plan.bounds = { { -6, -5 }, { 6, 5 } };                       // the floor, x and z (m)
+  plan.entrances = { { 0.0f, -5.4f } };                          // just outside the front door
+  plan.solids.push_back({ "wall-s-left", { { -6, -5.1f }, { -0.5f, -4.9f } } }); // walls with their doorways left open
+  plan.solids.push_back({ "<bed uuid>", { { 2, 1 }, { 3.6f, 3 } } });          // furniture, its box from above
+  std::vector<khy::walkreach::Target> t{ khy::walkreach::roomTarget("bedroom", bedroomFloor),
+                                         khy::walkreach::useSpot("<bed uuid>", "bed", bedBox, khy::walkreach::Side::Long) };
+  const khy::walkreach::Result r = khy::walkreach::check(plan, t);   // r.unreached == 0: livable
+
+How it decides: the floor is a grid of `cell` squares. A square is solid where any solid's box covers its centre, and
+"too close" where the walker's body (a circle of `radius`) would touch a solid with its centre there: the solids are
+grown by the radius, as a navmesh is cut (Recast's walkable radius; KD's tests/house_walk.lua did the same by hand).
+The free squares are flood-filled from every entrance (8 neighbours, a diagonal only where both of its sides are free,
+so the walker never squeezes between two corners). A target is reached when the walker's centre can stand in its area:
+a room's floor (the walker can enter it), a strip beside a bed (lie on it), in front of a sink or a wardrobe (use it).
+A target not reached names the solid that blocks it: the one whose removal alone would let the walker get there, else
+"walled off" (a wall or the plan itself). That tells a placer which piece to move.
+Ideas: walkable-space checks of interior layout research (Merrell, Schkufza and Koltun 2011, "Interactive Furniture
+Layout Using Interior Design Guidelines": circulation and clearance terms; Yu et al. 2011, "Make It Home": accessibility
+and pathway costs) and the grown-obstacle walkable grid of navmesh builders (Mononen, Recast); written anew.
 ```
 
 ## `engine/include/khy/WeaponForm.h`
@@ -3039,9 +3071,8 @@ without MSAA or an upscaler. Model copies (model_main.glsl, the depth prepass) s
 samples (cameraCutoutSamples: smooth with MSAA, the screen-door pattern of Mulder, Groen and van Wijk, "Pixel masks
 for screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637, without).
 
-Opaque pass:  if (mayHide && cameraCutoutCover(fragPosWorld) < kCutoutOpaque) discard;
-Model copies: int keep = cameraCutoutSamples(cameraCutoutCover(p), kSamples, gl_SampleMaskIn[0]); (0: discard)
-A surface with less cover than this is left out of the opaque pass and blended in see_through_fade.frag instead.
+The camera fade (lighting.cutoutView.w = 1, Lighting::seeThroughBlend; Kees 2026-12-06 "no ... little square
+thingy"): model copies are never cut here at all; ModelModule blends a copy in the way whole (model_fade.frag).
 ```
 
 ## `engine/shaders/cloth.frag`
@@ -3194,6 +3225,16 @@ both differences became P itself there: with both axes so, cross(P, P)
 = 0 and the normalised zero was NaN, a black dot per speck (the row along
 the tank's front lip); with one axis so, the normal lay across the view
 ray and the speck flashed sky-bright or dark.
+```
+
+## `engine/shaders/fxaa.comp`
+
+```text
+version 450
+Fast approximate anti-aliasing (PF10, an option beside SMAA): one pass over the finished scene image, before the tone map.
+The idea is FXAA (Timothy Lottes, NVIDIA, 2009): find edges from the brightness of the 3x3 pixels round one, and blend
+along the edge. This is our own short version of it (no search along the edge), written from that idea.
+Credit: Lottes, "FXAA", NVIDIA 2009; the one-pass edge blend. Cheaper and softer than SMAA.
 ```
 
 ## `engine/shaders/grass.vert`
@@ -3376,6 +3417,15 @@ Credit: marching a ray through the depth buffer for reflections is the screen-sp
 technique; McGuire and Mara 2014, "Efficient GPU Screen-Space Ray Tracing" (JCGT 3(4),
 https://jcgt.org/published/0003/04/04/paper.pdf) is the reference for it. Idea only, nothing
 copied; ours is a plain fixed-step march, not their DDA march.
+```
+
+## `engine/shaders/screen_gi.glsl`
+
+```text
+ifdef SHADE_ONLY
+AO-B "shade only (fast)", after CORTAO (MIT, Daniel Isheden, 2026): each depth sample is a small disc (a ball with the
+pixel's footprint as radius) that blocks the rays of the 16 it covers; the blocked bits are OR-ed, shade = bits / 16.
+Fixed spiral, same for every pixel and frame: no noise. No bounce light (no scene-light read), bounce = 0.
 ```
 
 ## `engine/shaders/sky.frag`
@@ -4515,9 +4565,12 @@ change is saved to the file at once and is one undo step.
 Learned from (ideas only, no code copied): Godot's Add Child Node
 (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
 the picked one.
+include "khy/RuntimeFolder.h"
 include "khy/Layers.h"
 include "khy/Isolation.h"
 include "khy/modules/AudioModule.h"
+include "khy/modules/DayNightModule.h"
+include "khy/modules/UiModule.h"
 include "khy/modules/EditorModule.h"
 ```
 
@@ -4744,6 +4797,9 @@ Nesting and scene cameras for placed models (E9 and E10 of Kees's b68 editor rev
 Learned from (ideas only, no code copied): Godot's Node3D parenting and Camera3D.current
 (https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
 and Unity's Transform.SetParent (https://docs.unity3d.com/ScriptReference/Transform.SetParent.html).
+include "khy/AnimRig.h"
+include "khy/Equipment.h"
+include "khy/Interactions.h"
 include "khy/LuaAux.h"
 include "khy/modules/ScriptModule.h"
 include "khy/Application.h"
@@ -4849,7 +4905,6 @@ What changes on the way:
 - `engine/shaders/mpm_p2g_common.glsl`: see `khy/MpmWater.h`
 - `engine/shaders/mpm_sort_scan.comp`: see `khy/MpmWater.h`
 - `engine/shaders/mpm_sort_scatter.comp`: see `khy/MpmWater.h`
-- `engine/shaders/screen_gi.glsl`: see `khy/ScreenGi.h`
 - `engine/shaders/shadow.frag`: see `khy/ShadowMap.h`
 - `engine/shaders/smaa.glsl`: see `khy/Smaa.h`
 - `engine/shaders/smaa_blend.comp`: see `khy/Smaa.h`
@@ -4962,6 +5017,7 @@ What changes on the way:
 - `engine/src/backends/render/vulkan/ContactShadowPass.cpp`: see `contact_shadows.glsl`
 - `engine/src/backends/render/vulkan/DofPass.cpp`: see `khy/Smaa.h`
 - `engine/src/backends/render/vulkan/DofPass.h`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/FxaaPass.h`: see `shaders/fxaa.comp`
 - `engine/src/backends/render/vulkan/GroundMistBake.h`: see `khy/GroundMist.h`
 - `engine/src/backends/render/vulkan/HiZOcclusion.cpp`: see `khy/HiZ.h`
 - `engine/src/backends/render/vulkan/HiZOcclusion.h`: see `khy/HiZ.h`
