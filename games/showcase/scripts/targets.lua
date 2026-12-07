@@ -228,6 +228,7 @@ hook.Add("TargetsStop", "targets.stop", function() stop("Stopped") end)
 closeResults()
 refresh()
 -- This game's commands for the developer console (~ in developer builds; "help" lists them all).
+local console = rawget(_G, "console") -- (a tree without the console module still checks clean)
 if console then
   console.command("round", "Starts a round of target practice", function() start() return "round started" end)
   console.command("score", "Sets the score: score 900", function(args)
