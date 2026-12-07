@@ -127,6 +127,26 @@ light face); the shadow pass zones hold them. At most 384 zones a frame; past
 that they are skipped. A GPU without timestamp support (see
 `timestampPeriodNs`) shows none.
 
+## What stalls the event pump
+
+`events: system` is one call, `SDL_PumpEvents`, and inside it SDL runs the window system
+(Wayland or X11, with libdecor and the input method), D-Bus, udev, the audio and camera
+hot-plug checks and the tray. A clock round the call can't say which of them is slow, so
+`khy::StallSampler` (`khy/StallSampler.h`) samples it: when the pump runs past a limit, a
+helper thread takes stack samples of the main thread every 0.5 ms while it is still
+inside, and counts them per stack. The frames name the library and function
+(`libwayland-client.so.0 wl_display_dispatch_queue_pending+0x52`); code inside the
+program, SDL included (it is linked in), reads `demo+0x1a2b3`, which
+`addr2line -f -e demo 0x1a2b3` turns into a function name.
+
+- Editor: Performance panel, "What stalls the event pump": the limit (0 = off), how many
+  pumps went over it, and the top stacks.
+- Start up with it: `KHY_STALL_SAMPLE=1.5` (ms). The first 20 slow pumps are logged
+  ("stall sampler: SDL_PumpEvents took 3.42 ms, 6 samples, 5 of them in: ..."), and a
+  benchmark writes `stall_stacks` into its report.
+- Off it costs nothing; on, a pump under the limit costs one wake of the helper thread.
+  Linux only for now (a real-time signal and `backtrace()`).
+
 ## Ranking the systems
 
 "Which five systems cost the most?" needs every demo measured the same way
@@ -156,6 +176,8 @@ and the numbers put side by side. The benchmark report
   slowest single event. With the pad thread on (docs/INPUT.md "The pad
   thread", the default on Linux) `events: pads` stays near 0: the update
   happens on that thread, and `KHY_PAD_THREAD=0` brings it back for A/B;
+- `stall_stacks` (only with `KHY_STALL_SAMPLE`, see "What stalls the event pump"
+  below): the stacks a slow `SDL_PumpEvents` was caught in, most sampled first;
 - `gpu_passes`: the GPU ms a frame of every pass above ("GPU time per
   pass"), averaged over the measured frames.
 - `parts`: pieces of one module's call, already inside that module's

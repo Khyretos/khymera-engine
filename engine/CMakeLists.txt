@@ -481,6 +481,7 @@ set(ENGINE_SOURCES
     src/SurfWave.cpp
     src/SurfBreakers.cpp
     src/SurfRider.cpp
+    src/StallSampler.cpp
     src/FloatingBodies.cpp
     src/OceanRenderer.cpp
     src/GrassField.cpp

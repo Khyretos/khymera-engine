@@ -3,6 +3,7 @@
 #include "khy/Log.h"
 #include "khy/Profiler.h"
 #include "khy/ShadingRate.h"
+#include "khy/StallSampler.h"
 
 #include "khy/Gui.h"
 #include <algorithm>
@@ -108,6 +109,26 @@ void StatsModule::renderUiOverlay() {
     }
 }
 
+// What stalls the event pump (PF6d): khy::StallSampler takes stack samples of a slow SDL_PumpEvents and
+// counts them per stack, so the window system, D-Bus or udev part that takes the time has a name.
+void StatsModule::stallSamplerUi() {
+    StallSampler& sampler = StallSampler::get();
+    if (!StallSampler::supported()) return;
+    if (!gui::collapsingHeader("What stalls the event pump", sampler.enabled() ? gui::TreeNodeFlags::DefaultOpen : 0)) return;
+    ui::hint("Takes stack samples when SDL's event pump (window system, D-Bus, udev) runs past the limit, and counts them per stack. Off when the limit is 0.");
+    float limit = static_cast<float>(sampler.limitMs());
+    if (gui::sliderFloat("Limit##stall", &limit, 0.0f, 10.0f, limit > 0.0f ? "%.1f ms" : "off")) sampler.setLimitMs(limit);
+    if (gui::isItemHovered()) gui::setTooltip("A pump slower than this gets sampled. 1 to 2 ms finds the spikes; 0 turns it off (KHY_STALL_SAMPLE=<ms> does the same at start).");
+    gui::text("%d of %d pumps over the limit", sampler.slowScopes(), sampler.watchedScopes());
+    gui::sameLine();
+    if (ui::button(tb::Trash, "Clear", "Forget the stacks counted so far.")) sampler.clear();
+    for (const StallSampler::Stack& st : sampler.stacks(5)) {
+        gui::separator();
+        gui::text("%d samples, %d slow pumps, worst %.2f ms", st.samples, st.stalls, st.worstMs);
+        for (const std::string& f : st.frames) gui::textWrapped("  %s", f.c_str());
+    }
+}
+
 void StatsModule::renderUi() {
     // Hidden panels (F1) still run ImGui's frame, so this panel was built every frame of a game nobody saw it in:
     // 0.32 ms and 359 allocations a frame in a CB match, and the allocation counting and the shading-rate readback
@@ -175,6 +196,7 @@ void StatsModule::renderUi() {
             gui::text("  %6.0f  %8.1f KB  %s", a.avgCount, a.avgBytes / 1024.0, a.name.c_str());
         }
     }
+    stallSamplerUi();
     const Profiler::CaptureState capture = profiler.captureState();
     if (capture.active) {
         gui::text("Capturing: %.1f s, %d frames, %zu events", capture.elapsedSeconds, capture.frames, capture.events);
