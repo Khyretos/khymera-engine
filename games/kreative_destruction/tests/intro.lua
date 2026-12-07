@@ -45,3 +45,7 @@ hook.Add("Think", "zz_intro", function()
       carX or -1, st, tostring(shared.foreman.cardShown())))
   end
 end)
+-- G315: signing is the waiver too (free run of the yard)
+hook.Add("WaiverSigned", "zz_intro_waiver", function(name)
+  print(("TEST waiver signed by %s at frame %d: yard access %s"):format(tostring(name), f, tostring(shared.state.yardAccess)))
+end)

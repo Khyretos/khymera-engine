@@ -1,9 +1,9 @@
 -- tutorial.lua (test): the foreman's first-day steps (foreman.lua, Kees 2026-11-29 "Tutorial: first day on the job").
 -- Each step's event is sent as the game sends it (the hooks the nails, the skip, the shop, the wheelbarrow, the tools and
--- the job run), one every 20 frames, and the step is printed after each: 1 .. 8, then 9 "Job done", 10 "look at this"
+-- the job run), one every 20 frames, and the step is printed after each: 1 .. 9, then 10 "Job done", 11 "look at this"
 -- (the skill tree opens), then the card goes. A wheelbarrow load counts only the pieces that were in it when it tipped:
 -- 2 paid from a load of 3 do not tick the first barrow step, the third does; 5 from one load tick the second.
--- Kees 2026-12-06: the first three are a plank paid, the claw hammer bought ($10; a look at the shop alone ticks
+-- G343 (n89): three pieces of the wrecked house first (2 leave it on step 1). Kees 2026-12-06: the next three are a plank paid, the claw hammer bought ($10; a look at the shop alone ticks
 -- nothing), a nail recycled in the skip (a pulled nail alone ticks nothing).
 -- Run with KHY_OPTION_INTRO=off (the first morning, intro.lua, holds the work order back till it ends).
 local f = 0
@@ -11,6 +11,16 @@ local function step() return shared.foreman.step() end
 local function log(what) print(("TEST f%d %s: step %d"):format(f, what, step())) end
 local function pay(body, mat) hook.Run("Paid", { body = body }, 1, mat or "wood", 5) end
 local events = {
+  function() -- G343: the rubble first, 3 pieces of the wrecked house (real bodies of it: a plank of the shed is not one)
+    local h = shared.meteorHouse
+    local n = 0
+    for k = 1, #(h and h.layout or {}) do
+      if n >= 3 then break end
+      local b = (breakable.release(h.id, k, Vec(0, 0, 0)) or {})[1]
+      if b then pay(b, h.layout[k].material); n = n + 1; if n == 2 then log("2 pieces of the house paid") end end
+    end
+    log("3 pieces of the house paid")
+  end,
   function() pay(nil, "wood"); log("a plank paid") end,
   function() hook.Run("ShopOpened"); log("the shop opened (no claw bought yet)") end,
   function() shared.state.tools.claw = true; hook.Run("ToolBought", "claw"); log("claw hammer bought") end,

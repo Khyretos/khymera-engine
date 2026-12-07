@@ -208,7 +208,13 @@ hook.Add("Think", "site_base", function(dt)
       end
     end
   end
-  if input.pressed("interact") then
+  -- one E for everything (02_interact.lua): the tool looked at, or the board when a tool is in your hands
+  if shared.interact then
+    if best then shared.interact.offer("peg", best.pos, P.reach + 0.6, "Take the " .. tostring(best.tool))
+    elseif S.tool then shared.interact.offer("board", toWorld(bc), P.reach + 1.0, "Hang it back") end
+  end
+  local useE = shared.interact and (shared.interact.pressed("peg") or shared.interact.pressed("board")) or (not shared.interact and input.pressed("interact"))
+  if useE then
     if best then take(best.tool)
     elseif S.tool then -- looking at the board (not at a tool on it) with a tool in your hands: hang it back
       local to = bc

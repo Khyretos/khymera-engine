@@ -63,6 +63,9 @@ local jumpOffTillUp = false
 local function letGo()
   if not pushing then return end
   jumpOffTillUp = true
+  -- G336 (Kees 2026-12-06 n89: let go while tipped, take it again, "it's permanently tipped"): it is set down level
+  cart.tip(pushing.id, 0)
+  pushing.tipping = false
   cart.push(pushing.id, false)
   pushing = nil
   if player.speedScale then player.speedScale(1) end
@@ -72,6 +75,8 @@ end
 
 local function take(c)
   pushing = c
+  cart.tip(c.id, 0) -- taken level, whatever it was left at (G336)
+  c.tipping = false
   if player.noJump then player.noJump(true) end
   jumpOffTillUp = false
   if player.stow then player.stow(true) end
@@ -155,7 +160,6 @@ local function buildEndRamp(lo, hi, top, mid, R)
   local half = alongX and (hi.x - lo.x) / 2 or (hi.z - lo.z) / 2
   local face = Vec(mid.x, 0, mid.z) + out * half -- the end's middle, on the ground
   local gap, deep, wide, width = R.gap or 0.15, R.endDeck or 2.0, R.deckWide, R.width
-  local len = top / R.slope
   local thick, board, slit = R.plank or 0.04, R.board or 0.2, R.slit or 0.02
   local n = 0
   local function add(id) if id then ramp.bodies[#ramp.bodies + 1] = id end end
@@ -185,30 +189,69 @@ local function buildEndRamp(lo, hi, top, mid, R)
     end
   end
   -- the slope: down from the deck's side toward where the barrow starts (a site has no room square out from the end:
-  -- KD's fence is 6 m off), `len` m long, `width` m wide, centred on the deck's depth
+  -- KD's fence is 6 m off), `width` m wide, centred on the deck's depth. G344 (Kees n89: "a walkway with 90 degree
+  -- bends instead of one long straight"): R.landings > 0 splits it into flights with a flat landing between each and a
+  -- 90 degree turn at each landing (the first flight off the deck's side, the next one out away from the skip, the
+  -- next back along the side, ...). Each flight rises the same; the landings are `width` square.
   local side = across * ((from - deckMid):dot(across) >= 0 and 1 or -1)
-  local up = side * -1 -- up the slope
-  local syaw = math.deg(math.atan(up.x, up.z))
+  local function flight(topAt, dir, hiY, loY)
+    local rise = hiY - loY
+    local fl = rise / R.slope
+    local upd = dir * -1
+    local yaw = math.deg(math.atan(upd.x, upd.z))
+    local wmid = topAt + dir * (fl / 2)
+    -- what the wheels roll on: a wedge from loY up to hiY (unseen), on a block down to the ground when it floats
+    add(physics.wedge { pos = Vec(wmid.x, (hiY + loY) / 2, wmid.z), size = Vec(width, rise, fl), yaw = yaw, static = true, visible = false, friction = 0.9 })
+    if loY > 0.02 then add(physics.box { pos = Vec(wmid.x, loY / 2, wmid.z), size = Vec(math.abs(dir.z) * width + math.abs(dir.x) * fl, loY, math.abs(dir.x) * width + math.abs(dir.z) * fl), static = true, visible = false }) end
+    local slant = math.sqrt(fl * fl + rise * rise)
+    local q = quatYawPitch(yaw, -math.deg(math.atan(rise, fl)))
+    local down = Vec(dir.x * fl, -rise, dir.z * fl) * (1 / slant)
+    local normal = Vec(-dir.x * rise, fl, -dir.z * rise) * (1 / slant)
+    local t = Vec(topAt.x, hiY, topAt.z)
+    local acrossF = Vec(-dir.z, 0, dir.x)
+    for k = 0, math.floor(slant / (board + slit)) - 1 do
+      local c = t + down * ((k + 0.5) * (board + slit)) - normal * (thick / 2 + 0.004)
+      n = n + 1
+      add(physics.box { pos = c, size = Vec(width, thick, board), quat = q, static = true, color = shade(n), friction = 0.9 })
+    end
+    for _, sa in ipairs({ -1, 1 }) do -- a stringer under each side
+      local c = t + down * (slant / 2) - normal * (thick + 0.06) + acrossF * (sa * (width / 2 - 0.06))
+      add(physics.box { pos = c, size = Vec(0.08, 0.12, slant), quat = q, static = true, color = shade(5) * 0.8 })
+    end
+    return topAt + dir * fl, fl
+  end
+  local function landing(at, y) -- a flat square of boards `width` across on four posts, its middle at `at`
+    add(physics.box { pos = Vec(at.x, y / 2, at.z), size = Vec(width, y, width), static = true, visible = false, friction = 0.9 })
+    for k = 0, math.floor(width / (board + slit)) - 1 do
+      local c = at + out * (-width / 2 + (k + 0.5) * (board + slit))
+      n = n + 1
+      add(physics.box { pos = Vec(c.x, y - thick / 2 - 0.004, c.z), size = box(width, board) + Vec(0, thick, 0), static = true, color = shade(n), friction = 0.9 })
+    end
+    for _, a in ipairs({ -1, 1 }) do for _, b in ipairs({ -1, 1 }) do
+      local c = at + out * (a * (width / 2 - 0.08)) + across * (b * (width / 2 - 0.08))
+      add(physics.box { pos = Vec(c.x, (y - thick) / 2, c.z), size = Vec(0.1, y - thick, 0.1), static = true, color = shade(7) * 0.8 })
+    end end
+  end
+  local flights = 1 + math.max(0, math.floor(R.landings or 0))
   local edge = deckMid + side * (wide / 2)
-  local w = edge + side * (len / 2)
-  add(physics.wedge { pos = Vec(w.x, top / 2, w.z), size = Vec(width, top, len), yaw = syaw, static = true, visible = false, friction = 0.9 })
-  local slant = math.sqrt(len * len + top * top)
-  local angle = math.deg(math.atan(top, len))
-  local q = quatYawPitch(syaw, -angle)
-  local down = Vec(side.x * len, -top, side.z * len) * (1 / slant) -- down the slope, along its surface
-  local normal = Vec(-side.x * top, len, -side.z * top) * (1 / slant) -- up out of its surface
-  local topAt = Vec(edge.x, top, edge.z)
-  for k = 0, math.floor(slant / (board + slit)) - 1 do
-    local c = topAt + down * ((k + 0.5) * (board + slit)) - normal * (thick / 2 + 0.004)
-    n = n + 1
-    add(physics.box { pos = c, size = Vec(width, thick, board), quat = q, static = true, color = shade(n), friction = 0.9 })
+  local at, dir, y = edge, side, top
+  local firstDir = side
+  for i = 1, flights do
+    local lowY = top * (flights - i) / flights
+    local stop = flight(at, dir, y, lowY)
+    y = lowY
+    if i < flights then
+      local turnTo = (i % 2 == 1) and out * ((R.turn or 1) < 0 and -1 or 1) or side -- 90 degrees at each landing: out away from the skip, then on along the side
+      local mid = stop + dir * (width / 2)
+      landing(mid, y)
+      at, dir = mid + turnTo * (width / 2), turnTo
+    else
+      at = stop
+    end
   end
-  for _, sa in ipairs({ -1, 1 }) do -- a stringer under each side
-    local c = topAt + down * (slant / 2) - normal * (thick + 0.06) + out * (sa * (width / 2 - 0.06))
-    add(physics.box { pos = c, size = Vec(0.08, 0.12, slant), quat = q, static = true, color = shade(5) * 0.8 })
-  end
+  local up = firstDir * -1 -- up the first flight (the way onto the deck)
   ramp.top, ramp.out, ramp.run = top, out, up
-  ramp.foot = edge + side * (len + 1.2)
+  ramp.foot = at + dir * 1.2
   ramp.deck = Vec(deckMid.x, top, deckMid.z)
   ramp.tipFrom = Vec(deckMid.x, top, deckMid.z) + out * (deep / 2 - 0.45)
 end

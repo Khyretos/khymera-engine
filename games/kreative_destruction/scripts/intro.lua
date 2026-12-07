@@ -41,6 +41,7 @@ B.intro = B.intro or {
       { who = "Foreman", line = "So what did the contractor tell you?" },
       { who = "you", line = "He didn't say anything." },
       { who = "Foreman", line = "Course he didn't. Some meteorite hit that house last night. Not our job to ask. Nobody got hurt, but it's a wreck. Only the shed made it." },
+      { who = "Foreman", line = "You signed the waiver too? Then the yard is yours: bins, garages, the lot. Any job, any risk." },
       { who = "Foreman", line = "This is the base. That computer is the shop, and what you buy hangs on that wall." },
       { who = "Foreman", line = "And here, your notebook: your skills and what you've learned. Open it with K, or Select on a pad." },
       { who = "Foreman", line = "We're taking the lot down. Start on the shed: knock a plank off with the hammer and bring it to the skip. Ten dollars buys you a claw hammer for the nails." },
@@ -56,7 +57,7 @@ end
 
 local step = introOff() and "done" or "greet"
 S.intro = step
-if step == "done" then S.introDone = true end
+if step == "done" then S.introDone = true; if S.yardAccess == nil then S.yardAccess = true end end -- skipped: signed already
 shared.intro = { step = function() return step end, running = function() return step ~= "done" end }
 
 -- The speech card at the bottom (who and what they say), and the contract.
@@ -94,6 +95,8 @@ local doc = ui.open([[
     <p>Employment contract. The undersigned starts today as a labourer on the job at the end of this street, takes
        down what the foreman says, and is paid for what goes in the skip.</p>
     <p>Tools: one hammer and one magnet, supplied. Safety boots: your own.</p>
+    <p>Waiver: the undersigned takes any job at any risk, and in return has free run of the recycling yard: its bins,
+       garages, computers and tool shed.</p>
     <div id="namerow">Name: <input type="text" id="name" class="text" maxlength="20" value=""/></div>
     <div id="sign">Sign</div>
     <div id="hint"></div>
@@ -223,6 +226,10 @@ local function signIt()
   local name = (ui.value(doc, "name") or ""):gsub("^%s+", ""):gsub("%s+$", "")
   if name == "" then name = I.defaultName; ui.value(doc, "name", name) end
   S.playerName = name
+  -- G315 (Kees 2026-12-06 15:43): the waiver in the contract gives you free run of the yard (the yard's gates, bins,
+  -- garages and computers check S.yardAccess)
+  S.yardAccess = true
+  hook.Run("WaiverSigned", name)
   ui.property(doc, "stamp", "display", "block")
   ui.property(doc, "stamp", "transform", "rotate(-14deg) scale(2.4)")
   ui.animate(doc, "stamp", "opacity", "1", 0.12, "cubic-out")

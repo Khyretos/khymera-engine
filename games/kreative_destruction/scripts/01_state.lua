@@ -33,7 +33,13 @@ if not shared.state then
   local s = fresh({})
   -- M10: what was saved (save.lua) on top; KHY_OPTION_SAVE=off starts fresh and saves nothing (tests).
   local S = B.save or {}
-  if khy.option("save") ~= "off" and saves and saves.exists and saves.exists(S.slot or "progress") then
+  -- Test builds start fresh every launch (Kees 2026-12-06 23:06: "reset the progress every time so I can start anew"):
+  -- a tick box in the editor, Inspector > Game settings > "save freshStart" (on while the game is being made; off
+  -- for a release). Progress is still saved, only not read back at the start.
+  local freshStart = S.freshStart ~= false
+  if tune and tune.flag then freshStart = tune.flag("save.freshStart", freshStart, "save freshStart", "Start every launch from a fresh game (testing). Default in 00_balance.lua B.save.freshStart") end
+  if freshStart then print("01_state.lua: a fresh start (B.save.freshStart: Game settings > save freshStart)") end
+  if not freshStart and khy.option("save") ~= "off" and saves and saves.exists and saves.exists(S.slot or "progress") then
     local data, info = saves.read(S.slot or "progress")
     if type(data) == "table" then
       for _, k in ipairs(S.keys or {}) do if data[k] ~= nil then s[k] = data[k] end end
@@ -46,6 +52,7 @@ if not shared.state then
       if s.tools.magnet then s.tools.magnet = nil; s.magnet = true end -- (an older save: the magnet was a tool)
       s.owned.magnet = nil
       if s.magnet == nil then s.magnet = true end
+      if s.yardAccess == nil and (s.introDone or s.playerName) then s.yardAccess = true end -- signed before the waiver (G315) was in it
       print(("01_state.lua: progress loaded: level %d, $%.2f"):format(s.level or 1, s.money or 0))
     else
       print("01_state.lua: the saved progress can't be read (" .. tostring(info) .. "): a fresh start")

@@ -83,6 +83,14 @@ B.meteorHouse = B.meteorHouse or {
   -- A window is mostly glass in a thin frame: it shatters out of its hole (Kees 2026-12-06: a broken window has to
   -- come out, not stay stuck in the wall). Light as a real one (a 1.2 x 2 m double-glazed window ~45 kg in its box).
   pane = { like = "glass", label = "Window", density = 40 },
+  -- The glass (Kees 2026-12-07 01:37: "make the glass look like glass ... some glass has layers to them in the
+  -- Netherlands"): Dutch windows are double glazed (HR++: two 4-6 mm panes round a 12-16 mm gap; ESTIMATE from
+  -- glazier listings). Each pane is its own sheet of `glassMaterial`, in a structure of its own so it draws
+  -- see-through (a structure shows as glass only when all of it is glass); `chunk`: m, what a pane shatters into.
+  baked = "house_aftermath", -- G331: levels/<baked>.json, the wreck loaded instead of the strike (none there: the strike runs)
+  glazing = { panes = 2, thick = 0.006, gap = 0.016, chunk = 0.25 },
+  glassMaterial = "window_glass",
+  window_glass = { like = "glass", label = "Window glass", color = { 0.93, 0.96, 0.95 } },
   paneChunk = 0,       -- m, what a window breaks into: 0 = it stays one piece, the Synty window (Kees 2026-12-06 12:56: not "squares going out")
   -- Furniture is a box round its model too, mostly air: a wardrobe's is 1.2 m^3 (720 kg as solid wood, 60-100 real).
   -- These make a couch about 95 kg, a wardrobe 70, a fridge 80, a chair 10 (ESTIMATES from shop listings).
@@ -104,9 +112,9 @@ B.meteorHouse = B.meteorHouse or {
   -- 7.5 m across: half the 15 m house (Kees 2026-12-06 11:56 "like half of the house"; 5.2 m read as a third on the
   -- PC film n87). reach: the crush along its way, the same share of it as before (2.0 of 2.6).
   ball = { radius = 3.75, from = 45,
-           speed = 50, x = -0.3, z = 0.05, approach = Vec(-0.3, 1, 0.15), keep = true, sink = 0.35,
+           speed = 50, x = -0.3, z = 0.05, approach = Vec(-0.3, 1, 0.15), keep = false, sink = 0.35, -- keep: the rock stays in its crater (G331, Kees n89: none)
            step = 0.5, reach = 2.9, crush = 160000, push = 6,
-           wait = 1.5, settle = 4.0, hold = 3, density = 8000,
+           wait = 0, settle = 4.0, hold = 3, density = 8000, -- wait 0: it comes down at once (G331: the wreck is the start)
            -- K5 (Kees 2026-12-03: "the meteorite strike should be half the size of the house"): where it ends, one
            -- impact bursts a ball `share` x the house's width in radius (0.32 of 15 m: 4.8 m, a 9.6 m wide wreck, half
            -- the house), `crush` N s, the pieces thrown `push` m/s.
@@ -251,6 +259,60 @@ function shared.meteorHouseParts()
       if clear then stud(a, b, pl, top - pl, "y") end
     end
   end
+  -- A window (Kees 2026-12-07 01:37: "the windows look horrible, blue blocks, not even in the wall; make the glass look
+  -- like glass, with layers like Dutch insulated glass; use the Synty windows, transparent, no duplicate when it
+  -- breaks"): the Synty window's frame as four bars round its glass (the model cut to each bar, so its glass triangles
+  -- are never drawn), and the glass as its own see-through panes (shared.meteorHouseParts' third result, built as a
+  -- structure of their own after the house: a structure is drawn see-through only when it is glass). H.glazing: how
+  -- many panes, how thick, the gap between them. The glass sits in the frame's middle, in the wall.
+  local glazing = {}
+  local function windowInsert(name, o, dir)
+    local m = model(H.kit .. name)
+    if not m then return nil end
+    local lo, hi = models.bounds(m)
+    local fwd = cross(dir, Y)
+    local c = (lo + hi) * 0.5
+    -- the glass: the window's thinnest big island (its pane), else the middle 70 % of the window
+    local gx0, gx1, gy0, gy1 = lo.x + (hi.x - lo.x) * 0.15, hi.x - (hi.x - lo.x) * 0.15, lo.y + (hi.y - lo.y) * 0.15, hi.y - (hi.y - lo.y) * 0.15
+    local gz = c.z
+    if models.islands then
+      local best, bestArea = nil, 0
+      for _, isl in ipairs(models.islands(m) or {}) do
+        local sz = isl.size
+        local area = sz.x * sz.y
+        if sz.z < 0.03 and area > bestArea and area > 0.15 then best, bestArea = isl, area end
+      end
+      if best then
+        -- (an island's size is along its own axes: the bigger side goes up the window's taller way, kept inside it)
+        local a, b = math.max(best.size.x, best.size.y), math.min(best.size.x, best.size.y)
+        local tall = (hi.y - lo.y) >= (hi.x - lo.x)
+        local wg, hg = tall and b or a, tall and a or b
+        wg = math.min(wg, hi.x - lo.x - 0.06)
+        hg = math.min(hg, hi.y - lo.y - 0.06)
+        local cx = math.max(lo.x + 0.03 + wg / 2, math.min(hi.x - 0.03 - wg / 2, best.pos.x))
+        local cy = math.max(lo.y + 0.03 + hg / 2, math.min(hi.y - 0.03 - hg / 2, best.pos.y))
+        gx0, gx1, gy0, gy1, gz = cx - wg / 2, cx + wg / 2, cy - hg / 2, cy + hg / 2, best.pos.z
+      end
+    end
+    local function bar(x0, x1, y0, y1)
+      if x1 - x0 < 0.02 or y1 - y0 < 0.02 then return end
+      local bc = Vec((x0 + x1) / 2, (y0 + y1) / 2, c.z)
+      parts[#parts + 1] = { pos = o + dir * bc.x + Y * bc.y + fwd * bc.z, size = Vec(x1 - x0, y1 - y0, math.max(hi.z - lo.z, 0.05)),
+        right = dir, up = Y, material = "frame", chunk = 0, model = m, cut = { pos = o + dir * c.x + Y * c.y + fwd * c.z, right = dir, up = Y } }
+    end
+    bar(lo.x, gx0, lo.y, hi.y); bar(gx1, hi.x, lo.y, hi.y) -- the sides
+    bar(gx0, gx1, lo.y, gy0); bar(gx0, gx1, gy1, hi.y)    -- under and over the glass
+    local G = H.glazing or {}
+    local n, thick, gap = G.panes or 2, G.thick or 0.006, G.gap or 0.016
+    local span = n * thick + (n - 1) * gap
+    for k = 1, n do
+      local t = gz - span / 2 + thick / 2 + (k - 1) * (thick + gap)
+      glazing[#glazing + 1] = { pos = o + dir * ((gx0 + gx1) / 2) + Y * ((gy0 + gy1) / 2) + fwd * t,
+        size = Vec(gx1 - gx0 - 0.004, gy1 - gy0 - 0.004, thick), right = dir, up = Y, material = H.glassMaterial or "glass",
+        chunk = G.chunk or 0.25, anchor = true }
+    end
+    return #parts
+  end
   local function wallRun(list, start, dir)
     for i, name in ipairs(list) do
       local o = start + dir * ((i - 1) * g)
@@ -275,7 +337,8 @@ function shared.meteorHouseParts()
       -- (the front door: its leaf left out, H.frontDoor "open": you walk in, Kees 2026-12-06 10:25)
       if m and openings[name] and khy.option("house_inserts") ~= "off" and not (openings[name].floor and H.frontDoor == "open") then
         local door = openings[name].floor
-        need(place(openings[name].insert, o, dir, door and "frame" or "pane", door and 0.4 or H.paneChunk), openings[name].insert)
+        if door then need(place(openings[name].insert, o, dir, "frame", 0.4), openings[name].insert)
+        else need(windowInsert(openings[name].insert, o, dir), openings[name].insert) end
       end
     end
   end
@@ -431,7 +494,7 @@ function shared.meteorHouseParts()
     verge(Vec(-hx + g, 0, -hz), X * -1, true)
   end
   if #missing > 0 then return nil, "missing " .. table.concat(missing, ", ") end
-  return parts
+  return parts, nil, glazing
 end
 
 -- The furniture: each piece its own breakable (its model fitted to its box), where a family would have it.
@@ -458,16 +521,16 @@ local FURNITURE = {
 -- Plasterboard for the inner walls and ceilings (light, weak, crumbles); roofing, frames, furniture and appliances:
 -- as light as their boxes should be (most of a box round a window or a wardrobe is air).
 shared.materialFamily = shared.materialFamily or {}
-for name, def in pairs({ drywall = H.drywall, plasterboard = H.plasterboard, timber = H.timber, roofing = H.roofing, frame = H.frame, pane = H.pane, furniture = H.furniture, appliance = H.appliance }) do
+for name, def in pairs({ drywall = H.drywall, plasterboard = H.plasterboard, timber = H.timber, roofing = H.roofing, frame = H.frame, pane = H.pane, window_glass = H.window_glass, furniture = H.furniture, appliance = H.appliance }) do
   if materials and materials.define then
     local ok, why = materials.define { [name] = def }
     if not ok then print("meteor_house.lua: " .. name .. ": " .. tostring(why)) end
   end
-  shared.materialFamily[name] = shared.materialFamily[name] or ((name == "drywall" or name == "plasterboard") and "stone" or name == "appliance" and "steel" or name == "pane" and "glass" or "wood")
+  shared.materialFamily[name] = shared.materialFamily[name] or ((name == "drywall" or name == "plasterboard") and "stone" or name == "appliance" and "steel" or (name == "pane" or name == "window_glass") and "glass" or "wood")
 end
 
 local origin = placeOf()
-local parts, why = shared.meteorHouseParts()
+local parts, why, glazing = shared.meteorHouseParts()
 if not parts then
   print("meteor_house.lua: the Synty house can't be built (" .. tostring(why) .. "): no meteorite house")
   return
@@ -593,6 +656,19 @@ shared.meteorHouse = { id = id, pos = origin, parts = #parts, furniture = furnit
                        rooms = roomList, size = Vec(H.cols * H.grid, 0, H.rows * H.grid), door = (math.floor(H.cols / 2) + 0.5) * H.grid - H.cols * H.grid / 2 }
 shared.structures = shared.structures or {}
 shared.structures.meteorHouse = { id = id, origin = origin, parts = parts }
+-- The window glass: its own structure (see-through), each pane held in its frame until it is hit.
+local glassId
+if glazing and #glazing > 0 then
+  local gid, gwhy = breakable.structure { pos = origin, parts = glazing, exact = true, fracture = true, cell = 0.05 }
+  if gid then
+    glassId = gid
+    shared.meteorHouse.glass = gid
+    shared.structures.meteorHouseGlass = { id = gid, origin = origin, parts = glazing }
+    print(("meteor_house.lua: %d panes of window glass in (%d per window)"):format(#glazing, (H.glazing or {}).panes or 2))
+  else
+    print("meteor_house.lua: no window glass: " .. tostring(gwhy))
+  end
+end
 print(("meteor_house.lua: the Synty house stands (%d parts, %d pieces of furniture)"):format(#parts, #furniture))
 
 -- The smash: a big heavy ball comes down at a slant onto the house (real physics: it breaks what it hits and goes
@@ -607,6 +683,123 @@ local stop = land + Vec(0, Bl.radius * (1 - (Bl.sink or 0)) + 0.05, 0) -- where 
 local start = stop - dir * Bl.from
 local length = Bl.from
 local ball, t0, born, gone, crushed = nil, nil, nil, 0, 0
+-- After the strike (or a baked wreck loaded): asleep and held asleep, scorch marks, the wall's fire, MeteorDown.
+local function aftermath(at)
+local function sleepAll()
+  local n = breakable.sleep(id)
+  for _, fid in ipairs(furniture) do n = n + breakable.sleep(fid) end
+  if glassId then n = n + breakable.sleep(glassId) end
+  return n
+end
+local stopped = sleepAll()
+-- ... and kept asleep for Bl.hold s: a piece the ball's going or a neighbour still settling nudges awake is put
+-- straight back (PC 2026-11-30 at 60 fps: 15 pieces moving 25 frames after the freeze, the wreck giving from +76;
+-- 400 -> 475 pieces). After that only a touch wakes it.
+local holdUntil = khy.time() + (Bl.hold or 0)
+hook.Add("Think", "meteorHouse.hold", function()
+  if khy.time() > holdUntil then hook.Remove("Think", "meteorHouse.hold") return end
+  sleepAll()
+end)
+-- burn marks: a big one on the ground where it ended, smaller ones round it on what is left
+if decal and decal.place then
+  -- on whatever is under where it ended (the wreck), and on the ground there
+  local ground = Vec(at.x, origin.y + 0.02, at.z)
+  local top = physics.raycast(Vec(at.x, origin.y + 9, at.z), Vec(0, -1, 0), 12)
+  if top then decal.place("scorch", top.pos, { size = H.scorch.radius * 1.6, normal = top.normal, depth = 2.5, color = Vec(0.25, 0.22, 0.2) }) end
+  decal.place("scorch", ground, { size = H.scorch.radius * 2.2, depth = 1.5, color = Vec(0.3, 0.26, 0.24) })
+  decal.place("crack", ground, { size = H.scorch.radius * 1.4, angle = 0.7 })
+  local seed = 11
+  local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
+  for k = 1, H.scorch.count do
+    local a = k / H.scorch.count * math.pi * 2 + rnd() * 0.5
+    local r = H.scorch.radius * (0.4 + rnd() * 0.6)
+    local p = ground + Vec(math.cos(a) * r, 0.3 + rnd() * 1.8, math.sin(a) * r)
+    local hit = physics.raycast(p + Vec(0, 6, 0), Vec(0, -1, 0), 9)
+    local on = hit and hit.pos or Vec(p.x, origin.y + 0.02, p.z)
+    decal.place("scorch", on, { size = 0.8 + rnd() * 1.2, angle = rnd() * 6.28, normal = hit and hit.normal or Vec(0, 1, 0),
+                                color = Vec(0.25, 0.22, 0.2), opacity = 0.85 })
+  end
+end
+-- the side wall it came through: burn marks round the hole, on its outside face (rays back along its line, spread)
+if decal and decal.place and H.scorch.wall then
+  local side = Vec(-dir.z, 0, dir.x):normalized()
+  local seed2 = 5
+  local function rnd2() seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return seed2 / 2147483648 end
+  for _ = 1, H.scorch.wall do
+    local off = side * ((rnd2() - 0.5) * 3.2) + Vec(0, (rnd2() - 0.4) * 2.2, 0)
+    local hit = physics.raycast(at - dir * 6 + off, dir, 7)
+    if hit and hit.normal:dot(dir) < -0.2 then
+      decal.place("scorch", hit.pos, { size = 0.9 + rnd2() * 1.3, angle = rnd2() * 6.28, normal = hit.normal, depth = 0.6,
+                                       color = Vec(0.18, 0.15, 0.13), opacity = 0.9 })
+    end
+  end
+end
+-- the wall it came through burns too, from outside (burn.lua's main fire is inside, round where it ended, and is
+-- seen only through the hole): a small fire at the foot of the wall under the hole, flames up its face
+if H.scorch.wallFire and shared.burn and shared.burn.start and khy.option("burn") ~= "off" then
+  local flat = Vec(dir.x, 0, dir.z):normalized()
+  local p = Vec(at.x, origin.y, at.z)
+  for _ = 1, 40 do
+    if math.abs(p.x - origin.x) > w / 2 + 0.4 or math.abs(p.z - origin.z) > d / 2 + 0.4 then break end
+    p = p - flat * 0.25
+  end
+  -- low: its flames are looked for from under the eaves, so they stand at the foot of the wall, not on the roof
+  shared.burn.start { pos = p, radius = H.scorch.wallFire.radius, spots = H.scorch.wallFire.spots, high = 0.8, roof = 0.8 }
+end
+-- (burn.lua starts its own smoke with the fire and puts it out again; KHY_OPTION_BURN=off keeps this one running)
+if fx and fx.start and khy.option("burn") == "off" then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
+shared.meteorHouse.smashed = true
+shared.meteorHouse.hit = at
+print(("meteor_house.lua: smashed and frozen (%d pieces, %d bodies stopped)"):format(breakable.pieces(id), stopped))
+hook.Run("MeteorDown", id, at)
+end
+
+-- G331 a baked wreck (Kees 2026-12-06 23:06: "the meteorite should disappear"; engine breakable.save / breakable.load):
+-- with levels/<H.baked>.json there, the wreck is loaded asleep just as it was baked, instead of the strike being run
+-- at every start (KHY_OPTION_BAKED=off runs the strike anyway). Bake it: the dev console's kd_bake after the strike,
+-- or the editor (Inspector, a breakable's row: Wreck file + Bake wreck). The file holds, in this order: the slab, the
+-- house, the window glass, the furniture (shared.meteorHouse.bakeIds()). Fire and scorch marks are not in it: they are
+-- placed again (aftermath).
+local function bakeIds()
+  local ids = {}
+  local slab = shared.structures.meteorHouseSlab
+  if slab then ids[#ids + 1] = slab.id end
+  ids[#ids + 1] = id
+  if glassId then ids[#ids + 1] = glassId end
+  for _, fid in ipairs(furniture) do ids[#ids + 1] = fid end
+  return ids
+end
+shared.meteorHouse.bakeIds = bakeIds
+shared.meteorHouse.bake = function(name)
+  if not breakable.save then return nil, "this engine has no breakable.save" end
+  return breakable.save(bakeIds(), name or H.baked or "house_aftermath")
+end
+if H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off" then
+  local was = bakeIds()
+  local ids, ms = breakable.load(H.baked)
+  if ids and #ids == #was then
+    for _, old in ipairs(was) do breakable.remove(old) end
+    local k = 1
+    local function nextId() k = k + 1; return ids[k - 1] end
+    if shared.structures.meteorHouseSlab then shared.structures.meteorHouseSlab.id = nextId() end
+    id = nextId()
+    shared.meteorHouse.id, shared.structures.meteorHouse.id = id, id
+    if glassId then
+      glassId = nextId()
+      shared.meteorHouse.glass, shared.structures.meteorHouseGlass.id = glassId, glassId
+    end
+    for i = 1, #furniture do furniture[i] = nextId() end
+    print(("meteor_house.lua: the baked wreck %s is in (%d breakables in %.0f ms): no strike"):format(H.baked, #ids, tonumber(ms) or 0))
+    aftermath(stop)
+    return
+  elseif ids then
+    for _, nid in ipairs(ids) do breakable.remove(nid) end
+    print(("meteor_house.lua: the baked wreck %s holds %d breakables, the house has %d: bake it again (kd_bake); the strike runs"):format(H.baked, #ids, #was))
+  else
+    print(("meteor_house.lua: no baked wreck (%s): the strike runs"):format(tostring(ms)))
+  end
+end
+
 hook.Add("Think", "meteorHouse.smash", function()
   if not ball then
     born = born or khy.time()
@@ -649,7 +842,15 @@ hook.Add("Think", "meteorHouse.smash", function()
           end
         end
       end
-      print(("meteor_house.lua: %d roof slabs cave in, %d windows fall in"):format(caved, fell))
+      for k, p in ipairs(glassId and glazing or {}) do -- the glass in reach shatters in towards the rock
+        local at = origin + p.pos
+        local flat = Vec(at.x - stop.x, 0, at.z - stop.z)
+        if flat:length() < r then
+          local inward = flat:length() > 0.01 and flat * (-1.5 / flat:length()) or Vec(0, 0, 0)
+          breakable.release(glassId, k, inward + Vec(0, -1, 0)); fell = fell + 1
+        end
+      end
+      print(("meteor_house.lua: %d roof slabs cave in, %d window panes fall in"):format(caved, fell))
     end
     physics.setPosition(ball, start + dir * now)
     physics.setVelocity(ball, now < length and dir * Bl.speed or Vec(0, 0, 0))
@@ -664,70 +865,5 @@ hook.Add("Think", "meteorHouse.smash", function()
   if Bl.keep then -- the rock stays where it ended, in its crater: static, so nothing knocks it about
     shared.meteorRock = physics.sphere { pos = stop, radius = Bl.radius, static = true, color = Vec(0.16, 0.13, 0.12) }
   end
-  local function sleepAll()
-    local n = breakable.sleep(id)
-    for _, fid in ipairs(furniture) do n = n + breakable.sleep(fid) end
-    return n
-  end
-  local stopped = sleepAll()
-  -- ... and kept asleep for Bl.hold s: a piece the ball's going or a neighbour still settling nudges awake is put
-  -- straight back (PC 2026-11-30 at 60 fps: 15 pieces moving 25 frames after the freeze, the wreck giving from +76;
-  -- 400 -> 475 pieces). After that only a touch wakes it.
-  local holdUntil = khy.time() + (Bl.hold or 0)
-  hook.Add("Think", "meteorHouse.hold", function()
-    if khy.time() > holdUntil then hook.Remove("Think", "meteorHouse.hold") return end
-    sleepAll()
-  end)
-  -- burn marks: a big one on the ground where it ended, smaller ones round it on what is left
-  if decal and decal.place then
-    -- on whatever is under where it ended (the wreck), and on the ground there
-    local ground = Vec(at.x, origin.y + 0.02, at.z)
-    local top = physics.raycast(Vec(at.x, origin.y + 9, at.z), Vec(0, -1, 0), 12)
-    if top then decal.place("scorch", top.pos, { size = H.scorch.radius * 1.6, normal = top.normal, depth = 2.5, color = Vec(0.25, 0.22, 0.2) }) end
-    decal.place("scorch", ground, { size = H.scorch.radius * 2.2, depth = 1.5, color = Vec(0.3, 0.26, 0.24) })
-    decal.place("crack", ground, { size = H.scorch.radius * 1.4, angle = 0.7 })
-    local seed = 11
-    local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
-    for k = 1, H.scorch.count do
-      local a = k / H.scorch.count * math.pi * 2 + rnd() * 0.5
-      local r = H.scorch.radius * (0.4 + rnd() * 0.6)
-      local p = ground + Vec(math.cos(a) * r, 0.3 + rnd() * 1.8, math.sin(a) * r)
-      local hit = physics.raycast(p + Vec(0, 6, 0), Vec(0, -1, 0), 9)
-      local on = hit and hit.pos or Vec(p.x, origin.y + 0.02, p.z)
-      decal.place("scorch", on, { size = 0.8 + rnd() * 1.2, angle = rnd() * 6.28, normal = hit and hit.normal or Vec(0, 1, 0),
-                                  color = Vec(0.25, 0.22, 0.2), opacity = 0.85 })
-    end
-  end
-  -- the side wall it came through: burn marks round the hole, on its outside face (rays back along its line, spread)
-  if decal and decal.place and H.scorch.wall then
-    local side = Vec(-dir.z, 0, dir.x):normalized()
-    local seed2 = 5
-    local function rnd2() seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return seed2 / 2147483648 end
-    for _ = 1, H.scorch.wall do
-      local off = side * ((rnd2() - 0.5) * 3.2) + Vec(0, (rnd2() - 0.4) * 2.2, 0)
-      local hit = physics.raycast(at - dir * 6 + off, dir, 7)
-      if hit and hit.normal:dot(dir) < -0.2 then
-        decal.place("scorch", hit.pos, { size = 0.9 + rnd2() * 1.3, angle = rnd2() * 6.28, normal = hit.normal, depth = 0.6,
-                                         color = Vec(0.18, 0.15, 0.13), opacity = 0.9 })
-      end
-    end
-  end
-  -- the wall it came through burns too, from outside (burn.lua's main fire is inside, round where it ended, and is
-  -- seen only through the hole): a small fire at the foot of the wall under the hole, flames up its face
-  if H.scorch.wallFire and shared.burn and shared.burn.start and khy.option("burn") ~= "off" then
-    local flat = Vec(dir.x, 0, dir.z):normalized()
-    local p = Vec(at.x, origin.y, at.z)
-    for _ = 1, 40 do
-      if math.abs(p.x - origin.x) > w / 2 + 0.4 or math.abs(p.z - origin.z) > d / 2 + 0.4 then break end
-      p = p - flat * 0.25
-    end
-    -- low: its flames are looked for from under the eaves, so they stand at the foot of the wall, not on the roof
-    shared.burn.start { pos = p, radius = H.scorch.wallFire.radius, spots = H.scorch.wallFire.spots, high = 0.8, roof = 0.8 }
-  end
-  -- (burn.lua starts its own smoke with the fire and puts it out again; KHY_OPTION_BURN=off keeps this one running)
-  if fx and fx.start and khy.option("burn") == "off" then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
-  shared.meteorHouse.smashed = true
-  shared.meteorHouse.hit = at
-  print(("meteor_house.lua: smashed and frozen (%d pieces, %d bodies stopped)"):format(breakable.pieces(id), stopped))
-  hook.Run("MeteorDown", id, at)
+  aftermath(at)
 end)

@@ -196,6 +196,11 @@ hook.Add("Think", "welcome_box", function(dt)
   end
   if shared.panelOpen then return end
   local a = aimed()
+  -- one E for everything (02_interact.lua): the box or the thing in it offers itself; shown and taken only when it wins
+  if a and shared.interact then
+    shared.interact.offer("welcome", a == "box" and box.pos or a.pos, 3, "Open")
+    if not shared.interact.mine("welcome") then a = nil end
+  end
   if callout and callout.show then
     if a == "box" then
       callout.show("welcome", { pos = box.pos + Vec(0, W.size.y + 0.1, 0), name = "Welcome box", label = "Open", input = "interact" })
@@ -205,7 +210,7 @@ hook.Add("Think", "welcome_box", function(dt)
       callout.hide("welcome")
     end
   end
-  local pressed = poked or input.pressed("interact")
+  local pressed = poked or (a and (shared.interact and shared.interact.pressed("welcome") or (not shared.interact and input.pressed("interact"))))
   poked = nil
   if a and pressed then
     if a == "box" then openIt() else take(a.what) end

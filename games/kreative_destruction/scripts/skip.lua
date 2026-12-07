@@ -341,7 +341,10 @@ hook.Add("Think", "economy", function(dt)
     count()
   end
   drawSign()
-  if not paying and not shared.panelOpen and input.pressed("interact") and not (shared.carrying and shared.carrying()) then
+  -- one E for everything (02_interact.lua): the pay-out panel offers itself
+  if panelAt and shared.interact then shared.interact.offer("skip", panelAt, SKIP.panelReach, "Pay out") end
+  local useE = shared.interact and shared.interact.pressed("skip") or (not shared.interact and input.pressed("interact"))
+  if not paying and not shared.panelOpen and useE and not (shared.carrying and shared.carrying()) then
     local p = player.position()
     if panelAt and (Vec(p.x, 0, p.z) - Vec(panelAt.x, 0, panelAt.z)):length() <= SKIP.panelReach then payOut() end
   end
