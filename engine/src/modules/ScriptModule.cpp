@@ -845,7 +845,11 @@ void ScriptModule::scanFolder(bool reloadChanged) {
         return;
     }
     std::sort(found.begin(), found.end());
+    size_t done = 0;
     for (const std::string& path : found) {
+        // The first load: a load screen frame between scripts, so the logo moves on (a game's scripts take seconds).
+        if (!reloadChanged && m_app) m_app->reportLoading(static_cast<float>(done) / static_cast<float>(found.size()), "Scripts");
+        ++done;
         const auto mtime = std::filesystem::last_write_time(path, ec);
         auto it = std::find_if(m_files.begin(), m_files.end(), [&](const ScriptFile& f) { return f.path == path; });
         if (it == m_files.end()) {

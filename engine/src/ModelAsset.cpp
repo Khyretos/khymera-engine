@@ -6,6 +6,8 @@
 #include "khy/Mocap.h"
 #include "khy/CookedFile.h"
 #include "khy/ModelCache.h"
+#include "khy/ModelPrefetch.h"
+#include "khy/Hash.h"
 #include "khy/RuntimeFolder.h"
 #include "ModelAssetDetail.h"
 
@@ -14,6 +16,12 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
+#include <deque>
+#include <mutex>
+#include <thread>
 #include <cmath>
 #include <cctype>
 #include <cstdlib>
@@ -940,6 +948,235 @@ void textureMeshes(ModelData& model, const ModelLoadOptions& options) {
 
 } // namespace
 
+// ---- Model prefetch (khy/ModelPrefetch.h) ----
+namespace modelprefetch {
+namespace {
+
+struct Entry {
+    enum class State { Queued, Running, Done, Failed } state = State::Queued;
+    std::string path;
+    ModelLoadOptions options; // only the plain fields keyFor names
+    std::vector<uint8_t> bytes;
+    modelcache::Baked baked;
+};
+
+struct Prefetch {
+    std::mutex mutex;
+    std::condition_variable changed;
+    std::unordered_map<std::string, std::unique_ptr<Entry>> entries;
+    std::deque<std::string> queue;
+    std::vector<std::string> asked; // this start's loads, in order (the next list)
+    std::unordered_set<std::string> askedSet;
+    bool recording = false;
+    std::vector<std::thread> workers;
+    bool stopping = false;
+    int queued = 0, served = 0; // for the log: how many the list had, how many loads it answered
+    double waitedMs = 0.0;      // the main thread's waits on a worker still parsing
+    ~Prefetch() { // a program that ends while workers still run (an error during the start): they finish the file they are on
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            stopping = true;
+        }
+        for (std::thread& t : workers)
+            if (t.joinable()) t.join();
+    }
+};
+
+Prefetch& state() {
+    static Prefetch p;
+    return p;
+}
+
+// key: "<path>\t<loadAnimations> <allowNoMeshes> <rate> <fixUnitMismatch> <tinyModel> <clipsInPlace> <splitFoliage> <clipList>"
+bool fromKey(const std::string& key, std::string& path, ModelLoadOptions& o) {
+    const size_t tab = key.find('\t');
+    if (tab == std::string::npos || tab == 0) return false;
+    path = key.substr(0, tab);
+    int anim = 1, noMesh = 0, unit = 1, inPlace = 1, foliage = 0, list = 1;
+    float rate = 30.0f, tiny = 0.1f;
+    if (std::sscanf(key.c_str() + tab + 1, "%d %d %f %d %f %d %d %d", &anim, &noMesh, &rate, &unit, &tiny, &inPlace, &foliage, &list) != 8)
+        return false;
+    o.loadAnimations = anim != 0;
+    o.allowNoMeshes = noMesh != 0;
+    o.animationSampleRate = rate;
+    o.fixUnitMismatch = unit != 0;
+    o.tinyModel = tiny;
+    o.clipsInPlace = inPlace != 0;
+    o.splitFoliage = foliage != 0;
+    o.clipList = list != 0;
+    return true;
+}
+
+// What loadModel does before the materials: the file, then the model cache or the parse (and the cache written).
+bool readAndParse(const std::string& path, const ModelLoadOptions& options, std::vector<uint8_t>& bytes, modelcache::Baked& baked) {
+    std::string readError;
+    if (!cooked::readAssetFile(path, bytes, &readError)) return false;
+    const std::string cachePath = modelcache::pathFor(path, bytes, options);
+    if (cachePath.empty() || !modelcache::read(cachePath, baked)) {
+        baked = parseUfbx(path, bytes, options);
+        if (!cachePath.empty()) modelcache::write(cachePath, baked);
+    }
+    return true;
+}
+
+void workerLoop() {
+    Prefetch& p = state();
+    for (;;) {
+        Entry* e = nullptr;
+        {
+            std::unique_lock<std::mutex> lock(p.mutex);
+            while (!p.stopping && !p.queue.empty()) {
+                const auto it = p.entries.find(p.queue.front());
+                p.queue.pop_front();
+                if (it != p.entries.end() && it->second->state == Entry::State::Queued) {
+                    e = it->second.get();
+                    e->state = Entry::State::Running;
+                    break;
+                }
+            }
+            if (!e) return; // the list is done (or the program is ending)
+        }
+        bool ok = false;
+        try {
+            ok = readAndParse(e->path, e->options, e->bytes, e->baked);
+        } catch (...) {
+            ok = false; // loadModel parses it again on its own thread and reports the error the usual way
+        }
+        {
+            std::lock_guard<std::mutex> lock(p.mutex);
+            e->state = ok ? Entry::State::Done : Entry::State::Failed;
+        }
+        p.changed.notify_all();
+    }
+}
+
+int workerCount() {
+    const char* v = std::getenv("KHY_MODEL_PREFETCH");
+    if (v && *v) return std::max(0, std::atoi(v));
+    return std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 2);
+}
+
+} // namespace
+
+std::string listFile(const std::string& game) {
+    if (workerCount() == 0) return {};
+    const std::string dir = modelcache::folder();
+    if (dir.empty()) return {};
+    char name[48];
+    std::snprintf(name, sizeof name, "start-%016llx.prefetch", static_cast<unsigned long long>(hash64(game.data(), game.size())));
+    return (fs::path(dir) / name).string();
+}
+
+std::string keyFor(const std::string& path, const ModelLoadOptions& o) {
+    char tail[96];
+    std::snprintf(tail, sizeof tail, "\t%d %d %g %d %g %d %d %d", o.loadAnimations ? 1 : 0, o.allowNoMeshes ? 1 : 0,
+                  static_cast<double>(o.animationSampleRate), o.fixUnitMismatch ? 1 : 0, static_cast<double>(o.tinyModel),
+                  o.clipsInPlace ? 1 : 0, o.splitFoliage ? 1 : 0, o.clipList ? 1 : 0);
+    return path + tail;
+}
+
+void note(const std::string& key) {
+    Prefetch& p = state();
+    std::lock_guard<std::mutex> lock(p.mutex);
+    if (p.recording && p.askedSet.insert(key).second) p.asked.push_back(key);
+}
+
+bool take(const std::string& key, std::vector<uint8_t>& bytes, modelcache::Baked& baked) {
+    Prefetch& p = state();
+    std::unique_lock<std::mutex> lock(p.mutex);
+    const auto it = p.entries.find(key);
+    if (it == p.entries.end()) return false;
+    Entry* e = it->second.get();
+    if (e->state == Entry::State::Queued) { // not started: the caller is faster doing it now than waiting
+        p.entries.erase(it);
+        return false;
+    }
+    const auto waitFrom = std::chrono::steady_clock::now();
+    p.changed.wait(lock, [e] { return e->state == Entry::State::Done || e->state == Entry::State::Failed; });
+    p.waitedMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitFrom).count();
+    const bool ok = e->state == Entry::State::Done;
+    if (ok) {
+        ++p.served;
+        bytes = std::move(e->bytes);
+        baked = std::move(e->baked);
+    }
+    p.entries.erase(key);
+    return ok;
+}
+
+int start(const std::string& file) {
+    Prefetch& p = state();
+    {
+        std::lock_guard<std::mutex> lock(p.mutex);
+        p.recording = !file.empty();
+    }
+    if (file.empty()) return 0;
+    isolation::ifstream in(file);
+    if (!in) return 0;
+    std::vector<std::unique_ptr<Entry>> list;
+    std::vector<std::string> keys;
+    for (std::string line; std::getline(in, line) && keys.size() < 512;) {
+        auto e = std::make_unique<Entry>();
+        if (!fromKey(line, e->path, e->options)) continue;
+        keys.push_back(line);
+        list.push_back(std::move(e));
+    }
+    if (keys.empty()) return 0;
+    const int threads = std::min<int>(workerCount(), static_cast<int>(keys.size()));
+    {
+        std::lock_guard<std::mutex> lock(p.mutex);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (p.entries.count(keys[i])) continue;
+            p.entries[keys[i]] = std::move(list[i]);
+            p.queue.push_back(keys[i]);
+        }
+        p.queued = static_cast<int>(p.queue.size());
+        p.served = 0;
+        p.waitedMs = 0.0;
+    }
+    for (int i = 0; i < threads; ++i) p.workers.emplace_back(workerLoop);
+    log::get("Models")->info("prefetching {} model(s) of the last start on {} thread(s) (KHY_MODEL_PREFETCH=0: off)", keys.size(), threads);
+    return static_cast<int>(keys.size());
+}
+
+int finishStart(const std::string& file) {
+    Prefetch& p = state();
+    std::vector<std::string> asked;
+    int queued = 0, served = 0;
+    double waitedMs = 0.0;
+    {
+        std::lock_guard<std::mutex> lock(p.mutex);
+        if (!p.recording) return 0;
+        queued = p.queued;
+        served = p.served;
+        waitedMs = p.waitedMs;
+        p.recording = false;
+        p.stopping = true; // queued ones nobody asked for are not started
+        asked = std::move(p.asked);
+        p.askedSet.clear();
+    }
+    for (std::thread& t : p.workers) t.join();
+    {
+        std::lock_guard<std::mutex> lock(p.mutex);
+        p.workers.clear();
+        p.entries.clear(); // prefetched but never asked for: dropped
+        p.queue.clear();
+        p.stopping = false;
+    }
+    if (queued > 0)
+        log::get("Models")->info("prefetch: {} of {} model(s) were read and parsed ahead; the loads waited {:.0f} ms on the workers", served,
+                                 queued, waitedMs);
+    if (file.empty() || asked.empty()) return 0;
+    std::error_code ec;
+    fs::create_directories(fs::path(file).parent_path(), ec);
+    std::string text;
+    for (const std::string& k : asked) text += k + "\n";
+    if (!modelcache::writeAtomically(file, std::vector<uint8_t>(text.begin(), text.end()))) return 0;
+    return static_cast<int>(asked.size());
+}
+
+} // namespace modelprefetch
+
 ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     {
         const std::string ext = toLower(fs::path(path).extension().string());
@@ -954,16 +1191,21 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     // Through khy::cooked so cooked art (docs/COOKED_ART.md) loads too;
     // the file name still resolves external files next to it.
     std::vector<uint8_t> bytes;
-    std::string readError;
-    if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);
-
-    // A file loaded before with the same options: its meshes and clips from
-    // the model cache instead of parsing it again (docs/OPTIMIZATION.md #53).
-    const std::string cachePath = modelcache::pathFor(path, bytes, options);
     modelcache::Baked baked;
-    if (cachePath.empty() || !modelcache::read(cachePath, baked)) {
-        baked = parseUfbx(path, bytes, options);
-        if (!cachePath.empty()) modelcache::write(cachePath, baked);
+    // Read and parsed already on a worker since the program started (khy/ModelPrefetch.h)?
+    const std::string prefetchKey = modelprefetch::keyFor(path, options);
+    modelprefetch::note(prefetchKey);
+    if (!modelprefetch::take(prefetchKey, bytes, baked)) {
+        std::string readError;
+        if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);
+
+        // A file loaded before with the same options: its meshes and clips from
+        // the model cache instead of parsing it again (docs/OPTIMIZATION.md #53).
+        const std::string cachePath = modelcache::pathFor(path, bytes, options);
+        if (cachePath.empty() || !modelcache::read(cachePath, baked)) {
+            baked = parseUfbx(path, bytes, options);
+            if (!cachePath.empty()) modelcache::write(cachePath, baked);
+        }
     }
 
     ModelData model = std::move(baked.model);

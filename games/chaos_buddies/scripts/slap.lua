@@ -225,7 +225,7 @@ end
 -- A tap is a short quick slap, a full charge a big wide one: every number below goes
 -- from its tap value to its full value with the charge k.
 local SHOULDER_UP, SHOULDER_SIDE = 1.42, 0.18 -- m: the right shoulder from the feet
-local ARC = {                     -- { tap, full }
+local ARC = tune.table("slap_arc", { -- { tap, full }; Inspector > Game settings > Slap arc (editor-first)
   -- the wind-up grows with the charge (Kees 2026-12-01; the stage-combat "preparation" in his reference videos,
   -- Learning/Slap): from the hand by the hip (idle) it rises beside the head, elbow bent and out, palm to the target,
   -- fingers up (raised); then it goes on back behind the shoulder as the arm lengthens (the apex, reached as the
@@ -244,7 +244,7 @@ local ARC = {                     -- { tap, full }
   pull      = { 0.07, 0.04 },     -- s: from where the hand is to the wind-up (a tap barely wound up)
   sweep     = { 0.09, 0.17 },     -- s: wind-up to the face (the hit)
   follow    = { 0.10, 0.22 },     -- s: the face to the end
-}
+}, "Slap arc")
 -- The clip the right arm takes for its hand shape (the path places the arm): the T-pose's
 -- hand is flat, every finger straight. The first one the body has plays.
 local OPEN_HAND = { "A_TPose", "Push_Loop" }
@@ -320,7 +320,7 @@ local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 K.HAND_R = tonumber(khy.option and khy.option("slap_palm_r") or "") or K.HAND_R
 -- degrees the body turns past the aim into the slap, a tap to a full charge: the slapping shoulder comes forward
 -- (Kees 2026-12-01: "the body turns to extend the range"; the reference films: the chest turns into the slap)
-local TURN_INTO = { 10, 35 }
+local TURN_INTO = tune.table("slap_turn_into", { 10, 35 }, "Slap: body turn into it (tap, full)")
 local DEBUG_SLAP = khy.option and (khy.option("slap_test") == "trace" or khy.option("wall_test") == "trace")
 local function flatDir(v)
   local f = Vec(v.x, 0, v.z)
