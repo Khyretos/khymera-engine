@@ -1229,6 +1229,10 @@ private:
     // Takes the start-up load screen down.
     void endLoadScreen();
     std::unique_ptr<LogoIntro> m_loadIntro; // the intro's last frame, kept as the load screen
+    // The intro's still part (from LogoIntro::kAnimated) runs on while the modules load: the load screen's clock moves
+    // it on, and holdIntro() shows what is left of it after the load (Kees 2026-12-06: "load like a PlayStation game").
+    bool m_introHold = false;
+    void holdIntro();
     // A tap that began during the intro or the load screen (it skipped the intro): the rest of that touch, mouse
     // click or key press must not reach the game (task 218-7: it left the menu stuck).
     PressTracker m_intro;
