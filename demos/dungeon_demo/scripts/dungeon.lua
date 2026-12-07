@@ -1446,6 +1446,26 @@ hook.Add("Init", "dungeon.start", function()
   end
 end)
 
+-- The camera fade (G117, 203b): the corridors are a cell wide, so turning round at the start swung the camera into
+-- the rock and the picture went black. What is between the camera and you turns see-through instead (a blend, no
+-- pattern); the camera only stops at the ground. Editable in dungeon.lua's Inspector; KHY_OPTION_CAMERA_FADE=0: off.
+local FADE = rawOpt("camera_fade") ~= "0"
+local fadeSet = nil
+local function applyCameraFade()
+  if not (FADE and player and player.cameraFade and tune and tune.number) then return end
+  local amount = tune.number("dungeon.cameraFade.amount", 0.8, 0, 1, "Camera fade amount",
+                             "How see-through the rock between the camera and you gets: 0 solid .. 1 gone.")
+  local width = tune.number("dungeon.cameraFade.width", 2.4, 0.3, 6, "Camera fade width",
+                            "How wide (m, at you) the area between the camera and you is that fades.")
+  local key = string.format("%.3f %.3f", amount, width)
+  if key ~= fadeSet then
+    fadeSet = key
+    player.cameraFade(true, amount, width)
+  end
+end
+applyCameraFade()
+hook.Add("Think", "dungeon.cameraFade", applyCameraFade)
+
 hook.Add("Settings", "dungeon.settings", function(key)
   if key == "" or key == "dungeon.mist" then applyMist() end
   if key == "" or key == "dungeon.lampShadows" then nextShadowPick = 0 end
