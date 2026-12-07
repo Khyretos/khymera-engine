@@ -9,7 +9,7 @@
 #include <cstdlib>
 #include <map>
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__) // Android has no backtrace() below API 33
 #include <csignal>
 #include <dlfcn.h>
 #include <execinfo.h>
