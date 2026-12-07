@@ -10,6 +10,12 @@
 #include <Recast.h>
 
 #include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 #include <cmath>
 #include <cstring>
 #include <span>
@@ -406,6 +412,30 @@ bool NavMesh::build(std::span<const glm::vec3> vertices, std::span<const uint32_
     return true;
 }
 
+namespace {
+// fn(0..n-1) on up to 8 threads (the hardware's less one), each taking the next index; on this thread below 8 tiles.
+// KHY_NAV_THREADS=1: all on this thread, as before (for before/after numbers).
+template <class Fn>
+void forEachTile(size_t n, Fn&& fn) {
+    const size_t hw = std::max(1u, std::thread::hardware_concurrency());
+    static const size_t most = [] { const char* v = std::getenv("KHY_NAV_THREADS"); return v && *v ? size_t(std::max(1, std::atoi(v))) : size_t(8); }();
+    const size_t threads = std::min<size_t>({ n / 4, hw > 1 ? hw - 1 : 1, most });
+    if (threads <= 1) {
+        for (size_t i = 0; i < n; ++i) fn(i);
+        return;
+    }
+    std::atomic<size_t> next{ 0 };
+    auto work = [&] {
+        for (size_t i = next++; i < n; i = next++) fn(i);
+    };
+    std::vector<std::thread> pool;
+    pool.reserve(threads - 1);
+    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
+}
+} // namespace
+
 bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& s,
                            const DynamicNavSettings& d, std::string* error) {
     m->reset();
@@ -469,12 +499,37 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
 
     // Each tile: the triangles over it (and a border, so tiles meet without
     // gaps) become a heightfield, then layers (one per floor) the cache keeps.
-    rcContext ctx(false);
-    int layers = 0;
-    std::vector<unsigned char> areas;
-    std::vector<int> tileTris;
-    for (int tz = 0; tz < tilesZ; ++tz)
-        for (int tx = 0; tx < tilesX; ++tx) {
+    // On worker threads (each tile stands alone); the layers go into the cache afterwards in tile order, as before.
+    struct TileOut {
+        std::vector<std::pair<unsigned char*, int>> layers;
+        std::string error;
+    };
+    std::vector<TileOut> outs(size_t(tilesX) * size_t(tilesZ));
+    // Each triangle into the tiles its box (plus the border) touches, once: each tile went through every triangle
+    // (CB's field: 333k triangles x 73 tiles).
+    std::vector<std::vector<int>> binned(outs.size());
+    {
+        const float border = float(base.walkableRadius + 3) * base.cs;
+        for (int t = 0; t < ntris; ++t) {
+            const glm::vec3& a = vertices[size_t(tris[size_t(t) * 3])];
+            const glm::vec3& b = vertices[size_t(tris[size_t(t) * 3 + 1])];
+            const glm::vec3& c = vertices[size_t(tris[size_t(t) * 3 + 2])];
+            const float x0 = std::min({ a.x, b.x, c.x }) - bmin[0] - border, x1 = std::max({ a.x, b.x, c.x }) - bmin[0] + border;
+            const float z0 = std::min({ a.z, b.z, c.z }) - bmin[2] - border, z1 = std::max({ a.z, b.z, c.z }) - bmin[2] + border;
+            const int tx0 = std::max(0, int(std::floor(x0 / tileWorld))), tx1 = std::min(tilesX - 1, int(std::floor(x1 / tileWorld)));
+            const int tz0 = std::max(0, int(std::floor(z0 / tileWorld))), tz1 = std::min(tilesZ - 1, int(std::floor(z1 / tileWorld)));
+            for (int tz = tz0; tz <= tz1; ++tz)
+                for (int tx = tx0; tx <= tx1; ++tx) binned[size_t(tz) * size_t(tilesX) + size_t(tx)].push_back(t);
+        }
+    }
+    forEachTile(outs.size(), [&](size_t index) {
+        const int tx = int(index % size_t(tilesX)), tz = int(index / size_t(tilesX));
+        TileOut& out = outs[index];
+        auto tileFail = [&](const char* why) { out.error = why; };
+        rcContext ctx(false);
+        std::vector<unsigned char> areas;
+        std::vector<int> tileTris;
+        {
             rcConfig cfg = base;
             cfg.tileSize = tileCells;
             cfg.borderSize = cfg.walkableRadius + 3;
@@ -488,7 +543,7 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
             cfg.bmax[2] = bmin[2] + float(tz + 1) * tileWorld + float(cfg.borderSize) * cfg.cs;
 
             tileTris.clear();
-            for (int t = 0; t < ntris; ++t) {
+            for (int t : binned[index]) {
                 const glm::vec3& a = vertices[size_t(tris[size_t(t) * 3])];
                 const glm::vec3& b = vertices[size_t(tris[size_t(t) * 3 + 1])];
                 const glm::vec3& c = vertices[size_t(tris[size_t(t) * 3 + 2])];
@@ -497,27 +552,27 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
                     continue;
                 tileTris.insert(tileTris.end(), &tris[size_t(t) * 3], &tris[size_t(t) * 3] + 3);
             }
-            if (tileTris.empty()) continue;
+            if (tileTris.empty()) return;
             const int n = int(tileTris.size() / 3);
 
             RcPtr<rcHeightfield, rcFreeHeightField> solid{ rcAllocHeightfield() };
             if (!solid.p || !rcCreateHeightfield(&ctx, *solid.p, cfg.width, cfg.height, cfg.bmin, cfg.bmax, cfg.cs, cfg.ch))
-                return fail("Recast could not allocate a tile's heightfield");
+                return tileFail("Recast could not allocate a tile's heightfield");
             areas.assign(size_t(n), 0);
             rcMarkWalkableTriangles(&ctx, cfg.walkableSlopeAngle, verts, nverts, tileTris.data(), n, areas.data());
             if (!rcRasterizeTriangles(&ctx, verts, nverts, tileTris.data(), areas.data(), n, *solid.p, cfg.walkableClimb))
-                return fail("Recast could not rasterize a tile's triangles");
+                return tileFail("Recast could not rasterize a tile's triangles");
             rcFilterLowHangingWalkableObstacles(&ctx, cfg.walkableClimb, *solid.p);
             rcFilterLedgeSpans(&ctx, cfg.walkableHeight, cfg.walkableClimb, *solid.p);
             rcFilterWalkableLowHeightSpans(&ctx, cfg.walkableHeight, *solid.p);
             RcPtr<rcCompactHeightfield, rcFreeCompactHeightfield> chf{ rcAllocCompactHeightfield() };
             if (!chf.p || !rcBuildCompactHeightfield(&ctx, cfg.walkableHeight, cfg.walkableClimb, *solid.p, *chf.p))
-                return fail("Recast could not build a tile's compact heightfield");
-            if (!rcErodeWalkableArea(&ctx, cfg.walkableRadius, *chf.p)) return fail("Recast could not erode a tile");
+                return tileFail("Recast could not build a tile's compact heightfield");
+            if (!rcErodeWalkableArea(&ctx, cfg.walkableRadius, *chf.p)) return tileFail("Recast could not erode a tile");
             markAreas(ctx, s, *chf.p);
             RcPtr<rcHeightfieldLayerSet, rcFreeHeightfieldLayerSet> lset{ rcAllocHeightfieldLayerSet() };
             if (!lset.p || !rcBuildHeightfieldLayers(&ctx, *chf.p, cfg.borderSize, cfg.walkableHeight, *lset.p))
-                return fail("Recast could not build a tile's layers");
+                return tileFail("Recast could not build a tile's layers");
             for (int i = 0; i < std::min(lset.p->nlayers, kLayersPerTile); ++i) {
                 const rcHeightfieldLayer& layer = lset.p->layers[i];
                 dtTileCacheLayerHeader h{};
@@ -539,14 +594,25 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
                 unsigned char* data = nullptr;
                 int size = 0;
                 if (dtStatusFailed(dtBuildTileCacheLayer(&m->compressor, &h, layer.heights, layer.areas, layer.cons, &data, &size)))
-                    return fail("Detour could not store a tile layer");
-                if (dtStatusFailed(m->cache->addTile(data, size, DT_COMPRESSEDTILE_FREE_DATA, nullptr))) {
-                    dtFree(data);
-                    return fail("Detour's tile cache is full");
-                }
-                ++layers;
+                    return tileFail("Detour could not store a tile layer");
+                out.layers.emplace_back(data, size);
             }
         }
+    });
+    int layers = 0;
+    std::string firstError;
+    for (TileOut& out : outs) {
+        if (firstError.empty() && !out.error.empty()) firstError = out.error;
+        for (auto& [data, size] : out.layers) {
+            if (!firstError.empty() || dtStatusFailed(m->cache->addTile(data, size, DT_COMPRESSEDTILE_FREE_DATA, nullptr))) {
+                dtFree(data);
+                if (firstError.empty()) firstError = "Detour's tile cache is full";
+                continue;
+            }
+            ++layers;
+        }
+    }
+    if (!firstError.empty()) return fail(firstError);
     if (layers == 0) return fail("nothing walkable (too steep, too small, or too low for the agent)");
     for (int tz = 0; tz < tilesZ; ++tz)
         for (int tx = 0; tx < tilesX; ++tx)

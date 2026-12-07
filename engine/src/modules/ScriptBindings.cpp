@@ -2669,6 +2669,7 @@ void ScriptModule::bindNav() {
         std::vector<uint32_t> idx;
         const auto t0 = std::chrono::steady_clock::now();
         const size_t tris = rbm->world().staticTriangles(v, idx);
+        const auto gathered = std::chrono::steady_clock::now();
         // The old mesh's obstacles go with it.
         m_navObstacles.clear();
         auto mesh = std::make_unique<ai::NavMesh>();
@@ -2682,6 +2683,9 @@ void ScriptModule::bindNav() {
             return 2;
         }
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        log::get("Scripts")->info("nav.build: {} triangle(s) gathered in {:.0f} ms, mesh built in {:.0f} ms ({} tile(s))", tris,
+                                  std::chrono::duration<double, std::milli>(gathered - t0).count(),
+                                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - gathered).count(), mesh->tileCount());
         m_nav = std::move(mesh);
         for (const auto& [area, cost] : m_navCosts) m_nav->setAreaCost(area, cost);
         // A crowd walks one mesh: the old one's agents go with it.
