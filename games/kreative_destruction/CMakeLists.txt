@@ -28,8 +28,10 @@ foreach(f ${GAME_DATA_FILES})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})
 endforeach()
 # The ground, wood and metal pictures and the mud decal (CC0, assets/README.md). Not in git; copied next to the game
-# when this PC has them, so a play folder and a release show them instead of patterns.
-file(GLOB_RECURSE GAME_PICTURE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/textures/* ${CMAKE_CURRENT_SOURCE_DIR}/assets/decals/*)
+# when this PC has them, so a play folder and a release show them instead of patterns. The same for the baked wreck
+# (assets/baked/, G331): the Android app is packed from this build, so it needs the copy here.
+file(GLOB_RECURSE GAME_PICTURE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/textures/* ${CMAKE_CURRENT_SOURCE_DIR}/assets/decals/*
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/baked/*)
 foreach(f ${GAME_PICTURE_FILES})
     file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${f})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})
