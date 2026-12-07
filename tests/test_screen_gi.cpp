@@ -157,3 +157,25 @@ TEST(ScreenGi, SkyPixelsAndNoSlicesLeaveItAlone) {
     none.slices = 0;
     EXPECT_FLOAT_EQ(khy::screenGi(viewOf(f), 10, 10, glm::vec3(0, 0, 1), none).visibility, 1.0f);
 }
+
+TEST(ScreenGi, ShadeOnlySeesAnOpenWallAndShadesACornerWithoutBounce) {
+    khy::ScreenGiSettings shade;
+    shade.shadeOnly = true;
+        const Frame open = render(Scene{});
+    const khy::ScreenGiView vo = viewOf(open);
+    int x, y;
+    pixelOf(vo, glm::vec3(-0.6f, 0.2f, -5.0f), x, y);
+    const khy::ScreenGiResult flat = khy::screenGi(vo, x, y, glm::vec3(0, 0, 1), shade);
+    EXPECT_GT(flat.visibility, 0.99f) << "an open wall sees all 16 rays";
+    const Frame red = render(Scene{ true, false });
+    const khy::ScreenGiView v = viewOf(red);
+    pixelOf(v, glm::vec3(0.85f, 0.0f, -5.0f), x, y);
+    const khy::ScreenGiResult near = khy::screenGi(v, x, y, glm::vec3(0, 0, 1), shade);
+    pixelOf(v, glm::vec3(0.3f, 0.0f, -5.0f), x, y);
+    const khy::ScreenGiResult far = khy::screenGi(v, x, y, glm::vec3(0, 0, 1), shade);
+    std::printf("shade only: open wall %.3f, 15 cm from the red wall %.3f, 70 cm %.3f\n", static_cast<double>(flat.visibility),
+                static_cast<double>(near.visibility), static_cast<double>(far.visibility));
+    EXPECT_LT(near.visibility, 0.9f) << "the corner is darker";
+    EXPECT_GT(far.visibility, near.visibility) << "less so further away";
+    EXPECT_EQ(near.bounce, glm::vec3(0.0f)) << "shade only has no bounced colour";
+}

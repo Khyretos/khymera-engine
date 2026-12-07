@@ -114,10 +114,12 @@ void main() {
         float depthS = -c.z;
         vec3 Ps = c.xyz + normal * (0.002 * depthS);
         float radiusS = pc.sizeRadius.z;
-        int samples = int(pc.counts.y);
+        int samples = int(pc.counts.x) * int(pc.counts.y) * 2; // as many as the bounce pass takes: a sparse fixed spiral misses walls (tests/test_screen_gi.cpp)
         float radiusPx = radiusS * pc.counts.z / depthS;
         vec3 up = abs(normal.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
         vec3 tx = normalize(cross(up, normal)), ty = cross(normal, tx);
+        vec3 rays[16]; // the 16 rays in view space, once per pixel
+        for (int i = 0; i < 16; ++i) rays[i] = kRay[i].x * tx + kRay[i].y * ty + kRay[i].z * normal;
         uint blocked = 0u;
         for (int k = 0; k < samples; ++k) {
             float f = (float(k) + 0.5) / float(samples);
@@ -134,8 +136,7 @@ void main() {
             vec3 dir = centre / len;
             float cosA = sqrt(max(0.0, 1.0 - min(1.0, (rs * rs) / (len * len))));
             for (int i = 0; i < 16; ++i) {
-                vec3 rd = kRay[i].x * tx + kRay[i].y * ty + kRay[i].z * normal;
-                if (dot(rd, dir) > cosA) blocked |= 1u << uint(i);
+                if (dot(rays[i], dir) > cosA) blocked |= 1u << uint(i);
             }
         }
         imageStore(giOut, half_, vec4(0.0, 0.0, 0.0, 1.0 - float(bitCount(blocked)) / 16.0));

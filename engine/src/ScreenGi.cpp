@@ -29,10 +29,72 @@ glm::vec3 screenGiViewPos(const ScreenGiView& view, float x, float y, float dept
     return glm::vec3(ndcX * aspect * view.tanHalfFovY * depth, ndcY * view.tanHalfFovY * depth, -depth);
 }
 
+namespace {
+
+// AO-B: the 16 rays of the shade-only mode over the cosine-weighted hemisphere (tangent space, golden-angle spiral), the
+// same table as kRay in engine/shaders/screen_gi.glsl.
+const glm::vec3 kShadeRays[16] = {
+    glm::vec3(0.17678f, 0.00000f, 0.98425f),
+    glm::vec3(-0.22577f, 0.20683f, 0.95197f),
+    glm::vec3(0.03456f, -0.39377f, 0.91856f),
+    glm::vec3(0.28457f, 0.37117f, 0.88388f),
+    glm::vec3(-0.52222f, -0.09237f, 0.84779f),
+    glm::vec3(0.49470f, -0.31468f, 0.81009f),
+    glm::vec3(-0.16547f, 0.61553f, 0.77055f),
+    glm::vec3(-0.31556f, -0.60759f, 0.72887f),
+    glm::vec3(0.68464f, 0.25003f, 0.68465f),
+    glm::vec3(-0.71226f, 0.29401f, 0.63738f),
+    glm::vec3(0.34335f, -0.73373f, 0.58630f),
+    glm::vec3(0.25373f, 0.80893f, 0.53033f),
+    glm::vec3(-0.76475f, -0.44319f, 0.46771f),
+    glm::vec3(0.89713f, -0.19723f, 0.39528f),
+    glm::vec3(-0.54751f, 0.77877f, 0.30619f),
+    glm::vec3(-0.12649f, -0.97609f, 0.17678f)
+};
+
+// The shade-only mode (after CORTAO, MIT, Daniel Isheden 2026): each depth sample on a fixed spiral is a ball the size of
+// its pixel step that blocks the rays it covers; shade = free rays / 16. No bounce light. Mirrors the shader.
+ScreenGiResult shadeOnly(const ScreenGiView& view, int x, int y, const glm::vec3& normal, const ScreenGiSettings& s, float depth) {
+    ScreenGiResult out;
+    const glm::vec3 p = screenGiViewPos(view, static_cast<float>(x), static_cast<float>(y), depth) + normal * (0.002f * depth);
+    const float focal = 0.5f * static_cast<float>(view.height) / view.tanHalfFovY;
+    const float radiusPx = s.radius * focal / depth;
+    const glm::vec3 up = std::abs(normal.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0);
+    const glm::vec3 tx = glm::normalize(glm::cross(up, normal)), ty = glm::cross(normal, tx);
+    uint32_t blocked = 0u;
+    const int samples = s.slices * s.steps * 2; // as many as the bounce pass takes
+    for (int k = 0; k < samples; ++k) {
+        const float f = (static_cast<float>(k) + 0.5f) / static_cast<float>(samples);
+        const float dist = std::max(1.5f, radiusPx * f * f);
+        const float ang = static_cast<float>(k) * 2.39996323f;
+        const int sx = static_cast<int>(std::floor(static_cast<float>(x) + std::cos(ang) * dist + 0.5f));
+        const int sy = static_cast<int>(std::floor(static_cast<float>(y) - std::sin(ang) * dist + 0.5f));
+        if (sx < 0 || sy < 0 || sx >= view.width || sy >= view.height) continue;
+        const float sd = view.depth(sx, sy);
+        if (sd <= 0.0f) continue;
+        const glm::vec3 sp = screenGiViewPos(view, static_cast<float>(sx), static_cast<float>(sy), sd);
+        const float rs = 0.5f * dist * depth / focal + 0.01f;
+        const glm::vec3 centre = sp + glm::normalize(sp) * rs - p;
+        const float len = glm::length(centre);
+        if (len > s.radius || len < 1e-4f) continue;
+        const glm::vec3 dir = centre / len;
+        const float cosA = std::sqrt(std::max(0.0f, 1.0f - std::min(1.0f, (rs * rs) / (len * len))));
+        for (int i = 0; i < 16; ++i) {
+            const glm::vec3 rd = kShadeRays[i].x * tx + kShadeRays[i].y * ty + kShadeRays[i].z * normal;
+            if (glm::dot(rd, dir) > cosA) blocked |= 1u << i;
+        }
+    }
+    out.visibility = 1.0f - static_cast<float>(std::popcount(blocked)) / 16.0f;
+    return out;
+}
+
+} // namespace
+
 ScreenGiResult screenGi(const ScreenGiView& view, int x, int y, const glm::vec3& normal, const ScreenGiSettings& s) {
     ScreenGiResult out;
     const float depth = view.depth(x, y);
     if (depth <= 0.0f || s.slices <= 0 || s.steps <= 0) return out;
+    if (s.shadeOnly) return shadeOnly(view, x, y, normal, s, depth);
     // Lifted a hair off its surface, so the surface itself never occludes.
     const glm::vec3 p = screenGiViewPos(view, static_cast<float>(x), static_cast<float>(y), depth) + normal * (0.002f * depth);
     const glm::vec3 v = glm::normalize(-p);

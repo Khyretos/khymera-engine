@@ -31,7 +31,7 @@ struct ScreenGiSettings {
     int steps = 8;           // depth samples each way
     float radius = 1.5f;     // metres: how far a surface gathers from
     float thickness = 0.25f; // metres: how deep each sample is assumed to be
-    bool shadeOnly = false;   // AO-B: shade only, fast (after CORTAO): 16 ray bits, `steps` samples on a fixed spiral, no bounce light
+    bool shadeOnly = false;   // AO-B: shade only, fast (after CORTAO): 16 ray bits, slices x steps x 2 samples on a fixed spiral (as many as the bounce pass), no bounce light
     bool horizonOnly = false; // the reference to beat: every sample infinitely thick (GTAO-style)
 };
 
