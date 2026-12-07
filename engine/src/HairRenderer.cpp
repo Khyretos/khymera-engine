@@ -39,7 +39,8 @@ static_assert(sizeof(FrameHeader) == 192);
 
 struct ShadowPush {
     glm::mat4 lightViewProj;
-    glm::vec4 lightDir;
+    glm::vec4 lightDir; // xyz towards the light, w = strand step
+    glm::vec4 lod;      // x = point step, y = width scale
 };
 
 } // namespace
@@ -293,15 +294,41 @@ bool HairRenderer::shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t t
     return all || 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution) >= kMinShadowTexels;
 }
 
-uint32_t HairRenderer::shadowStride(const glm::mat4& lightViewProj, uint32_t tileResolution, float radius) {
-    // KHY_HAIR_SHADOW_LOD=0 (A/B runs): every strand in every cascade, as before PF6's LOD.
-    static const bool off = [] {
-        const char* v = std::getenv("KHY_HAIR_SHADOW_LOD");
-        return v && std::atof(v) <= 0.0;
-    }();
-    if (off) return 1u;
-    const float across = 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution);
-    return across >= kFullShadowTexels ? 1u : across >= 0.5f * kFullShadowTexels ? 2u : across >= 0.25f * kFullShadowTexels ? 4u : 8u;
+namespace {
+// The largest power of two at most x, within 1 .. most.
+uint32_t powerOfTwoAtMost(float x, uint32_t most) {
+    uint32_t k = 1;
+    while (k < most && float(k * 2) <= x) k *= 2;
+    return k;
+}
+} // namespace
+
+HairRenderer::ShadowLod HairRenderer::shadowLod(const ShadowLodInput& in, int detail) {
+    ShadowLod lod;
+    if (detail <= 0 || in.texelsPerMetre <= 0.0f || in.ribbonWidth <= 0.0f) return lod;
+    detail = std::min(detail, 2);
+    // Coverage: ribbons under a texel wide, k of them as one k times wider (at most a texel).
+    const float wide = in.ribbonWidth * in.texelsPerMetre;
+    const uint32_t cover = powerOfTwoAtMost(1.0f / wide, 32u);
+    // Density: the ribbons' area over the hair's shadow (its bounding disc, so never more than it is); past
+    // kShadowDensity layers deep, every k-th is enough. Widening above keeps the density as it was.
+    float density = 0.0f;
+    if (in.boundRadius > 0.0f)
+        density = float(in.hairs) * in.strandLength * in.ribbonWidth / (3.14159265f * in.boundRadius * in.boundRadius);
+    const uint32_t thin = powerOfTwoAtMost(density / kShadowDensity[detail], 64u / cover);
+    lod.strandStep = cover * thin;
+    lod.widthScale = float(cover);
+    // Along the strand: segments at least a texel long (two for Fast), keeping two segments or more.
+    const int segments = std::max(in.points - 1, 1);
+    const float segmentTexels = in.strandLength / float(segments) * in.texelsPerMetre;
+    if (segmentTexels > 0.0f) {
+        const float want = detail == 2 ? 2.0f : 1.0f;
+        lod.pointStep = powerOfTwoAtMost(want / segmentTexels, 8u);
+        while (lod.pointStep > 1 && (segments + int(lod.pointStep) - 1) / int(lod.pointStep) < 2) lod.pointStep /= 2;
+    }
+    // A joined coil or plait casts its whole width (the straight chord alone is thinner).
+    if (lod.pointStep > 1 && in.coilRadius > 0.0f) lod.widthScale = std::max(lod.widthScale, 2.0f * in.coilRadius / in.ribbonWidth);
+    return lod;
 }
 
 void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight) {
@@ -313,16 +340,38 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
         return;
     }
     ++m_shadowDrawn;
-    // PF6: shadow LOD: where the hair spans few texels, every k-th strand, drawn wider, casts the same smudge.
-    const uint32_t k = ctx.pointLight < 0 ? shadowStride(ctx.lightViewProj, m_app.shadowMap().tileResolution(), m_radius + m_strandLength) : 1u;
-    const uint32_t perHair = uint32_t(m_strands.pointsPerHair() - 1) * 6u;
-    const uint32_t drawn = std::max<uint32_t>(1u, uint32_t(drawnHairs()) / k);
+    // PF6: shadow LOD (shadowLod), sun cascades only: a point light's faces are perspective.
+    const int points = std::max(m_strands.pointsPerHair(), 2);
+    const size_t hairs = drawnHairs();
+    ShadowLod lod;
+    if (ctx.pointLight < 0) {
+        // KHY_HAIR_SHADOW_LOD=0/1/2 (A/B runs): Full, Balanced or Fast whatever the setting says.
+        static const int forced = [] {
+            const char* v = std::getenv("KHY_HAIR_SHADOW_LOD");
+            return v && *v ? std::clamp(std::atoi(v), 0, 2) : -1;
+        }();
+        const HairStyle& st = m_strands.style();
+        ShadowLodInput in;
+        in.texelsPerMetre = ShadowMap::texelsPerMetre(ctx.lightViewProj, m_app.shadowMap().tileResolution());
+        // hair_shadow.vert: shape.z x look.w, tapering to 0.4 at the tip (0.7 on average).
+        in.ribbonWidth = std::max(st.hairWidth * 3.0f, 0.004f) * std::sqrt(float(m_stride)) * 0.7f;
+        in.strandLength = m_strandLength;
+        in.points = points;
+        in.hairs = hairs;
+        in.boundRadius = m_radius + m_strandLength;
+        in.coilRadius = st.plait > 0 ? st.plaitRadius : (st.coil > 0.0f ? st.coilRadius : 0.0f);
+        lod = shadowLod(in, forced >= 0 ? forced : m_app.hairShadowDetail());
+    }
+    const uint32_t segments = (uint32_t(points - 1) + lod.pointStep - 1) / lod.pointStep;
+    const uint32_t perHair = segments * 6u;
+    const uint32_t drawn = std::max<uint32_t>(1u, uint32_t(hairs) / lod.strandStep);
     m_shadowStrands += drawn;
     const ShadowSplit split(m_app, ctx, "hair");
+    if (ctx.pointLight < 0) m_app.countHairShadow(drawn, uint64_t(drawn) * segments, uint64_t(hairs) * uint64_t(points - 1));
     prepare(ctx.frameIndex);
     m_shared->shadowPipeline->bind(*ctx.list);
     ctx.list->bindGroups(*m_shared->shadowPipeline, 0, { &m_frames[ctx.frameIndex].set, 1 });
-    ShadowPush pc{ ctx.lightViewProj, glm::vec4(glm::normalize(towardsLight), static_cast<float>(k)) };
+    ShadowPush pc{ ctx.lightViewProj, glm::vec4(glm::normalize(towardsLight), float(lod.strandStep)), glm::vec4(float(lod.pointStep), lod.widthScale, 0.0f, 0.0f) };
     ctx.list->pushConstants(*m_shared->shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->draw(drawn * perHair, 1, 0, 0);
 }

@@ -476,6 +476,33 @@ void EditorModule::hairPanel() {
     gui::separatorText("The hair as a whole");
     slider("Volume", &t.volume, 0.0f, 1.0f, "%.2f", "Volume", "Where guides crowd together they are pushed apart, so the hair keeps its body (0: off).");
     slider("Cohesion", &t.cohesion, 0.0f, 1.0f, "%.2f", "Cohesion", "Guides near each other move together, as hair rubs against hair (0: off).");
+    // Every hair's sun shadow (PF6, HairRenderer::shadowLod): the graphics setting, switched here for now.
+    gui::separatorText("Shadows (all hair)");
+    {
+        const char* details[] = { "Full", "Balanced", "Fast" };
+        int detail = m_app->hairShadowDetail();
+        ui::fieldLabel("Shadow detail");
+        gui::setNextItemWidth(-fs * 7.5f);
+        if (gui::combo("##hair shadow detail", &detail, details, 3) && detail != m_app->hairShadowDetail()) {
+            const int before = m_app->hairShadowDetail();
+            Application* app = m_app;
+            app->setHairShadowDetail(detail);
+            m_undo.push({ "Hair shadow detail", [app, before] { app->setHairShadowDetail(before); }, [app, detail] { app->setHairShadowDetail(detail); } });
+        }
+        ui::explain("Shadow detail", "How much of the hair casts the sun's shadow, in each shadow cascade. Full: every strand and point. Balanced: strands "
+                    "thinner than a shadow texel cast as fewer, wider ones (the same shade), hair more than 4 layers deep thins out, and segments "
+                    "shorter than a texel join. Fast: half that depth, segments two texels long. The player's Graphics setting (Hair shadow detail) "
+                    "decides when the game starts.");
+        const Application::HairShadowCount& n = m_app->hairShadowLastFrame();
+        gui::pushTextWrapPos(0.0f); // the panel's width: the line wraps
+        if (n.fullSegments > 0)
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "Last frame: %llu strands, %.2f M of %.2f M segments (%.0f%%)",
+                             static_cast<unsigned long long>(n.strands), double(n.segments) * 1e-6, double(n.fullSegments) * 1e-6,
+                             100.0 * double(n.segments) / double(n.fullSegments));
+        else
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "No hair drawn into the sun's shadow last frame.");
+        gui::popTextWrapPos();
+    }
 
     if (activated && !c.dragging) {
         c.dragging = true;

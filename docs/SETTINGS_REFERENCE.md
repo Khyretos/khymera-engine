@@ -496,12 +496,25 @@ How detailed the things casting the farthest shadows are. Coarser is faster; the
 | Default | `"2"` |
 | Needs | Vulkan only |
 | Lua | `settings.set("graphics.shadowLodBias", "2")` |
+#### Hair shadow detail
+
+How many hairs and how much of each cast the sun's shadow. Balanced looks the same and is much faster; Fast is a little softer.
+
+| | |
+|---|---|
+| Key | `graphics.hairShadowDetail` |
+| Kind | one of the choices below |
+| Default | `"1"` |
+| Needs | Vulkan only |
+| Lua | `settings.set("graphics.hairShadowDetail", "1")` |
 
 | Value | Shown as | Needs |
 |---|---|---|
 | `0` | Full | - |
 | `1` | A level coarser | - |
 | `2` | Two levels coarser | - |
+| `1` | Balanced | - |
+| `2` | Fast | - |
 
 #### Ray-traced shadows
 

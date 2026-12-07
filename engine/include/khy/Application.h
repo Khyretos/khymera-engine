@@ -767,6 +767,23 @@ public:
     // KHY_SHADOW_LOD_BIAS=n.
     void setShadowLodBias(int levels);
     int shadowLodBias() const { return m_shadowLodBias; }
+    // Hair shadow detail (PF6, HairRenderer::shadowLod): 0 Full, 1 Balanced (default), 2 Fast. The graphics
+    // setting "hairShadowDetail".
+    void setHairShadowDetail(int detail) { m_hairShadowDetail = detail < 0 ? 0 : (detail > 2 ? 2 : detail); }
+    int hairShadowDetail() const { return m_hairShadowDetail; }
+    // What hair drew into the sun cascades (HairRenderer::drawShadow): strands and segments, and the segments every
+    // strand and point would have been. The last frame's, for the editor's Hair panel and tests.
+    struct HairShadowCount {
+        uint64_t strands = 0, segments = 0, fullSegments = 0;
+    };
+    // The last frame's count (whole once the sun shadow pass ends).
+    const HairShadowCount& hairShadowLastFrame() const { return m_hairShadowLast; }
+    // Adds one cascade's hair to this frame's count (HairRenderer::drawShadow).
+    void countHairShadow(uint64_t strands, uint64_t segments, uint64_t fullSegments) {
+        m_hairShadowNow.strands += strands;
+        m_hairShadowNow.segments += segments;
+        m_hairShadowNow.fullSegments += fullSegments;
+    }
     // Sun-shadow cascades drawn last frame (the far one skipped while cached), for the benchmark and tests.
     uint32_t shadowCascadesDrawn() const { return m_shadowCascadesDrawn; }
     // KHY_SHADOW_SPLIT=1 (profiling): a GPU zone round one kind of shadow caster ("hair", "mesh") in the cascade or face
@@ -1418,6 +1435,8 @@ private:
     int m_shadowCacheFrames = 4; // EngineSettings' default
     int m_shadowLodBias = 2;     // EngineSettings' default
     std::optional<int> m_shadowLodBiasEnv; // KHY_SHADOW_LOD_BIAS wins over the setting
+    int m_hairShadowDetail = 1;  // EngineSettings' default
+    HairShadowCount m_hairShadowNow, m_hairShadowLast;
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;
     std::unordered_map<std::string, uint32_t> m_shadowSplitIds; // "shadow c1 Models" -> its "gpu: " zone id

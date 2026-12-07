@@ -252,6 +252,31 @@ sun cascade draws them only where the hair spans 8 texels or more
 (`HairRenderer::shadowWorthDrawing`, PF6): in the wide far cascades the
 head's own mesh casts the same blob, so the hairs are skipped there.
 
+Where it does cast, the hair's shadow has a level of detail per cascade
+(`HairRenderer::shadowLod`, PF6), the graphics setting **Hair shadow
+detail** (`graphics.hairShadowDetail`, also in the editor's Hair panel
+under "Shadows (all hair)", with what the last frame drew):
+
+- **Coverage kept.** A ribbon thinner than a shadow texel only casts where it
+  covers a texel's centre, so k ribbons w texels wide darken k x w of the
+  texels they cross on average. Every k-th strand drawn k times wider (up to a
+  texel) darkens the same share, with k times fewer triangles.
+- **Depth, not count.** A shadow map stores depth only: once a texel is
+  covered, more hairs over it add nothing. Where the strands overlap more than
+  4 layers deep (the ribbons' area over the hair's bounding disc), every k-th
+  is dropped. This is TressFX's shadow LOD share, chosen per cascade from the
+  hair's own numbers instead of fixed.
+- **Segments a texel long.** Points closer than a texel along a strand are
+  joined (every 2nd, 4th or 8th point, two segments at least). A joined coil or
+  plait casts its whole width, not its thin chord.
+
+Full draws every strand and point (as before; `KHY_HAIR_SHADOW_LOD=0`, `1` or
+`2` forces Full, Balanced or Fast for A/B runs), Balanced is the default, Fast keeps half the depth and
+two-texel segments (the Low preset). In cloth_hair's six heads (39,636 hairs
+of up to 97 points) Full put about 18 million triangles into three cascades
+a frame; Balanced draws under a third of them (test
+`HairShadow.ClothHairCascadesDrawUnderAThird`).
+
 Coils are drawn round that curve. The CPU sends, with the guide points, a
 direction across each guide carried along it from the root (so a coil
 never flips as the head turns) and how stretched each guide is there (so

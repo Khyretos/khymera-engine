@@ -895,21 +895,108 @@ TEST(HairShadow, FarCascadesSkipSmallHair) {
     EXPECT_FALSE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head + glm::vec3(50.0f, 0.0f, 0.0f), 4.0f), 1024, head, hair));
 }
 
-// PF6 shadow LOD: the nearer the cascade the more strands cast; the strand count falls with the texels the hair spans.
-TEST(HairShadow, FewerStrandsInWiderCascades) {
-    const glm::vec3 sun = glm::normalize(glm::vec3(0.3f, -1.0f, 0.2f));
-    const glm::vec3 head(0.0f, 1.7f, 0.0f);
-    const float hair = 0.25f;
-    uint32_t last = 0;
-    for (float extent : { 4.0f, 8.0f, 15.0f, 30.0f, 50.0f }) {
-        const uint32_t k = khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, extent), 1024, hair);
-        std::printf("cascade %.0f m: every %u-th strand\n", static_cast<double>(extent), k);
-        EXPECT_GE(k, last) << "a wider cascade never draws more strands";
-        EXPECT_TRUE(k == 1u || k == 2u || k == 4u || k == 8u);
-        last = k;
+namespace {
+// cloth_hair's long heads as the PC draws them (7565 hairs of 97 points, 4 mm ribbons).
+khy::HairRenderer::ShadowLodInput clothHairHead(float texelsPerMetre) {
+    khy::HairRenderer::ShadowLodInput in;
+    in.texelsPerMetre = texelsPerMetre;
+    in.ribbonWidth = 0.004f * 0.7f;
+    in.strandLength = 0.3f;
+    in.points = 97;
+    in.hairs = 7565;
+    in.boundRadius = 0.49f;
+    return in;
+}
+uint64_t segmentsDrawn(const khy::HairRenderer::ShadowLodInput& in, const khy::HairRenderer::ShadowLod& lod) {
+    const uint64_t segments = (uint64_t(in.points - 1) + lod.pointStep - 1) / lod.pointStep;
+    return std::max<uint64_t>(1, in.hairs / lod.strandStep) * segments;
+}
+} // namespace
+
+// PF6 hair shadow LOD: Full draws everything; the other levels never draw more in a wider cascade.
+TEST(HairShadow, FullDrawsEverythingAndWiderCascadesDrawLess) {
+    for (float tpm : { 400.0f, 270.0f, 118.0f, 50.0f, 10.0f }) {
+        const auto full = khy::HairRenderer::shadowLod(clothHairHead(tpm), 0);
+        EXPECT_EQ(full.strandStep, 1u);
+        EXPECT_EQ(full.pointStep, 1u);
+        EXPECT_EQ(full.widthScale, 1.0f);
     }
-    // The hair spans 64 texels in the 8 m cascade (half of kFullShadowTexels): every 2nd strand, 1 only closer still.
-    EXPECT_EQ(khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, 4.0f), 1024, hair), 2u);
-    EXPECT_EQ(khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, 2.0f), 1024, hair), 1u);
-    EXPECT_GE(khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, 50.0f), 1024, hair), 4u);
+    for (int detail : { 1, 2 }) {
+        uint64_t last = ~0ull;
+        for (float tpm : { 400.0f, 270.0f, 118.0f, 50.0f, 20.0f, 10.0f }) {
+            const auto in = clothHairHead(tpm);
+            const auto lod = khy::HairRenderer::shadowLod(in, detail);
+            const uint64_t n = segmentsDrawn(in, lod);
+            std::printf("detail %d, %.0f texels/m: every %u-th strand, every %u-th point, x%.1f wide: %llu segments\n", detail, double(tpm), lod.strandStep,
+                        lod.pointStep, double(lod.widthScale), static_cast<unsigned long long>(n));
+            EXPECT_LE(n, last) << "a wider cascade never draws more";
+            EXPECT_LE(lod.strandStep, 64u);
+            EXPECT_LE(lod.pointStep, 8u);
+            last = n;
+        }
+    }
+}
+
+// Ribbons thinner than a texel: k of them become one k times wider, never past a texel, so the shade is kept.
+TEST(HairShadow, ThinRibbonsKeepTheirCoverage) {
+    auto in = clothHairHead(118.0f);
+    in.hairs = 200; // sparse: no density thinning, only coverage
+    for (float tpm : { 500.0f, 270.0f, 118.0f, 50.0f, 20.0f }) {
+        in.texelsPerMetre = tpm;
+        const auto lod = khy::HairRenderer::shadowLod(in, 1);
+        const float wide = in.ribbonWidth * tpm;
+        EXPECT_EQ(float(lod.strandStep), lod.widthScale) << tpm; // drawn width x strands = the same coverage
+        if (lod.widthScale > 1.0f) {
+            EXPECT_LE(lod.widthScale * wide, 1.0f + 1e-4f) << tpm; // widened up to a texel, no further
+        }
+        if (wide < 0.5f) {
+            EXPECT_GT(lod.widthScale * wide, 0.5f) << tpm;
+        }
+        if (wide >= 1.0f) {
+            EXPECT_EQ(lod.strandStep, 1u) << tpm;
+        }
+    }
+}
+
+// Dense hair thins out in a depth-only map: past 4 layers (Balanced) or 2 (Fast) more strands add nothing.
+TEST(HairShadow, DenseHairThinsOutAndFastThinsMore) {
+    const auto in = clothHairHead(270.0f); // the nearest cascade: ribbons a texel wide
+    const auto balanced = khy::HairRenderer::shadowLod(in, 1);
+    const auto fast = khy::HairRenderer::shadowLod(in, 2);
+    EXPECT_EQ(balanced.widthScale, 1.0f);
+    EXPECT_GE(balanced.strandStep, 2u);
+    EXPECT_GT(fast.strandStep * fast.pointStep, balanced.strandStep * balanced.pointStep);
+    // What stays still covers every texel inside the hair that many times over.
+    const float density = float(in.hairs / balanced.strandStep) * in.strandLength * in.ribbonWidth * balanced.widthScale /
+                          (3.14159265f * in.boundRadius * in.boundRadius);
+    EXPECT_GE(density, khy::HairRenderer::kShadowDensity[1]);
+}
+
+// Segments shorter than a texel join; a joined coil casts its whole width; at least two segments stay.
+TEST(HairShadow, ShortSegmentsJoinAndCoilsKeepTheirWidth) {
+    auto in = clothHairHead(50.0f); // 2 cm texels, 3 mm segments
+    in.hairs = 50;
+    const auto straight = khy::HairRenderer::shadowLod(in, 1);
+    EXPECT_GE(straight.pointStep, 4u);
+    in.coilRadius = 0.004f;
+    const auto coiled = khy::HairRenderer::shadowLod(in, 1);
+    EXPECT_EQ(coiled.pointStep, straight.pointStep);
+    EXPECT_GE(coiled.widthScale * in.ribbonWidth, 2.0f * in.coilRadius - 1e-6f);
+    in.points = 3; // two segments: never joined into one
+    in.texelsPerMetre = 1.0f;
+    EXPECT_EQ(khy::HairRenderer::shadowLod(in, 2).pointStep, 1u);
+}
+
+// cloth_hair's three cascades (270, 118 and 50 texels/m on the cloud run at 1080p): Balanced draws under a third of
+// the segments Full does (Full: 18 M triangles a frame into the shadows for the six heads).
+TEST(HairShadow, ClothHairCascadesDrawUnderAThird) {
+    uint64_t full = 0, balanced = 0;
+    for (float tpm : { 270.0f, 118.0f, 50.0f }) {
+        const auto in = clothHairHead(tpm);
+        full += segmentsDrawn(in, khy::HairRenderer::shadowLod(in, 0));
+        balanced += segmentsDrawn(in, khy::HairRenderer::shadowLod(in, 1));
+    }
+    std::printf("cloth_hair head, 3 cascades: %llu of %llu segments (%.0f%%)\n", static_cast<unsigned long long>(balanced),
+                static_cast<unsigned long long>(full), 100.0 * double(balanced) / double(full));
+    EXPECT_LT(balanced * 3, full);
 }

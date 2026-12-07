@@ -66,10 +66,32 @@ public:
     // fewer than kMinShadowTexels texels there (the head's own mesh already casts that blob). drawShadow
     // uses it per cascade, so far cascades usually skip hair.
     static bool shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t tileResolution, const glm::vec3& centre, float radius);
-    static constexpr float kFullShadowTexels = 96.0f; // shadowStride: from this width in texels every strand casts
-    // PF6 shadow LOD: draw every k-th strand (k = 1, 2, 4 or 8) into a sun cascade where the hair spans fewer than
-    // kFullShadowTexels, 1/2, 1/4 of it; the shader widens the ribbons by sqrt(k). KHY_HAIR_SHADOW_LOD=0 draws all.
-    static uint32_t shadowStride(const glm::mat4& lightViewProj, uint32_t tileResolution, float radius);
+    // PF6 hair shadow LOD: what drawShadow draws into one sun cascade. Strand ribbons narrower than a shadow texel
+    // only cast where they happen to cover a texel's centre, so k of them, w texels wide, darken k * w of the texels
+    // they cross on average: every k-th strand drawn k times wider darkens the same share (coverage kept). Where
+    // the hairs overlap more than ShadowLodTarget's density, more of them add nothing to a depth-only map: every
+    // k-th strand is dropped (TressFX's shadow LOD share, chosen per cascade). Along a strand, segments shorter
+    // than a texel are joined (every n-th point; coils and plaits keep their width).
+    struct ShadowLodInput {
+        float texelsPerMetre = 0.0f; // the cascade (ShadowMap::texelsPerMetre)
+        float ribbonWidth = 0.004f;  // m: a drawn hair's shadow ribbon, mean along the strand
+        float strandLength = 0.0f;   // m
+        int points = 2;              // points per hair (follicle to tip)
+        size_t hairs = 0;            // hairs drawn
+        float boundRadius = 0.0f;    // m: the hair's bounding sphere (radius + strand length)
+        float coilRadius = 0.0f;     // m: HairStyle::coilRadius or plaitRadius, 0 for straight hair
+    };
+    // shadowLod's answer for one cascade.
+    struct ShadowLod {
+        uint32_t strandStep = 1; // every strandStep-th hair
+        uint32_t pointStep = 1;  // every pointStep-th point along it
+        float widthScale = 1.0f; // ribbons this much wider
+    };
+    // Graphics setting hairShadowDetail (Application::hairShadowDetail): 0 Full (every strand and point, as before
+    // PF6), 1 Balanced (the default), 2 Fast (half the density, segments two texels long).
+    static ShadowLod shadowLod(const ShadowLodInput& in, int detail);
+    // The overlap density Balanced (1) and Fast (2) keep: a texel inside the hair is covered this many times over.
+    static constexpr float kShadowDensity[3] = { 0.0f, 4.0f, 2.0f };
     // Strands drawShadow() put into shadow tiles since the last reset (tests, the PF6 sheet).
     uint64_t shadowStrandsDrawn() const { return m_shadowStrands; }
     // Shadow tiles drawShadow() drew and skipped since the last reset (tests, the PF6 sheet).

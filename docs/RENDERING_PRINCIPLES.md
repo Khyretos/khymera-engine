@@ -470,6 +470,15 @@ because the head's mesh already casts the blob below that (`KHY_SHADOW_MIN_TEXEL
 turns this off too). Point lights'
 faces are perspective and keep every caster.
 
+**Hair shadow detail (PF6, 2026-12-07).** Where hair does cast, each
+cascade draws only what changes the depth map (`HairRenderer::shadowLod`,
+docs/HAIR.md): ribbons thinner than a texel as fewer, wider ones with the
+same average coverage, hair overlapping more than 4 layers thinned out, and
+segments shorter than a texel joined. Setting `hairShadowDetail` (Full,
+Balanced the default, Fast in the Low preset; `KHY_HAIR_SHADOW_LOD=0/1/2`).
+cloth_hair's six heads: about 18 M shadow triangles a frame before, under a
+third after.
+
 **Cached far cascade (PF8, 2026-11-23).** The setting `shadowCacheFrames`
 (1 = off; 2 to 8, 4 the default since the PC A/B (biomes 7.40 -> 4.23 ms of sun shadows, cloth_hair 5.14 -> 4.69 ms); `KHY_SHADOW_CACHE=n`; Settings > "Far shadow
 updates") keeps the farthest sun cascade for up to n frames instead of drawing

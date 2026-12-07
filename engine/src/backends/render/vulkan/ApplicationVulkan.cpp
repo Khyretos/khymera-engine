@@ -840,6 +840,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             const int sunShadows = m_renderer->beginGpuZone(gpuZoneId("sun shadows"));
             m_shadowMap->beginRenderPass(cmd, !drawFarCascade); // keep: the far tiles hold last frame's depth
             m_shadowCascadesDrawn = 0;
+            m_hairShadowNow = {};
             for (uint32_t i = 0; i < viewCount; ++i) {
                 for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
                     const uint32_t tile = i * ShadowMap::kCascades + c;
@@ -870,6 +871,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             }
             m_shadowMap->endRenderPass(cmd);
             m_renderer->endGpuZone(sunShadows);
+            m_hairShadowLast = m_hairShadowNow;
             // The point map's pass runs every frame, even when no point light casts:
             // it clears the map and leaves it readable for the shaders.
             const int pointShadows = m_renderer->beginGpuZone(gpuZoneId("point shadows"));

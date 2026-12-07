@@ -259,6 +259,11 @@ std::vector<SettingInfo> build() {
                 KHY_FIELD(graphics.shadowLodBias), { 0, 1, 2 }, { "Full", "A level coarser", "Two levels coarser" })
         .vulkanOnly = true;
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
+    b.choiceInt("graphics.hairShadowDetail", "Hair shadow detail",
+                "How many hairs and how much of each cast the sun's shadow. Balanced looks the same and is much faster; Fast is a little softer.",
+                KHY_FIELD(graphics.hairShadowDetail), { 0, 1, 2 }, { "Full", "Balanced", "Fast" })
+        .vulkanOnly = true;
+    b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.choice("graphics.shadowRays", "Ray-traced shadows",
              "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.",
              KHY_FIELD(graphics.shadowRays), { "off", "khy", "classic", "khy_software", "classic_software" },
@@ -582,6 +587,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     g.contactShadows = d.contactShadows;
     g.shadowCacheFrames = d.shadowCacheFrames;
     g.shadowLodBias = d.shadowLodBias;
+    g.hairShadowDetail = d.hairShadowDetail;
     g.shadowRays = "off";
     g.globalIllumination = false;
     g.reflections = "off";
@@ -600,6 +606,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         g.shadowResolution = 1024;
         g.msaa = 1;
         g.contactShadows = false;
+        g.hairShadowDetail = 2;
         g.bloom = false;
         g.probeVisibility = false;
         g.lodBias = 1.0f;
