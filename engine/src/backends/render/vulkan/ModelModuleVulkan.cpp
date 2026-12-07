@@ -239,7 +239,9 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
         for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
             add(fv.cascades[v][c]);
             minRadius.push_back(shadowMinRadius(fv.cascades[v][c]));
-            lodBias.push_back(c >= ShadowMap::kCascades / 2 ? static_cast<uint8_t>(m_app->shadowLodBias()) : 0);
+            // The two far cascades take the setting, the one before them one level less (the nearest cascade never).
+            const int setting = m_app->shadowLodBias();
+            lodBias.push_back(static_cast<uint8_t>(c >= ShadowMap::kCascades / 2 ? setting : c + 1 == ShadowMap::kCascades / 2 ? std::max(setting - 1, 0) : 0));
         }
     }
     // Cross-fades (first view, as updateLods and buildBatches): one more pass with view 0's planes holds the
