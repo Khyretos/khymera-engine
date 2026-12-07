@@ -1,6 +1,7 @@
 // Credit: see khy/ToneMap.h.
 #include "khy/GameManifest.h"
 #include "khy/Application.h"
+#include "khy/ModelPrefetch.h"
 #include "ApplicationParts.h"
 #include "CoverageFlush.h"
 #include "khy/HotModule.h"
@@ -1073,6 +1074,9 @@ void Application::run() {
     // A benchmark measures the game, not the logo.
     if (!m_bench)
         if (auto options = BenchRecorder::fromEnvironment()) startBenchmark(*options);
+    // The models the last start loaded: read and parsed on workers from now, behind the logo (khy/ModelPrefetch.h).
+    const std::string prefetchList = modelprefetch::listFile(m_title);
+    modelprefetch::start(prefetchList);
     if (m_introEnabled && !m_bench && !m_glFrame) playIntro();
     startLoadScreen();
     const auto loadStart = std::chrono::steady_clock::now();
@@ -1111,6 +1115,7 @@ void Application::run() {
     }
     endLoadScreen();
     log::get("Loading")->info("started in {:.0f} ms (the modules' init and afterInit)", msSince(loadStart, BenchClock::now()));
+    bool prefetchDone = false; // (below, in the loop)
     // KHY_REPLAY_VERIFY=verdict.json (with KHY_REPLAY): check the run instead
     // of watching it, as fast as the machine goes; the recorded time steps keep it exact.
     if (const char* verdict = dev::env("KHY_REPLAY_VERIFY"); verdict && *verdict && m_replay->playing) {
@@ -1362,6 +1367,12 @@ void Application::run() {
         m_dispatching = nullptr;
         m_dispatchingIn = nullptr;
     })) {
+        // The start's models are noted for the next start's prefetch until the first match is built (a lobby builds
+        // its field a few seconds in): 20 s after the load, the list is written and what nobody asked for dropped.
+        if (!prefetchDone && std::chrono::steady_clock::now() - loadStart > std::chrono::seconds(20)) {
+            prefetchDone = true;
+            modelprefetch::finishStart(prefetchList);
+        }
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
         if (m_harness) m_harness->count(static_cast<double>(dt)); // before KHY_FIXED_DT replaces it
@@ -1569,6 +1580,7 @@ void Application::run() {
         const VulkanFrameTimes drawn = drawVulkanFrame(dt, advancingThisFrame);
         finishFrame({ now, stepCap, benchAfterUpdate, drawn.beforeBegin, drawn.afterBegin, drawn.beforeEnd, drawn.afterEnd, drawn.gpuMs });
     }
+    if (!prefetchDone) modelprefetch::finishStart(prefetchList); // a run shorter than 20 s still keeps its list
     Accessibility::get().removeOnChange(accessibilityListener);
     {
         // Whole-GPU waits while the game ran (khy/QueueWait.h): each one is a stall on the CPU's clock.

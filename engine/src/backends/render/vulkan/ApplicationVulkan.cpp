@@ -1072,6 +1072,12 @@ void Application::playIntro() {
 
     // The intro's colours are final display colours: shown as they are.
     m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
+    // How much of the moving part plays before the load starts: the rest moves on behind the load (drawLoadFrame), so
+    // its time is no longer added to the start (CB PC n92: the 2.4 s pre-roll was the start's largest gap).
+    // KHY_INTRO_PREROLL=<seconds> (0 to 2.4); the default 0.2 s gets the first frames up smoothly.
+    float preroll = 0.2f;
+    if (const char* v = dev::env("KHY_INTRO_PREROLL"); v && *v)
+        preroll = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, LogoIntro::kAnimated);
     auto last = std::chrono::high_resolution_clock::now();
     bool playing = true, skipped = false;
     try {
@@ -1087,7 +1093,7 @@ void Application::playIntro() {
         if (skipped) intro->skip();
         if (freezeAt >= 0.0f) intro->setTime(std::min(freezeAt, LogoIntro::kDuration));
         // Up to the still part only: the game loads behind the rest (holdIntro).
-        else playing = intro->update(dt) && intro->time() < LogoIntro::kAnimated;
+        else playing = intro->update(dt) && intro->time() < preroll;
         // Drawn even on the last pass, so the finished logo stays on
         // screen while the modules below load.
         const NoBloom plain(*m_renderer);
@@ -1120,13 +1126,15 @@ void Application::playIntro() {
     m_loadIntro = std::move(intro); // its last frame stays up as the load screen (startLoadScreen)
 }
 
-// After the load: the rest of the intro's still part, if the load was quicker than it (a key skips it).
+// After the load: the rest of the intro's moving part, if the load was quicker than it (a key skips it).
 void Application::holdIntro() {
     if (!m_introHold) return;
     m_introHold = false;
     if (!m_loadIntro) return;
     bool skipped = false;
-    while (m_loadIntro->time() < LogoIntro::kDuration && !skipped) {
+    // Only the moving part is finished (the signature written in); the still picture after it is not waited for once
+    // the game is ready (CB PC n92: the load waited on the logo).
+    while (m_loadIntro->time() < LogoIntro::kAnimated && !skipped) {
         bool open = m_window.pollEvents([&](const SDL_Event& e) {
             m_intro.note(e);
             if (PressTracker::beginsPress(e)) skipped = true;
@@ -1205,7 +1213,7 @@ void Application::drawLoadFrame(bool force) {
     if (!force && dt < 1.0f / 60.0f) return;
     m_loadLastDraw = now;
     m_loadClock += std::min(dt, 0.1f);
-    if (m_introHold) m_loadIntro->update(dt); // the intro's still part runs on behind the load, at the real clock
+    if (m_introHold) m_loadIntro->update(dt); // the intro runs on behind the load, at the real clock
     // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
     m_window.pollEvents([this](const SDL_Event& e) { m_intro.note(e); });
     const float shown = m_loadProgress.shown(dt);
