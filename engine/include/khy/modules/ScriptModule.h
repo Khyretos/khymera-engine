@@ -206,6 +206,8 @@ public:
     }
     // Runs one line in the Lua console, as typed there and Enter (the editor step console=<lua>; tests and pictures).
     void consoleRun(const std::string& line);
+    // console.*: the developer console's Lua side and its lua / scene / reset_progress commands (khy/DevConsole.h).
+    void bindConsole();
     bool hasVm() const { return m_vm != nullptr; } // false until init() has run
     // The scripts folder this module runs.
     const std::string& scriptsDir() const { return m_dir; }
