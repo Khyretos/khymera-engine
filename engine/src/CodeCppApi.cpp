@@ -11903,6 +11903,7 @@ constexpr ApiEntry kEntries[] = {
     { "setHairVolume", "void setHairVolume(HairId id, float volume, float cohesion)", "HairStyle::volume and cohesion at run time (0..1 each, 0 = off).", "khy/RigidWorld.h" },
     { "setHand", "void setHand(Hand hand) { m_hand = hand; }", "Sets the hand.", "khy/Moveset.h" },
     { "setHashedAlphaTest", "void setHashedAlphaTest(bool on)", "PF10: cut-out leaves tested with a hashed (noise) threshold instead of a plain 0.5 test, at one sample per pixel (Wyman and McGuire 2017).", "khy/rhi/GraphicsPipeline.h" },
+    { "setLiteShadingBits", "void setLiteShadingBits(uint32_t bits)", "Lite shading: bits of the lighting parts the Vulkan surface shaders are built without (2 cloud shadows, 4 contact and ray shadow lookups).", "khy/rhi/GraphicsPipeline.h" },
     { "setHat", "void setHat(Hat direction)", "", "khy/VirtualPad.h" },
     { "setHealth", "void setHealth(float health)", "0 (nearly dead) to 1 (full).", "khy/RoomChoice.h" },
     { "setHeatHaze", "void setHeatHaze(float amount) { m_heatHaze = std::isfinite(amount) ? std::clamp(amount, 0.0f, 1.0f) : 1.0f; }", "Task 203: the player's \"Heat haze\" setting (graphics.heatHaze, 0..1): x every flame's haze.", "khy/Application.h" },

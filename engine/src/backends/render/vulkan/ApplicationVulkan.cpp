@@ -200,6 +200,11 @@ bool Application::startVulkan(const std::string& title) {
         bool hashed = saved.graphics.hashedAlpha;
         if (const char* env = dev::env("KHY_HASHED_ALPHA"); env && *env) hashed = env[0] == '1';
         rhi::setHashedAlphaTest(hashed);
+        // Lite shading: leave the lookups of features that are off out of the surface shaders (KHY_LITE_SHADING=0/1 overrides).
+        bool lite = saved.graphics.liteShading;
+        if (const char* env = dev::env("KHY_LITE_SHADING"); env && *env) lite = env[0] == '1';
+        rhi::setLiteShadingBits(lite ? liteShadingBits(saved.graphics) : 0u);
+        log::get("Application")->info("Lite shading {} (bits {}; cloud shadows {}, contact shadows {}, ray shadows {})", lite ? "on" : "off", lite ? liteShadingBits(saved.graphics) : 0u, saved.graphics.cloudShadows, saved.graphics.contactShadows, saved.graphics.shadowRays);
         // Keep the frame rate (khy/DynamicResolution.h): the player's setting, or KHY_DYNRES=1 / 0.
         m_dynamicResolution = saved.performance.dynamicResolution;
         if (const char* env = dev::env("KHY_DYNRES"); env && *env) m_dynamicResolution = khy::toInt(env) != 0;

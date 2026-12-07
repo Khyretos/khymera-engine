@@ -72,6 +72,26 @@ TEST(EngineSettings, CmaaIsOffByDefaultAndKept) {
     EXPECT_FALSE(back == EngineSettings{});
 }
 
+TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
+    EngineSettings s;
+    EXPECT_FALSE(s.graphics.liteShading);
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u); // off: every lighting part stays
+    s.graphics.liteShading = true;
+    EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.liteShading);
+    EXPECT_FALSE(s == EngineSettings{});
+    // Clouds shadows on (default 1) and contact shadows on (default): nothing may be left out.
+    s.graphics.cloudShadows = 1.0f;
+    s.graphics.contactShadows = true;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u);
+    s.graphics.cloudShadows = 0.0f;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u);
+    s.graphics.contactShadows = false;
+    s.graphics.shadowRays = "khy";
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u); // ray shadows still use the lookup
+    s.graphics.shadowRays = "off";
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u);
+}
+
 TEST(EngineSettings, ShadowLodBiasIsTwoByDefaultKeptAndClamped) {
     EXPECT_EQ(EngineSettings{}.graphics.shadowLodBias, 2);
     EngineSettings s;

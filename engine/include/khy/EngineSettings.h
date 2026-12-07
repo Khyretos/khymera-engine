@@ -1,6 +1,7 @@
 #pragma once
 // Credit: see khy/Smaa.h.
 
+#include <cstdint>
 #include <map>
 #include <string>
 
@@ -55,6 +56,10 @@ struct EngineSettings {
         // Hashed alpha testing for cut-out leaves (PF10): a noise threshold in place of the plain test when MSAA is off;
         // only looks right with TAA or FSR 2. Needs a restart. Off by default.
         bool hashedAlpha = false;
+        // Lite shading (phones): the surface shaders are built without the cloud-shadow and contact/ray-shadow lookups
+        // while those features are off, which saves GPU time on a tile GPU even though the lookups would answer "lit".
+        // Baked into the pipelines, so it needs a restart. On in the Android and iOS profiles (liteShadingBits).
+        bool liteShading = false;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;
@@ -269,5 +274,9 @@ EngineSettings settingsFromJson(const std::string& json, const EngineSettings& d
 EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut = nullptr,
                                 const EngineSettings& defaults = EngineSettings{});
 [[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
+
+// The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows
+// is 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 0 when liteShading is off.
+uint32_t liteShadingBits(const EngineSettings::Graphics& g);
 
 } // namespace khy

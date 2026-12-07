@@ -239,6 +239,11 @@ std::vector<SettingInfo> build() {
                                KHY_FIELD(graphics.hashedAlpha));
     hashedRow.vulkanOnly = true;
     hashedRow.restart = true;
+    auto& liteRow = b.toggle("graphics.liteShading", "Lite shading",
+                             "Leaves the cloud and contact shadow lookups out of the shaders while those are off: same picture, less GPU time on a phone. Restart.",
+                             KHY_FIELD(graphics.liteShading));
+    liteRow.vulkanOnly = true;
+    liteRow.restart = true;
     b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");

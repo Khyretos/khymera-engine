@@ -13,10 +13,12 @@ namespace khy::rhi {
 
 namespace {
 bool g_hashedAlpha = false;
+uint32_t g_liteBits = 0;
 } // namespace
 
 // PF10: hashed alpha testing in the model shaders (bit 8 of constant 254), set before any scene pipeline is made.
 void setHashedAlphaTest(bool on) { g_hashedAlpha = on; }
+void setLiteShadingBits(uint32_t bits) { g_liteBits = bits; }
 
 namespace {
 // A pipeline a frame in flight may still have bound goes to the device's deferred list (G72: a swapchain resize no longer waits for the
@@ -93,7 +95,7 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     // Constant id 253: KHY_LITE_DEBUG (bits that leave one part of the lighting out, engine/shaders/lighting_ubo.glsl; 0 unset).
     static const uint32_t liteBits = [] { const char* e = std::getenv("KHY_LITE_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
     specEntries.push_back({ 253u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
-    specData.push_back(liteBits);
+    specData.push_back(liteBits | g_liteBits);
     VkSpecializationInfo specInfo{};
     specInfo.mapEntryCount = static_cast<uint32_t>(specEntries.size());
     specInfo.pMapEntries = specEntries.data();

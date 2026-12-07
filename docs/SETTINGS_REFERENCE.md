@@ -412,6 +412,19 @@ Cut-out leaves use a noise test that TAA or FSR 2 smooths into soft edges. Only 
 | Takes effect | the next time the game starts |
 | Lua | `settings.set("graphics.hashedAlpha", false)` |
 
+#### Lite shading
+
+Leaves the cloud and contact shadow lookups out of the shaders while those are off: same picture, less GPU time on a phone. Restart.
+
+| | |
+|---|---|
+| Key | `graphics.liteShading` |
+| Kind | on / off (`true`, `false`) |
+| Default | `false` |
+| Needs | Vulkan only |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.liteShading", false)` |
+
 #### Temporal smoothing (TAA)
 
 The smoothest edges when standing still, a little softer while moving.
