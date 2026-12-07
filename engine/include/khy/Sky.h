@@ -318,6 +318,9 @@ public:
     [[nodiscard]] bool building() const;
     void setAsync(bool on) { m_async = on; }
 
+    // How many times resolve() built the sky again (for tests and the log).
+    unsigned rebuilds() const { return m_rebuilds; }
+
 private:
     void startJob();
     void collect(bool wait);
@@ -333,6 +336,7 @@ private:
     Sky m_lastSky;
     Fog m_lastFog;
     glm::vec3 m_lastAmbient{-1.0f};
+    unsigned m_rebuilds = 0; // how many times resolve() built the sky again (logged: first 10, then every 200th)
     std::string m_failedImage;
     unsigned m_lateFiles = 0; // khy::lateFilesArrived() at the last try: a web export's skies come after the start
 };

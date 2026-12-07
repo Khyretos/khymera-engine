@@ -1,6 +1,7 @@
 #include "SkyRenderer.h"
 
 #include "khy/Application.h"
+#include "khy/Profiler.h"
 #include "khy/EnvMap.h"
 #include "khy/Pipeline.h"
 #include "khy/Texture.h"
@@ -55,7 +56,12 @@ void SkyRenderer::bindImage(const Texture& texture) {
 }
 
 const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient) {
-    const SkyEnvironment& env = m_resolver.resolve(sky, fog, flatAmbient);
+    const SkyEnvironment* resolved = nullptr;
+    {
+        KHY_PROFILE_SCOPE("sky resolve"); // the SH and the reflection job's start; most frames it only compares
+        resolved = &m_resolver.resolve(sky, fog, flatAmbient);
+    }
+    const SkyEnvironment& env = *resolved;
     m_env = &env;
     const std::shared_ptr<const SkyImage> wanted = env.kind == Sky::Kind::Image ? env.image : nullptr;
     if (wanted != m_imageSource) {

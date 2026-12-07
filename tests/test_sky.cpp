@@ -339,3 +339,23 @@ TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {
     EXPECT_GT(crossings, 20 * 2) << "more than twice a second over ten seconds";
     EXPECT_LT(crossings, 300) << "smooth from frame to frame";
 }
+
+TEST(Sky, AMovingFlatAmbientDoesNotRebuildASkyThatLightsTheScene) {
+    khy::SkyResolver resolver;
+    resolver.setAsync(false);
+    khy::Sky sky;
+    sky.kind = khy::Sky::Kind::Gradient;
+    sky.lightsScene = true;
+    khy::Fog fog;
+    resolver.resolve(sky, fog, glm::vec3(0.2f));
+    const unsigned first = resolver.rebuilds();
+    EXPECT_EQ(first, 1u);
+    for (int i = 0; i < 5; ++i) resolver.resolve(sky, fog, glm::vec3(0.2f + 0.01f * float(i + 1)));
+    EXPECT_EQ(resolver.rebuilds(), first); // the sky's own light fills the scene: the flat colour is not read
+    sky.lightsScene = false;               // now the flat colour IS the ambient: it must be rebuilt, and again when it moves
+    resolver.resolve(sky, fog, glm::vec3(0.3f));
+    EXPECT_EQ(resolver.rebuilds(), first + 1);
+    resolver.resolve(sky, fog, glm::vec3(0.4f));
+    EXPECT_EQ(resolver.rebuilds(), first + 2);
+    expectNear(resolver.resolve(sky, fog, glm::vec3(0.4f)).ambient.irradiance(glm::vec3(0, 1, 0)), glm::vec3(0.4f), 1e-5f);
+}

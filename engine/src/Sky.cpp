@@ -344,7 +344,20 @@ const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const
             m_valid = false;
         }
     }
-    if (m_valid && sameSky(sky, m_lastSky) && sameFog(fog, m_lastFog) && flatAmbient == m_lastAmbient) return m_env;
+    // The flat ambient colour is only used where the sky does not light the scene (no sky, or lightsScene off); a sky that does
+    // takes its ambient from itself. A game that moves Lighting::ambientColor every frame (KD: "flat ambient changed" on every
+    // rebuild, 6.2 ms of "sky prepare" a frame on the PC) must not rebuild the SH and restart the reflection job each time.
+    const bool ambientMatters = sky.kind == Sky::Kind::None || !sky.lightsScene;
+    const bool sameAmbient = !ambientMatters || flatAmbient == m_lastAmbient;
+    if (m_valid && sameSky(sky, m_lastSky) && sameFog(fog, m_lastFog) && sameAmbient) return m_env;
+    // A rebuild works the sky's ambient SH out again (and starts a reflection map job): say how often and why, so a frame that
+    // rebuilds every time (sky prepare 6.2 ms every frame in KD on the PC, 7 Dec) is found in the log, not guessed. The first
+    // 10, then every 200th.
+    ++m_rebuilds;
+    if (m_rebuilds <= 10 || m_rebuilds % 200 == 0)
+        log::get("Sky")->info("sky rebuild #{}: {}{}{}{}", m_rebuilds, m_valid ? "" : "first or invalidated; ",
+                              sameSky(sky, m_lastSky) ? "" : "sky changed; ", sameFog(fog, m_lastFog) ? "" : "fog changed; ",
+                              sameAmbient ? "" : "flat ambient changed; ");
     m_valid = true;
     m_lastSky = sky;
     m_lastFog = fog;
