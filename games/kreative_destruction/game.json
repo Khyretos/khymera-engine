@@ -28,6 +28,13 @@
     "Thumbnails",
     "VirtualInput"
   ],
+  "collisionLayers": [
+    "Default",
+    "Walls"
+  ],
+  "seeThroughLayers": [
+    "Walls"
+  ],
   "physics": {
     "overlapAllowed": 0.01,
     "solverPushRounds": 6

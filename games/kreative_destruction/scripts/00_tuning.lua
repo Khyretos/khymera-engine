@@ -72,14 +72,28 @@ hook.Add("Think", "00_tuning", function(dt)
   end
 end)
 
+-- The layers the camera fade may fade (B.cameraFade.layers, a name or a list of names): the buildings go on them.
+shared.wallLayers = function()
+  local L = (B.cameraFade or {}).layers or "Walls"
+  local m = 0
+  for _, n in ipairs(type(L) == "table" and L or { L }) do m = m | (physics.layer and physics.layer(n) or 0) end
+  return m
+end
+-- A building's breakable on the wall layers (it fades when it is between the camera and you; nothing else does).
+shared.onWallLayers = function(id)
+  if id and breakable and breakable.setLayers and shared.wallLayers() ~= 0 then breakable.setLayers(id, shared.wallLayers()) end
+end
 -- The camera fade follows its settings (player.cameraFade, in builds that have it).
 local fadeWas
 hook.Add("Think", "00_tuning.fade", function()
   local c = B.cameraFade
   if not (c and player.cameraFade) then return end
-  local now = ("%s %.3f %.3f %.3f"):format(tostring(c.on), c.amount, c.width, c.edge or c.amount)
-  -- (the 4th value, the rim's fade, is CB's n89 engine change d2b70d18a; an engine without it ignores it)
-  if now ~= fadeWas then fadeWas = now; player.cameraFade(c.on, c.amount, c.width, c.edge or c.amount) end
+  local now = ("%s %.3f %.3f %.3f %s"):format(tostring(c.on), c.amount, c.width, c.edge or c.amount, tostring(c.layers))
+  -- (the 4th value, the rim's fade, is CB's n89 engine change d2b70d18a; the 5th, the layers that fade, G339 2026-12-07)
+  if now ~= fadeWas then
+    fadeWas = now
+    player.cameraFade(c.on, c.amount, c.width, c.edge or c.amount, shared.wallLayers())
+  end
 end)
 
 shared.tuning = { keys = function() local out = {} for i, e in ipairs(entries) do out[i] = e.key end return out end }

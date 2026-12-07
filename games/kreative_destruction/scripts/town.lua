@@ -85,6 +85,7 @@ local function build()
       return
     end
     ids[#ids + 1] = id
+    if shared.onWallLayers then shared.onWallLayers(id) end -- a building: the camera fade may fade it (00_tuning.lua)
     shared.structures[name] = { id = id, origin = at, parts = parts }
   end
   for i, at in ipairs(TOWN.huts) do

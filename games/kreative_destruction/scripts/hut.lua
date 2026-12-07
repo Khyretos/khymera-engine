@@ -318,6 +318,7 @@ if not hutId then
   print("hut.lua: the hut could not be built: " .. tostring(why))
   return
 end
+if shared.onWallLayers then shared.onWallLayers(hutId) end -- a building: the camera fade may fade it (00_tuning.lua)
 -- G326: every nail and screw is a joint between its plank and what it goes into (02_joints.lua): it adds its strength
 -- to that bond and lets go when pulled (nails.lua) or torn off.
 if shared.jointFastenings then

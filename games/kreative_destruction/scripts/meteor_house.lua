@@ -574,6 +574,7 @@ local jointed = shared.jointsOn and shared.joinParts and H.joints
 local id, err = breakable.structure { pos = origin, parts = parts, exact = true, fracture = true, cell = 0.05,
                                       sturdiness = jointed and 1 or (H.sturdiness or 1) }
 if not id then print("meteor_house.lua: " .. tostring(err)) return end
+if shared.onWallLayers then shared.onWallLayers(id) end -- a building: the camera fade may fade it (00_tuning.lua)
 if jointed then
   local made, byType = shared.joinParts(id, parts, H.joints, { spacing = H.jointSpacing, origin = origin })
   local out = {}
@@ -668,6 +669,7 @@ local glassId
 if glazing and #glazing > 0 then
   local gid, gwhy = breakable.structure { pos = origin, parts = glazing, exact = true, fracture = true, cell = 0.05 }
   if gid then
+    if shared.onWallLayers then shared.onWallLayers(gid) end -- its windows fade with its walls
     glassId = gid
     shared.meteorHouse.glass = gid
     shared.structures.meteorHouseGlass = { id = gid, origin = origin, parts = glazing }
@@ -813,6 +815,7 @@ if H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off"
       shared.meteorHouse.glass, shared.structures.meteorHouseGlass.id = glassId, glassId
     end
     for i = 1, #furniture do furniture[i] = nextId() end
+    if shared.onWallLayers then shared.onWallLayers(id); shared.onWallLayers(glassId) end -- walls fade, furniture never
     print(("meteor_house.lua: the baked wreck %s is in (%d breakables in %.0f ms): no strike"):format(H.baked, #ids, tonumber(ms) or 0))
     aftermath(stop)
     return

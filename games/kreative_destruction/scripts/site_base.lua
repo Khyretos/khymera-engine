@@ -84,6 +84,7 @@ end
 
 local id, why = breakable.structure { pos = base, parts = parts, exact = true, cell = 0.1 }
 if not id then print("site_base.lua: " .. tostring(why)) return end
+if shared.onWallLayers then shared.onWallLayers(id) end -- a building: the camera fade may fade it (00_tuning.lua)
 -- game.lua's solid stand-in for it (none was made: the prop is enterable) and the steps up to the door
 local St = P.steps
 local steps = {}

@@ -516,7 +516,11 @@ B.nails = {
 -- width 2.4: CB film (1.2 showed a small hole from inside a wall). Kees 2026-12-06 n89 (G339): "the centre, you should
 -- see the character perfectly, 95%, and the rest 80%": amount is the centre's see-through; edge the rest of the faded
 -- area (passed once the engine fade takes it: asked of CB; until then the whole circle is `amount`).
-B.cameraFade = { on = true, amount = 0.95, edge = 0.8, width = 2.4 }
+-- layers (Kees 2026-12-07, the phone: "items ... should remain completely opaque", the box faded): only what is on these
+-- collision layers fades. The house, shed, base and town buildings are on "Walls" (shared.wallLayers); boxes, items,
+-- tools, debris, the pickup are not and stay solid. game.json "seeThroughLayers" (the editor's Camera page) names the
+-- same layer; a prefab or body is put on it with the editor's layer picker.
+B.cameraFade = { on = true, amount = 0.95, edge = 0.8, width = 2.4, layers = "Walls" }
 B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",
   radius = 2.0, height = 2.0, every = 0.1, fly = 7, mouth = 0.35, piecePull = 6,
