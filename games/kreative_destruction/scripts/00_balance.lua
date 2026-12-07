@@ -110,11 +110,15 @@ B.carryLoad = { free = 0.25, atLimit = 0.55, ease = 0.3 }
 -- handleUp m over your feet and handleAhead m ahead, the barrow turning toward where you face at most turn degrees a
 -- second, its wheel on the ground; you walk at slow x your speed. Hold Fire to tip it: the grips go up to tipUp m.
 -- Use again, Drop or Jump lets go.
+-- The grips are the Synty SM_Prop_Wheelbarrow_01's own (G335, Kees n89 "the hands are not on the handles"): its grip
+-- pieces' middles are 0.36 m either side, 0.835 m up and 1.47 m behind the model's origin (0.82 behind the cart's), read
+-- from the FBX's vertices; at 0.55 up the drawn handles rose 0.3 m over the hands once lifted. Lifted to handleUp 1.0 the
+-- legs come about 0.1 m off the ground.
 B.cart = {
   shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
-            wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.27, gripY = 0.55, gripAt = -0.96, density = 300,
+            wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.36, gripY = 0.835, gripAt = -0.82, density = 300,
             friction = 0.8 },
-  handleUp = 0.85, handleAhead = 0.42, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
+  handleUp = 1.0, handleAhead = 0.42, tipUp = 1.5, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
   -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
