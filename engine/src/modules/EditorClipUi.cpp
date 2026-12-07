@@ -311,7 +311,7 @@ bool EditorModule::saveClipEdits(std::string* message) {
 // ---------------------------------------------------------------- picking things
 
 bool EditorModule::showClips(const std::string& player, const std::string& clip) {
-    openView(Workspace::Animation);
+    openView(Workspace::Animation, editor_windows::kClips);
     ClipViewState& c = clipView();
     m_showClips = true;
     m_prefs.showPanel = true;

@@ -979,6 +979,60 @@ CodeState& EditorModule::code() const {
     return *m_code;
 }
 
+void codeBadge(const std::string& path) {
+    const code::Lang lang = code::langForPath(path);
+    ui::icon(tb::Code, ui::colour(ui::Colour::Cyan));
+    gui::sameLine();
+    gui::textColored(colourVec(ui::Colour::Cyan), "%s", lang == code::Lang::Plain ? "Text" : code::langName(lang));
+    gui::sameLine();
+    gui::textDisabled("%s", lang == code::Lang::Plain ? "plain text" : "code");
+    ui::tip(lang == code::Lang::Plain ? "Plain text: shown as it is in the file."
+                                      : "The file's text in the Code view's colours: names, strings, numbers and comments each their own.");
+}
+
+void codeLines(const std::string& path, const std::vector<std::string>& lines, bool diff) {
+    const code::Lang lang = code::langForPath(path);
+    code::State state;
+    std::vector<code::Span> spans;
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0.0f, gui::style().itemSpacing.y));
+    for (const std::string& raw : lines) {
+        std::string_view line = raw;
+        if (diff) {
+            const char mark = line.empty() ? ' ' : line[0];
+            if (line.rfind("@@", 0) == 0) {
+                gui::textColored(colourVec(ui::Colour::Info), "%s", raw.c_str());
+                continue;
+            }
+            const glm::vec2 at = gui::cursorScreenPos();
+            if (mark == '+' || mark == '-')
+                gui::windowDrawList().addRectFilled(at, at + glm::vec2(gui::contentRegionAvail().x, gui::textLineHeight()),
+                                                    ui::colour(mark == '+' ? ui::Colour::Good : ui::Colour::Bad, 0.14f));
+            gui::textColored(colourVec(mark == '+' ? ui::Colour::Good : mark == '-' ? ui::Colour::Bad : ui::Colour::Muted), "%c ", mark);
+            gui::sameLine();
+            line.remove_prefix(line.empty() ? 0 : 1);
+        }
+        const std::string text = tabsToSpaces(line);
+        spans.clear();
+        code::highlightLine(lang, text, state, spans);
+        size_t at = 0;
+        bool any = false;
+        auto piece = [&](size_t from, size_t to, const glm::vec4& colour) {
+            if (to <= from) return;
+            if (any) gui::sameLine();
+            gui::textColored(colour, "%.*s", int(to - from), text.data() + from);
+            any = true;
+        };
+        for (const code::Span& sp : spans) {
+            piece(at, std::min<size_t>(sp.begin, text.size()), tokColour(code::Tok::Plain));
+            piece(std::max<size_t>(at, sp.begin), std::min<size_t>(sp.end, text.size()), tokColour(sp.tok));
+            at = std::max<size_t>(at, std::min<size_t>(sp.end, text.size()));
+        }
+        piece(at, text.size(), tokColour(code::Tok::Plain));
+        if (!any) gui::textUnformatted(" ");
+    }
+    gui::popStyleVar();
+}
+
 std::string EditorModule::currentCodeFile() {
     const CodeState& c = code();
     return c.current >= 0 && c.current < int(c.files.size()) ? c.files[size_t(c.current)].path : std::string();

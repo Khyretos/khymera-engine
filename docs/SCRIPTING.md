@@ -532,6 +532,7 @@ kit (`kits/2d_side`) uses them for its sword, bow, spear, jump and speed.
 | `tune.number(key, default, min, max, label, hint)` → number | a number between min and max, a slider: `tune.number("jump", 11, 4, 20, "Jump strength")` |
 | `tune.text(key, default, label, hint, choices)` → string | words (a model's file, a holster slot, a clip): a box to type in, or a pick list with `choices`: `tune.text("hammer.holster", "hip_right", "Holster", nil, { "hip_right", "hip_left", "back" })` |
 | `tune.get(key)` → value or nil | a setting's value by key, without declaring it |
+| `tune.table(key, t, label)` → t | every number and true/false in table `t` (and the tables and arrays in it) a setting `"<key>.<path>"`: a slider from 0 to 4 times the value, or a tick box, in one folding group per sub-table. The saved values are written into `t` now, and each change in the editor at once. Call it once, where the table is made: `tune.table("balance", B, "Balance")` |
 
 Call `tune.flag` and `tune.number` where you use the value (every frame
 is fine): the call declares the setting, so the editor lists it, and

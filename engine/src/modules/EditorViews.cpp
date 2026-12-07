@@ -16,6 +16,7 @@
 #include "khy/Gui.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -28,10 +29,11 @@ namespace nf = ui::icons::nf;
 namespace {
 constexpr uint8_t bit(EditorModule::Workspace v) { return uint8_t(1u << unsigned(v)); }
 using V = EditorModule::Workspace;
-constexpr uint8_t kSceneViews = bit(V::Scene) | bit(V::Animation) | bit(V::Assets);
+constexpr uint8_t kSceneViews = bit(V::Scene) | bit(V::Assets);
 
-// The views that show the running game in the middle: the game's own panels stay with them.
-bool sceneLike(V v) { return v == V::Scene || v == V::Animation || v == V::Assets; }
+// The views that show the running game in the middle: the game's own panels stay with them. The Animation view shows it
+// beside its tool, as the stage, without them.
+bool sceneLike(V v) { return v == V::Scene || v == V::Assets; }
 
 // The dock node in the middle that a Graph or Procedural tool is drawn in: no tab bar, so no box in a box.
 gui::Id middleDock() { return gui::hash("khy.editor.middle"); }
@@ -62,7 +64,6 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLod, bit(V::Scene), false, tb::Stack2, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
         { kPathTrace, bit(V::Scene), false, tb::Sparkles, "Path traced", "The path-traced reference view: on and off, how far the picture is, the trace's settings.", &E::pathTracePanel, &E::m_showPathTrace },
         { kRagdoll, bit(V::Scene), false, tb::User, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
-        { kWeaponStyles, bit(V::Scene), false, tb::HandGrab, "Weapon Styles", "A fighter held in a key of its weapon style: the key, where the hands hold and the fingers' pose, set live.", &E::weaponStylePanel, &E::m_showWeaponStyles },
         { kCloth, bit(V::Scene), false, tb::Stack2, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
         { kThings, bit(V::Scene), false, tb::Box, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },
         { kHealth, bit(V::Scene), false, tb::HeartRateMonitor, "Project Health", "What the Project Analyzer found: ids, broken data files, level leaks, scripts reaching outside the project. Click a finding to open it.", &E::healthPanel, &E::m_showHealth },
@@ -70,7 +71,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLevel, bit(V::Scene), false, tb::LayoutDashboard, "Level", "A blockout level in four views: shapes on a grid, a problems list that finds leaks, TrenchBroom .map import.", &E::levelPanel, &E::m_showLevel },
         { kWires, bit(V::Scene), false, tb::Hierarchy2, "Wires", "Scene wires: when one thing fires an output, another is sent an input (a button opens a door), drawn as lines in the scene.", &E::wiresPanel, &E::m_showWires },
         { kZones, bit(V::Scene), false, tb::RulerMeasure, "Zones", "Every trigger area live: where it is, what is inside, size and place edited while it runs.", &E::zonesPanel, &E::m_showZones },
-        { kDocs, kSceneViews | bit(V::Code) | bit(V::Graph) | bit(V::Procedural), false, tb::Book, "Docs", "The engine's Lua API and the cookbook recipes: F1 on a name opens it here.", &E::docsPanel, &E::m_showDocs },
+        { kDocs, kSceneViews | bit(V::Animation) | bit(V::Code) | bit(V::Graph) | bit(V::Procedural), false, tb::Book, "Docs", "The engine's Lua API and the cookbook recipes: F1 on a name opens it here.", &E::docsPanel, &E::m_showDocs },
         { kCrowd, bit(V::Scene), false, tb::Sitemap, "Crowd", "Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs.", &E::crowdPanel, &E::m_showCrowd },
         { kHair, bit(V::Scene), false, tb::Feather, "Hair", "Every hair live: stiffness, damping, wind and volume tuned while it moves; strands in the scene.", &E::hairPanel, &E::m_showHair },
         { kWorldCells, bit(V::Scene), false, tb::Map, "World", "The streamed world: cell map, load regions, data layers, pin and force cells.", &E::worldPanel, &E::m_showWorld },
@@ -82,16 +83,25 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
           "The Material Editor: every material (a model's own, what things are made of) with every value, a preview ball, Save and Revert; "
           "and the Shaders tab: every shader with what it takes and its source.",
           &E::materialsPanel, &E::m_showMaterials },
+        // The Assets view's middle: the browser and the picked model, the stage beside (Kees 2026-12-06: its own purpose).
+        { kAssetStudio, bit(V::Assets), true, tb::Package, "Asset studio",
+          "Every model the game can place, and the picked one big, turned with the mouse: how it loads, what is in the file, its materials, Place.",
+          &E::assetStudioPanel, &E::m_showAssetStudio },
         // Bottom, in the Assets view.
         { kAsset, bit(V::Assets), false, tb::Package, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
-        // Bottom, in the Animation view.
-        { kStudio, bit(V::Animation), false, tb::Movie, "Animation Studio",
+        // The Animation view's tools (Kees 2026-12-06: the studio, the state machine and the clip viewer in the middle, not the
+        // scene again): the picked one fills the middle beside the stage, where the character moves (toolPage).
+        { kStudio, bit(V::Animation), true, tb::Movie, "Animation Studio",
           "Look at any clip safely: a copy of a character on a stage, the library of every animation file, play, scrub, loop, retarget, clipping shown.",
           &E::studioPanel, &E::m_showStudio },
+        { kMachine, bit(V::Animation), true, tb::Hierarchy, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
+        { kClips, bit(V::Animation), true, tb::Photo, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
+        { kWeaponStyles, bit(V::Animation), true, tb::HandGrab, "Weapon Styles", "A fighter held in a key of its weapon style: the key, where the hands hold and the fingers' pose, set live.", &E::weaponStylePanel, &E::m_showWeaponStyles },
+        { kProceduralAnim, bit(V::Animation), true, tb::Walk, "Procedural animation",
+          "The layers that move a body over its clip (feet on the ground, balance, stairs, held items), in their order, with their settings live and their code.",
+          &E::proceduralAnimPanel, &E::m_showProceduralAnim },
+        // Bottom, in the Animation view: the graphs of what plays (task 64).
         { kAnimation, bit(V::Animation), false, tb::User, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
-        { kMachine, bit(V::Animation), false, tb::Hierarchy, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
-        { kClips, bit(V::Animation), false, tb::Photo, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
-        // Bottom, in the Animation view (task 64).
         { kTimeline, bit(V::Animation), false, tb::Bolt, "Timeline",
           "The timelines the scripts made: tracks, keys, events, markers, spans and clips; scrub, edit, record the camera, render to video.", &E::timelinePanel, &E::m_showTimeline },
         // The Graph view's tools (its own page is the Node Graph).
@@ -145,11 +155,15 @@ void EditorModule::openView(Workspace v, const char* tool) {
     std::string& middle = m_middle[size_t(v)];
     if (tool) middle = tool;
     if (v == Workspace::Procedural && middle.empty()) middle = editor_windows::kWfc;
+    if (v == Workspace::Animation && middle.empty()) middle = editor_windows::kStudio;
+    if (v == Workspace::Assets && middle.empty()) middle = editor_windows::kAssetStudio;
     switch (v) {
     case Workspace::Code: m_tab = Tab::Code; break;
     case Workspace::Ui: m_tab = Tab::Ui; break;
     case Workspace::Graph:
     case Workspace::Procedural:
+    case Workspace::Animation:
+    case Workspace::Assets:
         m_tab = middle.empty() ? Tab::Graph : Tab::Tool;
         for (const ViewWindow& w : viewWindows())
             if (w.middle && middle == w.id) this->*w.shown = true;
@@ -214,10 +228,14 @@ void EditorModule::viewTools() {
         if (w.middle && (w.views & bit(m_view))) ++count;
     char summary[32];
     const bool graph = m_view == Workspace::Graph;
-    std::snprintf(summary, sizeof summary, "%d %s", count, graph ? (count == 1 ? "diagram" : "diagrams") : (count == 1 ? "generator" : "generators"));
-    if (ui::section(graph ? tb::Hierarchy2 : tb::Forms, graph ? "Diagrams" : "Generators", true,
-                    graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
-                          : "The generators: what they made and how. Pick one to fill the middle.",
+    const bool animation = m_view == Workspace::Animation;
+    std::snprintf(summary, sizeof summary, "%d %s", count,
+                  graph ? (count == 1 ? "diagram" : "diagrams") : animation ? (count == 1 ? "tool" : "tools") : (count == 1 ? "generator" : "generators"));
+    if (ui::section(graph ? tb::Hierarchy2 : animation ? tb::Movie : tb::Forms, graph ? "Diagrams" : animation ? "Animation tools" : "Generators", true,
+                    graph       ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
+                    : animation ? "How characters move: clips on a stage, the state machine, frames, weapon styles and the procedural layers. "
+                                  "Pick one to fill the middle; the stage stays beside it."
+                                : "The generators: what they made and how. Pick one to fill the middle.",
                     summary)) {
         auto row = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
             gui::pushId(name);
@@ -245,7 +263,7 @@ bool EditorModule::viewStrip() {
         codeTabs();
         return true;
     }
-    if (m_view != Workspace::Graph && m_view != Workspace::Procedural) return false;
+    if (m_view != Workspace::Graph && m_view != Workspace::Procedural && m_view != Workspace::Animation && m_view != Workspace::Assets) return false;
     if (gui::beginTabBar("##viewTools", gui::TabBarFlags::FittingPolicyScroll)) {
         const std::string middle = m_middle[size_t(m_view)];
         auto tab = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
@@ -284,6 +302,32 @@ void EditorModule::toolPage(const glm::vec4& area) {
     this->*tool->shown = true;
     gui::setNextWindowDockId(middleDock(), gui::Cond::Always);
     (this->*tool->draw)();
+}
+
+bool EditorModule::stageView() const {
+    return m_tab == Tab::Tool && (m_view == Workspace::Animation || m_view == Workspace::Assets);
+}
+
+void EditorModule::stageLine(const glm::vec4& page, float toolWidth) {
+    const float grip = std::max(4.0f, std::round(gui::fontSize() * 0.35f));
+    gui::setNextWindowPos(glm::vec2(page.x + toolWidth - grip * 0.5f, page.y));
+    gui::setNextWindowSize(glm::vec2(grip, page.w));
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
+                      gui::WindowFlags::NoBackground | gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNavFocus;
+    if (gui::begin("##StageLine", nullptr, flags)) {
+        gui::invisibleButton("##line", glm::vec2(grip, page.w));
+        const bool hot = gui::isItemHovered() || gui::isItemActive();
+        if (hot) gui::setMouseCursor(gui::Cursor::ResizeEW);
+        ui::tip("Drag to give the tool or the stage more room. The stage is the game: the Studio's copy and a placed asset stand there.");
+        if (gui::isItemActive() && page.z > 1.0f)
+            m_prefs.stageToolShare = std::clamp((gui::mousePos().x - page.x) / page.z, 0.25f, 0.85f);
+        if (gui::isItemDeactivated()) keepPrefs();
+        gui::windowDrawList().addLineV(page.x + toolWidth, page.y, page.y + page.w, ui::colour(hot ? ui::Colour::Orange : ui::Colour::Violet, hot ? 1.0f : 0.8f), hot ? 2.0f : 1.0f);
+    }
+    gui::end();
+    gui::popStyleVar(2);
 }
 
 } // namespace khy

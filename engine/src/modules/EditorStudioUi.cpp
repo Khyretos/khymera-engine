@@ -3091,7 +3091,7 @@ void EditorModule::openAnimationEditorOn(uint32_t instance) {
 
 void EditorModule::studioOpenTab(int tab) {
     m_showStudio = true;
-    if (m_view != Workspace::Animation) openView(Workspace::Animation); // the studio lives in the Animation view
+    openView(Workspace::Animation, editor_windows::kStudio); // the studio fills the Animation view's middle
     studio().wantTab = tab;
 }
 

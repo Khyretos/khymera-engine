@@ -33,6 +33,9 @@ function tune.get(key) end
 ---@return number value The value now
 function tune.number(key, default, min, max, label, hint) end
 
+--- Every number and true/false in a table (and the tables in it) becomes a game setting "<key>.<path>" the editor shows (slider 0 to 4 times the value, or a tick box); the table gets the saved values now and each change at once. Call it once, where the table is made
+function tune.table() end
+
 --- With choices the editor offers them as a pick list and a saved value that is not one of them gives the default. The words typed reach the game on Enter or leaving the box.
 ---@param key string The setting's name in tuning.json
 ---@param default string The words until someone changes them (one of the choices when given)

@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 
@@ -192,4 +193,27 @@ TEST(CharacterIk, LeansIntoSpeedingUp) {
         ik.apply(ual(), p, glm::mat4(1.0f), floor0, fwd * speed, 1.0f / 60.0f);
     }
     EXPECT_LT(glm::length(ik.leanDegrees()), 0.2f);
+}
+
+// The editor's Procedural animation page finds every body through CharacterIk::live() (Kees 2026-12-06): a copy or a
+// moved body is listed, an assignment keeps the list as it was, and a body gone is no longer listed.
+TEST(CharacterIk, EveryLiveBodyIsListedForTheEditor) {
+    auto listed = [](const khy::CharacterIk* b) {
+        const std::vector<khy::CharacterIk*> all = khy::CharacterIk::live();
+        return std::count(all.begin(), all.end(), b);
+    };
+    const size_t before = khy::CharacterIk::live().size();
+    {
+        khy::CharacterIk a;
+        EXPECT_EQ(listed(&a), 1);
+        khy::CharacterIk b = a;
+        khy::CharacterIk c = std::move(b);
+        EXPECT_EQ(listed(&b), 1);
+        EXPECT_EQ(listed(&c), 1);
+        a = c;
+        EXPECT_EQ(khy::CharacterIk::live().size(), before + 3);
+        a.settings().balance.aheadMax = 0.2f; // what a slider on the page does
+        EXPECT_FLOAT_EQ(khy::CharacterIk::live()[before]->settings().balance.aheadMax, 0.2f);
+    }
+    EXPECT_EQ(khy::CharacterIk::live().size(), before);
 }

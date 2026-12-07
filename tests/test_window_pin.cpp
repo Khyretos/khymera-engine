@@ -63,6 +63,18 @@ TEST(WindowSize, TheSizeFlagPinsLikeTheEnvironment) {
     EXPECT_FALSE(windowPinFromArguments({ "run" }).pinned());
 }
 
+TEST(WindowSize, TheEditorOpensAt1080pOrWhatTheScreenOffers) {
+    const WindowPin big = editorWindowSize(3440, 1400); // ultrawide: 1920 x 1080, not stretched
+    EXPECT_EQ(big.width, 1920);
+    EXPECT_EQ(big.height, 1080);
+    const WindowPin laptop = editorWindowSize(1366, 728);
+    EXPECT_EQ(laptop.width, 1366);
+    EXPECT_EQ(laptop.height, 728);
+    const WindowPin unknown = editorWindowSize(0, 0);
+    EXPECT_EQ(unknown.width, 1920);
+    EXPECT_EQ(unknown.height, 1080);
+}
+
 TEST(WindowSize, TheDefaultFollowsTheScreen) {
     const WindowPin hd = defaultWindowSize(1280, 720, 1920, 1080);
     EXPECT_EQ(hd.width, 1536);

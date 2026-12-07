@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 53
+   "count": 59
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 26
+   "count": 25
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 513,
+ "count": 518,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -777,9 +777,6 @@
   "209f": [
    "ui/a-circles-words-need-their-own-row-height"
   ],
-  "209h": [
-   "process/falling-off-does-not-mend-the-city"
-  ],
   "210": [
    "feel/doors-you-open-on-purpose",
    "world/dungeon-rule-book-layers",
@@ -1044,6 +1041,9 @@
   "G120": [
    "animation/duck-under-a-low-gap"
   ],
+  "G124": [
+   "editor/the-editor-opens-at-1080p"
+  ],
   "G135": [
    "animation/slots-are-data-on-the-character"
   ],
@@ -1100,6 +1100,19 @@
   ],
   "G297": [
    "editor/a-greyed-buttons-menu-still-opens"
+  ],
+  "G348": [
+   "editor/every-workspace-has-its-own-middle"
+  ],
+  "G349": [
+   "editor/code-outside-the-code-view-is-coloured"
+  ],
+  "G350": [
+   "editor/a-model-file-turns-in-the-inspector"
+  ],
+  "G351": [
+   "editor/a-panel-says-what-it-is-in-one-line",
+   "editor/every-workspace-has-its-own-middle"
   ],
   "M2": [
    "feel/game-vision"
@@ -1221,6 +1234,7 @@
    "editor/a-pick-outlines-what-is-drawn",
    "editor/a-picked-asset-shows-its-model-and-grips",
    "editor/a-styles-grip-takes-the-gizmo",
+   "editor/a-whole-table-is-editable",
    "editor/assistant-conversations-are-tabs",
    "editor/markdown-opens-as-a-page-to-read",
    "editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo",
@@ -7768,6 +7782,55 @@
    "words": 13
   },
   {
+   "id": "editor/a-model-file-turns-in-the-inspector",
+   "title": "A model file's preview in the Inspector turns with the mouse",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G350"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "model",
+    "preview",
+    "thumbnail",
+    "turntable"
+   ],
+   "what": "Kees 6 Dec: a model file (a magnet .obj) showed a flat icon in the Inspector, and he expected a 3D preview he could turn with the mouse.",
+   "why": "A model you cannot turn hides its back and its sides; a failed picture that shows only an icon hides why.",
+   "how": "ThumbnailModule::turntable(path, options, yaw, pitch) keeps one model loaded and draws it in the thumbnail studio whenever the angle changes. The Inspector drags it round and tips it; a double-click shows the front. A file with no picture says why.",
+   "purpose": "Any model file can be looked at from every side without placing it.",
+   "path": "editor/a-model-file-turns-in-the-inspector.md",
+   "words": 28
+  },
+  {
+   "id": "editor/a-panel-says-what-it-is-in-one-line",
+   "title": "A panel says what it is in one line; the long steps open on request",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "ui-view",
+    "polish",
+    "panels"
+   ],
+   "what": "The panel pass of 6 Dec (Kees: many small panels still unrefined): the Assistant's setup steps filled its whole column in every view when no model answered, and the UI view named twelve layers the same way, ui.open in <script>.",
+   "why": "A panel that shouts setup steps or repeats one label hides what it holds; a name has to tell rows apart.",
+   "how": "Assistant: one line (No AI model answers: why) with Retry, the steps folded under How to set it up. UI view: a page a script made from text is named by its id or its first element's id, with the script after it.",
+   "purpose": "Each panel reads at a glance: what it is, and what to do next.",
+   "path": "editor/a-panel-says-what-it-is-in-one-line.md",
+   "words": 31
+  },
+  {
    "id": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "title": "A tool's change shows on a paused game; joints move by IK and stop where they can't go",
    "area": "editor",
@@ -7914,6 +7977,30 @@
    "words": 28
   },
   {
+   "id": "editor/a-whole-table-is-editable",
+   "title": "A game's whole balance table is editable in the editor with one line",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "tune",
+    "balance",
+    "editor-first",
+    "inspector"
+   ],
+   "what": "Editor-first audit 6 Dec: KD keeps hundreds of numbers in 00_balance.lua and CB keeps its numbers in data JSON files; none could be changed in the editor, only as code.",
+   "why": "Kees's rule: every tool and mechanic must be viewable and editable in the editor. A tune.number call per value would mean hundreds of lines, so it never happens.",
+   "how": "tune.table(key, t, label) walks the table (nested tables and arrays too), declares each number (slider 0 to 4x) and boolean (tick box) as a setting <key>.<path>, writes the saved value into the table and keeps a link so each editor change lands in the table at once. The Inspector groups settings by the key before its last dot and folds the groups. Test TuneScript.AWholeTableBecomesSettingsAndFollowsTheEditor.",
+   "purpose": "Balance is tuned by dragging sliders in the running game, not by editing code.",
+   "path": "editor/a-whole-table-is-editable.md",
+   "words": 36
+  },
+  {
    "id": "editor/assistant-conversations-are-tabs",
    "title": "The assistant's conversations are tabs under the model picker; a double-click names one",
    "area": "editor",
@@ -7936,6 +8023,32 @@
    "how": "The open conversation is the first tab, the six newest kept ones follow (their name, else their first words). A click carries one on (the open one is kept in its place); a double-click names it. The click waits 0.35 s so the first half of a double-click does not switch. Names live in .khy/assistant/titles.json and move with the file when it is kept or opened (khy_assistant.py --rename-chat, --title).",
    "path": "editor/assistant-conversations-are-tabs.md",
    "words": 10
+  },
+  {
+   "id": "editor/code-outside-the-code-view-is-coloured",
+   "title": "Code shown outside the Code view has its colours and says its language",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G349"
+   ],
+   "tags": [
+    "editor",
+    "code",
+    "inspector",
+    "source-control",
+    "json",
+    "lua",
+    "colours"
+   ],
+   "what": "Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code.",
+   "why": "Text in the Code view's colours, with its language named, tells anyone at a glance that it is code and what kind.",
+   "how": "codeBadge(path) draws a code icon and the language (JSON, Lua); codeLines(path, lines, diff) draws lines with code::highlightLine and the Code view's token colours, on its darker ground. Both are in EditorCodeUi.cpp and used by the Inspector's file preview and Source Control's diff.",
+   "purpose": "Every code view in the editor reads like the Code view.",
+   "path": "editor/code-outside-the-code-view-is-coloured.md",
+   "words": 34
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -8134,6 +8247,32 @@
    ],
    "path": "editor/every-demo-opens-in-the-editor.md",
    "words": 166
+  },
+  {
+   "id": "editor/every-workspace-has-its-own-middle",
+   "title": "The Animation and Assets views fill the middle with their own tools, the stage beside",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G348",
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "workspace",
+    "animation",
+    "studio",
+    "procedural",
+    "layout"
+   ],
+   "what": "Kees 6 Dec: the Animation view showed the scene tree, the assets and the scene, the same as the Scene view, its tools closed in the bottom panel. The Assets view repeated Scene too. Built that way (82d00f3bd, Nov 23), not broken later.",
+   "why": "A view that shows what another view shows has no purpose; every view needs its own job in the middle.",
+   "how": "Animation: Studio, State Machine, Clip Viewer, Weapon Styles and a Procedural animation page fill the middle. Assets: the Asset studio (browser, the picked model turnable, how it loads, materials). The stage (the game) stays beside, picking and handles work there; drag the line (prefs stageToolShare).",
+   "purpose": "Opening Animation shows the animation tools front and centre, never a second Scene view.",
+   "path": "editor/every-workspace-has-its-own-middle.md",
+   "words": 50
   },
   {
    "id": "editor/generated-pieces-tell-their-story",
@@ -9189,6 +9328,29 @@
    "purpose": "Editor: nothing the editor writes escapes the project's allowed folders unseen.",
    "path": "editor/the-assistants-answer-file-goes-through-the-write-guard.md",
    "words": 19
+  },
+  {
+   "id": "editor/the-editor-opens-at-1080p",
+   "title": "The editor opens at 1920 x 1080, or what the screen offers",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-06",
+   "tasks": [
+    "G124"
+   ],
+   "tags": [
+    "editor",
+    "window",
+    "size",
+    "start"
+   ],
+   "what": "Kees 27 Nov: the editor should start at 1080p unless he changed it. It did, but the size was worked out inline in the window code, with no test to show it.",
+   "why": "A start size nobody can check is a promise, not a fact: the proof rule needs a test or a picture.",
+   "how": "editorWindowSize(screenW, screenH) gives 1920 x 1080, capped at the screen's usable area; Window uses it when KHY_EDITOR=1 and nothing pins the size. A size saved in settings.json still wins. Test WindowSize.TheEditorOpensAt1080pOrWhatTheScreenOffers.",
+   "purpose": "The editor opens at the same size on every machine, an ultrawide included, until you change it.",
+   "path": "editor/the-editor-opens-at-1080p.md",
+   "words": 26
   },
   {
    "id": "editor/the-files-list-compares-names-not-only-the-folder-time",
@@ -15353,40 +15515,6 @@
    ],
    "path": "process/exported-art-is-sealed.md",
    "words": 66
-  },
-  {
-   "id": "process/falling-off-does-not-mend-the-city",
-   "title": "A Recover path back to a goal keeps what the goal had counted, and stays in its race",
-   "area": "process",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-06",
-   "tasks": [
-    "209h"
-   ],
-   "tags": [
-    "gpmn",
-    "recover",
-    "respawn",
-    "destroy",
-    "first",
-    "race",
-    "save-load"
-   ],
-   "what": "In Break the City, falling off the edge took the Destroy goal's Recover path (respawn) and came back to the goal with its count at 0, and outside the First race against the clock: the buildings already down no longer counted, and winning left the clock token running.",
-   "why": "The world does not mend when the player respawns: three buildings down stay down. A game that forgets them punishes a fall far harder than its maker meant, and a child sees the counter jump back.",
-   "how": "ProcessRun::failToken keeps a counting event's count and total (Collect, Defeat, Destroy) when its Recover path is taken, and gives them back to the token that path brings back to the same node; the kept counts save with the tokens. The Recover path also keeps the token's First group, so the race's other ways still cancel it and it cancels them.",
-   "purpose": "Any Recover path that returns to the goal it left (respawn, back to the entrance, reset the room) in a process game.",
-   "proof": [
-    "tests/test_process_run.cpp",
-    "tests/test_break_the_city.cpp"
-   ],
-   "related": [
-    "process/a-diagram-runs-as-tokens-on-a-fixed-tick",
-    "process/a-zone-is-an-area-event-the-rest-is-a-signal"
-   ],
-   "path": "process/falling-off-does-not-mend-the-city.md",
-   "words": 114
   },
   {
    "id": "process/grouping-crash-reports",

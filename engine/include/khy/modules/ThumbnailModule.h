@@ -87,6 +87,12 @@ public:
     // (<cache>/_made/<key's hash>.png) is drawn again in each run, so a changed model shows changed.
     std::string pictureFileOf(const std::string& key, const ModelData& model);
 
+    // A model turned with the mouse (the Inspector's preview of a model file, Kees 2026-12-06: "I should be able to rotate
+    // it with the mouse"): the thumbnail's studio picture with the model turned `yawDeg` about its up axis and tipped
+    // `pitchDeg` towards the camera, drawn again whenever the angle changes (shown a frame or two later). One model at a
+    // time (another path replaces it); never written to the cache. Call it each frame the preview is on screen.
+    View turntable(const std::string& path, const std::function<ModelLoadOptions()>& options, float yawDeg, float pitchDeg);
+
     // Why thumbnails can't be made at all (no GPU format for them), or empty.
     const std::string& unavailable() const { return m_unavailable; }
     struct Stats { size_t ready = 0, working = 0, failed = 0, rendered = 0, fromDisk = 0, written = 0; };
@@ -108,10 +114,31 @@ private:
         std::string cacheFile;         // where its picture is (or goes) on disk
         std::string error;
         bool rendered = false;         // rgba was just drawn here (not read from disk)
+        bool turn = false;             // for turntable(): kept loaded, drawn at each new angle
     };
-    struct Job { std::string path, pack; ModelLoadOptions options; };
+    struct Job { std::string path, pack; ModelLoadOptions options; bool turn = false; };
     struct Readback { std::string path, cacheFile; uint32_t index; };
     struct WriteJob { std::string file; std::vector<uint8_t> rgba; };
+
+    static constexpr uint32_t kMaxTurnFrames = Renderer::kMaxFramesInFlight;
+    // turntable()'s one model: uploaded once, drawn into its tile ("turn:" + path) whenever the angle changes.
+    struct Turn {
+        std::string path;
+        uint32_t model = 0;            // ModelModule's id; 0 until loaded
+        glm::mat4 framing{ 1.0f };
+        float yaw = 0.0f, pitch = 0.0f;
+        float drawnYaw = -1000.0f, drawnPitch = -1000.0f;
+        bool loading = false;
+        bool noMesh = false;           // error says it has nothing to draw (not a failure)
+        std::string error;             // why there is no picture of it
+        uint64_t wanted = 0;           // frame last asked for: let go when nobody looks
+    };
+    Turn m_turn;
+    void dropTurn();
+    static constexpr int kTurnTile = 512;          // the turntable's own picture: big enough for the Inspector
+    std::unique_ptr<ThumbnailGpu> m_turnGpu;       // drawn and shown apart from the atlas of small ones
+    bool m_turnPending[kMaxTurnFrames] = {};       // a frame slot holds a turntable render to read back
+    bool m_turnShown = false;                      // its picture is in m_turnGpu's atlas
 
     void workerLoop();
     void createGpu();
