@@ -1822,3 +1822,36 @@ TEST(BreakableApi, FemfxNamesAreAllOnJoltAndTheSharedOnesOnBoth) {
     ss << in.rdbuf();
     EXPECT_NE(ss.str().find("if (both) bindBreakableDispatch(vm, gameFolder());"), std::string::npos);
 }
+
+// G390: a board thinner than the structure's cut size still bonds to the post it lies on, so a nail holds it (the
+// destruction demo's shed: 3 and 4 cm boards were refused, "share no face that still holds").
+TEST(ScriptBreakables, AThinBoardNailsToThePostItLiesOn) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::ScriptBreakables sb(w);
+    khy::ScriptVM vm;
+    sb.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    for (const char* thick : { "0.012", "0.02", "0.03", "0.04", "0.06" })
+        for (const char* opts : { "exact = true, cell = 0.05", "exact = false" }) {
+            const std::string code = std::string("local thick = ") + thick + R"(
+              local parts = {
+                { pos = Vec(0, 0.1, 0), size = Vec(2, 0.2, 1), material = "concrete", chunk = 0.6, anchor = true },
+                { pos = Vec(-0.6, 1.2, 0), size = Vec(0.12, 2.0, 0.12), material = "wood", chunk = 0.8 },
+                { pos = Vec(-0.6, 1.0, -0.06 - thick / 2), size = Vec(0.6, 0.2, thick), material = "wood", chunk = 0.5, touching = true },
+              }
+              local id = breakable.structure { pos = Vec(0, 0, 0), parts = parts, ground = false, )" + opts + R"( }
+              local j, why = breakable.joint(id, { type = "nail", a = 3, b = 2, pos = Vec(-0.6, 1.0, -0.06), count = 2 })
+              assert(j, why)
+              board = id
+            )";
+            ASSERT_TRUE(vm.runString(code, "level.lua")) << thick << " m board, " << opts << ": " << err();
+            // Two seconds on the nail: it holds the board still (no jitter of a thin hull, nothing flying).
+            for (int i = 0; i < 120; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+            EXPECT_TRUE(vm.runString("assert(#breakable.joints(board) == 1, 'nail gone') assert(#breakable.flying(0.2) == 0, 'pieces moving') breakable.remove(board)", "level.lua"))
+                << thick << " m board, " << opts << ": " << err();
+        }
+}

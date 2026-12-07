@@ -116,8 +116,7 @@ local function buildShed(k)
   local sz = nums(p.size or "3 2.4 2.5")
   local w, h, d = sz[1] or 3, sz[2] or 2.4, sz[3] or 2.5
   local board, nails = tonumber(p.board) or 0.2, tonumber(p.nails) or 2
-  -- At least the cut size thick: a thinner board gets no bond with its post, so no nail can hold it.
-  local thick = math.max(tonumber(p.board_thick) or 0.06, tonumber(p.cell) or 0.05)
+  local thick = tonumber(p.board_thick) or 0.06 -- 12 mm at least (breakable.structure's smallest side)
   local frame, boards, slab = p.frame or "wood", p.boards or "wood", p.slab or "concrete"
   if sheds[k] then for _, id in ipairs(sheds[k]) do pcall(breakable.remove, id) end end
   local parts, posts, beams = {}, {}, {}
@@ -143,7 +142,7 @@ local function buildShed(k)
     for _, x in ipairs({ -w / 3, w / 3 }) do nailsAt[#nailsAt + 1] = { a = roof, b = bm[1], pos = Vec(x, top + 0.12, bm[2]) } end
   end
   local at = Vec(e.pos.x, e.pos.y or 0, e.pos.z)
-  -- exact: pieces cut along flat planes, so the 3 cm boards sit face to face on the posts (voxel cuts left gaps a nail can't span)
+  -- exact: pieces cut along flat planes, flat crack faces
   local id = breakable.structure { pos = at, parts = parts, ground = false, exact = true, fracture = true, cell = tonumber(p.cell) or 0.05 }
   local made, why = 0, nil
   for _, n in ipairs(nailsAt) do

@@ -940,7 +940,9 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             const int t = lua_gettop(L);
             StructurePart part;
             part.centre = ScriptVM::fieldVec3(L, t, "pos", glm::vec3(0.0f));
-            part.size = glm::clamp(ScriptVM::fieldVec3(L, t, "size", glm::vec3(1.0f)), glm::vec3(0.05f), glm::vec3(40.0f));
+            // At least 12 mm a side (thinner hulls jitter in Jolt, as a shell's wall). It was 5 cm: a 3 cm board was
+            // made 5 cm thick round its centre, sank into the post it lay on, shared no face with it and took no nail (G390).
+            part.size = glm::clamp(ScriptVM::fieldVec3(L, t, "size", glm::vec3(1.0f)), glm::vec3(0.012f), glm::vec3(40.0f));
             const std::string name = ScriptVM::fieldString(L, t, "material", "stone");
             size_t m = 0;
             while (m < materials.size() && materials[m].name != name) ++m;
