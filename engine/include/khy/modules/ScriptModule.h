@@ -50,6 +50,7 @@
 #include "khy/Mods.h"
 #include "khy/ai/NavMesh.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/net/Protocol.h"
 
 #include <filesystem>
 #include <array>
@@ -84,6 +85,7 @@ class ScriptTerrain;
 class ScriptVoxels;
 class ScriptWater;
 class ScriptSurf;
+struct SurfSpray;
 class ScriptBreakables;
 class ScriptTwoD;
 class ParticleEffects;
@@ -1219,6 +1221,7 @@ private:
     std::function<float(float, float)> mistGround(); // the terrain's height at (x, z), the mist's base height off it
     std::unique_ptr<ScriptWater> m_water;     // water.*
     std::unique_ptr<ScriptSurf> m_surf;       // surf.* (G369)
+    std::vector<SurfSpray> m_surfSpray;     // this frame's spray (G370), kept to save allocations
     bool seeThroughPieces(uint32_t breakable) const; // a breakable's pieces the camera's see-through may hide
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
@@ -1269,6 +1272,7 @@ private:
     // A net.send message waiting for the NetMessage hook: its name, encoded data and sender.
     struct NetMessage { std::string name, data; int from; };
     std::vector<NetMessage> m_netInbox;
+    net::NetPlayerState m_netState; // what net.setState last set (fields left out keep their value)
     bool m_authority = true;
     int m_netRole = 0; // NetModule::Role as last seen (0 = offline)
     std::unique_ptr<DynamicMeshRenderer> m_batch, m_glass; // solid bodies; glass ones (and hidden ones while shown)

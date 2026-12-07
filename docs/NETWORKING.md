@@ -576,6 +576,14 @@ host-authoritative co-op pattern on top of NetModule:
   history of its positions on the host, matched to the position the joiner
   sends with the swing).
 
+## From Lua: your player's state
+
+A Lua game sends its player the way a C++ game calls `setLocalPlayer`: `net.setState{pos, velocity, yaw,
+state, flags, speed, progress, aux}` (fields left out keep their value; `teleported = true` for a real jump),
+and reads the others with `net.states()`, slid between ticks. Nearby voice chat comes from that `pos`. The
+surf demo (demos/surf_demo, docs/SURF.md) uses it for each surfer: their board's place and heading, and
+paddling / riding / wiped out in `state`.
+
 ## In khy_demo
 
 - Players: the local character model, with its own animator per remote

@@ -1940,6 +1940,62 @@ void ScriptModule::bindNet() {
     vm.registerFunction("net", "isServer", [net](lua_State* L) { lua_pushboolean(L, net->authority()); return 1; });
     vm.registerFunction("net", "connected", [net](lua_State* L) { lua_pushboolean(L, net->connected()); return 1; });
     vm.registerFunction("net", "playerId", [net](lua_State* L) { lua_pushinteger(L, net->localPlayerId()); return 1; });
+    // net.setState{pos, velocity, yaw, state, flags, speed, progress, aux, teleported}: this machine's player as the
+    // others see it (NetModule::setLocalPlayer): sent every network tick, slid between on their side. Fields left out
+    // keep their value. Voice chat's nearby voices come from pos.
+    vm.registerFunction("net", "setState", [this, net](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        net::NetPlayerState& s = m_netState;
+        lua_getfield(L, 1, "pos");
+        if (!lua_isnil(L, -1)) s.position = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "velocity");
+        if (!lua_isnil(L, -1)) s.velocity = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        s.yaw = ScriptVM::fieldNumber(L, 1, "yaw", s.yaw);
+        s.state = uint8_t(std::clamp(int(ScriptVM::fieldNumber(L, 1, "state", float(s.state))), 0, 15));
+        s.flags = uint8_t(std::clamp(int(ScriptVM::fieldNumber(L, 1, "flags", float(s.flags & 0x7f))), 0, 127));
+        if (ScriptVM::fieldBool(L, 1, "teleported", false)) s.flags |= net::kPlayerTeleported;
+        s.speed = std::clamp(ScriptVM::fieldNumber(L, 1, "speed", s.speed), 0.0f, 20.0f);
+        s.progress = std::clamp(ScriptVM::fieldNumber(L, 1, "progress", s.progress), 0.0f, 1.0f);
+        s.aux = std::clamp(ScriptVM::fieldNumber(L, 1, "aux", s.aux), 0.0f, 32.0f);
+        net->setLocalPlayer(s);
+        s.flags &= uint8_t(~net::kPlayerTeleported); // a jump is one state, not every one after
+        return 0;
+    });
+    // net.states() -> { { id, name, pos, velocity, yaw, state, flags, speed, progress, aux }, ... }: the other players'
+    // states (net.setState on their machines), slid between ticks for now; a player the server hides is left out
+    vm.registerFunction("net", "states", [net](lua_State* L) {
+        const auto& players = net->remotePlayers();
+        lua_createtable(L, int(players.size()), 0);
+        int n = 0;
+        for (const net::RemotePlayer& p : players) {
+            if (!p.hasState) continue;
+            lua_createtable(L, 0, 10);
+            lua_pushinteger(L, p.id);
+            lua_setfield(L, -2, "id");
+            lua_pushstring(L, p.name.c_str());
+            lua_setfield(L, -2, "name");
+            ScriptVM::pushVec3(L, p.state.position);
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, p.state.velocity);
+            lua_setfield(L, -2, "velocity");
+            lua_pushnumber(L, p.state.yaw);
+            lua_setfield(L, -2, "yaw");
+            lua_pushinteger(L, p.state.state);
+            lua_setfield(L, -2, "state");
+            lua_pushinteger(L, p.state.flags & 0x7f);
+            lua_setfield(L, -2, "flags");
+            lua_pushnumber(L, p.state.speed);
+            lua_setfield(L, -2, "speed");
+            lua_pushnumber(L, p.state.progress);
+            lua_setfield(L, -2, "progress");
+            lua_pushnumber(L, p.state.aux);
+            lua_setfield(L, -2, "aux");
+            lua_rawseti(L, -2, ++n);
+        }
+        return 1;
+    });
     // net.players() -> { { id = 1, name = "Kees" }, ... } (the others)
     vm.registerFunction("net", "players", [net](lua_State* L) {
         const auto& players = net->remotePlayers();

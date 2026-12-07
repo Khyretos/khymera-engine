@@ -127,3 +127,24 @@ TEST(SurfWave, AHeightCostsMicroseconds) {
     std::printf("[ surf ] height %.2f us, face %.2f us (sum %.1f)\n", us, faceUs, sum);
     EXPECT_LT(us, 50.0) << "a debug build on a slow machine still has room for hundreds a frame";
 }
+
+// G373: a frame of a full beach: 16 boards sampled at 8 points each (face), the camera and 150 foam spots (height).
+// The CPU slice for the waves is 0.3 ms on the Steam Deck (docs/SURF.md "Frame budget"); the cloud test machine is
+// slower than a Deck's CPU per core, so the same number holds here with room.
+TEST(SurfWave, ABeachOfSurfersFitsTheWaveBudget) {
+    const khy::SurfWaves w(khy::SurfSpot::standard());
+    double worst = 0.0, sum = 0.0, keep = 0.0;
+    const int frames = 120;
+    for (int f = 0; f < frames; ++f) {
+        const double t = 12.0 + f / 60.0;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int board = 0; board < 16; ++board)
+            for (int s = 0; s < 8; ++s) keep += w.face({ -10.0f + board * 4.0f + (s & 1) * 0.8f, -5.0f + (s >> 1) * 0.5f }, t).height;
+        for (int spot = 0; spot < 151; ++spot) keep += w.height({ float(spot % 30) * 3.0f - 40.0f, float(spot / 30) * 6.0f - 15.0f }, t);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        worst = std::max(worst, ms);
+        sum += ms;
+    }
+    std::printf("[ surf ] a beach frame of wave queries: %.3f ms average, %.3f ms worst (%.1f)\n", sum / frames, worst, keep);
+    EXPECT_LT(sum / frames, 0.3);
+}

@@ -164,3 +164,28 @@ TEST(LowGap, AHeapUnderALintelIsRoomOverTheHeapAndNoRoofFromInside) {
     const khy::LowGapProbe sunk = khy::probeLowGap(w, glm::vec3(0.0f, 0.1f, 0.0f), in, s);
     EXPECT_GT(sunk.room, s.crouchRoom) << "a heap piece around a ray's start is not a roof over the way";
 }
+
+TEST(LowGap, LandUnderTheFloorIsNoRoof) {
+    // KD 2026-12-07 (the town on grass, town-grass-try/): a floor box with terrain under it whose hills poke up
+    // through the floor. The up ray over the feet meets the land from below, from behind: not a roof, so the player
+    // stands. Before, the room read 0.6 m and the body crawled wherever land lay under the town's floor.
+    khy::RigidWorld w(single());
+    box(w, glm::vec3(0.0f, -0.25f, 0.0f), glm::vec3(20.0f, 0.25f, 20.0f)); // the floor, its top at 0
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::HeightField;
+    d.motion = khy::RigidWorld::Motion::Static;
+    d.heightSamples = 33;
+    d.heightSpacing = 1.0f;
+    d.heights.assign(size_t(33 * 33), 0.6f); // land 0.6 m over the floor's top (its hills under the town)
+    d.position = glm::vec3(-16.0f, 0.0f, -16.0f);
+    w.add(d);
+    // And a real roof elsewhere is still one: a slab 1.2 m over the floor, met from in front.
+    box(w, glm::vec3(30.0f, 1.45f, 0.0f), glm::vec3(2.0f, 0.25f, 2.0f));
+    box(w, glm::vec3(30.0f, -0.25f, 0.0f), glm::vec3(5.0f, 0.25f, 5.0f));
+    w.step(1.0f / 60.0f);
+    const khy::LowGapProbe under = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
+    EXPECT_GT(under.room, 50.0f) << "land met from below is no roof";
+    EXPECT_EQ(khy::choosePosture(under.room, khy::LowGapSettings{}), khy::LowGapPosture::Stand);
+    const khy::LowGapProbe roof = khy::probeLowGap(w, glm::vec3(30.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
+    EXPECT_NEAR(roof.room, 1.2f, 0.02f) << "a slab over the floor is still a roof";
+}

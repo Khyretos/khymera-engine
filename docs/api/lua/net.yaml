@@ -45,6 +45,39 @@ functions:
   doc: Not including this machine's player.
   params: []
   returns: [{name: list, type: "table[]", doc: "{id, name, pos} each"}]
+- name: setState
+  tip: This machine's player as the others see it - where, how fast, which way, what doing.
+  doc: |
+    Sent every network tick (NetModule::setLocalPlayer) and slid between ticks on the other machines, where
+    net.states() reads it. Fields left out keep their value. Nearby voice chat comes from pos (plus the mouth
+    height), so set it where your player is, even on a surfboard. state and flags are the game's own (a surfer:
+    paddling, riding, wiped out); teleported says the next jump in pos is real (a respawn), not to be slid.
+  params:
+  - name: s
+    type: table
+    doc: "The state"
+    fields:
+    - {name: pos, type: Vec, optional: true, doc: "Feet, world"}
+    - {name: velocity, type: Vec, optional: true, doc: "m/s"}
+    - {name: yaw, type: number, optional: true, doc: "Degrees"}
+    - {name: state, type: integer, optional: true, doc: "0..15, the game's"}
+    - {name: flags, type: integer, optional: true, doc: "0..127, the game's bits"}
+    - {name: speed, type: number, optional: true, doc: "0..20 m/s, for animation"}
+    - {name: progress, type: number, optional: true, doc: "0..1, the game's"}
+    - {name: aux, type: number, optional: true, doc: "0..32, the game's"}
+    - {name: teleported, type: boolean, optional: true, default: "false", doc: "This state jumps: don't slide to it"}
+  returns: []
+  example: |
+    net.setState{pos = s.position, velocity = s.velocity, yaw = s.heading, state = 2, speed = s.speed}
+  stability: experimental
+- name: states
+  tip: The other players' states (net.setState on their machines), slid between ticks for now.
+  doc: A player the server hides from you (groups, fog of war) is left out. Not including this machine's player.
+  params: []
+  returns: [{name: list, type: "table[]", doc: "{id, name, pos, velocity, yaw, state, flags, speed, progress, aux} each"}]
+  example: |
+    for _, p in ipairs(net.states()) do drawSurfer(p.id, p.pos, p.yaw, p.state) end
+  stability: experimental
 - name: send
   tip: Sends a named message - client to host, host or server to every player (or one).
   doc: |

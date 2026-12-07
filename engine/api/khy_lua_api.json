@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1180,
-  "documented": 1174,
+  "functions": 1187,
+  "documented": 1181,
   "draft": 0,
   "missing": 6
  },
@@ -1008,7 +1008,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3565"
+      "engine/src/modules/ScriptBindings.cpp:3621"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1087,7 +1087,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3581"
+      "engine/src/modules/ScriptBindings.cpp:3637"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -2986,7 +2986,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2193"
+      "engine/src/modules/ScriptBindings.cpp:2249"
      ],
      "stability": "stable",
      "example": "audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})",
@@ -3037,7 +3037,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2375"
+      "engine/src/modules/ScriptBindings.cpp:2431"
      ],
      "stability": "stable",
      "errors": [
@@ -3061,7 +3061,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2424"
+      "engine/src/modules/ScriptBindings.cpp:2480"
      ],
      "stability": "stable"
     },
@@ -3088,7 +3088,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2213"
+      "engine/src/modules/ScriptBindings.cpp:2269"
      ],
      "stability": "stable",
      "example": "audio.play(audio.clicks({0, 0.07}), {pos = c4, volume = 0.6, range = 15})",
@@ -3155,7 +3155,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2410"
+      "engine/src/modules/ScriptBindings.cpp:2466"
      ],
      "stability": "stable",
      "example": "audio.duck(\"voice\", \"music\", {volume = 0.3})",
@@ -3268,7 +3268,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2315"
+      "engine/src/modules/ScriptBindings.cpp:2371"
      ],
      "stability": "stable",
      "errors": [
@@ -3458,7 +3458,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2335"
+      "engine/src/modules/ScriptBindings.cpp:2391"
      ],
      "stability": "stable",
      "errors": [
@@ -3521,7 +3521,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2350"
+      "engine/src/modules/ScriptBindings.cpp:2406"
      ],
      "stability": "stable",
      "example": "audio.music(\"music/theme.ogg\", {fade = 3})",
@@ -3629,7 +3629,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2300"
+      "engine/src/modules/ScriptBindings.cpp:2356"
      ],
      "stability": "stable",
      "example": "audio.play(bonk, {pos = Vec(0, 1, 0), volume = 0.8, pitch = 0.9 + math.random() * 0.2})",
@@ -3680,7 +3680,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2345"
+      "engine/src/modules/ScriptBindings.cpp:2401"
      ],
      "stability": "stable",
      "errors": [
@@ -3710,7 +3710,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2455"
+      "engine/src/modules/ScriptBindings.cpp:2511"
      ],
      "stability": "stable",
      "errors": [
@@ -3744,7 +3744,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2465"
+      "engine/src/modules/ScriptBindings.cpp:2521"
      ],
      "stability": "stable"
     },
@@ -3838,7 +3838,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2429"
+      "engine/src/modules/ScriptBindings.cpp:2485"
      ],
      "stability": "stable",
      "example": "audio.reverbZone{pos = Vec(0, 2, -20), size = Vec(30, 10, 40), preset = \"hall\"}",
@@ -3879,7 +3879,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2383"
+      "engine/src/modules/ScriptBindings.cpp:2439"
      ],
      "stability": "stable",
      "example": "audio.snapshot({music = 0.3, effects = 0.2}, 1)",
@@ -3916,7 +3916,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2170"
+      "engine/src/modules/ScriptBindings.cpp:2226"
      ],
      "stability": "stable",
      "example": "local bonk = audio.sound(\"sounds/bonk.wav\")\nlocal thump = audio.sound(\"event:cb.punch.heavy\")\n",
@@ -3962,7 +3962,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2327"
+      "engine/src/modules/ScriptBindings.cpp:2383"
      ],
      "stability": "stable",
      "errors": [
@@ -4020,7 +4020,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2340"
+      "engine/src/modules/ScriptBindings.cpp:2396"
      ],
      "stability": "stable",
      "errors": [
@@ -13131,7 +13131,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2738"
+      "engine/src/modules/ScriptBindings.cpp:2794"
      ],
      "stability": "stable",
      "example": "local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = \"Walk\", idle = \"Idle\", speed = 1.2})",
@@ -13180,7 +13180,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2843"
+      "engine/src/modules/ScriptBindings.cpp:2899"
      ],
      "stability": "stable",
      "examples": [
@@ -13211,7 +13211,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2847"
+      "engine/src/modules/ScriptBindings.cpp:2903"
      ],
      "stability": "stable"
     },
@@ -13243,7 +13243,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2814"
+      "engine/src/modules/ScriptBindings.cpp:2870"
      ],
      "stability": "stable",
      "example": "crowd.go(npc, Vec(20, 0, -4))",
@@ -13281,7 +13281,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2819"
+      "engine/src/modules/ScriptBindings.cpp:2875"
      ],
      "stability": "stable"
     },
@@ -13302,7 +13302,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2851"
+      "engine/src/modules/ScriptBindings.cpp:2907"
      ],
      "stability": "stable"
     },
@@ -13329,7 +13329,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2835"
+      "engine/src/modules/ScriptBindings.cpp:2891"
      ],
      "stability": "stable",
      "examples": [
@@ -13356,7 +13356,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2805"
+      "engine/src/modules/ScriptBindings.cpp:2861"
      ],
      "stability": "stable",
      "errors": [
@@ -13391,7 +13391,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2827"
+      "engine/src/modules/ScriptBindings.cpp:2883"
      ],
      "stability": "stable"
     },
@@ -13412,7 +13412,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2831"
+      "engine/src/modules/ScriptBindings.cpp:2887"
      ],
      "stability": "stable"
     },
@@ -13439,7 +13439,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2839"
+      "engine/src/modules/ScriptBindings.cpp:2895"
      ],
      "stability": "stable"
     }
@@ -18662,6 +18662,10 @@
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
        "line": 446
+      },
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 141
       }
      ]
     },
@@ -21713,7 +21717,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3302"
+      "engine/src/modules/ScriptBindings.cpp:3358"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -21742,7 +21746,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3311"
+      "engine/src/modules/ScriptBindings.cpp:3367"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -21764,7 +21768,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3263"
+      "engine/src/modules/ScriptBindings.cpp:3319"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -21816,7 +21820,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3283"
+      "engine/src/modules/ScriptBindings.cpp:3339"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -21875,7 +21879,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3320"
+      "engine/src/modules/ScriptBindings.cpp:3376"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -21897,7 +21901,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3269"
+      "engine/src/modules/ScriptBindings.cpp:3325"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -21942,7 +21946,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3275"
+      "engine/src/modules/ScriptBindings.cpp:3331"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -22126,7 +22130,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3231"
+      "engine/src/modules/ScriptBindings.cpp:3287"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -22190,7 +22194,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3291"
+      "engine/src/modules/ScriptBindings.cpp:3347"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -25086,7 +25090,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2483"
+      "engine/src/modules/ScriptBindings.cpp:2539"
      ],
      "stability": "stable",
      "example": "local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = \"jump\"}}}\nprint(ok, info.polygons, info.ms)\n",
@@ -25140,7 +25144,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2600"
+      "engine/src/modules/ScriptBindings.cpp:2656"
      ],
      "stability": "stable",
      "example": "nav.cost(\"mud\", 3)",
@@ -25176,7 +25180,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2661"
+      "engine/src/modules/ScriptBindings.cpp:2717"
      ],
      "stability": "stable",
      "examples": [
@@ -25219,7 +25223,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2649"
+      "engine/src/modules/ScriptBindings.cpp:2705"
      ],
      "stability": "stable",
      "examples": [
@@ -25301,7 +25305,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2685"
+      "engine/src/modules/ScriptBindings.cpp:2741"
      ],
      "stability": "stable",
      "example": "local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}",
@@ -25362,7 +25366,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2618"
+      "engine/src/modules/ScriptBindings.cpp:2674"
      ],
      "stability": "stable",
      "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
@@ -25412,7 +25416,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2666"
+      "engine/src/modules/ScriptBindings.cpp:2722"
      ],
      "stability": "stable",
      "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))",
@@ -25440,7 +25444,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2613"
+      "engine/src/modules/ScriptBindings.cpp:2669"
      ],
      "stability": "stable",
      "examples": [
@@ -25467,7 +25471,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2714"
+      "engine/src/modules/ScriptBindings.cpp:2770"
      ],
      "stability": "stable",
      "errors": [
@@ -25521,7 +25525,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2641"
+      "engine/src/modules/ScriptBindings.cpp:2697"
      ],
      "stability": "stable"
     }
@@ -25625,7 +25629,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1973",
+      "engine/src/modules/ScriptBindings.cpp:2029",
       "engine/src/server/ServerScripts.cpp:506"
      ],
      "stability": "stable"
@@ -25704,6 +25708,10 @@
       {
        "path": "docs/cookbook/recipes/net_scores/scores.lua",
        "line": 16
+      },
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 74
       }
      ]
     },
@@ -25724,7 +25732,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1944",
+      "engine/src/modules/ScriptBindings.cpp:2000",
       "engine/src/server/ServerScripts.cpp:452"
      ],
      "stability": "stable"
@@ -25795,7 +25803,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1998",
+      "engine/src/modules/ScriptBindings.cpp:2054",
       "engine/src/server/ServerScripts.cpp:470"
      ],
      "stability": "stable",
@@ -25849,13 +25857,98 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1969",
+      "engine/src/modules/ScriptBindings.cpp:2025",
       "engine/src/server/ServerScripts.cpp:502"
      ],
      "stability": "stable",
      "errors": [
       "only the host puts players in groups",
       "a group is 0 to 65535"
+     ]
+    },
+    {
+     "id": "lua:net.setState",
+     "name": "setState",
+     "qualified": "net.setState",
+     "signature": "net.setState(s)",
+     "tip": "This machine's player as the others see it - where, how fast, which way, what doing.",
+     "doc": "Sent every network tick (NetModule::setLocalPlayer) and slid between ticks on the other machines, where\nnet.states() reads it. Fields left out keep their value. Nearby voice chat comes from pos (plus the mouth\nheight), so set it where your player is, even on a surfboard. state and flags are the game's own (a surfer:\npaddling, riding, wiped out); teleported says the next jump in pos is real (a respawn), not to be slid.\n",
+     "params": [
+      {
+       "name": "s",
+       "type": "table",
+       "doc": "The state",
+       "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "optional": true,
+         "doc": "Feet, world"
+        },
+        {
+         "name": "velocity",
+         "type": "Vec",
+         "optional": true,
+         "doc": "m/s"
+        },
+        {
+         "name": "yaw",
+         "type": "number",
+         "optional": true,
+         "doc": "Degrees"
+        },
+        {
+         "name": "state",
+         "type": "integer",
+         "optional": true,
+         "doc": "0..15, the game's"
+        },
+        {
+         "name": "flags",
+         "type": "integer",
+         "optional": true,
+         "doc": "0..127, the game's bits"
+        },
+        {
+         "name": "speed",
+         "type": "number",
+         "optional": true,
+         "doc": "0..20 m/s, for animation"
+        },
+        {
+         "name": "progress",
+         "type": "number",
+         "optional": true,
+         "doc": "0..1, the game's"
+        },
+        {
+         "name": "aux",
+         "type": "number",
+         "optional": true,
+         "doc": "0..32, the game's"
+        },
+        {
+         "name": "teleported",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "This state jumps: don't slide to it"
+        }
+       ]
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:1946"
+     ],
+     "stability": "experimental",
+     "example": "net.setState{pos = s.position, velocity = s.velocity, yaw = s.heading, state = 2, speed = s.speed}\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 150
+      }
      ]
     },
     {
@@ -25881,7 +25974,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1977",
+      "engine/src/modules/ScriptBindings.cpp:2033",
       "engine/src/server/ServerScripts.cpp:510"
      ],
      "stability": "stable",
@@ -25912,12 +26005,40 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1991",
+      "engine/src/modules/ScriptBindings.cpp:2047",
       "engine/src/server/ServerScripts.cpp:524"
      ],
      "stability": "stable",
      "errors": [
       "only the host puts players in groups"
+     ]
+    },
+    {
+     "id": "lua:net.states",
+     "name": "states",
+     "qualified": "net.states",
+     "signature": "net.states() -> list",
+     "tip": "The other players' states (net.setState on their machines), slid between ticks for now.",
+     "doc": "A player the server hides from you (groups, fog of war) is left out. Not including this machine's player.",
+     "params": [],
+     "returns": [
+      {
+       "name": "list",
+       "type": "table[]",
+       "doc": "{id, name, pos, velocity, yaw, state, flags, speed, progress, aux} each"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:1968"
+     ],
+     "stability": "experimental",
+     "example": "for _, p in ipairs(net.states()) do drawSurfer(p.id, p.pos, p.yaw, p.state) end\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 179
+      }
      ]
     },
     {
@@ -29214,6 +29335,10 @@
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
        "line": 334
+      },
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 56
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
@@ -33206,7 +33331,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3383"
+      "engine/src/modules/ScriptBindings.cpp:3439"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -33245,7 +33370,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3427"
+      "engine/src/modules/ScriptBindings.cpp:3483"
      ],
      "stability": "stable",
      "examples": [
@@ -33272,7 +33397,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3418"
+      "engine/src/modules/ScriptBindings.cpp:3474"
      ],
      "stability": "stable",
      "errors": [
@@ -33777,7 +33902,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3102"
+      "engine/src/modules/ScriptBindings.cpp:3158"
      ],
      "stability": "stable",
      "example": "probes.bake{spacing = 1.5, live = true}",
@@ -33819,7 +33944,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3344"
+      "engine/src/modules/ScriptBindings.cpp:3400"
      ],
      "stability": "stable",
      "examples": [
@@ -33853,7 +33978,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3339"
+      "engine/src/modules/ScriptBindings.cpp:3395"
      ],
      "stability": "stable"
     },
@@ -33874,7 +33999,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3171"
+      "engine/src/modules/ScriptBindings.cpp:3227"
      ],
      "stability": "stable",
      "examples": [
@@ -33963,7 +34088,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3144"
+      "engine/src/modules/ScriptBindings.cpp:3200"
      ],
      "stability": "stable"
     },
@@ -33995,7 +34120,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3364"
+      "engine/src/modules/ScriptBindings.cpp:3420"
      ],
      "stability": "stable"
     },
@@ -34016,7 +34141,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3165"
+      "engine/src/modules/ScriptBindings.cpp:3221"
      ],
      "stability": "stable"
     },
@@ -34048,7 +34173,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3349"
+      "engine/src/modules/ScriptBindings.cpp:3405"
      ],
      "stability": "stable"
     },
@@ -34076,7 +34201,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3207"
+      "engine/src/modules/ScriptBindings.cpp:3263"
      ],
      "stability": "stable",
      "examples": [
@@ -34110,7 +34235,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3215"
+      "engine/src/modules/ScriptBindings.cpp:3271"
      ],
      "stability": "stable",
      "examples": [
@@ -35325,7 +35450,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2948"
+      "engine/src/modules/ScriptBindings.cpp:3004"
      ],
      "stability": "stable",
      "examples": [
@@ -35371,7 +35496,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2933"
+      "engine/src/modules/ScriptBindings.cpp:2989"
      ],
      "stability": "stable",
      "errors": [
@@ -35435,7 +35560,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3461"
+      "engine/src/modules/ScriptBindings.cpp:3517"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -35463,7 +35588,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3477"
+      "engine/src/modules/ScriptBindings.cpp:3533"
      ],
      "stability": "stable",
      "examples": [
@@ -35490,7 +35615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3451"
+      "engine/src/modules/ScriptBindings.cpp:3507"
      ],
      "stability": "stable"
     },
@@ -35511,7 +35636,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3447"
+      "engine/src/modules/ScriptBindings.cpp:3503"
      ],
      "stability": "stable",
      "examples": [
@@ -35538,7 +35663,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3490"
+      "engine/src/modules/ScriptBindings.cpp:3546"
      ],
      "stability": "stable",
      "examples": [
@@ -35576,7 +35701,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3434"
+      "engine/src/modules/ScriptBindings.cpp:3490"
      ],
      "stability": "stable",
      "errors": [
@@ -37612,7 +37737,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2996"
+      "engine/src/modules/ScriptBindings.cpp:3052"
      ],
      "stability": "stable",
      "example": "local r = shading.rate{mode = \"adaptive\", strength = 0.5, stats = true}\nif r.available and r.shaded then print(\"shading work left:\", r.shaded) end\n",
@@ -37694,7 +37819,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2961"
+      "engine/src/modules/ScriptBindings.cpp:3017"
      ],
      "stability": "stable",
      "example": "shading.toon({ bands = 3, softness = 0.2, models = false })",
@@ -39050,12 +39175,85 @@
    "page": "docs/SURF.md",
    "functions": [
     {
+     "id": "lua:surf.board",
+     "name": "board",
+     "qualified": "surf.board",
+     "signature": "surf.board(name) -> ok, error",
+     "tip": "Loads surf/<name>.board.json, the board every surfer rides; returns true, or nil and why.",
+     "doc": "The board's feel (paddling, catching, pop-up, carving, falling off, the leash) is a data file the editor's\nSurf spot view edits under Surfboard, live while the game runs. Surfers already in the water switch to it.\n",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The board's name (or a path ending in .json)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean|nil",
+       "doc": "True when it loaded"
+      },
+      {
+       "name": "error",
+       "type": "string",
+       "optional": true,
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptSurf.cpp:196"
+     ],
+     "stability": "experimental",
+     "example": "surf.board(\"shortboard\")\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 12
+      }
+     ]
+    },
+    {
+     "id": "lua:surf.control",
+     "name": "control",
+     "qualified": "surf.control",
+     "signature": "surf.control(id, control)",
+     "tip": "Steers a surfer - paddle, turn or lean, pop up, bail.",
+     "doc": "Fields left out keep their value. popUp and bail are presses, used once by the next step; popUp only works with the wave caught (riderState.caught).",
+     "params": [
+      {
+       "name": "id",
+       "type": "number",
+       "doc": "From surf.rider"
+      },
+      {
+       "name": "control",
+       "type": "table",
+       "doc": "{paddle = 0..1, turn = -1..1 (+ right), popUp = bool, bail = bool}"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptSurf.cpp:219"
+     ],
+     "stability": "experimental",
+     "example": "surf.control(me, {paddle = input.axis(\"move_y\"), turn = input.axis(\"move_x\"), popUp = input.pressed(\"jump\")})\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 119
+      }
+     ]
+    },
+    {
      "id": "lua:surf.crests",
      "name": "crests",
      "qualified": "surf.crests",
      "signature": "surf.crests(t?) -> list",
      "tip": "The breaking waves on their way in, seaward first.",
-     "doc": "index is the wave's number in the schedule (the same on every machine); travelled is metres from where it rose; breaksAt the clock time its peel starts.",
+     "doc": "index is the wave's number in the schedule (the same on every machine); travelled is metres from where it rose; along is where its crest is now, metres from the peak along the waves' travel (+ towards the beach); breaksAt the clock time its peel starts.",
      "params": [
       {
        "name": "t",
@@ -39068,15 +39266,21 @@
       {
        "name": "list",
        "type": "table",
-       "doc": "{{index, height, travelled, breaksAt}, ...}"
+       "doc": "{{index, height, travelled, along, breaksAt}, ...}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSurf.cpp:130"
+      "engine/src/ScriptSurf.cpp:277"
      ],
      "stability": "experimental",
-     "example": "for _, c in ipairs(surf.crests()) do print(c.index, c.height) end\n"
+     "example": "for _, c in ipairs(surf.crests()) do print(c.index, c.height) end\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 107
+      }
+     ]
     },
     {
      "id": "lua:surf.face",
@@ -39107,10 +39311,16 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSurf.cpp:123"
+      "engine/src/ScriptSurf.cpp:189"
      ],
      "stability": "experimental",
-     "example": "local f = surf.face(board.pos)\nif f.onFace and not f.broken then print(\"riding, \" .. f.toPeel .. \" m ahead of the peel\") end\n"
+     "example": "local f = surf.face(board.pos)\nif f.onFace and not f.broken then print(\"riding, \" .. f.toPeel .. \" m ahead of the peel\") end\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 102
+      }
+     ]
     },
     {
      "id": "lua:surf.height",
@@ -39141,7 +39351,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSurf.cpp:116"
+      "engine/src/ScriptSurf.cpp:182"
      ],
      "stability": "experimental",
      "example": "local y = surf.height(board.pos)\n"
@@ -39175,10 +39385,118 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSurf.cpp:100"
+      "engine/src/ScriptSurf.cpp:166"
      ],
      "stability": "experimental",
-     "example": "assert(surf.load(\"reef\"))\n"
+     "example": "assert(surf.load(\"reef\"))\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 11
+      }
+     ]
+    },
+    {
+     "id": "lua:surf.removeRider",
+     "name": "removeRider",
+     "qualified": "surf.removeRider",
+     "signature": "surf.removeRider(id)",
+     "tip": "Takes a surfer out of the water.",
+     "doc": "The id is no longer valid afterwards (surf.riderState gives nil). A player leaving the beach.",
+     "params": [
+      {
+       "name": "id",
+       "type": "number",
+       "doc": "From surf.rider"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptSurf.cpp:272"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 162
+      }
+     ]
+    },
+    {
+     "id": "lua:surf.rider",
+     "name": "rider",
+     "qualified": "surf.rider",
+     "signature": "surf.rider(pos, heading?) -> id",
+     "tip": "Puts a surfer lying on their board on the water; returns its id.",
+     "doc": "The surfer is stepped every frame on the shared clock's waves: paddling, catching a wave, popping up,\nriding and carving, wiping out with the board on its leash (docs/SURF.md). Steer it with surf.control.\n",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where (x and z count; it floats on the water)"
+      },
+      {
+       "name": "heading",
+       "type": "number",
+       "optional": true,
+       "default": "0",
+       "doc": "Degrees, from +x towards +z"
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "number",
+       "doc": "For surf.control, surf.riderState, surf.removeRider"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptSurf.cpp:207"
+     ],
+     "stability": "experimental",
+     "example": "local me = surf.rider(Vec(0, 0, 20), 0)\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 88
+      }
+     ]
+    },
+    {
+     "id": "lua:surf.riderState",
+     "name": "riderState",
+     "qualified": "surf.riderState",
+     "signature": "surf.riderState(id) -> state",
+     "tip": "Where a surfer is and what they are doing, and what happened since the last call.",
+     "doc": "state: \"paddling\", \"popping up\", \"riding\" or \"wipeout\". events: \"caught\", \"popup\", \"ride\", \"wipeout\",\n\"surfaced\", \"recovered\", \"kickout\" since the last call. rider is where the surfer is (away from the\nboard in a wipeout, at most the leash's length); under is the seconds left held under water.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "number",
+       "doc": "From surf.rider"
+      }
+     ],
+     "returns": [
+      {
+       "name": "state",
+       "type": "table|nil",
+       "doc": "{state, position, velocity, heading, speed, up, rider, caught, wave, rideTime, under, events}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptSurf.cpp:231"
+     ],
+     "stability": "experimental",
+     "example": "local s = surf.riderState(me)\nfor _, e in ipairs(s.events) do if e == \"wipeout\" then audio.play(\"splash\", s.rider) end end\n",
+     "examples": [
+      {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 154
+      }
+     ]
     },
     {
      "id": "lua:surf.time",
@@ -39197,7 +39515,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSurf.cpp:111"
+      "engine/src/ScriptSurf.cpp:177"
      ],
      "stability": "experimental"
     }
@@ -42493,6 +42811,10 @@
        "line": 19
       },
       {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 19
+      },
+      {
        "path": "games/chaos_buddies/scripts/arena.lua",
        "line": 639
       },
@@ -42503,10 +42825,6 @@
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
        "line": 20
-      },
-      {
-       "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 194
       }
      ]
     },
@@ -46154,7 +46472,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2888"
+      "engine/src/modules/ScriptBindings.cpp:2944"
      ],
      "stability": "stable"
     },
@@ -46174,7 +46492,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2925"
+      "engine/src/modules/ScriptBindings.cpp:2981"
      ],
      "stability": "stable"
     },
@@ -46194,7 +46512,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2914"
+      "engine/src/modules/ScriptBindings.cpp:2970"
      ],
      "stability": "stable"
     }
@@ -47999,6 +48317,10 @@
        "line": 93
       },
       {
+       "path": "demos/surf_demo/scripts/surf_beach.lua",
+       "line": 10
+      },
+      {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 172
       }
@@ -49023,7 +49345,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3086"
+      "engine/src/modules/ScriptBindings.cpp:3142"
      ],
      "stability": "stable",
      "errors": [
@@ -49053,7 +49375,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3063"
+      "engine/src/modules/ScriptBindings.cpp:3119"
      ],
      "stability": "stable",
      "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
@@ -49088,7 +49410,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3494"
+      "engine/src/modules/ScriptBindings.cpp:3550"
      ],
      "stability": "stable",
      "examples": [

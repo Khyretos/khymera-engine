@@ -527,6 +527,19 @@
   headers: [RigidWorld.h]
   docs: [SCRIPTING.md]
 
+- id: surf_demo
+  kind: demo
+  want: "breaking waves to surf on, the same for every player, with friends and voice chat"
+  pitch: "The waves are a pure function of the shared clock, so nothing about them is sent; each machine steps its own surfer and sends only its state."
+  steps:
+    - "Make the spot in the editor (View > Surf spot): sets, peel angle, lip, spray; Save writes `surf/<name>.surf.json`, and `surf.load(name)` uses it."
+    - "The board's feel is `surf/<name>.board.json` (the view's Surfboard section); `surf.board(name)` loads it."
+    - "`surf.rider(pos)` puts a surfer on the water; steer it with `surf.control` and read it with `surf.riderState`."
+    - "Online: `net.setState{...}` sends your surfer, `net.states()` lists the others; nearby voice comes from those places."
+    - "The beach, bots, chase camera and surf cam are in `scripts/surf_beach.lua`."
+  headers: [SurfWave.h, SurfBreakers.h, SurfRider.h]
+  docs: [SURF.md, NETWORKING.md]
+
 - id: retarget_proof
   kind: demo
   want: "playing a clip made for one skeleton on a body with differently named bones, and a character with smooth locomotion"

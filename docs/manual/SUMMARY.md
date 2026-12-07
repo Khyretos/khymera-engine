@@ -179,6 +179,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Dependency graphs](../DEPENDENCY_GRAPHS.md)
   - [Kit tags](../KITS.md)
   - [Voxels](../VOXELS.md)
+  - [Surf spots, breaking waves and surfers](../SURF.md)
   - [2D games](../TWO_D.md)
 - [Input, screens and sound](../INPUT.md)
   - [Touch controls](../TOUCH.md)

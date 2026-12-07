@@ -37,6 +37,11 @@ struct SurfViewState {
     float side = 10.0f;    // m along the crest the side view cuts
     std::string note;
     int focusFrames = 0;
+    // The surfboard (G371): every surfer's feel, its own file.
+    SurfBoard board;
+    std::string boardFile;
+    bool boardFromGame = false;
+    std::string boardNote;
 };
 
 namespace {
@@ -237,6 +242,12 @@ void EditorModule::surfPanel() {
         ui::tip("The share of its height a broken wave keeps as a rolling bore of foam.");
         edited |= gui::dragFloat("Whitewater fades", &b.whitewaterFade, 0.5f, 2.0f, 200.0f, "%.0f m");
         ui::tip("The bore halves every this many metres it rolls on.");
+        edited |= gui::sliderFloat("Lip curl", &b.lipCurl, 0.05f, 1.5f, "%.2f");
+        ui::tip("How far the lip is thrown ahead of the top: 2 x this x the wave's height. Small is a tight lip that crumbles, big a round, open barrel.");
+        edited |= gui::sliderFloat("Face wall", &b.faceWall, 0.0f, 1.0f, "%.2f");
+        ui::tip("How much of the face under the thrown lip stands up into a wall: 0 keeps the open face, 1 is a vertical wall.");
+        edited |= gui::sliderFloat("Spray", &b.spray, 0.0f, 3.0f, "%.2f");
+        ui::tip("How much spray flies off the lip as it throws and where it lands: 0 none, 1 a normal day, 3 an offshore wind blowing the tops off.");
     }
     if (gui::collapsingHeader("Where", gui::TreeNodeFlags::DefaultOpen)) {
         edited |= gui::dragFloat2("Peak", &b.origin.x, 0.1f, -10000.0f, 10000.0f, "%.1f m");
@@ -289,6 +300,109 @@ void EditorModule::surfPanel() {
     b.startDistance = std::min(b.startDistance, b.breakDistance - 1.0f);
     b.endDistance = std::max(b.endDistance, b.breakDistance + 1.0f);
     if (edited && game) game->setSpot(v.spot, v.file); // live in the running game
+
+    // The surfboard (G371).
+    if (game && !game->boardFile().empty() && !v.boardFromGame && v.boardFile.empty()) {
+        v.board = game->board();
+        v.boardFile = game->boardFile();
+        v.boardFromGame = true;
+    }
+    if (gui::collapsingHeader("Surfboard", game ? gui::TreeNodeFlags::DefaultOpen : 0)) {
+        ui::hint("How every surfer's board feels: paddling, catching a wave, popping up, carving and falling off. The game loads it with surf.board(\"name\").");
+        SurfBoard& bd = v.board;
+        static char boardName[64] = "";
+        if (!boardName[0]) std::snprintf(boardName, sizeof boardName, "%s", bd.name.c_str());
+        gui::setNextItemWidth(fs * 10.0f);
+        gui::inputText("##boardName", boardName, sizeof boardName);
+        ui::explain("Board name", "Saved as surf/<name>.board.json in the game's folder.");
+        gui::sameLine();
+        if (ui::button(tb::FolderOpen, "Open##board", "Reads surf/<name>.board.json from the game's folder.")) {
+            SurfBoard s;
+            std::string why;
+            const std::string path = ScriptSurf::boardPath(projectFolderOrEmpty(), boardName);
+            if (s.loadJson(path, &why)) {
+                bd = s;
+                v.boardFile = path;
+                v.boardNote = "Opened " + path;
+                if (game) game->setBoard(bd, path);
+            } else {
+                v.boardNote = why;
+            }
+        }
+        gui::sameLine();
+        if (ui::button(tb::DeviceFloppy, "Save##board", "Writes the board to surf/<name>.board.json in the game's folder; surf.board(\"<name>\") reads it.")) {
+            const std::string folder = projectFolderOrEmpty();
+            if (folder.empty()) {
+                v.boardNote = "No game folder open";
+            } else {
+                bd.name = boardName;
+                const std::string path = ScriptSurf::boardPath(folder, boardName);
+                std::error_code ec;
+                std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+                std::string why;
+                if (bd.saveJson(path, &why)) {
+                    v.boardFile = path;
+                    v.boardNote = "Saved " + path;
+                } else {
+                    v.boardNote = why;
+                }
+            }
+        }
+        if (!v.boardNote.empty()) gui::textDisabled("%s", v.boardNote.c_str());
+        bool boardEdited = false;
+        gui::separatorText("Paddling");
+        boardEdited |= gui::dragFloat("Paddle push", &bd.paddlePush, 0.02f, 0.1f, 10.0f, "%.2f m/s2");
+        ui::tip("How hard the arms push the board forward at full paddle.");
+        boardEdited |= gui::dragFloat("Paddle speed", &bd.paddleSpeed, 0.02f, 0.2f, 6.0f, "%.2f m/s");
+        ui::tip("The arms can't push the board faster than this.");
+        boardEdited |= gui::dragFloat("Paddle turn", &bd.paddleTurn, 0.02f, 0.1f, 6.0f, "%.2f rad/s");
+        ui::tip("How fast the board turns lying down.");
+        boardEdited |= gui::dragFloat("Paddle drag", &bd.paddleDrag, 0.01f, 0.0f, 10.0f, "%.2f /s");
+        ui::tip("How fast the water slows a lying board going forward.");
+        boardEdited |= gui::dragFloat("Paddle grip", &bd.paddleGrip, 0.02f, 0.0f, 20.0f, "%.2f /s");
+        ui::tip("How fast the water stops a lying board sliding sideways.");
+        gui::separatorText("Catching and popping up");
+        boardEdited |= gui::sliderFloat("Catch steepness", &bd.catchSteepness, 0.0f, 0.6f, "%.2f");
+        ui::tip("The face under the board must be at least this steep for the wave to take it (0 flat, 1 vertical).");
+        boardEdited |= gui::sliderFloat("Catch speed", &bd.catchShare, 0.0f, 1.5f, "%.2f");
+        ui::tip("And the board must move towards the beach at least this share of the wave's speed.");
+        boardEdited |= gui::dragFloat("Pop-up time", &bd.popUpTime, 0.01f, 0.0f, 3.0f, "%.2f s");
+        ui::tip("From pressing pop-up to standing: a wipeout in this time still knocks the surfer off.");
+        gui::separatorText("Riding");
+        boardEdited |= gui::sliderFloat("Slope pull", &bd.slopePull, 0.0f, 2.0f, "%.2f");
+        ui::tip("The share of gravity down the face that drives the board: 1 slides freely, lower is a sticky board.");
+        boardEdited |= gui::dragFloat("Ride drag", &bd.rideDrag, 0.01f, 0.0f, 5.0f, "%.2f /s");
+        ui::tip("How fast the water slows a standing board going forward.");
+        boardEdited |= gui::dragFloat("Rail grip", &bd.railGrip, 0.05f, 0.0f, 30.0f, "%.2f /s");
+        ui::tip("How hard the rails hold a line: low skids out in a turn, high carves on rails.");
+        boardEdited |= gui::dragFloat("Carve", &bd.carve, 0.02f, 0.1f, 8.0f, "%.2f rad/s");
+        ui::tip("How fast the board turns at full lean once it has speed.");
+        boardEdited |= gui::dragFloat("Carve speed", &bd.carveSpeed, 0.05f, 0.2f, 15.0f, "%.1f m/s");
+        ui::tip("The speed at which the full carve is reached: slower, it turns less.");
+        boardEdited |= gui::dragFloat("Carve drag", &bd.carveDrag, 0.01f, 0.0f, 5.0f, "%.2f /s");
+        ui::tip("The speed a full carve costs.");
+        boardEdited |= gui::dragFloat("Sink speed", &bd.sinkSpeed, 0.02f, 0.0f, 5.0f, "%.2f m/s");
+        ui::tip("Off the wave and slower than this, the surfer drops back to lying on the board.");
+        gui::separatorText("Falling off");
+        boardEdited |= gui::sliderFloat("Too steep", &bd.maxSteepness, 0.1f, 1.0f, "%.2f");
+        ui::tip("Riding straight down a face steeper than this is a nose-dive over the falls.");
+        boardEdited |= gui::dragFloat("Lip time", &bd.lipTime, 0.01f, 0.0f, 3.0f, "%.2f s");
+        ui::tip("For this long after the wave breaks at a spot, the lip lands on whoever is there.");
+        boardEdited |= gui::dragFloat("Held down", &bd.holdDown, 0.05f, 0.0f, 15.0f, "%.1f s");
+        ui::tip("Seconds under water after a wipeout on a wave of the spot's face height (bigger waves hold longer).");
+        boardEdited |= gui::dragFloat("Leash", &bd.leash, 0.02f, 0.5f, 10.0f, "%.1f m");
+        ui::tip("From the ankle to the board's tail: the farthest the board gets from the surfer in a wipeout.");
+        boardEdited |= gui::dragFloat("Back on", &bd.recover, 0.02f, 0.0f, 10.0f, "%.1f s");
+        ui::tip("From surfacing to lying on the board again.");
+        boardEdited |= gui::dragFloat("Length", &bd.length, 0.01f, 0.5f, 6.0f, "%.2f m");
+        ui::tip("The board's length (how it is drawn).");
+        if (boardEdited && game) game->setBoard(bd, v.boardFile); // live for every surfer in the running game
+        if (game && !game->riders().empty()) {
+            gui::separatorText("Surfers in the game");
+            for (const auto& [id, r] : game->riders())
+                gui::text("#%d  %s  %.1f m/s%s", id, SurfRider::stateName(r.sim.state()), double(r.sim.speed()), r.sim.caught() ? "  (wave caught)" : "");
+        }
+    }
 
     // The preview.
     if (gui::collapsingHeader("Preview", gui::TreeNodeFlags::DefaultOpen)) {

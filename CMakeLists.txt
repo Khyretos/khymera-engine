@@ -2030,6 +2030,10 @@ endif()
 if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/ropes_demo)
 endif()
+# Surf: breaking waves from the shared clock, surfers, nearby voice chat (demos/surf_demo/README.md, S-1207).
+if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/surf_demo)
+endif()
 # Wave Function Collapse builds a dungeon and a town block from Synty pieces (demos/wfc_demo/README.md,
 # task 162). Jolt: the character and the walls; Lua: the rules and the building.
 if(KHY_ENABLE_JOLT AND ENGINE_ENABLE_LUA)

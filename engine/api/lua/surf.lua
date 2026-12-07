@@ -9,9 +9,21 @@
 --- <game>/surf/<name>.surf.json, made and edited in the editor's View > Surf spot (live while the game runs).
 surf = {}
 
---- index is the wave's number in the schedule (the same on every machine); travelled is metres from where it rose; breaksAt the clock time its peel starts.
+--- The board's feel (paddling, catching, pop-up, carving, falling off, the leash) is a data file the editor's
+--- Surf spot view edits under Surfboard, live while the game runs. Surfers already in the water switch to it.
+---@param name string The board's name (or a path ending in .json)
+---@return boolean|nil ok True when it loaded
+---@return string error Why not
+function surf.board(name) end
+
+--- Fields left out keep their value. popUp and bail are presses, used once by the next step; popUp only works with the wave caught (riderState.caught).
+---@param id number From surf.rider
+---@param control table {paddle = 0..1, turn = -1..1 (+ right), popUp = bool, bail = bool}
+function surf.control(id, control) end
+
+--- index is the wave's number in the schedule (the same on every machine); travelled is metres from where it rose; along is where its crest is now, metres from the peak along the waves' travel (+ towards the beach); breaksAt the clock time its peel starts.
 ---@param t? number Seconds on the shared clock (default now)
----@return table list {{index, height, travelled, breaksAt}, ...}
+---@return table list {{index, height, travelled, along, breaksAt}, ...}
 function surf.crests(t) end
 
 --- stage: 0 rising, 1 pitching at the break line, above 1 broken there. toPeel: metres along the crest to
@@ -32,6 +44,24 @@ function surf.height(pos, t) end
 ---@return boolean|nil ok True when it loaded
 ---@return string error Why not
 function surf.load(name) end
+
+--- The id is no longer valid afterwards (surf.riderState gives nil). A player leaving the beach.
+---@param id number From surf.rider
+function surf.removeRider(id) end
+
+--- The surfer is stepped every frame on the shared clock's waves: paddling, catching a wave, popping up,
+--- riding and carving, wiping out with the board on its leash (docs/SURF.md). Steer it with surf.control.
+---@param pos Vec Where (x and z count; it floats on the water)
+---@param heading? number Degrees, from +x towards +z (default 0)
+---@return number id For surf.control, surf.riderState, surf.removeRider
+function surf.rider(pos, heading) end
+
+--- state: "paddling", "popping up", "riding" or "wipeout". events: "caught", "popup", "ride", "wipeout",
+--- "surfaced", "recovered", "kickout" since the last call. rider is where the surfer is (away from the
+--- board in a wipeout, at most the leash's length); under is the seconds left held under water.
+---@param id number From surf.rider
+---@return table|nil state {state, position, velocity, heading, speed, up, rider, caught, wave, rideTime, under, events}
+function surf.riderState(id) end
 
 --- The same number net.time gives; offline the game's own time.
 ---@return number t Seconds

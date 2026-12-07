@@ -39,6 +39,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [an incremental demolition game (break, carry, get paid, upgrade)](kreative_destruction.md) | `kreative_destruction` | game |
 | [animals that live their own lives (a farm, a safari, a pet game)](farm_demo.md) | `farm_demo` | demo |
 | [any generated world (hills, caves, cities, dungeons, far-away land)](worlds_demo.md) | `worlds_demo` | demo |
+| [breaking waves to surf on, the same for every player, with friends and voice chat](surf_demo.md) | `surf_demo` | demo |
 | [capes, flags, curtains, beds, hammocks, nets and hair](cloth_demo.md) | `cloth_demo` | demo |
 | [chains, ropes, a wrecking ball, a rope bridge or a swing whose links really collide](ropes_demo.md) | `ropes_demo` | demo |
 | [creatures and robots that walk on any ground with no animation clips](procedural_demo.md) | `procedural_demo` | demo |

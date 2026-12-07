@@ -84,7 +84,8 @@ std::string SurfSpot::toJson() const {
                    { "lull", b.lull }, { "height", b.height }, { "heightSpread", b.heightSpread }, { "bigLast", b.bigLast }, { "speed", b.speed },
                    { "width", b.width }, { "startDistance", b.startDistance }, { "breakDistance", b.breakDistance }, { "endDistance", b.endDistance },
                    { "standUp", b.standUp }, { "peelAngle", b.peelAngle }, { "peelSide", b.peelSide }, { "crestLength", b.crestLength },
-                   { "shoulder", b.shoulder }, { "whitewater", b.whitewater }, { "whitewaterFade", b.whitewaterFade }, { "seed", b.seed } };
+                   { "shoulder", b.shoulder }, { "whitewater", b.whitewater }, { "whitewaterFade", b.whitewaterFade }, { "lipCurl", b.lipCurl },
+                   { "faceWall", b.faceWall }, { "spray", b.spray }, { "seed", b.seed } };
     return j.dump(1);
 }
 
@@ -140,11 +141,17 @@ bool SurfSpot::fromJson(const std::string& text, std::string* why) {
         KHY_SURF_FIELD(shoulder);
         KHY_SURF_FIELD(whitewater);
         KHY_SURF_FIELD(whitewaterFade);
+        KHY_SURF_FIELD(lipCurl);
+        KHY_SURF_FIELD(faceWall);
+        KHY_SURF_FIELD(spray);
         KHY_SURF_FIELD(seed);
 #undef KHY_SURF_FIELD
         if (o.period <= 0.5f || o.setSize < 1 || o.speed <= 0.1f || o.width <= 0.5f) return fail("the break needs a period, a set of at least one wave, a speed and a width");
         if (!(o.startDistance < o.breakDistance && o.breakDistance < o.endDistance)) return fail("the break's distances must run start < break < end");
         o.lull = std::max(0.0f, o.lull);
+        o.lipCurl = std::clamp(o.lipCurl, 0.05f, 1.5f);
+        o.faceWall = std::clamp(o.faceWall, 0.0f, 1.0f);
+        o.spray = std::clamp(o.spray, 0.0f, 3.0f);
         o.peelSide = o.peelSide < 0 ? -1 : 1;
     }
     *this = std::move(s);
@@ -275,8 +282,12 @@ float SurfWaves::profile(const SurfCrest& c, const Local& p, double t, float* st
     return h * shape;
 }
 
+float SurfWaves::crestProfile(const SurfCrest& c, float along, float side, double t, float* stage, float* toPeel, float* lip) const {
+    return profile(c, { along, side }, t, stage, toPeel, lip);
+}
+
 float SurfWaves::breakerHeight(const glm::vec2& xz, double t) const {
-    std::vector<SurfCrest> list;
+    thread_local std::vector<SurfCrest> list; // its storage kept: no allocation per query
     crests(t, list);
     const Local p = local(xz);
     float h = 0.0f;
@@ -291,7 +302,7 @@ float SurfWaves::height(const glm::vec2& xz, double t) const {
 
 SurfFace SurfWaves::face(const glm::vec2& xz, double t) const {
     SurfFace f;
-    std::vector<SurfCrest> list;
+    thread_local std::vector<SurfCrest> list; // its storage kept: no allocation per query
     crests(t, list);
     const Local p = local(xz);
     const SurfBreak& b = m_spot.brk;
@@ -318,17 +329,21 @@ SurfFace SurfWaves::face(const glm::vec2& xz, double t) const {
     const float swellT = float(std::fmod(t, 3600.0));
     const float swell = m_spot.swell.empty() ? m_spot.seaLevel : m_swell.height(xz, swellT);
     f.height = swell + best;
+    // The slope: the swell's and the breakers' (with the list of crests already in hand, not looked up four times).
     const float e = 0.1f;
-    const float hx = height(xz + glm::vec2(e, 0.0f), t) - height(xz - glm::vec2(e, 0.0f), t);
-    const float hz = height(xz + glm::vec2(0.0f, e), t) - height(xz - glm::vec2(0.0f, e), t);
+    auto swellAt = [&](const glm::vec2& at) { return m_spot.swell.empty() ? 0.0f : m_swell.height(at, swellT); };
+    const glm::vec2 ex(e, 0.0f), ez(0.0f, e);
+    const float hx = swellAt(xz + ex) - swellAt(xz - ex) + breakers(xz + ex) - breakers(xz - ex);
+    const float hz = swellAt(xz + ez) - swellAt(xz - ez) + breakers(xz + ez) - breakers(xz - ez);
     f.normal = glm::normalize(glm::vec3(-hx, 2.0f * e, -hz));
     f.steepness = std::clamp(std::acos(std::clamp(f.normal.y, -1.0f, 1.0f)) / (0.5f * kPi), 0.0f, 1.0f);
     // The water's movement: the swell's orbit, and the breaker carrying water with it (a bore pushes hardest).
     glm::vec3 flow = m_spot.swell.empty() ? glm::vec3(0.0f) : m_swell.velocity(xz, swellT);
     if (f.wave >= 0) {
-        const float depthish = std::max(0.5f, b.height + 1.0f);
-        const float carry = f.broken ? 0.9f : 0.6f;
-        flow += glm::vec3(m_dir.x, 0.0f, m_dir.y) * (b.speed * carry * std::min(1.0f, f.waveHeight / depthish));
+        // Near the top of a breaking wave the water moves with the crest at nearly its speed (what carries a
+        // surfer); a small wave, or the low part of the face, carries less.
+        const float carry = f.broken ? 0.9f : 0.75f;
+        flow += glm::vec3(m_dir.x, 0.0f, m_dir.y) * (b.speed * carry * std::min(1.0f, f.waveHeight / std::max(0.2f, 0.6f * b.height)));
         // Up and down with the face passing under a still point: how fast the breakers' height there changes.
         flow.y += (breakers(xz - m_dir * (b.speed * 0.05f)) - breakers(xz)) / 0.05f; // the crest moves +dir: later here is behind now
     }

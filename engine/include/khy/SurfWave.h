@@ -55,6 +55,9 @@ struct SurfBreak {
     float shoulder = 25.0f;       // m: the unbroken crest ahead of the peel that already stands (rideable shoulder)
     float whitewater = 0.45f;     // share of the face height the broken wave keeps as a rolling bore
     float whitewaterFade = 30.0f; // m behind the break over which the bore halves
+    float lipCurl = 0.45f;        // how far the lip is thrown: 2 x this x the wave's height ahead of the top (big: a round, open barrel)
+    float faceWall = 0.7f;        // 0..1: how much of the face under a thrown lip stands up into a wall
+    float spray = 1.0f;           // how much spray flies off the lip and where it lands (0 none .. 3)
     uint32_t seed = 1;            // the sizes' randomness: the same seed is the same waves everywhere
 
     // The peel line's speed along the crest, m/s.
@@ -93,10 +96,13 @@ struct SurfFace {
     float lip = 0.0f;        // 0..1: how far the lip is thrown out here (G370 draws the barrel from it)
 };
 
+// A surf spot's waves as a pure function of the shared clock: heights, faces and crests at any time.
 class SurfWaves {
 public:
     explicit SurfWaves(SurfSpot spot = SurfSpot::standard());
+    // The spot in use.
     const SurfSpot& spot() const { return m_spot; }
+    // Swaps the spot (the editor's live edits).
     void setSpot(const SurfSpot& spot);
 
     // The breaking waves alive at time t (seen from the shared clock), seaward first.
@@ -104,11 +110,20 @@ public:
     // Wave number n of the schedule.
     SurfCrest crest(int64_t n, double t) const;
 
+    // The water's height at (x, z) at time t: swell and breakers.
     float height(const glm::vec2& xz, double t) const;
+    // Everything about the water at (x, z) at time t (khy::SurfFace).
     SurfFace face(const glm::vec2& xz, double t) const;
 
     // The breakers alone, without the swell (what the barrel layer and tests look at).
     float breakerHeight(const glm::vec2& xz, double t) const;
+    // One breaker's height at a point given in its own frame: `along` the travel from the spot's origin, `side` along
+    // the crest (+ right looking at the beach); its stage, distance to the peel and lip there (khy/SurfBreakers.h
+    // builds the barrel from these).
+    float crestProfile(const SurfCrest& c, float along, float side, double t, float* stage = nullptr, float* toPeel = nullptr, float* lip = nullptr) const;
+    // The waves' travel direction and the crest's direction (x, z), unit length.
+    glm::vec2 travel() const { return m_dir; }
+    glm::vec2 across() const { return m_side; }
 
 private:
     struct Local { float along, side; };

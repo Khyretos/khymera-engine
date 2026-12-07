@@ -479,6 +479,8 @@ set(ENGINE_SOURCES
     src/MpmWaterGpu.cpp
     src/Ocean.cpp
     src/SurfWave.cpp
+    src/SurfBreakers.cpp
+    src/SurfRider.cpp
     src/FloatingBodies.cpp
     src/OceanRenderer.cpp
     src/GrassField.cpp
