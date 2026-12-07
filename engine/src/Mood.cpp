@@ -374,7 +374,7 @@ bool parseMood(const nlohmann::json& data, const fs::path& baseDir, Mood& out, s
 
     if (auto f = data.find("fog"); f != data.end()) {
         if (!f->is_object()) {
-            if (error) *error = "fog: a set of values (density, heightFalloff, height, maxOpacity, color, sunScatter)";
+            if (error) *error = "fog: a set of values (density, heightFalloff, height, maxOpacity, color, sunScatter, skyDistance)";
             return false;
         }
         Fog& fog = m.fog;
@@ -384,6 +384,7 @@ bool parseMood(const nlohmann::json& data, const fs::path& baseDir, Mood& out, s
         if (!readNumber(*f, "height", "fog.", fog.height, error)) return false;
         if (!readNumber(*f, "maxOpacity", "fog.", fog.maxOpacity, error, 0.0f, 1.0f)) return false;
         if (!readNumber(*f, "sunScatter", "fog.", fog.sunScatter, error, 0.0f, 10.0f)) return false;
+        if (!readNumber(*f, "skyDistance", "fog.", fog.skyDistance, error, 0.0f, 100000.0f)) return false;
         if (auto c = f->find("color"); c != f->end()) {
             if (c->is_string() && c->get<std::string>() == "sky") {
                 fog.colorFromSky = true;
@@ -631,6 +632,7 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
         if (fresh || differs(edited.fog.height, was.height)) setYaml(lines, "fog", "height", number(edited.fog.height));
         if (fresh || differs(edited.fog.maxOpacity, was.maxOpacity)) setYaml(lines, "fog", "maxOpacity", number(edited.fog.maxOpacity));
         if (fresh || differs(edited.fog.sunScatter, was.sunScatter)) setYaml(lines, "fog", "sunScatter", number(edited.fog.sunScatter));
+        if (differs(edited.fog.skyDistance, was.skyDistance)) setYaml(lines, "fog", "skyDistance", number(edited.fog.skyDistance));
     }
     std::error_code ec;
     khy::isolation::makeFolders(to.parent_path(), ec);
