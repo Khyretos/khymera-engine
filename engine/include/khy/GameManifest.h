@@ -57,6 +57,10 @@ struct GameManifest {
     // FEMFX breakable parts that may split in one step (game.json "physics": {"breaksPerStep": 2};
     // PhysicsModule::setBreaksPerStep), set in the editor's Game settings > Physics. -1: not said, the engine's own; 0: no limit.
     int breaksPerStep = -1;
+    // Whether terrain.* ground and voxel.* blocks get Jolt bodies in a game whose breakables run on FEMFX (game.json
+    // "physics": {"terrainCollision": false}; Game settings > Breaking, G389). Read at the start. True: players, cars and
+    // Jolt pieces stand on the ground; FEMFX pieces fall as before either way (the ground isn't mirrored into FEMFX).
+    bool terrainCollision = true;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

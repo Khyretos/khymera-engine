@@ -16,6 +16,9 @@
 #include "khy/modules/ModelModule.h"
 #if KHY_ENABLE_JOLT
 #include "khy/RigidWorld.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/PhysicsBridgeModule.h"
+#endif
 #endif
 
 #include <lua.h>
@@ -106,6 +109,7 @@ public:
             d.friction = 0.8f;
             d.restitution = 0.05f;
             tile.body = m_owner.m_world->add(d);
+            m_owner.notMirrored(tile.body);
         }
 #else
         (void)terrain;
@@ -451,6 +455,19 @@ void ScriptTerrain::rebuildCollision() {
     d.restitution = 0.05f;
     d.material = m_material;
     m_body = m_world->add(d);
+    notMirrored(m_body);
+#endif
+}
+
+// The ground isn't a box: FEMFX keeps its own (PhysicsModule's ground) and must not get a terrain tile's bounds as one
+// (PhysicsBridgeModule mirrors the Jolt bodies near its pieces as boxes). G389: terrain had no Jolt body in a game with
+// FEMFX; given one, its bounds box held the destruction demo's FEMFX walls up.
+void ScriptTerrain::notMirrored(uint32_t body) {
+#if KHY_ENABLE_JOLT
+    if (body == kNoBody || !m_app) return;
+    if (auto* bridge = m_app->getModule<PhysicsBridgeModule>()) bridge->ignore(body);
+#else
+    (void)body;
 #endif
 }
 

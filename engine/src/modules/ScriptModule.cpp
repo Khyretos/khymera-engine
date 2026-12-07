@@ -385,11 +385,13 @@ void ScriptModule::init(Application& app) {
 #if KHY_ENABLE_JOLT
     // breakable.*'s Jolt world. In a game with FEMFX RigidBodyModule init()s after this module (it waits for
     // PhysicsModule): ensureWorld makes it now, so breakable.structure, joints and save/load work there (G384).
-    // terrain.* and voxel.* keep what they had (no Jolt world in such a game: their ground and trees get no Jolt
-    // bodies), so the destruction demo plays as before (LIST 7 Dec: its look must not change).
+    // terrain.* and voxel.* get it too (G389: their ground and trees had no Jolt bodies in such a game) unless game.json
+    // says "physics": {"terrainCollision": false} (Game settings > Breaking); the terrain's ground is kept out of what
+    // FEMFX sees (ScriptTerrain::notMirrored), so FEMFX pieces fall as they did either way.
     if (auto* rbm = app.getModule<RigidBodyModule>()) {
-        world = rbm->hasWorld() ? &rbm->world() : nullptr;
+        const bool hadWorld = rbm->hasWorld();
         breakWorld = &rbm->ensureWorld(app);
+        world = (hadWorld || currentProjectManifest(gameFolder()).terrainCollision) ? breakWorld : nullptr;
     }
 #endif
     m_terrain = std::make_unique<ScriptTerrain>(&app, world);

@@ -127,6 +127,8 @@ public:
 private:
     void touched(const Terrain::Rect& r);
     void rebuildCollision();
+    // A ground body FEMFX must not see as a box (PhysicsBridgeModule::ignore).
+    void notMirrored(uint32_t body);
     // Things scattered on the terrain (terrain.scatter), kept on the ground when it's sculpted.
     struct ScatterGroup {
         int id = 0;

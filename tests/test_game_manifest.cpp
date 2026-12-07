@@ -164,6 +164,16 @@ TEST_F(GameManifestTest, AGamesAllowedOverlapIsReadAndKeptInRange) {
 }
 
 // Kees 2026-11-26: layers named per project, and a table of which layers touch; any system checks a layer with one AND.
+// G389: a FEMFX game's ground gets Jolt bodies unless game.json turns it off (Game settings > Breaking).
+TEST_F(GameManifestTest, TheGroundCollidesUnlessTheGameSaysNot) {
+    writeGameJson(R"({"id": "com.test.p", "title": "P"})");
+    EXPECT_TRUE(khy::loadGameManifest(root.string()).terrainCollision);
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"terrainCollision": false}})");
+    EXPECT_FALSE(khy::loadGameManifest(root.string()).terrainCollision);
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"terrainCollision": "no"}})");
+    EXPECT_TRUE(khy::loadGameManifest(root.string()).terrainCollision); // not a true/false: not said
+}
+
 TEST_F(GameManifestTest, LayersAndThePairsThatNeverTouch) {
     writeGameJson(R"({ "id": "com.test.layers", "title": "L", "collisionLayers": ["Default", "Player", "Walls", "Debris"], "layerPairsOff": [["Debris", "Player"], ["bad"]] })");
     const khy::GameManifest m = khy::loadGameManifest(root.string());

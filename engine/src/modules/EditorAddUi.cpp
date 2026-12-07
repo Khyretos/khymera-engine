@@ -1577,6 +1577,7 @@ void EditorModule::collisionLayersSettings() {
             static std::string seenFolder;
             static std::filesystem::file_time_type seenStamp{};
             static bool scriptFemfx = false;
+            static bool terrainCollision = true; // G389
             {
                 std::error_code ec;
                 const std::filesystem::path file = std::filesystem::path(folder) / "game.json";
@@ -1588,6 +1589,8 @@ void EditorModule::collisionLayersSettings() {
                     const nlohmann::json j = in ? nlohmann::json::parse(in, nullptr, false) : nlohmann::json();
                     scriptFemfx = j.is_object() && j.contains("physics") && j["physics"].is_object() &&
                                   j["physics"].value("breakables", std::string()) == "femfx";
+                    terrainCollision = !(j.is_object() && j.contains("physics") && j["physics"].is_object() &&
+                                         j["physics"].value("terrainCollision", true) == false);
                 }
             }
             if (gui::checkbox("Script breakables bend (FEMFX)", &scriptFemfx)) {
@@ -1605,6 +1608,21 @@ void EditorModule::collisionLayersSettings() {
                         "call (joints, structures, save and load). On: they make FEMFX breakables, which bend and dent before they "
                         "break. A call can say for itself: breakable.box{ ..., femfx = true }. Kept in game.json as \"physics\": "
                         "{\"breakables\": \"femfx\"}.");
+            if (gui::checkbox("Ground collides (Jolt)", &terrainCollision)) {
+                const bool on = terrainCollision;
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["terrainCollision"] = on;
+                });
+                m_status = ok ? "Ground collision saved in game.json: used from the next start."
+                              : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::explain("Ground collides (Jolt)",
+                        "On (the engine's own): terrain.* ground and voxel.* blocks get Jolt bodies, so players, cars and Jolt pieces "
+                        "stand on them. FEMFX pieces fall the same either way (FEMFX keeps its own ground). Off: the ground is only "
+                        "drawn for Jolt, as it was before G389. Kept in game.json as \"physics\": {\"terrainCollision\": false}; "
+                        "used from the next start.");
             ui::endSection();
         }
     }

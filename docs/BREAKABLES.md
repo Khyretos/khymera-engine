@@ -46,6 +46,13 @@ the editor's Game settings > Breaking (game.json `"physics":
 step" slider, or `PhysicsModule::setBreaksPerStep`;
 `KHY_PHYSICS_BREAKS_PER_STEP` overrides it for before/after runs.
 
+In a game with FEMFX, terrain.* ground and voxel.* blocks also get Jolt
+bodies, so players, cars and Jolt pieces stand on them (G389). FEMFX does
+not see that ground as a box (`PhysicsBridgeModule::ignore`), so FEMFX
+pieces fall exactly as before. Game settings > Breaking > "Ground collides
+(Jolt)" turns it off (game.json `"physics": {"terrainCollision": false}`,
+read at the start).
+
 ## Use it
 
 ```cpp
