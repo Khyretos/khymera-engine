@@ -25,6 +25,7 @@
 #include <map>
 #include <optional>
 #include <memory>
+#include <mutex>
 #include <regex>
 #include <sstream>
 #include <system_error>
@@ -1217,12 +1218,32 @@ std::string ownProgramName() {
 std::filesystem::path currentProjectFolder() {
     namespace projects = khy::projects;
     if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
+    // Without KHY_PROJECT_DIR the answer means reading every project's project.json, and the editor asks many times a
+    // frame (source control, the title, saves): most of its 7651 allocations a frame on the PC (pf6d). The program and its
+    // games folder don't change while it runs, so the answer is kept, made again only when KHY_REPO or the
+    // programs folder changes.
+    const char* repoEnv = std::getenv("KHY_REPO");
+    const std::filesystem::path programs = programsRoot();
+    static std::mutex mutex;
+    static bool known = false;
+    static std::string knownRepoEnv;
+    static std::filesystem::path knownPrograms, knownProject;
+    std::lock_guard lock(mutex);
+    if (known && knownRepoEnv == (repoEnv ? repoEnv : "") && knownPrograms == programs) return knownProject;
+    std::filesystem::path found;
     const std::string self = ownProgramName();
-    const std::filesystem::path repo = projects::findRepo(programsRoot());
-    if (self.empty() || repo.empty()) return {};
-    for (const projects::Project& p : projects::list(repo, programsRoot()))
-        if (p.target == self && p.scripts.empty()) return p.dir;
-    return {};
+    const std::filesystem::path repo = projects::findRepo(programs);
+    if (!self.empty() && !repo.empty())
+        for (const projects::Project& p : projects::list(repo, programs))
+            if (p.target == self && p.scripts.empty()) {
+                found = p.dir;
+                break;
+            }
+    known = true;
+    knownRepoEnv = repoEnv ? repoEnv : "";
+    knownPrograms = programs;
+    knownProject = found;
+    return found;
 }
 
 } // namespace khy

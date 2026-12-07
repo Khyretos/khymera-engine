@@ -187,9 +187,17 @@ bool ScriptModule::loadingTips(LoadingTips& out) const {
 }
 
 std::string ScriptModule::gameFolder() const {
+    // The editor asks every frame (the Files list, source control): the answer for the last scripts folder is kept
+    // instead of taking the path apart again each time (pf6d: per-frame allocations).
+    static thread_local std::string lastDir, lastGame;
+    static thread_local bool known = false;
+    if (known && lastDir == m_dir) return lastGame;
     std::filesystem::path dir(m_dir);
     if (!dir.has_filename()) dir = dir.parent_path(); // "games/x/scripts/"
-    return dir.parent_path().string();
+    known = true;
+    lastDir = m_dir;
+    lastGame = dir.parent_path().string();
+    return lastGame;
 }
 
 std::string ScriptModule::projectFolder() const {

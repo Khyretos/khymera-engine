@@ -203,6 +203,7 @@ void EditorModule::fileHoverPreview(const std::string& path) {
 
 // A model or prefab file dragged out of the Project panel: dropped on the scene view it is placed there.
 void EditorModule::fileDragSource(const std::string& path) {
+    if (!gui::isItemActive()) return; // a drag starts only from a pressed row: no file kind worked out for every row every frame (pf6d)
     const std::string q = filePlaceable(path);
     if (q.empty() || !gui::beginDragDropSource()) return;
     gui::setDragDropPayload(kAssetPayload, q.data(), q.size());

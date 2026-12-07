@@ -51,6 +51,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <deque>
 #include <cctype>
 #include <cfloat>
 #include <cmath>
@@ -2823,8 +2824,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     // Rows: the things in the scene. Not the modules (those are in Systems) and not the
     // scripts and events: they are code, not scene parts (Kees), so they live in the Files
     // and Code views; a model run by a script shows a script mark that opens it.
-    std::vector<const Item*> rowsItems;
-    std::vector<editor::TreeRow> rows;
+    // Kept from frame to frame and written over (pf6d: per-frame allocations): a row's strings keep their room, and the
+    // tree below is built again only when the rows changed.
+    static std::vector<const Item*> rowsItems;
+    static std::vector<editor::TreeRow> rows;
+    rowsItems.clear();
+    size_t rowCount = 0;
     // A town has tens of thousands of models: each group and folder lists its first
     // kMaxGroupRows (that pass the filter); the rest are counted under the tree.
     // The picked one is always listed, so the tree can show where it is.
@@ -2840,31 +2845,40 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     // more of it and the game gave them no group of its own (models.group).
     auto stemOf = [](const std::string& label) {
         const size_t hash = label.rfind(" #");
-        return hash == std::string::npos ? label : label.substr(0, hash);
+        return hash == std::string::npos ? std::string_view(label) : std::string_view(label).substr(0, hash);
     };
-    std::unordered_map<std::string, int> perStem;
+    std::unordered_map<std::string_view, int> perStem; // views into the items' labels
     for (const Item& it : items)
         if (it.kind == Kind::Model && (!models || models->group(it.id).empty())) ++perStem[stemOf(it.label)];
     int selectedRow = -1;
+    std::string folderKey; // "kind/folder", written over for each row
     for (const Item& it : items) {
         if (it.kind == Kind::Module || it.kind == Kind::Script || it.kind == Kind::Event) continue;
         if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
             continue;
         const bool picked = selectable(it);
-        std::string folder;
+        std::string_view folder;
         if (it.kind == Kind::Model) {
             if (models && !models->group(it.id).empty()) folder = models->group(it.id);
-            else if (const std::string stem = stemOf(it.label); perStem[stem] >= 2) folder = stem;
+            else if (const std::string_view stem = stemOf(it.label); perStem[stem] >= 2) folder = stem;
         }
         ++perKind[int(it.kind)];
-        if (++perFolder[std::to_string(int(it.kind)) + "/" + folder] > kMaxGroupRows && !picked) {
+        folderKey.assign(std::to_string(int(it.kind))).append("/").append(folder);
+        if (++perFolder[folderKey] > kMaxGroupRows && !picked) {
             ++hiddenRows;
             continue;
         }
-        if (picked) selectedRow = int(rows.size());
+        if (picked) selectedRow = int(rowCount);
         rowsItems.push_back(&it);
-        rows.push_back({ kindGroup(it.kind), it.label, it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes, std::move(folder) });
+        if (rowCount == rows.size()) rows.emplace_back();
+        editor::TreeRow& row = rows[rowCount++];
+        row.group.assign(kindGroup(it.kind));
+        row.label.assign(it.label);
+        row.groupAlone = it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes;
+        row.folder.assign(folder);
+        row.parentRow = -1;
     }
+    rows.resize(rowCount);
     // E10: a model hung under another (models.setParent, or dragged onto it here) shows under it, at any depth.
     auto* nestScripts = app.getModule<ScriptModule>();
     if (nestScripts && !nestScripts->placedOverrides().parents.empty()) {
@@ -2877,7 +2891,18 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             if (c != rowOfModel.end() && pr != rowOfModel.end()) rows[size_t(c->second)].parentRow = pr->second;
         }
     }
-    const std::vector<editor::TreeNode> nodes = editor::buildTree(gameName(app), rows);
+    static std::vector<editor::TreeRow> builtRows;
+    static std::string builtRoot;
+    static std::vector<editor::TreeNode> nodes;
+    const std::string root = gameName(app);
+    auto sameRow = [](const editor::TreeRow& a, const editor::TreeRow& b) {
+        return a.parentRow == b.parentRow && a.groupAlone == b.groupAlone && a.label == b.label && a.group == b.group && a.folder == b.folder;
+    };
+    if (nodes.empty() || root != builtRoot || !std::equal(rows.begin(), rows.end(), builtRows.begin(), builtRows.end(), sameRow)) {
+        nodes = editor::buildTree(root, rows);
+        builtRows = rows;
+        builtRoot = root;
+    }
     const std::string filter = lowerCase(m_filter);
     auto matches = [&](const editor::TreeNode& n) { return filter.empty() || lowerCase(n.label).find(filter) != std::string::npos; };
     // Each node's path ("/Game/Models/Crate.fbx"): the key it is opened and closed by.
@@ -2944,20 +2969,31 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     };
     std::vector<float> iconLeft(nodes.size(), 0.0f); // where each drawn row's icon starts (its guide line ends just before)
     // Draws node `i` and its children; returns the y of its row's middle.
-    std::function<float(int, const std::string&)> draw = [&](int i, const std::string& parentPath) -> float {
+    std::function<bool(int)> anyMatch = [&](int c) {
+        if (matches(nodes[size_t(c)])) return true;
+        for (int g : nodes[size_t(c)].children)
+            if (anyMatch(g)) return true;
+        return false;
+    };
+    // Each level's path is built in a string kept from frame to frame (a deque: adding a deeper level keeps the
+    // references to the ones above valid), so a frame doesn't make a new string per row (pf6d: per-frame allocations).
+    static std::deque<std::string> levelPaths;
+    std::function<float(int, int)> draw = [&](int i, int level) -> float {
         const editor::TreeNode& n = nodes[size_t(i)];
-        const std::string path = parentPath + "/" + n.label;
+        while (levelPaths.size() <= size_t(level)) levelPaths.emplace_back();
+        std::string& path = levelPaths[size_t(level)];
+        if (level == 0) path.clear();
+        else path.assign(levelPaths[size_t(level - 1)]);
+        path += '/';
+        path += n.label;
         const Item* item = n.row >= 0 ? rowsItems[size_t(n.row)] : nullptr;
-        // Children that pass the filter.
-        std::vector<int> kids;
-        std::function<bool(int)> anyMatch = [&](int c) {
-            if (matches(nodes[size_t(c)])) return true;
-            for (int g : nodes[size_t(c)].children)
-                if (anyMatch(g)) return true;
-            return false;
-        };
-        for (int c : n.children)
-            if (matches(n) || anyMatch(c)) kids.push_back(c);
+        // Children that pass the filter: all of them when this row passes (always, with no filter).
+        const bool allKids = matches(n);
+        std::vector<int> someKids;
+        if (!allKids)
+            for (int c : n.children)
+                if (anyMatch(c)) someKids.push_back(c);
+        const std::vector<int>& kids = allKids ? n.children : someKids;
         const bool hasKids = !n.children.empty();
         // Kind groups start open and folders closed; a filter opens both.
         const bool open = hasKids && (i == 0 || !filter.empty() || (n.folder ? m_openFolders.count(path) > 0 : !m_collapsed.count(path)));
@@ -3449,7 +3485,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             const float topY = std::round(start.y + rowH);
             float lastMid = topY;
             for (int c : kids) {
-                const float childMid = draw(c, path);
+                const float childMid = draw(c, level + 1);
                 if (i == 0) continue;
                 const editor::TreeNode& cn = nodes[size_t(c)];
                 const float childX = start.x + float(std::max(0, cn.depth - 1)) * indent;
@@ -3462,7 +3498,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         }
         return midY;
     };
-    if (!nodes.empty()) draw(0, "");
+    if (!nodes.empty()) draw(0, 0);
     if (hiddenRows > 0) {
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("%d more not listed (each group and folder shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
@@ -3713,16 +3749,24 @@ void EditorModule::filesView() {
         m_fileFoldersStarted = true;
         m_openFileFolders.insert((std::filesystem::path(root) / "scripts").string());
     }
-    auto shownRows = [&](const std::string& dir) {
-        std::vector<FileRow> out;
-        for (const FileRow& f : listFolder(dir))
-            if (m_showMetaFiles || f.folder || std::filesystem::path(f.name).extension() != ".meta") out.push_back(f);
-        return out;
+    // The folder's rows as listed (kept until the folder changes; forget() and look() run only above, before the
+    // tree), copied only when .meta files must be left out: no copy of every row every frame (pf6d).
+    auto isMeta = [](const FileRow& f) { return !f.folder && f.name.size() > 5 && f.name.compare(f.name.size() - 5, 5, ".meta") == 0; };
+    auto shownRows = [&](const std::string& dir, std::vector<FileRow>& kept) -> const std::vector<FileRow>& {
+        const std::vector<FileRow>& all = listFolder(dir);
+        if (m_showMetaFiles || std::none_of(all.begin(), all.end(), isMeta)) return all;
+        kept.clear();
+        for (const FileRow& f : all)
+            if (!isMeta(f)) kept.push_back(f);
+        return kept;
     };
+    std::vector<FileRow> scratchRows; // for the reads below that use the rows at once
+    auto rowsOf = [&](const std::string& dir) -> const std::vector<FileRow>& { return shownRows(dir, scratchRows); };
     // `more`: per level out from this one, whether that folder has rows after the one this sits under (its line runs on).
     std::function<void(const std::string&, int, std::vector<bool>)> folder = [&](const std::string& dir, int depth, std::vector<bool> more) {
         if (depth > 8) return;
-        const std::vector<FileRow> rows = shownRows(dir);        // Folders come first (listFolder sorts them so); the files after them go through a list clipper, so a
+        std::vector<FileRow> keptRows;
+        const std::vector<FileRow>& rows = shownRows(dir, keptRows);        // Folders come first (listFolder sorts them so); the files after them go through a list clipper, so a
         // folder of thousands of files draws only the rows in view (task 113).
         size_t firstFile = 0;
         while (firstFile < rows.size() && rows[firstFile].folder) ++firstFile;
@@ -3744,9 +3788,17 @@ void EditorModule::filesView() {
             gui::pushId(f.path.c_str());
             char tip[512];
             const bool graphs = !f.folder && editor::mayHoldGraphs(f.path);
-            std::error_code relEc;
-            const std::string relPath = std::filesystem::relative(f.path, root, relEc).generic_string();
-            const char* shownPath = relEc || relPath.empty() ? f.path.c_str() : relPath.c_str();
+            // The path from the game's folder: the rows are listed under it, so cutting the front off is enough (no
+            // filesystem::relative for every row every frame, pf6d); anything else is worked out as before.
+            std::string relPath;
+            const char* shownPath = f.path.c_str();
+            if (f.path.size() > root.size() + 1 && f.path.compare(0, root.size(), root) == 0 && (f.path[root.size()] == '/' || f.path[root.size()] == '\\'))
+                shownPath = f.path.c_str() + root.size() + 1;
+            else {
+                std::error_code relEc;
+                relPath = std::filesystem::relative(f.path, root, relEc).generic_string();
+                if (!relEc && !relPath.empty()) shownPath = relPath.c_str();
+            }
             if (f.folder)
                 std::snprintf(tip, sizeof tip, "Folder %s: click it to show or hide the files inside it.", shownPath);
             else
@@ -3820,7 +3872,7 @@ void EditorModule::filesView() {
                 gui::endPopup();
             }
             if (open) {
-                if (shownRows(f.path).empty()) { // open but empty: say so, so the click shows something
+                if (rowsOf(f.path).empty()) { // open but empty: say so, so the click shows something
                     gui::indent(float(depth + 1) * indentW + fs * kTextL);
                     gui::pushTextWrapPos(0.0f);
                     gui::textDisabled("Empty. Assets > Import (or a file dropped on the window) puts files here.");
@@ -3871,11 +3923,11 @@ void EditorModule::filesView() {
                 gui::popId();
             }
         std::vector<std::pair<std::string, bool>> entries;
-        for (const FileRow& f : shownRows(m_fileFolder)) entries.emplace_back(f.path, f.folder);
+        for (const FileRow& f : rowsOf(m_fileFolder)) entries.emplace_back(f.path, f.folder);
         fileTiles(root, entries);
     } else {
         folder(root, 0, {});
-        if (shownRows(root).empty()) gui::textDisabled("This folder is empty.");
+        if (rowsOf(root).empty()) gui::textDisabled("This folder is empty.");
     }
     gui::endChild();
 }

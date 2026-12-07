@@ -68,6 +68,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -179,13 +180,34 @@ void meshBox(const editor::watch::Mesh& m, glm::vec3& lo, glm::vec3& hi) {
     }
 }
 
-std::string meshLabel(const editor::watch::Mesh& m) {
+std::string meshLabelNew(const editor::watch::Mesh& m) {
     const std::string owner = m.owner.empty() ? std::string("game") : m.owner;
     if (!m.name.empty()) return m.name + " (" + owner + ")";
     if (m.spheres) return "Balls " + std::to_string(m.slot) + " (" + owner + ")";
     if (m.liquid) return "Liquid " + std::to_string(m.slot) + " (" + owner + ")";
     const char* how = m.mesh->seen().how;
     return "Mesh " + std::to_string(m.slot) + " (" + owner + (how && *how ? std::string(", ") + how : std::string()) + ")";
+}
+
+// The label again only when what it is made from changes: the scene's list asks for every mesh every frame (pf6d).
+std::string meshLabel(const editor::watch::Mesh& m) {
+    struct Seen {
+        std::string owner, name, label;
+        const void* what = nullptr;
+        const char* how = nullptr;
+    };
+    static std::unordered_map<uint32_t, Seen> seen;
+    const void* what = m.mesh ? static_cast<const void*>(m.mesh) : m.spheres ? static_cast<const void*>(m.spheres) : static_cast<const void*>(m.liquid);
+    const char* how = m.mesh ? m.mesh->seen().how : nullptr;
+    Seen& s = seen[m.slot];
+    if (s.label.empty() || s.what != what || s.how != how || s.owner != m.owner || s.name != m.name) {
+        s.what = what;
+        s.how = how;
+        s.owner = m.owner;
+        s.name = m.name;
+        s.label = meshLabelNew(m);
+    }
+    return s.label;
 }
 
 constexpr const char* kLive = "Live only: not saved. The game's code starts it again the same way on the next run.";
@@ -503,12 +525,20 @@ void EditorModule::watchRefresh() {
             for (const ApiEvent& e : scripts->vm().apiEvents()) w.eventDocs[e.name] = e.label.empty() ? e.doc : e.label + ". " + e.doc;
     }
     // Meshes modules draw themselves: the ones drawn lately (a demo's other stations keep theirs, unseen).
-    w.meshes.clear();
+    // Copied over last frame's rows (assigning keeps their strings' room): a voxel or terrain game has hundreds of
+    // chunk meshes, and copying them new every frame was a few hundred allocations (pf6d).
+    static std::vector<editor::watch::Mesh> allMeshes;
+    editor::watch::meshesInto(allMeshes);
     const uint64_t now = editor::watch::frameTick();
-    for (const editor::watch::Mesh& m : editor::watch::meshes()) {
+    size_t kept = 0;
+    for (const editor::watch::Mesh& m : allMeshes) {
         const uint64_t seen = seenTick(m);
-        if (seen != 0 && now - seen <= kMeshRecent) w.meshes.push_back(m);
+        if (seen == 0 || now - seen > kMeshRecent) continue;
+        if (kept < w.meshes.size()) w.meshes[kept] = m;
+        else w.meshes.push_back(m);
+        ++kept;
     }
+    w.meshes.resize(kept);
 #if KHY_ENABLE_FEMFX
     w.softs.clear();
     if (auto* physics = m_app ? m_app->getModule<PhysicsModule>() : nullptr) w.softs = physics->objectsView();

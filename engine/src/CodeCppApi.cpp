@@ -7867,6 +7867,7 @@ constexpr ApiEntry kEntries[] = {
     { "mesherFromName", "bool mesherFromName(const std::string& name, Mesher& out)", "", "khy/Isosurface.h" },
     { "mesherName", "const char* mesherName(Mesher m)", "\"smooth\", \"sharp\", \"nets\", \"blocks\"", "khy/Isosurface.h" },
     { "meshes", "std::vector<Mesh> meshes()", "", "khy/EditorWatch.h" },
+    { "meshesInto", "void meshesInto(std::vector<Mesh>& out)", "Copies the meshes into `out`, reusing its rows and their strings (the editor reads them every frame).", "khy/EditorWatch.h" },
     { "meshGlow", "const std::vector<float>& meshGlow() const { return m_meshGlow; }", "The mesh's per-vertex glow, 0 cold .. 1 melting.", "khy/MeltVolume.h" },
     { "meshIndices", "const std::vector<uint32_t>& meshIndices() const { return m_meshIdx; }", "The mesh's triangles, three indices each.", "khy/MeltVolume.h" },
     { "Meshing", "khy::State::Meshing", "One of khy::State: How a world is doing: filling, meshing or ready.", "khy/ScriptVoxels.h" },

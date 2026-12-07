@@ -178,6 +178,12 @@ std::vector<Mesh> meshes() {
     return r.meshes;
 }
 
+void meshesInto(std::vector<Mesh>& out) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    out = r.meshes; // copy-assignment: rows already there are assigned over, keeping their strings' room
+}
+
 void tick() { g_tick.fetch_add(1, std::memory_order_relaxed); }
 uint64_t frameTick() { return g_tick.load(std::memory_order_relaxed); }
 

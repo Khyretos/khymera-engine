@@ -92,6 +92,8 @@ struct Mesh {
     std::string name; // "" = not named
     uint32_t slot = 0;
 };
+// Copies the meshes into `out`, reusing its rows and their strings (the editor reads them every frame).
+void meshesInto(std::vector<Mesh>& out);
 // Tells the editor a mesh renderer exists.
 void addMesh(const DynamicMeshRenderer* mesh);
 // Tells the editor a sphere renderer exists.
