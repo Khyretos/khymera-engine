@@ -9158,6 +9158,8 @@ constexpr ApiEntry kEntries[] = {
     { "pieceGravity", "static float pieceGravity() { return s_pieceGravity; }", "The piece-gravity multiplier now in effect (setPieceGravity).", "khy/RigidBreakables.h" },
     { "pieceHolding", "bool pieceHolding(RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk)", "", "khy/Fasteners.h" },
     { "pieceIndex", "int pieceIndex(int bone) const", "", "khy/BodyContact.h" },
+    { "PieceState", "struct khy::PieceState", "Each piece of the object on its own (one until it breaks; every part of a breakable): centre of mass, mean velocity, mass (kg, its vertices' masses) and the ...", "khy/modules/PhysicsModule.h" },
+    { "pieceStates", "std::vector<PieceState> pieceStates(ObjectHandle handle) const", "", "khy/modules/PhysicsModule.h" },
     { "pieceToughness", "float pieceToughness(const std::string& material)", "J per m^3 a piece of `material` takes before it crumbles (0: never: steel, iron, the ground).", "khy/BulletDamage.h" },
     { "PieceWant", "struct khy::gen::theme::PieceWant", "---------------------------------------------------------------- theme files Which kit piece: a role (kit::Role name) with all of `all` tags and none of `none`.", "khy/DungeonTheme.h" },
     { "PieceWear", "class khy::PieceWear", "Wear on pieces: each hit adds its energy to the piece it landed on; past the piece's toughness x its volume (x scale) it crumbles into pieces a third its siz...", "khy/BulletDamage.h" },
