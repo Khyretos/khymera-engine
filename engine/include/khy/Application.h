@@ -764,6 +764,7 @@ public:
     // being drawn, "gpu: shadow c<cascade> <type>". beginShadowSplit returns -1 (nothing timed) when the switch is off;
     // pass what it returned to endShadowSplit.
     int beginShadowSplit(const ShadowRenderContext& ctx, const char* type);
+    int beginSceneSplit(const char* prefix, const Module* m); // same switch: "gpu: scene <module>" round a module's main-pass draw (endShadowSplit ends it)
     void endShadowSplit(int zone);
     // Light probes (ENG-F15, khy/LightProbes.h): the light from all around
     // baked into a box of points, used in place of the sky's ambient inside

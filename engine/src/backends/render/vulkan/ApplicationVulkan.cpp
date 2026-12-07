@@ -905,8 +905,11 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         }
         PrepassContext prepassCtx{ m_commandList.get(), view, proj, drawViews[0].camera.position, { sceneExtent.width, sceneExtent.height }, m_lightingBuffer->group(),
                                    m_renderer->currentFrameIndex(), m_sceneCovered };
-        for (Module* m : m_initOrder) {
-            safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
+        {
+            const Renderer::GpuZone z(*m_renderer, gpuZoneId("depth prepass"));
+            for (Module* m : m_initOrder) {
+                safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
+            }
         }
 
         ReflectionRays frameRays; // the frame's ray scene, once (buildRayScene), for refraction and reflections
@@ -928,11 +931,17 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             // The first view's part was cleared with the pass; later
             // ones may sit over it (picture-in-picture).
             if (viewCount > 1) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
+            // The main scene pass in GPU zones (the phone's ~70 ms was unlabelled): sky, opaque, translucent; KHY_SHADOW_SPLIT=1 adds
+            // one per module ("gpu: scene <module>", "gpu: translucent <module>").
+            const int opaqueZone = m_renderer->beginGpuZone(gpuZoneId("scene sky and opaque"));
             if (m_skyRenderer && !m_renderer->seeThrough()) // passthrough: the real sky
                 m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, renderCtx.lightingGroup);
             for (Module* m : m_initOrder) {
+                const int splitZone = beginSceneSplit("scene ", m);
                 safeInvoke(m, "render", [&] { m->render(renderCtx); });
+                endShadowSplit(splitZone);
             }
+            m_renderer->endGpuZone(opaqueZone);
             if (behindOn || contactNow) {
                 // What's drawn so far, readable by the see-through surfaces drawn next.
                 m_renderer->pauseScenePass();
@@ -957,9 +966,13 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 m_renderer->resumeScenePass();
             }
             renderCtx.refraction = refractOn;
+            const int translucentZone = m_renderer->beginGpuZone(gpuZoneId("scene translucent"));
             for (Module* m : m_initOrder) {
+                const int splitZone = beginSceneSplit("translucent ", m);
                 safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
+                endShadowSplit(splitZone);
             }
+            m_renderer->endGpuZone(translucentZone);
             renderCtx.refraction = false;
             renderCtx.refractionRays = {};
         }
@@ -1421,6 +1434,14 @@ int Application::beginShadowSplit(const ShadowRenderContext& ctx, const char* ty
     else std::snprintf(name, sizeof name, "shadow v%u c%u %s", ctx.viewIndex, ctx.cascade, type);
     auto [it, added] = m_shadowSplitIds.try_emplace(name, 0u);
     if (added) it->second = Profiler::get().intern(std::string("gpu: ") + name);
+    return m_renderer->beginGpuZone(it->second);
+}
+
+int Application::beginSceneSplit(const char* prefix, const Module* m) {
+    if (!m_shadowSplit || !m_renderer) return -1;
+    const std::string name = std::string(prefix) + m->name();
+    auto [it, added] = m_shadowSplitIds.try_emplace(name, 0u);
+    if (added) it->second = Profiler::get().intern("gpu: " + name);
     return m_renderer->beginGpuZone(it->second);
 }
 
