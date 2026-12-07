@@ -390,3 +390,27 @@ TEST(EditorLook, KhyMoodHoldsTheGameButNotTheEditor) {
     // KHY_MOOD itself is applied at start as a tool's pick.
     EXPECT_EQ(khy::moodToLoad("night", MoodAsker::Tool, "night"), "night");
 }
+
+// G387: the fog's cap was a hard min(), so the fog's growth with the view's elevation stopped dead where it reached the cap: a hard line
+// across the sky. The soft cap leaves the fog alone below the band, never goes past the cap and has no corner at it.
+TEST(EditorLook, FogSoftCapHasNoCornerAtTheCap) {
+    using khy::editor::fogSoftCap;
+    EXPECT_FLOAT_EQ(fogSoftCap(0.3f, 0.8f), 0.3f);          // well below: untouched
+    EXPECT_NEAR(fogSoftCap(1.0f, 0.8f), 0.8f, 1e-6f);       // 0.2 past: the cap
+    EXPECT_FLOAT_EQ(fogSoftCap(0.97f, 1.0f), 0.97f);        // no cap: untouched
+    float worstSlopeStep = 0.0f, previousSlope = 1.0f, last = 0.0f, hardWorst = 0.0f, hardPrev = 1.0f, hardLast = 0.0f;
+    for (int i = 1; i <= 1000; ++i) {
+        const float a = static_cast<float>(i) / 1000.0f;
+        const float soft = fogSoftCap(a, 0.8f), hard = std::min(a, 0.8f);
+        EXPECT_LE(soft, 0.8f + 1e-6f);
+        EXPECT_GE(soft, last - 1e-6f) << "never gets thinner as the fog thickens";
+        const float slope = (soft - last) * 1000.0f, hardSlope = (hard - hardLast) * 1000.0f;
+        if (i > 1) {
+            worstSlopeStep = std::max(worstSlopeStep, std::abs(slope - previousSlope));
+            hardWorst = std::max(hardWorst, std::abs(hardSlope - hardPrev));
+        }
+        previousSlope = slope, last = soft, hardPrev = hardSlope, hardLast = hard;
+    }
+    EXPECT_GT(hardWorst, 0.9f) << "the old min() jumps from slope 1 to 0 in one step";
+    EXPECT_LT(worstSlopeStep, 0.05f) << "the soft cap eases from slope 1 to 0";
+}

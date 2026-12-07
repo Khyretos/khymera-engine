@@ -754,7 +754,16 @@ float fogDepth(vec3 ro, vec3 rd, float dist) {
     }
     return depth;
 }
-float fogAmount(vec3 ro, vec3 rd, float dist) { return clamp(1.0 - exp(-fogDepth(ro, rd, dist)), 0.0, lighting.fogParams.z); }
+// Fog::maxOpacity as a soft ceiling (khy::fogSoftCap): a hard min() made the fog's growth stop dead where it met the cap, a hard
+// line across the sky (G387). The cubic smooth minimum eases into it over the last 0.2; 1 (no cap) leaves the fog alone.
+float fogSoftCap(float amount, float cap) {
+    if (cap >= 1.0) return clamp(amount, 0.0, 1.0);
+    float k = min(0.2, cap);
+    float h = max(k - abs(amount - cap), 0.0) / k;
+    return clamp(min(amount, cap) - h * h * h * k / 6.0, 0.0, cap);
+}
+
+float fogAmount(vec3 ro, vec3 rd, float dist) { return fogSoftCap(1.0 - exp(-fogDepth(ro, rd, dist)), lighting.fogParams.z); }
 
 
 // ---- Ground mist (khy::GroundMist, docs/RENDERING_PRINCIPLES.md "Ground mist") ----
@@ -891,9 +900,10 @@ vec3 fogAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
     float through = v.a * (1.0 - tail);
     // The analytic fog's cap (Fog::maxOpacity), so far hills never vanish.
     float amount = 1.0 - through, cap = lighting.fogParams.z;
-    if (amount > cap) {
-        scattered *= cap / amount;
-        through = 1.0 - cap;
+    if (amount > 1e-4) {
+        float capped = fogSoftCap(amount, cap);
+        scattered *= capped / amount;
+        through = 1.0 - capped;
     }
     return color * through + scattered;
 #endif
