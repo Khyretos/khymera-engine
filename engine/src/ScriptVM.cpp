@@ -5,6 +5,7 @@
 #include "khy/DevTools.h"
 #include "khy/LuaAux.h"
 #include "khy/Random.h"
+#include "khy/Profiler.h"
 
 // Not <lua.hpp>: that wraps the headers in extern "C", and our Lua is
 // compiled as C++ (see CMakeLists.txt), so its symbols are C++ ones.
@@ -531,7 +532,17 @@ std::vector<Diagnostic> ScriptVM::diagnostics() const {
 
 void ScriptVM::switchSource(const std::string& source) {
     const auto t = std::chrono::steady_clock::now();
-    if (!m_current.empty()) m_cpuSeconds[m_current] += std::chrono::duration<double>(t - m_switchedAt).count();
+    if (!m_current.empty()) {
+        const double seconds = std::chrono::duration<double>(t - m_switchedAt).count();
+        m_cpuSeconds[m_current] += seconds;
+        // While a capture runs (KHY_PROFILE), each script's time shows as "lua script: <file>" next to the modules (which Lua file a
+        // long Scripts.update frame was spent in; the phone's 10.7 ms a frame had no names).
+        if (Profiler& p = Profiler::get(); p.capturing()) {
+            auto it = m_profileIds.find(m_current);
+            if (it == m_profileIds.end()) it = m_profileIds.emplace(m_current, p.intern("lua script: " + m_current)).first;
+            p.addModuleTime(it->second, seconds * 1000.0);
+        }
+    }
     m_switchedAt = t;
     m_current = source;
 }

@@ -45,6 +45,7 @@ Start one from:
 |---|---|
 | The Performance panel | **Capture 5 s**, then the file's path is shown. **Stop and save** ends one early. |
 | The command line | `KHY_PROFILE=trace.json ./game` records 600 frames; `KHY_PROFILE=trace.json:120` records 120; `KHY_PROFILE=trace.json:300@1200` records 300 from frame 1200, after the loading and the first-use hitches. |
+| Which Lua file | While a capture runs, each script's time is a zone `lua script: <file>` (next to the modules, also in `profile.modules()`), so a long `Scripts.update` says which file it was spent in. |
 | Lua | `profile.capture(seconds, path)` (path optional) returns the path; `profile.stop()` ends it now; `profile.active()`. |
 | C++ | `Profiler::get().startCapture(options)`, `stopCapture()`. |
 

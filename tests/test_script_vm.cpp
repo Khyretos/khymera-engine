@@ -1094,6 +1094,28 @@ TEST(ScriptProfile, LuaZonesAreTimedAndListedByTheLastFrame) {
     EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 }
 
+// While a capture runs, every script's time is a zone "lua script: <file>" (which file a long Scripts.update frame was spent in).
+TEST(ScriptProfile, ACaptureNamesEachScriptsTime) {
+    khy::ScriptVM vm;
+    khy::Profiler::CaptureOptions options;
+    options.path = (std::filesystem::temp_directory_path() / "khy_script_zone_trace.json").string();
+    std::string error;
+    ASSERT_TRUE(khy::Profiler::get().startCapture(options, &error)) << error;
+    ASSERT_TRUE(vm.runString(R"(
+        hook.Add("Think", "zonetest", function()
+          local x = 0
+          for i = 1, 200000 do x = x + i % 7 end
+        end)
+    )", "zone_script.lua"));
+    vm.callHook("Think", 0.016);
+    khy::Profiler::get().endFrame(16.0);
+    bool found = false;
+    for (const auto& m : khy::Profiler::get().moduleStats(1000))
+        if (m.name == "lua script: zone_script.lua") found = m.avgMs > 0.0;
+    khy::Profiler::get().stopCapture(&error);
+    EXPECT_TRUE(found);
+}
+
 namespace {
 // Many short-lived tables: a vector made each time round, as scripts do every frame.
 const char* kGarbageScript = R"(

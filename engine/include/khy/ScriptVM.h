@@ -302,6 +302,7 @@ private:
     // determinism: ok (CPU time per script, for the profiler panel)
     std::chrono::steady_clock::time_point m_switchedAt = std::chrono::steady_clock::now();
     std::map<std::string, double> m_cpuSeconds;
+    std::map<std::string, uint32_t> m_profileIds; // the Profiler zone of each script ("lua script: <file>"), made when a capture first sees it
     std::vector<std::string> m_stopped;
     std::vector<Error> m_errors;
     std::deque<Fn> m_functions; // stable addresses: Lua holds pointers to these
