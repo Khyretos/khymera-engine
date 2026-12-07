@@ -174,4 +174,39 @@ TEST(FemfxScene, AStillWallSleepsAndAMeshComingAtItWakesItAndStops) {
     EXPECT_GT(minX, 0.2f); // not through the wall
 }
 
+// G391: FmSetState wakes the island of what it sets, even with the same state. PhysicsModule::setExternalBoxes set every
+// Jolt proxy each step, so a stone box resting on the yard's still floor never slept, its stress crept past the armed
+// threshold and it fell apart by itself; a proxy that hasn't moved is now left alone. This pins the FEMFX side of it.
+TEST(FemfxScene, ResettingAStillBoxEveryStepKeepsWhatRestsOnItAwake) {
+    World w;
+    ASSERT_NE(w.tet, nullptr);
+    FmSceneControlParams control = FmGetSceneControlParams(*w.scene);
+    control.gravityVector = FmInitVector3(0.0f, -9.81f, 0.0f);
+    FmSetSceneControlParams(w.scene, control);
+    // Onto the wall's top (y = 2.5), the tet's flat face down.
+    FmVector3 at[4] = { FmInitVector3(-0.1f, 2.51f, -0.1f), FmInitVector3(0.1f, 2.51f, -0.1f), FmInitVector3(-0.1f, 2.51f, 0.1f),
+                        FmInitVector3(-0.1f, 2.71f, -0.1f) };
+    for (uint v = 0; v < 4; ++v) {
+        FmSetVertPosition(w.scene, w.tet, v, at[v]);
+        FmSetVertVelocity(w.scene, w.tet, v, FmInitVector3(0.0f));
+    }
+    bool slept = false;
+    for (int i = 0; i < 600 && !slept; ++i) {
+        w.step();
+        slept = FmIsTetMeshSleeping(*w.tet);
+    }
+    ASSERT_TRUE(slept) << "a tet resting on a still kinematic box falls asleep";
+    EXPECT_GT(FmGetMinPosition(*w.tet).y, 2.4f); // on the wall, not through it
+    for (int i = 0; i < 60; ++i) w.step(); // left alone: stays asleep
+    EXPECT_TRUE(FmIsTetMeshSleeping(*w.tet));
+    const FmRigidBodyState same = FmGetState(*w.wall);
+    int awake = 0;
+    for (int i = 0; i < 60; ++i) {
+        FmSetState(w.scene, w.wall, same); // what the bridge did every step
+        w.step();
+        awake += !FmIsTetMeshSleeping(*w.tet);
+    }
+    EXPECT_GT(awake, 50) << "the same state, set again, wakes it";
+}
+
 #endif // KHY_ENABLE_FEMFX

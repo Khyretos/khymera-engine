@@ -44,8 +44,20 @@ void PhysicsModule::setExternalBoxes(const std::vector<BridgeBox>& boxes) {
                 AMD::FmDestroyRigidBody(fm(it->second.body));
                 m_external.erase(it);
             } else {
-                AMD::FmSetState(fm(m_scene), fm(it->second.body), st);
+                // FmSetState wakes the island it touches, so a proxy that hasn't moved isn't set again: pieces resting
+                // on a still Jolt floor or wall can fall asleep. Set every step, a stone box on the yard floor stayed
+                // awake, its resting stress crept past the armed threshold and it fell apart by itself (G391).
+                const BridgeBox& was = it->second.box;
+                constexpr float kStill = 1e-5f;
+                const bool still = glm::all(glm::lessThan(glm::abs(was.center - b.center), glm::vec3(kStill))) &&
+                                   glm::all(glm::lessThan(glm::abs(glm::vec4(was.rotation.x - b.rotation.x, was.rotation.y - b.rotation.y,
+                                                                                 was.rotation.z - b.rotation.z, was.rotation.w - b.rotation.w)),
+                                                          glm::vec4(kStill))) &&
+                                   glm::length(b.velocity) < kStill && glm::length(b.angularVelocity) < kStill &&
+                                   glm::length(was.velocity) < kStill && glm::length(was.angularVelocity) < kStill;
                 it->second.box = b;
+                if (still) continue;
+                AMD::FmSetState(fm(m_scene), fm(it->second.body), st);
                 continue;
             }
         }
