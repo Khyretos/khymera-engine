@@ -770,12 +770,33 @@ void ScriptModule::init(Application& app) {
     m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
 }
 
+namespace {
+// G376: the first load's split (scripts started line): load screen frames between scripts, and runFile calls.
+double g_startLoadFramesMs = 0.0, g_startRunMs = 0.0;
+}
+
 // The scripts run once every module has started up: the game's own modules
 // add their Lua functions (player.*, view.*) in their init(), after this one's.
 void ScriptModule::afterInit(Application& /*app*/) {
     noteDataFiles();
+    const auto started = std::chrono::steady_clock::now();
     scanFolder(false);
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
+    // G376: which scripts the start waits on (each one's own code plus the engine calls it makes while loading).
+    if (m_vm) {
+        std::vector<std::pair<double, std::string>> slow;
+        for (const auto& [file, seconds] : m_vm->cpuTimes()) slow.emplace_back(seconds, file);
+        std::sort(slow.begin(), slow.end(), std::greater<>());
+        double sum = 0.0;
+        for (const auto& [seconds, file] : slow) sum += seconds;
+        std::string top;
+        for (size_t i = 0; i < slow.size() && i < 10; ++i)
+            top += fmt::format("{}{} {:.0f}", i ? ", " : "", std::filesystem::path(slow[i].second).filename().string(), slow[i].first * 1000.0);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+        log::get(name())->info("scripts started in {:.0f} ms: running files {:.0f} ({:.0f} counted per script), load screen frames {:.0f}, "
+                               "the rest {:.0f}; slowest (ms): {}",
+                               ms, g_startRunMs, sum * 1000.0, g_startLoadFramesMs, ms - g_startRunMs - g_startLoadFramesMs, top);
+    }
 }
 
 void ScriptModule::noteDataFiles() {
@@ -890,7 +911,11 @@ void ScriptModule::scanFolder(bool reloadChanged) {
     size_t done = 0;
     for (const std::string& path : found) {
         // The first load: a load screen frame between scripts, so the logo moves on (a game's scripts take seconds).
-        if (!reloadChanged && m_app) m_app->reportLoading(static_cast<float>(done) / static_cast<float>(found.size()), "Scripts");
+        if (!reloadChanged && m_app) {
+            const auto frameFrom = std::chrono::steady_clock::now();
+            m_app->reportLoading(static_cast<float>(done) / static_cast<float>(found.size()), "Scripts");
+            g_startLoadFramesMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - frameFrom).count();
+        }
         ++done;
         const auto mtime = std::filesystem::last_write_time(path, ec);
         auto it = std::find_if(m_files.begin(), m_files.end(), [&](const ScriptFile& f) { return f.path == path; });
@@ -898,8 +923,10 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             ScriptFile f{path, mtime, false};
             const auto runFrom = std::chrono::steady_clock::now();
             f.ok = m_vm->runFile(path);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runFrom).count();
+            if (!reloadChanged) g_startRunMs += ms;
             // A slow script at the start, named (load time work: which file the wait is in)
-            if (const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runFrom).count(); ms >= 150.0)
+            if (ms >= 150.0)
                 log::get(name())->info("{}: {:.0f} ms to load", std::filesystem::path(path).filename().string(), ms);
             m_files.push_back(f);
             checkScriptPages(path);
