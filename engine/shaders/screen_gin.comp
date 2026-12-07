@@ -1,0 +1,5 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// Screen-space GI with noise, for TAA / FSR 2 (engine/shaders/screen_gi.glsl, AO-C), single-sampled depth.
+#define NOISY
+#include "screen_gi.glsl"

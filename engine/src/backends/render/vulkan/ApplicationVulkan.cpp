@@ -951,7 +951,10 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         if (giOn && drawScene) {
             m_renderer->endScenePass();
             const Renderer::GpuZone z(*m_renderer, gpuZoneId("screen GI"));
-            m_screenGi->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_screenGiSettings);
+            // AO-C: the noisy mode is only used while a temporal filter (TAA or FSR 2) averages it; otherwise the clean pass runs.
+            ScreenGiSettings giNow = m_screenGiSettings;
+            giNow.noisy = giNow.noisy && (m_taaOn || m_renderer->fsr2Wanted());
+            m_screenGi->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, giNow);
         } else if (m_screenGi) {
             m_screenGi->invalidate();
         }

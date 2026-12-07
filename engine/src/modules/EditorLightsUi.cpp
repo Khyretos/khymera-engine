@@ -435,6 +435,11 @@ void EditorModule::giPanel() {
             rowName("Fast", "Shade only (fast)", "Corner shade only, no bounced colour: 16 ray bits and the same number of depth samples as the bounce pass (Directions x Steps x 2) on a fixed pattern (CORTAO's way, without noise). Cheaper. To compare.");
             t.changed |= gui::checkbox("##shadeonly", &gi.shadeOnly);
             t.note();
+            gui::beginDisabled(!(app->renderer().taa() || app->renderer().fsr2Wanted()));
+            rowName("Few samples", "Noisy (TAA / FSR 2)", "A random offset per pixel and frame, so Directions 2 and Steps 4 do what 4 and 8 do: the temporal filter averages the grain. Only works while TAA or FSR 2 is on (greyed out otherwise).");
+            t.changed |= gui::checkbox("##noisy", &gi.noisy);
+            t.note();
+            gui::endDisabled();
             rowName("Old way", "Horizon only", "Every sample infinitely thick, as GTAO does: the reference this method beats. To compare.");
             t.changed |= gui::checkbox("##horizon", &gi.horizonOnly);
             t.note();

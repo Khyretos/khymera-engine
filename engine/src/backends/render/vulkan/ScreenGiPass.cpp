@@ -86,10 +86,10 @@ ScreenGiPass::~ScreenGiPass() {
     if (m_linear) vkDestroySampler(dev, m_linear, nullptr);
 }
 
-VkPipeline ScreenGiPass::pipeline(bool multisampled, bool shadeOnly) {
-    VkPipeline& p = m_pipelines[(shadeOnly ? 2 : 0) + (multisampled ? 1 : 0)];
+VkPipeline ScreenGiPass::pipeline(bool multisampled, bool shadeOnly, bool noisy) {
+    VkPipeline& p = m_pipelines[(noisy ? 4 : 0) + (shadeOnly ? 2 : 0) + (multisampled ? 1 : 0)];
     if (p) return p;
-    VkShaderModule comp = loadShaderModule(m_device, shadeOnly ? (multisampled ? "shaders/screen_ao_ms.comp.spv" : "shaders/screen_ao.comp.spv") : (multisampled ? "shaders/screen_gi_ms.comp.spv" : "shaders/screen_gi.comp.spv"));
+    VkShaderModule comp = loadShaderModule(m_device, noisy && !shadeOnly ? (multisampled ? "shaders/screen_gin_ms.comp.spv" : "shaders/screen_gin.comp.spv") : shadeOnly ? (multisampled ? "shaders/screen_ao_ms.comp.spv" : "shaders/screen_ao.comp.spv") : (multisampled ? "shaders/screen_gi_ms.comp.spv" : "shaders/screen_gi.comp.spv"));
     VkComputePipelineCreateInfo cp{};
     cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
     cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -162,7 +162,7 @@ void ScreenGiPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRende
         return;
     }
     const bool ms = scene.depthSamples > 1;
-    const auto p = pipeline(ms, s.shadeOnly);
+    const auto p = pipeline(ms, s.shadeOnly, s.noisy);
 
     // This slot's set: the slot's previous frame has finished (Renderer::beginFrame waited on it).
     const auto set = m_sets[frame % Renderer::kMaxFramesInFlight];
@@ -206,7 +206,7 @@ void ScreenGiPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRende
     push.sizeRadius = glm::vec4(static_cast<float>(scene.extent.width), static_cast<float>(scene.extent.height), s.radius, s.thickness);
     // proj[1][1] = 1 / tan(fovY / 2) (negated by the flip): the focal length in pixels is half the height times it.
     push.counts = glm::vec4(static_cast<float>(s.slices), static_cast<float>(s.steps),
-                            0.5f * static_cast<float>(scene.extent.height) * std::abs(proj[1][1]), 0.0f);
+                            0.5f * static_cast<float>(scene.extent.height) * std::abs(proj[1][1]), static_cast<float>(m_seed++ % 64u));
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(GiPush), &push);
     vkCmdDispatch(cmd, (m_extent.width + 7) / 8, (m_extent.height + 7) / 8, 1);
 

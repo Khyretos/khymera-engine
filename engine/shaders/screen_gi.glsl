@@ -28,6 +28,17 @@ layout(push_constant) uniform Push {
 
 const float PI = 3.14159265;
 
+#ifdef NOISY
+// AO-C (only with TAA or FSR 2 on, never the default): the slice directions and step distances get a per-pixel,
+// per-frame random offset, a few samples each frame, and the temporal filter averages the grain away.
+// pc.counts.w = the frame seed. Without a temporal filter this mode is not offered (ApplicationVulkan.cpp).
+float hash12(vec2 p, float seed) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031 + seed * 0.0617);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+#endif
+
 #ifdef SHADE_ONLY
 // AO-B: 16 rays over the cosine-weighted hemisphere (equal share of the light each), golden-angle spiral, tangent space.
 const vec3 kRay[16] = vec3[16](
@@ -153,7 +164,11 @@ void main() {
     vec3 bounce = vec3(0.0);
     float visible = 0.0, weight = 0.0;
     for (int i = 0; i < slices; ++i) {
+#ifdef NOISY
+        float phi = (float(i) + hash12(vec2(p), pc.counts.w)) * PI / float(slices);
+#else
         float phi = (float(i) + 0.5) * PI / float(slices);
+#endif
         // View space has y up; the image has y down (the flipped projection).
         vec3 dir = vec3(cos(phi), sin(phi), 0.0);
         vec3 side = dir - V * dot(dir, V);
@@ -169,8 +184,14 @@ void main() {
         for (int s = 0; s < 2; ++s) {
             float sgn = s == 0 ? 1.0 : -1.0;
             for (int k = 0; k < steps; ++k) {
+#ifdef NOISY
+                float jit = hash12(vec2(p) + vec2(17.0 * float(i) + 3.0 * float(s), 5.0 * float(k)), pc.counts.w + 1.0);
+                float f = (float(k) + 0.25 + 0.75 * jit) / float(steps);
+                float dist = max(float(k) + 1.0, radiusPx * f * f);
+#else
                 float f = float(k + 1) / float(steps);
                 float dist = max(float(k + 1), radiusPx * f * f);
+#endif
                 ivec2 q = ivec2(floor(vec2(p) + vec2(sgn * dir.x, -sgn * dir.y) * dist + 0.5));
                 if (q.x < 0 || q.y < 0 || q.x >= full.x || q.y >= full.y) break;
                 vec4 sp = viewPos(q);

@@ -348,10 +348,15 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_volumetricFogEnv = true;
         setVolumetricFog(true);
     }
-    if (const char* env = dev::env("KHY_GI"); env && (env[0] == '1' || env[0] == '2')) {
+    if (const char* env = dev::env("KHY_GI"); env && (env[0] == '1' || env[0] == '2' || env[0] == '3')) {
         m_screenGiEnv = true;
         setScreenGi(true);
         m_screenGiSettings.shadeOnly = env[0] == '2'; // KHY_GI=2: shade only (fast), AO-B
+        if (env[0] == '3') { // KHY_GI=3: the noisy few-sample pass (AO-C), used while TAA or FSR 2 is on
+            m_screenGiSettings.noisy = true;
+            m_screenGiSettings.slices = 2;
+            m_screenGiSettings.steps = 4;
+        }
     }
     m_mood = std::make_unique<Mood>();
     if (const char* env = dev::env("KHY_MOOD"); env && *env) m_moodOverride = env;
