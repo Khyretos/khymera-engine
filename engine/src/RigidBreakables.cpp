@@ -1057,6 +1057,29 @@ void RigidBreakables::settle(float dt) {
     // get half the waits.
     m_sinceSettle += dt;
     const float again = m_sinceSettle < 5.0f ? 0.5f : 1.0f;
+    // Something under it or beside it (2 cm round its box, 3 cm below): a piece with nothing near is in the air, slow
+    // only at the top of its flight, and put to sleep there it hung in mid-air for good (a 5 cm bit of gravel at
+    // 1.1 m over the street, Demolition.TheJackhammerBreaksEveryStoneItSitsOn in an optimised build).
+    auto resting = [&](const Object& o, const Piece& p) {
+        const glm::mat4 m = m_world.transform(p.body);
+        glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+        for (uint32_t c : p.chunks)
+            for (const glm::vec3& q : o.fracture.chunks[c].hull) {
+                const glm::vec3 w = glm::vec3(m * glm::vec4(q, 1.0f));
+                lo = glm::min(lo, w), hi = glm::max(hi, w);
+            }
+        if (lo.x > hi.x) return true; // no shape to ask about
+        const BodyId body = p.body;
+        std::vector<RigidWorld::BodyBox> near;
+        m_world.bodiesInBox(lo - glm::vec3(0.02f, 0.03f, 0.02f), hi + glm::vec3(0.02f), near, true);
+        for (const RigidWorld::BodyBox& b : near)
+            if (b.id != body) return true;
+        // A level's triangle mesh is no box to that question: a ray straight down from its middle, past its bottom.
+        const glm::vec3 mid = (lo + hi) * 0.5f;
+        const RigidWorld::RayHit down = m_world.raycastWithDebris(mid, glm::vec3(0.0f, -1.0f, 0.0f), (hi.y - lo.y) * 0.5f + 0.05f,
+                                                                  [body](BodyId other, RigidWorld::Motion) { return other != body; });
+        return down.hit;
+    };
     auto sleepAll = [&](float slowerThan) {
         // All of it to sleep at once (one awake piece would wake its neighbours),
         // all but what is still sliding or falling off the heap: that lands
@@ -1067,7 +1090,7 @@ void RigidBreakables::settle(float dt) {
             for (const Piece& p : o.bodies) ours.insert(p.body);
             if (o.options.settleAfter <= 0.0f || o.follower) continue;
             for (const Piece& p : o.bodies)
-                if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan) {
+                if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan && resting(o, p)) {
                     m_world.sleep(p.body);
                     const glm::vec3 at = glm::vec3(m_world.transform(p.body)[3]);
                     lo = glm::min(lo, at), hi = glm::max(hi, at);

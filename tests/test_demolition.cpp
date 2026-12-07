@@ -280,8 +280,10 @@ TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
             }
     for (int i = 0; i < 60; ++i) step();
     // Then onto each stone still lying there, as a player walks the breaker
-    // onto what is left: every one the chisel sits on has to break.
-    for (int round = 0; round < 6; ++round) {
+    // onto what is left: every one the chisel sits on has to break. Until
+    // none is left: a blow can break new stones off one, and the last of six
+    // rounds left two of those, never hit, in an optimised build (CB, n90).
+    for (int round = 0; round < 20; ++round) {
         std::vector<glm::vec3> targets;
         const khy::RigidBreakables& rb = breakables.rigid();
         for (uint32_t obj : breakables.ids()) {
