@@ -152,11 +152,19 @@ bool GameManifest::wants(const std::string& name) const {
 GameManifest currentProjectManifest(const std::string& fallbackFolder) {
     std::string folder = fallbackFolder;
     if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) folder = project;
+    if (folder.empty()) return GameManifest{};
     try {
-        return folder.empty() ? GameManifest{} : readManifest(folder, false);
+        return readManifest(folder, false);
     } catch (const std::exception&) {
-        return GameManifest{};
     }
+    // A packaged build (the Android APK) carries game.json only as marketplace/<game>/game.json, not in the game's own folder: the
+    // hardware target's game defaults (game.json "settings") and the module list were never read there.
+    try {
+        const std::filesystem::path name = std::filesystem::path(folder).filename();
+        if (!name.empty() && name != "." && name != "..") return readManifest((std::filesystem::path("marketplace") / name).string(), false);
+    } catch (const std::exception&) {
+    }
+    return GameManifest{};
 }
 
 } // namespace khy

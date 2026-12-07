@@ -930,7 +930,10 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // see-through draws: clear water writes its depth too, and its
         // ragged edge on a wall cast dark speckles there (task 147).
         const bool contactNow = contactOn && drawScene;
-        m_renderer->beginRenderPass(refractOn || contactNow);
+        // Any pause of the scene pass (refraction copy, contact shadows, the per-module split probe) needs a pass that STOREs colour and
+        // depth. A whole pass drops the depth (DONT_CARE) when nothing reads it later: on a tile GPU that data is gone at the pause and the
+        // resume loads garbage (Adreno 730: the world drew black with contact shadows off, because behindOn can be true with refractOn false).
+        m_renderer->beginRenderPass(refractOn || behindOn || contactNow || m_sceneSplitPasses);
         renderCtx.list = m_commandList.get();
         renderCtx.frameIndex = m_renderer->currentFrameIndex();
         for (uint32_t i = 0; drawScene && i < viewCount; ++i) {

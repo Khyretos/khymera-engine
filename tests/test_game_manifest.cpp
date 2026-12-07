@@ -214,3 +214,22 @@ TEST_F(GameManifestTest, TheLoadScreensTipsAreTheGamesOwn) {
     EXPECT_TRUE(none.loadingTips.empty());
     EXPECT_FLOAT_EQ(none.loadingTipSeconds, 0.0f);
 }
+
+// A packaged build (the Android APK) has game.json only as marketplace/<game>/game.json: the game's own folder has none, and the
+// manifest (and its "settings" defaults) was never read there.
+TEST(GameManifest, CurrentProjectFallsBackToTheMarketplaceCopy) {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "khy_manifest_fallback";
+    fs::remove_all(root);
+    fs::create_directories(root / "marketplace" / "zgame");
+    fs::create_directories(root / "games" / "zgame" / "scripts");
+    {
+        std::ofstream(root / "marketplace" / "zgame" / "game.json") << R"({"id":"x.zgame","title":"Z Game","settings":{"graphics":{"bloom":false}}})";
+    }
+    const fs::path before = fs::current_path();
+    fs::current_path(root);
+    const khy::GameManifest m = khy::currentProjectManifest("games/zgame");
+    fs::current_path(before);
+    EXPECT_EQ(m.title, "Z Game");
+    EXPECT_NE(m.settingsJson.find("bloom"), std::string::npos);
+}
