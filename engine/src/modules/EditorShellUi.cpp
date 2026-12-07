@@ -3314,11 +3314,23 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     if (pf && !pf->script.empty()) {
                         if (ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens its Script component's Lua file in the Code view."))
                             openCode((std::filesystem::path(sm->projectFolder()) / pf->script).string());
+                    } else if (!pf && !sm->isEditorKey(sm->placedKey(item->id))) {
+                        // Placed by the game's code: shown, greyed, with why (G291 PC check: it only wrote the reason to the log).
+                        gui::beginDisabled(true);
+                        ui::menuItem(tb::FileCode, "Add Script", nullptr, false,
+                                     "Can't here: the game's code places this model, so it has no prefab to hold a script. Make a prefab of "
+                                     "it (Inspector > Prefab > Make prefab), place a copy from Assets > Prefabs, and add the script to that copy. "
+                                     "Or give it behaviour in the script that places it.");
+                        gui::endDisabled();
                     } else if (ui::menuItem(tb::FileCode, "Add Script", nullptr, false,
                                             "Gives it a Lua script of its own (its Script component: start, update, entered) and opens it in the Code view. "
                                             "It goes on its prefab, so every copy runs it. One undo step.")) {
                         std::string why;
-                        if (!addComponent(*item, "Script", &why)) log::get(name())->warn("Add Script: {}", why);
+                        if (!addComponent(*item, "Script", &why)) {
+                            log::get(name())->warn("Add Script: {}", why);
+                            m_status = "Add Script: " + why; // on screen too, not only in the log
+                            m_statusUntil = float(gui::time()) + 10.0f;
+                        }
                     }
                 }
             // E8 for lights: one a script placed (light.point) opens that script, where its code lives; the sun and the lights

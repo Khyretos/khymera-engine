@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 71
+   "count": 72
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 532,
+ "count": 533,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1101,7 +1101,8 @@
    "editor/ui-view-frame-was-painted-over"
   ],
   "G291": [
-   "editor/a-lights-script-is-one-click-away"
+   "editor/a-lights-script-is-one-click-away",
+   "editor/add-script-on-a-script-placed-model-said-nothing"
   ],
   "G293": [
    "editor/a-games-words-are-settings-too",
@@ -8135,6 +8136,30 @@
    "purpose": "Balance is tuned by dragging sliders in the running game, not by editing code.",
    "path": "editor/a-whole-table-is-editable.md",
    "words": 36
+  },
+  {
+   "id": "editor/add-script-on-a-script-placed-model-said-nothing",
+   "title": "Add Script on a model the game's code places did nothing on screen",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G291"
+   ],
+   "tags": [
+    "editor",
+    "scene-tree",
+    "components",
+    "prefab",
+    "nothing-silent"
+   ],
+   "what": "PC check of G291: right-click a script-placed model (KD's Player) > Add Script: nothing happened; only the log said it can't take components.",
+   "why": "The tree's menu offered Add Script on every model and wrote addComponent's refusal to the log only, unlike + Add component, which shows it in the status bar.",
+   "how": "On a model the game's code places (no prefab, not an editor key) the item shows greyed with the reason and the way round it in its tooltip; any other refusal shows in the status bar for 10 s (EditorShellUi.cpp).",
+   "purpose": "Nothing silent in the editor: an action that can't run here is shown disabled with why, and a refusal shows on screen, not only in the log.",
+   "path": "editor/add-script-on-a-script-placed-model-said-nothing.md",
+   "words": 18
   },
   {
    "id": "editor/any-character-holds-an-item-by-its-grip",
