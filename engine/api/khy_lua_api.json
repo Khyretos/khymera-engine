@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1174,
-  "documented": 1168,
+  "documented": 1174,
   "draft": 0,
-  "missing": 6
+  "missing": 0
  },
  "tables": [
   {
@@ -196,7 +196,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 707
+       "line": 700
       }
      ]
     },
@@ -3654,10 +3654,6 @@
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
        "line": 102
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 634
       }
      ]
     },
@@ -3940,10 +3936,6 @@
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
        "line": 95
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 417
       }
      ]
     },
@@ -4831,7 +4823,7 @@
      "id": "lua:breakable.joint",
      "name": "joint",
      "qualified": "breakable.joint",
-     "signature": "breakable.joint(id, opts) -> joint",
+     "signature": "breakable.joint(id, opts) -> joint, why",
      "tip": "Ties two structure parts with a joint type (nail, screw, glue); it strengthens the bond.",
      "doc": "One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,\nscrew, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the\nface the parts share. The strength is added to the bond between the parts, so a part marked touching holds by\nits joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason \"overload\"); the bond\nonly gives if what is left cannot carry the load. A joint also lets go on its type's undo motion\n(breakable.unjoint) and when its bond breaks some other way. Rigid structures only. Returns nil and a reason when it cannot (no such structure, part numbers out of range, no shared face still holding).\n",
      "params": [
@@ -4882,7 +4874,12 @@
       {
        "name": "joint",
        "type": "integer|nil",
-       "doc": "The joint's id; nil when the parts share no bond"
+       "doc": "The joint's id; nil when it cannot be made"
+      },
+      {
+       "name": "why",
+       "type": "string|nil",
+       "doc": "With nil: the reason (no such structure, part numbers out of range, no shared face still holding)"
       }
      ],
      "side": "client",
@@ -5108,7 +5105,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 803
+       "line": 779
       }
      ]
     },
@@ -5243,7 +5240,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 760
+       "line": 753
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -5476,7 +5473,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 864
+       "line": 838
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5531,7 +5528,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 805
+       "line": 781
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -5584,7 +5581,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 798
+       "line": 774
       }
      ]
     },
@@ -5681,7 +5678,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 696
+       "line": 689
       }
      ]
     },
@@ -5923,7 +5920,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 562
+       "line": 555
       }
      ]
     },
@@ -7904,16 +7901,8 @@
        "line": 41
       },
       {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 95
-      },
-      {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 341
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 440
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -7922,6 +7911,14 @@
       {
        "path": "games/kreative_destruction/tests/carry_crouch.lua",
        "line": 35
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_grip_fly.lua",
+       "line": 37
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_grips.lua",
+       "line": 91
       }
      ]
     },
@@ -8075,16 +8072,16 @@
        "line": 118
       },
       {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 95
-      },
-      {
        "path": "games/kreative_destruction/scripts/skip.lua",
        "line": 312
       },
       {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 440
+       "path": "games/kreative_destruction/tests/carry_bump.lua",
+       "line": 39
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_crouch.lua",
+       "line": 8
       }
      ]
     },
@@ -8129,10 +8126,6 @@
        "line": 249
       },
       {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 58
-      },
-      {
        "path": "games/kreative_destruction/scripts/skip.lua",
        "line": 177
       },
@@ -8143,6 +8136,10 @@
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 132
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_bump.lua",
+       "line": 10
       }
      ]
     },
@@ -8270,10 +8267,6 @@
        "line": 94
       },
       {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 442
-      },
-      {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
        "line": 33
       },
@@ -8288,6 +8281,10 @@
       {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 23
+      },
+      {
+       "path": "games/kreative_destruction/tests/carry_onehand.lua",
+       "line": 56
       }
      ]
     },
@@ -8376,16 +8373,8 @@
        "line": 541
       },
       {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 442
-      },
-      {
        "path": "games/kreative_destruction/tests/salvage.lua",
        "line": 59
-      },
-      {
-       "path": "games/kreative_destruction/tests/yard.lua",
-       "line": 37
       }
      ]
     },
@@ -8474,10 +8463,6 @@
       {
        "path": "games/kreative_destruction/scripts/vacuum.lua",
        "line": 70
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 124
       }
      ]
     },
@@ -8756,10 +8741,6 @@
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 47
-      },
-      {
-       "path": "games/kreative_destruction/tests/barrow_hands.lua",
-       "line": 15
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -12535,95 +12516,150 @@
   {
    "id": "lua-table:console",
    "name": "console",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "ScriptConsole",
+   "tip": "The developer console (Shift+` in developer builds) - your game's own cheat and test commands.",
+   "doc": "The developer console (khy/DevConsole.h, docs/SCRIPTING.md \"The developer console\"). Shift+` opens it in\ndeveloper builds; shipping builds (KHY_SHIPPING) have none, and these functions do nothing there. A script adds\ncommands with console.command(name, help, fn): typing \"name a b\" calls fn({\"a\", \"b\"}) and shows what it returns.\nFlags (console.flag) are on/off switches such as god or infinite_time that the game's scripts read; switching one\nfires the hook ConsoleFlag(name, on). Built-in commands: help, clear, fps, timescale, god, flag, lua, scene,\nreset_progress, hitches.\n",
+   "page": "docs/SCRIPTING.md",
    "functions": [
     {
      "id": "lua:console._register",
      "name": "_register",
      "qualified": "console._register",
-     "signature": "console._register()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "console._register(name, help?)",
+     "tip": "Used by console.command; call console.command instead.",
+     "doc": "Adds the name and help line to the console's list; console.command (written in Lua) hooks your function to \"ConsoleCommand:<name>\" so a reloaded script takes it with it.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The command, no spaces"
+      },
+      {
+       "name": "help",
+       "type": "string",
+       "optional": true,
+       "doc": "One line shown by help"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptConsole.cpp:24"
      ],
      "stability": "stable",
-     "review": "missing"
+     "example": "console.command(\"round\", \"Starts a new round\", function(args) return \"round \" .. (args[1] or \"1\") end)"
     },
     {
      "id": "lua:console.flag",
      "name": "flag",
      "qualified": "console.flag",
-     "signature": "console.flag()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "console.flag(name, on?) -> on",
+     "tip": "Reads a console flag, or sets it when a second value is given.",
+     "doc": "Flags start off. Setting one fires the hook ConsoleFlag(name, on) for every script.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The flag, e.g. \"god\" or \"infinite_time\""
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "Switch it on or off"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Whether it is on now"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptConsole.cpp:56"
      ],
      "stability": "stable",
+     "example": "if console.flag(\"god\") then health = maxHealth end",
      "examples": [
       {
        "path": "games/showcase/scripts/targets.lua",
        "line": 158
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:console.isOpen",
      "name": "isOpen",
      "qualified": "console.isOpen",
-     "signature": "console.isOpen()",
-     "tip": "",
-     "doc": "",
+     "signature": "console.isOpen() -> open",
+     "tip": "True while the console is open (the game should not read its keys then).",
+     "doc": "The console takes the keyboard while it is open.",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "open",
+       "type": "boolean",
+       "doc": "Open now"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptConsole.cpp:61"
      ],
      "stability": "stable",
-     "review": "missing"
+     "example": "if console.isOpen() then return end"
     },
     {
      "id": "lua:console.print",
      "name": "print",
      "qualified": "console.print",
-     "signature": "console.print()",
-     "tip": "",
-     "doc": "",
-     "params": [],
+     "signature": "console.print(...)",
+     "tip": "Writes a line in the console (several values are joined with spaces).",
+     "doc": "Each value goes through tostring.",
+     "params": [
+      {
+       "name": "...",
+       "type": "any",
+       "doc": "What to show"
+      }
+     ],
      "returns": [],
      "side": "client",
      "sources": [
       "engine/src/ScriptConsole.cpp:41"
      ],
      "stability": "stable",
-     "review": "missing"
+     "example": "console.print(\"score\", score)"
     },
     {
      "id": "lua:console.run",
      "name": "run",
      "qualified": "console.run",
-     "signature": "console.run()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "console.run(line) -> said",
+     "tip": "Types a line into the console as if a person had, and gives back what it said.",
+     "doc": "For scripts and tests; the line runs at once, built-in commands and the game's own alike.",
+     "params": [
+      {
+       "name": "line",
+       "type": "string",
+       "doc": "The command line, e.g. \"god on\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "said",
+       "type": "string",
+       "doc": "What the command printed (empty when nothing)"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptConsole.cpp:52"
      ],
      "stability": "stable",
-     "review": "missing"
+     "example": "local said = console.run(\"timescale 0.5\")"
     }
    ]
   },
@@ -19116,7 +19152,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 222
+       "line": 214
       }
      ]
     },
@@ -19284,18 +19320,6 @@
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
        "line": 279
-      },
-      {
-       "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 113
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard_kit.lua",
-       "line": 31
-      },
-      {
-       "path": "games/kreative_destruction/tests/phone_portrait.lua",
-       "line": 8
       }
      ]
     },
@@ -21335,7 +21359,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 533
+       "line": 526
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -23063,7 +23087,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 287
+       "line": 280
       }
      ]
     },
@@ -23843,7 +23867,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 138
+       "line": 130
       }
      ]
     },
@@ -28626,10 +28650,6 @@
       {
        "path": "games/chaos_buddies/scripts/door.lua",
        "line": 61
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 233
       }
      ]
     },
@@ -28804,10 +28824,6 @@
       {
        "path": "games/chaos_buddies/scripts/door.lua",
        "line": 64
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 606
       }
      ]
     },
@@ -29242,11 +29258,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 881
-      },
-      {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 647
+       "line": 855
       }
      ]
     },
@@ -29661,7 +29673,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 839
+       "line": 813
       }
      ]
     },
@@ -30863,18 +30875,6 @@
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
        "line": 82
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 100
-      },
-      {
-       "path": "games/kreative_destruction/tests/barrow_hands.lua",
-       "line": 20
-      },
-      {
-       "path": "games/kreative_destruction/tests/hammer_hold.lua",
-       "line": 19
       }
      ]
     },
@@ -30912,7 +30912,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 208
+       "line": 200
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -31478,14 +31478,6 @@
        "line": 75
       },
       {
-       "path": "games/kreative_destruction/tests/barrow_hands.lua",
-       "line": 8
-      },
-      {
-       "path": "games/kreative_destruction/tests/hammer_hold.lua",
-       "line": 9
-      },
-      {
        "path": "games/kreative_destruction/tests/hold_run.lua",
        "line": 28
       },
@@ -31583,10 +31575,6 @@
       {
        "path": "games/kreative_destruction/tests/climb_high.lua",
        "line": 28
-      },
-      {
-       "path": "games/kreative_destruction/tests/hammer_hold.lua",
-       "line": 10
       },
       {
        "path": "games/kreative_destruction/tests/hold_run.lua",
@@ -32355,10 +32343,6 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1172
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 96
       }
      ]
     },
@@ -32405,13 +32389,7 @@
       "games/template/animation/PlayerModule.cpp:530"
      ],
      "stability": "stable",
-     "example": "if player.riding() == bike then player.ride() end",
-     "examples": [
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 17
-      }
-     ]
+     "example": "if player.riding() == bike then player.ride() end"
     },
     {
      "id": "lua:player.seeThrough",
@@ -32774,7 +32752,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 185
+       "line": 177
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -32830,10 +32808,6 @@
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 72
-      },
-      {
-       "path": "games/kreative_destruction/tests/barrow_hands.lua",
-       "line": 26
       }
      ]
     },
@@ -35697,7 +35671,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 646
+       "line": 639
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -36430,7 +36404,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 44
+       "line": 42
       },
       {
        "path": "games/kreative_destruction/tests/save_progress.lua",
@@ -36538,7 +36512,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 45
+       "line": 43
       }
      ]
     },
@@ -36580,7 +36554,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/save.lua",
-       "line": 40
+       "line": 30
       }
      ]
     },
@@ -37995,10 +37969,6 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 958
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 142
       }
      ]
     },
@@ -38041,7 +38011,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 164
+       "line": 156
       }
      ]
     },
@@ -42297,7 +42267,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 73
+       "line": 40
       }
      ]
     },
@@ -42419,16 +42389,39 @@
      "id": "lua:tune.table",
      "name": "table",
      "qualified": "tune.table",
-     "signature": "tune.table()",
-     "tip": "",
-     "doc": "Every number and true/false in a table (and the tables in it) becomes a game setting \"<key>.<path>\" the editor shows (slider 0 to 4 times the value, or a tick box); the table gets the saved values now and each change at once. Call it once, where the table is made",
-     "params": [],
-     "returns": [],
+     "signature": "tune.table(key, table, label) -> table",
+     "tip": "Every number and true/false in a table becomes a game setting, grouped by sub-table.",
+     "doc": "Each value is a setting \"<key>.<path>\" (a slider from 0 to 4 times the value, or a tick box). The saved values are written into the table now, and each change in the editor at once, so the script keeps reading its own table. Call it once, where the table is made.",
+     "params": [
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "The settings' prefix in tuning.json"
+      },
+      {
+       "name": "table",
+       "type": "table",
+       "doc": "The table of numbers and true/false (nested tables and arrays too)"
+      },
+      {
+       "name": "label",
+       "type": "string|nil",
+       "doc": "The group's name in the editor"
+      }
+     ],
+     "returns": [
+      {
+       "name": "table",
+       "type": "table",
+       "doc": "The same table, with the saved values in it"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/TuneScript.cpp:217"
      ],
      "stability": "stable",
+     "example": "local B = tune.table(\"balance\", { speed = 5, jump = 7, friendlyFire = false }, \"Balance\")",
      "node": "Game settings (a whole table)",
      "examples": [
       {
@@ -42455,8 +42448,7 @@
        "path": "games/chaos_buddies/scripts/door.lua",
        "line": 23
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:tune.text",
@@ -44900,7 +44892,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 243
+       "line": 235
       }
      ]
     },
@@ -44999,10 +44991,6 @@
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
        "line": 912
-      },
-      {
-       "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 783
       }
      ]
     },
@@ -45118,7 +45106,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 228
+       "line": 220
       }
      ]
     },
@@ -45801,7 +45789,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 219
+       "line": 211
       }
      ]
     }
@@ -45836,7 +45824,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:220"
+      "engine/src/modules/ScriptVehicles.cpp:216"
      ],
      "stability": "stable",
      "errors": [
@@ -45846,10 +45834,6 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1174
-      },
-      {
-       "path": "games/kreative_destruction/tests/pickup_drive.lua",
-       "line": 53
       }
      ]
     },
@@ -45870,7 +45854,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:276"
+      "engine/src/modules/ScriptVehicles.cpp:272"
      ],
      "stability": "stable",
      "errors": [
@@ -45906,17 +45890,11 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:262"
+      "engine/src/modules/ScriptVehicles.cpp:258"
      ],
      "stability": "stable",
      "errors": [
       "there is no such vehicle"
-     ],
-     "examples": [
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 132
-      }
      ]
     },
     {
@@ -45925,7 +45903,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top and bedWall its sides' height, m). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
      "params": [
       {
        "name": "model",
@@ -45942,7 +45920,7 @@
        "name": "opts",
        "type": "table",
        "optional": true,
-       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall}"
+       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat}"
       }
      ],
      "returns": [
@@ -45967,10 +45945,6 @@
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
        "line": 91
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 75
       }
      ]
     },
@@ -45997,7 +45971,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:232"
+      "engine/src/modules/ScriptVehicles.cpp:228"
      ],
      "stability": "stable",
      "errors": [
@@ -46011,14 +45985,6 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1161
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 54
-      },
-      {
-       "path": "games/kreative_destruction/tests/pickup_drive.lua",
-       "line": 22
       }
      ]
     }
@@ -46335,7 +46301,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 288
+       "line": 280
       }
      ]
     },
@@ -50359,6 +50325,25 @@
    "tip": "Runs once as the game or server stops; tidy up here.",
    "doc": "Runs once as the game (or a dedicated server) stops.",
    "args": []
+  },
+  {
+   "id": "lua-hook:ConsoleFlag",
+   "name": "ConsoleFlag",
+   "side": "client",
+   "tip": "A developer console flag was switched (god, infinite_time ...); gets the name and on.",
+   "doc": "Fires when a console flag changes (the god command, flag <name> [on|off], or console.flag(name, on) from a script). Developer builds only (docs/SCRIPTING.md \"The developer console\").",
+   "args": [
+    {
+     "name": "name",
+     "type": "string",
+     "doc": "The flag"
+    },
+    {
+     "name": "on",
+     "type": "boolean",
+     "doc": "On now"
+    }
+   ]
   },
   {
    "id": "lua-hook:Contact",
