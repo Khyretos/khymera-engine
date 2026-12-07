@@ -21,7 +21,7 @@ or **Desktop**.
 The `android` and `ios` targets start clean. The baseline device is a Xiaomi 23013PC75G (Adreno 730):
 
 - render scale 0.7 (0.75 on iOS), 30 fps cap, UI 1.5x
-- no shadows (1024-pixel tiles if turned on), no contact shadows, no bounced light (`instantBounce`, `globalIllumination`), no volumetric fog, flat clouds (`cloudVolume` 0, no cloud shadows),
+- no shadows (1024-pixel tiles if turned on), no contact shadows, no bounced light (`instantBounce`, `globalIllumination`), no volumetric fog, flat clouds (`cloudVolume` 0, no cloud shadows), no SMAA (2x MSAA stays),
   no TAA, no bloom, no depth of field, no motion blur
 
 A player's saved `settings.json` always wins over the profile. A game changes the profile for its own tiers with `targets.json` (see
