@@ -43,6 +43,10 @@ struct GameManifest {
     // moving part (game.json "intro": {"fadeOut": 0.3}), set in the editor's Game settings > Start. Below 0: not said,
     // the engine's own (Application::kIntroFadeOut). CB PC 2026-12-07: the load took 0.6-1.0 s and the logo ran on 1.2-1.6 s.
     float introFadeOut = -1.0f;
+    // Game frames the load screen's last picture (black after the fade) stays over the game after the load, so what the
+    // first update builds or poses is drawn before anyone sees it (game.json "intro": {"coverFrames": 2}; Game settings >
+    // Start). Below 0: not said, the engine's own (Application::kIntroCoverFrames).
+    int introCoverFrames = -1;
     // The rounds the physics solver takes each step (game.json "physics": {"solverSpeedRounds": 10,
     // "solverPushRounds": 6}; RigidWorld::setSolverRounds), set in the editor's Game settings > Physics. 0: not said,
     // the engine's own.

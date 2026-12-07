@@ -165,6 +165,8 @@ void VersusModule::update(const khy::UpdateContext&) {
         if (const char* c = khy::dev::env("KHY_OPTION_COOP"); c && khy::toInt(c) >= 2) m_forcedJoinIn = 30;
         // KHY_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
         if (const char* lo = khy::dev::env("KHY_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
+            // as Play > Quick game does: the title menu goes (it stood under the lobby's big title, BUILD 1280x720 film 2026-12-07)
+            if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->closeMenu();
             openLobby();
             if (std::string_view(lo) == "start") m_lobbyStartIn = 60;
         }

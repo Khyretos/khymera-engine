@@ -1392,10 +1392,12 @@ void EditorModule::collisionLayersSettings() {
     {
         static std::string readFolder; // game.json read once per game, not every frame
         static float savedFade = Application::kIntroFadeOut;
+        static int savedCover = Application::kIntroCoverFrames;
         if (readFolder != folder) {
             readFolder = folder;
             const GameManifest manifest = currentProjectManifest(folder);
             savedFade = manifest.introFadeOut >= 0.0f ? manifest.introFadeOut : Application::kIntroFadeOut;
+            savedCover = manifest.introCoverFrames >= 0 ? manifest.introCoverFrames : Application::kIntroCoverFrames;
         }
         float fade = savedFade;
         char startSummary[32];
@@ -1418,6 +1420,26 @@ void EditorModule::collisionLayersSettings() {
                 });
                 if (ok) savedFade = seconds;
                 m_status = ok ? "Logo fade saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            int cover = savedCover;
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Frames kept covered");
+            gui::sameLine();
+            gui::setNextItemWidth(std::min(gui::fontSize() * 8.0f, gui::contentRegionAvail().x));
+            const bool coverEdited = gui::dragInt("##introCoverFrames", &cover, 0.1f, 0, 30, "%d frames");
+            ui::explain("Frames kept covered",
+                        "How many of the game's first frames the load screen's last picture (black after the fade) stays over. What the "
+                        "game builds or poses in its first update is drawn a frame later, so without it a slow computer showed a bare sky "
+                        "and a T-pose under the menu for a moment. The engine's own is 2.");
+            if (coverEdited) {
+                const int frames = std::clamp(cover, 0, 30);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("intro") || !j["intro"].is_object()) j["intro"] = nlohmann::ordered_json::object();
+                    j["intro"]["coverFrames"] = frames;
+                });
+                if (ok) savedCover = frames;
+                m_status = ok ? "Covered frames saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
             ui::endSection();

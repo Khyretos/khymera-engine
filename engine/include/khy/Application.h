@@ -453,6 +453,8 @@ public:
     void setIntroEnabled(bool enabled) { m_introEnabled = enabled; }
     // Seconds the logo fades out over after a load quicker than its moving part (game.json "intro": {"fadeOut"} overrides).
     static constexpr float kIntroFadeOut = 0.3f;
+    // Game frames the load screen's last picture stays over after the load (game.json "intro": {"coverFrames"} overrides).
+    static constexpr int kIntroCoverFrames = 2;
     // Whether run() plays the logo intro before the modules load.
     bool introEnabled() const { return m_introEnabled; }
 
@@ -1248,6 +1250,11 @@ private:
     // Takes the start-up load screen down.
     void endLoadScreen();
     std::unique_ptr<LogoIntro> m_loadIntro; // the intro's last frame, kept as the load screen
+    // The load screen's last picture drawn over the game's first frames (game.json intro.coverFrames): a room built and
+    // a body posed in the first update are drawn a frame later, so frame 1 showed a bare sky and a T-pose under the
+    // menu, for about a second on a slow GPU (CB software-GPU film 2026-12-07).
+    std::unique_ptr<LogoIntro> m_startCover;
+    int m_startCoverFrames = 0;
     // The intro's still part (from LogoIntro::kAnimated) runs on while the modules load: the load screen's clock moves
     // it on, and holdIntro() shows what is left of it after the load (Kees 2026-12-06: "load like a PlayStation game").
     bool m_introHold = false;

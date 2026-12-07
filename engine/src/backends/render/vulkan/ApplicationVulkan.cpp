@@ -1044,6 +1044,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             KHY_ENGINE_SECTION("developer UI");
             rhi::VulkanCommandList uiList(cmd);
             m_debugUi->render(uiList);
+            if (m_startCover) m_startCover->render(uiList); // the load screen's last picture over everything, for the game's first frames
         }
 
         benchBeforeEnd = BenchClock::now();
@@ -1053,6 +1054,10 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_renderer->endFrame();
         }
         benchAfterEnd = BenchClock::now();
+        if (m_startCover && --m_startCoverFrames <= 0) {
+            waitDeviceIdle(device().device()); // its pictures may still be in a frame in flight
+            m_startCover.reset();
+        }
     }
     return { benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd, m_renderer->lastGpuFrameTimeMs() };
 }
@@ -1294,6 +1299,14 @@ void Application::endLoadScreen() {
         if (std::ofstream f(m_loadTimesPath); f) f << LoadProgress::save(m_loadProgress.measured());
     }
     waitDeviceIdle(device().device());
+    // Its last picture stays over the game's first frames (renderFrame); the load screen itself is over.
+    int cover = kIntroCoverFrames;
+    if (const GameManifest manifest = currentProjectManifest({}); manifest.introCoverFrames >= 0) cover = manifest.introCoverFrames;
+    if (cover > 0) {
+        m_loadIntro->setLoadBar(-1.0f, m_loadClock);
+        m_startCover = std::move(m_loadIntro);
+        m_startCoverFrames = cover;
+    }
     m_loadIntro.reset();
 }
 

@@ -96,6 +96,8 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
         const auto& intro = json["intro"];
         if (intro.contains("fadeOut") && intro["fadeOut"].is_number())
             manifest.introFadeOut = std::clamp(intro["fadeOut"].get<float>(), 0.0f, 2.4f);
+        if (intro.contains("coverFrames") && intro["coverFrames"].is_number_integer())
+            manifest.introCoverFrames = std::clamp(intro["coverFrames"].get<int>(), 0, 30);
     }
     if (json.contains("seeThroughLayers") && json["seeThroughLayers"].is_array()) {
         for (const auto& layer : json["seeThroughLayers"])
