@@ -91,6 +91,7 @@ function breakable.hit(pos, dir, impulse, reach) end
 ---@param id Handle A breakable.structure
 ---@param opts {type?: string, a: integer, b: integer, pos?: Vec, count?: number} The joint
 ---@return integer|nil joint The joint's id; nil when the parts share no bond
+---@return string|nil reason Why not, when joint is nil
 function breakable.joint(id, opts) end
 
 --- The same table breakable.joints lists and the JointLetGo hook gets.

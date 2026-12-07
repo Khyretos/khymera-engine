@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**584 headers, 12515 public declarations, 12510 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**602 headers, 12777 public declarations, 12751 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -22,7 +22,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 63 | 63 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
-| `Application.h` | Credit: see khy/LightProbes.h. | 234 | 234 |
+| `Application.h` | Credit: see khy/LightProbes.h. | 235 | 235 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
 | `AssetBundle.h` | The sealed bundle (docs/COOKED_ART.md "One sealed bundle"): an exported game's art, animations and sounds in one file, kName, at the top of… | 6 | 6 |
 | `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 30 | 30 |
@@ -39,10 +39,10 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 35 | 35 |
 | `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 9 |
 | `Bidi.h` | Right-to-left text for a UI that has no shaping engine of its own (docs/LOCALIZATION.md "Right to left"): the text a game stores is in logi… | 7 | 7 |
-| `BigCrowd.h` | Credit: see Hearing.cpp (Dijkstra). | 62 | 62 |
+| `BigCrowd.h` | Credit: see Hearing.cpp (Dijkstra). | 65 | 65 |
 | `Bloom.h` | Bloom (ENG-F10): bright light bleeding into what is around it, as a lens does. | 8 | 8 |
 | `Blueprint.h` | One building model (task 158-9, docs/EDITOR.md "One building model"): what a generator built, as a document the editor's 2D plans and its 3… | 35 | 35 |
-| `BlueprintHost.h` | A module that keeps buildings whose inside walls the editor can edit (task 158-9b): the crowd town's houses and flats are made in a demo's… | 8 | 8 |
+| `BlueprintHost.h` | A module that keeps buildings whose inside walls the editor can edit (task 158-9b): the crowd town's houses and flats are made in a demo's… | 10 | 10 |
 | `BodyClipping.h` | Learned from (idea only, no code): capsule physics assets as Unreal's Physics Asset Editor and Unity's Ragdoll Wizard make them; closest po… | 7 | 7 |
 | `BodyContact.h` | Kontact for the body: a character's own body meeting itself, on the same pieces and maps Kontact uses for hits, cloth and hair. | 13 | 13 |
 | `BodyMeasure.h` | Tape-measure numbers of a Human's body (docs/CHARACTER_CREATOR_PLAN.md, section 4): what a body type is checked against, so "curvy" can nev… | 10 | 10 |
@@ -51,7 +51,8 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `BoneAutoMap.h` | The canonical bone-slot auto-mapper (task 46d-0, part A). | 11 | 11 |
 | `BonePieces.h` | Bone pieces: a skinned character's own model cut into one closed piece per bone, at import. | 12 | 12 |
 | `Branding.h` | The engine's names, in one place (docs/BRANDING.md): Khymera Engine, a product of Kreative Kompas. | 0 | 0 |
-| `BreakGraph.h` | Credit: idea only (no code taken): the support graph of NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own licence) and Unreal… | 16 | 16 |
+| `BreakGraph.h` | Credit: idea only (no code taken): the support graph of NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own licence) and Unreal… | 17 | 17 |
+| `BreakableBake.h` | BreakableBake: a baked wreck, breakables kept in a file as they lie and rebuilt from it (G331, Kees's KD house: the meteorite's aftermath w… | 9 | 9 |
 | `BreakablePin.h` | A point pinned to one piece of a breakable (CB TASKS 1.28/1.29: a C4 stuck to a wall rides the piece it is on when the wall cracks and that… | 6 | 6 |
 | `Breakables.h` | Credit: see khy/VoronoiFracture.h. | 17 | 17 |
 | `BulletDamage.h` | What a bullet (or a hammer blow, or a fragment) does to a rigid breakable, shared by every game and demo (Kees 2026-11-15: "we had the whol… | 12 | 12 |
@@ -100,6 +101,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a khy::dep graph (khy/DepGraph.… | 23 | 23 |
 | `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 12 |
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
+| `DevConsole.h` | The developer console: a line to type commands into, over any game (Kees 6 Dec: "a console window in our game or the engine, to set up scen… | 26 | 21 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
 | `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 12 |
 | `DistanceMap.h` | A distance map of one model: a small 3D grid around it where every cell holds how far that spot is from the model's nearest face, negative… | 16 | 16 |
@@ -167,7 +169,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 14 | 14 |
 | `HairEdits.h` | HairEdits: what the editor's Hair panel changes about a game's hair (docs/EDITOR.md "The Hair panel"), kept next to the game's scripts in e… | 11 | 11 |
-| `HairRenderer.h` | Draws a head of hair on the GPU (docs/HAIR.md): each frame only the simulated guide strands are uploaded (RigidWorld::hairPositions, a few… | 17 | 17 |
+| `HairRenderer.h` | Draws a head of hair on the GPU (docs/HAIR.md): each frame only the simulated guide strands are uploaded (RigidWorld::hairPositions, a few… | 19 | 19 |
 | `HairStrands.h` | The drawn hairs: hairsPerGuide around every guide, each following its guide, leaning towards a neighbouring one and offset from it, so they… | 21 | 21 |
 | `HandheldFit.h` | Where a hand holds a model it was never told about: a gun's grip and muzzle, a breaker's handles and chisel tip, measured from the mesh's o… | 6 | 6 |
 | `Haptics.h` | Haptics (ENG-F48, docs/INPUT.md "Haptics"): what each player's controller feels, mixed from many sources at once. | 13 | 13 |
@@ -180,6 +182,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `HitboxHistory.h` | Where every fighter's hurt boxes were over the last few ticks, so a host can judge a swing where the attacker saw its target (lag compensat… | 9 | 9 |
 | `HitboxView.h` | The hitbox view (docs/HITBOXES.md): draws a CombatWorld's hurt boxes coloured by zone, every strike volume (grey at rest, orange while its… | 6 | 6 |
 | `Hitboxes.h` | Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. | 26 | 26 |
+| `HitchLog.h` | Hitches named while you play (G355): a frame slower than the limit (16.7 ms, 60 fps, by default) gets one log line that says what took the… | 6 | 1 |
 | `Hlod.h` | Hierarchical level of detail for a streamed world (task 72b, docs/SCENES.md "HLOD"): what Unreal's World Partition calls an HLOD. | 10 | 10 |
 | `HoldClimbPose.h` | A body on a climbing wall: hands on their holds, feet on their footholds, the hips where the climber's logic put them (khy::Climber). | 11 | 11 |
 | `HoldInHand.h` | HoldInHand: how a body holds a thing in one hand as the editor set it for that thing (khy/Interactions.h Entry "still" and "hold_pose", Ani… | 9 | 9 |
@@ -204,12 +207,13 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `InputMap.h` | Action-based input, modelled on Escape from Tarkov's binding screen: games ask for *actions* ("jump", "lean.left", "move"), never for keys,… | 59 | 59 |
 | `InputSanity.h` | Input that no human hand makes (docs/ANTI_CHEAT.md "Rigged controllers and macros"). | 15 | 15 |
 | `Interactables.h` | Things the player can use in the world, and which one they would use now (task 208, docs/INTERACTION.md). | 31 | 31 |
-| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 77 | 77 |
+| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 86 | 86 |
 | `InteriorColor.h` | Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools. | 4 | 4 |
 | `Inventory.h` | A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a… | 44 | 44 |
 | `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 24 | 24 |
 | `Isosurface.h` | Isosurface: turns one chunk of a khy::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
 | `JigglePhysics.h` | Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by… | 59 | 59 |
+| `JointLibrary.h` | The joint library (Kees 6 Dec 2026, Kreative Destruction design page section 10): one list of the ways two pieces of a breakable structure… | 13 | 13 |
 | `JsonForm.h` | A JSON file as a form (CB TASKS 1.32, rule R1: every number a game reads is editable in the editor). | 8 | 8 |
 | `JumpArms.h` | Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms straight out to the side at… | 3 | 3 |
 | `KidsMenu.h` | The kids' build menu (task 209g, docs/PROCESS.md "The kids' menu"): pick a goal, change a few numbers and names, and the game's process dia… | 15 | 15 |
@@ -229,7 +233,8 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ListStep.h` | Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none). | 1 | 1 |
 | `LiveInstances.h` | Every live object of a class, for tools that show or tune them while the game runs (the editor's Procedural animation page lists every Char… | 2 | 2 |
 | `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 54 | 54 |
-| `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
+| `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 14 | 14 |
+| `LoadingTips.h` | What the load screen says while a game starts, under the logo (Kees 2026-12-06: "a percentage, and with what it's busy, and maybe some fun… | 5 | 5 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
 | `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 32 |
 | `Locomotion.h` | Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos (https://www.youtube.com/@PointDown), made for… | 63 | 63 |
@@ -264,7 +269,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ModelMaterialOverrides.h` | A game's own changes to the materials inside its model files (the Material Editor, docs/EDITOR.md "The Material Editor"): colour, metallic,… | 12 | 12 |
 | `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 11 | 11 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
-| `Module.h` | khy::Module: the base of every engine and game system. | 39 | 39 |
+| `Module.h` | khy::Module: the base of every engine and game system. | 40 | 40 |
 | `Mood.h` | A mood: the sky, the sun, the fill light, fog, the colour look and exposure of a scene, in one small data file (JSON or YAML, khy::datafile… | 19 | 19 |
 | `Morph.h` | Blend shapes at runtime (ENG-F25, docs/FACIAL_ANIMATION.md). | 4 | 4 |
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
@@ -329,11 +334,11 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ReflectionMarch.h` | The screen-space half of reflections (ENG-F02): from a surface point, its reflected ray marched along its line on screen in equal steps, de… | 4 | 4 |
 | `Reflections.h` | Reflections on smooth surfaces (Application::setReflections, ENG-F02): Off (the prefiltered sky alone), Screen (what is on screen, found by… | 3 | 3 |
 | `Refraction.h` | Refraction through see-through surfaces (ENG-F02 part 4): where on screen the light seen through a glass or water surface comes from. | 4 | 4 |
-| `Renderer.h` | Credit: see khy/Smaa.h. | 86 | 86 |
+| `Renderer.h` | Credit: see khy/Smaa.h. | 88 | 88 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
 | `RiderPose.h` | How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet reaching their points… | 11 | 11 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 77 | 77 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 96 | 96 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 19 | 19 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 186 | 186 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
@@ -352,14 +357,16 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
 | `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 10 | 10 |
 | `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 12 | 12 |
-| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 44 | 44 |
+| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 48 | 48 |
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
 | `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (khy/Combat.h, khy/Moveset.h, task 175). | 30 | 30 |
+| `ScriptConsole.h` | The developer console's Lua side (khy/DevConsole.h): console.command(name, help, fn), console.print(...), console.run(line) -> what it said… | 1 | 0 |
 | `ScriptFasteners.h` | fastener.* for scripts (khy/Fasteners.h): nails, screws, bolts, straps and glue holding breakable pieces. | 1 | 1 |
 | `ScriptFx.h` | ScriptFx remembers which Lua script started which particle emitter (fx.start, ENG-G18), so a script moves and stops only its own and its em… | 8 | 8 |
 | `ScriptGen.h` | ScriptGen: the world generators for Lua scripts, gen.* (khy/Gen.h, docs/WORLD_GENERATORS.md, task 170). | 8 | 8 |
+| `ScriptJoints.h` | breakable.joint* for scripts (khy/JointLibrary.h, RigidBreakables::addJoint): one library of ways to tie two parts. | 1 | 1 |
 | `ScriptLevel.h` | blockout.* in Lua (task 78, khy/Level.h, docs/LEVEL.md): read a blockout level, list its problems, import a TrenchBroom .map. | 2 | 2 |
 | `ScriptLights.h` | ScriptLights manages point lights placed by Lua scripts in free engine slots. | 8 | 8 |
 | `ScriptMusic.h` | ScriptMusic: the music.* Lua API over khy::MusicDirector (docs/AUDIO.md "Adaptive music"). | 7 | 7 |
@@ -368,6 +375,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScriptRagdoll.h` | Credit: original (no outside source): the Lua binding of khy::PoweredRagdoll (its credits are in khy/PoweredRagdoll.h) and of the ragdoll p… | 23 | 23 |
 | `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
 | `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
+| `ScriptSurf.h` | surf.* for Lua (G369): a game's surf spot (khy/SurfWave.h), loaded from <game>/surf/<name>.surf.json and computed from the session's shared… | 23 | 23 |
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
 | `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 27 | 27 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over khy::Timeline (docs/TIMELINE.md). | 15 | 15 |
@@ -408,6 +416,9 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `StuckRounds.h` | Bullets that stay where they stopped (task 188, Kees 2026-11-15: "having a bullet in a wall stuck or something like that ... | 10 | 10 |
 | `StylizedHuman.h` | The cel-shaded look for a slider-made person (docs/CHARACTER_CREATOR_PLAN.md, section 3): the same body, bones, clothes and hair that Chara… | 4 | 4 |
 | `Subtitles.h` | Captions (docs/ACCESSIBILITY.md): what is said, and the sounds that matter, as text for a while. | 16 | 16 |
+| `SurfBreakers.h` | The breaking waves' own surface (G370): a ribbon along each crest near the camera, its cross-section the wave's profile (khy/SurfWave.h) wi… | 5 | 5 |
+| `SurfRider.h` | A surfboard's feel (G371): the file the editor's Surf spot view edits (<game>/surf/<name>.board.json, kind "khymera.surfboard"). | 27 | 27 |
+| `SurfWave.h` | A surf spot's waves (G369): the open sea's Gerstner swell (khy/Ocean.h) plus breaking waves that come in sets, stand up over a reef or sand… | 22 | 22 |
 | `SwordForm.h` | The sword form: a one-handed sword's guard and cuts as hand paths, for a body whose clips swing a sword badly (Kees 2026-11-26, the dungeon… | 11 | 11 |
 | `Taa.h` | Learned from, written anew (nothing copied): Karis 2014, "High Quality Temporal Supersampling" (SIGGRAPH 2014, Advances in Real-Time Render… | 8 | 8 |
 | `TaskPool.h` | A small fork-join pool for loops that split evenly over particles, voxels or vertices (docs/OPTIMIZATION.md rule 8: single-core first, thre… | 4 | 4 |
@@ -431,6 +442,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `TooltipAudit.h` | Tooltip audit (task 158-11, docs/EDITOR.md "Tooltips everywhere"): which editor controls say nothing when the mouse rests on them. | 8 | 8 |
 | `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 47 | 47 |
 | `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
+| `TrailerMove.h` | Trailer shots (G356): mark where the camera starts and where it ends, then play a smooth move between them with the UI hidden, for clean fo… | 12 | 3 |
 | `TreeGrowth.h` | Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building). | 7 | 7 |
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
 | `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 13 | 13 |
@@ -445,11 +457,14 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
 | `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
 | `Upscale.h` | Credit: see upscale_fsr1.glsl. | 3 | 3 |
+| `UpscalerPlugin.h` | Drop-in vendor upscalers (task 129). | 0 | 0 |
+| `UpscalerPlugins.h` | The loader for drop-in vendor upscalers (task 129; interface in khy/UpscalerPlugin.h). | 2 | 2 |
 | `UserData.h` | The folder where this user's data for `name` lives (saves, settings): created if it is not there, with a trailing slash. | 1 | 1 |
 | `Uuid.h` | Uuid: the id every asset and every placed thing carries (task 234, docs/UUIDS.md). | 7 | 7 |
 | `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 6 | 6 |
 | `VehicleModel.h` | A vehicle's art taken apart for khy::VehicleDesc: the body without its wheels, and each wheel as a model of its own, centred on the wheel. | 6 | 6 |
-| `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat in the seat's own cl… | 8 | 8 |
+| `VehicleRider.h` | A game's player sitting on a vehicle.spawn vehicle (player.ride): a seated copy of the player's body rides on the seat in the seat's own cl… | 14 | 14 |
+| `VehicleRig.h` | A vehicle's rig at play (KD gap 3, Kees 2026-12-06: drive the boom lift, road roller, skid loader and excavator from the seat, sticks in th… | 8 | 8 |
 | `Video.h` | Playing video files (support matrix, docs/IMPORT_SUPPORT.md): AV1 video in a WebM file, the open video format of the web, with its Opus sou… | 27 | 27 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |
 | `VirtualKeyboard.h` | An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, stre… | 38 | 38 |
@@ -465,6 +480,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `VrmSprings.h` | Swings a VRM avatar's spring bones (hair, skirts, ribbons, docs/ANIME.md) the way VRM 0.x specifies them: each joint's tail keeps its momen… | 4 | 4 |
 | `VulkanLibrary.h` | Where a game loads Vulkan from (P3, docs/MACOS.md). | 3 | 3 |
 | `WalkOut.h` | The walk out of a lobby into the match (Kees 2026-11-29: "when you start the match, they would just walk out the door like into the light a… | 3 | 3 |
+| `WalkReach.h` | WalkReach: can a person walk from the way in to every room and to every piece they would use? | 13 | 13 |
 | `WaterBodyLink.h` | Floats a RigidWorld's bodies in a khy::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |
 | `WavFile.h` | Writes interleaved float samples (-1..1, clipped) as a 16-bit PCM WAV. | 1 | 1 |
 | `WeaponForm.h` | The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed… | 45 | 45 |
@@ -509,13 +525,15 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/BigCrowdModule.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people. | 19 | 19 |
 | `modules/CalloutModule.h` | The pickup callout (docs/CALLOUT.md): a thing you can grab, use or pick up gets a dot on its middle, a thin straight line from the dot to a… | 9 | 9 |
 | `modules/CharacterCreatorModule.h` | A character creator screen (docs/HUMANS.md "The creator screen"): a MakeHuman body in the middle, tabs of sliders on the right (body type,… | 12 | 12 |
+| `modules/DayNightModule.h` | DayNightModule: clouds and a day/night cycle for a game without scripts (G247). | 9 | 9 |
 | `modules/DebugControlModule.h` | The ImGui front-end for Application's pause/step controls and its per-module fault isolation — see Application.h for the actual mechanics;… | 1 | 1 |
 | `modules/DebugDrawModule.h` | Immediate-mode debug lines: call line()/box()/grid() from update() and they're drawn this frame (and stay while the simulation is paused). | 7 | 7 |
 | `modules/DemoControlsModule.h` | The controls every demo shares (khy/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 25 | 25 |
-| `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
-| `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
+| `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 53 | 53 |
+| `modules/DevConsoleModule.h` | The developer console over any game (khy/DevConsole.h): ~ (Shift + the key left of 1) opens it, the game hears no keys while it is open, En… | 8 | 7 |
+| `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 11 | 11 |
 | `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 192 | 192 |
-| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 75 | 75 |
+| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 80 | 80 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 62 | 62 |
@@ -527,13 +545,13 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/MarketplaceUiModule.h` | Renders MarketplaceIndex's scanned game list as an actual RmlUi document — the first real proof that scanning game.json manifests and displ… | 1 | 1 |
 | `modules/MaterialGridModule.h` | This entire module only exists when KHY_ENABLE_FEMFX is on — same guard, same reasoning, as khy::PhysicsModule itself (see PhysicsModule.h). | 4 | 4 |
 | `modules/ModelModule.h` | Loads FBX/OBJ models (khy::loadModel — e.g. | 147 | 147 |
-| `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 68 | 68 |
+| `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 69 | 69 |
 | `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, khy/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
-| `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real khy::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
+| `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real khy::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 62 | 62 |
 | `modules/RigidBodyModule.h` | The engine module around khy::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 184 | 184 |
+| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 190 | 190 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
@@ -558,7 +576,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `net/LocalNetworks.h` | The IPv4 networks this computer is on, for finding games without any setup (docs/NETWORKING.md "Finding games"). | 5 | 5 |
 | `net/LocomotionReplay.h` | khy::Locomotion (vault, climb, hang, leap, wall run) behind Rewindable, for input replay (khy/net/InputReplay.h): the same class on the cli… | 3 | 3 |
 | `net/Matchmaking.h` | Matchmaking (ENG-F58, docs/SERVER_HOSTING.md "Matchmaking"): press "Find a match" and play someone of about your skill, with no server that… | 18 | 18 |
-| `net/NetSession.h` | Replication for action games: one authoritative server (a dedicated process, or the host's game: "host = client + server in one process"),… | 108 | 108 |
+| `net/NetSession.h` | Replication for action games: one authoritative server (a dedicated process, or the host's game: "host = client + server in one process"),… | 110 | 110 |
 | `net/Protocol.h` | The engine's wire protocol, version kProtocolVersion (docs/NETWORKING.md "Messages"). | 46 | 46 |
 | `net/Relay.h` | Join codes: play with friends without opening a port on anyone's router (docs/SERVER_HOSTING.md "Join codes", issue #44). | 78 | 78 |
 | `net/ReplayTape.h` | The replay's "net" stream as a TapeIo (khy/net/TapeTransport.h): while a replay plays and holds that stream, a reader (play the recording,… | 1 | 1 |

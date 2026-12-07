@@ -4823,7 +4823,7 @@
      "id": "lua:breakable.joint",
      "name": "joint",
      "qualified": "breakable.joint",
-     "signature": "breakable.joint(id, opts) -> joint",
+     "signature": "breakable.joint(id, opts) -> joint, reason",
      "tip": "Ties two structure parts with a joint type (nail, screw, glue); it strengthens the bond.",
      "doc": "One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,\nscrew, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the\nface the parts share. The strength is added to the bond between the parts, so a part marked touching holds by\nits joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason \"overload\"); the bond\nonly gives if what is left cannot carry the load. A joint also lets go on its type's undo motion\n(breakable.unjoint) and when its bond breaks some other way. Rigid structures only. Returns nil and a reason when it cannot (no such structure, part numbers out of range, no shared face still holding).\n",
      "params": [
@@ -4875,6 +4875,11 @@
        "name": "joint",
        "type": "integer|nil",
        "doc": "The joint's id; nil when the parts share no bond"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not, when joint is nil"
       }
      ],
      "side": "client",

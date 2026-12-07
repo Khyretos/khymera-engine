@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/khy_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-75 examples call 276 of the engine's 1165 Lua functions, from 62 of its 102 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+75 examples call 276 of the engine's 1187 Lua functions, from 62 of its 104 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -221,6 +221,7 @@ so the gaps are plain to see.
 | `clock` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `codeedit` | none yet: see its functions in the Lua API reference |
 | `combat` | none yet: see its functions in the Lua API reference |
+| `console` | none yet: see its functions in the Lua API reference |
 | `controls` | none yet: see its functions in the Lua API reference |
 | `coop` | none yet: see its functions in the Lua API reference |
 | `crowd` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) |
@@ -279,6 +280,7 @@ so the gaps are plain to see.
 | `slots` | none yet: see its functions in the Lua API reference |
 | `store` | [round.lua](cookbook/recipes/round.lua) |
 | `subtitles` | [languages.lua](cookbook/recipes/languages.lua), [talking_head.lua](cookbook/recipes/talking_head.lua) |
+| `surf` | none yet: see its functions in the Lua API reference |
 | `terrain` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `thing` | [parts_kinds.lua](cookbook/recipes/parts_kinds.lua) |
 | `timeline` | [stroll.lua](cookbook/recipes/stroll.lua) |

@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1165,
+  "functions": 1187,
   "tables_shown": 62,
-  "tables": 102
+  "tables": 104
  },
  "chapters": [
   {
@@ -2711,6 +2711,7 @@
   ],
   "codeedit": [],
   "combat": [],
+  "console": [],
   "controls": [],
   "coop": [],
   "crowd": [
@@ -3051,6 +3052,7 @@
    "example:cookbook/recipes/languages",
    "example:cookbook/recipes/talking_head"
   ],
+  "surf": [],
   "terrain": [
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
@@ -4431,6 +4433,7 @@
   "city",
   "codeedit",
   "combat",
+  "console",
   "controls",
   "coop",
   "dep",
@@ -4450,6 +4453,7 @@
   "shapes",
   "sign",
   "slots",
+  "surf",
   "tune",
   "vehicle",
   "video",
