@@ -485,9 +485,11 @@ functions:
     if not ok then print(why) end
 - name: letGo
   tip: Whoever holds the model (models.hold) lets go; it stays where it was.
+  doc: It keeps hanging under the character if it was nested there (it follows, but no longer sits in the hand).
   params: [{name: item, type: InstanceId, doc: "The held model"}]
 - name: heldBy
   tip: The character holding a model (models.hold), or nil.
+  doc: Also true for a hold set in the editor (Inspector > Model > Held in), once the game runs it.
   params: [{name: item, type: InstanceId, doc: "A model"}]
   returns: [{name: character, type: "InstanceId|nil", doc: "Who holds it"}]
 - name: parent

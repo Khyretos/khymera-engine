@@ -7793,7 +7793,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:343"
+      "engine/src/modules/ScriptNesting.cpp:357"
      ],
      "stability": "stable",
      "example": "camera.use(\"Door camera\")",
@@ -7818,7 +7818,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:362"
+      "engine/src/modules/ScriptNesting.cpp:376"
      ],
      "stability": "stable"
     }
@@ -22551,7 +22551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:292"
+      "engine/src/modules/ScriptNesting.cpp:306"
      ],
      "stability": "stable",
      "example": "local knob = models.child(door, \"Knob\")\n"
@@ -22579,7 +22579,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:280"
+      "engine/src/modules/ScriptNesting.cpp:294"
      ],
      "stability": "stable"
     },
@@ -22922,7 +22922,7 @@
      "qualified": "models.heldBy",
      "signature": "models.heldBy(item) -> character",
      "tip": "The character holding a model (models.hold), or nil.",
-     "doc": "",
+     "doc": "Also true for a hold set in the editor (Inspector > Model > Held in), once the game runs it.",
      "params": [
       {
        "name": "item",
@@ -22939,7 +22939,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:324"
+      "engine/src/modules/ScriptNesting.cpp:338"
      ],
      "stability": "stable"
     },
@@ -22982,7 +22982,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:305"
+      "engine/src/modules/ScriptNesting.cpp:319"
      ],
      "stability": "stable",
      "example": "local man = models.spawn(models.load(\"characters/inspector\"), {pos = Vec(2, 0, 0)})\nlocal board = models.spawn(models.load(\"props/clipboard\"))\nlocal ok, why = models.hold(man, board, \"left hand\")\nif not ok then print(why) end\n"
@@ -23108,7 +23108,7 @@
      "qualified": "models.letGo",
      "signature": "models.letGo(item)",
      "tip": "Whoever holds the model (models.hold) lets go; it stays where it was.",
-     "doc": "",
+     "doc": "It keeps hanging under the character if it was nested there (it follows, but no longer sits in the hand).",
      "params": [
       {
        "name": "item",
@@ -23119,7 +23119,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:319"
+      "engine/src/modules/ScriptNesting.cpp:333"
      ],
      "stability": "stable"
     },
@@ -23606,7 +23606,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:275"
+      "engine/src/modules/ScriptNesting.cpp:289"
      ],
      "stability": "stable"
     },
@@ -23977,7 +23977,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptNesting.cpp:332"
+      "engine/src/modules/ScriptNesting.cpp:346"
      ],
      "stability": "stable",
      "example": "local ok, why = models.setParent(handle, door)\n"

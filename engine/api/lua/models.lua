@@ -121,7 +121,7 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
---- The character holding a model (models.hold), or nil.
+--- Also true for a hold set in the editor (Inspector > Model > Held in), once the game runs it.
 ---@param item InstanceId A model
 ---@return InstanceId|nil character Who holds it
 function models.heldBy(item) end
@@ -160,7 +160,7 @@ function models.inGroup(group) end
 ---@return table islands {{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count
 function models.islands(model) end
 
---- Whoever holds the model (models.hold) lets go; it stays where it was.
+--- It keeps hanging under the character if it was nested there (it follows, but no longer sits in the hand).
 ---@param item InstanceId The held model
 function models.letGo(item) end
 
