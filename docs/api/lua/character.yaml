@@ -39,6 +39,11 @@ functions:
   doc: "The feet, not the middle; read it every frame to follow the character."
   params: [{name: id, type: integer, doc: "From character.spawn"}]
   returns: [{name: pos, type: Vec, doc: "Feet"}]
+- name: drawPosition
+  tip: Where to draw its model this frame.
+  doc: "The feet between the last two physics steps, as the frame is drawn (the player's body is drawn so too). A model put at character.position moves only on physics steps, so on a fast screen it stands still and then jumps."
+  params: [{name: id, type: integer, doc: "From character.spawn"}]
+  returns: [{name: pos, type: Vec, doc: "Feet, smoothed between physics steps"}]
 - name: velocity
   tip: How fast it moves now.
   doc: "The speed it actually has, so a character that pushes against a wall reads nearly 0."

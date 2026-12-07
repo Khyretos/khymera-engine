@@ -1086,12 +1086,14 @@ void Application::playIntro() {
         last = now;
         if (skipped) intro->skip();
         if (freezeAt >= 0.0f) intro->setTime(std::min(freezeAt, LogoIntro::kDuration));
-        else playing = intro->update(dt);
+        // Up to the still part only: the game loads behind the rest (holdIntro).
+        else playing = intro->update(dt) && intro->time() < LogoIntro::kAnimated;
         // Drawn even on the last pass, so the finished logo stays on
         // screen while the modules below load.
         const NoBloom plain(*m_renderer);
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
+            m_renderer->beginOverlayPass(); // the logo at the screen's size, never the render scale's (LogoIntro)
             m_commandList->reset(m_renderer->currentCommandBuffer());
             intro->render(*m_commandList);
             m_renderer->endFrame();
@@ -1111,8 +1113,43 @@ void Application::playIntro() {
         throw;
     }
     waitDeviceIdle(device().device());
-    intro->skip();
+    // Its still part goes on as the load screen while the modules load (drawLoadFrame moves its clock on; holdIntro
+    // shows what is left after). It used to play all 4.5 s first and load after, the two times added up.
+    m_introHold = !skipped && freezeAt < 0.0f && intro->time() < LogoIntro::kDuration;
+    if (!m_introHold) intro->skip();
     m_loadIntro = std::move(intro); // its last frame stays up as the load screen (startLoadScreen)
+}
+
+// After the load: the rest of the intro's still part, if the load was quicker than it (a key skips it).
+void Application::holdIntro() {
+    if (!m_introHold) return;
+    m_introHold = false;
+    if (!m_loadIntro) return;
+    bool skipped = false;
+    while (m_loadIntro->time() < LogoIntro::kDuration && !skipped) {
+        bool open = m_window.pollEvents([&](const SDL_Event& e) {
+            m_intro.note(e);
+            if (PressTracker::beginsPress(e)) skipped = true;
+        });
+        if (!open) break;
+        const auto now = std::chrono::steady_clock::now();
+        const float dt = std::chrono::duration<float>(now - m_loadLastDraw).count();
+        if (dt < 1.0f / 60.0f) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            continue;
+        }
+        m_loadLastDraw = now;
+        m_loadIntro->update(dt);
+        m_loadIntro->setLoadBar(-1.0f, m_loadClock); // loaded: no bar over the logo
+        const NoBloom plain(*m_renderer);
+        if (m_renderer->beginFrame()) {
+            m_renderer->beginRenderPass();
+            m_renderer->beginOverlayPass();
+            m_commandList->reset(m_renderer->currentCommandBuffer());
+            m_loadIntro->render(*m_commandList);
+            m_renderer->endFrame();
+        }
+    }
 }
 
 // The load screen (task 217): the finished logo and a bar, redrawn between
@@ -1168,6 +1205,7 @@ void Application::drawLoadFrame(bool force) {
     if (!force && dt < 1.0f / 60.0f) return;
     m_loadLastDraw = now;
     m_loadClock += std::min(dt, 0.1f);
+    if (m_introHold) m_loadIntro->update(dt); // the intro's still part runs on behind the load, at the real clock
     // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
     m_window.pollEvents([this](const SDL_Event& e) { m_intro.note(e); });
     const float shown = m_loadProgress.shown(dt);
@@ -1177,6 +1215,7 @@ void Application::drawLoadFrame(bool force) {
     const NoBloom plain(*m_renderer);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
+        m_renderer->beginOverlayPass(); // the logo at the screen's size, never the render scale's (LogoIntro)
         m_commandList->reset(m_renderer->currentCommandBuffer());
         m_loadIntro->render(*m_commandList);
         m_renderer->endFrame();
@@ -1189,6 +1228,7 @@ void Application::endLoadScreen() {
     m_loadProgress.step(m_loadProgress.steps() ? m_loadProgress.steps() - 1 : 0);
     m_loadProgress.sub(1.0f);
     drawLoadFrame(true);
+    holdIntro();
     if (!m_loadTimesPath.empty()) {
         std::error_code ec;
         std::filesystem::create_directories(std::filesystem::path(m_loadTimesPath).parent_path(), ec);

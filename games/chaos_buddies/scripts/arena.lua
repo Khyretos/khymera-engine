@@ -643,17 +643,21 @@ local function fadeWidth()
     return tune.number("arena.cameraFade.width", 2.4, 0.3, 6, "Camera fade width",
                        "How wide (m, at you) the area between the camera and you is that fades.")
 end
+local function fadeEdge()
+    return tune.number("arena.cameraFade.edge", 0.75, 0, 1, "Camera fade edge",
+                       "How see-through at the faded circle's rim (the amount is its middle, round you): 0 solid .. 1 gone.")
+end
 local fadeSet = nil
 local function applySeeThrough()
     local on = seeThroughWanted()
-    local key = FADE and string.format("%s %.3f %.3f", tostring(on), fadeAmount(), fadeWidth()) or tostring(on)
+    local key = FADE and string.format("%s %.3f %.3f %.3f", tostring(on), fadeAmount(), fadeWidth(), fadeEdge()) or tostring(on)
     if key ~= fadeSet and player and player.seeThrough then
         fadeSet = key
         seeThroughOn = nil
     end
     if on ~= seeThroughOn and player and player.seeThrough then
         if FADE and player.cameraFade then
-            player.cameraFade(on, fadeAmount(), fadeWidth())
+            player.cameraFade(on, fadeAmount(), fadeWidth(), fadeEdge())
         elseif WALLS then
             player.seeThrough(on, 0.8, WALLS)
         end

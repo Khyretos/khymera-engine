@@ -119,6 +119,9 @@ local capsule = nil
 local stuckFor = 0
 local parkTo = nil -- rivalPark (another script) put it here: the capsule jumps there next frame
 local solidAt = nil -- where the capsule's feet are this frame, nil while it has none (shared.cb.rival().body)
+local drawnAt = nil -- where its model was put this frame (shared.cb.rival().drawn: the proof of a smooth walk)
+-- KHY_OPTION_RIVAL_SMOOTH=0: drawn at the physics body as it was before (old vs new, zz_proof.lua rivalsmooth)
+local SMOOTH = khy.option("rival_smooth") ~= "0"
 local function someoneOn(p, r)
   local found = false
   if shared.cb.each then
@@ -938,10 +941,14 @@ hook.Add("Think", "cb.rival.walk", function(dt)
   solidAt = nil
   if capsule and not downAt and character.valid(capsule) then
     local c = character.position(capsule)
-    drawAt = Vec(c.x, pos.y, c.z)
+    -- drawn between physics steps (character.drawPosition): at character.position it stood still, then jumped, on a
+    -- screen faster than the physics (Kees 2026-12-06 n89: the blue rival's "after image", teleporting)
+    local d = (SMOOTH and character.drawPosition) and character.drawPosition(capsule) or c
+    drawAt = Vec(d.x, pos.y, d.z)
     solidAt = c
   end
   if inst then models.move(inst, drawAt, yaw + FRONT) end
+  drawnAt = drawAt
   if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, pos + Vec(0, 2.3, 0)) end
 end)
 
@@ -954,7 +961,7 @@ end
 shared.cb.rival = function()
   -- solid: whether its capsule is in the world now (not while it lies as a ragdoll)
   return { pos = pos, facing = facing(), state = state, carrying = carrying,
-           solid = solidAt ~= nil, body = solidAt }
+           solid = solidAt ~= nil, body = solidAt, drawn = drawnAt }
 end
 
 print(string.format("rival: navmesh %d polygons in %.0f ms, body %s, saving for %s",

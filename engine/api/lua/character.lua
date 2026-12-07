@@ -16,6 +16,11 @@ character = {}
 ---@return integer n Characters
 function character.count() end
 
+--- The feet between the last two physics steps, as the frame is drawn (the player's body is drawn so too). A model put at character.position moves only on physics steps, so on a fast screen it stands still and then jumps.
+---@param id integer From character.spawn
+---@return Vec pos Feet, smoothed between physics steps
+function character.drawPosition(id) end
+
 --- False while it falls or jumps; a character on a slope or a step is still on the ground.
 ---@param id integer From character.spawn
 ---@return boolean onGround True on the ground

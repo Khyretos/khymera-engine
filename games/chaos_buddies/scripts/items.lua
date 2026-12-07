@@ -1522,7 +1522,8 @@ hook.Add("Think", "cb.items.use", function()
     end
     local h, b = held[person.id], bag[person.id]
     local stowed = b and b.stowed
-    if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end
+    if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id)
+        and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id)) then shared.cb.stow(person.id, not stowed) end
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
     -- a slap beats a gun: just slapped, you can't fire (slap.lua)
     -- an automatic gun (items.json auto: the SMG) keeps firing while the button is held

@@ -53,12 +53,7 @@ for _, r in ipairs(ROWS) do
 end
 
 -- The choices now: the last match's, else the defaults from data/match.json.
-local DEFAULT = {
-  mode = "demolition", bases = 2, players = 1, cpus = 1, enemies = 1,
-  crate_preset = match.crate_preset or "normal",
-  win_pct = match.win_demolish_pct or 90,
-  time_limit_min = match.time_limit_min or 0,
-}
+local DEFAULT = shared.cb.setupDefaults -- _setup_lobby.lua
 local choice = {}
 for k, v in pairs(DEFAULT) do choice[k] = v end
 for k, v in pairs(shared.cb.setup or {}) do choice[k] = v end
@@ -278,32 +273,10 @@ end)
 -- choices are rows on the lobby card (Map, CPU opponents, Crate drops, Win when a base is, Time limit):
 -- this screen and its own title page stay shut, and a changed row loads the match scripts again with it.
 local LOBBY = cblobby and cblobby.options and cblobby.isOpen
-local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random" }
--- The Random map's seed: a new one each time Random is picked, and on a re-roll (the lobby's "Roll again" row, or R /
--- Y on a pad while the lobby is up); kept in shared.cb across the reloads. KHY_OPTION_SEED fixes it (tests).
-local function newSeed() return tonumber(khy.option("seed")) or (math.floor(khy.time() * 1000) % 2147483646 + 1) end
-local function fromLobby()
-  local o = cblobby.options()
-  local s = {}
-  for k, v in pairs(DEFAULT) do s[k] = v end
-  s.map = MAP_KEYS[o.map or 0] or "arena"
-  s.bases = s.map == "map1" and 4 or 2
-  if s.map == "random" then
-    local was = shared.cb.setup
-    s.seed = (was and was.map == "random" and was.seed) or newSeed()
-  end
-  -- the lobby's Enemies row: None, 1 (the rival), 2, 3 or 4 (the rival and more CPUs on its base, ally.lua)
-  s.enemies = o.rival or 1
-  s.cpus = s.enemies > 0 and 1 or 0
-  s.crate_preset = ({ [0] = "sparse", [1] = "normal", [2] = "plenty" })[o.crates or 1] or "normal"
-  s.win_pct = ({ [0] = 50, [1] = 75, [2] = 90, [3] = 100 })[o.win or 2] or 90
-  s.time_limit_min = ({ [0] = 0, [1] = 5, [2] = 10, [3] = 15 })[o.time or 0] or 0
-  -- the lobby's Game row: Quick game (demolition) or Sandbox (rules.lua: no winner, no clock, a downed base stands again)
-  s.mode = (o.mode == 1) and "sandbox" or "demolition"
-  -- the teams' colours (_colours.lua): a new pick repaints the bases, so the match loads again like any row
-  s.colours = shared.cb.teamColoursKey and shared.cb.teamColoursKey() or ""
-  return s
-end
+-- the lobby's rows as a setup: _setup_lobby.lua (it loads before arena.lua, so the first load already builds the
+-- lobby's map: no second load at the start, Kees 2026-12-06 n89 "more than 10 seconds to load")
+local fromLobby, newSeed = shared.cb.fromLobby, shared.cb.newSeed
+local LIVE_KEYS = { mode = true, crate_preset = true, win_pct = true, time_limit_min = true }
 local function same(a, b)
   for k, v in pairs(a) do if b[k] ~= v then return false end end
   return true
@@ -313,9 +286,9 @@ if LOBBY then
   shared.cb.setup = fromLobby()
   if shared.cb.reopenLobby then shared.cb.reopenLobby = nil; cblobby.open() end
   if not (was and same(was, shared.cb.setup)) then
-    -- the first load: arena.lua, crates.lua and rules.lua (they load before this file) read the lobby's rows on the next
+    -- (the first load read the lobby's rows already: _setup_lobby.lua set shared.cb.setup before arena.lua ran)
     print("setup: from the lobby, map " .. shared.cb.setup.map .. (was and "" or "; the match loads again with the lobby's rows"))
-    if not was then cb.restart() end -- (the title menu is up: the lobby opens from its Play)
+    if not was then cb.restart() end
   end
   shared.cb.openSetup = function() shared.cb.reopenLobby = true; cb.restart() end -- the win screen: back to the lobby
   local nextLook = 0
@@ -331,10 +304,22 @@ if LOBBY then
       print("setup: the Random map rolled again, seed " .. s.seed)
     end
     if not same(s, shared.cb.setup) then
+      -- Rows the running scripts take as they are (Kees 2026-12-06 n89: "changing any value ... reloads the character, a
+      -- T pose"): Game, Crate drops, Win when, Time limit change at once (hook CbSetupLive: rules.lua, crates.lua,
+      -- hud.lua). Only the map, the enemies, the colours and the Random seed build the field again.
+      local live = true
+      for k, v in pairs(s) do
+        if shared.cb.setup[k] ~= v and not LIVE_KEYS[k] then live = false end
+      end
       shared.cb.setup = s
-      shared.cb.reopenLobby = true -- (it stays open; the room is shown again after the reload)
-      print("setup: lobby row changed, the match loads again with it")
-      cb.restart()
+      if live then
+        print("setup: lobby row changed, applied without a reload")
+        hook.Run("CbSetupLive", s)
+      else
+        shared.cb.reopenLobby = true -- (it stays open; the room is shown again after the reload)
+        print("setup: lobby row changed, the match loads again with it")
+        cb.restart()
+      end
     end
   end)
   return

@@ -555,6 +555,130 @@ if mode == "fpdown" then
   print("zz_proof.lua: fpdown proof")
   return
 end
+--   KHY_OPTION_PROOF=lobbylive (with KHY_OPTION_LOBBY=1) the lobby is up; at 4 s Win when goes to 75%, at 6 s Game to
+--                            Sandbox, at 8 s Crate drops to Lots: each applies without a reload (log "applied without
+--                            a reload", the scripts' load count stays); at 10 s the Map row changes: that one reloads.
+if mode == "lobbylive" then
+  if not (cblobby and cblobby.set) then print("zz_proof.lua: lobbylive proof needs cblobby.set"); return end
+  shared.cb.proofLoads = (shared.cb.proofLoads or 0) + 1
+  print(string.format("proof lobbylive: scripts loaded %d time(s)", shared.cb.proofLoads))
+  local t0 = shared.cb.proofT0 or khy.time()
+  shared.cb.proofT0 = t0
+  local done = shared.cb.proofDone or {}
+  shared.cb.proofDone = done
+  local steps = { { 4, "win", 1 }, { 6, "mode", 1 }, { 8, "crates", 2 }, { 10, "map", 1 } }
+  hook.Add("Think", "cb.proof.lobbylive", function()
+    local t = khy.time() - t0
+    for _, st in ipairs(steps) do
+      if t > st[1] and not done[st[2]] then
+        done[st[2]] = true
+        print(string.format("proof lobbylive: %.1f s, row %s set to %d", t, st[2], st[3]))
+        cblobby.set(st[2], st[3])
+      end
+    end
+  end)
+  return
+end
+--   KHY_OPTION_PROOF=rivalsmooth  the rival walks to its first target; every frame from 3 s to 15 s the log takes how far
+--                            its model moved (shared.cb.rival().drawn) against how far it should have at its speed. A
+--                            screen faster than the physics (KHY_FIXED_DT=144: 144 frames a second, physics at 60) showed
+--                            the old drawing standing still on 2 frames in 3, then jumping: the "after image" (Kees
+--                            2026-12-06 n89). Prints still frames, jumps (a frame over twice the mean step) and the
+--                            steps' spread. KHY_OPTION_RIVAL_SMOOTH=0 for the old drawing.
+if mode == "rivalsmooth" then
+  -- only frames while it walks: its body went over 0.05 m in the last 15 frames (about 0.5 m/s at 144 frames a second)
+  local t0, last, steps, still, trail = khy.time(), nil, {}, 0, {}
+  hook.Add("Think", "cb.proof.rivalsmooth", function()
+    local t = khy.time() - t0
+    local r = shared.cb.rival and shared.cb.rival()
+    local at = r and r.drawn
+    if not at then return end
+    local b = r.body or at
+    trail[#trail + 1] = Vec(b.x, 0, b.z)
+    if #trail > 16 then table.remove(trail, 1) end
+    local walking = #trail == 16 and (trail[16] - trail[1]):length() > 0.05
+    if t > 3 and t < 15 and last and walking then
+      local d = Vec(at.x - last.x, 0, at.z - last.z):length()
+      steps[#steps + 1] = d
+      if d < 1e-5 then still = still + 1 end
+    end
+    last = at
+    if t >= 15 and steps ~= nil and #steps > 0 then
+      local sum, jumps = 0, 0
+      for _, d in ipairs(steps) do sum = sum + d end
+      local mean = sum / #steps
+      local var = 0
+      for _, d in ipairs(steps) do
+        var = var + (d - mean) ^ 2
+        if d > 2 * mean then jumps = jumps + 1 end
+      end
+      print(string.format("proof rivalsmooth: %s, %d frames walking, still %d, jumps %d, mean step %.4f m, spread %.4f m",
+                          khy.option("rival_smooth") == "0" and "old drawing" or "drawn between physics steps",
+                          #steps, still, jumps, mean, math.sqrt(var / #steps)))
+      steps = {}
+      hook.Remove("Think", "cb.proof.rivalsmooth")
+    end
+  end)
+  return
+end
+--   KHY_OPTION_PROOF=planks  (KHY_OPTION_RIVAL=0) building with planks on the open field: a wall plank, then a
+--                            ramp plank you walk up, then a floor plank; a blast breaks the wall plank. The log
+--                            says where each went and how high the walk up the ramp got.
+if mode == "planks" then
+  if not (shared.cb.plankPickUp and shared.cb.planks) then print("zz_proof.lua: planks proof needs planks.lua"); return end
+  local t0, step, base, fwd, side = khy.time(), 0, nil, Vec(0, 0, -1), Vec(1, 0, 0)
+  local wall, top = nil, 0
+  local function takeOne()
+    for p in pairs(shared.cb.planks) do
+      if p.state == "pile" then shared.cb.plankPickUp("p1", p); return true end
+    end
+    return false
+  end
+  local plan = { { "wall", 0 }, { "ramp", 3 }, { "floor", -3 } }
+  hook.Add("Tick", "cb.proof.planks", function()
+    local t = khy.time() - t0
+    if step == 0 and t > 1 then
+      step = 1
+      base = Vec(-6, 0, 20)
+      print("proof planks: on the field")
+    end
+    if base then player.view("third", -22, 150) end
+    for k, pl in ipairs(plan) do
+      local at = 2 + (k - 1) * 3.5
+      if step == k and t > at then
+        player.teleport(base + side * pl[2], fwd)
+        if takeOne() then shared.cb.plankMode("p1", pl[1]) end
+        print("proof planks: carrying a plank for a " .. pl[1])
+        step = k + 0.5
+      elseif step == k + 0.5 and t > at + 2 then
+        local p = shared.cb.plankLetGo("p1", true)
+        if p then
+          print(string.format("proof planks: %s put at %.2f %.2f %.2f, along %.2f %.2f %.2f, size %.2f %.2f %.2f, %s", pl[1],
+            p.pos.x, p.pos.y, p.pos.z, p.fwd.x, p.fwd.y, p.fwd.z, p.size.x, p.size.y, p.size.z, p.state))
+          if pl[1] == "wall" then wall = p end
+        end
+        step = k + 1
+      end
+    end
+    if step == 4 and t > 13 then
+      step = 5
+      player.teleport(base + side * 3, fwd)
+      player.steer(fwd)
+      print("proof planks: walking up the ramp")
+    elseif step == 5 then
+      top = math.max(top, player.position().y)
+      if t > 16 then
+        step = 6
+        player.steer(nil)
+        print(string.format("proof planks: highest on the ramp %.2f m", top))
+        if wall then hook.Run("CbBlast", wall.pos, 1.5, 0, 0, "p1", "p1") end
+        print("proof planks: the wall plank " .. ((wall and shared.cb.planks[wall]) and "still stands (FAIL)" or "broke in the blast"))
+      end
+    end
+  end)
+  print("zz_proof.lua: planks proof")
+  return
+end
 --   KHY_OPTION_PROOF=build   (KHY_OPTION_RIVAL=0) building with crates: on an open stretch you pick up a crate
 --                            and put it down, again and again, stepping one crate cell to the side after each
 --                            column of 2: a wall 3 wide and 2 high, square on the grid; then a 3rd and 4th on

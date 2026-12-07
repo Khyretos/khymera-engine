@@ -35,6 +35,9 @@ public:
     LogoIntro& operator=(const LogoIntro&) = delete;
 
     static constexpr float kDuration = 4.5f;
+    // Everything moves before this (the maker's signature is in by 2.4 s); after it the picture holds still, so the
+    // game loads behind it (Application::playIntro).
+    static constexpr float kAnimated = 2.4f;
 
     // Advances the animation; false once it has finished.
     bool update(float dt);
@@ -53,7 +56,7 @@ public:
     // how far it is, so its own clock runs slow).
     void setLoadText(const std::string& step, const std::string& percent, const LoadingTips& tips);
 
-    // Draws the whole screen (backdrop, logo, lines) inside the scene render pass.
+    // Draws the whole screen (backdrop, logo, lines) inside the overlay pass (Renderer::beginOverlayPass first).
     void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
 
 private:

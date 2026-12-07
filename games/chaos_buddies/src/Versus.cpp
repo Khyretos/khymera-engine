@@ -425,6 +425,17 @@ void VersusModule::registerLua() {
         }
         return 1;
     });
+    // cblobby.set(id, value): picks a lobby row's choice (from 0) as the arrows do, for tests and proofs
+    // (KHY_OPTION_PROOF=lobbylive); its change callback runs (the Game row hides Win and Time in Sandbox)
+    vm.registerFunction("cblobby", "set", [this](lua_State* L) {
+        khy::Lobby::Option* o = m_lobby->lobby().option(luaL_checkstring(L, 1));
+        if (!o) return luaL_error(L, "cblobby.set: no lobby row '%s'", lua_tostring(L, 1));
+        const int v = int(luaL_checkinteger(L, 2));
+        if (v < 0 || v >= int(o->choices.size())) return luaL_error(L, "cblobby.set: '%s' has %d choices", lua_tostring(L, 1), int(o->choices.size()));
+        o->value = v;
+        if (o->onChange) o->onChange(v);
+        return 0;
+    });
     // cblobby.rerolls() -> how many times "Roll again" was pressed (setup.lua: a change rolls the Random map again)
     vm.registerFunction("cblobby", "rerolls", [this](lua_State* L) {
         lua_pushinteger(L, m_rerolls);
