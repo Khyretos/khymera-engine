@@ -64,7 +64,7 @@ std::string deviceProfileNote(DeviceTier tier, const Translate& tr) {
     switch (tier) {
     case DeviceTier::Mobile:
         return t(tr, "This device starts on the mobile profile: lower render scale and no shadows, contact shadows or heavy effects, so it runs "
-                     "cool and smooth. Every option is still here; the heavy ones are marked in red.");
+                     "cool and smooth. Every option is still here; the heavy ones are marked in red. If the game ever crashes after a change, start it with --reset-settings or clear the app's data to get the default settings back.");
     case DeviceTier::Weak:
         return t(tr, "This device is on the low-power profile. Every option is still here; the heavy ones are marked in red.");
     case DeviceTier::Desktop: break;
@@ -84,9 +84,7 @@ std::string riskWarning(const std::string& key, DeviceTier tier, const std::stri
     if (cost.empty()) return {};
     const std::string device = gpu.empty() ? t(tr, "this device") : gpu;
     if (heavier)
-        return fill(t(tr, "Your device (%1) may struggle: %2. Turning it on is at your own risk, the game may run slowly or crash. "
-                          "If it does, start the game with --reset-settings or clear the app's data to get the default settings back."),
-                    device, t(tr, cost));
+        return fill(t(tr, "Your device (%1) may struggle: %2. Turning it on is at your own risk and may crash the game."), device, t(tr, cost));
     return fill(t(tr, "Off by default on %1: %2. You can turn it on, at your own risk."), device, t(tr, cost));
 }
 

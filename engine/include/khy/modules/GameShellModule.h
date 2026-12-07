@@ -507,6 +507,8 @@ private:
     bool m_confirmShown = false;
     std::string m_confirmText;
     std::string m_aboutShown;
+    bool m_warnedShown = false; // the "warned" class of the page (a device warning showing)
+    int m_rescroll = 0;         // frames left to bring the focused row back into view after the menu changed height
     bool m_mouseMoved = false;    // this frame: the hint follows the mouse only when it moves
     bool m_wide = false;          // the page is laid out full screen (wideMenu)
     std::string m_detailShown;

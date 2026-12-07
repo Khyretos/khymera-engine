@@ -85,6 +85,11 @@
         .khy-phone #menu { top: 6%; max-height: 70%; }
         .khy-phone #about { bottom: 10%; width: 84%; }
         body.wide #about { display: none; }
+        /* A device warning (red, khy/DeviceProfile.h) under the hint: the rows end higher so the text never covers the focused row; the wide
+           layout shows it under the detail pane. */
+        body.warned #menu { max-height: 52%; }
+        body.wide.warned #menu { max-height: 82%; }
+        body.wide.warned #about { display: block; left: 57%; bottom: 9%; width: 37%; }
         body.wide #hint { left: 5%; }
         body.wide #detail { display: block; position: absolute; left: 57%; top: 15%; width: 37%; max-height: 74%; overflow-y: auto;
                             padding: 22dp 26dp; border-radius: 8dp; background-color: #10162ad9; border-left: 3dp #ffcf5c; }

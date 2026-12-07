@@ -40,7 +40,8 @@ TEST(DeviceProfile, WarningsOnlyOnWeakDevicesAndOnlyForHeavyOptions) {
     const std::string on = riskWarning("graphics.shadows", DeviceTier::Mobile, "Adreno (TM) 730", true);
     EXPECT_NE(on.find("Adreno (TM) 730"), std::string::npos);
     EXPECT_NE(on.find("own risk"), std::string::npos);
-    EXPECT_NE(on.find("--reset-settings"), std::string::npos);
+    EXPECT_NE(on.find("crash"), std::string::npos);
+    EXPECT_NE(deviceProfileNote(DeviceTier::Mobile).find("--reset-settings"), std::string::npos);
     EXPECT_NE(riskWarning("graphics.shadows", DeviceTier::Mobile, "Adreno", false).find("Off by default"), std::string::npos);
 }
 

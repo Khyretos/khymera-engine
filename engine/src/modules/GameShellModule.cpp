@@ -1771,9 +1771,18 @@ void GameShellModule::refresh() {
             if (!r.locked.empty()) about = r.locked + ". " + about;
         }
         std::string markup = escapeRmlText(about);
+        bool warned = false;
         if (m_focus < m_rows.size() && rowVisible(m_rows[m_focus]) && m_rows[m_focus].warn)
-            if (const std::string warn = m_rows[m_focus].warn(); !warn.empty())
+            if (const std::string warn = m_rows[m_focus].warn(); !warn.empty()) {
                 markup += "<br/><span style=\"color: #ff5a4a;\">" + escapeRmlText(warn) + "</span>";
+                warned = true;
+            }
+        if (warned != m_warnedShown) { // the menu leaves room for the longer text (game_shell.rml), also where the wide layout hides it
+            m_warnedShown = warned;
+            m_doc.setClass("warned", warned);
+            m_rescroll = 3; // the rows end higher or lower now: the focused one must stay in view
+        }
+        if (m_rescroll > 0 && --m_rescroll == 0 && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
         if (markup != m_aboutShown) {
             m_aboutShown = markup;
             if (ui::Element e = m_doc.find("about")) e.setMarkup(markup);

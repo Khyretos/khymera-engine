@@ -33,9 +33,8 @@ At the top of Settings > Graphics: one line, `Your device: Adreno (TM) 730 | 8 c
 Mobile and Weak devices a second line saying what the profile switched off.
 
 On Mobile and Weak devices, focusing a heavy option shows a line in red in the panel beside the menu. While the option is above what the
-profile starts on (the player turned it on) it reads `Your device (...) may struggle: <cost>. Turning it on is at your own risk, the game
-may run slowly or crash. ...`; while it is at the profile's value it reads `Off by default on ...: <cost>. You can turn it on, at your own risk.`
-There is no popup and nothing blocks. The list of heavy options and their cost phrases is `kHeavy` in `engine/src/DeviceProfile.cpp`. The sun
+profile starts on (the player turned it on) it reads `Your device (...) may struggle: <cost>. Turning it on is at your own risk and may crash the game.`; while it is at the profile's value it reads `Off by default on ...: <cost>. You can turn it on, at your own risk.`
+There is no popup and nothing blocks; the menu's rows end higher while the line shows, so it never covers the focused row (`body.warned` in game_shell.rml). The reset advice (`--reset-settings`, clearing the app's data) is in the profile note at the top. The list of heavy options and their cost phrases is `kHeavy` in `engine/src/DeviceProfile.cpp`. The sun
 shadow cost is measured on the baseline phone; the rest name the cost class, not a figure.
 
 ## For game makers
