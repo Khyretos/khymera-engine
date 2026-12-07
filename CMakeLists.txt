@@ -120,7 +120,9 @@ endif()
 # beside the programs, and every demo exited with 0xC0000135 (DLL not found) on the first Windows run. Whole-archive
 # winpthread keeps libstdc++'s later -lpthread from asking for the DLL; system libraries stay as they are found.
 # Not with C++ hot reload (task 74c): its game DLLs share one runtime with the program.
-if(MINGW AND NOT KHY_HOT_RELOAD)
+# Not when the flags already say -static (the cross toolchain): the -Bdynamic at the end of the winpthread group
+# would undo it and ask for libstdc++-6.dll again (found on the PC cross build, 8 Dec).
+if(MINGW AND NOT KHY_HOT_RELOAD AND NOT CMAKE_EXE_LINKER_FLAGS MATCHES "(^| )-static( |$)")
     add_link_options(-static-libgcc -static-libstdc++ "SHELL:-Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive,-Bdynamic")
 endif()
 
