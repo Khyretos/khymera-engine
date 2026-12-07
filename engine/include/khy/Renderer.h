@@ -243,7 +243,7 @@ public:
     // The last frame's GPU time in milliseconds (-1 until known).
     float lastGpuFrameTimeMs() const { return m_lastGpuFrameTimeMs; }
     // GPU timing zones (the profiler's GPU lane): one per module stage.
-    static constexpr uint32_t kMaxGpuZones = 384; // a zone per GPU-stage call of each module, plus the engine passes
+    static constexpr uint32_t kMaxGpuZones = 1024; // a zone per GPU-stage call of each module, plus the engine passes
     // Starts timing a GPU zone under that profiler id; returns the zone for endGpuZone (GpuZone below does both).
     virtual int beginGpuZone(uint32_t profilerId) = 0;
     // Ends the zone beginGpuZone returned.

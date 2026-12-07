@@ -170,7 +170,6 @@ private:
     int m_bladesLayer = 0;
     float m_bladesMaxSlope = 40.0f, m_bladesMaxWet = 0.3f;
     std::vector<glm::vec4> m_bladesKeepOut; // terrain.bladesKeepOut: world x z rectangles (lo x, lo z, hi x, hi z) with no blades
-    float m_bladesTime = 0.0f;
     GrassGround bladesGround(float x, float z) const;
     std::vector<ScatterGroup> m_groups;
     int m_nextGroup = 1;

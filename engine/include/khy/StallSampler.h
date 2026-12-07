@@ -103,8 +103,8 @@ private:
     std::atomic<const char*> m_name{ nullptr };
     std::atomic<int> m_slowScopes{ 0 };
     std::atomic<int> m_watched{ 0 };
-    uintptr_t m_target = 0; // the watched thread (pthread_t on Linux)
-    long m_targetTid = 0;   // its kernel thread id
+    [[maybe_unused]] uintptr_t m_target = 0; // the watched thread (pthread_t on Linux)
+    [[maybe_unused]] long m_targetTid = 0;   // its kernel thread id
 
     std::thread m_thread;
     std::atomic<bool> m_stop{ false };

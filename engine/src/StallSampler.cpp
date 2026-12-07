@@ -37,13 +37,13 @@ int64_t nowNs() {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
 }
 
+#if KHY_STALL_SAMPLER
 constexpr int kMaxFrames = 48;
 constexpr int kKeyFrames = 8;       // frames that tell two stacks apart
 constexpr size_t kMaxSamples = 16;  // per slow scope
 constexpr size_t kMaxStacks = 64;
 constexpr int kLoggedScopes = 20;
 
-#if KHY_STALL_SAMPLER
 // The handler runs on the watched thread; only the sampler thread sends the signal and reads these,
 // one sample at a time, so a plain buffer and a flag are enough.
 void* g_frames[kMaxFrames];
