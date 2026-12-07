@@ -706,6 +706,7 @@ private:
         bool camListed = false;  // in m_camFaded
         uint32_t camStamp = 0;   // m_camStamp of the last frame it was in the way
         float camWant = 1.0f;    // its opacity in the way: the fade's middle amount near the view's middle, the rim's further out
+        bool camCircle = false;  // big (over 1.5 m across): faded in the screen's circle only, the rest solid (model_main.glsl)
         float outline = 0.0f;
         // Shared poses (setSharedPose): a follower is drawn from its leader,
         // a hidden instance playing the clip for every follower on it.

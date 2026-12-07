@@ -111,6 +111,12 @@ void main() {
     // visibly see squares"; 2026-11-30: a protected body "dotted"). Only where that pipeline is missing does the share
     // fall back to a share of each pixel's samples (MSAA) or whole pixels.
     float fade = fragKeep.y > 7.0 ? fragKeep.y - 8.0 : 1.0;
+#if defined(KHY_MODEL_FADE) && !defined(KHY_GL_TIER)
+    // A big copy the camera fade has in the way (fragKeep.x 1: a pickup beside you, a container): faded where the
+    // screen's circle round the player is, solid elsewhere, as walls are (KD 2026-12-07: the whole pickup faded to its
+    // wheels with you at its door). Small copies keep fading whole.
+    if (fade < 1.0 && fragKeep.x > 0.5) fade = max(fade, cameraCutoutCover(fragPosWorld));
+#endif
     if (fade < 1.0) keep = vec2(0.0, 2.0);
 #if defined(KHY_GL_TIER) && !defined(KHY_MODEL_FADE)
     if (fade < 1.0) keep = vec2(0.0, fade);
