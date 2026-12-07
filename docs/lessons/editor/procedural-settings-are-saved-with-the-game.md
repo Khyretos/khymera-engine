@@ -19,3 +19,4 @@ CharacterIk.ASavedFileSetsOnlyWhatItNamesAndSaysWhatItSkipped.
 Trap: the template's PlayerBody writes strideScale every frame (its stride warp from speed), so a slider or saved value
 for it never showed (the first proof picture read 1.00 with 1.23 saved). The page now shows it as a live value and the
 file leaves it out. Before putting a setting on the page, grep the games for per-frame writes to it.
+The save goes through khy::isolation (makeFolders, ofstream) like every editor write: IsolationWrites.NoRawWritersInTheEditor fails on a raw std::ofstream.

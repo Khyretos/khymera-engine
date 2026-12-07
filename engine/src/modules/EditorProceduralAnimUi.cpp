@@ -10,6 +10,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
+#include "khy/Isolation.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <cstdio>
@@ -189,8 +190,8 @@ void EditorModule::proceduralAnimPanel() {
         if (ui::button(tb::DeviceFloppy, "Save for the game",
                        "Writes these settings to the game's editor_procedural.json (beside its scripts): every body gets them when it is "
                        "made, also in the game you hand out. The game's own code sets a body up first; the file wins over it.")) {
-            std::filesystem::create_directories(file.parent_path(), ec);
-            std::ofstream out(file, std::ios::binary | std::ios::trunc);
+            khy::isolation::makeFolders(file.parent_path(), ec);
+            khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
             out << CharacterIk::settingsToJson(*s);
             m_status = out.good() ? "Saved: " + file.generic_string() : "Can't write " + file.generic_string();
             m_statusUntil = float(gui::time()) + 6.0f;

@@ -8992,7 +8992,7 @@
    "how": "Save for the game writes CharacterIk::settingsToJson to editor_procedural.json beside the scripts. ScriptModule reads it at start (and on change in dev builds) and gives it to each body once it has bones, after the game's own set-up; Back to saved gives it again.",
    "purpose": "Tuning the feet, lean and balance in the editor lasts and ships with the game.",
    "path": "editor/procedural-settings-are-saved-with-the-game.md",
-   "words": 73
+   "words": 90
   },
   {
    "id": "editor/proof-pictures-fill-the-frame",
