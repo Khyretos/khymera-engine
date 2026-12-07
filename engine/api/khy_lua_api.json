@@ -196,7 +196,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 700
+       "line": 703
       }
      ]
     },
@@ -3658,6 +3658,10 @@
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
        "line": 102
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 616
       }
      ]
     },
@@ -3940,6 +3944,10 @@
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
        "line": 95
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 411
       }
      ]
     },
@@ -4843,7 +4851,7 @@
      "id": "lua:breakable.joint",
      "name": "joint",
      "qualified": "breakable.joint",
-     "signature": "breakable.joint(id, opts) -> joint",
+     "signature": "breakable.joint(id, opts) -> joint, why",
      "tip": "Ties two structure parts with a joint type (nail, screw, glue); it strengthens the bond.",
      "doc": "One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,\nscrew, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the\nface the parts share. The strength is added to the bond between the parts, so a part marked touching holds by\nits joints alone. When the bond is overloaded its joints let go first (JointLetGo, reason \"overload\"); the bond\nonly gives if what is left cannot carry the load. A joint also lets go on its type's undo motion\n(breakable.unjoint) and when its bond breaks some other way. Rigid structures only. Returns nil and a reason when it cannot (no such structure, part numbers out of range, no shared face still holding).\n",
      "params": [
@@ -4894,7 +4902,12 @@
       {
        "name": "joint",
        "type": "integer|nil",
-       "doc": "The joint's id; nil when the parts share no bond"
+       "doc": "The joint's id; nil when it cannot be made"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "With nil: the reason"
       }
      ],
      "side": "client",
@@ -5120,7 +5133,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 779
+       "line": 782
       }
      ]
     },
@@ -5259,7 +5272,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 753
+       "line": 756
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -5496,7 +5509,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 838
+       "line": 841
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5553,7 +5566,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 781
+       "line": 784
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -5606,7 +5619,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 774
+       "line": 777
       }
      ]
     },
@@ -5707,7 +5720,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 689
+       "line": 692
       }
      ]
     },
@@ -5955,7 +5968,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 555
+       "line": 558
       }
      ]
     },
@@ -7942,6 +7955,10 @@
        "line": 341
       },
       {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 434
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
        "line": 53
       },
@@ -7952,10 +7969,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_grip_fly.lua",
        "line": 37
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_grips.lua",
-       "line": 91
       }
      ]
     },
@@ -8113,12 +8126,12 @@
        "line": 312
       },
       {
-       "path": "games/kreative_destruction/tests/carry_bump.lua",
-       "line": 39
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 434
       },
       {
-       "path": "games/kreative_destruction/tests/carry_crouch.lua",
-       "line": 8
+       "path": "games/kreative_destruction/tests/carry_bump.lua",
+       "line": 39
       }
      ]
     },
@@ -8175,8 +8188,8 @@
        "line": 132
       },
       {
-       "path": "games/kreative_destruction/tests/carry_bump.lua",
-       "line": 10
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 105
       }
      ]
     },
@@ -8308,6 +8321,10 @@
        "line": 94
       },
       {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 436
+      },
+      {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
        "line": 33
       },
@@ -8322,10 +8339,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_hands.lua",
        "line": 23
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_onehand.lua",
-       "line": 56
       }
      ]
     },
@@ -8414,8 +8427,16 @@
        "line": 541
       },
       {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 436
+      },
+      {
        "path": "games/kreative_destruction/tests/salvage.lua",
        "line": 59
+      },
+      {
+       "path": "games/kreative_destruction/tests/yard.lua",
+       "line": 37
       }
      ]
     },
@@ -8504,6 +8525,10 @@
       {
        "path": "games/kreative_destruction/scripts/vacuum.lua",
        "line": 70
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 117
       }
      ]
     },
@@ -19535,6 +19560,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 971
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 155
       }
      ]
     },
@@ -21459,7 +21488,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 526
+       "line": 529
       }
      ]
     },
@@ -23199,7 +23228,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 280
+       "line": 283
       }
      ]
     },
@@ -28762,6 +28791,10 @@
       {
        "path": "games/chaos_buddies/scripts/door.lua",
        "line": 61
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 226
       }
      ]
     },
@@ -28936,6 +28969,10 @@
       {
        "path": "games/chaos_buddies/scripts/door.lua",
        "line": 64
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 588
       }
      ]
     },
@@ -29370,7 +29407,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 855
+       "line": 858
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard.lua",
+       "line": 629
       }
      ]
     },
@@ -29785,7 +29826,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 813
+       "line": 816
       }
      ]
     },
@@ -35815,7 +35856,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 639
+       "line": 642
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -36548,7 +36589,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 42
+       "line": 44
       },
       {
        "path": "games/kreative_destruction/tests/save_progress.lua",
@@ -36656,7 +36697,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 43
+       "line": 45
       }
      ]
     },
@@ -36702,7 +36743,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/save.lua",
-       "line": 30
+       "line": 40
       }
      ]
     },
@@ -42423,7 +42464,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
-       "line": 40
+       "line": 73
       }
      ]
     },

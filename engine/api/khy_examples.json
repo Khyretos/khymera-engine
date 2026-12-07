@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1165,
+  "functions": 1174,
   "tables_shown": 62,
-  "tables": 102
+  "tables": 103
  },
  "chapters": [
   {
@@ -2711,6 +2711,7 @@
   ],
   "codeedit": [],
   "combat": [],
+  "console": [],
   "controls": [],
   "coop": [],
   "crowd": [
@@ -4431,6 +4432,7 @@
   "city",
   "codeedit",
   "combat",
+  "console",
   "controls",
   "coop",
   "dep",
