@@ -21,6 +21,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,8 @@ public:
     // What was shown, oldest first (the last kMaxLog lines).
     static constexpr size_t kMaxLog = 200;
     const std::deque<std::string>& log() const { return m_log; }
+    // Lines printed since the start (the log keeps the last ones): the difference across a call is what it printed.
+    uint64_t printed() const { return m_printed; }
     void print(const std::string& text); // one or more lines
     void clear() { m_log.clear(); }
 
@@ -85,6 +88,7 @@ private:
     std::map<std::string, Command> m_commands;
     std::vector<std::string> m_history;
     std::string m_rest;
+    uint64_t m_printed = 0;
     int m_historyAt = 0; // m_history.size(): the line being typed
     std::deque<std::string> m_log;
     std::map<std::string, bool> m_flags;

@@ -342,7 +342,7 @@ void ScriptModule::init(Application& app) {
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
     m_vm->onUnload = [this](const std::string& source) {
         releaseScript(source);
-        DevConsole::get().removeOwner("lua:" + source); // its console commands (console.command)
+        if constexpr (dev::kEnabled) DevConsole::get().removeOwner("lua:" + source); // its console commands (console.command)
         for (auto it = m_signOwner.begin(); it != m_signOwner.end();) {
             if (it->second == source) {
                 m_signs.remove(it->first);
@@ -1001,7 +1001,11 @@ void ScriptModule::bindOptions(ScriptVM& vm) {
 }
 
 // console.*: the developer console's Lua side (khy/ScriptConsole.h).
-void ScriptModule::bindConsole() { bindDevConsole(*m_vm, DevConsole::get()); }
+// console.* only in developer builds: a shipping game's scripts see console == nil (and the console's code is not in it,
+// tools/ci/check_no_dev_tools.py).
+void ScriptModule::bindConsole() {
+    if constexpr (dev::kEnabled) bindDevConsole(*m_vm, DevConsole::get());
+}
 
 void ScriptModule::bindAll() {
     ScriptVM& vm = *m_vm;
@@ -2870,8 +2874,10 @@ body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; 
 
 void ScriptModule::shutdown() {
     if (m_vm && m_inited) m_vm->callHook("Shutdown");
-    DevConsole::get().removeOwnersStartingWith("lua:"); // they call into this VM
-    DevConsole::get().setFlagListener({});
+    if constexpr (dev::kEnabled) {
+        DevConsole::get().removeOwnersStartingWith("lua:"); // they call into this VM
+        DevConsole::get().setFlagListener({});
+    }
     m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
     if (m_app) {
         releaseAll();

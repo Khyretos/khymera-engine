@@ -52,6 +52,7 @@ void DevConsole::print(const std::string& text) {
     while (start <= text.size()) {
         const size_t end = text.find('\n', start);
         m_log.push_back(text.substr(start, end == std::string::npos ? std::string::npos : end - start));
+        ++m_printed;
         if (end == std::string::npos) break;
         start = end + 1;
     }

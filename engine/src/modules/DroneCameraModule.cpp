@@ -4,6 +4,7 @@
 #include "khy/InputKeys.h"
 
 #include "khy/Application.h"
+#include "khy/DevConsole.h"
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/modules/DemoControlsModule.h"
@@ -13,6 +14,7 @@
 
 #include "khy/Gui.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <typeindex>
 
@@ -139,6 +141,9 @@ void DroneCameraModule::init(Application& app) {
     if (m_input) defineActions(m_input->map(0));
     // KHY_DRONE=1: start flying a few frames in (once the game has put its camera somewhere).
     if (const char* v = dev::env("KHY_DRONE"); v && khy::toInt(v) != 0) m_startFlying = true;
+    if constexpr (dev::kEnabled)
+        DevConsole::get().add("trailer", "Clean camera moves: trailer a (start here), trailer b (end here), trailer go 6 (seconds, UI hidden), trailer off",
+                              [this](const std::vector<std::string>& args) { return trailerCommand(args); });
     // KHY_DRONE_SPEED / _ACCEL / _BRAKE / _TURN / _LOOK: the settings for one run (videos).
     auto num = [](const char* name, float& out) {
         if (const char* v = dev::env(name); v && *v) out = static_cast<float>(khy::toDouble(v));
@@ -193,10 +198,82 @@ void DroneCameraModule::setFlying(bool on) {
 void DroneCameraModule::onInput(const InputEvent& e) {
     // F4 straight from the key too: a game without an InputModule still gets the drone.
     if (!m_input && m_toggleKey && e.type == EventType::KeyDown && !e.repeat && e.key == khy::Key::F4) setFlying(!m_on);
+    // Trailer keys while the drone flies: Z marks the start, X the end, R plays (developer builds).
+    if constexpr (dev::kEnabled) {
+        if (m_on && e.type == EventType::KeyDown && !e.repeat && !DevConsole::get().open()) {
+            if (e.key == khy::Key::Z) DevConsole::get().print(trailerCommand({ "a" }));
+            if (e.key == khy::Key::X) DevConsole::get().print(trailerCommand({ "b" }));
+            if (e.key == khy::Key::R) DevConsole::get().print(trailerCommand({ "go" }));
+        }
+    }
+}
+
+void DroneCameraModule::shutdown() {
+    endTrailer();
+    if constexpr (dev::kEnabled) DevConsole::get().remove("trailer");
+}
+
+std::string DroneCameraModule::trailerCommand(const std::vector<std::string>& args) {
+    const std::string what = args.empty() ? "" : args[0];
+    auto here = [this] {
+        if (!m_app) return TrailerMark();
+        if (m_on) {
+            Camera c = m_app->gameCamera();
+            m_drone.applyTo(c);
+            return TrailerMark::of(c);
+        }
+        return TrailerMark::of(m_app->camera());
+    };
+    auto where = [](const TrailerMark& m) {
+        char buf[96];
+        std::snprintf(buf, sizeof(buf), "(%.1f, %.1f, %.1f) facing %.0f deg", m.position.x, m.position.y, m.position.z, m.yaw * 57.2957795f);
+        return std::string(buf);
+    };
+    if (what == "a" || what == "b") {
+        (what == "a" ? m_trailer.a : m_trailer.b) = here();
+        return "trailer " + what + " at " + where(what == "a" ? m_trailer.a : m_trailer.b);
+    }
+    if (what == "go") {
+        const float seconds = args.size() > 1 ? parseNumber<float>(args[1]).value_or(m_trailer.seconds) : m_trailer.seconds;
+        if (!m_trailer.play(seconds)) return "trailer: mark both ends first (trailer a, then trailer b)";
+        if (m_app && m_uiBefore.empty())
+            for (Module* mod : m_app->modules()) {
+                m_uiBefore.emplace_back(mod, mod->uiVisible());
+                mod->setUiVisible(false);
+            }
+        DevConsole::get().setOpen(false); // out of the shot
+        char buf[64];
+        std::snprintf(buf, sizeof(buf), "trailer: %.1f s from a to b", m_trailer.seconds);
+        return buf;
+    }
+    if (what == "off") {
+        endTrailer();
+        if (!m_on && m_app) m_app->setCameraOverride(std::nullopt);
+        return "trailer off";
+    }
+    return std::string("trailer a | b | go [seconds] | off") + (m_trailer.a.set ? "; a " + where(m_trailer.a) : "") +
+           (m_trailer.b.set ? "; b " + where(m_trailer.b) : "");
+}
+
+void DroneCameraModule::endTrailer() {
+    m_trailer.stop();
+    for (auto& [mod, shown] : m_uiBefore) mod->setUiVisible(shown);
+    m_uiBefore.clear();
 }
 
 void DroneCameraModule::frameStart(const UpdateContext& ctx) {
     if (!m_app) return;
+    if (m_trailer.playing()) { // a trailer move owns the camera until it ends (then holds on b until trailer off or F4)
+        Camera c = m_app->gameCamera();
+        m_trailer.step(ctx.dt).applyTo(c);
+        m_app->setCameraOverride(c);
+        if (!m_trailer.playing()) {
+            for (auto& [mod, shown] : m_uiBefore) mod->setUiVisible(shown);
+            m_uiBefore.clear();
+            if (m_on) m_drone.placeAt(c); // the drone carries on from the end of the move
+        }
+        return;
+    }
     if (m_startFlying && ++m_startDelay > 3) {
         m_startFlying = false;
         setFlying(true);

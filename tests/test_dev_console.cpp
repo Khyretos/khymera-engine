@@ -1,12 +1,15 @@
 // The developer console (khy/DevConsole.h, Kees 6 Dec): commands, typed lines, Tab, history, flags; the module's
 // keys; and the games' own commands from Lua (khy/ScriptConsole.h).
 #include "khy/DevConsole.h"
+#include "khy/HitchLog.h"
+#include "khy/TrailerMove.h"
 #include "khy/ScriptConsole.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/DevConsoleModule.h"
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -178,4 +181,99 @@ hook.Add("ConsoleFlag", "game", function(name, on) heard = heard .. name .. tost
     EXPECT_TRUE(c.has("lua")) << "the engine's own stay";
     c.removeOwnersStartingWith("lua:");
     c.setFlagListener({});
+}
+
+// G355: a frame over the limit gets one line naming the slowest module calls of that frame, or the time outside
+// the modules when that was most of it; quick frames, the first loading frames and a switched-off log say nothing.
+TEST(HitchLog, NamesWhatMadeAFrameSlow) {
+    khy::HitchLog h;
+    h.skipFrames = 2;
+    auto mod = [](const char* n, double ms) {
+        khy::Profiler::ModuleStat s;
+        s.name = n;
+        s.lastMs = ms;
+        return s;
+    };
+    const std::vector<khy::Profiler::ModuleStat> slowPhysics = { mod("Render.render", 4.0), mod("Physics.update", 21.5), mod("Audio.update", 0.3),
+                                                                 mod("Scripts.update", 2.0), mod("Ui.renderUi", 1.0) };
+    EXPECT_EQ(h.frame(40.0, slowPhysics), nullptr) << "switched off";
+    h.on = true;
+    EXPECT_EQ(h.frame(40.0, slowPhysics), nullptr) << "a loading frame";
+    const khy::HitchLog::Hitch* a = h.frame(30.0, slowPhysics);
+    ASSERT_NE(a, nullptr);
+    ASSERT_EQ(a->top.size(), 3u);
+    EXPECT_EQ(a->top[0].first, "Physics.update");
+    EXPECT_EQ(a->top[1].first, "Render.render");
+    EXPECT_EQ(a->top[2].first, "Scripts.update");
+    EXPECT_NEAR(a->outsideMs, 30.0 - 28.8, 1e-9);
+    EXPECT_EQ(a->text, "hitch 30.0 ms (limit 16.7): Physics.update 21.5 ms, Render.render 4.0 ms, Scripts.update 2.0 ms, 1.2 ms outside the modules");
+    EXPECT_EQ(h.frame(12.0, slowPhysics), nullptr) << "a quick frame";
+    const khy::HitchLog::Hitch* b = h.frame(60.0, { mod("Render.render", 3.0) });
+    ASSERT_NE(b, nullptr);
+    EXPECT_EQ(b->text, "hitch 60.0 ms (limit 16.7): 57.0 ms outside the engine's modules (GPU wait, the OS or the window), Render.render 3.0 ms");
+    EXPECT_EQ(h.count(), 2);
+    EXPECT_EQ(h.recent().size(), 2u);
+}
+
+// The console command switches it, sets the limit and lists the last hitches.
+TEST(HitchLog, TheConsoleCommandSwitchesItAndSetsTheLimit) {
+    khy::DevConsoleModule m;
+    m.hitches().skipFrames = 0;
+    EXPECT_EQ(m.hitchesCommand({ "33" }), "hitches on: frames over 33.0 ms get a line (0 so far)");
+    EXPECT_TRUE(m.hitches().on);
+    EXPECT_EQ(m.hitches().frame(20.0, {}), nullptr) << "under the new limit";
+    ASSERT_NE(m.hitches().frame(50.0, {}), nullptr);
+    EXPECT_EQ(m.hitchesCommand({}), "hitches on: frames over 33.0 ms get a line (1 so far)\nhitch 50.0 ms (limit 33.0): 50.0 ms outside the engine's modules (GPU wait, the OS or the window)");
+    EXPECT_EQ(m.hitchesCommand({ "off" }), "hitches off");
+    EXPECT_FALSE(m.hitches().on);
+    EXPECT_EQ(m.hitchesCommand({ "fast" }), "hitches wants a limit in ms (hitches 33), or off");
+}
+
+// G358: what a line printed, for the live link's "console" answer, even once the log has dropped its oldest lines.
+TEST(DevConsole, PrintedCountsLinesPastTheEndOfTheLog) {
+    DevConsole c;
+    for (int i = 0; i < 250; ++i) c.print("line " + std::to_string(i));
+    EXPECT_EQ(c.log().size(), 200u) << "the log keeps the last 200";
+    const uint64_t before = c.printed();
+    c.add("two", "", [](const std::vector<std::string>&) { return std::string("a\nb"); });
+    c.run("two");
+    EXPECT_EQ(c.printed() - before, 3u) << "> two, a, b";
+    EXPECT_EQ(c.log().back(), "b");
+    EXPECT_EQ(c.printed(), 253u);
+}
+
+// G356: a trailer move goes from a to b eased in and out (slow at both ends, no jolt), turns the short way round,
+// ends holding on b, and won't start until both ends are marked.
+TEST(TrailerMove, EasesFromAToBTheShortWayRound) {
+    khy::TrailerMove m;
+    EXPECT_FALSE(m.play(4.0f)) << "no marks yet";
+    khy::Camera ca;
+    ca.position = { 0.0f, 2.0f, 0.0f };
+    ca.target = { 0.0f, 2.0f, -10.0f }; // looking down -Z: yaw 0
+    ca.fovDegrees = 60.0f;
+    khy::Camera cb;
+    cb.position = { 10.0f, 4.0f, 0.0f };
+    cb.target = { 10.0f - 10.0f * std::sin(glm::radians(20.0f)), 4.0f, -10.0f * std::cos(glm::radians(20.0f)) }; // yaw -20 deg
+    cb.fovDegrees = 40.0f;
+    m.a = khy::TrailerMark::of(ca);
+    m.b = khy::TrailerMark::of(cb);
+    EXPECT_NEAR(m.a.yaw, 0.0f, 1e-5f);
+    EXPECT_NEAR(m.b.yaw, glm::radians(-20.0f), 1e-4f);
+    ASSERT_TRUE(m.play(4.0f));
+    const khy::TrailerMark first = m.step(0.1f); // 2.5% of the way in time
+    EXPECT_LT(first.position.x, 0.25f * 0.2f) << "eased: far less than 2.5% of the way after 2.5% of the time";
+    for (int i = 0; i < 18; ++i) m.step(0.1f);
+    const khy::TrailerMark mid = m.step(0.1f); // half way in time
+    EXPECT_NEAR(mid.position.x, 5.0f, 1e-3f);
+    EXPECT_NEAR(mid.fovDegrees, 50.0f, 1e-3f);
+    EXPECT_TRUE(m.playing());
+    khy::TrailerMark last;
+    for (int i = 0; i < 30; ++i) last = m.step(0.1f);
+    EXPECT_FALSE(m.playing());
+    EXPECT_NEAR(last.position.x, 10.0f, 1e-4f);
+    EXPECT_NEAR(last.yaw, glm::radians(-20.0f), 1e-4f);
+    // From 170 degrees to -170 the short way is 20 degrees through 180, not 340 back through 0.
+    m.a.yaw = glm::radians(170.0f);
+    m.b.yaw = glm::radians(-170.0f);
+    EXPECT_NEAR(m.at(0.5f).yaw, glm::radians(180.0f), 1e-4f);
 }

@@ -187,6 +187,8 @@ the running game the way a person at the keyboard does:
                                         # project (project_name, project_id, project_folder) and says
                                         # "launcher": true for the start screen, which has the same title
 ./khy live lua "print(#world.bodies())" # run Lua in the game; what it printed comes back
+./khy live console "god"                # a developer-console line (~ in the game); what it printed comes back
+./khy live console                      # the console's commands (the game's own too) and its flags
 ./khy live command list                 # every editor command (the palette's list)
 ./khy live command view.problems        # run one
 ./khy live select "door shop"            # pick a thing in the scene (see below)

@@ -1,11 +1,13 @@
 #pragma once
 
 #include "khy/DroneCamera.h"
+#include "khy/TrailerMove.h"
 #include "khy/InputEvent.h"
 #include "khy/Module.h"
 
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -43,6 +45,7 @@ public:
     void afterInit(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void onInput(const InputEvent& event) override;
+    void shutdown() override;
 
     // True while the drone flies.
     bool flying() const { return m_on; }
@@ -55,6 +58,11 @@ public:
     void setGround(DroneCamera::GroundFn ground) { m_ground = std::move(ground); }
     // Turns the F4 / Share key off (a game with its own camera keys).
     void setToggleKey(bool enabled) { m_toggleKey = enabled; }
+
+    // Trailer shots (G356, khy/TrailerMove.h): the console's "trailer a | b | go [seconds] | off", or Z / X / R while
+    // the drone flies. Playing hides every module's panels and puts them back after.
+    TrailerMove& trailer() { return m_trailer; }
+    std::string trailerCommand(const std::vector<std::string>& args);
 
     // The drone.
     DroneCamera& drone() { return m_drone; }
@@ -76,6 +84,9 @@ private:
     bool m_startFlying = false;
     int m_startDelay = 0;
     float m_keyZoom = 0.0f; // wheel notches seen in events this frame
+    TrailerMove m_trailer;
+    std::vector<std::pair<Module*, bool>> m_uiBefore; // panels shown before a trailer move hid them
+    void endTrailer();
 };
 
 } // namespace khy

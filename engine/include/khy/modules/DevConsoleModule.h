@@ -5,10 +5,12 @@
 // Application adds it to every developer build (not an exported or shipping game). Built-in commands: help, clear,
 // timescale, fps, flag, god; ScriptModule adds lua, scene, reset_progress and the games' own (console.command).
 
+#include "khy/HitchLog.h"
 #include "khy/InputEvent.h"
 #include "khy/Module.h"
 
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -17,6 +19,7 @@ public:
     const char* name() const override { return "DevConsole"; }
     bool drawsOnGlTier() const override { return true; }
     void init(Application& app) override;
+    void update(const UpdateContext& ctx) override;
     void renderUi() override;
     void shutdown() override;
 
@@ -29,6 +32,9 @@ public:
     bool handle(const InputEvent& e);
     // The built-in commands (help, clear, timescale, fps, flag, god), on `app` (may be null: the ones it needs say so).
     static void addBuiltIns(Application* app);
+    // The hitch log (G355, khy/HitchLog.h): fed every frame from the profiler's module times.
+    HitchLog& hitches() { return m_hitches; }
+    std::string hitchesCommand(const std::vector<std::string>& args);
 
 private:
     Application* m_app = nullptr;
@@ -36,6 +42,7 @@ private:
     std::string m_line;
     bool m_skipText = false; // the ~ that opened it also arrives as typed text
     int m_fps = 0;
+    HitchLog m_hitches;
 };
 
 } // namespace khy

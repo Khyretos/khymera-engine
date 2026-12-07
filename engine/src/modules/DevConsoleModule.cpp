@@ -3,6 +3,9 @@
 #include "khy/Application.h"
 #include "khy/DevConsole.h"
 #include "khy/Gui.h"
+#include "khy/Log.h"
+#include "khy/Platform.h"
+#include "khy/Profiler.h"
 #include "khy/EditorUi.h"
 #include "khy/Parse.h"
 
@@ -78,13 +81,49 @@ void DevConsoleModule::init(Application& app) {
         if (m_app) m_app->setFpsCounter(v);
         return "fps " + std::to_string(v);
     });
+    // Hitches (G355): "hitches" switches the log on and lists the last ones; "hitches 33" sets the limit in ms.
+    if (const std::string ms = platform::environment("KHY_HITCH_MS"); !ms.empty()) {
+        m_hitches.on = true;
+        m_hitches.limitMs = parseNumber<double>(ms).value_or(m_hitches.limitMs);
+    }
+    DevConsole::get().add("hitches", "Names what made a frame slow: hitches (on + the last ones), hitches 33 (limit in ms), hitches off",
+                          [this](const std::vector<std::string>& args) { return hitchesCommand(args); });
     m_claim = app.addEventClaim([this](const InputEvent& e) { return handle(e); });
+}
+
+std::string DevConsoleModule::hitchesCommand(const std::vector<std::string>& args) {
+    if (!args.empty() && (args[0] == "off" || args[0] == "0")) {
+        m_hitches.on = false;
+        return "hitches off";
+    }
+    if (!args.empty()) {
+        const auto ms = parseNumber<double>(args[0]);
+        if (!ms || *ms <= 0.0) return "hitches wants a limit in ms (hitches 33), or off";
+        m_hitches.limitMs = *ms;
+    }
+    const bool was = m_hitches.on;
+    m_hitches.on = true;
+    char head[96];
+    std::snprintf(head, sizeof(head), "hitches on: frames over %.1f ms get a line (%d so far)", m_hitches.limitMs, m_hitches.count());
+    std::string out = head;
+    if (was)
+        for (const HitchLog::Hitch& h : m_hitches.recent()) out += "\n" + h.text;
+    return out;
+}
+
+void DevConsoleModule::update(const UpdateContext&) {
+    const Profiler& p = Profiler::get();
+    if (const HitchLog::Hitch* h = m_hitches.frame(p.lastFrameMs(), p.moduleStats(256))) {
+        log::get("Hitch")->warn("{}", h->text);
+        DevConsole::get().print(h->text);
+    }
 }
 
 void DevConsoleModule::shutdown() {
     if (m_app && m_claim) m_app->removeEventClaim(m_claim);
     m_claim = 0;
-    DevConsole::get().remove("fps"); // it knows this module
+    DevConsole::get().remove("fps"); // these know this module
+    DevConsole::get().remove("hitches");
     DevConsole::get().setOpen(false);
 }
 

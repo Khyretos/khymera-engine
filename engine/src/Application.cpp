@@ -193,7 +193,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     installCoverageFlush();
     // The live link listens before anything heavy starts (the GPU, the modules), so a test that started this program can ping it
     // and read how far it got, instead of waiting on a program that is only slow.
-    if (dev::flag("KHY_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
+    if constexpr (dev::kEnabled) // compiled out of shipping builds (tools/ci/check_no_dev_tools.py)
+        if (dev::flag("KHY_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
     m_title = title;
     markStart("the window library and the window opened");
 #if defined(__linux__) && !defined(__ANDROID__)

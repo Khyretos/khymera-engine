@@ -766,6 +766,12 @@ Built in: `help`, `clear`, `fps`, `timescale 0.5`, `god` (switches the `god` fla
 `scene <name>` (loads scenes/<name>), `reset_progress` (forgets `store.*` and the save slots, then runs the
 `ResetProgress` hook so scripts clear what they keep themselves).
 
+`hitches` (or `KHY_HITCH_MS=20`) logs every frame over 16.7 ms (or the limit given) with what took the time, slowest
+first. `trailer a`, fly the drone (F4) somewhere, `trailer b`, `trailer go 6`: a six-second eased camera move from a to
+b with the UI hidden, for clean footage (Z, X and R do the same while the drone flies; `trailer off` gives the camera
+back). The assistant and tests type lines too: the live link's `console` request (`./khy live console "god"`, or the
+khy MCP `live` tool) answers with what the line printed.
+
 A game adds its own commands. What the function returns is shown; the words after the name come in a table. A
 reloaded script takes its commands with it.
 
