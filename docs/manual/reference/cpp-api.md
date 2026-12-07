@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**605 headers, 12845 public declarations, 12815 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**605 headers, 12853 public declarations, 12823 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -339,7 +339,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
 | `RiderPose.h` | How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet reaching their points… | 11 | 11 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 96 | 96 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 97 | 97 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 19 | 19 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 186 | 186 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
@@ -554,7 +554,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, khy/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real khy::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 67 | 66 |
 | `modules/RigidBodyModule.h` | The engine module around khy::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 6 | 6 |
-| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 191 | 189 |
+| `modules/ScriptModule.h` | Credit: see khy/Wfc.h. | 198 | 196 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
