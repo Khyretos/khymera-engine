@@ -17,7 +17,7 @@ struct ContactPush {
     glm::mat4 proj;
     glm::vec4 toSun;  // view space, w = metres marched
     glm::vec4 limits; // size in pixels, fade start, farthest
-    glm::vec4 march;  // steps, thickness
+    glm::vec4 march;  // steps, thickness, z: the checkerboard half marched this frame (-1: every pixel)
 };
 static_assert(sizeof(ContactPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
@@ -171,15 +171,19 @@ void ContactShadowPass::record(VkCommandBuffer cmd, uint32_t frame, const Vulkan
     b.image = m_image;
     b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+    // Half rate (ContactShadowSettings::halfRate): every pixel on the first frame (nothing to keep yet), then one checkerboard half a frame.
+    const float half = settings.halfRate && !m_fresh ? static_cast<float>(m_tick & 1u) : -1.0f;
+    ++m_tick;
     m_fresh = false;
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline(scene.depthSamples > 1));
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &set, 0, nullptr);
     const glm::vec3 sunView = glm::normalize(glm::mat3(view) * toSun);
     const ContactPush push{ proj, glm::vec4(sunView, settings.length),
                             glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.fadeFrom, settings.maxDistance),
-                            glm::vec4(static_cast<float>(settings.steps), settings.thickness, 0.0f, 0.0f) };
+                            glm::vec4(static_cast<float>(settings.steps), settings.thickness, half, 0.0f) };
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-    vkCmdDispatch(cmd, (m_extent.width + 7) / 8, (m_extent.height + 7) / 8, 1);
+    const uint32_t columns = half >= 0.0f ? (m_extent.width + 1) / 2 : m_extent.width; // half rate: a thread per two pixels of a row
+    vkCmdDispatch(cmd, (columns + 7) / 8, (m_extent.height + 7) / 8, 1);
     // Written before the next frame's lit shaders read it.
     b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
     b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;

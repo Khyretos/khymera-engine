@@ -485,7 +485,7 @@ Vulkan only.
 **GPU occlusion (PF7, 2026-11-23).** `KHY_GPU_OCCLUSION=1` (off by default until the PC's numbers are in; `ModelModule::setGpuOcclusion`) culls the GPU-culled copies of the camera pass against a farthest-depth pyramid of what the camera saw last frame, drawn again from this frame's camera before the pass (OPTIMIZATION #75). It is exact, not dithered: the occluders cut the same alpha texels and cull the same faces as the camera pass, and the test is off while levels cross-fade (a fading copy is dithered in the camera pass). A box reaching the near plane is always drawn.
 
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
-(on by default; `KHY_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
+(on by default; `KHY_CONTACT_SHADOWS=0/1`; `KHY_CONTACT_STEPS=n` sets the steps and `KHY_CONTACT_HALF=1` marches one checkerboard half of the pixels a frame, for A/B on weak GPUs) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After
 each frame a compute pass (`engine/shaders/contact_shadows.glsl`) marches 35 cm
 towards the sun through the frame's depth in 16 steps from every pixel

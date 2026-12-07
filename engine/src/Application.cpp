@@ -296,6 +296,9 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_shadowCacheEnv = std::clamp(khy::toInt(env), 1, 8);
         setShadowCacheFrames(*m_shadowCacheEnv);
     }
+    // KHY_CONTACT_STEPS=n (PF10, A/B on weak GPUs): samples of each contact-shadow march (default 16; the phone's pass took 4.5 ms).
+    if (const char* env = dev::env("KHY_CONTACT_HALF"); env && *env) m_contactShadowSettings.halfRate = env[0] == '1';
+    if (const char* env = dev::env("KHY_CONTACT_STEPS"); env && *env) m_contactShadowSettings.steps = std::clamp(khy::toInt(env), 2, 64);
     if (const char* env = dev::env("KHY_CONTACT_SHADOWS"); env && *env) {
         m_contactShadowsEnv = env[0] == '1';
         setContactShadows(*m_contactShadowsEnv);

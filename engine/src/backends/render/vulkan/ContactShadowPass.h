@@ -53,6 +53,7 @@ private:
     VkImageView m_view = VK_NULL_HANDLE;
     VkExtent2D m_extent{};
     bool m_fresh = true;
+    uint32_t m_tick = 0; // frames recorded: which checkerboard half is marched (halfRate)
     bool m_ready = false;
     glm::mat4 m_viewProj{1.0f};
 };

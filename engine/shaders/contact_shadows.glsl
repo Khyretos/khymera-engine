@@ -49,6 +49,9 @@ float sceneDepthAt(vec3 v) {
 
 void main() {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    // Half rate (PF10): one checkerboard half per frame, the other keeps last frame's value (pc.march.z = the half, -1 = all).
+    // Half as many threads, each taking the pixel of its row that is in the half, so no lane of a wave sits idle.
+    if (pc.march.z >= 0.0) p.x = p.x * 2 + ((p.y + int(pc.march.z)) & 1);
     if (p.x >= int(pc.limits.x) || p.y >= int(pc.limits.y)) return;
     invProj = inverse(pc.proj);
     float d = depthAt(p);
