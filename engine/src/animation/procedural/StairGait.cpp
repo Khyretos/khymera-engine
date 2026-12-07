@@ -609,6 +609,16 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         across.y = 0.0f;
         if (glm::dot(across, glm::vec3(-facing.z, 0.0f, facing.x)) < 0.05f) stairs = false;
     }
+    // At any pace, nor from feet crossed against the way it will walk: it plants both where they are and steps along m_dir, so it
+    // would hold them crossed. Setting off up the flight from standing at its foot facing away, the walk was at 0.76 m/s by the
+    // gait's first frame (past every slow-start rule above): it took the right foot where it stood, left of the left one, and the
+    // body turned over the held feet, crossed 4-17 cm, and fell (stairs proof n105: 11.75 s, 26.88 s and 63.12 s). The plain feet
+    // step round first; the gait comes on once they stand the right way.
+    if (!m_active && stairs) {
+        glm::vec3 across = ankles[1] - ankles[0];
+        across.y = 0.0f;
+        if (glm::dot(across, glm::vec3(-m_dir.z, 0.0f, m_dir.x)) < 0.0f) stairs = false;
+    }
     if (!m_active && stairs) {
         // Start from where the feet are drawn: each planted there, on the floor under it (a foot
         // the clip has in the air flies from there to its first planned step).

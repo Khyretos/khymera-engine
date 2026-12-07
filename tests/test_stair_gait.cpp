@@ -113,7 +113,7 @@ Walk walk(float speed, float dir, float seconds) {
             for (int i = 0; i < 2; ++i) {
                 const float o = 0.35f * std::sin(ph + float(i) * 3.14159265f);
                 const float zz = z + dir * o;
-                ankles[i] = glm::vec3(i ? 0.1f : -0.1f, heightAt(zz) + 0.08f + std::max(0.0f, 0.1f * std::cos(ph + float(i) * 3.14159265f)), zz);
+                ankles[i] = glm::vec3((i ? 0.1f : -0.1f) * -dir, heightAt(zz) + 0.08f + std::max(0.0f, 0.1f * std::cos(ph + float(i) * 3.14159265f)), zz);
                 planted[i] = true;
                 lastTread[i] = treadAt(zz);
             }
@@ -260,6 +260,66 @@ TEST(StairGait, StandingStillEndsTheGait) {
     }
     ASSERT_LT(std::abs(g.foot(0).floor - g.foot(1).floor), 0.05f) << "the test stands on one floor";
     EXPECT_FALSE(g.active()) << "standing still on one floor ends the stair gait";
+}
+
+// Setting off up the flight from standing at its foot facing away (G272, stairs proof n105: falls at 11.75 s, 26.88 s and
+// 63.12 s): the walk is past every slow-start rule by the gait's first frame, and the feet still stand set for the other way.
+// The gait must not take them crossed against the way it walks (it held the right foot left of the left one while the body
+// turned over it, 4-17 cm, and the body fell); it comes on once they stand the right way round.
+TEST(StairGait, SettingOffTurnedAboutNeverTakesCrossedFeet) {
+    StairGait g;
+    auto& s = g.settings();
+    s.ankleHeight = 0.08f;
+    s.legLength = 0.88f;
+    s.hipHeight = 0.95f;
+    s.halfWidth = 0.1f;
+    const StairGait::Ground ground = [](const glm::vec3& top, float len, glm::vec3& hit) {
+        const float h = heightAt(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    // Facing +z (down the way): its right is -x. The flight goes up -z.
+    glm::vec3 ankles[2] = {glm::vec3(0.1f, 0.08f, -11.7f), glm::vec3(-0.1f, 0.08f, -11.7f)};
+    const float dt = 1.0f / 60.0f;
+    float z = -11.7f;
+    int crossedTaken = 0, activeFrames = 0;
+    // Stood a second first (the proof's "stand at the bottom"): the gait lets go of standing feet.
+    for (int f = 0; f < 60; ++f) {
+        g.update(glm::vec3(0.0f, 0.0f, z), glm::vec3(0.0f), glm::vec3(0, 0, 1), ankles, true, ground, dt);
+        if (g.active()) {
+            ankles[0] = g.foot(0).at;
+            ankles[1] = g.foot(1).at;
+        }
+    }
+    ASSERT_FALSE(g.active()) << "standing, the gait has let go";
+    for (int f = 0; f < 60; ++f) {
+        const float speed = std::min(1.45f, 0.25f + 0.25f * float(f)); // 0.76 m/s by the third frame, as in the proof
+        z -= speed * dt;
+        // The body turns about over 0.3 s; the feet (not modelled here) stand where they are until the gait takes them.
+        const float a = std::min(1.0f, float(f) / 18.0f) * 3.14159265f;
+        const glm::vec3 facing(std::sin(a), 0.0f, std::cos(a));
+        g.update(glm::vec3(0.0f, heightAt(z), z), glm::vec3(0.0f, 0.0f, -speed), facing, ankles, true, ground, dt);
+        if (!g.active()) continue;
+        ++activeFrames;
+        // Taken this frame (planted where they stood): the right foot must be on the right of the way up (+x).
+        if (g.foot(1).at.x - g.foot(0).at.x < 0.0f) ++crossedTaken;
+        ankles[0] = g.foot(0).at;
+        ankles[1] = g.foot(1).at;
+    }
+    EXPECT_EQ(crossedTaken, 0) << "frames the gait held the feet crossed against the way up (of " << activeFrames << " active)";
+    // Stood the right way round, it does start.
+    StairGait h;
+    h.settings() = s;
+    glm::vec3 right[2] = {glm::vec3(-0.1f, 0.08f, -11.7f), glm::vec3(0.1f, 0.08f, -11.7f)};
+    bool started = false;
+    z = -11.7f;
+    for (int f = 0; f < 60 && !started; ++f) {
+        z -= 1.45f * dt;
+        h.update(glm::vec3(0.0f, heightAt(z), z), glm::vec3(0.0f, 0.0f, -1.45f), glm::vec3(0, 0, -1), right, true, ground, dt);
+        started = h.active();
+    }
+    EXPECT_TRUE(started) << "set off facing the flight with the feet the right way round, the gait comes on";
 }
 
 // CB 2026-11-26: off the stairs on flat ground the profile takes every coarseEvery-th ray only
