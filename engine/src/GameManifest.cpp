@@ -92,6 +92,11 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
         if (physics.contains("breaksPerStep") && physics["breaksPerStep"].is_number_integer())
             manifest.breaksPerStep = std::clamp(physics["breaksPerStep"].get<int>(), 0, 64);
     }
+    if (json.contains("intro") && json["intro"].is_object()) {
+        const auto& intro = json["intro"];
+        if (intro.contains("fadeOut") && intro["fadeOut"].is_number())
+            manifest.introFadeOut = std::clamp(intro["fadeOut"].get<float>(), 0.0f, 2.4f);
+    }
     if (json.contains("seeThroughLayers") && json["seeThroughLayers"].is_array()) {
         for (const auto& layer : json["seeThroughLayers"])
             if (layer.is_string()) manifest.seeThroughLayers.push_back(layer.get<std::string>());

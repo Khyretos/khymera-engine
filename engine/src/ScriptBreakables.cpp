@@ -1,4 +1,5 @@
 // Credit: see khy/VoronoiFracture.h.
+#include "khy/Log.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/ScriptBodySpawn.h"
 #include "khy/ScriptBullets.h"
@@ -29,6 +30,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <climits>
 #include <cmath>
 #include <cstdint>
@@ -976,7 +978,11 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + modelCentre;
+        const auto addStart = std::chrono::steady_clock::now();
+        const size_t chunkCount = f.chunks.size();
         const uint32_t id = makeStructure(std::move(f), at, ro, std::move(colors), src);
+        khy::log::get("Breakables")->info("structure: {} piece(s) into the world in {:.0f} ms", chunkCount,
+                                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - addStart).count());
         if (id && allGlass)
             for (Item& i : m_items)
                 if (i.id == id) i.glass = true;

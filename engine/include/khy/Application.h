@@ -451,6 +451,8 @@ public:
     // any module's init(). On by default; KHY_SKIP_INTRO=1 skips it for
     // one run whatever this says.
     void setIntroEnabled(bool enabled) { m_introEnabled = enabled; }
+    // Seconds the logo fades out over after a load quicker than its moving part (game.json "intro": {"fadeOut"} overrides).
+    static constexpr float kIntroFadeOut = 0.3f;
     // Whether run() plays the logo intro before the modules load.
     bool introEnabled() const { return m_introEnabled; }
 

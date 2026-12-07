@@ -1388,6 +1388,41 @@ void EditorModule::collisionLayersSettings() {
             ui::endSection();
         }
     }
+    // Start: how the engine's logo ends after a quick load (game.json "intro").
+    {
+        static std::string readFolder; // game.json read once per game, not every frame
+        static float savedFade = Application::kIntroFadeOut;
+        if (readFolder != folder) {
+            readFolder = folder;
+            const GameManifest manifest = currentProjectManifest(folder);
+            savedFade = manifest.introFadeOut >= 0.0f ? manifest.introFadeOut : Application::kIntroFadeOut;
+        }
+        float fade = savedFade;
+        char startSummary[32];
+        std::snprintf(startSummary, sizeof startSummary, "logo fade %.2f s", double(fade));
+        if (ui::section(tb::Hourglass, "Start", false, "How the game's start looks, kept in the game's game.json as \"intro\". Used from the next start.",
+                        startSummary)) {
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Logo fade after the load");
+            gui::sameLine();
+            gui::setNextItemWidth(std::min(gui::fontSize() * 8.0f, gui::contentRegionAvail().x));
+            const bool edited = gui::dragFloat("##introFadeOut", &fade, 0.01f, 0.0f, 2.4f, "%.2f s");
+            ui::explain("Logo fade after the load",
+                        "When the game loads before the engine's logo has finished moving, the logo fades to black over this many seconds "
+                        "and the game shows. 0: the game shows at once. The logo's whole moving part is 2.4 s; the engine's own fade is 0.3 s.");
+            if (edited) {
+                const float seconds = std::clamp(fade, 0.0f, 2.4f);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("intro") || !j["intro"].is_object()) j["intro"] = nlohmann::ordered_json::object();
+                    j["intro"]["fadeOut"] = seconds;
+                });
+                if (ok) savedFade = seconds;
+                m_status = ok ? "Logo fade saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::endSection();
+        }
+    }
     // Physics: the world's settings a game may change (game.json "physics").
     if (auto* rb = m_app->getModule<RigidBodyModule>()) {
         const float now = rb->world().overlapAllowed();

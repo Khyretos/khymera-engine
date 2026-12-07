@@ -1161,13 +1161,24 @@ void Application::holdIntro() {
     m_introHold = false;
     if (!m_loadIntro) return;
     bool skipped = false;
-    // Only the moving part is finished (the signature written in); the still picture after it is not waited for once
-    // the game is ready (CB PC n92: the load waited on the logo). KHY_INTRO_FINISH=0: not even that, the game shows at
-    // once when it is loaded (the logo cut where it was).
-    if (const char* v = dev::env("KHY_INTRO_FINISH"); v && *v == '0') return;
+    // A load quicker than the logo's moving part: the logo fades out over a short time (game.json "intro": {"fadeOut"},
+    // the editor's Game settings > Start), moving on meanwhile, instead of playing its 2.4 s to the end (CB PC 2026-12-07:
+    // the load took 0.6-1.0 s, the logo ran on 1.2-1.6 s after it). KHY_INTRO_FINISH=0: cut at once; =1: played to the
+    // end of its moving part, as before (for before/after numbers).
+    const char* finish = dev::env("KHY_INTRO_FINISH");
+    if (finish && *finish == '0') return;
+    const bool playToEnd = finish && *finish == '1';
     const float leftAt = m_loadIntro->time();
+    if (leftAt >= LogoIntro::kAnimated) return;
+    float fadeFor = kIntroFadeOut;
+    if (const GameManifest manifest = currentProjectManifest({}); manifest.introFadeOut >= 0.0f) fadeFor = manifest.introFadeOut;
+    if (!playToEnd && fadeFor <= 0.0f) return;
     const auto holdFrom = std::chrono::steady_clock::now();
-    while (m_loadIntro->time() < LogoIntro::kAnimated && !skipped) {
+    bool black = false; // the fade's last frame is drawn fully black: the game's first frame can take a moment, and a
+                        // half-faded logo stood still on screen until then (cloud film 2026-12-07)
+    for (;;) {
+        const float held = std::chrono::duration<float>(std::chrono::steady_clock::now() - holdFrom).count();
+        if (skipped || black || (playToEnd && m_loadIntro->time() >= LogoIntro::kAnimated)) break;
         bool open = m_window.pollEvents([&](const SDL_Event& e) {
             m_intro.note(e);
             if (PressTracker::beginsPress(e)) skipped = true;
@@ -1182,6 +1193,9 @@ void Application::holdIntro() {
         m_loadLastDraw = now;
         m_loadIntro->update(dt);
         m_loadIntro->setLoadBar(-1.0f, m_loadClock); // loaded: no bar over the logo
+        const float faded = playToEnd ? 0.0f : std::min(1.0f, held / fadeFor);
+        black = faded >= 1.0f;
+        m_loadIntro->setFadeOut(faded);
         const NoBloom plain(*m_renderer);
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
@@ -1191,10 +1205,10 @@ void Application::holdIntro() {
             m_renderer->endFrame();
         }
     }
-    if (leftAt < LogoIntro::kAnimated)
-        log::get("Intro")->info("the logo's moving part ran on {:.0f} ms after the load (it was at {:.2f} s of {:.1f}; KHY_INTRO_FINISH=0 cuts it)",
-                                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - holdFrom).count(), leftAt,
-                                LogoIntro::kAnimated);
+    log::get("Intro")->info("the logo {} {:.0f} ms after the load (it was at {:.2f} s of its {:.1f} s moving part; game.json intro.fadeOut, "
+                            "KHY_INTRO_FINISH=0 cuts it, =1 plays it to the end)",
+                            playToEnd ? "played on" : "faded out", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - holdFrom).count(),
+                            leftAt, LogoIntro::kAnimated);
 }
 
 // The load screen (task 217): the finished logo and a bar, redrawn between

@@ -301,8 +301,8 @@ void LogoIntro::render(rhi::CommandList& list) {
         list.draw(3, 1, 0, 0);
     }
 
-    // Fade in from black.
-    const float fade = 1.0f - easeOutCubic(progress(t, 0.0f, 0.5f));
+    // Fade in from black (and out to it after a quick load: setFadeOut).
+    const float fade = std::max(1.0f - easeOutCubic(progress(t, 0.0f, 0.5f)), std::clamp(m_fadeOut, 0.0f, 1.0f));
     if (fade > 0.0f) {
         BackdropPush f{ { t, aspect, fade, 0.0f }, { 1.0f, 0.0f, 0.0f, 0.0f } };
         list.bindPipeline(*m_overlay);
