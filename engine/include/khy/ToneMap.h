@@ -44,6 +44,10 @@ glm::vec3 toneMapCpu(const glm::vec3& sceneLight, const PostParams& p);
 // curve reaches (AgX never quite gets to 1.0).
 glm::vec3 inverseToneMapCpu(const glm::vec3& displayLinear, const PostParams& p);
 
+// The colour behind everything until a game sets its own (Renderer::setClearColor), in sRGB: linear 0.02, 0.02, 0.05.
+// The GL tier clears with it too (205: its scene was black where Vulkan showed this).
+inline constexpr glm::vec3 kDefaultClearSrgb{ 0.152f, 0.152f, 0.248f };
+
 // The value to clear the HDR scene image with so the background shows as
 // the sRGB colour a game asked for (Renderer::setClearColor).
 glm::vec3 sceneClearColor(const glm::vec3& srgb, const PostParams& p);

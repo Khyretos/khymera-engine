@@ -346,7 +346,7 @@ protected:
     // sceneClearColor(m_clearSrgb, m_post), after either changed.
     void updateSceneClear();
 
-    glm::vec3 m_clearSrgb{0.152f, 0.152f, 0.248f}; // linear 0.02, 0.02, 0.05
+    glm::vec3 m_clearSrgb = kDefaultClearSrgb;
     glm::vec3 m_clearScene{0.0f}; // sceneClearColor(m_clearSrgb, m_post)
     PostParams m_post;
     std::array<glm::vec4, 3> m_colorRows{ glm::vec4(1, 0, 0, 0), glm::vec4(0, 1, 0, 0), glm::vec4(0, 0, 1, 0) };

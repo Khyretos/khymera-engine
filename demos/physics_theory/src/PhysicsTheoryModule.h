@@ -39,6 +39,9 @@ namespace khy_theory {
 class PhysicsTheoryModule : public khy::Module {
 public:
     const char* name() const override { return "PhysicsTheory"; }
+    // 205: everything it draws goes through ModelModule and DynamicMeshRenderer, which draw on the GL tier too;
+    // without this the GL tier left the whole demo out and showed a black window.
+    bool drawsOnGlTier() const override { return true; }
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void fixedUpdate(const khy::FixedUpdateContext& ctx) override;

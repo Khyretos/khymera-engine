@@ -2266,7 +2266,8 @@ void Application::drawGlFrame(float time) {
         }
     }
 
-    rhi::CommandList& list = m_glFrame->beginScene(static_cast<uint32_t>(width), static_cast<uint32_t>(height), view, proj);
+    const glm::vec3 clearScene = sceneClearColor(kDefaultClearSrgb, makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade));
+    rhi::CommandList& list = m_glFrame->beginScene(static_cast<uint32_t>(width), static_cast<uint32_t>(height), view, proj, clearScene);
     RenderContext renderCtx{};
     renderCtx.list = &list;
     // The sets as their GL bind groups (the context's handles are bit casts; modules turn them back with rhi::VulkanCommandList::group).

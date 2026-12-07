@@ -290,7 +290,7 @@ rhi::CommandList& GlFrame::beginShadow(uint32_t cascade) {
     return list;
 }
 
-rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj) {
+rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj, const glm::vec3& clearScene) {
     if (width != m_width || height != m_height) {
         m_device->destroyTarget(m_targets->display);
         m_device->destroyTarget(m_targets->scene);
@@ -305,7 +305,7 @@ rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm
         m_width = width;
         m_height = height;
     }
-    const float clear[4] = { 0, 0, 0, 1 };
+    const float clear[4] = { clearScene.r, clearScene.g, clearScene.b, 1 };
     m_device->beginTarget(m_targets->scene, clear);
     rhi::CommandList& list = m_device->commandList();
     list.setViewport(0, 0, static_cast<float>(width), static_cast<float>(height));

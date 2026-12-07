@@ -89,8 +89,9 @@ TEST(ToneMapCpu, InverseOfWhiteGetsAsCloseAsTheCurveAllows) {
 }
 
 TEST(ToneMapCpu, ClearColourShowsAsAuthored) {
-    // The Renderer's default background, sRGB-authored.
-    const glm::vec3 srgb(0.152f, 0.152f, 0.248f);
+    // The default background (Vulkan's Renderer and, since 205, the GL tier's scene), sRGB-authored.
+    const glm::vec3 srgb = khy::kDefaultClearSrgb;
+    EXPECT_EQ(srgb, glm::vec3(0.152f, 0.152f, 0.248f));
     auto lin = [](float v) { return std::pow((v + 0.055f) / 1.055f, 2.4f); };
     const khy::PostParams p = params(khy::ToneMapper::AgX);
     expectNear(khy::toneMapCpu(khy::sceneClearColor(srgb, p), p), glm::vec3(lin(0.152f), lin(0.152f), lin(0.248f)), 2e-4f);
