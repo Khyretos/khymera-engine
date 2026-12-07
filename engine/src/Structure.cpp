@@ -889,7 +889,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         out.minBondArea = 0.25f * areas[areas.size() / 2];
     }
     if (options.mergeFaces && !options.exact)
-        for (RigidFracture::Chunk& c : out.chunks) mergeFlatFaces(c.outerFaces);
+        forEachPart(out.chunks.size(), [&](size_t k) { mergeFlatFaces(out.chunks[k].outerFaces); }); // each piece alone: on workers
     out.materials = std::move(materials);
     // A hit breaks a bond as easily as its weaker side. Per-cell strength (MaterialInfo::cellSpread): each bond is a
     // little stronger or weaker, the same every time for the same building, so a wall gives at its weak spots first.
