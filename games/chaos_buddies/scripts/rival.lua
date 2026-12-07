@@ -406,7 +406,13 @@ end
 
 -- Smarter (2026-12): it guards its pad, goes after whoever slapped or shot it (a grudge), and now and then
 -- saves for an ally (ally.lua) instead of the next C4, more often when it is losing.
-local DEFEND_PAD_M, DEFEND_CARRY_M, GRUDGE_M, GRUDGE_S, CHASE_S = 12, 15, 12, 8, 10
+local RT = tune.table("rival", { -- Inspector > Game settings > Rival (Kees 2026-12-06 editor-first)
+  DEFEND_PAD_M = 12,
+  DEFEND_CARRY_M = 15,
+  GRUDGE_M = 12,
+  GRUDGE_S = 8,
+  CHASE_S = 10,
+}, "Rival")
 local foeTarget = nil              -- {id, pos, kind = "person" | "ally"} it is chasing
 local grudge, grudgeUntil = nil, 0 -- who hit it last
 local calmUntil, chaseSince, foeSeenAt = 0, 0, -10
@@ -423,9 +429,9 @@ local function threatNear()
     if shared.cb.outOfBounds and shared.cb.outOfBounds(p) then return end
     local dPad, dMe = flatLen(p - home.pad.centre), flatLen(p - pos)
     local score
-    if dPad < DEFEND_PAD_M then score = dPad end
-    if carryingIt and dMe < DEFEND_CARRY_M then score = math.min(score or 99, dMe * 0.5) end
-    if grudge == id and now < grudgeUntil and dMe < GRUDGE_M then score = math.min(score or 99, dMe * 0.3) end
+    if dPad < RT.DEFEND_PAD_M then score = dPad end
+    if carryingIt and dMe < RT.DEFEND_CARRY_M then score = math.min(score or 99, dMe * 0.5) end
+    if grudge == id and now < grudgeUntil and dMe < RT.GRUDGE_M then score = math.min(score or 99, dMe * 0.3) end
     if score and (not bestScore or score < bestScore) then best, bestScore = { id = id, pos = p, kind = kind, grudge = grudge == id }, score end
   end
   if shared.cb.each then
@@ -469,7 +475,7 @@ local function decide()
       end
       foeTarget = foe
       foeSeenAt = now
-      if now - chaseSince > CHASE_S then
+      if now - chaseSince > RT.CHASE_S then
         calmUntil, grudge = now + 6, nil -- it can't catch them: back to work for a while
       elseif not goal or (goal - foe.pos):length() > 1 then
         goTo(nav.nearest(foe.pos) or foe.pos)
@@ -725,7 +731,7 @@ hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who, how)
   if how and how.hits then struck = how.hits.rival -- the hand touched it (hurtboxes.lua)
   else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 end
   if struck then
-    if who and who ~= "rival" and not protected() then grudge, grudgeUntil = who, khy.time() + GRUDGE_S end -- it remembers
+    if who and who ~= "rival" and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end -- it remembers
     -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules);
     -- the body takes it where the hand touched (how.at)
     hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)), how and how.at)
@@ -753,7 +759,7 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   local closest = at + dir * t
   -- knock (items.json, per gun): a handgun shoves, a shotgun pellet throws it (8 or more stuns)
   if (chest - closest):length() < 0.45 then
-    if who and not protected() then grudge, grudgeUntil = who, khy.time() + GRUDGE_S end
+    if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
     hit(knock or 3, at - dir * 2, (knock or 0) >= 8)
   end
 end)

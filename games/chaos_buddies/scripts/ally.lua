@@ -148,7 +148,11 @@ local function play(a, name, speed)
   playOn(a.inst, name, true, speed)
 end
 
-local HOP_MIN_M, HOP_MAX_M, HOP_REACH_M = 0.5, 2.0, 1.4 -- a ledge it climbs or hops: higher than, at most, how far
+local HOP = tune.table("ally_hop", { -- Inspector > Game settings > Ally hops (Kees 2026-12-06 editor-first)
+  HOP_MIN_M = 0.5, -- a ledge it climbs or hops: higher than, at most, how far
+  HOP_MAX_M = 2.0,
+  HOP_REACH_M = 1.4,
+}, "Ally hops")
 local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
 -- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
 -- into the base stops short. Then it walks to the door first and opens it (the walk hook below), as you do.
@@ -511,12 +515,12 @@ local function walk(a, dt)
     if a.goal and flatDist(a.goal, a.pos) < 1 then a.goal = nil end -- there; else (at its door) the next repath goes on
     -- The path stops at a ledge (the arena's middle stage is 1.55 m up and the navmesh has no way onto it, so it stood
     -- at its foot for ever; PC test 2026-11-30): it climbs up or hops down to the ground just past the edge, as you do.
-    if a.goal and math.abs(a.goal.y - a.pos.y) > HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
+    if a.goal and math.abs(a.goal.y - a.pos.y) > HOP.HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
       local dir = Vec(a.goal.x - a.pos.x, 0, a.goal.z - a.pos.z)
       if dir:length() > 0.05 then
-        local past = a.pos + dir:normalized() * HOP_REACH_M
+        local past = a.pos + dir:normalized() * HOP.HOP_REACH_M
         local q = nav.nearest(Vec(past.x, a.goal.y, past.z))
-        if q and math.abs(q.y - a.goal.y) < 0.4 and math.abs(q.y - a.pos.y) <= HOP_MAX_M and flatDist(q, a.pos) < HOP_REACH_M + 0.6 then
+        if q and math.abs(q.y - a.goal.y) < 0.4 and math.abs(q.y - a.pos.y) <= HOP.HOP_MAX_M and flatDist(q, a.pos) < HOP.HOP_REACH_M + 0.6 then
           a.hopAt = now
           a.pos = q
           if clips.Jump_Loop then models.play(a.inst, clips.Jump_Loop, false, 1.6); a.playing = "hop"; a.busyUntil = now + 0.35 end

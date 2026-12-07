@@ -5,8 +5,11 @@
 -- Every player (shared.cb.people) and the rival (shared.cb.rivalBody, rival.lua).
 -- The rules themselves (how long, attacking ends it) stay in rules.lua.
 
-local LOW, HIGH = 0.5, 0.85  -- opacity at the pulse's most and least see-through (0.3 left the body almost gone)
-local PULSE_HZ = 2.5         -- pulses a second
+local K = tune.table("protect_look", { -- Inspector > Game settings > Spawn protection look (Kees 2026-12-06 editor-first)
+  LOW = 0.5, -- opacity at the pulse's most see-through (0.3 left the body almost gone)
+  HIGH = 0.85, -- and at its least
+  PULSE_HZ = 2.5, -- pulses a second
+}, "Spawn protection look")
 
 local faded = {}             -- who -> the instance we made see-through (so we make that one solid again)
 shared.cb = shared.cb or {}
@@ -24,8 +27,8 @@ local function look(who, inst, now)
   local left = shared.cb.protectedFor and shared.cb.protectedFor(who) or 0
   if left > 0 and inst then
     if faded[who] and faded[who] ~= inst then solid(who) end -- a new body (skin change): the old one solid
-    local wave = 0.5 + 0.5 * math.sin(now * PULSE_HZ * 2 * math.pi)
-    local a = LOW + (HIGH - LOW) * wave
+    local wave = 0.5 + 0.5 * math.sin(now * K.PULSE_HZ * 2 * math.pi)
+    local a = K.LOW + (K.HIGH - K.LOW) * wave
     if pcall(models.opacity, inst, a) then faded[who] = inst; seen[who] = a end
   elseif faded[who] then
     solid(who)
@@ -56,4 +59,4 @@ end)
 hook.Add("Shutdown", "cb.protect_look", allSolid)
 
 print(string.format("protect_look: protected bodies pulse between %.0f%% and %.0f%% solid, %.1f times a second",
-  LOW * 100, HIGH * 100, PULSE_HZ))
+  K.LOW * 100, K.HIGH * 100, K.PULSE_HZ))

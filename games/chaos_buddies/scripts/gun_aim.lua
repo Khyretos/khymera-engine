@@ -10,9 +10,15 @@ shared.cb = shared.cb or {}
 
 local GUNS = { pistol = true, smg = true, shotgun = true, bazooka = true }
 -- where the hand goes, from the eyes (m): out along the look, to the right, down
-local OUT, SIDE, DOWN = 0.6, 0.13, 0.15
+local K = tune.table("gun_aim", { -- Inspector > Game settings > Gun aim (Kees 2026-12-06 editor-first)
+  OUT = 0.6,
+  SIDE = 0.13,
+  DOWN = 0.15,
+  SHOULDER_UP = 1.42,
+  SHOULDER_SIDE = 0.18,
+  ARM = 0.55,
+}, "Gun aim")
 -- third person: from the right shoulder, out along the look
-local SHOULDER_UP, SHOULDER_SIDE, ARM = 1.42, 0.18, 0.55
 
 local function aimingGun(person)
   if not person.reach or not shared.cb.held then return false end
@@ -38,12 +44,12 @@ hook.Add("Think", "cb.gunaim", function()
     local at
     if (eye - head):length() < 0.8 then
       -- first person: the eyes are the head
-      at = eye + dir * OUT + right * SIDE - up * DOWN
+      at = eye + dir * K.OUT + right * K.SIDE - up * K.DOWN
     else
       -- third person: the camera is behind you; the arm reaches out from the shoulder
       local f = person.facing()
       if Vec(dir.x, 0, dir.z):normalized():dot(f) < 0.2 then return end -- the body faces away from the aim
-      at = feet + Vec(0, SHOULDER_UP, 0) + right * SHOULDER_SIDE + dir * ARM
+      at = feet + Vec(0, K.SHOULDER_UP, 0) + right * K.SHOULDER_SIDE + dir * K.ARM
     end
     person.reach(at, { hand = "right", hold = 0.2 })
   end)
