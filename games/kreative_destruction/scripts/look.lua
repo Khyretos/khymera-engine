@@ -64,7 +64,21 @@ if T and terrain and terrain.create then
     end
     -- Grass blade by blade on the grass layer (engine terrain.blades, Ghost of Tsushima's way), pressed down where
     -- you walk. B.look.terrain.blades = false keeps the bare ground.
-    if T.blades and terrain.blades then
+    -- Density is editable (Inspector, game row: "Grass density", 0 = no blades) and KHY_OPTION_GRASS_DENSITY=<n> overrides it for a test run
+    -- (the phone's scene pass: Scripts-drawn content is 46 ms of 130 in the 7 Dec capture; this is how it is A/B tested).
+    local density = tonumber(khy.option("grass_density"))
+    if T.blades and tune and tune.number then
+      density = density or tune.number("grass.density", T.blades.density or 90, 0, 300, "Grass density (blades per m2)",
+        "How thick the grass blades are. 0 leaves the bare ground. Costs GPU time, most on a phone. Applies when the level loads.")
+    end
+    if T.blades and tune and tune.number then
+      T.blades.radius = tonumber(khy.option("grass_radius")) or tune.number("grass.radius", T.blades.radius or 40, 8, 120, "Grass draw distance (m)",
+        "How far from the camera grass is drawn. Shorter is cheaper, most on a phone. Applies when the level loads.")
+      T.blades.near = tune.number("grass.near", T.blades.near or 12, 2, 60, "Grass full-density distance (m)",
+        "Out to here every blade is drawn; from there to the draw distance fewer and wider ones. Applies when the level loads.")
+    elseif T.blades and tonumber(khy.option("grass_radius")) then T.blades.radius = tonumber(khy.option("grass_radius")) end
+    if T.blades and density then T.blades.density = density end
+    if T.blades and (density or 1) > 0 and terrain.blades then
       local okB, whyB = pcall(terrain.blades, T.blades)
       if not okB then print("look.lua: no grass blades: " .. tostring(whyB)) end
       -- No blades under what stands on the land: every breakable structure (the hut, its slab, the houses), the skip,
