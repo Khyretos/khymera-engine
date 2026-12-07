@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 67
+   "count": 68
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 527,
+ "count": 528,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1094,7 +1094,8 @@
    "world/every-demo-figure-stands-on-ground"
   ],
   "G289": [
-   "editor/the-ui-page-stays-in-front"
+   "editor/the-ui-page-stays-in-front",
+   "editor/ui-view-frame-was-painted-over"
   ],
   "G291": [
    "editor/a-lights-script-is-one-click-away"
@@ -9749,6 +9750,30 @@
    ],
    "path": "editor/ui-tab-shows-how-a-page-is-built.md",
    "words": 264
+  },
+  {
+   "id": "editor/ui-view-frame-was-painted-over",
+   "title": "The UI view's screen frame showed no game and no pages: painted over and hidden",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "G289"
+   ],
+   "tags": [
+    "editor",
+    "ui-view",
+    "rmlui",
+    "preview",
+    "frame"
+   ],
+   "what": "In the UI view with a screen picked (1920 x 1080 monitor, shown at 30%), the frame showed black with only the element outlines: the game and its scaled pages were not visible (Kees 7 Dec, tennis).",
+   "why": "Two causes. paintGaps took the game's picture from m_sceneUi, which only the Scene view sets, so in the UI view it painted night over the frame. And the views hide every game module's UI outside the scene views, UiModule too, so its pages were never laid out or drawn there.",
+   "how": "paintGaps uses the UI view's game area (m_sceneRect, back in UI points) there (EditorShellUi.cpp), and the UI view keeps UiModule shown (EditorViews.cpp, allowed).",
+   "purpose": "Every view that shows the game keeps its picture visible: a new view that sets a game area must also tell paintGaps where it is.",
+   "path": "editor/ui-view-frame-was-painted-over.md",
+   "words": 7
   },
   {
    "id": "editor/where-a-tool-hangs-is-dragged-in-the-scene",

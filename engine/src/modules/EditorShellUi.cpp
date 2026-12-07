@@ -3976,9 +3976,17 @@ void EditorModule::paintGaps() {
     gui::DrawList bg = gui::backgroundDrawList();
     const glm::vec2 d = gui::displaySize();
     const uint32_t night = ui::colour(ui::Colour::Night);
-    const glm::vec4 g = m_sceneUi;
+    glm::vec4 g = m_sceneUi;
+    // The UI view's frame (a monitor or a phone, scaled down) shows the game and its pages too. It has no m_sceneUi (no
+    // scene picking there), so the night paint covered the frame: black, with only the element outlines on top (Kees 7 Dec,
+    // tennis). Its game area, back in UI points.
+    if (m_tab == Tab::Ui && m_sceneRect.w > 0.0f && m_sceneRect.h > 0.0f && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
+        const glm::uvec2 frame = m_app->frameSize();
+        const float sx = gui::displaySize().x / float(std::max(frame.x, 1u)), sy = gui::displaySize().y / float(std::max(frame.y, 1u));
+        g = glm::vec4(m_sceneRect.x * sx, m_sceneRect.y * sy, m_sceneRect.w * sx, m_sceneRect.h * sy);
+    }
     // The mouse over the game's picture is the scene's (picking, the gizmo, flying), not the Scene view panel's.
-    if (g.z > 0.0f && g.w > 0.0f) gui::dock::passMouseThrough(m_app->debugUi().dockSpaceId(), glm::vec2(g.x, g.y), glm::vec2(g.x + g.z, g.y + g.w));
+    if (m_tab != Tab::Ui && g.z > 0.0f && g.w > 0.0f) gui::dock::passMouseThrough(m_app->debugUi().dockSpaceId(), glm::vec2(g.x, g.y), glm::vec2(g.x + g.z, g.y + g.w));
     if (g.z <= 0.0f || g.w <= 0.0f) {
         bg.addRectFilled(glm::vec2(0.0f), d, night);
         return;

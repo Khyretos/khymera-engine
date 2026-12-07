@@ -12,6 +12,7 @@
 #include "khy/DevTools.h"
 #include "khy/EditorUi.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
 
 #include "khy/Gui.h"
 
@@ -187,9 +188,14 @@ void EditorModule::syncView() {
         }
         m_lastTab = m_tab;
     }
-    // The game modules' panels: in the scene views (the Lua console in the Code view too), hidden in the others.
+    // The game modules' panels: in the scene views (the Lua console in the Code view too), hidden in the others. The UI
+    // view keeps the game's own pages (UiModule): hidden, they were never laid out or drawn, so its screen frame showed
+    // the game without its UI and the element boxes stayed where the last view had left them (Kees 7 Dec, tennis).
     if (!m_app) return;
-    auto allowed = [this](Module* m) { return sceneLike(m_view) || (m_view == Workspace::Code && dynamic_cast<ScriptModule*>(m) != nullptr); };
+    auto allowed = [this](Module* m) {
+        return sceneLike(m_view) || (m_view == Workspace::Code && dynamic_cast<ScriptModule*>(m) != nullptr) ||
+               (m_view == Workspace::Ui && dynamic_cast<UiModule*>(m) != nullptr);
+    };
     for (auto it = m_viewHidden.begin(); it != m_viewHidden.end();) {
         if (allowed(*it)) {
             (*it)->setUiVisible(true);
