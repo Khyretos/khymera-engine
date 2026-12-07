@@ -139,7 +139,13 @@ std::string frameName(void* address) {
     const auto addr = reinterpret_cast<uintptr_t>(address);
     if (info.dli_sname && info.dli_saddr) {
         std::snprintf(buf, sizeof(buf), "+0x%zx", static_cast<size_t>(addr - reinterpret_cast<uintptr_t>(info.dli_saddr)));
-        return module + " " + info.dli_sname + buf;
+        // Exported C++ names come mangled ("_Z21stallSamplerTestSleepv": a program linked with its symbols exported,
+        // EDITOR's n105 build, 2026-12-07); the .symtab path below demangles too.
+        int status = 0;
+        char* nice = abi::__cxa_demangle(info.dli_sname, nullptr, nullptr, &status);
+        std::string name = status == 0 && nice ? nice : info.dli_sname;
+        std::free(nice);
+        return module + " " + name + buf;
     }
     const uint64_t offset = addr - reinterpret_cast<uintptr_t>(info.dli_fbase);
     static const std::string program = [] {
