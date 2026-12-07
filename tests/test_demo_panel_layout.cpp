@@ -143,3 +143,39 @@ TEST_F(DemoPanelLayout, ThePanelsShareOfTheViewIsItsRealWidth) {
     EXPECT_EQ(khy::DemoPanelModule::screenShareOf(nullptr, 1280, Side::Left), 0.0f);
     EXPECT_EQ(khy::DemoPanelModule::screenShareOf(khy::ui::Element::fromNative(panel), 0, Side::Left), 0.0f);
 }
+
+namespace {
+// IsLayoutDirty is protected on Rml::Element: read through a member pointer taken inside a subclass.
+struct LayoutPeek : Rml::Element {
+    static bool dirty(Rml::Element* e) { return (e->*(&LayoutPeek::IsLayoutDirty))(); }
+};
+bool dirty(Rml::Element* e) { return LayoutPeek::dirty(e); }
+} // namespace
+
+// PF6c: RmlUi 6.3 lays a whole document out again when any text in it changes, and the panel is long (crowd demo:
+// 568 elements). The live readouts are drawn by their own small document over their rows, so a number changing
+// leaves the panel's layout alone; the panel's hidden copy of the text still holds the row's height.
+TEST_F(DemoPanelLayout, LiveTextInItsOwnDocumentLeavesThePanelsLayoutAlone) {
+    Rml::ElementDocument* live = m_context->LoadDocumentFromMemory(khy::DemoPanelModule::liveRml(), "demo_panel_live");
+    ASSERT_NE(live, nullptr);
+    live->Show();
+    Rml::Element* rows = m_doc->GetElementById("rows");
+    Rml::Element* clip = live->GetElementById("clip");
+    ASSERT_NE(rows, nullptr);
+    ASSERT_NE(clip, nullptr);
+    rows->SetInnerRML("<div class=\"row text\" id=\"r0\"><span id=\"v0\" class=\"ghost\">12.3 ms a frame</span></div>");
+    clip->SetInnerRML("<div class=\"live\" id=\"t0\">12.3 ms a frame</div>");
+    m_context->Update();
+    Rml::Element* ghost = m_doc->GetElementById("v0");
+    Rml::Element* text = live->GetElementById("t0");
+    ASSERT_NE(ghost, nullptr);
+    ASSERT_NE(text, nullptr);
+    EXPECT_EQ(ghost->GetComputedValues().display(), Rml::Style::Display::Block);
+    EXPECT_EQ(ghost->GetComputedValues().visibility(), Rml::Style::Visibility::Hidden) << "the copy holds the height, the live document draws";
+    EXPECT_FALSE(dirty(m_doc));
+    text->SetInnerRML("12.4 ms a frame");
+    EXPECT_TRUE(dirty(live));
+    EXPECT_FALSE(dirty(m_doc)) << "a new number lays out only the live document";
+    m_context->Update();
+    EXPECT_FALSE(dirty(live));
+}

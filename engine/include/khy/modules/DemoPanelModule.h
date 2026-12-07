@@ -223,6 +223,8 @@ public:
     static std::string positionText(int value, int count);
     // The panel's document, styles included (tests lay it out).
     static const char* panelRml();
+    // The live readouts' small document (demo_panel_live.rml), drawn over the panel (tests lay it out).
+    static const char* liveRml();
     // A choice's buttons: back, the picked option (id v<id>), its place in
     // the list (c<id>) and forward. GameShellModule's rows use it too.
     static std::string stepperRml(const std::string& id);
@@ -249,6 +251,9 @@ private:
         ui::Element fill = nullptr;
         ui::Element labelEl = nullptr;
         ui::Element countEl = nullptr; // a choice's "2/4"
+        ui::Element liveEl = nullptr;  // a text row's text, drawn in m_live over its hidden copy in the panel (PF6c)
+        std::string ghost;             // the text in that hidden copy: rewritten only when the lines it takes change
+        glm::vec4 livePlace{ -1.0f };  // where liveEl was put: x, y (in the clip), width, shown (1) or not (0)
         std::string shown, shownLabel, shownCount;
         float measured = 0.0f; // its height (pixels) while it was last drawn in full
         bool culled = false;   // far outside the scrolled view: held at `measured` high with nothing inside (RmlUi lays a whole document out again on any change)
@@ -305,6 +310,13 @@ private:
     size_t m_focus = SIZE_MAX; // none yet: the first time Active, the first row that does something
     ui::Document m_doc = nullptr;
     ui::Element m_hint = nullptr;
+    // The live readouts' own small document (demo_panel_live.rml): writing a number there lays out a few lines, not the
+    // whole panel (PF6c). Its clip box follows the panel's scrolled view.
+    ui::Document m_live = nullptr;
+    ui::Element m_liveClip = nullptr;
+    glm::vec4 m_liveClipShown{ -1.0f };
+    size_t m_ghostsWritten = 0; // hidden copies rewritten (each one a panel layout), for the KHY_ALLOC_STATS line
+    void placeLive(Row& r, bool show, const glm::vec2& clipAt);
     ui::Element m_titleEl = nullptr;
     ui::Element m_rowsEl = nullptr;
     std::string m_hintShown;

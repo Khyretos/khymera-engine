@@ -42,6 +42,10 @@ const char* DemoPanelModule::panelRml() {
     return uipages::embedded("demo_panel");
 }
 
+const char* DemoPanelModule::liveRml() {
+    return uipages::embedded("demo_panel_live");
+}
+
 std::string DemoPanelModule::stepperRml(const std::string& id) {
     // data-dir: which way a click on that button turns the choice (onClick).
     return "<div class=\"stepper\"><div class=\"step\" data-dir=\"-1\"><div class=\"tri prev\"></div></div><div class=\"pick\" id=\"v" + id +
@@ -278,11 +282,17 @@ void DemoPanelModule::init(Application& app) {
     m_hint = m_doc.find("hint");
     m_rowsEl = m_doc.find("rows");
     m_doc.show();
+    m_live = ui->loadText(uipages::text("demo_panel_live"), uipages::url("demo_panel_live"));
+    if (m_live) {
+        m_liveClip = m_live.find("clip");
+        m_live.show(); // after the panel: drawn over it
+    }
     m_dirty = true;
 }
 
 void DemoPanelModule::shutdown() {
     m_doc.close(); // its listeners go with it
+    m_live.close();
     if (m_input && m_state == State::Active) m_input->map(0).setContextEnabled("game", true);
 }
 
@@ -402,8 +412,10 @@ void DemoPanelModule::build() {
     if (alloc::tracking()) log::get(name())->info("Panel built again ({} rows)", m_rows.size()); // KHY_ALLOC_STATS: a build costs a whole layout
     if (!m_rowsEl) return;
     for (Row& r : m_rows) {
-        r.el = r.value = r.fill = r.countEl = nullptr;
+        r.el = r.value = r.fill = r.countEl = r.liveEl = nullptr;
         r.shown.clear();
+        r.ghost.clear();
+        r.livePlace = glm::vec4(-1.0f);
         r.shownFill = -1.0f;
         r.measured = 0.0f;
         r.culled = false;
@@ -465,6 +477,12 @@ void DemoPanelModule::build() {
     open(m_hideRow, "button hide");
     rml += escapeRmlText(m_rows[m_hideRow].label) + "</div>";
     m_rowsEl.setMarkup(rml);
+    // The live text rows' text in the small document, placed over their rows each frame.
+    std::string live;
+    for (size_t i = 0; i < m_rows.size(); ++i)
+        if (m_rows[i].kind == Row::Kind::Text || m_rows[i].kind == Row::Kind::Note)
+            khy::append(live, "<div class=\"live", m_rows[i].kind == Row::Kind::Note ? " note" : "", "\" id=\"t", std::to_string(i), "\" style=\"display: none;\"></div>");
+    if (m_liveClip) m_liveClip.setMarkup(live);
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const std::string id = std::to_string(i);
         m_rows[i].el = m_doc.find("r" + id);
@@ -472,6 +490,10 @@ void DemoPanelModule::build() {
         m_rows[i].fill = m_doc.find("f" + id);
         m_rows[i].labelEl = m_doc.find("l" + id);
         m_rows[i].countEl = m_doc.find("c" + id);
+        if (m_live && (m_rows[i].kind == Row::Kind::Text || m_rows[i].kind == Row::Kind::Note)) {
+            m_rows[i].liveEl = m_live.find("t" + id);
+            if (m_rows[i].liveEl && m_rows[i].value) m_rows[i].value.setClass("ghost", true);
+        }
         m_rows[i].shownCount.clear();
         m_rows[i].shownLabel = m_rows[i].label;
     }
@@ -500,6 +522,23 @@ void DemoPanelModule::applyState() {
     for (size_t i = 0; i < m_rows.size(); ++i)
         if (m_rows[i].el) m_rows[i].el.setClass("focused", m_state == State::Active && i == m_focus);
     if (m_state == State::Active && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
+}
+
+void DemoPanelModule::placeLive(Row& r, bool show, const glm::vec2& clipAt) {
+    if (!r.liveEl) return;
+    glm::vec4 want(0.0f);
+    if (show && r.value) {
+        const ui::Box vb = r.value.box(ui::Area::Content);
+        want = glm::vec4(vb.x - clipAt.x, vb.y - clipAt.y, vb.width, 1.0f);
+    }
+    if (want.w < 0.5f && r.livePlace.w > -0.5f && r.livePlace.w < 0.5f) return; // hidden and staying so
+    if (!glm::any(glm::greaterThan(glm::abs(want - r.livePlace), glm::vec4(0.5f)))) return;
+    if ((want.w > 0.5f) != (r.livePlace.w > 0.5f)) r.liveEl.setProperty("display", want.w > 0.5f ? "block" : "none");
+    r.livePlace = want;
+    if (want.w < 0.5f) return;
+    r.liveEl.setProperty("left", khy::floatText(want.x) + "px");
+    r.liveEl.setProperty("top", khy::floatText(want.y) + "px");
+    r.liveEl.setProperty("width", khy::floatText(want.z) + "px");
 }
 
 bool DemoPanelModule::liveTextDue(double clock, double& lastAt, double period) {
@@ -762,6 +801,7 @@ void DemoPanelModule::input(float dt) {
     if (phone != m_phoneShown && m_doc) {
         m_phoneShown = phone;
         if (ui::Element panel = m_doc.find("panel")) panel.setClass("phone", phone);
+        if (m_liveClip) m_liveClip.setClass("phone", phone);
     }
     m_hasContent = hasContent();
     if (!m_hasContent && m_state == State::Active) setState(State::Open);
@@ -897,6 +937,25 @@ void DemoPanelModule::refresh() {
         static const size_t minRows = [] { const char* v = std::getenv("KHY_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, std::atoi(v))) : size_t(24); }();
         cull = page > 1.0f && m_rows.size() > minRows; // short panels are cheap whole (KHY_PANEL_CULL_ROWS=<n> to try it on a short one)
     }
+    // The live text's clip box: the panel's scrolled view (its padding box), in the small document over it.
+    const bool liveOn = m_live && m_docShown && m_state != State::Collapsed;
+    glm::vec2 clipAt(0.0f);
+    if (m_liveClip) {
+        glm::vec4 want(0.0f);
+        if (ui::Element panel = m_doc.find("panel"); liveOn && panel) {
+            const ui::Box pb = panel.box(ui::Area::Padding);
+            want = glm::vec4(pb.x, pb.y, pb.width, pb.height);
+            clipAt = glm::vec2(pb.x, pb.y);
+        }
+        if (glm::any(glm::greaterThan(glm::abs(want - m_liveClipShown), glm::vec4(0.5f)))) {
+            m_liveClipShown = want;
+            m_liveClip.setProperty("display", want.z > 0.0f ? "block" : "none");
+            m_liveClip.setProperty("left", khy::floatText(want.x) + "px");
+            m_liveClip.setProperty("top", khy::floatText(want.y) + "px");
+            m_liveClip.setProperty("width", khy::floatText(want.z) + "px");
+            m_liveClip.setProperty("height", khy::floatText(want.w) + "px");
+        }
+    }
     size_t culledNow = 0, broughtBack = 0;
     for (size_t i = 0; i < m_rows.size(); ++i) {
         Row& r = m_rows[i];
@@ -905,6 +964,7 @@ void DemoPanelModule::refresh() {
         r.el.setClass("hidden", !vis);
         if (!vis) {
             focusLost |= i == m_focus;
+            placeLive(r, false, clipAt);
             continue;
         }
         if (cull) {
@@ -924,7 +984,10 @@ void DemoPanelModule::refresh() {
                 r.el.setProperty("height", "auto");
                 r.el.setClass("culled", false);
             }
-            if (r.culled) continue; // nothing of it is drawn: its live text waits until it is scrolled near
+            if (r.culled) { // nothing of it is drawn: its live text waits until it is scrolled near
+                placeLive(r, false, clipAt);
+                continue;
+            }
         }
         if (r.liveLabel && r.labelEl) {
             std::string label = r.liveLabel();
@@ -938,6 +1001,25 @@ void DemoPanelModule::refresh() {
         switch (r.kind) {
         case Row::Kind::Text:
         case Row::Kind::Note:
+            if (r.liveEl && r.value) {
+                const bool wasShown = r.livePlace.w > 0.5f;
+                placeLive(r, liveOn, clipAt);
+                if (liveDue || r.shown.empty()) {
+                    std::string now = prompts(r.live ? r.live() : std::string());
+                    if (now != r.shown) {
+                        r.shown = std::move(now);
+                        r.liveEl.setMarkup(r.shown);
+                    }
+                }
+                // The hidden copy in the panel holds the row's height: rewritten (a panel layout) only when the drawn
+                // text is laid out taller or shorter than it, as a number that gets a digit more seldom does.
+                if (r.ghost != r.shown && (r.ghost.empty() || (wasShown && std::abs(r.liveEl.height(ui::Area::Content) - r.value.height(ui::Area::Content)) > 0.5f))) {
+                    r.ghost = r.shown;
+                    r.value.setMarkup(r.ghost);
+                    ++m_ghostsWritten;
+                }
+                continue;
+            }
             if (!liveDue && !r.shown.empty()) continue; // shown a moment ago
             shown = prompts(r.live ? r.live() : std::string());
             break;
@@ -993,8 +1075,10 @@ void DemoPanelModule::refresh() {
             visible += m_rows[i].el && rowVisible(i);
             culled += m_rows[i].culled;
         }
-        log::get(name())->info("Panel rows rewritten a frame: {:.2f} ({} rows shown of {}, {} of them held empty far out of view)", double(m_rowsWritten) / double(m_refreshFrames), visible, m_rows.size(), culled);
+        log::get(name())->info("Panel rows rewritten a frame: {:.2f}, live text copies {:.2f} ({} rows shown of {}, {} of them held empty far out of view)",
+                               double(m_rowsWritten) / double(m_refreshFrames), double(m_ghostsWritten) / double(m_refreshFrames), visible, m_rows.size(), culled);
         m_rowsWritten = 0;
+        m_ghostsWritten = 0;
         m_refreshFrames = 0;
     }
     if (focusLost && m_state == State::Active) move(1);
