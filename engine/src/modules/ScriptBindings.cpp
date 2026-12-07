@@ -72,6 +72,7 @@
 #include <string>
 
 #include <lua.h>
+#include <nlohmann/json.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -79,6 +80,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <cstring>
@@ -1274,11 +1276,218 @@ void ScriptModule::bindCharge() {
     });
 }
 
+#if KHY_ENABLE_FEMFX
+namespace {
+constexpr const char* kJoltBreakables = "khy.breakable.jolt";
+constexpr const char* kFemfxBreakables = "khy.breakable.femfx";
+// FEMFX breakables' ids as scripts see them beside Jolt's: the FEMFX handle plus this (Jolt's ids count up from 1).
+constexpr lua_Integer kFemfxIdBase = lua_Integer(1) << 40;
+
+// Calls `table`'s `name` (a registry table: Jolt's or FEMFX's breakable.*) with every argument given; returns how many
+// values it gave back, left on the stack in place of the arguments.
+int forwardBreakable(lua_State* L, const char* table, const char* name) {
+    const int n = lua_gettop(L);
+    lua_getfield(L, LUA_REGISTRYINDEX, table);
+    lua_getfield(L, -1, name);
+    lua_remove(L, -2);
+    lua_insert(L, 1);
+    lua_call(L, n, LUA_MULTRET);
+    return lua_gettop(L);
+}
+// The same with the arguments copied, so a second call can have them too: the results sit on top of the arguments.
+int forwardBreakableKeep(lua_State* L, const char* table, const char* name) {
+    const int n = lua_gettop(L);
+    lua_getfield(L, LUA_REGISTRYINDEX, table);
+    lua_getfield(L, -1, name);
+    lua_remove(L, -2);
+    for (int i = 1; i <= n; ++i) lua_pushvalue(L, i);
+    lua_call(L, n, LUA_MULTRET);
+    return lua_gettop(L) - n;
+}
+bool isFemfxId(lua_State* L, int index) {
+    return lua_isinteger(L, index) && lua_tointeger(L, index) >= kFemfxIdBase;
+}
+// A result's "breakable" field (flying's entries, hit's table) moved into FEMFX's id range.
+void shiftBreakableField(lua_State* L, int table) {
+    lua_getfield(L, table, "breakable");
+    if (lua_isinteger(L, -1)) {
+        const lua_Integer id = lua_tointeger(L, -1) + kFemfxIdBase;
+        lua_pop(L, 1);
+        lua_pushinteger(L, id);
+        lua_setfield(L, table, "breakable");
+    } else {
+        lua_pop(L, 1);
+    }
+}
+// game.json "physics": {"breakables": "femfx"} (Game settings > Physics): box and ball are made on FEMFX unless a call
+// says femfx = false. Read again when game.json changes (looked at once a second at most).
+bool femfxBreakablesByDefault(const std::string& gameFolder) {
+    static std::string folder;
+    static std::filesystem::file_time_type seen{};
+    static bool femfx = false;
+    static std::chrono::steady_clock::time_point checked{};
+    const auto now = std::chrono::steady_clock::now();
+    if (folder == gameFolder && now - checked < std::chrono::seconds(1)) return femfx;
+    checked = now;
+    const std::filesystem::path file = std::filesystem::path(gameFolder) / "game.json";
+    std::error_code ec;
+    const auto stamp = std::filesystem::last_write_time(file, ec);
+    if (folder == gameFolder && !ec && stamp == seen) return femfx;
+    folder = gameFolder;
+    seen = ec ? std::filesystem::file_time_type{} : stamp;
+    femfx = false;
+    std::ifstream in(file);
+    const nlohmann::json j = in ? nlohmann::json::parse(in, nullptr, false) : nlohmann::json();
+    if (j.is_object() && j.contains("physics") && j["physics"].is_object()) {
+        const auto& b = j["physics"].value("breakables", std::string());
+        femfx = b == "femfx";
+    }
+    return femfx;
+}
+
+void bindBreakableDispatch(ScriptVM& vm, const std::string& folder) {
+    lua_State* S = vm.state();
+    lua_getglobal(S, "breakable");
+    lua_setfield(S, LUA_REGISTRYINDEX, kFemfxBreakables);
+    lua_pushnil(S);
+    lua_setglobal(S, "breakable");
+    // Every Jolt call, by name (FEMFX's are all among them: BreakableApi.FemfxNamesAreAllOnJoltAndTheSharedOnesOnBoth).
+    std::vector<std::string> names;
+    lua_getfield(S, LUA_REGISTRYINDEX, kJoltBreakables);
+    lua_pushnil(S);
+    while (lua_next(S, -2)) {
+        if (lua_type(S, -2) == LUA_TSTRING) names.emplace_back(lua_tostring(S, -2));
+        lua_pop(S, 1);
+    }
+    lua_pop(S, 1);
+    std::sort(names.begin(), names.end());
+    const std::set<std::string> byId = { "remove", "broken", "pieces" };
+    for (const std::string& name : names) {
+        if (name == "box" || name == "ball") {
+            vm.registerFunction("breakable", name, [name, folder](lua_State* L) {
+                luaL_checktype(L, 1, LUA_TTABLE);
+                lua_getfield(L, 1, "femfx");
+                const bool asked = !lua_isnil(L, -1);
+                const bool femfx = asked ? lua_toboolean(L, -1) != 0 : femfxBreakablesByDefault(folder);
+                lua_pop(L, 1);
+                if (!femfx) return forwardBreakable(L, kJoltBreakables, name.c_str());
+                const int got = forwardBreakable(L, kFemfxBreakables, name.c_str());
+                if (got >= 1 && lua_isinteger(L, 1)) {
+                    const lua_Integer id = lua_tointeger(L, 1) + kFemfxIdBase;
+                    lua_pushinteger(L, id);
+                    lua_replace(L, 1);
+                }
+                return got;
+            });
+        } else if (byId.count(name)) {
+            vm.registerFunction("breakable", name, [name](lua_State* L) {
+                if (!isFemfxId(L, 1)) return forwardBreakable(L, kJoltBreakables, name.c_str());
+                lua_pushinteger(L, lua_tointeger(L, 1) - kFemfxIdBase);
+                lua_replace(L, 1);
+                return forwardBreakable(L, kFemfxBreakables, name.c_str());
+            });
+        } else if (name == "count") {
+            vm.registerFunction("breakable", name, [](lua_State* L) {
+                lua_settop(L, 0);
+                const int a = forwardBreakable(L, kJoltBreakables, "count");
+                const lua_Integer jolt = a >= 1 ? lua_tointeger(L, 1) : 0;
+                lua_settop(L, 0);
+                const int b = forwardBreakable(L, kFemfxBreakables, "count");
+                const lua_Integer femfx = b >= 1 ? lua_tointeger(L, 1) : 0;
+                lua_settop(L, 0);
+                lua_pushinteger(L, jolt + femfx);
+                return 1;
+            });
+        } else if (name == "flying") {
+            // Both lists in one: FEMFX's entries after Jolt's, their breakable in FEMFX's id range.
+            vm.registerFunction("breakable", name, [](lua_State* L) {
+                const int n = lua_gettop(L);
+                if (forwardBreakableKeep(L, kJoltBreakables, "flying") < 1 || !lua_istable(L, n + 1)) return luaL_error(L, "breakable.flying: no list");
+                lua_settop(L, n + 1);
+                const int out = n + 1;
+                lua_Integer next = lua_Integer(lua_rawlen(L, out));
+                lua_getfield(L, LUA_REGISTRYINDEX, kFemfxBreakables);
+                lua_getfield(L, -1, "flying");
+                lua_remove(L, -2);
+                for (int i = 1; i <= n; ++i) lua_pushvalue(L, i);
+                lua_call(L, n, 1);
+                if (lua_istable(L, -1)) {
+                    const int femfx = lua_gettop(L);
+                    const lua_Integer m = lua_Integer(lua_rawlen(L, femfx));
+                    for (lua_Integer i = 1; i <= m; ++i) {
+                        lua_rawgeti(L, femfx, i);
+                        if (lua_istable(L, -1)) shiftBreakableField(L, lua_gettop(L));
+                        lua_rawseti(L, out, ++next);
+                    }
+                }
+                lua_settop(L, out);
+                return 1;
+            });
+        } else if (name == "hit") {
+            // What Jolt's hit finds, else FEMFX's.
+            vm.registerFunction("breakable", name, [](lua_State* L) {
+                const int n = lua_gettop(L);
+                const int got = forwardBreakableKeep(L, kJoltBreakables, "hit");
+                if (got >= 1 && !lua_isnil(L, n + 1)) {
+                    for (int i = 0; i < n; ++i) lua_remove(L, 1);
+                    return got;
+                }
+                lua_settop(L, n);
+                const int femfx = forwardBreakable(L, kFemfxBreakables, "hit");
+                if (femfx >= 1 && lua_istable(L, 1)) shiftBreakableField(L, 1);
+                return femfx;
+            });
+        } else if (name == "crack" || name == "blast") {
+            // Settings for both (crack: Jolt's answer is given back), a blast on both (the pieces it broke, added up).
+            vm.registerFunction("breakable", name, [name](lua_State* L) {
+                const int n = lua_gettop(L);
+                const int got = forwardBreakableKeep(L, kFemfxBreakables, name.c_str());
+                const lua_Integer femfx = got >= 1 && lua_isinteger(L, n + 1) ? lua_tointeger(L, n + 1) : 0;
+                lua_settop(L, n);
+                const int jolt = forwardBreakable(L, kJoltBreakables, name.c_str());
+                if (name == "blast" && jolt >= 1 && lua_isinteger(L, 1)) {
+                    const lua_Integer sum = lua_tointeger(L, 1) + femfx;
+                    lua_settop(L, 0);
+                    lua_pushinteger(L, sum);
+                    return 1;
+                }
+                return jolt;
+            });
+        } else if (name == "femfx") {
+            vm.registerFunction("breakable", name, [](lua_State* L) {
+                lua_pushboolean(L, 1);
+                return 1;
+            });
+        } else {
+            // Jolt only (joints, structure, save/load, pin...): an id FEMFX made is refused, not read as a Jolt one.
+            vm.registerFunction("breakable", name, [name](lua_State* L) {
+                if (isFemfxId(L, 1))
+                    return luaL_error(L, "breakable.%s: %d is a FEMFX breakable (made with femfx = true); this call is for Jolt ones", name.c_str(),
+                                      int(lua_tointeger(L, 1) - kFemfxIdBase));
+                return forwardBreakable(L, kJoltBreakables, name.c_str());
+            });
+        }
+    }
+}
+} // namespace
+#endif
+
 void ScriptModule::bindBreakables() {
 #if KHY_ENABLE_FEMFX
     auto* femfx = m_app->getModule<PhysicsModule>();
     if (!femfx) return;
     ScriptVM& vm = *m_vm;
+    // G384 (LIST 7 Dec, option A): a game with a Jolt world has Jolt's breakable.* (every call) and FEMFX's beside it.
+    // Jolt's table was bound first; it is put aside here, FEMFX's is bound into a fresh one, and bindBreakableDispatch
+    // makes the table scripts see: box/ball on FEMFX when asked (femfx = true, or Game settings > Physics), the rest by id.
+    const bool both = m_rigidBreakables != nullptr;
+    if (both) {
+        lua_State* S = vm.state();
+        lua_getglobal(S, "breakable");
+        lua_setfield(S, LUA_REGISTRYINDEX, kJoltBreakables);
+        lua_pushnil(S);
+        lua_setglobal(S, "breakable");
+    }
 
     struct Preset { const char* name; Material m; FracturePattern pattern; float chunk; };
     auto presets = std::make_shared<std::vector<Preset>>();
@@ -1578,6 +1787,12 @@ void ScriptModule::bindBreakables() {
         }
         return 1;
     });
+    // breakable.femfx() -> true: FEMFX breakables can be made here (box/ball with femfx = true).
+    vm.registerFunction("breakable", "femfx", [](lua_State* L) {
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    if (both) bindBreakableDispatch(vm, gameFolder());
 #endif
 }
 
@@ -1590,7 +1805,9 @@ void ScriptModule::checkBreaks() {
         if (b.broken || femfx->pieceCount(b.handle) <= 1) continue;
         b.broken = true;
         const uint32_t h = b.handle; // the hook may remove it (and reshuffle the list)
-        m_vm->callHook("Break", h);
+        // Beside Jolt's breakables the id scripts know it by (bindBreakableDispatch): the handle in FEMFX's range.
+        if (m_rigidBreakables) m_vm->callHook("Break", uint64_t(h) + uint64_t(kFemfxIdBase));
+        else m_vm->callHook("Break", h);
     }
 #endif
 }

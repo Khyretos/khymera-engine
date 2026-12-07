@@ -37,6 +37,9 @@ public:
     RigidWorld& world() { return *m_world; }
     // False before init() (a module that starts earlier, such as ScriptModule in destruction_demo, may ask).
     bool hasWorld() const { return m_world != nullptr; }
+    // The physics world, made now when init() has not run yet: a module that init()s first and needs it (ScriptModule in
+    // a game with FEMFX, where this module waits for PhysicsModule) gets the same world init() then keeps.
+    RigidWorld& ensureWorld(Application& app);
     // Every contact reported by the steps of this frame (cleared at the
     // start of the next). The one place contacts are taken from the world,
     // so several listeners (audio, particles, damage) can all read them;

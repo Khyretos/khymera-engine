@@ -129,6 +129,29 @@
     "material": "iron",
     "size": "2 1.4 4.4"
    }
+  },
+  {
+   "class": "shed",
+   "pos": [
+    30.0,
+    0,
+    -48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Nailed shed",
+    "size": "3 2.4 2.5",
+    "board": "0.2",
+    "frame": "wood",
+    "boards": "wood",
+    "slab": "concrete",
+    "nails": "2",
+    "nail": "nail",
+    "line": "Boards nailed to posts on Jolt pieces: pull a board and its nails give; save the wreck and load it back",
+    "sign_height": "6.2",
+    "cell": "0.05",
+    "board_thick": "0.06"
+   }
   }
  ]
 }

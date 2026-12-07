@@ -27,6 +27,9 @@
     "Interaction",
     "Voice"
   ],
+  "physics": {
+    "breakables": "femfx"
+  },
   "requirements": {
     "minimum": {
       "vram_mb": 256,

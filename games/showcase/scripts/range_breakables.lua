@@ -10,8 +10,8 @@
 -- A button at the bench puts them back: walk up to it and press interact
 -- (E, Y on a controller), the same as break-the-targets' stand.
 
--- breakable.blast only exists on Jolt: with FEMFX, Range.cpp's own are there.
-if not (breakable and breakable.blast) then return end
+-- Only without FEMFX: with it, Range.cpp's own are there (breakable.femfx() says which; G384 put blast on FEMFX too).
+if not breakable or (breakable.femfx and breakable.femfx()) then return end
 
 local LANE_B = -151.0   -- the middle lane's z (Range.cpp kLaneB)
 local made = {}         -- breakable ids

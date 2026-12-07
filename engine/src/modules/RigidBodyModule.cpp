@@ -40,6 +40,23 @@ std::vector<ModuleDependency> RigidBodyModule::dependencies() const {
 }
 
 void RigidBodyModule::init(Application& app) {
+    ensureWorld(app);
+    // Full cloth protection searches its pairs on the GPU when the GPU has
+    // a queue of its own for it (khy/ClothGpu.h); otherwise on the CPU.
+    if (app.glTier()) {
+        log::get(name())->info("cloth pairs are searched on the CPU: the GL tier has no compute");
+    } else {
+        try {
+            m_world->setClothGpu(ClothGpu::create(app.gpu()));
+        } catch (const std::exception& e) {
+            log::get(name())->info("cloth pairs are searched on the CPU: {}", e.what());
+        }
+    }
+    log::get(name())->info("Jolt rigid-body world ready ({} max bodies)", m_settings.maxBodies);
+}
+
+RigidWorld& RigidBodyModule::ensureWorld(Application& app) {
+    if (m_world) return *m_world;
     m_app = &app;
     // Threads from the resource governor (Jolt's pool plus the calling
     // thread), unless the game set a count. KHY_RIGID_THREADS overrides
@@ -55,18 +72,7 @@ void RigidBodyModule::init(Application& app) {
         if (manifest.stepsPerFrame > 0) m_world->setStepsPerFrame(manifest.stepsPerFrame);
     }
     watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
-    // Full cloth protection searches its pairs on the GPU when the GPU has
-    // a queue of its own for it (khy/ClothGpu.h); otherwise on the CPU.
-    if (app.glTier()) {
-        log::get(name())->info("cloth pairs are searched on the CPU: the GL tier has no compute");
-    } else {
-        try {
-            m_world->setClothGpu(ClothGpu::create(app.gpu()));
-        } catch (const std::exception& e) {
-            log::get(name())->info("cloth pairs are searched on the CPU: {}", e.what());
-        }
-    }
-    log::get(name())->info("Jolt rigid-body world ready ({} max bodies)", m_settings.maxBodies);
+    return *m_world;
 }
 
 void RigidBodyModule::frameStart(const UpdateContext&) { m_frameContacts.clear(); }

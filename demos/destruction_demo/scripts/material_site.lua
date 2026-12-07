@@ -24,6 +24,7 @@ local BAYS = {
   { "Iron",    "iron",    "Does not break: it only dents (bends with FEMFX)",      "hits bounce off", Vec(0.35, 0.36, 0.4) },
 }
 local CARS = {}
+local SHEDS = {}
 local function nums(s, n) local t = {} for v in tostring(s):gmatch("[-%d%.]+") do t[#t + 1] = tonumber(v) end return t end
 local okLv, lv = pcall(blockout.read, "levels/material_site.level.json")
 if okLv and lv and lv.entities then
@@ -33,7 +34,8 @@ if okLv and lv and lv.entities then
     if e.class == "bay" then
       local c = nums(p.color or "0.5 0.5 0.5")
       bays[#bays + 1] = { p.name or "?", p.material or "stone", p.line or "", p.strength or "", Vec(c[1] or .5, c[2] or .5, c[3] or .5), e.pos, p.wall, tonumber(p.sign_reach) or 40, tonumber(p.sign_height) }
-    elseif e.class == "car" then CARS[#CARS + 1] = e end
+    elseif e.class == "car" then CARS[#CARS + 1] = e
+    elseif e.class == "shed" then SHEDS[#SHEDS + 1] = e end
   end
   if #bays > 0 then BAYS = bays end
 end
@@ -49,7 +51,8 @@ local function build(i)
   if made[i] then breakable.remove(made[i]) made[i] = nil end
   local w = BAYS[i][7] and nums(BAYS[i][7]) or {}
   local sz = (#w == 3) and Vec(w[1], w[2], w[3]) or WALL.size
-  local id = breakable.box { pos = Vec(bayX(i), sz.y / 2, SITE_Z), size = sz, material = b[2], seed = i }
+  -- femfx = true: the site shows FEMFX bending (G384: Jolt is the default for breakable.box where a scene doesn't ask).
+  local id = breakable.box { pos = Vec(bayX(i), sz.y / 2, SITE_Z), size = sz, material = b[2], seed = i, femfx = true }
   made[i] = id
   shared.yardMaterials = shared.yardMaterials or {}
   shared.yardMaterials[id] = b[2]
@@ -76,7 +79,7 @@ end
 for i, e in ipairs(CARS) do
   local p, c = e.props or {}, nums((e.props or {}).size or "2 1.4 4.4")
   local sz = Vec(c[1] or 2, c[2] or 1.4, c[3] or 4.4)
-  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = p.model }
+  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = p.model, femfx = true }
   if not pcall(breakable.box, args) then args.model = nil breakable.box(args) end
 end
 
@@ -99,4 +102,93 @@ if not (sign and sign.add) then
       end
     end
   end)
+end
+
+-- Sheds from the level (class "shed", G384): a KD-style shed on Jolt pieces, as KD builds its houses: a concrete slab
+-- the world holds, four posts, beams, walls of boards nailed to the posts (breakable.joint) and a roof sheet nailed to
+-- the beams. Props: size "w h d", board (each board's height), board_thick, frame/boards/slab (materials), nails (a board's nails at
+-- each post), nail (the joint type: nail, screw, ...; breakable.joint_types), cell (piece cut size), line (the sign), sign_height.
+-- Three buttons: put it back, save the wreck as it lies (breakable.save), load the saved wreck (breakable.load).
+local sheds = {}
+local function buildShed(k)
+  local e = SHEDS[k]
+  local p = e.props or {}
+  local sz = nums(p.size or "3 2.4 2.5")
+  local w, h, d = sz[1] or 3, sz[2] or 2.4, sz[3] or 2.5
+  local board, nails = tonumber(p.board) or 0.2, tonumber(p.nails) or 2
+  -- At least the cut size thick: a thinner board gets no bond with its post, so no nail can hold it.
+  local thick = math.max(tonumber(p.board_thick) or 0.06, tonumber(p.cell) or 0.05)
+  local frame, boards, slab = p.frame or "wood", p.boards or "wood", p.slab or "concrete"
+  if sheds[k] then for _, id in ipairs(sheds[k]) do pcall(breakable.remove, id) end end
+  local parts, posts, beams = {}, {}, {}
+  local function add(t) parts[#parts + 1] = t return #parts end
+  add { pos = Vec(0, 0.1, 0), size = Vec(w + 0.4, 0.2, d + 0.4), material = slab, chunk = 0.6, anchor = true }
+  local px, pz, top = w / 2 - 0.06, d / 2 - 0.06, 0.2 + h
+  for _, z in ipairs({ -pz, pz }) do
+    for _, x in ipairs({ -px, px }) do posts[#posts + 1] = { add { pos = Vec(x, 0.2 + h / 2, z), size = Vec(0.12, h, 0.12), material = frame, chunk = 0.8 }, x, z } end
+    beams[#beams + 1] = { add { pos = Vec(0, top + 0.06, z), size = Vec(w, 0.12, 0.12), material = frame, chunk = 1.0 }, z }
+  end
+  local roof = add { pos = Vec(0, top + 0.12 + thick / 2, 0), size = Vec(w + 0.3, thick, d + 0.3), material = boards, chunk = 0.7, touching = true }
+  local nailsAt = {}
+  for side, z in ipairs({ -d / 2 - thick / 2, d / 2 + thick / 2 }) do
+    for y = 0.2 + board / 2, top - board / 2 + 1e-3, board do
+      local b = add { pos = Vec(0, y, z), size = Vec(w, board, thick), material = boards, chunk = 0.5, touching = true }
+      for q = 1, 2 do
+        local post = posts[(side - 1) * 2 + q]
+        nailsAt[#nailsAt + 1] = { a = b, b = post[1], pos = Vec(post[2], y, z) }
+      end
+    end
+  end
+  for _, bm in ipairs(beams) do
+    for _, x in ipairs({ -w / 3, w / 3 }) do nailsAt[#nailsAt + 1] = { a = roof, b = bm[1], pos = Vec(x, top + 0.12, bm[2]) } end
+  end
+  local at = Vec(e.pos.x, e.pos.y or 0, e.pos.z)
+  -- exact: pieces cut along flat planes, so the 3 cm boards sit face to face on the posts (voxel cuts left gaps a nail can't span)
+  local id = breakable.structure { pos = at, parts = parts, ground = false, exact = true, fracture = true, cell = tonumber(p.cell) or 0.05 }
+  local made, why = 0, nil
+  for _, n in ipairs(nailsAt) do
+    local j, no = breakable.joint(id, { type = p.nail or "nail", a = n.a, b = n.b, pos = at + n.pos, count = nails })
+    if j then made = made + 1 else why = why or no end
+  end
+  if why then print("material_site: a nail did not hold: " .. tostring(why)) end
+  sheds[k] = { id }
+  shared.yardMaterials = shared.yardMaterials or {}
+  shared.yardMaterials[id] = boards
+  print(string.format("material_site: shed %d made: %d parts, %d of %d nails", k, #parts, made, #nailsAt))
+  return id
+end
+for k, e in ipairs(SHEDS) do
+  local p, x, z = e.props or {}, e.pos.x, e.pos.z
+  local signY = tonumber(p.sign_height) or SIGN_HEIGHT
+  physics.box { pos = Vec(x - 2.6, signY / 2, z + 2.6), size = Vec(0.12, signY, 0.12), color = Vec(0.25, 0.25, 0.27), static = true }
+  physics.box { pos = Vec(x - 2.6, signY, z + 2.6), size = Vec(1.6, 0.8, 0.08), color = Vec(0.5, 0.4, 0.3), static = true }
+  if sign and sign.add then sign.add { pos = Vec(x - 2.6, signY, z + 2.6), title = p.name or "Shed", text = p.line or "", reach = 40 } end
+  buildShed(k)
+  local file = "shed_wreck_" .. k
+  local buttons = {
+    { "restore", "Put the shed back", Vec(0.2, 0.75, 0.3), function() buildShed(k) end },
+    { "save", "Save the wreck as it lies", Vec(0.85, 0.65, 0.2), function()
+        local n, why = breakable.save(sheds[k], file)
+        print("material_site: shed " .. k .. " saved: " .. tostring(n) .. (why and (" (" .. why .. ")") or ""))
+      end },
+    { "load", "Load the saved wreck", Vec(0.25, 0.45, 0.85), function()
+        for _, id in ipairs(sheds[k] or {}) do pcall(breakable.remove, id) end
+        local ids, ms = breakable.load(file)
+        if ids then sheds[k] = ids end
+        print("material_site: shed " .. k .. " loaded: " .. (ids and (#ids .. " breakables in " .. tostring(ms) .. " ms") or tostring(ms)))
+      end },
+  }
+  for i, bt in ipairs(buttons) do
+    local bx, bz = x + 0.6 + (i - 1) * 0.8, z + 2.4
+    physics.box { pos = Vec(bx, 0.55, bz), size = Vec(0.5, 1.1, 0.5), color = Vec(0.3, 0.3, 0.32), static = true }
+    physics.box { pos = Vec(bx, 1.15, bz), size = Vec(0.4, 0.1, 0.4), color = bt[3], static = true }
+    if interact and interact.add then
+      interact.add { pos = Vec(bx, 1.2, bz), size = Vec(0.5, 0.4, 0.5), name = (p.name or "Shed") .. " " .. bt[1], reach = 2.0,
+                     actions = { { id = bt[1], label = bt[2] } }, on = bt[4] }
+    end
+  end
+  shared.materialSite = shared.materialSite or {}
+  shared.materialSite.sheds = sheds
+  shared.materialSite.shedButtons = shared.materialSite.shedButtons or {}
+  shared.materialSite.shedButtons[k] = buttons
 end

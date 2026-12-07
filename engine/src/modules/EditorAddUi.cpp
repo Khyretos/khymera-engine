@@ -1572,6 +1572,39 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Breaks a step saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            // G384: which physics breakable.box and breakable.ball make their breakables on when a call doesn't say
+            // (femfx = true / false). Read from game.json when it changes.
+            static std::string seenFolder;
+            static std::filesystem::file_time_type seenStamp{};
+            static bool scriptFemfx = false;
+            {
+                std::error_code ec;
+                const std::filesystem::path file = std::filesystem::path(folder) / "game.json";
+                const auto stamp = std::filesystem::last_write_time(file, ec);
+                if (seenFolder != folder || (!ec && stamp != seenStamp)) {
+                    seenFolder = folder;
+                    seenStamp = ec ? std::filesystem::file_time_type{} : stamp;
+                    std::ifstream in(file);
+                    const nlohmann::json j = in ? nlohmann::json::parse(in, nullptr, false) : nlohmann::json();
+                    scriptFemfx = j.is_object() && j.contains("physics") && j["physics"].is_object() &&
+                                  j["physics"].value("breakables", std::string()) == "femfx";
+                }
+            }
+            if (gui::checkbox("Script breakables bend (FEMFX)", &scriptFemfx)) {
+                const bool femfxNow = scriptFemfx;
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["breakables"] = femfxNow ? "femfx" : "jolt";
+                });
+                m_status = ok ? "Script breakables saved in game.json: used for the next ones a script makes."
+                              : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::explain("Script breakables bend (FEMFX)",
+                        "Off (the engine's own): breakable.box and breakable.ball make rigid pieces on Jolt, which have every breakable "
+                        "call (joints, structures, save and load). On: they make FEMFX breakables, which bend and dent before they "
+                        "break. A call can say for itself: breakable.box{ ..., femfx = true }. Kept in game.json as \"physics\": "
+                        "{\"breakables\": \"femfx\"}.");
             ui::endSection();
         }
     }

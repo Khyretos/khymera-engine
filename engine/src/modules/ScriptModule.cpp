@@ -381,8 +381,16 @@ void ScriptModule::init(Application& app) {
     m_batchSee = std::make_unique<DynamicMeshRenderer>(app);
     m_glass = std::make_unique<DynamicMeshRenderer>(app);
     RigidWorld* world = nullptr;
+    RigidWorld* breakWorld = nullptr; // breakable.*'s (below)
 #if KHY_ENABLE_JOLT
-    if (auto* rbm = app.getModule<RigidBodyModule>()) world = &rbm->world();
+    // breakable.*'s Jolt world. In a game with FEMFX RigidBodyModule init()s after this module (it waits for
+    // PhysicsModule): ensureWorld makes it now, so breakable.structure, joints and save/load work there (G384).
+    // terrain.* and voxel.* keep what they had (no Jolt world in such a game: their ground and trees get no Jolt
+    // bodies), so the destruction demo plays as before (LIST 7 Dec: its look must not change).
+    if (auto* rbm = app.getModule<RigidBodyModule>()) {
+        world = rbm->hasWorld() ? &rbm->world() : nullptr;
+        breakWorld = &rbm->ensureWorld(app);
+    }
 #endif
     m_terrain = std::make_unique<ScriptTerrain>(&app, world);
     // terrain.create{image = ...}: next to the scripts, then in the game's folder.
@@ -396,69 +404,11 @@ void ScriptModule::init(Application& app) {
 #if KHY_ENABLE_NET
     if (auto* net = app.getModule<NetModule>()) m_authority = net->authority();
 #endif
-    bindAll();
-    m_terrain->setModels(app.getModule<ModelModule>()); // terrain.scatter
-    m_terrain->bind(*m_vm);
-    // voxel.*: caves, overhangs and diggable ground (docs/VOXELS.md); ground = "terrain" meets the heightfield.
-    m_voxels = std::make_unique<ScriptVoxels>(&app, world);
-    m_voxels->setGround([this](float x, float z, float& h) {
-        const Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
-        if (!t || !t->contains(x, z)) return false;
-        h = t->heightAt(x, z);
-        return true;
-    });
-    // holes = true: the terrain gives way where a voxel world owns the ground; the chunks, scatter and collision follow.
-    ScriptVoxels::TerrainHoles holes;
-    holes.cut = [this](const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken) -> uint64_t {
-        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
-        if (!t) return 0;
-        const Terrain::Rect r = t->cutArea(lo, hi, radius, taken);
-        if (!r.empty()) m_terrain->edited(r);
-        return m_terrain->made();
-    };
-    holes.fill = [this](uint64_t made, const std::vector<uint32_t>& samples) {
-        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
-        if (!t || m_terrain->made() != made) return; // another terrain now: those samples aren't its
-        const Terrain::Rect r = t->fillSamples(samples);
-        if (!r.empty()) m_terrain->edited(r);
-    };
-    m_voxels->setTerrainHoles(std::move(holes));
-    // The shared material table: a voxel material with `layer` is drawn like that terrain layer.
-    ScriptVoxels::TerrainLayers layers;
-    layers.index = [this](const std::string& name) { return m_terrain ? m_terrain->layerIndex(name) : -1; };
-    layers.draw = [this](const RenderContext& ctx, DynamicMeshRenderer& mesh) { return m_terrain && m_terrain->drawVoxels(ctx, mesh); };
-    m_voxels->setTerrainLayers(std::move(layers));
-    m_voxels->bind(*m_vm);
-    m_water = std::make_unique<ScriptWater>(&app);
-    // Rivers and lakes know the ground under them (shore foam, shallows), and mark it wet
-    // (no trees in the water, dark wet banks).
-    m_water->setGround([this](const glm::vec2& xz, float& out) {
-        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
-        if (!t || !t->contains(xz.x, xz.y)) return false;
-        out = t->heightAt(xz.x, xz.y);
-        return true;
-    });
-    m_water->setOnWater([this](const glm::vec2& lo, const glm::vec2& hi, float bank, const ScriptWater::Level& level) {
-        if (m_terrain) m_terrain->waterAdded(lo, hi, bank, level);
-    });
-    m_water->bind(*m_vm);
-    // surf.* (G369): breakers from the session's shared clock, so every player has the same waves.
-    m_surf = std::make_unique<ScriptSurf>(&app);
-    m_surf->writeFolder = [this] { return projectFolder(); };
-    m_surf->readFolder = [this] { return gameFolder(); };
-    m_surf->clock = [&app] {
-        if (auto* net = app.getModule<NetModule>()) return net->sharedTime();
-        return app.replayTime();
-    };
-    m_surf->bind(*m_vm);
-    // breakable.* (ENG-F34): FEMFX's when the game has it, else rigid pieces on Jolt.
-#if KHY_ENABLE_FEMFX
-    const bool femfx = app.getModule<PhysicsModule>() != nullptr;
-#else
-    const bool femfx = false;
-#endif
-    if (world && !femfx) {
-        m_rigidBreakables = std::make_unique<ScriptBreakables>(*world);
+    // breakable.* (ENG-F34): rigid pieces on Jolt wherever there is a Jolt world; a game that also has FEMFX gets its
+    // breakables beside them (bindBreakables: box/ball{femfx = true}, G384 option A). Bound before bindAll(), which
+    // binds FEMFX's and serves both from one table.
+    if (breakWorld) {
+        m_rigidBreakables = std::make_unique<ScriptBreakables>(*breakWorld);
         m_rigidBreakables->bind(*m_vm);
         // The game's joint types: its joints.json, when it has one, on top of the standard seven.
         m_rigidBreakables->rigid().useJointTypes(&m_jointTypes);
@@ -548,6 +498,61 @@ void ScriptModule::init(Application& app) {
         });
         bindRigidReplication();
     }
+    bindAll();
+    m_terrain->setModels(app.getModule<ModelModule>()); // terrain.scatter
+    m_terrain->bind(*m_vm);
+    // voxel.*: caves, overhangs and diggable ground (docs/VOXELS.md); ground = "terrain" meets the heightfield.
+    m_voxels = std::make_unique<ScriptVoxels>(&app, world);
+    m_voxels->setGround([this](float x, float z, float& h) {
+        const Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t || !t->contains(x, z)) return false;
+        h = t->heightAt(x, z);
+        return true;
+    });
+    // holes = true: the terrain gives way where a voxel world owns the ground; the chunks, scatter and collision follow.
+    ScriptVoxels::TerrainHoles holes;
+    holes.cut = [this](const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken) -> uint64_t {
+        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t) return 0;
+        const Terrain::Rect r = t->cutArea(lo, hi, radius, taken);
+        if (!r.empty()) m_terrain->edited(r);
+        return m_terrain->made();
+    };
+    holes.fill = [this](uint64_t made, const std::vector<uint32_t>& samples) {
+        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t || m_terrain->made() != made) return; // another terrain now: those samples aren't its
+        const Terrain::Rect r = t->fillSamples(samples);
+        if (!r.empty()) m_terrain->edited(r);
+    };
+    m_voxels->setTerrainHoles(std::move(holes));
+    // The shared material table: a voxel material with `layer` is drawn like that terrain layer.
+    ScriptVoxels::TerrainLayers layers;
+    layers.index = [this](const std::string& name) { return m_terrain ? m_terrain->layerIndex(name) : -1; };
+    layers.draw = [this](const RenderContext& ctx, DynamicMeshRenderer& mesh) { return m_terrain && m_terrain->drawVoxels(ctx, mesh); };
+    m_voxels->setTerrainLayers(std::move(layers));
+    m_voxels->bind(*m_vm);
+    m_water = std::make_unique<ScriptWater>(&app);
+    // Rivers and lakes know the ground under them (shore foam, shallows), and mark it wet
+    // (no trees in the water, dark wet banks).
+    m_water->setGround([this](const glm::vec2& xz, float& out) {
+        Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t || !t->contains(xz.x, xz.y)) return false;
+        out = t->heightAt(xz.x, xz.y);
+        return true;
+    });
+    m_water->setOnWater([this](const glm::vec2& lo, const glm::vec2& hi, float bank, const ScriptWater::Level& level) {
+        if (m_terrain) m_terrain->waterAdded(lo, hi, bank, level);
+    });
+    m_water->bind(*m_vm);
+    // surf.* (G369): breakers from the session's shared clock, so every player has the same waves.
+    m_surf = std::make_unique<ScriptSurf>(&app);
+    m_surf->writeFolder = [this] { return projectFolder(); };
+    m_surf->readFolder = [this] { return gameFolder(); };
+    m_surf->clock = [&app] {
+        if (auto* net = app.getModule<NetModule>()) return net->sharedTime();
+        return app.replayTime();
+    };
+    m_surf->bind(*m_vm);
     // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.
     m_twod = std::make_unique<ScriptTwoD>(&app);
     m_twod->searchDirs = m_terrain->searchDirs;

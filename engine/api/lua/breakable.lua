@@ -3,14 +3,18 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Breakable objects (docs/BREAKABLES.md). In a game built with FEMFX they are soft-body FEM objects
---- that crack and deform; otherwise they are rigid pieces on Jolt held together by bonds that break
---- under impacts. The same calls work for both, and on a dedicated server (rigid kind). The Break hook
---- runs when one breaks. At most 64 per script.
+--- Breakable objects (docs/BREAKABLES.md). By default they are rigid pieces on Jolt held together by
+--- bonds that break under impacts, with every call here (joints, structures, save and load). A game
+--- that also has FEMFX can make soft-body FEM breakables that bend and dent before they crack: box or
+--- ball with femfx = true, or for every box and ball with Game settings > Breaking > "Script breakables
+--- bend (FEMFX)" (game.json "physics": {"breakables": "femfx"}). Both kinds live side by side and the
+--- calls that take an id serve both; the Jolt-only ones (joints, structure, save, pin...) refuse a FEMFX
+--- id. breakable.femfx() says whether FEMFX is there. The Break hook runs when one breaks. At most 64
+--- per script.
 breakable = {}
 
---- FEMFX games only. A ball (iron by default) that can be thrown at breakables.
----@param opts {pos?: Vec, radius?: number, velocity?: Vec, material?: string} The ball
+--- A ball (iron by default) that can be thrown at breakables. On Jolt it is round pieces that roll; on FEMFX (femfx = true) a soft ball.
+---@param opts {pos?: Vec, radius?: number, velocity?: Vec, material?: string, femfx?: boolean, seed?: integer, arm?: number} The ball
 ---@return Handle|nil id The breakable's id
 ---@return string|nil reason When the FEMFX scene is full
 function breakable.ball(opts) end
@@ -30,7 +34,7 @@ function breakable.blast(pos, radius, impulse, push, dir) end
 
 --- A breakable box. The material picks its weight, strength, look and default fracture pattern.
 --- It can't break for the first arm seconds, so it can settle where it was placed.
----@param opts {pos?: Vec, size?: Vec, model?: integer, material?: string, pattern?: string, chunk?: number, arm?: number, velocity?: Vec, strength?: number, seed?: integer, cells?: Vec} The box
+---@param opts {pos?: Vec, size?: Vec, model?: integer, material?: string, pattern?: string, chunk?: number, arm?: number, velocity?: Vec, strength?: number, seed?: integer, cells?: Vec, femfx?: boolean} The box
 ---@return Handle|nil id The breakable's id
 ---@return string|nil reason When the physics world is full
 function breakable.box(opts) end
@@ -55,6 +59,10 @@ function breakable.crack(settings) end
 ---@param body integer A plate's body (breakable.plate)
 ---@return number depth Metres
 function breakable.dented(body) end
+
+--- Whether the game has FEMFX. Without it every breakable is rigid pieces on Jolt and femfx = true is ignored.
+---@return boolean has FEMFX is there
+function breakable.femfx() end
 
 --- Every loose piece of a rigid breakable moving faster than minSpeed m/s: where, how fast and how heavy.
 --- Physics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a

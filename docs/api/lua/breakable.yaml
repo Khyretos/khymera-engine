@@ -1,16 +1,20 @@
 table: breakable
 module: ScriptModule
-tip: Objects that really break - stone, glass, wood, ice and iron boxes (and FEMFX balls).
+tip: Objects that really break - stone, glass, wood, ice and iron boxes and balls.
 doc: |
-  Breakable objects (docs/BREAKABLES.md). In a game built with FEMFX they are soft-body FEM objects
-  that crack and deform; otherwise they are rigid pieces on Jolt held together by bonds that break
-  under impacts. The same calls work for both, and on a dedicated server (rigid kind). The Break hook
-  runs when one breaks. At most 64 per script.
+  Breakable objects (docs/BREAKABLES.md). By default they are rigid pieces on Jolt held together by
+  bonds that break under impacts, with every call here (joints, structures, save and load). A game
+  that also has FEMFX can make soft-body FEM breakables that bend and dent before they crack: box or
+  ball with femfx = true, or for every box and ball with Game settings > Breaking > "Script breakables
+  bend (FEMFX)" (game.json "physics": {"breakables": "femfx"}). Both kinds live side by side and the
+  calls that take an id serve both; the Jolt-only ones (joints, structure, save, pin...) refuse a FEMFX
+  id. breakable.femfx() says whether FEMFX is there. The Break hook runs when one breaks. At most 64
+  per script.
 page: docs/BREAKABLES.md
 functions:
 - name: ball
-  tip: A thrown FEMFX ball that can break things; returns its id, or nil and why.
-  doc: FEMFX games only. A ball (iron by default) that can be thrown at breakables.
+  tip: A thrown ball that can break things and be broken; returns its id, or nil and why.
+  doc: A ball (iron by default) that can be thrown at breakables. On Jolt it is round pieces that roll; on FEMFX (femfx = true) a soft ball.
   params:
   - name: opts
     type: table
@@ -20,6 +24,9 @@ functions:
     - {name: radius, type: number, optional: true, default: "0.15", doc: "Metres, 0.03..2"}
     - {name: velocity, type: Vec, optional: true, doc: "Its speed and direction, m/s"}
     - {name: material, type: string, optional: true, doc: "glass, stone, wood, ice or iron (default: an unbreakable iron ball)"}
+    - {name: femfx, type: boolean, optional: true, doc: "true: a FEMFX ball (games with FEMFX), false: Jolt; left out: the game's setting (Game settings > Breaking)"}
+    - {name: seed, type: integer, optional: true, default: "1", doc: "Which crack layout (Jolt)"}
+    - {name: arm, type: number, optional: true, default: "0", doc: "Seconds before it can break (Jolt)"}
   returns:
   - {name: id, type: Handle|nil, doc: "The breakable's id"}
   - {name: reason, type: string|nil, doc: "When the FEMFX scene is full"}
@@ -111,11 +118,18 @@ functions:
     - {name: strength, type: number, optional: true, doc: "How hard it is to break (rigid kind; default: the material's)"}
     - {name: seed, type: integer, optional: true, default: "1", doc: "Which crack layout (rigid kind)"}
     - {name: cells, type: Vec, optional: true, doc: "FEMFX kind: tet cells per side (default about one per 12 cm)"}
+    - {name: femfx, type: boolean, optional: true, doc: "true: a FEMFX box that bends before it breaks (games with FEMFX), false: Jolt pieces; left out: the game's setting (Game settings > Breaking)"}
   returns:
   - {name: id, type: Handle|nil, doc: "The breakable's id"}
   - {name: reason, type: string|nil, doc: "When the physics world is full"}
   errors: ["an unknown material or pattern", "this script already has 64 breakables"]
   example: local wall = breakable.box{pos = Vec(0, 1, -4), size = Vec(2, 2, 0.3), material = "glass"}
+- name: femfx
+  tip: True when this game can make FEMFX breakables (box or ball with femfx = true).
+  doc: Whether the game has FEMFX. Without it every breakable is rigid pieces on Jolt and femfx = true is ignored.
+  params: []
+  returns: [{name: has, type: boolean, doc: "FEMFX is there"}]
+  example: if breakable.femfx() then breakable.box { pos = Vec(0, 1, -4), material = "iron", femfx = true } end
 - name: broken
   tip: True once it has broken into more than one piece.
   doc: Whether the breakable has broken.

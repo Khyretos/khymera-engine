@@ -791,6 +791,12 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(id));
         return 1;
     });
+    // breakable.femfx() -> false: no FEMFX here, every breakable is rigid pieces (a game with FEMFX answers true, and
+    // makes box/ball{femfx = true} there; femfx = true here is ignored).
+    vm.registerFunction("breakable", "femfx", [](lua_State* L) {
+        lua_pushboolean(L, 0);
+        return 1;
+    });
     // breakable.ball{pos, radius = 0.15, velocity, material = "iron", seed, arm = 0} -> id: a ball that can break things and
     // be broken (G384: the same call as on FEMFX). A sphere of triangles voxelised into the breakable, as box{model=}.
     vm.registerFunction("breakable", "ball", [this, &vm](lua_State* L) {
