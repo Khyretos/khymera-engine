@@ -9,9 +9,12 @@
 
 local SITE_Z = -48
 local BAY_STEP = 8
+-- How high the sign boards hang (metres): above the material range's row 22 m ahead, so from the start the two rows'
+-- signs do not cover each other. Each bay's sign_height prop overrides it.
+local SIGN_HEIGHT = 6.2
 
 -- The bays come from levels/material_site.level.json (the editor's Level panel: class "bay", props name, material,
--- line, strength, color "r g b", wall "w h d", sign_reach metres the sign can be read from; class "car" = a breakable model). The table below is the fallback.
+-- line, strength, color "r g b", wall "w h d", sign_reach metres the sign can be read from, sign_height metres the board hangs at; class "car" = a breakable model). The table below is the fallback.
 local BAYS = {
   { "Glass",   "glass",   "Shatters into shards from where it was hit",            "strength 120", Vec(0.55, 0.72, 0.78) },
   { "Concrete", "concrete", "Cracks into slabs and rubble",                         "heavy and hard", Vec(0.62, 0.62, 0.6) },
@@ -29,7 +32,7 @@ if okLv and lv and lv.entities then
     local p = e.props or {}
     if e.class == "bay" then
       local c = nums(p.color or "0.5 0.5 0.5")
-      bays[#bays + 1] = { p.name or "?", p.material or "stone", p.line or "", p.strength or "", Vec(c[1] or .5, c[2] or .5, c[3] or .5), e.pos, p.wall, tonumber(p.sign_reach) or 40 }
+      bays[#bays + 1] = { p.name or "?", p.material or "stone", p.line or "", p.strength or "", Vec(c[1] or .5, c[2] or .5, c[3] or .5), e.pos, p.wall, tonumber(p.sign_reach) or 40, tonumber(p.sign_height) }
     elseif e.class == "car" then CARS[#CARS + 1] = e end
   end
   if #bays > 0 then BAYS = bays end
@@ -56,8 +59,9 @@ for i, b in ipairs(BAYS) do
   local x = bayX(i)
   -- the bay's floor, the sign's post and board, the button's pedestal and cap
   physics.box { pos = Vec(x, 0.05, SITE_Z + 1), size = Vec(6, 0.1, 5), color = b[5], material = M.Concrete or M.Stone or 0, static = true }
-  physics.box { pos = Vec(x - 2.4, 1.0, SITE_Z + 2.6), size = Vec(0.12, 2.0, 0.12), color = Vec(0.25, 0.25, 0.27), static = true }
-  physics.box { pos = Vec(x - 2.4, 2.2, SITE_Z + 2.6), size = Vec(1.6, 0.8, 0.08), color = b[5] * 0.8 + Vec(0.15, 0.15, 0.15), static = true }
+  local signY = b[9] or SIGN_HEIGHT
+  physics.box { pos = Vec(x - 2.4, signY / 2, SITE_Z + 2.6), size = Vec(0.12, signY, 0.12), color = Vec(0.25, 0.25, 0.27), static = true }
+  physics.box { pos = Vec(x - 2.4, signY, SITE_Z + 2.6), size = Vec(1.6, 0.8, 0.08), color = b[5] * 0.8 + Vec(0.15, 0.15, 0.15), static = true }
   physics.box { pos = Vec(x + 2.2, 0.55, SITE_Z + 2.4), size = Vec(0.5, 1.1, 0.5), color = Vec(0.3, 0.3, 0.32), static = true }
   physics.box { pos = Vec(x + 2.2, 1.15, SITE_Z + 2.4), size = Vec(0.4, 0.1, 0.4), color = Vec(0.2, 0.75, 0.3), static = true }
   build(i)
@@ -79,7 +83,7 @@ end
 -- The sign shows its name, what it does and its strength: a world sign (sign.add) hung at the board, so the text
 -- is in the world and not a popup. Falls back to the callout when the engine has no sign API.
 for i, b in ipairs(BAYS) do
-  local at = Vec(bayX(i) - 2.4, 2.2, SITE_Z + 2.6)
+  local at = Vec(bayX(i) - 2.4, b[9] or SIGN_HEIGHT, SITE_Z + 2.6)
   if sign and sign.add then
     sign.add { pos = at, title = b[1], text = b[3] .. " (" .. b[4] .. ")", reach = b[8] or 40 }
   end
@@ -89,7 +93,7 @@ if not (sign and sign.add) then
     if not (callout and callout.show and player and player.position) then return end
     local p = player.position()
     for i, b in ipairs(BAYS) do
-      local at = Vec(bayX(i) - 2.4, 2.2, SITE_Z + 2.6)
+      local at = Vec(bayX(i) - 2.4, b[9] or SIGN_HEIGHT, SITE_Z + 2.6)
       if (p - at):length() < 7 then
         callout.show("material_site." .. i, { pos = at, name = b[1], detail = b[3] .. " (" .. b[4] .. ")", label = "sign" })
       end
