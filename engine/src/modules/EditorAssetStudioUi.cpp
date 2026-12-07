@@ -38,9 +38,13 @@ void EditorModule::assetStudioPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const AssetCatalog* cat = scripts ? scripts->catalogIfReady() : nullptr;
     const CatalogAsset* a = nullptr;
+    // The pick by its file (a click in the browser), else by its name (Place's arrows, editor.model): "pack/name", or a bare name.
     if (cat && !m_assetPickedPath.empty())
         for (const CatalogAsset& c : cat->assets)
             if (c.pack == m_assetPickedPack && std::filesystem::path(c.path).lexically_normal().generic_string() == m_assetPickedPath) a = &c;
+    if (cat && !a && !m_assetPicked.empty())
+        for (const CatalogAsset& c : cat->assets)
+            if ((c.pack.empty() ? c.name : c.pack + "/" + c.name) == m_assetPicked) a = &c;
     if (!a) {
         ui::emptyState(tb::Package, "Pick a model on the left",
                        "It shows here big, in a small studio: drag to turn it round. Its file, its pack's textures and its materials are listed "

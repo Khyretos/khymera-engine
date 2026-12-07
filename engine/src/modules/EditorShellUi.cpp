@@ -782,6 +782,13 @@ void EditorModule::registerCommands() {
             openView(Workspace::Animation, editor_windows::kStudio);
             focusWindow(editor_windows::kStudio);
         });
+    add("view.proceduralAnimation", "View", "Procedural Animation", "", tb::Walk,
+        "The layers that move a body over its clip (feet on the ground, balance, stairs, held items), in their order, with every live body's "
+        "settings as sliders and each layer's code.",
+        [this] {
+            m_showProceduralAnim = true;
+            openView(Workspace::Animation, editor_windows::kProceduralAnim);
+        });
     add("scene.objectAnimations", "Scene", "Animations of the Picked Thing", "", tb::Movie,
         "The picked model's own screen: its moving parts (wheels, a kickstand, a door), its slots (seat, hands, feet), who can use it "
         "(player, NPCs) and its animations (get on, idle), for every copy of it.",
