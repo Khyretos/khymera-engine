@@ -95,6 +95,57 @@ bool PhysicsModule::objectMotion(ObjectHandle handle, glm::vec3& center, glm::ve
     return true;
 }
 
+std::vector<PhysicsModule::PieceState> PhysicsModule::pieceStates(ObjectHandle handle) const {
+    std::vector<PieceState> out;
+    const bool asleep = isObjectAsleep(handle);
+    forEachPiece(handle, [&](AMD::FmTetMesh& piece) {
+        const uint32_t n = AMD::FmGetNumVerts(piece);
+        if (n == 0) return;
+        PieceState st;
+        glm::vec3 sum(0.0f);
+        for (uint32_t i = 0; i < n; ++i) {
+            sum += toG(AMD::FmGetVertVelocity(piece, i));
+            st.mass += AMD::FmGetVertMass(piece, i);
+        }
+        st.center = toG(AMD::FmGetCenterOfMass(piece));
+        st.velocity = sum / static_cast<float>(n);
+        st.radius = 0.5f * glm::length(toG(AMD::FmGetMaxPosition(piece)) - toG(AMD::FmGetMinPosition(piece)));
+        st.asleep = asleep;
+        out.push_back(st);
+    });
+    // Pieces handed over to the rigid-body world as rubble: where it last put them (setRubbleTransform), their mass
+    // at handoff. Their speed is the rigid world's to know: 0 here, and never asleep (resting lists them).
+    if (auto bit = m_breakables.find(handle); bit != m_breakables.end())
+        for (ObjectHandle piece : bit->second.rubble)
+            if (auto rit = m_rubble.find(piece); rit != m_rubble.end()) {
+                PieceState st;
+                st.center = rit->second.position;
+                st.mass = rit->second.mass;
+                st.radius = 0.5f * rit->second.size;
+                out.push_back(st);
+            }
+    // Still whole (a breakable's baked parts all glued together): one piece, as on Jolt, not one entry per part.
+    if (out.size() > 1 && pieceCount(handle) <= 1) {
+        PieceState whole;
+        glm::vec3 lo(1e30f), hi(-1e30f);
+        for (const PieceState& p : out) {
+            whole.mass += p.mass;
+            whole.center += p.center * p.mass;
+            whole.velocity += p.velocity * p.mass;
+            lo = glm::min(lo, p.center - glm::vec3(p.radius));
+            hi = glm::max(hi, p.center + glm::vec3(p.radius));
+        }
+        if (whole.mass > 0.0f) {
+            whole.center /= whole.mass;
+            whole.velocity /= whole.mass;
+        }
+        whole.radius = 0.5f * glm::length(hi - lo) / 1.7320508f; // the bounds' half size, not its corner
+        whole.asleep = asleep;
+        out.assign(1, whole);
+    }
+    return out;
+}
+
 void PhysicsModule::changeVertexVelocities(ObjectHandle handle,
                                            const std::function<glm::vec3(const glm::vec3& position, const glm::vec3& velocity)>& change) {
     if (!fm(m_scene) || !change) return;

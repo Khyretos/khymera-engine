@@ -17,7 +17,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "TestOptional.h"
@@ -1743,4 +1745,58 @@ TEST(RigidBreakables, AThingSleptWithTheHeapWakesWhenHit) {
         woke = w.isActive(plank);
     }
     EXPECT_TRUE(woke);
+}
+
+// G382: a game's breakable.* must not change with the physics under it. FEMFX (the default when a game adds a
+// PhysicsModule) binds its own breakable.* (ScriptBindings.cpp bindBreakables), Jolt binds ScriptBreakables and its
+// parts. Every name one has and the other lacks is listed here: a new name on either side must be added to the other
+// or to its list, and a name that stops being missing must leave the list.
+namespace {
+std::set<std::string> breakableNames(const std::string& file, const std::string& from = {}, const std::string& to = {}) {
+    std::ifstream in(std::string(KHY_SOURCE_DIR) + "/" + file);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::string text = ss.str();
+    if (!from.empty()) {
+        const size_t a = text.find(from);
+        const size_t b = a == std::string::npos ? a : text.find(to, a);
+        text = a == std::string::npos ? std::string() : text.substr(a, b == std::string::npos ? std::string::npos : b - a);
+    }
+    std::set<std::string> out;
+    const std::string key = "registerFunction(\"breakable\", \"";
+    for (size_t at = text.find(key); at != std::string::npos; at = text.find(key, at + 1)) {
+        const size_t s = at + key.size();
+        out.insert(text.substr(s, text.find('"', s) - s));
+    }
+    return out;
+}
+} // namespace
+
+TEST(BreakableApi, FemfxAndJoltExposeTheSameNamesOrSayWhichAreMissing) {
+    std::set<std::string> jolt;
+    for (const char* f : { "engine/src/ScriptBreakables.cpp", "engine/src/ScriptBreakablesBake.cpp", "engine/src/ScriptJoints.cpp",
+                           "engine/src/BreakablePin.cpp" })
+        for (const std::string& n : breakableNames(f)) jolt.insert(n);
+    const std::set<std::string> femfx =
+        breakableNames("engine/src/modules/ScriptBindings.cpp", "void ScriptModule::bindBreakables()", "\n}\n");
+    ASSERT_FALSE(jolt.empty());
+    ASSERT_FALSE(femfx.empty());
+    // Not on FEMFX yet (each a TASKS item to port or a reason it can't be).
+    const std::set<std::string> missingOnFemfx = { "blast",  "crack",     "dented",    "gravity",     "hit",        "joint",
+                                                   "joint_get", "joint_type", "joint_types", "joints",   "load",       "load_joint_types",
+                                                   "partOf", "pin",      "pinned",    "plate",       "release",    "save",
+                                                   "save_joint_types", "setLayers", "sleep", "standing", "stress", "structure",
+                                                   "sturdiness", "unjoint", "unpin" };
+    const std::set<std::string> missingOnJolt = { "ball" };
+    for (const std::string& n : jolt)
+        EXPECT_TRUE(femfx.count(n) || missingOnFemfx.count(n)) << "breakable." << n << " is on Jolt only: add it to FEMFX or to missingOnFemfx";
+    for (const std::string& n : femfx)
+        EXPECT_TRUE(jolt.count(n) || missingOnJolt.count(n)) << "breakable." << n << " is on FEMFX only: add it to Jolt or to missingOnJolt";
+    for (const std::string& n : missingOnFemfx) EXPECT_FALSE(femfx.count(n)) << "breakable." << n << " is on FEMFX now: take it off missingOnFemfx";
+    for (const std::string& n : missingOnJolt) EXPECT_FALSE(jolt.count(n)) << "breakable." << n << " is on Jolt now: take it off missingOnJolt";
+    // What bins, loads and debris checks read (G305/G382) is on both.
+    for (const char* n : { "box", "remove", "flying", "count", "pieces", "broken" }) {
+        EXPECT_TRUE(jolt.count(n)) << n;
+        EXPECT_TRUE(femfx.count(n)) << n;
+    }
 }

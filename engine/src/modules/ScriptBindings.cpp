@@ -1436,6 +1436,36 @@ void ScriptModule::bindBreakables() {
         lua_pushinteger(L, lua_Integer(m_breakables.size()));
         return 1;
     });
+    // breakable.flying([minSpeed [, resting]]) -> the pieces of the script's breakables moving faster than minSpeed m/s
+    // (default 4), or every piece with resting = true, each {pos, velocity, speed, mass, radius, breakable}: the same
+    // list as on Jolt (ScriptBreakables.cpp), so bins, loads and debris checks work in a game on either physics.
+    vm.registerFunction("breakable", "flying", [this, femfx](lua_State* L) {
+        const float minSpeed = std::max(0.0f, float(luaL_optnumber(L, 1, 4.0)));
+        const bool resting = lua_toboolean(L, 2) != 0;
+        lua_createtable(L, 0, 0);
+        lua_Integer n = 0;
+        for (const Breakable& b : m_breakables) {
+            for (const PhysicsModule::PieceState& p : femfx->pieceStates(b.handle)) {
+                if (n >= 4096) break; // FEMFX breaks into baked parts: more entries than Jolt bodies
+                if (!resting && (p.asleep || glm::dot(p.velocity, p.velocity) <= minSpeed * minSpeed)) continue;
+                lua_createtable(L, 0, 6);
+                ScriptVM::pushVec3(L, p.center);
+                lua_setfield(L, -2, "pos");
+                ScriptVM::pushVec3(L, p.velocity);
+                lua_setfield(L, -2, "velocity");
+                lua_pushnumber(L, static_cast<lua_Number>(glm::length(p.velocity)));
+                lua_setfield(L, -2, "speed");
+                lua_pushnumber(L, static_cast<lua_Number>(p.mass));
+                lua_setfield(L, -2, "mass");
+                lua_pushnumber(L, static_cast<lua_Number>(p.radius));
+                lua_setfield(L, -2, "radius");
+                lua_pushinteger(L, lua_Integer(b.handle));
+                lua_setfield(L, -2, "breakable");
+                lua_rawseti(L, -2, ++n);
+            }
+        }
+        return 1;
+    });
 #endif
 }
 

@@ -493,6 +493,13 @@ local things = {} -- what interact can reach: {pos, kind, lit, light, fx, ...}
 
 -- A wall torch's place on the wall of cell s: where the piece goes, its turn and its flame.
 local SCONCE_HEIGHT, TAKE_HEIGHT = 2.0, 1.4 -- the one you take hangs within reach
+-- How far out from the wall a wall torch's light hangs (m). At 5 cm the wall behind lay in grazing light and showed
+-- as a dark square round the flame (203b); further out it gets a warm pool. Editable in dungeon.lua's Inspector.
+local function lightFromWall()
+  return (tune and tune.number) and tune.number("dungeon.torchLight.fromWall", 0.05, 0, 1, "Wall torch light from the wall",
+                                                 "How far out from the wall (m) a wall torch's light hangs: further lights the wall behind it.") or 0.05
+end
+
 local function onWall(id, s, side, h)
   local wx, wz = s.pos.x + side.dc * (C / 2 - 0.12), s.pos.z + side.dr * (C / 2 - 0.12)
   local yaw = side.yaw + SCONCE_TURN
@@ -507,6 +514,7 @@ do
   local wx, wz, yaw, flame = onWall(ownTorch, s, side, TAKE_HEIGHT)
   if ownTorch then torch.wallInst = put(ownTorch, wx, TAKE_HEIGHT, wz, yaw) end
   torch.pos = flame
+  torch.wallOut = Vec(-side.dc, 0, -side.dr) -- out from its wall, for its light while it hangs there
   -- Reached from a step in front of it.
   table.insert(things, { pos = Vec(wx - side.dc * 0.9, 0, wz - side.dr * 0.9), kind = "torch" })
 end
@@ -530,7 +538,8 @@ for i, s in ipairs(spots.L) do
   if P.sconce then put(P.sconce, wx, SCONCE_HEIGHT, wz, yaw) end
   local t = { pos = Vec(wx - side.dc * 0.6, 0, wz - side.dr * 0.6), flame = flame, kind = "lamp", lit = false, phase = i * 1.7 }
   -- The light a little above the flame and out from the wall, as the carried torch's.
-  t.lampAt = flame + Vec(0, 0.12, 0) - Vec(side.dc, 0, side.dr) * 0.05 -- kept: a friend's torch may borrow its light until it is lit (friendLamp)
+  t.wallOut = Vec(-side.dc, 0, -side.dr)
+  t.lampAt = flame + Vec(0, 0.12, 0) + t.wallOut * lightFromWall() -- kept: a friend's torch may borrow its light until it is lit (friendLamp)
   t.light = lamp(t.lampAt, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, LAMP_REACH, false)
   -- Soot above every wall torch: centuries of it.
   decal.place("scorch", Vec(side.dc ~= 0 and wx or flame.x, flame.y + 0.45, side.dr ~= 0 and wz or flame.z),
@@ -731,6 +740,10 @@ local function lightUp(t)
   if t.lit then return end
   t.lit = true
   -- Its light lent to a friend's torch (friendLamp, task 181b): made again now it burns.
+  if t.wallOut and t.flame then
+    t.lampAt = t.flame + Vec(0, 0.12, 0) + t.wallOut * lightFromWall()
+    if t.light then light.move(t.light, t.lampAt) end
+  end
   if not t.light and t.lampAt then t.light = lamp(t.lampAt, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, LAMP_REACH, false) end
   t.fx = fx.start(t.kind == "brazier" and "campfire" or "torch", t.flame)
   if t.light then light.set(t.light, { on = true }) end
@@ -1605,7 +1618,8 @@ hook.Add("Think", "dungeon.frame", function(dt)
     -- The same light on the wall and in the hand: taking it moves it, it doesn't brighten it.
     light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
     torch.jitter = jitter
-    if burning then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + jitter) end
+    local out = (not torch.held and torch.wallOut) and torch.wallOut * lightFromWall() or Vec(0, 0, 0)
+    if burning then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + out + jitter) end
   end
   if burning then
     if not torch.fx then torch.fx = fx.start("torch", torch.pos) end
