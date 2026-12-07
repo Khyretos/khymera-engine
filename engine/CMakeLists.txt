@@ -940,7 +940,7 @@ khy_embed_png(kk-signature-dark.png KompasSignature)
 # them. They are built into the engine here too (bytes, re-run when a file
 # changes), so a game that ships without the source folder still has them;
 # developer builds read the file itself (khy/UiPages.h).
-set(KHY_UI_PAGES game_shell demo_panel input_screen vehicle_hud)
+set(KHY_UI_PAGES game_shell demo_panel demo_panel_live input_screen vehicle_hud)
 set(_khy_ui_arrays "")
 set(_khy_ui_lookup "")
 foreach(_page ${KHY_UI_PAGES})
