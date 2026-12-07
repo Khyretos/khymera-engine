@@ -552,7 +552,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
     if (what == "ping") {
         const char* project = dev::env("KHY_PROJECT_DIR");
         json r = { { "ok", true }, { "program", app.window().title() }, { "frame", m_frame }, { "port", port() },
-                   { "editor", editor && editor->open() }, { "paused", app.isPaused() } };
+                   { "editor", editor && editor->open() }, { "paused", app.isPaused() },
+                   { "mouseCaptured", app.window().mouseCaptured() } }; // G123: who has the mouse
         editorState(r);
         if (project && *project) r["project"] = project;
         std::string folder = project && *project ? std::string(project) : std::string();

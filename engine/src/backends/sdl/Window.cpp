@@ -649,6 +649,12 @@ void Window::openFileDialog(const std::vector<FileFilter>& filters, bool multipl
 }
 
 void Window::openFolderDialog(const std::string& start, std::function<void(const std::string&)> done) {
+    // KHY_PICK_FOLDER=<path> (developer builds, tests and pictures on a machine with no folder dialog): answer at once.
+    if constexpr (dev::kEnabled)
+        if (const char* f = dev::env("KHY_PICK_FOLDER"); f && *f) {
+            if (done) done(f);
+            return;
+        }
     auto* request = new std::function<void(const std::string&)>(std::move(done)); // freed when the dialog answers
     SDL_ShowOpenFolderDialog(
         [](void* user, const char* const* folders, int) {

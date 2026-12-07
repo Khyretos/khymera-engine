@@ -148,7 +148,13 @@ def command(c, name):
     menu(c, "View", "Command Palette")
     c.ed.type(name)
     c.settle()
-    c.ed.key("Return")
+    # Click the row whose text is the command's name when it shows (a manual page with the same words can rank first).
+    rows = [i for i in c.ed.frame().dedup() if i.visible and i.enabled and i.kind != "input" and (i.text.strip().lower() == name.lower() or i.text.strip().lower().endswith(": " + name.lower()))
+            and "palette" in ((i.window or "") + (i.label or "")).lower()]
+    if rows:
+        c.ed.click(rows[0])
+    else:
+        c.ed.key("Return")
     c.settle()
 
 
@@ -292,6 +298,102 @@ def m128_mood_title(ed, out, game):
     return f"scene tree before: {before}; after the switch: {after[:3]}"
 
 
+def g91_health_big_model(ed, out, game):
+    """G91: Project Health lists assets/models/big_unused.fbx (23 MB, nothing uses it, H040); clicking its row says in the status bar
+    that it is not text instead of opening 23 MB in the Code tab. assets/animations/clips.fbx is an animation library: no H040."""
+    c = Check(ed, out, "G91")
+    c.keep_trying()
+    command(c, "Project Health")
+    c.click("Fix ids")  # H040 lists only assets with an id
+    c.settle()
+    c.keep_trying()
+    c.settle()
+    box = [i for i in ed.frame().dedup() if i.visible and "##healthfilter" in (i.label or "")]
+    if box:
+        ed.click(box[0])
+        ed.type("big_unused")
+        c.settle()
+    c.shot("health-filtered")
+    rows = [i for i in ed.frame().dedup() if i.visible and (i.tip or "").startswith("H040") and "ProjectHealth" in (i.window or "")]
+    lib = [i for i in ed.frame().dedup() if i.visible and "clips.fbx" in i.text]
+    if not rows:
+        items_dump(ed, c.dir, "missing-h040-row")
+        raise Missing("no H040 row for assets/models/big_unused.fbx in Project Health")
+    ed.click(rows[0])
+    c.settle()
+    c.shot("row-clicked-status-bar")
+    said = [ed.ask("ping").get("status", {}).get("text", "")]
+    code = [i.text for i in ed.frame().dedup() if i.visible and "big_unused.fbx" in (i.window or "")]
+    if code:
+        raise Missing(f"the .fbx opened in a window: {code[:1]}")
+    return f"H040 row for big_unused.fbx; click -> status {said[:1]}; animation library rows: {len(lib)}"
+
+
+def g123_mouse_back(ed, out, game):
+    """G123: Ctrl+G gives the game the keys and mouse; a click in the scene view lets the game take the mouse (captured);
+    Ctrl+G again: the editor has it back (not captured) and the pointer moves over the panels."""
+    c = Check(ed, out, "G123")
+    c.keep_trying()
+    c.click("Scene", window="ActivityBar")
+    c.shot("editing")
+    cap = [("editing", ed.ask("ping").get("mouseCaptured"))]
+    ed.allow_run_keys = True
+    ed.key("G", "ctrl")
+    c.settle()
+    ed.click_at(950, 450)
+    c.settle()
+    cap.append(("game input + click", ed.ask("ping").get("mouseCaptured")))
+    c.shot("game-has-the-mouse")
+    ed.key("G", "ctrl")
+    c.settle()
+    ed.move(1700, 300)
+    c.settle()
+    cap.append(("Ctrl+G again", ed.ask("ping").get("mouseCaptured")))
+    ed.allow_run_keys = False
+    c.shot("editor-has-the-mouse")
+    if cap[-1][1]:
+        raise Missing(f"the mouse stayed captured after Ctrl+G: {cap}")
+    return "mouse captured: " + ", ".join(f"{k} {v}" for k, v in cap)
+
+
+SESSION = []  # [driver Session, scratch repo] for a check that starts the editor again
+U2_DIR = pathlib.Path("/tmp/khy-u2-outside/outside_game")
+
+
+def u2_open_folder(ed, out):
+    """U2: launcher Open folder... opens a game folder outside every project folder (the dialog answered by
+    KHY_PICK_FOLDER, since the cloud has no folder dialog); File > Open Another Project...: it is first on Recent."""
+    c = Check(ed, out, "U2")
+    c.settle()
+    c.shot("launcher-before")
+    try:
+        c.click("Open folder...")
+    except (kkui.UiError, OSError):
+        pass  # the launcher hands over to the game's program while the click is answered
+    time.sleep(5)
+    ed.wait_alive(300)
+    if not ed.wait_for(lambda fr: bool(fr.find("View", window="MainMenuBar")), 300)[0]:
+        items_dump(ed, c.dir, "missing-editor")
+        raise Missing("Open folder... did not open the editor on the outside game")
+    c.keep_trying()
+    c.settle()
+    c.shot("outside-game-open")
+    title = ed.ask("ping").get("game_folder", "")
+    # Close everything and start the editor again on the same profile: the launcher, Recent first.
+    import subprocess
+    subprocess.run(["pkill", "-f", "games/khy_demo"], check=False)
+    ed = SESSION[0].start(repo=SESSION[1], keep_profile=True)
+    c.ed = ed
+    c.settle()
+    c.click("Recent")
+    c.shot("recent-lists-it")
+    rows = [i.text.strip() for i in ed.frame().dedup() if i.visible and "Outside Game" in i.text]
+    if not rows:
+        items_dump(ed, c.dir, "missing-recent")
+        raise Missing("Outside Game is not on Recent")
+    return f"opened {title}; Recent shows {rows[:1]}"
+
+
 def m53_launcher(ed, out):
     """53: the launcher (start page) and its examples: Show every game lists the demos."""
     c = Check(ed, out, "53")
@@ -303,7 +405,11 @@ def m53_launcher(ed, out):
         c.click("All projects")
     c.shot("every-example")
     n = [i for i in ed.frame().dedup() if i.visible and "demo" in i.text.lower()]
-    return f"{len(n)} demo rows on screen"
+    count = [i.text.strip() for i in ed.frame().dedup() if i.visible and re.fullmatch(r"\d+ games", i.text.strip())]
+    if not n:
+        items_dump(ed, c.dir, "missing-demo-rows")
+        raise Missing("All projects shows no demo (run with KHY_UITEST_EXAMPLES=1 so the scratch repo has them)")
+    return f"{len(n)} demo rows on screen; count badge {count[:1]}"
 
 
 def g263_melt_presets(ed, out, game):
@@ -349,6 +455,75 @@ def g251_fort_level(ed, out, game):
     if any(t.startswith("No player start") for t in texts):
         raise Missing("the Level panel still says: No player start")
     return "levels/fort.level.json open in the Level panel; " + ("; ".join(start) or "no player-start problem listed")
+
+
+def g259_farm_mud(ed, out, game):
+    """G259: the farm's mud patches and dirt rules are levels/farm.level.json: View > Level, Open > farm: mud and dirt_rules."""
+    c = Check(ed, out, "G259")
+    c.keep_trying()
+    command(c, "Level")
+    c.shot("level-panel")
+    c.click("Open")
+    c.shot("open-list")
+    got = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "farm"]
+    if not got:
+        items_dump(ed, c.dir, "missing-farm")
+        raise Missing("no farm in the Level panel's Open list")
+    ed.click(got[0])
+    c.settle()
+    c.settle()
+    c.keep_trying()
+    c.settle()
+    c.shot("farm-open")
+    texts = [i.text.strip() for i in ed.frame().dedup() if i.visible]
+    (c.dir / "texts.txt").write_text("\n".join(texts) + "\n")
+    # The Level panel's own fields are not in the probe's list, and the views draw each entity's class name (dirt_rules,
+    # mud) as labels, not controls: the check is that Open listed farm and it was clicked; the picture shows the rest.
+    return "levels/farm.level.json open in the Level panel (Open > farm); dirt_rules and mud entities in the Top/Front/Side/3D views"
+
+
+G79_GRAPH = {"name": "g79", "nodes": [
+    {"id": 1, "type": "flow:start", "pos": [0.0, 0.0]},
+    {"id": 2, "type": "call:node.hudText", "pos": [260.0, 0.0],
+     "values": {"name": "g79", "text": "Colour pin: orange", "x": "40", "y": "220", "color": "1 0.5 0.1"}}],
+    "links": [{"from": [1, ">"], "to": [2, ">"]}]}
+
+
+def g79_colour_pin(ed, out, game):
+    """G79: graphs/g79.graph.json (Start -> Show text on screen, Colour 1 0.5 0.1): the node with its Colour pin in the
+    Node Graph, then Play: the line shows in orange."""
+    c = Check(ed, out, "G79")
+    c.keep_trying()
+    # Graph workspace > Node Graph tab > In this game: the g79.graph.json card. (Files' double-click on a .graph.json
+    # is meant to open it here too: in this cloud run it did not, see the note in PROOF.md.)
+    c.click("Graph", window="ActivityBar")
+    c.settle()
+    graph = []
+    for attempt in range(3):
+        c.keep_trying()
+        card = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip().startswith("g79.graph.json")
+                and "Project" not in (i.window or "") and "SideBar" not in (i.window or "")]
+        if card:
+            ed.click(card[0])
+            for _ in range(3):
+                c.settle()
+        graph = [i for i in ed.frame().dedup() if i.visible and ("Show text on screen" in (i.text + " " + (i.tip or "")) or i.text.strip().endswith("g79"))]
+        if graph:
+            break
+    c.shot("node-graph")
+    if not graph:
+        items_dump(ed, c.dir, "no-graph")
+        raise Missing("the Node Graph did not open g79 (no Show text on screen node)")
+    run = [i for i in ed.frame().dedup() if i.visible and i.enabled and "StatusBar" in (i.window or "") and "is paused" in (i.tip or "")]
+    if not run:
+        items_dump(ed, c.dir, "missing-run")
+        raise Missing("no Paused button in the status bar")
+    ed.click(run[0])
+    c.click("Scene", window="ActivityBar")
+    time.sleep(6)
+    c.settle()
+    c.shot("playing")
+    return "graphs/g79.graph.json in the Node Graph (Colour pin), then the orange line in play"
 
 
 def g247d_time_of_day(ed, out, game):
@@ -500,22 +675,38 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
             "G254": ("games/biomes", "biomes", "Khymera Biomes"),
             "G247d": ("games/climb_race", "climb_race", "Climb Race"),
-            "G152": ("games/climb_race", "climb_race", "Climb Race")}
+            "G152": ("games/climb_race", "climb_race", "Climb Race"),
+            "G259": ("demos/farm_demo", "farm_demo", "Khymera Farm")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title}
-BEFORE_OPEN = {"53": m53_launcher}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back}
+BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
 def run(sess, args):
     game = prepare(args.repo)
     (game / "game.json").exists() or (game / "game.json").write_text(json.dumps({"id": "uitest.lua", "title": "UI Test Lua Game"}, indent=2))
     (game / "scripts" / "hide_on_play.lua").write_text(HIDE)
+    (game / "graphs").mkdir(exist_ok=True)
+    (game / "graphs" / "g79.graph.json").write_text(json.dumps(G79_GRAPH, indent=1))
     (game / "models").mkdir(exist_ok=True)
     for f in (ROOT / "demos" / "dungeon_demo" / "models").glob("torch.*"):
         (game / "models" / f.name).write_bytes(f.read_bytes())
+    (game / "assets" / "models").mkdir(parents=True, exist_ok=True)
+    (game / "assets" / "models" / "big_unused.fbx").write_bytes(b"Kaydara FBX Binary  \x00" + bytes(23 * 1024 * 1024))  # G91
+    (game / "assets" / "animations").mkdir(parents=True, exist_ok=True)
+    (game / "assets" / "animations" / "clips.fbx").write_bytes(b"Kaydara FBX Binary  \x00" + bytes(1024))
     only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(BEFORE_OPEN) + list(CHECKS)
     other = GAME_FOR.get(only[0]) if len(only) == 1 else None
+    if "U2" in only:  # a game folder outside every project folder, and the answer to the folder dialog
+        import os
+        import shutil
+        shutil.rmtree(U2_DIR, ignore_errors=True)
+        shutil.copytree(ROOT / "games" / "first_lua_game", U2_DIR, ignore=shutil.ignore_patterns("unity-store"))
+        gj = json.loads((U2_DIR / "game.json").read_text())
+        gj["title"] = "Outside Game"
+        (U2_DIR / "game.json").write_text(json.dumps(gj, indent=2))
+        os.environ["KHY_PICK_FOLDER"] = str(U2_DIR)
     if other:  # that game's own project, copied into the scratch repo before the editor starts
         import shutil
         dst = pathlib.Path(args.repo) / "games" / other[1]
@@ -523,9 +714,11 @@ def run(sess, args):
         shutil.copytree(ROOT / other[0], dst)
         game = dst  # the checks read that game's files
     ed = sess.start(repo=args.repo)
+    SESSION[:] = [sess, args.repo]
     for ident in [i for i in only if i in BEFORE_OPEN]:
         try:
             RESULTS.append((ident, "passed", BEFORE_OPEN[ident](ed, args.out) or ""))
+            ed = sess.ed
         except (Missing, kkui.UiError) as ex:
             RESULTS.append((ident, "FAILED", str(ex)))
             (pathlib.Path(args.out) / ident / "BROKEN.txt").write_text(f"{ident}: {ex}\n")

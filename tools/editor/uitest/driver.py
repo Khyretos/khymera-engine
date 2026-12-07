@@ -41,10 +41,12 @@ class Session:
         self.ed = None
         self.starts = 0
 
-    def start(self, repo=None, env=None):
+    def start(self, repo=None, env=None, keep_profile=False):
+        """keep_profile: start again on the same profile (Recent, settings), as a person opening the editor a second time."""
         a = self.args
-        self.stop()
-        self.profile = tempfile.mkdtemp(prefix="khy-uitest.")
+        self.stop(keep_profile=keep_profile)
+        if not (keep_profile and self.profile):
+            self.profile = tempfile.mkdtemp(prefix="khy-uitest.")
         e = dict(os.environ)
         for k in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
             e[k] = os.path.join(self.profile, k.lower())
@@ -70,7 +72,7 @@ class Session:
     def alive(self):
         return self.proc is not None and self.proc.poll() is None and self.ed is not None and self.ed.alive()
 
-    def stop(self):
+    def stop(self, keep_profile=False):
         if self.proc and self.proc.poll() is None:
             try:
                 os.killpg(self.proc.pid, signal.SIGTERM)
@@ -81,7 +83,7 @@ class Session:
                 except Exception:
                     pass
         self.proc = None
-        if self.profile:
+        if self.profile and not keep_profile:
             shutil.rmtree(self.profile, ignore_errors=True)
             self.profile = None
 

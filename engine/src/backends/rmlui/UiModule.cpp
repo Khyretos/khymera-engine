@@ -564,6 +564,9 @@ void UiModule::init(Application& app) {
     // that wants its own typography just calls Rml::LoadFontFace() again
     // with a different family before/after this; RmlUi keeps both
     // registered and CSS font-family selects between them normally.
+    using FontClock = std::chrono::steady_clock;
+    const auto fontsStart = FontClock::now();
+    auto msSince = [](FontClock::time_point t) { return std::chrono::duration<double, std::milli>(FontClock::now() - t).count(); };
     if (!Rml::LoadFontFace("assets/fonts/NotoSans-Regular.ttf")) {
         std::cerr << "[ui] warning: failed to load bundled NotoSans-Regular.ttf — "
                      "text will not render. Check the working directory (see docs/HISTORY.md)." << '\n';
@@ -580,6 +583,8 @@ void UiModule::init(Application& app) {
             log::get(name())->info("optional font face '{}' not found -- bold/italic text will use the regular face", face);
         }
     }
+    const double baseFontsMs = msSince(fontsStart);
+    const auto emojiStart = FontClock::now();
 #ifdef __EMSCRIPTEN__
     // A web export fetches it once the game runs (khy/LateFiles.h).
     std::error_code emojiError;
@@ -597,6 +602,7 @@ void UiModule::init(Application& app) {
 #endif
     }
     m_lateFiles = lateFilesArrived();
+    const double emojiMs = msSince(emojiStart);
 
     const glm::uvec2 extent = app.frameSize();
     m_state->context = Rml::CreateContext("main", Rml::Vector2i(static_cast<int>(extent.x), static_cast<int>(extent.y)));
@@ -619,8 +625,12 @@ void UiModule::init(Application& app) {
     // Languages bring their own fonts (Arabic, Hebrew...): loaded as fallback faces, so a name
     // in any of them shows in any UI. Games that load more languages later are picked up
     // when the language changes.
+    const auto worldStart = FontClock::now();
     loadLanguageFonts();
     m_localeListener = Localization::get().onChange([this] { loadLanguageFonts(); });
+    // Start-up cost of the fonts (load time on phones): every face is read and opened here.
+    log::get(name())->info("fonts loaded in {:.0f} ms: Noto Sans {:.0f} ms, emoji {:.0f} ms, {} world/language faces {:.0f} ms", msSince(fontsStart),
+                           baseFontsMs, emojiMs, m_worldFonts.size() + m_languageFonts.size(), msSince(worldStart));
 
     // Captions (khy/Subtitles.h): one document, lines rebuilt when they change.
     static const char* kSubtitleRml = R"(<rml><head><style>

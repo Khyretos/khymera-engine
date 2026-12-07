@@ -12,4 +12,11 @@ cp -r "$ROOT/games/template" "$D/games/template"
 cp -r "$ROOT/games/first_lua_game" "$D/games/uitest_lua"
 rm -rf "$D/games/uitest_lua/assets/unity-store"
 sed -i 's/"Break the Targets"/"UI Test Lua Game"/' "$D/games/uitest_lua/game.json"
+# KHY_UITEST_EXAMPLES=1: also copy every demo and game (code and game.json; art is not in git), for the launcher check (53).
+if [ "${KHY_UITEST_EXAMPLES:-0}" = 1 ]; then
+    for g in "$ROOT"/demos/*/ "$ROOT"/games/*/; do
+        rel=${g#"$ROOT"/}; rel=${rel%/}
+        [ -e "$D/$rel" ] || [ ! -f "$g/game.json" ] || cp -r "$g" "$D/$rel"
+    done
+fi
 echo "$D"
