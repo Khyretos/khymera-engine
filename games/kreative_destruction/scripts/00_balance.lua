@@ -114,11 +114,15 @@ B.carryLoad = { free = 0.25, atLimit = 0.55, ease = 0.3 }
 -- pieces' middles are 0.36 m either side, 0.835 m up and 1.47 m behind the model's origin (0.82 behind the cart's), read
 -- from the FBX's vertices; at 0.55 up the drawn handles rose 0.3 m over the hands once lifted. Lifted to handleUp 1.0 the
 -- legs come about 0.1 m off the ground.
+-- Tipping (G304, the ramp into the pickup's bed): with those grips a tip to 1.5 m only leaned the tray 33-47 degrees and
+-- the load lay against its upright front. The model's front leans out 0.29 m over its 0.25 m height (FBX), so frontLean
+-- 0.29; tipped the tray is slick (tipFriction, the shake that empties it), the grips go to tipUp 1.75 m and up to
+-- tipReach m forward, so it turns over its wheel instead of rolling back off the tailgate.
 B.cart = {
   shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
             wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.36, gripY = 0.835, gripAt = -0.82, density = 300,
-            friction = 0.8 },
-  handleUp = 1.0, handleAhead = 0.42, tipUp = 1.5, turn = 180, slow = 0.8, reach = 1.1,
+            friction = 0.8, frontLean = 0.29, tipFriction = 0.1 },
+  handleUp = 1.0, handleAhead = 0.42, tipUp = 1.75, tipReach = 0.6, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
   -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
@@ -314,13 +318,15 @@ B.yardLevels = {
 -- town, off the land, on its own ground); `townPickup` is where your pickup is parked on the town's road (pos, bed "w h d").
 -- `pickup`: your drivable pickup (pickup.lua): the model, where it is parked and which way it faces, its open bed (bed m
 -- long from the tail at `rear` m in the model's space, its floor's top `bedFloor` m up, sides `bedWall` m high,
--- `halfWidth` m), `door` (m ahead of the middle: where E gets in), `capacity` kg (the sign). `road`: the road's strips
+-- `halfWidth` m), `door` (m ahead of the middle: where E gets in), `capacity` kg (the sign), `ramp` (the planks at the
+-- tailgate: rising `slope` m per m, `width` m, each plank `plank` m wide, `gap` m off the tailgate, `over` m above it). `road`: the road's strips
 -- from the town to the yard (from, to, width m); the pickup parks behind the town's road, clear of the skip's walkway.
 -- `verge`: plain ground under the road and the yard (corners from, to; its top `top` m), so off the road you drive on
 -- dirt, not off the world; `fallBack` m under it the pickup is put back where it was last on the road.
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
-                      bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800 },
+                      bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
+                      ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 } },
            road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
            verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
 B.vehicles = {

@@ -5,8 +5,12 @@
 -- from the town's road to the yard. It is the foreman's gift when he leaves (S.vehicles.pickup); without the model (no
 -- Synty pack) yard.lua's stand-in and its cut to the yard stand in.
 --
--- What you can edit, and where: B.yard.pickup (model, where it is parked, the bed's length, floor and sides, its mass)
--- and B.yard.road (the road's pieces) in 00_balance.lua.
+-- The ramp (G304, Kees 2026-12-06 15:13: "plank ramp for the wheelbarrow into the pickup bed"): E at the tailgate lays
+-- two planks from the ground up to the tailgate's top (B.yard.pickup.ramp); push the barrow up to the tailgate and tip
+-- it, as at the skip, and the load drops into the bed. E again (or getting in) takes it back up.
+-- Over its capacity (B.yard.pickup.capacity kg in the bed) it will not drive: take some off (G311).
+-- What you can edit, and where: B.yard.pickup (model, where it is parked, the bed's length, floor and sides, its mass,
+-- capacity) and B.yard.road (the road's pieces) in 00_balance.lua.
 
 local B, S = shared.balance, shared.state
 local A = shared.assets
@@ -83,6 +87,7 @@ local function spawn()
     return
   end
   pk.id = id
+  vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked: it crept 1 m in 5 s on the flat
   pk.sign = sign and sign.add and sign.add { pos = at + Vec(0, 2.8, 0), title = "Your pickup", text = "", reach = 25 }
   print(("pickup.lua: your pickup stands at (%.0f, %.0f), the bed %.1f m long"):format(at.x, at.z, P.bed or 0))
   hook.Run("PickupReady", id)
@@ -92,11 +97,67 @@ hook.Add("TownBuilt", "pickup", spawn)
 hook.Add("TownEntered", "pickup", spawn)
 hook.Add("ForemanBye", "pickup", function(step) if step == "gone" and shared.town and #shared.town > 0 then spawn() end end)
 
+-- The ramp at the tailgate: an unseen wedge the feet and the barrow's wheel go up (static, like the skip's walkway),
+-- two planks on it to see; the barrow stops at its top edge (CartModule: the ground drops away) and tips over the
+-- tailgate into the bed.
+local function quatYawPitch(yawDeg, pitchDeg) -- turned `yaw` about up, then `pitch` about its own x
+  local y, p = math.rad(yawDeg) / 2, math.rad(pitchDeg) / 2
+  local cy, sy, cp, sp = math.cos(y), math.sin(y), math.cos(p), math.sin(p)
+  return { x = cy * sp, y = sy * cp, z = -sy * sp, w = cy * cp }
+end
+local function rampDown()
+  for _, b in ipairs(pk.ramp or {}) do physics.remove(b) end
+  pk.ramp = nil
+end
+local function rampLay()
+  local R = P.ramp or {}
+  local st = pk.id and vehicle.state(pk.id)
+  if not (st and st.pos) or pk.ramp then return false end
+  local r = math.rad(st.yaw or 0)
+  local fwd = Vec(math.sin(r), 0, math.cos(r))
+  local tail = st.pos + fwd * (P.rear or -2.6)
+  local hit = physics.raycast(tail - fwd * 1.5 + Vec(0, 3, 0), Vec(0, -1, 0), 8)
+  local ground = hit and hit.pos.y or st.pos.y
+  local top = st.pos.y + (P.bedFloor or 0.9) + (P.bedWall or 0.4) + (R.over or 0.02) -- just over the tailgate
+  local rise = top - ground
+  local len = rise / (R.slope or 0.42)
+  local width = R.width or 1.2
+  local mid = tail - fwd * (len / 2 + (R.gap or 0.05))
+  local list = {}
+  list[#list + 1] = physics.wedge { pos = Vec(mid.x, ground + rise / 2, mid.z), size = Vec(width, rise, len), yaw = st.yaw or 0,
+                                    static = true, visible = false, friction = 0.9 }
+  local slant = math.sqrt(len * len + rise * rise)
+  local q = quatYawPitch(st.yaw or 0, -math.deg(math.atan(rise, len)))
+  local acrossV = Vec(math.cos(r), 0, -math.sin(r))
+  local normal = (Vec(0, len, 0) - fwd * rise) * (1 / slant)
+  for _, side in ipairs({ -1, 1 }) do
+    local c = Vec(mid.x, ground + rise / 2, mid.z) + acrossV * (side * (width / 2 - (R.plank or 0.3) / 2)) - normal * 0.025
+    list[#list + 1] = physics.box { pos = c, size = Vec(R.plank or 0.3, 0.05, slant), quat = q, static = true,
+                                    color = Vec(0.42, 0.33, 0.24), friction = 0.9 }
+  end
+  pk.ramp = list
+  print(("pickup.lua: the ramp is down (%.2f m up to the tailgate over %.2f m)"):format(rise, len))
+  return true
+end
+shared.pickup.rampLay, shared.pickup.rampDown = rampLay, rampDown
+shared.pickup.ramp = function() return pk.ramp ~= nil end
+
 -- Get in / out (E). The driver's door is beside the cab, on the left.
 local since = 0
+-- Its load limit (G311, Kees 2026-12-06 15:43: "pickup about 500 kg, a full truck pays out"): over capacity kg in the
+-- bed it will not drive; the sign and the door say how much to take off.
+local function over()
+  local _, kg = inBed()
+  return kg - (P.capacity or 500), kg
+end
+shared.pickup.over = over
 shared.pickup.getIn = function(opts)
   if not pk.id then return false, "no pickup" end
+  local extra = over()
+  if extra > 0 then return false, ("too heavy: take %.0f kg off"):format(extra) end
   if carry and carry.held and carry.held() then carry.drop() end
+  rampDown() -- the planks go back in the bed before you drive off
+  vehicle.drive(pk.id, { throttle = 0, brake = 0, steer = 0, handBrake = 0 })
   local ok, why = player.ride(pk.id, opts)
   if ok then
     since = khy.time()
@@ -110,6 +171,7 @@ end
 shared.pickup.getOut = function()
   if not shared.pickup.riding() then return false end
   player.ride()
+  vehicle.drive(pk.id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked where you left it
   -- out by the driver's door, on the ground, facing along the pickup (the engine's "beside it" read the model's own
   -- sides, and this model is turned: it put you on the bed)
   local st = vehicle.state(pk.id)
@@ -142,9 +204,10 @@ hook.Add("Think", "pickup", function()
   local r = math.rad(st.yaw or 0)
   local fwd, left = Vec(math.sin(r), 0, math.cos(r)), Vec(math.cos(r), 0, -math.sin(r))
   if pk.sign and sign then
-    local _, kg = inBed()
+    local extra, kg = over()
     sign.move(pk.sign, st.pos + Vec(0, 2.8, 0))
-    sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s"):format(kg, P.capacity or 500, shared.pickup.riding() and "" or ": E at the door to drive"))
+    sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s"):format(kg, P.capacity or 500,
+      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": E at the door to drive"))
   end
   if shared.pickup.riding() then
     if khy.time() - since > 0.3 and input.pressed("interact") then shared.pickup.getOut() end
@@ -152,7 +215,14 @@ hook.Add("Think", "pickup", function()
   end
   if shared.interact then
     local door = st.pos + left * ((P.halfWidth or 0.9) + 0.5) + fwd * (P.door or 0.6) + Vec(0, 1, 0)
-    shared.interact.offer("pickup.drive", door, 2.4, "Drive the pickup")
+    local extra = over()
+    shared.interact.offer("pickup.drive", door, 2.4, extra > 0 and ("Too heavy to drive: take %.0f kg off"):format(extra) or "Drive the pickup")
     if shared.interact.pressed("pickup.drive") then shared.pickup.getIn() end
+    -- the ramp at the tailgate, while it stands still
+    if math.abs(st.speed or 0) < 0.5 then
+      local back = st.pos + fwd * ((P.rear or -2.6) - 0.6) + Vec(0, 1, 0)
+      shared.interact.offer("pickup.ramp", back, 2.2, pk.ramp and "Take the ramp up" or "Lay the ramp")
+      if shared.interact.pressed("pickup.ramp") then if pk.ramp then rampDown() else rampLay() end end
+    end
   end
 end)

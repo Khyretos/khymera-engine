@@ -15,7 +15,8 @@ functions:
   doc: |
     Its sizes (m, in its own space: z toward the wheel, y up) are CartModule::Shape's fields by name: tray (Vec: width,
     thickness, length), side, wall, floorY (the floor's middle over the ground), trayAhead, wheelR, wheelAhead, legsX,
-    legsAt, gripX, gripY, gripAt (the handles' ends), density, friction. Fields left out keep the wheelbarrow's.
+    legsAt, gripX, gripY, gripAt (the handles' ends), density, friction, frontLean (how far the front side's top leans out ahead of its foot),
+    tipFriction (its friction while tipped, the shake that empties it). Fields left out keep the wheelbarrow's.
   params:
   - name: pos
     type: Vec
@@ -66,12 +67,12 @@ functions:
   source: games/kreative_destruction/src/CartModule.cpp:360
   stability: experimental
 - name: tune
-  tip: How pushed carts are held (handleUp, handleAhead, tipUp in m; turn in degrees a second).
-  doc: Fields left out keep their value. Defaults 0.78, 0.52, 1.45 and 110.
+  tip: How pushed carts are held (handleUp, handleAhead, tipUp, tipReach in m; turn in degrees a second).
+  doc: Fields left out keep their value. Defaults 0.78, 0.52, 1.45, 0.6 and 110.
   params:
   - name: settings
     type: table
-    doc: '{handleUp, handleAhead, tipUp, turn}'
+    doc: '{handleUp, handleAhead, tipUp, tipReach, turn}'
   source: games/kreative_destruction/src/CartModule.cpp:364
   stability: experimental
 - name: state

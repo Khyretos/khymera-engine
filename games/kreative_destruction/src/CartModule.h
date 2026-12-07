@@ -48,6 +48,8 @@ public:
         float legsX = 0.22f, legsAt = -0.30f;
         float gripX = 0.27f, gripY = 0.55f, gripAt = -0.96f; // the handles' ends (where the hands go)
         float density = 700.0f, friction = 0.8f;
+        float frontLean = 0.0f;   // how far the front side's top stands out ahead of its foot (a barrow's sloped lip)
+        float tipFriction = 0.8f; // its friction while tipped past kLetSlide (the shake that empties it)
     };
 
 private:
@@ -58,6 +60,10 @@ private:
         bool pushing = false;
         bool guarded = false; // its knocks don't break what it carries (RigidBreakables::guardBody)
         float tip = 0.0f;
+        bool tipSlick = false; // its friction is tipFriction now
+        float tipGround = 0.0f; // the ground's height under the wheel as the tip began (m)
+        glm::vec3 tipWheel{0.0f}; // where the wheel stood as the tip began
+        bool tipWalk = false;     // he steps up behind it as it tips (steer) // how much higher than the feet the wheel stood when the tip began (m)
         glm::vec3 heading{0.0f, 0.0f, 1.0f};
         float spin = 0.0f;
         glm::vec3 lastAxle{0.0f};
@@ -94,6 +100,7 @@ private:
     static constexpr float kStepOffRadius = 0.35f; // m round his feet that must be clear of it then
     static constexpr float kCatch = 1.0f;    // m/s: a piece moving with the tray within this rides along
     static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
+    static constexpr float kTipRiseMax = 1.0f; // most the grips go up for a wheel higher than the feet when tipped (m)
     std::vector<Cart> m_carts;
     std::vector<khy::RigidWorld::BodyBox> m_near;
     struct Rider {
@@ -108,6 +115,7 @@ private:
     // cart.tune: the grips handleUp m over the feet and handleAhead m ahead of the body's middle (tipUp when tipped);
     // the heading turns toward the facing at most turn degrees a second.
     float m_handleUp = 0.78f, m_handleAhead = 0.52f, m_tipUp = 1.45f, m_turn = 110.0f;
+    float m_tipReach = 0.6f; // how far forward the hands go as it tips over its wheel (m)
 };
 
 } // namespace starter

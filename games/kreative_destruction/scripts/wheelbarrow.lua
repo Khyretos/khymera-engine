@@ -13,7 +13,7 @@ local A = shared.assets
 
 if not cart then print("wheelbarrow.lua: no cart module in this build"); return end
 cart.clear() -- a reload makes them again
-cart.tune { handleUp = C.handleUp, handleAhead = C.handleAhead, tipUp = C.tipUp, turn = C.turn }
+cart.tune { handleUp = C.handleUp, handleAhead = C.handleAhead, tipUp = C.tipUp, tipReach = C.tipReach, turn = C.turn }
 
 local carts = {} -- each {id, spot, inst, wheelInst, wheelAt}
 local pushing = nil -- the cart in your hands

@@ -29,7 +29,8 @@ function cart.remove(id) end
 
 --- Its sizes (m, in its own space: z toward the wheel, y up) are CartModule::Shape's fields by name: tray (Vec: width,
 --- thickness, length), side, wall, floorY (the floor's middle over the ground), trayAhead, wheelR, wheelAhead, legsX,
---- legsAt, gripX, gripY, gripAt (the handles' ends), density, friction. Fields left out keep the wheelbarrow's.
+--- legsAt, gripX, gripY, gripAt (the handles' ends), density, friction, frontLean (how far the front side's top leans out ahead of its foot),
+--- tipFriction (its friction while tipped, the shake that empties it). Fields left out keep the wheelbarrow's.
 ---@param pos Vec The ground under its origin
 ---@param yaw? number Degrees; 0 has the wheel toward +z
 ---@param shape? table Its sizes (see above)
@@ -46,7 +47,7 @@ function cart.state(id) end
 ---@param k number 0..1
 function cart.tip(id, k) end
 
---- Fields left out keep their value. Defaults 0.78, 0.52, 1.45 and 110.
----@param settings table {handleUp, handleAhead, tipUp, turn}
+--- Fields left out keep their value. Defaults 0.78, 0.52, 1.45, 0.6 and 110.
+---@param settings table {handleUp, handleAhead, tipUp, tipReach, turn}
 function cart.tune(settings) end
 

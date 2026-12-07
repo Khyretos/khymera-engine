@@ -104,6 +104,13 @@ void CartModule::placePushed(Cart& c, float dt) {
             c.heading = glm::normalize(glm::vec3(glm::angleAxis(a, glm::vec3(0.0f, 1.0f, 0.0f)) * c.heading));
         }
     }
+    // Tipped past kLetSlide its tray is slick (tipFriction): the shake a real one gets to empty it.
+    if ((c.tip > kLetSlide) != c.tipSlick) {
+        c.tipSlick = c.tip > kLetSlide;
+        RigidWorld::Surface sf = m_world->surface(c.body);
+        sf.friction = c.tipSlick ? c.shape.tipFriction : c.shape.friction;
+        m_world->setSurface(c.body, sf);
+    }
     float up = m_handleUp + (m_tipUp - m_handleUp) * std::clamp(c.tip, 0.0f, 1.0f);
     // Taken: the grips come up from where they lay over kLiftTime s, eased, so what lies in it stays.
     c.lift = std::min(1.0f, c.lift + dt / kLiftTime);
@@ -128,21 +135,43 @@ void CartModule::placePushed(Cart& c, float dt) {
     // as a real one rolls up to a skip's rim and is tipped over it; how far back from the hands that puts it.
     // (Measured from the ground under the feet, not the feet: just taken, or jumping, they are off it.)
     const float underFeet = groundAt(feet);
-    float back = 0.0f;
+    // Tipped on a slope (the ramp up to a pickup's tailgate) the wheel stands higher than the feet: the grips go up by
+    // that much more, so a full tip leans it over the wheel as far as on flat ground (else it only levels the tray).
+    // The rise is the one under the wheel as the tip begins: tipping rolls the wheel on past the edge it stopped at.
+    // (From where he stands now: he steps up the ramp behind it as it tips.)
+    if (c.tip <= 0.01f) {
+        c.tipGround = c.lastAxleSet ? groundAt(c.lastAxle) : underFeet;
+    } else {
+        hands.y += std::clamp(c.tip, 0.0f, 1.0f) * std::clamp(c.tipGround - underFeet, 0.0f, kTipRiseMax);
+    }
+    // Tipping, a barrow turns over its wheel: the steeper it stands the nearer the wheel comes to the hands, so the hands
+    // reach forward (at most m_tipReach m) to keep the wheel where it stood, and past that he steps up behind it; else it
+    // rolled 1.4 m back from the tailgate.
+    const float toWheel = c.tip > 0.01f ? glm::dot(c.tipWheel - hands, c.heading) : 0.0f;
+    float back = 0.0f, ahead = 0.0f;
     for (int round = 0; round < 3; ++round) {
-        const glm::vec3 wheelAt = hands + c.heading * (lh - back);
+        ahead = c.tip > 0.01f ? std::clamp(toWheel - lh, 0.0f, m_tipReach) : 0.0f;
+        const glm::vec3 wheelAt = hands + c.heading * (lh + ahead - back);
         float ground = groundAt(wheelAt);
         if (round == 2 && ground < underFeet - kEdgeDrop) {
             float b = 0.0f;
-            while (b < lh && groundAt(wheelAt - c.heading * b) < underFeet - kEdgeDrop) b += 0.02f;
+            while (b < lh + ahead && groundAt(wheelAt - c.heading * b) < underFeet - kEdgeDrop) b += 0.02f;
             back += b;
             ground = groundAt(wheelAt - c.heading * b);
         }
         const float axleY = ground + s.wheelR;
-        tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -0.95f, 0.95f));
+        // (Tipped it may stand almost on end over the wheel: a dump goes as far as the hands lift it.)
+        const float most = c.tip > kLetSlide ? 0.995f : 0.95f;
+        tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -most, 0.95f));
         lh = len * std::cos(tiltWorld);
     }
-    hands -= c.heading * back;
+    hands += c.heading * (ahead - back);
+    const bool walk = c.tip > 0.01f && toWheel - lh > m_tipReach + 0.05f;
+    if (walk != c.tipWalk) {
+        c.tipWalk = walk;
+        player->steer(walk ? std::optional<glm::vec3>(c.heading) : std::nullopt, true);
+    }
+    if (c.tip <= 0.01f) c.tipWheel = hands + c.heading * lh;
     player->blockAhead(back > 0.01f ? std::optional<glm::vec3>(c.heading) : std::nullopt);
     // Turned about its own x by tiltLocal - tiltWorld, so grip-to-axle points down to the wheel, then to the heading.
     const glm::quat want = yawQuat(c.heading) * glm::angleAxis(tiltLocal - tiltWorld, glm::vec3(1.0f, 0.0f, 0.0f));
@@ -253,6 +282,16 @@ void CartModule::releaseLoad(const glm::vec3& from, const glm::vec3& vel, const 
 void CartModule::letGo(Cart& c) {
     if (!c.pushing) return;
     c.pushing = false;
+    if (c.tipSlick && m_world->exists(c.body)) { // let go tipped: its own friction again
+        RigidWorld::Surface sf = m_world->surface(c.body);
+        sf.friction = c.shape.friction;
+        m_world->setSurface(c.body, sf);
+    }
+    c.tipSlick = false;
+    if (c.tipWalk) {
+        c.tipWalk = false;
+        if (PlayerModule* p = m_app->getModule<PlayerModule>()) p->steer(std::nullopt);
+    }
     if (m_world->exists(c.body)) releaseLoad(m_world->position(c.body), m_world->velocity(c.body), m_world->angularVelocity(c.body));
     else releaseLoad(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f));
     if (PlayerModule* player = m_app->getModule<PlayerModule>()) {
@@ -321,6 +360,7 @@ void CartModule::registerLua() {
             num("side", s.side); num("wall", s.wall); num("floorY", s.floorY); num("trayAhead", s.trayAhead);
             num("wheelR", s.wheelR); num("wheelAhead", s.wheelAhead); num("legsX", s.legsX); num("legsAt", s.legsAt);
             num("gripX", s.gripX); num("gripY", s.gripY); num("gripAt", s.gripAt); num("density", s.density); num("friction", s.friction);
+            num("frontLean", s.frontLean); num("tipFriction", s.tipFriction);
         }
         // Its parts in its own space (the floor's middle is the origin), a hair apart.
         RigidWorld::BodyDesc desc;
@@ -332,9 +372,18 @@ void CartModule::registerLua() {
         desc.parts.push_back(boxPart(glm::vec3(0.0f, T.y - fy, 0.0f), glm::vec3(T.x, fy, T.z)));
         const float sideY = T.y + s.side * 0.5f + 0.002f, w = s.wall * 0.5f, cw = std::max(w, kSolid * 0.5f);
         const float inX = T.x - 2.0f * w, inZ = T.z - 2.0f * w; // the inner faces
-        desc.parts.push_back(boxPart(glm::vec3(inX + cw, sideY, 0.0f), glm::vec3(cw, s.side * 0.5f, T.z)));
-        desc.parts.push_back(boxPart(glm::vec3(-(inX + cw), sideY, 0.0f), glm::vec3(cw, s.side * 0.5f, T.z)));
-        desc.parts.push_back(boxPart(glm::vec3(0.0f, sideY, inZ + cw), glm::vec3(inX - 0.003f, s.side * 0.5f, cw)));
+        // The front side leans out by frontLean at its top (the sides reach as far up there), as the barrow's lip: tipped,
+        // the load slides out over it instead of resting against an upright wall.
+        const float lean = std::max(0.0f, s.frontLean);
+        auto leaned = [&](std::vector<glm::vec3> pts) {
+            for (glm::vec3& p : pts) {
+                if (p.z > 0.0f) p.z += lean * std::clamp((p.y - (sideY - s.side * 0.5f)) / s.side, 0.0f, 1.0f);
+            }
+            return pts;
+        };
+        desc.parts.push_back(leaned(boxPart(glm::vec3(inX + cw, sideY, 0.0f), glm::vec3(cw, s.side * 0.5f, T.z))));
+        desc.parts.push_back(leaned(boxPart(glm::vec3(-(inX + cw), sideY, 0.0f), glm::vec3(cw, s.side * 0.5f, T.z))));
+        desc.parts.push_back(leaned(boxPart(glm::vec3(0.0f, sideY, inZ + cw), glm::vec3(inX - 0.003f, s.side * 0.5f, cw))));
         desc.parts.push_back(boxPart(glm::vec3(0.0f, sideY, -(inZ + cw)), glm::vec3(inX - 0.003f, s.side * 0.5f, cw)));
         const float legH = s.floorY - T.y - 0.004f;
         for (const float x : { -s.legsX, s.legsX })
@@ -417,6 +466,7 @@ void CartModule::registerLua() {
             m_handleUp = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "handleUp", m_handleUp), 0.3f, 1.5f);
             m_handleAhead = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "handleAhead", m_handleAhead), 0.2f, 1.2f);
             m_tipUp = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "tipUp", m_tipUp), 0.5f, 2.2f);
+            m_tipReach = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "tipReach", m_tipReach), 0.0f, 1.2f);
             m_turn = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "turn", m_turn), 10.0f, 720.0f);
         }
         return 0;
