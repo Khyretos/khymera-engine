@@ -3,6 +3,7 @@
 # here, and stays verified by actually building and running the engine
 # headlessly instead.
 add_executable(khy_tests
+    test_upscaler_plugins.cpp # drop-in vendor upscalers (task 129)
     test_rml_text_safety.cpp
     test_installer.cpp # the installer (task 158-40j, engine/src/Installer.h)
     test_code_syntax.cpp
@@ -581,3 +582,21 @@ gtest_discover_tests(khy_tests DISCOVERY_MODE PRE_TEST)
 
 # Engine-internal headers (the UI library backend lives in engine/src/ui): tests of those internals include them as "ui/...".
 target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
+
+# Task 129: stand-in vendor shims for test_upscaler_plugins.cpp (a good one, one built for another ABI, one without Vulkan).
+set(KHY_UPSCALER_FIXTURES ${CMAKE_CURRENT_BINARY_DIR}/upscaler_fixture)
+foreach(variant good:KHY_UPSCALER_ABI_VERSION:KHY_UPSCALER_API_VULKAN abi2:2:KHY_UPSCALER_API_VULKAN d3d12:KHY_UPSCALER_ABI_VERSION:KHY_UPSCALER_API_D3D12)
+    string(REPLACE ":" ";" parts ${variant})
+    list(GET parts 0 vname)
+    list(GET parts 1 vabi)
+    list(GET parts 2 vapis)
+    add_library(khy_fake_upscaler_${vname} MODULE fake_upscaler.cpp)
+    set_target_properties(khy_fake_upscaler_${vname} PROPERTIES PREFIX "" OUTPUT_NAME "fake_upscaler_${vname}"
+        LIBRARY_OUTPUT_DIRECTORY ${KHY_UPSCALER_FIXTURES} RUNTIME_OUTPUT_DIRECTORY ${KHY_UPSCALER_FIXTURES} CXX_VISIBILITY_PRESET default)
+    target_include_directories(khy_fake_upscaler_${vname} PRIVATE ${CMAKE_SOURCE_DIR}/engine/include)
+    target_compile_definitions(khy_fake_upscaler_${vname} PRIVATE FAKE_ABI=${vabi} FAKE_APIS=${vapis})
+    add_dependencies(khy_tests khy_fake_upscaler_${vname})
+endforeach()
+target_compile_definitions(khy_tests PRIVATE KHY_UPSCALER_FIXTURE_DIR="${KHY_UPSCALER_FIXTURES}"
+    KHY_UPSCALER_GOOD="fake_upscaler_good${CMAKE_SHARED_MODULE_SUFFIX}" KHY_UPSCALER_ABI2="fake_upscaler_abi2${CMAKE_SHARED_MODULE_SUFFIX}"
+    KHY_UPSCALER_D3D12="fake_upscaler_d3d12${CMAKE_SHARED_MODULE_SUFFIX}")

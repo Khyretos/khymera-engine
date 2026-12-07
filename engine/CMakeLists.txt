@@ -402,6 +402,7 @@ set(ENGINE_SOURCES
     src/ParticleStep.cpp
     src/ParticleMotion.cpp
     src/ScreenGi.cpp
+    src/UpscalerPlugins.cpp
     src/backends/render/vulkan/ScreenGiPass.cpp
     src/ReflectionMarch.cpp
     src/Refraction.cpp
