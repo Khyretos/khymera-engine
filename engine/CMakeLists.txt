@@ -583,6 +583,7 @@ set(ENGINE_SOURCES
     src/modules/DevConsoleModule.cpp
     src/DevConsole.cpp
     src/ScriptConsole.cpp
+    src/modules/EditorJointGizmos.cpp
     src/modules/EditorProjectUi.cpp
     src/modules/EditorThingsUi.cpp
     src/modules/EditorLightsUi.cpp

@@ -854,6 +854,8 @@ void EditorModule::sceneOverlay() {
     lookOverlay(dl, viewProj, rect);
     // Effects (green emitting, amber once, grey fading) and sounds, as markers (EditorWatchUi.cpp).
     watchOverlay(dl, viewProj, rect);
+    // A picked structure's joints (nails, plaster), each a marker a click picks (EditorJointGizmos.cpp).
+    jointOverlay(dl, viewProj, rect);
     // An asset dragged in from the asset browser: where it would land (EditorBuilderUi.cpp).
     builderOverlay(dl, viewProj, rect);
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
@@ -949,7 +951,9 @@ void EditorModule::sceneOverlay() {
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
     // A click that wasn't on a handle picks.
     if (m_click) {
-        if (!overHandle && pickAt(m_click->x, m_click->y) && m_selected.kind == Kind::Model) {
+        const bool picked = !overHandle && pickAt(m_click->x, m_click->y);
+        if (picked) jointPartAt(m_click->x, m_click->y); // a structure: the piece hit, so only its joints show
+        if (picked && m_selected.kind == Kind::Model) {
             // The same model twice in a row, quickly: look at it as an asset (its axes, forward, grips).
             const double now = gui::time();
             if (m_lastClickModel == m_selected.id && now - m_lastClickAt < 0.4) {

@@ -4984,6 +4984,7 @@ What changes on the way:
 - `engine/src/modules/AudioModule.cpp`: see `khy/SteamAudioSpatializer.h`
 - `engine/src/modules/EditorClipUi.cpp`: see `khy/MotionMatching.h`, see `khy/EditorShell.h`
 - `engine/src/modules/EditorInspector.cpp`: see `khy/ToneMap.h`
+- `engine/src/modules/EditorJointGizmos.cpp`: see `khy/EditorShell.h`
 - `engine/src/modules/EditorLightsUi.cpp`: see `khy/LightProbes.h`
 - `engine/src/modules/EditorLookUi.cpp`: see `khy/ToneMap.h`
 - `engine/src/modules/EditorMaterialUi.cpp`: see `khy/ModelMaterialOverrides.h`

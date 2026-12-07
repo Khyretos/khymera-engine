@@ -1499,6 +1499,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
     }
     if (item.kind == Kind::Soft && isBreakableRow(item.id)) {
         breakableBakeExtras(item);
+        jointInspector(); // its joints (EditorJointGizmos.cpp)
         return;
     }
 #if KHY_ENABLE_FEMFX

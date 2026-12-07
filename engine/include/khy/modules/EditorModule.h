@@ -46,6 +46,7 @@ namespace interact {
 struct Entry;
 }
 
+class RigidBreakables;
 class AnimationSet;
 class ScriptTerrain;
 class ScriptTimeline;
@@ -836,6 +837,12 @@ private:
     const Item* watchPick(const std::vector<Item>& items, const glm::mat4& viewProj, const glm::vec4& rect, float x, float y, float radius) const;
     void watchInspectorExtras(const Item& item); // buttons under the properties: stop, play again, open the script
     void breakableBakeExtras(const Item& item); // a Jolt breakable's row: Bake wreck, Put to sleep, Load baked (G331)
+    // Joints in the scene (EditorJointGizmos.cpp): a picked structure's joints as markers, a click picks one, the Inspector
+    // says what it is and lets it go. jointPartAt narrows them to the piece a click hit.
+    bool jointTarget(RigidBreakables*& rb, uint32_t& object) const;
+    void jointPartAt(float x, float y);
+    void jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void jointInspector();
     // E9 scene cameras (EditorInspector.cpp): a placed model made by + Add > Camera (its prefab has a "view" part), or the one
     // the game looks from now; its Look through it / Move it to the view buttons; the game camera's "Make a scene camera here".
     bool isSceneCamera(uint32_t instance) const;
@@ -1414,6 +1421,8 @@ private:
     void studioCarryAndWorn(const std::string& key); // Holding: how the held thing is carried at rest and where it hangs when stowed
     void studioHookFrame();                 // KHY_EDITOR_HOLD's clock, every frame (EditorStudioUi.cpp)
     bool studioWornGizmo(GizmoTarget& out); // the viewport gizmo on where the player's tool hangs on a hip (Holding's worn values)
+    uint64_t m_pickedJoint = 0;             // the joint picked in the scene or the Inspector (RigidBreakables::JointId)
+    uint32_t m_jointPart = UINT32_MAX;      // only this part's joints show (UINT32_MAX: all of the structure's)
     std::string m_wornGizmoKey;             // the thing studioCarryAndWorn showed last
     int m_wornGizmoFrame = -100;            // the frame it showed it
     // The Animation editor's four tabs (Kees 2026-11-30): Clips, Holding, Object, Interactions (EditorStudioTabs.cpp).
