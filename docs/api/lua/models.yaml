@@ -66,6 +66,7 @@ functions:
     - {name: scale, type: Vec|number, optional: true, default: "1", doc: "Size: one number, or per axis"}
     - {name: tint, type: Color, optional: true, default: "Vec(1, 1, 1)", doc: "Multiplies its colours"}
     - {name: group, type: string, optional: true, doc: "The editor scene tree's folder for it (see models.group)"}
+    - {name: layers, type: integer, optional: true, doc: "physics.layer bits the camera's see-through counts it on, for a prop with no body (a wall's trim on the Walls layer); left out, it fades only when every layer does"}
   returns: [{name: inst, type: InstanceId, doc: "For move, play, remove..."}]
   errors: ["not a loaded model (use models.load)", "this script already has 2000 models (maxModelsPerScript; models.limit raises it)"]
   example: local box = models.spawn(crate, {pos = Vec(2, 0, -3), yaw = 45, scale = 1.5})

@@ -166,6 +166,7 @@ struct StartMark {
 std::vector<StartMark> g_startMarks;
 bool g_firstPictureLogged = false;
 
+std::chrono::steady_clock::time_point g_loadEndedAt{}; // when the load screen ended (the game frames under the start cover are timed from it)
 double msSinceProgramStart() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_programStart).count(); }
 } // namespace
 
@@ -1152,6 +1153,7 @@ void Application::run() {
     }
     const auto endStart = BenchClock::now();
     endLoadScreen();
+    g_loadEndedAt = BenchClock::now();
     {
         // Where the start went, slowest first, so a log from any machine names what to cut (CB PC: 2.2 s "modules").
         std::vector<size_t> order(m_initOrder.size());
@@ -1602,8 +1604,25 @@ void Application::run() {
             // The see-through circles are this frame's: a player whose camera rig stopped (a menu, a crane, another
             // view) sets none, so no old circle is left cutting a hole in the world.
             m_lighting.cutouts = {};
+            // The game's first two frames sit under the start cover (black on screen): name what their updates cost
+            // (CB load6: 1.2 s black between the logo and the menu on a software GPU).
+            static int coveredUpdates = 0;
+            const bool timeUpdates = coveredUpdates < 2;
+            std::vector<std::pair<double, const char*>> updateMs;
             for (Module* m : m_initOrder) {
+                const auto upStart = BenchClock::now();
                 safeInvoke(m, "update", [&] { m->update(updateCtx); });
+                if (timeUpdates) updateMs.emplace_back(msSince(upStart, BenchClock::now()), m->name());
+            }
+            if (timeUpdates) {
+                ++coveredUpdates;
+                std::sort(updateMs.begin(), updateMs.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+                double sum = 0;
+                for (const auto& u : updateMs) sum += u.first;
+                std::string top;
+                for (size_t k = 0; k < std::min<size_t>(4, updateMs.size()); ++k) top += fmt::format("{}{} {:.0f}", k ? ", " : "", updateMs[k].second, updateMs[k].first);
+                log::get("Loading")->info("game frame {}: updates {:.0f} ms (slowest: {}), {:.0f} ms after the load screen ended", coveredUpdates, sum, top,
+                                          msSince(g_loadEndedAt, BenchClock::now()));
             }
             driftMoodClouds(*m_mood, m_lighting.weather, effectiveDt); // a mood's own clouds, while no weather runs
             m_cameraDirected = false;

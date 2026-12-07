@@ -933,9 +933,14 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
 
 // Only a copy on a see-through layer may be hidden; never a character (a skinned copy: Kees 2026-11-26, the dungeon's
 // orange fighter lost an arm) nor what one holds (setSeeThrough off).
-bool ModelModule::mayHide(const Instance& inst) const { return inst.seeThrough && inst.skinned.empty() && (inst.layers & m_seeThroughLayers) != 0u; }
+// A copy whose layers were never set (~0: a bodiless prop, a crate's or an item's model) matches only "every layer":
+// with a chosen set (CB: Walls only, Kees 2026-12-07) it stays solid unless models.spawn{layers} or its body put it there.
+static bool onSeeThroughLayer(uint32_t layers, uint32_t see) { return see == ~0u || (layers != ~0u && (layers & see) != 0u); }
+bool ModelModule::mayHide(const Instance& inst) const {
+    return inst.seeThrough && inst.skinned.empty() && inst.layers != 0u && m_seeThroughLayers != 0u && onSeeThroughLayer(inst.layers, m_seeThroughLayers);
+}
 bool ModelModule::mayFade(const Instance& inst) const {
-    return inst.seeThrough && inst.skinned.empty() && (m_seeThroughLayers == ~0u || (inst.layers & m_seeThroughLayers) != 0u);
+    return inst.seeThrough && inst.skinned.empty() && onSeeThroughLayer(inst.layers, m_seeThroughLayers);
 }
 
 void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) {

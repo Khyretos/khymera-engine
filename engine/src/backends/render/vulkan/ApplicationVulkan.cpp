@@ -107,6 +107,16 @@
 #include <utility>
 #include <vector>
 
+namespace {
+std::chrono::steady_clock::time_point g_startCoverSince{}; // when the start cover took over from the load screen
+// The logo's fade after a quick load, done over the game's first frames instead of before them (CB PC load6 2026-12-07:
+// the logo faded to black, then ~1.2 s of black on a software GPU while the first frames built their pipelines).
+// fadeFor 0: the cover just ends; from: when the covered frames were done and the fade began.
+float g_coverFadeFor = 0.0f;
+std::chrono::steady_clock::time_point g_coverFadeFrom{};
+bool g_coverFading = false;
+}
+
 namespace khy {
 
 template <class T>
@@ -1045,7 +1055,16 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             KHY_ENGINE_SECTION("developer UI");
             rhi::VulkanCommandList uiList(cmd);
             m_debugUi->render(uiList);
-            if (m_startCover) m_startCover->render(uiList); // the load screen's last picture over everything, for the game's first frames
+            if (m_startCover) { // the load screen's logo over everything, for the game's first frames, then its fade
+                if (g_coverFading) {
+                    const float p = std::chrono::duration<float>(std::chrono::steady_clock::now() - g_coverFadeFrom).count() / g_coverFadeFor;
+                    // first half: the logo to black; second half: the black veil lifts off the game
+                    if (p < 0.5f) m_startCover->setFadeOut(p * 2.0f);
+                    else m_startCover->setReveal(std::clamp(1.0f - (p - 0.5f) * 2.0f, 0.0f, 1.0f));
+                }
+                m_startCover->update(std::min(dt, 1.0f / 30.0f)); // its moving part runs on, a slow frame a small step
+                m_startCover->render(uiList);
+            }
         }
 
         benchBeforeEnd = BenchClock::now();
@@ -1055,9 +1074,28 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_renderer->endFrame();
         }
         benchAfterEnd = BenchClock::now();
-        if (m_startCover && --m_startCoverFrames <= 0) {
-            waitDeviceIdle(device().device()); // its pictures may still be in a frame in flight
-            m_startCover.reset();
+        if (m_startCover) {
+            // each covered frame: when it began (the updates before it: scripts' first tick) and how long drawing took
+            const auto ms = [](auto a, auto b) { return int(std::chrono::duration<double, std::milli>(b - a).count()); };
+            log::get("Application")->info("start cover: a frame began {} ms after the load screen and took {} ms to draw",
+                                          ms(g_startCoverSince, benchBeforeBegin), ms(benchBeforeBegin, benchAfterEnd));
+        }
+        if (m_startCover) {
+            const auto now = std::chrono::steady_clock::now();
+            const auto msFrom = [&](auto a) { return int(std::chrono::duration<double, std::milli>(now - a).count()); };
+            if (m_startCoverFrames > 0 && --m_startCoverFrames == 0) {
+                // how long the logo stood over the game's first frames (its first update + those frames)
+                log::get("Application")->info("start cover: the logo stayed over the game's first frame(s) for {} ms after the load screen{}",
+                                              msFrom(g_startCoverSince), g_coverFadeFor > 0.0f ? ", now it fades" : "");
+                g_coverFading = g_coverFadeFor > 0.0f;
+                g_coverFadeFrom = now;
+            }
+            if (m_startCoverFrames <= 0 && (!g_coverFading || std::chrono::duration<float>(now - g_coverFadeFrom).count() >= g_coverFadeFor)) {
+                if (g_coverFading) log::get("Application")->info("start cover: the logo faded into the game in {} ms", msFrom(g_coverFadeFrom));
+                waitDeviceIdle(device().device()); // its pictures may still be in a frame in flight
+                m_startCover.reset();
+                g_coverFading = false;
+            }
         }
     }
     return { benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd, m_renderer->lastGpuFrameTimeMs() };
@@ -1175,10 +1213,22 @@ void Application::holdIntro() {
     if (finish && *finish == '0') return;
     const bool playToEnd = finish && *finish == '1';
     const float leftAt = m_loadIntro->time();
-    if (leftAt >= LogoIntro::kAnimated) return;
     float fadeFor = kIntroFadeOut;
     if (const GameManifest manifest = currentProjectManifest({}); manifest.introFadeOut >= 0.0f) fadeFor = manifest.introFadeOut;
     if (!playToEnd && fadeFor <= 0.0f) return;
+    if (!playToEnd) { // (also after a long load, the logo long finished: it fades into the game instead of a cut)
+        // With the start cover on, the logo stays up over the game's first frames and fades once they are drawn
+        // (renderFrame), so no black screen stands between the logo and the game while those frames are slow.
+        int cover = kIntroCoverFrames;
+        if (const GameManifest manifest = currentProjectManifest({}); manifest.introCoverFrames >= 0) cover = manifest.introCoverFrames;
+        if (cover > 0) {
+            g_coverFadeFor = fadeFor;
+            log::get("Intro")->info("the logo stays up over the game's first {} frame(s), then fades in {:.0f} ms (game.json intro.fadeOut and "
+                                    "intro.coverFrames; KHY_INTRO_FINISH=0 cuts it, =1 plays it to the end)", cover, fadeFor * 1000.0f);
+            return;
+        }
+    }
+    if (leftAt >= LogoIntro::kAnimated) return;
     const auto holdFrom = std::chrono::steady_clock::now();
     bool black = false; // the fade's last frame is drawn fully black: the game's first frame can take a moment, and a
                         // half-faded logo stood still on screen until then (cloud film 2026-12-07)
@@ -1307,6 +1357,7 @@ void Application::endLoadScreen() {
         m_loadIntro->setLoadBar(-1.0f, m_loadClock);
         m_startCover = std::move(m_loadIntro);
         m_startCoverFrames = cover;
+        g_startCoverSince = std::chrono::steady_clock::now();
     }
     m_loadIntro.reset();
 }

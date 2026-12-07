@@ -299,7 +299,7 @@ function models.share(inst, on) end
 
 --- Places an instance of the model. Every field is optional.
 ---@param model ModelId From models.load
----@param opts? {pos?: Vec, yaw?: number, scale?: Vec|number, tint?: Color, group?: string} Where and how
+---@param opts? {pos?: Vec, yaw?: number, scale?: Vec|number, tint?: Color, group?: string, layers?: integer} Where and how
 ---@return InstanceId inst For move, play, remove...
 function models.spawn(model, opts) end
 

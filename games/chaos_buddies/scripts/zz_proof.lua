@@ -996,6 +996,8 @@ if mode == "seefilm" then
       local side = Vec(face.z, 0, -face.x)
       local coil = models.load("models/barbed_wire_coil.obj")
       if coil then models.spawn(coil, { pos = at + side * 1.7 + Vec(0, 0.2, 0), scale = 2.2 }) end
+      -- and a crate on the other side: only the Walls layer fades, so the coil and the crate stay solid (Kees 2026-12-07)
+      if shared.cb.spawnCrate then shared.cb.spawnCrate(at - side * 1.7 + Vec(0, 0.4, 0)) end
     elseif step == 1 then
       local s = now - 11
       if s > 0 and s < 16 then

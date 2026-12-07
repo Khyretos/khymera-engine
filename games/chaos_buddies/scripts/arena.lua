@@ -657,7 +657,8 @@ local function applySeeThrough()
     end
     if on ~= seeThroughOn and player and player.seeThrough then
         if FADE and player.cameraFade then
-            player.cameraFade(on, fadeAmount(), fadeWidth(), fadeEdge())
+            -- only the Walls layer fades; crates, items and the computer stay solid (G117, Kees reconfirmed 2026-12-07)
+            player.cameraFade(on, fadeAmount(), fadeWidth(), fadeEdge(), WALLS)
         elseif WALLS then
             player.seeThrough(on, 0.8, WALLS)
         end

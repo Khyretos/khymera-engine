@@ -52,6 +52,9 @@ public:
     void setLoadBar(float fraction, float clock) { m_bar = fraction; m_barClock = clock; }
     // 0 to 1: how far the whole picture has faded to black (the end after a quick load, Application::holdIntro).
     void setFadeOut(float amount) { m_fadeOut = amount; }
+    // 0 to 1, or below 0 for off: draws only a black veil this opaque, the game showing through it (the start cover's
+    // last part: the logo has faded to black and the game's first picture comes up out of it).
+    void setReveal(float veil) { m_reveal = veil; }
     // The lines with the bar (khy/LoadingTips.h): what the start is doing over the bar's left end, how far over its right
     // end, and a tip at the bottom. Drawn in the next render(); a line is made into a picture again only when its words change.
     // The tips take turns by the wall clock from the first call (the load screen is drawn only when a module says
@@ -97,6 +100,7 @@ private:
     float m_time = 0.0f;
     float m_bar = -1.0f, m_barClock = 0.0f;
     float m_fadeOut = 0.0f;
+    float m_reveal = -1.0f;
     std::string m_stepWant, m_percentWant, m_tipWant;
     std::optional<std::chrono::steady_clock::time_point> m_textSince;
     LiveLine m_step, m_percent, m_tip;

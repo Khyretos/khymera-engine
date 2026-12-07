@@ -254,6 +254,15 @@ void LogoIntro::render(rhi::CommandList& list) {
     const float t = m_time;
     const float aspect = m_app.renderer().aspectRatio();
     const uint32_t stages = rhi::kVertex | rhi::kFragment;
+    if (m_reveal >= 0.0f) { // only the black veil over the game (setReveal)
+        if (m_reveal > 0.0f) {
+            BackdropPush f{ { t, aspect, std::min(m_reveal, 1.0f), 0.0f }, { 1.0f, 0.0f, 0.0f, 0.0f } };
+            list.bindPipeline(*m_overlay);
+            list.pushConstants(*m_overlay, stages, 0, sizeof(f), &f);
+            list.draw(3, 1, 0, 0);
+        }
+        return;
+    }
 
     BackdropPush bg{ { t, aspect, easeOutCubic(progress(t, 0.1f, 1.1f)), 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } };
     list.bindPipeline(*m_backdrop);

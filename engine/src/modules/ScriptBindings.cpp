@@ -562,7 +562,7 @@ void ScriptModule::bindModels() {
         lua_pushstring(L, file.c_str());
         return 1;
     });
-    // models.spawn(model, {pos, yaw, scale, tint}) -> instance id
+    // models.spawn(model, {pos, yaw, scale, tint, group, layers}) -> instance id
     vm.registerFunction("models", "spawn", [this, models](lua_State* L) {
         const auto model = ModelModule::ModelId(checkId(L, 1, "models.spawn"));
         if (!models->model(model)) return luaL_error(L, "models.spawn: %d is not a loaded model (use models.load)", int(model));
@@ -581,6 +581,11 @@ void ScriptModule::bindModels() {
             lua_pop(L, 1);
             lua_getfield(L, 2, "group");
             if (lua_type(L, -1) == LUA_TSTRING) models->setGroup(inst, lua_tostring(L, -1));
+            lua_pop(L, 1);
+            // layers (physics.layer bits): what the camera's see-through counts it as, for a prop with no body (a wall's
+            // trim fades with the Walls layer); left out, it fades only when every layer does.
+            lua_getfield(L, 2, "layers");
+            if (lua_isnumber(L, -1)) models->setLayers(inst, uint32_t(std::clamp(lua_tonumber(L, -1), 0.0, 4294967295.0)));
             lua_pop(L, 1);
         }
         // Its stable key for the editor: this script's how-manyth spawn. An edit saved for it wins over the script's numbers.

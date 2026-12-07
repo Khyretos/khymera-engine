@@ -272,6 +272,9 @@ end
 -- the wall behind it is blown away it comes off and falls (a loose body, as above).
 local atan2 = math.atan
 local onWalls = {} -- {inst, m, scale, pos (origin), n (out of the wall), yaw, probe}
+-- on the Walls layer, so they fade with the wall behind them (the camera fades only that layer: G117)
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 local function onWall(team, name, x, y, z, dx, dz, opts)
   opts = opts or {}
   local m = load(name)
@@ -286,7 +289,8 @@ local function onWall(team, name, x, y, z, dx, dz, opts)
   local yaw = math.deg(atan2(n.x, n.z)) -- the model's +z out of the wall
   local depth = (opts.centred and (hi.z - lo.z) / 2 or 0) * scale + 0.015
   local origin = Vec(hit.pos.x, opts.ground and -lo.y * scale or hit.pos.y, hit.pos.z) + n * depth
-  local inst = models.spawn(m, { pos = origin, yaw = yaw, scale = scale, group = GROUP[team] .. "/Wall things" })
+  local inst = models.spawn(m, { pos = origin, yaw = yaw, scale = scale, group = GROUP[team] .. "/Wall things",
+                                layers = WALLS })
   onWalls[#onWalls + 1] = { inst = inst, m = m, scale = scale, pos = origin, n = n, yaw = yaw,
                             probe = Vec(hit.pos.x, hit.pos.y, hit.pos.z) }
   counts.static = counts.static + 1
