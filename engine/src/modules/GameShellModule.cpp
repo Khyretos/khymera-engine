@@ -2327,9 +2327,11 @@ void GameShellModule::frameEnd() {
     if (m_page != Page::None && m_app) m_app->setUiCapturesMouse(true);
     m_mouseMoved = false; // RmlUi has sent this frame's hovers (onHover)
     // Scripts hear the menu open and close (hook "Menu"), also on the pause menu, where the
-    // game is paused and their Think doesn't run: a script's cards can step aside.
-    if (menuOpen() != m_menuWasOpen && m_app) {
-        m_menuWasOpen = menuOpen();
+    // game is paused and their Think doesn't run: a script's cards can step aside. Not while the HUD layout
+    // editor is up: it shows the game's HUD to move, so the cards come back (menuCoversGame).
+    const bool covered = menuCoversGame(menuOpen(), m_hudEditing);
+    if (covered != m_menuWasOpen && m_app) {
+        m_menuWasOpen = covered;
         if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->menuChanged(m_menuWasOpen);
     }
 }

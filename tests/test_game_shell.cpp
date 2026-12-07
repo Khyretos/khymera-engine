@@ -184,3 +184,12 @@ TEST(GameShell, TouchMenuHintIsWordsNotPadButtons) {
     EXPECT_NE(GameShellModule::menuHintText(HD::Controller, false, true, true).find("{ui.prev}{ui.next}"), std::string::npos);
     EXPECT_EQ(GameShellModule::menuHintText(HD::Keyboard, false, false, true).find("{key:Q}"), std::string::npos);
 }
+
+// The HUD layout editor shows the game's HUD to move: scripts hear the menu as closed while it is up, so a game whose
+// cards step aside under a menu (KD's paper notes) shows them in the editor instead of empty boxes (n107).
+TEST(GameShell, HudLayoutEditorDoesNotCoverTheGame) {
+    EXPECT_TRUE(khy::GameShellModule::menuCoversGame(true, false));
+    EXPECT_FALSE(khy::GameShellModule::menuCoversGame(true, true));
+    EXPECT_FALSE(khy::GameShellModule::menuCoversGame(false, false));
+    EXPECT_FALSE(khy::GameShellModule::menuCoversGame(false, true));
+}

@@ -245,6 +245,9 @@ public:
     Page page() const { return m_page; }
     // True while any menu page shows.
     bool menuOpen() const { return m_page != Page::None; }
+    // What scripts hear as the menu (hook "Menu"): open, but not while the HUD layout editor is up, which shows the
+    // game's HUD to move (KD's notes stepped aside and the editor showed empty boxes, n107).
+    static bool menuCoversGame(bool open, bool editingHud) { return open && !editingHud; }
     // True while the menu is on screen: open, and not stepped aside (hidden).
     bool menuShown() const { return m_shown; }
     // True on the title or the modes page.
