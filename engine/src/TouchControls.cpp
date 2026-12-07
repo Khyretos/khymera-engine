@@ -279,12 +279,33 @@ float TouchControls::topCornerBottom(bool rightSide) const {
     return bottom / m_size.y;
 }
 
+void TouchControls::setOffered(const std::string& action, bool on) {
+    const auto it = std::find(m_notOffered.begin(), m_notOffered.end(), action);
+    if (on && it != m_notOffered.end()) m_notOffered.erase(it);
+    if (on || it != m_notOffered.end()) return;
+    m_notOffered.push_back(action);
+    bool down = false; // a finger on it now, or latched on: its action is let go
+    for (const Finger& f : m_fingers)
+        down = down || (f.control >= 0 && static_cast<size_t>(f.control) < m_layout.size() && m_layout[static_cast<size_t>(f.control)].action == action);
+    for (size_t i = 0; i < m_layout.size() && i < m_latched.size(); ++i)
+        if (m_latched[i] && m_layout[i].action == action) m_latched[i] = 0, down = true;
+    if (down) edge(action, false);
+}
+
+bool TouchControls::offered(const std::string& action) const {
+    return std::find(m_notOffered.begin(), m_notOffered.end(), action) == m_notOffered.end();
+}
+
+bool TouchControls::shows(const TouchControl& c) const {
+    return m_editing || c.kind != TouchControl::Kind::Button || c.action.empty() || offered(c.action);
+}
+
 int TouchControls::controlAt(const glm::vec2& px) const {
     int best = -1;
     float bestFit = 0.0f;
     for (size_t i = 0; i < m_layout.size(); ++i) {
         const TouchControl& c = m_layout[i];
-        if (c.kind == TouchControl::Kind::Look) continue;
+        if (c.kind == TouchControl::Kind::Look || !shows(c)) continue;
         const float reach = m_editing ? 1.0f : c.kind == TouchControl::Kind::Stick ? kStickReach : kButtonReach;
         const float fit = glm::length(px - centre(c)) / std::max(1.0f, radius(c));
         if (fit <= reach && (best < 0 || fit < bestFit)) {

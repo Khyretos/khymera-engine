@@ -119,6 +119,12 @@ public:
     // The control under a point (sticks reach a little further than they
     // are drawn, so a thumb need not be exact), or -1. Never the look drag.
     int controlAt(const glm::vec2& px) const;
+    // A game takes an action's button off the screen while it means nothing (CB: "Set off your C4" with no C4 held,
+    // phone n108): not drawn, takes no finger. While editing the layout every button shows, so it can still be moved.
+    // A button let go of while held lets its action go too.
+    void setOffered(const std::string& action, bool offered);
+    bool offered(const std::string& action) const;
+    bool shows(const TouchControl& c) const;
     // Whether a finger landing here would be the controls' (a control, or
     // the look drag when there is one). Editing: only controls.
     bool wouldTake(const glm::vec2& px) const;
@@ -198,6 +204,7 @@ private:
     bool m_labelsGiven = false;
     void labelButtons(std::vector<TouchControl>& controls) const;
     std::vector<uint8_t> m_latched; // per control
+    std::vector<std::string> m_notOffered; // setOffered(action, false)
     glm::vec2 m_size{ 0.0f };
     ScreenRect m_safe;
     std::vector<Finger> m_fingers;

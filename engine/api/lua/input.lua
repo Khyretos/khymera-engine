@@ -64,6 +64,12 @@ function input.hapticLevel(preset, level, player) end
 ---@return boolean held Down now
 function input.held(id) end
 
+--- An action not offered has no touch button on the screen and its place takes no finger; keys and pads still work. A held button let go this way lets its action go. While the player edits the touch layout every button shows. Returns whether it is offered now.
+---@param action string The action's id (input.define)
+---@param on? boolean true shows its button, false takes it off; left out only reads
+---@return boolean offered Whether its button shows now
+function input.offer(action, on) end
+
 --- Whether player 1 pressed the action this frame (once per press).
 ---@param id string An action
 ---@return boolean pressed Went down this frame

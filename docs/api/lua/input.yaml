@@ -81,6 +81,14 @@ functions:
   - {name: player, type: integer, optional: true, doc: "Default 1"}
   returns: [{name: rml, type: string, doc: "RML markup"}]
   example: ui.rml(hud, "hint", input.promptText("{jump} jump, hold {sprint} to run"))
+- name: offer
+  tip: Shows or hides an action's on-screen touch button while it means nothing ("Set off your C4" with no C4).
+  doc: An action not offered has no touch button on the screen and its place takes no finger; keys and pads still work. A held button let go this way lets its action go. While the player edits the touch layout every button shows. Returns whether it is offered now.
+  params:
+  - {name: action, type: string, doc: "The action's id (input.define)"}
+  - {name: on, type: boolean, optional: true, doc: "true shows its button, false takes it off; left out only reads"}
+  returns: [{name: offered, type: boolean, doc: "Whether its button shows now"}]
+  example: input.offer("cb_detonate", hasC4)
 - name: glyph
   tip: The image file for an action's button (for your own img), or nil and why.
   doc: |

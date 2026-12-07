@@ -1731,6 +1731,13 @@ void ScriptModule::bindAll() {
             lua_pushstring(L, in->promptText(luaL_checkstring(L, 1), playerArg(L, 2)).c_str());
             return 1;
         });
+        // input.offer(action, on): its touch button on the screen or off for now (nothing to set off: no button).
+        vm.registerFunction("input", "offer", [in](lua_State* L) {
+            const std::string action = luaL_checkstring(L, 1);
+            if (lua_gettop(L) >= 2) in->touch().setOffered(action, lua_toboolean(L, 2) != 0);
+            lua_pushboolean(L, in->touch().offered(action));
+            return 1;
+        });
     }
 
     // audio.*

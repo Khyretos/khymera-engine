@@ -217,6 +217,7 @@ void TouchOverlay::update(float originX, float originY) {
         m_built[i] = c;
         Rml::Element* e = m_elements[i];
         if (!e || c.kind == TouchControl::Kind::Look) continue;
+        e->SetProperty("display", t.shows(c) ? "flex" : "none"); // input.offer: a button the game took off for now
         const glm::vec2 centre = t.centre(c) - glm::vec2(originX, originY);
         const float r = t.radius(c);
         e->SetProperty("left", px(centre.x - r));

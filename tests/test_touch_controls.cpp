@@ -449,3 +449,36 @@ TEST(TouchControls, TheSmallRowSitsAlongTheTopClearOfPauseAndEachOther) {
                 EXPECT_GT(glm::length(top[i].first - top[j].first), top[i].second + top[j].second) << i << " and " << j << " overlap";
     }
 }
+
+// input.offer: a game takes a button off while it means nothing (CB's "Set off your C4" with no C4, phone n108).
+TEST(TouchControls, AButtonNotOfferedIsNotDrawnTakesNoFingerAndLetsItsActionGo) {
+    Rig r;
+    const int jumpAt = indexOf(r.touch, TouchControl::Kind::Button, "jump");
+    const glm::vec2 jump = r.at(TouchControl::Kind::Button, "jump");
+    EXPECT_TRUE(r.touch.offered("jump"));
+    // Held when it goes away: the action is let go.
+    ASSERT_TRUE(r.touch.fingerDown(1, jump));
+    r.step();
+    EXPECT_TRUE(r.map.held("jump"));
+    r.touch.setOffered("jump", false);
+    r.step();
+    EXPECT_FALSE(r.map.held("jump"));
+    r.touch.fingerUp(1);
+    EXPECT_FALSE(r.touch.offered("jump"));
+    EXPECT_FALSE(r.touch.shows(r.touch.layout()[static_cast<size_t>(jumpAt)]));
+    EXPECT_NE(r.touch.controlAt(jump), jumpAt);
+    r.touch.fingerDown(2, jump);
+    r.step();
+    EXPECT_FALSE(r.map.pressed("jump"));
+    r.touch.fingerUp(2);
+    // Other buttons stay; editing the layout shows it so it can be moved.
+    EXPECT_TRUE(r.touch.shows(r.touch.layout()[static_cast<size_t>(indexOf(r.touch, TouchControl::Kind::Button, "crouch"))]));
+    r.touch.setEditing(true);
+    EXPECT_TRUE(r.touch.shows(r.touch.layout()[static_cast<size_t>(jumpAt)]));
+    r.touch.setEditing(false);
+    // Offered again: it works again.
+    r.touch.setOffered("jump", true);
+    ASSERT_TRUE(r.touch.fingerDown(3, jump));
+    r.step();
+    EXPECT_TRUE(r.map.pressed("jump"));
+}
