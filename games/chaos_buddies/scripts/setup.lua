@@ -14,8 +14,8 @@
 -- Pad: D-pad, A starts.
 -- KHY_OPTION_SETUP=0 skips the screen (straight into a match with the defaults); proof runs skip it too.
 
-local match = assert(cb.data("match"))
-local crateData = assert(cb.data("crates"))
+local match = assert(shared.cb.file("match"))
+local crateData = assert(shared.cb.file("crates"))
 shared.cb = shared.cb or {}
 
 local function basesInLevel()

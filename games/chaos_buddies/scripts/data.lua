@@ -5,7 +5,7 @@
 -- is the live crate list (crates.lua).
 -- Every number in the game is in those files (docs/DECISIONS.md D4).
 local function load(name)
-  local t, why = cb.data(name)
+  local t, why = shared.cb.file(name)
   if not t then error("data/" .. name .. ".json: " .. tostring(why)) end
   return t
 end

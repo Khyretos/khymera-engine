@@ -7,7 +7,10 @@
 
 shared.cb = shared.cb or {}
 
-local SHOW, FADE = 3.5, 1.0
+local K = tune.table("announce", { -- Inspector > Game settings > Announcements (Kees 2026-12-06 editor-first)
+  SHOW = 3.5,
+  FADE = 1.0,
+}, "Announcements")
 
 local banner = ui.open([[
 <rml>
@@ -64,8 +67,8 @@ hook.Add("Think", "cb.announce", function()
   -- a little pop: bigger for the first 0.25 s
   local pop = age < 0.25 and (1.25 - age) or 1
   ui.property(banner, "title", "font-size", string.format("%ddp", math.floor(44 * pop)))
-  if age > SHOW then
-    local a = math.max(0, 1 - (age - SHOW) / FADE)
+  if age > K.SHOW then
+    local a = math.max(0, 1 - (age - K.SHOW) / K.FADE)
     ui.property(banner, "box", "opacity", string.format("%.2f", a))
     if a <= 0 then ui.property(banner, "box", "display", "none"); shownAt = nil end
   end

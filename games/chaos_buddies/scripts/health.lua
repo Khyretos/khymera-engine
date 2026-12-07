@@ -9,7 +9,7 @@
 -- design/05 numbers; explosives hurt everyone in reach, the blaster too, D48). Flying wall
 -- stones knock you out without taking health (knockout.lua).
 
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 local FULL = match.health or 100
 
 shared.cb = shared.cb or {}

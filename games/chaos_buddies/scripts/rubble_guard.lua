@@ -10,11 +10,13 @@
 -- JUMP_GRACE_S), hanging or climbing (player.grip), knocked out (player.down) and script
 -- teleports (a big move in one tick).
 
-local JUMP_GRACE_S = 1.2  -- after a jump press, let the body go up freely this long
-local TELEPORT_M = 0.8    -- a move bigger than this in one tick is a teleport, not a throw
-local AIR_GAP_M = 0.06    -- feet this far over the highest thing under them = off the ground
-local MIN_RISE_M = 0.004  -- a rise smaller than this in a tick is not "going up"
-local PROBE_R = 0.22      -- the rays down: under the feet and this far around them
+local K = tune.table("rubble_guard", { -- Inspector > Game settings > Rubble guard (Kees 2026-12-06 editor-first)
+  JUMP_GRACE_S = 1.2, -- after a jump press, let the body go up freely this long
+  TELEPORT_M = 0.8, -- a move bigger than this in one tick is a teleport, not a throw
+  AIR_GAP_M = 0.06, -- feet this far over the highest thing under them = off the ground
+  MIN_RISE_M = 0.004, -- a rise smaller than this in a tick is not "going up"
+  PROBE_R = 0.22, -- the rays down: under the feet and this far around them
+}, "Rubble guard")
 
 local G = { lastX = nil, lastY = nil, lastZ = nil, jumpAt = -100, held = 0 }
 shared.cb = shared.cb or {}
@@ -22,12 +24,15 @@ shared.cb.rubbleGuard = G -- for debugging: G.held counts the throws it stopped
 -- A script that calls player.jump() (tests, bots) should call shared.cb.rubbleGuard.jumped() first.
 G.jumped = function() G.jumpAt = khy.time() end
 
-local OFFSETS = { Vec(0, 0, 0), Vec(PROBE_R, 0, 0), Vec(-PROBE_R, 0, 0), Vec(0, 0, PROBE_R), Vec(0, 0, -PROBE_R) }
+local function offsets() -- (built per call so an editor change of probe_r applies at once)
+  local r = K.PROBE_R
+  return { Vec(0, 0, 0), Vec(r, 0, 0), Vec(-r, 0, 0), Vec(0, 0, r), Vec(0, 0, -r) }
+end
 
 -- the highest surface under the feet (nil: nothing within 1.5 m)
 local function groundTop(p)
   local top
-  for _, o in ipairs(OFFSETS) do
+  for _, o in ipairs(offsets()) do
     local h = physics.raycast(Vec(p.x + o.x, p.y + 0.25, p.z + o.z), Vec(0, -1, 0), 1.75)
     if h and (not top or h.pos.y > top) then top = h.pos.y end
   end
@@ -36,7 +41,7 @@ end
 
 local function exempt(now)
   if input and input.held and input.held("jump") then G.jumpAt = now end
-  if now - G.jumpAt < JUMP_GRACE_S then return true end
+  if now - G.jumpAt < K.JUMP_GRACE_S then return true end
   if player.down and player.down() then return true end -- (the editor's player has no down or grip)
   local grip = player.grip and player.grip()
   if grip and grip ~= "" and grip ~= "none" then return true end
@@ -52,9 +57,9 @@ hook.Add("Tick", "cb.rubbleGuard", function()
   end
   local rise = p.y - G.lastY
   local flat = math.sqrt((p.x - G.lastX) ^ 2 + (p.z - G.lastZ) ^ 2)
-  if rise > MIN_RISE_M and rise < TELEPORT_M and flat < TELEPORT_M and not exempt(now) then
+  if rise > K.MIN_RISE_M and rise < K.TELEPORT_M and flat < K.TELEPORT_M and not exempt(now) then
     local top = groundTop(p)
-    if not top or p.y - top > AIR_GAP_M then
+    if not top or p.y - top > K.AIR_GAP_M then
       -- thrown up by something loose: take the upward speed away, let it fall back
       G.held = G.held + 1
       player.teleport(Vec(p.x, p.y, p.z))

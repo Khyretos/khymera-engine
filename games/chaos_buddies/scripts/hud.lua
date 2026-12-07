@@ -18,10 +18,10 @@
 -- Enter / A starts a new match (cb.restart).
 
 shared.cb = shared.cb or {}
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 local WIN = (shared.cb and shared.cb.setup and shared.cb.setup.win_pct) or match.win_demolish_pct or 90
 hook.Add("CbSetupLive", "cb.hud.win", function(s) WIN = s.win_pct or WIN end)
-local items = cb.data("items") or {}
+local items = shared.cb.file("items") or {}
 
 local TEAMS = { "red", "blue" }
 local SIDE = { red = -1, blue = 1 }           -- red on the left, blue on the right
@@ -54,8 +54,12 @@ local BX, BY, BR = 200, 124, 120              -- a badge's centre (dp from the t
 local IW, IH, WALL, WT = 140, 122, 10, 55
 local HW = IW / 2 + WALL                      -- half the walls' width
 local ROOF, ROOF_FLAT = HW + 14, 0.5          -- the roof's half width (14 dp of eaves), how flat it is
-local RIM = 6                                 -- the dark outline round the house
-local PCT_Y = 200                             -- the % under the house (top of its line, from the top middle)
+local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-06 editor-first)
+  RIM = 6, -- the dark outline round the house
+  PCT_Y = 200, -- the % under the house (top of its line, from the top middle)
+  CLOCK_Y = 170, -- the timer's top, under the ball (dp from the top middle)
+  BACK_S = 5,
+}, "HUD")
 local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
 local LINKS, FLY, RAYS = 5, 8, 8
 local IMPACT, STICK = 0.16, 0.12              -- s: the ball reaches the badge, and rests there
@@ -95,7 +99,6 @@ local SPIKES = {
 }
 local DISC, BURST_W = 92, 1.45 -- the disc's radius; the burst is stretched this much sideways for the word
 local BURST_X, BURST_Y = 485, 140 -- the burst's centre (dp from the top middle, on the side that was hit)
-local CLOCK_Y = 170             -- the timer's top, under the ball (dp from the top middle)
 
 local function dp(v) return string.format("%.1fdp", v * K) end
 
@@ -107,7 +110,7 @@ local function badgeRml(team)
       dp(x), dp(y), dp(w), dp(h), col, extra or "")
   end
   for pass = 1, 2 do -- a dark outline, then the team colour over it
-    local col, g = pass == 1 and DARK or COLOR[team], pass == 1 and RIM or 0
+    local col, g = pass == 1 and DARK or COLOR[team], pass == 1 and HT.RIM or 0
     -- the chimney on the right slope (its foot hides under the roof)
     box(BR + 28 - g, 12 - g, 20 + 2 * g, 40 + g, col, " border-radius: " .. dp(2) .. ";")
     -- the roof: a flat triangle (a box with no inside and only its bottom border coloured),
@@ -196,9 +199,9 @@ local function hudRml() return [[
   .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; border-radius: ]] .. dp(6) .. [[; background-color: ]] .. DARK .. [[; }
   .brick { position: absolute; width: ]] .. dp(BW) .. [[; height: ]] .. dp(BH) .. [[; border-radius: ]] .. dp(2) .. [[; }
   .rub { display: none; position: absolute; width: ]] .. dp(16) .. [[; height: ]] .. dp(8) .. [[; border-radius: ]] .. dp(2) .. [[; }
-  .pct { position: absolute; top: ]] .. dp(PCT_Y) .. [[; width: ]] .. dp(200) .. [[; text-align: center; font-size: ]] .. dp(50) .. [[; font-weight: bold; color: #ffffff;
+  .pct { position: absolute; top: ]] .. dp(HT.PCT_Y) .. [[; width: ]] .. dp(200) .. [[; text-align: center; font-size: ]] .. dp(50) .. [[; font-weight: bold; color: #ffffff;
          font-effect: outline(]] .. dp(4) .. [[ #1c1424); }
-  #clock { position: absolute; top: ]] .. dp(CLOCK_Y) .. [[; left: ]] .. dp(-120) .. [[; width: ]] .. dp(240) .. [[; text-align: center; font-size: ]] .. dp(48) .. [[;
+  #clock { position: absolute; top: ]] .. dp(HT.CLOCK_Y) .. [[; left: ]] .. dp(-120) .. [[; width: ]] .. dp(240) .. [[; text-align: center; font-size: ]] .. dp(48) .. [[;
            font-weight: bold; color: #ffffff; font-effect: outline(]] .. dp(4) .. [[ #1c1424); }
   #mount { position: absolute; left: ]] .. dp(-40) .. [[; top: ]] .. dp(2) .. [[; width: ]] .. dp(80) .. [[; height: ]] .. dp(14) .. [[; border-radius: ]] .. dp(7) .. [[; background-color: ]] .. DARK .. [[; }
   .link { position: absolute; width: ]] .. dp(14) .. [[; height: ]] .. dp(20) .. [[; border-width: ]] .. dp(3) .. [[; border-color: ]] .. DARK .. [[; border-radius: ]] .. dp(7) .. [[;
@@ -354,7 +357,10 @@ local function prop(id, name, value)
 end
 
 -- ------------------------------------------------------------------ the feed (top right)
-local FEED_LIFE, FEED_FADE = 5, 1.5 -- s fully there, then s fading out
+local HF = tune.table("hud_feed", { -- Inspector > Game settings > HUD kill feed (Kees 2026-12-06 editor-first)
+  FEED_LIFE = 5, -- s fully there, then s fading out
+  FEED_FADE = 1.5,
+}, "HUD kill feed")
 local feed = {}                     -- newest first: { text, at }
 local proof = nil                   -- pictures: shared.cb.hudProof (below)
 local function say(text)
@@ -365,7 +371,7 @@ end
 shared.cb.feed = say
 local function drawFeed(now)
   for i = #feed, 1, -1 do
-    if not (proof and proof.feedHold) and now - feed[i].at > FEED_LIFE + FEED_FADE then table.remove(feed, i) end
+    if not (proof and proof.feedHold) and now - feed[i].at > HF.FEED_LIFE + HF.FEED_FADE then table.remove(feed, i) end
   end
   for i = 1, 3 do
     local e = feed[i]
@@ -375,7 +381,7 @@ local function drawFeed(now)
       -- the newest in yellow, the oldest of several lavender, the one between white
       prop("feed" .. i, "color", i == 1 and "#ffcf3a" or (i == #feed and "#c9b6e4") or "#ffffff")
       local age = (proof and proof.feedHold) and 0 or now - e.at
-      local a = age < FEED_LIFE and 1 or math.max(0, 1 - (age - FEED_LIFE) / FEED_FADE)
+      local a = age < HF.FEED_LIFE and 1 or math.max(0, 1 - (age - HF.FEED_LIFE) / HF.FEED_FADE)
       prop("feedrow" .. i, "opacity", string.format("%.2f", a))
     end
   end
@@ -762,7 +768,7 @@ local function picOf(it)
 end
 shared.cb.picOf = picOf -- the computer menu and the wheel use the same pictures
 local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap slot's picture
-local CRATE = { model = (cb.data("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
+local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
 local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot
@@ -874,7 +880,6 @@ end)
 -- When the match is over you go back to the match options (setup.lua): by yourself after
 -- BACK_S seconds, or at once with Enter / A or either button (2026-12: "when the game is
 -- done it sends you back to the game options screen").
-local BACK_S = 5
 local overAt = nil
 local function toSetup()
   if not over then return end
@@ -887,7 +892,7 @@ ui.onClick(hud, "again", toSetup)
 ui.onClick(hud, "setupbtn", toSetup)
 hook.Add("Think", "cb.hud.again", function()
   if not over then return end
-  if input.pressed("cb_again") or (overAt and khy.time() - overAt > BACK_S) then toSetup() end
+  if input.pressed("cb_again") or (overAt and khy.time() - overAt > HT.BACK_S) then toSetup() end
 end)
 
 -- The HUD size: when the player changes it (Settings > Game > HUD size), the HUD is built again at

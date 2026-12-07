@@ -13,7 +13,7 @@
 -- Explosions tell the other scripts with hook "CbBlast" (pos, radius,
 -- push m/s, person damage, who), so bodies and crates get thrown.
 
-local items = assert(cb.data("items"))
+local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
 -- Online (online.lua): a joiner's walls follow the host's, so its blasts are the host's to do.
@@ -306,10 +306,13 @@ end
 -- Dropped items on the ground: at most LOOSE_MAX (each has a button, and a
 -- script has 32; a 30-minute soak hit that limit and equipping failed). The
 -- oldest one goes first.
-local LOOSE_MAX = 12
+local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-12-06 editor-first)
+  LOOSE_MAX = 12,
+  SPOT_M = 0.7, -- m: a hit this near an earlier one is the same spot
+}, "Items")
 placePickupAt = function(key, pos, left, id)
   local loose = pickups.loose
-  while loose and #loose >= LOOSE_MAX do takeAway(loose[1]) end
+  while loose and #loose >= K.LOOSE_MAX do takeAway(loose[1]) end
   placePickup("loose", key, pos, left, id)
 end
 -- online: another PC put an item down / took one. Done in this script's own hook (below): a pickup's
@@ -649,9 +652,8 @@ local use = {}
 -- its crack grows; the last one bursts it, the pieces flying out away from
 -- the hammer. Anything else (a crate, the ground) takes the hit at once.
 local hammered = {} -- hammered spots: {at, hits, cracks = {decal ids}}
-local SPOT_M = 0.7 -- m: a hit this near an earlier one is the same spot
 local function hammeredNear(at)
-  for _, e in ipairs(hammered) do if (e.at - at):length() < SPOT_M then return e end end
+  for _, e in ipairs(hammered) do if (e.at - at):length() < K.SPOT_M then return e end end
 end
 local function hammerWall(at, normal, it, who, swing)
   -- hits count per spot, not per wall part (PC MVP24: the crosshair's ray
@@ -678,7 +680,7 @@ local function hammerWall(at, normal, it, who, swing)
     -- spall: the share of the break-out that flies back at the hitter. 0 (Kees 2026-11-27: "it should
     -- go in the direction of where the force is going, not inwards"): every piece goes along the swing.
     breakable.crack { hits = math.max(1, need - 1), burst = it.burst_push or 7,
-      width = it.crack_width or 0.3, widen = it.crack_widen or 0.35, spot = SPOT_M,
+      width = it.crack_width or 0.3, widen = it.crack_widen or 0.35, spot = K.SPOT_M,
       spall = it.crack_spall or 0 }
     local r = engineHit(at, swing or normal * -1, it.blast_impulse or 500000, 0.4)
     if r then

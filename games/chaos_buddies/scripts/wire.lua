@@ -7,13 +7,15 @@
 -- at most one touch a second, and the hurt hand lets go, so you fall back.
 -- Breaching with C4 is the way in; a wire piece is gone when its wall is.
 
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 local WIRE = match.barbed_wire or {}
 local DAMAGE = WIRE.damage or 2
-local REACH = 0.9     -- m from the coil, sideways, that the hands can be
-local BELOW = 2.7     -- m the feet can be under the coil's bottom (hanging: about 2.05 + the beam)
-local COOLDOWN = 1.0  -- s between two touches
-local EDGE = 0.4      -- m: an edge held this far under the wire's bottom is the wall's top
+local K = tune.table("wire", { -- Inspector > Game settings > Barbed wire (Kees 2026-12-06 editor-first)
+  REACH = 0.9, -- m from the coil, sideways, that the hands can be
+  BELOW = 2.7, -- m the feet can be under the coil's bottom (hanging: about 2.05 + the beam)
+  COOLDOWN = 1.0, -- s between two touches
+  EDGE = 0.4, -- m: an edge held this far under the wire's bottom is the wall's top
+}, "Barbed wire")
 
 shared.cb = shared.cb or {}
 local wires = shared.cb.wires
@@ -28,10 +30,10 @@ local last = {}
 -- crate step against the wall is lower: climbing it is fine.
 local function touching(pos, edge)
   for _, w in ipairs(wires) do
-    if not w.gone and edge > w.lo.y - EDGE and pos.y > w.lo.y - BELOW and pos.y < w.hi.y + 0.5 then
+    if not w.gone and edge > w.lo.y - K.EDGE and pos.y > w.lo.y - K.BELOW and pos.y < w.hi.y + 0.5 then
       local dx = math.max(w.lo.x - pos.x, 0, pos.x - w.hi.x)
       local dz = math.max(w.lo.z - pos.z, 0, pos.z - w.hi.z)
-      if dx * dx + dz * dz < REACH * REACH then return w end
+      if dx * dx + dz * dz < K.REACH * K.REACH then return w end
     end
   end
 end
@@ -62,7 +64,7 @@ hook.Add("Tick", "cb.wire", function()
     if not w then return end
     if person.loseGrip then person.loseGrip() end
     local now = khy.time()
-    if now - (last[person.id] or -10) < COOLDOWN then return end
+    if now - (last[person.id] or -10) < K.COOLDOWN then return end
     last[person.id] = now
     if shared.cb.hurt then shared.cb.hurt(person.id, DAMAGE, "barbed wire") end
     print(string.format("wire: %s touched the %s wire while %s; lost grip, %d damage", person.id, w.team, g, DAMAGE))

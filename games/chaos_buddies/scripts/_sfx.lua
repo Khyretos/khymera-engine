@@ -8,7 +8,7 @@
 -- per 0.06 s so a burst of hits stays one thump. Loaded early (the _ sorts before the others).
 
 shared.cb = shared.cb or {}
-local data = cb.data("sfx") or {}
+local data = shared.cb.file("sfx") or {}
 
 local kinds, loaded, why = {}, 0, nil
 local off = khy.option and khy.option("sfx") == "0" -- KHY_OPTION_SFX=0: the old engine impacts (before/after films)

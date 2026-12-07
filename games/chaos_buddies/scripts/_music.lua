@@ -6,7 +6,7 @@
 --   over    the win screen: the track fades down to over_volume
 -- Ambience: data/music.json "ambience" library events loop under the meadow birds (scenery.lua plays ambience.meadow_day).
 -- KHY_OPTION_MUSIC=0 turns the music off (tests, films).
-local data = cb.data("music") or {}
+local data = shared.cb.file("music") or {}
 shared.cb = shared.cb or {}
 if not (audio and audio.music and audio.sound) then return end
 

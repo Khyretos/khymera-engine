@@ -11,7 +11,7 @@
 -- hurtboxes.lua), flush against the skin. It does not sway with the walk's hips; it hides
 -- while you are knocked out or sliding.
 
-local items = assert(cb.data("items"))
+local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 
 -- Where each item goes: "hip" or "back". An item not listed: by size (longer than 0.45 m: back).

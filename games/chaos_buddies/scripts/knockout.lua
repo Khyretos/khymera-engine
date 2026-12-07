@@ -13,7 +13,7 @@
 -- (person.down) and their feet follow the body, so they get up where they
 -- fell. Numbers: data/match.json "knockout".
 
-local match = cb.data("match") or {}
+local match = shared.cb.file("match") or {}
 local K = match.knockout or { stone_mps = 6, max_s = 2, protect_s = 1.5 }
 shared.cb = shared.cb or {}
 

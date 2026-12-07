@@ -13,7 +13,7 @@
 -- shared.cb.demolished[team] = 0..1, updated twice a second.
 -- Hook "MatchOver" (winner, loser) when a base passes win_demolish_pct.
 
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's choices (setup.lua), over match.json
 -- KHY_OPTION_WIN_PCT=<n> for a run (tests): a base that is n% down loses
 local WIN = (tonumber(khy.option and khy.option("win_pct")) or setup.win_pct or match.win_demolish_pct or 90) / 100
@@ -35,7 +35,13 @@ hook.Add("CbSetupLive", "cb.rules", function(s)
   print(string.format("rules: now %s, win at %d%%, time limit %s", SANDBOX and "sandbox" or "demolition", math.floor(WIN * 100 + 0.5),
     TIME_LIMIT > 0 and (TIME_LIMIT .. " s") or "none"))
 end)
-local TIE = 0.01 -- at time up, bases closer than 1 point (the HUD shows whole percents) count as a tie: play on
+local K = tune.table("rules", { -- Inspector > Game settings > Rules (Kees 2026-12-06 editor-first)
+  TIE = 0.01, -- at time up, bases closer than 1 point (the HUD shows whole percents) count as a tie: play on
+  STEP = 0.5,
+  REACH = 0.06,
+  SLACK = 0.25,
+  PER_TICK = 60,
+}, "Rules")
 
 shared.cb = shared.cb or {}
 shared.cb.over = false
@@ -55,7 +61,6 @@ local out = {}
 local WALL_SHARE = match.wall_share or 0.05
 
 -- Probes: { pos, normal, depth, weight, misses }
-local STEP = 0.5
 local function probesFor(base, parts)
   local list, total = {}, 0
   for _, part in ipairs(parts) do
@@ -69,8 +74,8 @@ local function probesFor(base, parts)
       local thick = s[thin]
       local u = thin == "y" and Vec(s.x, 0, 0) or (thin == "x" and Vec(0, 0, s.z) or Vec(s.x, 0, 0))
       local v = thin == "y" and Vec(0, 0, s.z) or Vec(0, s.y, 0)
-      local nu = math.max(1, math.floor(u:length() / STEP + 0.5))
-      local nv = math.max(1, math.floor(v:length() / STEP + 0.5))
+      local nu = math.max(1, math.floor(u:length() / K.STEP + 0.5))
+      local nv = math.max(1, math.floor(v:length() / K.STEP + 0.5))
       local mine = {}
       for i = 1, nu do
         for j = 1, nv do
@@ -113,19 +118,16 @@ end
 -- the part's slab (give or take 25 cm: a wall that shifted after a hit still
 -- stands). It is gone after 3 misses in a row, and once gone stays gone:
 -- nothing rebuilds walls in v1 (design/05).
-local REACH = 0.06
-local SLACK = 0.25
 local function standingAt(pr)
-  local from = pr.pos - pr.normal * (REACH + pr.depth / 2)
-  local hit = physics.raycast(from, pr.normal, REACH + pr.depth + SLACK)
-  return hit ~= nil and hit.distance > REACH - SLACK and hit.distance < REACH + pr.depth + SLACK
+  local from = pr.pos - pr.normal * (K.REACH + pr.depth / 2)
+  local hit = physics.raycast(from, pr.normal, K.REACH + pr.depth + K.SLACK)
+  return hit ~= nil and hit.distance > K.REACH - K.SLACK and hit.distance < K.REACH + pr.depth + K.SLACK
 end
 
 -- Probes a slice each tick, so a full pass takes about a second.
-local PER_TICK = 60
 local function probeGone(m)
   local n = #m.list
-  for _ = 1, math.min(PER_TICK, n) do
+  for _ = 1, math.min(K.PER_TICK, n) do
     local i = m.cursor
     if m.standing[i] then
       local up = standingAt(m.list[i])
@@ -255,7 +257,7 @@ hook.Add("Tick", "cb.rules", function()
     table.sort(left, function(a, b) return shared.cb.demolished[a] > shared.cb.demolished[b] end)
     -- "Tie" = within TIE of each other: settling rubble gives an untouched base a few hundredths of a percent, which
     -- picked a winner at 0% to 0% (cloud 2026-11-30, map 1 time-out: yellow, green, blue out at 0%, "red wins").
-    if #left > 1 and shared.cb.demolished[left[1]] - shared.cb.demolished[left[2]] >= TIE then finish(left[1])
+    if #left > 1 and shared.cb.demolished[left[1]] - shared.cb.demolished[left[2]] >= K.TIE then finish(left[1])
     elseif not suddenDeath then
       suddenDeath = true
       print("time up with the bases tied: sudden death")

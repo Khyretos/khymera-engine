@@ -33,8 +33,8 @@
 -- moves, stacks and breaks none itself. It shows the host's list (crateNet.follow), picks up and
 -- lets go at once on its own screen and tells the host (hooks CbCrateTake, CbCrateLetGo).
 
-local data = assert(cb.data("crates"))
-local match = assert(cb.data("match"))
+local data = assert(shared.cb.file("crates"))
+local match = assert(shared.cb.file("match"))
 local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's choices (setup.lua), over match.json
 local preset = data.presets[setup.crate_preset or match.crate_preset or "normal"] or data.presets.normal
 local SIZE = data.size_m or 0.7
@@ -301,7 +301,11 @@ end)
 local LAYER = 4
 -- how many crates a pad holds (Kees 2026-11-29: "I thought you could put 12 on the pad"); the sign shows n / PAD_MAX
 local PAD_MAX = math.max(1, math.floor(data.pad_max or 12))
-local HP = 6 -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
+local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 2026-12-06 editor-first)
+  HP = 6, -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
+  THROW_HOLD = 0.35,
+  PENDING = 1.5, -- s a joiner waits for the host to agree to its pick-up or throw
+}, "Crates")
 local stacks = {} -- team -> list of crate records in slot order
 for team in pairs(bases) do stacks[team] = {} end
 
@@ -420,7 +424,6 @@ end
 
 -- Players (scripts/_people.lua). The arms hold the crate: person.carry puts
 -- both hands on its sides; the model rides between them (D26).
-local THROW_HOLD = 0.35
 local speeds = data.carry_speed or { 1, 0.75, 0.5 }
 local carry = {} -- person id -> {c, held, start}
 
@@ -583,7 +586,7 @@ if crateButton then
     local c = outlined
     if not c or c.state == "carried" then return nil end
     -- (4th to 6th: what the pickup callout says, outline.lua: name, action, condition 0..1 for a crate still being built)
-    return c.pos, Vec(SIZE / 2, HALF, SIZE / 2), c.yaw or 0, "Supply crate", "Pick up", c.hp and math.max(0, math.min(1, c.hp / HP)) or nil
+    return c.pos, Vec(SIZE / 2, HALF, SIZE / 2), c.yaw or 0, "Supply crate", "Pick up", c.hp and math.max(0, math.min(1, c.hp / K.HP)) or nil
   end
 end
 -- A yellow build crate in front of you (nothing to pick up: you break it, a slap or a swing): the pickup callout
@@ -609,7 +612,7 @@ local function updateHighlight()
     local b = person.playing() and not shared.cb.over and not (st and st.c) and nearestBuild(person) or nil
     if b then
       shared.cb.outline.set("buildcrate", b.pos, Vec(SIZE / 2, HALF, SIZE / 2), b.yaw or 0,
-        { name = "Build crate", action = "Break", input = "cb_slap", condition = math.max(0, math.min(1, b.hp / HP)) })
+        { name = "Build crate", action = "Break", input = "cb_slap", condition = math.max(0, math.min(1, b.hp / K.HP)) })
     else
       shared.cb.outline.set("buildcrate", nil)
     end
@@ -661,7 +664,7 @@ hook.Add("Think", "cb.crates.carry", function()
       end
     end
     if st.held and st.c and not person.held("interact") then
-      local throw = khy.time() - st.start >= THROW_HOLD
+      local throw = khy.time() - st.start >= K.THROW_HOLD
       letGo(person, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or nil)
     end
     showGhost(person, st.c ~= nil and buildSnap())
@@ -690,7 +693,7 @@ shared.cb.startBuild = function(team, n, done)
   if paid < n then return false end
   builds[team] = { left = #free, done = done }
   for _, c in ipairs(free) do
-    c.build, c.hp, c.dirty = team, HP, true -- yellow
+    c.build, c.hp, c.dirty = team, K.HP, true -- yellow
     if c.light then light.remove(c.light); c.light = nil end
   end
   -- change: a higher crate that paid more than the price leaves the rest as regular crates on the pad
@@ -807,7 +810,6 @@ end
 local STATES = { "fall", "fly", "rest", "stack", "carried" }
 local function indexOf(list, v) for i, x in ipairs(list) do if x == v then return i end end return 0 end
 local function byId(id) for c in pairs(crates) do if c.id == id then return c end end end
-local PENDING = 1.5 -- s a joiner waits for the host to agree to its pick-up or throw
 
 -- A joiner: let go of a crate the host gave someone else (no throw: it shows where the host has it).
 local function lose(pid, c)
@@ -865,7 +867,7 @@ shared.cb.crateNet = {
           c.pos, c.yaw, c.state, c.tier = pos, tonumber(e[5]) or 0, state, tier
           c.team, c.slot = bases[e[8] or "-"] and e[8] or nil, (tonumber(e[9]) or 0) > 0 and tonumber(e[9]) or nil
           if c.build ~= build then
-            c.build, c.hp = build, build and HP or nil
+            c.build, c.hp = build, build and K.HP or nil
             if build and c.light then light.remove(c.light); c.light = nil end
           end
           c.carrier = carrier ~= "" and carrier or nil
@@ -898,7 +900,7 @@ shared.cb.crateNet = {
     end
   end,
   -- a joiner picked one up / let one go here: wait for the host
-  pending = function(c) c.pendingUntil = khy.time() + PENDING end,
+  pending = function(c) c.pendingUntil = khy.time() + K.PENDING end,
   -- host: a friend picks crate `id` up (as `who`); false when it can't be had
   take = function(id, who)
     local c = byId(id)

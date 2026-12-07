@@ -5,7 +5,7 @@
 -- showed the arena built, then map 1 built again). Now the first load builds the right field.
 -- For setup.lua: shared.cb.setupDefaults, shared.cb.fromLobby().
 
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 shared.cb = shared.cb or {}
 
 shared.cb.setupDefaults = {

@@ -12,8 +12,8 @@
 -- The Synty model when the pack is installed, else our stand-in (models/motorbike_standin.obj, CC0). Player 1
 -- rides (player.ride); player 2's split-screen body has no ride yet.
 
-local items = assert(cb.data("items"))
-local crates = cb.data("crates") or {}
+local items = assert(shared.cb.file("items"))
+local crates = shared.cb.file("crates") or {}
 
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
