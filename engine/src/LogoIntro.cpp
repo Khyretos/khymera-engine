@@ -64,7 +64,10 @@ constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.tt
 } // namespace
 
 LogoIntro::LogoIntro(Application& app) : m_app(app) {
-    const rhi::RenderPassRef pass = app.scenePass();
+    // Drawn in the overlay pass, at the screen's own size: in the scene pass it was drawn at the render scale and
+    // stretched up after, a soft logo whenever the scale is under 1 (Kees 2026-12-06 n89: "the Kreative Kompas text
+    // is blurry"). Callers open that pass (Renderer::beginOverlayPass) before render().
+    const rhi::RenderPassRef pass = app.overlayPass();
     const uint32_t stages = rhi::kVertex | rhi::kFragment;
 
     PipelineConfig backdrop;

@@ -54,6 +54,12 @@ function cblobby.room() end
 ---@return table seats {{main = Vec, trim = Vec}, ...}
 function cblobby.seats() end
 
+--- For tests and proofs (KHY_OPTION_PROOF=lobbylive). The row's change runs too (the Game row hides Win and Time in
+--- Sandbox). Ids as cblobby.options() lists them.
+---@param id string The row: room, mode, map, rival, crates, win, time, foes
+---@param value integer The choice, from 0
+function cblobby.set(id, value) end
+
 --- A table keyed red, blue, green, yellow: {main = Vec, trim = Vec, name = "Red", index = 0, trimIndex = 9}. Red takes
 --- player 1's picks, blue player 2's or the "Other team" lobby row; a team whose main colour is taken gets the next free
 --- one. scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.

@@ -226,6 +226,9 @@ struct Lighting {
         // How see-through what is in the way gets inside the circle (0 solid .. 1 gone, the old cut). Kees 2026-12-06:
         // "semi-transparent, where you can see the character and the object still a little bit": the camera fade uses 0.75.
         float inner = 1.0f;
+        // At the circle's rim, inner at its middle (Kees 2026-12-06 n89, G339: "about 95% see-through" round the character,
+        // "about 80%" for the rest of the faded area): eased from the middle out. Below 0: inner all the way across.
+        float edge = -1.0f;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
     // The camera fade (Kees 2026-12-06, G117: "everything that is in the ray area that is not the player or an opponent

@@ -28,10 +28,12 @@ function player.bone(name) end
 ---@param on? boolean true turns it on, false off
 ---@param amount? number how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
 ---@param width? number how wide the cone is at you, in metres (2.4 to start with, your whole body)
+---@param edge? number how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across
 ---@return boolean on whether it is on now
 ---@return number amount the amount now
 ---@return number width the width now, in metres
-function player.cameraFade(on, amount, width) end
+---@return number edge the rim's amount now (the amount when none was given)
+function player.cameraFade(on, amount, width, edge) end
 
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)
