@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 66
+   "count": 67
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 526,
+ "count": 527,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -604,6 +604,9 @@
   "164": [
    "world/each-technique-in-its-place",
    "world/voxels-only-where-the-heightfield-cannot"
+  ],
+  "164b": [
+   "editor/problems-in-the-games-node-covers-tool-pages"
   ],
   "165": [
    "world/each-technique-in-its-place",
@@ -9032,6 +9035,31 @@
    ],
    "path": "editor/prefabs-carry-their-parts.md",
    "words": 343
+  },
+  {
+   "id": "editor/problems-in-the-games-node-covers-tool-pages",
+   "title": "Problems tabbed in the game's own node drew over the Voxels tool page",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-07",
+   "tasks": [
+    "164b"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "docking",
+    "problems",
+    "tool-page",
+    "voxels"
+   ],
+   "what": "A saved layout had no bottom panel: Problems, Output and the Scene view were tabs in the middle node. The Procedural view lays its tool page (Voxels) over that node, and the docked Problems tab was drawn on top of it.",
+   "why": "The tool page's host window is NoBringToFrontOnFocus, so any docked tab in the middle node stays above it.",
+   "how": "On the layout check (second frame), Problems or Output docked in the central node is moved into a new bottom split under it, the rest of the layout kept (EditorModule.cpp, next to the Project panel check).",
+   "purpose": "Tool pages in the Animation, Graph, Procedural and Assets views are never covered by a docked panel.",
+   "path": "editor/problems-in-the-games-node-covers-tool-pages.md",
+   "words": 33
   },
   {
    "id": "editor/problems-panel-from-spdlog",

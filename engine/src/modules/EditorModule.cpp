@@ -1722,6 +1722,24 @@ void EditorModule::renderUi() {
                 log::get(name())->info("editor: the layout has no Project panel or assistant place yet: the panels are put back where they start");
                 m_resetLayout = true;
             }
+            // Problems or Output tabbed in the game's own node (a saved layout with no bottom panel, hard tasks 7 Dec): the
+            // Animation, Graph, Procedural and Assets views lay their tool page over that node, and the docked tab was drawn
+            // on top of it (voxel_demo: Problems over Voxels). They get a bottom panel again, the rest of the layout kept.
+            gui::dock::Node central;
+            if (!m_resetLayout && gui::dock::centralNode(dock, central)) {
+                std::vector<const char*> inMiddle;
+                for (const char* id : { kProblems, kOutput })
+                    if (gui::dock::Window w; gui::dock::window(gui::hash(id), w) && (w.dockId == central.id || w.dockNode == central.id)) inMiddle.push_back(id);
+                if (!inMiddle.empty()) {
+                    gui::Id middle = central.id;
+                    const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
+                    for (const char* id : inMiddle) gui::dock::put(id, bottom);
+                    gui::dock::finish(dock);
+                    m_fitW = m_fitH = 0.0f;
+                    m_fitSettle = 3;
+                    log::get(name())->info("editor: Problems/Output were tabs in the game's own place: back in a bottom panel under it");
+                }
+            }
             m_layoutChecked = true;
         }
         // (A panel in the middle is allowed now: the Scene view is a panel there, and others may be tabs beside it.)
