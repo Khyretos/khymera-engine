@@ -1708,7 +1708,7 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
 
 const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
     static const std::vector<SettingField> kFields = {
-        { "strideScale", [](Settings& s) { return &s.strideScale; }, nullptr, nullptr },
+        // (strideScale is not here: the body sets it every frame from its speed, so a saved one would never show.)
         { "stairs.on", nullptr, [](Settings& s) { return &s.stairs.on; }, nullptr },
         { "stairs.minRisers", nullptr, nullptr, [](Settings& s) { return &s.stairs.minRisers; } },
         { "stairs.maxTread", [](Settings& s) { return &s.stairs.maxTread; }, nullptr, nullptr },

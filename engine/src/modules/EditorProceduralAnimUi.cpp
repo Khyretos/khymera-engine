@@ -42,12 +42,20 @@ struct Layer {
     const char* what;
     const char* file; // its code, from the repository root
     std::vector<Setting> settings;
+    // A value the body works out every frame (not a setting: a slider there would be overwritten at once): shown, not edited.
+    float S::*shownValue = nullptr;
+    const char* shownName = nullptr;
+    const char* shownTip = nullptr;
 };
 
 const std::vector<Layer>& layers() {
     static const std::vector<Layer> kLayers = {
         { "Stride", "The clip's steps stretched to the ground speed, so the feet do not slide.", "engine/src/animation/procedural/CharacterIk.cpp",
-          { { "Stride scale", "The clip's stride times this.", 0.5f, 1.5f, "%.2f", "strideScale" } } },
+          {},
+          &S::strideScale,
+          "Stride scale now",
+          "The clip's stride times this, worked out every frame from how fast the body goes against its clip (in the template's "
+          "PlayerBody.cpp), so it is shown here, not set." },
         { "Stair gait", "On a flight of stairs (two risers or more) the feet step tread by tread and the hips go up over them. A single kerb is walked as flat ground.",
           "engine/src/animation/procedural/StairGait.cpp",
           { { "On", "The stair gait on or off.", 0, 0, nullptr, "stairs.on" },
@@ -211,6 +219,10 @@ void EditorModule::proceduralAnimPanel() {
             gui::sameLine();
             gui::textDisabled("%s", layer.file);
             if (s && ui::beginProps("procprops")) {
+                if (layer.shownValue) {
+                    ui::prop(layer.shownName, layer.shownTip);
+                    gui::text("%.2f (set by the body each frame)", double((*s).*layer.shownValue));
+                }
                 for (const Setting& row : layer.settings) {
                     const CharacterIk::SettingField* f = CharacterIk::settingField(row.key);
                     if (!f) continue; // a key the engine no longer has
