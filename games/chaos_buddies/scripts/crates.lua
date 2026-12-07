@@ -219,6 +219,17 @@ hook.Add("CbSetupLive", "cb.crates", function(s)
   print(string.format("crates: now a crate every %g s", preset.every_s))
 end)
 local since = preset.every_s * 0.5
+-- Where a carried crate is held (G325, Kees: lower, as a person holds a box with the arms hanging; the engine's 1.0 m
+-- held it at the chest, the top at the shoulders). Editable in the editor's tune panel; read twice a second.
+local holdNext = 0
+hook.Add("Tick", "cb.crates.hold", function()
+  if not (player and player.carryHold) or khy.time() < holdNext then return end
+  holdNext = khy.time() + 0.5
+  player.carryHold(tune.number("crates.carryHeight", 0.88, 0.5, 1.4, "Crate carry height",
+                               "How high a carried crate's middle is above the feet (m)."),
+                   tune.number("crates.carryGap", 0.14, 0, 0.5, "Crate carry gap",
+                               "From the body to a carried crate's back face (m)."))
+end)
 hook.Add("Tick", "cb.crates.drops", function(dt)
   if shared.cb.over or following() then return end
   since = since + dt

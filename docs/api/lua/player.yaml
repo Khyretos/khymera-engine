@@ -78,6 +78,27 @@ functions:
   source: games/template/animation/PlayerModule.cpp:993
   returns_vary: true
   stability: experimental
+- name: carryHold
+  tip: Sets where player.carry holds its crate (height of its middle, gap in front of the body); returns both.
+  doc: |
+    The crate's middle `height` m above the feet (1.0 to start with) and its back face `gap` m in front of the body (0.14). Lower is how a person carries a box with the arms hanging; the arms reach for the crate wherever it is. Leave both out to read them.
+  params:
+  - name: height
+    type: number
+    doc: the crate's middle above the feet, m (0.3 to 2)
+    optional: true
+  - name: gap
+    type: number
+    doc: from the body to the crate's back face, m (0 to 0.6)
+    optional: true
+  returns:
+  - name: height
+    type: number
+    doc: the height now
+  - name: gap
+    type: number
+    doc: the gap now
+  stability: experimental
 - name: charge
   tip: Sets the held tool's charge numbers, so its swing winds up while held; nil turns it off.
   doc: |
@@ -540,6 +561,10 @@ functions:
   - name: layers
     type: integer
     doc: "which layers fade (a mask: physics.layer(\"Walls\")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer"
+    optional: true
+  - name: outside
+    type: number
+    doc: "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid"
     optional: true
   returns:
   - name: "on"

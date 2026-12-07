@@ -3,10 +3,10 @@
 --
 -- Player 1 smashes the red base on a fixed timetable, the camera on the wall the whole time:
 --    1 s   14 m out in front of the red outer wall with a bazooka
---    3 s   six rockets: two at the wall's left part, two at the middle, two at the right (one every 2.5 s)
---   19 s   walks 8 m closer; two C4 charges thrown at the foot of the wall, both set off
---   31 s   a third charge through the hole at the house; set off
---   38 s   four more rockets at the house through the holes
+--    3 s   six rockets round one spot of the brick wall left of the gate, 1 m apart (one every 2.5 s)
+--   18 s   8 m out with C4: three charges thrown at the wall's face round that spot, set off together at 27 s
+--   28 s   a second wave of three at the hole, set off at 37 s
+--   37.5 s 14 m out again: four rockets through the hole at the house
 --   50 s   done ("proof smash: done" in the log); the debris settles until the run ends
 -- Every step is on the game clock (khy.time), so with KHY_FIXED_DT=60 each frame does the same thing on any
 -- machine; only the frame times differ. Run it with KHY_OPTION_RIVAL=0 (no rival walking in), and with
@@ -21,7 +21,10 @@ local SMASH = {
   standOut = 14,  -- m from the wall for the rockets
   c4Out = 6,      -- m from the wall for the charges
   rocketEvery = 2.5,
-  aims = { -6, 0, 6 }, -- m along the wall from the gate for each pair of rockets
+  aims = { -6, -5, -4 }, -- m along the wall from the gate's middle for each pair of rockets: the brick left of
+                         -- the steel gate (cloud check: charges at 0 stuck on the gate), close together for one breach
+  second = { -5.5, -4.5, -5 }, -- the second C4 wave, at the hole
+  house = { -5.5, -4.5 },      -- the rockets at the house go through the hole
 }
 
 local base = shared.cb and shared.cb.bases and shared.cb.bases.red
@@ -66,31 +69,30 @@ for i, along in ipairs(SMASH.aims) do
   end
   at(t - 1, nil, function() shared.cb.equip(me, "bazooka") end) -- fresh rockets for the next pair
 end
-at(19, "8 m closer with C4", function()
-  player.teleport(c4Spot, out * -1)
-  shared.cb.equip(me, "c4")
-end)
-for k, along in ipairs({ -3, 3 }) do
-  local t0 = 20 + (k - 1) * 4
-  at(t0, nil, function() player.view("third", -14, yawAt(c4Spot, along)) end)
-  at(t0 + 1, string.format("charge %d thrown", k), function() shared.cb.useHeld("p1") end)
-  at(t0 + 1.2, nil, function() shared.cb.equip(me, "c4") end)
+-- C4 in two waves of three, thrown at the wall's face round the rockets' holes, each wave set off at once
+local function wave(t0, aims, pitch, label)
+  at(t0, label, function()
+    player.teleport(c4Spot, out * -1)
+    shared.cb.equip(me, "c4")
+  end)
+  for k, along in ipairs(aims) do
+    local tk = t0 + 1 + (k - 1) * 2.5
+    at(tk - 0.6, nil, function() player.view("third", pitch, yawAt(c4Spot, along)) end)
+    at(tk, string.format("charge %d thrown at %+.0f m", k, along), function() shared.cb.useHeld("p1") end)
+    at(tk + 0.3, nil, function() shared.cb.equip(me, "c4") end)
+  end
+  at(t0 + 1 + #aims * 2.5 + 0.5, "charges set off", function() charges = charges + (shared.cb.detonate("p1") or 0) end)
 end
-at(29, "charges set off", function() charges = charges + (shared.cb.detonate("p1") or 0) end)
-at(31, "a third charge at the house", function()
-  shared.cb.equip(me, "c4")
-  player.view("third", -4, yawFacing)
-end)
-at(32, nil, function() shared.cb.useHeld("p1") end)
-at(36, "set off", function() charges = charges + (shared.cb.detonate("p1") or 0) end)
-at(37, "rockets at the house", function()
+wave(18, SMASH.aims, -8, "8 m out with C4")
+wave(28, SMASH.second, -10, "the second wave, 8 m out with C4")
+at(37.5, "rockets at the house through the hole, 14 m out with a bazooka", function()
   player.teleport(rocketSpot, out * -1)
   shared.cb.equip(me, "bazooka")
 end)
 for k = 1, 4 do
-  local t0 = 38 + (k - 1) * SMASH.rocketEvery
-  local along = (k % 2 == 0) and 2 or -2
-  at(t0 - 0.4, nil, function() player.view("third", 6, yawAt(rocketSpot, along)) end)
+  local t0 = 39 + (k - 1) * SMASH.rocketEvery
+  local along = SMASH.house[(k - 1) % #SMASH.house + 1]
+  at(t0 - 0.4, nil, function() player.view("third", 2, yawAt(rocketSpot, along)) end)
   at(t0, string.format("house rocket %d", k), fire)
   if k == 2 then at(t0 + 1, nil, function() shared.cb.equip(me, "bazooka") end) end
 end
@@ -106,7 +108,9 @@ if from > 0 then
     if steps[nextStep].what and steps[nextStep].what:find("with") then setup = steps[nextStep] end
     nextStep = nextStep + 1
   end
-  if setup then steps[nextStep - 1] = setup; nextStep = nextStep - 1 end
+  local here = steps[nextStep]
+  local setsUp = here and here.t <= from + 0.01 and here.what and here.what:find("with")
+  if setup and not setsUp then steps[nextStep - 1] = setup; nextStep = nextStep - 1 end
 end
 hook.Add("Tick", "cb.smash", function()
   if round > loops then return end

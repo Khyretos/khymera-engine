@@ -281,6 +281,8 @@ private:
     std::unique_ptr<khy::DynamicMeshRenderer> m_body; // the block, without the mannequin
     std::unique_ptr<khy::DynamicMeshRenderer> m_crate; // carry(): the crate in the arms
     float m_carrySize = 0.0f;
+    float m_carryHeight = 1.0f; // player.carryHold: the crate's middle above the feet
+    float m_carryGap = 0.14f;   // and its back face in front of the body
     bool m_carryDraw = true;
     glm::mat4 carryFrame() const;
     glm::vec3 m_heldTop{0.0f};  // the held model's top, model space (hold())

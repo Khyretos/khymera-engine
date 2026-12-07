@@ -1307,7 +1307,7 @@ if mode == "carry" then
       if f:length() > 0.01 then
         f = f:normalized()
         local side = Vec(-f.z, 0, f.x)
-        for _, b in ipairs({ "spine_03", "neck_01", "head", "pelvis" }) do
+        for _, b in ipairs({ "spine_03", "neck_01", "head", "pelvis", "calf_l", "calf_r" }) do -- calf: the knee (running)
           local p = player.bone(b)
           if p then
             local d = p - c

@@ -419,8 +419,7 @@ void PlayerModule::carry(float size, const glm::vec3& color, bool draw) {
 // the hands could not reach and the crate hung between the knees).
 namespace {
 // (1.15 until 2026-12-05; Kees, voice note 3 Dec: "carry the box lower", it showed in front of the face running)
-constexpr float kCarryHeight = 1.0f;  // the crate's middle above the feet
-constexpr float kCarryGap = 0.14f;    // from the body to the crate's back face
+// (defaults of player.carryHold: the crate's middle above the feet, and from the body to the crate's back face)
 constexpr float kCarryLeanMax = 0.35f; // m the crate may go forward with the leaning chest
 }
 
@@ -438,14 +437,14 @@ float PlayerModule::carryLean() const {
 }
 
 glm::vec3 PlayerModule::carryCentre() const {
-    return position() + facing() * (m_carrySize * 0.5f + kCarryGap + carryLean()) + glm::vec3(0.0f, kCarryHeight, 0.0f);
+    return position() + facing() * (m_carrySize * 0.5f + m_carryGap + carryLean()) + glm::vec3(0.0f, m_carryHeight, 0.0f);
 }
 
 glm::mat4 PlayerModule::carryFrame() const {
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     // the body's front is -Z in its own frame
-    return glm::translate(t, glm::vec3(0.0f, kCarryHeight, -(m_carrySize * 0.5f + kCarryGap + carryLean())));
+    return glm::translate(t, glm::vec3(0.0f, m_carryHeight, -(m_carrySize * 0.5f + m_carryGap + carryLean())));
 }
 
 namespace {
@@ -1046,6 +1045,16 @@ void PlayerModule::registerLua() {
         if (lua_isnil(L, 1)) carry(0.0f);
         else carry(float(luaL_checknumber(L, 1)), khy::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
         return 0;
+    });
+    // player.carryHold([height [, gap]]) -> height, gap: where player.carry holds its crate: its middle `height` m above the
+    // feet, its back face `gap` m in front of the body (G325, Kees: carried lower, as a person holds a box with the arms
+    // hanging). Left out, the setting now. The arms reach for the crate wherever it is.
+    vm.registerFunction("player", "carryHold", [this](lua_State* L) {
+        if (lua_isnumber(L, 1)) m_carryHeight = std::clamp(float(lua_tonumber(L, 1)), 0.3f, 2.0f);
+        if (lua_isnumber(L, 2)) m_carryGap = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 0.6f);
+        lua_pushnumber(L, m_carryHeight);
+        lua_pushnumber(L, m_carryGap);
+        return 2;
     });
     // player.freeMouse(on): true shows the mouse pointer for a menu (the computer's cards take
     // clicks) and stops mouse look; false gives the mouse back to the camera if it had it before.
@@ -2386,7 +2395,7 @@ void PlayerModule::registerGesturesLua() {
     // between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start with).
     // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
     // `outside` (0..1, 0.5 to start with): how see-through the rest of the wall in the way is, outside the circle.
-    // player.cameraFade([on [, amount [, width [, edge [, layers]]]]]) -> on, amount, width, edge, layers: the camera fade for every player (Kees 2026-12-06,
+    // player.cameraFade([on [, amount [, width [, edge [, layers [, outside]]]]]]) -> on, amount, width, edge, layers: the camera fade for every player (Kees 2026-12-06,
     // G117: "everything that is in the ray area that is not the player or an opponent gets semi-transparent ... where you
     // can see the character and the object still a little bit, and no ... little square thingy"). What is between the
     // camera and you, in a cone `width` m wide round your middle (2.4 to start with: your whole body) and a circle a third of the screen wide, on any layer, turns `amount`
@@ -2402,7 +2411,10 @@ void PlayerModule::registerGesturesLua() {
         // A circle round you of a third of the screen too, so the camera inside a wall still sees you (G117 film 1:
         // with only the 1.2 m cone the wall filled the screen round a small window).
         g_seeThrough.share = 0.35f;
-        g_seeThrough.outside = 0.0f;
+        // `outside` (6th, 0..1): how see-through the rest of the wall in the way is, outside the circle (Kees 2026-12-07 on
+        // the phone: "the center is completely blank ... the remaining area should be the semi-transparent wall with like
+        // 50% transparency"); left out, solid (0) as before.
+        g_seeThrough.outside = lua_isnumber(L, 6) ? std::clamp(float(lua_tonumber(L, 6)), 0.0f, 1.0f) : 0.0f;
         // `layers` (5th, a mask: physics.layer("Walls")): only what is on them fades (Kees 2026-12-07: "items ... should
         // remain completely opaque", walls fade). Left out: what an earlier call gave, else every layer (as before).
         if (lua_isnumber(L, 5)) {

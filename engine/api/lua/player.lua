@@ -30,12 +30,13 @@ function player.bone(name) end
 ---@param width? number how wide the cone is at you, in metres (2.4 to start with, your whole body)
 ---@param edge? number how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across
 ---@param layers? integer which layers fade (a mask: physics.layer("Walls")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer
+---@param outside? number how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid
 ---@return boolean on whether it is on now
 ---@return number amount the amount now
 ---@return number width the width now, in metres
 ---@return number edge the rim's amount now (the amount when none was given)
 ---@return integer layers the layers that fade now
-function player.cameraFade(on, amount, width, edge, layers) end
+function player.cameraFade(on, amount, width, edge, layers, outside) end
 
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)
@@ -48,6 +49,13 @@ function player.captureMouse(on) end
 ---@param draw? boolean Draw the crate (default true)
 ---@return Vec centre The crate centre (world); only when called with no argument and carrying
 function player.carry(size, color, draw) end
+
+--- The crate's middle `height` m above the feet (1.0 to start with) and its back face `gap` m in front of the body (0.14). Lower is how a person carries a box with the arms hanging; the arms reach for the crate wherever it is. Leave both out to read them.
+---@param height? number the crate's middle above the feet, m (0.3 to 2)
+---@param gap? number from the body to the crate's back face, m (0 to 0.6)
+---@return number height the height now
+---@return number gap the gap now
+function player.carryHold(height, gap) end
 
 --- The block is khy/ChargedStrike.h's numbers: max_s, wind_back, sweet {from, to}, sweet_over_s, sweet_bonus, force {min, max}, force_curve, radius {min, max}, tap_s. A two-handed swing also takes wind_extra and twist_extra: how much further back and round the wind-up goes at a full charge. Read it each frame with player.chargeTick.
 ---@param block? table The tool's charge numbers; nil for a plain swing

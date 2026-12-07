@@ -31431,7 +31431,7 @@
      "id": "lua:player.cameraFade",
      "name": "cameraFade",
      "qualified": "player.cameraFade",
-     "signature": "player.cameraFade(on?, amount?, width?, edge?, layers?) -> on, amount, width, edge, layers",
+     "signature": "player.cameraFade(on?, amount?, width?, edge?, layers?, outside?) -> on, amount, width, edge, layers",
      "tip": "Turns the camera fade on or off (what is between camera and you turns see-through).",
      "doc": "The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.\n",
      "params": [
@@ -31464,6 +31464,12 @@
        "type": "integer",
        "doc": "which layers fade (a mask: physics.layer(\"Walls\")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer",
        "optional": true
+      },
+      {
+       "name": "outside",
+       "type": "number",
+       "doc": "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid",
+       "optional": true
       }
      ],
      "returns": [
@@ -31495,7 +31501,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2398"
+      "games/template/animation/PlayerModule.cpp:2407"
      ],
      "stability": "stable",
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\n",
@@ -31506,7 +31512,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 661
+       "line": 668
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -31625,6 +31631,51 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1303
+      }
+     ]
+    },
+    {
+     "id": "lua:player.carryHold",
+     "name": "carryHold",
+     "qualified": "player.carryHold",
+     "signature": "player.carryHold(height?, gap?) -> height, gap",
+     "tip": "Sets where player.carry holds its crate (height of its middle, gap in front of the body); returns both.",
+     "doc": "The crate's middle `height` m above the feet (1.0 to start with) and its back face `gap` m in front of the body (0.14). Lower is how a person carries a box with the arms hanging; the arms reach for the crate wherever it is. Leave both out to read them.\n",
+     "params": [
+      {
+       "name": "height",
+       "type": "number",
+       "doc": "the crate's middle above the feet, m (0.3 to 2)",
+       "optional": true
+      },
+      {
+       "name": "gap",
+       "type": "number",
+       "doc": "from the body to the crate's back face, m (0 to 0.6)",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "height",
+       "type": "number",
+       "doc": "the height now"
+      },
+      {
+       "name": "gap",
+       "type": "number",
+       "doc": "the gap now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:1052"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/crates.lua",
+       "line": 228
       }
      ]
     },

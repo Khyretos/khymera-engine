@@ -636,8 +636,9 @@ local seeThroughOn = nil
 local FADE = khy.option("camera_fade") ~= "0"
 -- Editable in arena.lua's Inspector (tuning.json), the game follows at once (Kees 2026-12-06: everything editable).
 local function fadeAmount()
-    return tune.number("arena.cameraFade.amount", 0.75, 0, 1, "Camera fade amount",
-                       "How see-through what is between the camera and you gets: 0 solid .. 1 gone.")
+    -- 1: the middle round you clear (Kees 2026-12-07 on the phone: "the center is completely blank")
+    return tune.number("arena.cameraFade.amount", 1, 0, 1, "Camera fade amount",
+                       "How see-through what is between the camera and you gets round you: 0 solid .. 1 gone.")
 end
 local function fadeWidth()
     return tune.number("arena.cameraFade.width", 2.4, 0.3, 6, "Camera fade width",
@@ -647,10 +648,16 @@ local function fadeEdge()
     return tune.number("arena.cameraFade.edge", 0.75, 0, 1, "Camera fade edge",
                        "How see-through at the faded circle's rim (the amount is its middle, round you): 0 solid .. 1 gone.")
 end
+-- the rest of the wall in the way, outside the circle (Kees 2026-12-07: "the remaining area should be the
+-- semi-transparent wall with like 50% transparency, so that you can at least see the whole area")
+local function fadeOutside()
+    return tune.number("arena.cameraFade.outside", 0.5, 0, 1, "Camera fade outside",
+                       "How see-through the rest of the wall in the way is, outside the circle round you: 0 solid .. 1 gone.")
+end
 local fadeSet = nil
 local function applySeeThrough()
     local on = seeThroughWanted()
-    local key = FADE and string.format("%s %.3f %.3f %.3f", tostring(on), fadeAmount(), fadeWidth(), fadeEdge()) or tostring(on)
+    local key = FADE and string.format("%s %.3f %.3f %.3f %.3f", tostring(on), fadeAmount(), fadeWidth(), fadeEdge(), fadeOutside()) or tostring(on)
     if key ~= fadeSet and player and player.seeThrough then
         fadeSet = key
         seeThroughOn = nil
@@ -658,7 +665,7 @@ local function applySeeThrough()
     if on ~= seeThroughOn and player and player.seeThrough then
         if FADE and player.cameraFade then
             -- only the Walls layer fades; crates, items and the computer stay solid (G117, Kees reconfirmed 2026-12-07)
-            player.cameraFade(on, fadeAmount(), fadeWidth(), fadeEdge(), WALLS)
+            player.cameraFade(on, fadeAmount(), fadeWidth(), fadeEdge(), WALLS, fadeOutside())
         elseif WALLS then
             player.seeThrough(on, 0.8, WALLS)
         end
