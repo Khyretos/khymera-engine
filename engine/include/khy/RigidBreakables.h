@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -525,6 +526,40 @@ public:
     // with reason "quiet". Runs after the step (or the call) that did it, never inside the solver.
     std::function<void(const JointInfo&, const std::string& reason)> onJointLetGo;
 
+    // A breakable as it lies now, to bake a wreck into a file and rebuild it later (G331, khy/BreakableBake.h): its
+    // pieces with every cut since it was made, each bond's health, the bodies its pieces are in and where they are,
+    // which are held by the world, and the joints still holding. Not kept: bent steel's hinges (Options::bendGive)
+    // and the shift of pieces in a crack (crackHit), which a baked wreck does not have.
+    struct Snapshot {
+        RigidFracture fracture;
+        Options options;
+        glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // as placed
+        glm::vec3 placedAt{0.0f};                    // where add() put it (load moves everything by pos - placedAt)
+        float strengthScale = 1.0f;
+        uint32_t roots = 0, rootBonds = 0;
+        std::vector<uint32_t> rootOf;
+        uint32_t fractureSeed = 1;
+        // One per body: its pieces, where it is (object space -> world) and whether the world holds it.
+        struct Body {
+            std::vector<uint32_t> chunks;
+            glm::vec3 position{0.0f};
+            glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+            bool fixed = false;
+        };
+        std::vector<Body> bodies;
+        // The joints still holding (JointInfo::id and object are not kept) and the root bonds each adds strength to.
+        std::vector<JointInfo> joints;
+        std::vector<std::vector<uint32_t>> jointBonds;
+    };
+    // The object as it lies now. False for an unknown object.
+    bool snapshot(ObjectId object, Snapshot& out) const;
+    // Makes an object from a snapshot, every body where it was plus `offset`, all of them asleep (the weight solver
+    // leaves it as it lies until a bond breaks: sleep()). `from`: the object it was crumbled from (crumbs), 0 none.
+    // 0 when the snapshot does not hold together (a body names a piece it does not have) or the world is full; `why` says.
+    ObjectId restore(const Snapshot& snapshot, const glm::vec3& offset, ObjectId from = 0, std::string* why = nullptr);
+    // The object it was crumbled from (ScriptBreakables::crumble), 0: none or unknown.
+    ObjectId madeFrom(ObjectId object) const;
+
     // The part (index into the parts given) a body's piece nearest `point` came from; UINT32_MAX when it isn't a
     // structure's piece.
     uint32_t partOfBody(ObjectId object, BodyId body, const glm::vec3& point) const;
@@ -682,6 +717,7 @@ private:
         std::vector<uint32_t> rootOf;                    // per piece: the piece it was first cut from
         std::unordered_map<uint64_t, uint32_t> rootBond; // (root a, root b) -> solver bond
         uint32_t fractureSeed = 1;   // patterns: the same hits, the same cuts
+        glm::vec3 placedAt{0.0f};    // the position add() was given (Snapshot::placedAt)
         // crackHit: the spots hit (object space), and per piece how it is moved in the crack (identity: not).
         struct CrackSpot {
             glm::vec3 point{0.0f}, dir{0.0f};

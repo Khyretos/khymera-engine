@@ -1,0 +1,211 @@
+// ScriptBreakables::bake / unbake and Lua's breakable.save / breakable.load: a baked wreck (G331, khy/BreakableBake.h).
+#include "khy/BreakableBake.h"
+#include "khy/LuaAux.h"
+#include "khy/ScriptBreakables.h"
+#include "khy/ScriptVM.h"
+
+#include <lua.h>
+
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <unordered_map>
+
+namespace khy {
+
+std::vector<BakedBreakable> ScriptBreakables::bake(const std::vector<uint32_t>& ids) const {
+    // The ids asked for, then every crumb made from one of them (crumbs of crumbs name the wall itself: madeFrom).
+    std::vector<uint32_t> order;
+    for (uint32_t id : ids)
+        if (std::find(order.begin(), order.end(), id) == order.end() &&
+            std::any_of(m_items.begin(), m_items.end(), [id](const Item& i) { return i.id == id; }))
+            order.push_back(id);
+    const size_t asked = order.size();
+    for (const Item& i : m_items) {
+        if (!i.crumbs) continue;
+        const uint32_t parent = m_rigid.madeFrom(i.id);
+        if (std::find(order.begin(), order.begin() + std::ptrdiff_t(asked), parent) != order.begin() + std::ptrdiff_t(asked) &&
+            std::find(order.begin(), order.end(), i.id) == order.end())
+            order.push_back(i.id);
+    }
+    std::unordered_map<uint32_t, int> indexOf;
+    for (size_t k = 0; k < order.size(); ++k) indexOf[order[k]] = int(k);
+    std::vector<BakedBreakable> out;
+    out.reserve(order.size());
+    for (uint32_t id : order) {
+        const auto it = std::find_if(m_items.begin(), m_items.end(), [id](const Item& i) { return i.id == id; });
+        BakedBreakable b;
+        if (!m_rigid.snapshot(id, b.rigid)) continue;
+        const uint32_t parent = m_rigid.madeFrom(id);
+        if (const auto p = indexOf.find(parent); parent && p != indexOf.end()) b.from = p->second;
+        b.material = it->material;
+        b.color = it->color;
+        b.glass = it->glass;
+        b.crumbs = it->crumbs;
+        b.layers = it->layers;
+        b.chunkColors = it->chunkColors;
+        b.model = it->model;
+        b.modelScale = it->modelScale;
+        b.partModelled = it->partModelled;
+        out.push_back(std::move(b));
+    }
+    return out;
+}
+
+std::string ScriptBreakables::bakedFrom(uint32_t id) const {
+    for (const Item& i : m_items)
+        if (i.id == id) return i.baked;
+    return {};
+}
+
+std::vector<uint32_t> ScriptBreakables::unbake(const std::vector<BakedBreakable>& items, const glm::vec3& offset, const std::string& source,
+                                               std::string* why, const std::string& bakedFrom) {
+    std::vector<uint32_t> made(items.size(), 0);
+    for (size_t k = 0; k < items.size(); ++k) {
+        const BakedBreakable& b = items[k];
+        const uint32_t from = b.from >= 0 && size_t(b.from) < k ? made[size_t(b.from)] : 0;
+        std::string reason;
+        const uint32_t id = m_rigid.restore(b.rigid, offset, from, &reason);
+        if (!id) {
+            if (why && why->empty()) *why = "breakable " + std::to_string(k + 1) + ": " + reason;
+            continue;
+        }
+        Item item;
+        item.id = id;
+        item.source = source;
+        item.color = b.color;
+        item.glass = b.glass;
+        item.crumbs = b.crumbs;
+        item.material = b.material;
+        item.layers = b.layers;
+        item.chunkColors = b.chunkColors;
+        if (item.chunkColors.size() != b.rigid.fracture.chunks.size()) item.chunkColors.resize(b.rigid.fracture.chunks.size(), b.color);
+        item.model = b.model;
+        item.modelScale = b.modelScale;
+        item.partModelled = b.partModelled;
+        item.baked = bakedFrom;
+        item.broken = b.rigid.bodies.size() > 1 || b.rigid.fracture.brokenCount() > 0;
+        m_items.push_back(std::move(item)); // local: a baked wreck is not offered to the network (as structures)
+        made[k] = id;
+    }
+    return made;
+}
+
+std::string wreckFilePath(const std::string& folder, const std::string& name) {
+    namespace fs = std::filesystem;
+    const fs::path base = folder.empty() ? fs::current_path() : fs::path(folder);
+    if (name.find('/') == std::string::npos && name.find('\\') == std::string::npos && name.find('.') == std::string::npos)
+        return (base / "levels" / (name + ".json")).string();
+    const fs::path p(name);
+    return p.is_absolute() ? name : (base / p).string();
+}
+
+size_t saveWreckFile(const ScriptBreakables& sb, const std::vector<uint32_t>& ids, const std::string& path, std::string* why) {
+    const std::vector<BakedBreakable> baked = sb.bake(ids);
+    if (baked.empty()) {
+        if (why) *why = "none of those are breakables";
+        return 0;
+    }
+    const std::filesystem::path file(path);
+    std::error_code ec;
+    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    std::ofstream out(file, std::ios::binary);
+    out << bakedBreakablesJson(baked, file.stem().string());
+    if (!out) {
+        if (why) *why = "could not write " + file.string();
+        return 0;
+    }
+    return baked.size();
+}
+
+std::vector<uint32_t> loadWreckFile(ScriptBreakables& sb, const std::string& path, const glm::vec3* pos, const std::string& source, std::string* why) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        if (why) *why = "no baked wreck " + path;
+        return {};
+    }
+    std::stringstream text;
+    text << in.rdbuf();
+    std::vector<BakedBreakable> baked;
+    std::string reason;
+    const std::string stem = std::filesystem::path(path).stem().string();
+    if (!readBakedBreakables(text.str(), baked, &reason)) {
+        if (why) *why = stem + ": " + reason;
+        return {};
+    }
+    const glm::vec3 offset = pos && !baked.empty() ? *pos - baked.front().rigid.placedAt : glm::vec3(0.0f);
+    std::vector<uint32_t> ids = sb.unbake(baked, offset, source, &reason, stem);
+    if (std::all_of(ids.begin(), ids.end(), [](uint32_t id) { return id == 0; })) {
+        if (why) *why = reason.empty() ? stem + ": it is empty" : reason;
+        return {};
+    }
+    return ids;
+}
+
+void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
+    // breakable.save(ids, file) -> breakables written: the breakables `ids` (one id, a list, or nil for every one a
+    // script made) and every crumb made from them, as they lie now, into `file` (a bare name: levels/<name>.json in the
+    // game's folder). nil, why when it could not.
+    vm.registerFunction("breakable", "save", [&sb](lua_State* L) {
+        std::vector<uint32_t> ids;
+        if (lua_isinteger(L, 1)) ids.push_back(uint32_t(lua_tointeger(L, 1)));
+        else if (lua_istable(L, 1)) {
+            for (lua_Integer k = 1; k <= luaL_len(L, 1); ++k) {
+                lua_rawgeti(L, 1, k);
+                if (!lua_isinteger(L, -1)) khy::luaError(L, "breakable.save: ids must be breakable ids");
+                ids.push_back(uint32_t(lua_tointeger(L, -1)));
+                lua_pop(L, 1);
+            }
+        } else if (lua_isnoneornil(L, 1)) {
+            ids = sb.ids();
+        } else {
+            khy::luaError(L, "breakable.save: an id, a list of ids or nil");
+        }
+        std::string why;
+        const size_t n = saveWreckFile(sb, ids, wreckFilePath(sb.writeFolder ? sb.writeFolder() : std::string(), luaL_checkstring(L, 2)), &why);
+        if (!n) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        lua_pushinteger(L, lua_Integer(n));
+        return 1;
+    });
+    // breakable.load(file, pos) -> { ids }, milliseconds: a baked wreck put back, asleep, piece for piece; the ids in
+    // the order they were saved (the ones breakable.save was given first, then their crumbs). pos: where the first
+    // one goes (the rest keep their places round it); nil: where they were. nil, why when it could not.
+    vm.registerFunction("breakable", "load", [&sb, &vm](lua_State* L) {
+        const auto start = std::chrono::steady_clock::now();
+        const std::string name = luaL_checkstring(L, 1);
+        std::string path;
+        for (const auto& folder : { sb.writeFolder, sb.readFolder }) { // the project's own first (just baked), then the game's
+            const std::string f = wreckFilePath(folder ? folder() : std::string(), name);
+            if (std::filesystem::exists(f)) {
+                path = f;
+                break;
+            }
+        }
+        if (path.empty()) path = wreckFilePath(sb.readFolder ? sb.readFolder() : std::string(), name);
+        glm::vec3 pos(0.0f);
+        const bool placed = !lua_isnoneornil(L, 2);
+        if (placed) pos = ScriptVM::toVec3(L, 2);
+        std::string why;
+        const std::vector<uint32_t> ids = loadWreckFile(sb, path, placed ? &pos : nullptr, vm.currentSource(), &why);
+        if (ids.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        lua_createtable(L, int(ids.size()), 0);
+        for (size_t k = 0; k < ids.size(); ++k) {
+            lua_pushinteger(L, lua_Integer(ids[k]));
+            lua_rawseti(L, -2, lua_Integer(k + 1));
+        }
+        lua_pushnumber(L, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        return 2;
+    });
+}
+
+} // namespace khy

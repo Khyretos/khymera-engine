@@ -23,6 +23,7 @@
 namespace khy {
 
 class Fasteners;
+struct BakedBreakable;
 
 class ScriptVM;
 
@@ -203,6 +204,19 @@ public:
     const RigidBreakables& rigid() const { return m_rigid; }
     size_t maxPerScript = 64;
 
+    // A baked wreck (G331, khy/BreakableBake.h): the breakables `ids` and every crumb made from them, as they lie now,
+    // the ids given first in their order. Unknown ids are left out.
+    std::vector<BakedBreakable> bake(const std::vector<uint32_t>& ids) const;
+    // Rebuilds a baked wreck for `source`, every piece moved by `offset`, all of it asleep. The new ids in the file's
+    // order (0 for one that could not be made: `why` names the first).
+    std::vector<uint32_t> unbake(const std::vector<BakedBreakable>& items, const glm::vec3& offset, const std::string& source,
+                                 std::string* why = nullptr, const std::string& bakedFrom = {});
+    // The baked wreck file a breakable was loaded from (its name, as unbake was given it), "" for one made in play.
+    std::string bakedFrom(uint32_t id) const;
+    // Where breakable.save writes and breakable.load reads a name or relative path (set by ScriptModule: the project's
+    // folder to write, then the game's folder to read too). Unset: the working folder.
+    std::function<std::string()> writeFolder, readFolder;
+
     // breakable.plate: a plate that dents where it is hit and stays dented (khy::Dents), by what it is made of
     // (MaterialInfo::impact, physics research 8.2: the dent's depth and width from the blow, the metal's yield and the
     // plate's thickness; it tears where a blow stretches it too far). Hits are what lands on it (a contact faster than
@@ -241,6 +255,7 @@ private:
         // the model's own triangles inside them and their broken faces, never the part's box (what you see is what breaks).
         std::vector<uint8_t> partModelled;
         uint32_t layers = 1u;                      // layersOf
+        std::string baked;                         // bakedFrom
         // A model of a material that creases (cardboard, plastic: MaterialInfo::crease, shell): its surface, dented and
         // folded where it is hit while it is whole (khy::Dents keeps the triangles in order, so its picture stays on).
         std::shared_ptr<Dents> dents;

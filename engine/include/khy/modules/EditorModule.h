@@ -835,6 +835,7 @@ private:
     void watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     const Item* watchPick(const std::vector<Item>& items, const glm::mat4& viewProj, const glm::vec4& rect, float x, float y, float radius) const;
     void watchInspectorExtras(const Item& item); // buttons under the properties: stop, play again, open the script
+    void breakableBakeExtras(const Item& item); // a Jolt breakable's row: Bake wreck, Put to sleep, Load baked (G331)
     // E9 scene cameras (EditorInspector.cpp): a placed model made by + Add > Camera (its prefab has a "view" part), or the one
     // the game looks from now; its Look through it / Move it to the view buttons; the game camera's "Make a scene camera here".
     bool isSceneCamera(uint32_t instance) const;

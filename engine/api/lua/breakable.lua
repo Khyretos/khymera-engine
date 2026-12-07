@@ -115,6 +115,16 @@ function breakable.joint_types() end
 ---@return table list The joints
 function breakable.joints(id, part) end
 
+--- Reads a file breakable.save or the editor's Bake wreck wrote and rebuilds every breakable in it as it was:
+--- the same pieces and cuts, the same bonds broken, the joints still holding, all asleep until something
+--- touches them. With pos the first one goes there and the rest keep their places round it; without, they
+--- are where they were baked. Returns their ids in the order they were saved.
+---@param file string A name (levels/<name>.json) or a path in the game's folder
+---@param pos? Vec Where the first breakable goes (nil: where it was)
+---@return table ids The new ids in the order they were saved; nil when it could not
+---@return number ms How long it took (or why not, when ids is nil)
+function breakable.load(file, pos) end
+
 --- Each row adds a type or changes the one with its name. Format {"joints": [{"name", "kind", "model", "pull", "shear", "undo", "tool", "tie", "tieTool"}]}.
 ---@param path string The file
 ---@return boolean ok True when it loaded
@@ -172,6 +182,17 @@ function breakable.release(id, part, push) end
 --- Takes the breakable, and every piece of it, out of the world.
 ---@param id Handle From breakable.box or ball
 function breakable.remove(id) end
+
+--- A baked wreck (G331): every piece of the breakables given (one id, a list, or nil for all the scripts made),
+--- with every cut made since, the bonds still holding, the joints, where each piece lies and the crumbs made
+--- from them, written to `file`. A bare name is levels/<name>.json in the game's folder. The editor's
+--- Bake wreck button (Inspector of a breakable) writes the same file. Rigid kind only (docs/BREAKABLES.md
+--- "A baked wreck").
+---@param ids? table An id, a list of ids, or nil for every breakable
+---@param file string A name (levels/<name>.json) or a path in the game's folder
+---@return integer n How many breakables were written (crumbs too); nil when none
+---@return string error Why not
+function breakable.save(ids, file) end
 
 --- The editor's Level > Joints panel saves the same file.
 ---@param path string The file

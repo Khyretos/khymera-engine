@@ -28,6 +28,7 @@
 #include "khy/Animator.h"
 #include "khy/Application.h"
 #include "khy/AudioMixer.h"
+#include "khy/BreakableBake.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorProps.h"
 #include "khy/EditorUi.h"
@@ -95,6 +96,7 @@ struct WatchViewState {
         uint32_t id = 0;     // the row's id (breakableRowId)
         uint32_t object = 0; // RigidBreakables::ObjectId
         std::string owner, source, material;
+        std::string baked; // the baked wreck file it came from (G331), "" made in play
         std::vector<std::string> materials; // each one its pieces are made of
         size_t pieces = 0, held = 0, bodies = 0;
         bool asleep = false;
@@ -524,6 +526,7 @@ void EditorModule::watchRefresh() {
             v.object = object;
             v.owner = set.owner.empty() ? std::string("game") : set.owner;
             v.source = set.set->sourceOf(object);
+            v.baked = set.set->bakedFrom(object);
             v.bodies = rb.bodyCount(object);
             v.asleep = rb.asleep(object);
             const uint64_t version = rb.version(object);
@@ -1022,6 +1025,10 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                                    "The script (breakable.*) or the module whose code made it. Rigid pieces on the Jolt physics."));
                 out.push_back(text("Breakable", "Pieces", std::to_string(b.pieces) + (b.held ? ", " + std::to_string(b.held) + " held by the world" : std::string()),
                                    "The pieces it is cut into (ahead of time), and how many the world holds still (built into the ground or a wall)."));
+                if (!b.baked.empty())
+                    out.push_back(text("Breakable", "Baked wreck", "levels/" + b.baked + ".json",
+                                       "Loaded from this file (breakable.load, or Load baked below), asleep where it was baked. Break it "
+                                       "further in play and Bake wreck again to keep the new state."));
                 out.push_back(text("Breakable", "Broken in", b.bodies <= 1 ? std::string("one piece (whole)") : std::to_string(b.bodies) + " parts",
                                    "How many separate moving parts it has broken into so far."));
                 out.push_back(text("Breakable", "Moving", b.asleep ? "asleep (nothing moves)" : "awake",
@@ -1426,6 +1433,61 @@ bool EditorModule::modelScript(uint32_t id, Item& script, std::string& tip) cons
     return false;
 }
 
+// G331, a baked wreck: the game's breakables as they lie now written to <project>/levels/<name>.json (Bake wreck), and
+// put back from it (Load baked), so a wreck simulated once (KD's meteorite house) loads asleep in a moment instead.
+void EditorModule::breakableBakeExtras(const Item& item) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    ScriptBreakables* sb = scripts ? scripts->rigidBreakables() : nullptr;
+    if (!sb) return;
+    uint32_t object = 0;
+    std::string baked;
+    for (const WatchViewState::BreakableView& b : m_watchView->breakables)
+        if (b.id == item.id) {
+            object = b.object;
+            baked = b.baked;
+        }
+    if (!object) return;
+    static char name[64] = "";
+    static uint32_t nameFor = 0;
+    if (nameFor != item.id) { // a new row: its own file's name, else the last one typed, else "wreck"
+        nameFor = item.id;
+        if (!baked.empty()) std::snprintf(name, sizeof name, "%s", baked.c_str());
+        else if (!name[0]) std::snprintf(name, sizeof name, "wreck");
+    }
+    gui::alignTextToFramePadding();
+    gui::textUnformatted("Wreck file");
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 9.0f);
+    gui::inputText("##wreckName", name, sizeof name);
+    ui::explain("Wreck file", "The name of the baked wreck: levels/<name>.json in the game's folder. A game loads it with "
+                              "breakable.load(\"<name>\", pos) instead of breaking it at start (docs/BREAKABLES.md \"A baked wreck\").");
+    const std::string folder = scripts->projectFolder();
+    const std::string file = wreckFilePath(folder, name[0] ? name : "wreck");
+    if (ui::button(tb::Package, "Bake wreck",
+                   "Writes every breakable of the game as it lies now (every piece, cut and crumb, the bonds still holding, the nails) "
+                   "to levels/<name>.json. Put them to sleep first so nothing is still falling.")) {
+        std::string why;
+        const size_t n = saveWreckFile(*sb, sb->ids(), file, &why);
+        m_status = n ? "Baked " + std::to_string(n) + " breakables into " + std::filesystem::path(file).filename().string() + "." : "Not baked: " + why;
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+    gui::sameLine();
+    if (ui::button(tb::PlayerPause, "Put to sleep", "Stops it and its crumbs where they lie now (breakable.sleep); a touch wakes them."))
+        sb->rigid().sleep(object);
+    gui::sameLine();
+    gui::beginDisabled(!std::filesystem::exists(file));
+    if (ui::button(tb::FolderOpen, "Load baked",
+                   "Takes away every breakable the game has now and puts the baked wreck back in their place, asleep. The game's scripts "
+                   "lose the ids they had: use it to look at a wreck, then play the game again for its own.")) {
+        sb->clear();
+        std::string why;
+        const std::vector<uint32_t> ids = loadWreckFile(*sb, file, nullptr, "editor", &why);
+        m_status = ids.empty() ? "Not loaded: " + why : "Loaded " + std::to_string(ids.size()) + " breakables from " + std::filesystem::path(file).filename().string() + ".";
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+    gui::endDisabled();
+}
+
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
     // No gap: the sections below stack on the ones above like one drawer (Kees 2026-11-30).
@@ -1433,6 +1495,10 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         // No "Show its level of detail" button here any more (Kees 2026-11-29: it broke the stack of section headers): the
         // Drawn section's Detail row says the level, and View > Levels of Detail opens the panel.
         characterExtras(item);
+        return;
+    }
+    if (item.kind == Kind::Soft && isBreakableRow(item.id)) {
+        breakableBakeExtras(item);
         return;
     }
 #if KHY_ENABLE_FEMFX
