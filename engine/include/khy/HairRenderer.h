@@ -80,6 +80,7 @@ public:
         size_t hairs = 0;            // hairs drawn
         float boundRadius = 0.0f;    // m: the hair's bounding sphere (radius + strand length)
         float coilRadius = 0.0f;     // m: HairStyle::coilRadius or plaitRadius, 0 for straight hair
+        float coilTurns = 0.0f;      // HairStyle::coil, turns per metre of hair (0: a plait, or not known)
     };
     // shadowLod's answer for one cascade.
     struct ShadowLod {

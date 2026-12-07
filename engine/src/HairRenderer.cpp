@@ -326,8 +326,25 @@ HairRenderer::ShadowLod HairRenderer::shadowLod(const ShadowLodInput& in, int de
         lod.pointStep = powerOfTwoAtMost(want / segmentTexels, 8u);
         while (lod.pointStep > 1 && (segments + int(lod.pointStep) - 1) / int(lod.pointStep) < 2) lod.pointStep /= 2;
     }
-    // A joined coil or plait casts its whole width (the straight chord alone is thinner).
-    if (lod.pointStep > 1 && in.coilRadius > 0.0f) lod.widthScale = std::max(lod.widthScale, 2.0f * in.coilRadius / in.ribbonWidth);
+    // A joined coil or plait: the straight chord alone is thinner than the hair it stands for. A plait (turns not
+    // known) casts its whole width. A coil casts as much as the joined part of the helix did: its length over the
+    // chord, at most the coil's width (the whole width made a solid band: Fast 7% darker on the coiled heads).
+    if (lod.pointStep > 1 && in.coilRadius > 0.0f) {
+        const float whole = 2.0f * in.coilRadius / in.ribbonWidth;
+        float keep = whole;
+        if (in.coilTurns > 0.0f) {
+            const float turn = 1.0f / in.coilTurns;                       // m of hair per turn
+            const float around = 2.0f * 3.14159265f * in.coilRadius;
+            const float pitch = std::sqrt(std::max(turn * turn - around * around, 0.0f)); // m along the axis per turn
+            const float arc = in.strandLength / float(segments) * float(lod.pointStep);
+            const float angle = 2.0f * 3.14159265f * arc / turn;
+            const float across = 2.0f * in.coilRadius * std::sin(0.5f * std::fmod(angle, 2.0f * 3.14159265f));
+            const float along = pitch * arc / turn;
+            const float chord = std::sqrt(across * across + along * along);
+            keep = chord > 0.0f ? std::min(float(cover) * arc / chord, whole) : whole;
+        }
+        lod.widthScale = std::max(lod.widthScale, keep);
+    }
     return lod;
 }
 
@@ -360,6 +377,7 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
         in.hairs = hairs;
         in.boundRadius = m_radius + m_strandLength;
         in.coilRadius = st.plait > 0 ? st.plaitRadius : (st.coil > 0.0f ? st.coilRadius : 0.0f);
+        in.coilTurns = st.plait > 0 ? 0.0f : st.coil;
         lod = shadowLod(in, forced >= 0 ? forced : m_app.hairShadowDetail());
     }
     const uint32_t segments = (uint32_t(points - 1) + lod.pointStep - 1) / lod.pointStep;

@@ -972,7 +972,7 @@ TEST(HairShadow, DenseHairThinsOutAndFastThinsMore) {
     EXPECT_GE(density, khy::HairRenderer::kShadowDensity[1]);
 }
 
-// Segments shorter than a texel join; a joined coil casts its whole width; at least two segments stay.
+// Segments shorter than a texel join; a joined plait casts its whole width; at least two segments stay.
 TEST(HairShadow, ShortSegmentsJoinAndCoilsKeepTheirWidth) {
     auto in = clothHairHead(50.0f); // 2 cm texels, 3 mm segments
     in.hairs = 50;
@@ -985,6 +985,46 @@ TEST(HairShadow, ShortSegmentsJoinAndCoilsKeepTheirWidth) {
     in.points = 3; // two segments: never joined into one
     in.texelsPerMetre = 1.0f;
     EXPECT_EQ(khy::HairRenderer::shadowLod(in, 2).pointStep, 1u);
+}
+
+// A joined coil (turns known) casts what its helix covered: the ribbon over the hair's own length, laid along the
+// shorter chord, so wider by length / chord, at most the coil's width (the whole width was a solid band: Fast 7%
+// darker than Full on the coiled heads at n106).
+TEST(HairShadow, AJoinedCoilCastsWhatItsHelixCovered) {
+    auto in = clothHairHead(118.0f); // the middle cascade: 3 mm segments, 8.5 mm texels, ribbons drawn 2 x wider
+    in.hairs = 50;
+    in.coilRadius = 0.004f;
+    // The helix sampled as the drawn points are: one point every segment along the hair.
+    const auto helixChord = [&](float turnsPerMetre, uint32_t step) {
+        const float turn = 1.0f / turnsPerMetre, around = 2.0f * 3.14159265f * in.coilRadius;
+        const float pitch = std::sqrt(std::max(turn * turn - around * around, 0.0f));
+        const auto at = [&](float arc) {
+            const float a = 2.0f * 3.14159265f * arc / turn;
+            return glm::vec3(in.coilRadius * std::cos(a), in.coilRadius * std::sin(a), pitch * arc / turn);
+        };
+        const float seg = in.strandLength / float(in.points - 1);
+        return glm::length(at(seg * float(step)) - at(0.0f));
+    };
+    for (float turns : { 20.0f, 40.0f, 70.0f, 130.0f }) {
+        in.coilTurns = turns;
+        for (int detail : { 1, 2 }) {
+            const auto lod = khy::HairRenderer::shadowLod(in, detail);
+            ASSERT_GT(lod.pointStep, 1u) << turns;
+            const float arc = in.strandLength / float(in.points - 1) * float(lod.pointStep);
+            const float chord = helixChord(turns, lod.pointStep);
+            const float whole = 2.0f * in.coilRadius / in.ribbonWidth;
+            auto straight = in;
+            straight.coilRadius = 0.0f;
+            const float cover = khy::HairRenderer::shadowLod(straight, detail).widthScale; // k ribbons as one k times wider
+            // Never wider than the coil, never thinner than the hair it stands for.
+            EXPECT_LE(lod.widthScale, whole + 1e-4f) << turns << " " << detail;
+            EXPECT_NEAR(lod.widthScale, std::max(cover, std::min(cover * arc / chord, whole)), 1e-3f * whole) << turns << " " << detail;
+            if (turns == 20.0f) { EXPECT_LT(lod.widthScale, 0.9f * whole) << detail; } // a loose coil: well under its whole width
+        }
+    }
+    // A plait (turns not known) still casts its whole width.
+    in.coilTurns = 0.0f;
+    EXPECT_NEAR(khy::HairRenderer::shadowLod(in, 2).widthScale, 2.0f * in.coilRadius / in.ribbonWidth, 1e-4f);
 }
 
 // cloth_hair's three cascades (270, 118 and 50 texels/m on the cloud run at 1080p): Balanced draws under a third of
