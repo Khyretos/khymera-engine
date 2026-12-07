@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**609 headers, 12926 public declarations, 12887 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**609 headers, 12927 public declarations, 12888 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -540,7 +540,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/DevConsoleModule.h` | The developer console over any game (khy/DevConsole.h): ~ (Shift + the key left of 1) opens it, the game hears no keys while it is open, En… | 8 | 7 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 11 | 11 |
 | `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 192 | 192 |
-| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 80 | 80 |
+| `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 81 | 81 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 62 | 62 |

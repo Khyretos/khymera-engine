@@ -7819,6 +7819,7 @@ constexpr ApiEntry kEntries[] = {
     { "Menu", "khy::Key::Menu", "One of khy::Key: A keyboard key, named like SDL's keys (A, Enter, F1...). Unknown means none.", "khy/InputKeys.h" },
     { "menuBar", "void menuBar()", "", "khy/modules/EditorModule.h" },
     { "menuChanged", "void menuChanged(bool open)", "The game's own menu opened or closed (GameShellModule): hook \"Menu\" (open). Runs while the game is paused, when Think doesn't.", "khy/modules/ScriptModule.h" },
+    { "menuCoversGame", "static bool menuCoversGame(bool open, bool editingHud) { return open && !editingHud; }", "What scripts hear as the menu (hook \"Menu\"): open, but not while the HUD layout editor is up, which shows the game's HUD to move (KD's notes stepped aside an...", "khy/modules/GameShellModule.h" },
     { "menuHintText", "static std::string menuHintText(HintDevice device, bool bindings, bool settingsPage, bool canGoBack)", "The bottom line's text for `device`: on the bindings table or not, a settings page or not, with Back or not.", "khy/modules/GameShellModule.h" },
     { "MenuInput", "enum class khy::MenuInput", "The kids' build menu (task 209g, docs/PROCESS.md \"The kids' menu\"): pick a goal, change a few numbers and names, and the game's process diagram is made.", "khy/KidsMenu.h" },
     { "menuInputFromName", "bool menuInputFromName(const std::string& name, MenuInput& out)", "\"up\", \"down\", \"left\", \"right\", \"accept\", \"back\"", "khy/KidsMenu.h" },

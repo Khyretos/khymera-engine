@@ -19515,7 +19515,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 228
+       "line": 232
       }
      ]
     },
@@ -19694,7 +19694,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 119
+       "line": 123
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -24356,7 +24356,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 144
+       "line": 148
       }
      ]
     },
@@ -31610,7 +31610,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 214
+       "line": 218
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -31622,7 +31622,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/skills.lua",
-       "line": 182
+       "line": 183
       }
      ]
     },
@@ -33537,7 +33537,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 191
+       "line": 195
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -38871,7 +38871,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 170
+       "line": 174
       }
      ]
     },
@@ -46113,7 +46113,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 249
+       "line": 253
       }
      ]
     },
@@ -46354,7 +46354,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 234
+       "line": 238
       }
      ]
     },
@@ -47151,7 +47151,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 225
+       "line": 229
       }
      ]
     }
@@ -47697,7 +47697,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 294
+       "line": 301
       }
      ]
     },
