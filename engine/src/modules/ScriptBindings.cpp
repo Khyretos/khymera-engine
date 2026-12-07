@@ -2051,7 +2051,9 @@ void ScriptModule::bindUi() {
     });
     // ui.onClick(doc, id, fn): fn() runs when the element (or anything in it) is clicked.
     vm.registerFunction("ui", "onClick", [this, element](lua_State* L) {
-        element(L, "ui.onClick");
+        // Tappable on a phone too: the touch controls leave an element with this mark to the UI (UiModule's hit test),
+        // as they do a <button>; without it a finger on a clickable <div> was the camera's (KD's paper notes, phone n105).
+        element(L, "ui.onClick").setAttribute("data-khy-tap", "1");
         luaL_checktype(L, 3, LUA_TFUNCTION);
         const int doc = int(lua_tointeger(L, 1));
         const std::string id = lua_tostring(L, 2);

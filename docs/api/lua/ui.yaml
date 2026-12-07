@@ -200,7 +200,9 @@ functions:
   example: ui.animate(hud, "banner", "opacity", "0", 1.5, "sine-in")
 - name: onClick
   tip: Runs a function when an element (or anything in it) is clicked or tapped.
-  doc: Setting it again for the same element replaces the function.
+  doc: |
+    Setting it again for the same element replaces the function. On a phone a finger on the element is the UI's, not
+    the touch controls' (the camera drag), like a button's: the element gets the mark data-khy-tap.
   params:
   - {name: doc, type: Handle, doc: "A document this script opened"}
   - {name: id, type: string, doc: "The element's id"}

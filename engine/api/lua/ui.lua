@@ -99,7 +99,8 @@ function ui.load(file) end
 ---@return boolean open The game's menu is open
 function ui.menuOpen() end
 
---- Setting it again for the same element replaces the function.
+--- Setting it again for the same element replaces the function. On a phone a finger on the element is the UI's, not
+--- the touch controls' (the camera drag), like a button's: the element gets the mark data-khy-tap.
 ---@param doc Handle A document this script opened
 ---@param id string The element's id
 ---@param fn function fn()

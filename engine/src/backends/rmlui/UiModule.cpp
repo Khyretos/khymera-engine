@@ -407,6 +407,10 @@ void UiModule::showScreenButtonPressed(uint64_t pointer, ui::Element pressed) {
     m_state->pressedButtons[pointer] = button->GetObserverPtr();
 }
 
+namespace {
+void yieldBareBodies(Rml::Context& context, Rml::Vector2f point); // below, with the clicks
+} // namespace
+
 void UiModule::frameStart(const UpdateContext& ctx) {
     ui::rml::collectListeners();
     if (!m_state->context || !m_app) return;
@@ -439,14 +443,18 @@ void UiModule::frameStart(const UpdateContext& ctx) {
             player = b->GetAttribute<int>("data-khy-player", 0);
             return !action.empty();
         });
-        // The touch controls leave a menu's buttons and tappable prompts alone.
+        // The touch controls leave a menu's buttons, tappable prompts and what a script listens to (ui.onClick) alone.
         input->setUiHitTest([this](float nx, float ny) {
             if (!m_state->context) return false;
-            Rml::Element* e = m_state->context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
+            // A page's empty full-screen body on top hides what is under it, as for a click (yieldBareBodies): without
+            // this a finger on KD's paper notes under such a page was the camera's (phone n105, 7 Dec).
+            const Rml::Vector2f at(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y);
+            yieldBareBodies(*m_state->context, at);
+            Rml::Element* e = m_state->context->GetElementAtPoint(at);
             for (; e; e = e->GetParentNode()) {
                 const Rml::String& tag = e->GetTagName();
                 if (tag == "button" || tag == "input" || tag == "select" || tag == "textarea" || e->HasAttribute("data-khy-action") ||
-                    e->HasAttribute("data-khy-touch-ui") || e->HasAttribute("onclick"))
+                    e->HasAttribute("data-khy-touch-ui") || e->HasAttribute("data-khy-tap") || e->HasAttribute("onclick"))
                     return true;
             }
             return false;
