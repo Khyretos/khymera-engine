@@ -155,6 +155,11 @@ std::vector<std::string> relocatedTexturePaths(const std::string& absolutePath);
 
 class ScriptModule : public Module {
 public:
+    // A box round a mesh's vertices, so a shadow cascade skips what it cannot see (renderShadow); lo > hi: unknown.
+    struct MeshBox {
+        glm::vec3 lo{ 1e30f }, hi{ -1e30f };
+        bool valid() const { return lo.x <= hi.x; }
+    };
     // The game's models/ folder, then the installed packs. Read on a worker thread from the moment the module starts
     // (a cache of 70 packs takes seconds); the first use waits for it, keeping the window answering.
     const AssetCatalog& catalog();
@@ -1311,6 +1316,7 @@ private:
     // Solid bodies on a layer the camera's see-through may hide (Lighting::seeThroughLayers): drawn apart, marked.
     std::unique_ptr<DynamicMeshRenderer> m_batchSee;
     size_t m_batchSeeIndices = 0;
+    MeshBox m_batchBox, m_batchSeeBox; // see MeshBox
     // The breakables' pieces, one renderer per bucket (ScriptBreakables::meshBuckets: up to 128 pieces of one
     // breakable in one list), each sent to the GPU only when it changed: a piece breaking off a wall re-sends its
     // own bucket, not every standing wall (CB on heavy rubble, PC profile 2026-11-25; cloud 2026-11-26).
@@ -1319,6 +1325,7 @@ private:
         size_t indices = 0;
         uint8_t list = 0; // 0 held, 1 loose, 2 glass, 3 resting
         uint8_t texture = 0; // ScriptBreakables::texturePath
+        MeshBox box;         // round the bucket's vertices, for the shadow cascades
     };
     // The bind group of a material's picture (resolveTexture, Application::textureSet), found once per path.
     std::unordered_map<std::string, rhi::BindGroup> m_pieceTextures;

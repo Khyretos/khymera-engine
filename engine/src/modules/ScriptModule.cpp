@@ -3,6 +3,7 @@
 #include "khy/GameManifest.h"
 #include "../AssetImage.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/Picking.h"
 #include "khy/DevConsole.h"
 #include "khy/ScriptConsole.h"
 #include "khy/InputDevices.h"
@@ -89,6 +90,17 @@ namespace khy {
 namespace tb = ui::icons::tb;
 
 namespace {
+
+// A box round a vertex list (the bounds a shadow cascade is tested against).
+template <class List>
+auto boxOf(const List& list) {
+    ScriptModule::MeshBox b;
+    for (const auto& v : list) {
+        b.lo = glm::min(b.lo, v.position);
+        b.hi = glm::max(b.hi, v.position);
+    }
+    return b;
+}
 
 void appendBox(const glm::mat4& m, const glm::vec3& half, const glm::vec3& color, std::vector<Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 n[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -2600,15 +2612,16 @@ void ScriptModule::update(const UpdateContext& ctx) {
                 if (auto it = m_pieceTextures.find(m_rigidBreakables->texturePath(c.texture)); it != m_pieceTextures.end()) picture = it->second;
             b.mesh->setTexture(picture);
             b.indices = idxs.size();
+            b.box = boxOf(list);
             b.mesh->upload(list, idxs);
         }
         slowFrame.mark("breakable lists to the GPU");
     }
 #endif
     m_batchIndices = idx.size();
-    if (!idx.empty()) m_batch->upload(v, idx);
+    if (!idx.empty()) { m_batchBox = boxOf(v); m_batch->upload(v, idx); }
     m_batchSeeIndices = sidx.size();
-    if (!sidx.empty()) m_batchSee->upload(sv, sidx);
+    if (!sidx.empty()) { m_batchSeeBox = boxOf(sv); m_batchSee->upload(sv, sidx); }
     m_glassIndices = gidx.size();
     if (!gidx.empty()) m_glass->upload(gv, gidx);
     // fx.*: emit for what scripts started this frame, then move every particle.
@@ -2627,10 +2640,13 @@ bool ScriptModule::seeThroughPieces(uint32_t breakable) const {
 void ScriptModule::render(const RenderContext& ctx) {
     // The camera's see-through may hide only what is on its layers (Lighting::seeThroughLayers): those draws carry
     // Lighting::kSeeThroughMark in their metallic (cube.frag takes it off). A breakable's pieces: the breakable's layers.
-    if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
-    if (m_batchSeeIndices) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
+    // Only what the camera's frustum touches (a house's pieces behind you were all drawn, then clipped by the GPU).
+    const Frustum view = Frustum::fromViewProj(ctx.proj * ctx.view);
+    auto seen = [&view](const MeshBox& b) { return !b.valid() || view.intersectsAabb(b.lo, b.hi); };
+    if (m_batchIndices && seen(m_batchBox)) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
+    if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
     for (const auto& [key, b] : m_pieces) {
-        if (b.list == 2 || !b.indices) continue;
+        if (b.list == 2 || !b.indices || !seen(b.box)) continue;
         const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
         b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
     }
@@ -2695,10 +2711,13 @@ void ScriptModule::renderOverDisplay(const RenderContext& ctx) {
 }
 
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
-    if (m_batchIndices) m_batch->drawShadow(ctx, glm::mat4(1.0f));
-    if (m_batchSeeIndices) m_batchSee->drawShadow(ctx, glm::mat4(1.0f));
+    // Each cascade draws only the meshes whose box touches its light frustum (a far cascade used to draw every piece of every wall).
+    const Frustum light = Frustum::fromViewProj(ctx.lightViewProj);
+    auto seen = [&light](const MeshBox& b) { return !b.valid() || light.intersectsAabb(b.lo, b.hi); };
+    if (m_batchIndices && seen(m_batchBox)) m_batch->drawShadow(ctx, glm::mat4(1.0f));
+    if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->drawShadow(ctx, glm::mat4(1.0f));
     for (const auto& [key, b] : m_pieces)
-        if (b.list != 2 && b.indices) b.mesh->drawShadow(ctx, glm::mat4(1.0f));
+        if (b.list != 2 && b.indices && seen(b.box)) b.mesh->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
     m_voxels->renderShadow(ctx);
 }
