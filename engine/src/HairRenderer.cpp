@@ -293,6 +293,17 @@ bool HairRenderer::shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t t
     return all || 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution) >= kMinShadowTexels;
 }
 
+uint32_t HairRenderer::shadowStride(const glm::mat4& lightViewProj, uint32_t tileResolution, float radius) {
+    // KHY_HAIR_SHADOW_LOD=0 (A/B runs): every strand in every cascade, as before PF6's LOD.
+    static const bool off = [] {
+        const char* v = std::getenv("KHY_HAIR_SHADOW_LOD");
+        return v && std::atof(v) <= 0.0;
+    }();
+    if (off) return 1u;
+    const float across = 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution);
+    return across >= kFullShadowTexels ? 1u : across >= 0.5f * kFullShadowTexels ? 2u : across >= 0.25f * kFullShadowTexels ? 4u : 8u;
+}
+
 void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight) {
     if (!ready()) return;
     // PF6: sun cascades only (a point light's faces are perspective); radius + strand length covers the
@@ -302,12 +313,17 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
         return;
     }
     ++m_shadowDrawn;
+    // PF6: shadow LOD: where the hair spans few texels, every k-th strand, drawn wider, casts the same smudge.
+    const uint32_t k = ctx.pointLight < 0 ? shadowStride(ctx.lightViewProj, m_app.shadowMap().tileResolution(), m_radius + m_strandLength) : 1u;
+    const uint32_t perHair = uint32_t(m_strands.pointsPerHair() - 1) * 6u;
+    const uint32_t drawn = std::max<uint32_t>(1u, uint32_t(drawnHairs()) / k);
+    m_shadowStrands += drawn;
     prepare(ctx.frameIndex);
     m_shared->shadowPipeline->bind(*ctx.list);
     ctx.list->bindGroups(*m_shared->shadowPipeline, 0, { &m_frames[ctx.frameIndex].set, 1 });
-    ShadowPush pc{ ctx.lightViewProj, glm::vec4(glm::normalize(towardsLight), 0.0f) };
+    ShadowPush pc{ ctx.lightViewProj, glm::vec4(glm::normalize(towardsLight), static_cast<float>(k)) };
     ctx.list->pushConstants(*m_shared->shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
-    ctx.list->draw(vertexCount(), 1, 0, 0);
+    ctx.list->draw(drawn * perHair, 1, 0, 0);
 }
 
 } // namespace khy

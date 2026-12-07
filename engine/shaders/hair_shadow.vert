@@ -7,15 +7,17 @@
 
 layout(push_constant) uniform ShadowPush {
     mat4 lightViewProj;
-    vec4 lightDir; // xyz: towards the light
+    vec4 lightDir; // xyz: towards the light, w: draw every w-th hair, wider (PF6 shadow LOD)
 } pc;
 
 void main() {
     int hair, point;
     float side, s;
     hairCorner(gl_VertexIndex, hair, point, side);
+    float lod = max(pc.lightDir.w, 1.0);
+    hair *= int(lod + 0.5);
     vec3 p, t;
     builtPoint(hair, point, p, t, s);
-    vec3 world = p + across(t, pc.lightDir.xyz) * (side * 0.5 * frame.look.w * frame.shape.z * (1.0 - 0.6 * s));
+    vec3 world = p + across(t, pc.lightDir.xyz) * (side * 0.5 * sqrt(lod) * frame.look.w * frame.shape.z * (1.0 - 0.6 * s));
     gl_Position = pc.lightViewProj * vec4(world, 1.0);
 }

@@ -66,6 +66,12 @@ public:
     // fewer than kMinShadowTexels texels there (the head's own mesh already casts that blob). drawShadow
     // uses it per cascade, so far cascades usually skip hair.
     static bool shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t tileResolution, const glm::vec3& centre, float radius);
+    static constexpr float kFullShadowTexels = 96.0f; // shadowStride: from this width in texels every strand casts
+    // PF6 shadow LOD: draw every k-th strand (k = 1, 2, 4 or 8) into a sun cascade where the hair spans fewer than
+    // kFullShadowTexels, 1/2, 1/4 of it; the shader widens the ribbons by sqrt(k). KHY_HAIR_SHADOW_LOD=0 draws all.
+    static uint32_t shadowStride(const glm::mat4& lightViewProj, uint32_t tileResolution, float radius);
+    // Strands drawShadow() put into shadow tiles since the last reset (tests, the PF6 sheet).
+    uint64_t shadowStrandsDrawn() const { return m_shadowStrands; }
     // Shadow tiles drawShadow() drew and skipped since the last reset (tests, the PF6 sheet).
     uint32_t shadowTilesDrawn() const { return m_shadowDrawn; }
     uint32_t shadowTilesSkipped() const { return m_shadowSkipped; }
@@ -107,6 +113,7 @@ private:
     float m_radius = 0.0f;
     float m_strandLength = 0.0f;   // a guide's mean length
     uint32_t m_shadowDrawn = 0, m_shadowSkipped = 0;
+    uint64_t m_shadowStrands = 0;
     uint32_t m_stride = 1;         // level of detail: every m_stride-th hair is drawn
     FrameData m_frames[Renderer::kMaxFramesInFlight];
     std::shared_ptr<Shared> m_shared;

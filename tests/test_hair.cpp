@@ -894,3 +894,22 @@ TEST(HairShadow, FarCascadesSkipSmallHair) {
     // Off the cascade entirely: not drawn, however near.
     EXPECT_FALSE(khy::HairRenderer::shadowWorthDrawing(khy::ShadowMap::computeLightViewProj(sun, head + glm::vec3(50.0f, 0.0f, 0.0f), 4.0f), 1024, head, hair));
 }
+
+// PF6 shadow LOD: the nearer the cascade the more strands cast; the strand count falls with the texels the hair spans.
+TEST(HairShadow, FewerStrandsInWiderCascades) {
+    const glm::vec3 sun = glm::normalize(glm::vec3(0.3f, -1.0f, 0.2f));
+    const glm::vec3 head(0.0f, 1.7f, 0.0f);
+    const float hair = 0.25f;
+    uint32_t last = 0;
+    for (float extent : { 4.0f, 8.0f, 15.0f, 30.0f, 50.0f }) {
+        const uint32_t k = khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, extent), 1024, hair);
+        std::printf("cascade %.0f m: every %u-th strand\n", static_cast<double>(extent), k);
+        EXPECT_GE(k, last) << "a wider cascade never draws more strands";
+        EXPECT_TRUE(k == 1u || k == 2u || k == 4u || k == 8u);
+        last = k;
+    }
+    // The hair spans 64 texels in the 8 m cascade (half of kFullShadowTexels): every 2nd strand, 1 only closer still.
+    EXPECT_EQ(khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, 4.0f), 1024, hair), 2u);
+    EXPECT_EQ(khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, 2.0f), 1024, hair), 1u);
+    EXPECT_GE(khy::HairRenderer::shadowStride(khy::ShadowMap::computeLightViewProj(sun, head, 50.0f), 1024, hair), 4u);
+}
