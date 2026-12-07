@@ -10142,6 +10142,7 @@ constexpr ApiEntry kEntries[] = {
     { "rebuildLua", "void rebuildLua()", "", "khy/ui/GraphEditor.h" },
     { "rebuildMesh", "bool rebuildMesh()", "Smooth surface at density 0.5.", "khy/MeltVolume.h" },
     { "rebuildRestLeft", "void rebuildRestLeft()", "after Init: saved objects no script spawned again", "khy/server/ServerScripts.h" },
+    { "rebuilds", "unsigned rebuilds() const { return m_rebuilds; }", "How many times resolve() built the sky again (for tests and the log).", "khy/Sky.h" },
     { "rebuildsInFlight", "size_t rebuildsInFlight() const { return m_rebuilds.size(); }", "How many mesh rebuilds are running.", "khy/TerrainStream.h" },
     { "Rec", "struct khy::Rec", "", "khy/Zones.h" },
     { "recallGroup", "bool recallGroup(int group)", "false if empty (the selection is kept)", "khy/Orders.h" },

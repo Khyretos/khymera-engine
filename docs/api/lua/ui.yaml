@@ -88,7 +88,7 @@ functions:
   returns: []
   errors: ["not a document this script opened"]
 - name: fpsBox
-  tip: Where the frame-rate readout in the top left corner ends, so a HUD there can start under it.
+  tip: Where the frame-rate readout in the top left corner ends, so a HUD can start under it.
   doc: A share of the screen's height (0.12 = 12% down); 0 while the readout is off (Settings > Graphics > Frame rate on screen).
   params: []
   returns: [{name: bottom, type: number, doc: "0..1 of the screen's height, 0 when off"}]
