@@ -115,6 +115,15 @@ if(KHY_HOT_RELOAD AND WIN32 AND NOT MINGW)
     message(STATUS "KHY_HOT_RELOAD: only MinGW builds on Windows for now (docs/HOT_RELOAD.md); turned off")
     set(KHY_HOT_RELOAD OFF CACHE BOOL "" FORCE)
 endif()
+# 205: the GCC runtimes go inside every program, on every MinGW build, not only in the cross build's toolchain
+# file: a native MSYS2 build linked libgcc_s_seh-1.dll, libstdc++-6.dll and libwinpthread-1.dll, which are not
+# beside the programs, and every demo exited with 0xC0000135 (DLL not found) on the first Windows run. Whole-archive
+# winpthread keeps libstdc++'s later -lpthread from asking for the DLL; system libraries stay as they are found.
+# Not with C++ hot reload (task 74c): its game DLLs share one runtime with the program.
+if(MINGW AND NOT KHY_HOT_RELOAD)
+    add_link_options(-static-libgcc -static-libstdc++ "SHELL:-Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive,-Bdynamic")
+endif()
+
 option(KHY_ENABLE_NET "Networking over ENet (MIT): khy::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
 option(KHY_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 180 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
 # A browser has no UDP: a web build keeps NetModule on the WebSocket
