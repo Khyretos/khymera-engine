@@ -69,6 +69,10 @@ function ui.focus(doc, id) end
 ---@return string why Why not, when it didn't
 function ui.font(path) end
 
+--- For cards the player taps to bring forward. The engine's menus and on-screen keyboard still come over it when they open.
+---@param doc Handle From ui.open or ui.load
+function ui.front(doc) end
+
 --- Mark a part of a page with data-hud="score" (and data-hud-label="Score" for the name players see). With this on,
 --- the game shell's Settings > Display has Edit HUD layout and Reset HUD layout, and the layout is kept per player in
 --- hud_layout.json, one for upright screens and one for sideways ones. game.json "hud": {"editable": true} turns it on
