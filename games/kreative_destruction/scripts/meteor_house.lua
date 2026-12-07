@@ -91,6 +91,10 @@ B.meteorHouse = B.meteorHouse or {
   -- triangles, so it is paid art: it lives in assets/ (never in git or a bundle; the art install brings it). PC n92:
   -- 17 breakables, 538 bodies in 80 ms against about 6 s for the strike.
   baked = "assets/baked/house_aftermath.json",
+  -- Without that file (a build missing the art's bake, Kees 2026-12-07 phone: "the house should already be charred ...
+  -- that meteorite should not be there") the strike runs behind a cover: a dark screen with `text` until it has
+  -- settled and frozen, so the wreck is the first thing you see. false: watch the strike.
+  cover = { text = "Getting the site ready..." },
   glazing = { panes = 2, thick = 0.006, gap = 0.016, chunk = 0.25 },
   glassMaterial = "window_glass",
   window_glass = { like = "glass", label = "Window glass", color = { 0.93, 0.96, 0.95 } },
@@ -763,6 +767,23 @@ end
 -- or the editor (Inspector, a breakable's row: Wreck file + Bake wreck). The file holds, in this order: the slab, the
 -- house, the window glass, the furniture (shared.meteorHouse.bakeIds()). Fire and scorch marks are not in it: they are
 -- placed again (aftermath).
+-- The cover while a strike runs (H.cover): opened here at load (a ui doc belongs to the script that opens it)
+local coverDoc
+local function cover(on)
+  if not H.cover then return end
+  if on and not coverDoc and ui and ui.open then
+    coverDoc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Caveat; color: #e9e4da; }
+  /* past the edges: the page is the screen's safe area, and a phone showed the scene in a strip round it */
+  #bg { position: absolute; left: -200dp; right: -200dp; top: -200dp; bottom: -200dp; background-color: #101114; }
+  #t { position: absolute; left: 0; width: 100%; top: 46%; text-align: center; font-size: 34dp; }
+</style></head><body><div id="bg"></div><div id="t">]] .. (H.cover.text or "") .. [[</div></body></rml>]])
+  elseif not on and coverDoc then
+    ui.close(coverDoc)
+    coverDoc = nil
+  end
+end
 local function bakeIds()
   local ids = {}
   local slab = shared.structures.meteorHouseSlab
@@ -802,6 +823,8 @@ if H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off"
     print(("meteor_house.lua: no baked wreck (%s): the strike runs"):format(tostring(ms)))
   end
 end
+cover(true)
+if coverDoc then print("meteor_house.lua: the strike runs behind the cover") end
 
 hook.Add("Think", "meteorHouse.smash", function()
   if not ball then
@@ -869,4 +892,11 @@ hook.Add("Think", "meteorHouse.smash", function()
     shared.meteorRock = physics.sphere { pos = stop, radius = Bl.radius, static = true, color = Vec(0.16, 0.13, 0.12) }
   end
   aftermath(at)
+  -- the cover comes off once the wreck has been held asleep (Bl.hold)
+  local off = khy.time() + (Bl.hold or 0)
+  hook.Add("Think", "meteorHouse.cover", function()
+    if khy.time() < off then return end
+    hook.Remove("Think", "meteorHouse.cover")
+    cover(false)
+  end)
 end)

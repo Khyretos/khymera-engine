@@ -21,8 +21,15 @@ local doc = ui.open([[
   .row { display: block; height: 22dp; }
   .key { display: inline-block; width: 18dp; font-weight: bold; color: #ffd84a; }
   .held { color: #7fd8ff; }
+  body.touch #kit { display: none; } /* a phone has no 9 and 0 keys; the box sat over the touch buttons */
 </style></head>
-<body><div id="kit"></div></body></rml>]])
+<body id="body"><div id="kit"></div></body></rml>]])
+-- On a phone (input.style() "touch") the body gets the class "touch": the portrait rules above step out of the stick
+-- and the buttons (engine TouchControls, the bottom third of a portrait screen; Kees 2026-12-07 phone).
+local function touchLayout(style) ui.class(doc, "body", "touch", style == "touch") end
+hook.Add("InputStyle", "kit.touch", touchLayout)
+if input.style then touchLayout(input.style()) end
+
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "kit", function(on) ui.show(doc, on) end)
 
