@@ -117,7 +117,9 @@ void main() {
     // wheels with you at its door). Small copies keep fading whole.
     if (fade < 1.0 && fragKeep.x > 0.5) fade = max(fade, cameraCutoutCover(fragPosWorld));
 #endif
-    if (fade < 1.0) keep = vec2(0.0, 2.0);
+    // A see-through copy takes no LOD test: its keep.x is the circle flag above, and a fragment the circle left solid
+    // (behind you, fade 1) failed the test against it and vanished (KD 2026-12-07: the pickup gone, you at its door).
+    if (fade < 1.0 || fragKeep.y > 7.0) keep = vec2(0.0, 2.0);
 #if defined(KHY_GL_TIER) && !defined(KHY_MODEL_FADE)
     if (fade < 1.0) keep = vec2(0.0, fade);
 #endif

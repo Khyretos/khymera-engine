@@ -987,6 +987,14 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
                 // along the stretch the sphere spans; boxes are world boxes, so a turned one is a little generous).
                 float gap = std::max(off - r, 0.0f), tAt = std::max(t, 0.1f);
                 if (r > 0.75f) {
+                    // All of its box behind you (the pickup you stand facing at its door): not in the way. The sphere's
+                    // reach let it in, and the cone near you is wide (KD 2026-12-07: the body vanished, wheels left).
+                    float nearT = 1e30f;
+                    for (int k = 0; k < 8; ++k) {
+                        const glm::vec3 corner((k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z);
+                        nearT = std::min(nearT, glm::dot(corner - eye, axis));
+                    }
+                    if (nearT > len - 0.2f) continue;
                     const float a0 = std::max(t - r, 0.0f), a1 = std::min(t + r, len - 0.2f);
                     bool inside = false;
                     float best = 1e30f;
