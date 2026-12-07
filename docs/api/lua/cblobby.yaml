@@ -44,6 +44,17 @@ functions:
     type: table
     doc: '{room = 0, map = 0, rival = 1, ...}'
   stability: experimental
+- name: set
+  tip: Picks a lobby row's choice (from 0), as its arrows do.
+  doc: |
+    For tests and proofs (KHY_OPTION_PROOF=lobbylive). The row's change runs too (the Game row hides Win and Time in
+    Sandbox). Ids as cblobby.options() lists them.
+  params:
+  - {name: id, type: string, doc: "The row: room, mode, map, rival, crates, win, time, foes"}
+  - {name: value, type: integer, doc: "The choice, from 0"}
+  returns: []
+  errors: ["no lobby row", "the row has fewer choices"]
+  stability: experimental
 - name: rerolls
   tip: How many times "Roll again" was pressed on the lobby card.
   doc: |

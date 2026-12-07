@@ -59,7 +59,11 @@ float cameraCutoutCover(vec3 worldPos) {
     float r = max(sqrt(max(lighting.cutoutView.x, 0.0) * 4.0 / (sx * sy) / 3.14159265), c.w / player.w);
     float u = length(d) / max(r, 1e-4); // 1 at the circle's rim; it fades from 0.85 to 1.15
     // inside: Lighting::CameraCutout::inner (1 = gone; the camera fade leaves a little of it, Kees 2026-12-06)
-    float gone = mix(clamp(lighting.cutoutView.z, 0.0, 1.0), clamp(lighting.cutoutView.y, 0.0, 1.0), smoothstep(0.85, 1.15, u)); // how see-through
+    // The camera fade's rim (cutoutView.w = 1 + it; Lighting::CameraCutout::edge): the middle's amount eased to it.
+    float middle = clamp(lighting.cutoutView.z, 0.0, 1.0);
+    float rim = lighting.cutoutView.w > 0.5 ? clamp(lighting.cutoutView.w - 1.0, 0.0, 1.0) : middle;
+    float inside = mix(middle, rim, smoothstep(0.0, 0.85, u));
+    float gone = mix(inside, clamp(lighting.cutoutView.y, 0.0, 1.0), smoothstep(0.85, 1.15, u)); // how see-through
     return 1.0 - gone * between * shins;
 }
 

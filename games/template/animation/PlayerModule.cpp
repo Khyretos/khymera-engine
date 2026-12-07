@@ -459,6 +459,7 @@ struct SeeThroughSetting {
     float outside = 0.5f; // the rest of the wall in the way: half see-through (Kees 2026-11-26 12:24)
     bool blend = false;   // the camera fade (player.cameraFade): blended whole, never a pattern
     float inner = 1.0f;   // inside the circle: 1 gone .. 0 solid
+    float edge = -1.0f;   // at the circle's rim (player.cameraFade's 4th): below 0, inner all across
     float radius = 0.9f;  // m round your middle
 } g_seeThrough;
 // The jump's feel, one for the game (player.jumpFeel; every PlayerModule, player 2 and friends online too). gen counts the
@@ -1945,6 +1946,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         m_rig.settings.cutoutOutside = g_seeThrough.outside;
         m_rig.settings.seeThroughBlend = g_seeThrough.blend;
         m_rig.settings.cutoutInner = g_seeThrough.inner;
+        m_rig.settings.cutoutEdge = g_seeThrough.edge;
         m_rig.settings.cutoutRadius = g_seeThrough.radius;
     }
     // Recoil (kick()): most of it comes back over about 0.2 s, so fast shots climb a little.
@@ -2383,13 +2385,15 @@ void PlayerModule::registerGesturesLua() {
     // between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start with).
     // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
     // `outside` (0..1, 0.5 to start with): how see-through the rest of the wall in the way is, outside the circle.
-    // player.cameraFade([on [, amount [, width]]]) -> on, amount, width: the camera fade for every player (Kees 2026-12-06,
+    // player.cameraFade([on [, amount [, width [, edge]]]]) -> on, amount, width, edge: the camera fade for every player (Kees 2026-12-06,
     // G117: "everything that is in the ray area that is not the player or an opponent gets semi-transparent ... where you
     // can see the character and the object still a little bit, and no ... little square thingy"). What is between the
     // camera and you, in a cone `width` m wide round your middle (2.4 to start with: your whole body) and a circle a third of the screen wide, on any layer, turns `amount`
     // see-through (0..1, 0.75 to start with: a quarter of it still shows), eased in and out; walls fade in a soft circle,
     // other objects whole. Characters and what they hold never fade. The camera only stops at the ground, never at a wall.
-    // It replaces player.seeThrough's cut while on.
+    // It replaces player.seeThrough's cut while on. `edge` (0..1): how see-through at the circle's rim, `amount` at its
+    // middle, eased between (Kees 2026-12-06 n89, G339: 0.95 round the character, 0.8 for the rest); left out, `amount`
+    // all across.
     vm.registerFunction("player", "cameraFade", [](lua_State* L) {
         g_seeThrough.set = true;
         if (lua_isboolean(L, 1)) g_seeThrough.on = lua_toboolean(L, 1) != 0;
@@ -2403,10 +2407,13 @@ void PlayerModule::registerGesturesLua() {
         else if (g_seeThrough.inner >= 1.0f) g_seeThrough.inner = 0.75f;
         if (lua_isnumber(L, 3)) g_seeThrough.radius = std::clamp(float(lua_tonumber(L, 3)) * 0.5f, 0.1f, 5.0f);
         else g_seeThrough.radius = std::max(g_seeThrough.radius, 1.2f);
+        if (lua_isnumber(L, 4)) g_seeThrough.edge = std::clamp(float(lua_tonumber(L, 4)), 0.0f, 1.0f);
+        else if (lua_gettop(L) >= 2) g_seeThrough.edge = -1.0f; // a call without it: amount all across, as before
         lua_pushboolean(L, g_seeThrough.on ? 1 : 0);
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.inner));
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.radius * 2.0f));
-        return 3;
+        lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.edge < 0.0f ? g_seeThrough.inner : g_seeThrough.edge));
+        return 4;
     });
     vm.registerFunction("player", "seeThrough", [](lua_State* L) {
         g_seeThrough.set = true;
@@ -2416,6 +2423,7 @@ void PlayerModule::registerGesturesLua() {
         if (lua_isnumber(L, 4)) g_seeThrough.outside = std::clamp(float(lua_tonumber(L, 4)), 0.0f, 1.0f);
         g_seeThrough.blend = false; // the old cut (a clear circle); player.cameraFade blends instead
         g_seeThrough.inner = 1.0f;
+        g_seeThrough.edge = -1.0f;
         g_seeThrough.radius = 0.9f;
         lua_pushboolean(L, g_seeThrough.on ? 1 : 0);
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.share));

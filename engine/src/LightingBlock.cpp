@@ -31,7 +31,8 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
             nearest = d;
             data.cutout = glm::vec4(c.point, c.radius);
             data.cutoutView = glm::vec4(std::clamp(c.screenShare, 0.0f, 1.0f), std::clamp(c.outside, 0.0f, 1.0f), std::clamp(c.inner, 0.0f, 1.0f),
-                                       lighting.seeThroughBlend ? 1.0f : 0.0f);
+                                       // w: 0 the old cut; the camera fade 1 + the rim's amount (camera_cutout.glsl)
+                                       lighting.seeThroughBlend ? 1.0f + std::clamp(c.edge < 0.0f ? c.inner : c.edge, 0.0f, 1.0f) : 0.0f);
         }
     }
     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {

@@ -949,6 +949,8 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
         }
     }
     ++m_camStamp;
+    const float inner = c ? std::clamp(c->inner, 0.0f, 1.0f) : 0.0f;
+    const float rim = c ? (c->edge < 0.0f ? inner : std::clamp(c->edge, 0.0f, 1.0f)) : 0.0f;
     if (c) {
         // The cone camera_cutout.glsl fades in (screen circle of screenShare, at least radius m wide at the player, its
         // rim to 1.15), from the camera to 0.2 m in front of the player, from the shins up; everything nearer than the
@@ -977,14 +979,18 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
                 const float r = glm::length(hi - lo) * 0.5f;
                 const float t = glm::dot(v, axis);
                 if (t + r < 0.0f || t - r > len - 0.2f) continue;
-                if (glm::length(v - axis * t) > std::max(t, 0.0f) * tanR + r * slant) continue;
+                const float off = glm::length(v - axis * t);
+                if (off > std::max(t, 0.0f) * tanR + r * slant) continue;
                 inst.camStamp = m_camStamp;
+                // across the circle (0 its middle, 1 its rim at 0.85 of tanR, as camera_cutout.glsl): middle to rim amount
+                const float across = std::clamp(std::max(off - r, 0.0f) / std::max(std::max(t, 0.1f) * tanR / 1.15f * 0.85f, 1e-3f), 0.0f, 1.0f);
+                const float s = across * across * (3.0f - 2.0f * across);
+                inst.camWant = 1.0f - std::clamp(inner + (rim - inner) * s, 0.0f, 1.0f);
                 if (!inst.camListed) inst.camListed = true, m_camFaded.push_back(id);
             }
         }
     }
     // Eased (about 0.15 s from solid to faded and back), so nothing pops in or out as the camera turns.
-    const float to = c ? 1.0f - std::clamp(c->inner, 0.0f, 1.0f) : 1.0f;
     const float step = std::max(m_camFadeDt, 0.0f) * 6.0f;
     size_t kept = 0;
     for (InstanceId id : m_camFaded) {
@@ -992,7 +998,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
         if (it == m_instances.end()) continue;
         Instance& inst = it->second;
         const bool before = shownOpacity(inst) < 1.0f;
-        const float want = inst.camStamp == m_camStamp ? to : 1.0f;
+        const float want = inst.camStamp == m_camStamp ? inst.camWant : 1.0f;
         inst.camAlpha = inst.camAlpha < want ? std::min(want, inst.camAlpha + step) : std::max(want, inst.camAlpha - step);
         if (before != (shownOpacity(inst) < 1.0f)) refreshDrawEntry(inst); // onto or off the blended path
         if (inst.camAlpha < 1.0f || inst.camStamp == m_camStamp) m_camFaded[kept++] = id;

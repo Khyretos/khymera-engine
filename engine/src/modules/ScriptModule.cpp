@@ -1957,6 +1957,13 @@ void ScriptModule::bindAll() {
                 return 0;
             });
             vm.registerFunction("character", "position", [rbm, anyCharacter](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().characterPosition(anyCharacter(L, 1))); return 1; });
+            // character.drawPosition(id): its feet between the last two physics steps, as the frame is drawn (the player's
+            // body is drawn so too). A model put at character.position moves only on physics steps: on a screen faster than
+            // them it stands still, then jumps (Kees 2026-12-06 n89: the rival's "after image").
+            vm.registerFunction("character", "drawPosition", [this, rbm, anyCharacter](lua_State* L) {
+                ScriptVM::pushVec3(L, rbm->world().characterDrawPosition(anyCharacter(L, 1), m_app->fixedAlpha()));
+                return 1;
+            });
             vm.registerFunction("character", "velocity", [rbm, anyCharacter](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().characterVelocity(anyCharacter(L, 1))); return 1; });
             vm.registerFunction("character", "grounded", [rbm, anyCharacter](lua_State* L) { lua_pushboolean(L, rbm->world().characterOnGround(anyCharacter(L, 1))); return 1; });
             vm.registerFunction("character", "teleport", [rbm, anyCharacter](lua_State* L) {

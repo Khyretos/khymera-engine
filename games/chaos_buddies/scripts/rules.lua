@@ -25,6 +25,16 @@ local TIME_LIMIT = tonumber(khy.option and khy.option("time_s")) -- test switch 
 local SANDBOX = (khy.option and khy.option("sandbox") == "1") or setup.mode == "sandbox"
 if SANDBOX then TIME_LIMIT = 0 end
 shared.cb.sandbox = SANDBOX
+-- a lobby row changed while the match is loaded (setup.lua: Game, Win when, Time limit): take it as it is now
+hook.Add("CbSetupLive", "cb.rules", function(s)
+  WIN = (tonumber(khy.option and khy.option("win_pct")) or s.win_pct or match.win_demolish_pct or 90) / 100
+  TIME_LIMIT = tonumber(khy.option and khy.option("time_s")) or (s.time_limit_min or match.time_limit_min or 0) * 60
+  SANDBOX = (khy.option and khy.option("sandbox") == "1") or s.mode == "sandbox"
+  if SANDBOX then TIME_LIMIT = 0 end
+  shared.cb.sandbox = SANDBOX
+  print(string.format("rules: now %s, win at %d%%, time limit %s", SANDBOX and "sandbox" or "demolition", math.floor(WIN * 100 + 0.5),
+    TIME_LIMIT > 0 and (TIME_LIMIT .. " s") or "none"))
+end)
 local TIE = 0.01 -- at time up, bases closer than 1 point (the HUD shows whole percents) count as a tie: play on
 
 shared.cb = shared.cb or {}

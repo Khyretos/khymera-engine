@@ -2,6 +2,7 @@
 // Cracking of Thin Sheets" (ACM TOG 33(4)): anisotropy, cracks weighted along a direction; idea only.
 // Structures made of boxes (khy::makeStructure, khy/RigidFracture.h).
 #include "khy/RigidFracture.h"
+#include "khy/DevTools.h"
 #include "khy/ImpactFracture.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/VoronoiFracture.h"
@@ -13,7 +14,12 @@
 #include <array>
 #include <bit>
 #include <cstdint>
+#include <atomic>
+#include <cstdlib>
 #include <map>
+#include <mutex>
+#include <optional>
+#include <thread>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -342,6 +348,69 @@ std::vector<StructurePart> sliceBending(const std::vector<StructurePart>& parts,
     return out;
 }
 
+// ---- the parts' pieces: worker threads, and kept between builds
+// What a part's pieces depend on (its own frame: no place, turn or material colour).
+struct PartKey {
+    std::array<float, 9> f{};
+    std::array<uint32_t, 3> u{};
+    auto operator<=>(const PartKey&) const = default;
+};
+
+PartKey partKey(const StructurePart& part, float cell, const StructureOptions& options, float grain) {
+    PartKey k;
+    k.f = { part.size.x, part.size.y, part.size.z, part.chunk, cell, options.shrink, options.exact ? grain : 0.0f, 0.0f, 0.0f };
+    k.u = { part.seed, uint32_t(options.maxPiecesPerPart), uint32_t(options.exact ? 1 + std::clamp(part.grainAxis, 0, 2) : 0) };
+    return k;
+}
+
+// Kept pieces: about the parts of a few maps' bases; all of them go when the count passes that.
+constexpr size_t kKeptParts = 4096;
+std::mutex g_keptLock;
+std::map<PartKey, RigidFracture> g_kept;
+
+// KHY_STRUCTURE_KEEP=0 (developer builds): nothing kept, every build cuts again (the before of a load-time comparison).
+bool keepingParts() {
+    static const bool on = [] { const char* v = dev::env("KHY_STRUCTURE_KEEP"); return !(v && *v == '0'); }();
+    return on;
+}
+
+std::optional<RigidFracture> keptPart(const PartKey& key) {
+    if (!keepingParts()) return std::nullopt;
+    std::lock_guard lock(g_keptLock);
+    const auto it = g_kept.find(key);
+    if (it == g_kept.end()) return std::nullopt;
+    return it->second;
+}
+
+void keepPart(const PartKey& key, const RigidFracture& f) {
+    if (!keepingParts()) return;
+    std::lock_guard lock(g_keptLock);
+    if (g_kept.size() >= kKeptParts) g_kept.clear();
+    g_kept.emplace(key, f);
+}
+
+// fn(0..n-1) on up to 8 threads (the hardware's less one), each taking the next index; on this thread below 8 parts.
+// KHY_STRUCTURE_THREADS=N (developer builds): at most N (1: all on this thread, as before).
+template <class Fn>
+void forEachPart(size_t n, Fn&& fn) {
+    const size_t hw = std::max(1u, std::thread::hardware_concurrency());
+    static const size_t most = [] { const char* v = dev::env("KHY_STRUCTURE_THREADS"); return v && *v ? size_t(std::max(1, std::atoi(v))) : size_t(8); }();
+    const size_t threads = std::min<size_t>({ n / 4, hw > 1 ? hw - 1 : 1, most });
+    if (threads <= 1) {
+        for (size_t i = 0; i < n; ++i) fn(i);
+        return;
+    }
+    std::atomic<size_t> next{ 0 };
+    auto work = [&] {
+        for (size_t i = next++; i < n; i = next++) fn(i);
+    };
+    std::vector<std::thread> pool;
+    pool.reserve(threads - 1);
+    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
+}
+
 } // namespace
 
 RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector<RigidFracture::Material> materials, const StructureOptions& options) {
@@ -354,15 +423,26 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     std::vector<uint8_t> grainOf; // per piece: the way its part's grain runs
     std::vector<uint32_t> first(parts.size() + 1, 0);
     float cellOf = options.cell;
-    for (size_t pi = 0; pi < parts.size(); ++pi) {
+    for (const StructurePart& part : parts) {
+        const float smallest = std::min({ part.size.x, part.size.y, part.size.z });
+        cellOf = std::min(cellOf, std::max(0.01f, std::min(options.cell, smallest * 0.5f)));
+    }
+    // Each part's pieces, in its own frame: on worker threads, and kept for the next build with the same part (a match
+    // that loads again, a sandbox base that stands up again, the lobby's map built again: Kees 2026-12-06 n89 "Quick game
+    // takes more than 10 seconds"; the 285 parts of two Chaos Buddies bases took 5 s on one thread in the cloud).
+    std::vector<RigidFracture> local(parts.size());
+    forEachPart(parts.size(), [&](size_t pi) {
         const StructurePart& part = parts[pi];
-        first[pi] = uint32_t(out.chunks.size());
         const float smallest = std::min({ part.size.x, part.size.y, part.size.z });
         const float cell = std::max(0.01f, std::min(options.cell, smallest * 0.5f));
-        cellOf = std::min(cellOf, cell);
-        RigidFracture f;
+        const RigidFracture::Material& pm = materials[std::min<size_t>(part.material, materials.size() - 1)];
+        const PartKey key = partKey(part, cell, options, pm.grain);
+        if (std::optional<RigidFracture> kept = keptPart(key)) {
+            local[pi] = std::move(*kept);
+            return;
+        }
+        RigidFracture& f = local[pi];
         if (options.exact) {
-            const RigidFracture::Material& pm = materials[std::min<size_t>(part.material, materials.size() - 1)];
             f = exactPart(part, options.maxPiecesPerPart, pm.grain);
             // Pulled in a little, as makeRigidFracture does.
             for (RigidFracture::Chunk& c : f.chunks)
@@ -372,20 +452,26 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                     if (len > 2.0f * options.shrink) p += in / len * options.shrink;
                 }
         } else {
-        TetMeshData mesh = boxTets(part.size, cell);
-        std::vector<uint32_t> chunkOfTet(mesh.tets.size(), 0);
-        if (part.chunk > 0.0f) {
-            FractureSeedOptions o;
-            o.pattern = FracturePattern::Voronoi;
-            o.chunkSize = part.chunk;
-            o.seed = part.seed;
-            o.maxPieces = options.maxPiecesPerPart;
-            BakedFracture baked = bakeFracture(mesh, o);
-            mesh = std::move(baked.cut.mesh);
-            chunkOfTet = std::move(baked.cut.chunkOfTet);
+            TetMeshData mesh = boxTets(part.size, cell);
+            std::vector<uint32_t> chunkOfTet(mesh.tets.size(), 0);
+            if (part.chunk > 0.0f) {
+                FractureSeedOptions o;
+                o.pattern = FracturePattern::Voronoi;
+                o.chunkSize = part.chunk;
+                o.seed = part.seed;
+                o.maxPieces = options.maxPiecesPerPart;
+                BakedFracture baked = bakeFracture(mesh, o);
+                mesh = std::move(baked.cut.mesh);
+                chunkOfTet = std::move(baked.cut.chunkOfTet);
+            }
+            f = makeRigidFracture(mesh, chunkOfTet, 1.0f, options.shrink);
         }
-        f = makeRigidFracture(mesh, chunkOfTet, 1.0f, options.shrink);
-        }
+        keepPart(key, f);
+    });
+    for (size_t pi = 0; pi < parts.size(); ++pi) {
+        const StructurePart& part = parts[pi];
+        first[pi] = uint32_t(out.chunks.size());
+        RigidFracture f = std::move(local[pi]);
         const uint32_t base = uint32_t(out.chunks.size());
         const uint8_t mat = uint8_t(std::min<size_t>(part.material, materials.size() - 1));
         const glm::quat& rot = part.rotation;

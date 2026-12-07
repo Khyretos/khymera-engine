@@ -56,6 +56,7 @@ public:
         // pattern (Lighting::seeThroughBlend), cutoutInner see-through inside the circle (0 solid .. 1 gone).
         bool seeThroughBlend = false;
         float cutoutInner = 1.0f;
+        float cutoutEdge = -1.0f; // at the circle's rim (Lighting::CameraCutout::edge); below 0: cutoutInner all across
         // Kees 2026-12-06: "the only thing the camera can hit is the ground ... we don't want people to look under or
         // through the ground". With avoidWalls off, the camera still stays groundClearance m above the ground under it
         // (the first thing a ray straight down meets, starting a little above your feet, so roofs and walls overhead

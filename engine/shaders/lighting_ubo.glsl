@@ -73,7 +73,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
     vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, khy::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
-    vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone)
+    vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone), z = inside it at the middle, w = 0 the old cut, 1 + the rim's amount for the camera fade
     vec4 toon;              // toon light (khy::Lighting::Toon, pbr_common.glsl toonLight): x = bands (0 = off), y = band edge softness, z = kinds (1 terrain, 2 boxes and breakables, 4 models and the rest), w = strength (0 smooth .. 1 banded)
 } lighting;
 

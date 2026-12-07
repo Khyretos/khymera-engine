@@ -1089,6 +1089,7 @@ void Application::playIntro() {
         const NoBloom plain(*m_renderer);
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
+            m_renderer->beginOverlayPass(); // the logo at the screen's size, never the render scale's (LogoIntro)
             m_commandList->reset(m_renderer->currentCommandBuffer());
             intro->render(*m_commandList);
             m_renderer->endFrame();
@@ -1174,6 +1175,7 @@ void Application::drawLoadFrame(bool force) {
     const NoBloom plain(*m_renderer);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
+        m_renderer->beginOverlayPass(); // the logo at the screen's size, never the render scale's (LogoIntro)
         m_commandList->reset(m_renderer->currentCommandBuffer());
         m_loadIntro->render(*m_commandList);
         m_renderer->endFrame();

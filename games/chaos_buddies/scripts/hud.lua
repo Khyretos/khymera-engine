@@ -19,7 +19,8 @@
 
 shared.cb = shared.cb or {}
 local match = assert(cb.data("match"))
-local WIN = match.win_demolish_pct or 90
+local WIN = (shared.cb and shared.cb.setup and shared.cb.setup.win_pct) or match.win_demolish_pct or 90
+hook.Add("CbSetupLive", "cb.hud.win", function(s) WIN = s.win_pct or WIN end)
 local items = cb.data("items") or {}
 
 local TEAMS = { "red", "blue" }
