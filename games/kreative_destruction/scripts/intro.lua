@@ -37,6 +37,7 @@ B.intro = B.intro or {
     contract = "Sign at the bottom. Your name, nice and clear.",
     handover = "Welcome aboard, %s. I have a welcome gift for you: that box. A hammer, and a magnet for the nails. Good luck!",
     call = "Hey, new guy! Come over here!",
+    callTag = "Foreman", -- over him while the card says the call: where he is, the line only once
     talk = { -- Kees 2026-12-06: the foreman in the base shows the menus, gives you the notebook, sends you to the shed
       { who = "Foreman", line = "So what did the contractor tell you?" },
       { who = "you", line = "He didn't say anything." },
@@ -85,10 +86,13 @@ local doc = ui.open([[
           color: #f4f2ee; background-color: #b5651d; border-radius: 6dp; }
   #sign:hover { background-color: #d07a2a; }
   #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
-  /* phone, portrait: the speech card is a squarer note in the middle, a little below the centre (Kees 7 Dec 18:49:
-     "not in the center ... a little bit down at the center"; you tap it anyway). Above the stick and the buttons. */
+  /* phone, portrait: the speech card is a flat note centred a little below the middle (Kees 7 Dec 18:49:
+     "not in the center ... a little bit down at the center"), just under the player's feet so it never covers him
+     (LIST n107: at 34% it hid his legs; on a 720x1600 phone the feet end near 67% down). The tap hint sits on the
+     name row, so the note is two lines high; above the skill nudge, the stick and the buttons. */
   @media (orientation: portrait) {
-    body.touch #say { bottom: 34%; width: 64%; left: 18%; margin-left: 0; box-sizing: border-box; padding: 8dp 14dp; }
+    body.touch #say { bottom: 28.5%; width: 64%; left: 18%; margin-left: 0; box-sizing: border-box; padding: 6dp 14dp; }
+    body.touch #next { position: absolute; right: 14dp; top: 6dp; }
     body.touch #who { font-size: 20dp; }
     body.touch #line { font-size: 22dp; }
     body.touch #next { font-size: 16dp; }
@@ -285,9 +289,12 @@ hook.Add("Think", "intro", function(dt)
   clock = clock + dt
   if step == "greet" then
     if near(contractor, I.reach) and not (shared.carrying and shared.carrying()) then
+      -- the card says his line, so the cloud over his head goes (LIST n107: the line showed twice)
+      if speech then cloud(nil) end
       say("Contractor", I.lines.greet, input.promptText("{interact} talk"))
       if interact() then openContract() end
     else
+      if not speech then cloud(contractor.pos, I.lines.greet) end
       say(nil)
     end
   elseif step == "contract" then
@@ -340,7 +347,8 @@ hook.Add("Think", "intro", function(dt)
         if car.inst then models.remove(car.inst); car.inst = nil end
         if car.box then physics.remove(car.box); car.box = nil end
         local f = shared.foreman and shared.foreman.spot
-        cloud(f, I.lines.call)
+        -- the card says his line; over him only his name marks where he is (phone n108: the line showed twice)
+        cloud(f, I.lines.callTag)
         say("Foreman", I.lines.call)
         go("call")
       end

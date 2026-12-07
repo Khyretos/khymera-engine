@@ -123,10 +123,11 @@ hook.Add("Think", "zz_barrow", function()
     else player.steer(d:normalized()) end
   elseif phase == "turn" then
     if player.standing() == "there" or f > R.turnAt + 300 then
+      local stood = player.standing() or "-"
       player.stand(nil); phase = "edge"; R.edgeAt = f; R.lastMe = nil
       local fw = cart.state(c.id).forward
       local off = math.deg(math.acos(math.max(-1, math.min(1, Vec(fw.x, 0, fw.z):normalized():dot(R.out * -1)))))
-      log("facing the skip f%d (%s), barrow %.0f deg off square, in the tray %d, cart at %s", f, tostring(player.standing()), off,
+      log("facing the skip f%d (%s), barrow %.0f deg off square, in the tray %d, cart at %s", f, stood, off,
         #shared.cartLoad(c), tostring(cart.state(c.id).pos))
     end
   elseif phase == "edge" then
