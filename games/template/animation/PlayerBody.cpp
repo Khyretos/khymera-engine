@@ -1812,7 +1812,11 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         // Down stairs: the stair gait's eased floor (below). On flat ground and slopes, as before: the capsule, followed at kStepFollow.
         float target = feet.y;
         float lead = 0.0f;
-        const bool climbing = m_weight.stairBody && m_ik.onStairs() && m_ik.leadFloor(lead) && lead < feet.y - 0.005f && lead > feet.y - kStepLag;
+        // Not going down (2026-12-07): there the foot that lands on the next tread down is under the capsule too, and this
+        // rule (never above the capsule) pulled the body down to it in one frame, 13 cm, every step down a flight the clip
+        // walks (the stair gait off): the plant Kees saw "jerk into the spot".
+        const bool climbing = m_weight.stairBody && m_ik.onStairs() && !m_ik.stairGait().goingDown() && m_ik.leadFloor(lead) &&
+                              lead < feet.y - 0.005f && lead > feet.y - kStepLag;
         // Going down, the capsule drops off each riser's edge at once: the body is drawn over the
         // stair gait's eased floor instead (StairGait::bodyFloor), above the capsule when it must be.
         const bool descending = !climbing && m_weight.stairBody && m_ik.onStairs() && m_ik.stairGait().goingDown() &&
@@ -2093,6 +2097,19 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                 {
                     const glm::vec3 pel = pelvisBone >= 0 ? glm::vec3(toWorld * drawn[static_cast<size_t>(pelvisBone)][3]) : glm::vec3(toWorld[3]);
                     line += fmt::format(" | bal {:.3f} {:.3f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f}", balFwd.x, balFwd.z, pel.x, pel.z, balCom.x, balCom.z, foot[0].x, foot[1].x);
+                }
+                // The trunk's lean (Kees 2026-12-07: "leans almost 100 degrees forward" at the foot and the top of the stairs): pelvis to
+                // neck against straight up, degrees, + forward along the facing, and sideways.
+                {
+                    static const int neckBone = boneNamed(m_rig, "neck_01");
+                    if (pelvisBone >= 0 && neckBone >= 0) {
+                        const glm::vec3 pel(toWorld * drawn[static_cast<size_t>(pelvisBone)][3]);
+                        const glm::vec3 trunk = glm::vec3(toWorld * drawn[static_cast<size_t>(neckBone)][3]) - pel;
+                        const glm::vec3 fwd = glm::normalize(glm::vec3(balFwd.x, 0.0f, balFwd.z) + glm::vec3(1e-6f, 0.0f, 0.0f));
+                        const glm::vec3 side = glm::cross(fwd, glm::vec3(0.0f, 1.0f, 0.0f));
+                        line += fmt::format(" | lean {:.1f} {:.1f}", glm::degrees(std::atan2(glm::dot(trunk, fwd), trunk.y)),
+                                            glm::degrees(std::atan2(glm::dot(trunk, side), trunk.y)));
+                    }
                 }
                 khy::log::get("Player")->info("{}", line);
                 static int stepsSeen = 0;

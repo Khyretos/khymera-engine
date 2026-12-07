@@ -1644,9 +1644,10 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
         float rise[2] = { 0.0f, 0.0f };   // heel half, ball half: how far up each must go
         for (int h = 0; h < 2; ++h) partModel[h].clear();
         glm::vec3 mid[2] = { glm::vec3(0.0f), glm::vec3(0.0f) };
-        if (standing) {
-            const float ankleY = (toWorld * world[end])[3].y;
-            for (int h = 0; h < 2; ++h) part[h].clear();
+        // The sole's halves, standing or not: a foot that lifts off (or that the clip no longer has down) with its turn still
+        // easing out turns about the same half, not none (its ankle dropped by the whole turn's height in one frame).
+        for (int h = 0; h < 2; ++h) part[h].clear();
+        if (m_leg[i].valid() && sole.valid)
             for (size_t k = 0; k < sole.points.size(); ++k) {
                 const int h = sole.along[k] < 0.5f ? 0 : 1;
                 const glm::vec3 m = solePoint(side, static_cast<int>(k), world);
@@ -1654,9 +1655,12 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
                 partModel[h].push_back(m);
                 part[h].push_back(glm::vec3(toWorld * glm::vec4(m, 1.0f)));
             }
+        for (int h = 0; h < 2; ++h)
+            if (!part[h].empty()) mid[h] /= static_cast<float>(part[h].size());
+        if (standing) {
+            const float ankleY = (toWorld * world[end])[3].y;
             for (int h = 0; h < 2; ++h) {
                 if (part[h].empty()) continue;
-                mid[h] /= static_cast<float>(part[h].size());
                 // From soleMaxLift over the ankle: a heel already inside the tread above (its ankle still over that
                 // tread's top) is found from outside it; higher is the next riser, which a step solves, not a lift.
                 float low = part[h][0].y;
@@ -1667,7 +1671,14 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
         }
         // The lower half's need lifts the foot; the rest turns it about that half (heel up on an edge, ball down on the tread
         // below: how a foot meets a stair going down), within the ankle's reach.
-        const int pivot = rise[0] <= rise[1] ? 0 : 1;
+        // A turn easing out because nothing needs it any more keeps its half (2026-12-07, walking down stairs: the heel tipped
+        // up 31 degrees on the edge about the ball; as it cleared the edge both halves needed nothing, the turn switched to the
+        // heel and the ankle dropped 11 cm in one frame, the plant Kees saw "jerk into the spot"). A half that needs a turn of
+        // its own gets it at once (holding the old half then left heels 2-4 cm in the tread: the stairs proof's sole frames
+        // went 21 -> 93).
+        const bool noNeed = rise[0] == rise[1];
+        const int pivot = noNeed && m_solePitch[i] > 1e-3f ? m_solePivot[i] : (rise[0] <= rise[1] ? 0 : 1);
+        m_solePivot[i] = pivot;
         const float span = glm::length(mid[1] - mid[0]);
         float pitchWant = 0.0f;
         if (span > 0.02f) pitchWant = std::asin(std::clamp((rise[1 - pivot] - rise[pivot]) / span, 0.0f, std::sin(m_s.soleMaxPitch)));
@@ -1731,6 +1742,7 @@ const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
         { "feet.pelvisDropSpeed", [](Settings& s) { return &s.feet.pelvisDropSpeed; }, nullptr, nullptr },
         { "feet.smoothing", [](Settings& s) { return &s.feet.smoothing; }, nullptr, nullptr },
         { "feet.riseSmoothing", [](Settings& s) { return &s.feet.riseSmoothing; }, nullptr, nullptr },
+        { "feet.swingDropHalfLife", [](Settings& s) { return &s.feet.swingDropHalfLife; }, nullptr, nullptr },
         { "footLock.on", nullptr, [](Settings& s) { return &s.footLock.on; }, nullptr },
         { "footLock.maxStretch", [](Settings& s) { return &s.footLock.maxStretch; }, nullptr, nullptr },
         { "footLock.maxStretchSingle", [](Settings& s) { return &s.footLock.maxStretchSingle; }, nullptr, nullptr },

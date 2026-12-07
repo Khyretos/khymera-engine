@@ -50,6 +50,9 @@ BAL = re.compile(r"\| bal (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+)")
 VERIFY = re.compile(r"motion verifier at ([0-9.]+) s \([^)]*\): (.*) \[frame")
 SQUAT_SHARE, SQUAT_FRAMES = 0.82, 6
 SUNK_M, JUMP_M, ACCEL = 0.02, 0.04, 60.0
+# The game's fixed step (KHY_FIXED_DT; stairs_proof.sh KHY_PROOF_FPS): a pelvis jump is JUMP_M in a 60 fps frame, as a speed
+# (2.4 m/s) at any frame rate, so 15 fps is held to the same motion (Kees 2026-12-07: animation must be frame-rate independent).
+FPS = 60.0
 CROSS_M, CROSS_FRAMES, LINE_M, LINE_FRAMES, NARROW_M, OFF_M = 0.02, 2, 0.05, 6, 0.12, 0.03
 # A standing sole deeper than this in what is under it (Kees 2026-11-30: half a millimetre of "pressure" is fine; past it a
 # heel through a stair's edge). Every sole vertex of the mesh.
@@ -196,8 +199,8 @@ def check(frames):
                 f["problems"].append(f"sole: {side} {at} {1000 * ft['sole']:.0f} mm in what it stands on")
         if i >= 2 and frames[i - 1]["f"] == f["f"] - 1 and frames[i - 2]["f"] == f["f"] - 2:
             d = f["pelvis"] - frames[i - 1]["pelvis"]
-            acc = (f["pelvis"] - 2 * frames[i - 1]["pelvis"] + frames[i - 2]["pelvis"]) * 3600.0
-            if abs(d) > JUMP_M:
+            acc = (f["pelvis"] - 2 * frames[i - 1]["pelvis"] + frames[i - 2]["pelvis"]) * FPS * FPS
+            if abs(d) * FPS > JUMP_M * 60.0:
                 f["problems"].append(f"jump: pelvis {100 * d:+.1f} cm in a frame")
             elif abs(acc) > ACCEL:
                 f["problems"].append(f"jump: pelvis {acc:+.0f} m/s^2")
@@ -214,7 +217,7 @@ def write(frames, stand, out):
         w.writerow(["frame", "time_s", "part", "capsule_y", "drawn_y", "pelvis_y", "L_ankle_y", "L_down", "R_ankle_y", "R_down", "hips_share", "problems"])
         for f in frames:
             L, R = f["feet"].get("L", {}), f["feet"].get("R", {})
-            w.writerow([f["f"], f"{(f['f'] - first) / 60:.2f}", f["part"], f["cap"], f["drawn"], f["pelvis"], L.get("ay", ""), int(L.get("down", 0)),
+            w.writerow([f["f"], f"{(f['f'] - first) / FPS:.2f}", f["part"], f["cap"], f["drawn"], f["pelvis"], L.get("ay", ""), int(L.get("down", 0)),
                         R.get("ay", ""), int(R.get("down", 0)), "" if f["share"] is None else f"{f['share']:.3f}", " | ".join(f["problems"])])
     parts, order = {}, []
     for f in frames:
@@ -245,7 +248,7 @@ def write(frames, stand, out):
         for k in total:
             total[k] += c[k]
         low = min((f["share"] for f in fs if f["share"] is not None), default=None)
-        lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / 60:.1f}-{(fs[-1]['f'] - first) / 60:.1f} s | "
+        lines.append(f"| {n} | {name} | {fs[0]['f']}-{fs[-1]['f']} | {(fs[0]['f'] - first) / FPS:.1f}-{(fs[-1]['f'] - first) / FPS:.1f} s | "
                      f"{'' if low is None else f'{low:.2f}'} | {c['squat']} | {c['sunk']} | {c['sole']} | {c['jump']} | {c['crossed']} | {c['lined up']} | {c['narrow']} | {c['off balance']} | {c['verifier']} |")
     # Jumps (the jump proof): each time the controller is off the ground for 8 frames or more, the landing after it. The GMB
     # landing (gmb.io/jump: absorb with the knees and hips, the landing looks like the start position): the hips come down
@@ -269,12 +272,12 @@ def write(frames, stand, out):
     if land:
         lines += ["", "## Landings", "", "| frame | time | part | in the air | lowest hips share after | verdict |", "|---|---|---|---|---|---|"]
         for f, n, low, verdict in land:
-            lines.append(f"| {f['f']} | {(f['f'] - first) / 60:.2f} s | {f['part']} | {n} frames | {'' if low is None else f'{low:.2f}'} | {verdict} |")
+            lines.append(f"| {f['f']} | {(f['f'] - first) / FPS:.2f} s | {f['part']} | {n} frames | {'' if low is None else f'{low:.2f}'} | {verdict} |")
     lines += ["", "Frames with a problem (after the start): " + ", ".join(f"{k} {v}" for k, v in total.items()) + ".", "",
               "## Every problem", ""]
     for f in frames:
         if f["part"] != "start" and f["problems"]:
-            lines.append(f"- frame {f['f']} ({(f['f'] - first) / 60:.2f} s, {f['part']}): " + "; ".join(p[:160] for p in f["problems"]))
+            lines.append(f"- frame {f['f']} ({(f['f'] - first) / FPS:.2f} s, {f['part']}): " + "; ".join(p[:160] for p in f["problems"]))
     with open(os.path.join(out, "report.md"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
     return total
@@ -294,7 +297,7 @@ def annotate(frames, folder, title):
         d = ImageDraw.Draw(im)
         text = f"{title}  frame {n}"
         if f:
-            text += f"  {(f['f'] - first) / 60:.2f} s  {f['part']}"
+            text += f"  {(f['f'] - first) / FPS:.2f} s  {f['part']}"
         d.rectangle([0, 0, im.width, 18], fill=(0, 0, 0))
         d.text((6, 3), text, fill=(255, 255, 255))
         if f and f["problems"] and f["part"] != "start":
@@ -311,7 +314,9 @@ if __name__ == "__main__":
     ap.add_argument("out")
     ap.add_argument("--frames")
     ap.add_argument("--title", default="")
+    ap.add_argument("--fps", type=float, default=60.0, help="the run's fixed step (KHY_FIXED_DT)")
     a = ap.parse_args()
+    FPS = a.fps
     fr = parse(a.log)
     if not fr:
         print("no stair trace lines: run with KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1")

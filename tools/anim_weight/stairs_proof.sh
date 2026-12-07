@@ -20,13 +20,17 @@
 # script that sets an env switch and runs the same walk_demo (e.g. KHY_NO_SOLE_CAST=1) for an old run from one build.
 # Needs ffmpeg, Xvfb (headless) and python3 with Pillow. KHY_WINDOW (default 960x540) sets the size; KHY_PROOF_FRAMES
 # (default 4800, 80 s) how long it runs. Software-drawn on a machine without a GPU it takes long:
-# on a PC with a GPU, add KHY_PROOF_WINDOWED=1 to watch it in a window.
+# on a PC with a GPU, add KHY_PROOF_WINDOWED=1 to watch it in a window. KHY_PROOF_FPS (default 60) is the game's fixed
+# step: KHY_PROOF_FPS=15 runs the same scenario at 15 fps (Kees watched the walk at 15-19 fps; animation must look the same),
+# KHY_PROOF_FRAMES then counts 15 fps frames (default scaled: 1200 for the same 80 s).
 set -euo pipefail
 bin=$(cd "$1" && pwd)
 out=$(mkdir -p "$2" && cd "$2" && pwd)
 old=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
-frames=${KHY_PROOF_FRAMES:-4800}
+fps=${KHY_PROOF_FPS:-60}
+frames=${KHY_PROOF_FRAMES:-$((4800 * fps / 60))}
+step=$((fps > 30 ? 2 : 1)) # a picture every 2nd frame at 60 fps, every frame at 30 and under: the film plays in real time
 size=${KHY_WINDOW:-960x540}
 
 # Runs a program on its own Xvfb server (2026-11-30: xvfb-run once took the desktop's display on Kees's PC, and with
@@ -62,8 +66,8 @@ record() { # record NAME PROGRAM
     mkdir -p "$dir" "$dir-frames"
     # The shot list in a file (KHY_SHOTS=@file): thousands of frames are too long for one variable.
     : > "$dir.shots"
-    for ((f = 2; f < frames; f += 2)); do printf '%d:%s/%05d.png,' "$f" "$dir-frames" "$f" >> "$dir.shots"; done
-    local run=(env KHY_FIXED_DT=60 KHY_WINDOW="$size" KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_QUIT_AT_FRAME="$frames" KHY_SHOTS="@$dir.shots"
+    for ((f = step; f < frames; f += step)); do printf '%d:%s/%05d.png,' "$f" "$dir-frames" "$f" >> "$dir.shots"; done
+    local run=(env KHY_FIXED_DT="$fps" KHY_WINDOW="$size" KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_QUIT_AT_FRAME="$frames" KHY_SHOTS="@$dir.shots"
                KHY_OPTION_TOUR=1 KHY_OPTION_START="${KHY_PROOF_START:-stairsproof}" KHY_OPTION_SKIN="${KHY_OPTION_SKIN:-0}" KHY_OPTION_PROOFCAM="${KHY_PROOF_CAM:-}" KHY_HIDE_UI="${KHY_PROOF_CAM:+1}"
                KHY_OPTION_FALLAFTER="${KHY_PROOF_FALL_AFTER:-0}" KHY_VERIFY_MOTION=1 KHY_STAIR_TRACE=1 KHY_ANIM_STATS=1 "$exe")
     if [ -n "${KHY_PROOF_WINDOWED:-}" ]; then
@@ -71,8 +75,8 @@ record() { # record NAME PROGRAM
     else
         (cd "$(dirname "$exe")/.." && headless "${run[@]}") > "$dir.log" 2>&1 || true
     fi
-    python3 "$here/stairs_proof.py" "$dir.log" "$dir" --frames "$dir-frames" --title "$name"
-    ffmpeg -y -loglevel error -framerate 30 -pattern_type glob -i "$dir-frames/*.png" -c:v libx264 -pix_fmt yuv420p -crf 20 "$dir.mp4"
+    python3 "$here/stairs_proof.py" "$dir.log" "$dir" --frames "$dir-frames" --title "$name" --fps "$fps"
+    ffmpeg -y -loglevel error -framerate $((fps / step)) -pattern_type glob -i "$dir-frames/*.png" -c:v libx264 -pix_fmt yuv420p -crf 20 "$dir.mp4"
     rm -rf "$dir-frames" "$dir.shots"
 }
 

@@ -437,7 +437,20 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // Bug 218-34: a foot in the air goes down to lower ground as quickly as up (it lands there,
         // it doesn't pop: it is moving down anyway). At `smoothing` a run's foot came down off a
         // kerb 4-5 cm over the ground below and was held there, floating, the hips low over it.
-        m_footOffset[i] += (want[i] - m_footOffset[i]) * (want[i] > m_footOffset[i] || inAir ? kUp : k);
+        if ((inAir || m_dropVel[i] < 0.0f) && want[i] < before && m_s.swingDropHalfLife > 0.0f && dt > 0.0f) {
+            // Down to lower ground in the air: a critically damped spring from where it is and how fast it is already
+            // coming down (it eases in and out; integrated exactly, so 4 frames at 15 fps follow the path of 16 at 60).
+            // Once the clip has it down it goes on with the spring to the floor (at `smoothing` the last cm hung on).
+            const float w = 2.0f * 0.69314718f / m_s.swingDropHalfLife;
+            const float gap = before - want[i];
+            const float j1 = m_dropVel[i] + gap * w;
+            const float e = std::exp(-w * dt);
+            m_footOffset[i] = want[i] + std::max(0.0f, e * (gap + j1 * dt)); // never past the ground it goes to
+            m_dropVel[i] = std::min(0.0f, e * (m_dropVel[i] - j1 * w * dt));
+        } else {
+            m_footOffset[i] += (want[i] - m_footOffset[i]) * (want[i] > m_footOffset[i] || inAir ? kUp : k);
+            m_dropVel[i] = 0.0f;
+        }
         // A foot in the air rises onto a step at a limited speed (a knee
         // that snaps up in one frame is a pop); a planted one at once.
         // Task 122h (Kees: "you see the character shaking a lot" on the stairs): a foot whose floor

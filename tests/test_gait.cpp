@@ -288,6 +288,9 @@ TEST(Gait, FootstepsPlannedOntoOneTreadEachAndTheSolesOnIt) {
     EXPECT_GE(off.straddle, 0);
     EXPECT_EQ(on.straddle, 0);
     EXPECT_LT(on.r.soleGapMm, 10.0);
-    EXPECT_LT(off.r.soleGapMm, 6.0); // 8.5 mm before the rise fix
+    // 8.5 mm before the rise fix; 6.0 then. 2026-12-07: a swinging foot comes down to a lower tread on a spring
+    // (FootPlacer swingDropHalfLife 0.04 s, the one-frame drop at every step down removed) and lands a little later: 6.3 mm
+    // without planning (6.0 with the spring off), 9.2 mm with it as before (planning on, the default, unchanged).
+    EXPECT_LT(off.r.soleGapMm, 6.5);
     EXPECT_LE(on.twitchOver, off.twitchOver);
 }

@@ -64,6 +64,7 @@ All of them are fields of `CharacterIk::Settings` (`engine/include/khy/Character
 | `feet.maxDrop` | 0.45 m | How far FootPlacer may take the hips down for a standing foot |
 | `feet.pelvisDropSpeed` | 0.6 m/s | The hips go down no faster than this (stepping off a kerb) |
 | `feet.smoothing` / `riseSmoothing` | 14 / 40 1/s | Feet following the ground down / up (a foot in the air: always the quick one) |
+| `feet.swingDropHalfLife` | 0.04 s | A foot in the air coming down to lower ground (the next stair down) on a critically damped spring: eases in and out, the same path at any frame rate (0 = at `riseSmoothing`) |
 | `balance.on` | true | The balance rules |
 | `balance.aheadMax` | 0.10 m | How far ahead of the hips a foot may be while the other one is too |
 | `footLock.on` | true | A planted foot stays where it landed |

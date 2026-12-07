@@ -289,6 +289,55 @@ TEST(AnimRig, AFloorComingUpARiserAtOnceIsClimbedEased) {
     EXPECT_GT(first, 0.1f);
 }
 
+// Kees 2026-12-07 ("when he plants the step, he kind of jerks into the spot", watched at 15-19 fps): a foot in the air over a
+// tread that is 0.2 m lower than the one it left comes down on a spring that speeds up and slows down (swingDropHalfLife),
+// the same path at 15 fps as at 60. Followed at riseSmoothing it went at full speed at once: 10 cm in the first 60 fps frame,
+// nearly all 20 cm in the first 15 fps one.
+TEST(AnimRig, AFootInTheAirComesDownToALowerTreadEasedAtAnyFrameRate) {
+    ModelData m = legs();
+    const khy::TwoBoneChain l = khy::findChain(m, "thigh_l", "calf_l", "foot_l");
+    const khy::TwoBoneChain r = khy::findChain(m, "thigh_r", "calf_r", "foot_r");
+    constexpr float kDrop = 0.2f, kFrom = 0.2f; // m, s
+    struct Run {
+        std::vector<float> y; // the left ankle after each frame
+        float worstFrameDrop = 0.0f;
+    };
+    auto run = [&](const khy::FootPlacer::Settings& s, int fps) {
+        khy::FootPlacer placer(m, l, r, 1, s);
+        const float dt = 1.0f / static_cast<float>(fps);
+        float t = 0.0f;
+        auto ground = [&t](const glm::vec3& from, glm::vec3& hit) {
+            hit = glm::vec3(from.x, from.x < 0.0f && t >= kFrom - 1e-4f ? -kDrop : 0.0f, from.z);
+            return true;
+        };
+        Run out;
+        for (int n = 0; n <= fps; ++n) {
+            t = static_cast<float>(n) * dt;
+            Pose p = restPose(m);
+            // The clip swings the left foot 0.3 m up (its sole well off the floor) and holds it there.
+            khy::solveTwoBone(m, p, l, glm::vec3(-0.1f, 0.3f, 0.1f), glm::vec3(-0.1f, 0.5f, 1.0f));
+            placer.apply(m, p, ground, dt);
+            out.y.push_back(pos(m, p, l.end).y);
+            if (n > 0 && t >= kFrom - 1e-4f) out.worstFrameDrop = std::max(out.worstFrameDrop, out.y[n - 1] - out.y[n]);
+        }
+        return out;
+    };
+    const khy::FootPlacer::Settings now;
+    const Run a = run(now, 60), b = run(now, 15);
+    const float start = a.y[11];
+    EXPECT_NEAR(a.y.back(), start - kDrop, 0.01f); // it gets down there
+    EXPECT_LT(a.worstFrameDrop * 60.0f, 2.6f);    // never faster than ~2.5 m/s (a swing's speed)
+    // The first frame over the lower tread moves it least: it speeds up.
+    EXPECT_LT(a.y[11] - a.y[12], a.y[12] - a.y[13]);
+    // The same path at 15 fps as at 60, timed from the frame before each first saw the lower tread (15 fps frame 2, 60 fps
+    // frame 11): 15 fps frame k is 60 fps frame 4k + 3.
+    for (int k = 3; k <= 6; ++k) EXPECT_NEAR(b.y[static_cast<size_t>(k)], a.y[static_cast<size_t>(4 * k + 3)], 0.01f) << k;
+    khy::FootPlacer::Settings old;
+    old.swingDropHalfLife = 0.0f; // at riseSmoothing, as before
+    EXPECT_GT(run(old, 60).worstFrameDrop, 0.08f);
+    EXPECT_GT(run(old, 15).worstFrameDrop, 0.18f);
+}
+
 // The shoulder girdle: overhead, the clavicle lifts (the shoulder rises);
 // reaching low in front, it barely moves.
 ModelData armsWithClavicles() {
