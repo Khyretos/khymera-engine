@@ -175,6 +175,20 @@ functions:
   returns: []
   errors: ["there is no model", "a number from 0 to 1"]
   example: models.opacity(player.body(), 0.5)
+- name: seeThrough
+  tip: false keeps an instance solid under the camera fade (what a player holds).
+  doc: |
+    The camera's see-through (player.seeThrough) and fade (player.cameraFade) leave this instance whole when false:
+    a carried crate or plank between the camera and the player stays solid, as a held tool does. true (the start) lets
+    them fade it again.
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: on, type: boolean, doc: "false: never faded"}
+  returns: []
+  errors: ["there is no model"]
+  source: engine/src/modules/ScriptBindings.cpp
+  stability: experimental
+  example: models.seeThrough(inst, false)
 - name: color
   tip: Gives one instance its own colour in place of a material's (nil puts it back).
   doc: |

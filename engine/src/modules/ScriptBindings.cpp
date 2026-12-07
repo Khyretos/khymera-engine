@@ -909,6 +909,13 @@ void ScriptModule::bindModels() {
         if (!models->setOpacity(id, static_cast<float>(a))) return luaL_error(L, "models.opacity: there is no model %d", int(id));
         return 0;
     });
+    // models.seeThrough(inst, on): false keeps the instance solid under the camera's see-through and fade (what a
+    // player holds: a carried crate or plank). Any model instance.
+    vm.registerFunction("models", "seeThrough", [models](lua_State* L) {
+        const auto id = ModelModule::InstanceId(checkId(L, 1, "models.seeThrough"));
+        models->setSeeThrough(id, lua_toboolean(L, 2) != 0);
+        return 0;
+    });
     vm.registerFunction("models", "texture", [this, models, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.texture");
         const std::string file = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
