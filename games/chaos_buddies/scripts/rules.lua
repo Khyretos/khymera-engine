@@ -276,7 +276,7 @@ end
 -- nothing can slap, shoot or throw you; it ends early when you attack
 -- (items.lua and slap.lua call shared.cb.attack(who)). Bodies still push.
 -- who: "p1", "p2" (scripts/_people.lua) or "rival".
-local PROTECT = match.spawn_protect_s or 10
+local PROTECT = tonumber(khy.option("protect") or "") or match.spawn_protect_s or 10
 local protectedUntil = { p1 = khy.time() + PROTECT, p2 = khy.time() + PROTECT, rival = khy.time() + PROTECT }
 shared.cb.protect = function(who) protectedUntil[who] = khy.time() + PROTECT end
 shared.cb.attack = function(who) if who then protectedUntil[who] = 0 end end
