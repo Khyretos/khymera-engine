@@ -49,6 +49,9 @@ struct EngineSettings {
         // Fast approximate anti-aliasing (Application::setFxaa, PF10): one cheap pass, softer than SMAA, for weak
         // machines. Off by default; SMAA wins when both are on.
         bool fxaa = false;
+        // Morphological edge smoothing (Application::setCmaa, PF10): follows each edge run and blends by the area a
+        // line through it covers; sharper than FXAA, cheaper than SMAA. Off by default; SMAA wins when both are on.
+        bool cmaa = false;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;

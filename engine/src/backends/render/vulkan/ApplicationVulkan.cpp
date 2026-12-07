@@ -1398,6 +1398,10 @@ const rhi::BindGroupLayout& Application::refractionRayLayout() {
 
 // The setters below are asked for by settings, games and scripts on every tier: without a Vulkan renderer (the OpenGL tier,
 // m_renderer is null) they keep what was asked and do nothing.
+void Application::setCmaa(bool on) {
+    if (m_renderer) m_renderer->setCmaa(m_cmaaEnv ? *m_cmaaEnv : on);
+}
+
 void Application::setFxaa(bool on) {
     if (m_renderer) m_renderer->setFxaa(m_fxaaEnv ? *m_fxaaEnv : on);
 }

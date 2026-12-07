@@ -387,6 +387,18 @@ One cheap pass that smooths edges, softer than SMAA. For weak machines; SMAA win
 | Needs | Vulkan only |
 | Lua | `settings.set("graphics.fxaa", false)` |
 
+#### Edge-run smoothing (CMAA)
+
+Follows each edge and blends by the area a line through it covers: sharper than FXAA, cheaper than SMAA. SMAA wins if both are on.
+
+| | |
+|---|---|
+| Key | `graphics.cmaa` |
+| Kind | on / off (`true`, `false`) |
+| Default | `false` |
+| Needs | Vulkan only |
+| Lua | `settings.set("graphics.cmaa", false)` |
+
 #### Temporal smoothing (TAA)
 
 The smoothest edges when standing still, a little softer while moving.

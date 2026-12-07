@@ -673,6 +673,9 @@ public:
     // PF10: fast approximate anti-aliasing, an option beside SMAA (one cheap pass, softer): the graphics setting
     // "fxaa"; KHY_FXAA=1 or 0 wins over it. Ignored while SMAA is on.
     void setFxaa(bool on);
+    // PF10: morphological edge smoothing (CMAA-style, one compute pass): the graphics setting "cmaa"; KHY_CMAA=1 or 0
+    // wins over it. Ignored while SMAA is on; wins over FXAA when both are on.
+    void setCmaa(bool on);
     // Temporal anti-aliasing (ENG-F05 part 2, khy/Taa.h), an option over the
     // clean image: the graphics setting "taa"; KHY_TAA=1 or 0 wins over it.
     // One view only (split screen draws without it).
@@ -1315,6 +1318,7 @@ private:
     float m_groundMistMs = 0.0f;
     bool m_groundMistFogGrid = true;
     int m_groundMistFogGridEnv = -1; // KHY_MIST_FOG_GRID: -1 unset, 0 off, 1 on
+    std::optional<bool> m_cmaaEnv;                              // KHY_CMAA
     std::optional<bool> m_fxaaEnv;                              // KHY_FXAA
     std::optional<bool> m_smaaEnv;                              // KHY_SMAA
     std::optional<bool> m_taaEnv;                               // KHY_TAA

@@ -18,7 +18,7 @@ struct FxaaPush {
 
 } // namespace
 
-FxaaPass::FxaaPass(VulkanDevice& device) : m_device(device) {
+FxaaPass::FxaaPass(VulkanDevice& device, bool cmaa) : m_device(device), m_cmaa(cmaa) {
     VkDevice dev = device.device();
     VkSamplerCreateInfo si{};
     si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -43,7 +43,7 @@ FxaaPass::FxaaPass(VulkanDevice& device) : m_device(device) {
     pl.pushConstantRangeCount = 1;
     pl.pPushConstantRanges = &range;
     VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_layout));
-    VkShaderModule comp = loadShaderModule(m_device, "shaders/fxaa.comp.spv");
+    VkShaderModule comp = loadShaderModule(m_device, m_cmaa ? "shaders/cmaa.comp.spv" : "shaders/fxaa.comp.spv");
     VkComputePipelineCreateInfo cp{};
     cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
     cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -156,7 +156,7 @@ void FxaaPass::record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, Vk
                          nullptr, 0, nullptr, 1, &before);
     m_fresh = false;
 
-    const FxaaPush push{ glm::vec4(0.0312f, 1.0f, 0.0f, 0.0f) };
+    const FxaaPush push{ m_cmaa ? glm::vec4(0.06f, 12.0f, 0.0f, 0.0f) : glm::vec4(0.0312f, 1.0f, 0.0f, 0.0f) };
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipeline);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &set, 0, nullptr);
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);

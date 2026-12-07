@@ -13,7 +13,8 @@ class VulkanDevice;
 // it (shaders/fxaa.comp). The cheap option beside SMAA. Owned by khy::Renderer.
 class FxaaPass {
 public:
-    explicit FxaaPass(VulkanDevice& device);
+    // `cmaa` picks shaders/cmaa.comp (edge-run smoothing) instead of shaders/fxaa.comp.
+    explicit FxaaPass(VulkanDevice& device, bool cmaa = false);
     ~FxaaPass();
     FxaaPass(const FxaaPass&) = delete;
     FxaaPass& operator=(const FxaaPass&) = delete;
@@ -21,6 +22,7 @@ public:
     // Records the step for the scene image `scene` (SHADER_READ_ONLY) of `extent` pixels; `frame` is the
     // frame-in-flight slot. Afterwards output() holds the smoothed image, readable by fragment shaders.
     void record(VkCommandBuffer cmd, uint32_t frame, VkImageView scene, VkExtent2D extent);
+    bool cmaa() const { return m_cmaa; }
     VkImageView output() const { return m_output.view; } // GENERAL layout
 
 private:
@@ -33,6 +35,7 @@ private:
     void destroyImage();
 
     VulkanDevice& m_device;
+    bool m_cmaa = false;
     VkSampler m_nearest = VK_NULL_HANDLE;
     VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
     VkPipelineLayout m_layout = VK_NULL_HANDLE;

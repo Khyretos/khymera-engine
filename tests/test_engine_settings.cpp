@@ -62,6 +62,15 @@ TEST(EngineSettings, FrameGenerationIsOffByDefaultAndKept) {
     EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.frameGeneration);
 }
 
+TEST(EngineSettings, CmaaIsOffByDefaultAndKept) {
+    EXPECT_FALSE(EngineSettings{}.graphics.cmaa);
+    EngineSettings s;
+    s.graphics.cmaa = true;
+    const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
+    EXPECT_TRUE(back.graphics.cmaa);
+    EXPECT_FALSE(back == EngineSettings{});
+}
+
 // PF10: fast edge smoothing (FXAA) is an option beside SMAA: off unless picked, kept, and part of "same settings".
 TEST(EngineSettings, FxaaIsOffByDefaultAndKept) {
     EXPECT_FALSE(EngineSettings{}.graphics.fxaa);

@@ -1031,9 +1031,10 @@ void VulkanRenderer::beginOverlayPass() {
         m_smaa->record(cmd, m_currentFrame, t.colorView, t.extent);
         m_postSource = m_smaa->output();
         m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;
-    } else if (m_fxaaOn && !m_fsr2Ran) {
-        // PF10: the cheap option beside SMAA, over the same image.
-        if (!m_fxaa) m_fxaa = std::make_unique<FxaaPass>(*m_device);
+    } else if ((m_fxaaOn || m_cmaaOn) && !m_fsr2Ran) {
+        // PF10: the cheap options beside SMAA, over the same image (CMAA wins over FXAA).
+        if (m_fxaa && m_fxaa->cmaa() != m_cmaaOn) m_fxaa.reset();
+        if (!m_fxaa) m_fxaa = std::make_unique<FxaaPass>(*m_device, m_cmaaOn);
         m_fxaa->record(cmd, m_currentFrame, t.colorView, t.extent);
         m_postSource = m_fxaa->output();
         m_postSourceLayout = VK_IMAGE_LAYOUT_GENERAL;

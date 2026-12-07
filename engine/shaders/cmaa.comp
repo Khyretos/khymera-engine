@@ -1,0 +1,84 @@
+#version 450
+// Morphological edge smoothing in one compute pass (PF10, an option beside SMAA and FXAA).
+// The idea is CMAA (Intel, "Conservative Morphological Anti-Aliasing", Filip Strugar, 2014/2018): find the colour edges,
+// follow each edge along its run, look at how the run ends (a step up, a step down), and blend each pixel by the area a
+// straight line through the run would cover. It only changes pixels next to a real edge and leaves the rest alone.
+// This is our own short one-pass version written from that idea: L- and Z-shapes are smoothed; single-pixel runs and
+// U-shapes are left alone (the full CMAA2 handles more shapes with more passes).
+// Credit: Strugar, "Conservative Morphological Anti-Aliasing 2.0", Intel 2018.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D sceneColor; // the finished scene (HDR, linear)
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D cmaaOut;
+
+layout(push_constant) uniform Push {
+    vec4 params; // x = least brightness step that counts as an edge, y = longest run followed (pixels)
+} pc;
+
+const int kMaxRun = 12;
+
+ivec2 gSize;
+
+float luma(ivec2 p) {
+    p = clamp(p, ivec2(0), gSize - 1);
+    float l = dot(texelFetch(sceneColor, p, 0).rgb, vec3(0.299, 0.587, 0.114));
+    return l / (1.0 + l);
+}
+
+// Is there a colour edge between two neighbouring pixels?
+bool edge(ivec2 a, ivec2 b) {
+    float la = luma(a), lb = luma(b);
+    return abs(la - lb) > max(pc.params.x, 0.1 * max(la, lb));
+}
+
+// How pixel p's edge towards its neighbour q = p + d ends at one end of the run, walking along `along`:
+// returns the walk length n (pixels with the edge) and the step sign s (+1 the other colour stops short in q's row,
+// -1 it reaches into p's row, 0 no step or both).
+void walk(ivec2 p, ivec2 d, ivec2 along, out int n, out float s) {
+    n = 0;
+    s = 0.0;
+    for (int i = 1; i <= kMaxRun; ++i) {
+        ivec2 pa = p + along * i, qa = pa + d;
+        if (!edge(pa, qa)) {
+            // the run ends before pa: the step is the edge between the last run pixel and pa, in p's row or q's row
+            ivec2 lastP = p + along * (i - 1), lastQ = lastP + d;
+            bool inP = edge(lastP, pa), inQ = edge(lastQ, qa);
+            s = (inQ && !inP) ? 1.0 : ((inP && !inQ) ? -1.0 : 0.0);
+            return;
+        }
+        n = i;
+    }
+    n = kMaxRun;
+    s = 2.0; // too long to be a step: treat as a straight line
+}
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    gSize = textureSize(sceneColor, 0);
+    if (p.x >= gSize.x || p.y >= gSize.y) return;
+    vec3 c = texelFetch(sceneColor, p, 0).rgb;
+    vec3 sum = vec3(0.0);
+    float wSum = 0.0;
+    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(0, -1), ivec2(1, 0), ivec2(-1, 0));
+    for (int k = 0; k < 4; ++k) {
+        ivec2 d = dirs[k];
+        if (!edge(p, p + d)) continue;
+        ivec2 along = d.x == 0 ? ivec2(1, 0) : ivec2(0, 1);
+        int nA, nB;
+        float sA, sB; // sA at the "+along" end, sB at the "-along" end
+        walk(p, d, along, nA, sA);
+        walk(p, d, -along, nB, sB);
+        if (sA > 1.5 || sB > 1.5) continue; // a long straight edge: nothing to smooth
+        float n = float(nA + nB + 1);
+        if (n < 2.0) continue;
+        float t = (float(nB) + 0.5) / n; // 0 at the -along end, 1 at the +along end
+        float h = mix(sB, sA, t);        // > 0 the line sits on q's side, < 0 on p's side
+        if ((sA == sB)) continue;        // a U-shape or a straight run
+        float w = clamp(-h, 0.0, 1.0);
+        if (w <= 0.0) continue;
+        sum += w * texelFetch(sceneColor, clamp(p + d, ivec2(0), gSize - 1), 0).rgb;
+        wSum += w;
+    }
+    if (wSum > 1.0) { sum /= wSum; wSum = 1.0; }
+    imageStore(cmaaOut, p, vec4(c * (1.0 - wSum) + sum, 1.0));
+}

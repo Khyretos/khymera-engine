@@ -47,6 +47,7 @@ void SettingsModule::apply() {
         m_app->setVolumetricFog(g.volumetricFog);
         m_app->setSmaa(g.smaa);
         m_app->setFxaa(g.fxaa);
+        m_app->setCmaa(g.cmaa);
         m_app->setTaa(g.taa);
         m_app->setBloom(g.bloom);
         m_app->setDepthOfField(g.depthOfField);
