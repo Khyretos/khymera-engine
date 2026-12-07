@@ -289,6 +289,41 @@ functions:
   returns: [{name: n, type: integer, doc: "How many bodies it stopped"}]
   example: |
     breakable.sleep(house)
+- name: save
+  tip: Bakes breakables as they lie now into a file, for breakable.load to put back.
+  doc: |
+    A baked wreck (G331): every piece of the breakables given (one id, a list, or nil for all the scripts made),
+    with every cut made since, the bonds still holding, the joints, where each piece lies and the crumbs made
+    from them, written to `file`. A bare name is levels/<name>.json in the game's folder. The editor's
+    Bake wreck button (Inspector of a breakable) writes the same file. Rigid kind only (docs/BREAKABLES.md
+    "A baked wreck").
+  params:
+  - {name: ids, type: table, optional: true, doc: "An id, a list of ids, or nil for every breakable"}
+  - {name: file, type: string, doc: "A name (levels/<name>.json) or a path in the game's folder"}
+  returns:
+  - {name: n, type: integer, doc: "How many breakables were written (crumbs too); nil when none"}
+  - {name: error, type: string, doc: "Why not"}
+  example: |
+    breakable.sleep(house)
+    breakable.save({ house, slab }, "house_aftermath")
+  stability: experimental
+- name: load
+  tip: Puts a baked wreck back, asleep, piece for piece; much quicker than breaking it again.
+  doc: |
+    Reads a file breakable.save or the editor's Bake wreck wrote and rebuilds every breakable in it as it was:
+    the same pieces and cuts, the same bonds broken, the joints still holding, all asleep until something
+    touches them. With pos the first one goes there and the rest keep their places round it; without, they
+    are where they were baked. Returns their ids in the order they were saved.
+  params:
+  - {name: file, type: string, doc: "A name (levels/<name>.json) or a path in the game's folder"}
+  - {name: pos, type: Vec, optional: true, doc: "Where the first breakable goes (nil: where it was)"}
+  returns:
+  - {name: ids, type: table, doc: "The new ids in the order they were saved; nil when it could not"}
+  - {name: ms, type: number, doc: "How long it took (or why not, when ids is nil)"}
+  example: |
+    local ids, ms = breakable.load("house_aftermath", origin)
+    house, slab = ids[1], ids[2]
+  stability: experimental
 - name: structure
   tip: Boxes that carry their own weight; knock out a column and what it held comes down.
   doc: |

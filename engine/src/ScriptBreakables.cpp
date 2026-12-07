@@ -4,6 +4,7 @@
 #include "khy/ScriptBullets.h"
 #include "khy/ShellTets.h"
 #include "khy/BreakablePin.h"
+#include "khy/BreakableBake.h"
 #include "khy/ScriptJoints.h"
 #include "khy/LuaAux.h"
 
@@ -543,6 +544,7 @@ ScriptBreakables::~ScriptBreakables() {
 
 void ScriptBreakables::bind(ScriptVM& vm) {
     bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (khy/BreakablePin.h)
+    bindBreakableBake(vm, *this);   // breakable.save / load: a baked wreck (khy/BreakableBake.h)
     bindBullets(vm, *this);         // bullet.fire / made (khy/ScriptBullets.h)
     bindFasteners(vm, *m_fasteners); // fastener.* (khy/ScriptFasteners.h)
     bindJoints(vm, m_rigid);         // breakable.joint* (khy/ScriptJoints.h)

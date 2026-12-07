@@ -752,6 +752,25 @@ and Unity's MaterialPropertyBlock,
 <https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html>, change
 one object without a new material).
 
+## A baked wreck: break it once, load it asleep (G331, khy/BreakableBake.h)
+
+A level that starts broken (KD's house after the meteorite) used to break it at every start: the meteorite,
+the cave-in and a few seconds of settling before the player could move. Bake it once instead:
+
+- In the editor, pick any breakable row under "Soft and breakable", type the file's name in the Inspector
+  and press **Bake wreck**: every breakable of the game as it lies (pieces, every cut and crumb, the bonds
+  still holding, the joints, which pieces the world holds) goes to `levels/<name>.json` in the game's folder.
+  **Load baked** puts it back to look at; break it further in play and bake again to change it.
+- In Lua: `breakable.save({ house, slab }, "house_aftermath")` writes the same file, and
+  `local ids, ms = breakable.load("house_aftermath", origin)` puts it back, asleep, in the order saved.
+
+A loaded wreck is an ordinary breakable: asleep until something touches it, the weight solver holding off
+until a bond breaks again (as `breakable.sleep`), and it breaks on when hit. Not kept: bent steel's hinges,
+the shift of pieces in a sledgehammer crack, dents and loose fasteners (khy/Fasteners.h); the joints are.
+The file is JSON with the long lists (corners, faces, bonds) as base64 numbers; models' pictures are kept
+in it, so it does not need the models loaded. About 10 KB a piece (each piece's hull): the test wall blown
+into 80 pieces is 0.85 MB. Test: tests/test_breakable_bake.cpp.
+
 ## Where it's used
 
 - `games/sandbox`: X makes the selected prop breakable; in Play mode,

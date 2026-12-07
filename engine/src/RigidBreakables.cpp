@@ -366,6 +366,7 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
     o.fracture = std::move(fracture);
     o.options = options;
     o.rotation = rotation;
+    o.placedAt = position;
     o.strengthScale = options.strengthScale;
     o.roots = uint32_t(o.fracture.chunks.size());
     o.rootBonds = uint32_t(o.fracture.bonds.size());
