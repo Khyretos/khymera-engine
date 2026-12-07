@@ -293,7 +293,7 @@ void main() {
     vec3 c;
     if (pc.debug.x == 1.0) { outColor = vec4(skyGradient(dir), 1.0); return; } // the gradient alone
     if (pc.debug.x == 4.0) { // how much fog hides the sky here, 0 black .. 1 white (what the picture uses: volume grid or analytic)
-        float fd = pc.debug.y > 0.0 ? pc.debug.y : -1.0;
+        float fd = pc.debug.y > 0.0 ? pc.debug.y : (lighting.weather.w > 0.0 ? lighting.weather.w : -1.0);
         float amount = 1.0 - (fogAlong(vec3(1.0), lighting.cameraPos.xyz, dir, fd).r - fogAlong(vec3(0.0), lighting.cameraPos.xyz, dir, fd).r);
         outColor = vec4(vec3(amount), 1.0);
         return;
@@ -341,14 +341,8 @@ void main() {
     if (skyKind() == 1) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon
     if (volume) c = c * heaps.a + heaps.rgb; // the heaps below the cirrus
     if (pc.debug.x == 2.0) { outColor = vec4(c, 1.0); return; } // no fog
-    c = fogAlong(c, lighting.cameraPos.xyz, dir, pc.debug.y > 0.0 ? pc.debug.y : -1.0); // debug.y: KHY_SKY_FOG_DISTANCE, metres of air the sky is seen through (0: to infinity)
-    // Horizon haze (Fog::horizonHaze, G387): seen from above the fog, a ray just over level leaves it at once while a level one never
-    // does, so the fog jumps from thin to its cap right at the horizon, a hard line. The haze eases it up to the cap over a band of sky.
-    float hazeBand = lighting.weather.w;
-    if (hazeBand > 0.0 && lighting.fogColor.a > 0.0) {
-        float cap = lighting.fogParams.z, already = fogAmount(lighting.cameraPos.xyz, dir, -1.0);
-        float haze = cap * (dir.y > 0.0 ? exp(-dir.y / hazeBand) : 1.0);
-        if (haze > already) c = mix(c, fogInscatter(dir), (haze - already) / max(1.0 - already, 1e-3));
-    }
+    // The sky is seen through Fog::skyDistance metres of air (weather.w; 0 = all of it); KHY_SKY_FOG_DISTANCE (debug.y) overrides it.
+    float skyFog = pc.debug.y > 0.0 ? pc.debug.y : lighting.weather.w;
+    c = fogAlong(c, lighting.cameraPos.xyz, dir, skyFog > 0.0 ? skyFog : -1.0);
     outColor = vec4(c, 1.0);
 }

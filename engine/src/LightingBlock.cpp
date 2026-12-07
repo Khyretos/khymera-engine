@@ -3,7 +3,6 @@
 #include "khy/Parse.h"
 
 #include <glm/gtc/packing.hpp>
-#include <cmath>
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -96,9 +95,8 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
                            std::cos(glm::radians(lighting.night.moonSizeDegrees * 0.5f)) * (lighting.night.keyIsMoon ? -1.0f : 1.0f));
     const size_t portals = std::min(lighting.portals.portals.size(), static_cast<size_t>(LightPortals::kMax));
     data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
-    // w: the sky's horizon haze (Fog::horizonHaze) as the sine of its height above the horizon; 0 = none (also with no fog).
-    data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds,
-                             f.enabled && f.horizonHaze > 0.0f ? std::sin(glm::radians(std::min(f.horizonHaze, 90.0f))) : 0.0f);
+    // w: the sky's fog distance (Fog::skyDistance), 0 = to infinity (also with no fog).
+    data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, f.enabled ? std::max(f.skyDistance, 0.0f) : 0.0f);
     // w: the volumetric clouds' amount; 0 (the flat layer) here, LightingBuffer::update sets it once their noise is bound.
     data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, 0.0f);
     data.skyLife = glm::vec4(life.twinkle, life.starColors, life.milkyWay, life.meteors);

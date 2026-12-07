@@ -588,12 +588,12 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             moodProp("Fog", "Most opacity", "The most the fog may hide, so far mountains don't vanish completely. 1 lets it hide all.",
                      PropKind::Float, [](const Mood& m) { return PropValue(m.fog.maxOpacity); },
                      [](Mood& m, const PropValue& v) { m.fog.maxOpacity = asFloat(v); }, "", 0.0f, 1.0f, 0.005f);
+            moodProp("Fog", "Sky distance", "How many metres of air the sky is seen through; 0 = all of it (a hard line at the horizon of an empty sky).",
+                     PropKind::Float, [](const Mood& m) { return PropValue(m.fog.skyDistance); },
+                     [](Mood& m, const PropValue& v) { m.fog.skyDistance = asFloat(v); }, "m", 0.0f, 100000.0f, 10.0f);
             moodProp("Fog", "Glow to the sun", "How much the fog shines looking towards the sun.", PropKind::Float,
                      [](const Mood& m) { return PropValue(m.fog.sunScatter); }, [](Mood& m, const PropValue& v) { m.fog.sunScatter = asFloat(v); }, "",
                      0.0f, 10.0f, 0.01f);
-            moodProp("Fog", "Horizon haze", "Degrees above the horizon over which the sky fades into the fog, so no hard line shows where they meet. 0 = none.",
-                     PropKind::Float, [](const Mood& m) { return PropValue(m.fog.horizonHaze); },
-                     [](Mood& m, const PropValue& v) { m.fog.horizonHaze = asFloat(v); }, "deg", 0.0f, 90.0f, 0.1f);
             moodProp("Fog", "Colour from sky", "Take the fog's colour from the sky's horizon (on) or use Colour below (off).", PropKind::Bool,
                      [](const Mood& m) { return PropValue(m.fog.colorFromSky); }, [](Mood& m, const PropValue& v) { m.fog.colorFromSky = asBool(v); },
                      "", 0.0f, 0.0f, 0.01f, kLiveKept);
