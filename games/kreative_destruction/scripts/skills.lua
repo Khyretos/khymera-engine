@@ -128,12 +128,13 @@ local doc = ui.open([[
            border-radius: 5dp; background-color: #ffffff22; cursor: pointer; }
   #close:hover { background-color: #ffffff44; }
   #nudge { position: absolute; left: 1%; top: 30%; font-size: 13dp; color: #ffcc44; display: none; }
-  /* phone, portrait: the tool bar is a column down the left edge (slots 6..50dp): the nudge goes right of it (n105 phone
-     shot, 7 Dec: "1 skill point" lay over slot 1) */
-  .khy-portrait #nudge { left: 64dp; }
+  /* phone, portrait: the tool bar is a column down the left edge (slots 6..50dp, to about 65% down) and the work order
+     sits right of it up top: the nudge goes under the game's view band (game.json hud.portraitView 0.3-0.7), left
+     (n105 phone shot, 7 Dec: "1 skill point" lay over slot 1; right of the column it touched the work order) */
+  .khy-portrait #nudge { left: 6dp; top: 71%; }
 </style></head>
 <body>
-  <div id="nudge"></div>
+  <div id="nudge" data-hud="skills" data-hud-label="Skill points"></div>
   <div id="panel">
     <h1>Skills</h1>
     <div id="close">Close</div>

@@ -198,8 +198,9 @@ local doc = ui.open([[
   body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; pointer-events: none; }
   div { display: block; }
   #order_note { position: absolute; top: 20dp; right: 24dp; width: 336dp; } /* the box the HUD layout moves (data-hud) */
-  /* upright, under the engine's pause button (top right), whose spot would cover the coffee ring that tucks it away */
-  .khy-portrait #order_note { top: 96dp; }
+  /* upright: under the money note (about 190dp tall up top; it hid this note's title: PC n106, 7 Dec) and so also under
+     the engine's pause button (top right), whose spot would cover the coffee ring that tucks it away */
+  .khy-portrait #order_note { top: 200dp; }
   #card { display: none; position: relative; left: 0dp; width: 300dp; padding: 12dp 18dp 14dp 18dp;
           decorator: image(../ui/paper_order.png cover); transform: rotate(1.2deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
   .tape { position: absolute; top: -10dp; width: 64dp; height: 22dp; decorator: image(../ui/tape.png fill); }
