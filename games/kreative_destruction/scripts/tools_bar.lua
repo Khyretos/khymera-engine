@@ -25,11 +25,19 @@ local function fill()
   end
 end
 
+-- Placement (editor Inspector, game row; saved in tuning.json, read when the script loads): on a phone held upright the
+-- bar stacks down the left edge (Kees 7 Dec 14:41); a tap on a slot uses its tool.
+local COL = tune.flag("toolbar.leftColumn", true, "Tool bar: left column on a phone held upright",
+  "On: the slots stack down the left edge of an upright phone screen. Off: a row above the stick. Applies after a script reload.")
+local SIZE = tune.number("toolbar.slotSize", 44, 28, 72, "Tool bar: slot size (dp)", "Width and height of a slot in the left column.")
+local TOP = tune.number("toolbar.top", 30, 0, 80, "Tool bar: top edge (% of screen)", "How far down the left column starts.")
+local LEFT = tune.number("toolbar.left", 6, 0, 60, "Tool bar: distance from left edge (dp)", "Gap between the screen edge and the column.")
+
 local slots = {}
 for i = 1, SLOTS do
   slots[#slots + 1] = ('<div class="slot" id="s%d"><div class="pic" id="p%d"></div><div class="key">%d</div><div class="name" id="n%d"></div></div>'):format(i, i, i, i)
 end
-local doc = ui.open([[
+local doc = ui.open((([[
 <rml>
 <head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; pointer-events: none; }
@@ -55,15 +63,26 @@ local doc = ui.open([[
     body.touch .pic img { width: 32dp; height: 32dp; }
     body.touch .name { display: none; }
     body.touch .key { font-size: 10dp; left: 3dp; top: 1dp; }
+    /* Left column (Kees 7 Dec 14:41: use the tall screen, tap a slot to use the item): the slots stack down the left edge.
+       Position and size come from tune.* (editor Inspector, game row), filled in where %NAME% stands. */
+    body.touch.col #bar { left: %LEFT%dp; bottom: auto; top: %TOP%; width: %W%dp; text-align: left; }
+    body.touch.col .slot { display: block; width: %SIZE%dp; height: %SIZE%dp; margin: 0 0 4dp 0; }
+    body.touch.col .pic { width: %PIC%dp; height: %PIC%dp; }
+    body.touch.col .pic img { width: %PIC%dp; height: %PIC%dp; }
   }
+  .slot { pointer-events: auto; }
 </style></head>
 <body id="toolsbody"><div id="bar">]] .. table.concat(slots) .. [[</div></body>
-</rml>]])
+</rml>]]):gsub("%%(%u+)%%", { LEFT = tostring(LEFT), TOP = TOP .. "%", W = tostring(SIZE + 4), SIZE = tostring(SIZE), PIC = tostring(SIZE - 4) })))
 -- On a phone the bar steps above the stick and the buttons (the "touch" rules in the style): the class follows the device in
 -- hand, as CB's hud.lua does.
 local function touchLayout(style) ui.class(doc, "toolsbody", "touch", style == "touch") end
+ui.class(doc, "toolsbody", "col", COL)
 hook.Add("InputStyle", "kd.tools_bar.touch", touchLayout)
 if input.style then touchLayout(input.style()) end
+for i = 1, SLOTS do
+  ui.onClick(doc, "s" .. i, function() if S.hotbar[i] then T.equip(S.hotbar[i]) end end)
+end
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "tools_bar", function(on) ui.show(doc, on) end)
 
