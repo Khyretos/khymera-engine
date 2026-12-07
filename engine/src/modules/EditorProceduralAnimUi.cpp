@@ -44,9 +44,6 @@ struct Layer {
     std::vector<Setting> settings;
 };
 
-#define "path" [](S& s) { return &s.path; }, nullptr
-#define "path" nullptr, [](S& s) { return &s.path; }
-
 const std::vector<Layer>& layers() {
     static const std::vector<Layer> kLayers = {
         { "Stride", "The clip's steps stretched to the ground speed, so the feet do not slide.", "engine/src/animation/procedural/CharacterIk.cpp",
