@@ -147,6 +147,11 @@ class ParticleLibrary;
 // The panel (F1 panels in khy_demo) lists scripts with their CPU time and
 // errors, has Reload, and a one-line Lua console that runs in the console's
 // own environment or in any script's.
+// A texture path saved on another machine (a baked wreck's absolute "/media/…/play-destruction/runtime/assets/synty/x.png", from
+// the PC that baked it) as the relative paths it may be found under here, best first: what follows its last "/runtime/", then
+// what follows its first "/assets/" (with the "assets/" kept), then what follows "/games/<name>/". Empty for a relative path.
+std::vector<std::string> relocatedTexturePaths(const std::string& absolutePath);
+
 class ScriptModule : public Module {
 public:
     // The game's models/ folder, then the installed packs. Read on a worker thread from the moment the module starts

@@ -115,3 +115,18 @@ TEST(Mods, AssetPathsResolveInTheScriptsFolderToo) {
     EXPECT_TRUE(scripts.assetFiles("../outside.glb").empty());
     fs::remove_all(dir);
 }
+
+// A baked wreck keeps its textures' absolute paths from the PC that baked it; another machine finds them under its own folders
+// (the phone's flat white Synty walls: "material texture /media/gaming-1/.../runtime/assets/synty/... not found").
+TEST(TextureRelocation, AnAbsolutePathFromAnotherMachineGivesRelativeCandidates) {
+    const auto rel = khy::relocatedTexturePaths("/media/gaming-1/khymera-engine-builds/play-destruction/runtime/assets/synty/PolygonTown/Textures/Wall.png");
+    ASSERT_GE(rel.size(), 1u); // the "/assets/" candidate is the same here, so it is listed once
+    EXPECT_EQ(rel[0], "assets/synty/PolygonTown/Textures/Wall.png"); // after the last /runtime/
+    EXPECT_TRUE(khy::relocatedTexturePaths("assets/synty/Wall.png").empty()) << "a relative path stays as it is";
+    const auto win = khy::relocatedTexturePaths("D:\\games\\kd\\runtime\\assets\\x.png");
+    ASSERT_FALSE(win.empty());
+    EXPECT_EQ(win[0], "assets/x.png");
+    const auto game = khy::relocatedTexturePaths("/home/u/khymera/games/kreative_destruction/assets/textures/Wood.png");
+    ASSERT_FALSE(game.empty());
+    EXPECT_EQ(game[0], "assets/textures/Wood.png");
+}

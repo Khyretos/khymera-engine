@@ -209,11 +209,38 @@ std::string ScriptModule::storedTexturePath(const std::string& file) {
     return file;
 }
 
+std::vector<std::string> relocatedTexturePaths(const std::string& absolutePath) {
+    std::vector<std::string> out;
+    std::string s = absolutePath;
+    std::replace(s.begin(), s.end(), '\\', '/');
+    if (s.empty() || (s[0] != '/' && !(s.size() > 2 && s[1] == ':'))) return out; // relative: nothing to relocate
+    auto add = [&](std::string rel) {
+        if (!rel.empty() && std::find(out.begin(), out.end(), rel) == out.end()) out.push_back(std::move(rel));
+    };
+    if (const size_t at = s.rfind("/runtime/"); at != std::string::npos) add(s.substr(at + 9));
+    if (const size_t at = s.find("/assets/"); at != std::string::npos) add(s.substr(at + 1));
+    if (const size_t at = s.find("/games/"); at != std::string::npos) {
+        const size_t next = s.find('/', at + 7);
+        if (next != std::string::npos) add(s.substr(next + 1));
+    }
+    return out;
+}
+
 std::string ScriptModule::resolveTexture(const std::string& stored) {
     if (stored.empty()) return {};
     std::error_code ec;
     const std::filesystem::path p(stored);
-    if (p.is_absolute()) return std::filesystem::is_regular_file(p, ec) ? stored : std::string();
+    if (p.is_absolute()) {
+        if (std::filesystem::is_regular_file(p, ec)) return stored;
+        // Baked on another machine (a wreck's stored paths): the same file under this machine's game, packs or runtime folder.
+        for (const std::string& rel : relocatedTexturePaths(stored))
+            for (const std::string& root : { gameFolder(), packsFolder(), runtimeBase() }) {
+                if (root.empty()) continue;
+                const std::filesystem::path f = std::filesystem::path(root) / rel;
+                if (std::filesystem::is_regular_file(f, ec)) return f.string();
+            }
+        return {};
+    }
     for (const std::string& root : { gameFolder(), packsFolder(), runtimeBase() }) {
         if (root.empty()) continue;
         const std::filesystem::path f = std::filesystem::path(root) / p;
