@@ -40,6 +40,10 @@
         .row img { font-size: 13dp; }
         .heading { font-size: 12dp; letter-spacing: 2dp; color: #9fb4e0; margin-top: 8dp; }
         .note { font-size: 12dp; color: #8b93aa; }
+        /* Live text rows: the text is drawn by demo_panel_live.rml over this copy, which only holds the row's height
+           and is rewritten when the text takes more or fewer lines (PF6c). */
+        .row.text > span, .row.note > span { display: block; }
+        .ghost { visibility: hidden; }
         .separator { height: 1dp; padding: 0; margin: 5dp 4dp; background-color: #2f3a5c; }
         .slider, .choice, .toggle, .button { cursor: pointer; }
         .slider:hover, .choice:hover, .toggle:hover, .button:hover { background-color: #1d2742; }

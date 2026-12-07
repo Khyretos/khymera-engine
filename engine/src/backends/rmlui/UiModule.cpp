@@ -761,7 +761,8 @@ void UiModule::renderUi() {
         const double upd = ms(t2, t3);
         m_msUpdate += upd;
         m_msUpdateMax = std::max(m_msUpdateMax, upd);
-        if (upd > 6.0) { // a slow one: when, and what the panel did around it (DemoPanel logs its builds and culling the same way)
+        static const double slowMs = [] { const char* v = std::getenv("KHY_UI_SLOW_MS"); return v && *v ? std::atof(v) : 6.0; }();
+        if (upd > slowMs) { // a slow one (KHY_UI_SLOW_MS=<ms>, default 6): when, and what the panel did around it (DemoPanel logs its builds and culling the same way)
             size_t total = 0;
             std::function<void(Rml::Element*)> walk = [&](Rml::Element* e) {
                 ++total;
