@@ -14,5 +14,5 @@ purpose: "Nails, screws and plaster are seen, picked and let go in the editor, t
 ---
 Code: engine/src/modules/EditorJointGizmos.cpp, hooks in EditorViewport.cpp (jointOverlay, jointPartAt) and EditorWatchUi.cpp (watchInspectorExtras).
 Picture: editor-joint-gizmos-1206.png (cloud, a board screwed and nailed to two studs). KHY_EDITOR_JOINT=<n> picks the n-th joint for pictures.
-Trap: two nails on the same bond share its anchor, so their markers sit on top of each other; the Inspector list still shows both.
+Since G326c each point joint keeps where it was driven, so nails on one bond get their own markers (before, they sat on top of each other at the bond's middle).
 Trap (cloud pictures): the editor keeps its layout in the user folder, so an old layout can hide the scene view behind Problems. Run with a fresh HOME.

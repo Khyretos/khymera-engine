@@ -7960,7 +7960,7 @@
    "how": "EditorJointGizmos.cpp: with a breakable structure picked, every joint still holding it is a marker at RigidBreakables::jointAnchor (a dot for a point joint, a square on the face for a surface joint, in its type's colour). A click on a piece narrows them to that part (partOfBody), a click on a marker picks the joint. Inspector > Joints lists them; the picked one shows its strength and has Undo (its type's motion) and Remove.",
    "purpose": "Nails, screws and plaster are seen, picked and let go in the editor, the same way the game's tools do.",
    "path": "editor/a-structures-joints-show-in-the-scene.md",
-   "words": 81
+   "words": 87
   },
   {
    "id": "editor/a-styles-grip-takes-the-gizmo",
