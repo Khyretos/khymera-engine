@@ -31,6 +31,13 @@ namespace {
 
 float luma(const glm::vec3& c) { return glm::dot(c, glm::vec3(0.2126f, 0.7152f, 0.0722f)); }
 
+// As bloomSafe in shaders/bloom.glsl: NaN becomes 0 and anything over the half-float range is held at 60000, so an infinite
+// pixel cannot turn into 0 * infinity = NaN and spread as a block of black.
+glm::vec3 safe(glm::vec3 c) {
+    for (int k = 0; k < 3; ++k) c[k] = std::isnan(c[k]) ? 0.0f : std::clamp(c[k], 0.0f, 60000.0f);
+    return c;
+}
+
 } // namespace
 
 BloomImage bloomDownsample(const BloomImage& src, bool karis) {
@@ -42,7 +49,7 @@ BloomImage bloomDownsample(const BloomImage& src, bool karis) {
         for (int x = 0; x < out.width; ++x) {
             // The 13 taps around the 2x2 block this pixel covers (bilinear: each tap averages 2x2 texels).
             const float cx = 2.0f * static_cast<float>(x) + 1.0f, cy = 2.0f * static_cast<float>(y) + 1.0f;
-            auto s = [&](float dx, float dy) { return src.sample(cx + dx, cy + dy); };
+            auto s = [&](float dx, float dy) { return safe(src.sample(cx + dx, cy + dy)); };
             const glm::vec3 a = s(-2, -2), b = s(0, -2), c = s(2, -2), d = s(-1, -1), e = s(1, -1), f = s(-2, 0), g = s(0, 0), h = s(2, 0),
                             i = s(-1, 1), j = s(1, 1), k = s(-2, 2), l = s(0, 2), m = s(2, 2);
             // Five boxes: the inner one (half the weight) and four overlapping corner ones (an eighth each).
@@ -56,7 +63,7 @@ BloomImage bloomDownsample(const BloomImage& src, bool karis) {
                 sum += boxes[q] * w;
                 total += w;
             }
-            out.light[toIndex(y * out.width + x)] = sum / total;
+            out.light[toIndex(y * out.width + x)] = safe(sum / total);
         }
     return out;
 }
@@ -73,7 +80,7 @@ BloomImage bloomUpsample(const BloomImage& fine, const BloomImage& coarse) {
                 for (int dx = -1; dx <= 1; ++dx)
                     t += coarse.sample(cx + static_cast<float>(dx), cy + static_cast<float>(dy)) *
                          static_cast<float>((2 - std::abs(dx)) * (2 - std::abs(dy)));
-            out.light[toIndex(y * fine.width + x)] += t / 16.0f;
+            out.light[toIndex(y * fine.width + x)] = safe(safe(out.light[toIndex(y * fine.width + x)]) + safe(t) / 16.0f);
         }
     return out;
 }

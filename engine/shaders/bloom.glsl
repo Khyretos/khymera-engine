@@ -5,6 +5,15 @@
 // engine/src/Bloom.cpp. #include after #version; each step defines STEP_*.
 layout(local_size_x = 8, local_size_y = 8) in;
 
+// A pixel brighter than half-float range (a sun glint, a hot emissive) is infinite in the scene image, and weighting an
+// infinite box by 1 / (1 + brightness) gave 0 * infinity = NaN: the 13-tap blur then spread it into a block of black
+// pixels that the tone map showed (a black rectangle over the 3D view on a phone, 7 Dec). Colours are clamped to the
+// largest half-float and NaN becomes 0 before they are filtered and after, so no step can pass either on.
+vec3 bloomSafe(vec3 c) {
+    c = mix(c, vec3(0.0), bvec3(isnan(c.x), isnan(c.y), isnan(c.z)));
+    return clamp(c, vec3(0.0), vec3(60000.0));
+}
+
 #ifdef STEP_DOWN
 layout(set = 0, binding = 0) uniform sampler2D source; // bilinear, clamped
 layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D target;
@@ -20,7 +29,7 @@ void main() {
     if (any(greaterThanEqual(p, size))) return;
     vec2 texel = 1.0 / vec2(textureSize(source, 0));
     vec2 c = (2.0 * vec2(p) + 1.0) * texel; // the corner shared by the 2x2 source block this pixel covers
-#define S(dx, dy) texture(source, c + vec2(dx, dy) * texel).rgb
+#define S(dx, dy) bloomSafe(texture(source, c + vec2(dx, dy) * texel).rgb)
     vec3 a = S(-2, -2), b = S(0, -2), cc = S(2, -2), d = S(-1, -1), e = S(1, -1), f = S(-2, 0), g = S(0, 0), h = S(2, 0);
     vec3 i = S(-1, 1), j = S(1, 1), k = S(-2, 2), l = S(0, 2), m = S(2, 2);
     vec3 boxes[5] = vec3[5]((d + e + i + j) * 0.25, (a + b + f + g) * 0.25, (b + cc + g + h) * 0.25, (f + g + k + l) * 0.25, (g + h + l + m) * 0.25);
@@ -32,7 +41,7 @@ void main() {
         sum += boxes[q] * w;
         total += w;
     }
-    imageStore(target, p, vec4(sum / total, 1.0));
+    imageStore(target, p, vec4(bloomSafe(sum / total), 1.0));
 }
 #endif
 
@@ -52,7 +61,7 @@ void main() {
     vec2 texel = 1.0 / vec2(textureSize(coarse, 0));
     vec3 t = vec3(0.0);
     for (int dy = -1; dy <= 1; ++dy)
-        for (int dx = -1; dx <= 1; ++dx) t += texture(coarse, uv + vec2(dx, dy) * texel).rgb * float((2 - abs(dx)) * (2 - abs(dy)));
-    imageStore(target, p, vec4((texelFetch(fine, p, 0).rgb + t / 16.0) * pc.params.x, 1.0));
+        for (int dx = -1; dx <= 1; ++dx) t += bloomSafe(texture(coarse, uv + vec2(dx, dy) * texel).rgb) * float((2 - abs(dx)) * (2 - abs(dy)));
+    imageStore(target, p, vec4(bloomSafe((bloomSafe(texelFetch(fine, p, 0).rgb) + t / 16.0) * pc.params.x), 1.0));
 }
 #endif

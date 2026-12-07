@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 
 // ENG-F10: bloom's halvings and its build back up.
 
@@ -45,6 +46,23 @@ TEST(Bloom, ABrightSpotSpreadsEvenlyAndFadesWithDistance) {
     EXPECT_GT(at(20, 16), at(26, 16));
     EXPECT_GT(at(26, 16), 0.0f);                // reaches far
     EXPECT_NEAR(at(20, 16), at(16, 20), 0.02f * at(16, 16) + 1e-4f); // round, not a cross
+}
+
+// 7 Dec, Xiaomi (Adreno 730): an infinite pixel (a sun glint past half-float range) became 0 * infinity = NaN in the first halving's
+// brightness weighting and spread as a block of black pixels. Whatever the scene holds, bloom must give finite light.
+TEST(Bloom, InfiniteAndNaNPixelsNeverMakeNaNOrABlackBlock) {
+    khy::BloomImage img = flat(64, 48, glm::vec3(0.2f));
+    const float inf = std::numeric_limits<float>::infinity();
+    img.light[static_cast<size_t>(20 * 64 + 30)] = glm::vec3(inf);
+    img.light[static_cast<size_t>(10 * 64 + 5)] = glm::vec3(std::numeric_limits<float>::quiet_NaN(), 1.0f, inf);
+    const khy::BloomImage out = khy::bloom(img, khy::BloomSettings{});
+    ASSERT_FALSE(out.light.empty());
+    for (const glm::vec3& c : out.light) {
+        EXPECT_TRUE(std::isfinite(c.x) && std::isfinite(c.y) && std::isfinite(c.z));
+        EXPECT_GE(c.x, 0.0f);
+    }
+    // Far from both, the flat 0.2 is still there: nothing went black.
+    EXPECT_GT(out.light[static_cast<size_t>(40 * 64 + 50)].x, 0.1f);
 }
 
 TEST(Bloom, OneHotPixelCannotFlareIntoABlob) {
