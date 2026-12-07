@@ -513,6 +513,11 @@ for _, id in ipairs(order) do
       door = door,
     }
     if sign then
+      -- the base badges along the top stay readable: a sign fades out at them (PC 7 Dec: "Red base" over the badges)
+      if sign.clearTop then
+        sign.clearTop(tune.number("hud.signClearTop", 0.2, 0, 0.5, "Signs: clear band at the top",
+          "Share of the screen's height at the top where the base signs fade out (the badges stay readable)."))
+      end
       local _, hhi = bounds(t.house[1] or t.walls[1])
       signs[#signs + 1] = sign.add { pos = houseMid + Vec(0, hhi.y + 1.6, 0), title = id:gsub("^%l", string.upper) .. " base",
         text = string.format("%d wall and %d house parts", #wall, #house), reach = 60 }
@@ -645,13 +650,19 @@ local function fadeWidth()
                        "How wide (m, at you) the area between the camera and you is that fades.")
 end
 local function fadeEdge()
-    return tune.number("arena.cameraFade.edge", 0.75, 0, 1, "Camera fade edge",
+    -- 1: clear all across the circle, so the wall's layers never veil you there (PC n105 7 Dec: at 0.75 the circle's
+    -- rim let 25% of each wall face through, two faces and the 50% outside made a veil over the character, no circle)
+    local try = khy.option and tonumber(khy.option("fadeedge")) -- developer builds: KHY_OPTION_FADEEDGE for the film's A/B
+    if try then return try end
+    return tune.number("arena.cameraFade.edge", 1, 0, 1, "Camera fade edge",
                        "How see-through at the faded circle's rim (the amount is its middle, round you): 0 solid .. 1 gone.")
 end
 -- the rest of the wall in the way, outside the circle (Kees 2026-12-07: "the remaining area should be the
 -- semi-transparent wall with like 50% transparency, so that you can at least see the whole area")
 local function fadeOutside()
-    return tune.number("arena.cameraFade.outside", 0.5, 0, 1, "Camera fade outside",
+    -- developer builds: KHY_OPTION_FADEOUTSIDE tries another value in one run (the wall fade film's A/B)
+    local try = khy.option and tonumber(khy.option("fadeoutside"))
+    return try or tune.number("arena.cameraFade.outside", 0.5, 0, 1, "Camera fade outside",
                        "How see-through the rest of the wall in the way is, outside the circle round you: 0 solid .. 1 gone.")
 end
 local fadeSet = nil

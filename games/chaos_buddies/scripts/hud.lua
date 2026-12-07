@@ -164,7 +164,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div></div></div>]], n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div></div></div>]], n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -176,10 +176,19 @@ local HAND = table.concat({
   '<div class="hd" style="left: 6dp; top: 30dp; width: 18dp; height: 8dp;"></div>',                       -- thumb
   '<div class="hd" style="left: 3dp; top: 25dp; width: 8dp; height: 13dp;"></div>',
 })
--- bottom centre: the toolbar, hand / tool / weapon
+-- Upright phone: the toolbar stacks down the left edge (Kees 7 Dec, like KD's tool bar), a tap on a slot takes
+-- that item in hand. Editor Inspector, game row; saved in tuning.json, read when the script loads.
+local COLUMN = tune.flag("hud.itemColumn", true, "Item bar: left column on a phone held upright",
+  "On: slap / tool / weapon stack down the left edge of an upright phone. Off: a row under the base badges. Applies after a script reload.")
+local COL_SLOT = tune.number("hud.itemColumn.slot", 56, 36, 80, "Item bar column: slot size (dp)", "Width and height of a slot in the left column.")
+local COL_TOP = tune.number("hud.itemColumn.top", 36, 10, 70, "Item bar column: top edge (% of screen)", "How far down the left column starts.")
+local COL_LEFT = tune.number("hud.itemColumn.left", 8, 0, 60, "Item bar column: distance from left edge (dp)", "Gap between the screen edge and the column.")
+
+-- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
+-- layout editor); nothing animates this outer box.
 local function barRml(n)
-  return string.format([[<div class="bar" id="bar%d"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div></div></div></div>]],
-    n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="bar" id="bar%d" data-hud="items%d" data-hud-label="Items"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div></div></div></div>]],
+    n, n, n, n, n, n, n, n, n, n, n, n)
 end
 
 -- The feed, health and toolbar are written in dp at HUD size 1: sdp() multiplies every "N dp" in
@@ -188,7 +197,7 @@ end
 local function sdp(text)
   return (text:gsub("(%-?%d+%.?%d*)dp", function(n) return string.format("%.1fdp", tonumber(n) * S) end))
 end
-local function hudRml() return [[
+local function hudRmlRaw() return [[
 <rml>
 <head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
@@ -251,6 +260,7 @@ local function hudRml() return [[
            font-effect: outline(4dp #1c1424); }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2 { left: 75%; display: none; }
+  body.split #bar1 { left: 25%; }
   .barin { position: absolute; left: -137dp; top: 0; width: 274dp; height: 84dp; }
   .slot { position: absolute; top: 0; width: 76dp; height: 76dp; background-color: #6e6e72e0;
           border-radius: 14dp; border-width: 5dp; border-color: #ffffff; font-size: 13dp; }
@@ -285,6 +295,20 @@ local function hudRml() return [[
     body.touch #bar1 { bottom: auto; top: 17%; }
     body.touch #feed { bottom: auto; top: 27%; }
   }
+]]) .. [[
+  @media (orientation: portrait) {
+    body.touch.col #bar1 { bottom: auto; top: %COLTOP%; left: %COLLEFT%dp; width: %COLW%dp; height: %COLH%dp; }
+    body.touch.col #bar1 .barin { left: 0; width: %COLW%dp; height: %COLH%dp; }
+    body.touch.col #bar1 .slot { width: %COLSLOT%dp; height: %COLSLOT%dp; border-radius: 10dp; border-width: 4dp; }
+    body.touch.col #hand1 { left: 0; top: 0; }
+    body.touch.col #tool1 { left: 0; top: %COLSTEP%dp; }
+    body.touch.col #weap1 { left: 0; top: %COLSTEP2%dp; }
+    body.touch.col #bar1 .pic { left: 2dp; top: 2dp; width: %COLPIC%dp; height: %COLPIC%dp; }
+    body.touch.col #bar1 .pic img { width: %COLPIC%dp; height: %COLPIC%dp; }
+    body.touch.col #bar1 .count { font-size: 17dp; }
+    body.touch.col #feed { top: 17%; }
+  }
+]] .. sdp([[
   @media (orientation: landscape) {
     body.touch #me1 { bottom: auto; top: 10dp; }
   }
@@ -294,12 +318,12 @@ local function hudRml() return [[
 </style></head>
 <body id="hudbody">
   <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
-  <div id="top">]] .. badgeRml("red") .. badgeRml("blue") .. ballRml() .. [[</div>
+  <div id="top" data-hud="scores" data-hud-label="Base scores">]] .. badgeRml("red") .. badgeRml("blue") .. ballRml() .. [[</div>
   <div id="extra">
     <div class="team" id="greenteam" style="display: none;"><div id="greentext">Green base 0%</div><div class="bar"><div class="fill" id="greenfill"></div></div></div>
     <div class="team" id="yellowteam" style="display: none;"><div id="yellowtext">Yellow base 0%</div><div class="bar"><div class="fill" id="yellowfill"></div></div></div>
   </div>
-  <div id="feed">
+  <div id="feed" data-hud="feed" data-hud-label="Events">
     <div class="row" id="feedrow3"><div class="pill" id="feed3"></div></div>
     <div class="row" id="feedrow2"><div class="pill" id="feed2"></div></div>
     <div class="row" id="feedrow1"><div class="pill" id="feed1"></div></div>
@@ -308,6 +332,13 @@ local function hudRml() return [[
   <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
 </rml>]] end
+-- The column's numbers (tune values above) go where %COL...% stands.
+local function hudRml()
+  local step = COL_SLOT + 8 + 8 -- slot + its two borders + a gap
+  return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
+    COLTOP = COL_TOP .. "%", COLLEFT = tostring(COL_LEFT), COLW = tostring(COL_SLOT + 8), COLH = tostring(step * 3),
+    COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4) }))
+end
 local hud = ui.open(hudRml())
 local refit = function() end -- builds the HUD again at a new HUD size (set at the end of this file)
 
@@ -773,15 +804,23 @@ local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
 local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot
 local PAD = { slapKey = "X" }
+local TOUCH = { slapKey = "" } -- a phone has its own Slap button: no key letter (phone 7 Dec showed "F")
 local KEYS = { p1 = KEYBOARD, p2 = PAD } -- player 2 always plays on a pad
 -- Player 1's words follow the device in hand (hook InputStyle): a pad gets the pad's buttons.
-hook.Add("InputStyle", "cb.hud.keys", function(style)
-  KEYS.p1 = (style == "keyboard" or style == "touch") and KEYBOARD or PAD
-end)
+local function keysFor(style) KEYS.p1 = style == "keyboard" and KEYBOARD or style == "touch" and TOUCH or PAD end
+hook.Add("InputStyle", "cb.hud.keys", keysFor)
+if input.style then keysFor(input.style()) end
 -- On a phone health and the toolbar step out of the stick and the buttons (the "touch" rules in hudRml).
 local function touchLayout(style)
-  if hud then ui.class(hud, "hudbody", "touch", style == "touch") end
+  if hud then ui.class(hud, "hudbody", "touch", style == "touch"); ui.class(hud, "hudbody", "col", COLUMN) end
 end
+-- A tap (or click) on a slot takes it in hand: the hand slot puts your item away (slap), tool and weapon take that one.
+local function slotClicks()
+  for _, s in ipairs({ { "hand1", "hand" }, { "tool1", "tool" }, { "weap1", "weapon" } }) do
+    ui.onClick(hud, s[1], function() if shared.cb.useSlot then shared.cb.useSlot("p1", s[2]) end end)
+  end
+end
+slotClicks()
 hook.Add("InputStyle", "cb.hud.touch", touchLayout)
 if input.style then touchLayout(input.style()) end
 local hurtAt = {} -- when each person was last hurt: the edge and the health number flash red
@@ -814,7 +853,8 @@ hook.Add("Think", "cb.hud.me", function()
     prop("health" .. n, "color", since < 0.6 and "#ff5a4a" or hp <= 30 and "#ffa090" or "#ffffff")
     if not slow then return end
     -- the toolbar (bottom centre of your half): hand / tool / weapon, the one in use outlined
-    if n == 1 then prop("bar1", "left", cbs.count() > 1 and "25%" or "50%") end
+    -- two players: player 1's bar moves to the middle of the left half (a class, so the phone's column rule still wins)
+    if n == 1 and last.split ~= (cbs.count() > 1) then last.split = cbs.count() > 1; ui.class(hud, "hudbody", "split", last.split) end
     if n == 2 then prop("bar2", "display", "block") end
     local slots = (proof and proof.slots) or (cbs.slots and cbs.slots(person.id)) or {}
     local crate = cbs.carriedBy and cbs.carriedBy(person.id) -- (none when crates.lua stopped: no arena)
@@ -912,6 +952,7 @@ refit = function()
   ui.close(hud)
   hud = ui.open(hudRml())
   if input.style then touchLayout(input.style()) end
+  slotClicks()
   for k in pairs(last) do if k:sub(1, 2) ~= "hp" then last[k] = nil end end -- (keeps "hpN", the health shown)
   for _, team in ipairs(TEAMS) do shown[team], fallen[team] = -1, -1 end
   extraShown = {}

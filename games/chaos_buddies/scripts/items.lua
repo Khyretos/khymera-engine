@@ -574,6 +574,22 @@ local function swap(person)
 end
 input.define("cb_swap", "Swap weapon / tool", "R", "dpad_right")
 
+-- A tap on a toolbar slot (hud.lua, phone): "hand" puts your item away (bare hands slap), "tool" / "weapon" takes
+-- that slot's item in hand (out of the pocket if it was put away).
+shared.cb.useSlot = function(pid, slot)
+  local b, person = bag[pid], shared.cb.people[pid]
+  if not b or not person then return end
+  if slot == "hand" then
+    shared.cb.stow(pid, true)
+    return
+  end
+  if not b[slot] then return end
+  if b.active == slot and not b.stowed then return end
+  b.active, b.stowed = slot, false
+  held[pid] = b[slot]
+  showHand(person)
+end
+
 -- Stowing (Kees 2026-11-23, D31): picking up a crate puts your item away and
 -- letting go of the crate brings it back; G (pad left bumper) puts it away
 -- or takes it out by hand. A two-handed tool (the sledgehammer) goes on the

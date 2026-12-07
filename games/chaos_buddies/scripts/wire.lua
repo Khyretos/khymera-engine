@@ -7,6 +7,8 @@
 -- at most one touch a second, and the hurt hand lets go, so you fall back.
 -- Breaching with C4 is the way in; a wire piece is gone when its wall is.
 
+local okWalls, WIRE_LAYER = pcall(physics.layer, "Walls") -- the camera fade fades only this layer (G117)
+if not okWalls or WIRE_LAYER == 0 then WIRE_LAYER = nil end
 local match = assert(shared.cb.file("match"))
 local WIRE = match.barbed_wire or {}
 local DAMAGE = WIRE.damage or 2
@@ -102,7 +104,9 @@ if coilModel then
           local pos = alongX and Vec(w.lo.x + size.x * t, floor, (w.lo.z + w.hi.z) / 2)
             or Vec((w.lo.x + w.hi.x) / 2, floor, w.lo.z + size.z * t)
           -- the coil model runs along x; turned 90 degrees for a wall along z
-          local inst = models.spawn(coilModel, { pos = pos, yaw = alongX and 0 or 90, scale = scaleLen })
+          -- on the Walls layer: the wire is part of the wall, so it fades with it when the camera looks through
+          -- (cloud n106 film 7 Dec: the camera behind the wall looked through a solid coil)
+          local inst = models.spawn(coilModel, { pos = pos, yaw = alongX and 0 or 90, scale = scaleLen, layers = WIRE_LAYER })
           if inst then c.insts[#c.insts + 1] = inst end
         end
         coils[#coils + 1] = c

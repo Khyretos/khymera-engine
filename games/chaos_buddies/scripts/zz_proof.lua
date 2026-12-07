@@ -214,6 +214,26 @@ if mode == "menu" then
 end
 --   KHY_OPTION_PROOF=stow     you take a sledgehammer, put it on your back (G),
 --                            walk with it there, and take it out again (TASKS 1.21).
+--   KHY_OPTION_PROOF=slottap  you hold a pistol (weapon) and C4 (tool); the log says which slot is in hand each
+--                            time it changes, so an input tape of taps on the toolbar slots (phone column, hud.lua)
+--                            can be checked: hand = put away, tool / weapon = that one in hand.
+if mode == "slottap" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.equip and shared.cb.slots) then print("zz_proof.lua: slottap proof needs items.lua"); return end
+  local t0, armed, was = khy.time(), false, nil
+  hook.Add("Tick", "cb.proof.slottap", function()
+    if not armed and khy.time() - t0 >= 1 then
+      armed = true
+      shared.cb.equip(me, "pistol"); shared.cb.equip(me, "c4", 3)
+    end
+    local b = shared.cb.slots("p1")
+    if not (armed and b) then return end
+    local now = b.stowed and "put away" or (b.active or "-")
+    if now ~= was then was = now; print(string.format("proof slottap: %.1f s: in hand: %s", khy.time() - t0, now)) end
+  end)
+  print("zz_proof.lua: slottap proof")
+  return
+end
 if mode == "stow" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip and shared.cb.stow) then print("zz_proof.lua: stow proof needs items.lua"); return end
@@ -1235,6 +1255,7 @@ if mode == "carry" then
   local worst, worstBone, runDir = 0, nil, Vec(0, 0, -1)
   local handOff, handOffAt, handFrames, handLoose = 0, "", 0, 0 -- the hands off the crate's faces (C1: "the arms still flail")
   local perStage = {} -- stage -> {frames, loose, worst}: which part of the run the hands leave the crate in
+  local bodyStage = {} -- stage -> {frames, inside, worst, bone}: which part of the run the body enters the crate in
   local settleUntil = 0 -- the frames right after the teleport (the bones are still where the body was) are not counted
   local views = { { 180, -10, "front" }, { 90, -10, "left" }, { 0, -10, "back" }, { -90, -10, "right" }, { 150, -45, "above" } }
   hook.Add("Tick", "cb.proof.carry", function()
@@ -1292,6 +1313,8 @@ if mode == "carry" then
       for _, st in ipairs({ "turning", "walking", "running" }) do
         local r = perStage[st]
         if r then print(string.format("proof carry: %s: hands more than 5 cm off in %d of %d frames, worst %.0f mm", st, r.loose, r.frames, r.worst * 1000)) end
+        local q = bodyStage[st]
+        if q then print(string.format("proof carry: %s: body in the crate in %d of %d frames, worst %.0f mm (%s)", st, q.inside, q.frames, q.worst * 1000, q.bone)) end
       end
     end
     -- walking and running: the camera from the side every frame (steer() would ease it round behind)
@@ -1307,6 +1330,11 @@ if mode == "carry" then
       if f:length() > 0.01 then
         f = f:normalized()
         local side = Vec(-f.z, 0, f.x)
+        local stage = step <= #views + 1 and "turning" or (step == #views + 2 and "walking" or "running")
+        local body = bodyStage[stage] or { frames = 0, inside = 0, worst = 0, bone = "-" }
+        bodyStage[stage] = body
+        body.frames = body.frames + 1
+        local inThisFrame = false
         for _, b in ipairs({ "spine_03", "neck_01", "head", "pelvis", "calf_l", "calf_r" }) do -- calf: the knee (running)
           local p = player.bone(b)
           if p then
@@ -1314,10 +1342,14 @@ if mode == "carry" then
             local into = size * 0.5 - math.abs(d:dot(f)) -- > 0: between the front and back faces
             local inside = into > 0 and math.abs(d:dot(side)) < size * 0.5 and math.abs(d.y) < size * 0.5
             if inside and into > worst then worst, worstBone = into, b end
+            if inside then
+              inThisFrame = true
+              if into > body.worst then body.worst, body.bone = into, string.format("%s at %.2f m, crate bottom %.2f m", b, p.y - player.position().y, c.y - size * 0.5 - player.position().y) end
+            end
           end
         end
+        if inThisFrame then body.inside = body.inside + 1 end
         -- each hand's distance from the crate's surface (0 = on a face or inside it)
-        local stage = step <= #views + 1 and "turning" or (step == #views + 2 and "walking" or "running")
         local loose = false
         local counted = khy.time() >= settleUntil
         local r = perStage[stage] or { frames = 0, loose = 0, worst = 0 }

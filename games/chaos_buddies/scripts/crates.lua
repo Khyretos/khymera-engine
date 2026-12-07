@@ -225,10 +225,13 @@ local holdNext = 0
 hook.Add("Tick", "cb.crates.hold", function()
   if not (player and player.carryHold) or khy.time() < holdNext then return end
   holdNext = khy.time() + 0.5
-  player.carryHold(tune.number("crates.carryHeight", 0.88, 0.5, 1.4, "Crate carry height",
-                               "How high a carried crate's middle is above the feet (m)."),
-                   tune.number("crates.carryGap", 0.14, 0, 0.5, "Crate carry gap",
-                               "From the body to a carried crate's back face (m)."))
+  local height = tune.number("crates.carryHeight", 0.88, 0.5, 1.4, "Crate carry height",
+                             "How high a carried crate's middle is above the feet (m).")
+  local gap = tune.number("crates.carryGap", 0.14, 0, 0.5, "Crate carry gap",
+                          "From the body to a carried crate's back face (m).")
+  -- developer builds: KHY_OPTION_CARRYHEIGHT / KHY_OPTION_CARRYGAP try other values in one run (the carry proof's A/B)
+  local opt = khy.option or function() end
+  player.carryHold(tonumber(opt("carryheight")) or height, tonumber(opt("carrygap")) or gap)
 end)
 hook.Add("Tick", "cb.crates.drops", function(dt)
   if shared.cb.over or following() then return end

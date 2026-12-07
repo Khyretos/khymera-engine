@@ -1,31 +1,46 @@
--- item_hints.lua: a bar at the bottom says which keys use the item in your hand (2026-12:
--- "there are no keys to use the C4, why is it so unintuitive"). Player 1, keyboard and mouse
--- (the pad's buttons in brackets).
+-- item_hints.lua: a bar says which buttons use the item in your hand (2026-12:
+-- "there are no keys to use the C4, why is it so unintuitive"). Player 1. The {action} names become the
+-- device's own prompts (input.promptText: keys on a PC, pad buttons, the touch buttons or gestures on a phone;
+-- phone 7 Dec: the PC words "Left mouse / Q" ran off a portrait screen over the buttons).
 
 local HOW = {
-  sledgehammer  = "Left mouse: swing   Right mouse: overhead smash",
-  pistol        = "Hold right mouse: aim   Left mouse: shoot",
-  smg           = "Hold right mouse: aim   Hold left mouse: shoot",
-  shotgun       = "Hold right mouse: aim   Left mouse: shoot",
-  bazooka       = "Hold right mouse: aim   Left mouse: fire a rocket",
-  grenade       = "Hold right mouse: aim   Left mouse: throw",
-  c4            = "Left mouse: stick it on a wall (close) or throw it (far)   Q: set off all your C4",
-  meteor_hammer = "Hold left mouse: aim the ring   Let go: throw",
-  morning_star  = "Hold left mouse: whirl   Let go: strike",
-  drone         = "Left mouse: launch the crate drone",
+  sledgehammer  = "{fire} swing   {aim} overhead smash",
+  pistol        = "hold {aim} aim   {fire} shoot",
+  smg           = "hold {aim} aim   hold {fire} shoot",
+  shotgun       = "hold {aim} aim   {fire} shoot",
+  bazooka       = "hold {aim} aim   {fire} fire a rocket",
+  grenade       = "hold {aim} aim   {fire} throw",
+  c4            = "{fire} stick it on a wall (close) or throw it (far)   {cb_detonate} detonate (all your C4)",
+  meteor_hammer = "hold {fire} aim the ring, let go to throw",
+  morning_star  = "hold {fire} whirl, let go to strike",
+  drone         = "{fire} launch the crate drone",
 }
-local ALWAYS = "R: swap weapon/tool   G: put away"
+local ALWAYS = "{cb_swap} swap (weapon or tool)   {cb_stow} put away"
 
 local doc = ui.open([[
 <rml><head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; }
+  body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
   #bar { display: none; position: absolute; bottom: 118dp; left: 50%; margin-left: -380dp; width: 760dp;
          text-align: center; padding: 8dp 12dp; border-radius: 10dp; background-color: #0e1220c8;
          color: #f2f4f8; font-size: 17dp; }
   #name { color: #ffcc44; font-weight: bold; }
   #more { color: #aeb6c8; font-size: 14dp; }
+  /* Phone: the stick and the buttons fill the bottom, so the bar goes up under the toolbar (hud.lua: portrait
+     toolbar at 17%), as wide as the screen allows, and wraps. */
+  body.touch #bar { bottom: auto; top: 25%; left: 4%; margin-left: 0; width: 92%; box-sizing: border-box; font-size: 15dp; }
+  @media (orientation: landscape) {
+    body.touch #bar { top: 12dp; left: 20%; width: 60%; }
+  }
 </style></head>
-<body><div id="bar"><span id="name"></span> <span id="keys"></span><br/><span id="more"></span></div></body></rml>]])
+<body id="hintbody"><div id="bar" data-hud="itemhint" data-hud-label="Item buttons"><span id="name"></span> <span id="keys"></span><br/><span id="more"></span></div></body></rml>]])
+
+local style = input.style and input.style() or "keyboard"
+local function setStyle(s)
+  style = s or "keyboard"
+  ui.class(doc, "hintbody", "touch", style == "touch")
+end
+setStyle(style)
+local function prompts(text) return input.promptText and input.promptText(text) or text end
 
 local shown, lastText = false, nil
 hook.Add("Think", "cb.item_hints", function()
@@ -35,12 +50,12 @@ hook.Add("Think", "cb.item_hints", function()
   if want then
     local label = (cb.data and cb.data.items and cb.data.items[h.key] and cb.data.items[h.key].label) or h.key
     local count = h.left and string.format(" x%d", h.left) or ""
-    local text = label .. count .. "|" .. HOW[h.key]
+    local text = label .. count .. "|" .. HOW[h.key] .. "|" .. style
     if text ~= lastText then
       lastText = text
       ui.text(doc, "name", label .. count .. ":")
-      ui.text(doc, "keys", HOW[h.key])
-      ui.text(doc, "more", ALWAYS)
+      ui.rml(doc, "keys", prompts(HOW[h.key]))
+      ui.rml(doc, "more", prompts(ALWAYS))
     end
   end
   if want ~= shown then
@@ -48,3 +63,4 @@ hook.Add("Think", "cb.item_hints", function()
     ui.property(doc, "bar", "display", shown and "block" or "none")
   end
 end)
+hook.Add("InputStyle", "cb.item_hints.style", setStyle)
