@@ -116,12 +116,18 @@ hook.Add("Think", "zz_barrow", function()
     if d:length() < 0.3 or held or f > 1600 then
       player.steer(nil); phase = "turn"; R.turnAt = f
       log("on the deck f%d at %s, height %.2f, in the tray %d", f, tostring(me), me.y, #shared.cartLoad(c))
-      player.stand(me, R.out * -1, { seconds = 1.5 })
+      -- turn where the barrow has room: the deck's back half, on its middle (turned where it came on, at the deck's
+      -- side, the wheel swung over the rim, stopped there, and the barrow stood 45 degrees across the skip's corner)
+      R.standAt = R.tipFrom or me
+      player.stand(Vec(R.standAt.x, me.y, R.standAt.z), R.out * -1, { seconds = 3 })
     else player.steer(d:normalized()) end
   elseif phase == "turn" then
-    if player.standing() == "there" or f > R.turnAt + 120 then
+    if player.standing() == "there" or f > R.turnAt + 300 then
       player.stand(nil); phase = "edge"; R.edgeAt = f; R.lastMe = nil
-      log("facing the skip f%d, in the tray %d, cart at %s", f, #shared.cartLoad(c), tostring(cart.state(c.id).pos))
+      local fw = cart.state(c.id).forward
+      local off = math.deg(math.acos(math.max(-1, math.min(1, Vec(fw.x, 0, fw.z):normalized():dot(R.out * -1)))))
+      log("facing the skip f%d (%s), barrow %.0f deg off square, in the tray %d, cart at %s", f, tostring(player.standing()), off,
+        #shared.cartLoad(c), tostring(cart.state(c.id).pos))
     end
   elseif phase == "edge" then
     -- up to the rim, as a player does before tipping: walk on toward the skip until the barrow's wheel holds you

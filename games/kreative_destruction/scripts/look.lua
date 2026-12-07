@@ -93,6 +93,7 @@ if T and terrain and terrain.create then
         local apply
         hook.Add("Think", "look.bladesKeepOut", function()
           frames = frames + 1
+          if frames == 1 then apply() end -- the first frame too: behind the main menu there may be no third (below)
           if frames ~= 3 then return end
           hook.Remove("Think", "look.bladesKeepOut")
           apply()
@@ -121,6 +122,10 @@ if T and terrain and terrain.create then
           for _, r in ipairs(shared.bladesKeepOutExtra) do list[#list + 1] = r end
           print(("look.lua: grass blades kept out of %d places"):format(terrain.bladesKeepOut(list)))
         end
+        -- Also at Init (the first update, once every script has run) and on the first frame: behind the main menu the game
+        -- stops after 0.75 s (GameShellModule kTitleSettle) and its Think with it; on the phone the first frames are slow, so
+        -- frame 3 came after that and the menu's backdrop showed blades on the road (phone n105, 7 Dec; after Play it was clean).
+        hook.Add("Init", "look.bladesKeepOut", function() apply() end)
       end
       if okB and terrain.bladesPush and hook and player and player.position then
         hook.Add("Think", "look.blades", function()

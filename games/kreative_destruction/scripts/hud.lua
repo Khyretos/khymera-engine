@@ -109,7 +109,17 @@ shared.levelPanelOpen = function() return open end
 local STATS = { "strength", "speed", "stamina" }
 
 hook.Add("Init", "hud.stats", applyStats)
+-- The frame-rate readout (Settings > Graphics, top left) covered the money note on the phone (n105, 7 Dec): the note
+-- starts under it while it is on.
+local fpsWas
+local function underFps()
+  local b = ui.fpsBox and ui.fpsBox() or 0
+  if b == fpsWas then return end
+  fpsWas = b
+  ui.property(doc, "money_note", "top", b > 0 and string.format("%.2f%%", b * 100 + 1) or "18dp")
+end
 hook.Add("Think", "hud", function()
+  underFps()
   gain(0) -- XP added elsewhere (the skip) levels up here
   text("money", ("$%.2f"):format(S.money))
   local need = B.xpForLevel(S.level)

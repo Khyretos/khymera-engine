@@ -85,11 +85,10 @@ local doc = ui.open([[
           color: #f4f2ee; background-color: #b5651d; border-radius: 6dp; }
   #sign:hover { background-color: #d07a2a; }
   #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
-  /* phone, portrait: the speech card sits over the stick and the buttons, so it goes up above them, right of the tool
-     bar's left column (slots 6..50dp from the edge) and narrower, a squarer note (Kees 7 Dec: "behind the left toolbar
-     ... more squared and smaller") */
+  /* phone, portrait: the speech card is a squarer note in the middle, a little below the centre (Kees 7 Dec 18:49:
+     "not in the center ... a little bit down at the center"; you tap it anyway). Above the stick and the buttons. */
   @media (orientation: portrait) {
-    body.touch #say { bottom: 38%; width: 58%; left: 64dp; margin-left: 0; box-sizing: border-box; padding: 8dp 14dp; }
+    body.touch #say { bottom: 34%; width: 64%; left: 18%; margin-left: 0; box-sizing: border-box; padding: 8dp 14dp; }
     body.touch #who { font-size: 20dp; }
     body.touch #line { font-size: 22dp; }
     body.touch #next { font-size: 16dp; }

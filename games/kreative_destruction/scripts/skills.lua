@@ -128,6 +128,9 @@ local doc = ui.open([[
            border-radius: 5dp; background-color: #ffffff22; cursor: pointer; }
   #close:hover { background-color: #ffffff44; }
   #nudge { position: absolute; left: 1%; top: 30%; font-size: 13dp; color: #ffcc44; display: none; }
+  /* phone, portrait: the tool bar is a column down the left edge (slots 6..50dp): the nudge goes right of it (n105 phone
+     shot, 7 Dec: "1 skill point" lay over slot 1) */
+  .khy-portrait #nudge { left: 64dp; }
 </style></head>
 <body>
   <div id="nudge"></div>
