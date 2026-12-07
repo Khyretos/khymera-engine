@@ -82,7 +82,7 @@ functions:
   returns: [{name: rml, type: string, doc: "RML markup"}]
   example: ui.rml(hud, "hint", input.promptText("{jump} jump, hold {sprint} to run"))
 - name: offer
-  tip: Shows or hides an action's on-screen touch button while it means nothing ("Set off your C4" with no C4).
+  tip: Shows or hides an action's touch button, for when the action means nothing right now.
   doc: An action not offered has no touch button on the screen and its place takes no finger; keys and pads still work. A held button let go this way lets its action go. While the player edits the touch layout every button shows. Returns whether it is offered now.
   params:
   - {name: action, type: string, doc: "The action's id (input.define)"}
