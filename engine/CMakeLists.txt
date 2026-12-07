@@ -578,6 +578,9 @@ set(ENGINE_SOURCES
     src/modules/EditorLevelUi.cpp
     src/modules/EditorJointsUi.cpp
     src/modules/DayNightModule.cpp
+    src/modules/DevConsoleModule.cpp
+    src/DevConsole.cpp
+    src/ScriptConsole.cpp
     src/modules/EditorProjectUi.cpp
     src/modules/EditorThingsUi.cpp
     src/modules/EditorLightsUi.cpp

@@ -25,6 +25,7 @@
 #include "khy/modules/InputModule.h"
 #include "modules/LiveLinkModule.h"
 #include "live/LiveServer.h"
+#include "khy/modules/DevConsoleModule.h"
 #include "khy/modules/DroneCameraModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ThumbnailModule.h"
@@ -986,6 +987,10 @@ void Application::run() {
         bool drone = false;
         for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
         if (!drone && !isExportedGame()) addModule<DroneCameraModule>();
+        // The developer console (Kees 6 Dec): ~ over every game, commands from the engine and the game's scripts.
+        bool console = false;
+        for (const auto& m : m_modules) console = console || dynamic_cast<DevConsoleModule*>(m.get()) != nullptr;
+        if (!console && !isExportedGame()) addModule<DevConsoleModule>();
         // The live link (task 227): KHY_LIVE=1 lets ./khy live and AI agents talk to this run.
         if (dev::flag("KHY_LIVE") && !isExportedGame()) addModule<LiveLinkModule>();
     }

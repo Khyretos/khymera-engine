@@ -154,7 +154,8 @@ local function start()
   shared.targetPositions = positions
   hint('<prompt action="fire" label="shoot the blocks"/>   <prompt action="interact" label=""/> at the stand stops')
   timer.Create("targets.clock", 0.1, 0, function()
-    timeLeft = timeLeft - 0.1
+    -- The developer console's "flag infinite_time" stops the clock (console.* is there in developer builds only).
+    if not (console and console.flag("infinite_time")) then timeLeft = timeLeft - 0.1 end
     if timeLeft <= 0 then
       timeLeft = 0
       finish("Time!")
@@ -226,6 +227,21 @@ hook.Add("TargetsStart", "targets.start", start)
 hook.Add("TargetsStop", "targets.stop", function() stop("Stopped") end)
 closeResults()
 refresh()
+-- This game's commands for the developer console (~ in developer builds; "help" lists them all).
+if console then
+  console.command("round", "Starts a round of target practice", function() start() return "round started" end)
+  console.command("score", "Sets the score: score 900", function(args)
+    score = tonumber(args[1]) or 0
+    refresh()
+    return "score " .. score
+  end)
+  console.command("time", "Sets the seconds left in the round: time 99 (flag infinite_time stops the clock)", function(args)
+    timeLeft = tonumber(args[1]) or ROUND_SECONDS
+    refresh()
+    return "time " .. timeLeft
+  end)
+end
+hook.Add("ResetProgress", "targets.best", function() best = 0 end) -- the console's reset_progress
 -- You begin at the stand, so a round is one press away (on a phone: tap the button that appears there). The showcase
 -- gives Lua its player a moment after the scripts load. You face +z, so you stand on the stand's -z side: only what
 -- you face can be used.

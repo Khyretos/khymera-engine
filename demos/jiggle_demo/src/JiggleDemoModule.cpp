@@ -551,6 +551,22 @@ void JiggleDemoModule::setupBodies() {
     m_bones = setup.chains.size();
     m_zones = setup.zones.size();
     m_breastZones = setup.breastZones;
+    m_probe = Probe{};
+    {
+        const glm::vec3 fwd = khy::modelForward(body);
+        float best = -1e9f;
+        for (const khy::ModelMesh& mesh : body.meshes)
+            for (const khy::ModelVertex& v : mesh.vertices)
+                if (v.position.y > 1.15f && v.position.y < 1.4f && v.position.x > 0.03f && glm::dot(v.position, fwd) > best) {
+                    best = glm::dot(v.position, fwd);
+                    m_probe.pos = v.position;
+                    for (int k = 0; k < 4; ++k) {
+                        m_probe.joints[k] = static_cast<int>(v.joints[k]);
+                        m_probe.weights[k] = v.weights[k];
+                    }
+                    m_probe.ok = true;
+                }
+    }
     log->info("'{}': {} jiggle bones, {} skin zones, {} of {} bones take the UAL clips", m_characterName, m_bones, m_zones, match.matched,
               body.bones.size());
 
@@ -658,6 +674,7 @@ void JiggleDemoModule::updateBodies(float dt) {
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), pos), yaw, glm::vec3(0, 1, 0));
         m_models->setTransform(d.instance, toWorld);
         khy::Pose pose = m_anim->pose();
+        const khy::Pose animated = pose; // before the jiggle, for the trace
         if (d.jiggle) {
             d.rig.apply(m_rig, pose, toWorld, dt);
             d.skin.apply(m_rig, pose, toWorld, dt);
@@ -668,8 +685,23 @@ void JiggleDemoModule::updateBodies(float dt) {
                 // The left breast's skin zone: its offset in model space (mm), x y z.
                 glm::vec3 br(0.0f);
                 if (!m_breastZones.empty() && m_breastZones[0] < d.skin.offsets().size()) br = d.skin.offsets()[m_breastZones[0]].offset * 1000.0f;
-                khy::log::get(name())->info("t={:.2f} speed={:.2f} y={:.2f} swing={:.1f} stretch={:.3f} breast_mm={:.1f},{:.1f},{:.1f}", m_tourTime, m_speed, m_jumpY,
-                                            d.rig.maxSwingDegrees(), d.rig.maxStretchNow(), br.x, br.y, br.z);
+                // What is seen: the front of her left breast, bones and zone together, from where the animation alone
+                // puts it (mm, model space: across, up, forward).
+                glm::vec3 seen(0.0f);
+                if (m_probe.ok) {
+                    auto skinned = [&](const std::vector<glm::mat4>& bones) {
+                        glm::vec3 p(0.0f);
+                        for (int k = 0; k < 4; ++k)
+                            if (m_probe.weights[k] > 0.0f && static_cast<size_t>(m_probe.joints[k]) < bones.size())
+                                p += glm::vec3(bones[size_t(m_probe.joints[k])] * m_rig.bones[size_t(m_probe.joints[k])].inverseBind * glm::vec4(m_probe.pos, 1.0f)) *
+                                     m_probe.weights[k];
+                        return p;
+                    };
+                    const glm::vec3 now = skinned(khy::poseToModel(m_rig, pose));
+                    seen = (now + khy::skinJiggleDisplacement(d.skin.offsets(), now) - skinned(khy::poseToModel(m_rig, animated))) * 1000.0f;
+                }
+                khy::log::get(name())->info("t={:.2f} speed={:.2f} y={:.2f} swing={:.1f} stretch={:.3f} breast_mm={:.1f},{:.1f},{:.1f} seen_mm={:.1f},{:.1f},{:.1f}", m_tourTime,
+                                            m_speed, m_jumpY, d.rig.maxSwingDegrees(), d.rig.maxStretchNow(), br.x, br.y, br.z, seen.x, seen.y, seen.z);
             }
         }
         if (std::vector<glm::mat4>* locals = m_models->boneLocals(d.instance)) {
@@ -906,7 +938,16 @@ void JiggleDemoModule::buildPanel() {
         for (size_t i = 1; i < m_breastZones.size() && m_breastZones[i] < skin->zoneCount(); ++i) {
             skin->settings(m_breastZones[i]) = skin->settings(m_breastZones[0]);
             skin->zone(m_breastZones[i]).maxOffset = skin->zone(m_breastZones[0]).maxOffset;
+            skin->zone(m_breastZones[i]).sideStiffness = skin->zone(m_breastZones[0]).sideStiffness;
+            skin->zone(m_breastZones[i]).sideTravel = skin->zone(m_breastZones[0]).sideTravel;
         }
+    };
+    auto breastZone = [this](float khy::JiggleSkin::Zone::*field) {
+        return Panel::Ref<float>([this, field]() -> float* {
+            khy::JiggleSkin* skin = jiggleSkin();
+            if (!skin || m_breastZones.empty() || m_breastZones[0] >= skin->zoneCount()) return nullptr;
+            return &(skin->zone(m_breastZones[0]).*field);
+        });
     };
     const auto hasBreastZones = [this] { return jiggleSkin() != nullptr && !m_breastZones.empty(); };
     b.heading("Breast skin").showIf(hasBreastZones);
@@ -914,12 +955,11 @@ void JiggleDemoModule::buildPanel() {
     b.slider("Drag", breastSkin(&khy::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", shareSkin, 0.02f).showIf(hasBreastZones);
     b.slider("Gravity", breastSkin(&khy::JiggleSettings::gravity), 0.0f, 2.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
     b.slider("Blend", breastSkin(&khy::JiggleSettings::blend), 0.0f, 2.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
-    b.slider("Travel (m)", Panel::Ref<float>([this]() -> float* {
-                 khy::JiggleSkin* skin = jiggleSkin();
-                 if (!skin || m_breastZones.empty() || m_breastZones[0] >= skin->zoneCount()) return nullptr;
-                 return &skin->zone(m_breastZones[0]).maxOffset;
-             }),
-             0.0f, 0.12f, "%.3f", shareSkin, 0.005f).showIf(hasBreastZones);
+    b.slider("Travel (m)", breastZone(&khy::JiggleSkin::Zone::maxOffset), 0.0f, 0.12f, "%.3f", shareSkin, 0.005f).showIf(hasBreastZones);
+    // Up and down against across: 1 and 1 move it the same every way; a stiffer, shorter sideways
+    // leaves the bounce up and down (G262).
+    b.slider("Side stiffness", breastZone(&khy::JiggleSkin::Zone::sideStiffness), 1.0f, 6.0f, "%.1f", shareSkin, 0.25f).showIf(hasBreastZones);
+    b.slider("Side travel", breastZone(&khy::JiggleSkin::Zone::sideTravel), 0.1f, 1.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
     b.heading("Glutes").showIf([this] { return jiggleRig() != nullptr && m_bones >= 4; });
     b.slider("Stiffness", zone(2, &khy::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);
     b.slider("Drag", zone(2, &khy::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", share, 0.02f);

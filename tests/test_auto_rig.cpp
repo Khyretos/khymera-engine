@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -269,6 +270,63 @@ BreastTravel breastTravel(const ModelData& shipped, bool zones, float amplitude,
 }
 
 } // namespace
+
+// G262 (Kees: "I don't see them going up, only down, and a little to the sides"): in a jog the front of her breast
+// has to bounce up AND down from where the animation alone puts it, by centimetres, and sway sideways much less.
+// The body bounces 3.5 cm at the stride (2.7 Hz) and sways 2 cm side to side at half of it, as a jogger does.
+TEST(VitruvianBody, BreastsBounceUpAndDownMoreThanTheySway) {
+    namespace fs = std::filesystem;
+    const fs::path bodyFile = fs::path(KHY_SOURCE_DIR) / "assets/bodies/vitruvian_voluptuous.glb";
+    ASSERT_TRUE(fs::exists(bodyFile)) << bodyFile;
+    ModelData body = khy::loadModel(bodyFile.string());
+    khy::HumanoidSoftTissue tissue;
+    tissue.bust = tissue.glutes = tissue.hips = 0.0f;
+    const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
+    khy::JiggleRig rig(body, setup.chains);
+    khy::JiggleSkin skin(body, setup.zones, setup.zonePositions);
+    const khy::Pose rest = khy::AnimationSet(body).restPose();
+    const glm::vec3 fwd = khy::modelForward(body);
+    const khy::ModelVertex* probe = nullptr;
+    float best = -1e9f;
+    for (const khy::ModelMesh& m : body.meshes)
+        for (const khy::ModelVertex& v : m.vertices)
+            if (v.position.y > 1.15f && v.position.y < 1.4f && v.position.x > 0.03f && glm::dot(v.position, fwd) > best) {
+                best = glm::dot(v.position, fwd);
+                probe = &v;
+            }
+    ASSERT_NE(probe, nullptr);
+    auto skinned = [&](const std::vector<glm::mat4>& bones) {
+        glm::vec3 p(0.0f);
+        for (int k = 0; k < 4; ++k)
+            if (probe->weights[k] > 0.0f) p += glm::vec3(bones[probe->joints[k]] * body.bones[probe->joints[k]].inverseBind * glm::vec4(probe->position, 1.0f)) * probe->weights[k];
+        return p;
+    };
+    const glm::vec3 at0 = skinned(khy::poseToModel(body, rest));
+    const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
+    float upLo = 1e9f, upHi = -1e9f, sideLo = 1e9f, sideHi = -1e9f;
+    for (int f = 0; f < 600; ++f) {
+        const float t = static_cast<float>(f) / 60.0f;
+        const glm::vec3 body3 = glm::vec3(0.0f, 0.035f * std::sin(t * 6.2831853f * 2.7f), 0.0f) + side * (0.02f * std::sin(t * 6.2831853f * 1.35f));
+        khy::Pose pose = rest;
+        const glm::mat4 toWorld = glm::translate(glm::mat4(1.0f), body3);
+        rig.apply(body, pose, toWorld, 1.0f / 60.0f);
+        skin.apply(body, pose, toWorld, 1.0f / 60.0f);
+        const glm::vec3 p = skinned(khy::poseToModel(body, pose));
+        const glm::vec3 d = p + khy::skinJiggleDisplacement(skin.offsets(), p) - at0;
+        if (f < 120) continue; // settled into the rhythm
+        upLo = std::min(upLo, d.y);
+        upHi = std::max(upHi, d.y);
+        sideLo = std::min(sideLo, glm::dot(d, side));
+        sideHi = std::max(sideHi, glm::dot(d, side));
+    }
+    std::printf("breast front, jog bounce: up %.1f to %.1f mm, side %.1f to %.1f mm\n", double(upLo) * 1000.0, double(upHi) * 1000.0, double(sideLo) * 1000.0,
+                double(sideHi) * 1000.0);
+    EXPECT_GT(upHi - upLo, 0.025f) << "a clear bounce, top to bottom (measured 30 mm; the demo's jog 48 mm, tools/jiggle/g262_film.sh)";
+    EXPECT_GT(upHi, 0.012f) << "it goes UP past where the animation puts it, not only down";
+    EXPECT_LT(upLo, -0.012f) << "and down";
+    EXPECT_GT(upHi - upLo, 2.0f * (sideHi - sideLo)) << "up and down at least twice the sway";
+    EXPECT_LT(upHi - upLo, 0.12f) << "not loose: under 12 cm";
+}
 
 // Her breasts have to move when she jogs: a bone alone swings them about a
 // point inside the breast (a centimetre of skin at most), the skin zones carry

@@ -10,6 +10,7 @@ A check that cannot be done as written is FAILED and writes <out>/<id>/BROKEN.tx
 from __future__ import annotations
 
 import json
+import re
 import pathlib
 import time
 
@@ -385,6 +386,90 @@ def g247d_time_of_day(ed, out, game):
     return f"game.json dayNight before {json.dumps(before)} after {json.dumps(after)}"
 
 
+def g152_motion_recorder(ed, out, game):
+    """G152: pick a climber (Models in the scene tree), View > Motion Recorder, Record, play a few seconds, Stop: the recording shows."""
+    c = Check(ed, out, "G152")
+    c.keep_trying()
+    rows = [i for i in ed.frame().dedup() if i.visible and "SideBar" in (i.window or "") and re.match(r"^[0-9a-f]{12}", i.text.strip())]
+    if not rows:
+        items_dump(ed, c.dir, "missing-model")
+        raise Missing("no model row under Models in the scene tree")
+    ed.click(rows[0])
+    c.settle()
+    command(c, "Motion Recorder")
+    c.shot("recorder-picked")
+    c.click("Record")
+    c.shot("recording")
+    run = [i for i in ed.frame().dedup() if i.visible and i.enabled and "StatusBar" in (i.window or "") and "is paused" in (i.tip or "")]
+    if not run:
+        items_dump(ed, c.dir, "missing-run")
+        raise Missing("no Paused button in the status bar")
+    ed.click(run[0])  # the game runs inside the editor: the recorder keeps showing
+    time.sleep(10)
+    c.settle()
+    c.shot("playing-recording")
+    stop = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Stop"]
+    if not stop:
+        items_dump(ed, c.dir, "missing-stop")
+        raise Missing("no Stop button while recording")
+    ed.click(stop[0])
+    c.settle()
+    c.settle()
+    c.shot("recorded")
+    texts = [i.text.strip() for i in ed.frame().dedup() if i.visible and "Motion" in (i.window or "")]
+    (c.dir / "recorder-texts.txt").write_text("\n".join(texts) + "\n")
+    return "recorder after Stop: " + "; ".join(t for t in texts if t)[:300]
+
+
+def m183_collider_from_mesh(ed, out, game):
+    """183: + Add > Cylinder, then Inspector > Collider > Make collider from mesh: the shape becomes Fitted (prefab file)."""
+    c = Check(ed, out, "183")
+    c.keep_trying()
+    add = [i for i in ed.frame().dedup() if i.visible and i.enabled and "+ Add" in (i.tip or "")]
+    if not add:
+        items_dump(ed, c.dir, "missing-add")
+        raise Missing("no + Add button in the scene tree")
+    ed.click(add[0])
+    c.settle()
+    c.click("Cylinder")
+    c.keep_trying()
+    c.settle()
+    c.shot("cylinder-added")
+    got = []
+    opened = False
+    for _ in range(12):  # down the Inspector to the Collider component (its header opens on a click)
+        fr = ed.frame().dedup()
+        got = [i for i in fr if i.visible and i.enabled and i.text.strip() == "Make collider from mesh"]
+        if got:
+            break
+        head = [i for i in fr if i.visible and i.text.strip() == "Collider" and "Inspector" in (i.window or "")]
+        if head and not opened:
+            ed.click(head[0])
+            opened = True
+            c.settle()
+            continue
+        ed.wheel(1690, 400, -3)
+        c.settle()
+    if not got:
+        items_dump(ed, c.dir, "missing-make")
+        raise Missing("no Make collider from mesh button in the Inspector")
+    c.shot("before-make")
+    ed.click(got[0])
+    time.sleep(3)
+    c.settle()
+    c.keep_trying()
+    c.settle()
+    c.shot("collider-made")
+    found = sorted(pathlib.Path(game).rglob("cylinder*.prefab.json"))
+    note = ""
+    for f in found:
+        data = json.loads(f.read_text())
+        col = data.get("collider", data.get("components", {}).get("collider") if isinstance(data.get("components"), dict) else None)
+        (c.dir / (f.name + ".txt")).write_text(json.dumps(data, indent=2) + "\n")
+        note += f"{f.relative_to(game)}: collider {json.dumps(col)[:200]}; "
+    return note or "no cylinder prefab file found"
+
+
 def g254_biome_buttons(ed, out, game):
     """G254: the biome picker's rows are the biomes table in scripts/biomes.lua: Code view, the script open."""
     c = Check(ed, out, "G254")
@@ -414,10 +499,11 @@ def g254_biome_buttons(ed, out, game):
 GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
             "G254": ("games/biomes", "biomes", "Khymera Biomes"),
-            "G247d": ("games/climb_race", "climb_race", "Climb Race")}
+            "G247d": ("games/climb_race", "climb_race", "Climb Race"),
+            "G152": ("games/climb_race", "climb_race", "Climb Race")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G101": g101_shown_after_play, "128": m128_mood_title}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title}
 BEFORE_OPEN = {"53": m53_launcher}
 
 
