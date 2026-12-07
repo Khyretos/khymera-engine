@@ -8880,7 +8880,7 @@
      "name": "tune",
      "qualified": "cart.tune",
      "signature": "cart.tune(settings)",
-     "tip": "How pushed carts are held (handleUp, handleAhead, tipUp, tipReach in m; turn in degrees a second).",
+     "tip": "How pushed carts are held (handleUp, handleAhead, tipUp, tipReach in m; turn in deg/s).",
      "doc": "Fields left out keep their value. Defaults 0.78, 0.52, 1.45, 0.6 and 110.",
      "params": [
       {
