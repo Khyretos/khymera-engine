@@ -254,6 +254,13 @@ function models.rescan() end
 ---@return integer matched How many bones matched by name
 function models.retarget(target, source, opts) end
 
+--- The camera's see-through (player.seeThrough) and fade (player.cameraFade) leave this instance whole when false:
+--- a carried crate or plank between the camera and the player stays solid, as a held tool does. true (the start) lets
+--- them fade it again.
+---@param inst InstanceId Any model instance
+---@param on boolean false: never faded
+function models.seeThrough(inst, on) end
+
 --- The child stays where it is and follows the parent from then on (the editor's nesting). A loop
 --- (a parent under its own child) is refused.
 ---@param child InstanceId The model that hangs

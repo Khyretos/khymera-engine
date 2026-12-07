@@ -125,6 +125,7 @@ local function place(c)
   if crateModel then
     if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE }) end
     models.visible(c.inst, true)
+    if models.seeThrough then models.seeThrough(c.inst, true) end -- set down: the camera may fade it again
     models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
     models.tint(c.inst, c.build and BUILD_TINT or tint)
   end
@@ -137,6 +138,7 @@ local function showAt(c, centre, yaw)
   c.shown, c.shownYaw = centre, yaw -- (online: where the others see it)
   if not c.inst then return end
   models.visible(c.inst, true)
+  if models.seeThrough then models.seeThrough(c.inst, false) end -- in the arms: never faded by the camera
   models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
   if c.light then light.move(c.light, centre + Vec(0, HALF + 0.3, 0)) end
 end
@@ -168,7 +170,7 @@ shared.cb.spawnCrate = function(at) local c = newCrate(at, "fly"); return c end
 -- panel); a level without any gets the old three.
 local zones = {}
 for _, d in ipairs(shared.cb.drops or {}) do
-  zones[#zones + 1] = { name = d.name, pos = d.pos, radius = d.radius, cap = preset.cap[d.kind] or preset.cap.side, centre = d.kind == "centre" }
+  zones[#zones + 1] = { name = d.name, pos = d.pos, radius = d.radius, cap = preset.cap[d.kind] or preset.cap.side, centre = d.kind == "centre", kind = d.kind }
 end
 if #zones == 0 then
   print("crates.lua: the level has no \"drop ...\" shapes; using a centre zone and one outside each gate")
@@ -210,6 +212,12 @@ local function drop(zone)
   if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
 end
 
+-- the lobby's Crate drops row changed while the match is loaded (setup.lua): the new rate and caps at once
+hook.Add("CbSetupLive", "cb.crates", function(s)
+  preset = data.presets[s.crate_preset or match.crate_preset or "normal"] or data.presets.normal
+  for _, z in ipairs(zones) do z.cap = preset.cap[z.kind or (z.centre and "centre" or "side")] or preset.cap.side end
+  print(string.format("crates: now a crate every %g s", preset.every_s))
+end)
 local since = preset.every_s * 0.5
 hook.Add("Tick", "cb.crates.drops", function(dt)
   if shared.cb.over or following() then return end
@@ -644,7 +652,8 @@ hook.Add("Think", "cb.crates.carry", function()
     local st = stateOf(person)
     if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
     local atDoor = st.c and shared.cb.door and shared.cb.door.inReach and shared.cb.door.inReach(person)
-    if person.pressed("interact") and not atDoor then -- at your door this press is the door's: the crate stays in your arms
+    local plank = shared.cb.plankHeld and shared.cb.plankHeld(person.id) -- planks.lua has E while a plank is carried
+    if person.pressed("interact") and not atDoor and not plank then -- at your door this press is the door's: the crate stays in your arms
       st.held, st.start = true, khy.time()
       if not st.c and not nearButton(person) then
         local c = nearestCrate(person)
