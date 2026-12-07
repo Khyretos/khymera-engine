@@ -185,6 +185,10 @@ bool Application::startVulkan(const std::string& title) {
         int msaa = m_renderer->device().isSoftwareRasterizer() ? 1 : saved.graphics.msaa;
         if (const char* env = dev::env("KHY_MSAA"); env && *env) msaa = std::max(1, khy::toInt(env));
         m_renderer->setMsaaSamples(static_cast<uint32_t>(msaa));
+        // PF10: hashed alpha testing for cut-out leaves (needs one sample and TAA/FSR 2 to settle); baked into the pipelines.
+        bool hashed = saved.graphics.hashedAlpha;
+        if (const char* env = dev::env("KHY_HASHED_ALPHA"); env && *env) hashed = env[0] == '1';
+        rhi::setHashedAlphaTest(hashed);
         // Keep the frame rate (khy/DynamicResolution.h): the player's setting, or KHY_DYNRES=1 / 0.
         m_dynamicResolution = saved.performance.dynamicResolution;
         if (const char* env = dev::env("KHY_DYNRES"); env && *env) m_dynamicResolution = khy::toInt(env) != 0;

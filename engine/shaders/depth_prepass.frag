@@ -14,6 +14,7 @@ layout(location = 8) flat in vec2 fragKeep;
 #include "lighting_ubo.glsl"
 #include "camera_cutout.glsl"
 
+layout(constant_id = 254) const int kDebug = 0; // as model_main.glsl: bit 8 = hashed alpha (PF10)
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 
@@ -39,7 +40,11 @@ void main() {
         sampleKeep = cameraCutoutSamples(cameraCutoutCover(fragPosWorld), kSamples, sampleKeep);
         if (sampleKeep == 0) discard;
     }
-    if (pc.emissive.w < 0.5) {
+    if (pc.emissive.w < 0.5 && (kDebug & 8) != 0 && kSamples == 1) {
+        // PF10 hashed alpha: the same threshold as model_main.glsl, so both passes keep the same pixels.
+        float thr = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (texture(albedoTexture, fragUV).a <= thr) discard;
+    } else if (pc.emissive.w < 0.5) {
         float alpha = texture(albedoTexture, fragUV).a;
         float a = clamp((alpha - 0.5) / max(fwidth(alpha), 1e-3) + 0.5, 0.0, 1.0);
         int samples = clamp(kSamples, 1, 16);

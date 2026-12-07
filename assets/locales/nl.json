@@ -114,6 +114,8 @@
     "Multisampling": "Multisampling",
     "Smooths the edges of shapes.": "Maakt de randen van vormen glad.",
     "Edge smoothing (SMAA)": "Randen gladmaken (SMAA)",
+    "Hashed leaf edges": "Gehashte bladranden",
+    "Cut-out leaves use a noise test that TAA or FSR 2 smooths into soft edges. Only with MSAA off and TAA or FSR 2 on; restart.": "Uitgesneden bladeren gebruiken een ruistest die TAA of FSR 2 tot zachte randen gladstrijkt. Alleen met MSAA uit en TAA of FSR 2 aan; herstart.",
     "Edge-run smoothing (CMAA)": "Randen volgen en gladmaken (CMAA)",
     "Follows each edge and blends by the area a line through it covers: sharper than FXAA, cheaper than SMAA. SMAA wins if both are on.": "Volgt elke rand en mengt naar het oppervlak dat een lijn erdoorheen bedekt: scherper dan FXAA, goedkoper dan SMAA. SMAA wint als beide aan staan.",
     "Fast edge smoothing (FXAA)": "Snel randen gladmaken (FXAA)",

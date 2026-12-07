@@ -52,6 +52,9 @@ struct EngineSettings {
         // Morphological edge smoothing (Application::setCmaa, PF10): follows each edge run and blends by the area a
         // line through it covers; sharper than FXAA, cheaper than SMAA. Off by default; SMAA wins when both are on.
         bool cmaa = false;
+        // Hashed alpha testing for cut-out leaves (PF10): a noise threshold in place of the plain test when MSAA is off;
+        // only looks right with TAA or FSR 2. Needs a restart. Off by default.
+        bool hashedAlpha = false;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;

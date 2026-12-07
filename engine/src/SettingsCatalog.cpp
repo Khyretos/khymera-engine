@@ -234,6 +234,11 @@ std::vector<SettingInfo> build() {
     b.toggle("graphics.cmaa", "Edge-run smoothing (CMAA)", "Follows each edge and blends by the area a line through it covers: sharper than FXAA, cheaper than SMAA. SMAA wins if both are on.",
              KHY_FIELD(graphics.cmaa))
         .vulkanOnly = true;
+    auto& hashedRow = b.toggle("graphics.hashedAlpha", "Hashed leaf edges",
+                               "Cut-out leaves use a noise test that TAA or FSR 2 smooths into soft edges. Only with MSAA off and TAA or FSR 2 on; restart.",
+                               KHY_FIELD(graphics.hashedAlpha));
+    hashedRow.vulkanOnly = true;
+    hashedRow.restart = true;
     b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");

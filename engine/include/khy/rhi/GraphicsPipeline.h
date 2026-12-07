@@ -69,4 +69,9 @@ public:
     virtual ~GraphicsPipeline() = default;
 };
 
+// PF10: cut-out leaves tested with a hashed (noise) threshold instead of a plain 0.5 test, at one sample per pixel (Wyman and
+// McGuire 2017). Baked into the Vulkan scene pipelines made afterwards, so call it before any module makes one. The noise
+// only settles under TAA or FSR 2. Other backends ignore it.
+void setHashedAlphaTest(bool on);
+
 } // namespace khy::rhi

@@ -399,6 +399,19 @@ Follows each edge and blends by the area a line through it covers: sharper than 
 | Needs | Vulkan only |
 | Lua | `settings.set("graphics.cmaa", false)` |
 
+#### Hashed leaf edges
+
+Cut-out leaves use a noise test that TAA or FSR 2 smooths into soft edges. Only with MSAA off and TAA or FSR 2 on; restart.
+
+| | |
+|---|---|
+| Key | `graphics.hashedAlpha` |
+| Kind | on / off (`true`, `false`) |
+| Default | `false` |
+| Needs | Vulkan only |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.hashedAlpha", false)` |
+
 #### Temporal smoothing (TAA)
 
 The smoothest edges when standing still, a little softer while moving.

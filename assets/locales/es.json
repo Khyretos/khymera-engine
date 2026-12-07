@@ -114,6 +114,8 @@
     "Multisampling": "Multimuestreo",
     "Smooths the edges of shapes.": "Suaviza los bordes de las formas.",
     "Edge smoothing (SMAA)": "Suavizado de bordes (SMAA)",
+    "Hashed leaf edges": "Bordes de hoja con hash",
+    "Cut-out leaves use a noise test that TAA or FSR 2 smooths into soft edges. Only with MSAA off and TAA or FSR 2 on; restart.": "Las hojas recortadas usan una prueba de ruido que TAA o FSR 2 suaviza en bordes suaves. Solo con MSAA apagado y TAA o FSR 2 activo; reinicia.",
     "Edge-run smoothing (CMAA)": "Suavizado de tramos de borde (CMAA)",
     "Follows each edge and blends by the area a line through it covers: sharper than FXAA, cheaper than SMAA. SMAA wins if both are on.": "Sigue cada borde y mezcla según el área que cubre una línea que lo atraviesa: más nítido que FXAA, más barato que SMAA. SMAA gana si ambos están activos.",
     "Fast edge smoothing (FXAA)": "Suavizado rápido de bordes (FXAA)",

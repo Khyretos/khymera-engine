@@ -148,6 +148,12 @@ void main() {
     // sharpened-alpha trick of Castano, "Computer Graphics Tricks": the edge stays crisp up close) and the samples taken
     // are turned by pixel, so the share does not show as bands. Without MSAA (one sample) it is the plain test at 0.5.
     if (pc.emissive.w < 0.5) {
+        if ((kDebug & 8) != 0 && kSamples == 1) {
+            // PF10 hashed alpha: a different threshold in every pixel (interleaved gradient noise, Jimenez 2014), so a
+            // texel of alpha a is kept in a share a of the pixels; TAA averages the share back into a soft edge.
+            float thr = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            if (texel.a <= thr) discard;
+        } else {
         float a = clamp((texel.a - 0.5) / max(fwidth(texel.a), 1e-3) + 0.5, 0.0, 1.0);
         int samples = clamp(kSamples, 1, 16);
         int covered = int(floor(a * float(samples) + 0.5));
@@ -158,6 +164,7 @@ void main() {
         mask = ((mask << turn) | (mask >> (uint(samples) - turn))) & fullMask;
         sampleKeep &= int(mask);
         if (sampleKeep == 0) discard;
+        }
     }
 #ifndef KHY_MODEL_FADE
     if (fade < 1.0) {

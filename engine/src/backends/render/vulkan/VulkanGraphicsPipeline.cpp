@@ -12,6 +12,13 @@
 namespace khy::rhi {
 
 namespace {
+bool g_hashedAlpha = false;
+} // namespace
+
+// PF10: hashed alpha testing in the model shaders (bit 8 of constant 254), set before any scene pipeline is made.
+void setHashedAlphaTest(bool on) { g_hashedAlpha = on; }
+
+namespace {
 // A pipeline a frame in flight may still have bound goes to the device's deferred list (G72: a swapchain resize no longer waits for the
 // GPU, so a pass that is rebuilt for the new pass used to destroy its old pipeline under the frame before).
 void retirePipeline(VulkanDevice* owner, VkDevice device, VkPipeline pipeline, VkPipelineLayout layout) {
@@ -79,7 +86,8 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     specEntries.push_back({ 255u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(std::max<uint32_t>(1u, static_cast<uint32_t>(desc.samples)));
     // Constant id 254: KHY_MODEL_DEBUG (bits for the model shader's speckle bisect; 0 unset).
-    static const uint32_t debugBits = [] { const char* e = std::getenv("KHY_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    static const uint32_t envBits = [] { const char* e = std::getenv("KHY_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    const uint32_t debugBits = envBits | (g_hashedAlpha ? 8u : 0u);
     specEntries.push_back({ 254u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(debugBits);
     VkSpecializationInfo specInfo{};
