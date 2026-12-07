@@ -1836,21 +1836,28 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     }
     if (m_mannequin) m_mannequin->setStrafe(glm::length(li.face) > 1e-4f);
     m_faceWay = glm::vec3(0.0f); // the game says so again next frame while it should
+    glm::quat turnStep(1.0f, 0.0f, 0.0f, 0.0f); // the turn the limit allowed this frame (blocked, he turns on the spot)
     if (m_turnLimit > 0.0f && glm::length(li.move) > 0.05f && glm::length(li.face) < 1e-4f) {
         const glm::vec3 now = m_loco->facing();
         const float k = glm::length(li.move);
         const glm::vec3 wish = li.move / k;
         const float angle = std::atan2(glm::dot(glm::cross(now, wish), glm::vec3(0, 1, 0)), glm::dot(now, wish));
         const float stepMax = glm::radians(m_turnLimit) * dt;
-        li.move = glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now * k;
+        turnStep = glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0));
+        li.move = turnStep * now * k;
     }
     if (m_blockAhead) {
         const float was = glm::length(li.move);
         const float ahead = glm::dot(li.move, *m_blockAhead);
         if (ahead > 0.0f) li.move -= *m_blockAhead * ahead;
         // Mostly ahead: he stands (what is left is a sliver sideways, and walking it turned him, and the cart, round and
-        // round at the skip's rim: he went back down the ramp).
-        if (ahead > 0.0f && glm::length(li.move) < 0.5f * was) li.move = glm::vec3(0.0f);
+        // round at the skip's rim: he went back down the ramp). He still turns on the spot toward the stick, at the
+        // limit: without it a cart stopped at an edge held him for good (KD walkway landing, 7 Dec: the stick turned
+        // the walk, the walk was blocked, so the body never turned and the cart never came round).
+        if (ahead > 0.0f && glm::length(li.move) < 0.5f * was) {
+            li.move = glm::vec3(0.0f);
+            if (m_turnLimit > 0.0f) m_loco->setFacing(turnStep * m_loco->facing());
+        }
     }
     const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     // On a vehicle (player.ride) the walk rests and the capsule goes with the seat.
