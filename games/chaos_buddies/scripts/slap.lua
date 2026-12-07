@@ -29,7 +29,7 @@
 
 local function slideOf(person) return person.slide and person.slide() or nil end
 
-local items = assert(cb.data("items"))
+local items = assert(shared.cb.file("items"))
 local S = items.slap
 shared.cb = shared.cb or {}
 
@@ -298,24 +298,26 @@ end
 -- m off the wall the wrist is sent: player.reach places the hand bone there with the palm turned flat to the wall
 -- (palm = into it, fingers up), so it is a palm's thickness, as player.reach says (PC wall test 2026-12-01: sent 0.19 m
 -- off, as if the fingers pointed into the wall, the flat fingers stayed 13-19 cm short)
-local PALM_OFF = 0.03
-local FINGERS = 0.21 -- m: wrist to the open hand's fingertips
+local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12-06 editor-first)
+  PALM_OFF = 0.03,
+  FINGERS = 0.21, -- m: wrist to the open hand's fingertips
+  TIP_REST = 0.02, -- m off the wall the fingertip joint rests
+  TURN_DPS = 720, -- deg/s: the engine's turn to `face` (measured 2026-11-28: 180 deg in 0.25 s)
+  ARM = 0.66, -- m: shoulder to wrist, the arm straight
+  HAND_R = 0.05, -- m: the palm, for the touch (hurtboxes.lua)
+  SKIN_OFF = 0.07, -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
+  PALM_C = 0.08, -- m: wrist to the palm's middle
+}, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
-local TIP_REST = 0.02 -- m off the wall the fingertip joint rests
 
 -- The body and the arm move together (2026-11-28, "the body should move with the arm"):
 -- the arc is always placed round the body's own shoulder, as the body faces NOW. Letting go
 -- turns the body to the aim (the engine's turn, TURN_DPS) and the hand only sweeps once the
 -- body faces there, so a slap behind you is slower by the turn and the arm never swings
 -- through your own body.
-local TURN_DPS = 720  -- deg/s: the engine's turn to `face` (measured 2026-11-28: 180 deg in 0.25 s)
-local ARM = 0.66      -- m: shoulder to wrist, the arm straight
-local HAND_R = 0.05   -- m: the palm, for the touch (hurtboxes.lua)
-local SKIN_OFF = 0.07 -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
 -- Test switch KHY_OPTION_SLAP_PALM_R=0.01: a smaller palm touch, as a hand turned a little off the face (the PC's
 -- open-hand clip; the cloud has no clip), to prove a slap still lands by pressing in (PC slap test 2026-12-02)
-HAND_R = tonumber(khy.option and khy.option("slap_palm_r") or "") or HAND_R
-local PALM_C = 0.08   -- m: wrist to the palm's middle
+K.HAND_R = tonumber(khy.option and khy.option("slap_palm_r") or "") or K.HAND_R
 -- degrees the body turns past the aim into the slap, a tap to a full charge: the slapping shoulder comes forward
 -- (Kees 2026-12-01: "the body turns to extend the range"; the reference films: the chest turns into the slap)
 local TURN_INTO = { 10, 35 }
@@ -363,9 +365,9 @@ local function armOf(person, sh)
   local ua = person.bone and person.bone("upperarm_r")
   local la = ua and person.bone("lowerarm_r")
   local hand = la and person.bone("hand_r")
-  if not hand then return sh, ARM end
+  if not hand then return sh, K.ARM end
   local arm = (la - ua):length() + (hand - la):length()
-  if arm < 0.3 or arm > 1.0 then return sh, ARM end
+  if arm < 0.3 or arm > 1.0 then return sh, K.ARM end
   return ua, arm
 end
 local crosshairBody -- (below, by the sweep's aim)
@@ -387,7 +389,7 @@ local function release(person, cs)
     local ua, arm = armOf(person, afSh)
     local ul = person.bone and person.bone("upperarm_l")
     local half = ul and math.max(0.1, math.min(0.3, (ua - ul):length() * 0.5)) or 0.18
-    local short = (onBody.pos - ua):length() - (arm + PALM_C - 0.03)
+    local short = (onBody.pos - ua):length() - (arm + K.PALM_C - 0.03)
     if short > 0 then into = math.max(into, math.min(math.rad(TURN_INTO[2]), math.asin(math.min(1, math.sin(into) + short / half)))) end
   end
   local face = af * math.cos(into) - ar * math.sin(into)
@@ -401,7 +403,7 @@ local function release(person, cs)
     sweep = mix(ARC.sweep, k), follow = mix(ARC.follow, k),
   }
   -- the turn first: the hand keeps its wind-up beside the turning body until it faces the aim
-  sw.pull = math.max(sw.pull, turn / TURN_DPS + 0.03)
+  sw.pull = math.max(sw.pull, turn / K.TURN_DPS + 0.03)
   sw.hitAt = sw.pull + sw.sweep
   st.swing, st.wound, st.raised = sw, nil, nil
   -- only the right hand takes the clip (the cast's open palm); the path places the arm
@@ -428,7 +430,7 @@ crosshairBody = function(person, sh)
   local back = math.max(0, Vec(sh.x - eye.x, 0, sh.z - eye.z):dot(ahead))
   local dir = look:normalized()
   local from = eye + dir * (back / math.max(0.05, flat / look:length()) + 0.25)
-  for t = 0, ARM + 0.8, 0.02 do
+  for t = 0, K.ARM + 0.8, 0.02 do
     if shared.cb.touch(from + dir * t, 0.01, person.id) then return { pos = from + dir * t } end
   end
   return nil
@@ -463,10 +465,10 @@ local function aimSweep(person, sw)
         local toHit = hit.pos - ua
         -- (the body has turned into it by now: the shoulder is where it hits from. Past the palm's reach but in the
         -- fingers' it is a fingers slap, weaker (Kees 2026-12-01): the arm goes straight at it)
-        local reach = arm + FINGERS * 0.95
+        local reach = arm + K.FINGERS * 0.95
         -- (the palm's middle a little into the skin's hurt box: the touch is a 5 cm sphere there; the hand itself is
         -- kept out of the head by pushOut)
-        local wrist = ua + toHit:normalized() * math.min(arm, toHit:length() - PALM_C + 0.03)
+        local wrist = ua + toHit:normalized() * math.min(arm, toHit:length() - K.PALM_C + 0.03)
         local off = wrist - sh
         local d = Vec(off.x, 0, off.z):length()
         local deg = math.deg(math.atan(off:dot(r), off:dot(f)))
@@ -508,7 +510,7 @@ local function wallOnArc(person, sh, at)
   if len < 0.05 then return nil end
   -- (on past the arc's point by the open hand's length: the drawn fingers reach ~0.2 m past the wrist, cloud wall test
   -- 2026-12-01: a charged slap 0.75 m off put them 16 cm into a wall the wrist's arc stopped short of)
-  local hit = physics.raycast(sh, d / len, len + FINGERS)
+  local hit = physics.raycast(sh, d / len, len + K.FINGERS)
   if not hit or not hit.normal or math.abs(hit.normal.y) > 0.5 then return nil end
   if shared.cb.cratesNear and #shared.cb.cratesNear(hit.pos, 0.5) > 0 then return nil end
   if shared.cb.touch and shared.cb.touch(hit.pos, 0.25, person.id) then return nil end
@@ -563,7 +565,7 @@ local function swingStep(person, st, dt)
     local press = math.min(0.08, (sw.t - sw.pressFrom) * 0.4)
     local ua, arm = armOf(person, sh)
     local to = sw.pointed - ua
-    at = ua + to:normalized() * math.min(arm, to:length() - PALM_C + 0.03 + press)
+    at = ua + to:normalized() * math.min(arm, to:length() - K.PALM_C + 0.03 + press)
   end
   local live = not (shared.cb.over or not person.playing() or (shared.cb.isDown and shared.cb.isDown(person.id)))
   local drawn = (person.bone and person.bone("hand_r")) or (person.hand and person.hand()) -- (the hand bone: what player.reach places)
@@ -576,8 +578,8 @@ local function swingStep(person, st, dt)
       local n = hit.normal
       sw.wallHit = hit
       palmTo = n * -1
-      local onWall = at + n * (PALM_OFF - (at - hit.pos):dot(n)) -- the arc's point moved out onto the wall's face
-      if (at - hit.pos):dot(n) < PALM_OFF then at = onWall end
+      local onWall = at + n * (K.PALM_OFF - (at - hit.pos):dot(n)) -- the arc's point moved out onto the wall's face
+      if (at - hit.pos):dot(n) < K.PALM_OFF then at = onWall end
       local tipGap = fingertipGap(person, hit)
       if tipGap and drawn then
         -- the first fingertip on the wall: the hand stays where it is drawn then (the reach eases after its aim, so an
@@ -588,7 +590,7 @@ local function swingStep(person, st, dt)
         local prevTip = sw.lastTipGap
         local nextGap = prevTip and tipGap + (tipGap - prevTip) or tipGap
         sw.lastTipGap = tipGap
-        if (tipGap <= TIP_REST + 0.015 or nextGap <= TIP_REST) and not sw.tipTouchAt then
+        if (tipGap <= K.TIP_REST + 0.015 or nextGap <= K.TIP_REST) and not sw.tipTouchAt then
           sw.tipTouchAt, sw.heldAt = sw.t, drawn
         end
         if sw.heldAt then
@@ -596,15 +598,15 @@ local function swingStep(person, st, dt)
           -- what is past. Moved in by the whole gap at once, a charged slap's turning palm carried them 9 cm in; out by
           -- what the next frame would put past (the hand is held now, it doesn't go on) it stood 10 cm off: cloud wall
           -- test 2026-12-02
-          if tipGap < TIP_REST then
-            sw.heldAt = sw.heldAt + n * (TIP_REST - tipGap)
-          elseif tipGap > TIP_REST + 0.005 and sw.t - sw.tipTouchAt < 0.15 then
-            sw.heldAt = sw.heldAt - n * ((tipGap - TIP_REST) * 0.5)
+          if tipGap < K.TIP_REST then
+            sw.heldAt = sw.heldAt + n * (K.TIP_REST - tipGap)
+          elseif tipGap > K.TIP_REST + 0.005 and sw.t - sw.tipTouchAt < 0.15 then
+            sw.heldAt = sw.heldAt - n * ((tipGap - K.TIP_REST) * 0.5)
           end
           -- (never the wrist itself past the palm's thickness off the face: chasing fingertips that were being pulled
           -- away, the hold walked 13 cm into the wall, cloud wall test 2026-12-02)
           local hg = (sw.heldAt - hit.pos):dot(n)
-          if hg < PALM_OFF then sw.heldAt = sw.heldAt + n * (PALM_OFF - hg) end
+          if hg < K.PALM_OFF then sw.heldAt = sw.heldAt + n * (K.PALM_OFF - hg) end
           at = sw.heldAt
         end
         -- the palm landed: a fingertip on the wall and the wrist no longer coming in (PC probe 2026-12-01: knocking on
@@ -614,15 +616,15 @@ local function swingStep(person, st, dt)
         -- fingers 8 cm back off the wall before the 0.15 s were up, and it knocked anyway)
         -- (or the hand turning back off the face it was on: the shoulder drew back and the tips left it after one
         -- frame on it, so neither of the above came; cloud wall test 2026-12-02)
-        local turnedBack = prevTip and ((prevTip <= TIP_REST + 0.02 and tipGap > prevTip + 0.005)
-          or (tipGap <= TIP_REST + 0.02 and tipGap > prevTip - 0.005) -- (on the face and no longer coming in)
-          or tipGap <= TIP_REST + 0.003) -- (at their rest on it)
-        sw.palmLanded = sw.tipTouchAt ~= nil and (turnedBack or tipGap <= TIP_REST + 0.02 and (sw.t - sw.tipTouchAt >= 0.15
+        local turnedBack = prevTip and ((prevTip <= K.TIP_REST + 0.02 and tipGap > prevTip + 0.005)
+          or (tipGap <= K.TIP_REST + 0.02 and tipGap > prevTip - 0.005) -- (on the face and no longer coming in)
+          or tipGap <= K.TIP_REST + 0.003) -- (at their rest on it)
+        sw.palmLanded = sw.tipTouchAt ~= nil and (turnedBack or tipGap <= K.TIP_REST + 0.02 and (sw.t - sw.tipTouchAt >= 0.15
           or (sw.lastWristGap and dt > 1e-4 and (sw.lastWristGap - wristGap) / dt < 0.05)))
         sw.lastWristGap = wristGap
         if DEBUG_WALL then print(string.format("SLAPDBG t%.3f pull %.3f tip %.3f wristGap %.3f atGap %.3f touch %s landed %s hit %s", sw.t, sw.pull, tipGap, wristGap, (at - hit.pos):dot(n), tostring(sw.tipTouchAt), tostring(sw.palmLanded), tostring(sw.hit))) end
       else
-        sw.palmLanded = (at - onWall):length() < 0.02 or (at - hit.pos):dot(n) <= PALM_OFF + 1e-3 -- (no drawn hand: the arc's point on the wall)
+        sw.palmLanded = (at - onWall):length() < 0.02 or (at - hit.pos):dot(n) <= K.PALM_OFF + 1e-3 -- (no drawn hand: the arc's point on the wall)
       end
     end
   end
@@ -632,8 +634,8 @@ local function swingStep(person, st, dt)
     -- too, but less (Kees 2026-12-01: the palm is what lands a slap)
     local hand = (person.hand and person.hand()) or at
     local out = hand - sh
-    local palm = out:length() > 0.01 and hand + out:normalized() * PALM_C or hand
-    local c = shared.cb.touch(palm, HAND_R, person.id)
+    local palm = out:length() > 0.01 and hand + out:normalized() * K.PALM_C or hand
+    local c = shared.cb.touch(palm, K.HAND_R, person.id)
     -- the drawn hand has come to rest where it stops on the skin (pushOut keeps the wrist SKIN_OFF off a face, so
     -- the palm's touch, 8 cm out along the arm, only reached when the arm pointed straight at it: the cloud's hits had
     -- the hand 5.7 cm off the head and landed on the sphere's edge; on the PC's proportions they whiffed, 3/5, 2026-12-02)
@@ -671,18 +673,18 @@ local function swingStep(person, st, dt)
     end
   elseif not shared.cb.touch and sw.t >= sw.hitAt and not sw.hit then -- no hurt boxes (hurtboxes.lua missing): the old timed hit
     sw.hit = true
-    if live then slap(person, sw.cs, sw.dir, nil, nil, sw.hitR / ARM) end
+    if live then slap(person, sw.cs, sw.dir, nil, nil, sw.hitR / K.ARM) end
   end
   if shared.cb.pushOut then
     -- the hand stops on the skin: never into anyone's head or body
     local others = {}
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
-    local pushed = shared.cb.pushOut(at, SKIN_OFF, others)
+    local pushed = shared.cb.pushOut(at, K.SKIN_OFF, others)
     -- the hand stopped on someone's skin: whose, and where it stops (the touch below counts the drawn hand there)
     sw.skin = nil
     if (pushed - at):length() > 0.005 and shared.cb.touch then
-      local c = shared.cb.touch(at, SKIN_OFF, person.id)
+      local c = shared.cb.touch(at, K.SKIN_OFF, person.id)
       if c then sw.skin = { c = c, at = pushed } end
     end
     at = pushed
@@ -890,7 +892,7 @@ end)
 -- never through spawn protection (hurt()). Friendly fire (data/match.json
 -- friendly_fire, on by default, D49; KHY_OPTION_FRIENDLY_FIRE=0 turns it
 -- off for a run): with it off, the shooter's own team is spared too.
-local matchData = cb.data("match") or {}
+local matchData = shared.cb.file("match") or {}
 local friendlyFire = matchData.friendly_fire ~= false
 if khy.option and khy.option("friendly_fire") then friendlyFire = khy.option("friendly_fire") ~= "0" end
 print("slap: friendly fire for shots " .. (friendlyFire and "on" or "off") .. " (data/match.json friendly_fire)")

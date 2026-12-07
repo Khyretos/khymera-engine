@@ -7,15 +7,17 @@
 
 shared.cb = shared.cb or {}
 local N = 40          -- dots on the ring
-local R = 34          -- its radius, dp
-local DOT = 7         -- a dot's size, dp
+local K = tune.table("slap_ring", { -- Inspector > Game settings > Slap ring (Kees 2026-12-06 editor-first)
+  R = 34, -- its radius, dp
+  DOT = 7, -- a dot's size, dp
+}, "Slap ring")
 
 local parts = {}
 for n = 1, 2 do
   parts[#parts + 1] = string.format('<div class="ring" id="ring%d">', n)
   for i = 0, N - 1 do
     local a = (i + 0.5) / N * 2 * math.pi -- clockwise from the top
-    local x, y = math.sin(a) * R - DOT / 2, -math.cos(a) * R - DOT / 2
+    local x, y = math.sin(a) * K.R - K.DOT / 2, -math.cos(a) * K.R - K.DOT / 2
     parts[#parts + 1] = string.format('<div class="dot" id="d%d_%d" style="left: %.1fdp; top: %.1fdp;"></div>', n, i, x, y)
   end
   parts[#parts + 1] = "</div>"
@@ -27,7 +29,7 @@ local doc = ui.open([[
   body { width: 100%; height: 100%; }
   div { display: block; }
   .ring { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-  .dot { position: absolute; width: ]] .. DOT .. [[dp; height: ]] .. DOT .. [[dp; border-radius: ]] .. (DOT / 2) .. [[dp;
+  .dot { position: absolute; width: ]] .. K.DOT .. [[dp; height: ]] .. K.DOT .. [[dp; border-radius: ]] .. (K.DOT / 2) .. [[dp;
          background-color: #00000055; }
 </style></head>
 <body>]] .. table.concat(parts) .. [[</body>

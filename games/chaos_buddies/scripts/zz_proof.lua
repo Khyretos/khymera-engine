@@ -281,7 +281,7 @@ end
 if mode == "c4ride" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (base and shared.cb.plant and shared.cb.boom) then print("zz_proof.lua: c4ride proof needs the red base and items.lua"); return end
-  local it = assert(cb.data("items")).c4
+  local it = assert(shared.cb.file("items")).c4
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 7
@@ -1763,7 +1763,7 @@ if mode == "online" and cbnet then
       local at = wallSpot()
       print(string.format("proof online: the joiner's C4 goes off on the red wall at %.1f,%.1f,%.1f", at.x, at.y, at.z))
       if shared.cb.attack then shared.cb.attack("p1") end
-      shared.cb.boom(at, cb.data("items").c4, "p1")
+      shared.cb.boom(at, shared.cb.file("items").c4, "p1")
     end
     if t > 7 and not did.shot then
       did.shot = true

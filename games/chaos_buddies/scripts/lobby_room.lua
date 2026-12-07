@@ -20,7 +20,7 @@
 -- light, then the room goes, the camera comes back and the match's split screen starts (cblobby.done). The walk
 -- is an engine timeline (timeline.walkOut, khy/WalkOut.h), so Kreative Destruction uses the same one.
 
-local data = cb.data("lobby_rooms") or {}
+local data = shared.cb.file("lobby_rooms") or {}
 local ROOMS = data.rooms or {}
 local o = data.origin or { 0, 0, -400 }
 local ORIGIN = Vec(o[1], o[2], o[3])
@@ -104,7 +104,10 @@ local function board(top, tableSize)
   return n
 end
 
-local BEYOND = 3 -- metres the walk goes past the door
+local K = tune.table("lobby_room", { -- Inspector > Game settings > Lobby room (Kees 2026-12-06 editor-first)
+  BEYOND = 3, -- metres the walk goes past the door
+  BODY_R = 0.32, -- m: how close two bodies come
+}, "Lobby room")
 local lamps = {} -- the room's lights: one inside, one outside the door (light.point handles)
 
 local function clearActors()
@@ -249,7 +252,7 @@ local function show(room)
   end
   if exit and out and isDoor then -- the light outside the door: what they walk into, just past where the walk ends
     local across = math.abs(out.x) > 0.5 and Vec(0.05, 2.6, 2.0) or Vec(2.0, 2.6, 0.05)
-    built[#built + 1] = physics.box { pos = exit + Vec(0, 1.3, 0) + out * (BEYOND + 0.6), size = across, static = true,
+    built[#built + 1] = physics.box { pos = exit + Vec(0, 1.3, 0) + out * (K.BEYOND + 0.6), size = across, static = true,
                                       color = Vec(1.0, 0.97, 0.85) }
   end
   -- down a ladder or stairs: in at its top edge, out at its foot (the walk follows the heights)
@@ -294,7 +297,7 @@ end
 local function walkOut()
   if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(false) end
   if not here.exit or #actors == 0 or not timeline.walkOut then return done() end
-  local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = BEYOND, via = here.via, heights = here.heights,
+  local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = K.BEYOND, via = here.via, heights = here.heights,
                  clips = { stretch = findClip(CLIPS.stretch, { "stretch", "yawn" }), cheer = findClip(CLIPS.cheer, { "cheer", "celebrat", "victory", "fist" }),
                            walk = findClip(CLIPS.walk or "Walk_Loop", { "walk" }) },
                  seconds = { stretch = CLIPS.stretch_seconds or 1.4, cheer = CLIPS.cheer_seconds or 1.0 }, actors = {} }
@@ -332,7 +335,6 @@ hook.Add("TimelineDone", "cb.lobbyroom", function(e) if e.timeline == walking th
 -- table), A / F / Space slaps whoever is in front, who staggers back. The card's d-pad / arrows still pick options.
 local ROAM = data.roam or {}
 local WALK_MPS, SLAP_REACH, SLAP_PUSH = ROAM.walk_mps or 2.2, ROAM.slap_reach_m or 1.0, ROAM.slap_push or 3.5
-local BODY_R = 0.32 -- m: how close two bodies come
 local roamClips = {}
 local function roamClip(key, name, words)
   if roamClips[key] == nil then roamClips[key] = findClip(name, words) or false end
@@ -350,7 +352,7 @@ local function keepInside(p)
   end
   local t, ts = here.tableAt, here.tableSize
   if t and ts then -- pushed out of the table's footprint along the shallower side
-    local hx, hz = ts.x * 0.5 + BODY_R, ts.z * 0.5 + BODY_R
+    local hx, hz = ts.x * 0.5 + K.BODY_R, ts.z * 0.5 + K.BODY_R
     local dx, dz = p.x - t.x, p.z - t.z
     if math.abs(dx) < hx and math.abs(dz) < hz then
       if hx - math.abs(dx) < hz - math.abs(dz) then p = Vec(t.x + (dx < 0 and -hx or hx), p.y, p.z)
@@ -396,7 +398,7 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
         for j, b in ipairs(actors) do
           local off = b.pos - a.pos
           off = Vec(off.x, 0, off.z)
-          if j ~= i and off:length() < SLAP_REACH + BODY_R and off:length() > 0.01 and off:normalized():dot(facing) > 0.3 then
+          if j ~= i and off:length() < SLAP_REACH + K.BODY_R and off:length() > 0.01 and off:normalized():dot(facing) > 0.3 then
             b.knock = off:normalized() * SLAP_PUSH
             b.busyUntil = now + 0.5
             playOnce(b, roamClip("hit", "Hit_Chest", { "hit", "react", "stagger" }), false, 1.2)
@@ -410,7 +412,7 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
         for _, f in pairs(friends) do
           local off = f.pos - a.pos
           off = Vec(off.x, 0, off.z)
-          if off:length() < SLAP_REACH + BODY_R and off:length() > 0.01 and off:normalized():dot(facing) > 0.3 then
+          if off:length() < SLAP_REACH + K.BODY_R and off:length() > 0.01 and off:normalized():dot(facing) > 0.3 then
             local d = off:normalized()
             net.send("cb.lobbyslap", { to = f.by, i = f.i, dx = d.x, dz = d.z, from = cbnet and cbnet.playerId(0) })
             if audio and audio.impact then audio.impact(f.pos + Vec(0, 1.3, 0), "Flesh", 0.5) end
@@ -425,8 +427,8 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
       local b = actors[j]
       local off = Vec(b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z)
       local d = off:length()
-      if d < BODY_R * 2 and d > 0.001 then
-        local push = off:normalized() * ((BODY_R * 2 - d) * 0.5)
+      if d < K.BODY_R * 2 and d > 0.001 then
+        local push = off:normalized() * ((K.BODY_R * 2 - d) * 0.5)
         a.pos, b.pos = keepInside(a.pos - push), keepInside(b.pos + push)
         models.move(b.inst, b.pos, b.yaw + FRONT)
         moved = true

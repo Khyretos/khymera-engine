@@ -10,7 +10,7 @@
 -- Loaded first (the _ sorts before the others).
 
 shared.cb = shared.cb or {}
-local data = cb.data("impact") or {}
+local data = shared.cb.file("impact") or {}
 local kinds = data.kinds or {}
 
 local have = impact and impact.hit and impact.define

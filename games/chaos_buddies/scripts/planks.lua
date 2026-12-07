@@ -167,7 +167,7 @@ local function pickUp(person, p)
   held[person.id] = { mode = "wall" }
   if shared.cb.stow then shared.cb.stow(person.id, true) end
   person.carry(0.4, WOOD, false) -- the hands 40 cm apart on the plank; the plank itself is drawn here
-  person.speed((cb.data("crates").carry_speed or { 1, 0.75 })[2])
+  person.speed((shared.cb.file("crates").carry_speed or { 1, 0.75 })[2])
 end
 
 local function letGo(person, putDown)

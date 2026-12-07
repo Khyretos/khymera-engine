@@ -6,10 +6,12 @@
 --   * the lamps come on at dusk and go off at dawn (a little before and after, so they're on in the twilight)
 -- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
 
-local DAY_SECONDS = 900   -- one whole day in real seconds (15 minutes)
-local START_HOUR = 9      -- the match starts at nine in the morning
-local LAMP_ON_FROM = 18.3 -- lamps on from this hour ...
-local LAMP_OFF_AT = 5.8   -- ... until this one
+local K = tune.table("daynight", { -- Inspector > Game settings > Day and night (Kees 2026-12-06 editor-first)
+  DAY_SECONDS = 900, -- one whole day in real seconds (15 minutes)
+  START_HOUR = 9, -- the match starts at nine in the morning
+  LAMP_ON_FROM = 18.3, -- lamps on from this hour ...
+  LAMP_OFF_AT = 5.8, -- ... until this one
+}, "Day and night")
 local LAMP = { color = Vec(1, 0.88, 0.68), intensity = 7, range = 24 }
 
 local BR = "POLYGON_BattleRoyale/"
@@ -18,7 +20,7 @@ local function at(team, x, z) if team == "red" then return x, z end return -x, -
 -- the clock: the host's is everyone's, so a client leaves it alone
 local client = net and net.role and net.role() == "client"
 if clock and clock.start and not client then
-  clock.start { hour = START_HOUR, dayLength = DAY_SECONDS, moon = 0.5 }
+  clock.start { hour = K.START_HOUR, dayLength = K.DAY_SECONDS, moon = 0.5 }
   -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
   if clock.moonLight then clock.moonLight(0.45) end
   if clock.moonSky then clock.moonSky(0.6) end
@@ -71,7 +73,7 @@ end
 local function lampsShouldBeOn()
   if not (clock and clock.hour) then return false end
   local h = clock.hour()
-  return h >= LAMP_ON_FROM or h < LAMP_OFF_AT
+  return h >= K.LAMP_ON_FROM or h < K.LAMP_OFF_AT
 end
 local on = nil
 local function update()
@@ -84,5 +86,5 @@ end
 update()
 timer.Create("daynight.lamps", 1, 0, update)
 
-print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", START_HOUR, DAY_SECONDS,
+print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", K.START_HOUR, K.DAY_SECONDS,
   #lamps, #spots - 1, failed > 0 and (", " .. failed .. " without a free light slot") or ""))

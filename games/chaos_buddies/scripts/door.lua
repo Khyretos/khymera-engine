@@ -20,14 +20,15 @@ if not bases then
 end
 
 local STEEL = Vec(0.36, 0.4, 0.45)
-local REACH = 2.0
+local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12-06 editor-first)
+  REACH = 2.0,
+  SWING = 95, -- degrees open
+  TORQUE = 4000, -- N·m: enough to swing it, not to fling a person
+  GAP = 0.03, -- m kept clear of the frame on each side (touching it, the hinge shook)
+}, "Door")
 local doors = {} -- team -> {base, open, body, button}
 
 local function label(d) return d.open and "Close door" or "Open door" end
-
-local SWING = 95      -- degrees open
-local TORQUE = 4000   -- N·m: enough to swing it, not to fling a person
-local GAP = 0.03      -- m kept clear of the frame on each side (touching it, the hinge shook)
 
 -- The hinge: on the door's -slide edge, about the up axis; the swing's sign takes it into the base.
 local function hingeOf(d)
@@ -53,14 +54,14 @@ local function place(d)
     if not d.joint then
       -- from shut: a moving slab on a hinge where the fixed one was
       clear(d)
-      local narrower = Vec(math.abs(door.slide.x), 0, math.abs(door.slide.z)) * (2 * GAP)
-      local sz = door.size - narrower - Vec(0, GAP, 0)
+      local narrower = Vec(math.abs(door.slide.x), 0, math.abs(door.slide.z)) * (2 * K.GAP)
+      local sz = door.size - narrower - Vec(0, K.GAP, 0)
       d.body = physics.box { pos = door.pos, size = sz, color = STEEL, density = 250 }
       local hinge = hingeOf(d)
-      d.joint = physics.joint { type = "hinge", a = d.body, pos = hinge, axis = Vec(0, 1, 0), min = -SWING - 5, max = SWING + 5 }
+      d.joint = physics.joint { type = "hinge", a = d.body, pos = hinge, axis = Vec(0, 1, 0), min = -K.SWING - 5, max = K.SWING + 5 }
     end
     local _, sign = hingeOf(d)
-    if d.joint then physics.motor(d.joint, "position", d.open and sign * SWING or 0, TORQUE) end
+    if d.joint then physics.motor(d.joint, "position", d.open and sign * K.SWING or 0, K.TORQUE) end
   else
     clear(d)
     d.body = physics.box { pos = door.pos, size = door.size, color = STEEL, static = true }
@@ -93,7 +94,7 @@ for team, base in pairs(bases) do
   -- player 1 gets the engine button on its own team's door only: an enemy can't open it (both doors
   -- have one, the other team's is off: online, a joiner's player 1 plays blue)
   if button then
-    d.button = button.add { pos = base.door.pos, label = label(d), reach = REACH, press = function() set(team, not d.open) end }
+    d.button = button.add { pos = base.door.pos, label = label(d), reach = K.REACH, press = function() set(team, not d.open) end }
     -- its white outline while the prompt shows (outline.lua): the door where it is, shut or slid open
     if callout and button.prompt then button.prompt(d.button, false) end -- the pickup callout says it
     shared.cb.outlineShapes = shared.cb.outlineShapes or {}
@@ -115,7 +116,7 @@ hook.Add("Think", "cb.door.p2", function()
     if d.swinging and d.joint then
       local a = math.abs(angleOf(d))
       if not d.open and a < 2 then d.swinging = false; place(d)
-      elseif d.open and a > SWING - 5 then d.swinging = false end
+      elseif d.open and a > K.SWING - 5 then d.swinging = false end
     end
     if d.relabel and d.button then button.label(d.button, label(d)) end
     d.relabel = nil
@@ -133,7 +134,7 @@ hook.Add("Think", "cb.door.p2", function()
     if person.id == "p1" or not person.pressed("interact") then return end
     local d = doors[person.team]
     if shared.cb.crateInReach and shared.cb.crateInReach(person) then return end
-    if d and (person.pos() - d.base.door.pos):length() < REACH + 0.6 then set(person.team, not d.open) end
+    if d and (person.pos() - d.base.door.pos):length() < K.REACH + 0.6 then set(person.team, not d.open) end
   end)
 end)
 
@@ -150,7 +151,7 @@ shared.cb.door = {
     local d = doors[person.team]
     if not d then return false end
     if person.id == "p1" then return d.button ~= nil and button.near() == d.button end
-    return (person.pos() - d.base.door.pos):length() < REACH + 0.6
+    return (person.pos() - d.base.door.pos):length() < K.REACH + 0.6
   end,
   pos = function(team) return bases[team].door and bases[team].door.pos or bases[team].gate.pos end,
 }

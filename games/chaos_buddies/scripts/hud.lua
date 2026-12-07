@@ -18,10 +18,10 @@
 -- Enter / A starts a new match (cb.restart).
 
 shared.cb = shared.cb or {}
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 local WIN = (shared.cb and shared.cb.setup and shared.cb.setup.win_pct) or match.win_demolish_pct or 90
 hook.Add("CbSetupLive", "cb.hud.win", function(s) WIN = s.win_pct or WIN end)
-local items = cb.data("items") or {}
+local items = shared.cb.file("items") or {}
 
 local TEAMS = { "red", "blue" }
 local SIDE = { red = -1, blue = 1 }           -- red on the left, blue on the right
@@ -762,7 +762,7 @@ local function picOf(it)
 end
 shared.cb.picOf = picOf -- the computer menu and the wheel use the same pictures
 local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap slot's picture
-local CRATE = { model = (cb.data("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
+local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
 local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot

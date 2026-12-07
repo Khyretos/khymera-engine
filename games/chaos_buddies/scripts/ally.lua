@@ -16,24 +16,28 @@
 --   allies()          -> list of {id, team, pos} of the allies standing now (the rival slaps them too)
 --   allyHit(id, push, from, big)
 
-local items = assert(cb.data("items"))
+local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 -- (this file loads before arena.lua, "al" < "ar": the bases are looked up when used, not at load)
 local bases = setmetatable({}, { __index = function(_, team) return shared.cb.bases and shared.cb.bases[team] end })
 
 local A = items.ally or {}
 local SPEED = A.speed or 3.2
-local CARRY = ((cb.data("crates") or {}).carry_speed or {})[2] or 0.75
+local CARRY = ((shared.cb.file("crates") or {}).carry_speed or {})[2] or 0.75
 local SLAP_EVERY = A.slap_every_s or 1.4
 local SLAP_PUSH = A.slap_push or 6
 local SLAP_DAMAGE = A.slap_damage or 4
-local SLAP_REACH = 1.5
+local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12-06 editor-first)
+  SLAP_REACH = 1.5,
+  GUARD_PAD_M = 14, -- an enemy this close to our pad gets chased
+  GUARD_SELF_M = 6, -- or this close to the ally
+  GUARD_CARRY_M = 18, -- or carrying a crate this close
+  GIVE_UP_S = 10, -- a chase that long without a slap: back to work
+  STEAL_EVERY = 30,
+  FETCH_STUCK_S = 6, -- s without getting 0.5 m closer to the crate it is after: it can't reach it
+  FETCH_SKIP_S = 40, -- s it then leaves that crate for others
+}, "Ally")
 local HITS = A.health_hits or 5
-local GUARD_PAD_M = 14   -- an enemy this close to our pad gets chased
-local GUARD_SELF_M = 6   -- or this close to the ally
-local GUARD_CARRY_M = 18 -- or carrying a crate this close
-local GIVE_UP_S = 10     -- a chase that long without a slap: back to work
-local STEAL_EVERY = 30
 
 local TEAM_NAME = { red = "Red", blue = "Blue" }
 if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
@@ -72,7 +76,7 @@ if body then
   for _, full in ipairs(models.clips(body)) do clips[full:match("[^|]+$")] = full end
 end
 local FRONT = body and models.front(body) or 0
-local chute = models.load((cb.data("crates") or {}).parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+local chute = models.load((shared.cb.file("crates") or {}).parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
 local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(3.4, 3.0, 3.4), "ally parachute") or 1
 
 local function playOn(inst, name, loop, speed)
@@ -145,8 +149,6 @@ local function play(a, name, speed)
 end
 
 local HOP_MIN_M, HOP_MAX_M, HOP_REACH_M = 0.5, 2.0, 1.4 -- a ledge it climbs or hops: higher than, at most, how far
-local FETCH_STUCK_S = 6  -- s without getting 0.5 m closer to the crate it is after: it can't reach it
-local FETCH_SKIP_S = 40  -- s it then leaves that crate for others
 local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
 -- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
 -- into the base stops short. Then it walks to the door first and opens it (the walk hook below), as you do.
@@ -225,11 +227,11 @@ local function threat(a)
     if not protected and not (shared.cb.outOfBounds and shared.cb.outOfBounds(e.pos)) then
       local dPad, dMe = flatDist(e.pos, home), flatDist(e.pos, a.pos)
       local score = nil
-      if dPad < GUARD_PAD_M then score = dPad end
+      if dPad < K.GUARD_PAD_M then score = dPad end
       -- whoever hit it, for a few seconds (not just anyone near: it kept slapping the rival it had knocked
       -- down, every 1.4 s for 25 s, a stun-lock)
-      if a.grudge == e.id and khy.time() < (a.grudgeUntil or 0) and dMe < GUARD_SELF_M then score = math.min(score or 99, dMe) end
-      if e.carrying and dMe < GUARD_CARRY_M then score = math.min(score or 99, dMe * 0.5) end -- crate thieves first
+      if a.grudge == e.id and khy.time() < (a.grudgeUntil or 0) and dMe < K.GUARD_SELF_M then score = math.min(score or 99, dMe) end
+      if e.carrying and dMe < K.GUARD_CARRY_M then score = math.min(score or 99, dMe * 0.5) end -- crate thieves first
       if score and (not bestScore or score < bestScore) then best, bestScore = e, score end
     end
   end
@@ -264,7 +266,7 @@ local function slap(a, e)
   if c then models.play(a.inst, c, false, 1.4); a.playing = "slap"; a.busyUntil = khy.time() + 0.45 end
   -- through the slap hook, naming its one target (hits): each script then reacts in its own hook (a script
   -- may only change its own signs and bodies, so calling the rival's functions from here failed)
-  hook.Run("CbSlap", from, dir, SLAP_PUSH, SLAP_DAMAGE, SLAP_REACH, a.id, { hits = { [e.id] = true } })
+  hook.Run("CbSlap", from, dir, SLAP_PUSH, SLAP_DAMAGE, K.SLAP_REACH, a.id, { hits = { [e.id] = true } })
   if math.random() < 0.6 then say(a, line("slap")) end
 end
 
@@ -422,13 +424,13 @@ local function decide(a)
   if e and not a.held then
     if a.state ~= "guard" then a.chaseSince = now; setState(a, "guard", line("guard")) end
     a.target = e
-    if flatDist(e.pos, a.pos) < SLAP_REACH and now >= a.nextSlap then
+    if flatDist(e.pos, a.pos) < K.SLAP_REACH and now >= a.nextSlap then
       a.nextSlap = now + SLAP_EVERY
       a.chaseSince = now
       stop(a)
       return slap(a, e)
     end
-    if now - a.chaseSince > GIVE_UP_S then
+    if now - a.chaseSince > K.GIVE_UP_S then
       a.chaseSince = now + 5 -- a breather before it tries again
     elseif not a.goal or flatDist(a.goal, e.pos) > 1 then
       goTo(a, nav.nearest(e.pos) or e.pos)
@@ -462,15 +464,15 @@ local function decide(a)
     local d = flatDist(c.pos, a.pos)
     if a.fetchOf ~= c then a.fetchOf, a.fetchBest, a.fetchAt = c, d, now end
     if d < a.fetchBest - 0.5 then a.fetchBest, a.fetchAt = d, now end
-    if now - a.fetchAt > FETCH_STUCK_S then
+    if now - a.fetchAt > K.FETCH_STUCK_S then
       a.unreachable = a.unreachable or {}
-      a.unreachable[c] = now + FETCH_SKIP_S
+      a.unreachable[c] = now + K.FETCH_SKIP_S
       c.claimedBy, a.crate, a.fetchOf = nil, nil, nil
       stop(a)
       return
     end
     if d < 1.1 and math.abs(c.pos.y - a.pos.y) < 2.2 then
-      if a.stealing then a.nextSteal = now + STEAL_EVERY end
+      if a.stealing then a.nextSteal = now + K.STEAL_EVERY end
       c.claimedBy = nil
       a.crate = nil
       shared.cb.grab(c, a.id)

@@ -13,7 +13,7 @@
 -- Model POLYGON_Spy_Kit SK_Prop_Drone_01 (a dark box stands in without the
 -- pack). Numbers: data/items.json "drone".
 
-local items = assert(cb.data("items"))
+local items = assert(shared.cb.file("items"))
 local D = items.drone or {}
 local SPEED = D.speed_mps or 4.5      -- flying
 local CRUISE = D.cruise_m or 6.5      -- over the 4.5 m walls

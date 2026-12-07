@@ -11,9 +11,11 @@
 shared.cb = shared.cb or {}
 
 local EDGES = 8         -- a box's outline has at most 6 sides
-local LINE = 0.22       -- the line, in vh (about 2.4 px at 1080p)
-local HALO = 0.75       -- the soft halo under it, vh
-local PAD = 0.03        -- metres between the thing and its outline
+local K = tune.table("outline", { -- Inspector > Game settings > Outline (Kees 2026-12-06 editor-first)
+  LINE = 0.22, -- the line, in vh (about 2.4 px at 1080p)
+  HALO = 0.75, -- the soft halo under it, vh
+  PAD = 0.03, -- metres between the thing and its outline
+}, "Outline")
 local COLOR, GLOW = "#fffffff2", "#ffffff38"
 
 local parts = {}
@@ -92,7 +94,7 @@ local function screenHull(b, asp)
   local pts = {}
   local r = math.rad(b.yaw)
   local cs, sn = math.cos(r), math.sin(r)
-  local hx, hy, hz = b.half.x + PAD, b.half.y + PAD, b.half.z + PAD
+  local hx, hy, hz = b.half.x + K.PAD, b.half.y + K.PAD, b.half.z + K.PAD
   for _, sx in ipairs({ -1, 1 }) do
     for _, sy in ipairs({ -1, 1 }) do
       for _, sz in ipairs({ -1, 1 }) do
@@ -176,8 +178,8 @@ hook.Add("Think", "cb.outline", function()
   for i = 0, EDGES - 1 do
     if i < n then
       local a, b = h[i + 1], h[(i + 1) % n + 1]
-      place("h" .. i, a, b, HALO)
-      place("l" .. i, a, b, LINE)
+      place("h" .. i, a, b, K.HALO)
+      place("l" .. i, a, b, K.LINE)
     else
       prop("h" .. i, "display", "none")
       prop("l" .. i, "display", "none")

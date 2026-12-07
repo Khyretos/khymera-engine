@@ -42,7 +42,7 @@
 --   gate       the middle of the gate gap, and `out`: which way is out
 --   door       {pos, size, slide, width}: the person door
 
-local match = assert(cb.data("match"))
+local match = assert(shared.cb.file("match"))
 local frameMat = match.base_material.frame
 
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena" -- the lobby's Map row (setup.lua)
@@ -348,7 +348,7 @@ local function middleOf(list)
   return Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2)
 end
 
-local cratesData = cb.data("crates") or {}
+local cratesData = shared.cb.file("crates") or {}
 local function tryModel(name)
   if not models then return nil end
   return models.load(name)

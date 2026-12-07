@@ -4,7 +4,7 @@
 -- The field is 120 x 80 m round the middle (scenery.lua); the limit is LIMIT_X / LIMIT_Z out, with room past
 -- the field's edge so a chase along the side isn't cut short. Numbers: data/match.json "bounds" over these.
 
-local match = cb.data("match") or {}
+local match = shared.cb.file("match") or {}
 local B = match.bounds or {}
 local LIMIT_X = B.x or 70   -- metres from the middle, along the line between the bases
 local LIMIT_Z = B.z or 50   -- metres from the middle, across

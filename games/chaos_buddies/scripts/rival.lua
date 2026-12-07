@@ -28,7 +28,7 @@ if shared.cb and shared.cb.setup and shared.cb.setup.cpus == 0 then
   return
 end
 
-local items = assert(cb.data("items"))
+local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
 if not bases then
@@ -52,7 +52,7 @@ local RIVAL = {
   steal_every = 25,
   throw_m = 7,          -- throws its C4 from this close, when the way is clear     -- seconds between crates taken from your pad (loose crates first)
 }
-local crateData = cb.data("crates") or {}
+local crateData = shared.cb.file("crates") or {}
 RIVAL.carry = (crateData.carry_speed or {})[2] or RIVAL.carry
 
 local ME, FOE = "blue", "red"
@@ -645,7 +645,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
       end
       if ragdolled then
         knock = Vec(0, 0, 0) -- the ragdoll carries it now
-        local K = (cb.data("match") or {}).knockout or {}
+        local K = (shared.cb.file("match") or {}).knockout or {}
         ragdoll.hit(inst, at or pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
           { fall = true, from = from })
         downAt = khy.time()
@@ -663,7 +663,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
       ragdolled = ok and true or false
     end
     if ragdolled then
-      local K = (cb.data("match") or {}).knockout or {}
+      local K = (shared.cb.file("match") or {}).knockout or {}
       local k = math.min(push * (K.stagger_share or 0.45), K.stagger_max or 4.2)
       local r = ragdoll.hit(inst, at or pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
       if r and r.reaction ~= "braced" then
@@ -697,7 +697,7 @@ shared.cb.rivalHit = function(push, from, big) hit(push, from, big) end
 -- character, so the engine's BreakableHit never names it; it asks for the
 -- fast pieces (breakable.flying) and one close to its middle stuns it like
 -- a big slap. No health is lost.
-local STONE_MPS = ((cb.data("match") or {}).knockout or {}).stone_mps or 6
+local STONE_MPS = ((shared.cb.file("match") or {}).knockout or {}).stone_mps or 6
 timer.Create("cb.rival.stones", 0.05, 0, function()
   -- (breakable.flying, engine rubble; plain indexing: rawget missed it, the
   -- binding sits behind the table's __index, PC MVP24)
