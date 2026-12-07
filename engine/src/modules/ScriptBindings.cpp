@@ -1991,6 +1991,13 @@ void ScriptModule::bindUi() {
         else d.doc.hide();
         return 0;
     });
+    // ui.front(doc): lays the document over this game's other documents (a card tapped comes forward; Unity's
+    // Transform.SetAsLastSibling, Godot's move_to_front). The engine's own pages (menus, the on-screen keyboard) raise
+    // themselves over it again when they open.
+    vm.registerFunction("ui", "front", [ownedDoc](lua_State* L) {
+        ownedDoc(L, "ui.front").doc.toFront();
+        return 0;
+    });
     vm.registerFunction("ui", "close", [this, ownedDoc](lua_State* L) {
         const int id = ownedDoc(L, "ui.close").id;
         for (auto it = m_clickHandlers.begin(); it != m_clickHandlers.end();) {

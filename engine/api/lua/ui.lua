@@ -64,6 +64,10 @@ function ui.focus(doc, id) end
 ---@return string why Why not, when it didn't
 function ui.font(path) end
 
+--- For cards the player taps to bring forward. The engine's menus and on-screen keyboard still come over it when they open.
+---@param doc Handle From ui.open or ui.load
+function ui.front(doc) end
+
 --- A mod pack's document of the same name wins over the game's own (docs/MODDING.md).
 ---@param file string Relative path: "hud.rml"
 ---@return Handle|nil doc For the other ui functions

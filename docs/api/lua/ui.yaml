@@ -59,6 +59,14 @@ functions:
   - {name: visible, type: boolean, optional: true, doc: "Default true; false hides"}
   returns: []
   errors: ["not a document this script opened"]
+- name: front
+  tip: Lays one of this script's documents over the game's other documents.
+  doc: For cards the player taps to bring forward. The engine's menus and on-screen keyboard still come over it when they open.
+  params:
+  - {name: doc, type: Handle, doc: "From ui.open or ui.load"}
+  returns: []
+  errors: ["not a document this script opened"]
+  example: ui.onClick(card, "card", function() ui.front(card) end)
 - name: valid
   tip: Tells whether an id is still one of this script's open documents.
   doc: A reload of the script closes its documents. An id kept in something that outlives the reload (a table the game made once) names nothing after it; check it here and open the document again.
