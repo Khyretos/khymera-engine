@@ -1,4 +1,5 @@
 #include "khy/BackgroundJobs.h"
+#include "khy/JobBatch.h"
 
 #include <gtest/gtest.h>
 
@@ -68,4 +69,42 @@ TEST(BackgroundJobs, ThePoolWaitsForRunningJobsAndSkipsQueuedOnesWhenItGoes) {
     EXPECT_TRUE(running->done());
     EXPECT_EQ(running->take(), 1);
     EXPECT_TRUE(queued->done()); // done, one way or the other: nothing waits for ever
+}
+
+// G376: ModelModule's pipelines are made this way at start.
+TEST(JobBatch, EveryJobRunsOnceOnFewThreadsOrInOrderOnOne) {
+    for (int threads : { 1, 4 }) {
+        khy::JobBatch batch;
+        std::vector<int> out(50, 0);
+        std::atomic<int> elsewhere{ 0 };
+        const std::thread::id caller = std::this_thread::get_id();
+        for (int i = 0; i < 50; ++i)
+            batch.add(0, [&out, &elsewhere, caller, i] {
+                out[static_cast<size_t>(i)] = i + 1;
+                if (std::this_thread::get_id() != caller) ++elsewhere;
+            });
+        batch.start(threads);
+        batch.finish();
+        for (int i = 0; i < 50; ++i) EXPECT_EQ(out[static_cast<size_t>(i)], i + 1);
+        if (threads == 1) EXPECT_EQ(elsewhere.load(), 0); // the old serial way: all on the caller's thread
+        else EXPECT_EQ(elsewhere.load(), 50);
+    }
+}
+
+TEST(JobBatch, AnOptionalGroupsErrorIsReportedAndARequiredOneIsThrown) {
+    khy::JobBatch batch;
+    bool madeOther = false;
+    batch.add(1, [] { throw std::runtime_error("no fade shader"); });
+    batch.add(0, [&madeOther] { madeOther = true; });
+    batch.start(3);
+    EXPECT_NO_THROW(batch.finish());
+    EXPECT_TRUE(madeOther);
+    ASSERT_TRUE(batch.error(1));
+    EXPECT_FALSE(batch.error(2));
+
+    khy::JobBatch required;
+    required.add(0, [] { throw std::runtime_error("no model shader"); });
+    required.add(2, [] {});
+    required.start(2);
+    EXPECT_THROW(required.finish(), std::runtime_error);
 }

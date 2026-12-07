@@ -11,6 +11,7 @@
 #include "khy/DevTools.h"
 #include "khy/EditorWatch.h"
 #include "khy/Impostor.h"
+#include "khy/JobBatch.h"
 #include "khy/LiveWatch.h"
 #include "khy/LodChain.h"
 #include "khy/ModelCache.h"
@@ -56,6 +57,18 @@
 namespace khy {
 
 namespace {
+
+// An error's message, for the logs of optional pipelines that could not be made.
+std::string what(const std::exception_ptr& e) {
+    try {
+        std::rethrow_exception(e);
+    } catch (const std::exception& x) {
+        return x.what();
+    } catch (...) {
+        return "unknown error";
+    }
+}
+
 // The vertex colour slot carries the *overlay position*: where the vertex
 // sits in the object's own rest shape (model space). model.vert projects
 // the grid overlay from it, so the grid sticks to the object when it's
@@ -199,6 +212,20 @@ void ModelModule::init(Application& app) {
         m_gpuSkinning = gpuSkinning;
     }
 
+    // G376: the graphics pipelines below are independent, and a cold driver cache compiles each for a while
+    // (PC: 416 ms for the first start of a new build). They are made side by side on a few threads while the rest
+    // of init runs; KHY_PIPELINE_THREADS=1 makes them one by one on this thread (the old way, for comparisons).
+    // The GL tier keeps one thread: its context belongs to this one.
+    rhi::Device& gpu = app.gpu();
+    const rhi::RenderPassRef scenePass = app.scenePass(), shadowPass = app.shadowPass();
+    enum PipelineGroup { kRequired = 0, kFadeGroup = 1, kPrepassGroup = 2, kCutoutGroup = 3 };
+    JobBatch pipelines;
+    auto make = [&](int group, std::unique_ptr<Pipeline>& out, rhi::RenderPassRef pass, std::string vert, std::string frag, PipelineConfig c) {
+        pipelines.add(group, [&gpu, &out, pass, vert = std::move(vert), frag = std::move(frag), c = std::move(c)] {
+            out = std::make_unique<Pipeline>(gpu, pass, vert, frag, c);
+        });
+    };
+
     PipelineConfig config;
     config.fullRateShading = true; // every model shader here cuts out, fades or sees through (all copies of it inherit this)
     config.cullMode = rhi::CullMode::Back;
@@ -216,36 +243,31 @@ void ModelModule::init(Application& app) {
     // The GL tier: model.frag's variant without storage buffers or compute-made images.
     const char* modelFrag = gl ? "shaders/model.gl.frag.spv"
                                : app.textureStreamer().supported() ? "shaders/model_feedback.frag.spv" : "shaders/model.frag.spv";
-    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", modelFrag, config);
+    make(kRequired, m_pipeline, scenePass, "shaders/model.vert.spv", modelFrag, config);
 
     // See-through copies (G131): blended at their opacity after everything opaque, never a share of pixels. Optional:
     // a game whose shader list predates model_fade.frag keeps the old share.
-    try {
+    {
         const char* fadeFrag = gl ? "shaders/model_fade.gl.frag.spv" : "shaders/model_fade.frag.spv";
         PipelineConfig depth = config;
         depth.colorWriteEnable = false; // the nearest surface of the copy only: its own back and inner parts stay hidden
-        m_fadeDepthPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", fadeFrag, depth);
+        make(kFadeGroup, m_fadeDepthPipeline, scenePass, "shaders/model.vert.spv", fadeFrag, depth);
         PipelineConfig blend = config;
         blend.depthWriteEnable = false; // over its own depth (less or equal), so only that surface is blended
         blend.blendEnable = true;       // colour = this * opacity + behind * (1 - opacity)
         blend.alphaWriteEnable = false; // the scene's alpha is its reflection mark: left as it was
-        m_fadePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", fadeFrag, blend);
-    } catch (const std::exception& e) {
-        m_fadeDepthPipeline.reset();
-        m_fadePipeline.reset();
-        log::get(name())->info("no model_fade shader ({}): see-through copies use a share of the pixels", e.what());
+        make(kFadeGroup, m_fadePipeline, scenePass, "shaders/model.vert.spv", fadeFrag, blend);
     }
 
     // Skeleton overlay: same shader, drawn on top of everything.
     config.cullMode = rhi::CullMode::None;
     config.depthTestEnable = false;
     config.depthWriteEnable = false;
-    m_bonePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv",
-                                                gl ? "shaders/model.gl.frag.spv" : "shaders/model.frag.spv", config);
+    make(kRequired, m_bonePipeline, scenePass, "shaders/model.vert.spv", gl ? "shaders/model.gl.frag.spv" : "shaders/model.frag.spv", config);
 
     PipelineConfig shadowConfig = ShadowMap::casterConfig();
     shadowConfig.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPushConstants) };
-    m_shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
+    make(kRequired, m_shadowPipeline, shadowPass, "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
 
     // Instanced variants (docs/OPTIMIZATION.md #25): khy::Vertex at binding 0,
     // InstanceGpu (model matrix, tint, fade range) per instance at binding 1; GPU culling writes the same records.
@@ -265,65 +287,55 @@ void ModelModule::init(Application& app) {
         inst.customVertexAttributes = attrs;
         inst.pushConstantRange = config.pushConstantRange;
         inst.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
-        m_instancedPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_instanced.vert.spv",
-                                                         modelFrag, inst);
+        make(kRequired, m_instancedPipeline, scenePass, "shaders/model_instanced.vert.spv", modelFrag, inst);
         // Task 148c: the depth prepass and the shaded pass after it (depth already laid: no writes). Optional, as
         // the cut-out casters below: a game whose shader list predates them draws without a prepass.
         if (const char* v = dev::env("KHY_DEPTH_PREPASS"); v && *v) m_depthPrepass = std::string(v) != "0";
         if (const char* v = dev::env("KHY_POINT_SHADOW_CULL"); v && *v) m_pointCull = std::string(v) != "0";
         // Not on the GL tier: depth_prepass.frag narrows the sample mask, which GL 3.3 has no way to do, so there the
         // copies are shaded without a prepass.
-        if (!gl) try {
+        if (!gl) {
             PipelineConfig pre = inst;
             pre.colorWriteEnable = false;
-            m_prepassPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/depth_prepass_instanced.vert.spv",
-                                                           "shaders/depth_prepass.frag.spv", pre);
+            make(kPrepassGroup, m_prepassPipeline, scenePass, "shaders/depth_prepass_instanced.vert.spv", "shaders/depth_prepass.frag.spv", pre);
             PipelineConfig after = inst;
             after.depthWriteEnable = false;
-            m_instancedAfterPrepassPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_instanced.vert.spv",
-                                                                         modelFrag, after);
-        } catch (const std::exception& e) {
-            m_prepassPipeline.reset();
-            m_instancedAfterPrepassPipeline.reset();
-            log::get(name())->info("no depth prepass shaders ({}): the town's copies are shaded without a prepass", e.what());
+            make(kPrepassGroup, m_instancedAfterPrepassPipeline, scenePass, "shaders/model_instanced.vert.spv", modelFrag, after);
         }
         PipelineConfig instShadow = shadowConfig;
         instShadow.customVertexBindings = inst.customVertexBindings;
         // Shadows don't cross-fade: the shadow shader reads no fade range (location 13).
         instShadow.customVertexAttributes.assign(attrs.begin(), attrs.end() - 1);
-        m_instancedShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_instanced.vert.spv",
-                                                               "shaders/shadow.frag.spv", instShadow);
+        make(kRequired, m_instancedShadowPipeline, shadowPass, "shaders/shadow_instanced.vert.spv", "shaders/shadow.frag.spv", instShadow);
         // PF7: the occluders' depth (the camera's view, drawn into a depth target made for the shadow pass): the
         // casters' shaders with the camera pass's back-face culling. A face the camera pass culls must not hide
         // what is behind it; a two-sided caster would (an inner wall seen from behind, outside its house).
         PipelineConfig occluders = instShadow;
         occluders.cullMode = rhi::CullMode::Back;
         occluders.frontFace = rhi::FrontFace::CounterClockwise;
-        m_occluderPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_instanced.vert.spv",
-                                                        "shaders/shadow.frag.spv", occluders);
+        make(kRequired, m_occluderPipeline, shadowPass, "shaders/shadow_instanced.vert.spv", "shaders/shadow.frag.spv", occluders);
         // Cut-out casters (leaves): the same with the material's maps at set 0. Optional: a game whose shader
         // list predates them still runs, its leaves casting solid shadows.
-        try {
-            PipelineConfig cut = shadowConfig;
-            cut.bindGroupLayouts = { m_surfaceLayout.get() };
-            m_cutoutShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_cutout.vert.spv",
-                                                                "shaders/shadow_cutout.frag.spv", cut);
-            PipelineConfig cutInst = instShadow;
-            cutInst.bindGroupLayouts = cut.bindGroupLayouts;
-            m_cutoutInstancedShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(),
-                                                                         "shaders/shadow_cutout_instanced.vert.spv", "shaders/shadow_cutout.frag.spv", cutInst);
-            PipelineConfig cutOccluders = cutInst;
-            cutOccluders.cullMode = rhi::CullMode::Back;
-            cutOccluders.frontFace = rhi::FrontFace::CounterClockwise;
-            m_cutoutOccluderPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_cutout_instanced.vert.spv",
-                                                                  "shaders/shadow_cutout.frag.spv", cutOccluders);
-        } catch (const std::exception& e) {
-            m_cutoutShadowPipeline.reset();
-            m_cutoutInstancedShadowPipeline.reset();
-            m_cutoutOccluderPipeline.reset();
-            log::get(name())->warn("no cut-out shadow shaders ({}): leaves cast solid shadows", e.what());
-        }
+        PipelineConfig cut = shadowConfig;
+        cut.bindGroupLayouts = { m_surfaceLayout.get() };
+        make(kCutoutGroup, m_cutoutShadowPipeline, shadowPass, "shaders/shadow_cutout.vert.spv", "shaders/shadow_cutout.frag.spv", cut);
+        PipelineConfig cutInst = instShadow;
+        cutInst.bindGroupLayouts = cut.bindGroupLayouts;
+        make(kCutoutGroup, m_cutoutInstancedShadowPipeline, shadowPass, "shaders/shadow_cutout_instanced.vert.spv", "shaders/shadow_cutout.frag.spv",
+             cutInst);
+        PipelineConfig cutOccluders = cutInst;
+        cutOccluders.cullMode = rhi::CullMode::Back;
+        cutOccluders.frontFace = rhi::FrontFace::CounterClockwise;
+        make(kCutoutGroup, m_cutoutOccluderPipeline, shadowPass, "shaders/shadow_cutout_instanced.vert.spv", "shaders/shadow_cutout.frag.spv",
+             cutOccluders);
     }
+    {
+        int threads = gl ? 1 : static_cast<int>(std::max(1u, platform::usableCpuCount()));
+        if (const char* v = dev::env("KHY_PIPELINE_THREADS"); v && *v) threads = std::max(1, std::atoi(v));
+        pipelines.start(threads);
+    }
+    // Whatever happens below, the threads finish before init returns or throws: ~JobBatch waits for them.
+
     // GPU culling (docs/OPTIMIZATION.md #58): needs indirect draws that start
     // at any instance. KHY_GPU_CULLING=0 off, =1 on, unset: from
     // kGpuCullingFrom rigid copies.
@@ -354,6 +366,24 @@ void ModelModule::init(Application& app) {
         idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
     m_boneMesh = std::make_unique<Mesh>(app.gpu(), verts, idx);
+
+    pipelines.finish(); // a required pipeline's error is thrown here, as before
+    if (const std::exception_ptr e = pipelines.error(kFadeGroup)) {
+        m_fadeDepthPipeline.reset();
+        m_fadePipeline.reset();
+        log::get(name())->info("no model_fade shader ({}): see-through copies use a share of the pixels", what(e));
+    }
+    if (const std::exception_ptr e = pipelines.error(kPrepassGroup)) {
+        m_prepassPipeline.reset();
+        m_instancedAfterPrepassPipeline.reset();
+        log::get(name())->info("no depth prepass shaders ({}): the town's copies are shaded without a prepass", what(e));
+    }
+    if (const std::exception_ptr e = pipelines.error(kCutoutGroup)) {
+        m_cutoutShadowPipeline.reset();
+        m_cutoutInstancedShadowPipeline.reset();
+        m_cutoutOccluderPipeline.reset();
+        log::get(name())->warn("no cut-out shadow shaders ({}): leaves cast solid shadows", what(e));
+    }
 }
 
 // Shared with every other module through Application's texture cache.
