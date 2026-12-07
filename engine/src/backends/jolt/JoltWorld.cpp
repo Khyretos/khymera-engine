@@ -2522,6 +2522,16 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         JPH::ShapeSettings::ShapeResult r = JPH::ConvexHullShapeSettings(pts, 0.02f).Create();
         if (!r.HasError()) shape = r.Get();
     }
+    if (!shape && !d.boxes.empty()) {
+        JPH::StaticCompoundShapeSettings parts;
+        for (const VehicleDesc::Box& b : d.boxes) {
+            const glm::vec3 half = glm::max(b.halfExtents, glm::vec3(0.02f));
+            const float rounding = std::min(0.05f, 0.5f * std::min(half.x, std::min(half.y, half.z)));
+            parts.AddShape(toJ(b.center), JPH::Quat::sIdentity(), new JPH::BoxShapeSettings(toJ(half), rounding));
+        }
+        JPH::ShapeSettings::ShapeResult r = parts.Create();
+        if (!r.HasError()) shape = r.Get();
+    }
     if (!shape) {
         JPH::RotatedTranslatedShapeSettings box(toJ(d.boxOffset), JPH::Quat::sIdentity(),
                                                 new JPH::BoxShapeSettings(toJ(glm::max(d.halfExtents, glm::vec3(0.05f))), 0.05f));

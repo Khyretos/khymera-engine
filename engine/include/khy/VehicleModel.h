@@ -26,6 +26,9 @@ struct VehicleModelParts {
     bool hasHandle = false;                      // a handlebar or steering wheel part was found
     glm::vec3 handle{0.0f};                      // its middle
     float handleReach = 0.0f;                    // m from its middle to where each hand holds it
+    // Degrees the model was turned about its up axis so it faces +Z (a model built along X, as Synty's
+    // POLYGON_Construction trucks are: its wheels then lie along X). 0 when it already did.
+    float turned = 0.0f;
     // Two wheels: a motorcycle.
     bool bike() const { return wheels.size() == 2; }
 };
@@ -41,6 +44,12 @@ struct VehicleModelOptions {
     float steer = 0.0f;  // degrees of front lock (bike 30, car 35)
     float grip = 0.0f;   // x the tyres' grip (1)
     float lean = 0.0f;   // a bike's, degrees (45)
+    // An open load bed at the back (a pickup's), so what is loaded lies in it and rides along: `bed` m long from the
+    // rear (0 = the chassis is one closed box), its floor's top `bedFloor` m up in the model's space (0: just over the
+    // wheels' middles), its sides and tailgate `bedWall` m high over the floor (0.45). A car only.
+    float bed = 0.0f;
+    float bedFloor = 0.0f;
+    float bedWall = 0.0f;
 };
 
 // Where a rider sits and holds on, as interactions.json shapes in the vehicle's model space (so the editor moves them

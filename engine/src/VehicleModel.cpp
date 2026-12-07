@@ -73,7 +73,37 @@ void gripsOf(const std::vector<const ModelMesh*>& parts, float middle, float hal
 
 } // namespace
 
+// A car built along X (its wheels lie further apart along X than along Z): the front is the steering wheel's end, else
+// +X. Gives the degrees to turn it about Y so it faces +Z (+90: +X to +Z, -90: -X to +Z), or 0.
+static float sidewaysTurn(const ModelData& model) {
+    Bounds wheels, steering;
+    for (const ModelMesh& m : model.meshes) {
+        if (m.vertices.empty()) continue;
+        const std::string name = lower(m.name);
+        if (name.find("wheel") != std::string::npos && name.find("steering") == std::string::npos) wheels.add(m);
+        else if (name.find("steering") != std::string::npos) steering.add(m);
+    }
+    if (wheels.empty()) return 0.0f;
+    const glm::vec3 size = wheels.hi - wheels.lo;
+    if (size.x <= size.z * 1.2f) return 0.0f;
+    const float frontX = steering.empty() ? 1.0f : (steering.middle().x >= wheels.middle().x ? 1.0f : -1.0f);
+    return frontX > 0.0f ? 90.0f : -90.0f;
+}
+
 bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::string* why) {
+    if (!model.isSkinned()) {
+        if (const float turn = sidewaysTurn(model); turn != 0.0f) {
+            // +90: (x, z) -> (-z, x), the +X end to +Z; -90: (x, z) -> (z, -x)
+            ModelData turnedModel = model;
+            const float s = turn > 0.0f ? 1.0f : -1.0f;
+            auto spin = [s](const glm::vec3& v) { return glm::vec3(-s * v.z, v.y, s * v.x); };
+            for (ModelMesh& m : turnedModel.meshes)
+                for (ModelVertex& v : m.vertices) v.position = spin(v.position), v.normal = spin(v.normal);
+            const bool ok = splitVehicleModel(turnedModel, out, why);
+            out.turned = turn;
+            return ok;
+        }
+    }
     out = VehicleModelParts{};
     auto fail = [why](const std::string& text) {
         if (why) *why = text;
@@ -197,6 +227,21 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
     d.boxOffset = glm::vec3(0.0f, 0.5f * (bottom + top), 0.5f * (lo.z + hi.z));
     d.halfExtents = glm::vec3(bike ? 0.18f : 0.48f * size.x, 0.5f * (top - bottom), (bike ? 0.25f : 0.47f) * size.z);
     d.centerOfMassOffset = glm::vec3(0.0f, -(bike ? 0.8f : 0.6f) * d.halfExtents.y, 0.0f);
+    if (!bike && options.bed > 0.0f) {
+        // The cab and bonnet: the closed box in front of the bed. The bed: its floor, two sides and the tailgate, open
+        // above, so a load lies in it (and the box's weight stays low).
+        const float bedLen = std::clamp(options.bed, 0.3f, 0.8f * size.z);
+        const float floorTop = std::clamp(options.bedFloor > 0.0f ? options.bedFloor : bottom + 0.1f, bottom + 0.05f, top - 0.1f);
+        const float wall = std::clamp(options.bedWall > 0.0f ? options.bedWall : 0.45f, 0.1f, 1.5f);
+        const float halfW = d.halfExtents.x, thick = 0.05f, rear = lo.z + 0.03f * size.z, split = lo.z + bedLen;
+        const float front = d.boxOffset.z + d.halfExtents.z;
+        d.boxes.push_back({ glm::vec3(0.0f, d.boxOffset.y, 0.5f * (split + front)), glm::vec3(halfW, d.halfExtents.y, 0.5f * (front - split)) });
+        d.boxes.push_back({ glm::vec3(0.0f, 0.5f * (bottom + floorTop), 0.5f * (rear + split)), glm::vec3(halfW, 0.5f * (floorTop - bottom), 0.5f * (split - rear)) });
+        const float wallMid = floorTop + 0.5f * wall;
+        for (const float side : { -1.0f, 1.0f })
+            d.boxes.push_back({ glm::vec3(side * (halfW - thick), wallMid, 0.5f * (rear + split)), glm::vec3(thick, 0.5f * wall, 0.5f * (split - rear)) });
+        d.boxes.push_back({ glm::vec3(0.0f, wallMid, rear + thick), glm::vec3(halfW, 0.5f * wall, thick) });
+    }
     if (bike) {
         // The chassis the motorcycle controller is steady with (found by dropping the Synty bike, 2026-11-28: a box a few
         // centimetres lower or higher threw it over): 0.5 m high from just over the wheels' middles, its weight low.

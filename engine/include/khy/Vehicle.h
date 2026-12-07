@@ -67,6 +67,13 @@ struct VehicleDesc {
     glm::vec3 halfExtents{0.9f, 0.4f, 2.1f};
     glm::vec3 boxOffset{0.0f};
     std::vector<glm::vec3> hull;
+    // Or, when `boxes` has entries (and `hull` has none), the chassis is these boxes together (body space): a shape no
+    // single box or hull can be, such as a pickup's cab with an open load bed behind it that a load lies in.
+    struct Box {
+        glm::vec3 center{0.0f};
+        glm::vec3 halfExtents{0.5f};
+    };
+    std::vector<Box> boxes;
     glm::vec3 position{0.0f};
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     float mass = 1300.0f;                 // kg

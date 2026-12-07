@@ -85,10 +85,12 @@ local doc = ui.open([[
           color: #f4f2ee; background-color: #b5651d; border-radius: 6dp; }
   #sign:hover { background-color: #d07a2a; }
   #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
+  /* phone, portrait: the speech card sits over the stick and the buttons, so it goes up above them */
+  @media (orientation: portrait) { body.touch #say { bottom: 38%; width: 92%; left: 4%; margin-left: 0; box-sizing: border-box; } }
   #stamp { display: none; position: absolute; right: 40dp; bottom: 70dp; padding: 6dp 18dp; font-size: 54dp; font-weight: bold;
            color: #b02a1e; border-width: 5dp; border-color: #b02a1e; border-radius: 8dp; transform: rotate(-14deg); opacity: 0; }
 </style></head>
-<body>
+<body id="body">
   <div id="say"><div id="who"></div><div id="line"></div><div id="next"></div></div>
   <div id="paper">
     <h1>Demolition Crew</h1>
@@ -103,6 +105,12 @@ local doc = ui.open([[
     <div id="stamp">HIRED</div>
   </div>
 </body></rml>]])
+
+-- On a phone (input.style() "touch") the body gets the class "touch": the portrait rules above step out of the stick
+-- and the buttons (engine TouchControls, the bottom third of a portrait screen; Kees 2026-12-07 phone).
+local function touchLayout(style) ui.class(doc, "body", "touch", style == "touch") end
+hook.Add("InputStyle", "intro.touch", touchLayout)
+if input.style then touchLayout(input.style()) end
 ui.show(doc, shared.hudShown())
 hook.Add("HudShown", "intro", function(on) ui.show(doc, on or (step == "contract")) end)
 

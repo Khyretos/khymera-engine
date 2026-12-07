@@ -110,11 +110,15 @@ B.carryLoad = { free = 0.25, atLimit = 0.55, ease = 0.3 }
 -- handleUp m over your feet and handleAhead m ahead, the barrow turning toward where you face at most turn degrees a
 -- second, its wheel on the ground; you walk at slow x your speed. Hold Fire to tip it: the grips go up to tipUp m.
 -- Use again, Drop or Jump lets go.
+-- The grips are the Synty SM_Prop_Wheelbarrow_01's own (G335, Kees n89 "the hands are not on the handles"): its grip
+-- pieces' middles are 0.36 m either side, 0.835 m up and 1.47 m behind the model's origin (0.82 behind the cart's), read
+-- from the FBX's vertices; at 0.55 up the drawn handles rose 0.3 m over the hands once lifted. Lifted to handleUp 1.0 the
+-- legs come about 0.1 m off the ground.
 B.cart = {
   shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
-            wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.27, gripY = 0.55, gripAt = -0.96, density = 300,
+            wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.36, gripY = 0.835, gripAt = -0.82, density = 300,
             friction = 0.8 },
-  handleUp = 0.85, handleAhead = 0.42, tipUp = 1.45, turn = 180, slow = 0.8, reach = 1.1,
+  handleUp = 1.0, handleAhead = 0.42, tipUp = 1.5, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
   -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
@@ -308,7 +312,17 @@ B.yardLevels = {
 }
 -- The yard (yard.lua, levels/yard.level.json): `offset` is added to every position in that file (it sits past the
 -- town, off the land, on its own ground); `townPickup` is where your pickup is parked on the town's road (pos, bed "w h d").
-B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) } }
+-- `pickup`: your drivable pickup (pickup.lua): the model, where it is parked and which way it faces, its open bed (bed m
+-- long from the tail at `rear` m in the model's space, its floor's top `bedFloor` m up, sides `bedWall` m high,
+-- `halfWidth` m), `door` (m ahead of the middle: where E gets in), `capacity` kg (the sign). `road`: the road's strips
+-- from the town to the yard (from, to, width m); the pickup parks behind the town's road, clear of the skip's walkway.
+-- `verge`: plain ground under the road and the yard (corners from, to; its top `top` m), so off the road you drive on
+-- dirt, not off the world; `fallBack` m under it the pickup is put back where it was last on the road.
+B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
+           pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
+                      bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800 },
+           road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
+           verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
 B.vehicles = {
   { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
   { kind = "flatbed", cost = 2000, capacity = 900 },

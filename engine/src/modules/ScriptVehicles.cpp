@@ -169,6 +169,9 @@ void ScriptModule::bindVehicles() {
         o.steer = optNumber(L, 3, "steer", 0.0f, 0.0f, 60.0f);
         o.grip = optNumber(L, 3, "grip", 0.0f, 0.0f, 3.0f);
         o.lean = optNumber(L, 3, "lean", 0.0f, 0.0f, 60.0f);
+        o.bed = optNumber(L, 3, "bed", 0.0f, 0.0f, 20.0f);
+        o.bedFloor = optNumber(L, 3, "bedFloor", 0.0f, 0.0f, 5.0f);
+        o.bedWall = optNumber(L, 3, "bedWall", 0.0f, 0.0f, 1.5f);
         VehicleDesc d = describeVehicle(parts, o);
         const float yaw = optNumber(L, 3, "yaw", 0.0f, -36000.0f, 36000.0f);
         d.position = pos;
@@ -206,7 +209,8 @@ void ScriptModule::bindVehicles() {
         for (size_t i = 0; i < d.wheels.size(); ++i)
             log::get("Scripts")->info("vehicle.spawn {}: wheel {} middle ({:.2f}, {:.2f}, {:.2f}) radius {:.2f}", asset, i, centres[i].x, centres[i].y,
                                       centres[i].z, d.wheels[i].radius);
-        log::get("Scripts")->info("vehicle.spawn {}: body ({:.2f}, {:.2f}, {:.2f}) .. ({:.2f}, {:.2f}, {:.2f})", asset, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z);
+        log::get("Scripts")->info("vehicle.spawn {}: body ({:.2f}, {:.2f}, {:.2f}) .. ({:.2f}, {:.2f}, {:.2f}){}", asset, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z,
+                                  parts.turned != 0.0f ? fmt::format(", turned {:.0f} deg to face +Z (built along X)", parts.turned) : std::string());
         m_scriptVehicles.push_back(std::move(v));
         updateVehicles();
         lua_pushinteger(L, m_scriptVehicles.back().id);
