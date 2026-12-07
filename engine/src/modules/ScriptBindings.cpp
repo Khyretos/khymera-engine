@@ -19,6 +19,7 @@
 #include "khy/DevTools.h"
 #include "khy/LuaAux.h"
 #include "khy/MaterialGraph.h"
+#include "khy/MaterialLibrary.h"
 #include "khy/Parse.h"
 #include "khy/ProjectHistory.h"
 #include "khy/RuntimeFolder.h"
@@ -1298,11 +1299,38 @@ void ScriptModule::bindBreakables() {
                     {"ice", ice, FracturePattern::Shards, 0.2f},
                     {"iron", iron, FracturePattern::Solid, 1.0f}};
     }
-    auto preset = [presets](lua_State* L, int table, const char* what) -> const Preset& {
+    // Any other shared material id ("concrete", "brick", "cardboard", ...; khy/MaterialLibrary.h), as on rigid
+    // breakables (ScriptBreakables.cpp lookOf): the preset its BreakStyle is nearest to, with the material's own
+    // density, roughness and piece size. Made once for each id (the map keeps them where breakables point at them).
+    auto shared = std::make_shared<std::unordered_map<std::string, std::pair<std::string, Preset>>>();
+    auto preset = [presets, shared](lua_State* L, int table, const char* what) -> const Preset& {
         const std::string want = ScriptVM::fieldString(L, table, "material", "stone");
         for (const Preset& p : *presets)
             if (want == p.name) return p;
-        khy::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron)", what, want.c_str());
+        if (auto it = shared->find(want); it != shared->end()) return it->second.second;
+        if (const MaterialInfo* info = MaterialLibrary::shared().find(want)) {
+            size_t base = 1; // stone
+            switch (info->breaks) {
+            case BreakStyle::Shatter:
+            case BreakStyle::Burst:
+            case BreakStyle::Crack: base = info->roughness < 0.2f ? (info->density < 1500.0f ? 3 : 0) : 1; break;
+            case BreakStyle::Splinter: base = 2; break;
+            case BreakStyle::Crumble:
+            case BreakStyle::Tear: base = 1; break;
+            case BreakStyle::Bend:
+            case BreakStyle::None: base = 4; break;
+            }
+            Preset made = (*presets)[base];
+            made.m.density = info->density;
+            made.m.roughness = info->roughness;
+            made.chunk = std::clamp(info->piece, 0.1f, 1.0f);
+            auto& slot = (*shared)[want];
+            slot.first = want;
+            slot.second = made;
+            slot.second.name = slot.first.c_str();
+            return slot.second;
+        }
+        khy::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron, or any id materials.names() lists)", what, want.c_str());
         return presets->front();
     };
     auto budget = [this](lua_State* L, const char* what) {
