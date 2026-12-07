@@ -1162,7 +1162,11 @@ void Application::holdIntro() {
     if (!m_loadIntro) return;
     bool skipped = false;
     // Only the moving part is finished (the signature written in); the still picture after it is not waited for once
-    // the game is ready (CB PC n92: the load waited on the logo).
+    // the game is ready (CB PC n92: the load waited on the logo). KHY_INTRO_FINISH=0: not even that, the game shows at
+    // once when it is loaded (the logo cut where it was).
+    if (const char* v = dev::env("KHY_INTRO_FINISH"); v && *v == '0') return;
+    const float leftAt = m_loadIntro->time();
+    const auto holdFrom = std::chrono::steady_clock::now();
     while (m_loadIntro->time() < LogoIntro::kAnimated && !skipped) {
         bool open = m_window.pollEvents([&](const SDL_Event& e) {
             m_intro.note(e);
@@ -1187,6 +1191,10 @@ void Application::holdIntro() {
             m_renderer->endFrame();
         }
     }
+    if (leftAt < LogoIntro::kAnimated)
+        log::get("Intro")->info("the logo's moving part ran on {:.0f} ms after the load (it was at {:.2f} s of {:.1f}; KHY_INTRO_FINISH=0 cuts it)",
+                                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - holdFrom).count(), leftAt,
+                                LogoIntro::kAnimated);
 }
 
 // The load screen (task 217): the finished logo and a bar, redrawn between

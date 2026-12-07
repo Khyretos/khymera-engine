@@ -1125,8 +1125,24 @@ void Application::run() {
         m_loadProgress.finished(i, initMs[i]);
         drawLoadFrame(false);
     }
+    const auto endStart = BenchClock::now();
     endLoadScreen();
-    log::get("Loading")->info("started in {:.0f} ms (the modules' init and afterInit)", msSince(loadStart, BenchClock::now()));
+    {
+        // Where the start went, slowest first, so a log from any machine names what to cut (CB PC: 2.2 s "modules").
+        std::vector<size_t> order(m_initOrder.size());
+        for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+        std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return initMs[a] > initMs[b]; });
+        double sum = 0;
+        for (double ms : initMs) sum += ms;
+        std::string top;
+        for (size_t k = 0; k < std::min<size_t>(6, order.size()); ++k)
+            top += fmt::format("{}{} {:.0f}", k ? ", " : "", m_initOrder[order[k]]->name(), initMs[order[k]]);
+        const double total = msSince(loadStart, BenchClock::now());
+        const double endMs = msSince(endStart, BenchClock::now());
+        log::get("Loading")->info("started in {:.0f} ms (the modules' init and afterInit): modules {:.0f} ms (slowest: {}), "
+                                  "the load screen's last picture and the logo's end {:.0f} ms, the rest (load frames) {:.0f} ms",
+                                  total, sum, top, endMs, std::max(0.0, total - sum - endMs));
+    }
     bool prefetchDone = false; // (below, in the loop)
     // KHY_REPLAY_VERIFY=verdict.json (with KHY_REPLAY): check the run instead
     // of watching it, as fast as the machine goes; the recorded time steps keep it exact.
