@@ -494,10 +494,11 @@ local things = {} -- what interact can reach: {pos, kind, lit, light, fx, ...}
 -- A wall torch's place on the wall of cell s: where the piece goes, its turn and its flame.
 local SCONCE_HEIGHT, TAKE_HEIGHT = 2.0, 1.4 -- the one you take hangs within reach
 -- How far out from the wall a wall torch's light hangs (m). At 5 cm the wall behind lay in grazing light and showed
--- as a dark square round the flame (203b); further out it gets a warm pool. Editable in dungeon.lua's Inspector.
+-- as a dark square round the flame (203b); further out it gets a warm pool. 25 cm: Kees 7 Dec (G383), "like a real
+-- torch". Editable in dungeon.lua's Inspector.
 local function lightFromWall()
-  return (tune and tune.number) and tune.number("dungeon.torchLight.fromWall", 0.05, 0, 1, "Wall torch light from the wall",
-                                                 "How far out from the wall (m) a wall torch's light hangs: further lights the wall behind it.") or 0.05
+  return (tune and tune.number) and tune.number("dungeon.torchLight.fromWall", 0.25, 0, 1, "Wall torch light from the wall",
+                                                 "How far out from the wall (m) a wall torch's light hangs: further lights the wall behind it.") or 0.25
 end
 
 local function onWall(id, s, side, h)
