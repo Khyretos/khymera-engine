@@ -200,6 +200,8 @@ end
 -- The swing lands where it was aimed when it started (D-46): the crosshair's point, looked for again
 -- from the chest (the body stepped into the swing, and the wall may have lost pieces since).
 -- rel: a charged swing's release (player.chargeTick): its damage, force and radius shares scale the hit.
+local function zone(name) if profile and profile.push then profile.push(name) end end
+local function unzone() if profile and profile.pop then profile.pop() end end
 local function land(t, target, rel)
   local hit
   if target then
@@ -240,7 +242,10 @@ local function land(t, target, rel)
   end
   if rel and rel.sweet then fx.play("sparks", hit.pos, { normal = hit.normal, scale = 0.8 }) end
   -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
+  -- profile zones (lua: tools ...): the PC's 397 ms tools.lua frame on n105 (7 Dec) is one of these
+  zone("tools blast")
   local broken = breakable.blast(hit.pos - hit.normal * 0.01, radius, power, push)
+  unzone()
   if broken > 0 then spot.n = 0 else spot.n = spot.n + 1 end
   shared.tools.lastWear = { n = spot.n, worn = worn, wrong = wrong, broken = broken }
   if broken > 40 then fx.play("dust", hit.pos, { normal = hit.normal, scale = 0.5 + 0.1 * t.power }) end
@@ -250,11 +255,15 @@ local function land(t, target, rel)
     -- the engine's impact feedback (B.impact): shake, hit-stop and speed lines by force; the material's chips and sound
     -- above stay, the kind adds a heavier layer; a hard face that holds stops the blow harder (materialFeel)
     local kind = t.impact or (t.kind == "breaker" and "breaker") or "hammer"
+    zone("tools impact")
     impact.hit { at = hit.pos, normal = hit.normal, force = math.min(1, force * feel), kind = kind, fx = false }
+    unzone()
   elseif t.shake > 0 and camera.shake then
     camera.shake(t.shake, 0.2)
   end
+  zone("tools ToolHit hooks")
   hook.Run("ToolHit", t, hit, broken, mat, rel)
+  unzone()
 end
 
 local ready = 0      -- seconds until the next swing may start

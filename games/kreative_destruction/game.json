@@ -38,5 +38,9 @@
   "physics": {
     "overlapAllowed": 0.01,
     "solverPushRounds": 6
+  },
+  "hud": {
+    "editable": true,
+    "portraitView": [0.3, 0.7]
   }
 }
