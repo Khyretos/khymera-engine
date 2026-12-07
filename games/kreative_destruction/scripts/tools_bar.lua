@@ -45,9 +45,25 @@ local doc = ui.open([[
   .name { position: absolute; left: 3dp; right: 3dp; bottom: 5dp; font-size: 11dp; text-align: center; line-height: 1.1; }
   .pic { position: absolute; left: 3dp; top: 3dp; width: 52dp; height: 52dp; }
   .pic img { width: 52dp; height: 52dp; }
+  /* Phone (class "touch" on the body, set from input.style(); the same rule CB's hud.lua uses): the stick sits bottom left and
+     the buttons arc from bottom right, so in portrait the bar moves up above them and its slots shrink to fit nine in a row
+     (Kees's phone shot, 7 Dec: the bar sat under the stick). */
+  @media (orientation: portrait) {
+    body.touch #bar { bottom: 26%; }
+    body.touch .slot { width: 36dp; height: 36dp; margin: 0 1dp; border-radius: 6dp; }
+    body.touch .pic { left: 2dp; top: 2dp; width: 32dp; height: 32dp; }
+    body.touch .pic img { width: 32dp; height: 32dp; }
+    body.touch .name { display: none; }
+    body.touch .key { font-size: 10dp; left: 3dp; top: 1dp; }
+  }
 </style></head>
-<body><div id="bar">]] .. table.concat(slots) .. [[</div></body>
+<body id="toolsbody"><div id="bar">]] .. table.concat(slots) .. [[</div></body>
 </rml>]])
+-- On a phone the bar steps above the stick and the buttons (the "touch" rules in the style): the class follows the device in
+-- hand, as CB's hud.lua does.
+local function touchLayout(style) ui.class(doc, "toolsbody", "touch", style == "touch") end
+hook.Add("InputStyle", "kd.tools_bar.touch", touchLayout)
+if input.style then touchLayout(input.style()) end
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "tools_bar", function(on) ui.show(doc, on) end)
 
