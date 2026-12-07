@@ -29,12 +29,17 @@ void EditorModule::assetStudioPanel() {
         gui::end();
         return;
     }
+    // Wide: the browser and the picked model side by side, each scrolling on its own. Narrow: the picked model on top, the
+    // browser under it (a browser in a child of the whole height would push the model out of sight).
     ui::beginSplit("##assetStudio", 20.0f, 0.5f);
-    gui::beginChild("##assetBrowser", glm::vec2(0.0f, 0.0f));
-    assetsView(); // the browser: prefabs, surfaces, models, from the game and its packs
-    gui::endChild();
-    ui::splitNext();
-    gui::beginChild("##assetPicked", glm::vec2(0.0f, 0.0f));
+    const bool wide = ui::splitIsWide();
+    if (wide) {
+        gui::beginChild("##assetBrowser", glm::vec2(0.0f, 0.0f));
+        assetsView(); // the browser: prefabs, surfaces, models, from the game and its packs
+        gui::endChild();
+        ui::splitNext();
+        gui::beginChild("##assetPicked", glm::vec2(0.0f, 0.0f));
+    }
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const AssetCatalog* cat = scripts ? scripts->catalogIfReady() : nullptr;
     const CatalogAsset* a = nullptr;
@@ -45,8 +50,10 @@ void EditorModule::assetStudioPanel() {
     if (cat && !a && !m_assetPicked.empty())
         for (const CatalogAsset& c : cat->assets)
             if ((c.pack.empty() ? c.name : c.pack + "/" + c.name) == m_assetPicked) a = &c;
-    if (!a) {
-        ui::emptyState(tb::Package, "Pick a model on the left",
+    if (!a && !wide) {
+        ui::hintf("Pick a model in the list below: it shows here big, and turns when you drag it.");
+    } else if (!a) {
+        ui::emptyState(tb::Package, "Pick a model in the list",
                        "It shows here big, in a small studio: drag to turn it round. Its file, its pack's textures and its materials are listed "
                        "under it, and Place puts a copy in the scene beside.");
     } else {
@@ -88,7 +95,11 @@ void EditorModule::assetStudioPanel() {
             ui::endSection();
         }
     }
-    gui::endChild();
+    if (wide) gui::endChild();
+    else {
+        ui::splitNext();
+        assetsView();
+    }
     ui::endSplit();
     gui::end();
 }
