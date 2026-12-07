@@ -65,6 +65,34 @@ float OceanWaves::height(const glm::vec2& xz, float t) const {
     return displacement(p, t).y;
 }
 
+float OceanWaves::heightAndSlope(const glm::vec2& xz, float t, glm::vec2& slope) const {
+    glm::vec2 p = xz;
+    for (int i = 0; i < 4; ++i) {
+        glm::vec3 d = displacement(p, t);
+        p -= (glm::vec2(p.x + d.x, p.y + d.z) - xz);
+    }
+    // At the undisturbed point p: the surface is P(p) = (p.x + dx, y, p.z + dz). The world slope is the
+    // height's derivative over p, carried through the inverse of the sideways map's Jacobian J.
+    float y = seaLevel, jxx = 1.0f, jxz = 0.0f, jzz = 1.0f, yx = 0.0f, yz = 0.0f;
+    for (const GerstnerWave& w : m_waves) {
+        WaveTerms tw = terms(w, m_waves.size(), speed);
+        const float theta = tw.k * glm::dot(w.direction, p) - tw.omega * t + w.phase;
+        const float c = std::cos(theta), s = std::sin(theta);
+        const float qaks = tw.q * w.amplitude * tw.k * s;
+        jxx -= qaks * w.direction.x * w.direction.x;
+        jxz -= qaks * w.direction.x * w.direction.y;
+        jzz -= qaks * w.direction.y * w.direction.y;
+        yx += w.amplitude * tw.k * w.direction.x * c;
+        yz += w.amplitude * tw.k * w.direction.y * c;
+        y += w.amplitude * s;
+    }
+    // J is symmetric: J^-T grad = J^-1 grad.
+    const float det = jxx * jzz - jxz * jxz;
+    if (std::abs(det) > 1e-6f) slope = glm::vec2(jzz * yx - jxz * yz, jxx * yz - jxz * yx) / det;
+    else slope = glm::vec2(yx, yz);
+    return y;
+}
+
 glm::vec3 OceanWaves::normal(const glm::vec2& xz, float t) const {
     const float e = 0.1f;
     float hx = height(xz + glm::vec2(e, 0.0f), t) - height(xz - glm::vec2(e, 0.0f), t);
