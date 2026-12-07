@@ -297,6 +297,8 @@ local function tileRow(model, from, to, yaw, lift)
   return n
 end
 
+shared.tileRow = tileRow -- town.lua lays its road with the same tiles
+
 -- A loose prop (B.props.loose): a real physics object of the model's own shape, weight and material, that topples,
 -- breaks and can be carried. nil when it can't be (no pack, no breakables, a turned prop): place() it instead.
 local PROPS = (shared.balance.props or {}).loose or {}

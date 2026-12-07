@@ -15,6 +15,9 @@ local TOWN = {
   huts = { O + Vec(-10, 0, -8), O + Vec(0, 0, -8), O + Vec(10, 0, -8) },
   houses = { O + Vec(-8, 0, -21), O + Vec(8, 0, -21) },
   start = O + Vec(0, 0, 9), facing = Vec(0, 0, -1),
+  -- the road along the front: the site's Synty road tiles (5 m wide) over a floor box as wide; no grass blades on it
+  -- (phone n108: a bare dark box with the land's grass blades sticking up through it)
+  road = { model = "SM_Env_Road_01", z = 9, width = 5, length = 70 },
   skip = O + Vec(9, 0, 2), computer = O + Vec(-9, 0, 2),
   house = { width = 6.0, depth = 5.0, height = 2.8, wall = 0.24, post = 0.2, brick = 0.22, roof = 0.2,
             door = { width = 1.0, height = 2.1 }, window = { width = 1.2, height = 1.0, sill = 0.9 } },
@@ -77,7 +80,17 @@ local function build()
   -- Its own ground: grass, and a road along the front where you arrive.
   local M = audio and audio.materials() or {}
   physics.box { pos = O + Vec(0, -0.25, -8), size = Vec(70, 0.5, 50), color = Vec(0.36, 0.45, 0.30), material = M.Grass or M.Stone or 0, static = true }
-  physics.box { pos = O + Vec(0, -0.246, 9), size = Vec(70, 0.5, 6), color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0, static = true }
+  local R = TOWN.road
+  physics.box { pos = O + Vec(0, -0.246, R.z), size = Vec(R.length, 0.5, R.width), color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0,
+    static = true }
+  local from, to = O + Vec(-R.length / 2, 0, R.z - R.width / 2), O + Vec(R.length / 2, 0, R.z + R.width / 2)
+  local tiles = shared.tileRow and shared.tileRow(R.model, from, to, 0) or 0
+  if tiles == 0 then -- no road model on this machine: still no blades through the bare road
+    shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
+    table.insert(shared.bladesKeepOutExtra, { lo = Vec(from.x, -1, from.z), hi = Vec(to.x, 1, to.z) })
+  end
+  if shared.bladesKeepOutRefresh then shared.bladesKeepOutRefresh() end
+  print(("town.lua: the road: %d tiles of %s"):format(tiles, R.model))
   local function add(name, at, parts, cell)
     local id, why = breakable.structure { pos = at, parts = parts, exact = true, fracture = true, cell = cell }
     if not id then
