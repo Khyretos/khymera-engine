@@ -55,6 +55,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 #include <filesystem>
@@ -493,6 +494,26 @@ bool EditorModule::runCommand(const std::string& id) {
         std::string line = id.substr(8); // the steps are split at commas: \c is a comma (as in code.type)
         for (size_t at; (at = line.find("\\c")) != std::string::npos;) line.replace(at, 2, ",");
         scripts->consoleRun(line);
+        return true;
+    }
+    // "inspect=scripts/00_balance.lua": that file of the project shown in the Inspector, as a click in the Project panel
+    // shows it; "inspect=models/magnet.obj@60" also turns a model's preview 60 degrees, as a drag does (tests and pictures).
+    if (id.rfind("inspect=", 0) == 0) {
+        std::string rel = id.substr(8);
+        float turn = 0.0f;
+        if (const size_t at = rel.rfind('@'); at != std::string::npos) {
+            turn = std::strtof(rel.c_str() + at + 1, nullptr);
+            rel.resize(at);
+        }
+        const std::filesystem::path file = std::filesystem::path(fileProjectRoot()) / rel;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(file, ec)) return false;
+        m_hasSelection = false;
+        inspectFile(file.string());
+        m_showInspector = true;
+        m_previewPath = file.string();
+        m_previewYaw = turn;
+        m_previewPitch = 0.0f;
         return true;
     }
     // "dock.lose=###Scripts (Lua)": that panel moved into a dock that is not part of the layout, as when the layout lost
