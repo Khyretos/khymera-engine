@@ -105,6 +105,7 @@ void VersusModule::init(khy::Application& app) {
         l.addOption({ "foes", "Other team's colour", foes, 0, true, {}, {} });
     }
     m_lobby->load();
+    defaultLooks();
     // KHY_OPTION_TEAM_COLOURS=Green,Orange (pictures and tests): player 1's main colour and the "Other team's colour"
     // row, by name, as if picked in the lobby (a clash is moved on by keepTeamsApart like a pick)
     if (const char* tc = khy::dev::env("KHY_OPTION_TEAM_COLOURS"); tc && *tc) {
@@ -224,18 +225,26 @@ void VersusModule::loadLobbyLook() {
     }
 }
 
-void VersusModule::openLobby() {
-    if (!m_lobby) return;
-    // player 2's default colours are blue on grey (seat 1), player 1's red on grey (seat 0)
+// Player 1's and 2's colours when never picked (Lobby starts seat s on choice s of every field): the team colour on grey.
+// Done when the lobby is made, before the scripts read the colours: done only when it opened (the first frame), a
+// fresh install's first Quick game saw the colours change under it and built the whole field again (CB load time
+// 2026-12-07, PC n93: the field built twice).
+void VersusModule::defaultLooks() {
     khy::Lobby& l = m_lobby->lobby();
     for (int s = 0; s < 2; ++s) {
         const std::vector<int>& look = l.seat(s).look;
-        // never picked (Lobby starts seat s on choice s of every field): the team colour on grey
         if (look.size() >= 2 && look[0] == s && look[1] == s) {
             l.setLook(s, 0, s == 0 ? 0 : 1);
             l.setLook(s, 1, 9);
         }
     }
+}
+
+void VersusModule::openLobby() {
+    if (!m_lobby) return;
+    // player 2's default colours are blue on grey (seat 1), player 1's red on grey (seat 0)
+    khy::Lobby& l = m_lobby->lobby();
+    defaultLooks();
     m_lobby->open();
     // the match HUD steps aside while the lobby card is up (hud.lua listens)
     if (auto* sm = m_app->getModule<khy::ScriptModule>()) {

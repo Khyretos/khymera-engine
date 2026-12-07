@@ -3,6 +3,8 @@
 // Structures made of boxes (khy::makeStructure, khy/RigidFracture.h).
 #include "khy/RigidFracture.h"
 #include "khy/DevTools.h"
+#include "khy/Log.h"
+#include "khy/ModelCache.h"
 #include "khy/ImpactFracture.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/VoronoiFracture.h"
@@ -15,6 +17,10 @@
 #include <bit>
 #include <cstdint>
 #include <atomic>
+#include <chrono>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <cstdlib>
 #include <map>
 #include <mutex>
@@ -374,9 +380,160 @@ bool keepingParts() {
     return on;
 }
 
+// ---- kept parts on disk (CB load time 2026-12-07): the next start reuses them instead of cutting again (1.7 s of
+// the 4-base field's 3 s build in the cloud). An append-only file next to the model cache: a header (the format's
+// version and the engine commit, so a changed cutter never reuses old pieces), then one record per part. A file that
+// does not match, or has grown past 160 MB, starts over (one 4-base CB field is about 35 MB); a torn last record (two games writing) ends the read there.
+constexpr char kPartsMagic[8] = { 'K', 'H', 'Y', 'P', 'A', 'R', 'T', 'S' };
+constexpr uint32_t kPartsVersion = 1; // bump when the pieces a PartKey makes change, or the record below does
+#ifndef KHY_GIT_COMMIT
+#define KHY_GIT_COMMIT "unknown"
+#endif
+
+std::string partsFile() {
+    const std::string models = modelcache::folder();
+    if (models.empty()) return {};
+    return (std::filesystem::path(models).parent_path() / "structure-parts.bin").string();
+}
+
+std::string partsHeader() {
+    std::string h(kPartsMagic, sizeof kPartsMagic);
+    h.append(reinterpret_cast<const char*>(&kPartsVersion), sizeof kPartsVersion);
+    const std::string commit = KHY_GIT_COMMIT;
+    const uint32_t n = uint32_t(commit.size());
+    h.append(reinterpret_cast<const char*>(&n), sizeof n);
+    h += commit;
+    return h;
+}
+
+struct PartWriter {
+    std::string b;
+    template <class T>
+    void pod(const T& v) { b.append(reinterpret_cast<const char*>(&v), sizeof v); }
+    template <class T>
+    void list(const std::vector<T>& v) {
+        pod(uint32_t(v.size()));
+        if (!v.empty()) b.append(reinterpret_cast<const char*>(v.data()), v.size() * sizeof(T));
+    }
+};
+
+struct PartReader {
+    const char* p;
+    const char* end;
+    template <class T>
+    bool pod(T& v) {
+        if (size_t(end - p) < sizeof v) return false;
+        std::memcpy(&v, p, sizeof v);
+        p += sizeof v;
+        return true;
+    }
+    template <class T>
+    bool list(std::vector<T>& v) {
+        uint32_t n = 0;
+        if (!pod(n) || n > (1u << 20) || size_t(end - p) < size_t(n) * sizeof(T)) return false;
+        v.resize(n);
+        if (n) std::memcpy(v.data(), p, size_t(n) * sizeof(T));
+        p += size_t(n) * sizeof(T);
+        return true;
+    }
+};
+
+void writePart(PartWriter& w, const PartKey& key, const RigidFracture& f) {
+    w.pod(key);
+    w.pod(uint32_t(f.chunks.size()));
+    for (const RigidFracture::Chunk& c : f.chunks) {
+        w.list(c.hull);
+        w.pod(c.centre);
+        w.pod(c.volume);
+        w.list(c.crackFaces);
+        w.list(c.crackFaceNeighbour);
+        w.list(c.outerFaces);
+        w.pod(c.material);
+        w.pod(uint8_t(c.anchor ? 1 : 0));
+        w.pod(c.parent);
+    }
+    w.pod(uint32_t(f.bonds.size()));
+    for (const RigidFracture::Bond& b : f.bonds) {
+        w.pod(b.a);
+        w.pod(b.b);
+        w.pod(b.area);
+        w.pod(b.centre);
+        w.pod(b.health);
+        w.pod(b.normal);
+    }
+}
+
+bool readPart(PartReader& r, PartKey& key, RigidFracture& f) {
+    uint32_t chunks = 0, bonds = 0;
+    if (!r.pod(key) || !r.pod(chunks) || chunks > (1u << 16)) return false;
+    f.chunks.resize(chunks);
+    for (RigidFracture::Chunk& c : f.chunks) {
+        uint8_t anchor = 0;
+        if (!r.list(c.hull) || !r.pod(c.centre) || !r.pod(c.volume) || !r.list(c.crackFaces) || !r.list(c.crackFaceNeighbour) ||
+            !r.list(c.outerFaces) || !r.pod(c.material) || !r.pod(anchor) || !r.pod(c.parent))
+            return false;
+        c.anchor = anchor != 0;
+    }
+    if (!r.pod(bonds) || bonds > (1u << 20)) return false;
+    f.bonds.resize(bonds);
+    for (RigidFracture::Bond& b : f.bonds)
+        if (!r.pod(b.a) || !r.pod(b.b) || !r.pod(b.area) || !r.pod(b.centre) || !r.pod(b.health) || !r.pod(b.normal)) return false;
+    return true;
+}
+
+// Once, before the first lookup: what earlier starts cut (g_keptLock held by the caller).
+void loadKeptFromDisk() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    const std::string file = partsFile();
+    if (file.empty()) return;
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(file, ec);
+    if (ec || size == 0) return;
+    if (size > (160u << 20)) {
+        std::filesystem::remove(file, ec);
+        return;
+    }
+    std::ifstream in(file, std::ios::binary);
+    std::string bytes(size_t(size), '\0');
+    if (!in.read(bytes.data(), std::streamsize(bytes.size()))) return;
+    const std::string header = partsHeader();
+    if (bytes.compare(0, header.size(), header) != 0) {
+        std::filesystem::remove(file, ec); // another engine build cut them
+        return;
+    }
+    PartReader r{ bytes.data() + header.size(), bytes.data() + bytes.size() };
+    int n = 0;
+    while (r.p < r.end && g_kept.size() < kKeptParts) {
+        PartKey key;
+        RigidFracture f;
+        if (!readPart(r, key, f)) break;
+        g_kept.emplace(key, std::move(f));
+        ++n;
+    }
+    if (n) log::get("Breakables")->info("structure: {} cut part(s) kept from earlier starts ({})", n, file);
+}
+
+// After a build: the parts it cut, added to the file.
+void keepOnDisk(const std::vector<std::pair<PartKey, const RigidFracture*>>& cut) {
+    if (cut.empty() || !keepingParts()) return;
+    const std::string file = partsFile();
+    if (file.empty()) return;
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(file).parent_path(), ec);
+    const bool fresh = !std::filesystem::exists(file, ec) || std::filesystem::file_size(file, ec) == 0;
+    PartWriter w;
+    if (fresh) w.b = partsHeader();
+    for (const auto& [key, f] : cut) writePart(w, key, *f);
+    std::ofstream out(file, std::ios::binary | std::ios::app);
+    out.write(w.b.data(), std::streamsize(w.b.size()));
+}
+
 std::optional<RigidFracture> keptPart(const PartKey& key) {
     if (!keepingParts()) return std::nullopt;
     std::lock_guard lock(g_keptLock);
+    loadKeptFromDisk();
     const auto it = g_kept.find(key);
     if (it == g_kept.end()) return std::nullopt;
     return it->second;
@@ -431,6 +588,9 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     // that loads again, a sandbox base that stands up again, the lobby's map built again: Kees 2026-12-06 n89 "Quick game
     // takes more than 10 seconds"; the 285 parts of two Chaos Buddies bases took 5 s on one thread in the cloud).
     std::vector<RigidFracture> local(parts.size());
+    const auto cutFrom = std::chrono::steady_clock::now();
+    std::atomic<int> keptCount{ 0 };
+    std::vector<std::optional<PartKey>> cutKey(parts.size()); // the parts this build cut (for the file)
     forEachPart(parts.size(), [&](size_t pi) {
         const StructurePart& part = parts[pi];
         const float smallest = std::min({ part.size.x, part.size.y, part.size.z });
@@ -439,6 +599,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         const PartKey key = partKey(part, cell, options, pm.grain);
         if (std::optional<RigidFracture> kept = keptPart(key)) {
             local[pi] = std::move(*kept);
+            ++keptCount;
+            cutKey[pi].reset();
             return;
         }
         RigidFracture& f = local[pi];
@@ -467,7 +629,18 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
             f = makeRigidFracture(mesh, chunkOfTet, 1.0f, options.shrink);
         }
         keepPart(key, f);
+        cutKey[pi] = key;
     });
+    {
+        std::vector<std::pair<PartKey, const RigidFracture*>> cut;
+        for (size_t pi = 0; pi < parts.size(); ++pi)
+            if (cutKey[pi]) cut.emplace_back(*cutKey[pi], &local[pi]);
+        keepOnDisk(cut);
+    }
+    if (parts.size() >= 8)
+        log::get("Breakables")->info("structure: {} part(s) in {:.0f} ms ({} kept from before, {} cut)", parts.size(),
+                                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - cutFrom).count(),
+                                     keptCount.load(), int(parts.size()) - keptCount.load());
     for (size_t pi = 0; pi < parts.size(); ++pi) {
         const StructurePart& part = parts[pi];
         first[pi] = uint32_t(out.chunks.size());

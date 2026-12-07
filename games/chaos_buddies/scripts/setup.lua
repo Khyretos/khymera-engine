@@ -307,17 +307,21 @@ if LOBBY then
       -- Rows the running scripts take as they are (Kees 2026-12-06 n89: "changing any value ... reloads the character, a
       -- T pose"): Game, Crate drops, Win when, Time limit change at once (hook CbSetupLive: rules.lua, crates.lua,
       -- hud.lua). Only the map, the enemies, the colours and the Random seed build the field again.
-      local live = true
+      local live, changed = true, {}
       for k, v in pairs(s) do
-        if shared.cb.setup[k] ~= v and not LIVE_KEYS[k] then live = false end
+        if shared.cb.setup[k] ~= v then
+          changed[#changed + 1] = k .. " " .. tostring(shared.cb.setup[k]) .. " -> " .. tostring(v)
+          if not LIVE_KEYS[k] then live = false end
+        end
       end
+      table.sort(changed)
       shared.cb.setup = s
       if live then
-        print("setup: lobby row changed, applied without a reload")
+        print("setup: lobby row changed, applied without a reload (" .. table.concat(changed, ", ") .. ")")
         hook.Run("CbSetupLive", s)
       else
         shared.cb.reopenLobby = true -- (it stays open; the room is shown again after the reload)
-        print("setup: lobby row changed, the match loads again with it")
+        print("setup: lobby row changed, the match loads again with it (" .. table.concat(changed, ", ") .. ")")
         cb.restart()
       end
     end
