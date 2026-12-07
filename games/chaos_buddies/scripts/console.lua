@@ -9,6 +9,8 @@
 --   cb_win               the round ends: player 1's team wins (every other base counts as demolished)
 -- Nothing here runs unless someone types it; without the engine's console the file does nothing.
 
+-- (read through _G: a tree without the console module still checks clean)
+local console = rawget(_G, "console")
 if not (console and console.command) then return end
 shared.cb = shared.cb or {}
 
