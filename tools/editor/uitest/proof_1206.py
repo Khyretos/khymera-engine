@@ -132,9 +132,14 @@ def g324_loading_screen(ed, out, game):
 
 def menu(c, top, entry):
     """A top menu's entry by clicking (the entries are in the window View###Menu_00 etc.)."""
-    c.click(top, window="MainMenuBar", kind="menu")
-    items = [i for i in c.ed.frame().dedup() if i.visible and i.enabled and ("###Menu_" in (i.window or "") or i.popup)]
-    got = [i for i in items if i.text.strip().lower() == entry.lower()] or [i for i in items if entry.lower() in i.text.lower()]
+    items = []
+    for _ in range(3):  # a slow frame (half a second in a big world) can eat the click
+        c.click(top, window="MainMenuBar", kind="menu")
+        items = [i for i in c.ed.frame().dedup() if i.visible and i.enabled and ("###Menu_" in (i.window or "") or i.popup)]
+        if items:
+            break
+        c.settle()
+    got =[i for i in items if i.text.strip().lower() == entry.lower()] or [i for i in items if entry.lower() in i.text.lower()]
     if not got:
         items_dump(c.ed, c.dir, f"missing-menu-{entry.split()[0].lower()}")
         c.click(top, window="MainMenuBar", kind="menu")  # closes it again
@@ -392,6 +397,22 @@ def u2_open_folder(ed, out):
         items_dump(ed, c.dir, "missing-recent")
         raise Missing("Outside Game is not on Recent")
     return f"opened {title}; Recent shows {rows[:1]}"
+
+
+def m72d_stream_budget(ed, out, game):
+    """72d: Biomes' streamed world in View > World: a focus at the middle, the Stream budget section open with its
+    live numbers (KHY_EDITOR_WORLD_STEPS set before the editor starts: focus, budget 9, streamopen)."""
+    c = Check(ed, out, "72d")
+    c.keep_trying()
+    command(c, "World")
+    for _ in range(4):
+        c.settle()
+    c.shot("world-panel-stream-budget")
+    said = [i.text.strip() for i in ed.frame().dedup() if i.visible and ("loaded" in i.text and "held back" in i.text)]
+    if not [i for i in ed.frame().dedup() if i.visible and "Stream budget" in i.text]:
+        items_dump(ed, c.dir, "missing-budget")
+        raise Missing("no Stream budget section in View > World")
+    return f"Stream budget: {said[:1]}"
 
 
 def m53_launcher(ed, out):
@@ -676,10 +697,11 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G254": ("games/biomes", "biomes", "Khymera Biomes"),
             "G247d": ("games/climb_race", "climb_race", "Climb Race"),
             "G152": ("games/climb_race", "climb_race", "Climb Race"),
-            "G259": ("demos/farm_demo", "farm_demo", "Khymera Farm")}
+            "G259": ("demos/farm_demo", "farm_demo", "Khymera Farm"),
+            "72d": ("games/biomes", "biomes", "Khymera Biomes")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
@@ -698,6 +720,9 @@ def run(sess, args):
     (game / "assets" / "animations" / "clips.fbx").write_bytes(b"Kaydara FBX Binary  \x00" + bytes(1024))
     only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(BEFORE_OPEN) + list(CHECKS)
     other = GAME_FOR.get(only[0]) if len(only) == 1 else None
+    if "72d" in only:
+        import os
+        os.environ["KHY_EDITOR_WORLD_STEPS"] = "focus:0:0,budget:9,streamopen,fit"
     if "U2" in only:  # a game folder outside every project folder, and the answer to the folder dialog
         import os
         import shutil
