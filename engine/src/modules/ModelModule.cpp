@@ -982,9 +982,32 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
                 if (t + r < 0.0f || t - r > len - 0.2f) continue;
                 const float off = glm::length(v - axis * t);
                 if (off > std::max(t, 0.0f) * tanR + r * slant) continue;
+                // A big copy (a pickup beside you, a container) passed by its bounding sphere while its box is clear of
+                // the cone: KD 2026-12-07, the whole pickup faded to its wheels with you standing at its door. Its box
+                // against the cone: the nearest the box comes to the axis, against the cone's radius there (sampled
+                // along the stretch the sphere spans; boxes are world boxes, so a turned one is a little generous).
+                float gap = std::max(off - r, 0.0f), tAt = std::max(t, 0.1f);
+                if (r > 0.75f) {
+                    const float a0 = std::max(t - r, 0.0f), a1 = std::min(t + r, len - 0.2f);
+                    bool inside = false;
+                    float best = 1e30f;
+                    constexpr int kSteps = 12;
+                    for (int k = 0; k <= kSteps && !inside; ++k) {
+                        const float at = a0 + (a1 - a0) * static_cast<float>(k) / static_cast<float>(kSteps);
+                        const glm::vec3 p = eye + axis * at;
+                        const glm::vec3 q = glm::clamp(p, lo, hi);
+                        const float d = glm::length(p - q);
+                        const float room = d - std::max(at, 0.0f) * tanR;
+                        if (room < best) best = room, gap = d, tAt = std::max(at, 0.1f);
+                        inside = room <= 0.0f;
+                    }
+                    if (!inside) continue;
+                }
                 inst.camStamp = m_camStamp;
+                inst.camCircle = r > 0.75f;
                 // across the circle (0 its middle, 1 its rim at 0.85 of tanR, as camera_cutout.glsl): middle to rim amount
-                const float across = std::clamp(std::max(off - r, 0.0f) / std::max(std::max(t, 0.1f) * tanR / 1.15f * 0.85f, 1e-3f), 0.0f, 1.0f);
+                const float across = r > 0.75f ? std::clamp(gap / std::max(tAt * tanR / 1.15f * 0.85f, 1e-3f), 0.0f, 1.0f)
+                                               : std::clamp(std::max(off - r, 0.0f) / std::max(std::max(t, 0.1f) * tanR / 1.15f * 0.85f, 1e-3f), 0.0f, 1.0f);
                 const float s = across * across * (3.0f - 2.0f * across);
                 inst.camWant = 1.0f - std::clamp(inner + (rim - inner) * s, 0.0f, 1.0f);
                 if (!inst.camListed) inst.camListed = true, m_camFaded.push_back(id);
@@ -1009,7 +1032,8 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
 }
 
 glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const {
-    if (shownOpacity(inst) < 1.0f) return { 0.0f, 8.0f + shownOpacity(inst) }; // see-through: the shaders take the share (model_main.glsl)
+    // see-through: the shaders take the share (model_main.glsl); x 1: a big copy the camera fade fades in its circle only
+    if (shownOpacity(inst) < 1.0f) return { inst.camCircle && inst.camAlpha < inst.opacity ? 1.0f : 0.0f, 8.0f + shownOpacity(inst) };
     return mayHide(inst) ? keep : lodKeepNoCutout(keep);
 }
 
