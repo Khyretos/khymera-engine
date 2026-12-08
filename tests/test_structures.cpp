@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <map>
+#include <random>
 #include <vector>
 
 namespace {
@@ -1053,3 +1054,50 @@ TEST(Structure, SteelBendsWhereItIsHitAndHoldsThenGivesWhenBentFar) {
     EXPECT_LT(tipOf(br, id, beam).y, 0.5f) << "and the end lies on the ground";
 }
 
+
+// The bonds between parts are kept for the next build of the same structure (G376: CB's base walls found them again
+// at every start): a build that takes them from the keep has exactly the bonds of the one that found them.
+TEST(Structure, BondsBetweenPartsKeptForTheNextBuildAreTheSameBonds) {
+    // Somewhere no earlier run built it, so the first build finds its bonds itself.
+    std::random_device rd;
+    const glm::vec3 at(float(rd() % 100000) * 0.01f, 0.0f, float(rd() % 100000) * 0.01f);
+    std::vector<khy::StructurePart> parts;
+    khy::StructurePart col;
+    col.size = glm::vec3(0.5f, 3.0f, 0.5f);
+    col.chunk = 0.3f;
+    col.centre = at + glm::vec3(-1.5f, 1.5f, 0.0f);
+    col.seed = 1;
+    parts.push_back(col);
+    col.centre = at + glm::vec3(1.5f, 1.5f, 0.0f);
+    col.seed = 2;
+    parts.push_back(col);
+    khy::StructurePart slab;
+    slab.size = glm::vec3(4.0f, 0.3f, 1.2f);
+    slab.centre = at + glm::vec3(0.0f, 3.15f, 0.0f);
+    slab.chunk = 0.6f;
+    slab.seed = 3;
+    parts.push_back(slab);
+    khy::StructurePart brace; // turned, and joined to the left column
+    brace.size = glm::vec3(1.0f, 0.2f, 0.2f);
+    brace.centre = at + glm::vec3(-0.9f, 2.6f, 0.0f);
+    brace.rotation = glm::quat(glm::radians(glm::vec3(0.0f, 0.0f, 30.0f)));
+    brace.joins = { 0 };
+    parts.push_back(brace);
+    const khy::RigidFracture found = khy::makeStructure(parts, { mat("stone") });
+    const khy::RigidFracture kept = khy::makeStructure(parts, { mat("stone") });
+    ASSERT_GT(found.bonds.size(), 20u);
+    ASSERT_EQ(kept.bonds.size(), found.bonds.size());
+    int between = 0;
+    for (size_t k = 0; k < found.bonds.size(); ++k) {
+        const auto& x = found.bonds[k];
+        const auto& y = kept.bonds[k];
+        EXPECT_EQ(x.a, y.a);
+        EXPECT_EQ(x.b, y.b);
+        EXPECT_EQ(x.area, y.area);
+        EXPECT_EQ(x.centre, y.centre);
+        EXPECT_EQ(x.normal, y.normal);
+        EXPECT_EQ(x.health, y.health);
+        between += found.partOfChunk[x.a] != found.partOfChunk[x.b];
+    }
+    EXPECT_GT(between, 3); // slab on both columns, the brace's join
+}
