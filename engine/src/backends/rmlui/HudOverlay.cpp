@@ -31,6 +31,7 @@ const char* kEditorRml = R"(
         .box { position: absolute; border: 2dp #ffffffc0; background-color: #ffffff14; cursor: move; }
         .box.selected { border-color: #ffcf5c; background-color: #ffcf5c26; }
         .box.ghost { border-color: #ffffff60; background-color: #00000040; }
+        .box.overlap { border-color: #ff5a4f; background-color: #ff5a4f30; }
         .box .name { position: absolute; left: 0; top: -20dp; padding: 1dp 6dp; border-radius: 4dp; font-size: 13dp;
                      background-color: #0b0f1cd0; color: #eef1f8; white-space: nowrap; pointer-events: none; }
         .box.selected .name { color: #ffcf5c; }
@@ -266,6 +267,17 @@ void HudOverlay::drawEditor(const glm::vec2& screen, const glm::vec2& viewBand) 
         box->SetProperty("width", px(hi.x - lo.x));
         box->SetProperty("height", px(hi.y - lo.y));
         box->SetClass("selected", static_cast<int>(i) == m_selected);
+        // While a part is dragged, the parts it lies on are outlined red (it is moved off them when let go).
+        bool onTop = false;
+        if (m_dragging && m_selected >= 0 && static_cast<int>(i) != m_selected && !p.hidden && static_cast<size_t>(m_selected) < m_marked.size()) {
+            glm::vec2 slo, shi;
+            const HudPlacement sp = m_layout.placement(m_shape, m_marked[static_cast<size_t>(m_selected)].id);
+            if (!sp.hidden && boxOf(m_marked[static_cast<size_t>(m_selected)], slo, shi)) {
+                HudLayout::placedBox(sp, slo, shi, shortSide, slo, shi);
+                onTop = HudLayout::overlaps(HudLayout::Box{ lo, hi }, HudLayout::Box{ slo, shi });
+            }
+        }
+        box->SetClass("overlap", onTop);
         box->SetClass("ghost", p.hidden);
         box->SetClass("below", lo.y < shortSide * 0.035f); // its name above it would be off the screen's top: under it
     }
@@ -341,7 +353,24 @@ void HudOverlay::settle(int index) {
         const glm::vec2 clear = HudLayout::keepClear(lo + move, hi + move, m_screen, m_band);
         move += clear;
     }
+    // Off the other parts too (KD n108: the money note dropped over the work order), still on the screen.
+    const std::vector<HudLayout::Box> others = placedBoxes(index);
+    move += HudLayout::keepApart(HudLayout::Box{ lo + move, hi + move }, others, m_screen);
     if (move != glm::vec2(0.0f)) m_layout.moveBy(m_shape, id, move / shortSide);
+}
+
+std::vector<HudLayout::Box> HudOverlay::placedBoxes(int except) const {
+    std::vector<HudLayout::Box> out;
+    const float shortSide = std::max(1.0f, std::min(m_screen.x, m_screen.y));
+    for (size_t i = 0; i < m_marked.size(); ++i) {
+        if (static_cast<int>(i) == except) continue;
+        const HudPlacement p = m_layout.placement(m_shape, m_marked[i].id);
+        HudLayout::Box b;
+        if (p.hidden || !boxOf(m_marked[i], b.lo, b.hi)) continue;
+        HudLayout::placedBox(p, b.lo, b.hi, shortSide, b.lo, b.hi);
+        out.push_back(b);
+    }
+    return out;
 }
 
 void HudOverlay::command(const std::string& what) {

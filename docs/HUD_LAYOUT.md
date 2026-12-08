@@ -12,7 +12,8 @@ When the game allows it, **Settings > Display** in the shared menus ([Menus, pau
 **HUD** section:
 
 - **Edit HUD layout** hides the menu and opens the editor over the frozen game. Every part that can change has an
-  outline with its name. Drag one to move it; the mouse wheel, or **Smaller** and **Bigger** on the bar, sizes it
+  outline with its name. Drag one to move it: a part it lies on turns red, and when you let go it slides to the
+  nearest spot clear of the other parts (G498); the mouse wheel, or **Smaller** and **Bigger** on the bar, sizes it
   (50% to 200%); **Hide** hides it (it shows faded while editing, so it can be shown again); **Next** picks the next
   part (a controller or a keyboard); **Reset** puts this screen shape back as the game made it; **Done** (or Esc, or
   B on a controller) saves and goes back to the menu.

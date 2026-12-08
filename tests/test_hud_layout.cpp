@@ -81,6 +81,33 @@ TEST(HudLayout, UprightPhonesKeepTheHudOffTheGamesView) {
     EXPECT_EQ(HudLayout::keepClear({ 0.0f, 650.0f }, { 300.0f, 1350.0f }, screen, band), glm::vec2(0.0f, -650.0f));
 }
 
+// G498 (KD n108: the money note dropped over the work order): a part let go on another slides to the nearest clear spot.
+TEST(HudLayout, APartLetGoOnAnotherSlidesToTheNearestClearSpot) {
+    using Box = HudLayout::Box;
+    const glm::vec2 screen(1000.0f, 500.0f);
+    const std::vector<Box> order{ Box{ { 600.0f, 20.0f }, { 900.0f, 80.0f } } }; // the work order, top right
+    // Clear already: stays.
+    EXPECT_EQ(HudLayout::keepApart(Box{ { 100.0f, 20.0f }, { 300.0f, 80.0f } }, order, screen), glm::vec2(0.0f));
+    // Over its left end: out to the left, 4 px off (the shortest way).
+    EXPECT_EQ(HudLayout::keepApart(Box{ { 520.0f, 30.0f }, { 640.0f, 70.0f } }, order, screen), glm::vec2(-44.0f, 0.0f));
+    // Over its bottom edge: down under it.
+    EXPECT_EQ(HudLayout::keepApart(Box{ { 700.0f, 70.0f }, { 800.0f, 110.0f } }, order, screen), glm::vec2(0.0f, 14.0f));
+    // Against the screen's top over it: up is off the screen, so down.
+    EXPECT_EQ(HudLayout::keepApart(Box{ { 700.0f, 0.0f }, { 800.0f, 30.0f } }, order, screen), glm::vec2(0.0f, 84.0f));
+    // Pushed off one onto a second: a second push clears both.
+    const std::vector<Box> two{ Box{ { 400.0f, 100.0f }, { 600.0f, 200.0f } }, Box{ { 400.0f, 204.0f }, { 600.0f, 300.0f } } };
+    const glm::vec2 m = HudLayout::keepApart(Box{ { 450.0f, 150.0f }, { 550.0f, 250.0f } }, two, screen);
+    const Box moved{ glm::vec2(450.0f, 150.0f) + m, glm::vec2(550.0f, 250.0f) + m };
+    EXPECT_NE(m, glm::vec2(0.0f));
+    for (const Box& o : two) EXPECT_FALSE(HudLayout::overlaps(moved, o));
+    EXPECT_GE(moved.lo.x, 0.0f);
+    EXPECT_LE(moved.hi.x, screen.x);
+    // No clear spot near (a box as big as the screen): stays where it was dropped.
+    EXPECT_EQ(HudLayout::keepApart(Box{ { 0.0f, 0.0f }, { 1000.0f, 500.0f } }, order, screen), glm::vec2(0.0f));
+    // Touching edges do not count as on top of each other.
+    EXPECT_FALSE(HudLayout::overlaps(Box{ { 0.0f, 0.0f }, { 10.0f, 10.0f } }, Box{ { 10.0f, 0.0f }, { 20.0f, 10.0f } }));
+}
+
 TEST(HudLayout, SavesOnlyWhatChangedAndReadsItBack) {
     HudLayout layout;
     layout.moveBy(HudShape::Landscape, "board", { 0.2f, 0.1f });

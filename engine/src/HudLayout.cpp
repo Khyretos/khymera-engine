@@ -89,6 +89,46 @@ glm::vec2 HudLayout::keepClear(const glm::vec2& lo, const glm::vec2& hi, const g
     return glm::vec2(0.0f, nearerTop ? -lo.y : screen.y - hi.y);
 }
 
+glm::vec2 HudLayout::keepApart(const Box& box, const std::vector<Box>& others, const glm::vec2& screen, float gap) {
+    const auto clear = [&](const glm::vec2& move) {
+        const Box b{ box.lo + move, box.hi + move };
+        if (b.lo.x < -0.5f || b.lo.y < -0.5f || b.hi.x > screen.x + 0.5f || b.hi.y > screen.y + 0.5f) return false;
+        for (const Box& o : others)
+            if (overlaps(b, Box{ o.lo - glm::vec2(gap), o.hi + glm::vec2(gap) })) return false;
+        return true;
+    };
+    if (clear(glm::vec2(0.0f))) return glm::vec2(0.0f);
+    // The four spots beside a box `o` for the box moved by `from` already.
+    const auto beside = [&](const Box& o, const glm::vec2& from, std::vector<glm::vec2>& out) {
+        out.push_back(glm::vec2(o.lo.x - gap - box.hi.x, from.y)); // left of it
+        out.push_back(glm::vec2(o.hi.x + gap - box.lo.x, from.y)); // right of it
+        out.push_back(glm::vec2(from.x, o.lo.y - gap - box.hi.y)); // above it
+        out.push_back(glm::vec2(from.x, o.hi.y + gap - box.lo.y)); // below it
+    };
+    std::vector<glm::vec2> first;
+    for (const Box& o : others)
+        if (overlaps(Box{ box.lo, box.hi }, Box{ o.lo - glm::vec2(gap), o.hi + glm::vec2(gap) })) beside(o, glm::vec2(0.0f), first);
+    glm::vec2 best(0.0f);
+    float bestLength = -1.0f;
+    const auto offer = [&](const glm::vec2& move) {
+        const float length = glm::length(move);
+        if ((bestLength < 0.0f || length < bestLength) && clear(move)) {
+            best = move;
+            bestLength = length;
+        }
+    };
+    for (const glm::vec2& m : first) offer(m);
+    // Pushed off one onto another: a second push, off the box it lands on.
+    for (const glm::vec2& m : first) {
+        const Box moved{ box.lo + m, box.hi + m };
+        std::vector<glm::vec2> second;
+        for (const Box& o : others)
+            if (overlaps(moved, Box{ o.lo - glm::vec2(gap), o.hi + glm::vec2(gap) })) beside(o, m, second);
+        for (const glm::vec2& n : second) offer(n);
+    }
+    return bestLength < 0.0f ? glm::vec2(0.0f) : best;
+}
+
 nlohmann::json HudLayout::save() const {
     nlohmann::json j = nlohmann::json::object();
     for (HudShape shape : { HudShape::Landscape, HudShape::Portrait }) {

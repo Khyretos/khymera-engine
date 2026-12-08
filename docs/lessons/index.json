@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 30
+   "count": 31
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 541,
+ "count": 542,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1146,12 +1146,18 @@
   "G394": [
    "editor/players-move-the-hud-per-screen-shape"
   ],
+  "G399": [
+   "platforms/hud-editor-parts-kept-apart"
+  ],
   "G415": [
    "platforms/hud-editor-band-text-off-game-cards"
   ],
   "G454": [
    "editor/assistant-cut-reads-and-promised-scripts",
    "editor/game-design-docs-in-the-project"
+  ],
+  "G498": [
+   "platforms/hud-editor-parts-kept-apart"
   ],
   "M2": [
    "feel/game-vision"
@@ -15176,6 +15182,29 @@
    "purpose": "Editor overlays put their words in their own bar, never free over the game.",
    "path": "platforms/hud-editor-band-text-off-game-cards.md",
    "words": 25
+  },
+  {
+   "id": "platforms/hud-editor-parts-kept-apart",
+   "title": "HUD layout editor: a part let go on another slides to a clear spot",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-09",
+   "tasks": [
+    "G498",
+    "G399"
+   ],
+   "tags": [
+    "hud-layout",
+    "editor",
+    "phone"
+   ],
+   "what": "KD n108: the HUD layout editor let a dragged part lie over another (the money note over the work order); nothing showed it.",
+   "why": "settle() after a drag only kept the part on the screen and off the upright view band; other parts were not looked at.",
+   "how": "HudLayout::keepApart finds the shortest move (one push off a part, or two) that leaves it 4 px clear of every shown part and on the screen; HudOverlay::settle applies it after the screen and band rules, and parts under the dragged one are outlined red while dragging.",
+   "purpose": "Players can move HUD parts freely, but never end with one hidden under another.",
+   "path": "platforms/hud-editor-parts-kept-apart.md",
+   "words": 43
   },
   {
    "id": "platforms/let-tag-files-through-the-art-guard",

@@ -55,6 +55,7 @@ private:
     void drawEditor(const glm::vec2& screen, const glm::vec2& viewBand);
     void pointer(const std::string& type, const glm::vec2& at, float wheel, Rml::Element* target);
     bool boxOf(const Marked& m, glm::vec2& lo, glm::vec2& hi) const; // as the page lays it out
+    std::vector<HudLayout::Box> placedBoxes(int except) const;    // every shown part's box as placed, but `except`
     void settle(int index);                                         // after a drag: on screen, off the view when upright
 
     Rml::Context* m_context = nullptr;

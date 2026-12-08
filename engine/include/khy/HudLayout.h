@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -65,6 +66,17 @@ public:
     // keeps to the edges round it. How far (pixels, up or down) a box over the band must move to the nearer edge band; 0
     // when it is clear, or when it is too tall for either band (then it goes as near the edge as it can).
     static glm::vec2 keepClear(const glm::vec2& lo, const glm::vec2& hi, const glm::vec2& screen, const glm::vec2& viewBand);
+
+    // A box (pixels) on the screen: its top-left and bottom-right corners.
+    struct Box {
+        glm::vec2 lo{ 0.0f }, hi{ 0.0f }; // top-left, bottom-right
+    };
+    // True when two boxes cover some of the same pixels (touching edges do not).
+    static bool overlaps(const Box& a, const Box& b) { return a.lo.x < b.hi.x && b.lo.x < a.hi.x && a.lo.y < b.hi.y && b.lo.y < a.hi.y; }
+    // The shortest move (pixels) that leaves the box clear of every one of `others`, `gap` pixels from them, and whole on a
+    // screen of `screen` pixels (KD n108: a dragged money note lay over the work order). It tries the box against each
+    // side of each box it would touch, one push or two; 0 when it is clear already, or when no spot near is (it then stays).
+    static glm::vec2 keepApart(const Box& box, const std::vector<Box>& others, const glm::vec2& screen, float gap = 4.0f);
 
     // {"landscape": {"score": {"x": 0.1, "y": 0, "scale": 1.2, "hidden": false}}, "portrait": {...}}: only what changed.
     nlohmann::json save() const;
