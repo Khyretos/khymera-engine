@@ -529,6 +529,9 @@ B.nails = {
 -- names no picture and fell back to the pack's sign atlas (PC n109: flags and "FOR SALE" across the street). The
 -- export ships a picture named here (tools/packaging/export_game.py referenced_art).
 B.tileTextures = { SM_Env_Road_01 = "assets/synty/POLYGON_Town/Textures/PolygonTown_Road_01.png" }
+-- World signs (name tags, speech clouds) keep this share of the screen's width clear at the left and right edges
+-- (engine sign.clearSides): the tool slots run down the left edge on an upright phone (phone n109: "Foreman" over them).
+B.signSides = { 0.1, 0 }
 B.hudNotes = { time = 0.35, tuckedOpacity = 0.85,
   money = { side = "left", width = 272, strip = 34, ring = { 82, 22 }, ringSize = 48 },
   order = { side = "right", width = 336, strip = 34, ring = { 82, false }, ringSize = 48 } } -- order's ring height: foreman.lua #card_ring

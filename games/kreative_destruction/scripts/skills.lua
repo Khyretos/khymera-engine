@@ -189,6 +189,9 @@ setOpen(false)
 
 input.define("skills.open", "Notebook: skills and stat points", "K", "back") -- K4: Select, not Y (Y picks up)
 local nudgeShown
+-- a menu opening stops Think (the game is frozen behind it): the nudge goes at once, not on the next Think (PC and
+-- phone n109: "1 skill point" lay over the Settings menu)
+hook.Add("HudShown", "skills.nudge", function(on) if not on then ui.property(doc, "nudge", "display", "none") end end)
 local wantOpen -- shared.skills.open from another script: done here (a UI document belongs to the script that opened it)
 hook.Add("Think", "skills", function()
   -- Select (pad) or K opens and shuts it; it shares no button with picking up or the grips any more (K4, K6)

@@ -96,6 +96,15 @@ local doc = ui.open([[
     body.touch #who { font-size: 20dp; }
     body.touch #line { font-size: 22dp; }
     body.touch #next { font-size: 16dp; }
+    /* the contract fits the width and sits high, above the touch buttons (phone n109: it ran off the right edge with
+       its HIRED stamp, and the Aim button lay on it); with the keyboard open it goes to the top */
+    body.touch #paper { top: 9%; left: 4%; width: 92%; height: auto; margin-left: 0; margin-top: 0; box-sizing: border-box;
+                        padding: 18dp 22dp 20dp 22dp; }
+    body.touch #paper.raised { top: 1%; transform: rotate(-1deg); }
+    body.touch #paper h1 { font-size: 32dp; }
+    body.touch #paper p { font-size: 19dp; margin: 6dp 0; }
+    body.touch #namerow { margin-top: 14dp; }
+    body.touch #stamp { right: 16dp; bottom: 40dp; font-size: 44dp; }
   }
   #stamp { display: none; position: absolute; right: 40dp; bottom: 70dp; padding: 6dp 18dp; font-size: 54dp; font-weight: bold;
            color: #b02a1e; border-width: 5dp; border-color: #b02a1e; border-radius: 8dp; transform: rotate(-14deg); opacity: 0; }

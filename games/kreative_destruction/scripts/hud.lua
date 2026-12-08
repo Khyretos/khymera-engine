@@ -112,6 +112,7 @@ hook.Add("Init", "hud.stats", applyStats)
 -- The frame-rate readout (Settings > Graphics, top left) covered the money note on the phone (n105, 7 Dec): the note
 -- starts under it while it is on.
 local fpsWas
+if sign and sign.clearSides and B.signSides then sign.clearSides(B.signSides[1], B.signSides[2]) end
 local function underFps()
   local b = ui.fpsBox and ui.fpsBox() or 0
   if b == fpsWas then return end
