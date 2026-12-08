@@ -27,6 +27,8 @@ local T = {
   camFov = 55,
   camEase = 2.0,             -- 1/s: how fast the camera moves to the other side of the house
   insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
+  leaveMargin = 1.5,         -- m: the storeys above stay off until the walker is this far out of a house (door step)
+  shedMargin = 1.5,          -- m round a shed: its roof stays off while the walker (or the camera) is this close
 }
 
 local COLOURS = {
@@ -210,11 +212,15 @@ hook.Add("Think", "houses.frame", function(dt)
     local c = cam - b.at - Vec(0, level, 0)
     local f, m = b.plan.footprint, T.roofMargin
     local camOver = c.x > f.min.x - m and c.x < f.max.x + m and c.z > f.min.z - m and c.z < f.max.z + m
+    local l = T.leaveMargin
+    local near = q.x > f.min.x - l and q.x < f.max.x + l and q.z > f.min.z - l and q.z < f.max.z + l
     local storey = math.max(0, math.floor((q.y + 0.6) / b.plan.storeyHeight))
-    setCut(b, (inside or camOver) and storey or 99)
-    -- A shed's roof is off while the walker is in it.
+    setCut(b, (inside or camOver or near) and storey or 99)
+    -- A shed's roof is off while the walker is in it or by it, or the camera is over it (else it hides the door).
     for _, sh in ipairs(b.sheds) do
-      local inShed = math.abs(q.x - sh.pos.x) < sh.size.x / 2 and math.abs(q.z - sh.pos.z) < sh.size.z / 2
+      local hx, hz = sh.size.x / 2 + T.shedMargin, sh.size.z / 2 + T.shedMargin
+      local inShed = (math.abs(q.x - sh.pos.x) < hx and math.abs(q.z - sh.pos.z) < hz)
+                  or (math.abs(c.x - sh.pos.x) < hx and math.abs(c.z - sh.pos.z) < hz)
       if inShed and sh.id then
         physics.remove(sh.id)
         sh.id = nil
