@@ -2684,7 +2684,7 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         ws->mLateralFriction.AddPoint(90.0f, w.lateralGrip * slide);
         vcs.mWheels.push_back(ws);
     }
-    const bool bike = d.maxLeanDegrees > 0.0f && d.wheels.size() == 2;
+    const bool bike = !d.towed && d.maxLeanDegrees > 0.0f && d.wheels.size() == 2;
     const int pairs = static_cast<int>(d.wheels.size()) / 2;
     // Jolt hands an anti-roll bar's impulse to the suspension as a velocity
     // bias, which the solver multiplies by the suspension's (softened)
@@ -2732,6 +2732,7 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
     cs->mTransmission.mSwitchLatency = d.gearSwitchSeconds;
     std::vector<int> driven = d.drivenAxles;
     if (driven.empty()) driven.push_back(std::max(0, pairs - 1));
+    if (d.towed) driven.clear(); // a trailer: no differential, so the engine turns none of its wheels
     if (bike) { // one differential with only the rear wheel on it
         driven.clear();
         JPH::VehicleDifferentialSettings diff;

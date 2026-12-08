@@ -115,6 +115,133 @@ TEST(VehicleModel, AModelWithoutWheelsSaysWhy) {
     EXPECT_NE(why.find("wheel"), std::string::npos);
 }
 
+TEST(VehicleModel, AOneAxleTrailerIsNoBikeAndHitchesAtItsDrawbar) {
+    khy::ModelData t;
+    t.meshes = { box("Trailer", { -0.9f, 0.4f, -1.5f }, { 0.9f, 0.9f, 1.2f }),
+                 box("Trailer_Drawbar", { -0.05f, 0.45f, 1.2f }, { 0.05f, 0.55f, 2.4f }),
+                 box("Trailer_Wheel_l", { 0.8f, 0.0f, -0.6f }, { 1.0f, 0.6f, 0.0f }),
+                 box("Trailer_Wheel_r", { -1.0f, 0.0f, -0.6f }, { -0.8f, 0.6f, 0.0f }) };
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(t, parts, &why)) << why;
+    EXPECT_TRUE(parts.oneAxle());
+    EXPECT_FALSE(parts.bike()) << "two wheels side by side are an axle, not a motorcycle";
+    EXPECT_GT(parts.centres[0].x, 0.0f) << "left wheel first";
+    EXPECT_NEAR(parts.drawbar.z, 2.4f, 1e-4f);
+    EXPECT_NEAR(parts.drawbar.y, 0.5f, 0.06f) << "the drawbar's own height, not the body's";
+    const khy::VehicleDesc d = khy::describeVehicle(parts);
+    EXPECT_TRUE(d.towed);
+    EXPECT_EQ(d.maxLeanDegrees, 0.0f);
+    for (const khy::VehicleWheelDesc& w : d.wheels) EXPECT_EQ(w.maxSteerDegrees, 0.0f);
+    const auto shapes = khy::vehicleRiderShapes(parts);
+    const auto hitch = std::find_if(shapes.begin(), shapes.end(), [](const khy::interact::Shape& s) { return s.name == "hitch"; });
+    ASSERT_NE(hitch, shapes.end());
+    EXPECT_NEAR(hitch->position.z, 2.4f, 1e-4f) << "a trailer's hitch shape is at its drawbar";
+}
+
+TEST(VehicleModel, ATandemTrailerBuiltAlongXFacesItsDrawbarForward) {
+    // Two axles close together (wheels wider apart than long), built along -X..+X with the drawbar at +X: the body's
+    // length decides it is sideways, and the wheels at its back decide the front.
+    khy::ModelData t;
+    t.meshes = { box("Trailer", { -3.0f, 0.5f, -1.0f }, { 1.0f, 0.8f, 1.0f }),
+                 box("Trailer_Drawbar", { 1.0f, 0.5f, -0.05f }, { 2.5f, 0.6f, 0.05f }),
+                 box("Trailer_Wheel_fl", { -2.0f, 0.0f, 1.0f }, { -1.4f, 0.6f, 1.2f }),
+                 box("Trailer_Wheel_fr", { -2.0f, 0.0f, -1.2f }, { -1.4f, 0.6f, -1.0f }),
+                 box("Trailer_Wheel_rl", { -2.7f, 0.0f, 1.0f }, { -2.1f, 0.6f, 1.2f }),
+                 box("Trailer_Wheel_rr", { -2.7f, 0.0f, -1.2f }, { -2.1f, 0.6f, -1.0f }) };
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(t, parts, &why)) << why;
+    EXPECT_EQ(parts.turned, 90.0f) << "+X (the drawbar's end) turned to +Z";
+    EXPECT_NEAR(parts.drawbar.z, 2.5f, 1e-3f);
+    khy::VehicleModelOptions o;
+    o.trailer = true;
+    o.bed = 3.0f;
+    const khy::VehicleDesc d = khy::describeVehicle(parts, o);
+    EXPECT_TRUE(d.towed);
+    EXPECT_FALSE(d.boxes.empty()) << "an open bed with a drawbar";
+    // Its weight sits a little ahead of its wheels (nose weight): unhitched it leans on its drawbar, not its tail.
+    float vol = 0.0f, midZ = 0.0f, wheelZ = 0.0f;
+    for (const khy::VehicleDesc::Box& b : d.boxes) {
+        const float v = b.halfExtents.x * b.halfExtents.y * b.halfExtents.z;
+        vol += v;
+        midZ += v * b.center.z;
+    }
+    for (const glm::vec3& c : parts.centres) wheelZ += c.z / float(parts.centres.size());
+    const float comZ = midZ / vol + d.centerOfMassOffset.z;
+    EXPECT_GT(comZ, wheelZ + 0.05f);
+    EXPECT_LT(comZ, parts.drawbar.z);
+}
+
+TEST(VehicleModel, AHitchedTrailerFollowsTheCarRoundATurn) {
+    khy::RigidWorld::Settings settings;
+    settings.threads = 0;
+    khy::RigidWorld w(settings);
+    if (!w.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    khy::RigidWorld::BodyDesc ground;
+    ground.motion = khy::RigidWorld::Motion::Static;
+    ground.halfExtents = glm::vec3(300.0f, 0.5f, 300.0f);
+    ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(ground);
+    khy::VehicleModelParts car;
+    car.wheels.resize(4);
+    car.centres = { { 0.8f, 0.35f, 1.4f }, { -0.8f, 0.35f, 1.4f }, { 0.8f, 0.35f, -1.4f }, { -0.8f, 0.35f, -1.4f } };
+    car.radius = { 0.35f, 0.35f, 0.35f, 0.35f };
+    car.width = { 0.25f, 0.25f, 0.25f, 0.25f };
+    car.boundsMin = { -0.9f, 0.2f, -2.2f };
+    car.boundsMax = { 0.9f, 1.5f, 2.2f };
+    khy::VehicleDesc cd = khy::describeVehicle(car);
+    cd.position = glm::vec3(0.0f, 0.3f, 0.0f);
+    khy::VehicleModelParts tr;
+    tr.wheels.resize(2);
+    tr.centres = { { 0.8f, 0.3f, -0.3f }, { -0.8f, 0.3f, -0.3f } };
+    tr.radius = { 0.3f, 0.3f };
+    tr.width = { 0.2f, 0.2f };
+    tr.boundsMin = { -0.9f, 0.2f, -1.5f };
+    tr.boundsMax = { 0.9f, 0.9f, 1.8f };
+    tr.drawbar = { 0.0f, 0.5f, 1.8f };
+    const khy::VehicleDesc td0 = khy::describeVehicle(tr);
+    ASSERT_TRUE(td0.towed);
+    const glm::vec3 ball(0.0f, 0.5f, -2.3f); // the car's tow ball, in its space (= world here)
+    khy::VehicleDesc td = td0;
+    td.position = ball - tr.drawbar + glm::vec3(0.0f, 0.3f, 0.0f);
+    const auto c = w.addVehicle(cd), t = w.addVehicle(td);
+    const auto cb = w.vehicleBody(c), tb = w.vehicleBody(t);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f); // settle on the springs
+    khy::RigidWorld::JointDesc j;
+    j.type = khy::RigidWorld::JointType::Ball;
+    j.a = cb;
+    j.b = tb;
+    j.anchor = glm::vec3(w.transform(cb) * glm::vec4(ball, 1.0f));
+    j.collide = false;
+    ASSERT_NE(w.addJoint(j), 0u);
+    const glm::vec3 eyeLocal = glm::vec3(glm::inverse(w.transform(tb)) * glm::vec4(j.anchor, 1.0f));
+    khy::VehicleInput in;
+    in.throttle = 0.5f;
+    w.setVehicleInput(c, in);
+    float worst = 0.0f;
+    for (int i = 0; i < 240; ++i) {
+        w.step(1.0f / 60.0f);
+        const glm::vec3 a = glm::vec3(w.transform(cb) * glm::vec4(ball, 1.0f)), b = glm::vec3(w.transform(tb) * glm::vec4(eyeLocal, 1.0f));
+        worst = std::max(worst, glm::length(a - b));
+    }
+    EXPECT_GT(w.position(cb).z, 8.0f) << "the car pulls it";
+    EXPECT_GT(w.position(tb).z, 5.0f) << "the trailer comes along";
+    in.throttle = 0.35f;
+    in.steer = -0.6f;
+    w.setVehicleInput(c, in);
+    for (int i = 0; i < 240; ++i) {
+        w.step(1.0f / 60.0f);
+        const glm::vec3 a = glm::vec3(w.transform(cb) * glm::vec4(ball, 1.0f)), b = glm::vec3(w.transform(tb) * glm::vec4(eyeLocal, 1.0f));
+        worst = std::max(worst, glm::length(a - b));
+    }
+    const glm::vec3 cf = w.rotation(cb) * glm::vec3(0, 0, 1), tf = w.rotation(tb) * glm::vec3(0, 0, 1);
+    EXPECT_GT((w.rotation(tb) * glm::vec3(0, 1, 0)).y, 0.9f) << "it stays on its wheels";
+    EXPECT_GT(std::abs(std::atan2(cf.x, cf.z) - std::atan2(0.0f, 1.0f)), 0.3f) << "the car turned";
+    EXPECT_GT(std::abs(std::atan2(tf.x, tf.z)), 0.2f) << "the trailer turned after it";
+    EXPECT_LT(worst, 0.1f) << "the hitch held";
+}
+
 TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
     khy::RigidWorld::Settings settings;
     settings.threads = 0;

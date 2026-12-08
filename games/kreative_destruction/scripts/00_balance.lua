@@ -329,6 +329,16 @@ B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed =
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
                       ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 } },
+           -- The aanhanger (G435, Kees 2026-12-08 11:33/11:42: your first unlock, after the pickup; bought more than once,
+           -- each one a debris loader or a vehicle loader). The flat Synty trailer made a debris loader: its ramps stowed
+           -- (hide), sides drawn round its deck (bedColor) so a load lies in it. It hitches to the pickup's tow ball (the
+           -- "hitch" shapes in the editor's Interactions, each model's own space). cost $, capacity kg, mass kg; bed m
+           -- from its back, bedFloor its deck's top, bedWall its sides' height, bedWidth inside them; halfWidth/rear (m from
+           -- its origin, the drawbar's tip) for what counts as in it. Sizes from SK_Veh_Trailer_01 (body 6.5 m long with
+           -- its drawbar, 0.2..0.89 m high, cloud n118); cost and capacity ESTIMATES (tune after you play).
+           trailer = { model = "SK_Veh_Trailer_01", kind = "debris", cost = 600, capacity = 350, mass = 450, bed = 4.4,
+                       bedFloor = 0.86, bedWall = 0.45, bedWidth = 2.1, bedColor = Vec(0.32, 0.36, 0.4), hide = { "Ramp" },
+                       halfWidth = 1.05, rear = -6.4, behind = 1.0 },
            road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
            verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
 B.vehicles = {

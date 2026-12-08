@@ -47508,7 +47508,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:220"
+      "engine/src/modules/ScriptVehicles.cpp:294"
      ],
      "stability": "stable",
      "errors": [
@@ -47526,6 +47526,63 @@
       {
        "path": "games/kreative_destruction/tests/pickup_drive.lua",
        "line": 53
+      },
+      {
+       "path": "games/kreative_destruction/tests/trailer_tow.lua",
+       "line": 76
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.hitch",
+     "name": "hitch",
+     "qualified": "vehicle.hitch",
+     "signature": "vehicle.hitch(towing, trailer, opts?) -> ok, why",
+     "tip": "Hitches a trailer behind a vehicle.",
+     "doc": "A ball joint from the towing vehicle's hitch point to the trailer's, so the trailer turns and tilts behind it and its\nload rides along. Each point is in its vehicle's own space: its \"hitch\" shape in interactions.json (drag it onto the\ntow ball or the drawbar's eye in the editor's Interactions), else a guess (the middle of the back for a car, the tip\nof the drawbar for a trailer). snap (default true) first puts the trailer straight behind with its hitch on the\nother's. Gives nil and the reason when the trailer is hitched already or it would make a circle.\n",
+     "params": [
+      {
+       "name": "towing",
+       "type": "integer",
+       "doc": "The vehicle that pulls"
+      },
+      {
+       "name": "trailer",
+       "type": "integer",
+       "doc": "The vehicle pulled (any vehicle; a trailer rolls freely)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{at (Vec, towing's own space), trailerAt (Vec, trailer's own space), snap (boolean)}"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true, or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not, when it is nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:373"
+     ],
+     "stability": "stable",
+     "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 67
       }
      ]
     },
@@ -47546,7 +47603,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:276"
+      "engine/src/modules/ScriptVehicles.cpp:439"
      ],
      "stability": "stable",
      "errors": [
@@ -47582,7 +47639,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:262"
+      "engine/src/modules/ScriptVehicles.cpp:357"
      ],
      "stability": "stable",
      "errors": [
@@ -47591,7 +47648,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 198
+       "line": 200
       }
      ]
     },
@@ -47601,7 +47658,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top and bedWall its sides' height, m). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
      "params": [
       {
        "name": "model",
@@ -47618,7 +47675,7 @@
        "name": "opts",
        "type": "table",
        "optional": true,
-       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall}"
+       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, trailer, hide}"
       }
      ],
      "returns": [
@@ -47635,7 +47692,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:138"
+      "engine/src/modules/ScriptVehicles.cpp:167"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -47647,6 +47704,10 @@
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 83
+      },
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 59
       }
      ]
     },
@@ -47656,7 +47717,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds)}.",
      "params": [
       {
        "name": "id",
@@ -47668,12 +47729,12 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, speed, rpm, gear, wheelsOnGround, seat}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:232"
+      "engine/src/modules/ScriptVehicles.cpp:306"
      ],
      "stability": "stable",
      "errors": [
@@ -47693,16 +47754,50 @@
        "line": 62
       },
       {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 17
+      },
+      {
        "path": "games/kreative_destruction/tests/fade_pickup.lua",
        "line": 17
       },
       {
        "path": "games/kreative_destruction/tests/pickup_drive.lua",
        "line": 22
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.unhitch",
+     "name": "unhitch",
+     "qualified": "vehicle.unhitch",
+     "signature": "vehicle.unhitch(trailer)",
+     "tip": "Takes a trailer off its hitch.",
+     "doc": "It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.",
+     "params": [
+      {
+       "name": "trailer",
+       "type": "integer",
+       "doc": "The trailer"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:429"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 119
       },
       {
-       "path": "games/kreative_destruction/tests/pickup_load_limit.lua",
-       "line": 18
+       "path": "games/kreative_destruction/tests/trailer_tow.lua",
+       "line": 96
       }
      ]
     }

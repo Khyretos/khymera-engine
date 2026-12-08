@@ -73,20 +73,29 @@ void gripsOf(const std::vector<const ModelMesh*>& parts, float middle, float hal
 
 } // namespace
 
-// A car built along X (its wheels lie further apart along X than along Z): the front is the steering wheel's end, else
-// +X. Gives the degrees to turn it about Y so it faces +Z (+90: +X to +Z, -90: -X to +Z), or 0.
+// A vehicle built along X: its body is longer along X than along Z, or (a truck whose cab hangs over) its wheels lie
+// further apart along X. A trailer with two axles close together has its wheels wider apart than long, so the body
+// decides. The front is the steering wheel's end; without one, the end away from the wheels when they sit well off the
+// middle (a trailer's wheels are at its back, its drawbar in front); else +X. Gives the degrees to turn it about Y so it
+// faces +Z (+90: +X to +Z, -90: -X to +Z), or 0.
 static float sidewaysTurn(const ModelData& model) {
-    Bounds wheels, steering;
+    Bounds wheels, steering, all;
     for (const ModelMesh& m : model.meshes) {
         if (m.vertices.empty()) continue;
+        all.add(m);
         const std::string name = lower(m.name);
         if (name.find("wheel") != std::string::npos && name.find("steering") == std::string::npos) wheels.add(m);
         else if (name.find("steering") != std::string::npos) steering.add(m);
     }
     if (wheels.empty()) return 0.0f;
-    const glm::vec3 size = wheels.hi - wheels.lo;
-    if (size.x <= size.z * 1.2f) return 0.0f;
-    const float frontX = steering.empty() ? 1.0f : (steering.middle().x >= wheels.middle().x ? 1.0f : -1.0f);
+    const glm::vec3 size = wheels.hi - wheels.lo, body = all.hi - all.lo;
+    // (the wheels only count when the body is not clearly longer along Z: once turned, a tandem trailer's wheels are
+    // still wider apart than long, and it must not be turned again)
+    const bool alongX = body.x > body.z * 1.2f || (size.x > size.z * 1.2f && body.x >= body.z);
+    if (!alongX) return 0.0f;
+    float frontX = 1.0f;
+    if (!steering.empty()) frontX = steering.middle().x >= wheels.middle().x ? 1.0f : -1.0f;
+    else if (std::abs(wheels.middle().x - all.middle().x) > 0.15f * body.x) frontX = wheels.middle().x < all.middle().x ? 1.0f : -1.0f;
     return frontX > 0.0f ? 90.0f : -90.0f;
 }
 
@@ -147,7 +156,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     // Front first (+Z); in a car, left (+X) before right.
     std::sort(found.begin(), found.end(), [&](const Wheel& a, const Wheel& b) {
         const glm::vec3 pa = a.box.middle(), pb = b.box.middle();
-        if (found.size() == 4 && std::abs(pa.z - pb.z) < 0.3f) return pa.x > pb.x;
+        if (std::abs(pa.z - pb.z) < 0.3f) return pa.x > pb.x; // one axle (a car's, a trailer's): left first
         return pa.z > pb.z;
     });
     for (const Wheel& w : found) {
@@ -167,6 +176,17 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     }
     out.boundsMin = out.body.boundsMin = body.lo;
     out.boundsMax = out.body.boundsMax = body.hi;
+    {
+        // A trailer's drawbar eye: the body's front 15 cm, the middle of what is there.
+        Bounds tip;
+        for (const ModelMesh& m : out.body.meshes)
+            for (const ModelVertex& v : m.vertices)
+                if (v.position.z >= body.hi.z - 0.15f) tip.add(v.position);
+        float wheelY = 0.0f;
+        for (const glm::vec3& c : out.centres) wheelY += c.y / float(out.centres.size());
+        out.drawbar = tip.empty() ? glm::vec3(body.middle().x, wheelY, body.hi.z) : glm::vec3(tip.middle().x, tip.middle().y, body.hi.z);
+        out.hitch = glm::vec3(body.middle().x, wheelY + 0.1f, body.lo.z - 0.05f); // a tow ball under the back bumper
+    }
     if (!seat.empty() && out.bike())
         out.seat = glm::vec3(seat.middle().x, seat.hi.y, seat.middle().z); // a saddle: on top of it
     else if (!seat.empty())
@@ -185,7 +205,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     return true;
 }
 
-std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts) {
+std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts, bool trailer) {
     std::vector<interact::Shape> out;
     auto add = [&](const char* name, interact::ShapeKind kind, const glm::vec3& at, const glm::vec3& half) {
         interact::Shape s;
@@ -212,11 +232,14 @@ std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts) 
     const float apart = bike ? 0.22f : 0.14f;
     add("foot_l", interact::ShapeKind::Use, feet + glm::vec3(apart, 0.0f, 0.0f), { 0.06f, 0.0f, 0.1f });
     add("foot_r", interact::ShapeKind::Use, feet - glm::vec3(apart, 0.0f, 0.0f), { 0.06f, 0.0f, 0.1f });
+    // Where it hitches (vehicle.hitch): drag it onto the tow ball or the drawbar's eye in the editor.
+    add("hitch", interact::ShapeKind::Use, trailer || parts.oneAxle() ? parts.drawbar : parts.hitch, { 0.04f, 0.04f, 0.04f });
     return out;
 }
 
 VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options) {
     const bool bike = parts.bike();
+    const bool towed = options.trailer || parts.oneAxle();
     auto pick = [](float asked, float own, float lo, float hi) { return asked > 0.0f ? std::clamp(asked, lo, hi) : own; };
     VehicleDesc d;
     const glm::vec3 lo = parts.boundsMin, hi = parts.boundsMax, size = hi - lo;
@@ -227,20 +250,53 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
     d.boxOffset = glm::vec3(0.0f, 0.5f * (bottom + top), 0.5f * (lo.z + hi.z));
     d.halfExtents = glm::vec3(bike ? 0.18f : 0.48f * size.x, 0.5f * (top - bottom), (bike ? 0.25f : 0.47f) * size.z);
     d.centerOfMassOffset = glm::vec3(0.0f, -(bike ? 0.8f : 0.6f) * d.halfExtents.y, 0.0f);
-    if (!bike && options.bed > 0.0f) {
+    if (towed && options.bed > 0.0f) {
+        // A trailer's open bed from its back, then only a low drawbar to the hitch (no cab).
+        const float bedLen = std::clamp(options.bed, 0.3f, size.z);
+        const float floorTop = std::clamp(options.bedFloor > 0.0f ? options.bedFloor : bottom + 0.1f, bottom + 0.05f, hi.y); // a flat deck is the top
+        const float wall = std::clamp(options.bedWall > 0.0f ? options.bedWall : 0.35f, 0.05f, 1.5f);
+        const float halfW = options.bedWidth > 0.0f ? std::min(0.5f * options.bedWidth + 0.04f, d.halfExtents.x) : d.halfExtents.x;
+        const float thick = 0.04f, rear = lo.z, split = std::min(hi.z, lo.z + bedLen);
+        const float floorThick = std::min(0.1f, floorTop - bottom);
+        d.boxes.push_back({ glm::vec3(0.0f, floorTop - 0.5f * floorThick, 0.5f * (rear + split)), glm::vec3(halfW, 0.5f * floorThick, 0.5f * (split - rear)) });
+        const float wallMid = floorTop + 0.5f * wall;
+        for (const float side : { -1.0f, 1.0f })
+            d.boxes.push_back({ glm::vec3(side * (halfW - thick), wallMid, 0.5f * (rear + split)), glm::vec3(thick, 0.5f * wall, 0.5f * (split - rear)), true });
+        d.boxes.push_back({ glm::vec3(0.0f, wallMid, rear + thick), glm::vec3(halfW, 0.5f * wall, thick), true });
+        d.boxes.push_back({ glm::vec3(0.0f, wallMid, split - thick), glm::vec3(halfW, 0.5f * wall, thick), true });
+        if (parts.drawbar.z > split + 0.1f) { // the drawbar: from the bed's front to its tip, at the tip's height
+            const float barY = std::clamp(parts.drawbar.y, bottom, floorTop);
+            d.boxes.push_back({ glm::vec3(parts.drawbar.x, barY, 0.5f * (split + parts.drawbar.z)), glm::vec3(0.05f, 0.04f, 0.5f * (parts.drawbar.z - split)) });
+        }
+        // Its weight a little ahead of its wheels, toward the drawbar (a trailer's nose weight, a quarter of the way to the
+        // tip), low at the deck: unhitched it leans onto its drawbar and keeps its load, never tips onto its tail. The
+        // boxes' own middle (all one density, as the physics weighs them) is moved there.
+        float vol = 0.0f;
+        glm::vec3 mid(0.0f);
+        for (const VehicleDesc::Box& b : d.boxes) {
+            const float v = 8.0f * b.halfExtents.x * b.halfExtents.y * b.halfExtents.z;
+            vol += v;
+            mid += v * b.center;
+        }
+        float wheelZ = 0.0f;
+        for (const glm::vec3& c : parts.centres) wheelZ += c.z / float(parts.centres.size());
+        const float nose = parts.drawbar.z > wheelZ ? 0.25f * (parts.drawbar.z - wheelZ) : 0.0f;
+        d.centerOfMassOffset = vol > 0.0f ? glm::vec3(0.0f, floorTop - 0.1f, wheelZ + nose) - mid / vol : glm::vec3(0.0f);
+    } else if (!bike && options.bed > 0.0f) {
         // The cab and bonnet: the closed box in front of the bed. The bed: its floor, two sides and the tailgate, open
         // above, so a load lies in it (and the box's weight stays low).
         const float bedLen = std::clamp(options.bed, 0.3f, 0.8f * size.z);
         const float floorTop = std::clamp(options.bedFloor > 0.0f ? options.bedFloor : bottom + 0.1f, bottom + 0.05f, top - 0.1f);
         const float wall = std::clamp(options.bedWall > 0.0f ? options.bedWall : 0.45f, 0.1f, 1.5f);
-        const float halfW = d.halfExtents.x, thick = 0.05f, rear = lo.z + 0.03f * size.z, split = lo.z + bedLen;
+        const float halfW = options.bedWidth > 0.0f ? std::min(0.5f * options.bedWidth + 0.05f, d.halfExtents.x) : d.halfExtents.x;
+        const float thick = 0.05f, rear = lo.z + 0.03f * size.z, split = lo.z + bedLen;
         const float front = d.boxOffset.z + d.halfExtents.z;
-        d.boxes.push_back({ glm::vec3(0.0f, d.boxOffset.y, 0.5f * (split + front)), glm::vec3(halfW, d.halfExtents.y, 0.5f * (front - split)) });
+        d.boxes.push_back({ glm::vec3(0.0f, d.boxOffset.y, 0.5f * (split + front)), glm::vec3(d.halfExtents.x, d.halfExtents.y, 0.5f * (front - split)) });
         d.boxes.push_back({ glm::vec3(0.0f, 0.5f * (bottom + floorTop), 0.5f * (rear + split)), glm::vec3(halfW, 0.5f * (floorTop - bottom), 0.5f * (split - rear)) });
         const float wallMid = floorTop + 0.5f * wall;
         for (const float side : { -1.0f, 1.0f })
-            d.boxes.push_back({ glm::vec3(side * (halfW - thick), wallMid, 0.5f * (rear + split)), glm::vec3(thick, 0.5f * wall, 0.5f * (split - rear)) });
-        d.boxes.push_back({ glm::vec3(0.0f, wallMid, rear + thick), glm::vec3(halfW, 0.5f * wall, thick) });
+            d.boxes.push_back({ glm::vec3(side * (halfW - thick), wallMid, 0.5f * (rear + split)), glm::vec3(thick, 0.5f * wall, 0.5f * (split - rear)), true });
+        d.boxes.push_back({ glm::vec3(0.0f, wallMid, rear + thick), glm::vec3(halfW, 0.5f * wall, thick), true });
     }
     if (bike) {
         // The chassis the motorcycle controller is steady with (found by dropping the Synty bike, 2026-11-28: a box a few
@@ -249,7 +305,8 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
         d.boxOffset.y = wheelY + 0.28f;
         d.centerOfMassOffset.y = -0.2f;
     }
-    d.mass = pick(options.mass, bike ? 240.0f : 1300.0f, 40.0f, 40000.0f);
+    d.towed = towed;
+    d.mass = pick(options.mass, bike ? 240.0f : (towed ? 350.0f : 1300.0f), 40.0f, 40000.0f);
     d.maxTorque = pick(options.torque, bike ? 150.0f : 450.0f, 10.0f, 5000.0f);
     d.maxRpm = pick(options.rpm, bike ? 10000.0f : 6500.0f, 2000.0f, 20000.0f);
     d.shiftUpRpm = d.maxRpm * 0.8f;
@@ -276,7 +333,7 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
         const float rest = bike ? 0.18f : 0.24f;
         const glm::vec3 down = glm::normalize(glm::vec3(0.0f, -1.0f, std::tan(glm::radians(w.casterDegrees))));
         w.position = parts.centres[i] - down * rest;
-        w.maxSteerDegrees = front ? steer : 0.0f;
+        w.maxSteerDegrees = front && !towed ? steer : 0.0f;
         w.maxBrakeTorque = bike ? (front ? 500.0f : 250.0f) : (front ? 2600.0f : 1400.0f);
         w.maxHandBrakeTorque = front ? 0.0f : (bike ? 1000.0f : 4000.0f);
         w.longitudinalGrip = 1.2f * grip;

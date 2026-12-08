@@ -807,10 +807,19 @@ private:
         glm::mat4 fromAt{1.0f};
         std::string asset; // the interactions.json key of a vehicle spawned from a model's name
         std::vector<interact::Shape> guesses; // khy::vehicleRiderShapes of its model
+        bool towed = false;   // a trailer (khy::VehicleDesc::towed): vehicle.drive only brakes it
+        int towedBy = 0;      // vehicle.hitch: the vehicle pulling it (0: none)
+        uint32_t hitch = 0;   // that hitch's RigidWorld::JointId
+        glm::vec3 hitchAt{0.0f}, hitchTrailerAt{0.0f}; // its two points, each in its own vehicle's space
+        // vehicle.spawn bedColor: its load bed's sides drawn in this colour (a model without them, a flat trailer made a
+        // debris loader); body space boxes.
+        std::vector<VehicleDesc::Box> shownWalls;
+        glm::vec3 wallColor{0.5f};
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
     int m_nextScriptVehicle = 1;
     const ScriptVehicle* scriptVehicle(int id) const;
+    glm::vec3 vehicleHitchPoint(const ScriptVehicle& v); // its "hitch" shape, else the guess (model space)
     // Gives a page its ui.scale factor (only when it changed).
     void applyDocumentScale(Document& d) const;
     // A ui.onClick (or ui.onDrop, element "drop:<id>") handler: the document, the element, the Lua function's ref, and its script.

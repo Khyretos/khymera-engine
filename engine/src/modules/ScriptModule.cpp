@@ -2657,6 +2657,12 @@ void ScriptModule::update(const UpdateContext& ctx) {
                 for (size_t i = first; i < vv.size(); ++i)
                     vv[i].uv = b.look == script_net::BodySpawn::Hidden ? glm::vec2(0.6f, 0.25f) : glm::vec2(0.4f, b.cloudy);
         }
+        // Load bed sides a vehicle's art doesn't have (vehicle.spawn bedColor), riding with its body.
+        for (const ScriptVehicle& sv0 : m_scriptVehicles) {
+            if (sv0.shownWalls.empty()) continue;
+            const glm::mat4 t = rbm->world().transform(rbm->world().vehicleBody(sv0.vehicle));
+            for (const VehicleDesc::Box& w : sv0.shownWalls) appendBox(t * glm::translate(glm::mat4(1.0f), w.center), w.halfExtents, sv0.wallColor, v, idx);
+        }
     }
     if (m_rigidBreakables) {
         // Each bucket only when it changed (see m_pieces): the triangles are a soup, the indices just count up.

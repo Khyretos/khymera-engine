@@ -155,6 +155,8 @@ shared.pickup.getIn = function(opts)
   if not pk.id then return false, "no pickup" end
   local extra = over()
   if extra > 0 then return false, ("too heavy: take %.0f kg off"):format(extra) end
+  -- the aanhanger behind it over its own limit (trailer.lua)
+  if shared.trailer and shared.trailer.over then return false, ("the aanhanger is too heavy: take %.0f kg off"):format(shared.trailer.over) end
   if carry and carry.held and carry.held() then carry.drop() end
   rampDown() -- the planks go back in the bed before you drive off
   vehicle.drive(pk.id, { throttle = 0, brake = 0, steer = 0, handBrake = 0 })

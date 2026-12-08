@@ -6,6 +6,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -29,8 +30,14 @@ struct VehicleModelParts {
     // Degrees the model was turned about its up axis so it faces +Z (a model built along X, as Synty's
     // POLYGON_Construction trucks are: its wheels then lie along X). 0 when it already did.
     float turned = 0.0f;
-    // Two wheels: a motorcycle.
-    bool bike() const { return wheels.size() == 2; }
+    // Where it hitches, model space, first guesses (the vehicle's "hitch" shape in interactions.json wins, vehicle.hitch):
+    // `hitch` the tow ball, the middle of its back a little over the wheels' middles; `drawbar` the tip of its front at
+    // the height of what is there (a trailer's drawbar eye).
+    glm::vec3 hitch{0.0f}, drawbar{0.0f};
+    // Two wheels side by side on one axle: a trailer (an aanhanger), which only rolls behind what tows it.
+    bool oneAxle() const { return wheels.size() == 2 && centres.size() == 2 && std::abs(centres[0].z - centres[1].z) < 0.3f; }
+    // Two wheels one behind the other: a motorcycle.
+    bool bike() const { return wheels.size() == 2 && !oneAxle(); }
 };
 
 // Takes a model apart. False with `why` when it has no two or four wheel parts to find.
@@ -50,12 +57,18 @@ struct VehicleModelOptions {
     float bed = 0.0f;
     float bedFloor = 0.0f;
     float bedWall = 0.0f;
+    float bedWidth = 0.0f; // m across, inside its sides (0: the chassis's width; a trailer's deck between its mudguards)
+    // A trailer: nothing drives or steers its wheels (khy::VehicleDesc::towed). A one-axle model always is one; this
+    // makes a four-wheeled model one too. Its bed (when `bed` is given) runs from the back for `bed` m and in front of
+    // it is only a low drawbar, no cab.
+    bool trailer = false;
 };
 
 // Where a rider sits and holds on, as interactions.json shapes in the vehicle's model space (so the editor moves them
 // with its gizmos): "seat" (sit), "hand_l" and "hand_r" (grab) and "foot_l" and "foot_r" (use). These are first
 // guesses from the parts' sizes; the vehicle's own shapes in interactions.json win.
-std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts);
+// Also "hitch" (use): where it hitches, the drawbar's tip for a trailer (`trailer`, or one axle), else the tow ball.
+std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts, bool trailer = false);
 
 // The physics for a model taken apart: its wheels where the art has them, a chassis box above the wheels' middles.
 VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options = {});

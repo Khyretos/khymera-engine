@@ -72,6 +72,7 @@ struct VehicleDesc {
     struct Box {
         glm::vec3 center{0.0f};
         glm::vec3 halfExtents{0.5f};
+        bool wall = false; // a load bed's side, tailgate or headboard (vehicle.spawn bedColor draws these)
     };
     std::vector<Box> boxes;
     glm::vec3 position{0.0f};
@@ -104,6 +105,10 @@ struct VehicleDesc {
     // (Jolt's MotorcycleController; about 45). Learned from: Jolt Physics' motorcycle sample
     // (https://github.com/jrouwe/JoltPhysics, MIT).
     float maxLeanDegrees = 0.0f;
+    // A trailer (an aanhanger, a caravan): no engine reaches its wheels and none steer, so it only rolls (brakes still
+    // work). It goes where a hitch joint pulls it (RigidWorld::addJoint, Lua vehicle.hitch). Two wheels make one axle,
+    // not a motorcycle.
+    bool towed = false;
 };
 
 // What the driver does: throttle, brake, steering and handbrake.

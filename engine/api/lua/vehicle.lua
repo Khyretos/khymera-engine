@@ -15,6 +15,18 @@ vehicle = {}
 ---@param input table {throttle, brake, steer, handBrake}
 function vehicle.drive(id, input) end
 
+--- A ball joint from the towing vehicle's hitch point to the trailer's, so the trailer turns and tilts behind it and its
+--- load rides along. Each point is in its vehicle's own space: its "hitch" shape in interactions.json (drag it onto the
+--- tow ball or the drawbar's eye in the editor's Interactions), else a guess (the middle of the back for a car, the tip
+--- of the drawbar for a trailer). snap (default true) first puts the trailer straight behind with its hitch on the
+--- other's. Gives nil and the reason when the trailer is hitched already or it would make a circle.
+---@param towing integer The vehicle that pulls
+---@param trailer integer The vehicle pulled (any vehicle; a trailer rolls freely)
+---@param opts? table {at (Vec, towing's own space), trailerAt (Vec, trailer's own space), snap (boolean)}
+---@return boolean ok true, or nil
+---@return string why Why not, when it is nil
+function vehicle.hitch(towing, trailer, opts) end
+
 --- A rider on it gets off by itself.
 ---@param id integer The vehicle
 function vehicle.remove(id) end
@@ -28,17 +40,23 @@ function vehicle.reset(id, pos, yaw) end
 --- Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
 --- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
---- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top and bedWall its sides' height, m). Gives nil and the reason when the model has no two or
+--- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),
+--- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader),
+--- trailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or
 --- four wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, trailer, hide}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, speed, rpm, gear, wheelsOnGround, seat}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap}
 function vehicle.state(id) end
+
+--- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
+---@param trailer integer The trailer
+function vehicle.unhitch(trailer) end
 
