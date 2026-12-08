@@ -20,9 +20,9 @@ FOLDERS = {"api", "assets", "course", "data", "games", "manual", "marketplace", 
            "shaders", "textures", "tracks", "ui"}
 MARKERS = {"isolated", "project", "debug-tools", "console"}  # tools/packaging/export_game.py writes these
 BUNDLE = "assets.kkpack"  # an export's sealed art (khy/AssetBundle.h)
-# What a program writes for the person who ran it. The repository ships no file with such a name. A project's .khy/ is
-# its assistant's working folder (screenshots, notes): the KD playable shipped 31 of its screenshots (n110, n111).
-PERSONAL = re.compile(r"(^|/)(save|saves|logs|\.khy)(/|$)|(^|/)(settings\.json|imgui\.ini)$|(_save|_progress|_lobby)\.json$|\.(log|db)$", re.IGNORECASE)
+# What a program writes for the person who ran it. The repository ships no file with such a name. A project's .khy/ holds
+# its marker (project.json, shipped with the demos) and its assistant's working folder (screenshots, notes): the KD playable shipped 31 of its screenshots (n110, n111).
+PERSONAL = re.compile(r"(^|/)(save|saves|logs)(/|$)|(^|/)\.khy/(?!(project\.json|\.gitignore)$)|(^|/)(settings\.json|imgui\.ini)$|(_save|_progress|_lobby)\.json$|\.(log|db)$", re.IGNORECASE)
 NOT_LOOKED_AT = {"python"}  # the carried Python's own files
 
 

@@ -61,5 +61,14 @@ class Layout(unittest.TestCase):
         self.assertIn("runtime_layout", (HERE.parents[1] / "build-setup" / "android" / "build_apk.py").read_text(encoding="utf-8"))
 
 
+class ProjectMarker(unittest.TestCase):
+    # package.sh failed on n112: the demos' own .khy/project.json was taken for a personal file.
+    def test_marker_ships_and_the_rest_of_khy_does_not(self):
+        for rel in ("install/demos/dungeon_demo/.khy/project.json", "demos/x/.khy/.gitignore"):
+            self.assertFalse(rt.personal(rel), rel)
+        for rel in ("demos/x/.khy/history.jsonl", "demos/x/.khy/assistant/shots/a.png", "demos/x/.khy/snapshots/1.json"):
+            self.assertTrue(rt.personal(rel), rel)
+
+
 if __name__ == "__main__":
     unittest.main()
