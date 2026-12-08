@@ -41,10 +41,10 @@ end
 
 -- Scatters every model of a list that loaded, sharing the density between them.
 local function kindOf(names)
-  local n = names[1]
-  if n:find("Flower") then return "flowers" end
-  if n:find("Tree") or n:find("Pine") or n:find("Cactus") then return "trees" end
-  if n:find("Rock") or n:find("Pebble") then return "rocks" end
+  local n = names[1]:lower() -- SM_Env_Wildflowers_01, SM_Env_Sunflower_01, SM_Env_Bush_Flower_01
+  if n:find("flower") then return "flowers" end
+  if n:find("tree") or n:find("pine") or n:find("cactus") then return "trees" end
+  if n:find("rock") or n:find("pebble") then return "rocks" end
   return "bushes" -- bushes, bramble, mushrooms, ground cover
 end
 
