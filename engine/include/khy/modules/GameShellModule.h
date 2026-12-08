@@ -248,6 +248,8 @@ public:
     // What scripts hear as the menu (hook "Menu"): open, but not while the HUD layout editor is up, which shows the
     // game's HUD to move (KD's notes stepped aside and the editor showed empty boxes, n107).
     static bool menuCoversGame(bool open, bool editingHud) { return open && !editingHud; }
+    /// Whether a menu covers the game now (open, and not the HUD layout editor, which shows the game's HUD).
+    bool coversGame() const { return menuCoversGame(menuOpen(), m_hudEditing); }
     // True while the menu is on screen: open, and not stepped aside (hidden).
     bool menuShown() const { return m_shown; }
     // True on the title or the modes page.

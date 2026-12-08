@@ -2952,6 +2952,8 @@ std::function<float(float, float)> ScriptModule::mistGround() {
 void ScriptModule::updateButtons() {
     // sign.*: on the players' UI, seen from the camera drawn last frame (a camera.hold shot such as the CB lobby
     // room, not the gameplay camera far away: PC check 2026-12-01, friends' name signs never showed there)
+    // Not over a menu that covers the game (KD phone n111: the foreman's name tag over the Pause menu).
+    if (const auto* shell = m_app->getModule<GameShellModule>()) m_signs.setCovered(shell->coversGame());
     if (auto* ui = m_app->getModule<UiModule>()) m_signs.show(*ui, shownCamera());
     m_buttonFocus = 0;
     if (m_worldButtons.size() > 0) {

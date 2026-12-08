@@ -54,7 +54,7 @@ bool WorldSigns::remove(uint32_t id) {
 
 std::vector<WorldSigns::Placed> WorldSigns::layout(const Camera& camera, const glm::vec2& viewport) const {
     std::vector<Placed> out;
-    if (viewport.x < 1.0f || viewport.y < 1.0f) return out;
+    if (m_covered || viewport.x < 1.0f || viewport.y < 1.0f) return out;
     const glm::mat4 view = glm::lookAt(camera.position, camera.target, camera.up);
     const glm::mat4 viewProj = engineProjection(camera.fovDegrees, viewport.x / viewport.y, camera.nearPlane, camera.farPlane) * view;
     for (const Entry& e : m_signs) {
@@ -118,7 +118,7 @@ void WorldSigns::hide() {
 }
 
 void WorldSigns::show(UiModule& ui, const Camera& camera) {
-    if (m_signs.empty()) {
+    if (m_signs.empty() || m_covered) {
         hide();
         return;
     }

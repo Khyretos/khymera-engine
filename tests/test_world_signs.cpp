@@ -1,6 +1,7 @@
 // Signs in the world (khy/WorldSigns.h, task 220): where they land on the screen and how they fade.
 #include "khy/Application.h"
 #include "khy/WorldSigns.h"
+#include "khy/modules/GameShellModule.h"
 
 #include <gtest/gtest.h>
 
@@ -78,4 +79,23 @@ TEST(WorldSigns, ASignKeepsOutOfTheGamesSideBands) {
     EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 300.0f, 8.0f, 720.0f, 0.2f, 0.2f), 308.0f) << "too wide for the bands: on the screen";
     EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 400.0f, 8.0f, 720.0f, 0.0f, 0.0f), 10.0f) << "wider than the screen: as it is";
     EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 0.0f, 8.0f, 720.0f, 0.1f, 0.0f), 10.0f) << "not laid out yet";
+}
+
+// A menu covering the game (KD phone n111: the foreman's name tag stayed over the Pause menu): no sign is placed while
+// it is up, and they come back when it closes.
+TEST(WorldSigns, NoSignIsPlacedWhileAMenuCoversTheGame) {
+    WorldSigns signs;
+    Camera cam;
+    cam.position = glm::vec3(0.0f, 1.5f, 0.0f);
+    cam.target = glm::vec3(0.0f, 1.5f, -1.0f);
+    const glm::vec2 view(720.0f, 1600.0f);
+    signs.add({ glm::vec3(0.0f, 1.5f, -4.0f), "Foreman", "" });
+    ASSERT_EQ(signs.layout(cam, view).size(), 1u);
+    signs.setCovered(true);
+    EXPECT_TRUE(signs.covered());
+    EXPECT_TRUE(signs.layout(cam, view).empty()) << "the pause menu is up: the tag is not drawn over it";
+    signs.setCovered(false);
+    EXPECT_EQ(signs.layout(cam, view).size(), 1u) << "the menu closed: the tag is back";
+    EXPECT_TRUE(GameShellModule::menuCoversGame(true, false));
+    EXPECT_FALSE(GameShellModule::menuCoversGame(true, true)) << "the HUD layout editor shows the game: signs stay";
 }

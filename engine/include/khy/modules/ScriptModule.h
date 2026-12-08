@@ -218,7 +218,11 @@ public:
     const ScriptStateMachine& stateMachines() const { return m_fsm; }
     // The game's own menu opened or closed (GameShellModule): hook "Menu"
     // (open). Runs while the game is paused, when Think doesn't.
+    // World signs step aside at once (KD phone n111: the foreman's name tag stayed over the Pause menu): the paused
+    // game no longer places them each frame, so the page is hidden here.
     void menuChanged(bool open) {
+        m_signs.setCovered(open);
+        if (open) m_signs.hide();
         if (m_vm) m_vm->callHook("Menu", open);
     }
     // A player setting changed in the menu (GameShellModule): hook "Settings" (key, "" after Defaults).

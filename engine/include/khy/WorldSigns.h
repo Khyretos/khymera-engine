@@ -63,6 +63,10 @@ public:
     /// 0 (the default): signs go anywhere.
     void setClearTop(float share) { m_clearTop = share < 0.0f ? 0.0f : (share > 0.5f ? 0.5f : share); }
     float clearTop() const { return m_clearTop; }
+    /// A menu covers the game (the pause menu, settings: GameShellModule::coversGame): no sign is placed, so none
+    /// draws over the menu (KD phone n111: the foreman's name tag over the Pause menu). Signs come back when it closes.
+    void setCovered(bool covered) { m_covered = covered; }
+    bool covered() const { return m_covered; }
     /// Bands at the left and right edges of the screen (shares of its width, 0..0.4 each) signs keep out of: a sign by
     /// an edge is pushed in past the band, whole, so a HUD column there stays readable (KD on the phone n109: the
     /// foreman's name tag lay over the tool slots down the left edge). 0 (the default): only the edge itself.
@@ -110,6 +114,7 @@ public:
 
 private:
     float m_clearTop = 0.0f;
+    bool m_covered = false;
     float m_clearLeft = 0.0f, m_clearRight = 0.0f;
     /// A side band's share kept to 0..0.4.
     /// A side band's share kept to 0..0.4.
