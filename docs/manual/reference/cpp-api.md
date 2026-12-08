@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**613 headers, 13020 public declarations, 12860 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**613 headers, 13025 public declarations, 12864 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -363,7 +363,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
 | `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 10 | 10 |
 | `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 12 | 12 |
-| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 48 | 48 |
+| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 49 | 49 |
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
@@ -453,7 +453,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
 | `TrailerMove.h` | Trailer shots (G356): mark where the camera starts and where it ends, then play a smooth move between them with the UI hidden, for clean fo… | 12 | 12 |
 | `TreeGrowth.h` | Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building). | 7 | 7 |
-| `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
+| `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 10 | 9 |
 | `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 13 | 13 |
 | `TwoD.h` | Credit: see khy/EditorShell.h. | 63 | 63 |
 | `TwoHandBody.h` | A long tool in both hands (a sledgehammer): the body's part of carrying and swinging it, shared by every game (Kees 2026-11-25: one sledgeh… | 15 | 15 |
