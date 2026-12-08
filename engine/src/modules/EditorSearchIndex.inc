@@ -64,7 +64,7 @@
 { "Stop distance", "How close it comes, in metres, before it stands still. 0: it walks into the target.", "Add", "" },
 { "Target", "What it walks towards: the player (a copy with Player control, or the game's character), or the nearest copy of another prefab of this game.", "Add", "" },
 { "Time of day", "Clouds and a day/night cycle for this game, kept in game.json as \"dayNight\". A change is used at once and saved.", "Add", "" },
-{ "Tips", "Fun lines or tips the player reads while the game loads, one at a time (\"Tip: steel pays more at the skip\").", "Add", "" },
+{ "Tips", "Fun lines or tips the player reads while the game loads, one at a time (\"Tip: steel pays more at the skip\"). Start a line with [desktop], [phone] or [console] (or several: [desktop, console]) to show ", "Add", "" },
 { "Try the HUD editor", "Opens the players' HUD editor over the game; Done closes it and saves the layout.", "Add", "" },
 { "Turn on physics", "Adds RigidBodies to game.json \"modules\". Then close the game and open it again (physics starts with the game).", "Add", "" },
 { "Type", "Static: never moves. Dynamic: falls and is pushed (press Play to see it fall). Kinematic: moved by code, pushes others. While the editor is open everything you placed holds still; Play lets it go, F2 ", "Add", "" },
