@@ -3,7 +3,8 @@
 OpenAI's /chat/completions, and instead of thinking it plays a fixed script. Each time you say something, it asks
 the editor to open the Timeline panel (`live` command view.timeline), then searches the manual for your words (`docs`),
 then answers with what it did. Ask it for a spinning cube instead and it plays what a real model should do: `add` a
-cube, give it the Spin component (`component` Spin), then say how to see it turn and how to undo it. It proves the panel, the tools and the live link work without a real model; the real
+cube, give it the Spin component (`component` Spin), then say how to see it turn and how to undo it. Ask it about a
+"design page" and it lists the game's design pages (`design`), reads one and quotes its first section (G454). It proves the panel, the tools and the live link work without a real model; the real
 proof is a run with your own model.
 
     python3 tools/agent/standin_model.py --config OUT.json    # serves on 127.0.0.1 (a free port), writes a config for it
@@ -76,6 +77,25 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 msg = {"role": "assistant", "content": "The jump is in `scripts/player_jump.lua`: I marked the lines in the "
                        "**Code** view. Change `jumpSpeed` on line 2 to jump higher or lower."}
+            return self.answer({"choices": [{"message": msg}]})
+        if "design page" in said.lower() and {"design", "read"} <= offered:
+            # G454: a question about the game's own design pages. A real model lists them (`design`), reads the page and
+            # answers from it; the stand-in does the same steps and quotes the page's first section.
+            listed = next((m.get("content", "") for m in since if m.get("role") == "tool" and m.get("name") == "design"), "")
+            if "design" not in tools_done:
+                msg = call("design", {"name": ""})
+            elif "read" not in tools_done:
+                named = re.search(r"(\S+\.md)", said)
+                pages = re.findall(r'"file": "([^"]+\.md)"', listed)
+                page = next((p for p in pages if named and p.endswith(named.group(1))), None) or next((p for p in pages if "/docs/" in p or p.startswith("docs/")), None)
+                msg = call("read", {"path": page}) if page else {"role": "assistant", "content": "This game has no design pages yet."}
+            else:
+                text = next((m.get("content", "") for m in since if m.get("role") == "tool" and m.get("name") == "read"), "")
+                text = text.replace("\\n", "\n")
+                sec = re.search(r"## ([^\n\"]+)\W*\n+\W*([^\n#\"][^\n\"]*)", text)
+                quote = f'under **{sec.group(1).strip()}** it says: "{sec.group(2).strip()}"' if sec else "it has no sections yet"
+                msg = {"role": "assistant", "content": f"I read your design page: {quote}\n\n(The stand-in model only reads; "
+                       "a real model now compares this with the scripts and builds what is missing.)"}
             return self.answer({"choices": [{"message": msg}]})
         if "live" not in tools_done and any(t["function"]["name"] == "live" for t in body.get("tools", [])):
             msg = call("live", {"what": "command", "arg": "view.timeline"})

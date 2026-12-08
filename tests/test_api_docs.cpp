@@ -1,9 +1,12 @@
 // The API as documentation (khy/ApiDocs.h): what the editor's Docs panel and F1 show.
 #include "khy/ApiDocs.h"
+#include "khy/DesignDocs.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 #if KHY_ENABLE_LUA
@@ -53,3 +56,52 @@ TEST(ApiDocs, EveryRecipeNamesItsFileAndChapter) {
 #else
 TEST(ApiDocs, IsEmptyWithoutLua) { EXPECT_TRUE(khy::apidocs::entries().empty()); }
 #endif
+
+// A game's own design pages (G454): the Docs panel's Game tab and the assistant's design tool list them the same way.
+TEST(DesignDocs, APictureLineGivesItsFileAndWhatItShows) {
+    khy::designdocs::Picture p;
+    ASSERT_TRUE(khy::designdocs::pictureLine("![the shop](pics/shop.png)", p));
+    EXPECT_EQ(p.alt, "the shop");
+    EXPECT_EQ(p.ref, "pics/shop.png");
+    ASSERT_TRUE(khy::designdocs::pictureLine("  ![](<my map.png> \"Level 1\")  ", p));
+    EXPECT_EQ(p.ref, "my map.png");
+    ASSERT_TRUE(khy::designdocs::pictureLine("![map](map.png \"Level 1\")", p));
+    EXPECT_EQ(p.ref, "map.png");
+    ASSERT_TRUE(khy::designdocs::pictureLine("<img alt=\"loop\" src=\"loop.png\" width=\"300\">", p));
+    EXPECT_EQ(p.ref, "loop.png");
+    EXPECT_EQ(p.alt, "loop");
+    EXPECT_FALSE(khy::designdocs::pictureLine("See ![a](a.png) in the text.", p)); // inside a sentence: text
+    EXPECT_FALSE(khy::designdocs::pictureLine("[a link](page.md)", p));
+    EXPECT_FALSE(khy::designdocs::pictureLine("", p));
+}
+
+TEST(DesignDocs, PicturesAreReadBesideTheirPageAndWebOnesAreLeft) {
+    namespace fs = std::filesystem;
+    EXPECT_EQ(khy::designdocs::resolve(fs::path("/g/docs/design.md"), "pics/a.png"), fs::path("/g/docs/pics/a.png"));
+    EXPECT_EQ(khy::designdocs::resolve(fs::path("/g/docs/design.md"), "../art/a.png"), fs::path("/g/art/a.png"));
+    EXPECT_TRUE(khy::designdocs::resolve(fs::path("/g/docs/design.md"), "https://example.com/a.png").empty());
+}
+
+TEST(DesignDocs, PagesAreTheNotesThenTheDocsFolderWithTheirTitles) {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "khy-designdocs-test";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "docs" / "systems");
+    std::ofstream(root / "README.md") << "# My game\n";
+    std::ofstream(root / "TASKS.md") << "no heading here\n";
+    std::ofstream(root / "docs" / "design.md") << "intro\n# The plan\n## Tools\n";
+    std::ofstream(root / "docs" / "systems" / "magnet.md") << "# Magnet\n";
+    std::ofstream(root / "docs" / "shop.png") << "png";
+    std::ofstream(root / "game.json") << "{}";
+    const std::vector<fs::path> pages = khy::designdocs::pages(root);
+    ASSERT_EQ(pages.size(), 4u);
+    EXPECT_EQ(pages[0].filename(), "README.md");
+    EXPECT_EQ(pages[1].filename(), "TASKS.md");
+    EXPECT_EQ(pages[2].filename(), "design.md");
+    EXPECT_EQ(pages[3].filename(), "magnet.md");
+    EXPECT_EQ(khy::designdocs::title(pages[0]), "My game");
+    EXPECT_EQ(khy::designdocs::title(pages[1]), "TASKS");
+    EXPECT_EQ(khy::designdocs::title(pages[2]), "The plan");
+    fs::remove_all(root, ec);
+}

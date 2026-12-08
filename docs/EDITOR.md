@@ -2635,10 +2635,20 @@ Everything comes from the index built into the engine (`engine/api/khy_lua_api.j
   line) and **Recipes that use it** (the cookbook script and line: click to open it).
 - **Recipes:** the cookbook's tested scripts by chapter. Pick one for what it teaches, open the script or its chapter page
   (the Markdown preview with the pictures), and click any function it uses to read its docs.
+- **Game** (G454): the open game's own design pages, so its plan lives in the project and not on another site. The list
+  holds the game's notes (`README.md`, `IDEA.md`, `TASKS.md`...) and every Markdown page under its `docs/` folder, by
+  title. The picked page shows with its pictures: a line that is only a picture (`![the shop](pics/shop.png)` or
+  `<img src="pics/shop.png" alt="the shop">`) draws the file beside the page, as wide as the pane at most; a click shows
+  it big. **Edit** opens the page in the Code view (the view follows each save); **Ask the assistant** puts a question
+  about the page in the assistant's box. A game with no pages offers **Start docs/design.md**, a page with headings to
+  fill in. The assistant reads the same pages with its `design` tool (list them, or find what they say about something)
+  and its prompt tells it to read them before it builds a missing system. The Code view's Markdown preview and its
+  Read mode draw the pictures the same way.
 - Files open from the repository the editor runs in (`KHY_REPO` names another); an install without the sources shows the
   file greyed out, "not in this install".
 - **Pictures and tests:** `KHY_EDITOR_DOCS=timer.Create` opens the panel on a function;
-  `KHY_EDITOR_DOCS_STEP=recipes,functions,search:<words>,recipe,source,back` does one step every 60 frames.
+  `KHY_EDITOR_DOCS_STEP=recipes,functions,game,page:<file>,search:<words>,recipe,source,back` does one step every 60
+  frames (`page:docs/design.md` picks the first design page whose path ends so).
 
 ## The Crowd panel (task 49)
 

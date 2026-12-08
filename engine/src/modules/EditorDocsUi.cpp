@@ -2,12 +2,16 @@
 // cookbook recipes next to it. F1 on a word in the Code view, or on the picked node in the Node Graph view, opens it
 // on that function; the sources and the recipes that use it open in the Code view at the line. Everything comes from
 // the index built into the engine (khy/ApiDocs.h), so it works in any install.
+// Its Game tab (G454) shows the open game's own design pages (khy/DesignDocs.h) with their pictures.
 #include "khy/modules/EditorModule.h"
 #include "khy/Parse.h"
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
 #include "khy/ApiDocs.h"
+#include "khy/DesignDocs.h"
+#include "khy/Isolation.h"
+#include "khy/modules/ScriptModule.h"
 #include "khy/DevTools.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -19,6 +23,10 @@
 #include "khy/Gui.h"
 
 #include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <functional>
+#include <iterator>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -32,6 +40,14 @@ using namespace editor_windows;
 
 struct DocsViewState {
     bool recipes = false;          // the Recipes list instead of the Functions
+    bool game = false;             // G454: the open game's own design pages instead of either
+    std::string page;              // the picked design page's file
+    std::string pageText;          // its text, read again when the file changes
+    fs::file_time_type pageTime{};
+    std::string pagesOf;           // the project the list below is of
+    std::vector<fs::path> pages;   // its design pages, listed again every two seconds (a new page shows by itself)
+    std::vector<std::string> titles; // each page's title, read with the list
+    double pagesAt = -100.0;
     char filter[96] = {};
     std::string picked;            // the picked entry's qualified name
     std::string pickedRecipe;      // the picked recipe's file
@@ -73,6 +89,117 @@ const char* kindName(apidocs::Entry::Kind k) {
     }
 }
 
+
+// Functions, Recipes and (G454) Game: what the Docs panel's list shows.
+void docsModes(DocsViewState& d) {
+    bool onFunctions = !d.recipes && !d.game, onRecipes = d.recipes && !d.game, onGame = d.game;
+    if (ui::toggle(tb::MathFunction, "Functions", &onFunctions, "Functions", "Every engine Lua table, function and hook, with its docs.")) {
+        d.recipes = false;
+        d.game = false;
+    }
+    gui::sameLine();
+    if (ui::toggle(tb::Book, "Recipes", &onRecipes, "Recipes", "The cookbook's tested scripts, by chapter: pick one to read what it does and open it.")) {
+        d.recipes = true;
+        d.game = false;
+    }
+    gui::sameLine();
+    if (ui::toggle(tb::DeviceGamepad2, "Game", &onGame, "Game",
+                   "This game's own design pages: its notes (README, IDEA, TASKS) and every page in its docs/ folder, with their pictures. "
+                   "The assistant reads them too (its design tool)."))
+        d.game = true;
+}
+
+// The open game's design pages (G454): the list on the left, the picked page with its pictures on the right.
+void gameDocs(DocsViewState& d, const std::string& project, const std::function<bool(const std::string&)>& open,
+              const std::function<void(const std::string&)>& ask) {
+    const fs::path root = project.empty() ? fs::path() : fs::path(project);
+    if (d.pagesOf != project || gui::time() - d.pagesAt > 2.0) {
+        d.pages = root.empty() ? std::vector<fs::path>{} : designdocs::pages(root);
+        d.titles.clear();
+        for (const fs::path& p : d.pages) d.titles.push_back(designdocs::title(p));
+        d.pagesOf = project;
+        d.pagesAt = gui::time();
+    }
+    const std::vector<fs::path>& pages = d.pages;
+    ui::beginSplit("##docsSplit", 20.0f, 0.34f);
+    gui::beginChild("##docslist", glm::vec2(0.0f, 0.0f));
+    docsModes(d);
+    gui::setNextItemWidth(-1.0f);
+    gui::inputTextWithHint("##docsfilter", "Filter pages", d.filter, sizeof d.filter);
+    ui::explain("Filter pages", "Shows only the design pages whose title or file name holds these letters (any case).");
+    gui::beginChild("##docsrows", glm::vec2(0.0f, 0.0f));
+    auto lower = [](std::string t) {
+        std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        return t;
+    };
+    const std::string filter = lower(d.filter);
+    std::error_code ec;
+    bool inDocs = false;
+    for (size_t i = 0; i < pages.size(); ++i) {
+        const fs::path& p = pages[i];
+        const std::string relPath = fs::relative(p, root, ec).generic_string();
+        const std::string& title = d.titles[i];
+        if (!filter.empty() && lower(title).find(filter) == std::string::npos && lower(relPath).find(filter) == std::string::npos) continue;
+        const bool docsPage = relPath.rfind("docs/", 0) == 0;
+        if (docsPage && !inDocs) {
+            inDocs = true;
+            gui::separatorText("docs/");
+        }
+        gui::pushId(int(i));
+        if (ui::selectable(docsPage ? tb::FileText : tb::Notes, title.c_str(), p.string() == d.page, relPath.c_str()) && p.string() != d.page) {
+            d.page = p.string();
+            d.pageText.clear();
+        }
+        gui::popId();
+    }
+    gui::endChild();
+    gui::endChild();
+    ui::splitNext();
+
+    gui::beginChild("##docspage", glm::vec2(0.0f, 0.0f));
+    if (root.empty()) {
+        ui::emptyState(tb::DeviceGamepad2, "No game open", "Open a game: its design pages show here.");
+    } else if (pages.empty() || !std::any_of(pages.begin(), pages.end(), [&](const fs::path& p) { return p.string() == d.page; })) {
+        d.page.clear();
+        ui::emptyState(tb::FileText, pages.empty() ? "No design pages yet" : "No page picked",
+                       pages.empty() ? "Write the game's plan as Markdown pages in its docs/ folder, with the pictures beside them "
+                                       "(a line ![the shop](shop.png) shows shop.png). They show here, and the assistant reads them "
+                                       "when you ask it about the plan or to build what is missing."
+                                     : "Pick a page in the list to read it here, with its pictures.");
+        if (pages.empty() && ui::button(tb::FilePlus, "Start docs/design.md", "Makes docs/design.md in this game with headings to fill in, and opens it in the Code view.")) {
+            const fs::path f = root / "docs" / "design.md";
+            isolation::makeFolders(f.parent_path(), ec); // the editor writes only into the open project
+            if (!fs::exists(f, ec)) {
+                isolation::ofstream out(f);
+                out << "# " << root.filename().string() << ": design\n\n## The idea\n\nWhat the player does, in a few lines.\n\n"
+                       "## The core loop\n\n## Systems\n\nOne section a system: what it does, the numbers, what is still missing.\n\n"
+                       "## Pictures\n\nPut sketches beside this page and show them with a line like ![the first level](level1.png).\n";
+            }
+            open(f.string());
+        }
+    } else {
+        std::error_code tec;
+        const fs::file_time_type t = fs::last_write_time(d.page, tec);
+        if (d.pageText.empty() || t != d.pageTime) {
+            std::ifstream in(d.page, std::ios::binary);
+            d.pageText.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+            d.pageTime = t;
+        }
+        if (ui::button(tb::Pencil, "Edit", "Opens the page in the Code view; this view follows every save.")) open(d.page);
+        gui::sameLine();
+        const std::string relPath = fs::relative(d.page, root, ec).generic_string();
+        if (ui::button(tb::Sparkles, "Ask the assistant", "Puts a question about this page in the assistant's box (not sent): change it and press Enter."))
+            ask("Read the design page " + relPath + " and compare it with the game's scripts: which systems it describes are still missing? Then build the first one.");
+        gui::sameLine();
+        gui::textDisabled("%s", relPath.c_str());
+        gui::separator();
+        gui::beginChild("##docspagetext", glm::vec2(0.0f, 0.0f));
+        drawMarkdownPage(d.pageText, d.page);
+        gui::endChild();
+    }
+    gui::endChild();
+    ui::endSplit();
+}
 } // namespace
 
 DocsViewState& EditorModule::docsView() const {
@@ -136,8 +263,24 @@ void EditorModule::docsStep(DocsViewState& d) {
     if (d.stepNext >= d.steps.size() || m_openFrames < 3 || ++d.stepWait < 60) return;
     d.stepWait = 0;
     const std::string s = d.steps[d.stepNext++];
-    if (s == "recipes") d.recipes = true;
-    else if (s == "functions") d.recipes = false;
+    if (s == "recipes") {
+        d.recipes = true;
+        d.game = false;
+    } else if (s == "functions") {
+        d.recipes = false;
+        d.game = false;
+    } else if (s == "game") {
+        d.game = true;
+    } else if (s.rfind("page:", 0) == 0) { // page:<file name or path end>: the first design page whose path ends so
+        d.game = true;
+        auto* scripts = m_app->getModule<ScriptModule>();
+        for (const fs::path& p : designdocs::pages(scripts ? scripts->projectFolder() : std::string()))
+            if (p.generic_string().ends_with(s.substr(5))) {
+                d.page = p.string();
+                d.pageText.clear();
+                break;
+            }
+    }
     else if (s.rfind("search:", 0) == 0) {
         std::snprintf(d.filter, sizeof d.filter, "%s", s.c_str() + 7);
         d.recipes = false;
@@ -171,7 +314,7 @@ void EditorModule::docsStep(DocsViewState& d) {
     } else if (s == "f1") { // what F1 does: Docs on the word at the cursor or the picked node
         docsHelp();
     } else {
-        log::get(name())->warn("KHY_EDITOR_DOCS_STEP: unknown step '{}' (recipes, functions, search:<words>, recipe, source, back, "
+        log::get(name())->warn("KHY_EDITOR_DOCS_STEP: unknown step '{}' (recipes, functions, game, page:<file>, search:<words>, recipe, source, back, "
                                "code:<file>:<line>:<column>, graph:<example>, graphpick:<text>, f1)", s);
     }
 }
@@ -189,6 +332,13 @@ void EditorModule::docsPanel() {
         gui::end();
         return;
     }
+    if (d.game) {
+        auto* scripts = m_app->getModule<ScriptModule>();
+        gameDocs(d, scripts ? scripts->projectFolder() : std::string(), [this](const std::string& f) { return openCode(f); },
+                 [this](const std::string& ask) { assistantDraft(ask); });
+        gui::end();
+        return;
+    }
     if (apidocs::entries().empty()) {
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("This build has no API index (built without Lua), so there are no docs to show.");
@@ -198,10 +348,7 @@ void EditorModule::docsPanel() {
     }
     ui::beginSplit("##docsSplit", 20.0f, 0.34f);
     gui::beginChild("##docslist", glm::vec2(0.0f, 0.0f));
-    bool onFunctions = !d.recipes, onRecipes = d.recipes;
-    if (ui::toggle(tb::MathFunction, "Functions", &onFunctions, "Functions", "Every engine Lua table, function and hook, with its docs.")) d.recipes = false;
-    gui::sameLine();
-    if (ui::toggle(tb::Book, "Recipes", &onRecipes, "Recipes", "The cookbook's tested scripts, by chapter: pick one to read what it does and open it.")) d.recipes = true;
+    docsModes(d);
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##docsfilter", d.recipes ? "Filter recipes" : "Search", d.filter, sizeof d.filter);
     ui::explain(d.recipes ? "Filter recipes" : "Search functions",

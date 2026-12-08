@@ -427,11 +427,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (72)
+### editor (73)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A game's own switch sits on its script's Inspector page, not in the engine's bars](editor/a-games-switches-sit-on-its-script.md) | direction | G140 | Kees (voice note 5): the see-through was an engine setting on the Camera page, though it is Chaos Buddies' own feature; he wants to click the script and tick its booleans in the Inspector. |
+| [A game's design pages live in its docs/ folder; the editor and assistant read them](editor/game-design-docs-in-the-project.md) | direction | G454 | Kees 8 Dec: a game's design documents and their pictures belong in the game's project, shown in the editor with no other site, and the tool assistant must read them to answer questions and build the missing systems. |
 | [A click on a script opens it in the Code view; any model gets a script from its menu](editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md) | fix | rule | Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once. |
 | [A game's words (a model's file, a slot, a clip) are editor settings too](editor/a-games-words-are-settings-too.md) | fix | G293 | KD moved every tool number into tune.number so it shows in Inspector > Game settings, but a tool's model file, its holster slot and its clip names had no way into the editor: tune did only numbers and flags. |
 | [A greyed button's right-click menu still opens (the assistant's microphone pick)](editor/a-greyed-buttons-menu-still-opens.md) | fix | G297 | The assistant's mic button is greyed until a speech server is set up, and while an answer runs. Its right-click menu, where you pick the microphone, then never opened: a greyed item is not hovered, so beginPopupContextItem never fires. |

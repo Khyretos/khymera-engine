@@ -7,6 +7,8 @@ Nothing here needs a build: running games is covered by the build's own checks
 """
 
 import io
+import os
+import shutil
 import json
 import pathlib
 import socket
@@ -174,6 +176,44 @@ class Files(unittest.TestCase):
             khy_agent.call("write", path=".git/config", text="x")
         with self.assertRaises(khy_agent.Fail):
             khy_agent.call("write", path="build/x.txt", text="x")
+
+
+class DesignDocs(unittest.TestCase):
+    """A project's own design documents (op design): Kees 2026-12-08, the assistant reads them to build what is missing."""
+
+    def project(self, files):
+        d = pathlib.Path(tempfile.mkdtemp(prefix="khy-design-")) / "my_game"
+        for name, text in files.items():
+            (d / name).parent.mkdir(parents=True, exist_ok=True)
+            (d / name).write_bytes(text) if isinstance(text, bytes) else (d / name).write_text(text)
+        old = os.environ.get("KHY_OPEN_PROJECT")
+        os.environ["KHY_OPEN_PROJECT"] = str(d)
+        self.addCleanup(lambda: os.environ.pop("KHY_OPEN_PROJECT") if old is None else os.environ.update(KHY_OPEN_PROJECT=old))
+        self.addCleanup(shutil.rmtree, d.parent, True)
+        return d
+
+    def test_lists_pages_sections_and_pictures(self):
+        d = self.project({"game.json": '{"title": "My Game"}', "README.md": "# My game\n\n## Run\n",
+                          "docs/design.md": "# The plan\n\n## Tools\n\n![the shop](pics/shop.png)\n\n## Story\n",
+                          "docs/pics/shop.png": b"\x89PNG\r\n"})
+        r = khy_agent.call("design", name=str(d))
+        page = next(x for x in r["pages"] if x["file"].endswith("docs/design.md"))
+        self.assertEqual(page["title"], "The plan")
+        self.assertEqual(page["sections"], ["Tools", "Story"])
+        self.assertTrue(page["pictures"][0].endswith("docs/pics/shop.png"), page)
+        self.assertTrue(r["pictures"][0].endswith("docs/pics/shop.png"), r)
+
+    def test_words_find_the_section(self):
+        d = self.project({"game.json": "{}", "docs/tools.md": "# Tools\n\n## Magnet\n\nThe magnet pulls nails within 2 m.\n"})
+        hits = khy_agent.call("design", name=str(d), words="magnet nails")["hits"]
+        self.assertEqual(hits[0]["section"], "Magnet")
+        self.assertTrue(hits[0]["file"].endswith("docs/tools.md"))
+
+    def test_no_docs_says_where_they_go(self):
+        d = self.project({"game.json": "{}"})
+        r = khy_agent.call("design", name=str(d))
+        self.assertEqual(r["pages"], [])
+        self.assertIn("docs", r["hint"])
 
 
 class Manual(unittest.TestCase):

@@ -69,6 +69,7 @@ TOOLS = {
     "read": "Read a file (path relative to the engine folder), optionally lines first..last.",
     "find": "Find text in the engine's files; answers with file and line.",
     "docs": "Search the manual: how to do something, which function to use.",
+    "design": "The open game's own design documents (its plan, rules, story and pictures, in its docs/ folder): list them, or find what they say about something.",
     "lessons": "Fixes and settings that worked before, for how things look, move or sound.",
     "assets": "Find models, animations, textures and sounds by name pattern, in the shared asset folders (assets/).",
     "import_asset": "Copy models (with textures) from the shared packs into the open project, so the game can load them.",
@@ -117,6 +118,8 @@ game needs C++ (its program's folder games/<its host>/, or the engine/ folder), 
 Other games in the project list are only examples to read, never to change. To add behaviour, write a NEW Lua file in the \
 project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file is the safe way); to change what is there, `edit` it. \
 Look things up briefly (a few calls), then do the work. \
+The game's own design documents (`design`, then `read` the page) say what the game should become: when asked about the plan, \
+or to build what is missing, read them first, compare them with the scripts, and name the page and section you follow. \
 Art packs live in the engine's assets/synty/<Pack>/ (find files with `assets`, e.g. '*SM_Env_Pine*'). A game can only \
 load files inside its own assets/ folder: copy the ones you need with `import_asset` (names as Pack/Name, never a whole \
 pack), then use models.load("Pack/Name"). Scripts apply as soon as they are saved, their Init hook included: never ask \

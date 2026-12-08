@@ -22,6 +22,7 @@
 
 #include "khy/AiTools.h"
 #include "khy/Application.h"
+#include "khy/DesignDocs.h"
 #include "khy/DevTools.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -52,6 +53,8 @@ namespace khy {
 
 namespace fs = std::filesystem;
 namespace tb = ui::icons::tb;
+
+bool editorImageSize(const std::string& path, int& width, int& height); // EditorTwoDTools.cpp
 
 struct CodeFile {
     std::string path;
@@ -547,9 +550,39 @@ void flowText(const std::string& s) {
     gui::dummy(glm::vec2(width, y + lineH));
 }
 
+// A picture a page shows on a line of its own (G454: a game's design pages with their pictures): as wide as it is, or as
+// the pane when wider; a click shows it big. `page` is the page's file, which a relative path is read from.
+void drawMarkdownPicture(const designdocs::Picture& pic, const std::string& page, int index) {
+    const float fs = gui::fontSize();
+    const fs::path file = page.empty() ? fs::path(pic.ref) : designdocs::resolve(fs::path(page), pic.ref);
+    std::error_code ec;
+    const gui::TextureId tex = !file.empty() && fs::is_regular_file(file, ec) ? gui::imageFile(file.string()) : gui::TextureId(0);
+    int w = 0, h = 0;
+    if (!tex || !editorImageSize(file.string(), w, h) || w <= 0 || h <= 0) {
+        const std::string why = file.empty() ? "a web picture, not fetched here" : fs::exists(file, ec) ? "a kind of picture the editor can't draw" : "not found";
+        gui::textColored(colourVec(ui::Colour::Muted), "[picture: %s] %s (%s)", pic.alt.empty() ? "no description" : pic.alt.c_str(), pic.ref.c_str(), why.c_str());
+        return;
+    }
+    gui::pushId(index);
+    const float wide = std::min(float(w), std::max(fs * 6.0f, gui::contentRegionAvail().x));
+    gui::image(tex, glm::vec2(wide, wide * float(h) / float(w)));
+    ui::tip(((pic.alt.empty() ? pic.ref : pic.alt) + "\nClick to see it big.").c_str());
+    if (gui::isItemClicked()) gui::openPopup("##mdPicture");
+    if (gui::beginPopup("##mdPicture")) {
+        const glm::vec2 room = gui::displaySize() * 0.85f;
+        const float k = std::min({ room.x / float(w), room.y / float(h), 2.0f });
+        gui::image(tex, glm::vec2(float(w), float(h)) * k);
+        if (gui::isItemClicked()) gui::closeCurrentPopup();
+        gui::endPopup();
+    }
+    if (!pic.alt.empty()) gui::textColored(colourVec(ui::Colour::Muted), "%s", pic.alt.c_str());
+    gui::popId();
+}
+
 // A small Markdown reader for the preview: headings, bullets, numbered lines, quotes, code fences,
-// rules and tables (shown as text). Lines of one paragraph are joined, as Markdown does.
-void drawMarkdown(const std::string& text) {
+// rules, tables (shown as text) and pictures on a line of their own, read beside `page` (the page's file; empty: the
+// path as written). Lines of one paragraph are joined, as Markdown does.
+void drawMarkdown(const std::string& text, const std::string& page = {}) {
     const float fs = gui::fontSize();
     std::istringstream in(text);
     std::string line, para;
@@ -572,6 +605,7 @@ void drawMarkdown(const std::string& text) {
     // A code block, with a Copy button at its top right (Kees 2026-12-03: "click the copying button to copy the code").
     std::string code;
     int codeBlocks = 0;
+    int pictures = 0;
     auto drawCode = [&] {
         gui::pushId(codeBlocks++);
         const float right = gui::cursorScreenPos().x + gui::contentRegionAvail().x;
@@ -603,6 +637,11 @@ void drawMarkdown(const std::string& text) {
         }
         if (fence) {
             code += (code.empty() ? "" : "\n") + line;
+            continue;
+        }
+        if (designdocs::Picture pic; designdocs::pictureLine(line, pic)) {
+            flush();
+            drawMarkdownPicture(pic, page, pictures++);
             continue;
         }
         size_t h = 0;
@@ -661,6 +700,8 @@ void drawMarkdown(const std::string& text) {
 } // namespace
 
 void EditorModule::markdownView(const std::string& text) { drawMarkdown(text); }
+
+void drawMarkdownPage(const std::string& text, const std::string& page) { drawMarkdown(text, page); }
 
 namespace {
 
@@ -1414,7 +1455,7 @@ void EditorModule::codePage() {
         // The page as read (the Read button in the tab bar): the whole width, no text box.
         gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 1.5f, fs));
         gui::beginChild("##codeReadPane", glm::vec2(0.0f, 0.0f), gui::ChildFlags::AlwaysUseWindowPadding);
-        drawMarkdown(f.text);
+        drawMarkdown(f.text, f.path);
         gui::endChild();
         gui::popStyleVar();
     } else {
@@ -1584,7 +1625,7 @@ void EditorModule::codePage() {
         gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs, fs * 0.6f));
         gui::beginChild("##codePreviewPane", glm::vec2(avail.x - editW, avail.y), gui::ChildFlags::AlwaysUseWindowPadding);
         if (f.markdown) {
-            drawMarkdown(f.text);
+            drawMarkdown(f.text, f.path);
         } else {
             jf::Node root;
             std::string why;

@@ -1099,6 +1099,76 @@ def op_docs(a):
     return {"words": a.words, "hits": out}
 
 
+# A project's own design documents (Kees 2026-12-08: "the design documents of the game itself in the project of the game,
+# with their pictures, so the assistant can read them and implement the missing systems"): its top-level notes and
+# everything in its docs/ folder.
+PICTURE_KINDS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
+PICTURE_REF = re.compile(r"!\[[^\]]*\]\(<?([^)\s>]+)>?[^)]*\)|<img[^>]*\ssrc=[\"']([^\"']+)[\"']", re.I)
+
+
+def design_files(d):
+    """(pages, pictures) of a project folder: its *.md, then docs/**/*.md; the pictures anywhere in docs/."""
+    pages = sorted(d.glob("*.md"))
+    docs = d / "docs"
+    pictures = []
+    if docs.is_dir():
+        pages += sorted(docs.rglob("*.md"))
+        pictures = sorted(x for x in docs.rglob("*") if x.is_file() and x.suffix.lower() in PICTURE_KINDS)
+    return pages, pictures
+
+
+def op_design(a):
+    """A project's own design documents: its notes (README, IDEA, TASKS...) and every page in its docs/ folder, with the
+    pictures they show. Without --words: each page's title and sections. With --words: the places that say them."""
+    p = find_project(a.name)
+    d = (ROOT / p["dir"]).resolve()
+    pages, pictures = design_files(d)
+    if not pages:
+        return {"project": p["name"], "pages": [], "pictures": [rel(x) for x in pictures],
+                "hint": f"no design documents yet: write them as Markdown in {rel(d / 'docs')}/ (pictures beside them, shown with ![what](picture.png))"}
+    texts = {}
+    for x in pages:
+        try:
+            texts[x] = x.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            texts[x] = []
+    if not a.words:
+        out = []
+        for x, lines in texts.items():
+            title = next((ln.lstrip("#").strip() for ln in lines if ln.startswith("# ")), x.stem)
+            shows = [m.group(1) or m.group(2) for ln in lines for m in PICTURE_REF.finditer(ln)]
+            out.append({"file": rel(x), "title": title, "lines": len(lines),
+                        "sections": [ln.lstrip("#").strip() for ln in lines if ln.startswith("## ")][:16],
+                        "pictures": [rel(x.parent / s) if not re.match(r"[a-z]+://", s) else s for s in shows][:16]})
+        return {"project": p["name"], "pages": out, "pictures": [rel(x) for x in pictures],
+                "hint": "read a page with read; find what they say about something with design --words"}
+    words = [w.lower() for w in re.findall(r"[\w-]+", a.words) if len(w) > 1]
+    if not words:
+        raise Fail("give some words to look for")
+    hits = []
+    for x, lines in texts.items():
+        heading = ""
+        for i, line in enumerate(lines):
+            if line.startswith("#"):
+                heading = line.lstrip("#").strip()
+            low = line.lower()
+            score = sum(low.count(w) for w in words)
+            if not score:
+                continue
+            score += 3 * sum(1 for w in words if w in low or w in heading.lower()) + (5 if line.startswith("#") else 0)
+            hits.append((score, rel(x), i + 1, heading, line.strip()[:200]))
+    hits.sort(key=lambda h: (-h[0], h[1], h[2]))
+    seen, out = set(), []
+    for score, path, line, heading, text in hits:
+        if (path, heading) in seen:
+            continue
+        seen.add((path, heading))
+        out.append({"file": path, "line": line, "section": heading, "text": text, "score": score})
+        if len(out) >= a.limit:
+            break
+    return {"project": p["name"], "words": a.words, "hits": out}
+
+
 def op_lessons(a):
     """Lessons learned (docs/lessons): the fixes already made and the settings that worked. Look before tuning how something looks, moves or sounds."""
     sys.path.insert(0, str(ROOT / "tools" / "lessons"))
@@ -1477,6 +1547,9 @@ OPS = {
     "docs": (op_docs, [arg("words", help="what to look for, e.g. 'voxel minecraft' or 'how to add a sound'"),
                        arg("--limit", type=int, default=10, help="at most this many places"),
                        arg("--lessons", action="store_true", help="search the lessons too (./khy lessons is better for them)")]),
+    "design": (op_design, [arg("name", help="the project's folder name, e.g. kreative_destruction"),
+                           arg("--words", default="", help="what to look for in its design documents; leave out to list them"),
+                           arg("--limit", type=int, default=10, help="at most this many places")]),
     "lessons": (op_lessons, [arg("words", help="what to look for, e.g. 'ledge grab hands'"),
                              arg("--limit", type=int, default=5, help="at most this many")]),
     "analyze": (op_analyze, [arg("name", help="the project, or any folder"),

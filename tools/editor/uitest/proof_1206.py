@@ -725,6 +725,58 @@ def g291_add_script(ed, out, game):
     return f"Add Script enabled={item[0].enabled}; tip: {item[0].tip[:90]}"
 
 
+G454_PAGE = """# UI Test game: design
+
+The game's plan, kept in the project so the editor shows it and the assistant reads it.
+
+## The base meters
+
+Each team's base shows how broken it is as a big badge at the top, with the percent under it.
+
+![HUD mock-up: the two base badges and the wrecking ball](pics/hud-mockup.png)
+
+## The lobby
+
+![The lobby](pics/lobby.png)
+
+## Still missing
+
+- The wrecking ball between the two badges.
+"""
+
+
+def g454_design_docs(ed, out, game):
+    """G454: the game's own design page with its pictures in Docs > Game; Ask the assistant puts a question about it in the box."""
+    c = Check(ed, out, "G454")
+    pics = pathlib.Path(game) / "docs" / "pics"
+    pics.mkdir(parents=True, exist_ok=True)
+    (pics / "hud-mockup.png").write_bytes((ROOT / "games" / "chaos_buddies" / "docs" / "hud-mockup.png").read_bytes())
+    (pics / "lobby.png").write_bytes((ROOT / "docs" / "images" / "lobby-climb-race.png").read_bytes())
+    (pathlib.Path(game) / "docs" / "design.md").write_text(G454_PAGE)
+    c.keep_trying()
+    command(c, "Docs")
+    c.shot("docs-panel")
+    c.click("Game")
+    time.sleep(3)  # the page list is read again every two seconds
+    c.settle()
+    c.shot("game-pages")
+    c.click("UI Test game: design")
+    c.settle()
+    c.shot("design-page")
+    fr = ed.frame().dedup()
+    seen = [i.text for i in fr if i.visible and ("badge" in i.text.lower() or "mock-up" in i.text.lower())]
+    if not seen:
+        items_dump(ed, c.dir, "page-items")  # plain text may not be in the probe: the picture says it
+    for n in (1, 2, 3):  # the panel is short: scroll the page down to its pictures
+        ed.wheel(1110, 960, -3)
+        c.settle()
+        c.shot(f"pictures-{n}")
+    c.click("Ask the assistant")
+    c.settle()
+    c.shot("asked")
+    return "page shown (check the pictures in design-page.png); " + ("; ".join(t[:60] for t in seen[:3]) or "its text is not in the probe")
+
+
 # A check on another game: copied into the scratch repo before the editor starts, then opened (folder, title).
 GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
@@ -735,7 +787,7 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "72d": ("games/biomes", "biomes", "Khymera Biomes")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
