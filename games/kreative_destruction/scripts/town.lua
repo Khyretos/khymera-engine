@@ -17,8 +17,12 @@ local TOWN = {
   start = O + Vec(0, 0, 9), facing = Vec(0, 0, -1),
   -- the road along the front: the site's Synty road tiles (5 m wide) over a floor box as wide; no grass blades on it
   -- (phone n108: a bare dark box with the land's grass blades sticking up through it)
-  road = { model = "SM_Env_Road_01", z = 9, width = 5, length = 70 },
-  ground = { z = -8, size = Vec(70, 0.5, 50), sink = 0.6 }, -- grass, flat green with no blades (the land ends mid-town)
+  -- (phone n110: nearly black; a box's colour is lit darker than the site's painted ground, so these are lighter than
+  -- they look: color 0.22 grey drew (20, 23, 30) on the phone against the site road's (76, 78, 81)). `lift`: the tiles'
+  -- top this far over the floor box (0.8 cm let the box show through on the phone).
+  road = { model = "SM_Env_Road_01", z = 9, width = 5, length = 70, color = Vec(0.62, 0.62, 0.64), lift = 0.03 },
+  -- grass, flat green with no blades (the land ends mid-town); 0.36, 0.45, 0.30 drew a dark grey-green on the phone
+  ground = { z = -8, size = Vec(70, 0.5, 50), sink = 0.6, color = Vec(0.48, 0.62, 0.28) },
   skip = O + Vec(9, 0, 2), computer = O + Vec(-9, 0, 2),
   house = { width = 6.0, depth = 5.0, height = 2.8, wall = 0.24, post = 0.2, brick = 0.22, roof = 0.2,
             door = { width = 1.0, height = 2.1 }, window = { width = 1.2, height = 1.0, sill = 0.9 } },
@@ -81,12 +85,12 @@ local function build()
   -- Its own ground: grass, and a road along the front where you arrive.
   local M = audio and audio.materials() or {}
   local GR = TOWN.ground
-  physics.box { pos = O + Vec(0, -GR.size.y / 2, GR.z), size = GR.size, color = Vec(0.36, 0.45, 0.30), material = M.Grass or M.Stone or 0, static = true }
+  physics.box { pos = O + Vec(0, -GR.size.y / 2, GR.z), size = GR.size, color = GR.color, material = M.Grass or M.Stone or 0, static = true }
   local R = TOWN.road
-  physics.box { pos = O + Vec(0, -0.246, R.z), size = Vec(R.length, 0.5, R.width), color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0,
+  physics.box { pos = O + Vec(0, -0.246, R.z), size = Vec(R.length, 0.5, R.width), color = R.color, material = M.Stone or 0,
     static = true }
   local from, to = O + Vec(-R.length / 2, 0, R.z - R.width / 2), O + Vec(R.length / 2, 0, R.z + R.width / 2)
-  local tiles = shared.tileRow and shared.tileRow(R.model, from, to, 0) or 0
+  local tiles = shared.tileRow and shared.tileRow(R.model, from, to, 0, R.lift) or 0
   -- The land (look.lua's terrain, 400 m) ends at the town's middle: its grass blades grew on the left half only and
   -- through the road. The town's whole ground keeps them off, flat green like the yard (n108 phone).
   shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}

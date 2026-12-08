@@ -294,7 +294,7 @@ local function tileRow(model, from, to, yaw, lift, texture)
       local inst = models.spawn(m, { pos = Vec(cx - minX, y, cz - minZ), yaw = yaw or 0, group = "Ground tiles" })
       if inst and texture then
         local ok, why = models.texture(inst, texture)
-        if not ok and n == 0 then print("game.lua: " .. model .. " keeps its own picture: " .. tostring(why)) end
+        if n == 0 then print("game.lua: " .. model .. (ok and (" drawn with " .. texture) or (" keeps its own picture: " .. tostring(why)))) end
       end
       n = n + 1
     end
