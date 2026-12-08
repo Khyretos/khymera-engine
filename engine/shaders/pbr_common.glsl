@@ -383,6 +383,13 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         // Task 148c: facing away from the light, its share below is exactly 0 (times NdotL), so its
         // shadow taps (9 per map) and the rest are skipped; the picture is the same.
         if (NdotL <= 0.0) continue;
+        if (isPositional && (kLite & 1024) != 0) { // lite: a lamp lights diffuse only (no GGX highlight): much cheaper per light
+            float shadow = 1.0;
+            if (lighting.lights[i].params.y > -0.5) shadow = computePointShadow(i, int(lighting.lights[i].params.y + 0.5), fragPosWorld, N);
+            if (lighting.lights[i].params.z > 0.5) { float pr = pointRayAt(fragPosWorld); if (pr >= 0.0) shadow = pr; }
+            Lo += albedo * (1.0 - metallic) / PI * radiance * toonLight(NdotL * shadow);
+            continue;
+        }
         vec3 H = normalize(V + L);
 
         float NDF = distributionGGX(N, H, roughness);
@@ -478,6 +485,10 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             float invD = inversesqrt(max(d2, 1e-8));
             vec3 L = toLight * invD;
             NdotL *= invD;
+            if ((kLite & 1024) != 0) { // lite: diffuse only
+                Lo += albedo * (1.0 - metallic) / PI * m.colorIntensity.rgb * intensity * fade * NdotL;
+                continue;
+            }
             vec3 H = normalize(V + L);
             vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
             vec3 specular = distributionGGX(N, H, roughness) * geometrySmith(N, V, L, roughness) * F / (4.0 * NdotV * NdotL + 0.0001);
