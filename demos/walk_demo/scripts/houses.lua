@@ -1,0 +1,217 @@
+-- houses.lua: the engine's house kit (house.plan, khy/HouseKit.h, G433) built beside the walking tour and walked
+-- through: a row of three rijtjeshuizen, a twee-onder-een-kap and a villa (Kees 2026-12-08: "a character can actually
+-- walk in ... you should be able to reach every room"). Only with HOUSES set, so the tour and its proofs are unchanged:
+--
+--   HOUSES=row|semi|villa|all   builds them (all: the three side by side) and starts on the street in front;
+--   HOUSETOUR=1                 the character walks the house by itself: in at the front door, every room of the ground
+--                               floor, out to the garden (shed, brandgang, terrace, pool), back in, up the stairs, every
+--                               room upstairs, down and out to the street, along the routes the livable check found;
+--   HOUSEUNIT=<n>               which home of a row or a semi it walks (default: the middle one of a row, the first);
+--   HOUSESEED=<n>               the kit's seed (sizes, which way the first home faces).
+--
+-- The camera looks down at the house from the street side; the storeys above the walker (and the roof) are taken off
+-- while the walker is inside, as a cutaway. Each piece is a static box: brick, insulation, inner leaf and plaster are
+-- separate boxes, as KD builds them (G326 layers and joints).
+local opt = khy.option or function() return nil end
+local which = opt("houses")
+if not which or which == "" or which == "0" then return end
+
+-- Tunables (shown with their meaning; the walk demo has no settings page for these, they are options).
+local T = {
+  origin = Vec(70, 0, 30),   -- where the first house's street front starts (x along the street, z away from it)
+  gap = 8,                   -- m between two houses' plots when all three are built
+  seed = tonumber(opt("houseseed") or "") or 3,
+  camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the cutaway camera: up, toward the street, to the side (m)
+  camFov = 55,
+  insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
+}
+
+local COLOURS = {
+  brick = Vec(0.55, 0.26, 0.18), calcium_silicate = Vec(0.82, 0.80, 0.76), insulation = Vec(0.93, 0.83, 0.35),
+  plaster = Vec(0.94, 0.92, 0.88), gypsum_block = Vec(0.90, 0.90, 0.90), concrete = Vec(0.62, 0.62, 0.60),
+  screed = Vec(0.70, 0.68, 0.64), timber = Vec(0.60, 0.43, 0.26), roof_tile = Vec(0.28, 0.22, 0.20),
+  frame = Vec(0.95, 0.95, 0.95), glass = Vec(0.6, 0.8, 0.9), hedge = Vec(0.20, 0.42, 0.18), water = Vec(0.25, 0.55, 0.85),
+}
+local AREA_COLOURS = {
+  garden = Vec(0.33, 0.55, 0.25), front_garden = Vec(0.38, 0.58, 0.28), street = Vec(0.32, 0.32, 0.34),
+  path = Vec(0.62, 0.58, 0.52), brandgang = Vec(0.58, 0.55, 0.50), drive = Vec(0.55, 0.52, 0.48),
+  terrace = Vec(0.70, 0.66, 0.58), shed = Vec(0.50, 0.45, 0.40),
+}
+local FIXTURE_COLOURS = {
+  bed = Vec(0.35, 0.45, 0.70), sofa = Vec(0.55, 0.30, 0.30), wc = Vec(0.97, 0.97, 0.97), shower = Vec(0.75, 0.85, 0.90),
+  sink = Vec(0.95, 0.95, 0.95), bath = Vec(0.95, 0.95, 0.95), cooker = Vec(0.20, 0.20, 0.22), fridge = Vec(0.85, 0.85, 0.88),
+  desk = Vec(0.50, 0.38, 0.25), washer = Vec(0.92, 0.92, 0.92),
+}
+
+local types = which == "all" and { "row", "semi", "villa" } or { which }
+local built = {}   -- per house: {plan, at (Vec), pieces = {ids by storey}}
+local level = 0    -- the ground's height under the plots
+
+local function box(pos, size, colour, quat, glass)
+  return physics.box { pos = pos, size = size, static = true, color = colour, quat = quat, glass = glass or nil, material = 0 }
+end
+
+-- The plans first (their plots set where they go), then one flat ground for all of them over the terrain's highest point.
+local x = T.origin.x
+for _, t in ipairs(types) do
+  local plan = house.plan { type = t, units = 3, seed = T.seed }
+  local at = Vec(x - plan.plot.min.x, 0, T.origin.z - plan.plot.min.z)
+  built[#built + 1] = { plan = plan, at = at, ids = {} }
+  x = x + (plan.plot.max.x - plan.plot.min.x) + T.gap
+  khy.log(string.format("houses: %s %.2f x %.2f m a home, %d storeys, %d pieces, %.1f t, livable %s (%d of %d reached)",
+    t, plan.width, plan.depth, plan.storeys, #plan.pieces, plan.mass / 1000, tostring(plan.report.ok),
+    plan.report.targets - plan.report.unreached, plan.report.targets))
+  for _, line in ipairs(plan.report.lines) do khy.log("houses:   " .. line) end
+end
+local minX, maxX = T.origin.x, x - T.gap
+local minZ, maxZ = T.origin.z, T.origin.z
+for _, b in ipairs(built) do maxZ = math.max(maxZ, b.at.z + b.plan.plot.max.z) end
+if terrain.exists and terrain.exists() then
+  for gx = minX, maxX, 2 do
+    for gz = minZ, maxZ, 2 do level = math.max(level, terrain.height(gx, gz) or 0) end
+  end
+end
+level = level + 0.3 -- the houses' floors (0 m in the plan) stand 0.3 m over the highest sand; the ground 0.25 m under them (the ground slab)
+box(Vec((minX + maxX) / 2, level - 0.75, (minZ + maxZ) / 2), Vec(maxX - minX + 2, 1, maxZ - minZ + 2), Vec(0.45, 0.50, 0.35))
+
+local function lift(v) return Vec(v.x, v.y + level, v.z) end
+
+for _, b in ipairs(built) do
+  local plan, at = b.plan, b.at
+  -- Ground cover: street, gardens, paths, the brandgang, drives (thin boxes on the ground).
+  for _, a in ipairs(plan.plotAreas) do
+    local c = AREA_COLOURS[a.kind]
+    if c then
+      local mn, mx = a.rect.min, a.rect.max
+      -- From the ground (0.25 m under the floor) up to 2 cm under the floor: a step up at the front door, no shared face.
+      box(lift(at + Vec((mn.x + mx.x) / 2, -0.135, (mn.z + mx.z) / 2)), Vec(mx.x - mn.x, 0.23, mx.z - mn.z), c)
+    end
+  end
+  -- What stands in the house, per storey: every piece (outer doors left out: the doorway stays open so the walker goes
+  -- in; a game builds them as it likes) and the fixtures as plain boxes of their height.
+  b.items = {}
+  for _, p in ipairs(plan.pieces) do
+    if p.role ~= "door" then
+      b.items[#b.items + 1] = { storey = p.storey, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
+                                glass = p.material == "glass" or p.material == "water" }
+    end
+  end
+  for _, f in ipairs(plan.fixtures) do
+    local mn, mx = f.box.min, f.box.max
+    b.items[#b.items + 1] = { storey = f.storey, pos = Vec((mn.x + mx.x) / 2, f.storey * plan.storeyHeight + f.height / 2, (mn.z + mx.z) / 2),
+                              size = Vec(mx.x - mn.x, f.height, mx.z - mn.z), colour = FIXTURE_COLOURS[f.kind] or Vec(0.7, 0.7, 0.7) }
+  end
+  b.spawn = function(storeyFrom, storeyTo)
+    for _, it in ipairs(b.items) do
+      if it.storey >= storeyFrom and it.storey <= storeyTo then
+        b.ids[it.storey] = b.ids[it.storey] or {}
+        table.insert(b.ids[it.storey], box(lift(at + it.pos), it.size, it.colour, it.quat, it.glass))
+      end
+    end
+  end
+  b.spawn(0, 99)
+  b.cut = 99 -- storeys above this are taken off (99: none)
+end
+
+-- The cutaway: take off (or put back) what is above the walker's storey.
+local function setCut(b, cut)
+  if b.cut == cut then return end
+  if cut < b.cut then
+    for s = cut + 1, 99 do
+      if b.ids[s] then physics.remove(b.ids[s]) end -- one pass for the list
+      b.ids[s] = nil
+    end
+  else
+    b.spawn(b.cut + 1, cut)
+  end
+  b.cut = cut
+end
+
+local function homeOf(b, p)
+  local q = p - b.at - Vec(0, level, 0)
+  local f, m = b.plan.footprint, T.insideMargin
+  return q.x > f.min.x + m and q.x < f.max.x - m and q.z > f.min.z + m and q.z < f.max.z - m, q
+end
+
+-- The walk-through: in at the front door, the ground floor, outside, up, upstairs, down and out to the street.
+local tourOn = opt("housetour") == "1"
+local steps, si, st = {}, 1, 0
+local b0 = built[1]
+local unit = tonumber(opt("houseunit") or "") or (b0.plan.type == "row" and 2 or 1)
+local function world(v) return lift(b0.at + Vec(v.x, 0, v.z)) end
+local function routeOf(u, storey)
+  for _, r in ipairs(b0.plan.routes) do
+    if r.unit == u and r.storey == storey then return r end
+  end
+end
+local function stairOf(u)
+  for _, s in ipairs(b0.plan.stairs) do
+    if s.unit == u then return s end
+  end
+end
+do
+  local ground, upper, stair = routeOf(unit, 0), routeOf(unit, 1), stairOf(unit)
+  if ground then
+    for i, p in ipairs(ground.path) do steps[#steps + 1] = { walk = world(p), mark = i == 1 and "street" or nil } end
+  end
+  if stair and upper then
+    local flat = Vec(stair.top.x - stair.bottom.x, 0, stair.top.z - stair.bottom.z):normalized()
+    steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.3), mark = "stairs up" }
+    steps[#steps + 1] = { walk = world(stair.top + flat * 0.45) }
+    for i, p in ipairs(upper.path) do steps[#steps + 1] = { walk = world(p), mark = i == 1 and "upstairs" or nil } end
+    steps[#steps + 1] = { walk = world(stair.top + flat * 0.1), mark = "stairs down" }
+    steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.6) }
+    -- And out the front door to the street.
+    local door = b0.plan.frontDoors[unit]
+    steps[#steps + 1] = { walk = world(door + Vec(0, 0, 0.9)), mark = "out" }
+    steps[#steps + 1] = { walk = world(door - Vec(0, 0, 2.0)) }
+  end
+  steps[#steps + 1] = { wait = 2, mark = "done" }
+end
+khy.log(string.format("houses: walk-through of %s home %d: %d steps", b0.plan.type, unit, #steps))
+
+local started, teleported = nil, false
+hook.Add("Think", "houses.frame", function(dt)
+  local now = khy.time()
+  if not teleported then
+    -- On the street in front of the first house (after walk.lua's own start).
+    teleported = true
+    local door = b0.plan.frontDoors[unit] or Vec(0, 0, 0)
+    player.teleport(world(Vec(door.x, 0, b0.plan.plot.min.z + 1.5)) + Vec(0, 0.1, 0), Vec(0, 0, 1))
+    started = now
+    return
+  end
+  local pos = player.position()
+  -- Cutaway per house.
+  for _, b in ipairs(built) do
+    local inside, q = homeOf(b, pos)
+    local storey = math.floor((q.y + 0.6) / b.plan.storeyHeight)
+    setCut(b, inside and math.max(0, storey) or 99)
+  end
+  -- Camera: down at the walker from the street side.
+  local look = pos + Vec(0, 1.0, 0)
+  camera.hold(pos + Vec(-T.camSide, T.camUp, -T.camBack), look, { fov = T.camFov, blend = 0 })
+  if not tourOn then return end
+  local s = steps[si]
+  if not s then return end
+  st = st + dt
+  if s.mark and not s.logged then
+    s.logged = true
+    khy.log(string.format("houses: tour %s at %.1f s (%.2f, %.2f, %.2f)", s.mark, now - started, pos.x, pos.y, pos.z))
+  end
+  if s.walk then
+    local to = Vec(s.walk.x - pos.x, 0, s.walk.z - pos.z)
+    if to:length() < 0.3 or st > 20 then
+      if st > 20 then khy.log(string.format("houses: tour step %d not reached (stuck at %.2f, %.2f, %.2f)", si, pos.x, pos.y, pos.z)) end
+      si, st = si + 1, 0
+    else
+      player.steer(to:normalized(), { slow = true })
+    end
+  elseif s.wait then
+    player.steer(nil)
+    if st >= s.wait then
+      si, st = si + 1, 0
+      if not steps[si] then khy.log(string.format("houses: tour done in %.1f s", now - started)) end
+    end
+  end
+end)

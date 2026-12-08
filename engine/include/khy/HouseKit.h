@@ -1,0 +1,220 @@
+#pragma once
+
+// HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... a 2 onder 1 kap ... and the villa ... part of our general
+// town making system inside of the engine"): houses with real (Dutch) proportions, generated as data, for any game that
+// builds towns. Pure CPU, no world, no window: a game turns the plan into pieces of its own (Kreative Destruction builds
+// them as breakable structures, joined by the joint library; a demo as plain boxes).
+//
+//   khy::housekit::Params p;              // p.type = Type::Row, p.units = 3, p.seed = 7
+//   const khy::housekit::House h = khy::housekit::generate(p);
+//   // h.rooms, h.walls (with their doors and windows), h.stairs, h.plot (gardens, the brandgang, sheds, a pool),
+//   // h.pieces (every wall, floor and roof cut into its layers: brick, cavity, inner leaf, plaster ...), h.joints
+//   // (which joint types tie two materials where they touch), h.report (the livable check, khy/WalkReach.h).
+//
+// Each house is a floor plan per unit and storey, laid out as such houses are (a template per type, sized from the seed
+// within typical Dutch ranges; theory, docs/HOUSE_KIT.md): a rijtjeshuis has the hall with the stairs and the toilet at the
+// front, the living room through to an open kitchen at the back, three bedrooms and a bathroom off the landing upstairs;
+// a twee-onder-een-kap the same, wider, with a utility room and a drive to a shed; a villa a central hall, study, living
+// room, kitchen and dining room, four bedrooms (one with its own bathroom) round a gallery.
+//
+// The livable rule (Kees 2026-12-06, project memory livable-buildings-156): from the street, a person (0.6 m across) walks
+// to every room, the foot of every stair, every fixture they use (bed, toilet, shower, sink, cooker, fridge, sofa) and,
+// outside, the back garden, the shed and the brandgang. Every storey is checked on its own (an upper one is entered at its
+// stair's top). h.report.ok() is that rule; generate() keeps it (a test runs every type over many seeds).
+//
+// Coordinates: x across the street front, z away from the street (the street is at z < 0), y up; metres. A house is
+// generated at the origin; the caller moves it.
+
+#include "khy/WalkReach.h"
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+class ScriptVM;
+
+namespace housekit {
+
+using Rect = walkreach::Rect;
+
+enum class Type : uint8_t {
+    Row,   // a rijtjeshuis row (units in a row, every other one mirrored, party walls between)
+    Semi,  // a twee-onder-een-kap: two mirrored homes under one roof, each with a drive and a shed
+    Villa, // a detached villa on a big plot with a pool
+};
+const char* typeName(Type type);
+bool typeFromName(const std::string& name, Type* type);
+
+struct Params {
+    Type type = Type::Row;
+    int units = 3;             // homes in the row (Row; Semi is always 2, Villa 1)
+    uint32_t seed = 1;         // sizes within the type's range, which way the first home faces
+    float width = 0.0f;        // m, one home's width (0: from the seed: row 5.1-5.7, semi 7.0-8.0, villa 12-15)
+    float depth = 0.0f;        // m, one home's depth (0: from the seed: row 8.5-10, semi 9-11, villa 10-14 (scaled with width))
+    float storeyHeight = 2.9f; // m floor to floor (2.6-2.7 clear under a 0.25 m floor)
+    float floorThick = 0.25f;  // m: the floor build-up (concrete and screed)
+    float roofPitch = 0.0f;    // degrees (0: 45 for row and semi, 35 for a villa)
+    float frontGarden = 0.0f;  // m (0: row 3.5, semi 6, villa 8)
+    float backGarden = 0.0f;   // m (0: row 10, semi 12, villa 18)
+    float brandgang = 1.2f;    // m: the path behind a row's gardens (0: none)
+    float walkerRadius = 0.3f; // m: half the walker's width for the livable check
+};
+
+// A doorway or a window in a wall: `at` m along the wall from its start to the opening's middle.
+struct Opening {
+    enum class Kind : uint8_t { Door, OuterDoor, Window, Gate };
+    Kind kind = Kind::Door;
+    float at = 0.0f, width = 0.8f;
+    float sill = 0.0f, top = 2.1f; // m over the wall's foot
+};
+
+// A straight wall (axis aligned), its centre line from `a` to `b` on the floor (x, z).
+struct Wall {
+    enum class Kind : uint8_t {
+        Outer, // the outside wall: brick, cavity, inner leaf, plaster
+        Party, // between two homes: two inner leaves and a cavity
+        Inner, // between two rooms of one home: a block wall, plastered
+        Rail,  // a balustrade round a stairwell (1 m)
+        Fence, // a garden fence or hedge
+        Shed,  // a shed's wall (timber)
+    };
+    Kind kind = Kind::Inner;
+    glm::vec2 a{ 0.0f }, b{ 0.0f };
+    float y = 0.0f, height = 2.65f, thickness = 0.1f;
+    int storey = 0, unit = -1;        // unit -1: shared (a party wall, the plot's)
+    int outside = 0;                  // Outer: which side is outside: +1 the left of a->b (seen from above, +y up), -1 the right
+    std::vector<Opening> openings;
+    std::string id;
+    float length() const { return glm::length(b - a); }
+};
+
+// A room of one storey of one home: one or more rectangles of floor (between the walls' centre lines).
+struct Room {
+    std::string id, kind; // kind: hall, living, kitchen, wc, bath, bedroom, landing, stair, study, dining, utility, ensuite
+    int unit = 0, storey = 0;
+    std::vector<Rect> rects;
+    float area() const;
+};
+
+// A straight flight from `bottom` (its first step's edge, middle) up to `top` (its last), on `rect` (the stairwell).
+struct Stair {
+    int unit = 0, fromStorey = 0;
+    Rect rect;
+    glm::vec2 bottom{ 0.0f }, top{ 0.0f };
+    int risers = 15;
+};
+
+// Something on the plot (ground level): gardens, paths, a shed's floor, a pool, a terrace, a drive.
+struct PlotArea {
+    std::string id, kind; // garden, front_garden, path, brandgang, shed, pool, terrace, drive, street
+    int unit = -1;
+    Rect rect;
+};
+
+// A piece to use (a fixture): its box from above, the side a person uses it from, and the room it is in.
+struct Fixture {
+    std::string id, kind; // bed, wc, shower, sink, cooker, fridge, counter, sofa, desk, bath
+    int unit = 0, storey = 0;
+    std::string room;
+    Rect box;
+    float height = 0.9f;
+    walkreach::Side side = walkreach::Side::Front;
+    glm::vec2 front{ 0.0f, 1.0f };
+};
+
+// One box of the house, one layer of one part: what a game builds.
+struct Piece {
+    std::string id, material, role; // role: wall, party, inner, rail, fence, shed, floor, roof, gable, lintel, frame, pane, door, pool, shed_roof
+    std::string owner;               // the wall's, floor's or roof's id it is cut from
+    int unit = -1, storey = 0;
+    glm::vec3 pos{ 0.0f };           // the box's middle
+    glm::vec3 size{ 0.0f };          // along its own x (the wall's run), y (up), z (through it)
+    glm::quat rot{ 1.0f, 0.0f, 0.0f, 0.0f };
+};
+
+// A material: kg/m^3 and what it is like (for a game's physics); the names are the joints' keys.
+struct Material {
+    float density = 1000.0f;
+    std::string like; // brick, concrete, wood, glass, metal, soft
+};
+
+// The livable check's answer, per storey of each home and for the plot.
+struct Report {
+    int unreached = 0;
+    int targets = 0;
+    std::vector<std::string> lines; // one per plan checked, then each target not reached ("u1 storey 1 bed bed-2: walled off")
+    bool ok() const { return unreached == 0; }
+};
+
+// One check plan with its targets and result (for pictures, a walk-through route, a test).
+struct Check {
+    std::string name;   // "plot" (ground level, with the house's ground floor) or "u<unit> storey <n>"
+    int unit = -1, storey = 0;
+    walkreach::Plan plan;
+    std::vector<walkreach::Target> targets;
+    walkreach::Result result;
+};
+
+struct House {
+    Params params;
+    float width = 0.0f, depth = 0.0f;  // one home
+    int storeys = 2;
+    Rect footprint;                    // all homes, between the outer walls' centre lines
+    Rect plot;                         // everything, the street included
+    std::vector<Rect> unitRects;       // each home's footprint
+    std::vector<glm::vec2> frontDoors; // just outside each home's front door (x, z)
+    std::vector<Room> rooms;
+    std::vector<Wall> walls;
+    std::vector<Stair> stairs;
+    std::vector<PlotArea> plotAreas;
+    std::vector<Fixture> fixtures;
+    std::vector<Piece> pieces;
+    std::map<std::string, Material> materials;
+    std::map<std::string, std::vector<std::string>> joints; // "a|b" (sorted) -> joint types of the joint library; "*" any other
+    std::map<std::string, std::vector<std::pair<std::string, float>>> layers; // build-up per wall/floor/roof kind, outside first
+    std::vector<Check> checks;
+    Report report;
+    float mass = 0.0f; // kg, every piece (volume x density)
+    // The room called `id`, nullptr when there is none.
+    const Room* room(const std::string& id) const;
+};
+
+// The house of `params`. Deterministic: the same params give the same house.
+House generate(const Params& params);
+
+// The livable check of a house's rooms, walls, stairs, plot and fixtures (generate() runs it into house.report and
+// house.checks); a game that moves or adds things runs it again.
+Report check(House& house);
+
+// Every piece of the house's walls, floors and roof (generate() fills house.pieces with it).
+std::vector<Piece> buildPieces(const House& house, float* mass = nullptr);
+
+// A walk-through of one check: from its entrance to every room (and, outside, the garden, shed, brandgang, pool) in turn,
+// nearest first, each leg the shortest walk the livable check finds. For films, bots and a game's tour.
+struct Route {
+    std::string name; // the check's
+    int unit = -1, storey = 0;
+    std::vector<glm::vec2> path;    // x, z; corners only
+    std::vector<std::string> stops; // the rooms and areas in the order walked to
+};
+std::vector<Route> routes(const House& house);
+
+// A grid path with its straight runs joined (corners kept).
+std::vector<glm::vec2> simplifyPath(const std::vector<glm::vec2>& path);
+
+// house.plan{type = "row"|"semi"|"villa", units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang}
+//   -> {type, width, depth, storeys, footprint = {min, max}, plot = {min, max}, frontDoors = {Vec...}, rooms = {...},
+//       walls = {...}, stairs = {...}, plotAreas = {...}, fixtures = {...}, pieces = {{id, material, role, owner, unit,
+//       storey, pos, size, rot}...}, materials = {name = {density, like}}, joints = {["a|b"] = {...}}, mass,
+//       report = {ok, unreached, targets, lines}, routes = {{name, unit, storey, path = {Vec...}}...}}
+// (Vecs on the floor: x, 0, z; pieces' pos and size in 3D; quat = {x, y, z, w} as physics.box reads it; routes from housekit::routes.) Called from ScriptGen::bind.
+void bindLua(ScriptVM& vm);
+
+} // namespace housekit
+} // namespace khy

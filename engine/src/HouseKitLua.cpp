@@ -1,0 +1,391 @@
+#include "khy/HouseKit.h"
+
+#include "khy/LuaAux.h"
+#include "khy/ScriptVM.h"
+
+#include <lua.h>
+#include <lauxlib.h>
+
+#include <algorithm>
+#include <cmath>
+#include <set>
+
+// house.plan (G433): khy/HouseKit.h to Lua.
+
+namespace khy::housekit {
+
+namespace {
+
+void pushFlat(lua_State* L, glm::vec2 p, float y = 0.0f) { ScriptVM::pushVec3(L, glm::vec3(p.x, y, p.y)); }
+
+void pushRect(lua_State* L, const Rect& r) {
+    lua_createtable(L, 0, 2);
+    pushFlat(L, r.min);
+    lua_setfield(L, -2, "min");
+    pushFlat(L, r.max);
+    lua_setfield(L, -2, "max");
+}
+
+void setString(lua_State* L, const char* key, const std::string& v) {
+    lua_pushstring(L, v.c_str());
+    lua_setfield(L, -2, key);
+}
+void setNumber(lua_State* L, const char* key, double v) {
+    lua_pushnumber(L, static_cast<lua_Number>(v));
+    lua_setfield(L, -2, key);
+}
+void setInt(lua_State* L, const char* key, lua_Integer v) {
+    lua_pushinteger(L, v);
+    lua_setfield(L, -2, key);
+}
+
+const char* openingName(Opening::Kind k) {
+    switch (k) {
+    case Opening::Kind::Door: return "door";
+    case Opening::Kind::OuterDoor: return "outer_door";
+    case Opening::Kind::Window: return "window";
+    case Opening::Kind::Gate: return "gate";
+    }
+    return "door";
+}
+
+const char* wallName(Wall::Kind k) {
+    switch (k) {
+    case Wall::Kind::Outer: return "outer";
+    case Wall::Kind::Party: return "party";
+    case Wall::Kind::Inner: return "inner";
+    case Wall::Kind::Rail: return "rail";
+    case Wall::Kind::Fence: return "fence";
+    case Wall::Kind::Shed: return "shed";
+    }
+    return "inner";
+}
+
+} // namespace
+
+std::vector<glm::vec2> simplifyPath(const std::vector<glm::vec2>& path) {
+    if (path.size() < 3) return path;
+    std::vector<glm::vec2> out{ path.front() };
+    for (size_t i = 1; i + 1 < path.size(); ++i) {
+        const glm::vec2 a = glm::normalize(path[i] - out.back() + glm::vec2(1e-6f));
+        const glm::vec2 b = glm::normalize(path[i + 1] - path[i] + glm::vec2(1e-6f));
+        if (glm::dot(a, b) < 0.999f) out.push_back(path[i]);
+    }
+    out.push_back(path.back());
+    return out;
+}
+
+namespace {
+
+// One walk: from `from` to each stop in turn (nearest first within each list, the lists in order), each leg the shortest
+// walk on the check's grid. `back`: the walk ends where it began.
+Route walkStops(const Check& c, glm::vec2 from, const std::vector<std::vector<const walkreach::Target*>>& lists, bool back) {
+    Route r;
+    r.name = c.name;
+    r.unit = c.unit;
+    r.storey = c.storey;
+    glm::vec2 at = from;
+    r.path.push_back(at);
+    auto leg = [&](const walkreach::Target& t, const std::string& name) {
+        walkreach::Plan p = c.plan;
+        p.entrances = { at };
+        p.explain = false;
+        const walkreach::Result res = walkreach::check(p, { t });
+        r.stops.push_back(name);
+        if (res.targets.empty() || !res.targets[0].reached) return;
+        const std::vector<glm::vec2> s = simplifyPath(res.targets[0].path);
+        for (size_t i = 1; i < s.size(); ++i) r.path.push_back(s[i]);
+        at = res.targets[0].standAt;
+    };
+    for (std::vector<const walkreach::Target*> stops : lists)
+        while (!stops.empty()) {
+            size_t best = 0;
+            float bestD = 1e30f;
+            for (size_t i = 0; i < stops.size(); ++i) {
+                const float d = glm::length(0.5f * (stops[i]->area.min + stops[i]->area.max) - at);
+                if (d < bestD) {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            leg(*stops[best], stops[best]->group.empty() ? stops[best]->id : stops[best]->group);
+            stops.erase(stops.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    if (back) {
+        walkreach::Target home = walkreach::roomTarget("start", Rect{ from - glm::vec2(0.15f), from + glm::vec2(0.15f) });
+        leg(home, "start");
+    }
+    return r;
+}
+
+bool startsWith(const std::string& s, const std::string& p) { return s.compare(0, p.size(), p) == 0; }
+
+} // namespace
+
+std::vector<Route> routes(const House& h) {
+    std::vector<Route> out;
+    for (const Check& c : h.checks) {
+        if (c.plan.entrances.empty()) continue;
+        auto reached = [&](size_t i) { return i < c.result.targets.size() && c.result.targets[i].reached; };
+        if (c.storey == 0) {
+            // The ground: one walk per home, in from the street at its own front door: its rooms, then outside (the
+            // garden, terrace, pool, shed, the brandgang), then back in to the foot of its stairs.
+            for (size_t u = 0; u < h.unitRects.size() && u < c.plan.entrances.size(); ++u) {
+                const std::string tag = "u" + std::to_string(u + 1) + ".";
+                std::vector<const walkreach::Target*> rooms, outside, stair;
+                std::set<std::string> seen;
+                for (size_t i = 0; i < c.targets.size(); ++i) {
+                    const walkreach::Target& t = c.targets[i];
+                    if (!reached(i)) continue;
+                    const bool mine = startsWith(t.id, tag) || (t.kind == "brandgang");
+                    if (!mine) continue;
+                    if (!t.group.empty()) {
+                        if (seen.insert(t.group).second) rooms.push_back(&t);
+                    } else if (t.kind == "stair") {
+                        stair.push_back(&t);
+                    } else if (t.kind == "garden" || t.kind == "terrace" || t.kind == "pool" || t.kind == "shed" || t.kind == "brandgang") {
+                        outside.push_back(&t);
+                    }
+                }
+                Route r = walkStops(c, c.plan.entrances[u], { rooms, outside, stair }, false);
+                r.name = "u" + std::to_string(u + 1) + " storey 0";
+                r.unit = static_cast<int>(u);
+                out.push_back(std::move(r));
+            }
+            continue;
+        }
+        // An upper storey: from the stairs' top to every room and back.
+        std::vector<const walkreach::Target*> rooms;
+        std::set<std::string> seen;
+        for (size_t i = 0; i < c.targets.size(); ++i)
+            if (reached(i) && !c.targets[i].group.empty() && seen.insert(c.targets[i].group).second) rooms.push_back(&c.targets[i]);
+        out.push_back(walkStops(c, c.plan.entrances.front(), { rooms }, true));
+    }
+    return out;
+}
+
+void bindLua(ScriptVM& vm) {
+    vm.registerFunction("house", "plan", [](lua_State* L) {
+        const char* what = "house.plan";
+        luaL_checktype(L, 1, LUA_TTABLE);
+        Params p;
+        const std::string type = ScriptVM::fieldString(L, 1, "type", "row");
+        if (!typeFromName(type, &p.type)) luaError(L, "%s: type is \"row\", \"semi\" or \"villa\" (not \"%s\")", what, type.c_str());
+        p.units = static_cast<int>(ScriptVM::fieldNumber(L, 1, "units", static_cast<float>(p.units)));
+        p.seed = static_cast<uint32_t>(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "seed", 1.0f)));
+        p.width = ScriptVM::fieldNumber(L, 1, "width", 0.0f);
+        p.depth = ScriptVM::fieldNumber(L, 1, "depth", 0.0f);
+        p.storeyHeight = ScriptVM::fieldNumber(L, 1, "storeyHeight", p.storeyHeight);
+        p.roofPitch = ScriptVM::fieldNumber(L, 1, "roofPitch", 0.0f);
+        p.frontGarden = ScriptVM::fieldNumber(L, 1, "frontGarden", 0.0f);
+        p.backGarden = ScriptVM::fieldNumber(L, 1, "backGarden", 0.0f);
+        p.brandgang = ScriptVM::fieldNumber(L, 1, "brandgang", p.brandgang);
+        p.walkerRadius = ScriptVM::fieldNumber(L, 1, "walkerRadius", p.walkerRadius);
+        const float nums[] = { p.width, p.depth, p.storeyHeight, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius };
+        for (float n : nums)
+            if (!std::isfinite(n) || n < 0.0f || n > 100.0f) luaError(L, "%s: sizes are numbers from 0 to 100", what);
+        if (p.units < 1 || p.units > 12) luaError(L, "%s: units is 1 to 12", what);
+        if (p.roofPitch > 60.0f) luaError(L, "%s: roofPitch is 0 (the type's) to 60 degrees", what);
+        const House h = generate(p);
+
+        lua_newtable(L);
+        setString(L, "type", typeName(h.params.type));
+        setNumber(L, "width", h.width);
+        setNumber(L, "depth", h.depth);
+        setInt(L, "storeys", h.storeys);
+        setNumber(L, "storeyHeight", h.params.storeyHeight);
+        setNumber(L, "mass", h.mass);
+        pushRect(L, h.footprint);
+        lua_setfield(L, -2, "footprint");
+        pushRect(L, h.plot);
+        lua_setfield(L, -2, "plot");
+        lua_createtable(L, static_cast<int>(h.frontDoors.size()), 0);
+        for (size_t i = 0; i < h.frontDoors.size(); ++i) {
+            pushFlat(L, h.frontDoors[i]);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "frontDoors");
+
+        lua_createtable(L, static_cast<int>(h.rooms.size()), 0);
+        for (size_t i = 0; i < h.rooms.size(); ++i) {
+            const Room& r = h.rooms[i];
+            lua_newtable(L);
+            setString(L, "id", r.id);
+            setString(L, "kind", r.kind);
+            setInt(L, "unit", r.unit + 1);
+            setInt(L, "storey", r.storey);
+            setNumber(L, "area", r.area());
+            lua_createtable(L, static_cast<int>(r.rects.size()), 0);
+            for (size_t k = 0; k < r.rects.size(); ++k) {
+                pushRect(L, r.rects[k]);
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+            }
+            lua_setfield(L, -2, "rects");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "rooms");
+
+        lua_createtable(L, static_cast<int>(h.walls.size()), 0);
+        for (size_t i = 0; i < h.walls.size(); ++i) {
+            const Wall& w = h.walls[i];
+            lua_newtable(L);
+            setString(L, "id", w.id);
+            setString(L, "kind", wallName(w.kind));
+            pushFlat(L, w.a, w.y);
+            lua_setfield(L, -2, "a");
+            pushFlat(L, w.b, w.y);
+            lua_setfield(L, -2, "b");
+            setNumber(L, "height", w.height);
+            setNumber(L, "thickness", w.thickness);
+            setInt(L, "storey", w.storey);
+            setInt(L, "unit", w.unit + 1);
+            lua_createtable(L, static_cast<int>(w.openings.size()), 0);
+            for (size_t k = 0; k < w.openings.size(); ++k) {
+                const Opening& o = w.openings[k];
+                lua_newtable(L);
+                setString(L, "kind", openingName(o.kind));
+                setNumber(L, "at", o.at);
+                setNumber(L, "width", o.width);
+                setNumber(L, "sill", o.sill);
+                setNumber(L, "top", o.top);
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+            }
+            lua_setfield(L, -2, "openings");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "walls");
+
+        lua_createtable(L, static_cast<int>(h.stairs.size()), 0);
+        for (size_t i = 0; i < h.stairs.size(); ++i) {
+            const Stair& s = h.stairs[i];
+            lua_newtable(L);
+            setInt(L, "unit", s.unit + 1);
+            setInt(L, "fromStorey", s.fromStorey);
+            setInt(L, "risers", s.risers);
+            pushRect(L, s.rect);
+            lua_setfield(L, -2, "rect");
+            pushFlat(L, s.bottom, static_cast<float>(s.fromStorey) * h.params.storeyHeight);
+            lua_setfield(L, -2, "bottom");
+            pushFlat(L, s.top, static_cast<float>(s.fromStorey + 1) * h.params.storeyHeight);
+            lua_setfield(L, -2, "top");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "stairs");
+
+        lua_createtable(L, static_cast<int>(h.plotAreas.size()), 0);
+        for (size_t i = 0; i < h.plotAreas.size(); ++i) {
+            const PlotArea& a = h.plotAreas[i];
+            lua_newtable(L);
+            setString(L, "id", a.id);
+            setString(L, "kind", a.kind);
+            setInt(L, "unit", a.unit + 1);
+            pushRect(L, a.rect);
+            lua_setfield(L, -2, "rect");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "plotAreas");
+
+        lua_createtable(L, static_cast<int>(h.fixtures.size()), 0);
+        for (size_t i = 0; i < h.fixtures.size(); ++i) {
+            const Fixture& f = h.fixtures[i];
+            lua_newtable(L);
+            setString(L, "id", f.id);
+            setString(L, "kind", f.kind);
+            setString(L, "room", f.room);
+            setInt(L, "unit", f.unit + 1);
+            setInt(L, "storey", f.storey);
+            setNumber(L, "height", f.height);
+            pushRect(L, f.box);
+            lua_setfield(L, -2, "box");
+            pushFlat(L, f.front);
+            lua_setfield(L, -2, "front");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "fixtures");
+
+        lua_createtable(L, static_cast<int>(h.pieces.size()), 0);
+        for (size_t i = 0; i < h.pieces.size(); ++i) {
+            const Piece& q = h.pieces[i];
+            lua_createtable(L, 0, 10);
+            setString(L, "id", q.id);
+            setString(L, "material", q.material);
+            setString(L, "role", q.role);
+            setString(L, "owner", q.owner);
+            setInt(L, "unit", q.unit + 1);
+            setInt(L, "storey", q.storey);
+            ScriptVM::pushVec3(L, q.pos);
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, q.size);
+            lua_setfield(L, -2, "size");
+            lua_createtable(L, 0, 4); // as physics.box{quat = ...} reads it
+            setNumber(L, "x", q.rot.x);
+            setNumber(L, "y", q.rot.y);
+            setNumber(L, "z", q.rot.z);
+            setNumber(L, "w", q.rot.w);
+            lua_setfield(L, -2, "quat");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "pieces");
+
+        lua_newtable(L);
+        for (const auto& [name, m] : h.materials) {
+            lua_createtable(L, 0, 2);
+            setNumber(L, "density", m.density);
+            setString(L, "like", m.like);
+            lua_setfield(L, -2, name.c_str());
+        }
+        lua_setfield(L, -2, "materials");
+
+        lua_newtable(L);
+        for (const auto& [pair, types] : h.joints) {
+            lua_createtable(L, static_cast<int>(types.size()), 0);
+            for (size_t k = 0; k < types.size(); ++k) {
+                lua_pushstring(L, types[k].c_str());
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+            }
+            lua_setfield(L, -2, pair.c_str());
+        }
+        lua_setfield(L, -2, "joints");
+
+        lua_newtable(L);
+        lua_pushboolean(L, h.report.ok());
+        lua_setfield(L, -2, "ok");
+        setInt(L, "unreached", h.report.unreached);
+        setInt(L, "targets", h.report.targets);
+        lua_createtable(L, static_cast<int>(h.report.lines.size()), 0);
+        for (size_t i = 0; i < h.report.lines.size(); ++i) {
+            lua_pushstring(L, h.report.lines[i].c_str());
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "lines");
+        lua_setfield(L, -2, "report");
+
+        const std::vector<Route> rs = routes(h);
+        lua_createtable(L, static_cast<int>(rs.size()), 0);
+        for (size_t i = 0; i < rs.size(); ++i) {
+            const Route& r = rs[i];
+            lua_newtable(L);
+            setString(L, "name", r.name);
+            setInt(L, "unit", r.unit + 1);
+            setInt(L, "storey", r.storey);
+            const float y = static_cast<float>(r.storey) * h.params.storeyHeight;
+            lua_createtable(L, static_cast<int>(r.path.size()), 0);
+            for (size_t k = 0; k < r.path.size(); ++k) {
+                pushFlat(L, r.path[k], y);
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+            }
+            lua_setfield(L, -2, "path");
+            lua_createtable(L, static_cast<int>(r.stops.size()), 0);
+            for (size_t k = 0; k < r.stops.size(); ++k) {
+                lua_pushstring(L, r.stops[k].c_str());
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+            }
+            lua_setfield(L, -2, "stops");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "routes");
+        return 1;
+    });
+}
+
+} // namespace khy::housekit
