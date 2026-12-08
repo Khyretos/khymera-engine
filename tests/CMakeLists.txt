@@ -431,6 +431,7 @@ add_executable(khy_tests
     test_software_bvh.cpp
     test_vulkan_library.cpp
     test_vulkan_layers.cpp
+    test_own_cache.cpp
     test_runtime_folder.cpp
     test_taa.cpp
     test_ground_mist.cpp

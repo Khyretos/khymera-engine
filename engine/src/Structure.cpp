@@ -670,6 +670,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         }
     }
     first[parts.size()] = uint32_t(out.chunks.size());
+    const auto bondFrom = std::chrono::steady_clock::now();
     out.partTouching.assign(given.size(), 0);
     for (size_t gi = 0; gi < given.size(); ++gi) out.partTouching[gi] = given[gi].touching ? 1 : 0;
     out.partOfChunk.assign(out.chunks.size(), 0);
@@ -919,6 +920,10 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
             b.health *= glm::mix(1.0f / std::sqrt(grain), std::sqrt(grain), along * along);
         }
     }
+    if (parts.size() >= 8)
+        log::get("Breakables")->info("structure: {} part(s) built in {:.0f} ms, of that bonds between the parts {:.0f} ms", parts.size(),
+                                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - cutFrom).count(),
+                                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - bondFrom).count());
     return out;
 }
 
