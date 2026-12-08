@@ -85,9 +85,19 @@ void drawPlan(const HouseViewState& v) {
     for (const housekit::Room& r : h.rooms) {
         if (r.storey != v.storey) continue;
         for (const housekit::Rect& q : r.rects) R(q, roomColour(r.kind), true);
-        const housekit::Rect& q = r.rects.front();
+    }
+    // Room names after all fills: centred in the room's biggest rect, left out where the name does not fit (hover the
+    // room in the report instead), so two names never run into each other.
+    for (const housekit::Room& r : h.rooms) {
+        if (r.storey != v.storey) continue;
+        const housekit::Rect* big = &r.rects.front();
+        for (const housekit::Rect& q : r.rects)
+            if (q.size().x * q.size().y > big->size().x * big->size().y) big = &q;
         const std::string label = r.id.substr(r.id.rfind('.') + 1);
-        dl.addText(P({ q.min.x, q.max.y }) + glm::vec2(3.0f, 2.0f), ui::colour(ui::Colour::Muted), label.c_str());
+        const gui::Vec2 ts = gui::calcTextSize(label.c_str());
+        const glm::vec2 a = P({ big->min.x, big->max.y }), b = P({ big->max.x, big->min.y });
+        if (ts.x + 4.0f > b.x - a.x || ts.y + 2.0f > b.y - a.y) continue;
+        dl.addText(glm::vec2(0.5f * (a.x + b.x - ts.x), a.y + 2.0f), ui::colour(ui::Colour::Muted), label.c_str());
     }
     for (const housekit::Fixture& f : h.fixtures)
         if (f.storey == v.storey) R(f.box, ui::colour(ui::Colour::Lilac, 0.85f), true);
@@ -280,8 +290,7 @@ void EditorModule::housePanel() {
         const std::string label = (s == 0 ? std::string("Ground floor and plot") : "Storey " + std::to_string(s)) + "##houseStorey" + std::to_string(s);
         if (gui::radioButton(label.c_str(), v.storey == s)) v.storey = s;
     }
-    gui::sameLine();
-    gui::checkbox("Walk-through##houseWalk", &v.showWalk);
+    gui::checkbox("Walk-through##houseWalk", &v.showWalk); // its own line: beside the storeys it ran off a narrow panel
     ui::explain("Walk-through", "The route a person takes: in at each front door, every room, outside, up the stairs, every room upstairs (house.plan's routes).");
     drawPlan(v);
     gui::endChild();
