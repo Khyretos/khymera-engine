@@ -71,6 +71,10 @@ public:
     void setRenderScale(float scale);
     // The 3D resolution relative to the window, 0.5..1.
     float renderScale() const { return m_renderScale; }
+    // A cap on the 3D picture in megapixels (0 = none): the scale is lowered until the picture has at most that many pixels, whatever the
+    // panel. 0.93 is 1280x720, the mobile baseline (performance.pixelBudgetMpx).
+    void setPixelBudget(float megapixels) { m_pixelBudgetMpx = std::max(0.0f, megapixels); }
+    float pixelBudget() const { return m_pixelBudgetMpx; }
     // Morphological anti-aliasing over the scene before the tone map (ENG-F05,
     // khy/Smaa.h): edges MSAA can't reach (shading, alpha tests, a render
     // scale below 1). One frame, no history. Off by default.
@@ -381,6 +385,7 @@ protected:
     }();
     ShadingRateStats m_shadingRateStats;
     float m_renderScale = 1.0f;
+    float m_pixelBudgetMpx = 0.0f;
     std::optional<PixelRect> m_displayRectWanted;
     uint32_t m_msaa = 1;
     bool m_depthReadable = false;

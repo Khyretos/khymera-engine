@@ -102,7 +102,8 @@ void EngineSettings::sanitize() {
     accessibility.colorBlindStrength = std::clamp(accessibility.colorBlindStrength, 0.0f, 1.0f);
     graphics.fpsCounter = std::clamp(graphics.fpsCounter, 0, 2);
     performance.workerThreads = std::clamp(performance.workerThreads, 0, 256);
-    performance.renderScale = std::clamp(performance.renderScale, 0.5f, 1.0f);
+    performance.renderScale = std::clamp(performance.renderScale, 0.4f, 1.0f);
+    performance.pixelBudgetMpx = std::clamp(performance.pixelBudgetMpx, 0.0f, 16.0f);
     performance.backgroundFrameRate = std::clamp(performance.backgroundFrameRate, 0.0f, 240.0f);
     if (performance.backgroundFrameRate > 0.0f && performance.backgroundFrameRate < 5.0f) performance.backgroundFrameRate = 5.0f;
 }
@@ -136,7 +137,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            privacy.sendCrashReports == o.privacy.sendCrashReports &&
            performance.useEverything == o.performance.useEverything && performance.workerThreads == o.performance.workerThreads &&
            performance.renderScale == o.performance.renderScale && performance.dynamicResolution == o.performance.dynamicResolution &&
-           performance.backgroundFrameRate == o.performance.backgroundFrameRate && custom == o.custom;
+           performance.backgroundFrameRate == o.performance.backgroundFrameRate && performance.pixelBudgetMpx == o.performance.pixelBudgetMpx && custom == o.custom;
 }
 
 std::string settingsToJson(const EngineSettings& s) {
@@ -180,7 +181,7 @@ std::string settingsToJson(const EngineSettings& s) {
     j["privacy"] = { {"sendCrashReports", s.privacy.sendCrashReports} };
     j["performance"] = {
         {"useEverything", s.performance.useEverything}, {"workerThreads", s.performance.workerThreads},
-        {"renderScale", s.performance.renderScale}, {"dynamicResolution", s.performance.dynamicResolution}, {"backgroundFrameRate", s.performance.backgroundFrameRate},
+        {"renderScale", s.performance.renderScale}, {"pixelBudgetMpx", s.performance.pixelBudgetMpx}, {"dynamicResolution", s.performance.dynamicResolution}, {"backgroundFrameRate", s.performance.backgroundFrameRate},
     };
     j["custom"] = s.custom;
     return j.dump(2);
@@ -307,6 +308,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(pf, "useEverything", s.performance.useEverything);
     readIfPresent(pf, "workerThreads", s.performance.workerThreads);
     readIfPresent(pf, "renderScale", s.performance.renderScale);
+    readIfPresent(pf, "pixelBudgetMpx", s.performance.pixelBudgetMpx);
     readIfPresent(pf, "dynamicResolution", s.performance.dynamicResolution);
     readIfPresent(pf, "backgroundFrameRate", s.performance.backgroundFrameRate);
     readIfPresent(j, "custom", s.custom);

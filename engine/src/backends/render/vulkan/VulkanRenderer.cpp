@@ -2,6 +2,7 @@
 #include "VulkanRenderer.h"
 #include "VulkanCommandList.h"
 #include "QueueWait.h"
+#include "khy/ResourceGovernor.h"
 #include "khy/Profiler.h"
 #include <unordered_map>
 #include "khy/Log.h"
@@ -451,11 +452,18 @@ static void setDisplayViewport(VkCommandBuffer cmd, const std::optional<VkRect2D
     vkCmdSetScissor(cmd, 0, 1, &*rect);
 }
 
+float VulkanRenderer::effectiveScale() const {
+    if (headsetOutput()) return std::clamp(m_renderScale, 0.4f, 1.0f);
+    const VkExtent2D e = displayExtent();
+    return scaleForPixelBudget(m_renderScale, m_pixelBudgetMpx, static_cast<float>(e.width), static_cast<float>(e.height));
+}
+
 VkExtent2D VulkanRenderer::renderExtent() const {
     VkExtent2D e = headsetOutput() ? m_headsetExtent : displayExtent();
-    if (!scaled()) return e;
-    return { std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(e.width) * m_renderScale))),
-             std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(e.height) * m_renderScale))) };
+    const float scale = effectiveScale();
+    if (scale >= 1.0f) return e;
+    return { std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(e.width) * scale))),
+             std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(e.height) * scale))) };
 }
 
 void VulkanRenderer::setMsaaSamples(uint32_t samples) {

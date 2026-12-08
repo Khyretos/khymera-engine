@@ -180,7 +180,11 @@ std::vector<SettingInfo> build() {
     b.group("PICTURE");
     b.slider("performance.renderScale", "Render scale",
              "Draws the 3D view with fewer pixels and the upscaler fills it back in: the biggest single speed-up.",
-             KHY_FIELD(performance.renderScale), 0.5f, 1.0f, 0.05f, "%.2fx")
+             KHY_FIELD(performance.renderScale), 0.4f, 1.0f, 0.05f, "%.2fx")
+        .vulkanOnly = true;
+    b.slider("performance.pixelBudgetMpx", "Picture size limit",
+             "The most pixels the 3D view gets, in millions, whatever the screen (0.93 is 720p; 0 = no limit). A phone starts at 720p.",
+             KHY_FIELD(performance.pixelBudgetMpx), 0.0f, 4.0f, 0.05f, "%.2f Mpx")
         .vulkanOnly = true;
     b.toggle("performance.dynamicResolution", "Keep the frame rate",
              "Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.",

@@ -182,10 +182,22 @@ Draws the 3D view with fewer pixels and the upscaler fills it back in: the bigge
 | | |
 |---|---|
 | Key | `performance.renderScale` |
-| Kind | number from 0.5 to 1, in steps of 0.05 |
+| Kind | number from 0.4 to 1, in steps of 0.05 |
 | Default | `1` |
 | Needs | Vulkan only |
 | Lua | `settings.set("performance.renderScale", 1)` |
+
+#### Picture size limit
+
+The most pixels the 3D view gets, in millions, whatever the screen (0.93 is 720p; 0 = no limit). A phone starts at 720p.
+
+| | |
+|---|---|
+| Key | `performance.pixelBudgetMpx` |
+| Kind | number from 0 to 4, in steps of 0.05 |
+| Default | `0` |
+| Needs | Vulkan only |
+| Lua | `settings.set("performance.pixelBudgetMpx", 0)` |
 
 #### Keep the frame rate
 

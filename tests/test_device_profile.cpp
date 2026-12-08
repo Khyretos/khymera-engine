@@ -54,7 +54,7 @@ TEST(DeviceProfile, MobileProfileIsCleanByDefault) {
     EXPECT_FALSE(s.graphics.globalIllumination);
     EXPECT_FALSE(s.graphics.smaa); // 2x MSAA is the phone's edge smoothing; SMAA is three more full-screen passes
     EXPECT_EQ(s.graphics.cloudVolume, 0.0f); // volumetric clouds were 14.9 ms of the phone's CB frame
-    EXPECT_LT(s.performance.renderScale, 1.0f);
+    EXPECT_GT(s.performance.pixelBudgetMpx, 0.0f); // the 3D view is capped (720p), whatever the panel
     EXPECT_TRUE(settingsForTarget(*findHardwareTarget("desktop")).graphics.contactShadows);
 }
 

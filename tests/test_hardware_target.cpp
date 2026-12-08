@@ -57,7 +57,11 @@ TEST(HardwareTarget, PresetsChangeWhatTheyClaim) {
     const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
     EXPECT_FALSE(phone.graphics.shadows);
     EXPECT_FLOAT_EQ(phone.graphics.frameRateLimit, 30.0f);
-    EXPECT_LT(phone.performance.renderScale, 1.0f);
+    // The mobile baseline: the 3D view at 720p (0.92 Mpx) whatever the panel, brought up with a plain bilinear upscale.
+    EXPECT_FLOAT_EQ(phone.performance.pixelBudgetMpx, 0.93f);
+    EXPECT_EQ(phone.graphics.upscaler, "bilinear");
+    EXPECT_FLOAT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("ios")).performance.pixelBudgetMpx, 0.93f);
+    EXPECT_FLOAT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("desktop")).performance.pixelBudgetMpx, 0.0f);
     // Lite shading: on for the phone, with both lookups left out (clouds and contact/ray shadows are off there).
     EXPECT_TRUE(phone.graphics.liteShading);
     EXPECT_EQ(khy::liteShadingBits(phone.graphics), 14u | 256u | 512u | 1024u); // plus decals and weather, the ground mist and the fog grid: off on the phone

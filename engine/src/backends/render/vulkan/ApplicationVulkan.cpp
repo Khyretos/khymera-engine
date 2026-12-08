@@ -186,6 +186,7 @@ bool Application::startVulkan(const std::string& title) {
         }
     }
     m_renderer->setRenderScale(m_budget.renderScale);
+    m_renderer->setPixelBudget(m_budget.pixelBudgetMpx);
     {
         // MSAA is baked into every scene pipeline, so it's chosen here,
         // before any module creates one: the saved setting (settings.json
@@ -1834,7 +1835,10 @@ void Application::setResourceBudget(const ResourceBudget& budget) {
     // at 15 fps they measured the cap, not the game. Players keep the cap.
     if (dev::flag("KHY_FULL_SPEED_IN_BACKGROUND")) m_budget.backgroundFrameRate = 0.0f;
     m_frameRateLimit = budget.frameRateLimit;
-    if (m_renderer) m_renderer->setRenderScale(budget.renderScale);
+    if (m_renderer) {
+        m_renderer->setRenderScale(budget.renderScale);
+        m_renderer->setPixelBudget(budget.pixelBudgetMpx);
+    }
     log::get("Governor")->info("budget: {} worker thread(s), frame cap {}, background cap {}, render scale {:.2f}{}", budget.workerThreads,
                                budget.frameRateLimit, m_budget.backgroundFrameRate, budget.renderScale,
                                budget.useEverything ? " (use everything)" : "");

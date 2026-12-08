@@ -10,11 +10,16 @@ namespace khy {
 // follows: how many worker threads physics may start, the frame cap, the
 // frame cap while the window is in the background, and the render scale.
 // Pure logic, unit-tested in tests/test_resource_governor.cpp.
+// The render scale that keeps a width x height picture within `megapixels` (0 = no cap): the requested scale, lowered if needed,
+// never below 0.4 (the picture is then over the budget on a very large panel) and never above 1.
+float scaleForPixelBudget(float requested, float megapixels, float width, float height);
+
 struct ResourceBudget {
     int workerThreads = 1;           // physics / job threads, including the main one
     float frameRateLimit = 0.0f;     // 0 = none (vsync or unlimited)
     float backgroundFrameRate = 0.0f; // cap while unfocused or minimized, 0 = same as focused
     float renderScale = 1.0f;         // 3D resolution relative to the window
+    float pixelBudgetMpx = 0.0f;      // cap on the 3D picture's pixels, megapixels (0 = none)
     bool useEverything = false;
 };
 

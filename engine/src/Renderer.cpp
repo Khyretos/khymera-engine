@@ -19,7 +19,7 @@ void Renderer::setPostParams(const PostParams& params) {
     updateSceneClear(); // the background keeps its colour under the new curve
 }
 
-void Renderer::setRenderScale(float scale) { m_renderScale = std::clamp(scale, 0.5f, 1.0f); }
+void Renderer::setRenderScale(float scale) { m_renderScale = std::clamp(scale, 0.4f, 1.0f); }
 
 ShadingRateParams Renderer::shadingRate() const {
     if (!shadingRateAvailable()) return ShadingRateParams{};

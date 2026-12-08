@@ -48,7 +48,23 @@ TEST(ResourceGovernor, SettingsRoundTripAndSanitize) {
     s.performance.backgroundFrameRate = 30.0f;
     EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)), s);
     khy::EngineSettings bad = khy::settingsFromJson(R"({"performance": {"renderScale": 0.1, "backgroundFrameRate": 1}})");
-    EXPECT_FLOAT_EQ(bad.performance.renderScale, 0.5f);
+    EXPECT_FLOAT_EQ(bad.performance.renderScale, 0.4f);
     EXPECT_FLOAT_EQ(bad.performance.backgroundFrameRate, 5.0f);
     EXPECT_GE(khy::usableCpuCount(), 1u);
+}
+
+// The mobile baseline is 720p: 0.92 Mpx whatever the panel.
+TEST(ResourceGovernor, ThePixelBudgetCapsThePictureWhateverThePanel) {
+    EXPECT_FLOAT_EQ(khy::scaleForPixelBudget(1.0f, 0.0f, 1440, 3200), 1.0f); // 0 = no cap
+    const float s = khy::scaleForPixelBudget(1.0f, 0.93f, 1440, 3200);       // the Xiaomi's panel: 4.6 Mpx
+    EXPECT_NEAR(1440 * s * 3200 * s, 0.93e6, 0.01e6);
+    EXPECT_NEAR(s, 0.4495f, 0.005f);
+    EXPECT_FLOAT_EQ(khy::scaleForPixelBudget(1.0f, 0.93f, 1280, 720), 1.0f); // a 720p panel is not scaled
+    EXPECT_FLOAT_EQ(khy::scaleForPixelBudget(0.5f, 0.93f, 1280, 720), 0.5f); // the requested scale still applies when smaller
+    EXPECT_FLOAT_EQ(khy::scaleForPixelBudget(1.0f, 0.93f, 7680, 4320), 0.4f); // never below the clamp
+    khy::EngineSettings d;
+    d.performance.pixelBudgetMpx = 0.93f;
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(d)), d);
+    EXPECT_FLOAT_EQ(khy::computeBudget(d, 4).pixelBudgetMpx, 0.93f);
+    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"performance": {"pixelBudgetMpx": -3}})").performance.pixelBudgetMpx, 0.0f);
 }

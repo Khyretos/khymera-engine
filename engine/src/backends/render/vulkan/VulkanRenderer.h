@@ -239,7 +239,9 @@ private:
     void createQueryPools();
     void recreateSwapChain();
     VkSemaphore renderFinished(uint32_t image);
-    bool scaled() const { return m_renderScale < 1.0f; }
+    // The scale in use: the requested one, lowered so the picture stays within the pixel budget (never below the clamp).
+    float effectiveScale() const;
+    bool scaled() const { return effectiveScale() < 1.0f; }
     void createScenePass();
     // The tone-map pass: its pipeline (against the swapchain's pass,
     // remade when the swapchain's format changes), sampler and one
