@@ -1849,7 +1849,8 @@ void EditorModule::renderUi() {
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kProcess) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
                 std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound) || std::strstr(w.name, kWeaponStyles) ||
-                std::strstr(w.name, kProceduralAnim)) // the middle's tools (EditorViews.cpp)
+                std::strstr(w.name, kProceduralAnim) || // the middle's tools (EditorViews.cpp)
+                std::strstr(w.name, kHouse)) // big, over the scene: its plan and the Livable line in view (G433 PC n125)
                 continue;
             if (problems != 0) gui::dock::put(w.name, problems);
         }
