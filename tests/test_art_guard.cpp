@@ -35,10 +35,10 @@ std::string slurp(const fs::path& p) {
 const char* kKitHead = "{\n  \"format\": \"khy.kit\",\n  \"version\": 1,\n  \"pack\": \"POLYGON_Dungeon\",\n  \"pieces\": []\n}\n";
 
 // Runs the guard on a stage folder: its exit code, and what it printed in *out.
-int guard(const fs::path& stage, std::string* out) {
+int guard(const fs::path& stage, std::string* out, const char* mode = "") {
     const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh";
     const fs::path log = stage.parent_path() / (stage.filename().string() + ".txt");
-    const std::string cmd = "bash '" + script.string() + "' '" + stage.string() + "' > '" + log.string() + "' 2>&1";
+    const std::string cmd = "bash '" + script.string() + "' '" + stage.string() + "' " + mode + " > '" + log.string() + "' 2>&1";
     const int st = std::system(cmd.c_str());
     *out = slurp(log);
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
@@ -122,5 +122,52 @@ TEST(ArtGuard, RealArtNextToTheKitsIsStillRefused) {
     }
     std::error_code ec;
     fs::remove_all(fs::temp_directory_path() / ("khy_art_guard_" + std::to_string(getpid())), ec);
+}
+// Impostor cards (khy_impostor, ./khy bake) are pictures of the packs' models: a private art package (--cooked) carries them
+// as it carries the models, a public package refuses them (Kees, 8 Dec).
+TEST(ArtGuard, ImpostorCardsPassOnlyInAPrivatePackage) {
+    if (!fs::exists(fs::path(KHY_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    Stage s("cards");
+    const std::string base = "runtime/games/biomes/impostors/POLYGON_Nature__SM_Env_Tree_Pine_01";
+    const std::string png("\x89PNG\r\n\x1a\n", 8);
+    write(s.dir / (base + ".impostor.json"), "{\n \"kind\": \"khy.impostor\",\n \"version\": 1\n}\n");
+    write(s.dir / (base + ".impostor.png"), png);
+    write(s.dir / (base + ".impostor_normal.png"), png);
+    std::string out;
+    EXPECT_EQ(guard(s.dir, &out), 1) << "a public package took cards: " << out;
+    EXPECT_EQ(std::count(out.begin(), out.end(), '\n'), 3) << out;
+    EXPECT_EQ(guard(s.dir, &out, "private"), 0) << out;
+    // Even a private package refuses a mesh among them, a json that is not a card, a file that is not a picture,
+    // and a card that is not in a game's impostors folder.
+    write(s.dir / "runtime/games/biomes/impostors/POLYGON_Wall.fbx", "Kaydara FBX Binary");
+    write(s.dir / "runtime/games/biomes/impostors/POLYGON_Bad.impostor.json", "Kaydara FBX Binary");
+    write(s.dir / "runtime/games/biomes/impostors/POLYGON_Bad.impostor.png", "Kaydara FBX Binary");
+    write(s.dir / "runtime/games/biomes/POLYGON_Elsewhere.impostor.png", png);
+    EXPECT_EQ(guard(s.dir, &out, "private"), 1) << out;
+    EXPECT_EQ(std::count(out.begin(), out.end(), '\n'), 4) << out;
+    std::error_code ec;
+    fs::remove_all(s.dir.parent_path(), ec);
+}
+
+TEST(ArtGuard, TheApkPackerLetsCardsThroughOnlyForAPrivateBuild) {
+    const fs::path script = fs::path(KHY_SOURCE_DIR) / "build-setup/android/build_apk.py";
+    if (!fs::exists(script)) GTEST_SKIP() << "no source tree";
+    const std::string py =
+        "import importlib.util as u,sys\n"
+        "sp=u.spec_from_file_location('ba','" + script.string() + "');m=u.module_from_spec(sp);sp.loader.exec_module(m)\n"
+        "c='games/biomes/impostors/POLYGON_Nature__SM_Env_Tree_Pine_01.impostor.png'\n"
+        "ok=[m.looks_like_paid_art(c), not m.looks_like_paid_art(c,private=True),\n"
+        " not m.looks_like_paid_art(c.replace('.png','.json'),True),\n"
+        " not m.looks_like_paid_art('games/biomes/impostors/POLYGON_X.impostor_normal.png',True),\n"
+        " m.looks_like_paid_art('games/biomes/impostors/POLYGON_X.fbx',True),\n"
+        " m.looks_like_paid_art('games/biomes/POLYGON_X.impostor.png',True),\n"
+        " m.looks_like_paid_art('assets/synty/POLYGON_X/Textures/a.png',True)]\n"
+        "sys.exit(0 if all(ok) else 1+ok.index(False))\n";
+    const fs::path file = fs::temp_directory_path() / ("khy_apk_cards_" + std::to_string(getpid()) + ".py");
+    write(file, py);
+    const int st = std::system(("python3 -I '" + file.string() + "' > /dev/null 2>&1").c_str());
+    std::error_code ec;
+    fs::remove(file, ec);
+    EXPECT_EQ(WIFEXITED(st) ? WEXITSTATUS(st) : -1, 0) << "exit code = the number of the first failing check";
 }
 #endif

@@ -4,9 +4,12 @@
 # 1 when there is one; exits 0 when the folder is clean. package.sh runs it on
 # its staging folder before it packs anything (tests/test_art_guard.cpp).
 #
-#   tools/packaging/art_guard.sh STAGE_DIR
+#   tools/packaging/art_guard.sh STAGE_DIR [private]
 #
 # Let through on purpose:
+#   - with the word "private" (a package made with --cooked: art builds for ourselves): a game's impostor cards,
+#     <runtime/>games/<game>/impostors/<name>.impostor.json ("kind": "khy.impostor"), .impostor.png and
+#     .impostor_normal.png (a PNG): pictures of the packs' models, shipped as the models are; a public package refuses them;
 #   - cooked files (they start with KHYCOOK2), and empty files (the names a sealed bundle leaves behind);
 #   - runtime/assets/animations/UAL1_Standard.fbx and
 #     UAL2_Starter_RM.fbx (CC0, docs/ASSETS.md), and the farm animals in runtime/assets/animals/quaternius/ (CC0);
@@ -24,7 +27,8 @@
 #     (install/docs, install/<games|demos>/<name>/docs): .md, .html and .txt
 #     files that really are text.
 set -euo pipefail
-stage="${1:?usage: art_guard.sh STAGE_DIR}"
+stage="${1:?usage: art_guard.sh STAGE_DIR [private]}"
+private="${2:-}"
 [ -d "$stage" ] || { echo "art_guard.sh: '$stage' is not a folder" >&2; exit 2; }
 
 is_text() { LC_ALL=C grep -Iq . "$1"; } # a binary file (a model renamed .md) is not
@@ -33,6 +37,19 @@ is_kit_tags() { # $1 = path relative to the stage, starting with ./
 	case "$1" in
 	./runtime/assets/kits/*/*) return 1 ;;
 	./runtime/assets/kits/*.kit.json) head -c 256 "$2" | tr -d ' \0\n\r\t' | grep -q '"format":"khy.kit"' ;;
+	*) return 1 ;;
+	esac
+}
+
+is_card() { # $1 = path relative to the stage, starting with ./; only for a private package
+	[ "$private" = private ] || return 1
+	case "$1" in
+	./runtime/games/*/impostors/*/* | ./runtime/demos/*/impostors/*/* | ./games/*/impostors/*/* | ./demos/*/impostors/*/*) return 1 ;;
+	./runtime/games/*/impostors/*.impostor.json | ./runtime/demos/*/impostors/*.impostor.json | ./games/*/impostors/*.impostor.json | ./demos/*/impostors/*.impostor.json)
+		head -c 256 "$2" | tr -d ' \0\n\r\t' | grep -q '"kind":"khy.impostor"' ;;
+	./runtime/games/*/impostors/*.impostor.png | ./runtime/games/*/impostors/*.impostor_normal.png | ./runtime/demos/*/impostors/*.impostor.png | ./runtime/demos/*/impostors/*.impostor_normal.png | \
+		./games/*/impostors/*.impostor.png | ./games/*/impostors/*.impostor_normal.png | ./demos/*/impostors/*.impostor.png | ./demos/*/impostors/*.impostor_normal.png)
+		[ "$(head -c 4 "$2" | tail -c 3)" = PNG ] ;;
 	*) return 1 ;;
 	esac
 }
@@ -54,6 +71,7 @@ leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*poly
 		[ -s "$f" ] || continue # an empty file gives nothing away (an export's sealed bundle leaves them, khy/AssetBundle.h)
 		[ "$(head -c 8 "$f" | tr -d '\0')" = KHYCOOK2 ] && continue
 		is_kit_tags "$f" "$f" && continue
+		is_card "$f" "$f" && continue
 		echo "$f"
 	done)"
 [ -z "$leak" ] && exit 0

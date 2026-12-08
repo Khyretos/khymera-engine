@@ -98,10 +98,21 @@ def game_title(bin_dir, lib):
     return lib.replace("_", " ").title()
 
 
-def looks_like_paid_art(rel):
+def is_impostor_card(rel):
+    """games/<game>/impostors/<name>.impostor.json, .impostor.png, .impostor_normal.png (khy_impostor, ./khy bake)."""
+    parts = rel.lower().split("/")
+    return (len(parts) == 4 and parts[0] in ("games", "demos", "marketplace") and parts[2] == "impostors"
+            and parts[3].endswith((".impostor.json", ".impostor.png", ".impostor_normal.png")))
+
+
+def looks_like_paid_art(rel, private=False):
     # Same rule as tools/packaging/package.sh: paid packs (Synty) are
     # never shipped, whatever a local build folder holds.
+    # private: a private art build (--cooked) carries its games' impostor cards, pictures of the packs' models, as it
+    # carries the models themselves; a public build never does (cards are made on each machine and never committed).
     low = rel.lower()
+    if private and is_impostor_card(rel):
+        return False
     if low in ("assets/animations/ual1_standard.fbx", "assets/animations/ual2_starter_rm.fbx"):
         return False  # Quaternius' CC0 animation libraries, in the repository (art_guard.sh lets the same two through)
     if low.startswith("assets/kits/") and low.endswith(".kit.json") and low.count("/") == 2:
@@ -472,7 +483,7 @@ def main():
             continue  # run logs, saves and settings, and the host-side tools the build also made
         if args.no_manual and rel.startswith(("runtime/manual/", "manual/")):
             continue
-        if looks_like_paid_art(rel):
+        if looks_like_paid_art(rel, private=bool(args.cooked)):
             die(f"refusing to package paid/third-party art found in {bin_dir}: {rel}")
         dest = assets / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

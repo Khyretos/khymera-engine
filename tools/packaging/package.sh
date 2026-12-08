@@ -282,7 +282,7 @@ fi
 # Paid or third-party art must not be in the package (checked last, on everything
 # that goes in, install/ included) (tools/packaging/art_guard.sh
 # says what is let through: cooked files, the CC0 animation set, kit tag files).
-leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die "the art check could not run on $stage"
+leak="$("$repo/tools/packaging/art_guard.sh" "$stage" ${cooked:+private})" || [ -n "$leak" ] || die "the art check could not run on $stage"
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
 python3 "$repo/tools/packaging/runtime_layout.py" check "$stage" ||
