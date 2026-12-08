@@ -1,5 +1,6 @@
 #include "khy/Application.h"
 #include "khy/EngineSettings.h"
+#include "khy/HardwareTarget.h"
 #include "khy/LightingBlock.h"
 #include "khy/SettingsCatalog.h"
 
@@ -512,4 +513,32 @@ TEST(EngineSettings, ProbeVisibilityAndGlowLightCanBeTurnedOff) {
     EngineSettings wild = khy::settingsFromJson(R"({"graphics": {"glowLight": 7}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.glowLight, 1.0f);
+}
+
+// G455: the phone's recommended defaults changed (720p cap, bilinear). A settings file saved before keeps the old recommendation written
+// down for every key, so the values that still equal it move to the new one; what the player chose by hand stays.
+TEST(EngineSettings, ASavedOldPhoneDefaultMovesToTheNewOneButAChoiceStays) {
+    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    ASSERT_EQ(phone.profile, "android");
+    ASSERT_GE(phone.profileRevision, 2);
+    // A file from revision 1 (no profileRevision): the old recommendation 0.7 + auto.
+    const khy::EngineSettings moved = khy::settingsFromJson(R"({"performance": {"renderScale": 0.7}, "graphics": {"upscaler": "auto", "msaa": 2}})", phone);
+    EXPECT_FLOAT_EQ(moved.performance.renderScale, phone.performance.renderScale);
+    EXPECT_EQ(moved.graphics.upscaler, "bilinear");
+    EXPECT_FLOAT_EQ(moved.performance.pixelBudgetMpx, phone.performance.pixelBudgetMpx);
+    // Chosen by hand: any other value is kept.
+    const khy::EngineSettings kept = khy::settingsFromJson(R"({"performance": {"renderScale": 0.55}, "graphics": {"upscaler": "fsr1"}})", phone);
+    EXPECT_FLOAT_EQ(kept.performance.renderScale, 0.55f);
+    EXPECT_EQ(kept.graphics.upscaler, "fsr1");
+    // A file saved on the current revision is not touched, even when it says 0.7 / auto.
+    const khy::EngineSettings current =
+        khy::settingsFromJson(R"({"profileRevision": 2, "performance": {"renderScale": 0.7}, "graphics": {"upscaler": "auto"}})", phone);
+    EXPECT_FLOAT_EQ(current.performance.renderScale, 0.7f);
+    EXPECT_EQ(current.graphics.upscaler, "auto");
+    // Saving writes the revision down, so the next start does not move anything again.
+    const khy::EngineSettings again = khy::settingsFromJson(khy::settingsToJson(moved), phone);
+    EXPECT_EQ(again, moved);
+    // Another device's profile is not moved by the phone's rules.
+    const khy::EngineSettings pc = khy::settingsFromJson(R"({"performance": {"renderScale": 0.7}})", khy::settingsForTarget(*khy::findHardwareTarget("desktop")));
+    EXPECT_FLOAT_EQ(pc.performance.renderScale, 0.7f);
 }

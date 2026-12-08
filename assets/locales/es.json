@@ -406,6 +406,6 @@
     "heat haze draws the picture again, distorted": "la calima dibuja la imagen otra vez, distorsionada",
     "virtual textures need GPU memory and a lot of bandwidth": "las texturas virtuales necesitan memoria de GPU y mucho ancho de banda",
     "frame generation needs a strong GPU and more memory": "la generación de fotogramas necesita una GPU potente y más memoria",
-    "a render scale above the profile's draws more pixels": "una escala de render superior a la del perfil dibuja más píxeles"
+    "a bigger picture size limit than the profile's draws more pixels": "un límite de tamaño de imagen mayor que el del perfil dibuja más píxeles"
   }
 }

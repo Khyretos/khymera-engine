@@ -143,6 +143,10 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
 std::string settingsToJson(const EngineSettings& s) {
     nlohmann::json j;
     j["version"] = 1;
+    if (!s.profile.empty()) {
+        j["profile"] = s.profile;
+        j["profileRevision"] = s.profileRevision;
+    }
     j["graphics"] = {
         {"fullscreen", s.graphics.fullscreen}, {"exclusiveFullscreen", s.graphics.exclusiveFullscreen},
         {"windowWidth", s.graphics.windowWidth}, {"windowHeight", s.graphics.windowHeight}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
@@ -187,12 +191,51 @@ std::string settingsToJson(const EngineSettings& s) {
     return j.dump(2);
 }
 
+namespace {
+// What a profile started on in an older revision. A saved value that still equals it was never chosen by hand (the file writes every
+// setting down), so it moves to the new profile's value; any other value is the player's and stays.
+struct ProfileMove {
+    const char* profile;
+    int before; // the revision these were the defaults of
+    const char* section;
+    const char* key;
+    nlohmann::json was;
+};
+const ProfileMove kProfileMoves[] = {
+    { "android", 1, "performance", "renderScale", 0.7 },  { "android", 1, "graphics", "upscaler", "auto" },
+    { "ios", 1, "performance", "renderScale", 0.75 },     { "ios", 1, "graphics", "upscaler", "auto" },
+};
+
+bool sameValue(const nlohmann::json& a, const nlohmann::json& b) {
+    if (a.is_number() && b.is_number()) return std::abs(a.get<double>() - b.get<double>()) < 1e-4;
+    return a == b;
+}
+
+void migrateSaved(nlohmann::json& j, const EngineSettings& defaults) {
+    if (defaults.profile.empty()) return;
+    const int saved = j.contains("profileRevision") && j["profileRevision"].is_number_integer() ? j["profileRevision"].get<int>() : 1;
+    if (saved >= defaults.profileRevision) return;
+    nlohmann::json now;
+    try {
+        now = nlohmann::json::parse(settingsToJson(defaults));
+    } catch (const std::exception&) {
+        return;
+    }
+    for (const ProfileMove& m : kProfileMoves) {
+        if (defaults.profile != m.profile || saved > m.before) continue;
+        if (!j.contains(m.section) || !j[m.section].is_object() || !j[m.section].contains(m.key) || !now.contains(m.section)) continue;
+        if (sameValue(j[m.section][m.key], m.was) && now[m.section].contains(m.key)) j[m.section][m.key] = now[m.section][m.key];
+    }
+}
+} // namespace
+
 EngineSettings settingsFromJson(const std::string& text, const EngineSettings& defaults) {
     std::string why;
     nlohmann::json j;
     if (!datafile::parseAny(text, j, &why)) throw std::runtime_error("settings: invalid JSON or YAML: " + why);
     if (!j.is_object()) throw std::runtime_error("settings: top level must be an object");
 
+    migrateSaved(j, defaults);
     EngineSettings s = defaults;
     const auto& g = section(j, "graphics");
     readIfPresent(g, "fullscreen", s.graphics.fullscreen);

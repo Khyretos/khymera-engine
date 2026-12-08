@@ -26,6 +26,9 @@ struct HardwareTarget {
     // YAML text; see khy/EngineSettings.h). Keys it leaves out keep the
     // engine defaults.
     std::string settings;
+    // Bumped when the recommended settings change. A saved settings file from an older revision has the values that still equal the
+    // old recommendation moved to the new one (kProfileMoves in EngineSettings.cpp); values the player chose are kept.
+    int revision = 1;
 };
 
 // Every known target: the built-in ones, then any added by

@@ -659,12 +659,21 @@ void GameShellModule::addSettingRow(const SettingInfo& info, EngineSettings& s, 
             switch (info.kind) {
             case SettingInfo::Kind::Toggle: heavier = info.toggle && *info.toggle(s) && !*info.toggle(base); break;
             case SettingInfo::Kind::Slider: {
-                const float now = info.number ? *info.number(s) : info.whole ? float(*info.whole(s)) : 0.0f;
-                const float was = info.number ? *info.number(base) : info.whole ? float(*info.whole(base)) : 0.0f;
+                float now = info.number ? *info.number(s) : info.whole ? float(*info.whole(s)) : 0.0f;
+                float was = info.number ? *info.number(base) : info.whole ? float(*info.whole(base)) : 0.0f;
+                if (info.key == "performance.pixelBudgetMpx") { // 0 is no limit: the most pixels
+                    if (now <= 0.0f) now = 1.0e9f;
+                    if (was <= 0.0f) was = 1.0e9f;
+                }
                 heavier = now > was + 1e-4f;
+                // A slider at or under what the profile starts on has nothing to warn about ("off by default" is for switches).
+                if (!heavier) return std::string();
                 break;
             }
-            case SettingInfo::Kind::Choice: heavier = info.getIndex && info.getIndex(s) > info.getIndex(base); break;
+            case SettingInfo::Kind::Choice:
+                heavier = info.getIndex && info.getIndex(s) > info.getIndex(base);
+                if (!heavier) return std::string();
+                break;
             }
             const DeviceInfo device = m_app->deviceInfo();
             return riskWarning(info.key, deviceTier(device.targetName), device.gpu, heavier, tr);
@@ -2458,6 +2467,11 @@ void GameShellModule::keepMenuUnderFpsReadout() {
 // The help text under the list (#about: a long one with the device warning is several lines) was drawn over the list's last rows on a
 // phone (n115). The menu box ends above it: its max-height is cut to the room there is, and goes back to the stylesheet's when the
 // text, the page or the menu's place changes.
+namespace {
+// What the border and padding add to an element's height: the border box less the content box.
+float boxExtra(const ui::Element& e) { return std::max(e.box(ui::Area::Border).height - e.box(ui::Area::Content).height, 0.0f); }
+} // namespace
+
 void GameShellModule::keepMenuAboveHelp() {
     if (!m_doc || m_page == Page::None) return;
     const std::string key = m_aboutShown + "|" + std::to_string(m_menuPushed) + "|" + std::to_string(static_cast<int>(m_page));
@@ -2470,7 +2484,7 @@ void GameShellModule::keepMenuAboveHelp() {
         if (a.height <= 0.0f || a.width <= 0.0f) return;
         const float room = a.y - 8.0f - m.y;
         if (m.height > room + 1.0f && room > m_doc.viewSize().y * 0.2f) {
-            menu.setProperty("max-height", std::to_string(static_cast<int>(room)) + "px");
+            menu.setProperty("max-height", std::to_string(static_cast<int>(std::max(room - boxExtra(menu), 1.0f))) + "px");
             m_helpClamped = true;
         }
         return;
@@ -2490,7 +2504,8 @@ void GameShellModule::keepMenuAboveHelp() {
     log::get("GameShell")->info("help text: view {:.0f}x{:.0f} dp {:.2f}; menu y {:.0f} h {:.0f}; help y {:.0f} h {:.0f}; room {:.0f}; {}", m_doc.viewSize().x,
                                 m_doc.viewSize().y, m_doc.dpRatio(), m.y, m.height, a.y, a.height, room, clamp ? "clamped" : "left alone");
     if (clamp) {
-        menu.setProperty("max-height", std::to_string(static_cast<int>(room)) + "px");
+        // max-height is the content box's: the padding and border come on top (n123 phone: the list ended 68 px into the help text).
+        menu.setProperty("max-height", std::to_string(static_cast<int>(std::max(room - boxExtra(menu), 1.0f))) + "px");
         m_helpClamped = true;
     }
 }

@@ -406,6 +406,6 @@
     "heat haze draws the picture again, distorted": "hitte-nevel tekent het beeld opnieuw, vervormd",
     "virtual textures need GPU memory and a lot of bandwidth": "virtuele texturen vragen GPU-geheugen en veel bandbreedte",
     "frame generation needs a strong GPU and more memory": "beeldgeneratie vraagt een sterke GPU en meer geheugen",
-    "a render scale above the profile's draws more pixels": "een hogere renderschaal dan het profiel tekent meer pixels"
+    "a bigger picture size limit than the profile's draws more pixels": "een grotere beeldgrootte-limiet dan het profiel tekent meer pixels"
   }
 }

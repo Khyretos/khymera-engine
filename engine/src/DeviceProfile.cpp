@@ -34,7 +34,7 @@ const Cost kHeavy[] = {
     { "graphics.heatHaze", "heat haze draws the picture again, distorted" },
     { "graphics.virtualTexturing", "virtual textures need GPU memory and a lot of bandwidth" },
     { "graphics.frameGeneration", "frame generation needs a strong GPU and more memory" },
-    { "performance.renderScale", "a render scale above the profile's draws more pixels" },
+    { "performance.pixelBudgetMpx", "a bigger picture size limit than the profile's draws more pixels" },
 };
 
 

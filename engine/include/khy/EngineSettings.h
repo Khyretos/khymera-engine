@@ -259,6 +259,10 @@ struct EngineSettings {
 
     // Game-specific extras, saved and loaded untouched.
     std::map<std::string, std::string> custom;
+    // Which device profile these settings started from, and its revision (khy/HardwareTarget.h). A saved file from an older revision has its
+    // values that still equal that revision's old defaults moved to the new ones; what the player chose by hand stays.  Not part of operator== (it says where the values came from, not what they are).
+    std::string profile;
+    int profileRevision = 1;
 
     // Clamps every numeric field into its valid range and fixes unknown
     // enum-like strings. Called after loading, and by menus after edits,
