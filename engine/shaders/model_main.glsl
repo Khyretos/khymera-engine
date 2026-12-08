@@ -12,10 +12,15 @@ layout(location = 7) in vec3 fragOverlayNormal;
 layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
 layout(location = 0) out vec4 outColor;
 #ifndef KHY_GL_TIER
-layout(constant_id = 254) const int kDebug = 0; // KHY_MODEL_DEBUG bits (a speckle bisect): 1 no normal maps, 2 no specular, 4 leaf alpha fully kept
+layout(constant_id = 254) const int kDebug = 0; // KHY_MODEL_DEBUG bits (a speckle bisect): 1 no normal maps, 2 no specular, 4 leaf alpha fully kept, 16 SOLID (experiment, G457)
+// Bit 16 compiles every cut-out, see-through, fade and LOD-dither path out of the shader, with no sample-mask write: the draw is then fully opaque, so a
+// tile GPU can keep early-Z and LRZ (Qualcomm: discard and writing the coverage mask turn them off). It breaks leaves, fades and the camera cut, so it is
+// only for measuring what the phone could win (a solid-only pipeline for opaque walls and pieces is the real change).
+const bool kSolid = (kDebug & 16) != 0;
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
 #else
 const int kDebug = 0; // the GL tier has no specialization constants: no KHY_MODEL_DEBUG there
+const bool kSolid = false;
 #endif
 
 #ifdef KHY_CROWD
@@ -105,7 +110,7 @@ void writeTextureFeedback(vec2 uv) {
 void main() {
     // keep.y over 2 marks a copy the see-through never cuts (khy::lodKeepNoCutout: anything not on a see-through layer,
     // every character, what one holds; ModelModule::mayHide); the 4 comes off for the LOD test below.
-    bool seeThrough = fragKeep.y < 3.0 && !cameraFadeOn(); // the camera fade blends copies whole, never in a pattern
+    bool seeThrough = !kSolid && fragKeep.y < 3.0 && !cameraFadeOn(); // the camera fade blends copies whole, never in a pattern
     vec2 keep = lodKeepMarkOff(fragKeep);
     // A see-through copy (ModelModule::setOpacity) comes as keep.y = 8 + opacity. It is drawn with model_fade.frag
     // (KHY_MODEL_FADE) after everything opaque, alpha-blended: no pattern with or without MSAA (Kees 2026-11-27: "I can
@@ -120,12 +125,13 @@ void main() {
 #endif
     // A see-through copy takes no LOD test: its keep.x is the circle flag above, and a fragment the circle left solid
     // (behind you, fade 1) failed the test against it and vanished (KD 2026-12-07: the pickup gone, you at its door).
+    if (kSolid) { fade = 1.0; keep = vec2(0.0, 2.0); }
     if (fade < 1.0 || fragKeep.y > 7.0) keep = vec2(0.0, 2.0);
 #if defined(KHY_GL_TIER) && !defined(KHY_MODEL_FADE)
     if (fade < 1.0) keep = vec2(0.0, fade);
 #endif
 #ifndef KHY_GL_TIER
-    int sampleKeep = gl_SampleMaskIn[0]; // what the cut-out tests below narrow (all of them for an opaque surface)
+    int sampleKeep = kSolid ? -1 : gl_SampleMaskIn[0]; // what the cut-out tests below narrow (all of them for an opaque surface)
     // the camera's see-through (camera_cutout.glsl; off unless a game turns it on): a share of the samples, smooth
     if (seeThrough) {
         sampleKeep = cameraCutoutSamples(cameraCutoutCover(fragPosWorld), kSamples, sampleKeep);
@@ -156,7 +162,7 @@ void main() {
     // from far away; only TAA hid it). The alpha is sharpened to one pixel (Wyman and McGuire, "Hashed Alpha Testing", the
     // sharpened-alpha trick of Castano, "Computer Graphics Tricks": the edge stays crisp up close) and the samples taken
     // are turned by pixel, so the share does not show as bands. Without MSAA (one sample) it is the plain test at 0.5.
-    if (pc.emissive.w < 0.5) {
+    if (!kSolid && pc.emissive.w < 0.5) {
         if ((kDebug & 8) != 0 && kSamples == 1) {
             // PF10 hashed alpha: a different threshold in every pixel (interleaved gradient noise, Jimenez 2014), so a
             // texel of alpha a is kept in a share a of the pixels; TAA averages the share back into a soft edge.
@@ -197,7 +203,7 @@ void main() {
     if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
 #endif
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
-    if (lodDither < keep.x || lodDither >= keep.y) discard;
+    if (!kSolid && (lodDither < keep.x || lodDither >= keep.y)) discard;
     vec3 albedo = srgbToLinear(fragColor) * texel.rgb;
     float cellSize = pc.material.z;
     if (cellSize > 0.0) {
@@ -212,6 +218,6 @@ void main() {
     outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), reflectionMark(metallicRoughness.y));
 #endif
 #ifndef KHY_GL_TIER
-    gl_SampleMask[0] = sampleKeep & gl_SampleMaskIn[0];
+    if (!kSolid) gl_SampleMask[0] = sampleKeep & gl_SampleMaskIn[0];
 #endif
 }
