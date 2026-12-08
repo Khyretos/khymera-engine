@@ -1377,4 +1377,24 @@ void skinVertex(const ModelVertex& in, const std::vector<glm::mat4>& skinMatrice
     outNormal = len > 1e-8f ? n / len : in.normal;
 }
 
+bool flattenToRestPose(ModelData& model) {
+    if (model.bones.empty() || !model.animations.empty()) return false;
+    for (const ModelMesh& m : model.meshes)
+        if (!m.morphs.empty()) return false;
+    std::vector<glm::mat4> locals(model.bones.size());
+    for (size_t b = 0; b < model.bones.size(); ++b) locals[b] = model.bones[b].localRest;
+    const std::vector<glm::mat4> rest = computeSkinMatrices(model, locals);
+    for (ModelMesh& m : model.meshes) {
+        if (!m.skinned) continue;
+        for (ModelVertex& v : m.vertices) {
+            if (v.weights != glm::vec4(0.0f)) skinVertex(v, rest, v.position, v.normal);
+            v.joints = glm::uvec4(0u);
+            v.weights = glm::vec4(0.0f);
+        }
+        m.skinned = false;
+    }
+    model.bones.clear();
+    return true;
+}
+
 } // namespace khy
