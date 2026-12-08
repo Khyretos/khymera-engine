@@ -27,6 +27,7 @@
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollidePointResult.h>
+#include <Jolt/Core/Profiler.h>
 #include <Jolt/Physics/Collision/CollideShape.h>
 #include <Jolt/Physics/Collision/CollideSoftBodyVertexIterator.h>
 #include <Jolt/Physics/Collision/CollisionDispatch.h>
@@ -43,6 +44,10 @@
 #include <cmath>
 #include <limits>
 #include <utility>
+
+#if defined(JPH_EXTERNAL_PROFILE)
+using JPH::ExternalProfileMeasurement; // JPH_PROFILE names it without JPH:: (G361, KHY_JOLT_PROFILE builds only)
+#endif
 
 
 namespace khy {
@@ -519,6 +524,7 @@ bool tooFar(const DistanceMap& map, const glm::vec3& q, float radius, float reac
 void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
                    const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
                    JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
+    JPH_PROFILE("kontact map vs map"); // G361: Kontact's own contact generation, a zone with KHY_JOLT_PROFILE
     const MapShape* a = static_cast<const MapShape*>(shape1);
     const MapShape* b = static_cast<const MapShape*>(shape2);
     const Place ta(com1), tb(com2);
@@ -648,6 +654,7 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
 void collideMapBox(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
                    const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
                    JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
+    JPH_PROFILE("kontact map vs box"); // G361: Kontact's own contact generation, a zone with KHY_JOLT_PROFILE
     const MapShape* a = static_cast<const MapShape*>(shape1);
     const glm::vec3 h = toG(static_cast<const JPH::BoxShape*>(shape2)->GetHalfExtent() * scale2.Abs());
     const Place ta(com1), tb(com2);
@@ -699,6 +706,7 @@ float outsideHull(const JPH::ConvexHullShape* hull, const glm::vec3& p, glm::vec
 void collideMapHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg scale1, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
                     const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
                     JPH::CollideShapeCollector& collector, const JPH::ShapeFilter& filter) {
+    JPH_PROFILE("kontact map vs hull"); // G361: Kontact's own contact generation, a zone with KHY_JOLT_PROFILE
     if (!scale2.IsClose(JPH::Vec3::sReplicate(1.0f))) { // a scaled hull: as hull against hull
         collideMapAsHull(shape1, shape2, scale1, scale2, com1, com2, s1, s2, settings, collector, filter);
         return;
@@ -786,6 +794,7 @@ void collideMapHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec
 void collideMapSphere(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
                       const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
                       JPH::CollideShapeCollector& collector, const JPH::ShapeFilter&) {
+    JPH_PROFILE("kontact map vs sphere"); // G361: Kontact's own contact generation, a zone with KHY_JOLT_PROFILE
     const MapShape* a = static_cast<const MapShape*>(shape1);
     const float radius = static_cast<const JPH::SphereShape*>(shape2)->GetRadius() * std::fabs(scale2.GetX());
     const Place ta(com1);
@@ -829,6 +838,7 @@ void collideMapSphere(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::V
 void collideMapAsHull(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3Arg scale1, JPH::Vec3Arg scale2, JPH::Mat44Arg com1, JPH::Mat44Arg com2,
                       const JPH::SubShapeIDCreator& s1, const JPH::SubShapeIDCreator& s2, const JPH::CollideShapeSettings& settings,
                       JPH::CollideShapeCollector& collector, const JPH::ShapeFilter& filter) {
+    JPH_PROFILE("kontact map as hull"); // G361: Kontact's own contact generation, a zone with KHY_JOLT_PROFILE
     JPH::CollisionDispatch::sCollideShapeVsShape(static_cast<const MapShape*>(shape1)->hull, shape2, scale1, scale2, com1, com2, s1, s2, settings, collector, filter);
 }
 // A swept map body (the path check of a fast body, a character's sweep) against any other shape: as its hull.

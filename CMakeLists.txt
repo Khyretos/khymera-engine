@@ -152,6 +152,7 @@ option(KHY_ENABLE_TESTS "Build the unit test suite (tests/)" ON)
 option(KHY_ENABLE_BENCHMARKS "Build khy_bench, the headless benchmark suite (tools/benchmarks/, docs/BENCHMARKS.md)" ON)
 option(KHY_ENABLE_BOX3D "Fetch and build Box3D (MIT, Erin Catto's 3D physics engine, C17) as a second physics backend library. Nothing uses it until the backend in engine/src/backends/box3d/ exists (docs/BACKEND-MODULE-GUIDE.md, task 228)." OFF)
 option(KHY_ENABLE_JOLT "Build the Jolt Physics rigid-body/collision layer (MIT): static world collision, rigid bodies, character controller. See docs/ACTION_PLAN.md 1.1." ON)
+option(KHY_JOLT_PROFILE "Jolt's own zones (broad phase, collisions, solver) in khy captures, for timing contact generation (G361). Slower: off by default" OFF)
 set(KHY_PHYSICS_BACKEND "jolt" CACHE STRING "Physics backend a world uses unless a game or KHY_PHYSICS says another (docs/BACKEND-MODULE-GUIDE.md): jolt")
 set(KHY_AUDIO_BACKEND "miniaudio" CACHE STRING "Audio backend the engine uses unless KHY_AUDIO_BACKEND is set in the environment (docs/BACKEND-MODULE-GUIDE.md): miniaudio")
 option(KHY_UNITY_BUILD "Compile the engine library in combined units of 16 files: a clean build is faster, a one-file edit slower (the whole unit recompiles). For clean builds and CI, not for day-to-day work (docs/BUILDING.md \"Unity build\")." OFF)
@@ -1815,6 +1816,9 @@ if(KHY_ENABLE_JOLT)
     set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
     set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE OFF CACHE BOOL "" FORCE)
     set(PROFILER_IN_DEBUG_AND_RELEASE OFF CACHE BOOL "" FORCE)
+    # KHY_JOLT_PROFILE: Jolt's own zones in khy captures (engine/src/backends/jolt/JoltProfile.cpp, G361).
+    set(PROFILER_IN_DISTRIBUTION ${KHY_JOLT_PROFILE} CACHE BOOL "" FORCE)
+    set(JPH_USE_EXTERNAL_PROFILE ${KHY_JOLT_PROFILE} CACHE BOOL "" FORCE)
     set(OBJECT_LAYER_BITS 16 CACHE STRING "" FORCE)
     # Jolt's own GPU compute backends (hair) need DXC/Metal toolchains;
     # the rigid-body core doesn't. Our renderer owns the GPU.

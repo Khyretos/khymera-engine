@@ -67,7 +67,7 @@ strands); 32 pots, hoops, pipes and crates stand about, one is knocked away ever
 throws a dozen pieces of rubble. It prints one line for each of four ways (no shirts and no hair; the usual ball and
 capsules with one wrap a prop; real faces; real faces with early rest): ms a physics step, how many shirt and hair
 points are inside a player's body at once, and how low a collar got (a shirt that fell off shows there). The lines go
-to `kontact-raid.txt` too. `KHY_RAID_ONCE=1` runs each way once instead of taking the better of two.
+to `kontact-raid.txt` too. `KHY_RAID_ONCE=1` runs each way once instead of taking the better of two. `KHY_RAID_WAY=<0..3>` runs one way; `KHY_PROFILE=<file.json>` records the raid as a capture (Jolt's own phases in a `-DKHY_JOLT_PROFILE=ON` build, docs/PROFILING.md).
 
 Under each way a second line says whether the two runs ended the same to the last bit, with two numbers that name the
 end of the fight (fighters, props and stones; shirts and hair). The same numbers on another machine mean the same

@@ -308,6 +308,24 @@ stays. Lua's own allocator, Vulkan memory (VMA) and C `malloc` calls in
 libraries are not C++ `new`, so they are not in these numbers; the GPU memory
 counter covers VMA.
 
+## Jolt's zones (`KHY_JOLT_PROFILE`)
+
+A normal build times the physics as one zone (`Jolt.update`). To see inside it, phase by phase, configure a
+separate build with `-DKHY_JOLT_PROFILE=ON`: Jolt is then built with its profiler on and every `JPH_PROFILE` scope
+lands in a capture as a zone named `jolt: <name>`, on whichever of Jolt's job threads ran it (finding collisions,
+the broad phase, the contact and constraint solves, islands, sleeping). Kontact's own contact generation shows as
+`jolt: kontact map vs map`, `... map vs box`, `... map vs hull`, `... map vs sphere` and `... map as hull`
+(`engine/src/backends/jolt/JoltDistanceMap.cpp`). The bridge is `engine/src/backends/jolt/JoltProfile.cpp`.
+
+The zones cost time themselves (a few hundred per step in a busy scene), so compare phases within one such build,
+never its totals against a normal build. Off by default; it is for measuring, not for shipping (G361).
+
+Jolt's job threads run zones side by side, so a zone's total is thread time, not wall time; divide by the calls of
+`Jolt.update` for "ms a step". The soft-body zones (edge, skin and LRA constraints) come once per cloth per
+iteration and fill a capture fast: a 20 s raid makes ~23 million events, past the cap (the summary names the
+dropped count). `physics_theory --raid` takes `KHY_PROFILE=<file.json>` too (the whole raid, no frames) and
+`KHY_RAID_WAY=<0..3>` for one way.
+
 ## Tracy: a live view (development builds)
 
 [Tracy](https://github.com/wolfpld/tracy) (BSD-3, client vendored in

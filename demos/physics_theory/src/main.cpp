@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/Profiler.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/DemoControlsModule.h"
@@ -32,7 +33,20 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc > 1 && std::strcmp(argv[1], "--raid") == 0) {
+            // G361: KHY_PROFILE=<file.json> records the whole raid (no frames here: it stops at the end), Jolt's own
+            // zones too in a -DKHY_JOLT_PROFILE=ON build; KHY_RAID_WAY=<0..3> keeps it to one way.
+            const char* trace = std::getenv("KHY_PROFILE");
+            if (trace && *trace) {
+                khy::Profiler::CaptureOptions capture;
+                capture.path = trace;
+                capture.maxEvents = 20000000;
+                if (!khy::Profiler::get().startCapture(capture)) trace = nullptr;
+            }
             const std::vector<std::string> lines = khy_theory::runRaidBench([](const std::string& line) { std::cout << line << std::endl; });
+            if (trace && *trace) {
+                khy::Profiler::get().stopCapture();
+                std::cout << khy::Profiler::get().lastCaptureSummary() << std::endl;
+            }
             std::ofstream file("kontact-raid.txt");
             for (const std::string& line : lines) file << line << '\n';
             return 0;
