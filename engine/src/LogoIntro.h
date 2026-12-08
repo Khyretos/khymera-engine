@@ -39,6 +39,16 @@ public:
     // game loads behind it (Application::playIntro).
     static constexpr float kAnimated = 2.4f;
 
+    // Where the logo goes (G423), in screen heights from the top: its centre, the motto's foot under it, and the top of
+    // the load screen's step line over the bar. The logo and the motto go up as far as it takes to keep the motto two
+    // and a half step lines above the step line; the same with or without the bar, so nothing moves when a load starts.
+    struct Layout {
+        float logoCentre = 0.0f;
+        float mottoFoot = 0.0f;
+        float stepTop = 0.0f;
+    };
+    static Layout layout(float logoWidth, float logoHeight, float textScale);
+
     // Advances the animation; false once it has finished.
     bool update(float dt);
     void skip() { m_time = kDuration; }

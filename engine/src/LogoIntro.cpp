@@ -63,6 +63,7 @@ constexpr const char* kHeadingFont = "assets/fonts/SairaCondensed-BlackItalic.tt
 // The load screen's step and tip (every program copies Noto Sans next to it).
 constexpr const char* kTextFont = "assets/fonts/NotoSans-Regular.ttf";
 constexpr float kStepCap = 0.011f; // the step's and the percentage's capital height, just over the bar (between it and the motto)
+constexpr float kStepRow = 0.823f; // the step line's centre, just over the bar (logo_backdrop.frag: 0.8417)
 constexpr float kTipCap = 0.013f;  // the tip's, at the bottom under the maker's signature
 
 } // namespace
@@ -234,6 +235,16 @@ bool LogoIntro::update(float dt) {
     return m_time < kDuration;
 }
 
+LogoIntro::Layout LogoIntro::layout(float logoWidth, float logoHeight, float textScale) {
+    const auto footAt = [&](float centre) { return centre + logoHeight * 0.5f + logoWidth * kClearSpace + kTaglineCap * textScale; };
+    Layout l;
+    l.stepTop = kStepRow - 0.5f * kStepCap * textScale;
+    const float lift = std::max(0.0f, footAt(kLogoCentre) + 2.5f * kStepCap * textScale - l.stepTop);
+    l.logoCentre = kLogoCentre - lift;
+    l.mottoFoot = footAt(l.logoCentre);
+    return l;
+}
+
 void LogoIntro::draw(rhi::CommandList& list, const Art& art, float centre, float height, const glm::vec4& tint, float x, float align) {
     if (!art.texture || tint.a <= 0.0f) return;
     const float aspect = m_app.renderer().aspectRatio();
@@ -274,14 +285,15 @@ void LogoIntro::render(rhi::CommandList& list) {
     const float logoWidth = std::min(kLogoWidth, 0.8f * aspect);
     const float logoHeight = m_logo.size.x > 0.0f ? logoWidth * (m_logo.size.y - 2.0f * kMarginPx) / kArtWidthPx : 0.0f;
     const float settle = 0.94f + 0.06f * easeOutCubic(progress(t, 0.35f, 1.4f));
+    const float textScale = std::min(1.0f, aspect / 0.9f);
+    const float logoCentre = layout(logoWidth, logoHeight, textScale).logoCentre; // (at 16:9 the motto touched the step line)
     if (m_logo.texture) {
         const float drawn = logoHeight * m_logo.size.y / (m_logo.size.y - 2.0f * kMarginPx); // with the clear margin
-        draw(list, m_logo, kLogoCentre, drawn * settle, { 1.0f, 1.0f, 1.0f, easeOutCubic(progress(t, 0.35f, 0.8f)) });
+        draw(list, m_logo, logoCentre, drawn * settle, { 1.0f, 1.0f, 1.0f, easeOutCubic(progress(t, 0.35f, 0.8f)) });
     }
 
     // The motto under the logo, then who makes it near the bottom.
-    const float below = kLogoCentre + logoHeight * 0.5f + logoWidth * kClearSpace;
-    const float textScale = std::min(1.0f, aspect / 0.9f);
+    const float below = logoCentre + logoHeight * 0.5f + logoWidth * kClearSpace;
     const float a = easeOutCubic(progress(t, 1.3f, 0.7f));
     // The whole picture's height that gives the capitals theirs.
     auto lineHeight = [textScale](const Art& art, float cap) { return art.capHeight > 0.0f ? cap * textScale * art.size.y / art.capHeight : 0.0f; };
@@ -297,9 +309,9 @@ void LogoIntro::render(rhi::CommandList& list) {
         updateLine(m_tip, m_tipWant, 40.0f);
         const float barEnd = std::min(0.2778f, 0.42f * aspect) * 2.0f / std::max(aspect, 1e-3f); // NDC
         const glm::vec4 white{ 1.0f, 1.0f, 1.0f, 0.9f }, grey{ 0.62f, 0.62f, 0.66f, 1.0f };
-        if (m_step.current >= 0) draw(list, m_step.slots[m_step.current], 0.823f, lineHeight(m_step.slots[m_step.current], kStepCap), white, -barEnd, -1.0f);
+        if (m_step.current >= 0) draw(list, m_step.slots[m_step.current], kStepRow, lineHeight(m_step.slots[m_step.current], kStepCap), white, -barEnd, -1.0f);
         if (m_percent.current >= 0)
-            draw(list, m_percent.slots[m_percent.current], 0.823f, lineHeight(m_percent.slots[m_percent.current], kStepCap), white, barEnd, 1.0f);
+            draw(list, m_percent.slots[m_percent.current], kStepRow, lineHeight(m_percent.slots[m_percent.current], kStepCap), white, barEnd, 1.0f);
         if (m_tip.current >= 0) draw(list, m_tip.slots[m_tip.current], 0.968f, lineHeight(m_tip.slots[m_tip.current], kTipCap), grey);
     }
     // The load screen's bar.

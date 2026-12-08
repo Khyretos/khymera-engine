@@ -1,6 +1,7 @@
 // The load screen's bar (khy/LoadProgress.h, task 217).
 #include "khy/LoadProgress.h"
 #include "khy/LoadingTips.h"
+#include "LogoIntro.h"
 
 #include <gtest/gtest.h>
 
@@ -137,4 +138,23 @@ TEST(LoadingTips, TheEnginesTipsOnAPhoneNameNoKeys) {
     desktopOnly.profile = khy::UiProfile::Phone;
     EXPECT_FALSE(desktopOnly.at(0.0f).empty());
     EXPECT_EQ(desktopOnly.at(0.0f).find("F5"), std::string::npos);
+}
+
+// G423: on a wide screen the motto under the logo touched the load screen's step line ("Starting ...", "100%"). The
+// logo and the motto go up just enough to leave two and a half step lines between them; a tall phone screen keeps
+// the logo where it was.
+TEST(LogoIntro, TheMottoKeepsClearOfTheStepLine) {
+    constexpr float kStepCap = 0.011f; // LogoIntro.cpp
+    // 16:9 and wider: the logo at its full width (0.511 screen heights), about as tall as the art makes it.
+    const khy::LogoIntro::Layout wide = khy::LogoIntro::layout(0.511f, 0.50f, 1.0f);
+    EXPECT_LT(wide.logoCentre, 0.46f);
+    EXPECT_NEAR(wide.stepTop - wide.mottoFoot, 2.5f * kStepCap, 1e-5f);
+    // A bigger logo goes up further, still the same gap.
+    const khy::LogoIntro::Layout bigger = khy::LogoIntro::layout(0.511f, 0.55f, 1.0f);
+    EXPECT_LT(bigger.logoCentre, wide.logoCentre);
+    EXPECT_NEAR(bigger.stepTop - bigger.mottoFoot, 2.5f * kStepCap, 1e-5f);
+    // A phone held upright (aspect 0.45): four fifths of the width, text at half size; there is room, so no lift.
+    const khy::LogoIntro::Layout phone = khy::LogoIntro::layout(0.36f, 0.35f, 0.5f);
+    EXPECT_FLOAT_EQ(phone.logoCentre, 0.46f);
+    EXPECT_GE(phone.stepTop - phone.mottoFoot, 2.5f * kStepCap * 0.5f);
 }
