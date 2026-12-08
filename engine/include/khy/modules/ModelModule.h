@@ -777,7 +777,9 @@ private:
     // (a cone from the camera to the see-through circle round the player) are blended whole after everything opaque,
     // eased in and out; never characters or what they hold. All layers when the see-through takes all of them.
     void updateCameraFade(const glm::vec3& eye, const glm::mat4& proj);
+    // True when the camera fade may fade this instance (it is in a fading layer).
     bool mayFade(const Instance& inst) const;
+    // How opaque the instance is drawn: its own opacity and the camera fade's.
     float shownOpacity(const Instance& inst) const { return std::min(inst.opacity, inst.camAlpha); }
     std::vector<InstanceId> m_camFaded;
     uint32_t m_camStamp = 0;
@@ -965,6 +967,7 @@ private:
     // `upload` false: only the vertices are worked out (a worker thread on the GL tier, which takes uploads on the
     // main thread only); uploadSkinned() sends them.
     void skinInstance(Instance& inst, uint32_t frameIndex, bool upload = true);
+    // Uploads an instance's skinned vertices for that frame.
     void uploadSkinned(Instance& inst, uint32_t frameIndex);
     // Skins every visible skinned instance not yet skinned this frame, on
     // the worker threads (a crowd of characters is the CPU's biggest job

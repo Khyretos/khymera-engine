@@ -190,11 +190,13 @@ private:
     BackgroundJobs& jobs();
     void startFill(World& w);
     void startMesh(World& w, int chunk, bool gatherHere);
+    // True when a voxel world builds far chunks at lower detail.
     bool lodOn(const World& w) const;
     void updateLod(World& w); // levels from the camera, re-meshing chunks whose level or sides changed
     void upload(World& w, int index, const voxel::ChunkMesh& m);
     void dropChunk(Chunk& c);
     void dropWorld(World& w); // its jobs stopped, its chunks gone, the terrain under it put back
+    // Cuts (or fills back) the terrain under a voxel world's ground.
     void applyHoles(World& w, bool cut);
     void retireMesh(Chunk& c); // through Application::retire: a frame in flight may still draw it
     void readRecipe(lua_State* L, int index, World& w);

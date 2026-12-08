@@ -62,6 +62,7 @@ public:
     /// out, so a game's top HUD (scores, badges) stays readable (CB on the PC 7 Dec: "Red base" over the base badges).
     /// 0 (the default): signs go anywhere.
     void setClearTop(float share) { m_clearTop = share < 0.0f ? 0.0f : (share > 0.5f ? 0.5f : share); }
+    // The share of the screen's top kept clear of signs (setClearTop).
     float clearTop() const { return m_clearTop; }
     /// A menu covers the game (the pause menu, settings: GameShellModule::coversGame): no sign is placed, so none
     /// draws over the menu (KD phone n111: the foreman's name tag over the Pause menu). Signs come back when it closes.

@@ -785,15 +785,22 @@ private:
     JointLibrary* m_jointTypesUsed = &m_jointTypes;
     JointId m_nextJoint = 1;
     std::unordered_map<JointId, ObjectId> m_jointObject; // which object holds a joint (removeJoint, joint, unjoint)
+    // Adds a joint to its object's per-bond joint index.
     static void indexJoint(Object& o, uint32_t index);
+    // Drops the joints marked dead, keeping the index valid.
     static void compactJoints(Object& o);
     std::vector<std::pair<JointInfo, std::string>> m_jointEvents;
     // The strength joints add to root bond k of o (Pa), and what a bond holds without them.
     StressLimits jointExtra(const Object& o, uint32_t bond) const;
+    // A bond's own stress limits, before its joints add to them.
     StressLimits baseLimits(const Object& o, uint32_t bond) const;
+    // Works out a bond's limits again after its joints changed.
     void refreshBond(Object& o, uint32_t bond);
+    // Lets go of a joint (it broke or was pulled), saying why in its event.
     void dropJoint(Object& o, size_t index, const std::string& reason);
+    // Sends the joint events gathered this step to the listeners.
     void flushJointEvents();
+    // Builds an object's stress graph for its pieces at that rotation.
     void buildStress(Object& o, const glm::quat& rotation);
     // Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.
     size_t stepStress(ObjectId id, Object& o, size_t work); // the bond-iterations it used

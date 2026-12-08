@@ -15,6 +15,7 @@
 
 namespace khy {
 
+// One end of a trailer move: a camera position and where it looks.
 struct TrailerMark {
     glm::vec3 position{ 0.0f };
     float yaw = 0.0f;   // radians, 0 looks down -Z, +X at +90 degrees (as DroneCamera)
@@ -22,6 +23,7 @@ struct TrailerMark {
     float fovDegrees = 60.0f;
     bool set = false;
 
+    // A mark at that camera.
     static TrailerMark of(const Camera& c) {
         TrailerMark m;
         m.position = c.position;
@@ -34,6 +36,7 @@ struct TrailerMark {
         m.set = true;
         return m;
     }
+    // Which way the mark looks.
     glm::vec3 forward() const { return { std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch) }; }
     void applyTo(Camera& c) const {
         c.position = position;
@@ -43,11 +46,13 @@ struct TrailerMark {
     }
 };
 
+// A smooth camera move from mark a to mark b, for trailer shots (the trailer command).
 class TrailerMove {
 public:
     TrailerMark a, b;
     float seconds = 6.0f;
 
+    // True when both marks are set.
     bool ready() const { return a.set && b.set; }
     bool playing() const { return m_playing; }
     // Starts from a; false (and nothing changes) until both marks are set.
@@ -58,6 +63,7 @@ public:
         m_playing = true;
         return true;
     }
+    // Stops the move where it is.
     void stop() { m_playing = false; }
     // Advances; the camera for this frame. The move ends holding on b (playing() turns false).
     TrailerMark step(float dt) {
@@ -65,6 +71,7 @@ public:
         if (m_t >= 1.0f) m_playing = false;
         return at(m_t);
     }
+    // How far the move is, 0..1.
     float progress() const { return m_t; }
 
     // Eased in and out (smoothstep): no jolt at either end. The turn goes the short way round.

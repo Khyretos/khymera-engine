@@ -58,12 +58,15 @@ public:
     static BodyContact build(const ModelData& model, const BodyContactOptions& options = {});
     // False for a model without skinned faces: every depth is then 0.
     bool valid() const { return !m_pieces.empty(); }
+    // How many body pieces (capsules on bones) the contact check has.
     size_t pieceCount() const { return m_pieces.size(); }
     // The bone whose piece holds this bone's faces (itself, or the parent a small bone gave them to); -1 for none.
     int pieceBone(int bone) const;
     // Two pieces never checked against each other, or checked again (by any bone of each piece).
     void ignore(int boneA, int boneB);
+    // Lets these two bones touch-check each other again after ignore().
     void contact(int boneA, int boneB);
+    // True when contact between these two bones is ignored (they share a joint, or ignore() said so).
     bool ignored(int boneA, int boneB) const;
 
     // The deepest place the pieces of `bones` are inside any other piece
@@ -77,13 +80,16 @@ public:
     float height() const { return m_height; }
 
 private:
+    // One body piece: a capsule along a bone.
     struct Piece {
         int bone = -1;
         DistanceMap map;               // in the mesh's own (bind) space
         std::vector<glm::vec3> feel;   // points on its skin, bind space
         glm::vec3 lo{ 0.0f }, hi{ 0.0f };
     };
+    // The deepest overlap of the given pieces against every piece not in notIn, in world space.
     Touch deepestOf(const std::vector<glm::mat4>& world, const std::vector<int>& pieces, const std::vector<int>& notIn) const;
+    // The piece on this bone, or -1 when the bone has none.
     int pieceIndex(int bone) const;
     std::vector<Piece> m_pieces;
     std::vector<int> m_pieceOfBone;    // per model bone: index into m_pieces, -1

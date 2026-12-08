@@ -58,6 +58,7 @@ public:
     // reach no game action until the field lets go (InputModule::setPadsTyping). D-pad or left stick moves the cursor,
     // A (south) presses the key under it, B (east) is Backspace, X (west) a space, Y (north) Shift, Start Enter, Back closes.
     void setPadTyping(bool on) { m_padTyping = on; }
+    // True while a pad types on this keyboard.
     bool padTyping() const { return m_padTyping; }
     // Whether the keyboard is open for a pad now (its cursor drawn, the pads its own).
     bool padHasKeyboard() const { return m_padOpen && m_shown; }

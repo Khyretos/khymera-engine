@@ -405,6 +405,7 @@ int holdBonesStill(const ModelData& rig, Pose& pose, const Pose& still, const st
 // Turns each named bone (boneOfKey spellings) by its degrees (pitch about x, yaw about y, roll about z, in the bone's own
 // axes) on top of the pose, times `weight`: a held thing's hold pose (interact::Entry::holdPose). Returns how many turned.
 int turnBones(const ModelData& rig, Pose& pose, const std::map<std::string, glm::vec3>& turns, float weight = 1.0f);
+// Turns the arm from upperArm out about axis through centre by degrees, keeping the hand's own turn; false if the bones are missing.
 bool swingArmOut(const ModelData& rig, Pose& pose, int upperArm, int hand, const glm::vec3& centre, const glm::vec3& axis, float degrees);
 // The shared humanoid skeleton every rig is matched through: true for the
 // canonical names (UE mannequin style) canonicalBoneName gives a person's

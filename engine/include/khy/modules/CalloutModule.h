@@ -57,6 +57,7 @@ public:
     };
 
     CalloutModule();
+    // The module's name.
     const char* name() const override { return "Callout"; }
     std::vector<ModuleDependency> dependencies() const override;
     bool drawsOnGlTier() const override { return true; }
@@ -80,12 +81,14 @@ public:
     static constexpr int kSlots = 3;
 
 private:
+    // One callout on screen: its item, element and place.
     struct Live {
         Callout callout;
         float until = 0.0f;
         float since = 0.0f;
     };
     void layoutAll(); // UiModule::addBeforeLayout: this frame's camera
+    // Opens the callout document if it is not open yet.
     void ensureDoc();
 
     Application* m_app = nullptr;

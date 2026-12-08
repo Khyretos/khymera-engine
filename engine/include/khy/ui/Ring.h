@@ -18,6 +18,7 @@
 
 namespace khy::ui {
 
+// How a charge ring looks: how full, the sweet-spot mark, thickness and colours (ringMesh draws it).
 struct RingLook {
     float value = 0.0f;                  // how full, 0..1 (clamped)
     float markFrom = -1.0f, markTo = -1.0f; // the marked stretch, 0..1 each; none while markTo <= markFrom

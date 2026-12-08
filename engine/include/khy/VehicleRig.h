@@ -29,10 +29,13 @@ struct RigState {
 // key for posing (key).
 class Rig {
 public:
+    // A rig for that vehicle, at rest.
     explicit Rig(interact::Vehicle vehicle);
     // One step: `inputs` the game's axes now (-1..1, a missing one is 0), `dt` seconds.
     void step(const std::map<std::string, float>& inputs, float dt);
+    // The rig's state after the last step.
     const RigState& state() const { return m_state; }
+    // The vehicle it drives.
     const interact::Vehicle& vehicle() const { return m_vehicle; }
     // The parts' angles as an object key for poseObject / partOf: each control's lever and each joint's part.
     interact::ObjectKey key() const;

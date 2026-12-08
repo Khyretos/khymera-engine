@@ -87,6 +87,7 @@ private:
 // go first (ties keep their order, so the same world breaks the same way); at most `limit` of them, 0 = all. Returns their
 // indices in split order; the rest wait another step.
 inline std::vector<size_t> splitsThisStep(const std::vector<int>& waited, int limit) {
+    // Indices sorted by how long each has waited, longest first.
     std::vector<size_t> order(waited.size());
     for (size_t i = 0; i < order.size(); ++i) order[i] = i;
     std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return waited[a] > waited[b]; });

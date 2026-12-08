@@ -13,7 +13,9 @@ namespace khy {
 template <class T>
 class LiveInstances {
 public:
+    // Every live object of the class, copied under the lock.
     static std::vector<T*> live() {
+        // Held while the list is read.
         std::lock_guard<std::mutex> lock(mutex());
         return list();
     }
@@ -31,14 +33,17 @@ protected:
     }
 
 private:
+    // Puts this object on the list (the constructor calls it).
     void add() {
         std::lock_guard<std::mutex> lock(mutex());
         list().push_back(static_cast<T*>(this));
     }
+    // The list of live objects (read under mutex()).
     static std::vector<T*>& list() {
         static std::vector<T*> all;
         return all;
     }
+    // Guards the list.
     static std::mutex& mutex() {
         static std::mutex m;
         return m;

@@ -14,6 +14,7 @@ namespace khy {
 // parts that are filled in after translating.
 using Translate = std::function<std::string(const std::string&)>;
 
+// What the engine knows of this device: GPU, CPU, memory and platform, read without special rights.
 struct DeviceInfo {
     std::string gpu;          // Vulkan's device name ("Adreno (TM) 730"); empty before the GPU is known
     std::string targetName;   // the hardware target: "android"
@@ -22,11 +23,13 @@ struct DeviceInfo {
     int ramMb = 0;
 };
 
+// The device class a profile starts from: mobile, desktop or console.
 enum class DeviceTier : unsigned char {
     Mobile,  // phones and tablets (the Xiaomi's Adreno 730 is the baseline), the web
     Weak,    // a CPU as GPU, or a PC with 2 cores or under 6 GB: heavy options struggle here too
     Desktop, // PCs, handhelds, consoles' PC-class devices: no warnings
 };
+// The device class for a hardware target's name.
 DeviceTier deviceTier(const std::string& targetName);
 
 // One line: "Your device: Adreno (TM) 730 | 8 cores | 8 GB RAM | profile: Android phone/tablet" (what is unknown is left out).

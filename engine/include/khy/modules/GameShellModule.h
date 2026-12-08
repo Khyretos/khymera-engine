@@ -201,8 +201,11 @@ public:
     // setting keeps working (Lua and C++ still read and change it); only its row is gone. False for a key that names
     // no setting (a typo). showSetting undoes it.
     bool hideSetting(const std::string& keyOrPrefix, std::string* why = nullptr);
+    // Shows a setting again that hideSetting took off.
     void showSetting(const std::string& keyOrPrefix);
+    // False when the setting is hidden (by the game, or on this platform).
     bool settingShown(const std::string& key) const;
+    // The settings the game hid.
     const std::vector<std::string>& hiddenSettings() const { return m_hiddenSettings; }
     // Whether the Settings page shows that tab: it has a row the game didn't hide.
     bool settingsTabShown(SettingsTab tab) const { return tabHasRows(tab); }

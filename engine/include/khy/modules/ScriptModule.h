@@ -153,11 +153,13 @@ class ParticleLibrary;
 // what follows its first "/assets/" (with the "assets/" kept), then what follows "/games/<name>/". Empty for a relative path.
 std::vector<std::string> relocatedTexturePaths(const std::string& absolutePath);
 
+// Runs the game's Lua scripts: loads, reloads and calls their hooks.
 class ScriptModule : public Module {
 public:
     // A box round a mesh's vertices, so a shadow cascade skips what it cannot see (renderShadow); lo > hi: unknown.
     struct MeshBox {
         glm::vec3 lo{ 1e30f }, hi{ -1e30f };
+        // True once a point was added.
         bool valid() const { return lo.x <= hi.x; }
     };
     // The game's models/ folder, then the installed packs. Read on a worker thread from the moment the module starts
@@ -267,6 +269,7 @@ public:
     // The same for placed models (editor_placed.json "held"): the child held by its parent at `where` ("" = only nested,
     // it keeps its own place). False and why when it has no parent or the parent can't hold it there.
     bool setPlacedHeld(const std::string& child, const std::string& where, std::string* why = nullptr);
+    // Who holds a placed thing ("" when no one).
     std::string placedHeld(const std::string& key) const;
     // Moves `instance` to `to` and every placed child under it by the same change (recursively), keeping the
     // children's edits for Save when `keep` (the editor's moves; a script's move keeps none).
@@ -484,7 +487,9 @@ public:
     // KD gap 3: one step of the copy's vehicle rig from the game's input axes (interact.rig, and the Object tab's Try):
     // null when it has no rig, or physics moves its shape already. stopObjectRig lets its parts go back.
     const vehicle::RigState* stepObjectRig(ModelModule::InstanceId instance, const std::map<std::string, float>& inputs, float dt, std::string* why = nullptr);
+    // Stops an object's rig.
     void stopObjectRig(ModelModule::InstanceId instance);
+    // True while an object's rig runs.
     bool objectRigOn(ModelModule::InstanceId instance) const;
     // The same for a model (by its asset); null when it has none.
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
@@ -915,6 +920,7 @@ private:
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
+    // A placed thing held in a hand: by whom and where.
     struct Hold {
         ModelModule::InstanceId character = 0;
         std::string where;
@@ -1128,6 +1134,7 @@ private:
     std::unordered_map<uint32_t, PlayingObject> m_playingObjects;
     // The copy's key now (its animation, if any, with its running motors) and the animation's pivot.
     interact::ObjectKey objectKey(ModelModule::InstanceId instance, glm::vec3* pivot = nullptr);
+    // Plays the object animations one frame.
     void updateObjectAnims(float dt);
     void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)

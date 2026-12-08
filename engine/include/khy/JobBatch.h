@@ -34,9 +34,12 @@ public:
     JobBatch& operator=(const JobBatch&) = delete;
     ~JobBatch() { join(); }
 
+    // Adds a job to a group; groups run in order, the jobs in a group side by side.
     void add(int group, std::function<void()> job) { m_jobs.push_back({ group, std::move(job), nullptr }); }
+    // How many jobs were added.
     size_t size() const { return m_jobs.size(); }
 
+    // Hands the jobs to that many threads and returns at once (join() waits for them).
     void start(int threads) {
         const int workers = std::min(threads, static_cast<int>(m_jobs.size()));
         if (workers <= 1) {
@@ -64,11 +67,13 @@ public:
     }
 
 private:
+    // One job: its group, what it runs and the thread running it.
     struct Job {
         int group;
         std::function<void()> fn;
         std::exception_ptr error;
     };
+    // Runs one job on this thread.
     static void runOne(Job& j) {
         try {
             j.fn();
@@ -76,6 +81,7 @@ private:
             j.error = std::current_exception();
         }
     }
+    // Waits until every job has run.
     void join() {
         for (std::thread& t : m_threads) t.join();
         m_threads.clear();

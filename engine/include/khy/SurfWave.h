@@ -99,6 +99,7 @@ struct SurfFace {
 // A surf spot's waves as a pure function of the shared clock: heights, faces and crests at any time.
 class SurfWaves {
 public:
+    // The waves of a surf spot.
     explicit SurfWaves(SurfSpot spot = SurfSpot::standard());
     // The spot in use.
     const SurfSpot& spot() const { return m_spot; }
@@ -123,12 +124,17 @@ public:
     float crestProfile(const SurfCrest& c, float along, float side, double t, float* stage = nullptr, float* toPeel = nullptr, float* lip = nullptr) const;
     // The waves' travel direction and the crest's direction (x, z), unit length.
     glm::vec2 travel() const { return m_dir; }
+    // The direction along the crests, sideways to travel().
     glm::vec2 across() const { return m_side; }
 
 private:
+    // A point in the spot's own axes: along the travel and to the side.
     struct Local { float along, side; };
+    // A world x z point in the spot's own axes.
     Local local(const glm::vec2& xz) const;
+    // The height of one crest at a point and time, with how far it has broken (stage), to the peel and its lip.
     float profile(const SurfCrest& c, const Local& p, double t, float* stage, float* toPeel, float* lip) const;
+    // The size of wave n of the set (sets grow and fall).
     float waveSize(int64_t n) const;
     SurfSpot m_spot;
     OceanWaves m_swell;

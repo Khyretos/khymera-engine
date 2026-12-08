@@ -324,18 +324,22 @@ public:
     // they are pushed apart. 0.001 keeps a pile or a broken wall's rubble within a few millimetres; the default 0.02
     // is cheaper and calmer (research/contact-theory.md, sections 14 and 31d). Takes effect from the next step.
     void setOverlapAllowed(float metres);
+    // How far bodies may sink into each other before they are pushed apart, in metres.
     float overlapAllowed() const;
     // Settings::solverSpeedRounds and solverPushRounds while the world runs: the rounds the solver takes each step
     // (speed 2 to 64, push 1 to 32; Jolt's own are 10 and 2; 0 leaves that one as it is). Six push rounds freed the
     // pieces jammed 50 to 95 mm into each other in a wreck at no measurable cost (research/contact-theory.md,
     // section 38n). Takes effect from the next step.
     void setSolverRounds(int speed, int push);
+    // How many speed rounds the solver takes a step.
     int solverSpeedRounds() const;
     // Settings::stepsPerFrame while the world runs (1 to 8; 0 = one). Thin hollow things thrown at 20 m/s and more (a cup
     // into a cup) passed through about 1 throw in 100 with 2 steps, none with 4 (research/contact-theory.md section 59);
     // each step costs about as much as the first. Takes effect from the next step.
     void setStepsPerFrame(int steps);
+    // How many physics steps a frame takes (0: by the frame time).
     int stepsPerFrame() const;
+    // How many push (position) rounds the solver takes a step.
     int solverPushRounds() const;
     // A look inside the touch test of an exact shape (a Shape::DistanceMap body, or a Shape::Automatic one that chose
     // it): what each of its surface points does right now against the exact shapes near it. For pictures and for

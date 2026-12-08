@@ -316,6 +316,7 @@ private:
     ui::Element m_liveClip = nullptr;
     glm::vec4 m_liveClipShown{ -1.0f };
     size_t m_ghostsWritten = 0; // hidden copies rewritten (each one a panel layout), for the KHY_ALLOC_STATS line
+    // Places a row's live text over its row in the live document, or hides it.
     void placeLive(Row& r, bool show, const glm::vec2& clipAt);
     ui::Element m_titleEl = nullptr;
     ui::Element m_rowsEl = nullptr;

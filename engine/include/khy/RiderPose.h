@@ -64,6 +64,7 @@ public:
     // only bones and clips: measure them before, with measureBodyCapsules, as its clip report does). Without them and
     // without meshes, planBetween plans nothing.
     void setBodyCapsules(BodyCapsules capsules) { m_capsules = std::move(capsules); }
+    // True when body capsules were given (setBodyCapsules), so arms keep out of the body.
     bool hasBodyCapsules() const { return m_capsules.size() > 0; }
     // The sitting clip used: the seat's, else the first of kDefaultSitClips the body has, else -1 (the rest pose).
     int clip() const { return m_clip; }

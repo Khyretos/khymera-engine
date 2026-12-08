@@ -14,8 +14,10 @@
 
 namespace khy {
 
+// Draws and runs the developer console (Shift+` in developer builds).
 class DevConsoleModule : public Module {
 public:
+    // The module's name.
     const char* name() const override { return "DevConsole"; }
     bool drawsOnGlTier() const override { return true; }
     void init(Application& app) override;
@@ -25,6 +27,7 @@ public:
 
     // Opens or closes it (as ~ does).
     void setOpen(bool open);
+    // True while the console is open.
     bool open() const;
     // The line being typed (tests, pictures).
     const std::string& line() const { return m_line; }
@@ -34,6 +37,7 @@ public:
     static void addBuiltIns(Application* app);
     // The hitch log (G355, khy/HitchLog.h): fed every frame from the profiler's module times.
     HitchLog& hitches() { return m_hitches; }
+    // The hitches command: the last slow frames and what took the time.
     std::string hitchesCommand(const std::vector<std::string>& args);
 
 private:

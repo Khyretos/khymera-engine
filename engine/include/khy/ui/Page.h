@@ -34,6 +34,7 @@ namespace ui {
 // What a page shows: a switch, a number, text, a list, or named fields.
 class Value {
 public:
+    // What a page value holds: nothing, a bool, a number, a text, a list or an object.
     enum class Kind : uint8_t { None, Bool, Number, Text, List, Object };
 
     Value() = default;
@@ -63,8 +64,11 @@ public:
 
     // A list: push() adds an item, at() reads one, size() counts them.
     Value& push(Value item) { m_kind = Kind::List; m_items.push_back(std::move(item)); return m_items.back(); }
+    // How many items a list holds.
     size_t size() const { return m_items.size(); }
+    // A list's item (read only).
     const Value& at(size_t i) const { return m_items[i]; }
+    // A list's item.
     Value& at(size_t i) { return m_items[i]; }
     // An object: value["name"] makes the field when it is not there.
     Value& operator[](const std::string& field) { m_kind = Kind::Object; return m_fields[field]; }
@@ -117,6 +121,7 @@ public:
 
     // Before load(): the values the page reads and the handlers it calls.
     void declare(const std::string& name, Value start);
+    // Calls the handler when the page sends that event (data-event-click="name" in the .rml).
     void on(const std::string& event, Handler handler);
     // A value an input in the .rml writes (<input data-value="address"/>, a checkbox): get(name) reads what the player typed, and
     // onChange calls `fn` each time it changes. Works after declare(), before or after load().
@@ -126,6 +131,7 @@ public:
     [[nodiscard]] bool load(const std::string& path);
     // The same with markup made in code; `name` is what the log calls it and where its relative paths (images, style sheets) start.
     [[nodiscard]] bool loadText(const std::string& markup, const std::string& name);
+    // True when the page's markup loaded.
     [[nodiscard]] bool loaded() const;
     // The loaded page's elements (khy/ui/Element.h), for what values and handlers don't cover. Empty before load().
     Document document() const;
@@ -141,14 +147,20 @@ public:
 
     // After load(): changes a declared value. A value that is the same as before does nothing.
     void set(const std::string& name, Value value);
+    // A value set on the page (or declared), or none.
     const Value& get(const std::string& name) const;
 
     // Elements by their id="" in the .rml.
     bool has(const std::string& id) const;
+    // Sets an element's text by its id.
     void setText(const std::string& id, const std::string& text);
+    // Sets or clears a class on an element by its id.
     void setClass(const std::string& id, const std::string& name, bool on);
+    // Sets a style property on an element by its id.
     void setProperty(const std::string& id, const std::string& property, const std::string& value);
+    // Sets an attribute on an element by its id.
     void setAttribute(const std::string& id, const std::string& attribute, const std::string& value);
+    // Where an element is on screen, by its id.
     Box box(const std::string& id) const;
     // Hears an event of the elements a selector names: "#id" or ".class". Events: click, dblclick, mouseover, mouseout, focus, blur,
     // dragstart, dragover, dragdrop, dragend (the .rml marks what can be dragged with drag="drag"). It reaches `fn` for the matching
@@ -159,7 +171,9 @@ public:
 
 private:
     struct Impl;
+    // Closes every page when the UI shuts down.
     friend void pagesUiShutDown();
+    // Every page's values, for the editor's watch.
     friend std::vector<PageValue> pageValues();
     std::unique_ptr<Impl> m;
 };

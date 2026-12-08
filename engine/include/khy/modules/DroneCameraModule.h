@@ -62,6 +62,7 @@ public:
     // Trailer shots (G356, khy/TrailerMove.h): the console's "trailer a | b | go [seconds] | off", or Z / X / R while
     // the drone flies. Playing hides every module's panels and puts them back after.
     TrailerMove& trailer() { return m_trailer; }
+    // The trailer command: set marks a and b, play, stop.
     std::string trailerCommand(const std::vector<std::string>& args);
 
     // The drone.
@@ -86,6 +87,7 @@ private:
     float m_keyZoom = 0.0f; // wheel notches seen in events this frame
     TrailerMove m_trailer;
     std::vector<std::pair<Module*, bool>> m_uiBefore; // panels shown before a trailer move hid them
+    // Ends a trailer move and shows the panels it hid.
     void endTrailer();
 };
 

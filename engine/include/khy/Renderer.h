@@ -79,9 +79,11 @@ public:
     bool smaa() const { return m_smaaOn; }
     // PF10: fast approximate anti-aliasing (one cheap pass, softer than SMAA), an option beside SMAA; SMAA wins when both are on.
     void setFxaa(bool on) { m_fxaaOn = on; }
+    // True when FXAA smooths edges (setFxaa).
     bool fxaa() const { return m_fxaaOn; }
     // PF10: morphological edge smoothing (CMAA-style), beside SMAA and FXAA; wins over FXAA when both are on.
     void setCmaa(bool on) { m_cmaaOn = on; }
+    // True when CMAA smooths edges (setCmaa).
     bool cmaa() const { return m_cmaaOn; }
     // Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2,
     // khy/Taa.h): needs the scene's depth readable (setSceneDepthReadable)

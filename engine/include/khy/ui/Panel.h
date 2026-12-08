@@ -20,6 +20,7 @@ public:
     static bool begin(const std::string& title, bool* open = nullptr, glm::vec2 pos = { 0, 0 }, glm::vec2 size = { 0, 0 });
     // Same, but pos and size are applied every frame (the window can't be moved away).
     [[nodiscard]] static bool beginFixed(const std::string& title, glm::vec2 pos, glm::vec2 size);
+    // Ends a panel begin() or beginFixed() opened.
     static void end();
     static void foldNext(); // the next window starts folded to its title, once a run
     static bool appearing(); // the window opened this frame
@@ -27,10 +28,14 @@ public:
     static void text(const std::string& s); // a line of text
     static void wrapped(const std::string& s); // text that wraps at the window's edge
     static void separator(const std::string& label = {}); // a line, with the label in it when there is one
+    // Puts the next item on the same line.
     static void sameLine();
+    // Greyed text.
     static void textDisabled(const std::string& s);
     static void textColored(uint32_t rgba, const std::string& s); // colours from khy::ui::rgba (khy/EditorUi.h)
+    // A button; true when clicked.
     static bool button(const std::string& label);
+    // A tick box; true on the frame it changed.
     static bool checkbox(const std::string& label, bool& value);
     static bool radio(const std::string& label, bool active); // true when picked
     // A text box. `hint` shows while it is empty. True when the text changed.
@@ -50,13 +55,17 @@ public:
 
     // A node of a tree: true when open (then call treePop()). forceOpen: -1 leaves it to the player, 0 closes it, 1 opens it now.
     static bool treeNode(const std::string& label, bool defaultOpen = false, int forceOpen = -1);
+    // Closes a tree node treeNode() opened.
     static void treePop();
     // A row in a list. True when clicked. scrollToHere: scroll the list so it is in view (after a jump to it).
     static bool selectable(const std::string& label, bool selected, bool scrollToHere = false);
     // A scrolling area with a border; size 0 fills what is left (negative: leave that much). True when drawn: then call endChild().
     static bool child(const std::string& id, glm::vec2 size = { 0, 0 });
+    // Ends a child area child() opened.
     static void endChild();
+    // Pushes an id so the items after it are told apart (popId() ends it).
     static void pushId(int id);
+    // Ends the id pushId() pushed.
     static void popId();
     static float rowHeight(); // one line of controls with its spacing
     static float fontSize();  // the tool UI's text size in points (1 em), for placing things

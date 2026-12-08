@@ -45,6 +45,7 @@ constexpr uint32_t gpuCullShadowLevel(uint32_t level, uint32_t bias, uint32_t gr
     const uint32_t top = groupLevels > 0 ? groupLevels - 1 : 0;
     return level + bias < top ? level + bias : top;
 }
+// The detail levels a GPU culling pass may pick from, given the model's level mask and the bias.
 constexpr uint32_t gpuCullPossibleLevels(uint32_t mask, uint32_t bias) {
     for (uint32_t k = 0; k < bias; ++k) mask |= mask << 1;
     return mask;

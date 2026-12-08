@@ -15,6 +15,7 @@ inline constexpr int kDefaultLimit = 3;
 // Seconds of running after which a start counts as good (a player force-closing a long session must not count as a crash).
 inline constexpr double kStableSeconds = 30.0;
 
+// What a start check found: whether the last starts crashed, and whether this start uses safe settings.
 struct StartResult {
     bool resetAsked = false;           // a reset was asked for: KHY_RESET_SETTINGS=1, --reset-settings, or a "reset-settings" file
     bool safeMode = false;             // `limit` bad starts in a row

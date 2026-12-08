@@ -35,10 +35,12 @@ public:
 
     // The spot in use (none: !loaded()).
     bool loaded() const { return m_loaded; }
+    // The surf spot's waves.
     const SurfWaves& waves() const { return m_waves; }
     // Swaps the spot in use (the editor's live edits); `file` is where it came from (empty: made in Lua).
     void setSpot(const SurfSpot& spot, const std::string& file);
     const std::string& file() const { return m_file; }
+    // The game time the waves are at, in seconds.
     double now() const { return clock ? clock() : 0.0; }
     // <folder>/surf/<name>.surf.json for a bare name; a path ending in .json as it is.
     static std::string spotPath(const std::string& folder, const std::string& name);

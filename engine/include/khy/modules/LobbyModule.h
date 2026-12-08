@@ -95,8 +95,11 @@ public:
     // acts (takeRoamAction: a slap, a throw); the d-pad and the arrow keys still drive the menu, Enter still
     // confirms. The game moves the bodies (scripts read these through its own binding).
     void setRoamAllowed(bool allowed);
+    // True when players may walk about in the lobby room.
     bool roamAllowed() const { return m_roamAllowed; }
+    // True while that seat's player walks about.
     bool roaming(int seat) const;
+    // Lets that seat's player walk about, or back to the card.
     void setRoaming(int seat, bool on);
     // The seat's walk stick, -1..1 each way (x right, y forward), dead zone taken out; zero when not walking.
     glm::vec2 roamMove(int seat) const;

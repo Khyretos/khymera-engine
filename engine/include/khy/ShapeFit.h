@@ -105,6 +105,7 @@ struct Collider {
 class FitCache {
 public:
     static constexpr int kVersion = 1;
+    // Reads the cache file, if there is one.
     explicit FitCache(std::string file);
     // The key for a model file and options; empty when the file is not there (nothing is kept then).
     [[nodiscard]] static std::string keyFor(const std::string& modelFile, const Options& options);
@@ -112,9 +113,11 @@ public:
     [[nodiscard]] bool find(const std::string& key, Result& out);
     // Keeps a fit: in memory, and appended to the file.
     void keep(const std::string& key, const Result& result);
+    // The cache file's path.
     [[nodiscard]] const std::string& file() const { return m_file; }
 
 private:
+    // Reads every whole record in the file.
     void read();
     std::string m_file;
     bool m_read = false;

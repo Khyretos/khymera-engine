@@ -51,7 +51,9 @@ public:
 
     // The limit in ms; 0 turns sampling off. Reads KHY_STALL_SAMPLE the first time get() runs.
     void setLimitMs(double ms);
+    // The time over which a call counts as a stall, in milliseconds (0: off).
     double limitMs() const { return m_limitMs.load(std::memory_order_relaxed); }
+    // True when the sampler watches for stalls.
     bool enabled() const { return limitMs() > 0.0; }
     // False where this platform cannot sample another thread's stack.
     static bool supported();
@@ -62,7 +64,9 @@ public:
 
     // Stacks counted so far, the most sampled first, at most `count`.
     std::vector<Stack> stacks(size_t count = 8) const;
+    // How many watched calls went over the limit.
     int slowScopes() const { return m_slowScopes.load(std::memory_order_relaxed); }
+    // How many calls are watched.
     int watchedScopes() const { return m_watched.load(std::memory_order_relaxed); }
     void clear();
     // One line per stack, for a log or a report.
@@ -71,6 +75,7 @@ public:
     // Watches its own lifetime: begin() when made, end() when it goes, nothing at all while sampling is off.
     class Scope {
     public:
+        // Watches the call made while it lives: a stall inside it is sampled.
         explicit Scope(const char* name) : m_on(StallSampler::get().enabled()) {
             if (m_on) StallSampler::get().begin(name);
         }
@@ -87,13 +92,16 @@ public:
 private:
     StallSampler();
     void run();
+    // Starts the sampling thread.
     void startThread();
     // Other threads: their name and one stack each (Linux: /proc/self/task, a signal each).
     struct ThreadSample {
         std::string thread;
         std::vector<void*> frames;
     };
+    // Samples the other threads' stacks.
     void sampleOthers(std::vector<ThreadSample>& out);
+    // Keeps one stall's stacks and time.
     void record(const std::vector<std::vector<void*>>& samples, const std::vector<ThreadSample>& others, double ms, const char* name);
 
     std::atomic<double> m_limitMs{ 0.0 };

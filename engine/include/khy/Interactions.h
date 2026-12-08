@@ -87,7 +87,9 @@ const std::vector<std::string>& suggestedTags();
 // edge `impactRadius` thick) or a disc (a drill bit's or a jackhammer's tip, `impactRadius` across, facing the
 // shape's +z). "form" in the file.
 enum class ImpactForm { Point, Line, Disc };
+// The impact form's name in files ("point", "line", "disc").
 const char* impactFormName(ImpactForm form);
+// Reads an impact form's name; false if it is none of them.
 bool impactFormFromName(const std::string& name, ImpactForm& out);
 
 // A place on a thing where something happens: its name, kind, position and size.
@@ -169,14 +171,19 @@ std::vector<glm::vec3> ghostFinger(const Shape& shape, int finger, const std::ve
 // physical or animated like the wheels"): fixed with the body, physical (it turns on its own, a wheel on its axle), or
 // animated (an object animation turns it, a kickstand, a door, a lever). It turns about `pivot` along `axis`, model space.
 enum class PartKind { Fixed, Physical, Animated };
+// The part kind's name in files ("fixed", "physical", "animated").
 const char* partKindName(PartKind kind);
+// Reads a part kind's name; false if it is none of them.
 bool partKindFromName(const std::string& name, PartKind& out);
 // A part's own motion while its motor runs (Kees 2026-11-30: a drill's bit spins, a jackhammer's chisel goes back and
 // forth, a wheelbarrow's wheel spins): none, spin (turns about its axis, `rate` turns a second) or stroke (slides along
 // its axis and back, `rate` strokes a second, `travel` metres). A game runs it with interact.motor(thing, part, true).
 enum class PartMotion { None, Spin, Stroke };
+// The part motion's name in files ("none", "spin", "stroke").
 const char* partMotionName(PartMotion motion);
+// Reads a part motion's name; false if it is none of them.
 bool partMotionFromName(const std::string& name, PartMotion& out);
+// One moving or fixed part of an object: its mesh, kind, motion and pivot.
 struct Part {
     std::string mesh; // the model's mesh part (its node name: "SM_Veh_Motorbike_01_Wheel_Front")
     PartKind kind = PartKind::Fixed;
@@ -196,7 +203,9 @@ struct Part {
 // move, and how it drives. Set in the editor (Animation Studio, Object tab, Vehicle); "vehicle" in interactions.json.
 // Input names are the game's own axes (a game maps its pad and keys onto them: "left_y", "right_x", "boom"...).
 enum class DriveKind { None, Tank, Car };
+// The drive kind's name in files ("none", "tank", "car").
 const char* driveKindName(DriveKind kind);
+// Reads a drive kind's name; false if it is none of them.
 bool driveKindFromName(const std::string& name, DriveKind& out);
 // A stick or lever: its mesh part (turned between minDegrees and maxDegrees about its axis as the input goes from -1 to
 // 1; the part's own pivot and axis from its mark), and the hand shape that holds it (a Grab shape: "hand_l").

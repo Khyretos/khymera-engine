@@ -708,7 +708,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (26)
+### process (27)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -718,6 +718,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The engine is Lego bricks: modules a game picks](process/modular-lego-bricks.md) | direction | rule | The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules. |
 | ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
 | [A sent game talks to the friend, the export window talks to the maker](process/a-sent-game-shows-no-maker-notes.md) | fix | 223 | An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker. |
+| [The C++ API comment ratchet drifted to 2070 against 1833 with nobody running it](process/cpp-api-ratchet-drift.md) | fix | rule | gen_cpp_api --ratchet failed on n109: 2070 public names with no comment, baseline 1833. |
 | [A download shipped this PC's screenshots, saves and settings: pack by allow-list](process/downloads-ship-an-allow-list.md) | fix | 223 | The batch 60 editor download had 17 test screenshots, four save files, editor_cloth.json and a settings.json in runtime/; b52 Linux exports packed saves their own check run wrote. |
 | [Exported art could be lifted out: one sealed bundle, and no cooked art in caches](process/exported-art-is-sealed.md) | fix | 223 | In every export, CC0 art, fonts and sounds were ordinary files that tar, unzip, unsquashfs or 7z hand out; and exported games wrote the meshes of cooked (paid) FBX models into the player's model cache, unencrypted. |
 | [A Recover path back to a goal keeps what the goal had counted, and stays in its race](process/falling-off-does-not-mend-the-city.md) | fix | 209h | In Break the City, falling off the edge took the Destroy goal's Recover path (respawn) and came back to the goal with its count at 0, and outside the First race against the clock: the buildings already down no longer counted, and winning left the clock token running. |

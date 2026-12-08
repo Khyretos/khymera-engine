@@ -14,6 +14,7 @@ namespace khy {
 class DevConsole;
 class ScriptVM;
 
+// Gives scripts the console.* calls on this console.
 void bindDevConsole(ScriptVM& vm, DevConsole& console);
 
 } // namespace khy

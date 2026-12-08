@@ -134,6 +134,7 @@ private:
         uint64_t wanted = 0;           // frame last asked for: let go when nobody looks
     };
     Turn m_turn;
+    // Forgets the turn being made.
     void dropTurn();
     static constexpr int kTurnTile = 512;          // the turntable's own picture: big enough for the Inspector
     std::unique_ptr<ThumbnailGpu> m_turnGpu;       // drawn and shown apart from the atlas of small ones

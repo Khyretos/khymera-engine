@@ -523,6 +523,7 @@ private:
     float m_soleLift[2] = { 0.0f, 0.0f };
     float m_solePitch[2] = { 0.0f, 0.0f };
     int m_solePivot[2] = { 0, 0 }; // the half (0 heel, 1 ball) m_solePitch turns each foot about
+    // Keeps each sole flat on what it stands on: pitches the foot about heel or ball to the ground under it.
     void soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     BodyAvoidState m_avoid[2];
     int m_spine[3] = { -1, -1, -1 };

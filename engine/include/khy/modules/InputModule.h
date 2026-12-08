@@ -101,6 +101,7 @@ public:
     bool cursorFree() const { return m_cursorFree; }
     // The on-screen keyboard has the pads (a controller types a name): pad buttons and sticks reach no action until it lets go.
     void setPadsTyping(bool on) { m_padsTyping = on; }
+    // True while a pad types on the on-screen keyboard.
     bool padsTyping() const { return m_padsTyping; }
     // Frees the mouse (true) or gives it back to the game (false), as F6 does.
     void setCursorFree(bool free);

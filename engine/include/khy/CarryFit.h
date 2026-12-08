@@ -78,6 +78,7 @@ struct CarryHull {
 };
 // Builds a piece from a closed bulging mesh; carryBox from a box; carryFit scores pieces like the map version.
 CarryHull carryHull(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices);
+// A carry hull from a box: half size and centre, in the item's own space.
 CarryHull carryBox(const glm::vec3& halfSize, const glm::vec3& centre = glm::vec3(0.0f));
 CarryFit carryFit(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const CarryPart> parts, const CarryFitOptions& options = {});
 

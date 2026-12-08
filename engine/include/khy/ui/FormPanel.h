@@ -33,6 +33,7 @@ namespace khy::ui {
 // scrolls the panel under the cursor (scroll()).
 class FormPanel {
 public:
+    // How a text line is coloured: normal, muted, good (green) or a warning.
     enum class Tone : uint8_t { Normal, Muted, Good, Warn };
 
     // `style` places the panel: CSS for its box ("left: 10dp; top: 10dp;
@@ -59,6 +60,7 @@ public:
 
     // A title that folds what follows: returns whether it is open.
     bool section(const std::string& title, bool openByDefault = true);
+    // A line of text in the panel.
     void text(const std::string& text, Tone tone = Tone::Normal);
     // Buttons that follow each other sit side by side.
     bool button(const std::string& label, bool enabled = true);
@@ -66,6 +68,7 @@ public:
     // starts the next row.
     bool key(const std::string& label);
     void newline();
+    // An on/off box; true on the frame it changed.
     bool toggle(const std::string& label, bool& value);
     // < value >: the arrows step, a click on the value steps forward.
     bool choice(const std::string& label, int& index, const std::vector<std::string>& options);
@@ -74,11 +77,13 @@ public:
     // drag), for one undo step per edit.
     bool slider(const std::string& label, float& value, float min, float max, const std::string& format, float step = 0.0f,
                 bool* started = nullptr);
+    // A whole-number slider from min to max; true on the frame it changed.
     bool slider(const std::string& label, int& value, int min, int max);
     // - value +, no ends (a position).
     bool number(const std::string& label, float& value, float step, const std::string& format, bool* started = nullptr);
     // A swatch and three bars (red, green, blue), 0..1.
     bool colour(const std::string& label, glm::vec3& value);
+    // A one-line text box; true on the frame its text changed.
     bool textField(const std::string& label, std::string& value);
     // A picture with its name under it; tiles that follow each other flow
     // in rows. image: a PNG on disk, or empty for `word` instead.
@@ -94,8 +99,11 @@ public:
     void blur();
 
 private:
+    // What a row is: a section, a text line, a button and so on.
     enum class Kind : uint8_t { Section, Text, Button, Key, Break, Toggle, Choice, Slider, Number, Colour, TextField, Tile };
+    // Which part of a row was pressed: the row, its minus or plus, its bar or its text box.
     enum class Part : uint8_t { Press, Minus, Plus, Bar, Text };
+    // Something done to a row (a press, a drag on a bar, typing), kept until its call reads it.
     struct Event {
         size_t row = 0;
         Part part = Part::Press;
@@ -104,6 +112,7 @@ private:
         bool start = false;   // a press, not a repeat or a drag
         std::string text;
     };
+    // One row of the panel this frame: its kind, the call's signature and its element.
     struct Row {
         Kind kind = Kind::Text;
         std::string sig;      // what it is: the same sig, the same row
@@ -121,14 +130,21 @@ private:
         int shownState = -1;
     };
 
+    // Adds this frame's row of that kind (the same signature finds the same row next frame).
     size_t add(Kind kind, const std::string& sig);
+    // Takes the events gathered for a row.
     std::vector<Event> take(size_t row);
     void build();
     void refresh();
+    // The markup of one row.
     std::string rowRml(size_t i) const;
+    // Where on a row's bar (0..1) that pixel is.
     float barFraction(size_t row, int sub, float pixelX) const;
+    // Records a press on a part of a row.
     void pressed(size_t row, Part part, int sub, float pixelX);
+    // Records text typed into a row's box.
     void typed(size_t row, std::string text);
+    // Hears the document's clicks, changes and typing.
     void heard(const ElementEvent& ev);
 
     std::string m_name, m_style;

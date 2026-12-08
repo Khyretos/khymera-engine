@@ -73,6 +73,7 @@ public:
     [[nodiscard]] bool load(const nlohmann::json& j);
 
 private:
+    // The slot of a shape's layout: 0 landscape, 1 portrait.
     static size_t index(HudShape shape) { return shape == HudShape::Portrait ? 1 : 0; }
     std::map<std::string, HudPlacement> m_shapes[2];
     uint32_t m_revision = 0;

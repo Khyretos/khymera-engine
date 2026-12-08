@@ -38,7 +38,9 @@ public:
     void follow(std::function<const interact::Entry*()> source) { m_source = std::move(source); m_recheck = 0.0f; }
     // Something to do: still bones or a hold pose.
     bool active() const { return !m_still.empty() || !m_pose.empty(); }
+    // The bones kept in the standing pose while the holder moves.
     const std::vector<std::string>& still() const { return m_still; }
+    // The arm pose for the held thing, by bone name.
     const std::map<std::string, glm::vec3>& pose() const { return m_pose; }
 
     // Laid over `pose` (local, after the game's hold). `moving`: walking or running (the still bones then keep the

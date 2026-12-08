@@ -766,10 +766,12 @@ public:
     // PF6: the far sun cascades' casters this many levels of detail coarser (0..2; the cascade before them one less), the graphics setting "shadowLodBias" or
     // KHY_SHADOW_LOD_BIAS=n.
     void setShadowLodBias(int levels);
+    // How many shadow cascade detail levels are dropped (setShadowLodBias).
     int shadowLodBias() const { return m_shadowLodBias; }
     // Hair shadow detail (PF6, HairRenderer::shadowLod): 0 Full, 1 Balanced, 2 Fast (default). The graphics
     // setting "hairShadowDetail".
     void setHairShadowDetail(int detail) { m_hairShadowDetail = detail < 0 ? 0 : (detail > 2 ? 2 : detail); }
+    // Hair in the sun's shadow: 0 none, 1 guide strands only, 2 every hair (setHairShadowDetail).
     int hairShadowDetail() const { return m_hairShadowDetail; }
     // What hair drew into the sun cascades (HairRenderer::drawShadow): strands and segments, and the segments every
     // strand and point would have been. The last frame's, for the editor's Hair panel and tests.
@@ -790,9 +792,11 @@ public:
     // being drawn, "gpu: shadow c<cascade> <type>". beginShadowSplit returns -1 (nothing timed) when the switch is off;
     // pass what it returned to endShadowSplit.
     int beginShadowSplit(const ShadowRenderContext& ctx, const char* type);
+    // Ends the GPU timing zone beginShadowSplit opened.
     void endSceneSplit(int zone);
     int beginSceneSplitNamed(const std::string& zone); // the same for a part inside a module ("scene Scripts: terrain"); -1 when the switch is off
     int beginSceneSplit(const char* prefix, const Module* m); // same switch: "gpu: scene <module>" round a module's main-pass draw (endShadowSplit ends it)
+    // Ends the GPU timing zone beginSceneSplit opened.
     void endShadowSplit(int zone);
     // Light probes (ENG-F15, khy/LightProbes.h): the light from all around
     // baked into a box of points, used in place of the sky's ambient inside
@@ -1283,6 +1287,7 @@ private:
     // The intro's still part (from LogoIntro::kAnimated) runs on while the modules load: the load screen's clock moves
     // it on, and holdIntro() shows what is left of it after the load (Kees 2026-12-06: "load like a PlayStation game").
     bool m_introHold = false;
+    // Keeps the start logo up while the game loads; it fades once the first frames are drawn.
     void holdIntro();
     // A tap that began during the intro or the load screen (it skipped the intro): the rest of that touch, mouse
     // click or key press must not reach the game (task 218-7: it left the menu stuck).

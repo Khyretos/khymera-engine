@@ -47,7 +47,9 @@ public:
 
     // `game`: the folder name under marketplace/ ("sandbox"), or "" with options given by code.
     explicit DayNightModule(std::string game = {}) : m_game(std::move(game)) {}
+    // A day/night module with these options (no game's own file read).
     explicit DayNightModule(const Options& options) : m_options(options), m_haveOptions(true) {}
+    // The module's name.
     const char* name() const override { return "DayNight"; }
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;

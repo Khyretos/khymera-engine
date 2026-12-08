@@ -36,8 +36,11 @@ public:
     bool wantWraps(const glm::vec3& feet, const glm::vec3& velocity, bool asksToMove);
     // What it has now (after a switch that was allowed).
     bool wrapped() const { return m_wrapped; }
+    // Turns the limb wraps (one hull per limb) on or off for this person.
     void setWrapped(bool on) { m_wrapped = on; }
+    // True while the person stands at its spot (slower than standSpeed).
     bool standing() const { return m_standing; }
+    // Where the person stands, in world space.
     const glm::vec3& spot() const { return m_spot; }
 
 private:

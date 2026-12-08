@@ -63,6 +63,7 @@ struct WeaponFormKey {
 };
 // The elbows' usual ways (body frame), when a key gives none.
 inline glm::vec3 formMainElbow() { return glm::vec3(0.45f, -0.85f, -0.1f); }
+// Where the off hand's elbow points, in the body's space.
 inline glm::vec3 formOffElbow() { return glm::vec3(-0.45f, -0.85f, -0.1f); }
 // The main elbow's way when a key gives none, by where the hand is (`hand`: the key's, arm lengths from the shoulder, y up):
 // down and a little out as usual, turning up and out as the hand rises above the shoulder (from 0.05 to 0.3 up), the way
@@ -152,11 +153,13 @@ WeaponFormData swordFormData();
 
 // Reads a style from JSON or YAML (assets/combat/*.form.json). False with the reason in `error`.
 [[nodiscard]] bool loadWeaponForm(const std::string& text, WeaponFormData& out, std::string* error = nullptr);
+// Reads a weapon form file; false with why on error.
 [[nodiscard]] bool loadWeaponFormFile(const std::filesystem::path& file, WeaponFormData& out, std::string* error = nullptr);
 // A style as its file's text (JSON, the layout of assets/combat/*.form.json), and written to a file: the comment
 // lines above the file's first brace are kept, the rest is written anew (the editor's Weapon Styles view saves a
 // style this way). False with the reason in `error`.
 std::string weaponFormText(const WeaponFormData& data);
+// Writes a weapon form file; false with why on error.
 [[nodiscard]] bool saveWeaponFormFile(const std::filesystem::path& file, const WeaponFormData& data, std::string* error = nullptr);
 // Every *.form.json / *.form.yml in a folder.
 std::vector<WeaponFormData> loadWeaponForms(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr);
@@ -193,6 +196,7 @@ struct WeaponFormPose {
 class WeaponForm {
 public:
     WeaponForm();
+    // A form playing that data.
     explicit WeaponForm(std::shared_ptr<const WeaponFormData> data);
     // Takes another form's data (nothing: the built-in sword form); the pose starts again from its guard.
     void setData(std::shared_ptr<const WeaponFormData> data);
@@ -205,6 +209,7 @@ public:
     void change(std::shared_ptr<const WeaponFormData> data, float seconds = 0.3f);
     // Takes the weapon up (into the guard) or puts it away, over `seconds`.
     void draw(float seconds = 0.4f);
+    // Puts the weapon away over that many seconds.
     void sheathe(float seconds = 0.4f);
     // An attack begins now, from wherever the blade is, aimed `aimYaw` degrees to the right and `aimPitch` up of
     // straight ahead: wind-up to the chamber over `windup` seconds, to the strike over `active`, to the end over

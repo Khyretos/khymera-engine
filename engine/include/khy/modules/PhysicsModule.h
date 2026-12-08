@@ -347,6 +347,7 @@ public:
         float mass = 0.0f, radius = 0.0f;
         bool asleep = false;
     };
+    // Where each piece of a breakable is and how it moves.
     std::vector<PieceState> pieceStates(ObjectHandle handle) const;
     // Every vertex's velocity through `change(position, velocity)`, which
     // returns the new velocity: the same added to all of them is a kick

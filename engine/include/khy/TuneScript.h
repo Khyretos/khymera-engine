@@ -25,6 +25,7 @@ class ScriptVM;
 // The values live in the game's tuning.json (or .yml), next to game.json; a key it does not hold has its default. The
 // script asks where it uses the value (every frame is fine), so a change in the editor shows at once, with no reload.
 struct Tunable {
+    // What a tunable holds: an on/off flag, a number or a text.
     enum class Kind { Flag, Number, Text };
     std::string key;
     Kind kind = Kind::Flag;

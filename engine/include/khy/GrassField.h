@@ -67,6 +67,7 @@ public:
 
     // The look and reach (chunks are built again when what they hold changed).
     void setSettings(const GrassSettings& s);
+    // The field's settings (setSettings).
     const GrassSettings& settings() const { return m_s; }
     // The ground changed under these world rectangles (a brush, paint, water): their chunks are built again.
     void groundChanged(const glm::vec2& lo, const glm::vec2& hi);
@@ -78,6 +79,7 @@ public:
     void setPushers(const std::vector<glm::vec4>& centreRadius);
     // Builds the chunks the camera needs now (at most `perFrame` new ones), drops far ones.
     void update(const glm::vec3& camera, float dt, int perFrame = 4);
+    // Draws the built chunks; call inside the scene pass.
     void render(const RenderContext& ctx);
 
     // How many chunks are built now.
@@ -102,14 +104,18 @@ public:
     static float keepAt(const GrassSettings& s, float distance);
 
 private:
+    // A square of blades, built at one detail level.
     struct Chunk {
         int lod = 0;
         size_t blades = 0;
         std::unique_ptr<Mesh> mesh;
         glm::vec3 lo{ 0.0f }, hi{ 0.0f };
     };
+    // Makes the blade pipeline (once, on first use).
     void makePipeline(Application& app);
+    // The detail level for a chunk at that distance from the camera.
     int lodFor(int cx, int cz, const glm::vec3& camera) const;
+    // Builds a chunk's blades at a detail level.
     void build(Chunk& c, int cx, int cz, int lod);
     Application* m_app = nullptr;
     GrassSettings m_s;

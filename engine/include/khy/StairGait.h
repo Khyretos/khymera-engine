@@ -176,6 +176,7 @@ public:
     // The quickest body speed (m/s) the legs can follow on these stairs (steps a second x the treads a step x the tread's depth); 0 when
     // not known. A game's controller keeps the body under it: faster than the feet can step, the legs stretch past their range.
     bool lagging() const { return m_lagging; } // the feet more than catchUpLag behind the body (speedLimit is catchUpSpeed at most)
+    // The walk's speed limit on the stairs: lower while the feet catch up.
     float speedLimit() const { return m_lagging ? (m_speedLimit > 0.0f ? std::min(m_speedLimit, m_s.catchUpSpeed) : m_s.catchUpSpeed) : m_speedLimit; }
     // Treads a step going up a flight with risers this high: 2 where two risers stay within maxStepRise, else 1.
     int treadsUp(float riser) const { return riser > 0.0f && 2.0f * riser > m_s.maxStepRise + 1e-3f ? 1 : 2; }

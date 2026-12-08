@@ -308,6 +308,7 @@ public:
     // about a quarter second (pushDecay). The body keeps facing where it faced: it is moved, not walked. On the
     // ground and sliding only; a climb, hang or vault ignores it.
     void push(const glm::vec3& velocity);
+    // The push velocity being applied (push()).
     glm::vec3 pushVelocity() const { return m_push; }
     // Input replay (khy/net/InputReplay.h): a copy of a Locomotion is its
     // whole state; restore() puts a copy of this one back (same world and

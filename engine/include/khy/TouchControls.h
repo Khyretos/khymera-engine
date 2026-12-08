@@ -123,7 +123,9 @@ public:
     // phone n108): not drawn, takes no finger. While editing the layout every button shows, so it can still be moved.
     // A button let go of while held lets its action go too.
     void setOffered(const std::string& action, bool offered);
+    // False when the game took that action's button off (setOffered).
     bool offered(const std::string& action) const;
+    // True when the control is drawn now (offered and shown on this page).
     bool shows(const TouchControl& c) const;
     // Whether a finger landing here would be the controls' (a control, or
     // the look drag when there is one). Editing: only controls.

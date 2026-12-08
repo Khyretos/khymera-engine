@@ -27,10 +27,12 @@
 
 namespace khy {
 
+// The developer console's commands, flags and log, without any UI (DevConsoleModule draws it).
 class DevConsole {
 public:
     // The words after the command's name -> what to show ("" for nothing).
     using Fn = std::function<std::string(const std::vector<std::string>& args)>;
+    // One console command: its help line, what it runs and who added it.
     struct Command {
         std::string name, help, owner;
         Fn fn;
@@ -41,12 +43,15 @@ public:
 
     // Adds (or replaces) a command. `owner` names who added it ("engine", "lua:<script>") for removeOwner.
     void add(const std::string& name, const std::string& help, Fn fn, const std::string& owner = "engine");
+    // Takes a command away.
     void remove(const std::string& name);
     // Removes every command `owner` added (a script reloaded).
     void removeOwner(const std::string& owner);
     // Removes every command whose owner starts with `prefix` ("lua:": all of the scripts').
     void removeOwnersStartingWith(const std::string& prefix);
+    // True when a command of that name exists.
     bool has(const std::string& name) const { return m_commands.count(name) != 0; }
+    // Every command by name, for help and completion.
     const std::map<std::string, Command>& commands() const { return m_commands; }
 
     // Runs a typed line: "> line" and what it said go to the log, the line to the history. Returns what it said.
@@ -68,20 +73,26 @@ public:
 
     // What was shown, oldest first (the last kMaxLog lines).
     static constexpr size_t kMaxLog = 200;
+    // The console's lines, oldest first (at most kMaxLog).
     const std::deque<std::string>& log() const { return m_log; }
     // Lines printed since the start (the log keeps the last ones): the difference across a call is what it printed.
     uint64_t printed() const { return m_printed; }
     void print(const std::string& text); // one or more lines
+    // Empties the console's lines.
     void clear() { m_log.clear(); }
 
     // Switches the game asks about (god, infinite lives...): console.flag(name) in Lua.
     bool flag(const std::string& name) const;
+    // Sets a named on/off flag (the "flag" command).
     void setFlag(const std::string& name, bool on);
+    // Every flag by name.
     const std::map<std::string, bool>& flags() const { return m_flags; }
     // Told when a flag changes (the scripts get the ConsoleFlag hook).
     void setFlagListener(std::function<void(const std::string&, bool)> listener) { m_onFlag = std::move(listener); }
 
+    // True while the console is open (the game hears no keys).
     bool open() const { return m_open; }
+    // Opens or closes the console.
     void setOpen(bool open) { m_open = open; }
 
 private:

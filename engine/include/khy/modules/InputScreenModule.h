@@ -23,6 +23,7 @@ class InputModule;
 // (G261: it was the RmlUi demo's Input screen).
 class InputScreenModule : public Module {
 public:
+    // The module's name.
     const char* name() const override { return "InputScreen"; }
     bool drawsOnGlTier() const override { return true; } // its drawing goes through the RHI the GL tier runs
     std::vector<ModuleDependency> dependencies() const override;
@@ -52,10 +53,14 @@ public:
     struct ActionView { std::string id, label, category, value, type; bool held = false, flash = false, first = false; std::vector<BindView> bindings; };
 
 private:
+    // Lists the input devices again.
     void refreshDevices();
+    // Updates the live values shown.
     void refreshLive();
+    // Lists the actions and their bindings again.
     void refreshActions();
     void startCapture(const std::string& action);
+    // Ends waiting for a key or button.
     void finishCapture();
     void sync(); // pushes everything to the page
 

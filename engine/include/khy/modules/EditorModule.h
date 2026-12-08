@@ -778,7 +778,9 @@ private:
     void wiresPanel();
     // View > Surf spot (G369): a game's surf spot edited live, saved to surf/<name>.surf.json, with a preview.
     void surfPanel();
+    // Opens the surf view.
     void showSurf();
+    // The surf view's state.
     SurfViewState& surfView() const;
     void wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each wire as a line between its things in the scene view
     void wiresStep(WiresViewState& v, ScriptModule& scripts); // KHY_EDITOR_WIRES_STEP (EditorWiresUi.cpp)
@@ -845,10 +847,13 @@ private:
     // Joints in the scene (EditorJointGizmos.cpp): a picked structure's joints as markers, a click picks one, the Inspector
     // says what it is and lets it go. jointPartAt narrows them to the piece a click hit.
     bool jointTarget(RigidBreakables*& rb, uint32_t& object) const;
+    // Picks the structure part under that scene view point for the joint tools.
     void jointPartAt(float x, float y);
     bool jointPieceAt(float x, float y, uint32_t& part, glm::vec3& point) const; // the structure's part under a screen point
     bool jointAddClick(float x, float y); // Add a joint: a click on the first part, then on the part to tie it to
+    // Draws the picked structure's joints over the scene view.
     void jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    // The Inspector's section for the picked joint.
     void jointInspector();
     // E9 scene cameras (EditorInspector.cpp): a placed model made by + Add > Camera (its prefab has a "view" part), or the one
     // the game looks from now; its Look through it / Move it to the view buttons; the game camera's "Make a scene camera here".
@@ -1328,7 +1333,9 @@ private:
                         const std::function<void(const interact::Entry&, const char*)>& change);
     std::map<std::string, float> m_vehicleTry;
     void objectAnimBody();       // the Object tab's page: parts, slots, animations of m_objAnimOf
+    // Draws the object's parts and slots over the Object tab's viewport.
     void objectAnimOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    // Stops the Object tab's animation preview.
     void objectAnimStopPreview();
     // The thing's whole move in the Animations screen's preview (identity when it shows none): the Studio's rider on it follows.
     glm::mat4 objectAnimWhole(uint32_t instance) const;
@@ -1445,13 +1452,18 @@ private:
     bool studioItemsText(const std::string& text); // the items file's text: written, or tried in memory in an engine game
     bool studioSaveItems(std::string* message);  // Save: items being tried written to the project's file
     bool studioItemGizmo(GizmoTarget& out);      // the viewport gizmo on the picked item where the game shows it
+    // Animation Studio's Object tab.
     void studioObjectTab();
+    // Animation Studio's Interact tab.
     void studioInteractTab();
+    // Shows that Animation Studio tab.
     void studioOpenTab(int tab);
     // Right-click > Animation Studio (Kees 2026-11-30: any tool in 2-3 clicks): picks the model and opens the editor on
     // it: a character stands on the stage (Clips), any other thing opens on the Object tab.
     void openAnimationEditorOn(uint32_t instance);                 // shows the editor on that tab (0 Clips, 1 Holding, 2 Object, 3 Interactions)
+    // Puts the thing in the studio character's hand; false if it cannot be held.
     bool studioHold(uint32_t thing);
+    // Lets go of what the studio character holds.
     void studioLetGo();
     void studioHoldStill(const AnimationSet& set); // the still bones of the held thing keep the standing pose
     bool studioFrameThing(uint32_t instance); // frames a model (and room for a rider on it) wherever it stands now
@@ -1474,6 +1486,7 @@ private:
     // Bone rotation while posing, any bone: its "bone:<bone>" shape on the gizmo (added with an undo step when missing).
     // `aim`: the gizmo moves the bone's tip and the bone turns about its joint to point there; else it turns at its joint.
     bool studioPoseBone(const std::string& bone, bool aim); // by its key (boneKey)
+    // Picks a bone to pose by its index (aim: its aim handle).
     bool studioPoseBone(int bone, bool aim);
     void studioDropTrialBone(); // a picked bone never turned: its gizmo handle taken away again, no change                // by the bone itself: what a click or the Bones list picks
     // While posing: the pose points as dots and every bone as a line with a middle and a tip handle; a click picks one.
@@ -1487,7 +1500,9 @@ private:
     void studioEventStrip(const std::string& clipName, float rate, int last);
     // Pose on a thing > Key poses: keep the body's points as a named key pose (with an id), put one back, forget one.
     void studioKeyPoses();
+    // Makes the in-between poses of an interaction from its key poses.
     void studioInBetweens(const interact::Entry& had);
+    // Lets the studio character walk with what it holds.
     void studioWalk();
     // The Studio's "Interaction scene" (Kees 2026-11-30: a thing that is more than a prop gets its own scene): a scene
     // scenes/interaction_<thing>.scene.json with the thing where it stands and the start in front of it, then opened.

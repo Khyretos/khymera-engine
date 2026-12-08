@@ -56,6 +56,7 @@ public:
     // fast out and eased back over `seconds`, the field of view `fovDegrees` wider at the peak. A new kick replaces a
     // weaker one still running. Nothing under Reduce motion.
     void kick(const glm::vec3& away, float degrees, float seconds, float fovDegrees = 0.0f);
+    // True while a camera kick (kick()) is still playing.
     bool kicking() const { return m_kickLeft > 0.0f; }
     // 0..1: how far the running kick is out (0 at its start and end, 1 at its peak).
     static float kickEnvelope(float t);

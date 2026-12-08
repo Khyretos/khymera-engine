@@ -17,6 +17,7 @@
 
 namespace khy {
 
+// Frames over a time limit, with what took the time, for the hitches command and the stats panel.
 class HitchLog {
 public:
     struct Hitch {
@@ -70,7 +71,9 @@ public:
         return &m_recent.back();
     }
 
+    // The latest hitches, oldest first.
     const std::deque<Hitch>& recent() const { return m_recent; }
+    // How many hitches since the log started.
     int count() const { return m_count; }
     void clear() {
         m_recent.clear();

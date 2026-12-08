@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 26
+   "count": 27
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 534,
+ "count": 535,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1290,6 +1290,7 @@
    "platforms/windows-drive-letters-are-not-protocols",
    "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build",
    "process/borrowed-ideas-name-their-source",
+   "process/cpp-api-ratchet-drift",
    "process/docs-for-everyone",
    "process/every-demo-shows-everything",
    "process/learn-reimplement-cite",
@@ -15749,6 +15750,29 @@
    "source": "thread lesson file lessons/task136.md",
    "path": "process/check-which-build-a-screenshot-came-from.md",
    "words": 66
+  },
+  {
+   "id": "process/cpp-api-ratchet-drift",
+   "title": "The C++ API comment ratchet drifted to 2070 against 1833 with nobody running it",
+   "area": "process",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-08",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "docs",
+    "cpp-api",
+    "ratchet",
+    "td-21"
+   ],
+   "what": "gen_cpp_api --ratchet failed on n109: 2070 public names with no comment, baseline 1833.",
+   "why": "About 65 commits from every thread since 29 Nov added names with no comment (top: dev console 15, hitch log and trailer 13, surf 9); 58 were already over at the khy rename. The check runs in tools/ci but no thread ran it before bundling.",
+   "how": "Comments on the 185 names added since 30 Nov plus 55 in khy/ui (FormPanel, Page, Panel); baseline lowered to 1817.",
+   "purpose": "Run python3 tools/editor/gen_cpp_api.py --ratchet before every bundle; every new public name in engine/include gets a comment.",
+   "path": "process/cpp-api-ratchet-drift.md",
+   "words": 52
   },
   {
    "id": "process/docs-for-everyone",

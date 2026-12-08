@@ -64,7 +64,9 @@ struct SurfControl {
 // own state is the player's to send (G372).
 class SurfRider {
 public:
+    // What the surfer is doing: paddling, popping up, riding or wiping out.
     enum class State : uint8_t { Paddling, PoppingUp, Riding, Wipeout };
+    // The state's name, for logs.
     static const char* stateName(State s);
 
     explicit SurfRider(SurfBoard board = {});
@@ -101,7 +103,9 @@ public:
     std::vector<std::string> takeEvents();
 
 private:
+    // Switches to a state, starting its timers.
     void become(State s);
+    // One fixed physics step of the surfer on the waves.
     void stepOnce(const SurfWaves& waves, double t, float dt, const SurfControl& c);
     SurfBoard m_board;
     State m_state = State::Paddling;
