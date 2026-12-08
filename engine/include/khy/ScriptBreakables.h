@@ -177,6 +177,11 @@ public:
     // On: a piece of a material with a picture (MaterialInfo::texture) has it on its outer faces, handed out by
     // meshBuckets in buckets of its own (BucketChange::texture). For a caller that draws textures (ScriptModule).
     bool textured = false;
+    // Whether a piece finds its model triangles with the model's tree (G475, the default) or by looking at every
+    // triangle (the way before it). Both give the same answer; KHY_PIECE_TREE=0 starts without it, for a same-build
+    // before/after of a wreck (the PC bisect of n127 vs n130, coordinator 2026-12-08).
+    bool pieceTrees = pieceTreesFromEnvironment();
+    static bool pieceTreesFromEnvironment(); // false when KHY_PIECE_TREE=0
     // Whether a material's picture can be drawn (the file is there); unset: every one. A missing one draws the colour.
     std::function<bool(const std::string&)> textureFound;
     // The picture of BucketChange::texture, as the material names it ("" for 0).
@@ -348,8 +353,8 @@ private:
     // Piece c's part kind in a structure with part models: 0 none (or no part models), 1 a modelled part, 2 a plain part.
     static uint8_t partKindOf(const Item& item, const RigidFracture& f, uint32_t c);
     // Piece c's face triangles (im.source) and own model triangles (im.own, im.caps), where not found yet; safe on a
-    // worker when no two calls share a piece.
-    static void findPieceLook(const Item& item, const RigidFracture& f, ItemMesh& im, uint32_t c, const TriangleBvh& model);
+    // worker when no two calls share a piece. trees: with the model's tree (pieceTrees) or every triangle in turn.
+    static void findPieceLook(const Item& item, const RigidFracture& f, ItemMesh& im, uint32_t c, const TriangleBvh& model, bool trees);
     // findPieceLook for every piece of the item that has none yet, on worker threads (kLookWorkerMin or more pieces).
     void prepareLooks(const Item& item, const RigidFracture& f, ItemMesh& im) const;
     mutable uint64_t m_materialsSeen = 0;        // MaterialLibrary::revision() the meshes were made with

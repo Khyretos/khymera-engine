@@ -391,3 +391,49 @@ TEST(BreakableBuckets, AWreckLandsTheSameWithLooksFoundAhead) {
     }
     EXPECT_GT(moved, 50u) << "the blast threw pieces down";
 }
+
+// KHY_PIECE_TREE=0 (ScriptBreakables::pieceTrees false, G475 switch for the PC wreck bisect): every model triangle looked
+// at in turn gives the pieces the same looks as the tree, and the wreck lands the same.
+TEST(BreakableBuckets, PiecesWearTheSameLooksWithAndWithoutTheModelTree) {
+    auto look = denseBox(glm::vec3(2.0f, 2.0f, 0.3f), 16);
+    auto run = [&](bool trees, std::vector<glm::vec3>& at) {
+        auto s = std::make_unique<Scene>();
+        s->sb.textured = true;
+        s->sb.pieceTrees = trees;
+        s->sb.rigid().maxDebris = 100000;
+        s->sb.rigid().maxBodiesPerObject = 0;
+        s->sb.modelLook = [look](long long) { return look; };
+        EXPECT_TRUE(s->vm.runString("breakable.box { pos = Vec(0, 1.0, 0), size = Vec(2, 2, 0.3), model = 1, material = 'wood', arm = 0, chunk = 0.15, seed = 9 }",
+                                    "level.lua"));
+        s->sb.prepareMeshes();
+        s->step(2);
+        s->take();
+        EXPECT_TRUE(s->vm.runString("assert(breakable.blast(Vec(0, 1.0, 0.2), 2.0, 4000000, 3) > 0)", "level.lua"));
+        std::vector<khy::Vertex> verts;
+        for (int f = 0; f < 60; ++f) {
+            s->step(1);
+            s->take();
+        }
+        for (const auto& c : s->changed)
+            if (c.verts) verts.insert(verts.end(), c.verts->begin(), c.verts->end());
+        for (const uint32_t id : s->sb.ids()) {
+            const khy::RigidFracture* fr = s->sb.rigid().fracture(id);
+            for (uint32_t c = 0; fr && c < fr->chunks.size(); ++c) {
+                const auto b = s->sb.rigid().bodyOf(id, c);
+                at.push_back(b == khy::RigidWorld::kNoBody ? glm::vec3(-1e9f) : s->w.position(b));
+            }
+        }
+        return verts;
+    };
+    std::vector<glm::vec3> atTree, atAll;
+    const std::vector<khy::Vertex> tree = run(true, atTree), all = run(false, atAll);
+    ASSERT_GT(tree.size(), 100u);
+    ASSERT_EQ(tree.size(), all.size());
+    for (size_t i = 0; i < tree.size(); ++i) {
+        ASSERT_EQ(tree[i].position, all[i].position) << "vertex " << i;
+        ASSERT_EQ(tree[i].uv, all[i].uv) << "vertex " << i;
+    }
+    ASSERT_EQ(atTree.size(), atAll.size());
+    for (size_t i = 0; i < atTree.size(); ++i) EXPECT_EQ(atTree[i], atAll[i]) << "piece " << i;
+    EXPECT_TRUE(khy::ScriptBreakables::pieceTreesFromEnvironment()); // the test runs without KHY_PIECE_TREE
+}
