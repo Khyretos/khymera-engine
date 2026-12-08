@@ -131,8 +131,9 @@ local doc = ui.open([[
   /* phone, portrait: the tool bar is a column down the left edge (slots 6..50dp, to about 65% down) and the work order
      sits right of it up top: the nudge goes under the game's view band (game.json hud.portraitView 0.3-0.7), left,
      under the contractor's note (n105 phone shot, 7 Dec: "1 skill point" lay over slot 1; right of the column it
-     touched the work order; at 71% the note's corner sat on it) */
-  .khy-portrait #nudge { left: 6dp; top: 72.5%; }
+     touched the work order; at 71% the note's corner sat on it; G397 n117: the note moved under the band, so the
+     nudge goes under the note) */
+  .khy-portrait #nudge { left: 6dp; top: 76.5%; }
 </style></head>
 <body>
   <div id="nudge" data-hud="skills" data-hud-label="Skill points"></div>

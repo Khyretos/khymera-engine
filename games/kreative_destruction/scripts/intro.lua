@@ -89,9 +89,11 @@ local doc = ui.open([[
   /* phone, portrait: the speech card is a flat note centred a little below the middle (Kees 7 Dec 18:49:
      "not in the center ... a little bit down at the center"), just under the player's feet so it never covers him
      (LIST n107: at 34% it hid his legs; on a 720x1600 phone the feet end near 67% down). The tap hint sits on the
-     name row, so the note is two lines high; above the skill nudge, the stick and the buttons. */
+     name row, so the note is two lines high; above the skill nudge, the stick and the buttons. 24.5%, not 28.5%: the card
+     sits just under the game's view band (game.json hud.portraitView 0.3-0.7), not across its bottom edge (G397, phone
+     n117 HUD editor: the band's edge ran through the card). */
   @media (orientation: portrait) {
-    body.touch #say { bottom: 28.5%; width: 64%; left: 18%; margin-left: 0; box-sizing: border-box; padding: 6dp 14dp; }
+    body.touch #say { bottom: 24.5%; width: 64%; left: 18%; margin-left: 0; box-sizing: border-box; padding: 6dp 14dp; }
     body.touch #next { position: absolute; right: 14dp; top: 6dp; }
     body.touch #who { font-size: 20dp; }
     body.touch #line { font-size: 22dp; }
