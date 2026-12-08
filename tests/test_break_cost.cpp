@@ -123,6 +123,22 @@ TEST(BreakCost, AHullByKeyIsBuiltOnce) {
     byPoints.hullKey = 45;
     EXPECT_NE(s.w.add(byPoints), khy::RigidWorld::kNoBody);
     EXPECT_EQ(s.w.hullBuildCount(), before + 3);
+    // Enough points but all in one spot: Jolt makes no hull, the key is forgotten and the body is refused.
+    std::vector<glm::vec3> spot(8, glm::vec3(0.25f));
+    EXPECT_EQ(s.w.prepareHulls({ &spot }, { 46 }, d.hullRadius, d.density), 0u);
+    khy::RigidWorld::BodyDesc flat = d;
+    flat.partRefs = { &spot };
+    flat.hullKey = 46;
+    EXPECT_EQ(s.w.add(flat), khy::RigidWorld::kNoBody);
+    // A shared hull (by shareKey) still counts as a hull built.
+    khy::RigidWorld::BodyDesc shared;
+    shared.shape = khy::RigidWorld::Shape::ConvexHull;
+    shared.points = box;
+    shared.shareKey = "break-cost-box";
+    const size_t beforeShared = s.w.hullBuildCount();
+    ASSERT_NE(s.w.add(shared), khy::RigidWorld::kNoBody);
+    ASSERT_NE(s.w.add(shared), khy::RigidWorld::kNoBody);
+    EXPECT_EQ(s.w.hullBuildCount(), beforeShared + 1);
 }
 
 TEST(BreakCost, AWallBrokenIntoEveryPieceAtOnce) {
