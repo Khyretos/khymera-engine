@@ -5,6 +5,8 @@
 
 #include <cmath>
 #include <filesystem>
+#include <glm/gtc/matrix_transform.hpp>
+#include <memory>
 #include "TestOptional.h"
 
 using khy::ImpostorAtlas;
@@ -158,4 +160,72 @@ TEST(Impostor, TheCardNameCarriesThePackSoTwoPacksCanShareAModelName) {
     bigger.boundsMax *= 3.0f;
     EXPECT_FALSE(khy::impostorMatchesModel(*old, bigger)); // another model of the same name
     fs::remove_all(dir);
+}
+
+namespace {
+
+// The cube as a skinned part of a one-bone rig whose rest pose lifts it by two metres (the file's rig, no clips).
+khy::ModelData riggedCube() {
+    khy::ModelData d = cube();
+    khy::ModelBone bone;
+    bone.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 2.0f, 0.0f));
+    d.bones.push_back(bone);
+    for (khy::ModelMesh& m : d.meshes) {
+        m.skinned = true;
+        for (khy::ModelVertex& v : m.vertices) {
+            v.joints = glm::uvec4(0u);
+            v.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+        }
+    }
+    d.boundsMin = glm::vec3(0.0f, 2.0f, 0.0f); // taken at the rest pose, as finishModel does
+    d.boundsMax = glm::vec3(1.0f, 3.0f, 1.0f);
+    return d;
+}
+
+} // namespace
+
+TEST(Impostor, ARigWithoutClipsIsStillAtItsRestPose) {
+    khy::ModelData d = riggedCube();
+    ASSERT_TRUE(khy::flattenToRestPose(d));
+    EXPECT_TRUE(d.bones.empty());
+    ASSERT_FALSE(d.meshes.empty());
+    EXPECT_FALSE(d.meshes[0].skinned);
+    float lowest = 1e9f, highest = -1e9f;
+    for (const khy::ModelVertex& v : d.meshes[0].vertices) {
+        lowest = std::min(lowest, v.position.y);
+        highest = std::max(highest, v.position.y);
+        EXPECT_EQ(v.weights, glm::vec4(0.0f));
+    }
+    EXPECT_FLOAT_EQ(lowest, 2.0f);
+    EXPECT_FLOAT_EQ(highest, 3.0f);
+    // The bounds the card is centred on are where the mesh is now.
+    EXPECT_FLOAT_EQ(d.boundsMin.y, lowest);
+    EXPECT_FLOAT_EQ(d.boundsMax.y, highest);
+}
+
+TEST(Impostor, ARigWithClipsOrBlendShapesStaysARig) {
+    khy::ModelData withClip = riggedCube();
+    withClip.animations.push_back({});
+    EXPECT_FALSE(khy::flattenToRestPose(withClip));
+    EXPECT_EQ(withClip.bones.size(), 1u);
+    EXPECT_TRUE(withClip.meshes[0].skinned);
+    khy::ModelData withMorph = riggedCube();
+    withMorph.meshes[0].morphs.push_back({});
+    EXPECT_FALSE(khy::flattenToRestPose(withMorph));
+    EXPECT_FALSE(khy::flattenToRestPose(*std::make_unique<khy::ModelData>(cube()))); // no bones: nothing to do
+}
+
+TEST(Impostor, ARigWithoutClipsGetsACardOnceItIsStill) {
+    khy::ImpostorBakeOptions o;
+    o.frames = 4;
+    o.frameSize = 16;
+    khy::ModelData d = riggedCube();
+    const ImpostorAtlas before = khy::bakeImpostor(d, o);
+    EXPECT_EQ(before.texturedMaterials + before.plainMaterials, 0); // skinned parts are left out: an empty card
+    ASSERT_TRUE(khy::flattenToRestPose(d));
+    const ImpostorAtlas after = khy::bakeImpostor(d, o);
+    EXPECT_EQ(after.plainMaterials, 1);
+    const size_t mid = (static_cast<size_t>(1 * after.frameSize + after.frameSize / 2) * static_cast<size_t>(after.size()) + static_cast<size_t>(1 * after.frameSize + after.frameSize / 2)) * 4;
+    EXPECT_EQ(after.albedo[mid + 3], 255);
+    EXPECT_GT(after.albedo[mid], 200);
 }

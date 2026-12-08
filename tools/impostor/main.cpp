@@ -231,6 +231,9 @@ int main(int argc, char** argv) {
             continue;
         }
         if (data.meshes.empty()) continue; // failed above
+        // G486: a rig without clips is a still model for the game too (terrain.scatter freezes it), so the card is baked from
+        // its rest pose. A model with clips still gets none: its copies move.
+        if (khy::flattenToRestPose(data)) std::printf("%s: a rig without clips, baked at its rest pose\n", m.string().c_str());
         if (listTextures) {
             // Every picture the materials resolved to (the foliage split gives leaves and trunk their own), once each.
             std::set<std::string> seen;
@@ -258,7 +261,7 @@ int main(int argc, char** argv) {
             continue;
         }
         if (!data.bones.empty()) {
-            std::printf("%s: has bones, no card\n", m.string().c_str());
+            std::printf("%s: has bones and clips, no card\n", m.string().c_str());
             ++skipped;
             continue;
         }

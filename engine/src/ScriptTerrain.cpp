@@ -743,6 +743,7 @@ ModelData makeGrassTuft(float height, const glm::vec3& color, int blades) {
 } // namespace
 
 int ScriptTerrain::scatterLua(lua_State* L, Terrain& t, uint32_t model, const ModelData* data, float defaultSway, float tintSpread) {
+    if (m_models) m_models->freezeRest(model); // a tree whose file came with a rig: scattered copies are never posed (G486); `data` is the same object
     Terrain::ScatterRule rule;
     rule.density = std::clamp(ScriptVM::fieldNumber(L, 1, "density", 1.0f), 0.0f, 10000.0f);
     lua_getfield(L, 1, "layer");

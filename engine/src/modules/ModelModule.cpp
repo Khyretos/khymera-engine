@@ -603,6 +603,27 @@ bool ModelModule::unload(ModelId id) {
     return true;
 }
 
+bool ModelModule::freezeRest(ModelId id) {
+    const auto it = m_models.find(id);
+    if (it == m_models.end() || it->second->data.bones.empty() || it->second->lodsBuilt) return false;
+    for (const auto& [iid, inst] : m_instances)
+        if (inst.model == id) return false;
+    LoadedModel& lm = *it->second;
+    if (!flattenToRestPose(lm.data)) return false;
+    for (GpuMesh& gm : lm.meshes) {
+        if (!gm.skinned) continue;
+        const ModelMesh& m = lm.data.meshes[gm.meshIndex];
+        std::vector<Vertex> verts;
+        verts.reserve(m.vertices.size());
+        for (const ModelVertex& v : m.vertices) verts.push_back(toVertex(v));
+        if (gm.skinBind) m_app->retire(std::move(gm.skinBind));
+        gm.mesh = std::make_unique<Mesh>(m_app->gpu(), verts, m.indices, Mesh::Memory::DeviceLocal);
+        gm.skinned = false;
+    }
+    log::get(name())->info("'{}': a rig without clips, drawn as a still model (instanced, levels, card)", lm.key);
+    return true;
+}
+
 void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::mat4& transform, rhi::BindGroup lighting, rhi::BindGroup shadowMap,
                                  rhi::BindGroup defaultTexture) {
     auto it = m_models.find(id);
