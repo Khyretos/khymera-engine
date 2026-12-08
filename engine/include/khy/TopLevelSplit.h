@@ -15,10 +15,14 @@ namespace khy {
 // until one of its instances is missing (moved, changed or gone), then made again from the instances still there
 // plus the settled ones. Settled instances not in it yet join when there are at least `promoteAt` of them (or an
 // eighth of the still part), so one settling box doesn't rebuild a town every frame.
+// Task 126c: with `holes` on, a still instance that goes (a person who stood still walks off) leaves a hole at its
+// position instead: the still part keeps its positions, the hole is hidden (mask 0) and the part is refitted, not
+// built again. It is built again, without holes, when it grows or when holes pass an eighth of it.
 //
 //     khy::TopLevelSplit split;
 //     const auto& r = split.sort(keys);   // each frame
-//     r.still[p]: this frame's instance at still position p;  r.moving: the rest;  r.stillChanged: rebuild it
+//     r.still[p]: this frame's instance at still position p (kNone at a hole);  r.moving: the rest;
+//     r.stillChanged: build it again;  r.hidden: positions that became holes this frame (refit it)
 //
 // Pure bookkeeping, no GPU, linear in the instances (a 30,000-instance town: about 0.12 ms a frame on the cloud
 // machine, where sorting the keys took 4.2): unit-tested in tests/test_top_level_split.cpp.
@@ -28,10 +32,13 @@ public:
         std::vector<uint32_t> still;  // instance index at each still position
         std::vector<uint32_t> moving; // instance indices of the moving part, in the order given
         bool stillChanged = false;    // the still part is not the one of the frame before: build it again
+        std::vector<uint32_t> hidden; // still positions that became holes this frame (only when !stillChanged)
     };
+    static constexpr uint32_t kNone = ~0u;
 
     uint32_t settleFrames = 30; // frames unchanged before an instance counts as still (KHY_RAY_SPLIT_SETTLE)
     uint32_t promoteAt = 16;    // settled instances that make the still part grow
+    bool holes = true;          // a still instance that goes leaves a hole (refit); false: build again (KHY_RAY_SPLIT_REFIT=0)
 
     // Splits this frame's instances, given as keys in list order (the result lives until the next call).
     const Result& sort(std::span<const uint64_t> keys) {
@@ -72,12 +79,12 @@ public:
                 m_lastUsed[static_cast<size_t>(j)] = 1;
                 m_age[i] = m_lastAge[static_cast<size_t>(j)] + 1;
                 p = m_lastPos[static_cast<size_t>(j)];
-                if (p >= m_still.size() || m_at[p] != kNone || m_still[p] != key) p = kNone;
+                if (p >= m_still.size() || m_at[p] != kNone || m_hole[p] || m_still[p] != key) p = kNone;
             }
             if (p == kNone && !m_still.empty()) {
                 const uint32_t* first = m_stillAt.find(key);
                 for (uint32_t q = first ? *first : kNone; q != kNone; q = m_nextSame[q])
-                    if (m_at[q] == kNone) {
+                    if (m_at[q] == kNone && !m_hole[q]) {
                         p = q;
                         break;
                     }
@@ -89,7 +96,7 @@ public:
                 ++found;
             }
         }
-        const bool missing = found < m_still.size();
+        const uint32_t gone = static_cast<uint32_t>(m_still.size()) - m_holes - found; // positions left this frame
         uint32_t settled = 0;
         for (uint32_t i = 0; i < n; ++i)
             if (!m_taken[i] && m_age[i] >= settleFrames) ++settled;
@@ -97,7 +104,9 @@ public:
 
         m_result.still.clear();
         m_result.moving.clear();
-        m_result.stillChanged = missing || grow;
+        m_result.hidden.clear();
+        const bool refit = holes && gone > 0 && !grow && (m_holes + gone) * 8 <= m_still.size();
+        m_result.stillChanged = (gone > 0 && !refit) || grow;
         if (m_result.stillChanged) {
             // Again: the ones still there, in their old order, then the newly settled ones.
             for (uint32_t i : m_at)
@@ -109,6 +118,8 @@ public:
                 }
             const uint32_t count = static_cast<uint32_t>(m_result.still.size());
             m_still.resize(count);
+            m_hole.assign(count, 0);
+            m_holes = 0;
             m_nextSame.assign(count, kNone);
             m_stillAt.clear(count);
             for (uint32_t p = count; p-- > 0;) { // backwards: a key's chain starts at its first position
@@ -119,6 +130,12 @@ public:
                 *first = p;
             }
         } else {
+            for (uint32_t p = 0; refit && p < m_at.size(); ++p)
+                if (m_at[p] == kNone && !m_hole[p]) {
+                    m_hole[p] = 1;
+                    ++m_holes;
+                    m_result.hidden.push_back(p);
+                }
             m_result.still = m_at;
         }
         for (uint32_t i = 0; i < n; ++i)
@@ -132,6 +149,8 @@ public:
     // Forgets everything (the next frame starts with nothing still).
     void reset() {
         m_still.clear();
+        m_hole.clear();
+        m_holes = 0;
         m_nextSame.clear();
         m_stillAt.clear(0);
         m_lastKeys.clear();
@@ -140,10 +159,10 @@ public:
     }
     // Instances in the still part as last built.
     size_t stillCount() const { return m_still.size(); }
+    // Holes in it (hidden positions) since it was last built.
+    uint32_t holeCount() const { return m_holes; }
 
 private:
-    static constexpr uint32_t kNone = ~0u;
-
     // Key -> number, open addressing. The keys are hashes already, so their low bits pick the slot. clear() is a
     // stamp bump, not a pass over the slots.
     class Table {
@@ -196,6 +215,8 @@ private:
 
     std::vector<uint64_t> m_still;    // the still part's keys by position
     std::vector<uint32_t> m_nextSame; // the next still position with the same key (identical instances), or kNone
+    std::vector<uint8_t> m_hole;      // 1 at a still position whose instance went (hidden until the next build)
+    uint32_t m_holes = 0;
     Table m_stillAt;                  // key -> its first still position
     static constexpr int64_t kLookAround = 8; // places either side of the expected one an instance is looked for
     std::vector<uint64_t> m_lastKeys;           // last frame's keys, in its order

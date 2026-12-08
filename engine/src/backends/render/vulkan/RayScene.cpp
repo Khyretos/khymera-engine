@@ -48,6 +48,10 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
     m_scratchAlign = std::max<VkDeviceSize>(1, as.minAccelerationStructureScratchOffsetAlignment);
     if (const char* v = dev::env("KHY_RAY_SPLIT"); v && *v) m_splitOn = std::string(v) != "0";
     if (const char* v = dev::env("KHY_RAY_SPLIT_SETTLE"); v && *v) m_splitter.settleFrames = static_cast<uint32_t>(std::max(0, std::atoi(v)));
+    // 126c holes stay off until the PC numbers say so: on lavapipe the town's still part was rebuilt 0 times instead
+    // of 23 in 100 frames, but the people left in the moving part made the frame ~6% slower on average.
+    const char* refit = dev::env("KHY_RAY_SPLIT_REFIT");
+    m_splitter.holes = refit && *refit && std::string(refit) != "0";
 }
 
 RayScene::~RayScene() {
@@ -364,7 +368,8 @@ void RayScene::growTop(Top& top, uint32_t count) {
     VkAccelerationStructureBuildGeometryInfoKHR build{};
     build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
     build.type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR;
-    build.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR;
+    build.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR |
+                  (top.updatable ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR : 0);
     build.mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
     build.geometryCount = 1;
     build.pGeometries = &g;
@@ -380,7 +385,8 @@ void RayScene::growTop(Top& top, uint32_t count) {
     ci.size = sizes.accelerationStructureSize;
     ci.type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR;
     VK_CHECK(vkCreateAccelerationStructureKHR(m_device.device(), &ci, nullptr, &top.handle));
-    top.scratch = std::make_unique<Buffer>(m_device, sizes.buildScratchSize + m_scratchAlign,
+    top.built = 0;
+    top.scratch = std::make_unique<Buffer>(m_device, std::max(sizes.buildScratchSize, sizes.updateScratchSize) + m_scratchAlign,
                                            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                                            BufferMemory::Device);
 }
@@ -403,6 +409,8 @@ void RayScene::split(std::vector<RayMaterial>& materials) {
             m_stillMaterials.clear();
             m_splitter.reset();
             ++m_stillVersion;
+            ++m_stillLayout;
+            m_stillHoles.clear();
         }
         return;
     }
@@ -435,6 +443,28 @@ void RayScene::split(std::vector<RayMaterial>& materials) {
             m_stillMaterials[p] = m_keyed[r.still[p]].material;
         }
         ++m_stillVersion;
+        ++m_stillLayout; // a new set of positions: each slot's copy is built, not refitted
+        m_stillHoles.clear();
+    } else if (!r.hidden.empty()) {
+        // 126c: still instances that went leave holes: the rest stay in place and the part is refitted. A hole is
+        // shrunk to a millionth of its size where it stood: never hit, and the refit's bounds don't grow. (Mask 0
+        // would be the usual way, and the Vulkan spec allows it in an update, but lavapipe crashed in its ray
+        // traversal with mask-0 instances in the crowd town.) It must not point at the bottom level of the instance
+        // that went, which may be freed once the frames in flight are done: every hole points at one in use.
+        for (uint32_t p : r.hidden) {
+            VkTransformMatrixKHR& m = m_stillInstances[p].transform;
+            for (int row = 0; row < 3; ++row)
+                for (int col = 0; col < 3; ++col) m.matrix[row][col] *= 1e-6f;
+        }
+        m_stillHoles.insert(m_stillHoles.end(), r.hidden.begin(), r.hidden.end());
+        uint64_t alive = 0;
+        for (uint32_t i : r.still)
+            if (i != TopLevelSplit::kNone) {
+                alive = m_instances[i].accelerationStructureReference;
+                break;
+            }
+        for (uint32_t p : m_stillHoles) m_stillInstances[p].accelerationStructureReference = alive;
+        ++m_stillVersion;
     }
     std::vector<RayMaterial> ordered;
     ordered.reserve(r.still.size() + r.moving.size());
@@ -455,9 +485,12 @@ void RayScene::buildStill(VkCommandBuffer cmd, uint32_t slot) {
     if (m_software) return;
     const uint32_t s = slot % kSlots;
     if (m_still[s].handle && m_stillBuiltVersion[s] == m_stillVersion) return;
-    buildTop(cmd, m_still[s], m_stillInstances);
+    // The same positions as this slot's copy (only holes hidden since): refitted from it, else built.
+    const bool refit = m_still[s].handle && m_stillBuiltLayout[s] == m_stillLayout && m_still[s].built == m_stillInstances.size();
+    buildTop(cmd, m_still[s], m_stillInstances, true, refit);
     m_stillBuiltVersion[s] = m_stillVersion;
-    m_splitCounts.stillBuilt = true;
+    m_stillBuiltLayout[s] = m_stillLayout;
+    (refit ? m_splitCounts.stillRefitted : m_splitCounts.stillBuilt) = true;
 }
 
 void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
@@ -478,6 +511,8 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
         m_stillMaterials.clear();
         m_splitter.reset();
         ++m_stillVersion;
+        ++m_stillLayout;
+        m_stillHoles.clear();
     }
     buildStill(cmd, slot); // (done already when the caller timed it apart)
     buildTop(cmd, m_top[slot % kSlots], m_instances);
@@ -491,9 +526,14 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &b, 0, nullptr, 0, nullptr);
 }
 
-void RayScene::buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccelerationStructureInstanceKHR>& instances) {
+void RayScene::buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccelerationStructureInstanceKHR>& instances, bool updatable,
+                        bool refit) {
     const uint32_t count = static_cast<uint32_t>(instances.size());
-    if (!top.handle || count > top.capacity) growTop(top, count);
+    if (!top.handle || count > top.capacity || updatable != top.updatable) {
+        top.updatable = updatable;
+        growTop(top, count);
+        refit = false;
+    }
     if (count > 0) top.instances->upload(instances.data(), count * sizeof(VkAccelerationStructureInstanceKHR));
 
     VkAccelerationStructureGeometryKHR g{};
@@ -504,8 +544,10 @@ void RayScene::buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccel
     VkAccelerationStructureBuildGeometryInfoKHR build{};
     build.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR;
     build.type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR;
-    build.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR;
-    build.mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
+    build.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR |
+                  (top.updatable ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR : 0);
+    build.mode = refit ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
+    build.srcAccelerationStructure = refit ? top.handle : VK_NULL_HANDLE;
     build.dstAccelerationStructure = top.handle;
     build.geometryCount = 1;
     build.pGeometries = &g;
@@ -513,6 +555,7 @@ void RayScene::buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccel
     VkAccelerationStructureBuildRangeInfoKHR range{ count, 0, 0, 0 };
     const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
     vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges);
+    top.built = count;
 }
 
 } // namespace khy

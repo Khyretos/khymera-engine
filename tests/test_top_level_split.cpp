@@ -23,6 +23,7 @@ std::vector<uint64_t> keysOf(const std::vector<uint32_t>& indices, const std::ve
 void expectEachOnce(const TopLevelSplit::Result& r, size_t n) {
     std::vector<int> seen(n, 0);
     for (uint32_t i : r.still) {
+        if (i == TopLevelSplit::kNone) continue; // a hole (126c)
         ASSERT_LT(i, n);
         ++seen[i];
     }
@@ -220,7 +221,10 @@ TEST(TopLevelSplit, ManyInstancesTakenOutAheadDoNotRebuildTheStillPart) {
 // A long shuffled run: every frame each instance is in one part, a still position always holds the key it was
 // built with, and the still part is rebuilt only when one of its keys went missing or enough settled.
 TEST(TopLevelSplit, ARandomRunKeepsTheStillPartExact) {
+  for (const bool holes : { true, false }) {
+    SCOPED_TRACE(holes ? "holes" : "no holes");
     TopLevelSplit split;
+    split.holes = holes;
     split.settleFrames = 3;
     split.promoteAt = 4;
     uint64_t seed = 12345;
@@ -233,6 +237,8 @@ TEST(TopLevelSplit, ARandomRunKeepsTheStillPartExact) {
     std::vector<uint64_t> keys(500);
     for (uint64_t& k : keys) k = random() % 2000; // some identical keys too
     std::vector<uint64_t> built; // the still part's keys by position, as last built
+    std::vector<char> hole;      // positions hidden since then
+    int refits = 0;
     for (int frame = 0; frame < 300; ++frame) {
         for (int c = 0; c < 6; ++c) keys[random() % keys.size()] = random() % 2000; // a few change
         if (frame % 50 == 25) keys.erase(keys.begin() + static_cast<std::ptrdiff_t>(random() % 20), keys.begin() + 20); // some leave at the front
@@ -240,12 +246,125 @@ TEST(TopLevelSplit, ARandomRunKeepsTheStillPartExact) {
         const TopLevelSplit::Result& r = split.sort(keys);
         expectEachOnce(r, keys.size());
         if (r.stillChanged) {
+            ASSERT_TRUE(r.hidden.empty());
             built.clear();
             for (uint32_t i : r.still) built.push_back(keys[i]);
+            hole.assign(built.size(), 0);
         }
+        for (uint32_t p : r.hidden) {
+            ASSERT_LT(p, hole.size());
+            ASSERT_FALSE(hole[p]) << "a hole is hidden once";
+            hole[p] = 1;
+        }
+        refits += r.hidden.empty() ? 0 : 1;
         ASSERT_EQ(r.still.size(), built.size()) << frame;
-        for (size_t p = 0; p < built.size(); ++p) ASSERT_EQ(keys[r.still[p]], built[p]) << "frame " << frame << " position " << p;
+        for (size_t p = 0; p < built.size(); ++p) {
+            if (hole[p]) {
+                ASSERT_EQ(r.still[p], TopLevelSplit::kNone) << "frame " << frame << " position " << p;
+            } else {
+                ASSERT_EQ(keys[r.still[p]], built[p]) << "frame " << frame << " position " << p;
+            }
+        }
         ASSERT_EQ(split.stillCount(), built.size());
+        ASSERT_EQ(split.holeCount(), static_cast<uint32_t>(std::count(hole.begin(), hole.end(), 1)));
+        ASSERT_LE(split.holeCount() * 8, split.stillCount());
     }
     EXPECT_GT(built.size(), 300u); // most of them settled
+    if (holes) EXPECT_GT(refits, 50);
+    else EXPECT_EQ(refits, 0);
+  }
+}
+
+// 126c: a still instance that goes (a person who stood still walks off) leaves a hole: the still part is refitted
+// with that position hidden, the rest keep their places, and the one that went is in the moving part.
+TEST(TopLevelSplit, AStillInstanceThatGoesLeavesAHoleTheRestKeepTheirPlaces) {
+    TopLevelSplit split;
+    split.settleFrames = 1;
+    split.promoteAt = 1;
+    std::vector<uint64_t> keys(100);
+    std::iota(keys.begin(), keys.end(), 1000);
+    split.sort(keys);
+    const std::vector<uint32_t> before = split.sort(keys).still;
+    ASSERT_EQ(before.size(), 100u);
+    keys[37] = 5; // walks off
+    const TopLevelSplit::Result& r = split.sort(keys);
+    expectEachOnce(r, keys.size());
+    EXPECT_FALSE(r.stillChanged);
+    ASSERT_EQ(r.hidden.size(), 1u);
+    const uint32_t p = r.hidden[0];
+    EXPECT_EQ(before[p], 37u);
+    EXPECT_EQ(r.still[p], TopLevelSplit::kNone);
+    for (uint32_t q = 0; q < 100; ++q)
+        if (q != p) {
+            EXPECT_EQ(r.still[q], before[q]) << q;
+        }
+    ASSERT_EQ(r.moving.size(), 1u);
+    EXPECT_EQ(r.moving[0], 37u);
+    EXPECT_EQ(split.holeCount(), 1u);
+    // The next frame the hole is still a hole, hidden already: nothing to do.
+    const TopLevelSplit::Result& again = split.sort(keys);
+    EXPECT_FALSE(again.stillChanged);
+    EXPECT_TRUE(again.hidden.empty());
+    EXPECT_EQ(again.still[p], TopLevelSplit::kNone);
+}
+
+// The one that went coming back exactly as it was does not slip into its hole: it is in the moving part until the
+// still part is built again.
+TEST(TopLevelSplit, AHoleIsNotFilledByTheSameInstanceComingBack) {
+    TopLevelSplit split;
+    split.settleFrames = 1;
+    split.promoteAt = 64; // all 64 at once, then no growth from one newcomer
+    std::vector<uint64_t> keys(64);
+    std::iota(keys.begin(), keys.end(), 1);
+    split.sort(keys);
+    split.sort(keys);
+    ASSERT_EQ(split.stillCount(), 64u);
+    keys[3] = 999;
+    const uint32_t p = split.sort(keys).hidden.at(0);
+    keys[3] = 4; // back where it stood
+    const TopLevelSplit::Result& r = split.sort(keys);
+    expectEachOnce(r, keys.size());
+    EXPECT_FALSE(r.stillChanged);
+    EXPECT_EQ(r.still[p], TopLevelSplit::kNone);
+    EXPECT_NE(std::find(r.moving.begin(), r.moving.end(), 3u), r.moving.end());
+}
+
+// Holes are allowed up to an eighth of the still part; past that it is built again, without holes.
+TEST(TopLevelSplit, HolesPastAnEighthBuildTheStillPartAgain) {
+    TopLevelSplit split;
+    split.settleFrames = 1;
+    split.promoteAt = 16; // all 16 at once, then no growth from two newcomers
+    std::vector<uint64_t> keys(16);
+    std::iota(keys.begin(), keys.end(), 1);
+    split.sort(keys);
+    split.sort(keys);
+    keys[0] = 100;
+    keys[1] = 101;
+    const TopLevelSplit::Result& two = split.sort(keys); // 2 of 16: an eighth
+    EXPECT_FALSE(two.stillChanged);
+    EXPECT_EQ(two.hidden.size(), 2u);
+    keys[2] = 102;
+    const TopLevelSplit::Result& three = split.sort(keys); // 3 of 16: past it
+    expectEachOnce(three, keys.size());
+    EXPECT_TRUE(three.stillChanged);
+    EXPECT_TRUE(three.hidden.empty());
+    EXPECT_EQ(three.still.size(), 15u); // the 13 left, then 100 and 101, settled by now (102 is new)
+    EXPECT_EQ(split.holeCount(), 0u);
+}
+
+// holes = false (KHY_RAY_SPLIT_REFIT=0): a still instance that goes builds the still part again, as before 126c.
+TEST(TopLevelSplit, WithoutHolesAnInstanceThatGoesBuildsItAgain) {
+    TopLevelSplit split;
+    split.holes = false;
+    split.settleFrames = 1;
+    split.promoteAt = 1;
+    std::vector<uint64_t> keys(100);
+    std::iota(keys.begin(), keys.end(), 1);
+    split.sort(keys);
+    split.sort(keys);
+    keys[50] = 7;
+    const TopLevelSplit::Result& r = split.sort(keys);
+    EXPECT_TRUE(r.stillChanged);
+    EXPECT_TRUE(r.hidden.empty());
+    EXPECT_EQ(r.still.size(), 99u);
 }

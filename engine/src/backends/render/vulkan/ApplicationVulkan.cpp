@@ -1548,10 +1548,11 @@ void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, c
     const RayScene::SplitCounts split = m_rayScene->splitCounts();
     Profiler& profiler = Profiler::get();
     static const uint32_t stillId = profiler.intern("rays: top level still"), movingId = profiler.intern("rays: top level moving"),
-                          rebuiltId = profiler.intern("rays: still part built");
+                          rebuiltId = profiler.intern("rays: still part built"), refitId = profiler.intern("rays: still part refitted");
     profiler.counter(stillId, split.still);
     profiler.counter(movingId, split.moving);
     profiler.counter(rebuiltId, split.stillBuilt ? 1 : 0);
+    profiler.counter(refitId, split.stillRefitted ? 1 : 0);
     static size_t loggedInstances = 0; // the count last logged: each doubling is named once
     if (const size_t n = size_t(split.still) + m_rayScene->instanceCount(); n > 0 && (loggedInstances == 0 || n >= 2 * loggedInstances)) {
         log::get("Renderer")->info("ray scene: {} instances in the top level ({} still, {} moving)", n, split.still, m_rayScene->instanceCount());

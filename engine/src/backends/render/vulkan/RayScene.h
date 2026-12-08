@@ -107,7 +107,8 @@ public:
     // it changed (or this slot's copy is older), then build() the moving part. Without split() every instance is
     // in the moving part and the still part is empty. Shaders trace both: topLevels(slot) (still, moving).
     // KHY_RAY_SPLIT=0: no split (the old single top level); KHY_RAY_SPLIT_SETTLE=<frames> how long an instance
-    // stays unchanged before it is still (default 30).
+    // stays unchanged before it is still (default 30); KHY_RAY_SPLIT_REFIT=1: a still instance that goes leaves a
+    // hidden hole and the still part is refitted instead of built again (126c, off by default).
     void split(std::vector<RayMaterial>& materials);
     void buildStill(VkCommandBuffer cmd, uint32_t slot);
     std::array<VkAccelerationStructureKHR, 2> topLevels(uint32_t slot) const {
@@ -119,7 +120,8 @@ public:
     // This frame's split, for the log and the profiler.
     struct SplitCounts {
         uint32_t still = 0, moving = 0;
-        bool stillBuilt = false; // buildStill() built this slot's still part this frame
+        bool stillBuilt = false;     // buildStill() built this slot's still part this frame
+        bool stillRefitted = false;  // buildStill() refitted it instead (126c: holes hidden, positions kept)
     };
     SplitCounts splitCounts() const { return m_splitCounts; }
 
@@ -164,11 +166,14 @@ private:
         std::unique_ptr<Buffer> instances, scratch, buffer;
         VkAccelerationStructureKHR handle = VK_NULL_HANDLE;
         uint32_t capacity = 0;
+        uint32_t built = 0;      // instances it was last built or refitted with (a refit needs the same count)
+        bool updatable = false;  // made with ALLOW_UPDATE (the still part: 126c refits it)
     };
     Structure makeStructure(VkAccelerationStructureTypeKHR type, VkDeviceSize size);
     void destroy(Structure& s);
     void growTop(Top& top, uint32_t count);
-    void buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccelerationStructureInstanceKHR>& instances);
+    void buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccelerationStructureInstanceKHR>& instances, bool updatable = false,
+                  bool refit = false);
 
     VulkanDevice& m_device;
     std::unique_ptr<SoftwareRayScene> m_software; // software mode: everything goes there
@@ -191,6 +196,7 @@ private:
     bool m_splitThisFrame = false; // split() since the last clear()
     std::vector<VkAccelerationStructureInstanceKHR> m_stillInstances;
     std::vector<RayMaterial> m_stillMaterials; // by position: the same every frame until the still part is rebuilt
+    std::vector<uint32_t> m_stillHoles;         // positions hidden since it was last built (126c)
     // Last frame's instances as keyed (custom index 0, then the material's bytes) and their keys, by list place:
     // an instance whose bytes match the one at its place last frame keeps its key without hashing or copying.
     struct Keyed {
@@ -203,6 +209,8 @@ private:
     uint64_t m_stillVersion = 1;
     Top m_still[kSlots];
     uint64_t m_stillBuiltVersion[kSlots] = {};
+    uint64_t m_stillLayout = 1;                  // bumped when the still part's positions change (built again)
+    uint64_t m_stillBuiltLayout[kSlots] = {};
     SplitCounts m_splitCounts;
 };
 
