@@ -25,7 +25,8 @@ void main() {
     bool mayHide = fragMetallicRoughness.x > 1.5;
     vec2 metallicRoughness = mayHide ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
     // the camera's see-through (camera_cutout.glsl): anything not all there is blended in after (see_through_fade.frag)
-    if (mayHide && cameraCutoutCover(fragPosWorld) < kCutoutOpaque) discard;
+    // A script body eases in and out of it (cameraFadeShare: its uv.y).
+    if (mayHide && mix(1.0, cameraCutoutCover(fragPosWorld), cameraFadeShare(fragUV)) < kCutoutOpaque) discard;
     // Albedo textures are VK_FORMAT_R8G8B8A8_SRGB, so sampling already
     // returns linear values; vertex colors need converting here.
     vec3 albedo = srgbToLinear(fragColor) * texture(albedoTexture, fragUV).rgb;

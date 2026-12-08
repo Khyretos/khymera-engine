@@ -38,6 +38,7 @@ functions:
     - {name: glass, type: boolean, optional: true, default: "false", doc: "See-through, tinted by color"}
     - {name: cloudy, type: number, optional: true, default: "0", doc: "Glass only: 0 clear to 1 milky"}
     - {name: group, type: integer, optional: true, default: "0", doc: "Multiplayer: only players who see this group get it (docs/NETWORKING.md)"}
+    - {name: fadeGroup, type: integer, optional: true, default: "0", doc: "The camera fade (player.cameraFade): when its rays meet one body of this group, every body of it fades (a storey of a house as a whole: no part of a wall vanishing on its own). 0: none"}
   returns: [{name: body, type: BodyId, doc: "For the other physics functions"}]
   errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
   example: |

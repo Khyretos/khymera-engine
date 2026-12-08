@@ -31,13 +31,15 @@ function player.bone(name) end
 ---@param edge? number how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across
 ---@param layers? integer which layers fade (a mask: physics.layer("Walls")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer
 ---@param outside? number how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)
+---@param ease? number seconds a script body takes to fade in once met and back out after (0 to start with: at once). A body spawned with physics.box{fadeGroup} fades with every body of its group: one met, all of them fade (a storey of a house as a whole). Left out: what an earlier call gave
 ---@return boolean on whether it is on now
 ---@return number amount the amount now
 ---@return number width the width now, in metres
 ---@return number edge the rim's amount now (the amount when none was given)
 ---@return integer layers the layers that fade now
----@return number outside how see-through the rest of the wall is now, outside the circle (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
-function player.cameraFade(on, amount, width, edge, layers, outside) end
+---@return number outside how see-through the rest of the wall is now, outside the circle
+---@return number ease the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
+function player.cameraFade(on, amount, width, edge, layers, outside, ease) end
 
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)

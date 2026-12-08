@@ -34,11 +34,21 @@ local T = {
   camTurnEase = 0.8,         -- 1/s: how fast it swings round the walker to the other side of the house (no whip pans)
   sideHysteresis = 1.0,      -- m: the walker goes this far past the line before the camera changes side (back again)
   insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
-  -- The camera fade (player.cameraFade; KD's values): what of the house is between the camera and the walker turns
-  -- fadeAmount see-through in a cone fadeWidth m wide, fadeEdge at the circle's rim, fadeOutside for the rest in the way.
-  fadeAmount = 0.99, fadeEdge = 0.8, fadeOutside = 0.5, fadeWidth = 2.4,
+  -- The camera fade (player.cameraFade): what of the house is between the camera and the walker turns fadeAmount
+  -- see-through in a cone fadeWidth m wide, fadeEdge at the circle's rim, fadeOutside for the rest in the way, eased in
+  -- and out over fadeEase s. Kees 2026-12-08 (G433c, the Chaos Buddies rule): what covers the view stays 75-80%
+  -- see-through, never gone, so you still know a wall is there; nothing vanishes in part at a walking pace. Each storey
+  -- of a house (its floors, walls and fixtures) and the roof fade as one (fadeGroups): one piece met, all of it fades, so
+  -- an upstairs bed never shows solid through a faded roof.
+  fadeAmount = 0.8, fadeEdge = 0.78, fadeOutside = 0.75, fadeWidth = 2.4, fadeEase = 0.35, fadeGroups = true,
   fadeLayer = "Walls",       -- game.json collisionLayers: the house's pieces go on it, the ground cover does not
 }
+-- KHY_OPTION_HOUSEFADE=old: the fade before G433c (KD's values, no easing, piece by piece), for a same-build before film.
+if opt("housefade") == "old" then
+  T.fadeAmount, T.fadeEdge, T.fadeOutside, T.fadeEase, T.fadeGroups = 0.99, 0.8, 0.5, 0, false
+elseif opt("housefade") == "nogroups" then -- the new amounts, piece by piece (to tell what the groups change)
+  T.fadeGroups = false
+end
 
 local COLOURS = {
   brick = Vec(0.55, 0.26, 0.18), calcium_silicate = Vec(0.82, 0.80, 0.76), insulation = Vec(0.93, 0.83, 0.35),
@@ -65,15 +75,19 @@ local built = {}   -- per house: {plan, at (Vec), pieces = {ids by storey}}
 local level = 0    -- the ground's height under the plots
 
 local wallMask = physics.layer and physics.layer(T.fadeLayer) or 0
-local function box(pos, size, colour, quat, glass, fades)
+local function box(pos, size, colour, quat, glass, fades, group)
   return physics.box { pos = pos, size = size, static = true, color = colour, quat = quat, glass = glass or nil, material = 0,
-                       layers = (fades and wallMask ~= 0) and wallMask or nil }
+                       layers = (fades and wallMask ~= 0) and wallMask or nil, fadeGroup = T.fadeGroups and group or nil }
 end
+-- The fade group of a storey of a house, all its homes together: a party wall or a fence is shared (unit 0), and a group
+-- per home left those standing solid in the middle of a faded facade. The roof is the storey `storeys`.
+local function fadeGroup(houseIndex, storey) return houseIndex * 16 + storey + 1 end
 
 -- The plans first (their plots set where they go), then one flat ground for all of them over the terrain's highest point.
 local x = T.origin.x
 for _, t in ipairs(types) do
-  local plan = house.plan { type = t, units = 3, seed = T.seed, roof = opt("houseroof") or "loft" }
+  -- KHY_OPTION_HOUSEBRANDGANG=<m>: the brandgang's width (left out: the kit's 2.4 m), for a same-build before picture.
+  local plan = house.plan { type = t, units = 3, seed = T.seed, roof = opt("houseroof") or "loft", brandgang = tonumber(opt("housebrandgang") or "") }
   local at = Vec(x - plan.plot.min.x, 0, T.origin.z - plan.plot.min.z)
   built[#built + 1] = { plan = plan, at = at, ids = {} }
   x = x + (plan.plot.max.x - plan.plot.min.x) + T.gap
@@ -95,7 +109,7 @@ box(Vec((minX + maxX) / 2, level - 0.75, (minZ + maxZ) / 2), Vec(maxX - minX + 2
 
 local function lift(v) return Vec(v.x, v.y + level, v.z) end
 
-for _, b in ipairs(built) do
+for bi, b in ipairs(built) do
   local plan, at = b.plan, b.at
   -- Ground cover: street, gardens, paths, the brandgang, drives (thin boxes on the ground).
   for _, a in ipairs(plan.plotAreas) do
@@ -112,18 +126,20 @@ for _, b in ipairs(built) do
   b.items = {}
   for _, p in ipairs(plan.pieces) do
     if p.role ~= "door" and p.role ~= "water" then
-      b.items[#b.items + 1] = { storey = p.storey, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
+      b.items[#b.items + 1] = { storey = p.storey, unit = p.unit, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
                                 glass = p.material == "glass" or p.material == "water" }
     end
   end
   for _, f in ipairs(plan.fixtures) do
     local mn, mx = f.box.min, f.box.max
-    b.items[#b.items + 1] = { storey = f.storey, pos = Vec((mn.x + mx.x) / 2, f.storey * plan.storeyHeight + f.height / 2, (mn.z + mx.z) / 2),
+    b.items[#b.items + 1] = { storey = f.storey, unit = f.unit, pos = Vec((mn.x + mx.x) / 2, f.storey * plan.storeyHeight + f.height / 2, (mn.z + mx.z) / 2),
                               size = Vec(mx.x - mn.x, f.height, mx.z - mn.z), colour = FIXTURE_COLOURS[f.kind] or Vec(0.7, 0.7, 0.7) }
   end
-  for _, it in ipairs(b.items) do b.ids[#b.ids + 1] = box(lift(at + it.pos), it.size, it.colour, it.quat, it.glass, true) end
+  for _, it in ipairs(b.items) do
+    b.ids[#b.ids + 1] = box(lift(at + it.pos), it.size, it.colour, it.quat, it.glass, true, fadeGroup(bi, it.storey))
+  end
 end
-if player.cameraFade then player.cameraFade(true, T.fadeAmount, T.fadeWidth, T.fadeEdge, wallMask, T.fadeOutside) end
+if player.cameraFade then player.cameraFade(true, T.fadeAmount, T.fadeWidth, T.fadeEdge, wallMask, T.fadeOutside, T.fadeEase) end
 
 local function homeOf(b, p)
   local q = p - b.at - Vec(0, level, 0)

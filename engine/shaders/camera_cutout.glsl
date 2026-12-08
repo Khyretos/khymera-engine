@@ -67,6 +67,10 @@ float cameraCutoutCover(vec3 worldPos) {
     return 1.0 - gone * between * shins;
 }
 
+// A script body's share of the camera fade (G433c, khy::ScriptModule Body::fade): its vertices carry uv.y = -(1 + share)
+// while it eases in or out (0: drawn solid .. 1: as faded as cameraCutoutCover says); any other uv: all of it.
+float cameraFadeShare(vec2 uv) { return uv.y < -0.5 ? clamp(-uv.y - 1.0, 0.0, 1.0) : 1.0; }
+
 // The samples of this pixel a surface `cover` there keeps (0: none, discard it): `cover` of them, turned by pixel so
 // two such walls one behind the other do not take the same ones. With one sample: the screen-door pattern.
 int cameraCutoutSamples(float cover, int samples, int maskIn) {

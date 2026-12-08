@@ -205,6 +205,7 @@ void read(lua_State* L, int table, Kind kind, script_net::BodySpawn& d) {
     // Collision layers as bit masks; the game (ScriptModule) also takes names from game.json "collisionLayers".
     d.layers = maskField(L, table, "layers", 1u);
     d.collidesWith = maskField(L, table, "collidesWith", ~0u);
+    d.fadeGroup = uint32_t(std::clamp(ScriptVM::fieldNumber(L, table, "fadeGroup", 0.0f), 0.0f, 4294967295.0f));
 }
 
 RigidWorld::BodyDesc toDesc(const script_net::BodySpawn& b) {

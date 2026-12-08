@@ -109,8 +109,7 @@ TEST(HouseKit, RowOfThreeHasDutchProportions) {
         EXPECT_LE(g->rect.size().y, 12.0f);
         const PlotArea* b = area(h, "brandgang");
         ASSERT_NE(b, nullptr);
-        EXPECT_GE(b->rect.size().y, 1.0f);
-        EXPECT_LE(b->rect.size().y, 1.2f + 1e-3f);
+        EXPECT_NEAR(b->rect.size().y, 2.4f, 1e-3f); // 2-3 people side by side (Kees 2026-12-08: "double as wide at least")
         EXPECT_NEAR(b->rect.min.y, g->rect.max.y, 1e-3f); // right behind the gardens
         // Rooms with sensible sizes: living room 20 m^2 or more, three bedrooms of which one at least 10.
         for (int u = 0; u < 3; ++u) {

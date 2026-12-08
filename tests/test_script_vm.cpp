@@ -1224,4 +1224,22 @@ TEST(ScriptVM, AStaticBoxMayBeGroundToTheHorizonAMovingOneStays200m) {
     EXPECT_FLOAT_EQ(got[0].halfExtents.y, 0.25f);
     EXPECT_FLOAT_EQ(got[1].halfExtents.x, script_body::kMaxMovingHalfExtent);
     EXPECT_FLOAT_EQ(got[2].halfExtents.x, script_body::kMaxStaticHalfExtent);
+    EXPECT_EQ(got[0].fadeGroup, 0u); // none given
+}
+
+// physics.box{fadeGroup} (G433c): the camera fade's group, a whole number, none below 0.
+TEST(ScriptVM, ABoxReadsItsFadeGroup) {
+    ScriptVM vm;
+    std::vector<script_net::BodySpawn> got;
+    vm.registerFunction("test", "box", [&got](lua_State* L) {
+        script_net::BodySpawn d;
+        script_body::read(L, 1, script_body::Kind::Box, d);
+        got.push_back(d);
+        return 0;
+    });
+    ASSERT_TRUE(vm.runString("test.box{fadeGroup = 37}\ntest.box{fadeGroup = -4}\ntest.box{}", "house.lua"));
+    ASSERT_EQ(got.size(), 3u);
+    EXPECT_EQ(got[0].fadeGroup, 37u);
+    EXPECT_EQ(got[1].fadeGroup, 0u);
+    EXPECT_EQ(got[2].fadeGroup, 0u);
 }

@@ -80,7 +80,7 @@ struct Params {
     float roofPitch = 0.0f;    // degrees (0: 45 for row and semi, 35 for a villa)
     float frontGarden = 0.0f;  // m (0: row 3.5, semi 6, villa 8)
     float backGarden = 0.0f;   // m (0: row 10, semi 12, villa 18)
-    float brandgang = 1.2f;    // m: the path behind a row's gardens (0: none)
+    float brandgang = 2.4f;    // m: the path behind a row's gardens, 2-3 people side by side (Kees 2026-12-08; 0: none)
     float walkerRadius = 0.3f; // m: half the walker's width for the livable check
     Roof roof = Roof::Loft;    // what is under the roof (row and semi; a villa has Loft or Flat)
     float headroom = 1.9f;     // m: an attic counts as floor where the clear height under the slopes is at least this

@@ -296,9 +296,7 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
     bindAndDraw(ctx, *m_lightPipeline, model, thin ? -1.0f : 0.0f, roughness);
 }
 
-void DynamicMeshRenderer::drawSeeThroughFade(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
-    if (m_indices.empty()) return;
-    noteDraw("see-through fade", model);
+void DynamicMeshRenderer::prepareSeeThroughFade() {
     if (!m_fadePipeline) {
         Application& app = m_app;
         m_fadePipeline = sharedPipeline(app, app.scenePass(), "mesh see-through fade", [&app] {
@@ -330,6 +328,12 @@ void DynamicMeshRenderer::drawSeeThroughFade(const RenderContext& ctx, const glm
                                               tierShader(app.glTier(), "shaders/see_through_fade.frag.spv"), c);
         });
     }
+}
+
+void DynamicMeshRenderer::drawSeeThroughFade(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
+    if (m_indices.empty()) return;
+    noteDraw("see-through fade", model);
+    prepareSeeThroughFade();
     // KHY_SEE_THROUGH_DEPTH=0 (developer builds): colour only, as before (the before of a proof film).
     static const bool depthFirst = [] { const char* v = dev::env("KHY_SEE_THROUGH_DEPTH"); return !(v && *v == '0'); }();
     if (depthFirst) bindAndDraw(ctx, *m_fadeDepthPipeline, model, metallic, roughness);

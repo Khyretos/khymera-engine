@@ -765,7 +765,9 @@ private:
     // netId: its NetModule spawn id when replicated (0 = local only).
     // shape: script_net::BodySpawn::Shape (box, sphere, capsule, hull); half: a box's half size, a ball's or capsule's
     // radius in x; halfHeight: a capsule's straight half; tris: a hull's triangles in body space (every 3 one face).
-    struct Body { uint32_t id; std::string source; uint8_t shape; glm::vec3 half; glm::vec3 color; uint16_t netId = 0; std::vector<uint8_t> netDesc{}; uint16_t group = 0;
+    // fadeGroup: physics.box's fadeGroup (0 none): met by the camera fade, the whole group fades; fade: how far it is
+    // faded now (0 solid .. 1 as the camera fade says), eased by Lighting::seeThroughEase.
+    struct Body { uint32_t id; std::string source; uint8_t shape; glm::vec3 half; glm::vec3 color; uint16_t netId = 0; std::vector<uint8_t> netDesc{}; uint16_t group = 0; uint32_t fadeGroup = 0; float fade = 0.0f;
                   uint8_t look = 0; float cloudy = 0.0f; float halfHeight = 0.0f; std::vector<glm::vec3> tris{};
                   int line = 0; float density = 0.0f; };  // line: the script line that made it (G40) // look: script_net::BodySpawn::Look
     // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (khy/EditorEdits.h).
@@ -1279,6 +1281,7 @@ private:
     std::unique_ptr<ScriptSurf> m_surf;       // surf.* (G369)
     std::vector<SurfSpray> m_surfSpray;     // this frame's spray (G370), kept to save allocations
     bool seeThroughPieces(uint32_t breakable) const; // a breakable's pieces the camera's see-through may hide
+    void easeSeeThrough(float dt); // each script body's camera-fade share (Body::fade) one step on, groups included
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*

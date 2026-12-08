@@ -94,6 +94,9 @@ public:
     // all of it (camera_cutout.glsl); this draws those parts again over what is behind, at that cover. Call it from
     // renderTranslucent with the same metallic and roughness as draw().
     void drawSeeThroughFade(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float metallic = 2.0f, float roughness = 0.6f);
+    // Makes drawSeeThroughFade's two pipelines now (shared by every renderer), so its first use is not a hitch (G433c:
+    // 291 ms on the cloud's software GPU the first time a house wall faded). Cheap once made.
+    void prepareSeeThroughFade();
     // Window glass (task 156k): thin panes, not a body. drawTranslucent's
     // volume takes the path as 1 m / cos(view angle), so a pane seen at a
     // glancing angle up close turned milky and bent like a 8 m thick jelly.

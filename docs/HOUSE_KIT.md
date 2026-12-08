@@ -10,7 +10,7 @@ The engine's house generator, part of the general town-making system (Kees 2026-
 
 | Type | Homes | One home (from the seed) | Plot |
 |---|---|---|---|
-| `row` (rijtjeshuis) | 3 (1-12), every other one mirrored so two halls share a party wall | 5.1-5.7 m wide, 8.5-10 m deep, 2 storeys + attic | front garden 3.5 m, back garden 10 m with a shed and a gate to the brandgang (1.2 m) behind; paths at the row's ends |
+| `row` (rijtjeshuis) | 3 (1-12), every other one mirrored so two halls share a party wall | 5.1-5.7 m wide, 8.5-10 m deep, 2 storeys + attic | front garden 3.5 m, back garden 10 m with a shed and a gate to the brandgang (2.4 m, 2-3 people side by side) behind; paths at the row's ends |
 | `semi` (twee-onder-een-kap) | 2, mirrored about the party wall | 7.0-8.0 x 9-11 m, utility room with a side door | front garden 6 m, a 3.2 m drive on each outer side ending in a shed/garage, back garden 12 m |
 | `villa` | 1 | 12-15 x ~0.85 of that deep, 4 bedrooms (one with ensuite), study, gallery | about 30 x 40 m: hedge with a path gate and a drive gate, terrace, 8 x 4 m pool, pool house |
 

@@ -338,7 +338,7 @@ void EditorModule::housePanel() {
     changed |= numberRow("##houseFront", "Front garden (m)", "0: the type's (row 3.5, twee-onder-een-kap 6, villa 8 m).", &p.frontGarden, 0.1f, 0.0f, 30.0f, "%.1f");
     changed |= numberRow("##houseBack", "Back garden (m)", "0: the type's (row 10, twee-onder-een-kap 12, villa 18 m).", &p.backGarden, 0.1f, 0.0f, 40.0f, "%.1f");
     if (p.type == housekit::Type::Row)
-        changed |= numberRow("##houseGang", "Brandgang (m)", "The path behind a row's gardens (each garden has a gate to it); 0: none.", &p.brandgang, 0.05f, 0.0f, 3.0f, "%.2f");
+        changed |= numberRow("##houseGang", "Brandgang (m)", "The path behind a row's gardens (each garden has a gate to it); 2.4 m lets 2-3 people walk side by side; 0: none.", &p.brandgang, 0.05f, 0.0f, 4.0f, "%.2f");
     changed |= numberRow("##houseWalker", "Walker's half width (m)", "Half the width of the person the livable check walks (0.3: shoulders 0.6 m across).", &p.walkerRadius, 0.01f, 0.15f, 0.6f, "%.2f");
 
     if (changed || !v.built) {

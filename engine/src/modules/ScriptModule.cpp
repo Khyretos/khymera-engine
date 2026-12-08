@@ -1,4 +1,5 @@
 // Credit: see khy/Wfc.h.
+#include "khy/CameraFadeEase.h"
 #include "khy/Text.h"
 #include "khy/Profiler.h"
 #include "khy/TexturePrefetch.h"
@@ -1882,6 +1883,8 @@ void ScriptModule::bindAll() {
             m_bodies.back().netDesc = script_net::encode(s);
             // A group (a court): only players who see that group are sent it (docs/NETWORKING.md "Groups").
             m_bodies.back().group = uint16_t(std::clamp(ScriptVM::fieldNumber(L, 1, "group", 0.0f), 0.0f, 65535.0f));
+            // fadeGroup (G433c): met by the camera fade, every body of the group fades with it (a storey of a house).
+            m_bodies.back().fadeGroup = s.fadeGroup;
             replicate(m_bodies.back());
             lua_pushinteger(L, lua_Integer(id));
             return 1;
@@ -2649,11 +2652,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
     sv.clear();
     sidx.clear();
     const uint32_t seeLayers = m_app->lighting().seeThroughLayers; // the camera's see-through: which layers it may hide
-    // and, when the game asks for it, only what its camera's rays met (Lighting::seeThroughMetOnly)
-    const Lighting& lit = m_app->lighting();
-    const auto metBody = [&lit](uint32_t id) {
-        return !lit.seeThroughMetOnly || std::find(lit.seeThroughBodies.begin(), lit.seeThroughBodies.end(), id) != lit.seeThroughBodies.end();
-    };
+    // and, when the game asks for it, only what its camera's rays met (Lighting::seeThroughMetOnly), eased (Body::fade)
+    easeSeeThrough(ctx.dt);
 #if KHY_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
         for (const Body& b : m_bodies) {
@@ -2662,7 +2662,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
             const bool glass = b.look != script_net::BodySpawn::Solid;
             // Shown hidden bodies: faint cyan glass, so they read as "not really there".
             const glm::vec3 color = b.look == script_net::BodySpawn::Hidden ? glm::vec3(0.3f, 0.9f, 1.0f) : b.color;
-            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && metBody(b.id);
+            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && b.fade > 0.0f;
             std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
             std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
             const size_t first = vv.size();
@@ -2672,6 +2672,9 @@ void ScriptModule::update(const UpdateContext& ctx) {
             case script_net::BodySpawn::Shape::Hull: appendTriangles(t, b.tris, color, vv, ii); break;
             case script_net::BodySpawn::Shape::Box: appendBox(t, b.half, color, vv, ii); break;
             }
+            // The camera fade's share of this body (camera_cutout.glsl cameraFadeShare): uv.y = -(1 + fade).
+            if (mayHide)
+                for (size_t i = first; i < vv.size(); ++i) vv[i].uv = camera_fade::shareUv(b.fade);
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (glass)
                 for (size_t i = first; i < vv.size(); ++i)
@@ -2740,6 +2743,14 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (m_fxLibrary) m_fxLibrary->update(ctx.dt, m_fxWind);
 }
 
+// Each script body's camera-fade share (Body::fade) one step on: 1 when the camera's rays met it or a body of its
+// fadeGroup this frame (or when the game fades by layer alone), else 0, reached over Lighting::seeThroughEase seconds.
+void ScriptModule::easeSeeThrough(float dt) {
+    const Lighting& lit = m_app->lighting();
+    static std::vector<uint32_t> met, groups;
+    camera_fade::ease(m_bodies, lit.seeThroughBodies, lit.seeThroughMetOnly, dt, lit.seeThroughEase, met, groups);
+}
+
 // A breakable's pieces the camera's see-through may hide: on its layers (Lighting::seeThroughLayers) and, when the
 // game asks for it, met by its camera's rays this frame (Lighting::seeThroughMetOnly).
 bool ScriptModule::seeThroughPieces(uint32_t breakable) const {
@@ -2788,6 +2799,7 @@ void ScriptModule::renderTranslucent(const RenderContext& ctx) {
     // The camera's see-through: the walls on its layers that it leaves partly there, blended over what is behind them
     // (cube.frag left those pixels out; DynamicMeshRenderer::drawSeeThroughFade).
     if (const uint32_t seeLayers = m_app->lighting().seeThroughLayers; seeLayers != 0u) {
+        m_batchSee->prepareSeeThroughFade(); // from the fade's first frame on, not the first wall it meets (no hitch then)
         if (m_batchSeeIndices) m_batchSee->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices) continue;

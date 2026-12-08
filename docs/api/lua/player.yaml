@@ -583,6 +583,10 @@ functions:
     type: number
     doc: "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)"
     optional: true
+  - name: ease
+    type: number
+    doc: "seconds a script body takes to fade in once met and back out after (0 to start with: at once). A body spawned with physics.box{fadeGroup} fades with every body of its group: one met, all of them fade (a storey of a house as a whole). Left out: what an earlier call gave"
+    optional: true
   returns:
   - name: "on"
     type: boolean
@@ -601,12 +605,16 @@ functions:
     doc: the layers that fade now
   - name: outside
     type: number
-    doc: how see-through the rest of the wall is now, outside the circle (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
+    doc: how see-through the rest of the wall is now, outside the circle
+  - name: ease
+    type: number
+    doc: the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
   example: |
     player.cameraFade(true)          -- 75% see-through, 2.4 m wide
     player.cameraFade(true, 0.95, 2.4, 0.8, physics.layer("Walls")) -- only walls fade
     player.cameraFade(true, 0.6, 1.5)
     player.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim
+    player.cameraFade(true, 0.8, 2.4, 0.78, physics.layer("Walls"), 0.75, 0.35) -- never gone, eased over 0.35 s
 - name: seeThrough
   tip: Turns the camera see-through on or off (walls between camera and you are hidden).
   doc: |

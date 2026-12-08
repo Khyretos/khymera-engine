@@ -23,7 +23,7 @@ layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 void main() {
     // the see-through mark (khy::Lighting::kSeeThroughMark) comes off the metallic
     vec2 metallicRoughness = fragMetallicRoughness.x > 1.5 ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
-    float cover = cameraCutoutCover(fragPosWorld);
+    float cover = mix(1.0, cameraCutoutCover(fragPosWorld), cameraFadeShare(fragUV)); // a script body eases in and out
     if (cover >= kCutoutOpaque || cover <= 0.0) discard; // drawn opaque already, or gone
     vec3 albedo = srgbToLinear(fragColor) * texture(albedoTexture, fragUV).rgb;
     outColor = vec4(shadeSurface(albedo, metallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace), cover);

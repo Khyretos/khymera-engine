@@ -268,6 +268,11 @@ struct Lighting {
     bool seeThroughMetOnly = false;
     std::vector<uint32_t> seeThroughBodies;
     std::vector<uint32_t> seeThroughObjects;
+    // How long (s) a script body takes to fade in once met, and back out once no longer met (player.cameraFade's 7th,
+    // G433c: Kees 2026-12-08 "navigate through the house at a normal pace ... without seeing things just randomly
+    // disappear"). 0: at once, as before. A body spawned with a fadeGroup fades with every body of its group: one of them
+    // met, all of them fade (a storey above you as a whole, its bed with it, never part of it).
+    float seeThroughEase = 0.0f;
 
     // Many lights (ENG-F08, khy/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it

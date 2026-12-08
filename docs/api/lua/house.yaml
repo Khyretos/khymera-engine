@@ -16,7 +16,7 @@ functions:
     spec: {type = "row" | "semi" | "villa" (also "rijtjeshuis", "twee-onder-een-kap"), units (row only, 1 to 12, 3),
     seed (sizes in the type's range, which way the first home faces), width, depth (one home, m; 0 = from the seed:
     row 5.1-5.7 x 8.5-10, semi 7-8 x 9-11, villa 12-15 x 10-14), storeyHeight (2.9 m floor to floor), roofPitch
-    (degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (1.2 m,
+    (degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (2.4 m,
     0 = none), walkerRadius (0.3 m), roof = "loft" (a closed loft, the default) | "attic" (row and semi: a stair over the
     main one up to an attic room whose ceiling is the roof's slopes; a villa builds a loft) | "flat" (a flat roof with a
     parapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high)}. The

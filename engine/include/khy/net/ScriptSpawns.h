@@ -55,6 +55,8 @@ struct BodySpawn {
     // Collision layers as bit masks (RigidWorld::BodyDesc::layers, collidesWith; game.json "collisionLayers"):
     // sent as bits, so every player's copy touches the same things.
     uint32_t layers = 1u, collidesWith = ~0u;
+    // physics.box fadeGroup (G433c): met by the camera fade, the whole group fades. How it is drawn here: not sent.
+    uint32_t fadeGroup = 0;
 };
 
 // A box that breaks, from a server script.
