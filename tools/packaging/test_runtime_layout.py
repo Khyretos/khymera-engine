@@ -18,7 +18,9 @@ LEFTOVERS = ["runtime/bp-before.png", "runtime/lod.png", "runtime/climb_race_pro
              "runtime/party_lobby.json", "runtime/pet_companion_save.json", "runtime/editor_cloth.json", "runtime/settings.json",
              "runtime/imgui.ini", "runtime/save/scripts.db", "runtime/vf-take1/f00001.png", "runtime/benchmark/results.csv",
              "runtime/games/dungeon_demo/save/slot1.json", "runtime/scripts/dungeon_lobby.json", "games/logs/starter_game.log",
-             "editor/settings.json", "runtime/new_folder/anything.json"]
+             "editor/settings.json", "runtime/new_folder/anything.json",
+             # a project's assistant screenshots (KD playable n110, n111)
+             "runtime/games/kreative_destruction/.khy/assistant/shots/shot-1.png"]
 
 
 class Layout(unittest.TestCase):
@@ -44,7 +46,7 @@ class Layout(unittest.TestCase):
         said = []
         rt.trim(self.folder, said.append)
         self.assertEqual(self.files(), sorted(SHIPPED))
-        self.assertIn("left out 17 file(s)", said[0])
+        self.assertIn("left out 18 file(s)", said[0])
         self.assertFalse((self.folder / "runtime" / "vf-take1").exists())
         self.assertEqual(rt.main(["x", "check", str(self.folder)]), 0)
 

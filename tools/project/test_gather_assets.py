@@ -85,6 +85,30 @@ class GatherAssets(unittest.TestCase):
         self.run_tool()
         self.assertTrue(self.copied("POLYGON_Town", "Textures", "PolygonTown_Road_01.png"))
 
+    def test_art_the_project_already_has_is_not_copied_again(self):
+        # n111: the project is a search folder too, so its own assets/synty/X came back as assets/assets/synty/X and its
+        # models/x.obj as assets/models/x.obj (KD 1714 files, 210 MB more in the playable)
+        write(os.path.join(self.proj, "assets", "synty", "POLYGON_Town", "Textures", "PolygonTown_Road_01.png"), "road")
+        write(os.path.join(self.proj, "models", "magnet.obj"), "mtllib magnet.mtl\nv 0 0 0\n")
+        write(os.path.join(self.proj, "models", "magnet.mtl"), "newmtl m\nmap_Kd ../assets/synty/POLYGON_Town/Textures/PolygonTown_Road_01.png\n")
+        self.lua('models.texture(t, "assets/synty/POLYGON_Town/Textures/PolygonTown_Road_01.png")\nmodels.load("magnet.obj")\n')
+        self.run_tool()
+        self.assertFalse(os.path.exists(os.path.join(self.proj, "assets", "assets")))
+        self.assertFalse(self.copied("models", "magnet.obj"))
+        self.assertFalse(self.copied("models", "magnet.mtl"))
+        with open(os.path.join(self.proj, "assets", "MANIFEST.md")) as f:
+            self.assertIn("../models/magnet.obj", f.read())
+
+    def test_the_assistants_folder_is_neither_read_nor_taken(self):
+        # n111: .khy/assistant/shots (screenshots) came in as game art, and .khy's notes named pictures as if the game did
+        write(os.path.join(self.proj, ".khy", "assistant", "shots", "play-1.png"), "shot")
+        write(os.path.join(self.proj, ".khy", "assistant", "notes.json"), '{"shot": "play-1.png", "crate": "SM_Prop_Crate_01"}')
+        self.lua('local s = "play-1.png"\n')
+        out = self.run_tool()
+        self.assertIn("0 copied/found", out)
+        self.assertFalse(self.copied(".khy", "assistant", "shots", "play-1.png"))
+        self.assertFalse(self.copied("POLYGON_Town", "Models", "SM_Prop_Crate_01.fbx"))
+
     def test_a_pack_qualified_name_wins(self):
         self.lua('models.load("POLYGON_Town/SM_Prop_Crate_01")\n')
         out = self.run_tool()

@@ -46,6 +46,7 @@ def index_roots(roots):
         if not os.path.isdir(r):
             continue
         for dp, dn, fn in os.walk(r, followlinks=True):
+            dn[:] = [d for d in dn if not d.startswith(".")]  # .khy (assistant screenshots), .git: never art (n111)
             real = os.path.realpath(dp)
             if real in seen:
                 dn[:] = []
@@ -59,6 +60,22 @@ def index_roots(roots):
                     by_name.setdefault("\0loose:" + loose(f), []).append((r, p))
                     by_stem.setdefault(os.path.splitext(f)[0].lower(), []).append((r, p))
     return by_name, by_stem
+
+
+def bring(hit, root, dest, dry):
+    """Copies `hit` (found below search folder `root`) into the project's assets/ `dest` keeping its path below `root`, and
+    returns that path relative to `dest`. A file already in the project (its assets/, or its own models/) is the project's:
+    not copied again, its path given relative to `dest` (n111: the project is a search folder too, so its own
+    assets/synty/X came back as assets/assets/synty/X, KD 1714 files, 210 MB)."""
+    h, dest_abs = os.path.abspath(hit), os.path.abspath(dest)
+    if h.startswith(os.path.dirname(dest_abs) + os.sep):
+        return os.path.relpath(h, dest_abs)
+    rel = os.path.relpath(h, root)
+    target = os.path.join(dest_abs, rel)
+    if not dry and not os.path.exists(target):
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copy2(h, target)
+    return rel
 
 
 def loose(name):
@@ -203,12 +220,7 @@ def copy_textures(by_name, root, model, dest, dry, done):
             continue
         done.add(base)
         r, hit = nearest(cands, model)
-        rel = os.path.relpath(hit, r)
-        target = os.path.join(dest, rel)
-        if not dry and os.path.abspath(hit) != os.path.abspath(target):
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            if not os.path.exists(target):
-                shutil.copy2(hit, target)
+        rel = bring(hit, r, dest, dry)
         out.append((rel, os.path.getsize(hit)))
         if base.endswith(".mtl"):
             todo += mtl_maps(hit)
@@ -273,12 +285,7 @@ def copy_pack_look(root, model, dest, dry, done):
         if hit in done:
             continue
         done.add(hit)
-        rel = os.path.relpath(hit, root)
-        target = os.path.join(dest, rel)
-        if not dry and os.path.abspath(hit) != os.path.abspath(target):
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            if not os.path.exists(target):
-                shutil.copy2(hit, target)
+        rel = bring(hit, root, dest, dry)
         out.append((rel, os.path.getsize(hit)))
     return out
 
@@ -323,11 +330,7 @@ def copy_engine_textures(tool, roots, root, model, dest, dry, done):
         if not base or os.path.abspath(dest) in hit:
             continue
         done.add(hit)
-        rel = os.path.relpath(hit, base)
-        target = os.path.join(dest, rel)
-        if not dry and not os.path.exists(target):
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(hit, target)
+        rel = bring(hit, base, dest, dry)
         copied.append((rel, os.path.getsize(hit)))
     return copied
 
@@ -389,11 +392,7 @@ def main():
                 print("not found:", n)
                 continue
             root, hit = pick(cands, n, hints, warn)
-            target = os.path.join(dest, os.path.relpath(hit, root))
-            if not a.dry and os.path.abspath(hit) != os.path.abspath(target):
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                if not os.path.exists(target):
-                    shutil.copy2(hit, target)
+            target = os.path.normpath(os.path.join(dest, bring(hit, root, dest, a.dry)))
             print("%s -> %s" % (n, os.path.relpath(target, ROOT)))
             if hit.lower().endswith(MODEL):
                 for rel, _ in (copy_textures(by_name, root, hit, dest, a.dry, tex_done) + copy_pack_look(root, hit, dest, a.dry, tex_done) +
@@ -404,6 +403,7 @@ def main():
         return
     names = set()
     for dp, dn, fn in os.walk(proj):
+        dn[:] = [d for d in dn if not d.startswith(".")]  # .khy's notes name assistant screenshots, not the game's art (n111)
         if os.path.abspath(dp).startswith(os.path.abspath(dest)):
             continue
         for f in fn:
@@ -427,12 +427,7 @@ def main():
             if not hits:
                 missing.append(n)
             for root, hit in hits:
-                rel = os.path.relpath(hit, root)
-                target = os.path.join(dest, rel)
-                if os.path.abspath(hit) != os.path.abspath(target) and not a.dry:
-                    os.makedirs(os.path.dirname(target), exist_ok=True)
-                    if not os.path.exists(target):
-                        shutil.copy2(hit, target)
+                rel = bring(hit, root, dest, a.dry)
                 found.append((rel, os.path.getsize(hit)))
             continue
         cands = by_name.get(base) if base.endswith(EXT) else by_stem.get(base)
@@ -443,12 +438,7 @@ def main():
                 missing.append(n)
             continue
         root, hit = pick(cands, n, hints, warn)
-        rel = os.path.relpath(hit, root)
-        target = os.path.join(dest, rel)
-        if os.path.abspath(hit) != os.path.abspath(target) and not a.dry:
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            if not os.path.exists(target):
-                shutil.copy2(hit, target)
+        rel = bring(hit, root, dest, a.dry)
         found.append((rel, os.path.getsize(hit)))
         if hit.lower().endswith(MODEL):
             found += copy_textures(by_name, root, hit, dest, a.dry, tex_done)

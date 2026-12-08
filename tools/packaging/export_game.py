@@ -546,7 +546,8 @@ def game_sources(game):
     blob = []
     for p in src.rglob("*"):
         # Code and data only: the notes (docs/, *.md) list every model a pack has, which no game opens.
-        if "docs" in p.relative_to(src).parts or "assets" in p.relative_to(src).parts:
+        rel = p.relative_to(src).parts
+        if "docs" in rel or "assets" in rel or any(x.startswith(".") for x in rel[:-1]):  # .khy: the assistant's notes
             continue
         if p.is_file() and p.suffix.lower() in (".lua", ".cpp", ".h", ".yaml", ".yml", ".json") and p.stat().st_size < 2_000_000:
             blob.append(p.read_text(errors="replace"))
