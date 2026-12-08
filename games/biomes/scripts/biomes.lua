@@ -19,7 +19,12 @@ local SIZE, RES = 240, 257
 -- The camera draws 100 m by default; the land is 240 m across and the flight skims its far side, so ground and trees past
 -- 100 m were cut off (G401: rocks floated over a ridge whose far side was clipped, oaks lost their trunks). 400 m draws all of it.
 local DRAW_RANGE = 400
+-- Phone cost ladder (G401, G464): a run's own knobs, each alone, so the phone can say which part costs the frame. KHY_OPTION_RANGE=<m>
+-- (draw range), KHY_OPTION_TREES / FLOWERS / ROCKS / BUSHES / GRASS = 0..1 times that part's density (1 = as designed, 0 = none).
+local function knob(name, default) return tonumber(khy.option(name) or "") or default end
+local THIN = { trees = knob("trees", 1), flowers = knob("flowers", 1), rocks = knob("rocks", 1), bushes = knob("bushes", 1), grass = knob("grass", 1) }
 hook.Add("Init", "biomes.range", function()
+  DRAW_RANGE = knob("range", DRAW_RANGE)
   if camera and camera.range then camera.range(DRAW_RANGE) end
 end)
 
@@ -35,7 +40,16 @@ local function load(pack, name)
 end
 
 -- Scatters every model of a list that loaded, sharing the density between them.
+local function kindOf(names)
+  local n = names[1]
+  if n:find("Flower") then return "flowers" end
+  if n:find("Tree") or n:find("Pine") or n:find("Cactus") then return "trees" end
+  if n:find("Rock") or n:find("Pebble") then return "rocks" end
+  return "bushes" -- bushes, bramble, mushrooms, ground cover
+end
+
 local function scatterAll(pack, names, rule)
+  rule.kind = rule.kind or kindOf(names)
   local loaded = {}
   for _, n in ipairs(names) do
     local id = load(pack, n)
@@ -46,10 +60,13 @@ local function scatterAll(pack, names, rule)
     local r = {}
     for k, v in pairs(rule) do r[k] = v end
     r.model = id
-    r.density = (rule.density or 1) / #loaded
+    r.density = (rule.density or 1) / #loaded * (THIN[rule.kind] or 1)
+    r.kind = nil
+    if r.density <= 0 then goto skip end
     r.seed = (rule.seed or 1) * 100 + i
     local _, n = terrain.scatter(r)
     placed = placed + (n or 0)
+    ::skip::
   end
   return placed
 end
@@ -237,7 +254,7 @@ local function meadow()
              { layer = "rock", density = 3, align = true, scale = { 0.7, 1.6 }, seed = 5, clear = glade })
   scatterAll(MEADOW, { "SM_Prop_Mushroom_Group_02", "SM_Prop_Mushroom_Group_04", "SM_Env_Ground_Cover_01" },
              { layer = "grass", density = 1.5, align = true, seed = 6 })
-  terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160, height = 0.4, max = 30000 }
+  terrain.grass{ layer = "grass", pos = Vec(0, 0, 0), radius = 70, density = 160 * THIN.grass, height = 0.4, max = 30000 }
   -- the river's water: the engine's, rippling along the carved channel
   if #river >= 2 then waters[#waters + 1] = water.river{ path = river, width = 7, wind = 1.5, direction = 30, choppiness = 0.25 } end
   mood.set("golden_hour")
@@ -281,7 +298,7 @@ local function alpine()
              { layer = "meadow", density = 4, maxHeight = treeLine, sway = 0.4, seed = 5, clear = withSpot({ { pos = lake, radius = 24 } }, spot) })
   waters[#waters + 1] = water.lake{ x = lake.x, z = lake.z, size = 64, level = lakeY - 1.2, wind = 3, direction = 40, choppiness = 0.3 }
   if #river >= 2 then waters[#waters + 1] = water.river{ path = river, width = 5, wind = 2, direction = 40, choppiness = 0.3 } end
-  terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
+  terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120 * THIN.grass, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
   flight(riverView(spot, shots), 28)
