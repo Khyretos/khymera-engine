@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="Noto Sans, Arial, sans-serif" font-size="15">
+  <rect width="760" height="420" fill="#1c1d22"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff9a3c"/></marker></defs>
+  <text x="380" y="34" fill="#ffcc44" font-size="22" font-weight="bold" text-anchor="middle">Chaos Buddies: the core loop</text>
+  <g fill="#2b2d35" stroke="#ff9a3c" stroke-width="2">
+    <rect x="40" y="80" width="200" height="70" rx="12"/>
+    <rect x="290" y="80" width="200" height="70" rx="12"/>
+    <rect x="530" y="80" width="210" height="70" rx="12"/>
+    <rect x="530" y="250" width="210" height="70" rx="12"/>
+    <rect x="290" y="250" width="200" height="70" rx="12"/>
+    <rect x="40" y="250" width="200" height="70" rx="12"/>
+  </g>
+  <g fill="#f2f2f2" text-anchor="middle">
+    <text x="140" y="110" font-weight="bold">1 Fetch crates</text><text x="140" y="132" font-size="13" fill="#c9d0de">parachuted, loose, or stolen</text>
+    <text x="390" y="110" font-weight="bold">2 Stack on your pad</text><text x="390" y="132" font-size="13" fill="#c9d0de">crates are money</text>
+    <text x="635" y="110" font-weight="bold">3 Order at the computer</text><text x="635" y="132" font-size="13" fill="#c9d0de">1 to 3 crates an item</text>
+    <text x="635" y="280" font-weight="bold">4 Break the yellow crates</text><text x="635" y="302" font-size="13" fill="#c9d0de">the item is inside</text>
+    <text x="390" y="280" font-weight="bold">5 Smash their base</text><text x="390" y="302" font-size="13" fill="#c9d0de">C4, bazooka, hammer, slaps</text>
+    <text x="140" y="280" font-weight="bold">6 Defend yours</text><text x="140" y="302" font-size="13" fill="#c9d0de">slap thieves, guard the pad</text>
+  </g>
+  <g stroke="#ff9a3c" stroke-width="2.5" fill="none" marker-end="url(#a)">
+    <path d="M240 115 H286"/><path d="M490 115 H526"/><path d="M635 150 V246"/>
+    <path d="M530 285 H494"/><path d="M290 285 H244"/><path d="M140 250 V154"/>
+  </g>
+  <text x="380" y="362" fill="#f2f2f2" text-anchor="middle">Win: an enemy base loses 90% of its walls (data/match.json),</text><text x="380" y="382" fill="#f2f2f2" text-anchor="middle">or the most base left standing when time runs out.</text>
+  <text x="380" y="405" fill="#c9d0de" text-anchor="middle" font-size="13">Nobody dies to explosions: people get thrown. Knocked out = back to your base.</text>
+</svg>

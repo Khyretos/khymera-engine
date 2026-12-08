@@ -14,6 +14,7 @@ These files are written to move into the repo as `games/chaos_buddies/docs/` onc
 | 06-engine-mapping-and-gaps.md | Each feature mapped to an existing engine system, with the gaps. |
 | 07-feedback-questions-milestones.md | Honest design feedback, open questions, proposed milestones. |
 | 09-match-settings-and-materials.md | Match settings (base material, time limit, win %), shared engine materials (task 220), custom bases later. |
+| 10-visual-design.md | The game at a glance with pictures: core loop, maps now and next, teams, the shop, what is built (2026-12-08). |
 | 08-decisions-log.md | Kees's answers (2026-11-21 16:37 UTC) and what changed in these docs because of them. |
 
 Rules for this game (from the project rules): learn from Team Buddies, reimplement, never copy names, characters or art. FOSS by default, modular, 60+ fps, every effect tunable, strict warnings 0, motion needs video, visual work needs Kees's look-OK. Every number in these docs is a starting guess and goes into a data table, not into code.
