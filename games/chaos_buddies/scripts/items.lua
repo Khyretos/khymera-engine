@@ -163,6 +163,7 @@ local menu = ui.open([[
   .card:hover { background-color: #3a3a3a; }
   .card.sel, .card.sel:hover { color: #1b1b1b; background-color: #f4c430; border-left-color: #1b1b1b; }
   .card.sel .key, .card.sel .cls, .card.sel .about, .card.sel .cost { color: #1b1b1b; }
+  .info { display: none; font-weight: bold; }
   .got { font-size: 18dp; color: #9be59b; font-weight: bold; min-height: 24dp; margin: 2dp 0 4dp 0; }
   .got.bad { color: #e08a7a; }
   body.garage .got { color: #1d6b1d; }
@@ -197,25 +198,26 @@ local menu = ui.open([[
     .head { height: 40dp; padding-right: 56dp; } /* (Close clear of the pause button; the sheet starts under the FPS box) */
     .how { display: none; }
     .pad { font-size: 16dp; margin-bottom: 6dp; }
-    .cards { position: absolute; top: 172dp; bottom: 6dp; left: 3%; width: 94%; }
+    .cards { position: absolute; top: 214dp; bottom: 6dp; left: 3%; width: 94%; }
     .card { height: 15.6%; padding: 4dp 6dp; margin-bottom: 1.2%; overflow: hidden; }
-    .ipic { position: static; float: left; width: 46dp; height: 46dp; margin: 0 6dp 2dp 0; }
-    .ipic img { width: 46dp; height: 46dp; }
+    .ipic { position: static; float: left; width: 50dp; height: 50dp; margin: 0 6dp 2dp 0; }
+    .ipic img { width: 50dp; height: 50dp; }
     .itext { margin-left: 0; }
-    .name { font-size: 16dp; }
-    .cls { font-size: 12dp; }
-    .about { font-size: 13dp; }
-    .cost { font-size: 13dp; }
-    .got { font-size: 14dp; min-height: 36dp; }
-    .hint { font-size: 13dp; padding: 3dp 8dp; }
+    .name { font-size: 20dp; }
+    .cls { display: none; }
+    .about { display: none; }
+    .cost { font-size: 17dp; }
+    .info { display: block; font-size: 17dp; min-height: 46dp; margin: 0 0 2dp 0; }
+    .got { font-size: 17dp; min-height: 40dp; }
+    .hint { font-size: 15dp; padding: 3dp 8dp; }
   }
 </style></head>
 <body id="shopbody" class="site">
 <div class="panel" id="panel1"><div class="sheet"><div class="head"><div class="title" id="title1">Computer</div><div class="close" id="close1" data-khy-tap="1">Close</div></div>
-<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E or Close shuts it.</div><div class="got" id="got1"></div>
+<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E or Close shuts it.</div><div class="got" id="got1"></div><div class="info" id="info1"></div>
 <div class="cards" id="cards1"></div></div></div>
 <div class="panel" id="panel2"><div class="sheet"><div class="head"><div class="title" id="title2">Computer</div><div class="close" id="close2" data-khy-tap="1">Close</div></div>
-<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="hint">D-pad or stick picks, Y buys, B closes.</div><div class="got" id="got2"></div>
+<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="hint">D-pad or stick picks, Y buys, B closes.</div><div class="got" id="got2"></div><div class="info" id="info2"></div>
 <div class="cards" id="cards2"></div></div></div>
 </body>
 </rml>]])
@@ -259,6 +261,10 @@ local function drawCards(n, have, sel)
       it.cost, it.cost == 1 and "" or "s",
       short > 0 and string.format(', you need %d more', short) or ", you can buy it")
   end
+  -- a phone held upright shows only name, picture and price on the cards (big enough to read); what the picked one
+  -- does goes in the line above them (Kees 8 Dec: the shop big and workable; n130's 13dp cards read as 9 px)
+  local it = items[ORDER[sel] or ""]
+  ui.text(menu, "info" .. n, it and string.format("%s: %s", it.label, it.about or "") or "")
   local text = table.concat(rows)
   if drawn[n] ~= text then drawn[n] = text; ui.rml(menu, "cards" .. n, text) end
 end
