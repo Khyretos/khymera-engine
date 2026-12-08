@@ -293,11 +293,4 @@ std::vector<glm::mat4> computeSkinMatrices(const ModelData& model, const std::ve
 // Applies skinMatrices to one skinned vertex (position and normal).
 void skinVertex(const ModelVertex& in, const std::vector<glm::mat4>& skinMatrices, glm::vec3& outPosition, glm::vec3& outNormal);
 
-// G486: a model with a skeleton but no clips and no blend shapes (a tree or bush whose rig only came with the file: its sway
-// is the wind shader's) is a still model. This puts every skinned part at its rest pose, in model space like the rigid
-// parts, and drops the skeleton, so the model draws instanced, gets levels of detail and an impostor card (a skinned copy
-// draws on its own, with a buffer of its own). Returns false, leaving the model as it was, when it has clips, morphs or
-// no bones. The bounds are unchanged (they were taken at the rest pose).
-bool flattenToRestPose(ModelData& model);
-
 } // namespace khy
