@@ -12,6 +12,8 @@
 #include <filesystem>
 #include <fstream>
 #include <regex>
+#include <set>
+#include <sstream>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -268,4 +270,33 @@ TEST(BiomesGame, DrawsFarEnoughToShowItsWholeLand) {
     EXPECT_NE(text.find("camera.range(DRAW_RANGE)"), std::string::npos);
     // The diagonal of the land is the longest sight line across it.
     EXPECT_GE(std::stof(range[1]), std::stof(size[1]) * 1.41f);
+}
+
+// Packaging (G465): water.river failed on the phone with "failed to open shader file: shaders/ocean.vert.spv" because only
+// sea_demo, surf_demo, crowd_demo and the showcase built the ocean shaders. A shader that engine API code opens must be in an
+// engine_add_shader list of engine/CMakeLists.txt, or an APK of a game that does not list it lacks it.
+TEST(Packaging, TheShadersOfTheWaterApiShipWithTheEngine) {
+    const std::filesystem::path root(KHY_SOURCE_DIR);
+    auto slurp = [](const std::filesystem::path& p) {
+        std::ifstream in(p);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const std::string cmake = slurp(root / "engine/CMakeLists.txt");
+    ASSERT_FALSE(cmake.empty());
+    std::set<std::string> listed;
+    const std::regex block(R"(foreach\(shader ([^)]*)\)\s*engine_add_shader)");
+    for (std::sregex_iterator it(cmake.begin(), cmake.end(), block), end; it != end; ++it) {
+        std::istringstream words((*it)[1].str());
+        for (std::string w; words >> w;) listed.insert(w);
+    }
+    ASSERT_GT(listed.size(), 50u) << "the engine shader list was not read";
+    const std::string source = slurp(root / "engine/src/OceanRenderer.cpp");
+    ASSERT_FALSE(source.empty());
+    int found = 0;
+    const std::regex use(R"re("shaders/([a-z0-9_]+\.(?:vert|frag|comp))\.spv")re");
+    for (std::sregex_iterator it(source.begin(), source.end(), use), end; it != end; ++it) {
+        ++found;
+        EXPECT_TRUE(listed.count((*it)[1].str())) << (*it)[1].str() << " is opened by OceanRenderer.cpp but is not in engine/CMakeLists.txt's engine_add_shader list";
+    }
+    EXPECT_GE(found, 2); // ocean.vert and ocean.frag
 }
