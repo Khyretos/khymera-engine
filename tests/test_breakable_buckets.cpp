@@ -260,7 +260,14 @@ TEST(BreakableBuckets, ADenseModelBrokenIntoItsPiecesAtOnce) {
     ASSERT_TRUE(s.vm.runString("for i = 0, 7 do breakable.box { pos = Vec(i * 3 - 10.5, 1.0, 0), size = Vec(2, 2, 0.3), model = 1, material = 'wood', arm = 0, chunk = 0.12, seed = 3 + i } end",
                                "level.lua"));
     s.step(2);
+    // Behind the load screen (as ScriptModule does when the scripts have started), then the first frame drawn.
+    const auto tLoad = std::chrono::steady_clock::now();
+    s.sb.prepareMeshes();
+    const auto tFirst = std::chrono::steady_clock::now();
     s.take();
+    const auto tDrawn = std::chrono::steady_clock::now();
+    std::printf("piece mesh cost, load: %.1f ms, first frame (whole): %.1f ms\n", std::chrono::duration<double, std::milli>(tFirst - tLoad).count(),
+                std::chrono::duration<double, std::milli>(tDrawn - tFirst).count());
     ASSERT_TRUE(s.vm.runString("for i = 0, 7 do assert(breakable.blast(Vec(i * 3 - 10.5, 1.0, 0.2), 2.0, 4000000, 3) > 0) end", "level.lua"));
     s.step(1);
     const auto t0 = std::chrono::steady_clock::now();
@@ -274,10 +281,9 @@ TEST(BreakableBuckets, ADenseModelBrokenIntoItsPiecesAtOnce) {
     for (const auto& [key, vs] : byKey)
         for (const khy::Vertex& v : *vs) {
             const float f[11] = { v.position.x, v.position.y, v.position.z, v.normal.x, v.normal.y, v.normal.z, v.color.x, v.color.y, v.color.z, v.uv.x, v.uv.y };
-            for (const float x : f) {
-                uint32_t b;
-                std::memcpy(&b, &x, 4);
-                sum = (sum ^ b) * 1099511628211ull;
+            for (const float x : f) { // to 0.1 mm (or 1e-4 of a colour or picture): two builds may fuse a multiply-add differently
+                const int64_t q = std::llround(double(x) * 1e4);
+                sum = (sum ^ uint64_t(q)) * 1099511628211ull;
             }
             ++verts;
         }
@@ -285,6 +291,57 @@ TEST(BreakableBuckets, ADenseModelBrokenIntoItsPiecesAtOnce) {
     for (const uint32_t id : s.sb.ids()) pieces += s.sb.rigid().bodyCount(id);
     std::printf("piece mesh cost: %zu model triangles, %zu bodies, %zu vertices, %.1f ms, sum %016llx\n", look->corners.size() / 3, pieces, verts,
                 ms, static_cast<unsigned long long>(sum));
+    // The next frame every piece has moved: drawn again, but what a piece wears is already known.
+    s.step(1);
+    const auto t1 = std::chrono::steady_clock::now();
+    s.take();
+    std::printf("piece mesh cost, next frame: %.1f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count());
     EXPECT_GT(pieces, 600u);
     EXPECT_GT(verts, 100000u);
+}
+
+// G474: the looks found ahead (prepareMeshes, on workers) are the looks found while drawing: every vertex the same.
+TEST(BreakableBuckets, LooksFoundAheadAreTheLooksFoundWhenDrawn) {
+    auto look = denseBox(glm::vec3(2.0f, 2.0f, 0.3f), 24);
+    auto broken = [&](bool ahead) {
+        auto s = std::make_unique<Scene>();
+        s->sb.textured = true;
+        s->sb.rigid().maxDebris = 100000;
+        s->sb.rigid().maxBodiesPerObject = 0;
+        s->sb.modelLook = [look](long long) { return look; };
+        EXPECT_TRUE(s->vm.runString("for i = 0, 1 do breakable.box { pos = Vec(i * 3, 1.0, 0), size = Vec(2, 2, 0.3), model = 1, arm = 0, chunk = 0.12, seed = 5 + i } end", "level.lua"));
+        s->step(2);
+        if (ahead) s->sb.prepareMeshes();
+        s->take();
+        EXPECT_TRUE(s->vm.runString("for i = 0, 1 do assert(breakable.blast(Vec(i * 3, 1.0, 0.2), 2.0, 4000000, 3) > 0) end", "level.lua"));
+        s->step(1);
+        s->take();
+        std::map<uint64_t, std::vector<khy::Vertex>> out;
+        for (const auto& c : s->changed)
+            if (c.verts) out[c.key] = *c.verts;
+        return out;
+    };
+    const auto a = broken(true), b = broken(false);
+    ASSERT_EQ(a.size(), b.size());
+    size_t verts = 0;
+    for (const auto& [key, vs] : a) {
+        const auto it = b.find(key);
+        ASSERT_NE(it, b.end());
+        ASSERT_EQ(vs.size(), it->second.size());
+        for (size_t i = 0; i < vs.size(); ++i) {
+            EXPECT_EQ(vs[i].position, it->second[i].position);
+            EXPECT_EQ(vs[i].uv, it->second[i].uv);
+            EXPECT_EQ(vs[i].color, it->second[i].color);
+        }
+        verts += vs.size();
+    }
+    EXPECT_GT(verts, 10000u);
+    // No model, nothing to find; and nothing textured, nothing done.
+    Scene plain;
+    ASSERT_TRUE(plain.vm.runString("breakable.box { pos = Vec(0, 1, 0), size = Vec(1, 1, 0.2), arm = 0 }", "level.lua"));
+    plain.sb.prepareMeshes();
+    plain.sb.textured = true;
+    plain.sb.prepareMeshes();
+    plain.step(1);
+    EXPECT_GT(plain.take(), 0u);
 }

@@ -184,6 +184,10 @@ public:
     // The materials (MaterialLibrary ids) of the pieces on physics body `body`, most pieces first.
     std::vector<std::string> materialsOfBody(RigidWorld::BodyId body) const;
     static constexpr uint32_t kBucketPieces = 128; // pieces in a bucket at most
+    // What each piece of every modelled breakable wears, found now on worker threads (ScriptModule calls it when the
+    // scripts have started, behind the load screen) rather than on the first frame they are drawn (G474: KD's first
+    // frame spent 4.9 s here).
+    void prepareMeshes() const;
     // The buckets that changed since the last call (see above); true: drop every earlier one first.
     bool meshBuckets(std::vector<BucketChange>& changed) const;
     // Removes everything a script made.
@@ -322,6 +326,12 @@ private:
     };
     mutable std::vector<ModelTree> m_modelTrees;
     const TriangleBvh& modelTree(const std::shared_ptr<const BreakableLook>& look, const glm::vec3& fit) const;
+    // A piece of a model: which model triangle each outer face wears and the model's own triangles inside it (G474/G475).
+    // prepareLooks finds them for every new piece of an item on worker threads (when there are kLookWorkerMin or more).
+    static constexpr size_t kLookWorkerMin = 16;
+    static uint8_t partKindOf(const Item& item, const RigidFracture& f, uint32_t c);
+    static void findPieceLook(const Item& item, const RigidFracture& f, ItemMesh& im, uint32_t c, const TriangleBvh& model);
+    void prepareLooks(const Item& item, const RigidFracture& f, ItemMesh& im) const;
     mutable uint64_t m_materialsSeen = 0;        // MaterialLibrary::revision() the meshes were made with
     mutable uint64_t m_madeStamp = 0;            // materialsOfBody's answers, and what they were made from
     mutable std::unordered_map<RigidWorld::BodyId, std::vector<std::string>> m_made;

@@ -32,6 +32,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <climits>
 #include <cmath>
@@ -42,6 +43,7 @@
 #include <map>
 #include <numeric>
 #include <string_view>
+#include <thread>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -1771,6 +1773,73 @@ const TriangleBvh& ScriptBreakables::modelTree(const std::shared_ptr<const Break
     return *m_modelTrees.back().tree;
 }
 
+uint8_t ScriptBreakables::partKindOf(const Item& item, const RigidFracture& f, uint32_t c) {
+    if (item.partModelled.empty()) return 0;
+    uint32_t orig = c;
+    while (orig >= f.partOfChunk.size() && f.chunks[orig].parent < orig) orig = f.chunks[orig].parent;
+    return orig < f.partOfChunk.size() && f.partOfChunk[orig] < item.partModelled.size() ? item.partModelled[f.partOfChunk[orig]] : uint8_t(0);
+}
+
+void ScriptBreakables::findPieceLook(const Item& item, const RigidFracture& f, ItemMesh& im, uint32_t c, const TriangleBvh& model) {
+    const std::vector<glm::vec3>& faces = f.chunks[c].outerFaces;
+    // Each outer face wears the picture of the model's surface nearest it.
+    std::vector<uint32_t>& source = im.source[c];
+    if (source.size() != faces.size() / 3) {
+        KHY_PROFILE_SCOPE("Breakables.pieceColours");
+        source.clear();
+        for (size_t i = 0; i + 2 < faces.size(); i += 3) {
+            const glm::vec3 n = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
+            source.push_back(nearestModelTriangle(model, (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0f,
+                                                  glm::length(n) > 0.0f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f)));
+        }
+    }
+    // The model's own surface inside this piece, drawn over its faces, which go 3 mm in beneath it: a board keeps its
+    // carved lines, the door its planks and trim.
+    if (!im.ownDone[c]) {
+        KHY_PROFILE_SCOPE("Breakables.modelInsidePiece");
+        im.ownDone[c] = 1;
+        im.own[c] = modelInsidePiece(model, faces, f.chunks[c].crackFaces);
+        if (partKindOf(item, f, c) == 1) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
+    }
+}
+
+void ScriptBreakables::prepareLooks(const Item& item, const RigidFracture& f, ItemMesh& im) const {
+    if (!textured || !item.model || item.glass || !item.model->pictured()) return;
+    std::vector<uint32_t> todo;
+    for (uint32_t c = 0; c < f.chunks.size(); ++c)
+        if (partKindOf(item, f, c) != 2 && (!im.ownDone[c] || im.source[c].size() != f.chunks[c].outerFaces.size() / 3)) todo.push_back(c);
+    if (todo.size() < kLookWorkerMin) return; // a few cut pieces: found as they are drawn
+    KHY_PROFILE_SCOPE("Breakables.prepareLooks");
+    const TriangleBvh& model = modelTree(item.model, item.modelScale); // built here, read by every worker
+    const size_t hw = std::max(1u, std::thread::hardware_concurrency());
+    const size_t threads = std::clamp<size_t>(todo.size() / kLookWorkerMin, 1, std::max<size_t>(1, hw - 1));
+    std::atomic<size_t> next{ 0 };
+    // Each piece's own entries only: no two workers touch the same one.
+    auto work = [&] {
+        for (size_t i = next++; i < todo.size(); i = next++) findPieceLook(item, f, im, todo[i], model);
+    };
+    std::vector<std::thread> pool;
+    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
+}
+
+void ScriptBreakables::prepareMeshes() const {
+    if (!textured) return;
+    KHY_PROFILE_SCOPE("Breakables.prepareMeshes");
+    for (const Item& item : m_items) {
+        const RigidFracture* f = m_rigid.fracture(item.id);
+        if (!f || !item.model) continue;
+        ItemMesh& im = m_meshes[item.id];
+        if (im.source.size() > f->chunks.size()) continue; // fewer pieces than drawn: refreshMeshes starts it again
+        im.source.resize(f->chunks.size());
+        im.own.resize(f->chunks.size());
+        im.ownDone.resize(f->chunks.size(), 0);
+        im.caps.resize(f->chunks.size());
+        prepareLooks(item, *f, im);
+    }
+}
+
 unsigned ScriptBreakables::refreshMeshes() const {
     KHY_PROFILE_SCOPE("Breakables.refreshMeshes");
     std::vector<uint32_t> scratch;
@@ -1827,6 +1896,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             im.own.resize(f->chunks.size());
             im.ownDone.resize(f->chunks.size(), 0);
             im.caps.resize(f->chunks.size());
+            prepareLooks(item, *f, im); // new pieces: what each wears, found now on workers, not on the frame it breaks
         }
         if (materialsChanged) {
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
@@ -1853,6 +1923,15 @@ unsigned ScriptBreakables::refreshMeshes() const {
             dirty = kAllLists;
         }
         std::vector<uint8_t> openNow;
+        // The slot of each of the model's pictures, asked once for the item rather than for every triangle of every
+        // piece (a quarter of a dense model's first frame went on asking).
+        std::vector<int16_t> modelSlots(item.model ? item.model->textures.size() : 0, int16_t(-1));
+        const auto modelSlot = [&](uint16_t texture) -> uint8_t { // texture: the look's triangleTexture (index + 1, 0 none)
+            if (!texture) return 0;
+            int16_t& known = modelSlots[size_t(texture) - 1];
+            if (known < 0) known = textureSlot(item.model->textures[size_t(texture) - 1]);
+            return uint8_t(known);
+        };
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             // Held (on a fixed body) or gone, and the object no different: it is where it was (a fixed body never
             // moves; a crack, a split or a piece going changes the version), so a house's standing pieces aren't
@@ -1906,12 +1985,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             const glm::vec3 color = from < item.chunkColors.size() ? item.chunkColors[from] : item.color;
             // A structure with part models (part.model): a piece of a modelled part shows only that model's triangles inside
             // it (and its broken faces), never its box; a piece of a part without one is plain, as with no model at all.
-            uint8_t partKind = 0;
-            if (!item.partModelled.empty()) {
-                uint32_t orig = c;
-                while (orig >= f->partOfChunk.size() && f->chunks[orig].parent < orig) orig = f->chunks[orig].parent;
-                if (orig < f->partOfChunk.size() && f->partOfChunk[orig] < item.partModelled.size()) partKind = item.partModelled[f->partOfChunk[orig]];
-            }
+            const uint8_t partKind = partKindOf(item, *f, c);
             const bool ownModelOnly = partKind == 1;
             const BreakableLook* look = textured && item.model && !item.glass && item.model->pictured() && partKind != 2 ? item.model.get() : nullptr;
             // Insides a little deeper than the outside, like a broken stone or plank. A pictured model's cut faces take
@@ -1921,9 +1995,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             if (asModel) {
                 const glm::mat3 r(m);
                 for (size_t k = 0; k < item.model->corners.size(); ++k) {
-                    const uint8_t slot = look && k / 3 < look->triangleTexture.size() && look->triangleTexture[k / 3]
-                                             ? textureSlot(look->textures[size_t(look->triangleTexture[k / 3]) - 1])
-                                             : uint8_t(0);
+                    const uint8_t slot = look && k / 3 < look->triangleTexture.size() ? modelSlot(look->triangleTexture[k / 3]) : uint8_t(0);
                     Vertex x = item.model->corners[k];
                     if (item.dents) { // dented and folded where it was hit
                         x.position = glm::vec3(m * glm::vec4(item.dents->positions()[k], 1.0f));
@@ -1945,31 +2017,15 @@ unsigned ScriptBreakables::refreshMeshes() const {
             }
             if (look) { // a model's piece: each outer face wears the picture of the model's surface nearest it
                 const std::vector<glm::vec3>& faces = f->chunks[c].outerFaces;
-                std::vector<uint32_t>& source = im.source[c];
-                if (source.size() != faces.size() / 3) { // its faces never change: found once
-                    KHY_PROFILE_SCOPE("Breakables.pieceColours");
-                    const TriangleBvh& model = modelTree(item.model, item.modelScale);
-                    source.clear();
-                    for (size_t i = 0; i + 2 < faces.size(); i += 3) {
-                        const glm::vec3 n = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
-                        source.push_back(nearestModelTriangle(model, (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0f,
-                                                              glm::length(n) > 0.0f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f)));
-                    }
-                }
-                // The model's own surface inside this piece (found once: a piece's shape never changes), drawn over
-                // its faces, which go 3 mm in beneath it: a board keeps its carved lines, the door its planks and trim.
-                if (!im.ownDone[c]) {
-                    KHY_PROFILE_SCOPE("Breakables.modelInsidePiece");
-                    im.ownDone[c] = 1;
-                    im.own[c] = modelInsidePiece(modelTree(item.model, item.modelScale), faces, f->chunks[c].crackFaces);
-                    if (ownModelOnly) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
-                }
+                const std::vector<uint32_t>& source = im.source[c];
+                // Found once (a piece's shape never changes), mostly on workers when the pieces were first seen.
+                if (source.size() != faces.size() / 3 || !im.ownDone[c]) findPieceLook(item, *f, im, c, modelTree(item.model, item.modelScale));
                 const bool ownLook = !im.own[c].empty();
                 std::vector<glm::vec3> plain;
                 const glm::mat3 r(m);
                 for (const BreakableOwnTriangle& o : im.own[c]) {
                     const uint32_t t = o.from;
-                    const uint8_t slot = look->triangleTexture[t] ? textureSlot(look->textures[size_t(look->triangleTexture[t]) - 1]) : uint8_t(0);
+                    const uint8_t slot = modelSlot(look->triangleTexture[t]);
                     const glm::vec3 n0 = glm::cross(o.p[1] - o.p[0], o.p[2] - o.p[0]);
                     if (glm::dot(n0, n0) < 1e-14f) continue;
                     const glm::vec3 n = glm::normalize(r * n0);
@@ -1988,7 +2044,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 }
                 for (size_t i = 0; !ownModelOnly && i + 2 < faces.size(); i += 3) {
                     const uint32_t t = source[i / 3];
-                    const uint8_t slot = look->triangleTexture[t] ? textureSlot(look->textures[size_t(look->triangleTexture[t]) - 1]) : uint8_t(0);
+                    const uint8_t slot = modelSlot(look->triangleTexture[t]);
                     if (!slot) {
                         plain.insert(plain.end(), faces.begin() + std::ptrdiff_t(i), faces.begin() + std::ptrdiff_t(i + 3));
                         continue;

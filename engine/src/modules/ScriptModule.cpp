@@ -787,6 +787,7 @@ void ScriptModule::afterInit(Application& /*app*/) {
     if (m_vm) m_vm->timeEngineCalls(true);
     scanFolder(false);
     if (m_vm) m_vm->timeEngineCalls(false);
+    if (m_rigidBreakables) m_rigidBreakables->prepareMeshes(); // the pieces' looks behind the load screen (G474)
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
     // G376: which scripts the start waits on (each one's own code plus the engine calls it makes while loading).
     if (m_vm) {
