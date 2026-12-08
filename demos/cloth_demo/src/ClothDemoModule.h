@@ -218,6 +218,7 @@ private:
     uint32_t m_raidSign = 0;
     uint32_t m_raidRng = 0;
     int m_raidStep = 0;
+    int m_raidAtOnce[2] = { 0, 0 }; // the most points inside at one time, all players together: blue (usual), orange (Kontact)
     double m_raidMs = 0.0;                       // a physics step, smoothed
     int m_dentsMade = 0;
     float m_hammerShown = 0.0f;                  // s the ball that made the last dent is still drawn

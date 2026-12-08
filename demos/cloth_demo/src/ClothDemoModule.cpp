@@ -9,6 +9,7 @@
 #include "khy/EditorWatch.h"
 #include "khy/HairEdits.h"
 #include "khy/LiveWatch.h"
+#include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/DemoControls.h"
@@ -1314,6 +1315,7 @@ void ClothDemoModule::buildRaid() {
     m_insideMarks.clear();
     m_raidRng = 0x51f15eedu;
     m_raidStep = 0;
+    m_raidAtOnce[0] = m_raidAtOnce[1] = 0;
     m_raidMs = 0.0;
     const auto random01 = [this] {
         m_raidRng = m_raidRng * 1664525u + 1013904223u;
@@ -1445,6 +1447,33 @@ void ClothDemoModule::stepRaid(float dt) {
         const Head& h = *m_heads[size_t(f.head)];
         (h.label[0] == 'R' ? ours : usual) += h.inside;
         (h.label[0] == 'R' ? oursMost : usualMost) += h.mostInside;
+    }
+    if (m_sceneTime > 1.0f) {
+        m_raidAtOnce[0] = std::max(m_raidAtOnce[0], usual);
+        m_raidAtOnce[1] = std::max(m_raidAtOnce[1], ours);
+    }
+    // Once a second in the log, for runs compared without a film: "most so far" adds up each player's own worst moment,
+    // "at once" is the worst single moment of all players together (physics_theory --raid's number).
+    if (m_raidStep % 60 == 0)
+        khy::log::get(name())->info("raid: step {}, inside now {} / {}, at once at most {} / {}, each player's most added {} / {} (blue / orange)",
+                                    m_raidStep, usual, ours, m_raidAtOnce[0], m_raidAtOnce[1], usualMost, oursMost);
+    // KHY_CLOTH_RAID_TRACE=from:to: each player's count every sign update between those steps (finding a spike).
+    static const std::pair<int, int> trace = [] {
+        int a = 0, b = -1;
+        if (const char* e = khy::dev::env("KHY_CLOTH_RAID_TRACE")) std::sscanf(e, "%d:%d", &a, &b);
+        return std::pair<int, int>(a, b);
+    }();
+    if (m_raidStep >= trace.first && m_raidStep <= trace.second) {
+        std::string each;
+        for (const Fighter& f : m_fighters)
+            if (f.head >= 0 && m_heads[size_t(f.head)]->label[0] == 'R') each += " " + m_heads[size_t(f.head)]->label + " " + std::to_string(m_heads[size_t(f.head)]->inside);
+        khy::log::get(name())->info("raid trace: step {}, inside now:{}", m_raidStep, each);
+    }
+    if (m_raidStep % 600 == 0) {
+        std::string each;
+        for (const Fighter& f : m_fighters)
+            if (f.head >= 0) each += " " + m_heads[size_t(f.head)]->label + " " + std::to_string(m_heads[size_t(f.head)]->mostInside);
+        khy::log::get(name())->info("raid: step {}, each player's most:{}", m_raidStep, each);
     }
     char buf[300];
     std::snprintf(buf, sizeof(buf), "The physics takes %.1f ms a step. Points of shirt and hair inside a body: blue shirts (usual) %d now, orange shirts (Kontact) %d now. Most so far: %d and %d.",

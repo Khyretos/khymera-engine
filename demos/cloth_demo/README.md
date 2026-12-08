@@ -66,6 +66,7 @@ KHY_BENCHMARK=1 ./demos/cloth_demo                              # tours every sc
 |---|---|
 | `KHY_CLOTH_SCENE=fabrics\|bed\|nets\|cape\|stress\|hair\|tailor\|faces\|dent\|hits\|raid` | Start in that scene |
 | `KHY_CLOTH_FACES_MARKS=0` | Faces and Raid: without the red tint and dots |
+| `KHY_CLOTH_RAID_TRACE=<from>:<to>` | Raid: each orange player's points inside, every sign update between those steps (the log has both signs' numbers once a second anyway) |
 | `KHY_CLOTH_PROTECTION=full\|basic\|off` | Start with that protection |
 | `KHY_CLOTH_WIND=<m/s>` | Wind speed (default 4, and 3 in the hair scene) |
 | `KHY_CLOTH_COUNT`, `KHY_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |

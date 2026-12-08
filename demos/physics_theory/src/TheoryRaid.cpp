@@ -116,6 +116,7 @@ constexpr int kPlayers = 8, kEnemies = 64, kProps = 32, kSteps = 1200;
 struct RaidResult {
     double ms = 0.0, worst = 0.0, p99 = 0.0;
     int inside = 0;          // most shirt and hair points inside a player's real body in one frame, summed over the players
+    int eachWorst = 0;       // each player's own most in one frame, added up (cloth_demo's raid sign "most so far")
     size_t clothPoints = 0;  // all the players' shirt and hair points
     float lowestCollar = 0.0f; // the lowest any shirt's top got above its player's feet (a shirt on the floor shows here)
     size_t bodies = 0;
@@ -142,6 +143,7 @@ RaidResult raid(int way, const std::vector<glm::vec3>& model, const std::vector<
         }
     }
     uint32_t rng = 0x51f15eedu;
+    if (const char* seed = std::getenv("KHY_RAID_SEED")) rng ^= uint32_t(std::strtoul(seed, nullptr, 10)) * 0x9e3779b9u; // another fight, same rules
     const auto random01 = [&rng] {
         rng = rng * 1664525u + 1013904223u;
         return float(rng >> 8) / float(1u << 24);
@@ -263,6 +265,7 @@ RaidResult raid(int way, const std::vector<glm::vec3>& model, const std::vector<
     std::vector<double> times;
     times.reserve(size_t(kSteps));
     std::vector<glm::vec3> p;
+    std::vector<int> playerWorst; // each player's own most points inside in one frame
     const float dt = 1.0f / 60.0f;
     for (int step = 0; step < kSteps; ++step) {
         const float t = float(step) * dt;
@@ -321,7 +324,9 @@ RaidResult raid(int way, const std::vector<glm::vec3>& model, const std::vector<
         if (step < 60) continue;
         int inside = 0;
         size_t points = 0;
+        playerWorst.resize(dressed.size(), 0);
         for (size_t i = 0; i < dressed.size(); ++i) {
+            const int before = inside;
             const glm::mat4 back = glm::inverse(placed[i]);
             const auto check = [&](const glm::vec3& v) {
                 float distance = 0.0f;
@@ -344,10 +349,12 @@ RaidResult raid(int way, const std::vector<glm::vec3>& model, const std::vector<
                     check(p[k]);
                 }
             }
+            playerWorst[i] = std::max(playerWorst[i], inside - before);
         }
         r.inside = std::max(r.inside, inside);
         r.clothPoints = points;
     }
+    for (int worst : playerWorst) r.eachWorst += worst;
     std::sort(times.begin(), times.end());
     for (double ms : times) r.ms += ms / double(times.size());
     r.worst = times.back();
@@ -414,8 +421,8 @@ std::vector<std::string> runRaidBench(const std::function<void(const std::string
             if (r.ms < best.ms) best = r;
             if (go == 1) best.solidHash = r.solidHash, best.softHash = r.softHash;
         }
-        std::snprintf(line, sizeof(line), "%-26s ms a step %.2f | 99 of 100 steps under %.2f | worst %.2f | shirt and hair points inside a body, most at once %d of %zu | lowest collar above the feet %.2f m | bodies %zu",
-                      names[way], best.ms, best.p99, best.worst, best.inside, best.clothPoints, way == 0 ? 0.0 : double(best.lowestCollar), best.bodies);
+        std::snprintf(line, sizeof(line), "%-26s ms a step %.2f | 99 of 100 steps under %.2f | worst %.2f | shirt and hair points inside a body, most at once %d of %zu, each player's most added %d | lowest collar above the feet %.2f m | bodies %zu",
+                      names[way], best.ms, best.p99, best.worst, best.inside, best.clothPoints, best.eachWorst, way == 0 ? 0.0 : double(best.lowestCollar), best.bodies);
         out(line);
         if (twice) {
             // The two numbers name the end of the fight: the same numbers on another machine mean the same fight there.
