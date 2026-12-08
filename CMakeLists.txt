@@ -1611,6 +1611,11 @@ function(khy_add_game TARGET)
         file(RELATIVE_PATH _card_rel ${CMAKE_CURRENT_SOURCE_DIR}/impostors ${_card})
         engine_copy_runtime_file(${TARGET} ${_card} games/${TARGET}/impostors/${_card_rel})
     endforeach()
+    # A rebake that named its cards differently leaves the old ones in the build folder: they are taken away after the copy.
+    add_custom_command(TARGET ${TARGET} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/impostors -DDEST=${KHY_RUNTIME_DIR}/games/${TARGET}/impostors
+                -P ${CMAKE_SOURCE_DIR}/tools/packaging/prune_cards.cmake
+        VERBATIM)
     # G357: a shipping game that still holds a developer tool (console, live link, hitch log) fails its build.
     if(KHY_SHIPPING AND Python3_EXECUTABLE AND NOT IOS)
         add_custom_command(TARGET ${TARGET} POST_BUILD

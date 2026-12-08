@@ -170,4 +170,40 @@ TEST(ArtGuard, TheApkPackerLetsCardsThroughOnlyForAPrivateBuild) {
     fs::remove(file, ec);
     EXPECT_EQ(WIFEXITED(st) ? WEXITSTATUS(st) : -1, 0) << "exit code = the number of the first failing check";
 }
+
+// package.sh --private (an internal desktop package made without --cooked) is a known argument; one that is not stays refused.
+TEST(ArtGuard, PackageShTakesThePrivateFlag) {
+    const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/package.sh";
+    if (!fs::exists(script)) GTEST_SKIP() << "no source tree";
+    const fs::path log = fs::temp_directory_path() / ("khy_pkg_private_" + std::to_string(getpid()) + ".txt");
+    auto run = [&](const char* args) {
+        std::system(("bash '" + script.string() + "' " + args + " > '" + log.string() + "' 2>&1").c_str());
+        return slurp(log);
+    };
+    const std::string known = run("--private");
+    EXPECT_NE(known.find("--bin, --platform, --version and --out are required"), std::string::npos) << known;
+    EXPECT_EQ(known.find("unknown argument"), std::string::npos) << known;
+    EXPECT_NE(run("--privat").find("unknown argument '--privat'"), std::string::npos);
+    std::error_code ec;
+    fs::remove(log, ec);
+}
+
+// A rebake with new card names must not leave the old cards in the build folder (they were packaged).
+TEST(ArtGuard, PruneRemovesCardsTheSourceNoLongerHas) {
+    const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/prune_cards.cmake";
+    if (!fs::exists(script) || std::system("cmake --version > /dev/null 2>&1") != 0) GTEST_SKIP() << "no source tree or no cmake";
+    const fs::path root = fs::temp_directory_path() / ("khy_prune_" + std::to_string(getpid()));
+    write(root / "src/POLYGON_A__SM_Tree.impostor.json", "{}");
+    write(root / "dst/POLYGON_A__SM_Tree.impostor.json", "{}");
+    write(root / "dst/SM_Tree.impostor.json", "{}"); // another pack's, from an older bake
+    write(root / "dst/SM_Tree.impostor.png", "x");
+    const int rc = std::system(("cmake -DSRC='" + (root / "src").string() + "' -DDEST='" + (root / "dst").string() + "' -P '" + script.string() +
+                                "' > /dev/null 2>&1").c_str());
+    EXPECT_EQ(rc, 0);
+    EXPECT_TRUE(fs::exists(root / "dst/POLYGON_A__SM_Tree.impostor.json"));
+    EXPECT_FALSE(fs::exists(root / "dst/SM_Tree.impostor.json"));
+    EXPECT_FALSE(fs::exists(root / "dst/SM_Tree.impostor.png"));
+    std::error_code ec;
+    fs::remove_all(root, ec);
+}
 #endif

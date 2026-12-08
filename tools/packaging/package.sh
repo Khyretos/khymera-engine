@@ -22,6 +22,10 @@
 # runtime/assets/ (DIR/synty -> runtime/assets/synty, ...). Such a package is private: only
 # the builds of the same bake (the same .khy-art.key and .khy-art.build) can read it.
 #
+# --private: an internal build for ourselves that is not made with --cooked (the desktop package BUILD plays from): the
+# art guard lets the games' impostor cards through, as it does for --cooked (tools/packaging/art_guard.sh). Without
+# --private or --cooked a package refuses them: a public package never carries pictures of the packs' models.
+#
 # Output: <out>/khymera-engine-<version>-<platform>-<arch>.{tar.gz|zip} plus a
 # .sha256 next to it. The archive holds one folder laid out like the build's
 # bin/ (docs/WHERE_IS_WHAT.md): editor/, games/, demos/, benchmark/, tools/,
@@ -38,7 +42,7 @@ die() {
 	exit 1
 }
 
-bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only="" python=1
+private="" bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only="" python=1
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--bin)
@@ -68,6 +72,10 @@ while [ $# -gt 0 ]; do
 	--cooked)
 		cooked="$2"
 		shift 2
+		;;
+	--private)
+		private=1
+		shift
 		;;
 	--arch)
 		arch="$2"
@@ -282,7 +290,9 @@ fi
 # Paid or third-party art must not be in the package (checked last, on everything
 # that goes in, install/ included) (tools/packaging/art_guard.sh
 # says what is let through: cooked files, the CC0 animation set, kit tag files).
-leak="$("$repo/tools/packaging/art_guard.sh" "$stage" ${cooked:+private})" || [ -n "$leak" ] || die "the art check could not run on $stage"
+guard_mode=""
+if [ -n "$cooked" ] || [ -n "$private" ]; then guard_mode=private; fi
+leak="$("$repo/tools/packaging/art_guard.sh" "$stage" $guard_mode)" || [ -n "$leak" ] || die "the art check could not run on $stage"
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
 python3 "$repo/tools/packaging/runtime_layout.py" check "$stage" ||
