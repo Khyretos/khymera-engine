@@ -309,7 +309,19 @@ TEST(HouseKit, SizeRangeIsWhatGenerateBuilds) {
         const House big = generate(p);
         EXPECT_FLOAT_EQ(big.width, r.widthHi) << typeName(type);
         EXPECT_FLOAT_EQ(big.depth, r.depthLo) << typeName(type);
-        EXPECT_TRUE(big.report.ok()) << why(big);
+        // Every size the range allows is livable: its corners and middle, two seeds each (n128: a row 7 m wide and 8 m
+        // deep and every villa under 10 m deep left bedrooms upstairs unreached).
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j)
+                for (uint32_t seed = 1; seed <= 2; ++seed) {
+                    Params q;
+                    q.type = type;
+                    q.seed = seed;
+                    q.width = r.widthLo + (r.widthHi - r.widthLo) * 0.5f * float(i);
+                    q.depth = r.depthLo + (r.depthHi - r.depthLo) * 0.5f * float(j);
+                    const House h = generate(q);
+                    EXPECT_TRUE(h.report.ok()) << q.width << " x " << q.depth << "\n" << why(h);
+                }
     }
     EXPECT_FLOAT_EQ(sizeRange(Type::Row).widthLo, 4.8f);
     // The panel's field: auto stays auto, a slip under half the least goes back to auto, the rest is held to the range.

@@ -1222,9 +1222,11 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
 
 SizeRange sizeRange(Type type) {
     switch (type) {
-    case Type::Row: return { 4.8f, 7.0f, 8.0f, 12.0f };
+    // The least depths are the shallowest every width still builds livable (a grid of sizes x seeds, G433 n128): a row
+    // home 6.4 m or wider under 8.1 m deep and a villa under 10.0 m left beds and the master bedroom upstairs unreached.
+    case Type::Row: return { 4.8f, 7.0f, 8.2f, 12.0f };
     case Type::Semi: return { 6.6f, 9.0f, 9.0f, 12.0f };
-    default: return { 11.0f, 16.0f, 9.6f, 14.0f };
+    default: return { 11.0f, 16.0f, 10.2f, 14.0f };
     }
 }
 
