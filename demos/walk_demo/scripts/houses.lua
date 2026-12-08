@@ -26,7 +26,7 @@ local T = {
   roofMargin = 1.0,          -- m round a house's walls the camera counts as over it (the roof's eaves are 0.4)
   camFov = 55,
   camEase = 2.0,             -- 1/s: how fast the camera follows the walker
-  camTurnEase = 1.0,         -- 1/s: how fast it swings to the other side of the house (slower: no whip pans)
+  camTurnEase = 0.8,         -- 1/s: how fast it swings round the walker to the other side of the house (no whip pans)
   sideHysteresis = 1.0,      -- m: the walker goes this far past the line before the camera changes side (back again)
   insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
   leaveMargin = 1.5,         -- m: the storeys above stay off until the walker is this far out of a house (door step)
@@ -187,7 +187,7 @@ khy.log(string.format("houses: walk-through of %s home %d: %d steps", b0.plan.ty
 
 local started, teleported = nil, false
 local cam = nil -- the camera's place, eased
-local camOff = nil -- its offset from the walker, eased on its own (the side swing)
+local camA, camR, camU = nil, nil, nil -- its offset from the walker round the walker (angle, distance, up), eased on its own
 local behind = false -- the camera is on the garden side
 hook.Add("Think", "houses.frame", function(dt)
   local now = khy.time()
@@ -215,8 +215,14 @@ hook.Add("Think", "houses.frame", function(dt)
   end
   if inAny or front then behind = false elseif back then behind = true end
   local off = inAny and Vec(-T.camSideIn, T.camUp, -T.camBackIn) or Vec(-T.camSide, T.camUp, behind and T.camBack or -T.camBack)
-  camOff = camOff and (camOff + (off - camOff) * (1 - math.exp(-dt * T.camTurnEase))) or off
-  local want = pos + camOff
+  -- The swing goes round the walker at its distance (eased as an angle): moved as a straight line it passed close over
+  -- the walker's head, where the view turned half round in a few frames.
+  local a, r = math.atan(off.z, off.x), math.sqrt(off.x * off.x + off.z * off.z)
+  if not camA then camA, camR, camU = a, r, off.y end
+  local k = 1 - math.exp(-dt * T.camTurnEase)
+  local da = (a - camA + math.pi) % (2 * math.pi) - math.pi
+  camA, camR, camU = camA + da * k, camR + (r - camR) * k, camU + (off.y - camU) * k
+  local want = pos + Vec(math.cos(camA) * camR, camU, math.sin(camA) * camR)
   local look = pos + Vec(0, 1.0, 0)
   cam = cam and (cam + (want - cam) * (1 - math.exp(-dt * T.camEase))) or want
   camera.hold(cam, look, { fov = T.camFov, blend = 0 })
