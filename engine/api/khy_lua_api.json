@@ -247,7 +247,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 458
+       "line": 455
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -6772,7 +6772,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 575
+       "line": 572
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -6855,7 +6855,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 578
+       "line": 575
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -6898,7 +6898,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 659
+       "line": 656
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -6941,7 +6941,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 658
+       "line": 655
       }
      ]
     },
@@ -6968,7 +6968,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 583
+       "line": 580
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -7019,7 +7019,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 661
+       "line": 658
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -21182,7 +21182,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 154
+       "line": 151
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -22729,7 +22729,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 358
+       "line": 357
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
@@ -23319,7 +23319,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 508
+       "line": 505
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -23618,11 +23618,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/bases_dressing.lua",
-       "line": 15
+       "line": 12
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 25
+       "line": 22
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -24028,7 +24028,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 509
+       "line": 506
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -24392,7 +24392,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 131
+       "line": 128
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -24645,7 +24645,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/bases_dressing.lua",
-       "line": 47
+       "line": 44
       },
       {
        "path": "games/chaos_buddies/scripts/centre.lua",
@@ -24693,7 +24693,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 133
+       "line": 130
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -24782,7 +24782,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 122
+       "line": 119
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -29112,7 +29112,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 95
+       "line": 92
       }
      ]
     },
@@ -29744,7 +29744,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 354
+       "line": 353
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
@@ -30330,7 +30330,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 349
+       "line": 348
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
@@ -31723,7 +31723,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 237
+       "line": 234
       }
      ]
     },
@@ -38727,7 +38727,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 787
+       "line": 784
       }
      ]
     },
@@ -39016,7 +39016,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 798
+       "line": 795
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -40409,7 +40409,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1145"
+      "engine/src/ScriptTerrain.cpp:1162"
      ],
      "stability": "stable",
      "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
@@ -40464,7 +40464,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1255"
+      "engine/src/ScriptTerrain.cpp:1272"
      ],
      "stability": "experimental"
     },
@@ -40485,7 +40485,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1345"
+      "engine/src/ScriptTerrain.cpp:1362"
      ],
      "stability": "experimental",
      "examples": [
@@ -40518,7 +40518,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1323"
+      "engine/src/ScriptTerrain.cpp:1340"
      ],
      "stability": "experimental",
      "examples": [
@@ -40545,7 +40545,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1309"
+      "engine/src/ScriptTerrain.cpp:1326"
      ],
      "stability": "experimental",
      "examples": [
@@ -40694,7 +40694,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:810"
+      "engine/src/ScriptTerrain.cpp:827"
      ],
      "stability": "stable",
      "example": "terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}",
@@ -40766,7 +40766,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1103"
+      "engine/src/ScriptTerrain.cpp:1120"
      ],
      "stability": "stable",
      "example": "terrain.erode{droplets = 100000, seed = 2}",
@@ -40806,7 +40806,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1026"
+      "engine/src/ScriptTerrain.cpp:1043"
      ],
      "stability": "stable",
      "examples": [
@@ -40862,7 +40862,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1203"
+      "engine/src/ScriptTerrain.cpp:1220"
      ],
      "stability": "stable",
      "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
@@ -40974,7 +40974,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1456"
+      "engine/src/ScriptTerrain.cpp:1473"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -41039,7 +41039,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1519"
+      "engine/src/ScriptTerrain.cpp:1536"
      ],
      "stability": "stable"
     },
@@ -41066,7 +41066,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1086"
+      "engine/src/ScriptTerrain.cpp:1103"
      ],
      "stability": "stable",
      "example": "local spot = terrain.ground(Vec(10, 0, 20))",
@@ -41108,7 +41108,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1051"
+      "engine/src/ScriptTerrain.cpp:1068"
      ],
      "stability": "stable",
      "example": "local y = terrain.height(10, 20)",
@@ -41177,7 +41177,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1388"
+      "engine/src/ScriptTerrain.cpp:1405"
      ],
      "stability": "stable",
      "errors": [
@@ -41203,7 +41203,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1031"
+      "engine/src/ScriptTerrain.cpp:1048"
      ],
      "stability": "stable",
      "errors": [
@@ -41239,7 +41239,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1400"
+      "engine/src/ScriptTerrain.cpp:1417"
      ],
      "stability": "stable",
      "errors": [
@@ -41268,7 +41268,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1220"
+      "engine/src/ScriptTerrain.cpp:1237"
      ],
      "stability": "stable",
      "errors": [
@@ -41293,7 +41293,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1231"
+      "engine/src/ScriptTerrain.cpp:1248"
      ],
      "stability": "stable",
      "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
@@ -41325,7 +41325,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1191"
+      "engine/src/ScriptTerrain.cpp:1208"
      ],
      "stability": "stable",
      "errors": [
@@ -41363,7 +41363,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1069"
+      "engine/src/ScriptTerrain.cpp:1086"
      ],
      "stability": "stable",
      "errors": [
@@ -41409,7 +41409,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1210"
+      "engine/src/ScriptTerrain.cpp:1227"
      ],
      "stability": "stable",
      "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
@@ -41472,7 +41472,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1186"
+      "engine/src/ScriptTerrain.cpp:1203"
      ],
      "stability": "stable",
      "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
@@ -41507,7 +41507,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1529"
+      "engine/src/ScriptTerrain.cpp:1546"
      ],
      "stability": "stable",
      "errors": [
@@ -41576,7 +41576,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1122"
+      "engine/src/ScriptTerrain.cpp:1139"
      ],
      "stability": "stable",
      "errors": [
@@ -41622,7 +41622,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:916"
+      "engine/src/ScriptTerrain.cpp:933"
      ],
      "stability": "stable",
      "errors": [
@@ -41776,7 +41776,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1407"
+      "engine/src/ScriptTerrain.cpp:1424"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -41829,7 +41829,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1525"
+      "engine/src/ScriptTerrain.cpp:1542"
      ],
      "stability": "stable",
      "examples": [
@@ -41868,7 +41868,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1080"
+      "engine/src/ScriptTerrain.cpp:1097"
      ],
      "stability": "stable",
      "errors": [
@@ -41903,7 +41903,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1197"
+      "engine/src/ScriptTerrain.cpp:1214"
      ],
      "stability": "stable",
      "errors": [
@@ -42044,7 +42044,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:940"
+      "engine/src/ScriptTerrain.cpp:957"
      ],
      "stability": "stable",
      "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}",
@@ -42072,7 +42072,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:999"
+      "engine/src/ScriptTerrain.cpp:1016"
      ],
      "stability": "stable",
      "examples": [
@@ -42093,7 +42093,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1022"
+      "engine/src/ScriptTerrain.cpp:1039"
      ],
      "stability": "stable"
     },
@@ -42219,7 +42219,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1422"
+      "engine/src/ScriptTerrain.cpp:1439"
      ],
      "stability": "stable",
      "example": "local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}"
@@ -42241,7 +42241,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1506"
+      "engine/src/ScriptTerrain.cpp:1523"
      ],
      "stability": "stable",
      "errors": [
@@ -42267,7 +42267,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1358"
+      "engine/src/ScriptTerrain.cpp:1375"
      ],
      "stability": "stable"
     }
@@ -43559,7 +43559,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 469
+       "line": 466
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -43689,7 +43689,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 231
+       "line": 228
       }
      ]
     },
@@ -43746,7 +43746,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 321
+       "line": 318
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
