@@ -21859,6 +21859,10 @@
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
        "line": 533
+      },
+      {
+       "path": "games/kreative_destruction/scripts/shed_furniture.lua",
+       "line": 44
       }
      ]
     },
@@ -22852,6 +22856,10 @@
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
        "line": 139
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 188
       }
      ]
     },
@@ -23446,6 +23454,10 @@
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 118
+      },
+      {
+       "path": "games/kreative_destruction/scripts/carry.lua",
+       "line": 534
       }
      ]
     },
@@ -24350,6 +24362,10 @@
       {
        "path": "games/battle_test/.khy/assistant/undo/20261203-153810/files/scripts/trainee.lua",
        "line": 103
+      },
+      {
+       "path": "games/battle_test/scripts/trainee.lua",
+       "line": 103
       }
      ]
     },
@@ -24824,6 +24840,10 @@
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
        "line": 533
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 208
       }
      ]
     },
@@ -32560,6 +32580,10 @@
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
        "line": 69
+      },
+      {
+       "path": "games/kreative_destruction/scripts/tools.lua",
+       "line": 51
       }
      ]
     },
@@ -33677,6 +33701,10 @@
       {
        "path": "games/kreative_destruction/scripts/welcome_box.lua",
        "line": 142
+      },
+      {
+       "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
+       "line": 72
       }
      ]
     },
@@ -33724,6 +33752,10 @@
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 72
+      },
+      {
+       "path": "games/kreative_destruction/tests/barrow_hands.lua",
+       "line": 26
       }
      ]
     },
@@ -41573,6 +41605,10 @@
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 53
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 61
       }
      ]
     },
@@ -46828,6 +46864,10 @@
       {
        "path": "games/chaos_buddies/scripts/protect_look.lua",
        "line": 46
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rules.lua",
+       "line": 180
       }
      ]
     },
@@ -47278,6 +47318,10 @@
       {
        "path": "games/battle_test/scripts/trainee.lua",
        "line": 214
+      },
+      {
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 361
       }
      ]
     },
