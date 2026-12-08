@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 12
+   "count": 13
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 529,
+ "count": 530,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -944,6 +944,9 @@
   "243": [
    "camera/the-camera-height-rides-a-gimbal",
    "physics/a-step-up-keeps-the-walking-speed"
+  ],
+  "416": [
+   "camera/props-on-a-see-through-layer-vanished"
   ],
   "B14": [
    "animation/carry-in-both-hands-keeps-the-chest-square"
@@ -5589,6 +5592,42 @@
    ],
    "path": "camera/overview-sets-its-draw-distance.md",
    "words": 203
+  },
+  {
+   "id": "camera/props-on-a-see-through-layer-vanished",
+   "title": "Props put on the see-through layer vanished",
+   "area": "camera",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-12-08",
+   "tasks": [
+    "416"
+   ],
+   "tags": [
+    "chaos-buddies",
+    "props",
+    "crates",
+    "see-through",
+    "camera-fade",
+    "layers",
+    "invisible"
+   ],
+   "what": "Chaos Buddies spawned its props and crates with models.spawn{layers = Walls} so the camera would fade them; they were then not drawn at all, anywhere in view.",
+   "why": "Crates, items and the computer are meant to stay solid; only walls fade (G117, reconfirmed 2026-12-07).",
+   "how": "Took layers off the prop, crate and base-dressing spawns again. Why a model on a see-through layer is not drawn is still open (engine side).",
+   "purpose": "Check on the screen, with real art, that a fade change still draws what it fades; a log shows nothing.",
+   "kees": "crates, items and the computer stay solid",
+   "settings": [
+    {
+     "name": "See-through layers",
+     "does": "Walls only; props and crates spawn without layers"
+    }
+   ],
+   "proof": [
+    "games/chaos_buddies/scripts/props.lua"
+   ],
+   "path": "camera/props-on-a-see-through-layer-vanished.md",
+   "words": 32
   },
   {
    "id": "camera/the-camera-height-rides-a-gimbal",

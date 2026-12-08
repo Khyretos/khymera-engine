@@ -32,9 +32,6 @@
 -- Online, the host's crates are the real ones (shared.cb.hostDecides on a joiner): a joiner drops,
 -- moves, stacks and breaks none itself. It shows the host's list (crateNet.follow), picks up and
 -- lets go at once on its own screen and tells the host (hooks CbCrateTake, CbCrateLetGo).
--- Walls layer: the camera fades what is on it between you and the camera (G117/G388; PC n109 props hid you)
-local okWalls, WALLS = pcall(physics.layer, "Walls")
-if not okWalls or WALLS == 0 then WALLS = nil end
 
 local data = assert(shared.cb.file("crates"))
 local match = assert(shared.cb.file("match"))
@@ -126,7 +123,7 @@ local function place(c)
   c.body = physics.box { pos = c.pos, size = Vec(SIZE, HEIGHT, SIZE), static = true, yaw = c.yaw,
     color = c.build and BUILD_COLOR or Vec(COLOR.x * tint.x, COLOR.y * tint.y, COLOR.z * tint.z), visible = crateModel == nil }
   if crateModel then
-    if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE, layers = WALLS }) end
+    if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE }) end
     models.visible(c.inst, true)
     if models.seeThrough then models.seeThrough(c.inst, true) end -- set down: the camera may fade it again
     models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
