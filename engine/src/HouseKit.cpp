@@ -1228,6 +1228,12 @@ SizeRange sizeRange(Type type) {
     }
 }
 
+float sizeField(float typed, float lo, float hi) {
+    if (!(typed > 0.0f)) return 0.0f;
+    if (typed < lo) return typed < lo * 0.5f ? 0.0f : lo;
+    return std::min(typed, hi);
+}
+
 House generate(const Params& params) {
     House h;
     h.params = params;
@@ -1239,11 +1245,9 @@ House generate(const Params& params) {
     if (type == Type::Row) {
         if (W <= 0.0f) W = std::round(rng.range(5.1f, 5.7f) * 20.0f) / 20.0f;
         if (D <= 0.0f) D = std::round(rng.range(8.5f, 10.0f) * 20.0f) / 20.0f;
-
     } else if (type == Type::Semi) {
         if (W <= 0.0f) W = std::round(rng.range(7.0f, 8.0f) * 20.0f) / 20.0f;
         if (D <= 0.0f) D = std::round(rng.range(9.0f, 11.0f) * 20.0f) / 20.0f;
-
     } else {
         if (W <= 0.0f) W = std::round(rng.range(12.0f, 15.0f) * 20.0f) / 20.0f;
         if (D <= 0.0f) D = std::round(W * rng.range(0.8f, 0.92f) * 20.0f) / 20.0f;

@@ -160,8 +160,7 @@ bool numberRow(const char* id, const char* label, const char* explanation, float
 // nearest of those, so the field always shows what is built.
 bool sizeRow(const char* id, const char* label, const char* explanation, float* v, float lo, float hi) {
     const bool changed = numberRow(id, label, explanation, v, 0.05f, 0.0f, hi, *v <= 0.0f ? "auto" : "%.2f");
-    if (*v > 0.0f && *v < lo) *v = *v < lo * 0.5f ? 0.0f : lo;
-    *v = std::min(*v, hi);
+    *v = housekit::sizeField(*v, lo, hi);
     return changed;
 }
 

@@ -219,6 +219,9 @@ struct SizeRange {
 };
 // The widths and depths a home of this type is built at (generate clamps to them; the editor's fields keep to them).
 SizeRange sizeRange(Type type);
+// What a typed size field holds: 0 (auto, the type's own) stays; under half of `lo` goes back to auto; under `lo` is
+// raised to it and over `hi` lowered, so the field never shows a size that is not built (G433 PC n125).
+float sizeField(float typed, float lo, float hi);
 
 House generate(const Params& params);
 

@@ -289,6 +289,38 @@ TEST(HouseKit, RowLengthAndSizesFromParams) {
     EXPECT_TRUE(h.report.ok()) << why(h);
 }
 
+// The sizes a type is built at (sizeRange) are the sizes generate builds: a width under the least is raised to it and over
+// the most lowered, and the panel's fields use the same range (PC n125: a row's field said 4.00, the house was 4.80 wide).
+TEST(HouseKit, SizeRangeIsWhatGenerateBuilds) {
+    for (Type type : { Type::Row, Type::Semi, Type::Villa }) {
+        const SizeRange r = sizeRange(type);
+        EXPECT_LT(r.widthLo, r.widthHi) << typeName(type);
+        EXPECT_LT(r.depthLo, r.depthHi) << typeName(type);
+        Params p;
+        p.type = type;
+        p.width = r.widthLo - 0.8f;
+        p.depth = r.depthHi + 2.0f;
+        const House small = generate(p);
+        EXPECT_FLOAT_EQ(small.width, r.widthLo) << typeName(type);
+        EXPECT_FLOAT_EQ(small.depth, r.depthHi) << typeName(type);
+        EXPECT_FLOAT_EQ(small.params.width, r.widthLo) << typeName(type);
+        p.width = r.widthHi + 3.0f;
+        p.depth = r.depthLo - 1.0f;
+        const House big = generate(p);
+        EXPECT_FLOAT_EQ(big.width, r.widthHi) << typeName(type);
+        EXPECT_FLOAT_EQ(big.depth, r.depthLo) << typeName(type);
+        EXPECT_TRUE(big.report.ok()) << why(big);
+    }
+    EXPECT_FLOAT_EQ(sizeRange(Type::Row).widthLo, 4.8f);
+    // The panel's field: auto stays auto, a slip under half the least goes back to auto, the rest is held to the range.
+    EXPECT_FLOAT_EQ(sizeField(0.0f, 4.8f, 7.0f), 0.0f);
+    EXPECT_FLOAT_EQ(sizeField(-1.0f, 4.8f, 7.0f), 0.0f);
+    EXPECT_FLOAT_EQ(sizeField(2.0f, 4.8f, 7.0f), 0.0f);
+    EXPECT_FLOAT_EQ(sizeField(4.0f, 4.8f, 7.0f), 4.8f);
+    EXPECT_FLOAT_EQ(sizeField(5.5f, 4.8f, 7.0f), 5.5f);
+    EXPECT_FLOAT_EQ(sizeField(9.0f, 4.8f, 7.0f), 7.0f);
+}
+
 // A wall in the way is found: block the hall of the first home and the check names it.
 TEST(HouseKit, CheckFindsABlockedRoom) {
     House h = make(Type::Row, 2);
