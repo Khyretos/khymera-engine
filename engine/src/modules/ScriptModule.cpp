@@ -788,6 +788,12 @@ void ScriptModule::afterInit(Application& /*app*/) {
     scanFolder(false);
     if (m_vm) m_vm->timeEngineCalls(false);
     if (m_rigidBreakables) m_rigidBreakables->prepareMeshes(); // the pieces' looks behind the load screen (G474)
+    // The terrain's first update (its look's shaders and pictures, every chunk's mesh) behind the load screen too, not
+    // on the first frame played (G476: 1.47 s of KD's first frame on the PC).
+    if (m_terrain) {
+        KHY_PROFILE_SCOPE("Scripts.terrainFirstUpdate");
+        m_terrain->update(0.0f, shownCamera().position);
+    }
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
     // G376: which scripts the start waits on (each one's own code plus the engine calls it makes while loading).
     if (m_vm) {

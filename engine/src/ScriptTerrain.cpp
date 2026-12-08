@@ -508,7 +508,10 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         m_stream->update(dt, camera);
     }
     if (!m_terrain) return;
-    regrow(dt);
+    {
+        KHY_PROFILE_SCOPE("Terrain.regrow");
+        regrow(dt);
+    }
     if (m_blades) {
         KHY_PROFILE_SCOPE("Terrain.blades");
         if (m_models) m_blades->setWind(m_models->wind()); // the same air as the swaying foliage
@@ -517,11 +520,15 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
     if (m_collisionDirty) {
         m_sinceEdit += dt;
         m_dirtyFor += dt;
-        if (m_sinceEdit >= collisionDelay || m_dirtyFor >= collisionDelay * 4.0f) rebuildCollision();
+        if (m_sinceEdit >= collisionDelay || m_dirtyFor >= collisionDelay * 4.0f) {
+            KHY_PROFILE_SCOPE("Terrain.collision");
+            rebuildCollision();
+        }
     }
     if (!m_app) return;
     if (textured && lookOverride() == LookOverride::Flat) textured = false;
     if (textured && !m_look) {
+        KHY_PROFILE_SCOPE("Terrain.lookMake"); // its shaders and pipelines
         try {
             m_look = std::make_unique<TerrainLook>(*m_app);
         } catch (const std::exception& e) {
