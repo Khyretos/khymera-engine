@@ -24,8 +24,8 @@ local banner = ui.open([[
   /* a phone held upright: the banner fits the screen's width and its title wraps (cut at the right edge before);
      under the item hint card (top quarter), right of the item column, over the view for its few seconds */
   @media (orientation: portrait) {
-    #box { top: 38%; left: 76dp; right: 3%; margin-left: 0; width: auto; padding: 12dp 10dp 14dp 10dp; }
-    #title { white-space: normal; }
+    #box { top: 35.5%; left: 76dp; right: 3%; margin-left: 0; width: auto; padding: 10dp 10dp 12dp 10dp; }
+    #title { white-space: normal; font-size: 32dp; font-effect: outline(3dp #1c1424); } /* 44dp: the box reached the player's head */
   }
 </style></head>
 <body><div id="box"><div id="title"></div><div id="line"></div></div></body>
