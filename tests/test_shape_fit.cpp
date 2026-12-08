@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -267,6 +268,15 @@ TEST(ShapeFit, AFitKeptOnDiskComesBackTheSameAndAChangedModelFitsAgain) {
     khy::shapefit::Options six = o;
     six.maxParts = 6;
     EXPECT_NE(khy::shapefit::FitCache::keyFor(model, six), key);
+    // The same file copied to another folder with a new time (an install): the same key, so it is not fitted again.
+    fs::create_directories(dir / "installed");
+    const fs::path copy = dir / "installed" / "post.obj";
+    fs::copy_file(model, copy);
+    fs::last_write_time(copy, fs::last_write_time(model) + std::chrono::hours(1));
+    EXPECT_EQ(khy::shapefit::FitCache::keyFor(copy.string(), o), key);
+    // Same size, other contents: another key.
+    { std::ofstream(model) << "v 0 0 1\n"; }
+    EXPECT_NE(khy::shapefit::FitCache::keyFor(model, o), key);
     { std::ofstream(model) << "v 0 0 0\nv 1 0 0\n"; }
     EXPECT_NE(khy::shapefit::FitCache::keyFor(model, o), key);
     // A file of another format is started over by the next keep, and then reads.

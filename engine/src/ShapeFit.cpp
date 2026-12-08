@@ -716,16 +716,23 @@ std::string record(const std::string& key, const Result& r) {
 FitCache::FitCache(std::string file) : m_file(std::move(file)) {}
 
 std::string FitCache::keyFor(const std::string& modelFile, const Options& o) {
-    std::error_code ec;
-    const auto size = std::filesystem::file_size(modelFile, ec);
-    if (ec || modelFile.empty()) return {};
-    const auto time = std::filesystem::last_write_time(modelFile, ec);
-    if (ec) return {};
+    // The file's name and contents, not its folder or time: an install copies the game's art to a new place with new
+    // times, and every first start after one fitted CB's props again (PC n115 cold start: shapes.fit 706 ms).
+    if (modelFile.empty()) return {};
+    std::ifstream in(modelFile, std::ios::binary);
+    if (!in) return {};
+    uint64_t hash = 0xcbf29ce484222325ull, size = 0;
+    char buffer[1 << 16];
+    while (in.read(buffer, sizeof buffer) || in.gcount() > 0) {
+        const std::streamsize n = in.gcount();
+        for (std::streamsize i = 0; i < n; ++i) hash = (hash ^ static_cast<unsigned char>(buffer[i])) * 0x100000001b3ull;
+        size += static_cast<uint64_t>(n);
+    }
     char opts[160];
-    std::snprintf(opts, sizeof opts, "|%llu|%lld|v%d g%d p%d c%.4f m%.4f", static_cast<unsigned long long>(size),
-                  static_cast<long long>(time.time_since_epoch().count()), kVersion, o.grid, o.maxParts, static_cast<double>(o.coverage),
+    std::snprintf(opts, sizeof opts, "|%llu|%016llx|v%d g%d p%d c%.4f m%.4f", static_cast<unsigned long long>(size),
+                  static_cast<unsigned long long>(hash), kVersion, o.grid, o.maxParts, static_cast<double>(o.coverage),
                   static_cast<double>(o.minPartShare));
-    return std::filesystem::absolute(modelFile, ec).generic_string() + opts;
+    return std::filesystem::path(modelFile).filename().generic_string() + opts;
 }
 
 void FitCache::read() {

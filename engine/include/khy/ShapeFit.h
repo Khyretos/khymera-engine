@@ -99,8 +99,8 @@ struct Collider {
 [[nodiscard]] float volume(const Frustum& part);
 
 // Fits kept on disk between starts (G376, Chaos Buddies' start: props.lua fitted five Synty props on every start, 0.1 to
-// 0.7 s each). An append-only file of records (key, then the result); a key names the model file, its size and time and
-// the options, so an edited model or other options fit again. kVersion goes in every key: bump it when fit() changes.
+// 0.7 s each). An append-only file of records (key, then the result); a key names the model file's name, size and contents
+// and the options, so an edited model or other options fit again, and a copy in another place (an install) does not. kVersion goes in every key: bump it when fit() changes.
 // A file that does not read (another format, a torn last record from two games writing) is read up to there.
 class FitCache {
 public:
