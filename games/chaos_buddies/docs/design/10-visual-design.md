@@ -43,16 +43,23 @@ rest of the wall half see-through. Props, crates and items stay solid (Kees 2026
 
 ## The computer (shop)
 
-Crates on your pad are money. Open the computer at your base (E, pad Y). Buy:
+Crates on your pad are money. Open the computer at your base (E, pad Y, the phone's Interact button). Its screen
+covers the view like the title menu (each player's own half in split screen), in the lobby room's look
+(Demolition Crew, Cardboard & Marker or Toy Box). On a phone held upright it stops above the stick and buttons.
 
-| Input | Pick | Buy |
-|---|---|---|
-| Mouse | click a card | double-click it |
-| Keyboard | Up / Down | Enter, or the item's number |
-| Controller | D-pad up / down | A (or D-pad right) |
-| Touch | tap a card | double-tap it |
+| Input | Pick | Buy | Close |
+|---|---|---|---|
+| Mouse | click a card | double-click it | E, or Close |
+| Keyboard | arrow keys | Enter, or the item's number | E |
+| Controller | D-pad or left stick | Y | B |
+| Touch | tap a card | Interact, or double-tap it | Close |
 
-The ordered item's crates turn yellow: break them (slap, hit or shoot) and the item is inside.
+While it is open the stick and buttons only drive the shop: no walking, jumping, vaulting, slapping or picking up.
+After a buy the shop stays open, says what you got ("You got the Handgun (weapon)! Break the 2 yellow crates...")
+with a UI sound that is not a coin, and greys out what you can no longer pay for.
+
+The ordered item's crates turn yellow: break them (slap, hit or shoot) and the item is inside. The HUD counts the
+crates free to spend against the pad's room: 0/12.
 
 ## Items (data/items.json)
 
@@ -66,7 +73,7 @@ motorbike, ally. Each costs 1 to 3 crates. Two slots: one weapon, one tool.
 | Core loop: fetch, stack, order, break, smash, slap, carry | built, PC-proven |
 | Wall fade for the camera | built (engine fix for models on the Walls layer, 8 Dec) |
 | 4-base map | built (map 1) |
-| Shop: double-click, pad A, touch | built 8 Dec |
+| Shop: double-click, pad (Y buys, B closes), touch (Interact buys), full screen | built 8 Dec |
 | Bigger maps, 8 bases, town in the middle | next |
-| Equal team sizes, 4v4 bot run | next |
+| Equal team sizes (lobby "Team size"), 4v4 bot run | built 8 Dec, PC run next |
 | Warehouse look inside the base, no floating crates | next |

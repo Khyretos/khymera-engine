@@ -804,7 +804,7 @@ hook.Add("Think", "cb.slap", function(dt)
         player.steer(st.stumble, { slow = true }) -- the stumble (player 1; player 2 is only slowed)
       end
     end
-    if shared.cb.isDown and shared.cb.isDown(person.id) then -- knocked out: the charge is lost
+    if (shared.cb.isDown and shared.cb.isDown(person.id)) or (shared.cb.inShop and shared.cb.inShop(person.id)) then -- knocked out, or the shop has the buttons: the charge is lost
       if st.charging then charge.cancel(key(person.id)); st.charging = false end
       return
     end

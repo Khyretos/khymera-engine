@@ -178,11 +178,12 @@ local HAND = table.concat({
 })
 -- Upright phone: the toolbar stacks down the left edge (Kees 7 Dec, like KD's tool bar), a tap on a slot takes
 -- that item in hand. Editor Inspector, game row; saved in tuning.json, read when the script loads.
-local COLUMN = tune.flag("hud.itemColumn", true, "Item bar: left column on a phone held upright",
-  "On: slap / tool / weapon stack down the left edge of an upright phone. Off: a row under the base badges. Applies after a script reload.")
-local COL_SLOT = tune.number("hud.itemColumn.slot", 56, 36, 80, "Item bar column: slot size (dp)", "Width and height of a slot in the left column.")
-local COL_TOP = tune.number("hud.itemColumn.top", 36, 10, 70, "Item bar column: top edge (% of screen)", "How far down the left column starts.")
-local COL_LEFT = tune.number("hud.itemColumn.left", 8, 0, 60, "Item bar column: distance from left edge (dp)", "Gap between the screen edge and the column.")
+local COLUMN = tune.flag("hud.itemColumn", true, "Item bar: beside health above the stick on a phone held upright",
+  "On: slap / tool / weapon in a row right of health and crates, just above the stick (Kees 2026-12-08: together, above the stick, the middle free). Off: a row under the base badges. Applies after a script reload.")
+local COL_SLOT = tune.number("hud.itemColumn.slot", 56, 36, 80, "Phone item bar: slot size (dp)", "Width and height of a slot in the phone's item row.")
+local COL_BOTTOM = tune.number("hud.itemColumn.bottom", 21, 10, 70, "Phone health and items: bottom edge (% of screen)", "How far up from the bottom health, crates and the item row sit (above the stick).")
+local COL_LEFT = tune.number("hud.itemColumn.left", 8, 0, 60, "Phone health and items: distance from left edge (dp)", "Gap between the screen edge and health.")
+local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone health: width (dp)", "Room health and crates take; the item row starts right of it.")
 
 -- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
 -- layout editor); nothing animates this outer box.
@@ -297,18 +298,19 @@ local function hudRmlRaw() return [[
   }
 ]]) .. [[
   @media (orientation: portrait) {
-    body.touch.col #bar1 { bottom: auto; top: %COLTOP%; left: %COLLEFT%dp; width: %COLW%dp; height: %COLH%dp; }
-    body.touch.col #bar1 .barin { left: 0; width: %COLW%dp; height: %COLH%dp; }
+    /* health and crates bottom left just above the stick, the item row right beside them: one band, the middle free */
+    body.touch.col #me1 { bottom: %COLBOTTOM%; left: %COLLEFT%dp; width: %COLME%dp; }
+    body.touch.col #bar1 { top: auto; bottom: %COLBOTTOM%; left: %COLBARLEFT%dp; width: %COLH%dp; height: %COLW%dp; }
+    body.touch.col #bar1 .barin { left: 0; width: %COLH%dp; height: %COLW%dp; }
     body.touch.col #bar1 .slot { width: %COLSLOT%dp; height: %COLSLOT%dp; border-radius: 10dp; border-width: 4dp; }
     body.touch.col #hand1 { left: 0; top: 0; }
-    body.touch.col #tool1 { left: 0; top: %COLSTEP%dp; }
-    body.touch.col #weap1 { left: 0; top: %COLSTEP2%dp; }
+    body.touch.col #tool1 { left: %COLSTEP%dp; top: 0; }
+    body.touch.col #weap1 { left: %COLSTEP2%dp; top: 0; }
     body.touch.col #bar1 .pic { left: 2dp; top: 2dp; width: %COLPIC%dp; height: %COLPIC%dp; }
     body.touch.col #bar1 .pic img { width: %COLPIC%dp; height: %COLPIC%dp; }
     body.touch.col #bar1 .count { font-size: 17dp; }
-    /* the event list right of the item column, under the item hint (phone n109: at 17% it lay across the base
-       scores, which now sit under the FPS box); hidden while a banner is up there (announce.lua) */
-    body.touch.col #feed { top: 40%; left: %COLRIGHT%dp; right: 3%; width: auto; margin-left: 0; }
+    /* the event list right above that band, off the middle; hidden while a banner is up (announce.lua) */
+    body.touch.col #feed { top: auto; bottom: %COLFEED%; left: 3%; right: 3%; width: auto; margin-left: 0; }
     body.touch.col #feed .row { text-align: right; }
   }
 ]] .. sdp([[
@@ -339,8 +341,8 @@ local function hudRmlRaw() return [[
 local function hudRml()
   local step = COL_SLOT + 8 + 8 -- slot + its two borders + a gap
   return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
-    COLTOP = COL_TOP .. "%", COLLEFT = tostring(COL_LEFT), COLW = tostring(COL_SLOT + 8), COLH = tostring(step * 3),
-    COLRIGHT = tostring(COL_LEFT + COL_SLOT + 8 + 12),
+    COLBOTTOM = COL_BOTTOM .. "%", COLFEED = (COL_BOTTOM + 9) .. "%", COLLEFT = tostring(COL_LEFT), COLME = tostring(COL_ME),
+    COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 8), COLH = tostring(step * 3),
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4) }))
 end
 local hud = ui.open(hudRml())
@@ -889,9 +891,9 @@ hook.Add("Think", "cb.hud.me", function()
     end
     -- the crate counter: crates free to spend on your pad; ordered ones (yellow) and the pad's room
     if cbs.padInfo and person.team then
-      local free, ordered = cbs.padInfo(person.team)
-      -- [crate] free / on the pad (ordered yellow crates are on the pad but not free to spend)
-      set("cratenum" .. n, string.format("%d/%d", free, free + ordered))
+      local free, _, max = cbs.padInfo(person.team)
+      -- [crate] free / pad room (Kees 8 Dec: "0/12", not "0/0"); ordered yellow crates are not free to spend
+      set("cratenum" .. n, string.format("%d/%d", free, max or 12))
       local cpic = picOf(CRATE)
       if cpic then
         local inner = string.format('<img src="%s"/>', rmlAttr(cpic))

@@ -668,6 +668,7 @@ hook.Add("Think", "cb.crates.carry", function()
   shared.cb.each(function(person)
     local st = stateOf(person)
     if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
+    if shared.cb.inShop and shared.cb.inShop(person.id) and not st.c then return end -- the shop has Y / E (items.lua)
     local atDoor = st.c and shared.cb.door and shared.cb.door.inReach and shared.cb.door.inReach(person)
     local plank = shared.cb.plankHeld and shared.cb.plankHeld(person.id) -- planks.lua has E while a plank is carried
     if person.pressed("interact") and not atDoor and not plank then -- at your door this press is the door's: the crate stays in your arms

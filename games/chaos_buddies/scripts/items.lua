@@ -2,8 +2,8 @@
 -- items.lua: the computers, item pickups and using the items (docs/SPEC.md
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --
--- At your team's computer, E (pad Y) opens the menu. 1 to 9, or Up/Down and
--- Enter (pad d-pad up/down picks, right orders) order an item when the crates on your pad pay for it
+-- At your team's computer, E (pad Y, the phone's Interact) opens the menu. A double click, 1 to 9, or the arrows and
+-- Enter (pad: D-pad or stick picks, Y buys, B closes; phone: tap picks, Interact buys) order an item when the crates on your pad pay for it
 -- (costs in data/items.json); an item you can't pay for is greyed out and
 -- says how many crates are missing. The crates go and the item lies on the
 -- pad: walk up and press E to take it (anyone can: steal it!). Left mouse
@@ -34,9 +34,10 @@ local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade"
 -- 10 numbered cards: picked with up/down or a click, ordered with Enter
 if items.ally then ORDER[#ORDER + 1] = "ally" end
 local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
--- Keyboard: 1 to 9 and 0 order an item. Pad: up and down pick a card, A (or right) orders it. Mouse and touch: the
--- pointer shows while the menu is open; a click or tap picks a card, a double click or tap orders it (Kees 2026-12-08:
--- "I couldn't double click on an item to buy it. I couldn't press A with a controller").
+-- Keyboard: arrows pick, Enter or 1 to 9 and 0 order, E closes. Pad: the D-pad or the left stick picks, Y (the use
+-- button) buys, B closes. Mouse and touch: a click or tap picks a card, a double click or tap buys it. Buying keeps the
+-- menu open and says what you got, with a sound (Kees 2026-12-08). While it is open the pad drives only the menu: you
+-- don't walk, jump or vault.
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -97,6 +98,8 @@ local function removeSpot(spot)
     spot.button = nil
   end
 end
+local touchNow = input.style and input.style() == "touch"
+hook.Add("InputStyle", "cb.items.touch", function(style) touchNow = style == "touch" end)
 local function updateButtons()
   if not button then return end
   local dead = deadButtons
@@ -105,7 +108,8 @@ local function updateButtons()
   local p1 = shared.cb.people.p1
   for _, spot in ipairs(spots) do
     if not spot.button then makeButton(spot); spot.on = true end
-    local want = (not spot.team or (p1 ~= nil and spot.team == p1.team)) and not spot.hidden
+    -- (a phone has no tappable "Use" on the computer: Interact, over Jump, opens it; Kees 2026-12-08)
+    local want = (not spot.team or (p1 ~= nil and spot.team == p1.team)) and not spot.hidden and not (spot.computer and touchNow)
     if spot.on ~= want and button.enabled then button.enabled(spot.button, want); spot.on = want end
   end
 end
@@ -119,51 +123,117 @@ end
 shared.cb.nearSpot = spotNear
 
 -- ---------------------------------------------------------------- menus
--- One panel per player: in split screen each sits in its own half.
+-- The computer's screen (Kees 2026-12-08, phone: "occupy the screen like the main menu", "the styling of the game", text
+-- that fits): it covers the view as the title menu does (in split screen each player's own half), in the lobby room's
+-- look (data/menu.rcss: site = Demolition Crew, garage = Cardboard & Marker, treehouse = Toy Box). On a phone held upright
+-- it stops above the stick and the buttons, so Interact (over Jump) buys the picked card.
 local menu = ui.open([[
 <rml>
 <head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f2f4f8; }
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f4f4; }
   div { display: block; }
-  .panel { display: none; position: absolute; top: 128dp; right: 40dp; /* below the team badges (hud.lua) */ width: 62%; padding: 14dp 20dp;
-           background-color: #10141ee8; border-radius: 14dp; }
-  .title { font-size: 24dp; font-weight: bold; }
-  .pad { font-size: 17dp; color: #ffd36b; margin: 4dp 0 2dp 0; }
-  .how { font-size: 14dp; color: #c9d0de; margin-bottom: 8dp; }
+  .panel { display: none; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: #0b0b0bd0; }
+  body.split #panel1 { right: 50%; }
+  body.split #panel2 { left: 50%; }
+  .sheet { position: absolute; top: 4%; height: 84%; left: 50%; width: 1000dp; margin-left: -500dp; padding: 14dp 22dp;
+           background-color: #141414f2; border-top: 8dp #f4c430; overflow: hidden; }
+  body.split .sheet { left: 3%; width: 88%; margin-left: 0; }
+  .head { display: block; height: 52dp; }
+  .title { float: left; font-family: Black Ops One; font-size: 36dp; line-height: 46dp; color: #f4c430; font-effect: shadow(3dp 3dp #000000); }
+  .close { float: right; font-family: Black Ops One; font-size: 20dp; color: #1b1b1b; background-color: #f4c430; padding: 8dp 16dp; margin-top: 4dp; }
+  .close:hover { background-color: #ffe07a; }
+  .pad { clear: both; font-weight: bold; font-size: 19dp; color: #1b1b1b; background-color: #f4c430; padding: 2dp 10dp; display: inline-block; }
+  .how { font-size: 15dp; color: #d0d0d0; margin: 6dp 0 10dp 0; }
   .cards { display: block; overflow: hidden; }
-  .card { float: left; box-sizing: border-box; width: 48.5%; height: 84dp; padding: 6dp 10dp 6dp 6dp; margin: 0 1.5% 6dp 0; border-radius: 9dp;
-          background-color: #232b3d; font-size: 17dp; border-width: 2dp; border-color: #232b3d; position: relative; }
-  .ipic { position: absolute; left: 6dp; top: 6dp; width: 68dp; height: 68dp; border-radius: 8dp; background-color: #9aa3b4; }
-  .ipic img { width: 68dp; height: 68dp; }
+  .card { float: left; box-sizing: border-box; width: 49.25%; height: 90dp; padding: 6dp 10dp 6dp 6dp; margin: 0 1.5% 7dp 0;
+          background-color: #2a2a2a; border-left: 6dp #f4c430; font-size: 18dp; position: relative; }
+  .card.right { margin-right: 0; }
+  .ipic { position: absolute; left: 6dp; top: 6dp; width: 76dp; height: 76dp; background-color: #9a9a9a; }
+  .ipic img { width: 76dp; height: 76dp; }
+  .itext { margin-left: 86dp; }
+  .name { font-family: Black Ops One; font-size: 19dp; }
+  .key { color: #f4c430; }
+  .cls { font-size: 13dp; color: #f4c430; margin-left: 6dp; }
+  .about { font-size: 14dp; color: #d6d6d6; }
+  .cost { font-size: 14dp; font-weight: bold; color: #f4c430; }
+  .card.off { color: #8a8a8a; background-color: #1d1d1d; border-left-color: #6a5a20; }
   .card.off .ipic { opacity: 0.45; }
-  .itext { margin-left: 80dp; }
-  .card.off { color: #7d8496; background-color: #1a1f2b; border-color: #1a1f2b; }
-  .card.sel, .card.off.sel { border-color: #ffd36b; background-color: #3a3a24; }
-  .card:hover, .card.off:hover { border-color: #9fb4ff; background-color: #2c3650; }
-  .hint { clear: both; }
-  .about { font-size: 13dp; color: #b9c1d3; }
-  .card.off .about { color: #6d7486; }
-  .cost { font-size: 14dp; color: #ffd36b; }
-  .key { color: #ffd36b; font-weight: bold; }
-  .cls { float: right; font-size: 14dp; color: #9fb4ff; }
-  .why { font-size: 14dp; color: #e08a7a; }
-  .hint { font-size: 15dp; color: #9aa3b8; margin-top: 8dp; }
+  .card.off .about { color: #707070; }
+  .card.off .cost { color: #a08a40; }
+  .card:hover { background-color: #3a3a3a; }
+  .card.sel, .card.sel:hover { color: #1b1b1b; background-color: #f4c430; border-left-color: #1b1b1b; }
+  .card.sel .key, .card.sel .cls, .card.sel .about, .card.sel .cost { color: #1b1b1b; }
+  .got { font-size: 18dp; color: #9be59b; font-weight: bold; min-height: 24dp; margin-top: 4dp; }
+  .got.bad { color: #e08a7a; }
+  body.garage .got { color: #1d6b1d; }
+  body.garage .got.bad { color: #a3271b; }
+  .hint { clear: both; font-size: 16dp; font-weight: bold; color: #1b1b1b; background-color: #f4c430; padding: 4dp 10dp; margin-top: 6dp; }
+  /* the lobby room's other looks (data/menu.rcss) */
+  body.garage .sheet { background-color: #c99b5f; border-top: 4dp #6b4a2b; color: #2a1d10; }
+  body.garage .title, body.garage .name, body.garage .close { font-family: Permanent Marker; color: #2a1d10; font-effect: none; }
+  body.garage .close, body.garage .pad, body.garage .hint { background-color: #ffe27a; color: #2a1d10; }
+  body.garage .how, body.garage .about { font-family: Patrick Hand; color: #3d2a16; }
+  body.garage .card { background-color: #e7c690; border-left-color: #6b4a2b; color: #2a1d10; }
+  body.garage .key, body.garage .cls, body.garage .cost { color: #c0392b; }
+  body.garage .card.sel { background-color: #fff5dc; }
+  body.treehouse .sheet { background-color: #231a3af2; border-top: 6dp #ffd23f; }
+  body.treehouse .title, body.treehouse .name, body.treehouse .close { font-family: Lilita One; font-effect: none; }
+  body.treehouse .title { color: #ffd23f; }
+  body.treehouse .close, body.treehouse .pad, body.treehouse .hint { background-color: #ffd23f; color: #231a3a; }
+  body.treehouse .how, body.treehouse .about { font-family: Fredoka; }
+  body.treehouse .card { background-color: #fffaf0; color: #231a3a; border-left-color: #e8443a; }
+  body.treehouse .about { color: #4a3f66; }
+  body.treehouse .key, body.treehouse .cls, body.treehouse .cost { color: #e8443a; }
+  body.treehouse .card.sel { background-color: #ffd23f; }
+  /* a phone held upright: the sheet takes the width and stops above the stick and the buttons (bottom 27%); the picture
+     shrinks and the words flow round it, so names, what it does and the price all show (n126: cut off) */
+  @media (orientation: portrait) {
+    .panel { bottom: 30%; background-color: #0b0b0b90; }
+    .sheet, body.split .sheet { top: 4.5%; height: 89%; left: 3%; width: 88%; margin-left: 0; padding: 10dp 10dp; }
+    .title { font-size: 26dp; line-height: 38dp; }
+    .close { font-size: 17dp; padding: 6dp 12dp; margin-top: 2dp; }
+    .head { height: 40dp; padding-right: 56dp; } /* (Close clear of the pause button; the sheet starts under the FPS box) */
+    .how { display: none; }
+    .pad { font-size: 16dp; margin-bottom: 6dp; }
+    .card { height: 108dp; padding: 6dp; margin-bottom: 6dp; }
+    .ipic { position: static; float: left; width: 46dp; height: 46dp; margin: 0 6dp 2dp 0; }
+    .ipic img { width: 46dp; height: 46dp; }
+    .itext { margin-left: 0; }
+    .name { font-size: 16dp; }
+    .cls { display: block; margin-left: 0; font-size: 12dp; }
+    .about { font-size: 13dp; }
+    .cost { font-size: 13dp; }
+    .got { font-size: 15dp; }
+    .hint { font-size: 14dp; }
+  }
 </style></head>
-<body>
-<div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
-<div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E closes.</div></div>
-<div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
-<div class="hint">D-pad up/down picks, D-pad right orders. Y closes.</div></div>
+<body id="shopbody" class="site">
+<div class="panel" id="panel1"><div class="sheet"><div class="head"><div class="title" id="title1">Computer</div><div class="close" id="close1" data-khy-tap="1">Close</div></div>
+<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
+<div class="got" id="got1"></div><div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E closes.</div></div></div>
+<div class="panel" id="panel2"><div class="sheet"><div class="head"><div class="title" id="title2">Computer</div><div class="close" id="close2" data-khy-tap="1">Close</div></div>
+<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
+<div class="got" id="got2"></div><div class="hint">D-pad or stick picks, Y buys, B closes.</div></div></div>
 </body>
 </rml>]])
 
 -- Player 1's hint follows the device in hand (hook InputStyle): a pad gets the D-pad words.
-local KEYS_HINT = "Double-click an item to buy it (or press its number; 0 is 10). E closes."
-local TOUCH_HINT = "Double-tap an item to buy it. Tap the computer button to close."
-local PAD_HINT = "D-pad up/down picks, A buys. Y closes."
-hook.Add("InputStyle", "cb.items.hint", function(style)
+local KEYS_HINT = "Double-click an item to buy it (or press its number; 0 is 10). E or Close shuts it."
+local TOUCH_HINT = "Tap an item, then Interact buys it (or double-tap it). Close shuts it."
+local PAD_HINT = "D-pad or stick picks, Y buys, B closes."
+-- the lobby room's look (Versus.cpp's rooms, data/menu.rcss's classes)
+local ROOM_LOOK = { ["Site office"] = "site", ["Garage clubhouse"] = "garage", ["Treehouse"] = "treehouse" }
+local function lookFor(room)
+  local want = ROOM_LOOK[room or ""] or "site"
+  for _, c in pairs(ROOM_LOOK) do ui.class(menu, "shopbody", c, c == want) end
+end
+hook.Add("CbLobbyRoom", "cb.items.look", lookFor)
+lookFor(cblobby and cblobby.room and cblobby.room())
+local function hintFor(style)
   ui.text(menu, "hint1", style == "keyboard" and KEYS_HINT or style == "touch" and TOUCH_HINT or PAD_HINT)
-end)
+end
+hook.Add("InputStyle", "cb.items.hint", hintFor)
+if input.style then hintFor(input.style()) end -- (a phone starts on touch: no InputStyle comes, n126 said "Double-click")
 local open = {} -- person id -> true while their menu is open
 local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
 local computerSpot = {} -- team -> its computer's spot
@@ -180,9 +250,9 @@ local function drawCards(n, have, sel)
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
     local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
-    rows[#rows + 1] = string.format('<div class="card%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="key">%s</span> %s'
+    rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name"><span class="key">%s</span> %s</span>'
       .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s%s</div></div></div>',
-      short > 0 and " off" or "", i == sel and " sel" or "", n, i, pic, orderKey(i), it.label, it.card_kind or (it.slot == "tool" and "tool" or "weapon"), it.about or "",
+      short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, orderKey(i), it.label, it.card_kind or (it.slot == "tool" and "tool" or "weapon"), it.about or "",
       it.cost, it.cost == 1 and "" or "s",
       short > 0 and string.format(', you need %d more', short) or ", you can buy it")
   end
@@ -192,6 +262,7 @@ end
 local function drawMenu(person)
   local n = person.n
   local have = shared.cb.padValue and shared.cb.padValue(person.team) or #shared.cb.padCrates(person.team) -- worth, with the tiers
+  ui.text(menu, "title" .. n, string.format("%s computer", shared.cb.teamName and shared.cb.teamName(person.team) or person.team or "Your"))
   ui.text(menu, "pad" .. n, string.format("You have %d crate%s on your pad", have, have == 1 and "" or "s"))
   ui.text(menu, "how" .. n, "Crates are money. An item costs 1 to 3 crates: order it and that many crates on your pad turn "
     .. "yellow. Break them (slap, hit or shoot) and the item is inside.")
@@ -205,35 +276,47 @@ local function placePanels()
   local split = shared.cb.count() > 1
   if split == lastSplit then return end
   lastSplit = split
-  ui.property(menu, "panel1", "right", split and "52%" or "40dp")
-  -- two columns of cards; in split screen each panel fits its own half
-  ui.property(menu, "panel1", "width", split and "44%" or "62%")
-  ui.property(menu, "panel2", "width", split and "44%" or "62%")
+  ui.class(menu, "shopbody", "split", split) -- (two columns of cards; in split screen each panel fits its own half)
 end
 
+local closedAt = {} -- person id -> when their menu last shut (shared.cb.inShop below)
 local function setOpen(person, on)
   open[person.id] = on or nil
   placePanels()
   ui.property(menu, "panel" .. person.n, "display", on and "block" or "none")
   openedAt[person.id] = on and khy.time() or nil
+  if not on then closedAt[person.id] = khy.time() end
   -- player 1 clicks the cards: the mouse pointer shows while the menu is open,
   -- and the "Use computer" prompt steps aside (it sat over the cards; E still closes)
   if person.id == "p1" then
     if player.freeMouse then player.freeMouse(on and true or false) end
-    if player.noJump then player.noJump(on and true or false) end -- pad A buys while it is open, it doesn't also jump
     local spot = computerSpot[person.team]
     if spot then spot.hidden = on and true or nil end -- (its button follows in this script's Think)
   end
+  -- the pad drives only the menu while it is open: no walking, jumping or vaulting (the stick picks cards; Kees 8 Dec)
+  -- (it lets go 0.3 s after closing: the B that closed it is not also a crouch, nor the E a pick-up)
+  if person.still then
+    if on then person.still(true)
+    else timer.Simple(0.3, function() if not open[person.id] then person.still(false) end end) end
+  end
+  if on then ui.text(menu, "got" .. person.n, ""); lookFor(cblobby and cblobby.room and cblobby.room()) end
   if on then drawMenu(person) end
 end
+
+-- the shop has this person's buttons: while it is open and a moment after it shuts (the B or E that closed it is not
+-- also a pick-up, a slap or a door: Kees 2026-12-08, "inputs never bleed between the shop and the game")
+shared.cb.inShop = function(pid) return open[pid] ~= nil or khy.time() - (closedAt[pid] or -1) < 0.3 end
 
 local openAsked = {} -- person -> on: another script's ask, done in this script's Think (its menu is this script's)
 shared.cb.openMenu = function(person, on) openAsked[person] = on and true or false end -- (zz_proof's shopbuy)
 for i = 1, math.min(10, #ORDER) do input.define("cb_order" .. i, "Computer: order item " .. i, orderKey(i)) end
 input.define("cb_menu_up", "Computer: pick the item above", "Up", "dpad_up")
 input.define("cb_menu_down", "Computer: pick the item below", "Down", "dpad_down")
-input.define("cb_menu_order", "Computer: order the picked item", "Return", "dpad_right")
-input.define("cb_menu_buy", "Computer: buy the picked item (pad A)", nil, "a")
+input.define("cb_menu_left", "Computer: pick the item to the left", "Left", "dpad_left")
+input.define("cb_menu_right", "Computer: pick the item to the right", "Right", "dpad_right")
+input.define("cb_menu_order", "Computer: order the picked item", "Return")
+input.define("cb_menu_close", "Computer: close (pad B)", nil, "b")
+input.define("cb_menu_buy", "Computer: buy the picked item (pad Y)", nil, "y")
 
 -- ---------------------------------------------------------------- pickups
 -- The item where its last crate broke, lying on whatever is under that spot
@@ -381,35 +464,47 @@ local function deliver(team, key, at)
   if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(team, key, at) end
   placePickup(team, key, at)
 end
+-- What a buy says in the menu (it stays open) and as a sound: the item and what comes next (Kees 2026-12-08: "some kind
+-- of a small notification ... you just got an ally, or you just got a gun"); a buy that can't be says why.
+local function bought(person, it, ok, why)
+  local text
+  if ok then
+    local kind = it.card_kind or (it.slot == "tool" and "tool" or "weapon")
+    text = string.format("You got %s %s (%s)! Break the %d yellow crate%s on your pad and pick it up.",
+      kind == "helper" and "an" or "the", it.label, kind, it.cost, it.cost == 1 and "" or "s")
+  else
+    text = why
+  end
+  ui.text(menu, "got" .. person.n, text)
+  ui.class(menu, "got" .. person.n, "ok", ok and true or false)
+  ui.class(menu, "got" .. person.n, "bad", not ok)
+  if audio and audio.event then audio.event(ok and "ui.activate" or "ui.error", {}) end
+  drawMenu(person)
+end
 local function order(person, i)
   local key = ORDER[i]
   local it = key and items[key]
   if not it then return end
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(person.team, it.summon) then
-    if shared.cb.feed then shared.cb.feed(it.label .. ": your team already has one") end
-    return drawMenu(person)
+    return bought(person, it, false, it.label .. ": your team already has one.")
+  end
+  local have = shared.cb.padValue and shared.cb.padValue(person.team) or 0
+  if have < it.cost then
+    return bought(person, it, false, string.format("%s costs %d crate%s: you have %d.", it.label, it.cost, it.cost == 1 and "" or "s", have))
   end
   -- online, a joiner's order is the host's to build (its crates are the host's)
   if shared.cb.hostDecides and shared.cb.sendOrder then
-    if shared.cb.padValue and shared.cb.padValue(person.team) < it.cost then return drawMenu(person) end
     shared.cb.sendOrder(person.team, key)
-    if shared.cb.feed and person.id == "p1" then
-      shared.cb.feed(string.format("%s ordered: break the %d yellow crate%s on your pad, then pick it up with E",
-        it.label, it.cost, it.cost == 1 and "" or "s"))
-    end
-    return setOpen(person, false)
+    return bought(person, it, true)
   end
   if not shared.cb.startBuild(person.team, it.cost, function(at)
     deliver(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
-  end) then return drawMenu(person) end
-  print(string.format("%s ordered %s: break %d crate%s", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
-  -- say what comes next (2026-12: "I bought it but was not able to place it")
-  if shared.cb.feed and person.id == "p1" then
-    shared.cb.feed(string.format("%s ordered: break the %d yellow crate%s on your pad, then pick it up with E",
-      it.label, it.cost, it.cost == 1 and "" or "s"))
+  end) then
+    return bought(person, it, false, "Break the yellow crates of your last order first.")
   end
-  setOpen(person, false)
+  print(string.format("%s ordered %s: break %d crate%s", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
+  bought(person, it, true)
 end
 shared.cb.order = function(team, key)
   local it = items[key]
@@ -436,6 +531,9 @@ shared.cb.menuClick = function(person, i) -- a click or tap on card i: true when
   return false
 end
 for n = 1, 2 do
+  ui.onClick(menu, "close" .. n, function()
+    shared.cb.each(function(person) if person.n == n and open[person.id] then setOpen(person, false) end end)
+  end)
   drawCards(n, 0, 1) -- the cards exist before their handlers are set
   for i = 1, #ORDER do
     ui.onClick(menu, string.format("card%d_%d", n, i), function()
@@ -456,6 +554,7 @@ for team, base in pairs(bases) do
     use = function(person) setOpen(person, not open[person.id]) end }
 end
 
+local stickWas = {} -- person id -> the way the stick pointed last frame (one card per push)
 hook.Add("Think", "cb.items.menu", function()
   for person, on in pairs(openAsked) do openAsked[person] = nil; setOpen(person, on) end
   shared.cb.each(function(person)
@@ -467,19 +566,39 @@ hook.Add("Think", "cb.items.menu", function()
     end
     if not open[person.id] then return end
     if (bases[person.team].computer - person.pos()):length() > 3.2 then return setOpen(person, false) end
-    -- E or pad Y closes it (player 1's prompt is off while it is open)
-    if person.pressed("interact") and khy.time() - (openedAt[person.id] or 0) > 0.25 then
+    local settled = khy.time() - (openedAt[person.id] or 0) > 0.25 -- (the press that opened it is not also a buy)
+    local style = input.style and input.style(person.n) or "keyboard"
+    -- E closes it; on a pad Y (the same use button) buys and B closes; on a phone Interact buys, Close shuts (Kees 2026-12-08)
+    if person.pressed("cb_menu_close") and settled then return setOpen(person, false) end
+    -- (by the button, not the device style: a pad's Y buys even while the last style seen was the keyboard's)
+    if person.pressed("cb_menu_buy") and settled then return order(person, picked[person.id] or 1) end
+    if person.pressed("interact") and settled then
+      if style == "touch" then return order(person, picked[person.id] or 1) end -- (the phone's Interact, over Jump)
       return setOpen(person, false)
     end
     for i = 1, math.min(10, #ORDER) do
       if person.pressed("cb_order" .. i) then order(person, i) end
     end
+    -- two columns of cards: up / down a row, left / right a column; player 1's left stick too, one step per push
     local was = picked[person.id] or 1
-    local now = was
-    if person.pressed("cb_menu_up") then now = (was - 2) % #ORDER + 1 end
-    if person.pressed("cb_menu_down") then now = was % #ORDER + 1 end
-    if now ~= was then picked[person.id] = now; drawMenu(person) end
-    if open[person.id] and (person.pressed("cb_menu_order") or person.pressed("cb_menu_buy")) then order(person, now) end
+    local step = 0
+    if person.pressed("cb_menu_up") then step = -2 end
+    if person.pressed("cb_menu_down") then step = 2 end
+    if person.pressed("cb_menu_left") then step = -1 end
+    if person.pressed("cb_menu_right") then step = 1 end
+    if person.id == "p1" and input.axis then
+      local x, y = input.axis("move")
+      local dir = (y or 0) > 0.6 and "up" or (y or 0) < -0.6 and "down" or (x or 0) < -0.6 and "left" or (x or 0) > 0.6 and "right" or nil
+      if dir ~= stickWas[person.id] and dir then step = ({ up = -2, down = 2, left = -1, right = 1 })[dir] end
+      stickWas[person.id] = dir
+    end
+    local now = math.max(1, math.min(#ORDER, was + step))
+    if now ~= was then
+      picked[person.id] = now
+      drawMenu(person)
+      if audio and audio.event then audio.event("ui.focus", {}) end
+    end
+    if open[person.id] and person.pressed("cb_menu_order") then order(person, now) end
   end)
 end)
 timer.Create("cb.items.menu.redraw", 0.5, 0, function()

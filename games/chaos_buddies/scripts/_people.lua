@@ -35,6 +35,7 @@ local p1 = {
   hold = function(m, o) if player.hold then return player.hold(m, o) end end,
   holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
   speed = function(x) if player.speedScale then player.speedScale(x) end end,
+  still = function(on) if player.still then player.still(on) end end, -- (a menu has the sticks: no walk, jump or vault)
   -- Carrying a crate keeps the arms still round it, as with the sledgehammer (Kees 2026-11-27: the arms still
   -- flailed while walking with a box). The balance arm-waving, the free hand reaching out and the hand touching
   -- walls are off while it is held, and back on when it is let go. Measured walking 3 s: the hands moved up to
@@ -96,6 +97,7 @@ local q = {
   hold = function(m, o) return p2.hold(m, o and o.low) end,
   holdAdjust = function(m) if p2.holdAdjust then p2.holdAdjust(m) end end,
   speed = function(x) p2.speedScale(x) end,
+  still = function(on) if p2.still then p2.still(on) end end,
   carry = function(...) if p2.carry then return p2.carry(...) end end,
   strike = function(c, o) p2.strike(c, o) end,
   windup = function(c, w, o) if p2.windup then p2.windup(c, w, o) end end,

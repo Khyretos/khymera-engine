@@ -208,6 +208,7 @@ hook.Add("Think", "cb.planks", function()
       return
     end
     if not h then
+      if shared.cb.inShop and shared.cb.inShop(person.id) then return end -- the shop has Y / E (items.lua)
       if person.pressed("interact") and not (shared.cb.carriedBy and shared.cb.carriedBy(person.id))
           and not (shared.cb.crateInReach and shared.cb.crateInReach(person)) then
         local p = nearestPlank(person)

@@ -132,6 +132,7 @@ hook.Add("Think", "cb.door.p2", function()
   end
   shared.cb.each(function(person)
     if person.id == "p1" or not person.pressed("interact") then return end
+    if shared.cb.inShop and shared.cb.inShop(person.id) then return end -- the shop has Y (items.lua)
     local d = doors[person.team]
     if shared.cb.crateInReach and shared.cb.crateInReach(person) then return end
     if d and (person.pos() - d.base.door.pos):length() < K.REACH + 0.6 then set(person.team, not d.open) end

@@ -172,7 +172,7 @@ end
 
 local function freeze(on)
   local p1 = shared.cb.people and shared.cb.people.p1
-  if p1 and p1.speed then p1.speed(on and 0 or 1) end
+  if p1 and p1.still then p1.still(on and true or false) end -- (speed 0 is refused: speedScale is 0.1 .. 4)
   if player and player.freeMouse then player.freeMouse(on and true or false) end
 end
 

@@ -25,9 +25,9 @@ local doc = ui.open([[
          color: #f2f4f8; font-size: 17dp; }
   #name { color: #ffcc44; font-weight: bold; }
   #more { color: #aeb6c8; font-size: 14dp; }
-  /* Phone: the stick and the buttons fill the bottom, so the bar goes up under the toolbar (hud.lua: portrait
-     toolbar at 17%), as wide as the screen allows, and wraps. */
-  body.touch #bar { bottom: auto; top: 25%; left: 4%; margin-left: 0; width: 92%; box-sizing: border-box; font-size: 15dp; }
+  /* Phone: the stick and the buttons fill the bottom, so the bar goes up right under the base scores (they sit at the
+     top since the FPS box went to the corner, Kees 2026-12-08: the middle free), as wide as the screen allows, wraps. */
+  body.touch #bar { bottom: auto; top: 15%; left: 4%; margin-left: 0; width: 92%; box-sizing: border-box; font-size: 14dp; padding: 5dp 10dp; }
   @media (orientation: landscape) {
     body.touch #bar { top: 12dp; left: 20%; width: 60%; }
   }
