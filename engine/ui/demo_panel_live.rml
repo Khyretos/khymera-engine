@@ -8,7 +8,7 @@
            Sizes and colours as .row.text / .row.note in demo_panel.rml. */
         body { font-family: Noto Sans; color: #cfd6e6; pointer-events: none; width: 100%; height: 100%; }
         div { display: block; }
-        #clip { position: absolute; overflow: hidden; display: none; } /* shown once refresh() has placed it */
+        #clip { position: absolute; overflow: hidden; clip: always; display: none; } /* shown once refresh() has placed it; clip: always, as RmlUi clips only when it counts overflow, and it leaves these absolute lines out (the last one hung below the panel) */
         .live { position: absolute; font-size: 13dp; }
         .live.note { font-size: 12dp; color: #8b93aa; }
         .live img { font-size: 13dp; }
