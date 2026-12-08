@@ -7,7 +7,7 @@ doc: |
   commands with console.command(name, help, fn): typing "name a b" calls fn({"a", "b"}) and shows what it returns.
   Flags (console.flag) are on/off switches such as god or infinite_time that the game's scripts read; switching one
   fires the hook ConsoleFlag(name, on). Built-in commands: help, clear, fps, timescale, god, flag, lua, scene,
-  reset_progress, hitches.
+  reset_progress, hitches, scenario (console.scenario: a test situation set up and measured with one command).
 page: docs/SCRIPTING.md
 functions:
 - name: command
@@ -27,6 +27,23 @@ functions:
   - {name: help, type: string, optional: true, doc: "One line shown by help"}
   returns: []
   example: console.command("round", "Starts a new round", function(args) return "round " .. (args[1] or "1") end)
+- name: scenario
+  tip: Adds a test situation the scenario command sets up and measures (frame, physics, GPU ms to a report).
+  doc: '"scenario run name [seconds] [capped] a b" calls fn({"a", "b"}) to set it up, then measures it for the seconds (10 by default) after a 1 s warm-up and writes benchmark/scenario_name_<stamp>.json in the user data folder; KHY_SCENARIO=name:seconds runs it at start and quits. What fn returns is shown. A reloaded script takes its scenario with it.'
+  params:
+  - {name: name, type: string, doc: "The scenario, no spaces"}
+  - {name: help, type: string, optional: true, doc: "One line shown by the scenario list"}
+  - {name: fn, type: function, doc: "Sets the situation up, with the words after the seconds"}
+  returns: []
+  example: console.scenario("load", "N pieces in the barrow", function(args) fillBarrow(tonumber(args[1]) or 30) end)
+- name: _scenario
+  tip: Used by console.scenario; call console.scenario instead.
+  doc: Adds the name and help line to the scenario list; console.scenario (written in Lua) hooks your function to "ConsoleScenario:<name>".
+  params:
+  - {name: name, type: string, doc: "The scenario, no spaces"}
+  - {name: help, type: string, optional: true, doc: "One line shown by the scenario list"}
+  returns: []
+  example: console.scenario("load", "N pieces in the barrow", function(args) fillBarrow(tonumber(args[1]) or 30) end)
 - name: print
   tip: Writes a line in the console (several values are joined with spaces).
   doc: Each value goes through tostring.

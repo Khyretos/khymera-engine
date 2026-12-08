@@ -8,9 +8,12 @@
 #include "khy/Profiler.h"
 #include "khy/EditorUi.h"
 #include "khy/Parse.h"
+#include "khy/BenchRecorder.h"
+#include "khy/UserData.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <ctime>
 
 namespace khy {
 
@@ -88,7 +91,50 @@ void DevConsoleModule::init(Application& app) {
     }
     DevConsole::get().add("hitches", "Names what made a frame slow: hitches (on + the last ones), hitches 33 (limit in ms), hitches off",
                           [this](const std::vector<std::string>& args) { return hitchesCommand(args); });
+    DevConsole::get().add("scenario",
+                          "Sets up a test situation and measures it (frame, physics, GPU ms to a report): scenario (list), "
+                          "scenario run <name> [seconds] [capped] [words...]",
+                          [this](const std::vector<std::string>& args) { return scenarioCommand(args); });
+    m_startScenario = platform::environment("KHY_SCENARIO");
+    if (const std::string more = platform::environment("KHY_SCENARIO_ARGS"); !m_startScenario.empty() && !more.empty())
+        m_startScenario += " " + more;
     m_claim = app.addEventClaim([this](const InputEvent& e) { return handle(e); });
+}
+
+std::string DevConsoleModule::scenarioCommand(const std::vector<std::string>& args) {
+    DevConsole& c = DevConsole::get();
+    if (args.empty() || args[0] == "list") {
+        if (c.scenarios().empty()) return "no scenarios: a game adds them with console.scenario(name, help, fn)";
+        std::string out;
+        for (const auto& [name, s] : c.scenarios()) out += (out.empty() ? "" : "\n") + name + (s.help.empty() ? "" : "  " + s.help);
+        return out;
+    }
+    if (args[0] != "run" || args.size() < 2) return "scenario (list) or scenario run <name> [seconds] [capped] [words...]";
+    const DevConsole::ScenarioRun run = DevConsole::parseScenarioRun({ args.begin() + 1, args.end() });
+    const auto it = c.scenarios().find(run.name);
+    if (it == c.scenarios().end()) return "no scenario " + run.name + " (scenario lists them)";
+    if (!m_app) return "scenario: no game to measure";
+    if (m_app->measuring()) return "scenario: a measured run is already going";
+    const std::string said = it->second.start(run.words); // sets it up; a Lua scenario prints what it returns
+    BenchOptions o;
+    o.seconds = run.seconds;
+    o.warmup = 1.0; // the set-up's first frames (spawns, first-use uploads)
+    o.uncapped = !run.capped;
+    o.screenshots = false;
+    o.dir = userDataFolder("benchmark");
+    char stamp[32] = "";
+    const std::time_t now = std::time(nullptr);
+    if (const std::tm* t = std::localtime(&now)) std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", t);
+    o.name = "scenario_" + run.name + "_" + stamp;
+    const bool quit = m_startScenarioQuit;
+    const std::string name = run.name;
+    m_app->startMeasure(o, quit, [name](const std::string& path, const std::string& summary) {
+        const std::string line = "scenario " + name + ": " + summary + (path.empty() ? " (report not written)" : "\nreport: " + path);
+        log::get("Scenario")->info("{}", line);
+        DevConsole::get().print(line);
+    });
+    log::get("Scenario")->info("scenario {}: measuring {:.0f} s after a 1 s warm-up{}", name, run.seconds, run.capped ? " (capped)" : "");
+    return (said.empty() ? "" : said + "\n") + "scenario " + name + ": measuring " + std::to_string(int(run.seconds)) + " s after 1 s";
 }
 
 std::string DevConsoleModule::hitchesCommand(const std::vector<std::string>& args) {
@@ -111,7 +157,25 @@ std::string DevConsoleModule::hitchesCommand(const std::vector<std::string>& arg
     return out;
 }
 
-void DevConsoleModule::update(const UpdateContext&) {
+void DevConsoleModule::update(const UpdateContext& ctx) {
+    if (!m_startScenario.empty()) {
+        m_playedSeconds += ctx.dt;
+        const std::vector<std::string> words = DevConsole::split(m_startScenario);
+        const std::string name = DevConsole::parseScenarioRun(words).name;
+        if (m_playedSeconds >= 2.0f && DevConsole::get().scenarios().count(name)) {
+            std::vector<std::string> args = { "run" };
+            args.insert(args.end(), words.begin(), words.end());
+            m_startScenarioQuit = true;
+            const std::string said = scenarioCommand(args);
+            log::get("Scenario")->info("KHY_SCENARIO: {}", said);
+            m_startScenarioQuit = false;
+            m_startScenario.clear();
+        } else if (m_playedSeconds >= 30.0f) {
+            log::get("Scenario")->error("KHY_SCENARIO: no scenario {} after 30 s of play; quitting", name);
+            m_startScenario.clear();
+            if (m_app) m_app->window().postQuit();
+        }
+    }
     const Profiler& p = Profiler::get();
     if (const HitchLog::Hitch* h = m_hitches.frame(p.lastFrameMs(), p.moduleStats(256))) {
         log::get("Hitch")->warn("{}", h->text);
@@ -124,6 +188,7 @@ void DevConsoleModule::shutdown() {
     m_claim = 0;
     DevConsole::get().remove("fps"); // these know this module
     DevConsole::get().remove("hitches");
+    DevConsole::get().remove("scenario");
     DevConsole::get().setOpen(false);
 }
 

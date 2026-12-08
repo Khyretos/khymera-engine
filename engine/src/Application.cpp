@@ -924,7 +924,56 @@ void Application::startBenchmark(const BenchOptions& options) {
                                 options.uncapped ? ", uncapped (no vsync, no frame cap)" : "");
 }
 
-void Application::writeBenchmarkReport() {
+bool Application::startMeasure(const BenchOptions& options, bool quitWhenDone, MeasureDoneFn done) {
+    if (m_bench) return false;
+    startBenchmark(options);
+    m_benchQuit = false; // finishMeasure writes the report and calls `done` first, then quits if asked
+    m_benchQuitAfter = quitWhenDone;
+    m_benchDone = std::move(done);
+    if (m_benchStarted) prepareBenchmark(std::vector<double>(m_initOrder.size(), 0.0));
+    return true;
+}
+
+void Application::prepareBenchmark(std::vector<double> initMs) {
+    std::vector<std::string> names;
+    m_benchModuleIndex.clear();
+    for (Module* m : m_initOrder) {
+        m_benchModuleIndex[m] = static_cast<int>(names.size());
+        names.push_back(m->name());
+    }
+    initMs.resize(names.size(), 0.0);
+    m_bench->setModules(std::move(names), std::move(initMs));
+    for (const BrokenModuleInfo& b : m_brokenModuleInfos) m_bench->addEvent("module " + b.moduleName + " disabled in " + b.stage + "()");
+    if (m_bench->options().uncapped) {
+        m_benchBudgetBefore = m_budget;
+        m_benchVsyncBefore = m_renderer && renderer().vsync();
+        ResourceBudget b = m_budget;
+        b.frameRateLimit = 0.0f;
+        b.backgroundFrameRate = 0.0f;
+        setResourceBudget(b);
+        if (m_renderer) renderer().setVSync(false);
+    }
+}
+
+void Application::finishMeasure() {
+    std::string summary;
+    const std::string path = writeBenchmarkReport(&summary);
+    if (m_benchBudgetBefore) {
+        setResourceBudget(*m_benchBudgetBefore);
+        if (m_renderer) renderer().setVSync(m_benchVsyncBefore);
+        m_benchBudgetBefore.reset();
+    }
+    m_bench.reset();
+    m_benchShots.reset();
+    m_benchModuleIndex.clear();
+    m_benchQuit = true;
+    if (MeasureDoneFn done = std::move(m_benchDone)) done(path, summary);
+    m_benchDone = nullptr;
+    if (m_benchQuitAfter) m_window.postQuit();
+    m_benchQuitAfter = false;
+}
+
+std::string Application::writeBenchmarkReport(std::string* summary) {
     auto logger = log::get("Benchmark");
     const BenchOptions& o = m_bench->options();
     std::string name = o.name;
@@ -973,12 +1022,14 @@ void Application::writeBenchmarkReport() {
     out << report.dump(1) << "\n";
     if (!out) {
         logger->error("benchmark: could not write {}", toUtf8(file));
-        return;
+        return {};
     }
+    if (summary) *summary = BenchRecorder::summaryLine(report);
     const auto& sum = report["summary"];
     logger->info("benchmark: {} frames, {:.1f} fps avg, {:.1f} fps 1% low, {} hitch(es), verdict {}; report {}", sum["frames"].get<int>(),
                  sum["fps_avg"].get<double>(), sum["fps_1pct_low"].get<double>(), sum["hitches"]["count"].get<int>(),
                  sum["verdict"].get<std::string>(), toUtf8(std::filesystem::absolute(file, ec)));
+    return toUtf8(std::filesystem::absolute(file, ec));
 }
 
 // JPEG, quality 90: a phone's 3200x1440 PNG is ~5 MB, this ~1 MB.
@@ -1197,21 +1248,10 @@ void Application::run() {
         }
     }
     if (m_bench) {
-        std::vector<std::string> names;
-        for (Module* m : m_initOrder) {
-            m_benchModuleIndex[m] = static_cast<int>(names.size());
-            names.push_back(m->name());
-        }
-        m_bench->setModules(std::move(names), std::move(initMs));
-        for (const BrokenModuleInfo& b : m_brokenModuleInfos) m_bench->addEvent("module " + b.moduleName + " disabled in " + b.stage + "()");
-        if (m_bench->options().uncapped) {
-            ResourceBudget b = m_budget;
-            b.frameRateLimit = 0.0f;
-            b.backgroundFrameRate = 0.0f;
-            setResourceBudget(b);
-            if (m_renderer) renderer().setVSync(false);
-        }
+        prepareBenchmark(std::move(initMs));
+        m_benchBudgetBefore.reset(); // KHY_BENCHMARK ends the game: nothing to give back
     }
+    m_benchStarted = true;
     // After init(): a game that picks its mood while starting up is overridden.
     if (!m_moodOverride.empty()) pickMood(m_moodOverride);
     // KHY_HIDE_UI=1: start with every module's panels hidden (clean
@@ -1272,6 +1312,7 @@ void Application::run() {
     BenchClock::time_point benchFrameStart{}, benchIdleEnd{}, benchLastRss{};
     bool benchCopyThisFrame = false;
     bool benchFrameOpen = false;
+    bool benchFinish = false; // a startMeasure run's time is up: its report after this frame's bench block
     // Task 159b: with a fixed time step the benchmark counts the game's seconds (BenchRecorder::beginFrame).
     double benchGameTime = 0.0;
     // The end of every frame, after either backend drew it: modules' frameEnd,
@@ -1476,7 +1517,8 @@ void Application::run() {
                     }
                 }
                 if (m_bench->done()) {
-                    m_window.postQuit();
+                    if (m_benchQuit) m_window.postQuit();
+                    else benchFinish = true;
                 }
             } else {
                 m_bench->setLoadSeconds(std::chrono::duration<double>(benchNow - m_createdAt).count());
@@ -1493,6 +1535,11 @@ void Application::run() {
             // This frame copies a screenshot: not a measure of the game.
             if (benchCopyThisFrame) m_bench->excludeFrame();
             benchCopyThisFrame = false;
+        }
+        if (benchFinish) {
+            benchFinish = false;
+            benchFrameOpen = false;
+            finishMeasure();
         }
 
         if (m_harness) {

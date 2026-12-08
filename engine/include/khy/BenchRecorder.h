@@ -199,6 +199,10 @@ public:
                           const std::vector<std::pair<std::string, std::string>>& config,
                           const std::vector<std::string>& brokenModules) const;
 
+    // One line from a report for a console or a log: frames, frame ms (avg, p99, max), physics ms (every module's
+    // fixedUpdate, a frame's average), GPU ms (avg, p99) and the three costliest modules. "" for no frames.
+    static std::string summaryLine(const nlohmann::json& report);
+
     static constexpr size_t kMaxHitchesKept = 200;
     static constexpr size_t kMaxEventsKept = 200;
 

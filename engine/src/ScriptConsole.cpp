@@ -38,6 +38,22 @@ void bindDevConsole(ScriptVM& vm, DevConsole& con) {
         }, "lua:" + source);
         return 0;
     });
+    // console.scenario's half in C++: the scenario runs the script's function through "ConsoleScenario:<name>".
+    vm.registerFunction("console", "_scenario", [v, &con](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1), help = luaL_optstring(L, 2, "");
+        con.addScenario(name, help, [v, name](const std::vector<std::string>& args) {
+            v->callHookWith("ConsoleScenario:" + name, [&args](lua_State* S) {
+                lua_createtable(S, static_cast<int>(args.size()), 0);
+                for (size_t i = 0; i < args.size(); ++i) {
+                    lua_pushstring(S, args[i].c_str());
+                    lua_rawseti(S, -2, static_cast<lua_Integer>(i) + 1);
+                }
+                return 1;
+            });
+            return std::string();
+        }, "lua:" + v->currentSourceCopy());
+        return 0;
+    });
     vm.registerFunction("console", "print", [&con](lua_State* L) {
         std::string out;
         for (int i = 1; i <= lua_gettop(L); ++i) {
@@ -72,6 +88,18 @@ function console.command(name, help, fn)
   assert(type(fn) == "function", "console.command: a function to run")
   console._register(name, help or "")
   hook.Add("ConsoleCommand:" .. name, "console.command", function(args)
+    local said = fn(args)
+    if said ~= nil then console.print(tostring(said)) end
+  end)
+end
+-- A test situation the "scenario" command sets up and then measures: scenario run <name> [seconds] [words...].
+-- fn(args) sets it up (args: the words after the seconds); what it returns is shown.
+function console.scenario(name, help, fn)
+  if type(help) == "function" then fn, help = help, "" end
+  assert(type(name) == "string" and not name:find(" "), "console.scenario: a name without spaces")
+  assert(type(fn) == "function", "console.scenario: a function that sets it up")
+  console._scenario(name, help or "")
+  hook.Add("ConsoleScenario:" .. name, "console.scenario", function(args)
     local said = fn(args)
     if said ~= nil then console.print(tostring(said)) end
   end)

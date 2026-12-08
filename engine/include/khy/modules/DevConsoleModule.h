@@ -39,6 +39,8 @@ public:
     HitchLog& hitches() { return m_hitches; }
     // The hitches command: the last slow frames and what took the time.
     std::string hitchesCommand(const std::vector<std::string>& args);
+    // The scenario command: list, or run one (DevConsole::parseScenarioRun) and measure it (Application::startMeasure).
+    std::string scenarioCommand(const std::vector<std::string>& args);
 
 private:
     Application* m_app = nullptr;
@@ -47,6 +49,11 @@ private:
     bool m_skipText = false; // the ~ that opened it also arrives as typed text
     int m_fps = 0;
     HitchLog m_hitches;
+    // KHY_SCENARIO=<name>[:seconds] (KHY_SCENARIO_ARGS: more words): run it once the game has played 2 s and
+    // the scenario is there, quit when it is measured (30 s without it: quit with an error).
+    std::string m_startScenario;
+    bool m_startScenarioQuit = false;
+    float m_playedSeconds = 0.0f;
 };
 
 } // namespace khy

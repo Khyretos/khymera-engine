@@ -1,6 +1,7 @@
 #include "khy/DevConsole.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <exception>
 
 namespace khy {
@@ -17,13 +18,60 @@ void DevConsole::add(const std::string& name, const std::string& help, Fn fn, co
 
 void DevConsole::remove(const std::string& name) { m_commands.erase(name); }
 
+void DevConsole::addScenario(const std::string& name, const std::string& help, Fn start, const std::string& owner) {
+    if (name.empty() || name.find(' ') != std::string::npos || !start) return;
+    m_scenarios[name] = Scenario{ name, help, owner, std::move(start) };
+}
+
+DevConsole::ScenarioRun DevConsole::parseScenarioRun(const std::vector<std::string>& args) {
+    ScenarioRun r;
+    bool timed = false;
+    for (size_t i = 0; i < args.size(); ++i) {
+        const std::string& a = args[i];
+        if (i == 0) {
+            const size_t colon = a.find(':');
+            r.name = a.substr(0, colon);
+            if (colon != std::string::npos) {
+                char* end = nullptr;
+                const double s = std::strtod(a.c_str() + colon + 1, &end);
+                if (end && *end == '\0' && s > 0.0) r.seconds = s, timed = true;
+            }
+            continue;
+        }
+        if (a == "capped") {
+            r.capped = true;
+            continue;
+        }
+        char* end = nullptr;
+        const double s = std::strtod(a.c_str(), &end);
+        if (!timed && !a.empty() && end && *end == '\0' && s > 0.0) {
+            r.seconds = s;
+            timed = true;
+            continue;
+        }
+        r.words.push_back(a);
+    }
+    r.seconds = std::clamp(r.seconds, 1.0, 600.0);
+    return r;
+}
+
+namespace {
+template <class Map, class Pred>
+void eraseIf(Map& map, Pred drop) {
+    for (auto it = map.begin(); it != map.end();) it = drop(it->second.owner) ? map.erase(it) : std::next(it);
+}
+} // namespace
+
 void DevConsole::removeOwner(const std::string& owner) {
-    for (auto it = m_commands.begin(); it != m_commands.end();) it = it->second.owner == owner ? m_commands.erase(it) : std::next(it);
+    const auto same = [&](const std::string& o) { return o == owner; };
+    eraseIf(m_commands, same);
+    eraseIf(m_scenarios, same);
 }
 
 void DevConsole::removeOwnersStartingWith(const std::string& prefix) {
-    for (auto it = m_commands.begin(); it != m_commands.end();)
-        it = it->second.owner.compare(0, prefix.size(), prefix) == 0 ? m_commands.erase(it) : std::next(it);
+    const auto starts = [&](const std::string& o) { return o.compare(0, prefix.size(), prefix) == 0; };
+    eraseIf(m_commands, starts);
+    eraseIf(m_scenarios, starts);
 }
 
 std::vector<std::string> DevConsole::split(const std::string& line) {

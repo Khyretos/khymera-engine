@@ -1241,6 +1241,15 @@ public:
     // The running benchmark, nullptr when there is none. A game may call
     // benchmark()->addEvent("wave 3") so hitches carry what it was doing.
     BenchRecorder* benchmark() { return m_bench.get(); }
+    // Told when a startMeasure run is written: the report's path ("" if not written) and its summary line.
+    using MeasureDoneFn = std::function<void(const std::string& reportPath, const std::string& summary)>;
+    // A measured run started while the game plays (the console's "scenario run", khy/DevConsole.h): records like
+    // the benchmark from the next frame (warm-up included), writes its report when the time is up and calls `done`
+    // with the report's path and a one-line summary (frame, physics and GPU ms). The game keeps running unless
+    // `quitWhenDone`; an uncapped run gives the frame cap and vsync back afterwards. False while a run records.
+    bool startMeasure(const BenchOptions& options, bool quitWhenDone, MeasureDoneFn done);
+    // True while a benchmark or measured run records.
+    bool measuring() const { return m_bench != nullptr; }
 
 private:
     // The safe area of the whole window, whatever the game area (the developer panels use it).
@@ -1298,8 +1307,20 @@ private:
     std::chrono::steady_clock::time_point m_loadLastDraw{};
     float m_loadClock = 0.0f;
     std::string m_loadTimesPath;
-    // Writes the benchmark run's report (KHY_BENCHMARK).
-    void writeBenchmarkReport();
+    // Writes the benchmark run's report (KHY_BENCHMARK); its path ("" when it could not be written) and, in
+    // `summary`, BenchRecorder::summaryLine of it.
+    std::string writeBenchmarkReport(std::string* summary = nullptr);
+    // After init() (or mid-game for startMeasure): the module names for the per-module times, and an uncapped
+    // run's cap and vsync off (the old ones kept for finishMeasure).
+    void prepareBenchmark(std::vector<double> initMs);
+    // A startMeasure run whose time is up: report, `done`, the cap and vsync back, the recorder gone.
+    void finishMeasure();
+    bool m_benchQuit = true;          // a run ends the game when done (KHY_BENCHMARK); startMeasure may say no
+    bool m_benchQuitAfter = false;    // a startMeasure run that quits once its report is written (KHY_SCENARIO)
+    bool m_benchStarted = false;      // run() got past init(): startMeasure prepares at once
+    MeasureDoneFn m_benchDone;
+    std::optional<ResourceBudget> m_benchBudgetBefore; // an uncapped startMeasure run's budget before
+    bool m_benchVsyncBefore = false;
     // Runs one module call, logging which module and stage failed if it throws.
     void safeInvoke(Module* m, const char* stage, const std::function<void()>& fn);
     std::unordered_map<uint32_t, uint32_t> m_gpuZoneIds; // a module call's profiler id -> its "gpu: " zone id

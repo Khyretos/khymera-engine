@@ -90,6 +90,29 @@ public:
     // Told when a flag changes (the scripts get the ConsoleFlag hook).
     void setFlagListener(std::function<void(const std::string&, bool)> listener) { m_onFlag = std::move(listener); }
 
+    // ---- scenarios (the "scenario" command, DevConsoleModule): a named test situation a game sets up, measured
+    // for some seconds after (frame, physics and GPU ms to a report file). console.scenario(name, help, fn) in Lua.
+    // `start` gets the words after "scenario run <name>" and sets the situation up; what it returns is shown.
+    struct Scenario {
+        std::string name, help, owner;
+        Fn start;
+    };
+    // Adds (or replaces) a scenario; removeOwner / removeOwnersStartingWith take a script's scenarios too.
+    void addScenario(const std::string& name, const std::string& help, Fn start, const std::string& owner = "engine");
+    // Every scenario by name.
+    const std::map<std::string, Scenario>& scenarios() const { return m_scenarios; }
+    // What "scenario run <name> [seconds] [capped] [words...]" asks for: the first number is the measured seconds
+    // (default 10, 1..600), "capped" keeps the frame cap and vsync (default: uncapped, what the machine can do), the
+    // other words go to the scenario. KHY_SCENARIO's "<name>[:seconds]" reads the same way.
+    struct ScenarioRun {
+        std::string name;
+        double seconds = 10.0;
+        bool capped = false;
+        std::vector<std::string> words;
+    };
+    // The words after "run"; an empty name when there is none.
+    static ScenarioRun parseScenarioRun(const std::vector<std::string>& args);
+
     // True while the console is open (the game hears no keys).
     bool open() const { return m_open; }
     // Opens or closes the console.
@@ -97,6 +120,7 @@ public:
 
 private:
     std::map<std::string, Command> m_commands;
+    std::map<std::string, Scenario> m_scenarios;
     std::vector<std::string> m_history;
     std::string m_rest;
     uint64_t m_printed = 0;

@@ -360,3 +360,24 @@ TEST(BenchRecorder, FixedTimeStepViewsAreSpreadOverTheGame) {
     EXPECT_GE(viewsAtWall[2], 5.4 - 0.011);
     EXPECT_LT(viewsAtWall[2], 6.0);
 }
+
+// The scenario command's line: frames, frame ms, physics (every module's fixedUpdate), GPU ms, the costliest modules.
+TEST(BenchRecorder, TheSummaryLineSaysFramePhysicsAndGpuMs) {
+    BenchRecorder r = make(1.0, 0.0);
+    double t = 0.0;
+    for (int i = 0; i < 120; ++i) {
+        r.beginFrame(t, 1.7e12 + t * 1000.0);
+        r.addModule(0, "fixedUpdate", 3.0);
+        r.addModule(0, "update", 1.0);
+        r.addModule(1, "renderUi", 0.5);
+        r.setFrameInfo(4.0, 1, 2);
+        r.endFrame(10.0, 100.0);
+        t += 0.010;
+    }
+    const std::string line = BenchRecorder::summaryLine(r.toJson({}, {}, {}));
+    EXPECT_NE(line.find("frame 10.00 ms"), std::string::npos) << line;
+    EXPECT_NE(line.find("physics 3.00 ms"), std::string::npos) << line;
+    EXPECT_NE(line.find("gpu 4.00 ms"), std::string::npos) << line;
+    EXPECT_NE(line.find("most: Game 4.00, UI 0.50"), std::string::npos) << line;
+    EXPECT_TRUE(BenchRecorder::summaryLine(nlohmann::json::object()).empty());
+}

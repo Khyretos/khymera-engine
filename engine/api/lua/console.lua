@@ -8,13 +8,18 @@
 --- commands with console.command(name, help, fn): typing "name a b" calls fn({"a", "b"}) and shows what it returns.
 --- Flags (console.flag) are on/off switches such as god or infinite_time that the game's scripts read; switching one
 --- fires the hook ConsoleFlag(name, on). Built-in commands: help, clear, fps, timescale, god, flag, lua, scene,
---- reset_progress, hitches.
+--- reset_progress, hitches, scenario (console.scenario: a test situation set up and measured with one command).
 console = {}
 
 --- Adds the name and help line to the console's list; console.command (written in Lua) hooks your function to "ConsoleCommand:<name>" so a reloaded script takes it with it.
 ---@param name string The command, no spaces
 ---@param help? string One line shown by help
 function console._register(name, help) end
+
+--- Adds the name and help line to the scenario list; console.scenario (written in Lua) hooks your function to "ConsoleScenario:<name>".
+---@param name string The scenario, no spaces
+---@param help? string One line shown by the scenario list
+function console._scenario(name, help) end
 
 --- Typing "name a b" calls fn({"a", "b"}) and shows what it returns. A reloaded script takes its command with it. The help line may be left out: console.command(name, fn).
 ---@param name string The command, no spaces
@@ -40,4 +45,10 @@ function console.print(...) end
 ---@param line string The command line, e.g. "god on"
 ---@return string said What the command printed (empty when nothing)
 function console.run(line) end
+
+--- "scenario run name [seconds] [capped] a b" calls fn({"a", "b"}) to set it up, then measures it for the seconds (10 by default) after a 1 s warm-up and writes benchmark/scenario_name_<stamp>.json in the user data folder; KHY_SCENARIO=name:seconds runs it at start and quits. What fn returns is shown. A reloaded script takes its scenario with it.
+---@param name string The scenario, no spaces
+---@param help? string One line shown by the scenario list
+---@param fn function Sets the situation up, with the words after the seconds
+function console.scenario(name, help, fn) end
 

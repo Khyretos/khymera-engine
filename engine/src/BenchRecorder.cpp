@@ -616,4 +616,29 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     return j;
 }
 
+std::string BenchRecorder::summaryLine(const nlohmann::json& report) {
+    using json = nlohmann::json;
+    const json& s = report.value("summary", json::object());
+    const int frames = s.value("frames", 0);
+    if (frames <= 0) return {};
+    const auto stat = [&](const char* key, const char* which) {
+        const json& j = s.value(key, json::object());
+        return j.value(which, 0.0);
+    };
+    double physics = 0.0;
+    std::vector<std::pair<double, std::string>> modules;
+    for (const json& m : report.value("modules", json::array())) {
+        const json& calls = m.value("calls", json::object());
+        physics += calls.value("fixedUpdate", 0.0);
+        modules.emplace_back(m.value("avg_ms_per_frame", 0.0), m.value("name", std::string("?")));
+    }
+    std::sort(modules.begin(), modules.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    char line[512];
+    int n = std::snprintf(line, sizeof line, "%d frames: frame %.2f ms (p99 %.2f, max %.2f), physics %.2f ms, gpu %.2f ms (p99 %.2f)", frames,
+                          stat("frame_ms", "avg"), stat("frame_ms", "p99"), stat("frame_ms", "max"), physics, stat("gpu_ms", "avg"), stat("gpu_ms", "p99"));
+    for (size_t i = 0; i < modules.size() && i < 3 && n > 0 && n < int(sizeof line); ++i)
+        n += std::snprintf(line + n, sizeof line - size_t(n), "%s%s %.2f", i == 0 ? "; most: " : ", ", modules[i].second.c_str(), modules[i].first);
+    return line;
+}
+
 } // namespace khy

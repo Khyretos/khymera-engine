@@ -277,3 +277,69 @@ TEST(TrailerMove, EasesFromAToBTheShortWayRound) {
     m.b.yaw = glm::radians(-170.0f);
     EXPECT_NEAR(m.at(0.5f).yaw, glm::radians(180.0f), 1e-4f);
 }
+
+// Scenarios (the scenario command, Kees 8 Dec: "one command to test out these scenarios, on the phone, on the
+// computer"): the words of "scenario run", a Lua game's scenario that sets its situation up with the words left
+// over, and a reloaded script taking its scenarios with it.
+TEST(DevConsole, ScenarioRunReadsSecondsCappedAndTheScenariosWords) {
+    DevConsole::ScenarioRun r = DevConsole::parseScenarioRun({ "load", "20", "capped", "10", "wheelbarrow" });
+    EXPECT_EQ(r.name, "load");
+    EXPECT_DOUBLE_EQ(r.seconds, 20.0);
+    EXPECT_TRUE(r.capped);
+    EXPECT_EQ(r.words, (std::vector<std::string>{ "10", "wheelbarrow" })) << "only the first number is the seconds";
+    r = DevConsole::parseScenarioRun({ "load:15", "30" });
+    EXPECT_DOUBLE_EQ(r.seconds, 15.0) << "KHY_SCENARIO's name:seconds";
+    EXPECT_EQ(r.words, (std::vector<std::string>{ "30" }));
+    r = DevConsole::parseScenarioRun({ "raid" });
+    EXPECT_DOUBLE_EQ(r.seconds, 10.0);
+    EXPECT_FALSE(r.capped);
+    EXPECT_TRUE(r.words.empty());
+    EXPECT_DOUBLE_EQ(DevConsole::parseScenarioRun({ "x", "5000" }).seconds, 600.0);
+    EXPECT_DOUBLE_EQ(DevConsole::parseScenarioRun({ "x:0.2" }).seconds, 1.0);
+    EXPECT_TRUE(DevConsole::parseScenarioRun({}).name.empty());
+}
+
+TEST(DevConsole, LuaGamesAddScenariosThatSetUpWithTheirWords) {
+    khy::ScriptVM vm;
+    DevConsole c;
+    khy::bindDevConsole(vm, c);
+    const std::string game = R"(
+loaded = 0
+console.scenario("load", "N pieces in the barrow: scenario run load 20 <N>", function(args)
+  loaded = tonumber(args[1]) or 10
+  return "loaded " .. loaded
+end)
+console.scenario("bump", function() bumped = true end)
+)";
+    ASSERT_TRUE(vm.runString(game, "game.lua")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    ASSERT_EQ(c.scenarios().size(), 2u);
+    EXPECT_EQ(c.scenarios().at("load").help, "N pieces in the barrow: scenario run load 20 <N>");
+    EXPECT_EQ(c.scenarios().at("load").owner, "lua:game.lua");
+    EXPECT_FALSE(c.has("load")) << "a scenario is not a command of its own";
+    c.scenarios().at("load").start({ "25" });
+    EXPECT_EQ(c.log().back(), "loaded 25");
+    ASSERT_TRUE(vm.runString("assert(loaded == 25)", "game.lua"));
+    c.scenarios().at("bump").start({});
+    ASSERT_TRUE(vm.runString("assert(bumped == true)", "game.lua"));
+    c.addScenario("engine_one", "", [](const std::vector<std::string>&) { return std::string(); });
+    c.addScenario("bad name", "", [](const std::vector<std::string>&) { return std::string(); });
+    EXPECT_EQ(c.scenarios().count("bad name"), 0u);
+    vm.unload("game.lua");
+    c.removeOwner("lua:game.lua");
+    EXPECT_EQ(c.scenarios().size(), 1u) << "the script's scenarios go, the engine's stay";
+    c.removeOwnersStartingWith("engine");
+    EXPECT_TRUE(c.scenarios().empty());
+    c.setFlagListener({});
+}
+
+TEST(DevConsole, TheScenarioCommandListsAndRefusesWhatItCannotRun) {
+    DevConsole& c = DevConsole::get();
+    khy::DevConsoleModule m; // no init: no game, only the command's own answers
+    EXPECT_NE(m.scenarioCommand({}).find("no scenarios"), std::string::npos);
+    c.addScenario("t_list_me", "a test one", [](const std::vector<std::string>&) { return std::string("set up"); }, "test:scenario");
+    EXPECT_NE(m.scenarioCommand({ "list" }).find("t_list_me  a test one"), std::string::npos);
+    EXPECT_NE(m.scenarioCommand({ "run", "nope" }).find("no scenario nope"), std::string::npos);
+    EXPECT_NE(m.scenarioCommand({ "run", "t_list_me" }).find("no game"), std::string::npos);
+    EXPECT_NE(m.scenarioCommand({ "go" }).find("scenario run <name>"), std::string::npos);
+    c.removeOwner("test:scenario");
+}

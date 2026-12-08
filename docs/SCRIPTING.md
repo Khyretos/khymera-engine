@@ -798,6 +798,31 @@ hook.Add("ResetProgress", "mygame", function() best = 0 end)
 flag, `console.isOpen()`. From C++: `khy::DevConsole::get().add(name, help, fn)` (khy/DevConsole.h).
 Break the Targets (games/first_lua_game) has `round`, `score`, `time` and the `infinite_time` flag as an example.
 
+### Scenarios: one command to set up a test and measure it
+
+A scenario is a named test situation the game sets up (a full wheelbarrow, a hundred pieces falling, a raid), then
+the engine measures it like the benchmark (docs/BENCHMARKS.md): `scenario run <name> [seconds] [capped] [words...]`
+calls the scenario's function with the words, waits a 1 s warm-up, records for the seconds (10 by default), then
+writes `benchmark/scenario_<name>_<date>-<time>.json` in the game's user data folder and shows one line: frames,
+frame ms (avg, p99, max), physics ms (every module's fixed step), GPU ms and the three costliest modules. The game keeps
+running. It measures uncapped (vsync and the frame cap off, given back after) unless `capped` is given. `scenario`
+lists them.
+
+```lua
+if console then
+  console.scenario("load", "N pieces in the barrow: scenario run load 20 <N>", function(args)
+    fillBarrow(tonumber(args[1]) or 30)
+    return "barrow loaded"
+  end)
+end
+```
+
+From a shell, one line runs it and quits when it is measured: `KHY_SCENARIO=load:20 KHY_SCENARIO_ARGS=40 ./game`
+(the scenario starts once the game has played 2 s; 30 s without it quits with an error in the log). On an Android
+phone (a developer APK, not a store build) the same switches go in the start intent:
+`adb shell am start -n <package>/com.kreativekompas.khy.GameActivity --esa env KHY_SCENARIO=load:20,KHY_SCENARIO_ARGS=40`, and the report
+lands in the app's user data folder. From C++: `khy::DevConsole::get().addScenario(name, help, fn)`.
+
 ## Saving
 
 What should still be there next time (a best score, what a player
