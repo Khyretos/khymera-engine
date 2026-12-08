@@ -7,7 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <map>
 #include <memory>
@@ -200,4 +202,89 @@ TEST(BreakableBuckets, AModelsPictureStaysOnItWholeAndOnItsPieces) {
     }
     EXPECT_GT(pictured, 36u) << "pieces: their outer faces wear it";
     EXPECT_GT(front, 0u) << "the front's faces take the front's part of the picture";
+}
+
+namespace {
+// A box model `size` with each side cut into n x n squares (two triangles each), its picture running over it: a dense
+// model like a Synty wall or a carved door, whose pieces each find the triangles they wear (G475).
+std::shared_ptr<khy::BreakableLook> denseBox(const glm::vec3& size, int n) {
+    auto look = std::make_shared<khy::BreakableLook>();
+    look->size = size;
+    look->textures = { "/art/atlas.png" };
+    const glm::vec3 h = size * 0.5f;
+    for (int axis = 0; axis < 3; ++axis)
+        for (int side = -1; side <= 1; side += 2) {
+            const int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            auto at = [&](float a, float b) {
+                glm::vec3 p(0.0f);
+                p[axis] = float(side) * h[axis];
+                p[u] = -h[u] + 2.0f * h[u] * a;
+                p[v] = -h[v] + 2.0f * h[v] * b;
+                return p;
+            };
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j) {
+                    const float a0 = float(i) / float(n), a1 = float(i + 1) / float(n), b0 = float(j) / float(n), b1 = float(j + 1) / float(n);
+                    glm::vec3 q[6] = { at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b0), at(a1, b1), at(a0, b1) };
+                    if (side < 0) {
+                        std::swap(q[1], q[2]);
+                        std::swap(q[4], q[5]);
+                    }
+                    for (const glm::vec3& p : q) {
+                        khy::Vertex x{};
+                        x.position = p;
+                        x.normal = glm::vec3(0.0f);
+                        x.normal[axis] = float(side);
+                        x.color = glm::vec3(0.5f);
+                        look->corners.push_back(x);
+                        look->uv.push_back(glm::vec2(p[u] / size[u] + 0.5f, p[v] / size[v] + 0.5f));
+                    }
+                }
+        }
+    look->triangleTexture.assign(look->corners.size() / 3, 1);
+    look->triangleTint.assign(look->corners.size() / 3, glm::vec3(1.0f));
+    return look;
+}
+} // namespace
+
+// G474/G475: every piece of a dense model drawn on the frame it breaks. Prints the time and a sum of every vertex, so
+// two builds can be compared on the same test: the same sum means the same pieces, colours and pictures.
+TEST(BreakableBuckets, ADenseModelBrokenIntoItsPiecesAtOnce) {
+    auto look = denseBox(glm::vec3(2.0f, 2.0f, 0.3f), 48);
+    Scene s;
+    s.sb.textured = true;
+    s.sb.rigid().maxDebris = 100000;
+    s.sb.rigid().maxBodiesPerObject = 0;
+    s.sb.modelLook = [look](long long) { return look; };
+    // Eight walls of it (a small house's worth), all broken on the same frame.
+    ASSERT_TRUE(s.vm.runString("for i = 0, 7 do breakable.box { pos = Vec(i * 3 - 10.5, 1.0, 0), size = Vec(2, 2, 0.3), model = 1, material = 'wood', arm = 0, chunk = 0.12, seed = 3 + i } end",
+                               "level.lua"));
+    s.step(2);
+    s.take();
+    ASSERT_TRUE(s.vm.runString("for i = 0, 7 do assert(breakable.blast(Vec(i * 3 - 10.5, 1.0, 0.2), 2.0, 4000000, 3) > 0) end", "level.lua"));
+    s.step(1);
+    const auto t0 = std::chrono::steady_clock::now();
+    s.take();
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    std::map<uint64_t, const std::vector<khy::Vertex>*> byKey;
+    for (const auto& c : s.changed)
+        if (c.verts) byKey[c.key] = c.verts;
+    uint64_t sum = 1469598103934665603ull;
+    size_t verts = 0;
+    for (const auto& [key, vs] : byKey)
+        for (const khy::Vertex& v : *vs) {
+            const float f[11] = { v.position.x, v.position.y, v.position.z, v.normal.x, v.normal.y, v.normal.z, v.color.x, v.color.y, v.color.z, v.uv.x, v.uv.y };
+            for (const float x : f) {
+                uint32_t b;
+                std::memcpy(&b, &x, 4);
+                sum = (sum ^ b) * 1099511628211ull;
+            }
+            ++verts;
+        }
+    size_t pieces = 0;
+    for (const uint32_t id : s.sb.ids()) pieces += s.sb.rigid().bodyCount(id);
+    std::printf("piece mesh cost: %zu model triangles, %zu bodies, %zu vertices, %.1f ms, sum %016llx\n", look->corners.size() / 3, pieces, verts,
+                ms, static_cast<unsigned long long>(sum));
+    EXPECT_GT(pieces, 600u);
+    EXPECT_GT(verts, 100000u);
 }

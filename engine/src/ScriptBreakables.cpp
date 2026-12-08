@@ -15,6 +15,7 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/Fasteners.h"
 #include "khy/Profiler.h"
+#include "khy/TriangleBvh.h"
 #include "khy/PropMaterials.h"
 #include "khy/ScriptFasteners.h"
 #include "khy/TextureStyle.h"
@@ -37,6 +38,7 @@
 #include <cstdint>
 #include <array>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <string_view>
@@ -221,23 +223,21 @@ void appendTextured(const std::vector<glm::vec3>& faces, const glm::mat4& m, con
     }
 }
 
-// The triangle of a model (look's corners, scaled by `fit`) nearest a piece's face: its middle, and facing its way.
-uint32_t nearestModelTriangle(const BreakableLook& look, const glm::vec3& fit, const glm::vec3& at, const glm::vec3& normal) {
-    uint32_t best = 0;
-    float bestScore = 1e30f;
-    for (size_t t = 0; t + 2 < look.corners.size(); t += 3) {
-        const glm::vec3 a = look.corners[t].position * fit, b = look.corners[t + 1].position * fit, c = look.corners[t + 2].position * fit;
-        const glm::vec3 n = glm::cross(b - a, c - a);
-        const float len = glm::length(n);
-        if (len < 1e-10f) continue;
-        // Facing away or across costs as much as 5 cm of distance: an edge's face takes the side it faces.
-        const float score = glm::distance(at, closestPointOnTriangle(at, a, b, c)) + 0.05f * (1.0f - std::max(0.0f, glm::dot(n / len, normal)));
-        if (score < bestScore) {
-            bestScore = score;
-            best = uint32_t(t / 3);
-        }
-    }
-    return best;
+// The triangle of a model (`model`: its corners scaled to the breakable) nearest a piece's face: its middle, and facing
+// its way. The tree only skips branches too far to win, so the answer is the one a look at every triangle gives
+// (G475: that look, for every face of every piece, was 1.3 s of KD's first frame).
+uint32_t nearestModelTriangle(const TriangleBvh& model, const glm::vec3& at, const glm::vec3& normal) {
+    return model.nearest(
+        at,
+        [&](uint32_t t) {
+            const glm::vec3* p = model.corners(t);
+            const glm::vec3 n = glm::cross(p[1] - p[0], p[2] - p[0]);
+            const float len = glm::length(n);
+            if (len < 1e-10f) return std::numeric_limits<float>::infinity();
+            // Facing away or across costs as much as 5 cm of distance: an edge's face takes the side it faces.
+            return glm::distance(at, closestPointOnTriangle(at, p[0], p[1], p[2])) + 0.05f * (1.0f - std::max(0.0f, glm::dot(n / len, normal)));
+        },
+        0u);
 }
 
 // Where `p` is on the picture of the model's triangle `t`: the picture's place at the triangle's point nearest p, so
@@ -257,8 +257,7 @@ glm::vec2 modelUv(const BreakableLook& look, const glm::vec3& fit, uint32_t t, c
 // The model's triangles (look's corners scaled by `fit`) inside a convex piece whose surface is `outer` and `crack`
 // (triangles, outward), each clipped to it (Sutherland-Hodgman against each face's plane). A triangle lying on a face
 // counts as inside (2 mm), so a board's carved front comes with it.
-std::vector<BreakableOwnTriangle> modelInsidePiece(const BreakableLook& look, const glm::vec3& fit, const std::vector<glm::vec3>& outer,
-                                                                      const std::vector<glm::vec3>& crack) {
+std::vector<BreakableOwnTriangle> modelInsidePiece(const TriangleBvh& model, const std::vector<glm::vec3>& outer, const std::vector<glm::vec3>& crack) {
     std::vector<BreakableOwnTriangle> out;
     struct Plane { glm::vec3 n; float d; };
     std::vector<Plane> planes;
@@ -282,11 +281,11 @@ std::vector<BreakableOwnTriangle> modelInsidePiece(const BreakableLook& look, co
     lo -= glm::vec3(kOn);
     hi += glm::vec3(kOn);
     std::vector<glm::vec3> poly, next;
-    for (size_t t = 0; t + 2 < look.corners.size(); t += 3) {
-        const glm::vec3 a = look.corners[t].position * fit, b = look.corners[t + 1].position * fit, c = look.corners[t + 2].position * fit;
-        const glm::vec3 tlo = glm::min(a, glm::min(b, c)), thi = glm::max(a, glm::max(b, c));
-        if (glm::any(glm::lessThan(thi, lo)) || glm::any(glm::greaterThan(tlo, hi))) continue;
-        poly.assign({ a, b, c });
+    std::vector<uint32_t> near; // only the triangles whose bounds meet the piece's, in the model's order
+    model.overlapping(lo, hi, near);
+    for (const uint32_t t : near) {
+        const glm::vec3* abc = model.corners(t);
+        poly.assign({ abc[0], abc[1], abc[2] });
         for (const Plane& p : planes) {
             next.clear();
             for (size_t i = 0; i < poly.size(); ++i) {
@@ -299,7 +298,7 @@ std::vector<BreakableOwnTriangle> modelInsidePiece(const BreakableLook& look, co
             poly.swap(next);
             if (poly.size() < 3) break;
         }
-        for (size_t i = 1; i + 1 < poly.size(); ++i) out.push_back({ { poly[0], poly[i], poly[i + 1] }, uint32_t(t / 3) });
+        for (size_t i = 1; i + 1 < poly.size(); ++i) out.push_back({ { poly[0], poly[i], poly[i + 1] }, t });
     }
     return out;
 }
@@ -1758,6 +1757,20 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
 // at rest (rubble asleep or still) and see-through (glass). A list is put together again only when
 // one of its pieces changed, so a street of 130 000 vertices standing still
 // under a few moving lumps sends only the lumps (task 132c).
+const TriangleBvh& ScriptBreakables::modelTree(const std::shared_ptr<const BreakableLook>& look, const glm::vec3& fit) const {
+    // One tree a model and size, made the first time a piece of it is drawn and kept while a breakable uses it.
+    for (ModelTree& known : m_modelTrees)
+        if (known.look == look && known.fit == fit) return *known.tree;
+    std::erase_if(m_modelTrees, [](const ModelTree& t) { return t.look.use_count() == 1; }); // no breakable left with it
+    std::vector<glm::vec3> corners;
+    corners.reserve(look->corners.size());
+    for (const Vertex& v : look->corners) corners.push_back(v.position * fit);
+    auto tree = std::make_unique<TriangleBvh>();
+    tree->build(std::move(corners));
+    m_modelTrees.push_back({ look, fit, std::move(tree) });
+    return *m_modelTrees.back().tree;
+}
+
 unsigned ScriptBreakables::refreshMeshes() const {
     KHY_PROFILE_SCOPE("Breakables.refreshMeshes");
     std::vector<uint32_t> scratch;
@@ -1935,10 +1948,11 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 std::vector<uint32_t>& source = im.source[c];
                 if (source.size() != faces.size() / 3) { // its faces never change: found once
                     KHY_PROFILE_SCOPE("Breakables.pieceColours");
+                    const TriangleBvh& model = modelTree(item.model, item.modelScale);
                     source.clear();
                     for (size_t i = 0; i + 2 < faces.size(); i += 3) {
                         const glm::vec3 n = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
-                        source.push_back(nearestModelTriangle(*look, item.modelScale, (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0f,
+                        source.push_back(nearestModelTriangle(model, (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0f,
                                                               glm::length(n) > 0.0f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f)));
                     }
                 }
@@ -1947,7 +1961,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 if (!im.ownDone[c]) {
                     KHY_PROFILE_SCOPE("Breakables.modelInsidePiece");
                     im.ownDone[c] = 1;
-                    im.own[c] = modelInsidePiece(*look, item.modelScale, faces, f->chunks[c].crackFaces);
+                    im.own[c] = modelInsidePiece(modelTree(item.model, item.modelScale), faces, f->chunks[c].crackFaces);
                     if (ownModelOnly) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
                 }
                 const bool ownLook = !im.own[c].empty();

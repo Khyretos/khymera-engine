@@ -1,10 +1,13 @@
 // The probe bake's triangle BVH (khy/TriangleBvh.h) against testing every triangle.
 
 #include "khy/TriangleBvh.h"
+#include "khy/VoxelTets.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <cstdint>
 #include <vector>
 
@@ -61,4 +64,72 @@ TEST(TriangleBvh, AnEmptyBvhHitsNothing) {
     khy::TriangleBvh bvh;
     bvh.build({});
     EXPECT_FALSE(bvh.intersect(glm::vec3(0.0f), glm::vec3(0, 0, 1), 100.0f).hit);
+}
+
+namespace {
+std::vector<glm::vec3> soup(int count, float spread, float size) {
+    std::vector<glm::vec3> corners;
+    for (int i = 0; i < count; ++i) {
+        const glm::vec3 c(rnd() * spread - spread * 0.5f, rnd() * spread - spread * 0.5f, rnd() * spread - spread * 0.5f);
+        for (int k = 0; k < 3; ++k) corners.push_back(c + glm::vec3(rnd() - 0.5f, rnd() - 0.5f, rnd() - 0.5f) * size);
+    }
+    return corners;
+}
+} // namespace
+
+// G475: a broken model's piece finds the model triangle its face wears through the tree. It must be the very triangle
+// a look at every one finds (lowest score, then lowest number), or the pieces' colours would change.
+TEST(TriangleBvh, NearestByScoreIsTheSameAsScoringEveryTriangle) {
+    std::vector<glm::vec3> corners = soup(4000, 6.0f, 0.4f);
+    // Ties: the same triangle twice (the lower number must win), and triangles with no area (never chosen).
+    for (int k = 0; k < 3; ++k) corners.push_back(corners[size_t(k)]);
+    for (int k = 0; k < 3; ++k) corners.push_back(glm::vec3(0.1f));
+    khy::TriangleBvh bvh;
+    bvh.build(corners);
+    const uint32_t n = uint32_t(corners.size() / 3);
+    for (int q = 0; q < 2000; ++q) {
+        const glm::vec3 at = q == 0 ? (corners[0] + corners[1] + corners[2]) / 3.0f
+                                    : glm::vec3(rnd() * 8.0f - 4.0f, rnd() * 8.0f - 4.0f, rnd() * 8.0f - 4.0f);
+        const glm::vec3 normal = glm::normalize(glm::vec3(rnd() - 0.5f, rnd() - 0.5f, rnd() - 0.5f));
+        auto score = [&](uint32_t t) {
+            const glm::vec3* p = bvh.corners(t);
+            const glm::vec3 nn = glm::cross(p[1] - p[0], p[2] - p[0]);
+            const float len = glm::length(nn);
+            if (len < 1e-10f) return std::numeric_limits<float>::infinity();
+            return glm::distance(at, khy::closestPointOnTriangle(at, p[0], p[1], p[2])) + 0.05f * (1.0f - std::max(0.0f, glm::dot(nn / len, normal)));
+        };
+        uint32_t want = 0;
+        float wantScore = 1e30f;
+        for (uint32_t t = 0; t < n; ++t)
+            if (const float s = score(t); s < wantScore) {
+                wantScore = s;
+                want = t;
+            }
+        ASSERT_EQ(bvh.nearest(at, score, 0u), want) << q;
+    }
+    // Nothing scores: the `none` answer.
+    EXPECT_EQ(bvh.nearest(glm::vec3(0.0f), [](uint32_t) { return std::numeric_limits<float>::infinity(); }, 7u), 7u);
+    EXPECT_EQ(khy::TriangleBvh().nearest(glm::vec3(0.0f), [](uint32_t) { return 0.0f; }, 9u), 9u);
+}
+
+TEST(TriangleBvh, OverlappingFindsEveryTriangleInTheBoxInOrder) {
+    const std::vector<glm::vec3> corners = soup(3000, 10.0f, 0.6f);
+    khy::TriangleBvh bvh;
+    bvh.build(corners);
+    std::vector<uint32_t> got;
+    for (int q = 0; q < 300; ++q) {
+        const glm::vec3 c(rnd() * 10.0f - 5.0f, rnd() * 10.0f - 5.0f, rnd() * 10.0f - 5.0f);
+        const glm::vec3 h(rnd() * 1.5f, rnd() * 1.5f, rnd() * 1.5f);
+        const glm::vec3 lo = c - h, hi = c + h;
+        std::vector<uint32_t> want;
+        for (uint32_t t = 0; t * 3 < corners.size(); ++t) {
+            const glm::vec3 &a = corners[t * 3], &b = corners[t * 3 + 1], &d = corners[t * 3 + 2];
+            const glm::vec3 tlo = glm::min(a, glm::min(b, d)), thi = glm::max(a, glm::max(b, d));
+            if (!glm::any(glm::lessThan(thi, lo)) && !glm::any(glm::greaterThan(tlo, hi))) want.push_back(t);
+        }
+        bvh.overlapping(lo, hi, got);
+        ASSERT_EQ(got, want) << q;
+    }
+    khy::TriangleBvh().overlapping(glm::vec3(-1.0f), glm::vec3(1.0f), got);
+    EXPECT_TRUE(got.empty());
 }

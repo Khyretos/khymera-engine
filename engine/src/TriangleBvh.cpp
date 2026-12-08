@@ -192,4 +192,27 @@ TriangleBvh::Hit TriangleBvh::intersect(const glm::vec3& origin, const glm::vec3
     return best;
 }
 
+void TriangleBvh::overlapping(const glm::vec3& lo, const glm::vec3& hi, std::vector<uint32_t>& out) const {
+    out.clear();
+    if (m_nodes.empty()) return;
+    std::vector<uint32_t> stack{ 0 }; // grows as deep as the tree is
+    while (!stack.empty()) {
+        const Node& nd = m_nodes[stack.back()];
+        stack.pop_back();
+        if (glm::any(glm::lessThan(nd.hi, lo)) || glm::any(glm::greaterThan(nd.lo, hi))) continue;
+        if (nd.count > 0) {
+            for (uint32_t i = nd.first; i < nd.first + nd.count; ++i) {
+                const uint32_t t = m_order[i];
+                const glm::vec3 &a = m_corners[size_t(t) * 3], &b = m_corners[size_t(t) * 3 + 1], &c = m_corners[size_t(t) * 3 + 2];
+                const glm::vec3 tlo = glm::min(a, glm::min(b, c)), thi = glm::max(a, glm::max(b, c));
+                if (!glm::any(glm::lessThan(thi, lo)) && !glm::any(glm::greaterThan(tlo, hi))) out.push_back(t);
+            }
+            continue;
+        }
+        stack.push_back(nd.first);
+        stack.push_back(nd.first + 1);
+    }
+    std::sort(out.begin(), out.end());
+}
+
 } // namespace khy

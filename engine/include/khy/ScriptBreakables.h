@@ -6,6 +6,7 @@
 #include "khy/MaterialTuning.h"
 #include "khy/Mesh.h"
 #include "khy/RigidBreakables.h"
+#include "khy/TriangleBvh.h"
 #include "khy/net/ScriptSpawns.h"
 
 #include <glm/glm.hpp>
@@ -312,6 +313,15 @@ private:
     // What piece c of an item is made of.
     std::string materialOfPiece(const Item& item, const RigidFracture& f, uint32_t c) const;
     mutable std::vector<std::string> m_textures; // the pictures in use, slot - 1
+    // A model's triangles in a tree, at the size a breakable has it: which model triangle a piece's face wears and which
+    // lie inside a piece are found through it (G475). Kept while a breakable uses the model.
+    struct ModelTree {
+        std::shared_ptr<const BreakableLook> look;
+        glm::vec3 fit{ 1.0f };
+        std::unique_ptr<TriangleBvh> tree;
+    };
+    mutable std::vector<ModelTree> m_modelTrees;
+    const TriangleBvh& modelTree(const std::shared_ptr<const BreakableLook>& look, const glm::vec3& fit) const;
     mutable uint64_t m_materialsSeen = 0;        // MaterialLibrary::revision() the meshes were made with
     mutable uint64_t m_madeStamp = 0;            // materialsOfBody's answers, and what they were made from
     mutable std::unordered_map<RigidWorld::BodyId, std::vector<std::string>> m_made;
