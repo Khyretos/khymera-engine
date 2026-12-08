@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**614 headers, 13040 public declarations, 12889 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**614 headers, 13047 public declarations, 12895 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -22,7 +22,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 63 | 63 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
-| `Application.h` | Credit: see khy/LightProbes.h. | 253 | 253 |
+| `Application.h` | Credit: see khy/LightProbes.h. | 254 | 254 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
 | `AssetBundle.h` | The sealed bundle (docs/COOKED_ART.md "One sealed bundle"): an exported game's art, animations and sounds in one file, kName, at the top of… | 6 | 6 |
 | `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 30 | 30 |
@@ -127,7 +127,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `EditorLook.h` | The sums behind the editor's Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): colours as the screen shows them, the sky dome… | 32 | 32 |
 | `EditorMachine.h` | EditorMachine: the editor's State Machine panel without the drawing (docs/EDITOR.md "The State Machine panel"). | 17 | 17 |
 | `EditorProps.h` | Credit: see khy/EditorShell.h. | 10 | 10 |
-| `EditorShell.h` | Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, in… | 35 | 35 |
+| `EditorShell.h` | Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, in… | 36 | 36 |
 | `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 136 | 136 |
 | `EditorView.h` | Credit: see khy/EditorShell.h. | 22 | 22 |
 | `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 33 | 33 |
@@ -191,7 +191,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `HoldInHand.h` | HoldInHand: how a body holds a thing in one hand as the editor set it for that thing (khy/Interactions.h Entry "still" and "hold_pose", Ani… | 9 | 9 |
 | `HotModule.h` | C++ hot reload for game code (task 74b, docs/HOT_RELOAD.md): a game module built as a shared library is swapped for its new build while the… | 21 | 21 |
 | `HotPe.h` | Fixes a copy of a Windows hot module before it is loaded (khy/HotModule.h, task 74c, docs/HOT_RELOAD.md). | 2 | 2 |
-| `HouseKit.h` | HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... | 33 | 33 |
+| `HouseKit.h` | HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... | 36 | 35 |
 | `HudLayout.h` | Where the player put one HUD element: moved, made bigger or smaller, or hidden (still there for the game, not drawn). | 20 | 20 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
 | `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
@@ -364,7 +364,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
 | `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 10 | 10 |
 | `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 12 | 12 |
-| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 49 | 49 |
+| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 50 | 50 |
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
@@ -439,7 +439,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `TextureCache.h` | The texture cache (docs/OPTIMIZATION.md #49, docs/ASSETS.md "Compressed textures"): every image khy::Texture decodes is cooked to BC7 KTX2… | 5 | 5 |
 | `TextureCompress.h` | BC7 block compression (ENG-F60), with bc7enc (MIT / public domain, third_party/bc7enc): 8 bits a texel instead of RGBA8's 32, sampled by th… | 7 | 7 |
 | `TextureMips.h` | CPU mip generation for khy::Texture, kept free of Vulkan so it can be unit-tested (docs/OPTIMIZATION.md log #14, docs/RENDERING_PRINCIPLES.… | 6 | 6 |
-| `TexturePrefetch.h` | Texture prefetch (CB start time, PC n121: models.load spent 1327 ms of its 1383 ms making the models' textures on the main thread). | 5 | 5 |
+| `TexturePrefetch.h` | Texture prefetch (CB start time, PC n121: models.load spent 1327 ms of its 1383 ms making the models' textures on the main thread). | 6 | 6 |
 | `TextureStreaming.h` | Texture streaming (ENG-F61), after Wicked Engine's (MIT, wiResourceManager.cpp UpdateStreamingResources and shaders/globals.hlsli write_mip… | 23 | 23 |
 | `TextureStyle.h` | Stylised textures (docs/RENDERING_PRINCIPLES.md "Stylised textures"): photo textures (CC0 scans) made flatter and more cartoony so they sit… | 17 | 17 |
 | `Thumbnails.h` | The pure parts of asset thumbnails (khy::ThumbnailModule draws them): where each one is cached on disk, how a model is framed, and which at… | 17 | 17 |
