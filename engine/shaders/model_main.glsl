@@ -17,10 +17,14 @@ layout(constant_id = 254) const int kDebug = 0; // KHY_MODEL_DEBUG bits (a speck
 // tile GPU can keep early-Z and LRZ (Qualcomm: discard and writing the coverage mask turn them off). It breaks leaves, fades and the camera cut, so it is
 // only for measuring what the phone could win (a solid-only pipeline for opaque walls and pieces is the real change).
 const bool kSolid = (kDebug & 16) != 0;
+// Bit 32 LEAN (experiment, G462): no specular anti-alias kernel, no normal-map fetch or perturb, no metallic/roughness fetches (the material's
+// own values): what the fragment-bound phone could win from a lean model shader. Walls and pieces look flatter; measuring only.
+const bool kLean = (kDebug & 32) != 0;
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
 #else
 const int kDebug = 0; // the GL tier has no specialization constants: no KHY_MODEL_DEBUG there
 const bool kSolid = false;
+const bool kLean = false;
 #endif
 
 #ifdef KHY_CROWD
@@ -143,14 +147,17 @@ void main() {
 #ifdef KHY_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
 #endif
-    float specAA = specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
+    float specAA = kLean ? 0.0 : specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
     vec4 texel = ALBEDO_SAMPLE(fragUV);
     vec3 N = normalize(fragNormalWorld);
     // Derivatives in uniform control flow: perturb always, then choose.
-    vec4 nTexel = texture(normalTexture, fragUV);
-    vec3 mapped = perturbNormal(N, fragPosWorld, fragUV, nTexel.rgb * 2.0 - 1.0);
-    if (nTexel.a > 0.5 && (kDebug & 1) == 0) N = mapped;
-    vec2 metallicRoughness = fragMetallicRoughness * vec2(texture(metallicTexture, fragUV).r, texture(roughnessTexture, fragUV).r);
+    vec2 metallicRoughness = fragMetallicRoughness;
+    if (!kLean) {
+        vec4 nTexel = texture(normalTexture, fragUV);
+        vec3 mapped = perturbNormal(N, fragPosWorld, fragUV, nTexel.rgb * 2.0 - 1.0);
+        if (nTexel.a > 0.5 && (kDebug & 1) == 0) N = mapped;
+        metallicRoughness *= vec2(texture(metallicTexture, fragUV).r, texture(roughnessTexture, fragUV).r);
+    }
     if ((kDebug & 2) != 0) metallicRoughness = vec2(0.0, 1.0);
     if ((kDebug & 4) != 0) texel.a = 1.0;
     // Cutout cards (leaves, ferns): transparent texels aren't there. An opaque
