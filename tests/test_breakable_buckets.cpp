@@ -345,3 +345,49 @@ TEST(BreakableBuckets, LooksFoundAheadAreTheLooksFoundWhenDrawn) {
     plain.step(1);
     EXPECT_GT(plain.take(), 0u);
 }
+
+// G474 and the PC n128 question "the wreck lands differently": finding the looks and pictures ahead (prepareMeshes,
+// pictures) touches nothing the physics reads. The same walls blasted and left 5 s to fall land on the very same spot,
+// piece by piece, with and without it.
+TEST(BreakableBuckets, AWreckLandsTheSameWithLooksFoundAhead) {
+    auto look = denseBox(glm::vec3(2.0f, 2.0f, 0.3f), 24);
+    auto wreck = [&](bool ahead) {
+        auto s = std::make_unique<Scene>();
+        s->sb.textured = true;
+        s->sb.textureFound = [](const std::string&) { return true; };
+        s->sb.rigid().maxDebris = 100000;
+        s->sb.rigid().maxBodiesPerObject = 0;
+        s->sb.modelLook = [look](long long) { return look; };
+        EXPECT_TRUE(s->vm.runString("for i = 0, 1 do breakable.box { pos = Vec(i * 3, 1.0, 0), size = Vec(2, 2, 0.3), model = 1, material = 'wood', arm = 0, chunk = 0.12, seed = 5 + i } end",
+                                    "level.lua"));
+        if (ahead) {
+            EXPECT_FALSE(s->sb.pictures().empty());
+            s->sb.prepareMeshes();
+        }
+        s->step(2);
+        s->take();
+        EXPECT_TRUE(s->vm.runString("for i = 0, 1 do assert(breakable.blast(Vec(i * 3, 1.0, 0.2), 2.0, 4000000, 3) > 0) end", "level.lua"));
+        std::vector<glm::vec3> at;
+        for (int f = 0; f < 300; ++f) {
+            s->step(1);
+            s->take();
+        }
+        for (const uint32_t id : s->sb.ids()) {
+            const khy::RigidFracture* fr = s->sb.rigid().fracture(id);
+            for (uint32_t c = 0; fr && c < fr->chunks.size(); ++c) {
+                const auto b = s->sb.rigid().bodyOf(id, c);
+                at.push_back(b == khy::RigidWorld::kNoBody ? glm::vec3(-1e9f) : s->w.position(b));
+            }
+        }
+        return at;
+    };
+    const std::vector<glm::vec3> a = wreck(true), b = wreck(false);
+    ASSERT_EQ(a.size(), b.size());
+    ASSERT_GT(a.size(), 200u);
+    size_t moved = 0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        EXPECT_EQ(a[i], b[i]) << "piece " << i;
+        moved += a[i].y < 0.9f ? 1 : 0;
+    }
+    EXPECT_GT(moved, 50u) << "the blast threw pieces down";
+}

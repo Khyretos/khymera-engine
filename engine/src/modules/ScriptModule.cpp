@@ -1,6 +1,7 @@
 // Credit: see khy/Wfc.h.
 #include "khy/Text.h"
 #include "khy/Profiler.h"
+#include "khy/TexturePrefetch.h"
 #include "khy/GameManifest.h"
 #include "../AssetImage.h"
 #include "khy/modules/ScriptModule.h"
@@ -788,10 +789,29 @@ void ScriptModule::afterInit(Application& /*app*/) {
     if (m_vm) m_vm->timeEngineCalls(true);
     scanFolder(false);
     if (m_vm) m_vm->timeEngineCalls(false);
-    if (m_rigidBreakables) m_rigidBreakables->prepareMeshes(); // the pieces' looks behind the load screen (G474)
+    // KHY_PIECES_AHEAD=0 / KHY_TERRAIN_AHEAD=0: the old way (on the first frame), for a before/after on one build.
+    const auto ahead = [](const char* name) { const char* v = std::getenv(name); return !(v && std::string(v) == "0"); };
+    if (m_rigidBreakables && ahead("KHY_PIECES_AHEAD")) {
+        // The pictures the pieces wear, behind the load screen too (PC n128 KD meteor: Breakables.textureLoad was 2.0 s
+        // of the first frame): decoded on workers (khy/TexturePrefetch.h) while the looks are found, then sent to the
+        // GPU here, from the far end of the list while the workers take the near end.
+        std::vector<std::string> pictures = m_rigidBreakables->pictures();
+        std::vector<std::string> files;
+        files.reserve(pictures.size());
+        for (const std::string& stored : pictures)
+            if (!m_pieceTextures.count(stored)) files.push_back(resolveTexture(stored));
+        texprefetch::queue(files);
+        m_rigidBreakables->prepareMeshes(); // the pieces' looks behind the load screen (G474)
+        {
+            KHY_PROFILE_SCOPE("Breakables.texturesAhead");
+            if (m_rigidBreakables->textureFound)
+                for (auto it = pictures.rbegin(); it != pictures.rend(); ++it) m_rigidBreakables->textureFound(*it);
+        }
+        log::get(name())->info("{} picture(s) of breakable pieces loaded behind the load screen", pictures.size());
+    }
     // The terrain's first update (its look's shaders and pictures, every chunk's mesh) behind the load screen too, not
     // on the first frame played (G476: 1.47 s of KD's first frame on the PC).
-    if (m_terrain) {
+    if (m_terrain && ahead("KHY_TERRAIN_AHEAD")) {
         KHY_PROFILE_SCOPE("Scripts.terrainFirstUpdate");
         m_terrain->update(0.0f, shownCamera().position);
     }

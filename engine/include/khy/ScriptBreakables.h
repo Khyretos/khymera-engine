@@ -188,6 +188,10 @@ public:
     // scripts have started, behind the load screen) rather than on the first frame they are drawn (G474: KD's first
     // frame spent 4.9 s here).
     void prepareMeshes() const;
+    // Every picture the breakables' pieces will wear (their models' own the triangles use, and their materials'), as
+    // textureFound is asked for them: the caller loads them behind the load screen and not on the first frame drawn
+    // (PC n128 KD meteor: 2.0 s of the first frame). Slots (BucketChange::texture) are still handed out in drawing order.
+    std::vector<std::string> pictures() const;
     // The buckets that changed since the last call (see above); true: drop every earlier one first.
     bool meshBuckets(std::vector<BucketChange>& changed) const;
     // Removes everything a script made.

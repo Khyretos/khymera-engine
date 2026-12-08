@@ -48,6 +48,7 @@
 #include <tuple>
 #include <unordered_map>
 #include <utility>
+#include <unordered_set>
 #include <vector>
 
 #include <glm/gtc/quaternion.hpp>
@@ -1842,6 +1843,33 @@ void ScriptBreakables::prepareMeshes() const {
         im.caps.resize(f->chunks.size());
         prepareLooks(item, *f, im);
     }
+}
+
+std::vector<std::string> ScriptBreakables::pictures() const {
+    std::vector<std::string> out;
+    if (!textured) return out;
+    const MaterialLibrary& library = MaterialLibrary::shared();
+    std::unordered_set<std::string> asked;
+    auto ask = [&](const std::string& path) {
+        if (!path.empty() && asked.insert(path).second) out.push_back(path);
+    };
+    for (const Item& item : m_items) {
+        const RigidFracture* f = m_rigid.fracture(item.id);
+        if (!f) continue;
+        const bool pictured = item.model && !item.glass && item.model->pictured();
+        if (pictured) { // the model's pictures its triangles use (refreshMeshes' modelSlot)
+            std::vector<uint8_t> used(item.model->textures.size(), 0);
+            for (uint16_t t : item.model->triangleTexture)
+                if (t && size_t(t) <= used.size()) used[size_t(t) - 1] = 1;
+            for (size_t t = 0; t < used.size(); ++t)
+                if (used[t]) ask(item.model->textures[t]);
+        }
+        if (item.glass) continue;
+        // A material's picture: a piece without a look wears it outside, a modelled piece on its broken faces.
+        for (uint32_t c = 0; c < f->chunks.size(); ++c)
+            if (const MaterialInfo* info = library.find(materialOfPiece(item, *f, c)); info && !info->texture.empty()) ask(info->texture);
+    }
+    return out;
 }
 
 unsigned ScriptBreakables::refreshMeshes() const {

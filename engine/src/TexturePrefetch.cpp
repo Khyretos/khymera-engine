@@ -158,6 +158,28 @@ int start(const std::string& file) {
     return static_cast<int>(paths.size());
 }
 
+int queue(const std::vector<std::string>& files) {
+    const int most = workerCount();
+    if (most == 0 || files.empty()) return 0;
+    Prefetch& p = state();
+    int added = 0;
+    {
+        std::lock_guard<std::mutex> lock(p.mutex);
+        for (const std::string& path : files) {
+            if (path.empty() || p.entries.count(path)) continue;
+            auto e = std::make_unique<Entry>();
+            e->path = path;
+            p.entries[path] = std::move(e);
+            p.queue.push_back(path);
+            ++added;
+        }
+    }
+    // Workers leave once the queue is empty: new ones for these (the old ones are joined when the program ends).
+    const int threads = std::min(most, added);
+    for (int i = 0; i < threads; ++i) p.workers.emplace_back(workerLoop);
+    return added;
+}
+
 bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height) {
     Prefetch& p = state();
     std::unique_lock<std::mutex> lock(p.mutex);

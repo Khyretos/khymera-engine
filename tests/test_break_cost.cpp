@@ -175,3 +175,28 @@ TEST(BreakCost, AWallBrokenIntoEveryPieceAtOnce) {
     std::printf("break cost: %zu pieces; add %.1f ms; shatter %.1f ms (%zu bodies, %.3f ms a body); blast %.1f ms (%zu broken)\n", pieces,
                 addMs, shatterMs, shattered, shatterMs / double(std::max<size_t>(shattered, 1)), blastMs, blasted);
 }
+
+// The hulls a break still builds while playing (PC n128 KD meteor: 76 in frame 2, 95 in frame 3): only the pieces a hit
+// cuts just then (Options::fracture, RigidBreakables::fractureAt: the meteor's crushes). Those shapes did not exist at
+// load, so no load-time cache can hold them; every piece the break only parts from the rest (bonds) keeps its hull.
+TEST(BreakCost, OnlyPiecesCutByAHitBuildHullsWhilePlaying) {
+    Scene s;
+    s.br.maxBodiesPerObject = 0;
+    khy::RigidBreakables::Options o;
+    o.strength = 50.0f;
+    o.fracture.enabled = true;
+    const auto wall = s.br.add(wallCut(), glm::vec3(0.0f, 1.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    ASSERT_NE(wall, 0u);
+    const size_t atLoad = s.w.hullBuildCount();
+    const size_t cutBefore = s.br.fracturePieces();
+    const size_t made = s.br.fractureAt(wall, glm::vec3(0.0f, 1.5f, -0.1f), glm::vec3(0.0f, 0.0f, 1.0f), 5.0e4f, 40.0f, 0.3f);
+    ASSERT_GT(made, 0u) << "the hit cut pieces";
+    EXPECT_EQ(s.br.fracturePieces() - cutBefore, made);
+    const size_t built = s.w.hullBuildCount() - atLoad;
+    EXPECT_EQ(built, made) << "one hull for each piece cut now, none for the rest";
+    std::printf("break cost: a hit cut %zu pieces, %zu hulls built\n", made, built);
+    // Breaking it apart afterwards (no cutting) builds none: every piece, the new ones too, has its hull by key.
+    const size_t afterCut = s.w.hullBuildCount();
+    s.br.shatter(wall, glm::vec3(0.0f), 0.0f);
+    EXPECT_EQ(s.w.hullBuildCount(), afterCut);
+}

@@ -26,6 +26,11 @@ int start(const std::string& file);
 // Returns how many were written.
 int finishStart(const std::string& file);
 
+// Decodes `files` on workers now (those not already queued or decoded), for a caller that is about to load them one
+// after another on the main thread (ScriptModule's breakable pictures behind the load screen, G474). Returns how many
+// were queued; 0 when prefetch is off (KHY_TEXTURE_PREFETCH=0).
+int queue(const std::vector<std::string>& files);
+
 // Texture::loadFile's side: notes a decode for the next start's list (only while recording) and takes the prefetched
 // file and pixels (RGBA8) for `path`, waiting while a worker is on it; false when it was not prefetched (or failed).
 bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height);
