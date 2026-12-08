@@ -10,6 +10,8 @@
 
 #include "khy/Equipment.h"
 #include "khy/HoldInHand.h"
+#include "khy/DevTools.h"
+#include "khy/JobBatch.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/AnimEdits.h"
@@ -641,6 +643,7 @@ float PlayerBody::handsInsideLedge(const khy::Locomotion& loco, const khy::Pose&
 
 bool PlayerBody::load(khy::ModelModule& models) {
     m_models = &models;
+    const auto started = std::chrono::steady_clock::now();
     const char* base = khy::runtimeBasePath();
     const std::string exeDir = base ? base : "";
     const std::string dir = khy::findAssetFolder("assets/animations", { "KHY_ANIMATIONS_DIR" }, exeDir);
@@ -650,32 +653,8 @@ bool PlayerBody::load(khy::ModelModule& models) {
         khy::log::get("Player")->info("assets/animations/UAL1_Standard.fbx not found: the player is a block");
         return false;
     }
-    m_model = models.load(file.string());
-    const khy::ModelData* data = m_model ? models.model(m_model) : nullptr;
-    if (!data || data->bones.empty() || data->animations.empty()) return false;
-    m_rig.bones = data->bones;
-    m_rig.animations = data->animations;
 
-    // Volume 2: real climb, vault and wall-run clips, added by bone name.
-    auto addUal2 = [&](const std::string& path, const char* const* keep, size_t count) {
-        if (path.empty()) return size_t(0);
-        try {
-            khy::ModelLoadOptions o;
-            o.allowNoMeshes = true;
-            khy::ModelData more = khy::loadModel(path, o);
-            std::erase_if(more.animations, [&](const khy::ModelAnimation& a) {
-                return std::none_of(keep, keep + count, [&](const char* k) { return a.name.find(k) != std::string::npos; }) ||
-                       std::any_of(m_rig.animations.begin(), m_rig.animations.end(),
-                                   [&](const khy::ModelAnimation& have) { return have.name == a.name; });
-            });
-            const size_t added = khy::appendClipsByBoneName(m_rig, more);
-            khy::log::get("Player")->info("{}: {} clips", path, added);
-            return added;
-        } catch (const std::exception& e) {
-            khy::log::get("Player")->warn("{}: {}", path, e.what());
-            return size_t(0);
-        }
-    };
+    // Volume 2's files: real climb, vault and wall-run clips, added by bone name after the mannequin's.
     // Each file is looked for on its own: the nearest assets/animations
     // (play/runtime/ or bin/runtime/) has only UAL1_Standard.fbx, UAL2 and
     // mixamo/ sit in khymera-engine/assets/animations above it (task 138).
@@ -694,20 +673,89 @@ bool PlayerBody::load(khy::ModelModule& models) {
     // Without volume 2 itself, the 1 m climb of its free edition, cut out of it (tools/assets/fbx_keep_clips.py) and
     // shipped in the download beside the mannequin; the vault, the 2 m climb and wall runs then use stand-in poses.
     if (ual2.empty() && ual2rm.empty()) ual2rm = khy::findAnimationFile("UAL2_Starter_RM.fbx", exeDir);
-    if (ual2.empty() && ual2rm.empty()) {
+    const bool haveUal2 = !(ual2.empty() && ual2rm.empty());
+
+    // G400: the two files are parsed on their own threads while the mannequin loads here, and only the clips kept
+    // are sampled (each file once: the game's extra clips come with the in-place ones). Both cut a cold start by about
+    // a second with the paid UAL2 (33 of its clips kept). KHY_PLAYER_CLIP_LOAD=old: every clip, one file after the other.
+    const bool oldLoad = [] {
+        const char* v = khy::dev::env("KHY_PLAYER_CLIP_LOAD");
+        return v && std::string(v) == "old";
+    }();
+    struct ClipFile {
+        std::string path;
+        std::vector<std::string> keep; // what the file is asked for (all of its clips the old way)
+        khy::ModelData data;
+        std::string error;
+        double ms = 0.0;
+    };
+    std::vector<std::string> inPlaceKeep(std::begin(kUal2InPlaceClips), std::end(kUal2InPlaceClips));
+    for (const std::string& k : m_extraClips.ual2) inPlaceKeep.push_back(k);
+    ClipFile rootMotion{ ual2rm.empty() ? ual2 : ual2rm, { std::begin(kUal2RootMotionClips), std::end(kUal2RootMotionClips) }, {}, {}, 0.0 };
+    ClipFile inPlace{ ual2.empty() ? ual2rm : ual2, inPlaceKeep, {}, {}, 0.0 };
+    auto parse = [oldLoad](ClipFile& f) {
+        if (f.path.empty()) return;
+        const auto t0 = std::chrono::steady_clock::now();
+        try {
+            khy::ModelLoadOptions o;
+            o.allowNoMeshes = true;
+            if (!oldLoad) o.clipsContaining = f.keep;
+            f.data = khy::loadModel(f.path, o);
+        } catch (const std::exception& e) {
+            f.error = e.what();
+        }
+        f.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    };
+    khy::JobBatch clipFiles;
+    if (haveUal2) {
+        clipFiles.add(1, [&] { parse(rootMotion); });
+        clipFiles.add(2, [&] { parse(inPlace); });
+    }
+    clipFiles.start(oldLoad ? 1 : 2);
+
+    const auto mannequinStarted = std::chrono::steady_clock::now();
+    m_model = models.load(file.string());
+    const double mannequinMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - mannequinStarted).count();
+    const khy::ModelData* data = m_model ? models.model(m_model) : nullptr;
+    clipFiles.finish(); // (its jobs keep their own errors)
+    if (!data || data->bones.empty() || data->animations.empty()) return false;
+    m_rig.bones = data->bones;
+    m_rig.animations = data->animations;
+
+    // The clips of `from` whose name holds one of `keep` and that the rig hasn't got yet, added by bone name in the
+    // file's order (as one load per list did before G400). An old-way load (every clip) is cut here the same way.
+    auto addUal2 = [&](const ClipFile& from, const std::vector<std::string>& keep) {
+        if (from.path.empty()) return size_t(0);
+        if (!from.error.empty()) {
+            khy::log::get("Player")->warn("{}: {}", from.path, from.error);
+            return size_t(0);
+        }
+        khy::ModelData more;
+        more.bones = from.data.bones;
+        for (const khy::ModelAnimation& a : from.data.animations) {
+            const bool wanted = std::any_of(keep.begin(), keep.end(), [&](const std::string& k) { return a.name.find(k) != std::string::npos; });
+            const bool have = std::any_of(m_rig.animations.begin(), m_rig.animations.end(), [&](const khy::ModelAnimation& h) { return h.name == a.name; });
+            if (wanted && !have) more.animations.push_back(a);
+        }
+        const size_t added = khy::appendClipsByBoneName(m_rig, more);
+        khy::log::get("Player")->info("{}: {} clips", from.path, added);
+        return added;
+    };
+    if (!haveUal2) {
         khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
                                        "climbs and vaults use stand-in poses");
     } else {
         if (ual2rm.empty())
             khy::log::get("Player")->warn("UAL2_RM.fbx not found next to {}: its in-place climbs have no rise to follow", ual2);
-        addUal2(ual2rm.empty() ? ual2 : ual2rm, kUal2RootMotionClips, std::size(kUal2RootMotionClips));
-        addUal2(ual2.empty() ? ual2rm : ual2, kUal2InPlaceClips, std::size(kUal2InPlaceClips));
+        addUal2(rootMotion, rootMotion.keep);
+        addUal2(inPlace, { std::begin(kUal2InPlaceClips), std::end(kUal2InPlaceClips) });
+        if (!m_extraClips.ual2.empty()) addUal2(inPlace, m_extraClips.ual2);
     }
-    if (!m_extraClips.ual2.empty() && !(ual2.empty() && ual2rm.empty())) {
-        std::vector<const char*> keep;
-        for (const std::string& k : m_extraClips.ual2) keep.push_back(k.c_str());
-        addUal2(ual2.empty() ? ual2rm : ual2, keep.data(), keep.size());
-    }
+    khy::log::get("Player")->info("clip files: mannequin {:.0f} ms here; volume 2 {:.0f} ms ({}) and {:.0f} ms ({}) {}, {:.0f} ms in all",
+                                  mannequinMs, rootMotion.ms, rootMotion.path.empty() ? "-" : std::filesystem::path(rootMotion.path).filename().string(),
+                                  inPlace.ms, inPlace.path.empty() ? "-" : std::filesystem::path(inPlace.path).filename().string(),
+                                  oldLoad ? "one after the other, every clip (KHY_PLAYER_CLIP_LOAD=old)" : "beside it, kept clips only",
+                                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
     if (m_extraClips.ual1Full) khy::appendMissingClips(m_rig, khy::findMannequinFiles(exeDir).ual1Full, "Player");
     loadHangClips(exeDir);
     // The vault on the other foot: GASP-style, the lead foot picks the clip.

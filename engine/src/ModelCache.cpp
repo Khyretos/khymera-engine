@@ -135,6 +135,14 @@ std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& by
     key.pod(static_cast<uint8_t>(options.clipsInPlace));
     key.pod(static_cast<uint8_t>(options.splitFoliage));
     key.pod(static_cast<uint8_t>(options.clipList));
+    // Only some clips sampled: a different model too (nothing added without a list, so older entries stay good).
+    if (!options.clipsContaining.empty()) {
+        key.pod(static_cast<uint64_t>(options.clipsContaining.size()));
+        for (const std::string& part : options.clipsContaining) {
+            key.pod(static_cast<uint64_t>(part.size()));
+            key.raw(part.data(), part.size());
+        }
+    }
     // The clip list cuts the clips: a changed list is a different model.
     if (options.clipList) {
         isolation::ifstream list(clipListPath(modelPath), std::ios::binary);

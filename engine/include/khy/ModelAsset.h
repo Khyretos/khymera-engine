@@ -244,6 +244,9 @@ struct ModelLoadOptions {
     // the model gets exactly the clips it names (docs/ASSETS.md "Clip
     // lists"). False ignores the list and loads every take as it is.
     bool clipList = true;
+    // Only the clips whose name holds one of these (empty: every clip). A clip left out is never sampled, so a big
+    // clip library loads in a fraction of the time when a game keeps a few of its clips (G400: the player's UAL2).
+    std::vector<std::string> clipsContaining;
 };
 
 // "<model path>.khy-clips.json": the clip list loadModel reads for a model.

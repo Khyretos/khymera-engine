@@ -733,15 +733,22 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
             }
             model.animations.push_back(std::move(anim));
         };
+        auto wanted = [&](const std::string& name) {
+            return options.clipsContaining.empty() || std::any_of(options.clipsContaining.begin(), options.clipsContaining.end(), [&](const std::string& part) {
+                       return name.find(part) != std::string::npos;
+                   });
+        };
         const std::vector<ClipCut> cuts = options.clipList ? readClipList(clipListPath(path)) : std::vector<ClipCut>{};
         if (cuts.empty()) {
             for (size_t ai = 0; ai < scene->anim_stacks.count; ++ai) {
                 const ufbx_anim_stack* stack = scene->anim_stacks.data[ai];
-                sample(stack, stack->time_begin, stack->time_end, std::string(stack->name.data, stack->name.length));
+                std::string name(stack->name.data, stack->name.length);
+                if (wanted(name)) sample(stack, stack->time_begin, stack->time_end, std::move(name));
             }
         } else if (scene->anim_stacks.count > 0) {
             const double fileFps = scene->settings.frames_per_second > 0.0 ? scene->settings.frames_per_second : 30.0;
             for (const ClipCut& cut : cuts) {
+                if (!wanted(cut.name)) continue;
                 // The take by name; a file with one take uses it whatever
                 // the list calls it (Unity's "Take 001").
                 const ufbx_anim_stack* stack = nullptr;
@@ -982,12 +989,15 @@ struct Prefetch {
     }
 };
 
+constexpr char kClipSeparator = '\x1f'; // between the clip names of a key (ASCII unit separator)
+
 Prefetch& state() {
     static Prefetch p;
     return p;
 }
 
 // key: "<path>\t<loadAnimations> <allowNoMeshes> <rate> <fixUnitMismatch> <tinyModel> <clipsInPlace> <splitFoliage> <clipList>"
+// then, when clipsContaining has names, "\t" and the names with kClipSeparator between them (clip names hold '|').
 bool fromKey(const std::string& key, std::string& path, ModelLoadOptions& o) {
     const size_t tab = key.find('\t');
     if (tab == std::string::npos || tab == 0) return false;
@@ -1004,6 +1014,14 @@ bool fromKey(const std::string& key, std::string& path, ModelLoadOptions& o) {
     o.clipsInPlace = inPlace != 0;
     o.splitFoliage = foliage != 0;
     o.clipList = list != 0;
+    o.clipsContaining.clear();
+    if (const size_t names = key.find('\t', tab + 1); names != std::string::npos) {
+        for (size_t at = names + 1; at <= key.size();) {
+            const size_t end = std::min(key.find(kClipSeparator, at), key.size());
+            if (end > at) o.clipsContaining.push_back(key.substr(at, end - at));
+            at = end + 1;
+        }
+    }
     return true;
 }
 
@@ -1072,7 +1090,9 @@ std::string keyFor(const std::string& path, const ModelLoadOptions& o) {
     std::snprintf(tail, sizeof tail, "\t%d %d %g %d %g %d %d %d", o.loadAnimations ? 1 : 0, o.allowNoMeshes ? 1 : 0,
                   static_cast<double>(o.animationSampleRate), o.fixUnitMismatch ? 1 : 0, static_cast<double>(o.tinyModel),
                   o.clipsInPlace ? 1 : 0, o.splitFoliage ? 1 : 0, o.clipList ? 1 : 0);
-    return path + tail;
+    std::string key = path + tail;
+    for (size_t i = 0; i < o.clipsContaining.size(); ++i) key += (i == 0 ? '\t' : kClipSeparator) + o.clipsContaining[i];
+    return key;
 }
 
 void note(const std::string& key) {

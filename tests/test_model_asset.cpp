@@ -1,6 +1,8 @@
 #include "khy/ModelAsset.h"
 
 #include "khy/AssetCatalog.h"
+#include "khy/ModelCache.h"
+#include "khy/ModelPrefetch.h"
 #include "khy/RuntimeFolder.h"
 #include "TestEnv.h"
 
@@ -11,6 +13,8 @@
 #include <fstream>
 #include <stdexcept>
 #include <iterator>
+#include <chrono>
+#include <thread>
 
 namespace fs = std::filesystem;
 
@@ -359,6 +363,83 @@ TEST(ModelAsset, NoAnimationsLoadsTheSameMeshAndSkeleton) {
     }
     EXPECT_EQ(full.boundsMin, lean.boundsMin);
     EXPECT_EQ(full.boundsMax, lean.boundsMax);
+}
+
+// G400: clipsContaining samples only the clips asked for, and each comes out exactly as in a load of every clip
+// (same frames, bit for bit), in the file's order; the rest of the model is the same too.
+TEST(ModelAsset, OnlyTheClipsAskedForAreSampledAndTheyMatchAFullLoad) {
+    const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const khy_test::ScopedEnv noCache("KHY_MODEL_CACHE", "0");
+    const khy::ModelData full = khy::loadModel(file.string());
+    khy::ModelLoadOptions some;
+    some.clipsContaining = { "Walk", "Jump" };
+    const khy::ModelData lean = khy::loadModel(file.string(), some);
+    std::vector<const khy::ModelAnimation*> expected;
+    for (const khy::ModelAnimation& a : full.animations)
+        if (a.name.find("Walk") != std::string::npos || a.name.find("Jump") != std::string::npos) expected.push_back(&a);
+    ASSERT_GE(expected.size(), 2u);
+    ASSERT_LT(expected.size(), full.animations.size()); // some left out
+    ASSERT_EQ(lean.animations.size(), expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        const khy::ModelAnimation& a = *expected[i];
+        const khy::ModelAnimation& b = lean.animations[i];
+        EXPECT_EQ(a.name, b.name);
+        EXPECT_EQ(a.duration, b.duration);
+        ASSERT_EQ(a.frames.size(), b.frames.size()) << a.name;
+        for (size_t f = 0; f < a.frames.size(); ++f) ASSERT_EQ(a.frames[f], b.frames[f]) << a.name << " frame " << f;
+    }
+    ASSERT_EQ(full.bones.size(), lean.bones.size());
+    EXPECT_EQ(full.meshes.size(), lean.meshes.size());
+    EXPECT_EQ(full.boundsMin, lean.boundsMin);
+    EXPECT_EQ(full.boundsMax, lean.boundsMax);
+}
+
+// The model cache keeps a load of some clips apart from a load of all of them (and from another list).
+TEST(ModelAsset, TheModelCacheTellsClipListsApart) {
+    const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const khy::ModelData full = khy::loadModel(file.string());
+    khy::ModelLoadOptions walk;
+    walk.clipsContaining = { "Walk" };
+    const khy::ModelData walks = khy::loadModel(file.string(), walk);
+    khy::ModelLoadOptions jump;
+    jump.clipsContaining = { "Jump" };
+    const khy::ModelData jumps = khy::loadModel(file.string(), jump);
+    const khy::ModelData fullAgain = khy::loadModel(file.string()); // from the cache when it is on
+    EXPECT_EQ(fullAgain.animations.size(), full.animations.size());
+    ASSERT_FALSE(walks.animations.empty());
+    ASSERT_FALSE(jumps.animations.empty());
+    for (const khy::ModelAnimation& a : walks.animations) EXPECT_NE(a.name.find("Walk"), std::string::npos) << a.name;
+    for (const khy::ModelAnimation& a : jumps.animations) EXPECT_NE(a.name.find("Jump"), std::string::npos) << a.name;
+}
+
+// A start's prefetch list keeps a load's clip names (they hold '|', as UAL's "Armature|Walk_Loop"): the worker
+// parses with the same list, so the game takes the prefetched model and not a parse of every clip.
+TEST(ModelAsset, ThePrefetchListKeepsTheClipNames) {
+    const std::filesystem::path file = std::filesystem::path(KHY_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    khy::ModelLoadOptions some;
+    some.allowNoMeshes = true;
+    some.clipsContaining = { "Armature|Walk", "Jump" };
+    const std::string key = khy::modelprefetch::keyFor(file.string(), some);
+    khy::ModelLoadOptions all = some;
+    all.clipsContaining.clear();
+    EXPECT_NE(key, khy::modelprefetch::keyFor(file.string(), all));
+    const fs::path dir = tempDir("khy_prefetch_clips");
+    const fs::path list = dir / "start.prefetch";
+    std::ofstream(list) << key << "\n";
+    const khy_test::ScopedEnv workers("KHY_MODEL_PREFETCH", "1");
+    ASSERT_EQ(khy::modelprefetch::start(list.string()), 1);
+    // take() gives up on an entry no worker has begun (the caller is then faster on its own): let the worker start.
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    std::vector<uint8_t> bytes;
+    khy::modelcache::Baked baked;
+    ASSERT_TRUE(khy::modelprefetch::take(key, bytes, baked));
+    ASSERT_FALSE(baked.model.animations.empty());
+    for (const khy::ModelAnimation& a : baked.model.animations)
+        EXPECT_TRUE(a.name.find("Armature|Walk") != std::string::npos || a.name.find("Jump") != std::string::npos) << a.name;
+    khy::modelprefetch::finishStart((dir / "next.prefetch").string());
 }
 
 // A download: the game's own model names a picture in the project's assets folder, and the export keeps that file in
