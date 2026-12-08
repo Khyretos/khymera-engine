@@ -34,8 +34,9 @@ local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade"
 -- 10 numbered cards: picked with up/down or a click, ordered with Enter
 if items.ally then ORDER[#ORDER + 1] = "ally" end
 local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
--- Keyboard: 1 to 9 and 0 order an item. Pad: up and down pick a card, right orders it. Mouse: the
--- pointer shows while the menu is open; hover lights a card, a click orders it (Kees 2026-11-25).
+-- Keyboard: 1 to 9 and 0 order an item. Pad: up and down pick a card, A (or right) orders it. Mouse and touch: the
+-- pointer shows while the menu is open; a click or tap picks a card, a double click or tap orders it (Kees 2026-12-08:
+-- "I couldn't double click on an item to buy it. I couldn't press A with a controller").
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -150,17 +151,18 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
-<div class="hint" id="hint1">Click an item to buy it (or press its number; 0 is 10). E closes.</div></div>
+<div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E closes.</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
 <div class="hint">D-pad up/down picks, D-pad right orders. Y closes.</div></div>
 </body>
 </rml>]])
 
 -- Player 1's hint follows the device in hand (hook InputStyle): a pad gets the D-pad words.
-local KEYS_HINT = "Click an item to buy it (or press its number; 0 is 10). E closes."
-local PAD_HINT = "D-pad up/down picks, D-pad right orders. Y closes."
+local KEYS_HINT = "Double-click an item to buy it (or press its number; 0 is 10). E closes."
+local TOUCH_HINT = "Double-tap an item to buy it. Tap the computer button to close."
+local PAD_HINT = "D-pad up/down picks, A buys. Y closes."
 hook.Add("InputStyle", "cb.items.hint", function(style)
-  ui.text(menu, "hint1", (style == "keyboard" or style == "touch") and KEYS_HINT or PAD_HINT)
+  ui.text(menu, "hint1", style == "keyboard" and KEYS_HINT or style == "touch" and TOUCH_HINT or PAD_HINT)
 end)
 local open = {} -- person id -> true while their menu is open
 local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
@@ -178,7 +180,7 @@ local function drawCards(n, have, sel)
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
     local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
-    rows[#rows + 1] = string.format('<div class="card%s%s" id="card%d_%d"><div class="ipic">%s</div><div class="itext"><span class="key">%s</span> %s'
+    rows[#rows + 1] = string.format('<div class="card%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="key">%s</span> %s'
       .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s%s</div></div></div>',
       short > 0 and " off" or "", i == sel and " sel" or "", n, i, pic, orderKey(i), it.label, it.card_kind or (it.slot == "tool" and "tool" or "weapon"), it.about or "",
       it.cost, it.cost == 1 and "" or "s",
@@ -218,16 +220,20 @@ local function setOpen(person, on)
   -- and the "Use computer" prompt steps aside (it sat over the cards; E still closes)
   if person.id == "p1" then
     if player.freeMouse then player.freeMouse(on and true or false) end
+    if player.noJump then player.noJump(on and true or false) end -- pad A buys while it is open, it doesn't also jump
     local spot = computerSpot[person.team]
     if spot then spot.hidden = on and true or nil end -- (its button follows in this script's Think)
   end
   if on then drawMenu(person) end
 end
 
+local openAsked = {} -- person -> on: another script's ask, done in this script's Think (its menu is this script's)
+shared.cb.openMenu = function(person, on) openAsked[person] = on and true or false end -- (zz_proof's shopbuy)
 for i = 1, math.min(10, #ORDER) do input.define("cb_order" .. i, "Computer: order item " .. i, orderKey(i)) end
 input.define("cb_menu_up", "Computer: pick the item above", "Up", "dpad_up")
 input.define("cb_menu_down", "Computer: pick the item below", "Down", "dpad_down")
 input.define("cb_menu_order", "Computer: order the picked item", "Return", "dpad_right")
+input.define("cb_menu_buy", "Computer: buy the picked item (pad A)", nil, "a")
 
 -- ---------------------------------------------------------------- pickups
 -- The item where its last crate broke, lying on whatever is under that spot
@@ -308,6 +314,7 @@ end
 -- oldest one goes first.
 local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-12-06 editor-first)
   LOOSE_MAX = 12,
+  DOUBLE_CLICK_S = 0.5, -- s between the two clicks (or taps) on a card that buy it
   SPOT_M = 0.7, -- m: a hit this near an earlier one is the same spot
 }, "Items")
 placePickupAt = function(key, pos, left, id)
@@ -413,16 +420,28 @@ end
 -- A click on a card picks it; a second click on the same card within 0.45 s (a double click)
 -- orders it (Enter orders the picked one too). The cards keep their ids when drawn again;
 -- a click finds its handler by the id.
+-- (The double click once failed because each click redrew the cards: they are rewritten only when their text changes,
+-- so the second click lands on the card the first one lit.)
 local lastClick = {} -- person id -> {i, t}
+shared.cb.menuClick = function(person, i) -- a click or tap on card i: true when it orders
+  local last, now = lastClick[person.id], khy.time()
+  if last and last.i == i and now - last.t <= K.DOUBLE_CLICK_S then
+    lastClick[person.id] = nil
+    picked[person.id] = i
+    order(person, i)
+    return true
+  end
+  lastClick[person.id] = { i = i, t = now }
+  if picked[person.id] ~= i then picked[person.id] = i; drawMenu(person) end
+  return false
+end
 for n = 1, 2 do
   drawCards(n, 0, 1) -- the cards exist before their handlers are set
   for i = 1, #ORDER do
     ui.onClick(menu, string.format("card%d_%d", n, i), function()
       shared.cb.each(function(person)
         if person.n ~= n or not open[person.id] then return end
-        -- one click buys (2026-12: the double click did not work, each click redrew the cards)
-        picked[person.id] = i
-        order(person, i)
+        shared.cb.menuClick(person, i)
       end)
     end)
   end
@@ -438,6 +457,7 @@ for team, base in pairs(bases) do
 end
 
 hook.Add("Think", "cb.items.menu", function()
+  for person, on in pairs(openAsked) do openAsked[person] = nil; setOpen(person, on) end
   shared.cb.each(function(person)
     -- player 2's E at a spot (player 1's goes through the engine button), and
     -- anyone's E or pad Y at their computer: opens it (closing is below)
@@ -459,7 +479,7 @@ hook.Add("Think", "cb.items.menu", function()
     if person.pressed("cb_menu_up") then now = (was - 2) % #ORDER + 1 end
     if person.pressed("cb_menu_down") then now = was % #ORDER + 1 end
     if now ~= was then picked[person.id] = now; drawMenu(person) end
-    if open[person.id] and person.pressed("cb_menu_order") then order(person, now) end
+    if open[person.id] and (person.pressed("cb_menu_order") or person.pressed("cb_menu_buy")) then order(person, now) end
   end)
 end)
 timer.Create("cb.items.menu.redraw", 0.5, 0, function()

@@ -238,6 +238,26 @@ end
 --   KHY_OPTION_PROOF=slottap  you hold a pistol (weapon) and C4 (tool); the log says which slot is in hand each
 --                            time it changes, so an input tape of taps on the toolbar slots (phone column, hud.lua)
 --                            can be checked: hand = put away, tool / weapon = that one in hand.
+-- shopbuy (Kees 2026-12-08: no double click, no pad A to buy): you stand at your computer with its menu open and a
+-- full pad (run with KHY_OPTION_FILL_PAD=6); an input tape clicks and presses. Each order prints a line.
+if mode == "shopbuy" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.openMenu and shared.cb.bases) then print("zz_proof.lua: shopbuy proof needs items.lua"); return end
+  local t0, opened, was = khy.time(), false, nil
+  hook.Add("Tick", "cb.proof.shopbuy", function()
+    local b = shared.cb.bases[me.team]
+    if not opened and khy.time() - t0 >= 0.5 and b then
+      opened = true
+      player.teleport(b.computer + Vec(-1.2, 0.1, 0))
+      shared.cb.openMenu(me, true)
+      print("proof shopbuy: menu open")
+    end
+    local now = string.format("pad worth %d, building %s", shared.cb.padValue(me.team), tostring(shared.cb.building(me.team)))
+    if now ~= was then was = now; print(string.format("proof shopbuy: %.2f s (frame %d): %s", khy.time() - t0, khy.frame and khy.frame() or -1, now)) end
+  end)
+  print("zz_proof.lua: shopbuy proof")
+  return
+end
 if mode == "slottap" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.equip and shared.cb.slots) then print("zz_proof.lua: slottap proof needs items.lua"); return end
