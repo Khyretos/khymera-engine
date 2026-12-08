@@ -1334,6 +1334,13 @@ void ScriptModule::bindAll() {
         lua_pushnumber(L, lua_Number(m_signs.clearRight()));
         return 2;
     });
+    // sign.clearBody(pos, height, radius): a body (the player) signs fade off where they would cover it
+    // (WorldSigns::setClearBody); sign.clearBody() lets them go over it again. Call it as the body moves.
+    vm.registerFunction("sign", "clearBody", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) m_signs.setClearBody(glm::vec3(0.0f), 0.0f, 0.0f);
+        else m_signs.setClearBody(ScriptVM::toVec3(L, 1), float(luaL_optnumber(L, 2, 1.8)), float(luaL_optnumber(L, 3, 0.35)));
+        return 0;
+    });
     // sign.count() -> the signs this script placed
     vm.registerFunction("sign", "count", [this](lua_State* L) {
         lua_Integer n = 0;

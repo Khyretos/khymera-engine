@@ -710,3 +710,10 @@ local function applyJumpFeel()
 end
 applyJumpFeel()
 hook.Add("Think", "cb.arena.jumpFeel", applyJumpFeel)
+
+-- Signs keep off you: one in front of the camera fades where it would cover your body (PC n109 low view: "Build pad"
+-- drawn over the player, G418).
+hook.Add("Think", "cb.arena.signsOffMe", function()
+  if not (sign and sign.clearBody and player and player.position) then return end
+  sign.clearBody(player.position(), 1.8, 0.35)
+end)

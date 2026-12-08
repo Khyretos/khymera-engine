@@ -80,3 +80,15 @@ functions:
   - {name: right, type: number, doc: "The right band now"}
   errors: []
   example: sign.clearSides(0.1, 0)
+- name: clearBody
+  tip: Keeps signs off a body (the player), so a sign in front of the camera never hides them.
+  doc: |
+    A body standing at pos, height tall and radius round: a sign whose box on the screen covers it fades by how much
+    of the sign lies over it, down to 15%. It is the same for every script. Call it as the body moves; left out, signs
+    go over anything again.
+  params: [{name: pos, type: Vec, optional: true, doc: "Where the body stands (its feet)"},
+           {name: height, type: number, optional: true, doc: "How tall, m (1.8)"},
+           {name: radius, type: number, optional: true, doc: "How far round, m (0.35)"}]
+  returns: []
+  errors: []
+  example: sign.clearBody(player.position(), 1.8, 0.35)

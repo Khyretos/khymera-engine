@@ -97,6 +97,25 @@ public:
         return a < 0.0f ? 0.0f : (a > 1.0f ? 1.0f : a);
     }
 
+    /// A body the signs keep off (CB n109: "Build pad" drawn over the player in the low view): standing at `feet`,
+    /// `height` tall and `radius` round, seen from the camera; a sign over it fades by how much of it covers the body,
+    /// down to 15%. height <= 0: none. Set it every frame the body moves.
+    void setClearBody(const glm::vec3& feet, float height, float radius) {
+        m_bodyFeet = feet;
+        m_bodyHeight = height;
+        m_bodyRadius = radius;
+    }
+    bool hasClearBody() const { return m_bodyHeight > 0.0f; }
+    /// How much of a sign shows over that body: a sign's screen box (min, max) against the body's, 1 apart, 0.15
+    /// when the body's box covers all of the sign, between by the covered share of the sign.
+    static float bodyAlpha(const glm::vec2& signMin, const glm::vec2& signMax, const glm::vec2& bodyMin, const glm::vec2& bodyMax) {
+        const glm::vec2 lo = glm::max(signMin, bodyMin), hi = glm::min(signMax, bodyMax);
+        const glm::vec2 size = signMax - signMin;
+        if (hi.x <= lo.x || hi.y <= lo.y || size.x <= 0.0f || size.y <= 0.0f) return 1.0f;
+        const float covered = (hi.x - lo.x) * (hi.y - lo.y) / (size.x * size.y);
+        return 1.0f - 0.85f * (covered > 1.0f ? 1.0f : covered);
+    }
+
     /// Where each readable sign lands on a `viewport` (window points) seen from `camera`, nearest last (so it draws on
     /// top). Signs behind the camera, off the screen or out of reach are left out.
     std::vector<Placed> layout(const Camera& camera, const glm::vec2& viewport) const;
@@ -120,6 +139,8 @@ private:
     /// A side band's share kept to 0..0.4.
     /// A side band's share kept to 0..0.4.
     static float clampSide(float share) { return share < 0.0f ? 0.0f : (share > 0.4f ? 0.4f : share); }
+    glm::vec3 m_bodyFeet{ 0.0f };
+    float m_bodyHeight = 0.0f, m_bodyRadius = 0.0f;
     struct Entry {
         uint32_t id;
         Sign sign;

@@ -139,6 +139,22 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
     }
     const glm::vec2 frame = ui.frameSize(), origin = ui.frameOrigin();
     std::vector<Placed> placed = layout(camera, frame);
+    // The body the signs keep off (setClearBody): its box's corners on the screen.
+    glm::vec2 bodyMin(1e9f), bodyMax(-1e9f);
+    if (hasClearBody() && frame.x >= 1.0f && frame.y >= 1.0f) {
+        const glm::mat4 viewProj = engineProjection(camera.fovDegrees, frame.x / frame.y, camera.nearPlane, camera.farPlane) *
+                                   glm::lookAt(camera.position, camera.target, camera.up);
+        for (int k = 0; k < 8; ++k) {
+            const glm::vec3 c = m_bodyFeet + glm::vec3((k & 1) ? m_bodyRadius : -m_bodyRadius, (k & 2) ? m_bodyHeight : 0.0f,
+                                                       (k & 4) ? m_bodyRadius : -m_bodyRadius);
+            const glm::vec4 clip = viewProj * glm::vec4(c, 1.0f);
+            if (clip.w <= 1e-3f) continue;
+            const glm::vec2 ndc = glm::vec2(clip) / clip.w;
+            const glm::vec2 at((ndc.x * 0.5f + 0.5f) * frame.x - origin.x, (ndc.y * 0.5f + 0.5f) * frame.y - origin.y);
+            bodyMin = glm::min(bodyMin, at);
+            bodyMax = glm::max(bodyMax, at);
+        }
+    }
     if (placed.size() > size_t(kMaxShown)) placed.erase(placed.begin(), placed.end() - kMaxShown); // keep the nearest
     char buf[96];
     for (int i = 0; i < kMaxShown; ++i) {
@@ -174,7 +190,8 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         // lies over the top HUD (pushing it down would put it over whatever sits under the band).
         const float y = p.anchor.y - origin.y;
         const float band = m_clearTop * frame.y, height = e.height() * p.scale;
-        const float alpha = p.alpha * bandAlpha(y, height, band);
+        float alpha = p.alpha * bandAlpha(y, height, band);
+        if (bodyMax.x > bodyMin.x) alpha *= bodyAlpha(glm::vec2(x - half, y - height), glm::vec2(x + half, y), bodyMin, bodyMax);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(y));
         e.setProperty("top", buf);
         std::snprintf(buf, sizeof(buf), "translate(-50%%, -100%%) scale(%.3f)", double(p.scale));

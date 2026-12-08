@@ -99,3 +99,18 @@ TEST(WorldSigns, NoSignIsPlacedWhileAMenuCoversTheGame) {
     EXPECT_TRUE(GameShellModule::menuCoversGame(true, false));
     EXPECT_FALSE(GameShellModule::menuCoversGame(true, true)) << "the HUD layout editor shows the game: signs stay";
 }
+
+// A sign over the player fades by how much of it covers them (CB n109: "Build pad" over the player in the low view).
+TEST(WorldSigns, ASignOverTheBodyFadesByHowMuchOfItCoversIt) {
+    using khy::WorldSigns;
+    const glm::vec2 bodyMin(400.0f, 200.0f), bodyMax(500.0f, 500.0f);
+    EXPECT_FLOAT_EQ(WorldSigns::bodyAlpha({ 100.0f, 100.0f }, { 300.0f, 150.0f }, bodyMin, bodyMax), 1.0f);   // apart
+    EXPECT_NEAR(WorldSigns::bodyAlpha({ 420.0f, 250.0f }, { 480.0f, 300.0f }, bodyMin, bodyMax), 0.15f, 1e-5f); // all over it
+    EXPECT_NEAR(WorldSigns::bodyAlpha({ 350.0f, 250.0f }, { 450.0f, 300.0f }, bodyMin, bodyMax), 1.0f - 0.85f * 0.5f, 1e-5f); // half
+    WorldSigns s;
+    EXPECT_FALSE(s.hasClearBody());
+    s.setClearBody(glm::vec3(1.0f, 0.0f, 2.0f), 1.8f, 0.35f);
+    EXPECT_TRUE(s.hasClearBody());
+    s.setClearBody(glm::vec3(0.0f), 0.0f, 0.0f);
+    EXPECT_FALSE(s.hasClearBody());
+}

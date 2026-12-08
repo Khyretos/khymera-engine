@@ -13,6 +13,14 @@ sign = {}
 ---@return integer id For the other sign functions
 function sign.add(sign) end
 
+--- A body standing at pos, height tall and radius round: a sign whose box on the screen covers it fades by how much
+--- of the sign lies over it, down to 15%. It is the same for every script. Call it as the body moves; left out, signs
+--- go over anything again.
+---@param pos? Vec Where the body stands (its feet)
+---@param height? number How tall, m (1.8)
+---@param radius? number How far round, m (0.35)
+function sign.clearBody(pos, height, radius) end
+
 --- Shares of the screen's width (0 to 0.4 each): a sign by an edge is pushed in past the band, whole, so it still
 --- shows which way its thing is. One too wide for the space between the bands keeps only to the screen. It is the
 --- same for every script. 0, 0, the default, keeps signs only on the screen. Left out, it only answers.
