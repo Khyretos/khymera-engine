@@ -27,7 +27,6 @@ const char* kEditorRml = R"(
         div { display: block; }
         #view { position: absolute; left: 0; width: 100%; background-color: #56a8ff1c; border-top: 2dp #56a8ffa0;
                 border-bottom: 2dp #56a8ffa0; display: none; }
-        #view .what { position: absolute; left: 0; width: 100%; bottom: 6dp; text-align: center; font-size: 14dp; color: #9fcbff; }
         #boxes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
         .box { position: absolute; border: 2dp #ffffffc0; background-color: #ffffff14; cursor: move; }
         .box.selected { border-color: #ffcf5c; background-color: #ffcf5c26; }
@@ -47,7 +46,7 @@ const char* kEditorRml = R"(
     </style>
 </head>
 <body>
-    <div id="view"><div class="what">The game's view: the HUD keeps to the edges</div></div>
+    <div id="view"></div>
     <div id="boxes"></div>
     <div id="bar">
         <div id="info"></div>
@@ -275,7 +274,7 @@ void HudOverlay::drawEditor(const glm::vec2& screen, const glm::vec2& viewBand) 
     if (m_marked.empty()) {
         info = "This game's pages mark nothing as movable (data-hud).";
     } else if (m_selected < 0) {
-        info = "Drag a part of the HUD to move it; the wheel sizes it.";
+        info = "Drag a part of the HUD to move it; Bigger and Smaller (or the mouse wheel) size it.";
     } else {
         const HudPlacement p = m_layout.placement(m_shape, m_marked[static_cast<size_t>(m_selected)].id);
         char size[32];
@@ -284,9 +283,13 @@ void HudOverlay::drawEditor(const glm::vec2& screen, const glm::vec2& viewBand) 
                (upright ? "  (upright screen layout)" : "  (sideways screen layout)");
         if (p.hidden) hideWord = "Show";
     }
+    // The band's meaning in the bar, not on the band: a line there lay over the game's own cards (phone n109, KD's contractor).
+    if (upright) info += "\nThe blue band is the game's view: the HUD keeps to the edges.";
     if (info != m_infoShown) {
         m_infoShown = info;
-        m_info->SetInnerRML(escapeRmlText(info));
+        std::string rml = escapeRmlText(info);
+        for (size_t at = rml.find('\n'); at != std::string::npos; at = rml.find('\n', at)) rml.replace(at, 1, "<br/>");
+        m_info->SetInnerRML(rml);
     }
     if (hideWord != m_hideShown) {
         m_hideShown = hideWord;
