@@ -29,7 +29,7 @@ level after the first house → all row houses → the whole town
 
 land for town plus yard (today 400 m)
 
-![town1-layout-1.svg](images/town1-layout-1.svg)
+![town1-layout-1](images/town1-layout-1.png)
 
 rijtjeshuizen, rows of 3 twee-onder-een-kap villa garden (every home has one) brandgang (path behind the gardens) lake and pool speeltuin and recycling yard the first house fietspad (bike path) footpath parking (P) drempel (speed bump): at both ends of every street and by the park; loose load can fly out
 

@@ -1,7 +1,7 @@
 # Kreative Destruction: design pages
 
 The game's design pages, kept in the game so the editor and its assistant can read them (Kees 8 Dec 11:58). Each page is
-here three ways: markdown text (read and search it), its diagrams as SVG plus a full-page picture in `images/`, and the
+here three ways: markdown text (read and search it), its diagrams as PNG pictures plus a full-page picture in `images/`, and the
 page's own HTML in `pages/` (open it in a browser; edit it there and run the export again).
 
 | Page | What | Published copy |
@@ -13,4 +13,4 @@ page's own HTML in `pages/` (open it in a browser; edit it there and run the exp
 
 Newer decisions win over older ones; the newest also sit in [../DECISIONS.md](../DECISIONS.md).
 The vehicle pictures are renders of the Synty POLYGON_Construction models (screenshots only, no model files).
-Export recipe: render each page with Playwright, pull its SVGs out, convert the rest with `pandoc -t gfm`.
+Export recipe: render each page with Playwright, screenshot each diagram as the page draws it (Playwright), convert the rest with `pandoc -t gfm`.

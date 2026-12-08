@@ -1,4 +1,4 @@
-![game-design-1.svg](images/game-design-1.svg)
+![game-design-1](images/game-design-1.png)
 
 Game design document · codename Kreative Destruction
 
@@ -64,7 +64,7 @@ e · Playgrounds
 
 XP per level climbs to level 50, then goes flat. No endless grind.
 
-![game-design-2.svg](images/game-design-2.svg)
+![game-design-2](images/game-design-2.png)
 
 **1,581**XP at level 10
 
@@ -98,7 +98,7 @@ SUPERPOWERSsection 4
 
 *4***Claw Lv3**No charge: one click, nail out.*\$60*
 
-![game-design-3.svg](images/game-design-3.svg)
+![game-design-3](images/game-design-3.png)
 
 **Magnet** (starter, passive, never in your hands). Nails and small metal that fall inside the radius fly to it.
 
@@ -472,19 +472,19 @@ Unlocked at level 30 by the stone. 3 nodes in a line, then a fork. Each tree is 
 
 Own tool: the spirit itself, running several tools at once.
 
-![game-design-4.svg](images/game-design-4.svg)
+![game-design-4](images/game-design-4.png)
 
 ### SUPER STRENGTH
 
 Own tool: power fists. Fast punches, or charge one giant impact.
 
-![game-design-5.svg](images/game-design-5.svg)
+![game-design-5](images/game-design-5.png)
 
 ### TELEKINESIS
 
 Own tool: an energy blade (generic name). Steer it, throw it, cut steel like butter.
 
-![game-design-6.svg](images/game-design-6.svg)
+![game-design-6](images/game-design-6.png)
 
 **One character, one branch** (Kees 17:07). At level 30 a character picks Spirit, Super strength or Telekinesis for good, and gets that branch's own tool. Want another branch? Level another character: a new playthrough with new powers. Friends with different branches mix in co-op. A character that has done the tutorial once can skip it and start in the first town.
 
@@ -496,7 +496,7 @@ Own tool: an energy blade (generic name). Steer it, throw it, cut steel like but
 
 Every job feeds the next, bigger one.
 
-![game-design-7.svg](images/game-design-7.svg)
+![game-design-7](images/game-design-7.png)
 
 **1**Take a job
 
@@ -729,7 +729,7 @@ Width = hours. \[theory\] Earn rates are estimates, not measured: 1.5 t per hour
 
 **My take: yes, but as placing ready-made pieces on a grid, not free building.** The yard computer opens a top-down build mode with the same green/red ghost the carry "place" already uses. You place, move and turn what you own. No walls or roofs to build by hand, so it stays small enough to make well, and it works on phones.
 
-![game-design-8.svg](images/game-design-8.svg)
+![game-design-8](images/game-design-8.png)
 
 ### Why it has a purpose: the layout makes money
 
