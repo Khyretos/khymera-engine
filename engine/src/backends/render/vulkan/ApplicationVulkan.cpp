@@ -176,7 +176,8 @@ bool Application::startVulkan(const std::string& title) {
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(m_renderer->device().physicalDevice(), &props);
         m_gpuName = props.deviceName;
-        const TargetChoice refined = refineForSoftwareGpu(m_target, m_renderer->device().isSoftwareRasterizer(), props.deviceName);
+        TargetChoice refined = refineForSoftwareGpu(m_target, m_renderer->device().isSoftwareRasterizer(), props.deviceName);
+        refined = refineForIntegratedGpu(refined, props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU, props.deviceName);
         if (refined.target != m_target.target) {
             m_target = refined;
             log::get("Application")->info("Hardware target: {} ({})", m_target.target->name, m_target.reason);

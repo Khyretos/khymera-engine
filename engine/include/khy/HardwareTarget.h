@@ -72,6 +72,10 @@ TargetChoice chooseHardwareTarget(const platform::DeviceHints& hints, const std:
 // recognised devices stay. Pure, unit-tested.
 TargetChoice refineForSoftwareGpu(const TargetChoice& choice, bool softwareRasterizer, const std::string& deviceName);
 
+// Once the Vulkan device is known: an automatic "desktop" or "desktop-low" choice on an integrated GPU (Vulkan's device type, or an Intel
+// name) becomes "integrated-gpu". Asked-for targets and recognised devices stay. Pure, unit-tested.
+TargetChoice refineForIntegratedGpu(const TargetChoice& choice, bool integrated, const std::string& deviceName);
+
 // chooseHardwareTarget() for this device: platform::deviceHints(), the
 // KHY_TARGET environment variable and the compiled-in KHY_DEFAULT_TARGET.
 TargetChoice detectHardwareTarget();

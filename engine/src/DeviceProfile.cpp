@@ -48,7 +48,7 @@ std::string fill(std::string text, const std::string& a, const std::string& b = 
 
 DeviceTier deviceTier(const std::string& name) {
     if (name == "android" || name == "ios" || name == "web") return DeviceTier::Mobile;
-    if (name == "software-gpu" || name == "desktop-low") return DeviceTier::Weak;
+    if (name == "software-gpu" || name == "desktop-low" || name == "integrated-gpu") return DeviceTier::Weak;
     return DeviceTier::Desktop;
 }
 

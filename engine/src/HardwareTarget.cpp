@@ -36,6 +36,14 @@ std::vector<HardwareTarget> builtinTargets() {
           "no MSAA, SMAA, bloom or shadows, 75% render scale (the UI stays sharp), no fps cap. Measured on 4 cores: racing 11.6 -> 16.4 fps.", 30.0f,
           R"({ "graphics": { "msaa": 1, "smaa": false, "bloom": false, "shadowResolution": 1024, "shadows": false, "frameRateLimit": 0 },
                "performance": { "renderScale": 0.75 } })" },
+        { "integrated-gpu", "PC with integrated graphics",
+          "A PC whose graphics chip shares the CPU's memory (Intel UHD, Iris or HD, an AMD APU): the phone's recommendations, because it is slow for the same reason, "
+          "every pixel costs. The 3D view is drawn at 720p (0.93 Mpx) and brought up, no MSAA, lite shading, no contact shadows, bounced light, volumetric fog, bloom, depth of field or "
+          "motion blur, 1024 shadow tiles, no clouds or ground mist, closer LOD, 60 fps cap.", 60.0f,
+          R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "contactShadows": false, "instantBounce": false, "globalIllumination": false, "volumetricFog": false,
+                              "taa": false, "bloom": false, "depthOfField": false, "motionBlur": false, "smaa": false, "liteShading": true, "groundMist": 0,
+                              "cloudVolume": 0, "cloudShadows": 0, "frameRateLimit": 60, "lodBias": 1.0 },
+               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93 } })" },
         { "steam-deck", "Steam Deck",
           "Valve Steam Deck (LCD and OLED): fullscreen at the 1280x800 panel, 2x MSAA, 1024 shadow tiles, 60 fps cap, UI 25% larger for a 7-inch screen.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "frameRateLimit": 60, "uiScale": 1.25 },
@@ -164,6 +172,14 @@ TargetChoice chooseHardwareTarget(const platform::DeviceHints& h, const std::str
 TargetChoice refineForSoftwareGpu(const TargetChoice& choice, bool softwareRasterizer, const std::string& deviceName) {
     if (!softwareRasterizer || choice.asked || (choice.target->name != "desktop" && choice.target->name != "desktop-low")) return choice;
     return { findHardwareTarget("software-gpu"), "the only Vulkan device is a CPU: " + deviceName, false };
+}
+
+TargetChoice refineForIntegratedGpu(const TargetChoice& choice, bool integrated, const std::string& deviceName) {
+    if (choice.asked || (choice.target->name != "desktop" && choice.target->name != "desktop-low")) return choice;
+    // Vulkan reports a phone's and an APU's chip as "integrated" too, but those targets (android, steam-deck, handheld-pc) were chosen above.
+    const bool named = contains(deviceName, "Intel") || contains(deviceName, "UHD") || contains(deviceName, "Iris") || contains(deviceName, "HD Graphics");
+    if (!integrated && !named) return choice;
+    return { findHardwareTarget("integrated-gpu"), "the graphics chip shares the CPU's memory: " + deviceName, false };
 }
 
 TargetChoice detectHardwareTarget() {

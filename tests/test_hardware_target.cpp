@@ -163,6 +163,26 @@ TEST(HardwareTarget, ACpuOnlyVulkanDeviceGetsTheSoftwareTarget) {
     EXPECT_EQ(s.graphics.frameRateLimit, 0.0f) << "a CPU-drawn game needs every frame it can get";
 }
 
+// Kees 8 Dec: the phone's recommendations for PCs with integrated graphics (the same cost: every pixel).
+TEST(HardwareTarget, AnIntegratedGpuGetsThePhoneRecommendations) {
+    const khy::TargetChoice pc = khy::chooseHardwareTarget(desktopPc());
+    ASSERT_EQ(pc.target->name, "desktop");
+    EXPECT_EQ(khy::refineForIntegratedGpu(pc, true, "AMD Radeon(TM) Graphics").target->name, "integrated-gpu");
+    EXPECT_EQ(khy::refineForIntegratedGpu(pc, false, "Intel(R) HD Graphics 4600").target->name, "integrated-gpu");
+    EXPECT_EQ(khy::refineForIntegratedGpu(pc, false, "NVIDIA GeForce RTX 4070").target->name, "desktop"); // a real card stays
+    EXPECT_EQ(khy::refineForIntegratedGpu(khy::chooseHardwareTarget(desktopPc(), "desktop"), true, "Intel UHD").target->name, "desktop"); // asked for
+    DeviceHints deck = desktopPc();
+    deck.steamDeckMode = true;
+    EXPECT_EQ(khy::refineForIntegratedGpu(khy::chooseHardwareTarget(deck), true, "AMD Custom GPU 0405").target->name, "steam-deck");
+    const khy::EngineSettings s = khy::settingsForTarget(*khy::findHardwareTarget("integrated-gpu"));
+    EXPECT_FLOAT_EQ(s.performance.pixelBudgetMpx, 0.93f);
+    EXPECT_EQ(s.graphics.msaa, 1);
+    EXPECT_TRUE(s.graphics.liteShading);
+    EXPECT_FALSE(s.graphics.contactShadows);
+    EXPECT_FALSE(s.graphics.bloom);
+    EXPECT_FLOAT_EQ(s.graphics.frameRateLimit, 60.0f);
+}
+
 TEST(HardwareTarget, OverridesComeFirst) {
     DeviceHints deck = desktopPc();
     deck.steamDeckMode = true;
