@@ -542,3 +542,14 @@ TEST(EngineSettings, ASavedOldPhoneDefaultMovesToTheNewOneButAChoiceStays) {
     const khy::EngineSettings pc = khy::settingsFromJson(R"({"performance": {"renderScale": 0.7}})", khy::settingsForTarget(*khy::findHardwareTarget("desktop")));
     EXPECT_FLOAT_EQ(pc.performance.renderScale, 0.7f);
 }
+
+// Revision 3: the phone's frame cap starts at 60 (Kees 8 Dec 18:27). A file saved on revision 2 with the old 30 moves; a cap chosen by hand stays.
+TEST(EngineSettings, TheOldPhoneFrameCapOf30MovesTo60ButAChosenCapStays) {
+    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    ASSERT_FLOAT_EQ(phone.graphics.frameRateLimit, 60.0f);
+    ASSERT_GE(phone.profileRevision, 3);
+    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 2, "graphics": {"frameRateLimit": 30}})", phone).graphics.frameRateLimit, 60.0f);
+    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"graphics": {"frameRateLimit": 30}})", phone).graphics.frameRateLimit, 60.0f); // a revision 1 file too
+    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 2, "graphics": {"frameRateLimit": 45}})", phone).graphics.frameRateLimit, 45.0f);
+    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 3, "graphics": {"frameRateLimit": 30}})", phone).graphics.frameRateLimit, 30.0f); // chosen on revision 3
+}

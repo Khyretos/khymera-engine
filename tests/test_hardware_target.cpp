@@ -56,7 +56,7 @@ TEST(HardwareTarget, PresetsChangeWhatTheyClaim) {
 
     const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
     EXPECT_FALSE(phone.graphics.shadows);
-    EXPECT_FLOAT_EQ(phone.graphics.frameRateLimit, 30.0f);
+    EXPECT_FLOAT_EQ(phone.graphics.frameRateLimit, 60.0f); // 30 is the least a phone should reach, not the cap (Kees 8 Dec)
     // The mobile baseline: the 3D view at 720p (0.92 Mpx) whatever the panel, brought up with a plain bilinear upscale.
     EXPECT_FLOAT_EQ(phone.performance.pixelBudgetMpx, 0.93f);
     EXPECT_EQ(phone.graphics.upscaler, "bilinear");

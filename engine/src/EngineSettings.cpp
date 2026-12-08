@@ -204,6 +204,8 @@ struct ProfileMove {
 const ProfileMove kProfileMoves[] = {
     { "android", 1, "performance", "renderScale", 0.7 },  { "android", 1, "graphics", "upscaler", "auto" },
     { "ios", 1, "performance", "renderScale", 0.75 },     { "ios", 1, "graphics", "upscaler", "auto" },
+    // Revision 3 (Kees 8 Dec 18:27: 30 fps is the least a phone should reach, not the cap): the phone's frame cap starts at 60.
+    { "android", 2, "graphics", "frameRateLimit", 30 },   { "ios", 2, "graphics", "frameRateLimit", 30 },
 };
 
 bool sameValue(const nlohmann::json& a, const nlohmann::json& b) {
