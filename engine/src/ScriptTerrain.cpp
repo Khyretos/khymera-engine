@@ -1,6 +1,7 @@
 #include "khy/ScriptTerrain.h"
 #include "khy/Index.h"
 #include "khy/LuaAux.h"
+#include "khy/Profiler.h"
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
@@ -500,13 +501,16 @@ void ScriptTerrain::applyLook() {
 }
 
 void ScriptTerrain::update(float dt, const glm::vec3& camera) {
+    KHY_PROFILE_SCOPE("Terrain.update");
     if (m_stream) {
+        KHY_PROFILE_SCOPE("Terrain.stream");
         m_stream->setFocus("camera", camera);
         m_stream->update(dt, camera);
     }
     if (!m_terrain) return;
     regrow(dt);
     if (m_blades) {
+        KHY_PROFILE_SCOPE("Terrain.blades");
         if (m_models) m_blades->setWind(m_models->wind()); // the same air as the swaying foliage
         m_blades->update(camera, dt);
     }
@@ -528,18 +532,23 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         }
     }
     if (m_look && !m_look->resolve) {
+        KHY_PROFILE_SCOPE("Terrain.lookLoad"); // its pictures read and sent to the GPU
         m_look->resolve = [this](const std::string& name) { return findFile(name); };
         applyLook();
     } else if (!textured && m_look) {
         m_look.reset();
     }
-    if (m_look) m_look->sync(*m_terrain, dt);
+    if (m_look) {
+        KHY_PROFILE_SCOPE("Terrain.look");
+        m_look->sync(*m_terrain, dt);
+    }
     static std::vector<Vertex> v;
     static std::vector<uint32_t> idx;
     const float skirt = std::max(0.5f, m_terrain->spacing() * 4.0f);
     // The first frame builds every chunk, so a new terrain never shows holes.
     const bool fresh = m_chunksBuilt == m_freshAt;
     std::vector<size_t> rebuilt;
+    KHY_PROFILE_SCOPE("Terrain.chunks");
     for (size_t i : m_chunks->update(camera, fresh ? m_chunks->chunks().size() : chunkBuildsPerFrame)) {
         rebuilt.push_back(i);
         TerrainChunks::Chunk& c = m_chunks->chunks()[i];
@@ -565,6 +574,7 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
 
 void ScriptTerrain::settle(const std::vector<size_t>& rebuilt) {
     if (rebuilt.empty() || m_groups.empty() || !m_chunks || !m_terrain) return;
+    KHY_PROFILE_SCOPE("Terrain.settle");
     std::vector<int> stepOf(m_chunks->chunks().size(), 0); // 0 = leave alone
     for (size_t i : rebuilt) {
         const TerrainChunks::Chunk& c = m_chunks->chunks()[i];
