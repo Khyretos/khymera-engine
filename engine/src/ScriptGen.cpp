@@ -4,7 +4,6 @@
 #include "khy/LuaAux.h"
 #include "khy/DepGraph.h"
 #include "khy/RoomFit.h"
-#include "khy/HouseKit.h"
 #include "khy/WalkReach.h"
 #include "khy/RuleBook.h"
 #include "khy/ScriptVM.h"
@@ -586,7 +585,6 @@ void ScriptGen::bind(ScriptVM& vm) {
     dep::bindLua(vm);
     roomfit::bindLua(vm); // rooms.fit (khy/RoomFit.h)
     walkreach::bindLua(vm); // rooms.walk, rooms.useSpot (khy/WalkReach.h)
-    housekit::bindLua(vm);  // house.plan (khy/HouseKit.h, G433)
     // gen.list() -> every generator: {name, title, tip, version, stages, params}
     vm.registerFunction("gen", "list", [](lua_State* L) {
         const auto all = gen::registry().all();

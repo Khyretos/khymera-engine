@@ -1110,6 +1110,9 @@ void EditorModule::registerCommands() {
     add("view.surf", "View", "Surf spot", "", tb::Ripple,
         "The Surf spot panel: the swell and the breaking waves of a surf spot (sets, how they stand up and peel), live in the running game; saved in surf/<name>.surf.json.",
         [this] { showSurf(); });
+    add("view.house", "View", "House kit", "", tb::Home,
+        "The House kit panel: the engine's house generator (row of rijtjeshuizen, twee-onder-een-kap, villa): parameters, the plan per storey, the livable check; saved in houses/<name>.house.json for house.plan{file}.",
+        [this] { showHouse(); });
     add("view.zones", "View", "Zones", "", tb::RulerMeasure,
         "The Zones panel: every trigger area live, drawn in the scene view, with its place and size edited while the game runs; saved in zones.json.",
         [this] { showZones(); });

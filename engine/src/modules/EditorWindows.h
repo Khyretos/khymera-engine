@@ -54,6 +54,7 @@ inline constexpr const char* kLevel = "###Level"; // EditorLevelUi.cpp (task 78)
 inline constexpr const char* kWires = "###Wires"; // EditorWiresUi.cpp (task 77)
 inline constexpr const char* kZones = "###Zones"; // EditorZonesUi.cpp (task 98)
 inline constexpr const char* kSurf = "###SurfSpot"; // EditorSurfUi.cpp (G369)
+inline constexpr const char* kHouse = "###HouseKit"; // EditorHouseUi.cpp (G433)
 inline constexpr const char* kDocs = "###Docs"; // EditorDocsUi.cpp (task 62)
 } // namespace khy::editor_windows
 

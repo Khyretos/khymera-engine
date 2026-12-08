@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <set>
 
 // house.plan (G433): khy/HouseKit.h to Lua.
@@ -164,21 +165,38 @@ std::vector<Route> routes(const House& h) {
     return out;
 }
 
-void bindLua(ScriptVM& vm) {
-    vm.registerFunction("house", "plan", [](lua_State* L) {
+void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::function<std::string()> readFolder) {
+    vm.registerFunction("house", "plan", [writeFolder, readFolder](lua_State* L) {
         const char* what = "house.plan";
         luaL_checktype(L, 1, LUA_TTABLE);
         Params p;
-        const std::string type = ScriptVM::fieldString(L, 1, "type", "row");
+        // file: the editor's saved parameters (houses/<name>.house.json in the project's folder, else the game's).
+        const std::string file = ScriptVM::fieldString(L, 1, "file", "");
+        if (!file.empty()) {
+            std::string path, why;
+            for (const auto* folder : { &writeFolder, &readFolder }) {
+                if (!*folder) continue;
+                const std::string f = paramsPath((*folder)(), file);
+                std::error_code ec;
+                if (std::filesystem::exists(f, ec)) {
+                    path = f;
+                    break;
+                }
+            }
+            if (path.empty() && !writeFolder && !readFolder) path = paramsPath("", file);
+            if (path.empty()) luaError(L, "%s: no house file \"%s\" (houses/%s.house.json in the game's folder; the editor's House kit panel saves one)", what, file.c_str(), file.c_str());
+            if (!loadParams(path, &p, &why)) luaError(L, "%s: %s", what, why.c_str());
+        }
+        const std::string type = ScriptVM::fieldString(L, 1, "type", typeName(p.type));
         if (!typeFromName(type, &p.type)) luaError(L, "%s: type is \"row\", \"semi\" or \"villa\" (not \"%s\")", what, type.c_str());
         p.units = static_cast<int>(ScriptVM::fieldNumber(L, 1, "units", static_cast<float>(p.units)));
-        p.seed = static_cast<uint32_t>(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "seed", 1.0f)));
-        p.width = ScriptVM::fieldNumber(L, 1, "width", 0.0f);
-        p.depth = ScriptVM::fieldNumber(L, 1, "depth", 0.0f);
+        p.seed = static_cast<uint32_t>(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "seed", static_cast<float>(p.seed))));
+        p.width = ScriptVM::fieldNumber(L, 1, "width", p.width);
+        p.depth = ScriptVM::fieldNumber(L, 1, "depth", p.depth);
         p.storeyHeight = ScriptVM::fieldNumber(L, 1, "storeyHeight", p.storeyHeight);
-        p.roofPitch = ScriptVM::fieldNumber(L, 1, "roofPitch", 0.0f);
-        p.frontGarden = ScriptVM::fieldNumber(L, 1, "frontGarden", 0.0f);
-        p.backGarden = ScriptVM::fieldNumber(L, 1, "backGarden", 0.0f);
+        p.roofPitch = ScriptVM::fieldNumber(L, 1, "roofPitch", p.roofPitch);
+        p.frontGarden = ScriptVM::fieldNumber(L, 1, "frontGarden", p.frontGarden);
+        p.backGarden = ScriptVM::fieldNumber(L, 1, "backGarden", p.backGarden);
         p.brandgang = ScriptVM::fieldNumber(L, 1, "brandgang", p.brandgang);
         p.walkerRadius = ScriptVM::fieldNumber(L, 1, "walkerRadius", p.walkerRadius);
         const float nums[] = { p.width, p.depth, p.storeyHeight, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius };

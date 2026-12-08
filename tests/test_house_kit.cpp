@@ -1,8 +1,10 @@
 // khy/HouseKit.h (G433): a row of rijtjeshuizen, a twee-onder-een-kap and a villa with real proportions, livable: from the
 // street a person walks to every room, stair, fixture, the garden, the shed and the brandgang (Kees 2026-12-08).
 #include "khy/HouseKit.h"
+#include "khy/ScriptVM.h"
 
 #include <gtest/gtest.h>
+#include <lua.h>
 
 #include <cmath>
 #include <cstdio>
@@ -349,4 +351,89 @@ TEST(HouseKit, PrintsTheReport) {
         }
         EXPECT_TRUE(h.report.ok());
     }
+}
+
+// The editor's saved parameters: written, read back the same; a bad file is refused with a reason.
+TEST(HouseKit, ParamsFileRoundTrip) {
+    Params p;
+    p.type = Type::Semi;
+    p.seed = 42;
+    p.width = 7.6f;
+    p.backGarden = 14.0f;
+    Params q;
+    ASSERT_TRUE(paramsFromJson(paramsToJson(p), &q));
+    EXPECT_EQ(q.type, Type::Semi);
+    EXPECT_EQ(q.seed, 42u);
+    EXPECT_FLOAT_EQ(q.width, 7.6f);
+    EXPECT_FLOAT_EQ(q.backGarden, 14.0f);
+    std::string why;
+    EXPECT_FALSE(paramsFromJson("{}", &q, &why));
+    EXPECT_NE(why.find("khymera.house"), std::string::npos);
+    EXPECT_FALSE(paramsFromJson("not json", &q, &why));
+    EXPECT_FALSE(paramsFromJson(R"({"format":"khymera.house","type":"castle"})", &q, &why));
+    EXPECT_FALSE(paramsFromJson(R"({"format":"khymera.house","width":-3})", &q, &why));
+    EXPECT_EQ(paramsPath("/g", "town1_row"), "/g/houses/town1_row.house.json");
+    EXPECT_EQ(paramsPath("/g", "x/y.json"), "/g/x/y.json");
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_house_kit_test";
+    std::filesystem::create_directories(dir);
+    const std::string path = (dir / "a.house.json").string();
+    ASSERT_TRUE(saveParams(p, path, &why)) << why;
+    ASSERT_TRUE(loadParams(path, &q, &why)) << why;
+    EXPECT_EQ(q.seed, 42u);
+    EXPECT_FALSE(loadParams((dir / "missing.house.json").string(), &q, &why));
+}
+
+// house.plan from Lua: the same house as C++, its pieces with quats, the report, routes; a file's params; bad input refused.
+TEST(HouseKit, LuaPlan) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_house_kit_lua";
+    std::filesystem::create_directories(dir / "houses");
+    Params saved;
+    saved.type = Type::Villa;
+    saved.seed = 9;
+    ASSERT_TRUE(saveParams(saved, (dir / "houses" / "big.house.json").string()));
+    khy::ScriptVM vm;
+    const std::string folder = dir.string();
+    bindLua(vm, [folder] { return folder; }, {});
+    ASSERT_TRUE(vm.runString(R"(
+      local h = house.plan { type = "row", units = 3, seed = 4 }
+      rowOk = tostring(h.report.ok)
+      rowPieces = #h.pieces
+      rowRooms = #h.rooms
+      local p = h.pieces[1]
+      quatOk = tostring(p.quat.w ~= nil and p.size.x > 0)
+      routes = #h.routes
+      local walked = 0
+      for _, r in ipairs(h.routes) do walked = walked + #r.path end
+      routePoints = walked
+      jointNail = h.joints["roof_tile|timber"][1]
+      brick = h.materials.brick.density
+      local v = house.plan { file = "big" }
+      fileType = v.type
+      local w = house.plan { file = "big", seed = 10 }
+      overrideOk = tostring(w.type == "villa" and (w.width ~= v.width or w.depth ~= v.depth or #w.pieces ~= #v.pieces))
+      badType = tostring(pcall(house.plan, { type = "castle" }))
+      badUnits = tostring(pcall(house.plan, { type = "row", units = 40 }))
+      badFile = tostring(pcall(house.plan, { file = "nothing" }))
+    )", "console")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    auto str = [&](const char* name) {
+        vm.pushEnv("console");
+        lua_getfield(vm.state(), -1, name);
+        std::string s = lua_isstring(vm.state(), -1) ? lua_tostring(vm.state(), -1) : "";
+        lua_pop(vm.state(), 2);
+        return s;
+    };
+    const House c = make(Type::Row, 4);
+    EXPECT_EQ(str("rowOk"), "true");
+    EXPECT_EQ(str("rowPieces"), std::to_string(c.pieces.size()));
+    EXPECT_EQ(str("rowRooms"), std::to_string(c.rooms.size()));
+    EXPECT_EQ(str("quatOk"), "true");
+    EXPECT_EQ(str("routes"), "6"); // the ground once per home (3) and each home's upstairs (3)
+    EXPECT_GT(std::stoi(str("routePoints")), 20);
+    EXPECT_EQ(str("jointNail"), "nail");
+    EXPECT_EQ(std::stof(str("brick")), 1900.0f);
+    EXPECT_EQ(str("fileType"), "villa");
+    EXPECT_EQ(str("overrideOk"), "true");
+    EXPECT_EQ(str("badType"), "false");
+    EXPECT_EQ(str("badUnits"), "false");
+    EXPECT_EQ(str("badFile"), "false");
 }

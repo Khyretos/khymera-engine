@@ -78,6 +78,7 @@ struct MediaState;       // the sound preview and the table view (EditorMediaUi.
 struct LevelViewState;   // the Level panel's (EditorLevelUi.cpp)
 struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
 struct SurfViewState;    // the Surf spot panel's (EditorSurfUi.cpp, G369)
+struct HouseViewState;   // the House kit panel's (EditorHouseUi.cpp, G433)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
 struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
@@ -782,6 +783,11 @@ private:
     void showSurf();
     // The surf view's state.
     SurfViewState& surfView() const;
+    // View > House kit (G433): the engine's house generator (khy/HouseKit.h): its parameters, a plan per storey, the
+    // livable check; saved to houses/<name>.house.json for house.plan{file = "<name>"}.
+    void housePanel();
+    void showHouse();
+    HouseViewState& houseView() const;
     void wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each wire as a line between its things in the scene view
     void wiresStep(WiresViewState& v, ScriptModule& scripts); // KHY_EDITOR_WIRES_STEP (EditorWiresUi.cpp)
     WiresViewState& wiresView() const;
@@ -1768,6 +1774,8 @@ private:
     bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
     bool m_showSurf = false;  // the Surf spot panel (EditorSurfUi.cpp)
     mutable std::shared_ptr<SurfViewState> m_surfView;
+    bool m_showHouse = false; // the House kit panel (EditorHouseUi.cpp)
+    mutable std::shared_ptr<HouseViewState> m_houseView;
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;
     bool m_showDocs = false; // the Docs panel (EditorDocsUi.cpp)

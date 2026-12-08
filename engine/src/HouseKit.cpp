@@ -1,13 +1,19 @@
 #include "khy/HouseKit.h"
 
+#include "khy/Isolation.h"
 #include "khy/Random.h"
+
+#include <nlohmann/json.hpp>
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <set>
+#include <sstream>
 
 // G433: see khy/HouseKit.h and docs/HOUSE_KIT.md. Templates per type in each home's own frame (x from its party wall,
 // z from its front), sized from the seed; walls come from where rooms meet; the livable check is khy::walkreach.
@@ -314,6 +320,99 @@ bool typeFromName(const std::string& name, Type* type) {
     else if (name == "semi" || name == "twee-onder-een-kap") *type = Type::Semi;
     else if (name == "villa") *type = Type::Villa;
     else return false;
+    return true;
+}
+
+std::string paramsPath(const std::string& folder, const std::string& name) {
+    const std::filesystem::path p(name);
+    if (p.extension() == ".json") return p.is_absolute() || folder.empty() ? name : (std::filesystem::path(folder) / p).string();
+    return (std::filesystem::path(folder) / "houses" / (name + ".house.json")).string();
+}
+
+std::string paramsToJson(const Params& p) {
+    nlohmann::ordered_json j;
+    j["format"] = "khymera.house";
+    j["version"] = 1;
+    j["type"] = typeName(p.type);
+    j["units"] = p.units;
+    j["seed"] = p.seed;
+    j["width"] = p.width;
+    j["depth"] = p.depth;
+    j["storeyHeight"] = p.storeyHeight;
+    j["floorThick"] = p.floorThick;
+    j["roofPitch"] = p.roofPitch;
+    j["frontGarden"] = p.frontGarden;
+    j["backGarden"] = p.backGarden;
+    j["brandgang"] = p.brandgang;
+    j["walkerRadius"] = p.walkerRadius;
+    return j.dump(2) + "\n";
+}
+
+bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (j.is_discarded() || !j.is_object()) {
+        if (why) *why = "not JSON";
+        return false;
+    }
+    if (j.value("format", std::string()) != "khymera.house") {
+        if (why) *why = "not a house file (format should be \"khymera.house\")";
+        return false;
+    }
+    Params p;
+    if (!typeFromName(j.value("type", std::string("row")), &p.type)) {
+        if (why) *why = "type should be row, semi or villa";
+        return false;
+    }
+    auto num = [&](const char* key, float fallback) {
+        const auto it = j.find(key);
+        return it != j.end() && it->is_number() ? it->get<float>() : fallback;
+    };
+    p.units = std::clamp(static_cast<int>(num("units", static_cast<float>(p.units))), 1, 12);
+    p.seed = static_cast<uint32_t>(std::max(0.0f, num("seed", static_cast<float>(p.seed))));
+    p.width = num("width", p.width);
+    p.depth = num("depth", p.depth);
+    p.storeyHeight = num("storeyHeight", p.storeyHeight);
+    p.floorThick = num("floorThick", p.floorThick);
+    p.roofPitch = num("roofPitch", p.roofPitch);
+    p.frontGarden = num("frontGarden", p.frontGarden);
+    p.backGarden = num("backGarden", p.backGarden);
+    p.brandgang = num("brandgang", p.brandgang);
+    p.walkerRadius = num("walkerRadius", p.walkerRadius);
+    for (float v : { p.width, p.depth, p.storeyHeight, p.floorThick, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius })
+        if (!std::isfinite(v) || v < 0.0f || v > 100.0f) {
+            if (why) *why = "sizes should be numbers from 0 to 100";
+            return false;
+        }
+    *out = p;
+    return true;
+}
+
+bool saveParams(const Params& params, const std::string& path, std::string* why) {
+    std::error_code ec;
+    const std::filesystem::path parent = std::filesystem::path(path).parent_path();
+    if (!parent.empty()) khy::isolation::makeFolders(parent, ec);
+    if (!khy::isolation::checkWrite(path, why)) return false;
+    std::ofstream f(path, std::ios::binary | std::ios::trunc);
+    if (!f) {
+        if (why) *why = "can't write " + path;
+        return false;
+    }
+    f << paramsToJson(params);
+    return static_cast<bool>(f);
+}
+
+bool loadParams(const std::string& path, Params* params, std::string* why) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        if (why) *why = "no file " + path;
+        return false;
+    }
+    std::stringstream ss;
+    ss << f.rdbuf();
+    if (!paramsFromJson(ss.str(), params, why)) {
+        if (why) *why = path + ": " + *why;
+        return false;
+    }
     return true;
 }
 

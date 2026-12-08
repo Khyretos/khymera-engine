@@ -1,0 +1,286 @@
+// The editor's House kit view (G433): the engine's house generator (khy/HouseKit.h) with every parameter it takes, the plan
+// of each storey drawn from above (rooms, walls with their doors and windows, stairs, fixtures, the plot and the walk the
+// livable check found), the check's report, and the parameters saved to <project>/houses/<name>.house.json, which
+// house.plan{file = "<name>"} builds in the game.
+#include "khy/modules/EditorModule.h"
+#include "EditorWindows.h"
+#include "khy/DevTools.h"
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
+#include "khy/Gui.h"
+#include "khy/HouseKit.h"
+#include "khy/RuntimeFolder.h"
+
+#include <glm/glm.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+namespace tb = ui::icons::tb;
+using namespace editor_windows;
+
+struct HouseViewState {
+    housekit::Params params;
+    housekit::House house;
+    std::vector<housekit::Route> routes;
+    bool built = false;
+    int storey = 0;        // the plan drawn: 0 the ground (with the plot), 1 upstairs ...
+    bool showWalk = true;  // the walk-through's route on the plan
+    char name[64] = "town1_row";
+    std::string file, note;
+    int focusFrames = 0;
+};
+
+namespace {
+
+std::string projectFolder() {
+    const std::filesystem::path p = khy::currentProjectFolder();
+    return p.empty() ? std::string() : p.string();
+}
+
+uint32_t roomColour(const std::string& kind) {
+    if (kind == "living" || kind == "dining") return ui::colour(ui::Colour::Orange, 0.30f);
+    if (kind == "kitchen" || kind == "utility") return ui::colour(ui::Colour::Warn, 0.30f);
+    if (kind == "bedroom") return ui::colour(ui::Colour::Periwinkle, 0.32f);
+    if (kind == "bath" || kind == "wc" || kind == "ensuite") return ui::colour(ui::Colour::Cyan, 0.32f);
+    if (kind == "stair") return ui::colour(ui::Colour::Slate, 0.55f);
+    if (kind == "study") return ui::colour(ui::Colour::Teal, 0.30f);
+    return ui::colour(ui::Colour::Mist, 0.18f); // hall, landing
+}
+
+uint32_t areaColour(const std::string& kind) {
+    if (kind == "garden" || kind == "front_garden") return ui::colour(ui::Colour::Good, 0.16f);
+    if (kind == "pool") return ui::colour(ui::Colour::Cyan, 0.55f);
+    if (kind == "street" || kind == "drive" || kind == "path" || kind == "brandgang" || kind == "terrace") return ui::colour(ui::Colour::Muted, 0.22f);
+    return ui::colour(ui::Colour::Slate, 0.35f);
+}
+
+// The plan of one storey from above, north (+z, away from the street) up.
+void drawPlan(const HouseViewState& v) {
+    const housekit::House& h = v.house;
+    const float fs = gui::fontSize();
+    const housekit::Rect view = v.storey == 0 ? h.plot : housekit::Rect{ h.footprint.min - glm::vec2(1.0f), h.footprint.max + glm::vec2(1.0f) };
+    const glm::vec2 size = view.max - view.min;
+    const float width = std::max(fs * 18.0f, gui::contentRegionAvail().x);
+    const float scale = std::min(width / size.x, fs * 34.0f / size.y);
+    const glm::vec2 at = gui::cursorScreenPos();
+    gui::dummy(glm::vec2(size.x * scale, size.y * scale));
+    gui::DrawList dl = gui::windowDrawList();
+    auto P = [&](glm::vec2 p) { return glm::vec2(at.x + (p.x - view.min.x) * scale, at.y + (view.max.y - p.y) * scale); };
+    auto R = [&](const housekit::Rect& r, uint32_t col, bool fill) {
+        const glm::vec2 a = P({ r.min.x, r.max.y }), b = P({ r.max.x, r.min.y });
+        if (fill) dl.addRectFilled(a, b, col);
+        else dl.addRect(a, b, col);
+    };
+    dl.addRectFilled(P({ view.min.x, view.max.y }), P({ view.max.x, view.min.y }), ui::colour(ui::Colour::Night, 0.92f));
+    if (v.storey == 0)
+        for (const housekit::PlotArea& a : h.plotAreas) R(a.rect, areaColour(a.kind), true);
+    for (const housekit::Room& r : h.rooms) {
+        if (r.storey != v.storey) continue;
+        for (const housekit::Rect& q : r.rects) R(q, roomColour(r.kind), true);
+        const housekit::Rect& q = r.rects.front();
+        const std::string label = r.id.substr(r.id.rfind('.') + 1);
+        dl.addText(P({ q.min.x, q.max.y }) + glm::vec2(3.0f, 2.0f), ui::colour(ui::Colour::Muted), label.c_str());
+    }
+    for (const housekit::Fixture& f : h.fixtures)
+        if (f.storey == v.storey) R(f.box, ui::colour(ui::Colour::Lilac, 0.85f), true);
+    // Walls: each as a thick line, broken where it has a doorway (doors cyan across the gap, windows pale blue).
+    for (const housekit::Wall& w : h.walls) {
+        const bool plotWall = w.kind == housekit::Wall::Kind::Fence || w.kind == housekit::Wall::Kind::Shed;
+        if (plotWall ? v.storey != 0 : w.storey != v.storey) continue;
+        const float L = w.length();
+        if (L < 1e-4f) continue;
+        const glm::vec2 d = (w.b - w.a) / L;
+        const float px = std::max(1.0f, w.thickness * scale);
+        const uint32_t col = w.kind == housekit::Wall::Kind::Rail ? ui::colour(ui::Colour::Warn) : plotWall ? ui::colour(ui::Colour::Teal) : ui::colour(ui::Colour::Mist);
+        std::vector<housekit::Opening> ops = w.openings;
+        std::sort(ops.begin(), ops.end(), [](const housekit::Opening& a, const housekit::Opening& b) { return a.at < b.at; });
+        float s = 0.0f;
+        for (const housekit::Opening& o : ops) {
+            const float o0 = o.at - 0.5f * o.width, o1 = o.at + 0.5f * o.width;
+            if (o.kind == housekit::Opening::Kind::Window) {
+                dl.addLine(P(w.a + d * o0), P(w.a + d * o1), ui::colour(ui::Colour::Info), std::max(1.0f, px * 0.5f));
+                continue;
+            }
+            dl.addLine(P(w.a + d * s), P(w.a + d * o0), col, px);
+            dl.addLine(P(w.a + d * o0), P(w.a + d * o1), ui::colour(ui::Colour::Cyan, 0.5f), 1.0f);
+            s = o1;
+        }
+        dl.addLine(P(w.a + d * s), P(w.b), col, px);
+    }
+    // The stairs' run (an arrow up the flight).
+    for (const housekit::Stair& st : h.stairs) {
+        if (st.fromStorey != v.storey && st.fromStorey + 1 != v.storey) continue;
+        dl.addLine(P(st.bottom), P(st.top), ui::colour(ui::Colour::Warn), 2.0f);
+        dl.addCircleFilled(P(st.top), 3.0f, ui::colour(ui::Colour::Warn));
+    }
+    if (v.showWalk)
+        for (const housekit::Route& r : v.routes) {
+            if (r.storey != v.storey) continue;
+            for (size_t i = 1; i < r.path.size(); ++i) dl.addLine(P(r.path[i - 1]), P(r.path[i]), ui::colour(ui::Colour::Neon, 0.8f), 1.5f);
+        }
+    // A metre scale.
+    const glm::vec2 s0 = at + glm::vec2(6.0f, size.y * scale - 10.0f);
+    dl.addLine(s0, s0 + glm::vec2(5.0f * scale, 0.0f), ui::colour(ui::Colour::Mist), 2.0f);
+    dl.addText(s0 + glm::vec2(5.0f * scale + 4.0f, -fs * 0.6f), ui::colour(ui::Colour::Muted), "5 m");
+}
+
+bool numberRow(const char* id, const char* label, const char* explanation, float* v, float speed, float lo, float hi, const char* fmt) {
+    gui::setNextItemWidth(gui::fontSize() * 8.0f);
+    const bool changed = gui::dragFloat(id, v, speed, lo, hi, fmt);
+    gui::sameLine();
+    gui::text("%s", label);
+    ui::explain(label, explanation);
+    return changed;
+}
+
+} // namespace
+
+HouseViewState& EditorModule::houseView() const {
+    if (!m_houseView) m_houseView = std::make_shared<HouseViewState>();
+    return *m_houseView;
+}
+
+void EditorModule::showHouse() {
+    openView(Workspace::Scene);
+    m_showHouse = true;
+    houseView().focusFrames = 30;
+    focusWindow(kHouse);
+}
+
+void EditorModule::housePanel() {
+    HouseViewState& v = houseView();
+    if (v.focusFrames > 0 && m_showHouse) {
+        --v.focusFrames;
+        focusWindow(kHouse);
+    }
+    if (!m_showHouse) return;
+    const std::string title = std::string(ui::utf8(tb::Home).s) + "  House kit" + kHouse;
+    if (!gui::begin(title.c_str(), &m_showHouse)) {
+        gui::end();
+        return;
+    }
+    const float fs = gui::fontSize();
+    // Pictures and tests: KHY_EDITOR_HOUSE=row|semi|villa[:storey] opens on that type.
+    static const char* pick = dev::env("KHY_EDITOR_HOUSE");
+    if (pick && *pick) {
+        const std::string s(pick);
+        housekit::typeFromName(s.substr(0, s.find(':')), &v.params.type);
+        if (s.find(':') != std::string::npos) v.storey = std::atoi(s.c_str() + s.find(':') + 1);
+        std::snprintf(v.name, sizeof v.name, "town1_%s", housekit::typeName(v.params.type));
+        v.built = false;
+        pick = nullptr;
+    }
+    ui::hint("The engine's house generator: Dutch houses with real proportions, every wall, floor and roof in its layers (brick, cavity, "
+             "inner leaf, plaster) joined by the joint library's joints, and the livable check: from the street a person walks to every "
+             "room, stair, bed, toilet, shower, the garden, the shed and the brandgang. A game builds it with house.plan{file = \"<name>\"}.");
+    // The file.
+    gui::setNextItemWidth(fs * 10.0f);
+    gui::inputText("##houseName", v.name, sizeof v.name);
+    ui::explain("House name", "Saved as houses/<name>.house.json in the game's folder.");
+    gui::sameLine();
+    if (ui::button(tb::FolderOpen, "Open##house", "Reads houses/<name>.house.json from the game's folder.")) {
+        std::string why;
+        const std::string path = housekit::paramsPath(projectFolder(), v.name);
+        housekit::Params p;
+        if (housekit::loadParams(path, &p, &why)) {
+            v.params = p;
+            v.file = path;
+            v.built = false;
+            v.note = "Opened " + path;
+        } else {
+            v.note = why;
+        }
+    }
+    gui::sameLine();
+    if (ui::button(tb::DeviceFloppy, "Save##house", "Writes these parameters to houses/<name>.house.json in the game's folder; house.plan{file = \"<name>\"} builds them.")) {
+        const std::string folder = projectFolder();
+        if (folder.empty()) {
+            v.note = "No game folder open";
+        } else {
+            std::string why;
+            const std::string path = housekit::paramsPath(folder, v.name);
+            if (housekit::saveParams(v.params, path, &why)) {
+                v.file = path;
+                v.note = "Saved " + path;
+            } else {
+                v.note = why;
+            }
+        }
+    }
+    if (!v.note.empty()) gui::textWrapped("%s", v.note.c_str());
+
+    // The parameters: any change builds the house again (a few ms).
+    housekit::Params& p = v.params;
+    bool changed = false;
+    static const char* const types[] = { "Row of rijtjeshuizen", "Twee-onder-een-kap", "Villa" };
+    int type = static_cast<int>(p.type);
+    gui::setNextItemWidth(fs * 12.0f);
+    if (gui::combo("##houseType", &type, types, 3)) {
+        p.type = static_cast<housekit::Type>(type);
+        changed = true;
+    }
+    ui::explain("Type", "Row: homes side by side with party walls and a brandgang behind the gardens. Twee-onder-een-kap: two mirrored homes "
+                        "under one roof, each with a drive and a shed. Villa: one big home on a plot of about 30 x 40 m with a pool.");
+    if (p.type == housekit::Type::Row) {
+        gui::setNextItemWidth(fs * 8.0f);
+        changed |= gui::sliderInt("##houseUnits", &p.units, 1, 12);
+        gui::sameLine();
+        gui::text("Homes in the row");
+        ui::explain("Homes in the row", "How many rijtjeshuizen stand side by side (Town 1: rows of 3). Every other one is mirrored so two halls share a party wall.");
+    }
+    int seed = static_cast<int>(p.seed);
+    gui::setNextItemWidth(fs * 8.0f);
+    if (gui::dragInt("##houseSeed", &seed, 1.0f, 0, 1000000)) {
+        p.seed = static_cast<uint32_t>(std::max(0, seed));
+        changed = true;
+    }
+    gui::sameLine();
+    gui::text("Seed");
+    ui::explain("Seed", "Picks the sizes within the type's range (where width and depth are 0) and which way the first home faces.");
+    changed |= numberRow("##houseW", "Width of a home (m)", "0: from the seed (row 5.1-5.7, twee-onder-een-kap 7-8, villa 12-15 m).", &p.width, 0.05f, 0.0f, 16.0f, "%.2f");
+    changed |= numberRow("##houseD", "Depth of a home (m)", "0: from the seed (row 8.5-10, twee-onder-een-kap 9-11, villa about 0.85 of its width).", &p.depth, 0.05f, 0.0f, 14.0f, "%.2f");
+    changed |= numberRow("##houseH", "Floor to floor (m)", "A storey's height from floor to floor; the clear height is this less the floor (2.9 - 0.25 = 2.65 m).", &p.storeyHeight, 0.01f, 2.4f, 3.6f, "%.2f");
+    changed |= numberRow("##housePitch", "Roof pitch (deg)", "0: the type's (45 for row and twee-onder-een-kap, 35 for a villa).", &p.roofPitch, 0.5f, 0.0f, 60.0f, "%.1f");
+    changed |= numberRow("##houseFront", "Front garden (m)", "0: the type's (row 3.5, twee-onder-een-kap 6, villa 8 m).", &p.frontGarden, 0.1f, 0.0f, 30.0f, "%.1f");
+    changed |= numberRow("##houseBack", "Back garden (m)", "0: the type's (row 10, twee-onder-een-kap 12, villa 18 m).", &p.backGarden, 0.1f, 0.0f, 40.0f, "%.1f");
+    if (p.type == housekit::Type::Row)
+        changed |= numberRow("##houseGang", "Brandgang (m)", "The path behind a row's gardens (each garden has a gate to it); 0: none.", &p.brandgang, 0.05f, 0.0f, 3.0f, "%.2f");
+    changed |= numberRow("##houseWalker", "Walker's half width (m)", "Half the width of the person the livable check walks (0.3: shoulders 0.6 m across).", &p.walkerRadius, 0.01f, 0.15f, 0.6f, "%.2f");
+
+    if (changed || !v.built) {
+        v.house = housekit::generate(p);
+        v.routes = housekit::routes(v.house);
+        v.built = true;
+        v.storey = std::clamp(v.storey, 0, v.house.storeys - 1);
+    }
+    const housekit::House& h = v.house;
+    gui::separator();
+    gui::text("%.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
+              h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f);
+    if (h.report.ok())
+        gui::textColored(gui::Vec4(0.45f, 0.85f, 0.45f, 1.0f), "Livable: every room, stair, fixture and outside place reached (%d of %d)", h.report.targets, h.report.targets);
+    else
+        gui::textColored(gui::Vec4(0.95f, 0.45f, 0.35f, 1.0f), "Not livable: %d of %d not reached", h.report.unreached, h.report.targets);
+    for (const std::string& l : h.report.lines) gui::text("  %s", l.c_str());
+    gui::separator();
+    for (int s = 0; s < h.storeys; ++s) {
+        if (s) gui::sameLine();
+        const std::string label = (s == 0 ? std::string("Ground floor and plot") : "Storey " + std::to_string(s)) + "##houseStorey" + std::to_string(s);
+        if (gui::radioButton(label.c_str(), v.storey == s)) v.storey = s;
+    }
+    gui::sameLine();
+    gui::checkbox("Walk-through##houseWalk", &v.showWalk);
+    ui::explain("Walk-through", "The route a person takes: in at each front door, every room, outside, up the stairs, every room upstairs (house.plan's routes).");
+    drawPlan(v);
+    gui::end();
+}
+
+} // namespace khy

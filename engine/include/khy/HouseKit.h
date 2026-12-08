@@ -31,6 +31,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -185,6 +186,14 @@ struct House {
     const Room* room(const std::string& id) const;
 };
 
+// A house's parameters as a file (the editor's House kit panel saves them, house.plan{file = "<name>"} reads them):
+// <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder).
+std::string paramsPath(const std::string& folder, const std::string& name);
+bool saveParams(const Params& params, const std::string& path, std::string* why = nullptr);
+bool loadParams(const std::string& path, Params* params, std::string* why = nullptr);
+std::string paramsToJson(const Params& params);
+bool paramsFromJson(const std::string& text, Params* params, std::string* why = nullptr);
+
 // The house of `params`. Deterministic: the same params give the same house.
 House generate(const Params& params);
 
@@ -208,13 +217,15 @@ std::vector<Route> routes(const House& house);
 // A grid path with its straight runs joined (corners kept).
 std::vector<glm::vec2> simplifyPath(const std::vector<glm::vec2>& path);
 
-// house.plan{type = "row"|"semi"|"villa", units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang}
+// house.plan{file = "<name>" (params saved by the editor; the fields below override them), type = "row"|"semi"|"villa",
+//             units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius}
 //   -> {type, width, depth, storeys, footprint = {min, max}, plot = {min, max}, frontDoors = {Vec...}, rooms = {...},
 //       walls = {...}, stairs = {...}, plotAreas = {...}, fixtures = {...}, pieces = {{id, material, role, owner, unit,
 //       storey, pos, size, rot}...}, materials = {name = {density, like}}, joints = {["a|b"] = {...}}, mass,
 //       report = {ok, unreached, targets, lines}, routes = {{name, unit, storey, path = {Vec...}}...}}
 // (Vecs on the floor: x, 0, z; pieces' pos and size in 3D; quat = {x, y, z, w} as physics.box reads it; routes from housekit::routes.) Called from ScriptGen::bind.
-void bindLua(ScriptVM& vm);
+// writeFolder, readFolder: where house.plan{file} looks (the project's folder, then the game's); empty: file is a path.
+void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder = {}, std::function<std::string()> readFolder = {});
 
 } // namespace housekit
 } // namespace khy

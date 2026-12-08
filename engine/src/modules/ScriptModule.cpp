@@ -7,6 +7,7 @@
 #include "khy/ScriptConsole.h"
 #include "khy/Picking.h"
 #include "khy/InputDevices.h"
+#include "khy/HouseKit.h"
 #include "khy/InputKeys.h"
 #include "khy/modules/InteractionModule.h"
 #include "khy/Capabilities.h"
@@ -750,6 +751,7 @@ void ScriptModule::init(Application& app) {
     m_weather.bind(*m_vm);
     m_wfc.bind(*m_vm); // wfc.*: Wave Function Collapse (docs/WFC.md)
     m_gen.bind(*m_vm); // gen.*: world generators (docs/WORLD_GENERATORS.md)
+    housekit::bindLua(*m_vm, [this] { return projectFolder(); }, [this] { return gameFolder(); }); // house.plan (khy/HouseKit.h, G433)
     // combat.*: melee fighters; weapons from the game's combat/ folder, then the engine's (assets/combat).
     m_combat.setFolders({ std::filesystem::path(gameFolder()) / "combat", std::filesystem::path("combat"), std::filesystem::path("assets") / "combat" });
     m_combat.bind(*m_vm, [this]() { return m_app ? m_app->getModule<ModelModule>() : nullptr; });
