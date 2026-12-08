@@ -1,5 +1,6 @@
 // Credit: see khy/Wfc.h.
 #include "khy/Text.h"
+#include "khy/Profiler.h"
 #include "khy/GameManifest.h"
 #include "../AssetImage.h"
 #include "khy/modules/ScriptModule.h"
@@ -501,6 +502,7 @@ void ScriptModule::init(Application& app) {
         m_rigidBreakables->textured = true;
         m_rigidBreakables->textureFound = [this, missing = std::unordered_set<std::string>()](const std::string& stored) mutable {
             if (auto it = m_pieceTextures.find(stored); it != m_pieceTextures.end()) return bool(it->second.handle);
+            KHY_PROFILE_SCOPE("Breakables.textureLoad"); // first sight of a picture: read, decoded and sent to the GPU here
             const std::string file = resolveTexture(stored);
             const rhi::BindGroup group = file.empty() ? rhi::BindGroup{} : m_app->textureSet(file);
             if (!group.handle && missing.insert(stored).second)

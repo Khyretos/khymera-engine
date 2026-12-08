@@ -14,6 +14,7 @@
 #include "khy/FracturePattern.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/Fasteners.h"
+#include "khy/Profiler.h"
 #include "khy/PropMaterials.h"
 #include "khy/ScriptFasteners.h"
 #include "khy/TextureStyle.h"
@@ -1758,6 +1759,7 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
 // one of its pieces changed, so a street of 130 000 vertices standing still
 // under a few moving lumps sends only the lumps (task 132c).
 unsigned ScriptBreakables::refreshMeshes() const {
+    KHY_PROFILE_SCOPE("Breakables.refreshMeshes");
     std::vector<uint32_t> scratch;
     // meshBuckets: a piece's bucket changed (it moved, opened, or went to another list).
     const bool buckets = m_bucketsUsed;
@@ -1932,6 +1934,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 const std::vector<glm::vec3>& faces = f->chunks[c].outerFaces;
                 std::vector<uint32_t>& source = im.source[c];
                 if (source.size() != faces.size() / 3) { // its faces never change: found once
+                    KHY_PROFILE_SCOPE("Breakables.pieceColours");
                     source.clear();
                     for (size_t i = 0; i + 2 < faces.size(); i += 3) {
                         const glm::vec3 n = glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]);
@@ -1942,6 +1945,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 // The model's own surface inside this piece (found once: a piece's shape never changes), drawn over
                 // its faces, which go 3 mm in beneath it: a board keeps its carved lines, the door its planks and trim.
                 if (!im.ownDone[c]) {
+                    KHY_PROFILE_SCOPE("Breakables.modelInsidePiece");
                     im.ownDone[c] = 1;
                     im.own[c] = modelInsidePiece(*look, item.modelScale, faces, f->chunks[c].crackFaces);
                     if (ownModelOnly) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
