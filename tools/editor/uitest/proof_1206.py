@@ -691,6 +691,34 @@ def g254_biome_buttons(ed, out, game):
     return "scripts/biomes.lua in the Code view"
 
 
+def g291_add_script(ed, out, game):
+    """G291: right-click the torch scripts/hide_on_play.lua places (models.spawn) in the scene tree: Add Script shows
+    greyed, and its tooltip says why (the game's code places it, no prefab to hold a script) and the way round it."""
+    c = Check(ed, out, "G291")
+    c.keep_trying()
+    c.click("Scene", window="ActivityBar")
+    c.settle()
+    rows = [i for i in ed.frame().dedup() if i.visible and "torch" in i.text.lower() and "tree" in (i.window or "").lower()]
+    if not rows:
+        rows = [i for i in ed.frame().dedup() if i.visible and "torch" in i.text.lower()]
+    if not rows:
+        items_dump(ed, c.dir, "missing-torch-row")
+        raise Missing("no torch row in the scene tree")
+    c.shot("tree")
+    ed.click(rows[0], button=3)
+    c.settle()
+    c.shot("right-click-menu")
+    item = [i for i in ed.frame().dedup() if i.visible and i.text.strip() == "Add Script"]
+    if not item:
+        items_dump(ed, c.dir, "missing-add-script")
+        raise Missing("no Add Script in the torch's menu")
+    x, y = item[0].centre()
+    ed.move(x, y, settle=40)
+    c.settle()
+    c.shot("add-script-tooltip")
+    return f"Add Script enabled={item[0].enabled}; tip: {item[0].tip[:90]}"
+
+
 # A check on another game: copied into the scratch repo before the editor starts, then opened (folder, title).
 GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
@@ -701,7 +729,7 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "72d": ("games/biomes", "biomes", "Khymera Biomes")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
