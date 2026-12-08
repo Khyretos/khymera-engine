@@ -380,6 +380,10 @@ end
 -- Kees 2026-11-28 (the release): how the site looks. A day and night clock with the site's light posts (level entities
 -- "light_post") switching on at dusk, clouds, and the ground and the land round the site as a textured terrain
 -- (look.lua). Every number is here or on the level's entities; nothing about it lives in the engine.
+-- The site's lamps come on over this many real seconds from the Dusk event, not in one frame (BUILD 7 Dec: the ground's
+-- brightness jumped 52 -> 93 the frame the clock reached sunset). 0 = at once, as before.
+B.lampFade = { seconds = 25 }
+
 B.look = {
   clock = { hour = 16.5, dayLength = 900,     -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
             warmth = 0.45 },                  -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)

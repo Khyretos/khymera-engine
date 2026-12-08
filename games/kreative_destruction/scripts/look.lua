@@ -192,32 +192,50 @@ for _, e in ipairs((shared.level or {}).entities or {}) do
   end
 end
 
-local function setLights(on)
-  look.on = on
+-- level: how far on the lamps are, 0..1 (they fade over B.lampFade.seconds from the Dusk or Dawn event, so the ground's
+-- light never jumps in one frame).
+local function showLights(level)
   for _, p in ipairs(look.posts) do
-    if on and not p.id and light and light.point then
-      p.id = light.point { pos = p.pos, color = p.color, intensity = p.intensity, range = p.range, shadows = P.shadows,
+    if level > 0 and not p.id and light and light.point then
+      p.id = light.point { pos = p.pos, color = p.color, intensity = p.intensity * level, range = p.range, shadows = P.shadows,
                            inverseSquare = P.inverseSquare }
     elseif p.id then
-      light.set(p.id, { on = on })
+      light.set(p.id, { on = level > 0, intensity = p.intensity * level })
     end
     if p.lens then
-      models.glow(p.lens, "", on and p.color * (P.glow or 6) or Vec(0, 0, 0))
-      models.tint(p.lens, on and Vec(1, 1, 1) or Vec(0.55, 0.55, 0.5))
+      models.glow(p.lens, "", p.color * ((P.glow or 6) * level))
+      local t = 0.55 + 0.45 * level
+      models.tint(p.lens, Vec(t, t, 0.5 + 0.5 * level))
     end
   end
 end
+look.level, look.target = 0, 0
+local function setLights(on, atOnce)
+  look.on = on
+  look.target = on and 1 or 0
+  local fade = tonumber((B.lampFade or {}).seconds) or 0
+  if atOnce or fade <= 0 then look.level = look.target end
+  showLights(look.level)
+end
+hook.Add("Think", "look.lampfade", function(dt)
+  if look.level == look.target then return end
+  local fade = math.max(tonumber((B.lampFade or {}).seconds) or 0, 0.01)
+  local step = (dt or 0) / fade
+  look.level = look.target > look.level and math.min(look.target, look.level + step) or math.max(look.target, look.level - step)
+  showLights(look.level)
+end)
 look.lightsOn = function() return look.on end
+look.fadeSeconds = function() return tonumber((B.lampFade or {}).seconds) or 0 end
 
 if clock and clock.start and L.clock then
   clock.start { hour = L.clock.hour, dayLength = L.clock.dayLength, warmth = L.clock.warmth }
   hook.Add("Dusk", "look.posts", function() setLights(true) end)
   hook.Add("Dawn", "look.posts", function() setLights(false) end)
-  setLights(not clock.isDay())
+  setLights(not clock.isDay(), true) -- a game that starts at night has them on at once
   look.setHour = function(h)
     clock.set(h)
     clock.resume()
-    setLights(not clock.isDay())
+    setLights(not clock.isDay(), true) -- the clock was moved, not run: the lamps follow at once
   end
 end
 print(("look.lua: %d light posts, clock %s"):format(#look.posts, clock and clock.time and clock.time() or "off"))

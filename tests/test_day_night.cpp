@@ -279,3 +279,35 @@ TEST(DayNight, ClockSyncRoundTripsAndClientsFollow) {
     client.applySync(s);
     EXPECT_FALSE(client.active());
 }
+
+// The look has no jumps: stepping the clock a frame at a time (KD: 900 s a day = 0.0267 h a second, so 1/60 s is 0.00044 h)
+// no key light, exposure or sky colour may change by more than a hair, at any hour, with Kreative Destruction's warmth too
+// (BUILD 7 Dec: the light jumped in one frame at the sunset hour).
+TEST(DayNight, TheLookNeverJumpsBetweenFrames) {
+    for (float warmth : { 1.0f, 0.45f }) {
+        DayNight c;
+        c.warmth = warmth;
+        const float step = 0.00044f;
+        DayNight::Look prev = c.lookAt(0.0f);
+        float worstKey = 0, worstExp = 0, worstSky = 0, worstDir = 0, at = 0;
+        for (float h = step; h < 24.0f; h += step) {
+            const DayNight::Look l = c.lookAt(h);
+            const float key = std::fabs(l.keyIntensity - prev.keyIntensity);
+            const float exp = std::fabs(l.exposure - prev.exposure);
+            const float sky = std::max({std::fabs(l.sky.horizon.r - prev.sky.horizon.r), std::fabs(l.sky.zenith.b - prev.sky.zenith.b),
+                                        std::fabs(l.sky.sunColor.g - prev.sky.sunColor.g)});
+            // The key's direction turns from the sun's to the moon's where both give no light (nothing to see jump).
+            const float dir = std::max(l.keyIntensity, prev.keyIntensity) < 0.002f ? 0.0f : std::fabs(glm::dot(l.keyDirection, prev.keyDirection) - 1.0f);
+            if (key > worstKey) { worstKey = key; at = h; }
+            worstExp = std::max(worstExp, exp);
+            worstSky = std::max(worstSky, sky);
+            worstDir = std::max(worstDir, dir);
+            prev = l;
+        }
+        std::printf("warmth %.2f: worst key step %.5f at h=%.3f, exposure %.5f, sky %.5f, direction %.6f\n", warmth, worstKey, at, worstExp, worstSky, worstDir);
+        EXPECT_LT(worstKey, 0.003f) << "warmth " << warmth << " at " << at;
+        EXPECT_LT(worstExp, 0.003f) << "warmth " << warmth;
+        EXPECT_LT(worstSky, 0.003f) << "warmth " << warmth;
+        EXPECT_LT(worstDir, 1e-4f) << "warmth " << warmth;
+    }
+}
