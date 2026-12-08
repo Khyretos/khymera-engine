@@ -2,6 +2,7 @@
 import io
 import contextlib
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -881,3 +882,90 @@ def test_a_wide_screenshot_is_sent_small_and_old_pictures_are_left_out():
     khy_assistant.keep_newest_pictures(msgs, keep=12)
     assert sum(b["type"] == "image" for m in msgs for b in m["content"]) == 12
     assert msgs[-1]["content"][-1]["type"] == "image" and msgs[0]["content"][0]["type"] == "text"
+
+
+class PromiseModel(BaseHTTPRequestHandler):
+    """BUILD n130 (G454): reads a big script, says "I'll write a new script" and stops; when sent back, writes it."""
+    seen = []
+
+    def do_POST(self):  # noqa: N802 (http.server's name)
+        msgs = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["messages"]
+        PromiseModel.seen.append(msgs)
+        last = msgs[-1]
+
+        def call(name, args):
+            return {"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"id": f"c{len(PromiseModel.seen)}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}}]}
+        if last["role"] == "user" and "no file was written" in last["content"]:
+            reply = call("write", {"path": "scripts/spawn_protection.lua", "text": "-- spawn protection\nlocal M = {}\nreturn M\n"})
+        elif last["role"] == "user":
+            reply = call("read", {"path": "scripts/crates.lua"})
+        elif last["role"] == "tool" and last.get("name") == "write":
+            reply = {"choices": [{"message": {"role": "assistant", "content": "Wrote scripts/spawn_protection.lua."}}]}
+        else:
+            reply = {"choices": [{"message": {"role": "assistant", "content": "Spawn protection is missing. I'll write a new script for this."}}]}
+        data = json.dumps(reply).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+class CutReadsAndPromises(unittest.TestCase):
+    """G454 on the PC (n130): a cut read said every line was there, and "I'll write a script" ended the turn with no file."""
+
+    def test_a_long_read_is_cut_at_a_line_and_says_where_to_go_on(self):
+        text = "\n".join(f"line {i}: " + "x" * 60 for i in range(1, 301))
+        result = {"path": "scripts/crates.lua", "start": 1, "lines": 300, "total_lines": 300, "text": text}
+        shown = json.loads(khy_assistant.fit_result("read", result, 4000))
+        self.assertTrue(shown["more"])
+        self.assertLess(shown["lines"], 300)
+        self.assertEqual(shown["next_start"], shown["end"] + 1)
+        self.assertEqual(shown["text"].split("\n")[-1].split(":")[0], f"line {shown['end']}")  # whole lines, the last one named
+        self.assertIn(f"start={shown['next_start']}", shown["note"])
+        self.assertLessEqual(len(khy_assistant.fit_result("read", result, 4000)), 4000)
+        small = {"path": "a.lua", "start": 1, "lines": 2, "total_lines": 2, "text": "a\nb"}
+        self.assertEqual(json.loads(khy_assistant.fit_result("read", small, 4000)), small)  # short: as it was
+        other = khy_assistant.fit_result("files", {"files": ["f%d.lua" % i for i in range(2000)]}, 4000)
+        self.assertIn("more characters cut", other)
+
+    def test_a_promise_to_write_is_spotted(self):
+        for said in ("I'll write a new script for this.", "Let me create the spawn script.", "I will now build it.",
+                     "I'm going to add a timer."):
+            self.assertTrue(khy_assistant.promised_work(said), said)
+        for said in ("Wrote scripts/spawn.lua.", "Spawn protection exists in rules.lua.", "I'd build it in scripts/ if you want.", ""):
+            self.assertFalse(khy_assistant.promised_work(said), said)
+
+    def test_a_turn_that_promises_a_script_writes_it(self):
+        server = HTTPServer(("127.0.0.1", 0), PromiseModel)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        with tempfile.TemporaryDirectory() as tmp:
+            config = pathlib.Path(tmp) / "assistant.json"
+            config.write_text(json.dumps({"models": [{"name": "fake", "provider": "openai", "model": "qwen", "roles": ["chat"],
+                                                      "apiBase": f"http://127.0.0.1:{server.server_address[1]}/v1"}]}))
+            game = pathlib.Path(tmp) / "game"
+            (game / "scripts").mkdir(parents=True)
+            (game / "game.json").write_text(json.dumps({"id": "promise.test", "title": "Promise Test"}))
+            (game / "scripts" / "crates.lua").write_text("\n".join(f"-- crate rule {i} " + "y" * 60 for i in range(1, 945)) + "\n")
+            old = dict(os.environ)
+            os.environ.update(KHY_ASSISTANT_CONFIG=str(config), KHY_OPEN_PROJECT=str(game))
+            PromiseModel.seen.clear()
+            try:
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    khy_assistant.main(["--project", str(game), "--say", "Build the first missing system from the design page."])
+            finally:
+                os.environ.clear()
+                os.environ.update(old)
+                server.shutdown()
+                server.server_close()
+            events = [json.loads(line) for line in out.getvalue().splitlines() if line.startswith("{")]
+            self.assertTrue((game / "scripts" / "spawn_protection.lua").is_file(), events)
+            self.assertEqual(events[-2]["type"], "reply")
+            self.assertIn("Wrote", events[-2]["text"])
+            read_seen = [m for msgs in PromiseModel.seen for m in msgs if m.get("role") == "tool" and m.get("name") == "read"]
+            self.assertIn("next_start", read_seen[0]["content"])  # the cut read said where the rest is

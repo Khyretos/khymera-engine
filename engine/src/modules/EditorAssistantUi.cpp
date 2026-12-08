@@ -1355,7 +1355,9 @@ void EditorModule::assistantPanel() {
     const bool enter = gui::inputTextMultiline("##say", s.input, glm::vec2(-fs * 2.6f, gui::textLineHeightWithSpacing() * 3.0f),
                                                gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine | gui::InputTextFlags::WordWrap,
                                                nullptr, nullptr);
-    ui::explain("Say", "What you want, in your own words. Enter sends; Shift+Enter (or Ctrl+Enter) starts a new line. As long as you like. Drop files here to attach them: pictures, PDFs, text, video.");
+    // Only before the first message: the tooltip opens above the box, and with the mouse resting there after Enter it covered
+    // the answer for the whole turn (PC n130, G454 film). The box's own hint says the same once a conversation is going.
+    if (s.lines.empty()) ui::explain("Say", "What you want, in your own words. Enter sends; Shift+Enter (or Ctrl+Enter) starts a new line. As long as you like. Drop files here to attach them: pictures, PDFs, text, video.");
     gui::endDisabled();
     gui::sameLine();
     gui::beginGroup();

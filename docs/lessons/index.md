@@ -427,7 +427,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (74)
+### editor (75)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -448,6 +448,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A game's whole balance table is editable in the editor with one line](editor/a-whole-table-is-editable.md) | fix | rule | Editor-first audit 6 Dec: KD keeps hundreds of numbers in 00_balance.lua and CB keeps its numbers in data JSON files; none could be changed in the editor, only as code. |
 | [Add Script on a model the game's code places did nothing on screen](editor/add-script-on-a-script-placed-model-said-nothing.md) | fix | G291 | PC check of G291: right-click a script-placed model (KD's Player) > Add Script: nothing happened; only the log said it can't take components. |
 | [Any character holds an item in a hand by its grip, set in the Inspector](editor/any-character-holds-an-item-by-its-grip.md) | fix | G293 | Only the player could hold a thing (player.hold). An NPC with a clipboard needed a script that moved the item to a bone position every frame, as KD's foreman does with his helmet. |
+| [Assistant: a cut read said it was whole, and a promised script was never written](editor/assistant-cut-reads-and-promised-scripts.md) | fix | G454 | PC n130, qwen3.5:9b on a CB design page: the assistant called spawn protection and ordering missing (both exist) and ended on 'I'll write a new script' with no file. The Say tooltip covered the answer all turn. |
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |
 | [The demo panel's live readouts showed as a word-wrapped column while the panel was hidden](editor/demo-panel-live-text-showed-unplaced.md) | fix | rule | PC n106, cloth_demo in the editor: a column of unreadable stacked words at the top left of the Scene view. |
 | [The editor read every project.json several times a frame to find its own project](editor/editor-read-every-project-file-each-frame.md) | fix | rule | Editor.renderUi made 7651 allocations (2.1 MB) a frame in voxel_demo on the PC, 7831 (2.7 MB) in the cloud: more than every other module together. |

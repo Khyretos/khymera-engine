@@ -120,6 +120,8 @@ project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file 
 Look things up briefly (a few calls), then do the work. \
 The game's own design documents (`design`, then `read` the page) say what the game should become: when asked about the plan, \
 or to build what is missing, read them first, compare them with the scripts, and name the page and section you follow. \
+Before you call a system missing, `find` its words in the game's scripts folder (a big file comes in parts: read on with \
+next_start); when asked to build it, write the file in the same turn, never only say you will. \
 Art packs live in the engine's assets/synty/<Pack>/ (find files with `assets`, e.g. '*SM_Env_Pine*'). A game can only \
 load files inside its own assets/ folder: copy the ones you need with `import_asset` (names as Pack/Name, never a whole \
 pack), then use models.load("Pack/Name"). Scripts apply as soon as they are saved, their Init hook included: never ask \
@@ -132,6 +134,39 @@ run result: a run with no errors does not prove it moves. When you have a `show`
 
 class Fail(Exception):
     pass
+
+
+PROMISE = re.compile(r"\b(i'?ll|i will|let me|i'm going to|i am going to)\s+(now\s+)?(write|build|create|add|make|implement)\b", re.I)
+
+
+def promised_work(text):
+    """True when the reply says it will now write or build something (BUILD n130, G454: "I'll write a new script for this", and no
+    file was written)."""
+    return bool(PROMISE.search(text or ""))
+
+
+def fit_result(name, result, cap):
+    """A tool's answer as the model sees it, at most about `cap` characters. A read too long is cut at a whole line and says so
+    (lines shown, "more", where to go on), instead of a cut in the middle that still said every line was there (BUILD n130, G454:
+    the model asked past the end and never saw the rest of crates.lua). Other answers are cut with a note of how much is left."""
+    text = json.dumps(result, ensure_ascii=False)
+    if len(text) <= cap:
+        return text
+    if name == "read" and isinstance(result, dict) and isinstance(result.get("text"), str):
+        lines = result["text"].split("\n")
+        start = int(result.get("start") or 1)
+        total = int(result.get("total_lines") or (start + len(lines) - 1))
+        keep = len(lines)
+        while keep > 1:
+            keep = max(1, keep * 3 // 4) if keep > 40 else keep - 1
+            end = start + keep - 1
+            out = {**result, "lines": keep, "end": end, "text": "\n".join(lines[:keep]), "more": True, "next_start": end + 1,
+                   "note": f"Only lines {start}-{end} of {total} fit in one answer: read again with start={end + 1} for the rest "
+                           "(do not decide something is missing before you have read the whole file, or searched it)."}
+            text = json.dumps(out, ensure_ascii=False)
+            if len(text) <= cap:
+                return text
+    return text[:cap] + f"... ({len(text) - cap} more characters cut: ask for less, a narrower pattern or a line range)"
 
 
 def emit(kind, **fields):
@@ -1819,6 +1854,7 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
     specs = [s for s in specs if s["function"]["name"] not in dropped]
     try:
         nudged = False
+        promised = False  # sent back once to write what it said it would (promised_work)
         wrote = False
         written, insisted = set(), False
         save_chat(project, history)  # the question itself, at once
@@ -1878,6 +1914,13 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                     history.append({"role": "user", "_internal": True, "content": "Before you answer: " + "; ".join(left) + ". It will fail in this game. Fix the file now "
                                                                "(or take the call out), then tell me plainly what works and what does not."})
                     continue
+                if not wrote and not promised and promised_work(said_back):
+                    # "I'll write a new script for this" and then the turn ends (BUILD n130, G454): once, back to work.
+                    promised = True
+                    history.append({"role": "user", "_internal": True, "content": "You said you would write it, but no file was written yet. "
+                                                               "Write it now with the tools (write a new script, or edit one), then tell me "
+                                                               "plainly what it does, which file, and how to try it."})
+                    continue
                 emit("reply", text=said_back or "The model gave no answer. Try again, or pick another model in the panel.")
                 break
             for c in calls:
@@ -1922,10 +1965,8 @@ def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost
                     result, ok = {"ok": False, "error": str(e)}, False
                 except Exception as e:  # a tool's own bug: tell the model, keep going
                     result, ok = {"ok": False, "error": f"{type(e).__name__}: {e}"}, False
-                text = json.dumps(result, ensure_ascii=False)
                 cap = SKILL_CAP + 400 if name == "skill" else RESULT_CAP
-                if len(text) > cap:
-                    text = text[:cap] + f"... ({len(text) - cap} more characters cut)"
+                text = fit_result(name, result, cap)
                 emit("result", name=name, ok=ok, text=text[:600])
                 entry = {"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text}
                 if ok and name == "show":
