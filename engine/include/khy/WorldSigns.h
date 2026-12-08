@@ -66,6 +66,7 @@ public:
     /// A menu covers the game (the pause menu, settings: GameShellModule::coversGame): no sign is placed, so none
     /// draws over the menu (KD phone n111: the foreman's name tag over the Pause menu). Signs come back when it closes.
     void setCovered(bool covered) { m_covered = covered; }
+    /// Whether a menu covers the game (setCovered): no sign is placed then.
     bool covered() const { return m_covered; }
     /// Bands at the left and right edges of the screen (shares of its width, 0..0.4 each) signs keep out of: a sign by
     /// an edge is pushed in past the band, whole, so a HUD column there stays readable (KD on the phone n109: the
