@@ -38736,7 +38736,7 @@
      "name": "clearSides",
      "qualified": "sign.clearSides",
      "signature": "sign.clearSides(left?, right?) -> left, right",
-     "tip": "Keeps signs out of bands at the screen's left and right edges, so a HUD column there stays readable.",
+     "tip": "Keeps signs out of bands at the left and right screen edges, for HUD columns there.",
      "doc": "Shares of the screen's width (0 to 0.4 each): a sign by an edge is pushed in past the band, whole, so it still\nshows which way its thing is. One too wide for the space between the bands keeps only to the screen. It is the\nsame for every script. 0, 0, the default, keeps signs only on the screen. Left out, it only answers.\n",
      "params": [
       {

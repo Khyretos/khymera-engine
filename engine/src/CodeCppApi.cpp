@@ -7192,7 +7192,7 @@ constexpr ApiEntry kEntries[] = {
     { "listOpen", "bool listOpen() const { return m_listOpen; }", "The list of choices shows now (more than one action): games leave the wheel and the d-pad up / down to it (no camera zoom while it does).", "khy/modules/InteractionModule.h" },
     { "listSkyImages", "std::vector<std::string> listSkyImages(const std::filesystem::path& moodDir)", "Sky images and colour LUTs a mood in `moodDir` can name, as it would name them (no extension), sorted: next to the mood, in skies/ (luts/) beside its folder,...", "khy/Mood.h" },
     { "Lit", "struct khy::ui::Lit", "", "khy/ui/GraphEditor.h" },
-    { "liteShadingBits", "uint32_t liteShadingBits(const EngineSettings::Graphics& g)", "The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows is 0), 4 = contact and ra...", "khy/EngineSettings.h" },
+    { "liteShadingBits", "uint32_t liteShadingBits(const EngineSettings::Graphics& g)", "The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows is 0), 8 = decals and wea...", "khy/EngineSettings.h" },
     { "live", "static std::vector<T*> live()", "", "khy/LiveInstances.h" },
     { "Live", "struct khy::Live", "", "khy/modules/CalloutModule.h" },
     { "Live", "struct khy::server::Live", "", "khy/server/Directory.h" },

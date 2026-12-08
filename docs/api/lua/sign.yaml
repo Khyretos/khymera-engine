@@ -67,7 +67,7 @@ functions:
   errors: []
   example: sign.clearTop(0.2)
 - name: clearSides
-  tip: Keeps signs out of bands at the screen's left and right edges, so a HUD column there stays readable.
+  tip: Keeps signs out of bands at the left and right screen edges, for HUD columns there.
   doc: |
     Shares of the screen's width (0 to 0.4 each): a sign by an edge is pushed in past the band, whole, so it still
     shows which way its thing is. One too wide for the space between the bands keeps only to the screen. It is the
