@@ -201,6 +201,9 @@ local doc = ui.open([[
   /* upright: under the money note (about 190dp tall up top; it hid this note's title: PC n106, 7 Dec) and so also under
      the engine's pause button (top right), whose spot would cover the coffee ring that tucks it away */
   .khy-portrait #order_note { top: 200dp; }
+  /* and lower again while the money note sits under the frame-rate readout (hud.lua: about 70dp more on a 720x1600
+     phone; n108 cloud shot: the readout pushed the money note over this note's title) */
+  .khy-portrait #order_note.underfps { top: 272dp; }
   #card { display: none; position: relative; left: 0dp; width: 300dp; padding: 12dp 18dp 14dp 18dp;
           decorator: image(../ui/paper_order.png cover); transform: rotate(1.2deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
   .tape { position: absolute; top: -10dp; width: 64dp; height: 22dp; decorator: image(../ui/tape.png fill); }
@@ -215,11 +218,26 @@ local doc = ui.open([[
   .done .box { color: #b02a1e; }
   .now { font-weight: bold; }
   #more { font-size: 20dp; color: #b02a1e; margin-top: 3dp; }
+  /* upright: only the task at hand and how far along, so the note ends above the game's view band (game.json
+     hud.portraitView starts at 30%; the whole list reached 45% down: n108 HUD editor shot). Kees 7 Dec 15:49: on a
+     phone the HUD keeps to the edges and never covers the view. */
+  #count { display: none; position: absolute; right: 84dp; top: 20dp; font-size: 20dp; color: #5a4a30; } /* on the title row */
+  .khy-portrait #line { display: none; }
+  .khy-portrait .task { display: none; }
+  .khy-portrait .task.now { display: block; }
+  .khy-portrait #count { display: block; }
+  /* the paper's printed coffee ring (82%, 18% of paper_order.png) tucks the note away (02_hud_notes.lua). Sideways the
+     note is tall and the paper fills its height: the ring is 18% down. Upright it is short: the paper is pinned by its
+     top (cover, top) so the ring stays on the note, 70/512 of its 336dp width down = 46dp. */
+  #card_ring { top: 18%; }
+  .khy-portrait #card { decorator: image(../ui/paper_order.png cover center top); }
+  .khy-portrait #card_ring { top: 46dp; }
 </style></head>
 <body><div id="order_note" data-hud="order" data-hud-label="Work order"><div id="card"><div id="card_ring"></div><div class="tape" id="tl"></div><div class="tape" id="tr"></div>
-<div id="who"></div><div id="line"></div><div id="list"></div><div id="more"></div></div></div></body></rml>]])
+<div id="who"></div><div id="line"></div><div id="count"></div><div id="list"></div><div id="more"></div></div></div></body></rml>]])
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "foreman", function(on) ui.show(doc, on) end)
+hook.Add("MoneyNoteUnderFps", "foreman", function(under) ui.class(doc, "order_note", "underfps", under) end)
 shared.hudNote(doc, "card", "order") -- tap: to the front; its coffee ring: tucked away (02_hud_notes.lua)
 ui.text(doc, "who", "Work order #1")
 
@@ -269,6 +287,7 @@ local function show()
       :format(done and " done" or (i == step and " now" or ""), done and "x" or "", st.task)
   end
   ui.rml(doc, "list", table.concat(rows))
+  ui.text(doc, "count", step <= #FOREMAN.steps and ("%d of %d"):format(step, #FOREMAN.steps) or "All done")
   local more = ""
   local flag = FOREMAN.steps[step] and FOREMAN.steps[step].flag
   if (flag == "bought" and not S.owned.sledge) or (flag == "claw" and not S.owned.claw) then

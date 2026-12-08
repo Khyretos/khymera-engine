@@ -49,7 +49,9 @@ function shared.hudNote(doc, id, key)
   -- the ring: element `id.."_ring"` in the note's markup, a round spot over the coffee ring printed in the paper
   -- (cfg.ring: its middle, in % of the note)
   local ringId = id .. "_ring"
-  for prop, v in pairs({ position = "absolute", left = cfg.ring[1] .. "%", top = cfg.ring[2] .. "%", width = cfg.ringSize .. "dp",
+  -- cfg.ring[2] = false: the note's own style places it up and down (foreman.lua: upright, the paper is pinned by its
+  -- top and the ring sits a fixed distance down, not a share of the note's height)
+  for prop, v in pairs({ position = "absolute", left = cfg.ring[1] .. "%", top = cfg.ring[2] and (cfg.ring[2] .. "%") or nil, width = cfg.ringSize .. "dp",
     height = cfg.ringSize .. "dp", ["margin-left"] = (-cfg.ringSize / 2) .. "dp", ["margin-top"] = (-cfg.ringSize / 2) .. "dp",
     ["border-radius"] = (cfg.ringSize / 2) .. "dp", ["pointer-events"] = "auto", cursor = "pointer" }) do
     ui.property(doc, ringId, prop, v)

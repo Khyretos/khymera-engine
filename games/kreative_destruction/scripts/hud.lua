@@ -117,6 +117,7 @@ local function underFps()
   if b == fpsWas then return end
   fpsWas = b
   ui.property(doc, "money_note", "top", b > 0 and string.format("%.2f%%", b * 100 + 1) or "18dp")
+  hook.Run("MoneyNoteUnderFps", b > 0) -- foreman.lua's work order sits under this note when upright
 end
 hook.Add("Think", "hud", function()
   underFps()

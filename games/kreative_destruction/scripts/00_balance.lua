@@ -527,7 +527,7 @@ B.nails = {
 -- ringSize = dp of the ring's tap spot. Where a note sits is the HUD layout's (data-hud). time: s the tuck takes; tuckedOpacity: how solid a tucked note stays.
 B.hudNotes = { time = 0.35, tuckedOpacity = 0.85,
   money = { side = "left", width = 272, strip = 34, ring = { 82, 22 }, ringSize = 48 },
-  order = { side = "right", width = 336, strip = 34, ring = { 82, 18 }, ringSize = 48 } }
+  order = { side = "right", width = 336, strip = 34, ring = { 82, false }, ringSize = 48 } } -- order's ring height: foreman.lua #card_ring
 B.cameraFade = { on = true, amount = 0.95, edge = 0.8, width = 2.4, layers = "Walls" }
 B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",
