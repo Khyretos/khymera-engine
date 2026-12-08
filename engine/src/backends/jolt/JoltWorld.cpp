@@ -568,6 +568,7 @@ JPH::ShapeRefC shapeFromSettings(const JPH::ShapeSettings& s) {
 // A hull from points. Jolt's builder can give up on points it can't place within its tolerance (a big flat slab piece cut from voxels,
 // ~1 mm by default); then again a little coarser, which changes the shape by at most that much (1 cm, then 5 cm).
 JPH::ShapeRefC hullFromPoints(float hullRadius, float density, const std::vector<glm::vec3>& points, std::atomic<size_t>& built) {
+    KHY_PROFILE_SCOPE("Jolt.hullBuild"); // also on the hull workers (their own zones)
     built.fetch_add(1, std::memory_order_relaxed);
     JPH::Array<JPH::Vec3> pts;
     pts.reserve(points.size());
@@ -853,6 +854,7 @@ size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedH
 size_t JoltWorld::hullBuildCount() const { return m->hullsBuilt.load(std::memory_order_relaxed); }
 
 size_t JoltWorld::prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) {
+    KHY_PROFILE_SCOPE("Jolt.prepareHulls");
     if (parts.size() != keys.size()) return 0;
     const float radius = std::clamp(hullRadius, 0.0f, 0.05f);
     if (m->keyedHulls.size() > Impl::kMaxPartHulls) m->keyedHulls.clear();

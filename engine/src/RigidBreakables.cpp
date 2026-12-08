@@ -33,6 +33,7 @@ float pointBoxDistance(const glm::vec3& p, const glm::vec3& lo, const glm::vec3&
 
 RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position,
                                                   const glm::quat& rotation, const glm::vec3& velocity, const glm::vec3& spin, bool fixed) {
+    KHY_PROFILE_SCOPE("Breakables.makeBody");
     RigidWorld::BodyDesc d;
     d.motion = fixed ? RigidWorld::Motion::Static : RigidWorld::Motion::Dynamic;
     d.position = position;
@@ -94,6 +95,7 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
 }
 
 void RigidBreakables::prepareHulls(const Object& o, const std::vector<uint32_t>& chunks) {
+    KHY_PROFILE_SCOPE("Breakables.prepareHulls");
     std::vector<const std::vector<glm::vec3>*> parts;
     std::vector<uint64_t> keys;
     parts.reserve(chunks.size());
@@ -460,6 +462,7 @@ void RigidBreakables::reindex(Object& o) {
 
 RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm::vec3& position, const glm::quat& rotation,
                                                const Options& options, const glm::vec3& velocity) {
+    KHY_PROFILE_SCOPE("Breakables.add");
     if (fracture.chunks.empty()) return 0;
     Object o;
     o.fracture = std::move(fracture);
@@ -754,6 +757,7 @@ RigidBreakables::Bends RigidBreakables::bends(ObjectId object) const {
 }
 
 bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed) {
+    KHY_PROFILE_SCOPE("Breakables.split");
     const Piece old = o.bodies[index];
     burst(o, old.chunks);
     prepareHulls(o, old.chunks); // pieces cut just now (Options::fracture) have none yet
@@ -1571,6 +1575,7 @@ size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float 
 }
 
 size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
+    KHY_PROFILE_SCOPE("Breakables.blast");
     size_t broke = 0;
     if (blasts.empty()) return 0;
     if (restAfter > 0.0f)
@@ -1836,6 +1841,7 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
 }
 
 size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
+    KHY_PROFILE_SCOPE("Breakables.shatter");
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;
     Object& o = it->second;
@@ -1964,6 +1970,7 @@ size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, siz
 }
 
 void RigidBreakables::trimDebris() {
+    KHY_PROFILE_SCOPE("Breakables.trimDebris");
     // Trimmed pieces go without waking what lay on them (RigidWorld::removeWithoutWaking): the oldest resting crumbs
     // go first, and waking the pile round each kept a chiselled street awake (Demolition test).
     // One object may not grow past maxBodiesPerObject: its oldest single pieces (resting first) go.
