@@ -84,11 +84,57 @@ TEST(LoadingTips, TheStepLineSaysWhatAndHowFarInPlainWords) {
 TEST(LoadingTips, TipsTakeTurnsTheGamesOwnElseTheEngines) {
     LoadingTips none;
     ASSERT_FALSE(LoadingTips::engineTips().empty());
-    EXPECT_EQ(none.at(0.0f), LoadingTips::engineTips()[0]);
-    EXPECT_EQ(none.at(4.1f), LoadingTips::engineTips()[1]);
+    std::string first, second; // as shown: without a screen tag (a desktop shows every engine tip)
+    LoadingTips::showsOn(LoadingTips::engineTips()[0], khy::UiProfile::Desktop, &first);
+    LoadingTips::showsOn(LoadingTips::engineTips()[1], khy::UiProfile::Desktop, &second);
+    EXPECT_EQ(none.at(0.0f), first);
+    EXPECT_EQ(none.at(4.1f), second);
     LoadingTips game{ { "Wisdom is not for sale", "Steel pays more at the skip" }, 2.0f };
     EXPECT_EQ(game.at(0.5f), "Wisdom is not for sale");
     EXPECT_EQ(game.at(2.5f), "Steel pays more at the skip");
     EXPECT_EQ(game.at(4.5f), "Wisdom is not for sale") << "round again";
     EXPECT_EQ(game.at(-3.0f), "Wisdom is not for sale");
+}
+
+// G417: a phone gets no keyboard tips. A tag in square brackets names the screens a tip shows on; it is never shown,
+// untagged tips show everywhere, and brackets that name no screen are the tip's own words.
+TEST(LoadingTips, ATaggedTipShowsOnlyOnItsScreens) {
+    std::string text;
+    EXPECT_TRUE(LoadingTips::showsOn("[desktop] Tip: F2 opens the editor", khy::UiProfile::Desktop, &text));
+    EXPECT_EQ(text, "Tip: F2 opens the editor");
+    EXPECT_FALSE(LoadingTips::showsOn("[desktop] Tip: F2 opens the editor", khy::UiProfile::Phone));
+    EXPECT_TRUE(LoadingTips::showsOn("[Desktop, CONSOLE] Pads work too", khy::UiProfile::Console, &text));
+    EXPECT_EQ(text, "Pads work too");
+    EXPECT_FALSE(LoadingTips::showsOn("[desktop, console] Pads work too", khy::UiProfile::Phone));
+    EXPECT_TRUE(LoadingTips::showsOn("Steel pays more at the skip", khy::UiProfile::Phone, &text));
+    EXPECT_EQ(text, "Steel pays more at the skip");
+    EXPECT_TRUE(LoadingTips::showsOn("[sic] the sign says so", khy::UiProfile::Phone, &text));
+    EXPECT_EQ(text, "[sic] the sign says so");
+}
+
+TEST(LoadingTips, APhoneTakesTurnsWithItsOwnTipsOnly) {
+    LoadingTips game{ { "[desktop] Tip: F2 opens the editor", "Wisdom is not for sale", "[phone] Tip: hold the screen to aim" }, 2.0f };
+    game.profile = khy::UiProfile::Phone;
+    EXPECT_EQ(game.at(0.5f), "Wisdom is not for sale");
+    EXPECT_EQ(game.at(2.5f), "Tip: hold the screen to aim");
+    EXPECT_EQ(game.at(4.5f), "Wisdom is not for sale") << "round again";
+    game.profile = khy::UiProfile::Desktop;
+    EXPECT_EQ(game.at(0.5f), "Tip: F2 opens the editor");
+    EXPECT_EQ(game.at(2.5f), "Wisdom is not for sale");
+}
+
+// The engine's own tips: none about keys on a phone; a game whose tips are all for other screens gets the engine's.
+TEST(LoadingTips, TheEnginesTipsOnAPhoneNameNoKeys) {
+    LoadingTips phone;
+    phone.profile = khy::UiProfile::Phone;
+    for (float clock = 0.0f; clock < 4.0f * static_cast<float>(LoadingTips::engineTips().size()); clock += 4.0f) {
+        const std::string tip = phone.at(clock);
+        EXPECT_EQ(tip.find("F2"), std::string::npos) << tip;
+        EXPECT_EQ(tip.find("F4"), std::string::npos) << tip;
+        EXPECT_EQ(tip.find('['), std::string::npos) << tip;
+    }
+    LoadingTips desktopOnly{ { "[desktop] Tip: F5 runs the game" }, 4.0f };
+    desktopOnly.profile = khy::UiProfile::Phone;
+    EXPECT_FALSE(desktopOnly.at(0.0f).empty());
+    EXPECT_EQ(desktopOnly.at(0.0f).find("F5"), std::string::npos);
 }

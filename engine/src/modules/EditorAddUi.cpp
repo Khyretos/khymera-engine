@@ -1331,7 +1331,10 @@ void EditorModule::loadingScreenSettings(const std::string& folder) {
     gui::textUnformatted("Tips, one a line");
     gui::setNextItemWidth(-1.0f);
     gui::inputTextMultiline("##loadingTips", m_loadingTips, sizeof m_loadingTips, glm::vec2(-1.0f, gui::fontSize() * 6.0f));
-    ui::explain("Tips", "Fun lines or tips the player reads while the game loads, one at a time (\"Tip: steel pays more at the skip\").");
+    ui::explain("Tips", "Fun lines or tips the player reads while the game loads, one at a time (\"Tip: steel pays more at the skip\"). "
+                        "Start a line with [desktop], [phone] or [console] (or several: [desktop, console]) to show it only on those "
+                        "screens: a key's tip has no place on a phone. Lines without a tag show everywhere.");
+    gui::textDisabled("[desktop] / [phone] / [console] at a line's start: only on those screens");
     gui::alignTextToFramePadding();
     gui::textUnformatted("Each tip");
     gui::sameLine();

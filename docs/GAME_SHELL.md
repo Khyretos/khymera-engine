@@ -172,6 +172,14 @@ time (`khymera-engine/load-times/<title>.txt` in the user cache folder), so the 
 evenly from the second start on. `KHY_LOAD_SCREEN=0` turns it off;
 benchmarks and the GL tier never show it.
 
+Under the bar, one tip at a time: the game's own from its game.json
+(`"loading": {"tips": [...], "tipSeconds": 4}`, the editor's Game settings >
+Loading screen), else the engine's. A tip that starts with a tag shows only on
+those screens (G417): `"[desktop] Tip: F2 opens the editor"`, `"[phone] Tip:
+hold to aim"`, `"[desktop, console] ..."` (the names of `khy::UiProfile`;
+`KHY_UI_PROFILE=phone` tries a phone's on a PC). Untagged tips show everywhere,
+the tag never shows, and a game with no tip for the screen gets the engine's.
+
 Work after the start belongs on a worker thread with its results handed
 over a little each frame; `khy::LoadingBarModule` shows a bar over the
 menus meanwhile (the crowd demo's town: `bar->show("Building the town",

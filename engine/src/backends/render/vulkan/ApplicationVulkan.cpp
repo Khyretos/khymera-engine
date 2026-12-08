@@ -1326,6 +1326,7 @@ void Application::startLoadScreen() {
     m_loadProgress.begin(names, last);
     // The tips: the first module that brings some (the game's game.json, through ScriptModule), else the engine's.
     m_loadTips = LoadingTips{};
+    m_loadTips.profile = m_uiProfile; // G417: a phone shows no keyboard tips
     for (Module* m : m_initOrder)
         if (m->loadingTips(m_loadTips)) break;
     m_loadClock = 0.0f;
@@ -1399,6 +1400,7 @@ void Application::showLoadScreen(const std::string& what) {
     m_loadIntro->update(0.0f);
     m_loadProgress.begin({ what }, {});
     m_loadTips = LoadingTips{};
+    m_loadTips.profile = m_uiProfile; // G417: a phone shows no keyboard tips
     for (const auto& m : m_modules)
         if (m->loadingTips(m_loadTips)) break;
     m_loadClock = 0.0f;
