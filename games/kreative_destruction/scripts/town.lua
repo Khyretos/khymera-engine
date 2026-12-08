@@ -18,6 +18,7 @@ local TOWN = {
   -- the road along the front: the site's Synty road tiles (5 m wide) over a floor box as wide; no grass blades on it
   -- (phone n108: a bare dark box with the land's grass blades sticking up through it)
   road = { model = "SM_Env_Road_01", z = 9, width = 5, length = 70 },
+  ground = { z = -8, size = Vec(70, 0.5, 50), sink = 0.6 }, -- grass, flat green with no blades (the land ends mid-town)
   skip = O + Vec(9, 0, 2), computer = O + Vec(-9, 0, 2),
   house = { width = 6.0, depth = 5.0, height = 2.8, wall = 0.24, post = 0.2, brick = 0.22, roof = 0.2,
             door = { width = 1.0, height = 2.1 }, window = { width = 1.2, height = 1.0, sill = 0.9 } },
@@ -79,16 +80,20 @@ local function build()
   shared.structures = shared.structures or {}
   -- Its own ground: grass, and a road along the front where you arrive.
   local M = audio and audio.materials() or {}
-  physics.box { pos = O + Vec(0, -0.25, -8), size = Vec(70, 0.5, 50), color = Vec(0.36, 0.45, 0.30), material = M.Grass or M.Stone or 0, static = true }
+  local GR = TOWN.ground
+  physics.box { pos = O + Vec(0, -GR.size.y / 2, GR.z), size = GR.size, color = Vec(0.36, 0.45, 0.30), material = M.Grass or M.Stone or 0, static = true }
   local R = TOWN.road
   physics.box { pos = O + Vec(0, -0.246, R.z), size = Vec(R.length, 0.5, R.width), color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0,
     static = true }
   local from, to = O + Vec(-R.length / 2, 0, R.z - R.width / 2), O + Vec(R.length / 2, 0, R.z + R.width / 2)
   local tiles = shared.tileRow and shared.tileRow(R.model, from, to, 0) or 0
-  if tiles == 0 then -- no road model on this machine: still no blades through the bare road
-    shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
-    table.insert(shared.bladesKeepOutExtra, { lo = Vec(from.x, -1, from.z), hi = Vec(to.x, 1, to.z) })
-  end
+  -- The land (look.lua's terrain, 400 m) ends at the town's middle: its grass blades grew on the left half only and
+  -- through the road. The town's whole ground keeps them off, flat green like the yard (n108 phone).
+  shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
+  table.insert(shared.bladesKeepOutExtra, { lo = O + Vec(-GR.size.x / 2, -1, GR.z - GR.size.z / 2),
+    hi = O + Vec(GR.size.x / 2, 1, GR.z + GR.size.z / 2) })
+  -- and the land sinks under the ground box (it came up through it in patches)
+  hook.Run("SinkLand", O + Vec(-GR.size.x / 2, 0, GR.z - GR.size.z / 2), O + Vec(GR.size.x / 2, 0, GR.z + GR.size.z / 2), O.y, GR.sink)
   if shared.bladesKeepOutRefresh then shared.bladesKeepOutRefresh() end
   print(("town.lua: the road: %d tiles of %s"):format(tiles, R.model))
   local function add(name, at, parts, cell)

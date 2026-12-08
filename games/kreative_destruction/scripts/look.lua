@@ -100,6 +100,14 @@ if T and terrain and terrain.create then
         end)
         -- again when a script lays something on the land later (the pickup's road and parking: pickup.lua)
         shared.bladesKeepOutRefresh = function() if frames >= 3 then apply() end end
+        -- Sinks the land under a ground box (lo..hi on the ground, top at height) by `sink` m, so it can't come up
+        -- through it in patches (town.lua: the land ends mid-town). The terrain is this script's (the engine lets only
+        -- it change the land), so others ask with hook "SinkLand".
+        hook.Add("SinkLand", "look.sinkLand", function(lo, hi, height, sink)
+          for x = lo.x, hi.x + 10, 20 do
+            for z = lo.z, hi.z + 10, 20 do terrain.flatten(Vec(math.min(x, hi.x), 0, math.min(z, hi.z)), 25, height - sink, 1) end
+          end
+        end)
         apply = function()
           local list = {}
           for _, st in pairs(shared.structures or {}) do
