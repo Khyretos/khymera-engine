@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**611 headers, 12976 public declarations, 12970 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**612 headers, 13009 public declarations, 12994 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -190,6 +190,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `HoldInHand.h` | HoldInHand: how a body holds a thing in one hand as the editor set it for that thing (khy/Interactions.h Entry "still" and "hold_pose", Ani… | 9 | 9 |
 | `HotModule.h` | C++ hot reload for game code (task 74b, docs/HOT_RELOAD.md): a game module built as a shared library is swapped for its new build while the… | 21 | 21 |
 | `HotPe.h` | Fixes a copy of a Windows hot module before it is loaded (khy/HotModule.h, task 74c, docs/HOT_RELOAD.md). | 2 | 2 |
+| `HouseKit.h` | HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... | 33 | 24 |
 | `HudLayout.h` | Where the player put one HUD element: moved, made bigger or smaller, or hidden (still there for the game, not drawn). | 20 | 20 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
 | `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
