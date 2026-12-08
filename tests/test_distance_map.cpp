@@ -114,6 +114,40 @@ TEST(DistanceMap, KnowsInsideFromOutsideAndHowFar) {
     EXPECT_GT(out.y, 0.95f);
 }
 
+// G442: the cloth path reads the distance and the way out from one cell. Same distance as sample(); the way out
+// points like wayOut() (within a few degrees on a ball) and away from the middle, also right at the box's edge
+// where wayOut()'s half-cell steps fall outside the box.
+TEST(DistanceMap, OneReadGivesTheDistanceAndTheWayOut) {
+    const TriMesh b = ball(0.5f);
+    const khy::DistanceMap map = khy::DistanceMap::bake(b.points, b.indices, 32, 0.05f);
+    ASSERT_FALSE(map.empty());
+    uint32_t seed = 7;
+    const auto next = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / float(1u << 24); };
+    int checked = 0;
+    float worstCos = 1.0f;
+    for (int i = 0; i < 2000; ++i) {
+        const glm::vec3 p = map.boxMin() + (map.boxMax() - map.boxMin()) * glm::vec3(next(), next(), next());
+        float d1 = 0.0f, d2 = 0.0f;
+        glm::vec3 out;
+        ASSERT_EQ(map.sample(p, d1), map.sample(p, d2, out));
+        if (!map.sample(p, d1)) continue;
+        EXPECT_FLOAT_EQ(d1, d2);
+        EXPECT_NEAR(glm::length(out), 1.0f, 1e-4f);
+        const float r = glm::length(p);
+        if (r < 0.15f) continue; // the middle is a peak: no one way out
+        EXPECT_GT(glm::dot(out, p / r), 0.8f) << "at " << p.x << " " << p.y << " " << p.z;
+        if (r > 0.3f && r < 0.53f) worstCos = std::min(worstCos, glm::dot(out, map.wayOut(p)));
+        ++checked;
+    }
+    EXPECT_GT(checked, 1000);
+    EXPECT_GT(worstCos, 0.97f); // within ~14 degrees of wayOut() near the faces
+    float d = 0.0f;
+    glm::vec3 out;
+    EXPECT_FALSE(map.sample({2.0f, 0.0f, 0.0f}, d, out));
+    ASSERT_TRUE(map.sample({0.0f, map.boxMax().y - 1e-3f, 0.0f}, d, out)); // the top edge of the box
+    EXPECT_GT(out.y, 0.95f);
+}
+
 TEST(DistanceMap, ARingKeepsItsHole) {
     const TriMesh r = ring(0.3f, 0.06f);
     EXPECT_TRUE(khy::DistanceMap::closed(r.indices));

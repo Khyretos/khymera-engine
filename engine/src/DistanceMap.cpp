@@ -212,6 +212,30 @@ bool DistanceMap::sample(const glm::vec3& p, float& distance) const {
     return true;
 }
 
+bool DistanceMap::sample(const glm::vec3& p, float& distance, glm::vec3& out) const {
+    if (m_d.empty()) return false;
+    const float fx = (p.x - m_lo.x) * m_inv, fy = (p.y - m_lo.y) * m_inv, fz = (p.z - m_lo.z) * m_inv;
+    const float top = float(m_n - 1);
+    if (!(fx >= 0 && fy >= 0 && fz >= 0 && fx < top && fy < top && fz < top)) return false;
+    const int x = int(fx), y = int(fy), z = int(fz);
+    const float tx = fx - float(x), ty = fy - float(y), tz = fz - float(z);
+    const float* b = &m_d[size_t((z * m_n + y) * m_n + x)];
+    const float* c = b + size_t(m_n) * size_t(m_n);
+    const float c000 = b[0], c100 = b[1], c010 = b[m_n], c110 = b[m_n + 1];
+    const float c001 = c[0], c101 = c[1], c011 = c[m_n], c111 = c[m_n + 1];
+    const float x00 = c000 + (c100 - c000) * tx, x10 = c010 + (c110 - c010) * tx;
+    const float x01 = c001 + (c101 - c001) * tx, x11 = c011 + (c111 - c011) * tx;
+    const float y0 = x00 + (x10 - x00) * ty, y1 = x01 + (x11 - x01) * ty;
+    distance = y0 + (y1 - y0) * tz;
+    // The blend's slope along each axis (per cell; the length is normalised away).
+    const float dx0 = (c100 - c000) + ((c110 - c010) - (c100 - c000)) * ty;
+    const float dx1 = (c101 - c001) + ((c111 - c011) - (c101 - c001)) * ty;
+    const glm::vec3 g(dx0 + (dx1 - dx0) * tz, (x10 - x00) + ((x11 - x01) - (x10 - x00)) * tz, y1 - y0);
+    const float l = glm::length(g);
+    out = l > 0.0f ? g / l : glm::vec3(0.0f, 1.0f, 0.0f);
+    return true;
+}
+
 int DistanceMap::dent(const glm::vec3& centre, float radius) {
     if (m_d.empty() || radius <= 0.0f) return 0;
     // A cell changes where radius - |p - centre| is more than its distance: within the ball, and deeper inside the

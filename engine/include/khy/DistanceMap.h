@@ -36,6 +36,10 @@ public:
     bool sample(const glm::vec3& p, float& distance) const;
     // The way out at `p`: the unit direction in which the distance grows fastest.
     glm::vec3 wayOut(const glm::vec3& p) const;
+    // sample() and the way out from the same 8 corners (G442): the gradient of the cell's blend, unit length
+    // ((0, 1, 0) where it is flat). One read of the cell instead of sample() plus wayOut()'s six more; the
+    // direction can differ from wayOut() by a little, since that compares samples half a cell either side.
+    bool sample(const glm::vec3& p, float& distance, glm::vec3& wayOut) const;
 
     // Cells along each side of the grid.
     int cells() const { return m_n; }

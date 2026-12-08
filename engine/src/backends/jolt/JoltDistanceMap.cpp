@@ -22,6 +22,7 @@
 // answers as its convex hull, the way it would without a map.
 #include "JoltDistanceMap.h"
 
+#include "khy/DevTools.h"
 #include "khy/DistanceMap.h"
 
 #include <Jolt/Physics/Body/Body.h>
@@ -43,6 +44,7 @@
 #include <atomic>
 #include <cmath>
 #include <limits>
+#include <string>
 #include <utility>
 
 #if defined(JPH_EXTERNAL_PROFILE)
@@ -246,19 +248,32 @@ public:
         }
         // Cloth on the real faces: every cloth point reads its distance in the map and gets the plane of the
         // nearest face. A point outside the map's box reads at the nearest spot of the box and adds the way there.
+        // G442: away from the faces the way out comes from the same cell read as the distance (DistanceMap::sample
+        // with a way out), and a point far from the box is dropped before any read. KHY_KONTACT_CLOTH_NORMAL=old: wayOut()'s six extra
+        // samples, as before (same-build A/B).
+        static const bool oldNormal = [] {
+            const char* v = dev::env("KHY_KONTACT_CLOTH_NORMAL");
+            return v && std::string(v) == "old";
+        }();
         const JPH::Mat44 back = com.InversedRotationTranslation();
         const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
         for (JPH::CollideSoftBodyVertexIterator v = vertices, end = vertices + count; v != end; ++v) {
             if (v.GetInvMass() <= 0.0f) continue;
             const JPH::Vec3 at = v.GetPosition();
             const glm::vec3 p = toG(back * at), q = glm::clamp(p, lo, hi);
+            const glm::vec3 off = p - q;
+            const float outside2 = glm::dot(off, off);
+            if (outside2 > 0.25f * 0.25f) continue; // far from the box: nothing to rest on this step
             float distance = 0.0f;
-            if (!map.sample(q, distance)) continue;
-            const float outside = glm::length(p - q);
-            if (outside > 0.25f) continue; // far from the box: nothing to rest on this step
-            distance += outside;
+            glm::vec3 out(0.0f, 1.0f, 0.0f);
+            if (oldNormal ? !map.sample(q, distance) : !map.sample(q, distance, out)) continue;
+            distance += std::sqrt(outside2);
             if (!v.UpdatePenetration(-distance)) continue;
-            const JPH::Vec3 normal = com.Multiply3x3(toJ(map.wayOut(q))).NormalizedOr(JPH::Vec3::sAxisY());
+            // Within a cell of the faces (touching, or inside a thin wall) the six-sample way out is kept: the one-cell
+            // slope bends where a wall is thinner than a cell (DistanceMap.ASheetSinksIntoABowlOnItsRealFaces). Further
+            // out a plane only has to hold the point off, and most points are there.
+            if (oldNormal || distance < map.cellSize()) out = map.wayOut(q);
+            const JPH::Vec3 normal = com.Multiply3x3(toJ(out)).NormalizedOr(JPH::Vec3::sAxisY());
             v.SetCollision(JPH::Plane::sFromPointAndNormal(at - normal * distance, normal), index);
         }
     }
