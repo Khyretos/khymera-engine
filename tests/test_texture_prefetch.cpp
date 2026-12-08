@@ -49,6 +49,37 @@ TEST(TexturePrefetch, TheLastStartsTexturesComeBackDecodedAndTheNextListHoldsWha
     fs::remove_all(dir);
 }
 
+// queue (G474 follow-up: a breakable's pictures behind the load screen): files asked for now are decoded on workers and
+// taken decoded, also after an earlier start's list was finished; one already queued is not queued again; off: none.
+TEST(TexturePrefetch, QueuedFilesComeBackDecoded) {
+    const fs::path dir = fs::temp_directory_path() / ("khy-texqueue-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const unsigned char px[2 * 2 * 4] = { 1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 13 };
+    const std::string a = (dir / "qa.png").string(), b = (dir / "qb.png").string();
+    ASSERT_NE(stbi_write_png(a.c_str(), 2, 2, 4, px, 8), 0);
+    ASSERT_NE(stbi_write_png(b.c_str(), 2, 2, 4, px, 8), 0);
+    {
+        const khy_test::ScopedEnv off("KHY_TEXTURE_PREFETCH", "0");
+        EXPECT_EQ(khy::texprefetch::queue({ a }), 0);
+    }
+    const khy_test::ScopedEnv workers("KHY_TEXTURE_PREFETCH", "2");
+    khy::texprefetch::finishStart((dir / "none.textures").string()); // as after the 20 s of a start
+    EXPECT_EQ(khy::texprefetch::queue({ a, b, a, "" }), 2);
+    EXPECT_EQ(khy::texprefetch::queue({ b }), 0) << "already queued";
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    std::vector<uint8_t> bytes, rgba;
+    uint32_t w = 0, h = 0;
+    for (const std::string& f : { b, a }) {
+        ASSERT_TRUE(khy::texprefetch::take(f, bytes, rgba, w, h)) << f;
+        EXPECT_EQ(w, 2u);
+        ASSERT_EQ(rgba.size(), sizeof px);
+        EXPECT_TRUE(std::equal(rgba.begin(), rgba.end(), px));
+    }
+    EXPECT_EQ(khy::texprefetch::queue({}), 0);
+    fs::remove_all(dir);
+}
+
 // Off (KHY_TEXTURE_PREFETCH=0): no list, nothing taken.
 TEST(TexturePrefetch, OffMeansNoList) {
     const khy_test::ScopedEnv off("KHY_TEXTURE_PREFETCH", "0");

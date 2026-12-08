@@ -165,6 +165,7 @@ int queue(const std::vector<std::string>& files) {
     int added = 0;
     {
         std::lock_guard<std::mutex> lock(p.mutex);
+        p.stopping = false; // new work asked for after an earlier start's list was finished (finishStart stops its rest)
         for (const std::string& path : files) {
             if (path.empty() || p.entries.count(path)) continue;
             auto e = std::make_unique<Entry>();
