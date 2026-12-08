@@ -60,6 +60,10 @@ struct EngineSettings {
         // while those features are off, which saves GPU time on a tile GPU even though the lookups would answer "lit".
         // Baked into the pipelines, so it needs a restart. On in the Android and iOS profiles (liteShadingBits).
         bool liteShading = false;
+        // Decals (scorch marks, damage) and weather on surfaces (wet, snow, puddles) drawn by the surface shaders. With lite shading
+        // on and both off (this and weatherSurfaces 0) the shaders are built without them: a big saving on a phone's tile GPU.
+        // Needs a restart. On by default; off in the Android and iOS profiles.
+        bool surfaceDecals = true;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;
@@ -276,7 +280,7 @@ EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut =
 [[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
 
 // The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows
-// is 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 0 when liteShading is off.
+// is 0), 8 = decals and weather on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 0 when liteShading is off.
 uint32_t liteShadingBits(const EngineSettings::Graphics& g);
 
 } // namespace khy

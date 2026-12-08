@@ -90,6 +90,15 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u); // ray shadows still use the lookup
     s.graphics.shadowRays = "off";
     EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u);
+    // Decals and weather: only when the decals are off AND the weather on surfaces is 0.
+    EXPECT_TRUE(s.graphics.surfaceDecals);
+    s.graphics.surfaceDecals = false;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u); // weather on surfaces still 1
+    s.graphics.weatherSurfaces = 0.0f;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 14u);
+    s.graphics.liteShading = false;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u);
+    EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.surfaceDecals);
 }
 
 TEST(EngineSettings, ShadowLodBiasIsTwoByDefaultKeptAndClamped) {

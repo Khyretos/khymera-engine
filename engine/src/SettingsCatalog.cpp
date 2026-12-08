@@ -244,6 +244,11 @@ std::vector<SettingInfo> build() {
                              KHY_FIELD(graphics.liteShading));
     liteRow.vulkanOnly = true;
     liteRow.restart = true;
+    auto& decalRow = b.toggle("graphics.surfaceDecals", "Surface decals",
+                              "Scorch marks and damage drawn on surfaces. Off with lite shading also drops them (and wet and snow) from the shaders. Restart.",
+                              KHY_FIELD(graphics.surfaceDecals));
+    decalRow.vulkanOnly = true;
+    decalRow.restart = true;
     b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");
