@@ -23,7 +23,7 @@ local T = {
   seed = tonumber(opt("houseseed") or "") or 3,
   camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the camera outside: up, toward the street (or the garden), to the side (m)
   camBackIn = 2.0, camSideIn = 1.0,          -- inside: steeper, so the walls of the walker's storey hide less
-  roofMargin = 1.0,          -- m round a house's walls the camera counts as over it (the roof's eaves are 0.4)
+  roofMargin = 3.0,          -- m round a house's walls the camera counts as over it: the storeys above stay off until it is this far out (the villa's back door: upper storey popped back in close in front of the camera)
   camFov = 55,
   camEase = 2.0,             -- 1/s: how fast the camera follows the walker
   camTurnEase = 0.8,         -- 1/s: how fast it swings round the walker to the other side of the house (no whip pans)

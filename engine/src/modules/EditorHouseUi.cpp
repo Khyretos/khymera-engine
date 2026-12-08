@@ -81,7 +81,7 @@ void drawPlan(const HouseViewState& v) {
     };
     dl.addRectFilled(P({ view.min.x, view.max.y }), P({ view.max.x, view.min.y }), ui::colour(ui::Colour::Night, 0.92f));
     if (v.storey == 0) {
-        R(h.plot, ui::colour(ui::Colour::Slate, 0.35f), true); // the plot's ground where no area says otherwise
+        R(h.plot, ui::colour(ui::Colour::Slate, 0.15f), true); // the plot's ground where no area says otherwise
         for (const housekit::PlotArea& a : h.plotAreas) R(a.rect, areaColour(a.kind), true);
     }
     for (const housekit::Room& r : h.rooms) {
@@ -136,7 +136,9 @@ void drawPlan(const HouseViewState& v) {
         const gui::Vec2 ts = gui::calcTextSize(label.c_str());
         const glm::vec2 a = P({ big->min.x, big->max.y }), b = P({ big->max.x, big->min.y });
         if (ts.x + 4.0f > b.x - a.x || ts.y + 2.0f > b.y - a.y) continue;
-        dl.addText(glm::vec2(0.5f * (a.x + b.x - ts.x), a.y + 2.0f), ui::colour(ui::Colour::Muted), label.c_str());
+        const glm::vec2 t0(0.5f * (a.x + b.x - ts.x), a.y + 2.0f);
+        dl.addRectFilled(t0 - glm::vec2(2.0f, 0.0f), t0 + glm::vec2(ts.x + 2.0f, ts.y), ui::colour(ui::Colour::Night, 0.7f)); // readable over furniture
+        dl.addText(t0, ui::colour(ui::Colour::Mist), label.c_str());
     }
     // A metre scale.
     const glm::vec2 s0 = at + glm::vec2(6.0f, size.y * scale - 10.0f);
