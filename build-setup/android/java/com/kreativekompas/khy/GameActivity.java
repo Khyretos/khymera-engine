@@ -3,6 +3,7 @@ package com.kreativekompas.khy;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -71,6 +72,9 @@ public class GameActivity extends SDLActivity {
             }
         }
         super.onCreate(savedInstanceState);
+        // Behind the game black, not the theme's white: what shows for a frame while the keyboard opens or the
+        // screen turns (G412, phone n111: a white band at the top with the keyboard up).
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         addLabel();
         // TalkBack reads the game's menus (KhyAccessibility, docs/ACCESSIBILITY.md "Android").
         KhyAccessibility.install(mSurface);

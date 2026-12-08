@@ -38,13 +38,17 @@
         </activity>
 
         <!-- One game. Its own process, so each start is a clean one: the
-             engine and SDL are linked into every game library. -->
+             engine and SDL are linked into every game library. The keyboard
+             lies over the game (adjustNothing): the game moves what is typed
+             into above it itself (KD's contract); a pan or resize showed a
+             white band at the top (G412, phone n111). -->
         <activity android:name="com.kreativekompas.khy.GameActivity"
             android:label="@LABEL@"
             android:process=":game"
             android:screenOrientation="fullUser"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true"
+            android:windowSoftInputMode="adjustNothing|stateHidden"
             android:exported="@GAME_EXPORTED@">
             <meta-data android:name="khy.game" android:value="@DEFAULT_GAME@" />
             @GAME_INTENT@
