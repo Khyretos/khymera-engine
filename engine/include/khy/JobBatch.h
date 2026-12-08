@@ -53,6 +53,7 @@ public:
             });
     }
 
+    // Waits for every job and rethrows the first error of a group-0 job (the jobs that must not fail).
     void finish() {
         join();
         for (const Job& j : m_jobs)

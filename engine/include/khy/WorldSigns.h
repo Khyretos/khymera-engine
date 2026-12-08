@@ -106,6 +106,7 @@ public:
         m_bodyHeight = height;
         m_bodyRadius = radius;
     }
+    /// True while a body is set (setClearBody with a height above 0).
     bool hasClearBody() const { return m_bodyHeight > 0.0f; }
     /// How much of a sign shows over that body: a sign's screen box (min, max) against the body's, 1 apart, 0.15
     /// when the body's box covers all of the sign, between by the covered share of the sign.

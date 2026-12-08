@@ -81,6 +81,7 @@ struct Problem {
 // One row per distinct warning or error, in the order each first came. The
 // oldest rows go once there are more than kKeptProblems.
 std::vector<Problem> problems();
+// How many problems were logged so far: distinct rows and every message.
 struct ProblemCounts {
     uint32_t errors = 0, warnings = 0; // distinct rows (critical counts as an error)
     uint64_t total = 0;                // every warning and error message, repeats included

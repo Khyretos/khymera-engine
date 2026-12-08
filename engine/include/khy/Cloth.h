@@ -80,6 +80,7 @@ struct Fabric {
 // Presets: "silk", "satin", "cotton", "linen", "denim", "wool", "fleece",
 // "leather", "canvas", "net", "rubber". Unknown names give cotton.
 Fabric clothFabric(const std::string& name);
+// The preset names clothFabric() knows, in the order above.
 std::vector<std::string> clothFabricNames();
 
 // A cloth's shape in its rest pose, world space. Faces are what's drawn

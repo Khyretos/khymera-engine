@@ -23,6 +23,7 @@ struct HiZPyramid {
 
     // From a depth image of width x height (row 0 at the top).
     static HiZPyramid build(const std::vector<float>& depth, uint32_t width, uint32_t height);
+    // The farthest depth kept at texel (x, y) of `level` (0 = the depth image itself).
     float at(uint32_t level, uint32_t x, uint32_t y) const { return levels[level][y * sizes[level].x + x]; }
     // True when the world box lo..hi is behind the pyramid everywhere it covers, seen through viewProj.
     bool occluded(const glm::mat4& viewProj, const glm::vec3& lo, const glm::vec3& hi) const;
