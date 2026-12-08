@@ -218,3 +218,24 @@ TEST_F(MenuFit, TheWidthInDpDoesNotDependOnTheMenuSize) {
     EXPECT_NEAR(at1, at2, at1 * 0.03f);
     expectRowsHoldTheirText(6);
 }
+
+// G408: the frame-rate readout has the top left corner; the menu box starts under it only when it would be covered.
+TEST_F(MenuFit, TheMenuStartsUnderTheFrameRateReadoutOnlyWhenItIsCovered) {
+    load({ 720, 1600 }, displayRows("Screen 1"));
+    const float rest = rectOf(el("menu")).top;
+    const float bottomRest = rectOf(el("menu")).bottom;
+    auto doc = khy::ui::Document::fromNative(m_doc);
+    EXPECT_EQ(GameShellModule::placeMenuBelow(doc, static_cast<int>(rest) - 4), -1) << "already clear: left where it is";
+    EXPECT_EQ(GameShellModule::placeMenuBelow(doc, 0), -1);
+    m_context->Update();
+    EXPECT_FLOAT_EQ(rectOf(el("menu")).top, rest);
+    const int below = static_cast<int>(rest) + 90;
+    EXPECT_EQ(GameShellModule::placeMenuBelow(doc, below), below);
+    m_context->Update();
+    EXPECT_NEAR(rectOf(el("menu")).top, static_cast<float>(below), 1.0f);
+    EXPECT_LE(rectOf(el("menu")).bottom, 1600.0f * 0.85f) << "it still ends on the screen";
+    GameShellModule::placeMenuAtRest(doc);
+    m_context->Update();
+    EXPECT_FLOAT_EQ(rectOf(el("menu")).top, rest);
+    EXPECT_NEAR(rectOf(el("menu")).bottom, bottomRest, 1.0f);
+}

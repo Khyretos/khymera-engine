@@ -18,6 +18,7 @@
 #include "khy/ResourceGovernor.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/RmlTextSafety.h"
+#include "DebugUi.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/LobbyModule.h"
@@ -2360,6 +2361,42 @@ void GameShellModule::findFriends(float dt) {
     if (m_page == Page::Title) m_dirty = true;
 }
 
+int GameShellModule::placeMenuBelow(ui::Document doc, int belowPx) {
+    ui::Element menu = doc ? doc.find("menu") : nullptr;
+    if (!menu || belowPx <= 0) return -1;
+    if (menu.box(ui::Area::Border).y >= static_cast<float>(belowPx)) return -1; // already clear of it
+    const float viewH = doc.viewSize().y;
+    menu.setProperty("top", std::to_string(belowPx) + "px");
+    menu.setProperty("max-height", std::to_string(static_cast<int>(std::max(viewH * 0.84f - static_cast<float>(belowPx), viewH * 0.25f))) + "px");
+    return belowPx;
+}
+
+void GameShellModule::placeMenuAtRest(ui::Document doc) {
+    ui::Element menu = doc ? doc.find("menu") : nullptr;
+    if (!menu) return;
+    menu.removeProperty("top");
+    menu.removeProperty("max-height");
+}
+
+// G408: the frame-rate readout has the top left corner and, on a phone with its big UI scale and the screen's edge insets, reached down over
+// the menu's title. The menu box starts under it instead (as the demo panel does), only when it would otherwise be covered, and goes back
+// to its own place when the readout is off or the page changes.
+void GameShellModule::keepMenuUnderFpsReadout() {
+    static const bool off = [] { const char* e = std::getenv("KHY_MENU_UNDER_FPS"); return e && e[0] == '0'; }(); // A/B for the proof pictures
+    if (off || !m_app || !m_doc || m_page == Page::None) return;
+    const float bottom = m_app->debugUi().fpsBoxBottom();
+    const float viewH = m_doc.viewSize().y;
+    const int wanted = bottom > 0.0f && viewH > 0.0f ? static_cast<int>(std::ceil(bottom * viewH)) + 8 : 0;
+    if (m_menuPushed >= 0 && (m_menuPushedPage != m_page || wanted == 0 || wanted != m_menuPushed)) {
+        placeMenuAtRest(m_doc); // the stylesheet's place again, then see whether the readout covers it
+        m_menuPushed = -1;
+        m_doc.update();
+    }
+    if (wanted == 0 || m_menuPushed >= 0) return;
+    m_menuPushed = placeMenuBelow(m_doc, wanted);
+    m_menuPushedPage = m_page;
+}
+
 void GameShellModule::frameStart(const UpdateContext& ctx) {
     // frameStart runs while the game is paused too, so the menus work then.
     stepAside();
@@ -2392,6 +2429,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle() && !netBusy()) setFrozen(true); // also while hidden: a project opens paused
     if (m_frozen && netBusy()) setFrozen(false); // joining or online (KHY_NET=join behind the title): the game runs, or it never connects
     if (m_hidden) return;
+    keepMenuUnderFpsReadout();
     findFriends(ctx.dt);
     if (m_hudEditing) {
         if (const UiModule* ui = m_app->getModule<UiModule>(); ui && ui->editingHud()) return;

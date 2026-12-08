@@ -317,6 +317,11 @@ public:
     // in dp. A value element with a data-options attribute (options split by
     // '\n', a Choice row) is sized for its widest option, so cycling through
     // them doesn't make the menu jump.
+    // G408: moves the menu box down so its top is at `belowPx` (the frame-rate readout's bottom), when the stylesheet's place would be
+    // under it, and shortens it to keep its bottom edge. Returns the pixels it was moved to, or -1 when it was already clear.
+    static int placeMenuBelow(ui::Document doc, int belowPx);
+    // Puts the menu box back where the stylesheet has it.
+    static void placeMenuAtRest(ui::Document doc);
     static float fitMenuWidth(ui::Document doc, const MenuWidth& w);
     // Whether the Settings and Controls pages fill the screen (tabs on top, rows on the left,
     // a pane on the right that explains the focused row, shows every choice, a controller map
@@ -551,6 +556,10 @@ private:
     float m_captureCooldown = 0.0f;
 
     ui::Document m_doc = nullptr;
+    // The menu box starts under the frame-rate readout (G408): the pixels it was moved down to, and the page that was for (-1: not moved).
+    int m_menuPushed = -1;
+    Page m_menuPushedPage = Page::None;
+    void keepMenuUnderFpsReadout();
     int m_raiseIn = 5; // frames until the start menu goes over the documents the scripts open as they start
     std::string m_style, m_theme; // setStyle, setTheme
     ui::Element m_rowsEl = nullptr;
