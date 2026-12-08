@@ -36,6 +36,7 @@ struct HouseViewState {
     char name[64] = "town1_row";
     std::string file, note;
     int focusFrames = 0;
+    bool wasShown = false; // last frame: the panel opens big each time it is opened (below)
 };
 
 namespace {
@@ -155,6 +156,15 @@ bool numberRow(const char* id, const char* label, const char* explanation, float
     return changed;
 }
 
+// A home's width or depth: 0 (from the seed) or a number in the type's range; anything else typed or dragged goes to the
+// nearest of those, so the field always shows what is built.
+bool sizeRow(const char* id, const char* label, const char* explanation, float* v, float lo, float hi) {
+    const bool changed = numberRow(id, label, explanation, v, 0.05f, 0.0f, hi, *v <= 0.0f ? "auto" : "%.2f");
+    if (*v > 0.0f && *v < lo) *v = *v < lo * 0.5f ? 0.0f : lo;
+    *v = std::min(*v, hi);
+    return changed;
+}
+
 } // namespace
 
 HouseViewState& EditorModule::houseView() const {
@@ -175,8 +185,20 @@ void EditorModule::housePanel() {
         --v.focusFrames;
         focusWindow(kHouse);
     }
-    if (!m_showHouse) return;
+    if (!m_showHouse) {
+        v.wasShown = false;
+        return;
+    }
     const std::string title = std::string(ui::utf8(tb::Home).s) + "  House kit" + kHouse;
+    // Opened: a big window of its own over the right of the screen, the plan readable and the fields in sight (PC n125: it
+    // opened in the short bottom dock, the plan tiny and the Livable line out of sight). It can be docked again by hand.
+    if (!v.wasShown) {
+        const gui::Viewport* vp = gui::mainViewport();
+        gui::setNextWindowDockId(0);
+        gui::setNextWindowPos(vp->workPos + gui::Vec2(vp->workSize.x * 0.30f, vp->workSize.y * 0.06f));
+        gui::setNextWindowSize(gui::Vec2(vp->workSize.x * 0.66f, vp->workSize.y * 0.88f));
+    }
+    v.wasShown = true;
     if (!gui::begin(title.c_str(), &m_showHouse)) {
         gui::end();
         return;
@@ -231,6 +253,13 @@ void EditorModule::housePanel() {
     }
     if (!v.note.empty()) gui::textWrapped("%s", v.note.c_str());
 
+    // Livable or not at the top, where a short panel still shows it (PC n125: it was under the fields, out of sight).
+    if (v.built) {
+        if (v.house.report.ok())
+            gui::textColored(gui::Vec4(0.45f, 0.85f, 0.45f, 1.0f), "Livable: all %d places reached", v.house.report.targets);
+        else
+            gui::textColored(gui::Vec4(0.95f, 0.45f, 0.35f, 1.0f), "Not livable: %d of %d not reached", v.house.report.unreached, v.house.report.targets);
+    }
     // Two columns: the parameters and the report on the left, the plan on the right.
     gui::beginChild("##houseLeft", gui::Vec2(fs * 24.0f, 0.0f));
     // The parameters: any change builds the house again (a few ms).
@@ -261,8 +290,16 @@ void EditorModule::housePanel() {
     gui::sameLine();
     gui::text("Seed");
     ui::explain("Seed", "Picks the sizes within the type's range (where width and depth are 0) and which way the first home faces.");
-    changed |= numberRow("##houseW", "Width of a home (m)", "0: from the seed (row 5.1-5.7, twee-onder-een-kap 7-8, villa 12-15 m).", &p.width, 0.05f, 0.0f, 16.0f, "%.2f");
-    changed |= numberRow("##houseD", "Depth of a home (m)", "0: from the seed (row 8.5-10, twee-onder-een-kap 9-11, villa about 0.85 of its width).", &p.depth, 0.05f, 0.0f, 14.0f, "%.2f");
+    // The type's range is the field's: a number outside it can't be typed in (PC n125: 4.00 shown, 4.80 built). 0 still
+    // means "from the seed", so the field's lowest step goes from the range's start to 0.
+    const housekit::SizeRange range = housekit::sizeRange(p.type);
+    char wTip[200], dTip[200];
+    std::snprintf(wTip, sizeof wTip, "0: from the seed (row 5.1-5.7, twee-onder-een-kap 7-8, villa 12-15 m). This type is built %.2f to %.2f m wide.",
+                  range.widthLo, range.widthHi);
+    std::snprintf(dTip, sizeof dTip, "0: from the seed (row 8.5-10, twee-onder-een-kap 9-11, villa about 0.85 of its width). This type is built %.2f to %.2f m deep.",
+                  range.depthLo, range.depthHi);
+    changed |= sizeRow("##houseW", "Width of a home (m)", wTip, &p.width, range.widthLo, range.widthHi);
+    changed |= sizeRow("##houseD", "Depth of a home (m)", dTip, &p.depth, range.depthLo, range.depthHi);
     changed |= numberRow("##houseH", "Floor to floor (m)", "A storey's height from floor to floor; the clear height is this less the floor (2.9 - 0.25 = 2.65 m).", &p.storeyHeight, 0.01f, 2.4f, 3.6f, "%.2f");
     changed |= numberRow("##housePitch", "Roof pitch (deg)", "0: the type's (45 for row and twee-onder-een-kap, 35 for a villa).", &p.roofPitch, 0.5f, 0.0f, 60.0f, "%.1f");
     changed |= numberRow("##houseFront", "Front garden (m)", "0: the type's (row 3.5, twee-onder-een-kap 6, villa 8 m).", &p.frontGarden, 0.1f, 0.0f, 30.0f, "%.1f");

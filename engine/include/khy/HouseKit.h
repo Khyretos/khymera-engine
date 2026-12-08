@@ -213,6 +213,12 @@ std::string paramsToJson(const Params& params);
 bool paramsFromJson(const std::string& text, Params* params, std::string* why = nullptr);
 
 // The house of `params`. Deterministic: the same params give the same house.
+// The sizes a home of this type is built at (m): a width or depth outside them is moved to the nearest end.
+struct SizeRange {
+    float widthLo, widthHi, depthLo, depthHi;
+};
+SizeRange sizeRange(Type type);
+
 House generate(const Params& params);
 
 // The livable check of a house's rooms, walls, stairs, plot and fixtures (generate() runs it into house.report and

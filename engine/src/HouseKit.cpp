@@ -1220,6 +1220,14 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
     return out;
 }
 
+SizeRange sizeRange(Type type) {
+    switch (type) {
+    case Type::Row: return { 4.8f, 7.0f, 8.0f, 12.0f };
+    case Type::Semi: return { 6.6f, 9.0f, 9.0f, 12.0f };
+    default: return { 11.0f, 16.0f, 9.6f, 14.0f };
+    }
+}
+
 House generate(const Params& params) {
     House h;
     h.params = params;
@@ -1231,19 +1239,18 @@ House generate(const Params& params) {
     if (type == Type::Row) {
         if (W <= 0.0f) W = std::round(rng.range(5.1f, 5.7f) * 20.0f) / 20.0f;
         if (D <= 0.0f) D = std::round(rng.range(8.5f, 10.0f) * 20.0f) / 20.0f;
-        W = std::clamp(W, 4.8f, 7.0f);
-        D = std::clamp(D, 8.0f, 12.0f);
+
     } else if (type == Type::Semi) {
         if (W <= 0.0f) W = std::round(rng.range(7.0f, 8.0f) * 20.0f) / 20.0f;
         if (D <= 0.0f) D = std::round(rng.range(9.0f, 11.0f) * 20.0f) / 20.0f;
-        W = std::clamp(W, 6.6f, 9.0f);
-        D = std::clamp(D, 9.0f, 12.0f);
+
     } else {
         if (W <= 0.0f) W = std::round(rng.range(12.0f, 15.0f) * 20.0f) / 20.0f;
         if (D <= 0.0f) D = std::round(W * rng.range(0.8f, 0.92f) * 20.0f) / 20.0f;
-        W = std::clamp(W, 11.0f, 16.0f);
-        D = std::clamp(D, 9.6f, 14.0f);
     }
+    const SizeRange range = sizeRange(type);
+    W = std::clamp(W, range.widthLo, range.widthHi);
+    D = std::clamp(D, range.depthLo, range.depthHi);
     h.width = W;
     h.depth = D;
     h.params.width = W;

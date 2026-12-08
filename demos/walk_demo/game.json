@@ -23,6 +23,10 @@
     "DebugDraw",
     "Stats"
   ],
+  "collisionLayers": [
+    "Default",
+    "Walls"
+  ],
   "requirements": {
     "minimum": {
       "vram_mb": 512,
