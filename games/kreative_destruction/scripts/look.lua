@@ -210,25 +210,28 @@ local function showLights(level)
   end
 end
 look.level, look.target = 0, 0
+-- KHY_OPTION_LAMP_FADE=<s> overrides the fade for a test run (0 = the old one-frame switch).
+local function lampSeconds() return tonumber(khy.option("lamp_fade")) or tonumber((B.lampFade or {}).seconds) or 0 end
 local function setLights(on, atOnce)
   look.on = on
   look.target = on and 1 or 0
-  local fade = tonumber((B.lampFade or {}).seconds) or 0
+  local fade = lampSeconds()
   if atOnce or fade <= 0 then look.level = look.target end
   showLights(look.level)
 end
 hook.Add("Think", "look.lampfade", function(dt)
   if look.level == look.target then return end
-  local fade = math.max(tonumber((B.lampFade or {}).seconds) or 0, 0.01)
+  local fade = math.max(lampSeconds(), 0.01)
   local step = (dt or 0) / fade
   look.level = look.target > look.level and math.min(look.target, look.level + step) or math.max(look.target, look.level - step)
   showLights(look.level)
 end)
 look.lightsOn = function() return look.on end
-look.fadeSeconds = function() return tonumber((B.lampFade or {}).seconds) or 0 end
+look.fadeSeconds = function() return lampSeconds() end
 
 if clock and clock.start and L.clock then
-  clock.start { hour = L.clock.hour, dayLength = L.clock.dayLength, warmth = L.clock.warmth }
+  -- KHY_OPTION_START_HOUR=<h>: a test run starts at that hour (the sunset film).
+  clock.start { hour = tonumber(khy.option("start_hour")) or L.clock.hour, dayLength = L.clock.dayLength, warmth = L.clock.warmth }
   hook.Add("Dusk", "look.posts", function() setLights(true) end)
   hook.Add("Dawn", "look.posts", function() setLights(false) end)
   setLights(not clock.isDay(), true) -- a game that starts at night has them on at once
