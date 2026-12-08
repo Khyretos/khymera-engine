@@ -2229,8 +2229,14 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
         if (ui) {
             const glm::vec2 p = ui->toContext(glm::vec2(e.x, e.y));
             const float dx = p.x - m_fingerX, dy = p.y - m_fingerY;
-            if (m_fingerMode == 0 && std::max(std::fabs(dx), std::fabs(dy)) > 10.0f)
-                m_fingerMode = m_fingerRow >= 0 && std::fabs(dx) > std::fabs(dy) * 1.2f ? 2 : 1;
+            // A finger on a knob slides it only when it moves clearly sideways: a thumb going up the page wobbles a little
+            // sideways at first (phone n115: such a drag from the Render scale knob did not scroll).
+            if (m_fingerMode == 0 && m_fingerRow < 0 && std::max(std::fabs(dx), std::fabs(dy)) > 14.0f) m_fingerMode = 1;
+            else if (m_fingerMode == 0 && m_fingerRow >= 0) {
+                if (std::fabs(dx) > 24.0f && std::fabs(dx) > std::fabs(dy) * 2.0f) m_fingerMode = 2;
+                else if (std::fabs(dy) > 14.0f && std::fabs(dy) * 0.7f >= std::fabs(dx)) m_fingerMode = 1;
+                else if (std::max(std::fabs(dx), std::fabs(dy)) > 40.0f) m_fingerMode = std::fabs(dx) > std::fabs(dy) ? 2 : 1;
+            }
             if (InputModule::traceTouch()) log::get(name())->info("touch trace: menu finger d=({:.0f},{:.0f}) mode {} row {}", dx, dy, m_fingerMode, m_fingerRow);
             if (m_fingerMode == 1) {
                 if (ui::Element menu = m_doc.find("menu")) menu.setScrollTop(std::max(0.0f, m_fingerScroll - dy));
@@ -2448,6 +2454,31 @@ void GameShellModule::keepMenuUnderFpsReadout() {
     m_menuPushedPage = m_page;
 }
 
+// The help text under the list (#about: a long one with the device warning is several lines) was drawn over the list's last rows on a
+// phone (n115). The menu box ends above it: its max-height is cut to the room there is, and goes back to the stylesheet's when the
+// text, the page or the menu's place changes.
+void GameShellModule::keepMenuAboveHelp() {
+    if (!m_doc || m_page == Page::None) return;
+    const std::string key = m_aboutShown + "|" + std::to_string(m_menuPushed) + "|" + std::to_string(static_cast<int>(m_page));
+    if (key == m_helpKey) return;
+    m_helpKey = key;
+    ui::Element menu = m_doc.find("menu"), about = m_doc.find("about");
+    if (!menu || !about) return;
+    if (m_helpClamped) {
+        if (m_menuPushed >= 0) placeMenuBelow(m_doc, m_menuPushed);
+        else menu.removeProperty("max-height");
+        m_helpClamped = false;
+    }
+    m_doc.update();
+    const ui::Box a = about.box(ui::Area::Border), m = menu.box(ui::Area::Border);
+    if (a.height <= 0.0f || a.width <= 0.0f) return;
+    const float room = a.y - 8.0f - m.y;
+    if (m.height > room && room > m_doc.viewSize().y * 0.2f) {
+        menu.setProperty("max-height", std::to_string(static_cast<int>(room)) + "px");
+        m_helpClamped = true;
+    }
+}
+
 void GameShellModule::frameStart(const UpdateContext& ctx) {
     // frameStart runs while the game is paused too, so the menus work then.
     stepAside();
@@ -2481,6 +2512,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     if (m_frozen && netBusy()) setFrozen(false); // joining or online (KHY_NET=join behind the title): the game runs, or it never connects
     if (m_hidden) return;
     keepMenuUnderFpsReadout();
+    keepMenuAboveHelp();
     findFriends(ctx.dt);
     if (m_hudEditing) {
         if (const UiModule* ui = m_app->getModule<UiModule>(); ui && ui->editingHud()) return;

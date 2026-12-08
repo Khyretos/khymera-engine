@@ -60,7 +60,7 @@ TEST(HardwareTarget, PresetsChangeWhatTheyClaim) {
     EXPECT_LT(phone.performance.renderScale, 1.0f);
     // Lite shading: on for the phone, with both lookups left out (clouds and contact/ray shadows are off there).
     EXPECT_TRUE(phone.graphics.liteShading);
-    EXPECT_EQ(khy::liteShadingBits(phone.graphics), 14u | 256u | 512u); // plus decals and weather, the ground mist and the fog grid: off on the phone
+    EXPECT_EQ(khy::liteShadingBits(phone.graphics), 14u | 256u | 512u | 1024u); // plus decals and weather, the ground mist and the fog grid: off on the phone
     EXPECT_TRUE(khy::settingsForTarget(*khy::findHardwareTarget("ios")).graphics.liteShading);
     EXPECT_FALSE(khy::settingsForTarget(*khy::findHardwareTarget("desktop")).graphics.liteShading);
 

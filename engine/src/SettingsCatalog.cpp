@@ -249,6 +249,11 @@ std::vector<SettingInfo> build() {
                               KHY_FIELD(graphics.surfaceDecals));
     decalRow.vulkanOnly = true;
     decalRow.restart = true;
+    auto& lampRow = b.toggle("graphics.lampHighlights", "Lamp highlights",
+                             "The glossy shine of lamps on surfaces. Off with lite shading leaves it out of the shaders: less GPU time. Restart.",
+                             KHY_FIELD(graphics.lampHighlights));
+    lampRow.vulkanOnly = true;
+    lampRow.restart = true;
     b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");

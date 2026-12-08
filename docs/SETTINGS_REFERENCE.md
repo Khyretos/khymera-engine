@@ -438,6 +438,19 @@ Scorch marks and damage drawn on surfaces. Off with lite shading also drops them
 | Takes effect | the next time the game starts |
 | Lua | `settings.set("graphics.surfaceDecals", true)` |
 
+#### Lamp highlights
+
+The glossy shine of lamps on surfaces. Off with lite shading leaves it out of the shaders: less GPU time. Restart.
+
+| | |
+|---|---|
+| Key | `graphics.lampHighlights` |
+| Kind | on / off (`true`, `false`) |
+| Default | `true` |
+| Needs | Vulkan only |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.lampHighlights", true)` |
+
 #### Temporal smoothing (TAA)
 
 The smoothest edges when standing still, a little softer while moving.

@@ -64,6 +64,10 @@ struct EngineSettings {
         // on and both off (this and weatherSurfaces 0) the shaders are built without them: a big saving on a phone's tile GPU.
         // Needs a restart. On by default; off in the Android and iOS profiles.
         bool surfaceDecals = true;
+        // Point lights (a game's lamps) light with their glow on the surface but without the glossy highlight (a diffuse term only): with
+        // lite shading on and this off the shaders are built without the GGX highlight for point lights (BUILD n115: 4 ms of 65 at night on
+        // KD's phone, the picture the same). Needs a restart. On by default; off in the Android and iOS profiles.
+        bool lampHighlights = true;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;
@@ -281,7 +285,7 @@ EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut =
 [[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
 
 // The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows
-// is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 0 when liteShading is off.
+// is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 1024 = the point lights' glossy highlight (while lampHighlights is off). 0 when liteShading is off.
 uint32_t liteShadingBits(const EngineSettings::Graphics& g);
 
 } // namespace khy

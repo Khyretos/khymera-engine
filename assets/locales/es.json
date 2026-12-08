@@ -119,6 +119,8 @@
     "Lite shading": "Sombreado ligero",
     "Leaves the cloud and contact shadow lookups out of the shaders while those are off: same picture, less GPU time on a phone. Restart.": "Quita de los shaders las consultas de sombras de nubes y de contacto mientras estén desactivadas: misma imagen, menos tiempo de GPU en un móvil. Reinicia.",
     "Surface decals": "Calcomanías de superficie",
+    "Lamp highlights": "Brillo de las lámparas",
+    "The glossy shine of lamps on surfaces. Off with lite shading leaves it out of the shaders: less GPU time. Restart.": "El brillo de las lámparas sobre las superficies. Desactivado con el sombreado ligero sale de los shaders: menos tiempo de GPU. Reinicio.",
     "Scorch marks and damage drawn on surfaces. Off with lite shading also drops them (and wet and snow) from the shaders. Restart.": "Marcas de quemado y daños sobre superficies. Desactivadas con el sombreado ligero también salen de los shaders (y mojado y nieve). Reinicia.",
     "Edge-run smoothing (CMAA)": "Suavizado de tramos de borde (CMAA)",
     "Follows each edge and blends by the area a line through it covers: sharper than FXAA, cheaper than SMAA. SMAA wins if both are on.": "Sigue cada borde y mezcla según el área que cubre una línea que lo atraviesa: más nítido que FXAA, más barato que SMAA. SMAA gana si ambos están activos.",

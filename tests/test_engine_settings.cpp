@@ -100,6 +100,14 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     s.graphics.liteShading = false;
     EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u);
     EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.surfaceDecals);
+    // Lamp highlights: the point lights' GGX highlight is left out (bit 1024) only while they are off.
+    s.graphics.liteShading = true;
+    EXPECT_TRUE(s.graphics.lampHighlights);
+    const uint32_t withHighlights = khy::liteShadingBits(s.graphics);
+    s.graphics.lampHighlights = false;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), withHighlights | 1024u);
+    EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.lampHighlights);
+    s.graphics.lampHighlights = true;
     // Fog: the ground mist code is left out only at groundMist 0, the volumetric grid only while volumetricFog is off.
     s.graphics.liteShading = true;
     s.graphics.groundMist = 0.0f;
