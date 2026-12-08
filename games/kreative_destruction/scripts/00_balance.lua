@@ -533,6 +533,11 @@ B.nails = {
 -- names no picture and fell back to the pack's sign atlas (PC n109: flags and "FOR SALE" across the street). The
 -- export ships a picture named here (tools/packaging/export_game.py referenced_art).
 B.tileTextures = { SM_Env_Road_01 = "assets/synty/POLYGON_Town/Textures/PolygonTown_Road_01.png" }
+-- A colour multiplied into those tiles: the Town road picture is a flat grey (69, 69, 69; BUILD n111) that our light
+-- draws nearly black, (20, 23, 30) on the phone against the rest of the site's road (76, 78, 81). 2.5 drew it as the
+-- rest of the road in a cloud run with a same-grey stand-in (1: 31, 2: 84, 2.5: 107, 4: 161). The first street's tiles
+-- lighter grey, like the rest of the site road: Kees 2026-12-08 08:26 picked 2.5x.
+B.tileTints = { SM_Env_Road_01 = Vec(2.5, 2.5, 2.5) }
 -- World signs (name tags, speech clouds) keep this share of the screen's width clear at the left and right edges
 -- (engine sign.clearSides): the tool slots run down the left edge on an upright phone (phone n109: "Foreman" over them).
 B.signSides = { 0.1, 0 }

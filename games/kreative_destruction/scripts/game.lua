@@ -265,9 +265,11 @@ end
 -- box under it, which stays as the walkable floor). No collider of their own. Grass blades keep off them (look.lua reads
 -- shared.bladesKeepOutExtra). What you can edit: the entity in the editor's Level panel (pos, to, model, yaw, lift,
 -- texture). A tile whose pack picture isn't its model's own (the Town pack's road: its FBX falls back to the sign atlas,
--- flags and "FOR SALE" all over the street on PC n109) is drawn with props `texture`, else B.tileTextures[model].
+-- flags and "FOR SALE" all over the street on PC n109) is drawn with props `texture`, else B.tileTextures[model], and
+-- lit brighter by B.tileTints[model] (a colour multiplied in) when its picture is darker than the game's look.
 local function tileRow(model, from, to, yaw, lift, texture)
   texture = texture or (shared.balance.tileTextures or {})[model]
+  local tint = (shared.balance.tileTints or {})[model]
   local path = A.path(model)
   local m = path and models.load(path)
   if not m then missing[#missing + 1] = model; return 0 end
@@ -291,7 +293,7 @@ local function tileRow(model, from, to, yaw, lift, texture)
   for i = 0, nx - 1 do
     for k = 0, nz - 1 do
       local cx, cz = x0 + i * sx, z0 + k * sz
-      local inst = models.spawn(m, { pos = Vec(cx - minX, y, cz - minZ), yaw = yaw or 0, group = "Ground tiles" })
+      local inst = models.spawn(m, { pos = Vec(cx - minX, y, cz - minZ), yaw = yaw or 0, group = "Ground tiles", tint = tint })
       if inst and texture then
         local ok, why = models.texture(inst, texture)
         if n == 0 then print("game.lua: " .. model .. (ok and (" drawn with " .. texture) or (" keeps its own picture: " .. tostring(why)))) end
