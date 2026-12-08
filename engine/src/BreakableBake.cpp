@@ -428,6 +428,7 @@ std::string bakedBreakablesJson(const std::vector<BakedBreakable>& items, const 
         if (b.crumbs) bj["crumbs"] = true;
         if (b.layers != 1u) bj["layers"] = b.layers;
         if (!b.chunkColors.empty()) bj["chunkColors"] = pack(b.chunkColors);
+        if (!b.chunkChar.empty()) bj["chunkChar"] = pack(b.chunkChar);
         if (b.model) {
             auto [it, fresh] = lookIndex.emplace(b.model.get(), looks.size());
             if (fresh) looks.push_back(lookJson(*b.model));
@@ -474,6 +475,7 @@ bool readBakedBreakables(const std::string& text, std::vector<BakedBreakable>& o
             b.crumbs = bj.value("crumbs", false);
             b.layers = bj.value("layers", 1u);
             if (!unpack(bj, "chunkColors", b.chunkColors)) return fail("a breakable's colours are not base64 numbers");
+            if (!unpack(bj, "chunkChar", b.chunkChar)) return fail("a breakable's char is not base64 numbers");
             if (bj.contains("look")) {
                 const int look = bj["look"].get<int>();
                 if (look < 0 || look >= int(looks.size())) return fail("a breakable names a look the file does not have");

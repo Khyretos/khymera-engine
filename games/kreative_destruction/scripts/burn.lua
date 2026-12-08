@@ -7,7 +7,8 @@
 --     (also spots, and high / roof: the heights the flames are looked for from, for a fire that stays low)
 --   shared.burn.stop(fire)                                     -- out at once (the shrinking starts now, 4 s)
 --   shared.burn.count()                                        -- fires still burning
--- Started by itself where the meteorite came down (hook MeteorDown, meteor_house.lua) unless KHY_OPTION_BURN=off.
+-- Started by itself where the meteorite came down (hook MeteorDown, meteor_house.lua) in the wreck's bake only
+-- (KHY_OPTION_BAKE_WRECK=1), unless KHY_OPTION_BURN=off.
 -- Uses the engine's flames (fx "campfire": glow tongues with heat haze, docs/PARTICLE_EFFECTS.md "Flames"), fx
 -- "smoke_column", light.point and scorch decals: nothing here is specific to a house.
 
@@ -110,6 +111,7 @@ shared.burn.stop = function(f)
   f.seconds = math.min(f.seconds, t)
 end
 shared.burn.count = function() return #fires end
+shared.burn.stopAll = function() for _, f in ipairs(fires) do shared.burn.stop(f) end end -- every fire out within 4 s
 
 hook.Add("Think", "burn", function()
   if #fires == 0 then return end
@@ -156,7 +158,9 @@ hook.Add("Think", "burn", function()
   end
 end)
 
-if khy.option("burn") ~= "off" then
+-- Only in the wreck's bake (KHY_OPTION_BAKE_WRECK=1, meteor_house.lua, Kees 2026-12-08 22:53): the game loads the burnt
+-- wreck it saved and never burns.
+if khy.option("burn") ~= "off" and khy.option("bake_wreck") == "1" then
   hook.Add("MeteorDown", "burn", function(_, at)
     local origin = shared.meteorHouse and shared.meteorHouse.pos or at
     shared.burn.start{ pos = Vec(at.x, origin.y, at.z) }

@@ -46,6 +46,7 @@ std::vector<BakedBreakable> ScriptBreakables::bake(const std::vector<uint32_t>& 
         b.crumbs = it->crumbs;
         b.layers = it->layers;
         b.chunkColors = it->chunkColors;
+        b.chunkChar = it->chunkChar;
         b.model = it->model;
         b.modelScale = it->modelScale;
         b.partModelled = it->partModelled;
@@ -82,6 +83,7 @@ std::vector<uint32_t> ScriptBreakables::unbake(const std::vector<BakedBreakable>
         item.layers = b.layers;
         item.chunkColors = b.chunkColors;
         if (item.chunkColors.size() != b.rigid.fracture.chunks.size()) item.chunkColors.resize(b.rigid.fracture.chunks.size(), b.color);
+        item.chunkChar = b.chunkChar; // its burn, as baked (G331: the wreck starts charred, no fire)
         item.model = b.model;
         item.modelScale = b.modelScale;
         item.partModelled = b.partModelled;

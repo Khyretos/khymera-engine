@@ -206,6 +206,18 @@ constexpr float kBrokenFaceShade = 0.94f;
 
 // The pieces' outer faces (and broken faces) with a picture on them: a box mapping in the object's rest frame (each
 // face by its main axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.
+// breakable.char: a piece's colours (plain and pictured) darkened toward charcoal by how burnt it is (0..1). Its picture
+// still shows through a little: burnt boards keep their grain.
+void burnPiece(float burnt, std::vector<Vertex>& plain, std::vector<std::pair<uint8_t, std::vector<Vertex>>>& pictured) {
+    if (burnt <= 0.0f) return;
+    const float k = std::clamp(burnt, 0.0f, 1.0f);
+    const glm::vec3 coal(0.035f, 0.03f, 0.027f);
+    auto burn = [&](Vertex& x) { x.color = x.color * (1.0f - 0.9f * k) + coal * k; };
+    for (Vertex& x : plain) burn(x);
+    for (auto& [slot, list] : pictured)
+        for (Vertex& x : list) burn(x);
+}
+
 void appendTextured(const std::vector<glm::vec3>& faces, const glm::mat4& m, const glm::vec3& tint, float size, std::vector<Vertex>& v) {
     const glm::mat3 r(m);
     for (size_t i = 0; i + 2 < faces.size(); i += 3) {
@@ -859,6 +871,24 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_rigid.bodyCount(owned(L, 1, "breakable.pieces").id)));
         return 1;
     });
+    // breakable.char(id, pos, radius, amount) -> pieces darkened: burnt round pos (a fire that went through it), drawn
+    // into the pieces' colours and kept by breakable.save. breakable.char(id) -> how many of its pieces are burnt (0.3+).
+    vm.registerFunction("breakable", "char", [this, owned](lua_State* L) {
+        Item& item = owned(L, 1, "breakable.char");
+        if (lua_isnoneornil(L, 2)) {
+            const RigidFracture* f = m_rigid.fracture(item.id);
+            lua_Integer n = 0;
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                n += m_rigid.bodyOf(item.id, c) != RigidWorld::kNoBody && charOf(item, *f, c) >= 0.3f;
+            lua_pushinteger(L, n);
+            return 1;
+        }
+        const glm::vec3 pos = ScriptVM::toVec3(L, 2);
+        const float radius = float(luaL_checknumber(L, 3));
+        const float amount = float(luaL_optnumber(L, 4, 1.0));
+        lua_pushinteger(L, lua_Integer(charRound(item.id, pos, radius, amount)));
+        return 1;
+    });
     // breakable.sleep(id) -> bodies stopped: every piece of it (and the crumbs made from it) asleep where it lies now,
     // until something touches it (a wreck set up by a simulated blow, then kept as it settled).
     vm.registerFunction("breakable", "sleep", [this, owned](lua_State* L) {
@@ -1447,6 +1477,36 @@ uint32_t ScriptBreakables::layersOf(uint32_t id) const {
     return 0u;
 }
 
+float ScriptBreakables::charOf(const Item& item, const RigidFracture& f, uint32_t chunk) const {
+    if (item.chunkChar.empty()) return 0.0f;
+    uint32_t from = chunk;
+    while (from >= item.chunkChar.size() && from < f.chunks.size() && f.chunks[from].parent < from) from = f.chunks[from].parent;
+    return from < item.chunkChar.size() ? item.chunkChar[from] : 0.0f;
+}
+
+size_t ScriptBreakables::charRound(uint32_t id, const glm::vec3& pos, float radius, float amount) {
+    const RigidFracture* f = m_rigid.fracture(id);
+    auto it = std::find_if(m_items.begin(), m_items.end(), [id](const Item& i) { return i.id == id; });
+    if (!f || it == m_items.end() || radius <= 0.0f || amount <= 0.0f) return 0;
+    Item& item = *it;
+    // numbered as the pieces are now: the ones cut since the last charring take their parent's burn first
+    const size_t had = item.chunkChar.size();
+    std::vector<float> now(f->chunks.size(), 0.0f);
+    for (uint32_t c = 0; c < now.size(); ++c) now[c] = c < had ? item.chunkChar[c] : charOf(item, *f, c);
+    size_t darker = 0;
+    for (uint32_t c = 0; c < now.size(); ++c) {
+        if (m_rigid.bodyOf(id, c) == RigidWorld::kNoBody) continue; // gone
+        const glm::vec3 at = glm::vec3(m_rigid.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        const float d = glm::length(at - pos);
+        if (d >= radius) continue;
+        const float want = std::clamp(amount, 0.0f, 1.0f) * (1.0f - d / radius); // charcoal at the middle, scorched at the edge
+        if (want > now[c] + 0.01f) now[c] = want, ++darker;
+    }
+    item.chunkChar = std::move(now);
+    if (darker) ++item.charStamp;
+    return darker;
+}
+
 std::string ScriptBreakables::materialOf(uint32_t id) const {
     for (const Item& i : m_items)
         if (i.id == id) return i.material;
@@ -1624,6 +1684,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     const glm::vec3 vel = w.pointVelocity(body, centreWorld);
     const glm::vec3 spin = w.angularVelocity(body);
     glm::vec3 color(0.55f);
+    float burnt = 0.0f;
     bool glass = false;
     std::string source = "crumbs";
     std::string material;
@@ -1632,6 +1693,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
             uint32_t from = chunk;
             while (from >= i.chunkColors.size() && f->chunks[from].parent < from) from = f->chunks[from].parent;
             color = from < i.chunkColors.size() ? i.chunkColors[from] : i.color;
+            burnt = charOf(i, *f, chunk);
             glass = i.glass;
             material = i.material;
             source = i.source; // released with what they came from
@@ -1661,6 +1723,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     item.glass = glass;
     item.material = material; // crumbs are what they came off
     item.chunkColors.assign(count, color);
+    if (burnt > 0.0f) item.chunkChar.assign(count, burnt); // crumbs of a burnt piece are burnt
     item.crumbs = true;
     item.broken = true;
     m_items.push_back(std::move(item));
@@ -1939,7 +2002,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
         // changed list, so they aren't looked at one by one (CB soak 2026-11-26: 3 700 pieces a frame, 1.5-2 ms in
         // the cloud, for a few loose stones elsewhere). A body woken by a script's push is awake.
         const bool awakeNow = m_rigid.anyAwake(item.id);
-        if (!awakeNow && !im.awake && im.version == version && im.dentStamp == item.dentStamp) continue;
+        if (!awakeNow && !im.awake && im.version == version && im.dentStamp == item.dentStamp && im.charStamp == item.charStamp) continue;
         im.awake = awakeNow;
         // A split changes which crack faces are open, but only on the
         // pieces along it: the rest of a house keeps what it had.
@@ -1948,8 +2011,10 @@ unsigned ScriptBreakables::refreshMeshes() const {
         // A box with a model is its model while it is whole (one body), its pieces once it breaks.
         // (Part models: each piece is always its own share of its part's model, so whole and broken look the same.)
         const bool asModel = item.model && item.partModelled.empty() && m_rigid.bodyCount(item.id) <= 1;
-        if (asModel != im.wasModel) {
+        const bool charredNow = im.charStamp != item.charStamp; // breakable.char since: every piece drawn again
+        if (asModel != im.wasModel || charredNow) {
             im.wasModel = asModel;
+            im.charStamp = item.charStamp;
             std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f)); // everything drawn again
             markAll(item.id, im.at.size());
             dirty = kAllLists;
@@ -1968,7 +2033,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // Held (on a fixed body) or gone, and the object no different: it is where it was (a fixed body never
             // moves; a crack, a split or a piece going changes the version), so a house's standing pieces aren't
             // looked at again for a few loose stones of it (CB: 3 000 of them every frame).
-            if (!split && (im.list[c] == kHeldList || im.list[c] == kNoList) && !(c == 0 && im.dentStamp != item.dentStamp)) continue;
+            if (!split && (im.list[c] == kHeldList || im.list[c] == kNoList) && !(c == 0 && im.dentStamp != item.dentStamp) && !charredNow) continue;
             // Which list it is in now (none once it has gone).
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
             const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) ? kNoList
@@ -2057,6 +2122,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                         mine.push_back(x);
                     }
                 }
+                burnPiece(charOf(item, *f, c), mine, im.tex[c]);
                 mark(item.id, list, c, im.tex[c]);
                 continue;
             }
@@ -2143,6 +2209,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (item.glass)
                 for (Vertex& x : mine) x.uv = glm::vec2(0.4f, 0.05f);
+            else
+                burnPiece(charOf(item, *f, c), mine, im.tex[c]);
         }
     }
     // Put together again only the lists that changed (and only when someone draws the whole lists).

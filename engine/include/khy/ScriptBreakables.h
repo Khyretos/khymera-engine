@@ -222,6 +222,10 @@ public:
                                  std::string* why = nullptr, const std::string& bakedFrom = {});
     // The baked wreck file a breakable was loaded from (its name, as unbake was given it), "" for one made in play.
     std::string bakedFrom(uint32_t id) const;
+    // breakable.char: the pieces of `id` whose middles are within `radius` of `pos` (world) burnt up to `amount` (0..1),
+    // less toward the edge; a piece keeps the most it ever had. How many pieces it darkened.
+    size_t charRound(uint32_t id, const glm::vec3& pos, float radius, float amount);
+
     // Where breakable.save writes and breakable.load reads a name or relative path (set by ScriptModule: the project's
     // folder to write, then the game's folder to read too). Unset: the working folder.
     std::function<std::string()> writeFolder, readFolder;
@@ -269,6 +273,10 @@ private:
         // folded where it is hit while it is whole (khy::Dents keeps the triangles in order, so its picture stays on).
         std::shared_ptr<Dents> dents;
         uint64_t dentStamp = 0;                    // counts its dents (the drawn model is made again)
+        // breakable.char: how burnt each piece is, 0 clean .. 1 charcoal, drawn into its colour (no decal: a phone with
+        // decals off shows it too). Per piece as numbered when it was charred; a piece cut since takes its parent's.
+        std::vector<float> chunkChar;
+        uint64_t charStamp = 0;                    // counts the charrings (its pieces are drawn again)
         std::shared_ptr<const MaterialInfo> tuned; // its material with its own tuning (khy::MaterialTuning), when it has one
         std::unordered_map<RigidWorld::BodyId, float> lastBlow; // plateHitEvery, per body that hit it
     };
@@ -276,6 +284,8 @@ private:
     // hit. `point` and `velocity` in the world. True when it moved.
     bool dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
     void offer(Item& item);
+    // How burnt a piece is (0..1), its parent's when it was cut after the charring.
+    float charOf(const Item& item, const RigidFracture& f, uint32_t chunk) const;
     RigidBreakables m_rigid;
     std::unique_ptr<Fasteners> m_fasteners;
     std::vector<Item> m_items;
@@ -304,6 +314,7 @@ private:
         bool wasModel = false;      // the whole box was drawn as its model last time
         bool awake = true;          // a body of it was awake last time: look at its pieces again this time
         uint64_t dentStamp = 0;     // Item::dentStamp it was drawn with
+        uint64_t charStamp = 0;     // Item::charStamp it was drawn with
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
     struct Drawn {

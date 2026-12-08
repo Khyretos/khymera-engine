@@ -130,6 +130,14 @@ B.meteorHouse = B.meteorHouse or {
   -- wall: burn marks round the hole it made in the side wall; wallFire: a fire (burn.lua) at the foot of that wall,
   -- outside, so the side of the house is seen burning (radius m, spots flames)
   scorch = { count = 9, radius = 2.6, wall = 7, wallFire = { radius = 1.1, spots = 3 } },
+  -- The bake (Kees 2026-12-08 22:53: "run a scene for yourself that is only that house ... make the meteorite strike the
+  -- house, see how far the burning goes, and then ... save that scene with the pieces ... drop it into the tutorial
+  -- level"): KHY_OPTION_BAKE_WRECK=1 runs the strike, sets the wreck burning (burn.lua's flames) and spreads the char
+  -- from where it landed: `start` m round it at once (the rock's burst blew the middle out: 5.7 m), growing evenly to
+  -- `reach` m by the time the flames are out (B.burn.seconds + fade), each piece up to `amount` (0..1, charcoal). Then
+  -- it is put to sleep and saved to H.baked, char and all. The game itself never burns: it loads that file (no
+  -- meteorite, no fire). `quick`: s the fire stands in a quick bake (KHY_OPTION_BAKE_QUICK=1, cloud tests).
+  bakeFire = { start = 4.0, reach = 10.0, amount = 0.95, every = 0.5, quick = 6 },
   -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
   -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
   verge = { width = 0.28, thick = 0.22 },
@@ -683,6 +691,9 @@ print(("meteor_house.lua: the Synty house stands (%d parts, %d pieces of furnitu
 -- The smash: a big heavy ball comes down at a slant onto the house (real physics: it breaks what it hits and goes
 -- through), the wreck settles, then it is frozen as it lies, the ball taken away, scorch marks round where it hit.
 if khy.option("meteor") == "off" then return end
+-- The bake run (H.bakeFire): the only time the house burns. The game loads what it saved.
+local baking = khy.option("bake_wreck") == "1"
+shared.meteorHouse.baking = baking
 local Bl = H.ball
 local w, d = H.cols * H.grid, H.rows * H.grid
 local land = origin + Vec(Bl.x * w, 0, Bl.z * d)
@@ -692,8 +703,9 @@ local stop = land + Vec(0, Bl.radius * (1 - (Bl.sink or 0)) + 0.05, 0) -- where 
 local start = stop - dir * Bl.from
 local length = Bl.from
 local ball, t0, born, gone, crushed = nil, nil, nil, 0, 0
--- After the strike (or a baked wreck loaded): asleep and held asleep, scorch marks, the wall's fire, MeteorDown.
-local function aftermath(at)
+-- After the strike (or a baked wreck loaded): asleep and held asleep, scorch marks, (baking: the wall's fire), MeteorDown,
+-- then (struck here, not loaded) the char: spread with the fire and saved when baking, all at once otherwise.
+local function aftermath(at, fromBake)
 local function sleepAll()
   local n = breakable.sleep(id)
   for _, fid in ipairs(furniture) do n = n + breakable.sleep(fid) end
@@ -745,7 +757,7 @@ if decal and decal.place and H.scorch.wall then
 end
 -- the wall it came through burns too, from outside (burn.lua's main fire is inside, round where it ended, and is
 -- seen only through the hole): a small fire at the foot of the wall under the hole, flames up its face
-if H.scorch.wallFire and shared.burn and shared.burn.start and khy.option("burn") ~= "off" then
+if baking and H.scorch.wallFire and shared.burn and shared.burn.start and khy.option("burn") ~= "off" then
   local flat = Vec(dir.x, 0, dir.z):normalized()
   local p = Vec(at.x, origin.y, at.z)
   for _ = 1, 40 do
@@ -756,11 +768,12 @@ if H.scorch.wallFire and shared.burn and shared.burn.start and khy.option("burn"
   shared.burn.start { pos = p, radius = H.scorch.wallFire.radius, spots = H.scorch.wallFire.spots, high = 0.8, roof = 0.8 }
 end
 -- (burn.lua starts its own smoke with the fire and puts it out again; KHY_OPTION_BURN=off keeps this one running)
-if fx and fx.start and khy.option("burn") == "off" then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
+if baking and fx and fx.start and khy.option("burn") == "off" then shared.meteorSmoke = fx.start("smoke_column", Vec(at.x, origin.y + 0.5, at.z)) end
 shared.meteorHouse.smashed = true
 shared.meteorHouse.hit = at
 print(("meteor_house.lua: smashed and frozen (%d pieces, %d bodies stopped)"):format(breakable.pieces(id), stopped))
 hook.Run("MeteorDown", id, at)
+if not fromBake then shared.meteorHouse.charFrom(at) end
 end
 
 -- G331 a baked wreck (Kees 2026-12-06 23:06: "the meteorite should disappear"; engine breakable.save / breakable.load):
@@ -769,6 +782,53 @@ end
 -- or the editor (Inspector, a breakable's row: Wreck file + Bake wreck). The file holds, in this order: the slab, the
 -- house, the window glass, the furniture (shared.meteorHouse.bakeIds()). Fire and scorch marks are not in it: they are
 -- placed again (aftermath).
+-- The char (breakable.char, in the pieces' colours: phones with decals off show it too). Baking: it spreads with the
+-- fire from where the rock landed, a step every F.every s while the flames stand; once they are out the wreck is put to
+-- sleep and saved (H.baked). Not baking (no baked file: the strike ran behind the cover): burnt as far at once.
+local F = H.bakeFire or {}
+local function charAll(at, r, amount)
+  local n = 0
+  for _, bid in ipairs(shared.meteorHouse.bakeIds()) do
+    if bid ~= glassId then n = n + (breakable.char(bid, at, r, amount) or 0) end
+  end
+  return n
+end
+shared.meteorHouse.charFrom = function(at)
+  if not breakable.char then return end
+  local ground = Vec(at.x, origin.y + 0.8, at.z)
+  if not baking then
+    print(("meteor_house.lua: burnt at once (no fire): %d pieces"):format(charAll(ground, F.reach or 6, F.amount or 0.9)))
+    return
+  end
+  local burn = (B.burn or {})
+  local stands = khy.option("bake_quick") == "1" and (F.quick or 6) or (burn.seconds or 45) + (burn.fade or 14)
+  local t0, last, total = khy.time(), -1, 0
+  hook.Add("Think", "meteorHouse.bakeFire", function()
+    local t = khy.time() - t0
+    if t - last >= (F.every or 0.5) then
+      last = t
+      local r = (F.start or 4) + ((F.reach or 9) - (F.start or 4)) * math.min(1, t / math.max(stands, 1))
+      -- the middle burns longest: amount grows with time toward F.amount
+      total = total + charAll(ground, r, (F.amount or 0.9) * math.min(1, 0.35 + t / math.max(stands, 1)))
+    end
+    if t < stands then return end
+    if khy.option("bake_quick") == "1" then
+      if shared.burn and shared.burn.stopAll then shared.burn.stopAll() end -- out now (a quick bake)
+    elseif shared.burn and shared.burn.count and shared.burn.count() > 0 then return end -- the last flames
+    total = total + charAll(ground, F.reach or 9, F.amount or 0.9)
+    hook.Remove("Think", "meteorHouse.bakeFire")
+    local burnt = breakable.char(id)
+    for _, bid in ipairs(shared.meteorHouse.bakeIds()) do breakable.sleep(bid) end
+    local n, why = shared.meteorHouse.bake()
+    local all = 0
+    for _, bid in ipairs(shared.meteorHouse.bakeIds()) do all = all + (breakable.char(bid) or 0) end
+    print(("meteor_house.lua: the fire is out after %.0f s: %d pieces burnt (the house %d), out to %.1f m; baked %s breakables to %s%s"):format(t, all, burnt,
+      F.reach or 9, tostring(n), tostring(H.baked),
+      n and "" or (" (not saved: " .. tostring(why) .. ")")))
+    hook.Run("WreckBaked", n, H.baked)
+  end)
+end
+
 -- The cover while a strike runs (H.cover): opened here at load (a ui doc belongs to the script that opens it)
 local coverDoc
 local function cover(on)
@@ -800,7 +860,7 @@ shared.meteorHouse.bake = function(name)
   if not breakable.save then return nil, "this engine has no breakable.save" end
   return breakable.save(bakeIds(), name or H.baked or "house_aftermath")
 end
-if H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off" then
+if not baking and H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off" then
   local was = bakeIds()
   local ids, ms = breakable.load(H.baked)
   if ids and #ids == #was then
@@ -816,8 +876,9 @@ if H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off"
     end
     for i = 1, #furniture do furniture[i] = nextId() end
     if shared.onWallLayers then shared.onWallLayers(id); shared.onWallLayers(glassId) end -- walls fade, furniture never
-    print(("meteor_house.lua: the baked wreck %s is in (%d breakables in %.0f ms): no strike"):format(H.baked, #ids, tonumber(ms) or 0))
-    aftermath(stop)
+    print(("meteor_house.lua: the baked wreck %s is in (%d breakables in %.0f ms, %d pieces burnt): no strike, no fire"):format(H.baked, #ids,
+      tonumber(ms) or 0, breakable.char and breakable.char(id) or 0))
+    aftermath(stop, true)
     return
   elseif ids then
     for _, nid in ipairs(ids) do breakable.remove(nid) end
@@ -826,8 +887,12 @@ if H.baked and H.baked ~= "" and breakable.load and khy.option("baked") ~= "off"
     print(("meteor_house.lua: no baked wreck (%s): the strike runs"):format(tostring(ms)))
   end
 end
-cover(true)
-if coverDoc then print("meteor_house.lua: the strike runs behind the cover") end
+if baking then
+  print("meteor_house.lua: baking the wreck: the strike, then the fire until it is out, then saved to " .. tostring(H.baked))
+else
+  cover(true)
+  if coverDoc then print("meteor_house.lua: no baked wreck: the strike runs behind the cover (no fire; bake it: KHY_OPTION_BAKE_WRECK=1)") end
+end
 
 hook.Add("Think", "meteorHouse.smash", function()
   if not ball then

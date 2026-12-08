@@ -231,3 +231,35 @@ TEST(BreakableBake, TexturesAreKeptFromTheAssetsFolder) {
     EXPECT_NE(text.find("\"assets/synty/x.png\""), std::string::npos);
     EXPECT_NE(text.find("\"/somewhere/else/y.png\""), std::string::npos); // no assets folder in it: as it was
 }
+
+// breakable.char (Kees 2026-12-08 22:53, KD: the tutorial starts from a wreck that is already burnt, no fire): the pieces
+// round a spot go dark, charcoal at the middle and less out to the edge, a piece keeps its most, and breakable.save / load keeps it.
+TEST(BreakableBake, CharIsKeptWhereTheFireWentAndLoadsBack) {
+    const std::string dir = folder();
+    double burnt = 0.0;
+    {
+        Scene s(dir);
+        ASSERT_TRUE(s.vm.runString(kWall, "level.lua")) << s.err();
+        s.step(70);
+        ASSERT_TRUE(s.vm.runString("assert(breakable.blast(Vec(-0.6, 1.0, 0.2), 2.0, 3000000, 6) > 0)", "level.lua")) << s.err();
+        s.step(90);
+        EXPECT_EQ(s.number("breakable.char(wall)"), 0.0) << "nothing burnt yet";
+        EXPECT_GT(s.number("breakable.char(wall, Vec(-1.5, 1.0, 0), 1.5, 0.9)"), 0.0) << s.err() << ": the pieces in reach darken";
+        EXPECT_EQ(s.number("breakable.char(wall, Vec(-1.5, 1.0, 0), 1.5, 0.5)"), 0.0) << "less than they have changes nothing";
+        burnt = s.number("breakable.char(wall)");
+        EXPECT_GT(burnt, 0.0);
+        ASSERT_TRUE(s.vm.runString("breakable.sleep(wall)", "level.lua")) << s.err();
+        ASSERT_GT(s.number("breakable.save(wall, 'burnt')"), 0.0) << s.err();
+    }
+    Scene s(dir);
+    ASSERT_TRUE(s.vm.runString("ids = breakable.load('burnt')", "level.lua")) << s.err();
+    EXPECT_EQ(s.number("breakable.char(ids[1])"), burnt) << "the burnt pieces load burnt";
+    // drawn darker: a burnt piece's colours are near charcoal
+    std::vector<khy::Vertex> v, gv;
+    std::vector<uint32_t> idx, gidx;
+    s.sb.appendMeshes(v, idx, gv, gidx);
+    ASSERT_FALSE(v.empty());
+    size_t dark = 0;
+    for (const khy::Vertex& x : v) dark += x.color.r + x.color.g + x.color.b < 0.3f;
+    EXPECT_GT(dark, 0u) << "some of it is drawn charred";
+}

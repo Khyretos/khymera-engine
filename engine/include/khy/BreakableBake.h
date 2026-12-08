@@ -28,6 +28,7 @@ struct BakedBreakable {
     bool crumbs = false;
     uint32_t layers = 1u;
     std::vector<glm::vec3> chunkColors;          // a structure's colour per piece
+    std::vector<float> chunkChar;                // how burnt each piece is (breakable.char), empty: none
     std::shared_ptr<const BreakableLook> model;  // what it is drawn as / its pieces wear (null: plain)
     glm::vec3 modelScale{1.0f};
     std::vector<uint8_t> partModelled;

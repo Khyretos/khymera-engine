@@ -304,6 +304,22 @@ functions:
   returns: [{name: n, type: integer, doc: "How many bodies it stopped"}]
   example: |
     breakable.sleep(house)
+- name: char
+  tip: Burns a breakable's pieces round a spot (charred wood), drawn into their colours and kept by breakable.save.
+  doc: |
+    The pieces whose middles are within radius of pos (world) go darker toward charcoal, up to amount (0..1) at the
+    spot and less toward the edge; a piece keeps the most it ever had, and a piece broken off it later is as burnt.
+    It is in the pieces' colours, not a decal, so it shows where decals are off (phones). Call it as a fire spreads
+    (a little more each time), then breakable.save the wreck: it loads already burnt. With only the id: how many of
+    its pieces are burnt (0.3 or more).
+  params:
+  - {name: id, type: Handle, doc: "From breakable.box or breakable.structure"}
+  - {name: pos, type: Vec, optional: true, doc: "The fire's middle (world)"}
+  - {name: radius, type: number, optional: true, doc: "m round it"}
+  - {name: amount, type: number, optional: true, doc: "0..1 at the middle (default 1, charcoal)"}
+  returns: [{name: n, type: integer, doc: "Pieces darkened now (with only the id: pieces burnt)"}]
+  example: |
+    breakable.char(house, Vec(2, 1, 0), 3, 0.8) -- the fire's reach, after a minute
 - name: save
   tip: Bakes breakables as they lie now into a file, for breakable.load to put back.
   doc: |

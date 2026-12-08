@@ -44,6 +44,18 @@ function breakable.box(opts) end
 ---@return boolean broken More than one piece
 function breakable.broken(id) end
 
+--- The pieces whose middles are within radius of pos (world) go darker toward charcoal, up to amount (0..1) at the
+--- spot and less toward the edge; a piece keeps the most it ever had, and a piece broken off it later is as burnt.
+--- It is in the pieces' colours, not a decal, so it shows where decals are off (phones). Call it as a fire spreads
+--- (a little more each time), then breakable.save the wreck: it loads already burnt. With only the id: how many of
+--- its pieces are burnt (0.3 or more).
+---@param id Handle From breakable.box or breakable.structure
+---@param pos? Vec The fire's middle (world)
+---@param radius? number m round it
+---@param amount? number 0..1 at the middle (default 1, charcoal)
+---@return integer n Pieces darkened now (with only the id: pieces burnt)
+function breakable.char(id, pos, radius, amount) end
+
 --- The number of breakables made by scripts and not removed.
 ---@return integer n Breakables
 function breakable.count() end
