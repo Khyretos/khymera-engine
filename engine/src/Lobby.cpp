@@ -437,6 +437,22 @@ void Lobby::handle(const Press& press, const std::vector<uint32_t>& connectedPad
             }
         if (!pad || press.pad == firstFree) return;
     }
+    // Player 1 on the keyboard and mouse (their first press was there) also has the first controller: the A that
+    // bought in the shop brought in a "Player 2" on PC n126 with one pad. Joining takes a second, free controller.
+    if (seat < 0 && pad && one.device == Device::KeyboardMouse) {
+        uint32_t firstFree = kNoDevice;
+        for (uint32_t p : connectedPads)
+            if (seatOfPad(p) < 0) {
+                firstFree = p;
+                break;
+            }
+        if (press.pad == firstFree) {
+            one.device = Device::Any; // the keyboard and that controller (devicesFor: what nobody else has)
+            one.pad = 0;
+            changed();
+            return;
+        }
+    }
     if (seat < 0) {
         if (press.confirm) join(press.device, press.pad);
         return;

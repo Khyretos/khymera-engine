@@ -57,6 +57,27 @@ TEST(Lobby, OtherControllersJoinWithA) {
     EXPECT_FALSE(l.toasts().empty());
 }
 
+// PC n126 (CB, one pad): player 1 clicked through the title (pinned to the keyboard and mouse), then pressed A on their
+// pad to buy in the shop, and that A brought in a "Player 2". The first controller is player 1's; a second one joins.
+TEST(Lobby, PlayerOnesOwnControllerNeverJoinsAsPlayerTwo) {
+    Lobby l = colourLobby();
+    int joined = -1;
+    l.onJoin = [&](int s) { joined = s; };
+    l.handle(with(keys(), &Lobby::Press::confirm)); // the title: player 1 on the keyboard and mouse
+    ASSERT_EQ(l.seat(0).device, Lobby::Device::KeyboardMouse);
+    l.setOpen(false); // in game
+    l.handle(with(padPress(7), &Lobby::Press::confirm), { 7 });
+    EXPECT_EQ(joined, -1) << "player 1's own pad";
+    EXPECT_EQ(l.joinedCount(), 1);
+    EXPECT_EQ(l.seat(0).device, Lobby::Device::Any) << "the keyboard and the first pad";
+    l.handle(with(padPress(7), &Lobby::Press::confirm), { 7 });
+    EXPECT_EQ(l.joinedCount(), 1) << "and again";
+    // A second controller does join.
+    l.handle(with(padPress(8), &Lobby::Press::confirm), { 7, 8 });
+    EXPECT_EQ(joined, 1);
+    EXPECT_EQ(l.seatOfPad(8), 1);
+}
+
 TEST(Lobby, FullAfterFourAndBackLeaves) {
     Lobby l;
     l.handle(with(padPress(1), &Lobby::Press::confirm));
