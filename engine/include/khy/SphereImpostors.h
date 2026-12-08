@@ -165,6 +165,7 @@ private:
     std::shared_ptr<Pipeline> m_pipeline, m_shadowPipeline;
     std::shared_ptr<Pipeline> m_absorbPipeline, m_lightPipeline, m_refractPipeline; // drawTranslucent(), made on first use
     std::shared_ptr<Pipeline> m_fadePipeline; // drawSeeThroughFade(), made on first use
+    std::shared_ptr<Pipeline> m_fadeDepthPipeline; // its depth first: only the nearest faded surface is blended
     std::shared_ptr<Pipeline> m_refractRaysPipeline; // drawTranslucent() tracing refracted rays, made on first use
     std::shared_ptr<Pipeline> m_clothPipeline;                   // drawCloth(), made on first use
     // raySet: bound as set 3 (the refracting pass with rays, RenderContext::refractionRays).

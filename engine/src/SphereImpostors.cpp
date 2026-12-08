@@ -314,6 +314,25 @@ void DynamicMeshRenderer::drawSeeThroughFade(const RenderContext& ctx, const glm
                                               tierShader(app.glTier(), "shaders/see_through_fade.frag.spv"), c);
         });
     }
+    // The nearest faded surface's depth first, then only that surface blended (as ModelModule's see-through copies): with
+    // colour alone every face behind it showed through as well, a wall's ends, its pieces' seams and a second wall
+    // behind it, the dark upright streaks on the PC (CB n109, G388).
+    if (!m_fadeDepthPipeline) {
+        Application& app = m_app;
+        m_fadeDepthPipeline = sharedPipeline(app, app.scenePass(), "mesh see-through fade depth", [&app] {
+            PipelineConfig c;
+            c.cullMode = rhi::CullMode::Back;
+            c.frontFace = rhi::FrontFace::CounterClockwise;
+            c.colorWriteEnable = false; // depth only
+            c.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
+            c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
+                                              tierShader(app.glTier(), "shaders/see_through_fade.frag.spv"), c);
+        });
+    }
+    // KHY_SEE_THROUGH_DEPTH=0 (developer builds): colour only, as before (the before of a proof film).
+    static const bool depthFirst = [] { const char* v = dev::env("KHY_SEE_THROUGH_DEPTH"); return !(v && *v == '0'); }();
+    if (depthFirst) bindAndDraw(ctx, *m_fadeDepthPipeline, model, metallic, roughness);
     bindAndDraw(ctx, *m_fadePipeline, model, metallic, roughness);
 }
 
