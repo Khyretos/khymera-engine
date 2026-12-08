@@ -37,7 +37,7 @@ input.define("carry.top", "Carry: over the head", "3", "dpad_up")
 input.define("carry.back", "Carry: on the back", "4", "dpad_down")
 input.define("carry.left", "Carry: to the left side", "Z", "lb")
 input.define("carry.right", "Carry: to the right side", "X", "rb")
-input.define("carry.mode", "Aiming with a piece: switch throw / place", "F", "x")
+input.define("carry.mode", "Throw / place", "F", "x") -- while aiming with a piece: what Fire does
 input.define("carry.drop", "Drop what you carry", "G")
 input.define("carry.turn", "Turn what you carry: across you or end first", "R")
 
@@ -75,6 +75,7 @@ end
 shared.carryWorth = worthCarrying -- false for a piece the skip pays nothing for (tests read it)
 
 local held = false
+local offeredCarry = nil -- what input.offer was last told for the carrying buttons
 local heldPiece = nil -- what you carry, for the carried-item line (G330)
 local function letGo()
   held = false
@@ -558,6 +559,13 @@ hook.Add("Think", "carry.input", function(dt)
     elseif pending.clock > 3 or st == nil then pending = nil; if player.stand then player.stand(nil) end; letGo() end
   end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
+  -- the touch buttons that only mean something with a piece in the hands (n130 phone: "Aiming with a piece" showed
+  -- with empty hands): offered only while carrying
+  local holding = (carry and carry.held()) ~= nil
+  if input.offer and offeredCarry ~= holding then
+    offeredCarry = holding
+    for _, a in ipairs({ "carry.mode", "carry.drop", "carry.turn" }) do input.offer(a, holding) end
+  end
   -- the charge ring (tools.lua draws it): hidden only by whoever showed it, so a swing's or a test's ring stays
   local function ring(k)
     if not shared.chargeRing then return end
