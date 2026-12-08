@@ -513,6 +513,9 @@ public:
     rhi::VulkanGpuDevice& vulkanGpu() { return *m_gpu; }
     // The camera gameplay moves and the frame is drawn from (see setCameraOverride for the editor's).
     Camera& camera() { return m_camera; }
+    // The camera the last frame was drawn from: a script's held or directed shot (camera.hold, camera.path) when one ran,
+    // else camera(). During updates camera() is gameplay's own; what the player saw is this one (the camera fade's rays).
+    const Camera& lastShownCamera() const { return m_lastShownCamera; }
     // What this frame draws, set before compute() / computeEveryFrame(): each
     // view's camera and its shadow cascades' light matrices, so GPU work
     // recorded there can cull for exactly those (ModelModule's GPU culling).
@@ -1363,6 +1366,7 @@ private:
     Camera m_cameraUnderOverride;           // gameplay's camera while the override draws
     bool m_cameraSwapped = false;
     bool m_cameraDirected = false;
+    Camera m_lastShownCamera; // lastShownCamera: m_camera after the director, before the editor's override
     Lighting m_lighting;
     std::optional<ToneMapper> m_toneMapperOverride; // KHY_TONEMAP
     BackendPtr<LightingBuffer> m_lightingBuffer;

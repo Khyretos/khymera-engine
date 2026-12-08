@@ -1999,7 +1999,9 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // A friend's body online (Online.cpp: inputPlayer 99, no screen of its own) cuts nothing away.
     if (inputPlayer < int(m_app->lighting().cutouts.size())) {
         khy::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
-        metInTheWay(inputPlayer == 0 ? m_app->camera().position : m_ownCamera.position, drawFeet + glm::vec3(0.0f, 1.6f, 0.0f));
+        // From the camera the player sees: a script's held shot (camera.hold) is not the rig's, and rays from the rig's
+        // own spot met other walls than the ones in the way (G433 PC n125: a house tour's held camera, nothing faded).
+        metInTheWay(inputPlayer == 0 ? m_app->lastShownCamera().position : m_ownCamera.position, drawFeet + glm::vec3(0.0f, 1.6f, 0.0f));
     }
     g_updateTiming.mark(2);
     // The carried crate's sides for the hands, where it is drawn this frame.

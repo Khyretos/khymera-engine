@@ -1682,6 +1682,7 @@ void Application::run() {
                 m_gameplayCamera = m_camera;
                 m_cameraDirected = m_cameraDirector(m_camera, effectiveDt);
             }
+            m_lastShownCamera = m_camera; // before the editor's free camera below: the game's own view
         }
         m_stepRequested = false; // consumed whether or not we were actually paused
         // The editor's free camera draws this frame (paused or not); gameplay's
