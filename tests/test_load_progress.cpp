@@ -92,23 +92,3 @@ TEST(LoadingTips, TipsTakeTurnsTheGamesOwnElseTheEngines) {
     EXPECT_EQ(game.at(4.5f), "Wisdom is not for sale") << "round again";
     EXPECT_EQ(game.at(-3.0f), "Wisdom is not for sale");
 }
-
-// On a phone the engine's tips about keys and the editor are left out ("F2 opens the editor" on the Xiaomi, CB n109);
-// a game's own tips all show.
-TEST(LoadingTips, APhoneGetsNoTipAboutKeysOrTheEditor) {
-    LoadingTips phone;
-    phone.desktop = false;
-    bool keyTipOnDesktop = false;
-    LoadingTips pc;
-    for (int i = 0; i < 40; ++i) {
-        const std::string& t = phone.at(float(i) * phone.seconds);
-        EXPECT_FALSE(t.empty());
-        EXPECT_EQ(t.find("F2"), std::string::npos) << t;
-        EXPECT_EQ(t.find("F4"), std::string::npos) << t;
-        EXPECT_EQ(t.find("editor"), std::string::npos) << t;
-        keyTipOnDesktop = keyTipOnDesktop || LoadingTips::desktopOnly(pc.at(float(i) * pc.seconds));
-    }
-    EXPECT_TRUE(keyTipOnDesktop);
-    phone.tips = { "Tip: F2 opens the build menu" }; // the game's own: shown as it is
-    EXPECT_EQ(phone.at(0.0f), "Tip: F2 opens the build menu");
-}

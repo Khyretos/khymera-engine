@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <map>
 
 namespace khy {
@@ -24,33 +23,8 @@ const std::vector<std::string>& LoadingTips::engineTips() {
     return tips;
 }
 
-bool LoadingTips::desktopOnly(const std::string& tip) {
-    return tip.find("F2 ") != std::string::npos || tip.find("F4 ") != std::string::npos || tip.find("editor") != std::string::npos;
-}
-
-bool LoadingTips::onDesktop() {
-#if defined(__ANDROID__)
-    return false;
-#else
-    const char* style = std::getenv("KHY_PROMPT_STYLE");
-    const char* target = std::getenv("KHY_TARGET");
-    return !(style && std::string(style) == "touch") && !(target && std::string(target) == "android");
-#endif
-}
-
 const std::string& LoadingTips::at(float clock) const {
     static const std::string none;
-    if (tips.empty() && !desktop) {
-        static const std::vector<std::string> phone = [] {
-            std::vector<std::string> out;
-            for (const std::string& t : engineTips())
-                if (!desktopOnly(t)) out.push_back(t);
-            return out;
-        }();
-        if (phone.empty()) return none;
-        const float each = std::max(0.5f, std::isfinite(seconds) ? seconds : 4.0f);
-        return phone[static_cast<size_t>(std::max(0.0f, clock) / each) % phone.size()];
-    }
     const std::vector<std::string>& list = tips.empty() ? engineTips() : tips;
     if (list.empty()) return none;
     const float each = std::max(0.5f, std::isfinite(seconds) ? seconds : 4.0f);

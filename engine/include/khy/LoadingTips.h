@@ -18,18 +18,11 @@ namespace khy {
 struct LoadingTips {
     std::vector<std::string> tips; // empty: the engine's own
     float seconds = 4.0f;          // each tip's time on screen
-    // false on a phone or tablet (Android, or a touch run): the engine's tips about keys and the editor are left out
-    // ("F2 opens the editor" on the Xiaomi, CB n109). A game's own tips are all shown.
-    bool desktop = true;
 
     // The tip to show `clock` seconds into the start (they take turns; "" when there are none at all).
     const std::string& at(float clock) const;
     // The engine's own tips and fun lines.
     static const std::vector<std::string>& engineTips();
-    // The engine's tips that only mean something at a PC (a key, the editor).
-    static bool desktopOnly(const std::string& tip);
-    // This device: false on Android or when the prompts are forced to touch (KHY_PROMPT_STYLE=touch, KHY_TARGET=android).
-    static bool onDesktop();
     // What the start is doing: the words a module said (Application::reportLoading) as they are, or a module's name in
     // plain words ("Models" -> "Loading models", "RigidBodies" -> "Waking up the physics").
     static std::string stepWords(const std::string& label, bool wordsFromModule);
