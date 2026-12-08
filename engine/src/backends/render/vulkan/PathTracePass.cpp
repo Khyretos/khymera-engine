@@ -192,7 +192,7 @@ void PathTracePass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
                                                   BufferMemory::Upload);
     }
     if (!materials.empty()) slot.materials->upload(materials.data(), materials.size() * sizeof(RayMaterial));
-    const RayParams params{ rays.viewToWorld, glm::vec4(glm::normalize(rays.sunDirection), 0.0f), glm::vec4(rays.sunColor, 0.0f),
+    const RayParams params{ rays.viewToWorld, glm::vec4(glm::normalize(rays.sunDirection), 0.0f), glm::vec4(rays.sunColor, rays.scene->firstPart()),
                             glm::vec4(rays.ambient, 1.0f) };
     slot.params->upload(&params, sizeof(params));
 

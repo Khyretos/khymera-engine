@@ -113,6 +113,9 @@ public:
     std::array<VkAccelerationStructureKHR, 2> topLevels(uint32_t slot) const {
         return { m_still[slot % kSlots].handle, m_top[slot % kSlots].handle };
     }
+    // The first part a ray needs to trace: 1 while the still part is empty (a scene where nothing stays put then pays
+    // for one query, as before the split), else 0. The passes hand it to the shaders in Rays.sunColor.w.
+    float firstPart() const { return m_stillInstances.empty() ? 1.0f : 0.0f; }
     // This frame's split, for the log and the profiler.
     struct SplitCounts {
         uint32_t still = 0, moving = 0;

@@ -23,7 +23,7 @@ layout(std430, set = RAY_SET, binding = RAY_BUDGET) buffer Budget { uint raysCas
 layout(set = RAY_SET, binding = RAY_PARAMS) uniform Rays {
     mat4 viewToWorld;  // inverse view
     vec4 sunDirection; // xyz = towards the sun, w = ray budget this frame
-    vec4 sunColor;     // rgb = colour x intensity
+    vec4 sunColor;     // rgb = colour x intensity, w = the first top-level part to trace (1: the still part is empty)
     vec4 ambient;      // rgb = the sky's average light, w = 1: classic ray tracing (no march, every smooth pixel)
 } rays;
 
@@ -40,7 +40,7 @@ vec3 vec3At(uvec2 base, uint offset) {
 
 // Whether anything is along the ray from o (direction d, unit length) between tMin and tMax, in either part.
 bool rayBlocked(vec3 o, vec3 d, float tMin, float tMax) {
-    for (int part = 0; part < 2; ++part) {
+    for (int part = int(rays.sunColor.w); part < 2; ++part) {
         rayQueryEXT s;
         rayQueryInitializeEXT(s, standIns[part], gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, o, tMin, d, tMax);
         while (rayQueryProceedEXT(s)) {
@@ -67,7 +67,7 @@ RayHit rayNearest(vec3 o, vec3 d, float tMin, float tMax) {
     h.primitive = 0u;
     h.bary = vec2(0.0);
     h.toWorld = mat4x3(1.0);
-    for (int part = 0; part < 2; ++part) {
+    for (int part = int(rays.sunColor.w); part < 2; ++part) {
         rayQueryEXT q;
         rayQueryInitializeEXT(q, standIns[part], gl_RayFlagsOpaqueEXT, 0xFF, o, tMin, d, h.t);
         while (rayQueryProceedEXT(q)) {
