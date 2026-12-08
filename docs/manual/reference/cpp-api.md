@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**611 headers, 12957 public declarations, 12950 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**611 headers, 12958 public declarations, 12951 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -446,7 +446,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ToneMap.h` | Learned from, written anew (nothing copied): Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/… | 6 | 6 |
 | `ToolWheel.h` | The tool wheel (task 220): hold a button and every tool sits on a ring round the middle of the screen; point at one with the mouse or the r… | 11 | 11 |
 | `TooltipAudit.h` | Tooltip audit (task 158-11, docs/EDITOR.md "Tooltips everywhere"): which editor controls say nothing when the mouse rests on them. | 8 | 8 |
-| `TopLevelSplit.h` | Task 126: which of a frame's ray-tracing instances go into the top level's still part, built only when it changes, and which into its movin… | 5 | 5 |
+| `TopLevelSplit.h` | Task 126: which of a frame's ray-tracing instances go into the top level's still part, built only when it changes, and which into its movin… | 6 | 6 |
 | `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 50 | 50 |
 | `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
 | `TrailerMove.h` | Trailer shots (G356): mark where the camera starts and where it ends, then play a smooth move between them with the UI hidden, for clean fo… | 12 | 12 |

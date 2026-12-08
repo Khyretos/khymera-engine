@@ -5840,6 +5840,7 @@ constexpr ApiEntry kEntries[] = {
     { "holdWeight", "void holdWeight(float w) { m_hold = w; }", "The share of the feet still the gait's (CharacterIk, per foot): fading out never goes under it while the body moves on, so no standing foot is mixed with the...", "khy/StairGait.h" },
     { "hole", "Rect hole(const glm::vec3& at, float radius, bool cut = true)", "---- holes (ENG-F76): cave mouths, tunnels, wells, a basement.", "khy/Terrain.h" },
     { "holeCount", "size_t holeCount() const { return m_holeCount; }", "", "khy/Terrain.h" },
+    { "holeCount", "uint32_t holeCount() const { return m_holes; }", "Holes in it (hidden positions) since it was last built.", "khy/TopLevelSplit.h" },
     { "holeSample", "bool holeSample(int x, int z) const", "false off the grid", "khy/Terrain.h" },
     { "holesIn", "bool holesIn(int x0, int z0, int x1, int z1) const", "Any hole sample in [x0, x1] x [z0, z1] (inclusive, clamped).", "khy/Terrain.h" },
     { "Hollow", "enum class khy::Hollow", "Hollow or solid: Auto keeps the material's (cardboard is a shell, stone is solid).", "khy/MaterialTuning.h" },
