@@ -37,7 +37,9 @@ stand tall, stair legs, held arms, hands.
   adult it sits in the pelvis, just in front of the sacrum: D. A. Winter, *Biomechanics and Motor
   Control of Human Movement*, Wiley).
 - **Never both feet ahead of the hips.** While one foot stands more than `balance.aheadMax` ahead of
-  the pelvis, the swinging foot goes no further ahead than that.
+  the pelvis, the swinging foot goes no further ahead than that. Standing still with both feet ahead
+  of the pelvis (a stop whose last step landed ahead), the one more than `balance.aheadMax` ahead steps
+  back under the body.
 - **No leg kicked out.** A foot letting go of its hold goes no further ahead, and no higher, than both
   the spot it was held on and the clip's foot.
 - **Always a foot down at a walk.** The first frame (spawned, reset) counts a low foot of a still body

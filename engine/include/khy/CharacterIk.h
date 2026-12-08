@@ -157,7 +157,10 @@ public:
             // G119: standing, the hips turn no further than this past the feet that are down; the feet step round after them
             // (FootLock::turnStep) and the hips go on. A stick flick may turn the facing at once: the body follows at the pace
             // of its steps, the head leading by up to maxTwist (Kees: "the animation does not need to be sped up"). 0 = off.
-            float overFeet = 40.0f;
+            // (40 until G272, 2026-12-08: turning about at the top of the stairs, a foot held 40 degrees behind the hips stood
+            // under their other side as the other stepped round, the centre of mass 3 cm off both soles: it fell, the stairs
+            // proof n109 at 26.97 s at 60 fps, 45.80 and 60.67 s at 15. At 30 and 25 neither fell.)
+            float overFeet = 30.0f;
             float standingSpeed = 300.0f; // degrees/s: the hips turn no faster than this standing (0 = no limit)
             // How the twist is shared up the body (sums to 1: the head looks where the character faces).
             float spine = 0.15f, chest = 0.2f, upperChest = 0.2f, neck = 0.15f, head = 0.3f;
@@ -571,6 +574,8 @@ private:
         glm::vec3 outShift{0.0f}; // `shift` when it began to let go (eases to 0)
         float outTime = 0.0f;     // s the letting go takes
         float stepDur = 0.0f;     // s the step going on takes
+        bool stepBack = false;    // the step goes to stepTo (back under the body, the stand rule), not to the clip's foot
+        glm::vec3 stepTo{0.0f};
         float settle = 0.0f;      // m (world, up): how far the hold has settled onto the ground under it (groundSettle)
         glm::vec3 balVel{0.0f};   // world: the speed of that offset's easing (Settings::Balance::smoothOmega)
         glm::vec3 balanced{0.0f}; // world: how far Settings::Balance moved the swinging foot last frame (a hold takes it from there)
@@ -589,6 +594,9 @@ private:
     bool m_feetYawOk = false; // a foot is held and the body stands
     float m_standTime = 0.0f; // s the body has stood (slower than FootLock::turnStepSpeed)
     float m_standLeft = 0.0f; // s the standing turn pace (TurnOrder::standingSpeed) still holds after standing
+    bool m_drawnOk = false;   // last frame's drawn ankles and pelvis (world), for the stand rule (both feet ahead)
+    glm::vec3 m_drawnAnkle[2] = { glm::vec3(0.0f), glm::vec3(0.0f) };
+    glm::vec3 m_drawnPelvis{0.0f};
     // Settle: the pelvis dip on a spring.
     float m_dip = 0.0f, m_dipVel = 0.0f;
     // Stand tall: the raise drawn last frame, how much each foot stands, the legs' lengths.

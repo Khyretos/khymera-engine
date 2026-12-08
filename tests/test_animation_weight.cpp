@@ -5,6 +5,7 @@
 #include "khy/Inertialization.h"
 #include "khy/Locomotion.h"
 #include "khy/PosePops.h"
+#include "../engine/src/animation/procedural/Balance.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -592,8 +593,149 @@ TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
                 steps, double(worstCross), double(worstTwist), bothStepping, double(endGap));
     EXPECT_GE(steps, 4) << "a full turn takes steps";
     EXPECT_GT(worstCross, 0.0f) << "the legs crossed";
-    // (The hips lead the feet by up to TurnOrder::overFeet, 40 degrees, on top of the stance's own angle: 75 measured.)
-    EXPECT_LT(worstTwist, 80.0f) << "the feet stayed behind the hips";
+    // (The hips lead the feet by up to TurnOrder::overFeet, 30 degrees, on top of the stance's own angle: 68 measured; 75 at
+    // the 40 degrees before G272, where turning about at the top of the stairs fell.)
+    EXPECT_LT(worstTwist, 72.0f) << "the feet stayed behind the hips";
     EXPECT_EQ(bothStepping, 0) << "one foot at a time";
     EXPECT_LT(endGap, 10.0f) << "the body caught up with the facing";
+}
+
+// G272 (the stairs proof n109, 2026-12-08): two falls the balance rules let through.
+//  - Turned about from standing and off at once (the proof's "run up" from the foot of the flight): the hips turned at the
+//    standing pace (TurnOrder::standingSpeed, held 0.4 s after standing) and were still 70 degrees off the way the body ran
+//    0.25 s later; the legs stepped across the hips and the feet crossed 3-4 cm. Faster than FootLock::sideSlackSpeed the
+//    standing pace no longer holds: the hips catch up with the way the body goes.
+//  - Stopped from a walk on the top landing: the last step landed 19-20 cm ahead and the body stood behind both feet, the
+//    centre of mass 4-8 cm behind the soles. Standing with both feet ahead, the one more than Balance::aheadMax ahead steps
+//    back under the body.
+namespace {
+// From standing facing +z, turned about and off at `speed` as Locomotion does it (turn on the spot to turnOnSpotAngle, then
+// the wished way at once, the facing following at 900 deg/s). Returns the hips' largest gap to the way the body goes, in
+// degrees, from 0.25 s after it passed 1 m/s; and the feet's least distance apart across the hips (below 0: crossed).
+struct TurnAbout {
+    float hipsGap = 0.0f;
+    float footCross = 1.0f;
+};
+TurnAbout turnAbout(float speed, float sideSlackSpeed) {
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    const float walkAt = khy::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
+    const float jogAt = khy::clipStrideSpeed(ual(), set, set.find("Jog_Fwd_Loop"));
+    khy::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", walkAt }, { "Jog_Fwd_Loop", jogAt } });
+    khy::AnimPlay now;
+    now.fade = 0.0f;
+    player.play(*move, now);
+    khy::CharacterIk ik(ual(), &ual());
+    ik.settings().footLock.sideSlackSpeed = sideSlackSpeed;
+    const glm::vec3 fwd = khy::modelForward(ual());
+    const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
+    const int footL = bone("foot_l"), footR = bone("foot_r"), thighL = bone("thigh_l"), thighR = bone("thigh_r");
+    const khy::Locomotion::Settings loco;
+    auto wrapDeg = [](float a) { return a - 360.0f * std::floor((a + 180.0f) / 360.0f); };
+    const float dt = 1.0f / 60.0f, wish = 180.0f;
+    float moveDir = 0.0f, facing = 0.0f, v = 0.0f, fastFor = -1.0f;
+    glm::vec3 at(0.0f);
+    TurnAbout r;
+    for (int f = 0; f < 60 * 3; ++f) {
+        const float t = float(f) * dt;
+        float want = t >= 1.0f ? speed : 0.0f;
+        if (t >= 1.0f && v < 0.2f) {
+            moveDir = wish;
+            if (std::abs(wrapDeg(wish - facing)) > loco.turnOnSpotAngle) {
+                want = 0.0f;
+                facing += std::clamp(wrapDeg(wish - facing), -loco.turnOnSpotRate * dt, loco.turnOnSpotRate * dt);
+            }
+        }
+        v += std::clamp(want - v, -loco.deceleration * dt, loco.acceleration * dt);
+        if (v > 0.2f) facing += std::clamp(wrapDeg(moveDir - facing), -900.0f * dt, 900.0f * dt);
+        const float hips = ik.turnTo(facing, dt);
+        const glm::vec3 vel = v * glm::vec3(std::sin(glm::radians(moveDir)), 0.0f, std::cos(glm::radians(moveDir)));
+        at += vel * dt;
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), at), glm::radians(hips - modelYaw), glm::vec3(0, 1, 0));
+        move->setParameter(v);
+        player.update(dt);
+        Pose p = player.pose();
+        ik.apply(ual(), p, toWorld, floor0, vel, dt);
+        if (v > 1.0f && fastFor < 0.0f) fastFor = 0.0f;
+        if (fastFor >= 0.0f) fastFor += dt;
+        if (fastFor > 0.25f) r.hipsGap = std::max(r.hipsGap, std::abs(wrapDeg(hips - moveDir)));
+        if (t >= 1.0f) {
+            const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
+            auto wp = [&](int b) { glm::vec3 q(toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)); q.y = 0.0f; return q; };
+            r.footCross = std::min(r.footCross, glm::dot(wp(footL) - wp(footR), glm::normalize(wp(thighL) - wp(thighR))));
+        }
+    }
+    return r;
+}
+
+// Standing a second, then the body put `back` m behind where it stood (a stop that left the feet ahead of it), standing on.
+// Returns how far ahead of the pelvis the further foot stands a second later, by the ankles.
+float standBehindTheFeet(float back, float aheadMax) {
+    khy::AnimationSet set(ual());
+    khy::AnimPlayer player(set);
+    khy::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
+    khy::AnimPlay now;
+    now.fade = 0.0f;
+    player.play(*move, now);
+    khy::CharacterIk ik(ual(), &ual());
+    ik.settings().balance.aheadMax = aheadMax;
+    const glm::vec3 fwd = khy::modelForward(ual());
+    const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
+    const int foot[2] = { bone("foot_l"), bone("foot_r") }, pelvis = bone("pelvis");
+    const float dt = 1.0f / 60.0f;
+    float further = -1.0f;
+    for (int f = 0; f < 60 * 3; ++f) {
+        const float t = float(f) * dt;
+        const glm::vec3 at(0.0f, 0.0f, t >= 1.0f ? -back : 0.0f);
+        const float hips = ik.turnTo(0.0f, dt);
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), at), glm::radians(hips - modelYaw), glm::vec3(0, 1, 0));
+        move->setParameter(0.0f);
+        player.update(dt);
+        Pose p = player.pose();
+        ik.apply(ual(), p, toWorld, floor0, glm::vec3(0.0f), dt);
+        if (t >= 2.0f) {
+            const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
+            auto z = [&](int b) { return (toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)).z; };
+            further = std::max(z(foot[0]), z(foot[1])) - z(pelvis);
+        }
+    }
+    return further;
+}
+} // namespace
+
+TEST(AnimationWeight, TurnedAboutAndOffAtOnceTheHipsCatchUpAndTheLegsDoNotCross) {
+    NEED_UAL();
+    const float slack = khy::CharacterIk::Settings{}.footLock.sideSlackSpeed;
+    for (const float speed : { 1.5f, 3.6f }) {
+        const TurnAbout now = turnAbout(speed, slack), held = turnAbout(speed, 1e3f);
+        std::printf("[ turnabout ] off at %.1f m/s: hips at most %.0f degrees off the way the body goes from 0.25 s after 1 m/s, feet %.2f m apart at the least "
+                    "(hips held to the standing pace: %.0f degrees, %.2f m)\n",
+                    double(speed), double(now.hipsGap), double(now.footCross), double(held.hipsGap), double(held.footCross));
+        EXPECT_LT(now.hipsGap, held.hipsGap) << speed;
+        EXPECT_LT(now.hipsGap, 30.0f) << speed << ": the hips trail the run";
+        EXPECT_GT(now.footCross, 0.0f) << speed << ": the feet crossed";
+    }
+}
+
+TEST(AnimationWeight, StandingWithBothFeetAheadOneStepsBackUnderTheBody) {
+    NEED_UAL();
+    const float aheadMax = khy::CharacterIk::Settings{}.balance.aheadMax;
+    const float now = standBehindTheFeet(0.19f, aheadMax), without = standBehindTheFeet(0.19f, 10.0f);
+    std::printf("[ stand ] the body put 19 cm behind its feet: a second later the further foot %.2f m ahead of the pelvis (without the rule %.2f m)\n",
+                double(now), double(without));
+    EXPECT_GT(without, aheadMax) << "the case: a foot well ahead, the other not behind";
+    EXPECT_LT(now, aheadMax) << "the foot ahead did not step back under the body";
+}
+
+TEST(AnimationWeight, AStandingStepWithTheOtherFootAheadLandsNoFurtherAheadThanThePelvis) {
+    // G272 (the stairs proof n109 at 25.70 s, 60 fps): standing at the top, the right foot 12 cm ahead of the centre of mass,
+    // the left stepped to the clip's spot under the capsule, 10 cm ahead of the drawn pelvis: both feet ahead, it fell.
+    const glm::vec3 pelvis(0.0f, 1.0f, 0.0f), heading(0.0f, 0.0f, 1.0f);
+    const glm::vec3 to(0.1f, 0.1f, 0.16f); // the step's ankle spot, 16 cm ahead of the pelvis
+    EXPECT_NEAR(khy::balance::standStepBack(to, pelvis, heading, 0.12f, 0.18f), 0.16f, 1e-6f) << "to the pelvis's level";
+    EXPECT_NEAR(khy::balance::standStepBack(to, pelvis, heading, 0.12f, 0.10f), 0.10f, 1e-6f) << "no more than maxBack";
+    EXPECT_EQ(khy::balance::standStepBack(to, pelvis, heading, -0.05f, 0.18f), 0.0f) << "the other foot behind: the feet straddle already";
+    EXPECT_EQ(khy::balance::standStepBack(glm::vec3(0.0f, 0.1f, -0.1f), pelvis, heading, 0.12f, 0.18f), 0.0f) << "a step behind the pelvis stays";
+    EXPECT_NEAR(khy::balance::standStepBack(glm::vec3(0.16f, 0.1f, 0.0f), pelvis, glm::vec3(1.0f, 0.0f, 0.0f), 0.3f, 0.18f), 0.16f, 1e-6f)
+        << "along the heading, whichever way it faces";
 }

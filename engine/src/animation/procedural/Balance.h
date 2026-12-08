@@ -18,4 +18,9 @@ glm::vec3 capSwing(const glm::vec3& point, const glm::vec3& pelvis, const glm::v
 // (`held`) and where the clip has it (`clip`), and no higher or lower than both.
 glm::vec3 between(const glm::vec3& point, const glm::vec3& held, const glm::vec3& clip, const glm::vec3& heading);
 
+// A foot stepping while the body stands, its ankle going to `ankle`, the other foot `otherAhead` ahead of the pelvis: with the
+// other ahead, the step lands no further ahead than the pelvis, so the feet straddle the body. Returns how far back along
+// `heading` to move the step's spot (0 = as it is), `maxBack` at most.
+float standStepBack(const glm::vec3& ankle, const glm::vec3& pelvis, const glm::vec3& heading, float otherAhead, float maxBack);
+
 } // namespace khy::balance

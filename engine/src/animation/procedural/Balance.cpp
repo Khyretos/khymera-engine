@@ -26,6 +26,11 @@ glm::vec3 capSwing(const glm::vec3& point, const glm::vec3& pelvis, const glm::v
     return point - heading * (a - aheadMax);
 }
 
+float standStepBack(const glm::vec3& ankle, const glm::vec3& pelvis, const glm::vec3& heading, float otherAhead, float maxBack) {
+    if (otherAhead <= 0.0f) return 0.0f;
+    return std::clamp(ahead(ankle, pelvis, heading), 0.0f, std::max(0.0f, maxBack));
+}
+
 glm::vec3 between(const glm::vec3& point, const glm::vec3& held, const glm::vec3& clip, const glm::vec3& heading) {
     const float p = glm::dot(point, heading), h = glm::dot(held, heading), c = glm::dot(clip, heading);
     // Ahead only: behind both is the hold's gap easing away as the clip's foot runs on (a stair's

@@ -394,6 +394,7 @@ void CharacterIk::reset() {
     m_twist = m_hipsYawVel = 0.0f;
     m_feetYawOk = false;
     m_standLeft = 0.0f;
+    m_drawnOk = false;
     m_standTime = 0.0f;
     m_dip = m_dipVel = 0.0f;
     m_sliding[0] = m_sliding[1] = false;
@@ -527,6 +528,15 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         m_keepUsed[i] = m_keep[i];
         if (m_handW[i] > 0.0f) keepOut(rig, pose, toWorld, static_cast<Side>(i), m_keep[i]);
         m_keep[i].set = false;
+    }
+    {
+        // Where the feet and the pelvis ended up drawn this frame, standing (the stand rule in lockFeet reads them next frame).
+        m_drawnOk = m_standTime > 0.2f && m_pelvis >= 0 && m_leg[0].valid() && m_leg[1].valid();
+        if (m_drawnOk) {
+            const std::vector<glm::mat4> drawn = poseToModel(rig, pose);
+            m_drawnPelvis = glm::vec3(toWorld * glm::vec4(positionOf(drawn[static_cast<size_t>(m_pelvis)]), 1.0f));
+            for (int i = 0; i < 2; ++i) m_drawnAnkle[i] = glm::vec3(toWorld * glm::vec4(positionOf(drawn[static_cast<size_t>(m_leg[i].end)]), 1.0f));
+        }
     }
     if (m_s.measure) {
         const bool planted[2] = { footDown(Left) && !footStepping(Left), footDown(Right) && !footStepping(Right) };
@@ -802,6 +812,11 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         // (Standing a moment: a run's stop kept its own footwork, the hips held back over a foot still braking slid it.)
         m_standTime = glm::length(bodyModel) < f.turnStepSpeed && m_groundW > 0.5f ? m_standTime + dt : 0.0f;
         m_feetYawOk = f.on && held > 0 && m_standTime > 0.25f;
+        // G272 (2026-12-08): going faster than sideSlackSpeed (where a held foot may slide sideways with the body anyway), the hips
+        // are no longer held to the standing pace. Turned about at the foot of the stairs and run up at once, they were still
+        // 70 degrees off the way the body ran 0.25 s later (300 deg/s for 0.4 s after standing), the legs stepped across the
+        // hips and the feet crossed 3-4 cm: it fell (the stairs proof n109 at 11.98 s at 60 fps, 20.20 s at 15).
+        if (f.sideSlackSpeed > 0.0f && glm::length(bodyModel) > f.sideSlackSpeed) m_standLeft = 0.0f;
         if (m_feetYawOk) m_feetYaw = glm::degrees(std::atan2(sz, sx));
     }
     // 2. Held, stepping or free, each foot.
@@ -840,9 +855,13 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         if (S.planted) return balance::ahead(glm::vec3(toWorld * glm::vec4(clipAnkle[j], 1.0f)), pelvisW, heading);
         return -1.0f;
     };
+    // How far ahead of the pelvis a foot was drawn last frame, by the ankle (what the body stands on as seen: a held spot can be
+    // well off where the foot is drawn).
+    auto drawnAhead = [&](int j) { return m_drawnOk ? balance::ahead(m_drawnAnkle[j], m_drawnPelvis, heading) : 0.0f; };
     for (int i = 0; i < 2; ++i) {
         Lock& L = m_lock[i];
         const Lock& other = m_lock[1 - i];
+        if (L.state != LockState::Stepping) L.stepBack = false;
         const size_t endBone = static_cast<size_t>(m_leg[i].end);
         // Held by what it took hold with; a free foot takes hold by the ball at a walk.
         const glm::vec3 ankleNow = glm::vec3(toWorld * glm::vec4(positionOf(world[endBone]), 1.0f));
@@ -890,6 +909,18 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             glm::vec3 hit, n;
             return ground(glm::vec3(placed.x, placed.y + 0.3f, placed.z), hit, n) && n.y > 0.7f &&
                    placed.y - (hit.y + scaleY * (byBall ? m_ballRest[i] : m_ankleRest[i])) > f.holdMaxAir;
+        };
+        // A step taken standing, the other foot ahead of the pelvis as drawn: it lands no further ahead than the pelvis, so the
+        // feet straddle the centre of mass. (G272, 2026-12-08: stopped at the top after the walk up, the stair gait held the
+        // right foot 12 cm ahead of the centre of mass; the left, 8 cm behind it, stepped to the clip's spot under the capsule,
+        // which stood 10 cm ahead of the drawn pelvis (the stand lean), level with the right: both feet ahead and it fell 3 cm off its heels,
+        // the stairs proof n109 at 25.70 s at 60 fps.)
+        auto standStepTo = [&]() {
+            if (!bal.on || !standingStill || !m_drawnOk) return;
+            const float back = balance::standStepBack(ankleNow, m_drawnPelvis, heading, drawnAhead(1 - i), 0.9f * maxStretch);
+            if (back <= 0.0f) return;
+            L.stepBack = true;
+            L.stepTo = placed - heading * back;
         };
         switch (L.state) {
         case LockState::Free:
@@ -998,6 +1029,20 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.state = LockState::Stepping;
                 L.step = 0.0f;
                 L.wait = 0.0f;
+                standStepTo();
+            } else if (bal.on && standingStill && otherDown && other.state != LockState::Stepping && drawnAhead(i) > bal.aheadMax &&
+                       drawnAhead(1 - i) >= 0.0f && drawnAhead(i) > drawnAhead(1 - i)) {
+                // G272 (2026-12-08): stopped from a walk, the last step had landed 19-20 cm ahead and the body stopped 4-5 cm behind
+                // the other foot: both feet ahead of it, the centre of mass 7-8 cm behind the soles, and it stood so until it fell
+                // (the stairs proof n109 at 25.3 s at 60 fps, 43.8 s at 15). Standing with both feet ahead, the one further
+                // than aheadMax ahead steps back under the body, the other holding the weight: to the clip's spot, and no further
+                // ahead of the pelvis than that spot's stretch allows (UAL's idle stands staggered, its forward foot 21 cm ahead:
+                // stepped to it, both feet were still ahead and it fell all the same).
+                L.state = LockState::Stepping;
+                L.step = 0.0f;
+                L.wait = 0.0f;
+                L.stepBack = true;
+                L.stepTo = placed - heading * std::clamp(balance::ahead(placed, pelvisW, heading), 0.0f, 0.9f * maxStretch);
             } else if (f.turnStep > 0.0f && std::abs(wrapDegrees(m_hipsYaw - L.yaw)) > f.turnStep && standingStill && otherDown &&
                        other.state != LockState::Stepping) {
                 // G119: the body has turned over it, standing: it steps round under the new stance before the legs cross,
@@ -1005,6 +1050,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.state = LockState::Stepping;
                 L.step = 0.0f;
                 L.wait = 0.0f;
+                standStepTo();
             } else {
                 L.wait = 0.0f;
             }
@@ -1016,7 +1062,8 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             L.step += L.stepDur > 0.0f ? dt / L.stepDur : 1.0f;
             if (L.step >= 1.0f) {
                 L.state = L.planted ? LockState::Locked : LockState::Free;
-                L.at = placed;
+                L.at = L.stepBack ? L.stepTo : placed;
+                L.stepBack = false;
                 L.clipY = clipY;
                 L.settle = 0.0f;
                 L.step = 0.0f;
@@ -1045,6 +1092,39 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 const float w = bal.smoothOmega;
                 L.balVel += (w * w * (want - L.balanced) - 2.0f * w * L.balVel) * dt;
                 q = from + L.balanced + L.balVel * dt;
+            }
+            // Never back into a step: held back from the clip's foot, the heel must stay on the ball's tread (walking down the
+            // stone stairs at 15 fps the swinging foot was held back 15-30 cm as it came down and landed with its heel 196 mm
+            // inside the step behind; the sole rule then lifted it out in one frame, 19 cm: G406, PC n107). Held back only as
+            // far as the heel's ground stays the ball's, or no higher than the sole rule turns the foot up to (a 5 cm kerb: the
+            // sole turns over it; held there instead, the run start off a kerb stood with both feet ahead, KerbGait).
+            if (ground && m_ball[i] >= 0 && glm::length(q - from) > 1e-3f) {
+                glm::vec3 sole = ballNow - ankleNow;
+                sole.y = 0.0f;
+                const float len = glm::length(sole);
+                if (len > 1e-3f) {
+                    const glm::vec3 dir = sole / len, toAnkle = ankleNow - placed;
+                    auto floorAt = [&](const glm::vec3& at, float& y) {
+                        glm::vec3 h, n;
+                        if (!ground(glm::vec3(at.x, at.y + 0.3f, at.z), h, n) || n.y < 0.7f) return false;
+                        y = h.y;
+                        return true;
+                    };
+                    auto onOneTread = [&](const glm::vec3& p) {
+                        float yh = 0.0f, yb = 0.0f;
+                        const glm::vec3 ankle = p + toAnkle;
+                        if (!floorAt(ankle - dir * (0.54f * len), yh) || !floorAt(ankle + dir * len, yb)) return true; // (nothing known: as before)
+                        return yh <= yb + std::sin(m_s.soleMaxPitch) * len;
+                    };
+                    if (!onOneTread(q)) {
+                        float lo = 0.0f, hi = 1.0f; // from `from` (0) to the held-back spot (1)
+                        for (int it = 0; it < 8; ++it) {
+                            const float m = 0.5f * (lo + hi);
+                            (onOneTread(glm::mix(from, q, m)) ? lo : hi) = m;
+                        }
+                        q = glm::mix(from, q, lo);
+                    }
+                }
             }
             return q;
         };
@@ -1127,7 +1207,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             // From where it was held, the clip's lift included (task 122g: the step started
             // from the bare spot, so a foot held lifted, a push-off's heel or followDown's
             // height, dropped by that much in one frame: a 33 degree knee pop on stopping).
-            target = glm::mix(glm::vec3(L.at.x, L.at.y + lift + L.settle, L.at.z), placed, p);
+            target = glm::mix(glm::vec3(L.at.x, L.at.y + lift + L.settle, L.at.z), L.stepBack ? L.stepTo : placed, p);
             target.y += f.stepHeight * std::sin(3.14159265f * L.step);
             // G119 round 2: moving, a step goes round the other leg, not under it (from a spot the body went sideways over,
             // the straight line passed under the other hip: the legs crossed for 0.1 s).
@@ -1676,10 +1756,17 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
         // heel and the ankle dropped 11 cm in one frame, the plant Kees saw "jerk into the spot"). A half that needs a turn of
         // its own gets it at once (holding the old half then left heels 2-4 cm in the tread: the stairs proof's sole frames
         // went 21 -> 93).
-        const bool noNeed = rise[0] == rise[1];
-        const int pivot = noNeed && m_solePitch[i] > 1e-3f ? m_solePivot[i] : (rise[0] <= rise[1] ? 0 : 1);
-        m_solePivot[i] = pivot;
+        // (2026-12-08, the stairs proof frame 498: the trailing foot on its toes walking down, turned 34 degrees heel up about the
+        // ball; the heel cleared the step's edge, the ball half needed 8 mm, so the turn went over to the heel at the same 28
+        // degrees, the other way: the foot fell flat in one frame, the heel 85 mm into the step behind. So also when the other
+        // half needs less of a turn than this one still has: it eases out about its own half first.)
         const float span = glm::length(mid[1] - mid[0]);
+        const bool noNeed = rise[0] == rise[1];
+        const int lower = rise[0] <= rise[1] ? 0 : 1;
+        const float wantOther = span > 0.02f ? std::asin(std::clamp((rise[1 - lower] - rise[lower]) / span, 0.0f, std::sin(m_s.soleMaxPitch))) : 0.0f;
+        const bool easeOut = m_solePitch[i] > 1e-3f && lower != m_solePivot[i] && wantOther < m_solePitch[i];
+        const int pivot = (noNeed || easeOut) && m_solePitch[i] > 1e-3f ? m_solePivot[i] : lower;
+        m_solePivot[i] = pivot;
         float pitchWant = 0.0f;
         if (span > 0.02f) pitchWant = std::asin(std::clamp((rise[1 - pivot] - rise[pivot]) / span, 0.0f, std::sin(m_s.soleMaxPitch)));
         follow(m_soleLift[i], rise[pivot]);

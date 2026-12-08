@@ -678,7 +678,12 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // not a stride on. (Stopped at the top of the everyday steps after the jog up, a step planned at the eased pace
         // landed 0.66 m ahead of the body, the centre of mass behind both heels: a fall, the run proof 2026-12-02.) On a floor
         // only, and the foot's way so far kept (from moves with to, so `at` does not jump).
-        if (m_hasCom && m_bodyStillFor > 0.05f && p < 0.8f) {
+        // (Also while it brakes with no wish to go on, under half the pace the step was planned for: stopped on the top landing
+        // after the walk up, the body was still only once the swing was past 0.8 and the step landed 25 cm ahead of the body,
+        // both feet ahead, the centre of mass 7-8 cm behind the soles: it fell, the stairs proof n109 at 25.3 s at 60 fps and
+        // 43.8 s at 15 fps.)
+        const bool braking = ilen < 0.25f && m_bodySpeed < 0.5f * f.planSpeed;
+        if (m_hasCom && (m_bodyStillFor > 0.05f || braking) && p < 0.8f) {
             const float c = along(m_com, m_origin, m_dir), sTo = along(f.to, m_origin, m_dir);
             const float sStand = along(m_foot[1 - i].at, m_origin, m_dir);
             const int tread = treadAt(sTo);
