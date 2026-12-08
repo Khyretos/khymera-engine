@@ -88,11 +88,12 @@ local fadeWas
 hook.Add("Think", "00_tuning.fade", function()
   local c = B.cameraFade
   if not (c and player.cameraFade) then return end
-  local now = ("%s %.3f %.3f %.3f %s"):format(tostring(c.on), c.amount, c.width, c.edge or c.amount, tostring(c.layers))
-  -- (the 4th value, the rim's fade, is CB's n89 engine change d2b70d18a; the 5th, the layers that fade, G339 2026-12-07)
+  local now = ("%s %.3f %.3f %.3f %s %.3f"):format(tostring(c.on), c.amount, c.width, c.edge or c.amount, tostring(c.layers), c.outside or 0)
+  -- (the 4th value, the rim's fade, is CB's n89 engine change d2b70d18a; the 5th, the layers that fade, G339 2026-12-07;
+  -- the 6th, how see-through the rest of the wall in the way is, Kees 2026-12-07 17:37)
   if now ~= fadeWas then
     fadeWas = now
-    player.cameraFade(c.on, c.amount, c.width, c.edge or c.amount, shared.wallLayers())
+    player.cameraFade(c.on, c.amount, c.width, c.edge or c.amount, shared.wallLayers(), c.outside or 0)
   end
 end)
 

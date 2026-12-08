@@ -564,7 +564,7 @@ functions:
     optional: true
   - name: outside
     type: number
-    doc: "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid"
+    doc: "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)"
     optional: true
   returns:
   - name: "on"
@@ -582,6 +582,9 @@ functions:
   - name: layers
     type: integer
     doc: the layers that fade now
+  - name: outside
+    type: number
+    doc: how see-through the rest of the wall is now, outside the circle (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
   example: |
     player.cameraFade(true)          -- 75% see-through, 2.4 m wide
     player.cameraFade(true, 0.95, 2.4, 0.8, physics.layer("Walls")) -- only walls fade

@@ -2402,7 +2402,7 @@ void PlayerModule::registerGesturesLua() {
     // between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start with).
     // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
     // `outside` (0..1, 0.5 to start with): how see-through the rest of the wall in the way is, outside the circle.
-    // player.cameraFade([on [, amount [, width [, edge [, layers [, outside]]]]]]) -> on, amount, width, edge, layers: the camera fade for every player (Kees 2026-12-06,
+    // player.cameraFade([on [, amount [, width [, edge [, layers [, outside]]]]]]) -> on, amount, width, edge, layers, outside: the camera fade for every player (Kees 2026-12-06,
     // G117: "everything that is in the ray area that is not the player or an opponent gets semi-transparent ... where you
     // can see the character and the object still a little bit, and no ... little square thingy"). What is between the
     // camera and you, in a cone `width` m wide round your middle (2.4 to start with: your whole body) and a circle a third of the screen wide, on any layer, turns `amount`
@@ -2421,7 +2421,10 @@ void PlayerModule::registerGesturesLua() {
         // `outside` (6th, 0..1): how see-through the rest of the wall in the way is, outside the circle (Kees 2026-12-07 on
         // the phone: "the center is completely blank ... the remaining area should be the semi-transparent wall with like
         // 50% transparency"); left out, solid (0) as before.
-        g_seeThrough.outside = lua_isnumber(L, 6) ? std::clamp(float(lua_tonumber(L, 6)), 0.0f, 1.0f) : 0.0f;
+        // A query (no arguments, as pickup.lua's save before it turns the fade off) keeps it: it set 0 and the rest of
+        // the wall went solid after every pickup, and a test's query hid that the 6th did anything (KD G388 2026-12-08).
+        if (lua_isnumber(L, 6)) g_seeThrough.outside = std::clamp(float(lua_tonumber(L, 6)), 0.0f, 1.0f);
+        else if (lua_gettop(L) >= 2) g_seeThrough.outside = 0.0f;
         // `layers` (5th, a mask: physics.layer("Walls")): only what is on them fades (Kees 2026-12-07: "items ... should
         // remain completely opaque", walls fade). Left out: what an earlier call gave, else every layer (as before).
         if (lua_isnumber(L, 5)) {
@@ -2441,7 +2444,8 @@ void PlayerModule::registerGesturesLua() {
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.radius * 2.0f));
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.edge < 0.0f ? g_seeThrough.inner : g_seeThrough.edge));
         lua_pushinteger(L, lua_Integer(g_seeThrough.layers));
-        return 5;
+        lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.outside)); // 6th: so { player.cameraFade() } restores it all
+        return 6;
     });
     vm.registerFunction("player", "seeThrough", [](lua_State* L) {
         g_seeThrough.set = true;

@@ -30,12 +30,13 @@ function player.bone(name) end
 ---@param width? number how wide the cone is at you, in metres (2.4 to start with, your whole body)
 ---@param edge? number how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across
 ---@param layers? integer which layers fade (a mask: physics.layer("Walls")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer
----@param outside? number how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid
+---@param outside? number how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)
 ---@return boolean on whether it is on now
 ---@return number amount the amount now
 ---@return number width the width now, in metres
 ---@return number edge the rim's amount now (the amount when none was given)
 ---@return integer layers the layers that fade now
+---@return number outside how see-through the rest of the wall is now, outside the circle (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
 function player.cameraFade(on, amount, width, edge, layers, outside) end
 
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.

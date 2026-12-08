@@ -544,7 +544,11 @@ B.signSides = { 0.1, 0 }
 B.hudNotes = { time = 0.35, tuckedOpacity = 0.85,
   money = { side = "left", width = 272, strip = 34, ring = { 82, 22 }, ringSize = 48 },
   order = { side = "right", width = 336, strip = 34, ring = { 82, false }, ringSize = 48 } } -- order's ring height: foreman.lua #card_ring
-B.cameraFade = { on = true, amount = 0.95, edge = 0.8, width = 2.4, layers = "Walls" }
+-- amount 0.99: the middle round you clear (0.95 left 5% of every faded layer, and a wreck's stacked boards, studs and
+-- drywall added up to ghost lines, PC n105; exactly 1 drew the middle hazier in the cloud, n114, an engine fault left to
+-- the fade's owner); outside 0.5: the rest of the wall in the way half see-through (Kees 2026-12-07 17:37 on the phone:
+-- "middle fully clear, the rest about 50%"), as CB's arena. Items stay solid (layers).
+B.cameraFade = { on = true, amount = 0.99, edge = 0.8, outside = 0.5, width = 2.4, layers = "Walls" }
 B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",
   radius = 2.0, height = 2.0, every = 0.1, fly = 7, mouth = 0.35, piecePull = 6,

@@ -31499,7 +31499,7 @@
      "id": "lua:player.cameraFade",
      "name": "cameraFade",
      "qualified": "player.cameraFade",
-     "signature": "player.cameraFade(on?, amount?, width?, edge?, layers?, outside?) -> on, amount, width, edge, layers",
+     "signature": "player.cameraFade(on?, amount?, width?, edge?, layers?, outside?) -> on, amount, width, edge, layers, outside",
      "tip": "Turns the camera fade on or off (what is between camera and you turns see-through).",
      "doc": "The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.\n",
      "params": [
@@ -31536,7 +31536,7 @@
       {
        "name": "outside",
        "type": "number",
-       "doc": "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid",
+       "doc": "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)",
        "optional": true
       }
      ],
@@ -31565,6 +31565,11 @@
        "name": "layers",
        "type": "integer",
        "doc": "the layers that fade now"
+      },
+      {
+       "name": "outside",
+       "type": "number",
+       "doc": "how see-through the rest of the wall is now, outside the circle (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)"
       }
      ],
      "side": "client",
