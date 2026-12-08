@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**611 headers, 12958 public declarations, 12951 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**611 headers, 12962 public declarations, 12955 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -271,7 +271,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 29 | 29 |
 | `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what khy::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 13 |
 | `ModelMaterialOverrides.h` | A game's own changes to the materials inside its model files (the Material Editor, docs/EDITOR.md "The Material Editor"): colour, metallic,… | 12 | 12 |
-| `ModelPrefetch.h` | Model prefetch (CB load time, Kees 2026-12-07 "load like a PlayStation game"): the models a game loaded while it started last time are read… | 6 | 6 |
+| `ModelPrefetch.h` | Model prefetch (CB load time, Kees 2026-12-07 "load like a PlayStation game"): the models a game loaded while it started last time are read… | 10 | 10 |
 | `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 11 | 11 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
 | `Module.h` | khy::Module: the base of every engine and game system. | 40 | 40 |

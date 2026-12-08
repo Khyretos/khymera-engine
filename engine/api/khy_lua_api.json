@@ -599,7 +599,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1644
+       "line": 1665
       },
       {
        "path": "games/kreative_destruction/tests/impact_feel.lua",
@@ -5850,7 +5850,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1752
+       "line": 1773
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -7341,7 +7341,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 192
+       "line": 213
       }
      ]
     },
@@ -9053,7 +9053,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1556
+       "line": 1577
       }
      ]
     },
@@ -9442,7 +9442,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 582
+       "line": 603
       }
      ]
     },
@@ -9632,7 +9632,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1764
+       "line": 1785
       }
      ]
     },
@@ -9749,7 +9749,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1763
+       "line": 1784
       }
      ]
     },
@@ -25796,7 +25796,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1579
+       "line": 1600
       }
      ]
     },
@@ -25943,7 +25943,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1406
+       "line": 1427
       }
      ]
     },
@@ -28448,7 +28448,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 952
+       "line": 973
       }
      ]
     },
@@ -31426,7 +31426,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1632
+       "line": 1653
       }
      ]
     },
@@ -31463,7 +31463,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1339
+       "line": 1360
       },
       {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
@@ -31573,7 +31573,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 679
+       "line": 681
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -31691,7 +31691,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1326
+       "line": 1347
       }
      ]
     },
@@ -31858,7 +31858,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 437
+       "line": 458
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -32084,7 +32084,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 426
+       "line": 447
       }
      ]
     },
@@ -32155,7 +32155,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1732
+       "line": 1753
       }
      ]
     },
@@ -32550,7 +32550,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 433
+       "line": 454
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -32592,7 +32592,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 708
+       "line": 710
       }
      ]
     },
@@ -33130,7 +33130,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1194
+       "line": 1215
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -33252,7 +33252,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 681
+       "line": 683
       }
      ]
     },
@@ -33316,7 +33316,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1135
+       "line": 1156
       }
      ]
     },
@@ -33354,7 +33354,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1102
+       "line": 1123
       },
       {
        "path": "games/kreative_destruction/scripts/carry_load.lua",
@@ -36036,7 +36036,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1633
+       "line": 1654
       }
      ]
     },
@@ -38781,7 +38781,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 718
+       "line": 720
       }
      ]
     },
@@ -46358,7 +46358,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 478
+       "line": 499
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -47342,7 +47342,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1196
+       "line": 1217
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -47511,7 +47511,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1183
+       "line": 1204
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
