@@ -119,7 +119,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.kind = TouchControl::Kind::Stick;
         c.stick = 0;
         c.anchor = { 0.0f, 1.0f };
-        c.offset = { 0.21f, -0.23f };
+        c.offset = { 0.21f, -0.19f }; // (lower: Kees 2026-12-08 phone, "the buttons are so high up", the middle free)
         c.size = 0.27f;
         out.push_back(c);
     }
@@ -136,7 +136,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.kind = TouchControl::Kind::Stick;
         c.stick = 1;
         c.anchor = { 1.0f, 1.0f };
-        c.offset = { -0.21f, -0.23f };
+        c.offset = { -0.21f, -0.19f };
         c.size = 0.27f;
         out.push_back(c);
     }
@@ -158,13 +158,14 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         for (auto& r : ranked) buttons.push_back(r.second);
     }
     // Slots from the bottom-right corner, the thumb's home first; above
-    // the right stick when there is one.
+    // the right stick when there is one. Low, near the edge (Kees 2026-12-08, phone: "so high up, move them to the
+    // bottom"): 0.03 of the short side lower than before; every bottom edge still clears the screen's edge.
     static const struct { glm::vec2 offset; float size; } kArc[] = {
-        { { -0.13f, -0.15f }, 0.17f }, { { -0.33f, -0.11f }, 0.14f }, { { -0.11f, -0.36f }, 0.14f },
-        { { -0.30f, -0.30f }, 0.14f }, { { -0.50f, -0.10f }, 0.13f }, { { -0.10f, -0.55f }, 0.13f },
+        { { -0.13f, -0.12f }, 0.17f }, { { -0.33f, -0.085f }, 0.14f }, { { -0.11f, -0.33f }, 0.14f },
+        { { -0.30f, -0.27f }, 0.14f }, { { -0.50f, -0.08f }, 0.13f }, { { -0.10f, -0.52f }, 0.13f },
     };
     static const struct { glm::vec2 offset; float size; } kAbove[] = {
-        { { -0.12f, -0.50f }, 0.13f }, { { -0.30f, -0.50f }, 0.13f }, { { -0.12f, -0.67f }, 0.12f }, { { -0.30f, -0.67f }, 0.12f },
+        { { -0.12f, -0.46f }, 0.13f }, { { -0.30f, -0.46f }, 0.13f }, { { -0.12f, -0.63f }, 0.12f }, { { -0.30f, -0.63f }, 0.12f },
     };
     const size_t slots = rightStick ? std::size(kAbove) : std::size(kArc);
     const size_t count = std::min({ buttons.size(), slots, static_cast<size_t>(std::max(0, options.maxButtons)) });

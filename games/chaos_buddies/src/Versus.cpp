@@ -626,6 +626,12 @@ void VersusModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));
         return 1;
     });
+    // p2.still([on]) -> on: as player.still (the shop menu has their pad)
+    vm.registerFunction("p2", "still", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_p2->setControlsTaken(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, m_p2->controlsTaken());
+        return 1;
+    });
     // p2.reach(pos, {hand = "left"|"right", hold = 0.6}) -> true: as player.reach
     vm.registerFunction("p2", "reach", [this](lua_State* L) {
         const glm::vec3 at = khy::ScriptVM::toVec3(L, 1, glm::vec3(NAN));

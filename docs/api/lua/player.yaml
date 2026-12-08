@@ -458,6 +458,23 @@ functions:
     doc: no jumping now
   source: games/template/animation/PlayerModule.cpp:1032
   stability: experimental
+- name: still
+  tip: With on, he stands still (no walk, jump or vault) while a menu has the sticks.
+  doc: |
+    player.still(true) stands him still: the move stick, jump and crouch do nothing (no walk, jump, vault, climb or crouch) until
+    player.still(false); the camera still turns. Chaos Buddies' shop menu uses it while the pad picks cards. Without an
+    argument it only returns the setting.
+  params:
+  - name: on
+    type: boolean
+    doc: 'true: standing still; false: moving as usual; omit to read the setting'
+    optional: true
+  returns:
+  - name: on
+    type: boolean
+    doc: standing still now
+  source: games/template/animation/PlayerModule.cpp:1092
+  stability: experimental
 - name: onHeld
   tip: Calls fn(top, head, raise) every frame something is held, after the body placed it.
   doc: |

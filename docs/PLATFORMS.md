@@ -56,8 +56,8 @@ it:
 | `software-gpu` | the only Vulkan device is the CPU (Mesa lavapipe: a graphics chip with no Vulkan driver), instead of `desktop` or `desktop-low` | no MSAA, no shadows, 75% render scale, no fps cap; the UI stays at full resolution |
 | `steam-deck` | Steam Deck LCD or OLED, or Steam's Game Mode | fullscreen, 2x MSAA, 60 fps cap, UI 25% larger |
 | `handheld-pc` | ROG Ally, Legion Go, MSI Claw | fullscreen, 2x MSAA, 75% render scale, 60 fps cap, UI 25% larger |
-| `android` | Android | no shadows, 70% render scale, 30 fps cap, UI 50% larger |
-| `ios` | iPhone / iPad | no shadows, 75% render scale, 30 fps cap, UI 50% larger |
+| `android` | Android | no shadows, 70% render scale, 60 fps cap, UI 50% larger |
+| `ios` | iPhone / iPad | no shadows, 75% render scale, 60 fps cap, UI 50% larger |
 | `web` | a web build ([WEB.md](WEB.md)) | 1024 shadow tiles, no fps cap (the browser paces frames to the display) |
 
 **The player always wins.** A target only changes the *defaults*. Anything

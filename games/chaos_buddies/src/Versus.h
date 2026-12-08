@@ -17,6 +17,7 @@
 //   p2.pressed(action), p2.held(action) -> their own controller only
 //   p2.hold(model) / p2.hold(nil)        -> an item in their hands
 //   p2.speedScale([x])          -> 0.1..1, how fast they walk (carrying)
+//   p2.still([on])              -> on: no walking or jumping (a menu has their pad)
 //   p2.strike({clips...})       -> a swing on their arms
 //   p2.camera()                 -> their camera's position and forward
 //   hook "CbPlayerJoined" (2)     when player 2 comes in

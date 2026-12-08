@@ -92,6 +92,11 @@ function p2.slide() end
 ---@return number scale The scale now
 function p2.speedScale(scale) end
 
+--- As player.still: true stands them still (no walking, jumping or vaulting) while a menu has their pad.
+---@param on? boolean true: standing still; false: moving as usual; omit to read the setting
+---@return boolean on standing still now
+function p2.still(on) end
+
 --- Takes the first usable clip name from the list (up to 16).
 ---@param clips table A list of clip names (or one name)
 ---@param opts? table {rate = 1, mirror = false, hitAt = 0, mask = {"clavicle_r"}, face = Vec}, as player.strike

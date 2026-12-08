@@ -288,7 +288,7 @@ build is higher, as Play requires.
   report their screen in portrait; the swapchain is made upright and the
   system compositor rotates it (`SwapChain::compositorRotates()`).
 - **Hardware target.** The `android` target (docs/PLATFORMS.md) starts
-  games with no shadows, 70% render scale and a 30 fps cap; the player's
+  games with no shadows, 70% render scale and a 60 fps cap; the player's
   own settings win.
 - **16 KB pages.** Libraries are built with
   `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES` and aligned for the 16 KB memory

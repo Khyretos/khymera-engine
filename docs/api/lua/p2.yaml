@@ -227,6 +227,21 @@ functions:
     doc: The scale now
   source: games/chaos_buddies/src/Versus.cpp:227
   stability: experimental
+- name: still
+  tip: As player.still; with on, player 2 stands still while a menu has their pad.
+  doc: |
+    As player.still: true stands them still (no walking, jumping or vaulting) while a menu has their pad.
+  params:
+  - name: on
+    type: boolean
+    doc: 'true: standing still; false: moving as usual; omit to read the setting'
+    optional: true
+  returns:
+  - name: on
+    type: boolean
+    doc: standing still now
+  source: games/chaos_buddies/src/Versus.cpp:630
+  stability: experimental
 - name: reach
   tip: The second player's hand goes out to a point and back.
   doc: |

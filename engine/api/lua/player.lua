@@ -316,6 +316,13 @@ function player.standing() end
 ---@param opts? table {slow = true} to walk slowly, {fast = true} to sprint
 function player.steer(dir, opts) end
 
+--- player.still(true) stands him still: the move stick, jump and crouch do nothing (no walk, jump, vault, climb or crouch) until
+--- player.still(false); the camera still turns. Chaos Buddies' shop menu uses it while the pad picks cards. Without an
+--- argument it only returns the setting.
+---@param on? boolean true: standing still; false: moving as usual; omit to read the setting
+---@return boolean on standing still now
+function player.still(on) end
+
 --- The hands are free to carry meanwhile.
 ---@param on boolean true stows
 function player.stow(on) end

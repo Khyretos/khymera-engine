@@ -1086,6 +1086,14 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, m_noJump);
         return 1;
     });
+    // player.still([on]) -> on: the sticks and jump drive something else (Chaos Buddies' shop menu, Kees 2026-12-08: the
+    // stick picking cards walked him and A vaulted him over the computer): he stands still and does not jump, vault or crouch;
+    // the camera still turns. Without on, the setting now.
+    vm.registerFunction("player", "still", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_controlsTaken = lua_toboolean(L, 1) != 0;
+        lua_pushboolean(L, m_controlsTaken);
+        return 1;
+    });
     // player.jumpFeel([{height, rise, fall, shortHop}]) -> that table now: the jump's height (m, held) and the gravity
     // going up (button held), past the top, and going up with the button let go. The height stays whatever rise is: a
     // heavier rise only takes off faster, so the jump spends less time in the air (CB game feel 2026-12-06). Every player.
@@ -1716,7 +1724,8 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             m_crouchHeld = c;
             // carrying on a pad, B is a grip (crouchKeyBlocked); the keyboard's C still crouches
             const bool padBlocked = m_crouchKeyBlocked && m_input->promptStyle(inputPlayer) != khy::PromptStyle::Keyboard;
-            if (!padBlocked) m_crouchToggle = !m_crouchToggle;
+            // player.still (a menu has the pad): the press that closes it (CB's shop: pad B) is not also a crouch
+            if (!padBlocked && !m_controlsTaken) m_crouchToggle = !m_crouchToggle;
         }
         updatePosture(li, dt);
     }
