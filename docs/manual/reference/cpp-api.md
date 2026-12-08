@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**611 headers, 12962 public declarations, 12955 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**611 headers, 12972 public declarations, 12967 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -22,7 +22,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 63 | 63 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
-| `Application.h` | Credit: see khy/LightProbes.h. | 251 | 251 |
+| `Application.h` | Credit: see khy/LightProbes.h. | 253 | 253 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
 | `AssetBundle.h` | The sealed bundle (docs/COOKED_ART.md "One sealed bundle"): an exported game's art, animations and sounds in one file, kName, at the top of… | 6 | 6 |
 | `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 30 | 30 |
@@ -36,7 +36,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `AutoTile.h` | Auto-tile rules, as in LDtk: after a paint, each cell looks at its 3x3 neighbourhood and the first rule that fits gives the tile to show th… | 8 | 8 |
 | `BackendPtr.h` | A render backend object that an engine class owns (Application, ModelModule). | 1 | 1 |
 | `BackgroundJobs.h` | Work that runs beside the game instead of inside a frame (ENG-F64: a scene's files read and parsed while the player keeps moving). | 12 | 12 |
-| `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 35 | 35 |
+| `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 36 | 36 |
 | `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 9 |
 | `Bidi.h` | Right-to-left text for a UI that has no shaping engine of its own (docs/LOCALIZATION.md "Right to left"): the text a game stores is in logi… | 7 | 7 |
 | `BigCrowd.h` | Credit: see Hearing.cpp (Dijkstra). | 65 | 65 |
@@ -102,11 +102,11 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a khy::dep graph (khy/DepGraph.… | 23 | 23 |
 | `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 12 |
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
-| `DevConsole.h` | The developer console: a line to type commands into, over any game (Kees 6 Dec: "a console window in our game or the engine, to set up scen… | 26 | 26 |
+| `DevConsole.h` | The developer console: a line to type commands into, over any game (Kees 6 Dec: "a console window in our game or the engine, to set up scen… | 31 | 31 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
 | `DeviceProfile.h` | The device profile (docs/DEVICE_PROFILE.md): what this machine is, in words a player reads at the top of Settings > Graphics, and which opt… | 7 | 7 |
 | `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 12 |
-| `DistanceMap.h` | A distance map of one model: a small 3D grid around it where every cell holds how far that spot is from the model's nearest face, negative… | 16 | 16 |
+| `DistanceMap.h` | A distance map of one model: a small 3D grid around it where every cell holds how far that spot is from the model's nearest face, negative… | 17 | 17 |
 | `Door.h` | Doors you open on purpose (task 210, docs/DUNGEON_RULES.md "Doors"). | 15 | 15 |
 | `DrawGroups.h` | Draw groups kept between frames (docs/OPTIMIZATION.md #56). | 13 | 13 |
 | `DrawOrder.h` | Opaque geometry drawn nearest first lets the depth test reject hidden pixels before they're shaded (early-Z), instead of shading a far wall… | 1 | 1 |
@@ -216,7 +216,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 24 | 24 |
 | `Isosurface.h` | Isosurface: turns one chunk of a khy::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
 | `JigglePhysics.h` | Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by… | 59 | 59 |
-| `JobBatch.h` | Independent start-up jobs made side by side (G376: ModelModule's graphics pipelines, which a cold driver cache compiles one by one). | 6 | 5 |
+| `JobBatch.h` | Independent start-up jobs made side by side (G376: ModelModule's graphics pipelines, which a cold driver cache compiles one by one). | 6 | 6 |
 | `JointLibrary.h` | The joint library (Kees 6 Dec 2026, Kreative Destruction design page section 10): one list of the ways two pieces of a breakable structure… | 13 | 13 |
 | `JsonForm.h` | A JSON file as a form (CB TASKS 1.32, rule R1: every number a game reads is editable in the editor). | 8 | 8 |
 | `JumpArms.h` | Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms straight out to the side at… | 3 | 3 |
@@ -503,7 +503,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
 | `WorldFonts.h` | The fonts that let the game UI show every language (docs/LOCALIZATION.md "Fonts"): Thai and the Indic scripts ship with every game (small N… | 7 | 7 |
-| `WorldSigns.h` | Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no outside tec… | 26 | 25 |
+| `WorldSigns.h` | Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no outside tec… | 26 | 26 |
 | `WorldStream.h` | World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md "Streaming"): Unreal's World Partition and level streaming, Unity's additive sc… | 53 | 53 |
 | `XrSession.h` | VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn, Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. | 50 | 48 |
 | `Zones.h` | Trigger areas (task 98, docs/ZONES.md): a box, sphere or capsule in the world that tells when something goes in, stays in and comes out, wi… | 33 | 33 |
@@ -538,7 +538,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `modules/DebugDrawModule.h` | Immediate-mode debug lines: call line()/box()/grid() from update() and they're drawn this frame (and stay while the simulation is paused). | 7 | 7 |
 | `modules/DemoControlsModule.h` | The controls every demo shares (khy/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 25 | 25 |
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 53 | 53 |
-| `modules/DevConsoleModule.h` | The developer console over any game (khy/DevConsole.h): ~ (Shift + the key left of 1) opens it, the game hears no keys while it is open, En… | 8 | 8 |
+| `modules/DevConsoleModule.h` | The developer console over any game (khy/DevConsole.h): ~ (Shift + the key left of 1) opens it, the game hears no keys while it is open, En… | 9 | 9 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 11 | 11 |
 | `modules/EditorModule.h` | Credit: see khy/Wfc.h. | 192 | 192 |
 | `modules/GameShellModule.h` | Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (… | 84 | 84 |
