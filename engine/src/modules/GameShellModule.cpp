@@ -2485,7 +2485,11 @@ void GameShellModule::keepMenuAboveHelp() {
     const ui::Box a = about.box(ui::Area::Border), m = menu.box(ui::Area::Border);
     if (a.height <= 0.0f || a.width <= 0.0f) return;
     const float room = a.y - 8.0f - m.y;
-    if (m.height > room && room > m_doc.viewSize().y * 0.2f) {
+    const bool clamp = m.height > room && room > m_doc.viewSize().y * 0.2f;
+    // On a phone (n121) the help text still covered the last rows and nothing here could say why: one line a change of text.
+    log::get("GameShell")->info("help text: view {:.0f}x{:.0f} dp {:.2f}; menu y {:.0f} h {:.0f}; help y {:.0f} h {:.0f}; room {:.0f}; {}", m_doc.viewSize().x,
+                                m_doc.viewSize().y, m_doc.dpRatio(), m.y, m.height, a.y, a.height, room, clamp ? "clamped" : "left alone");
+    if (clamp) {
         menu.setProperty("max-height", std::to_string(static_cast<int>(room)) + "px");
         m_helpClamped = true;
     }
