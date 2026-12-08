@@ -10667,7 +10667,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 234
+       "line": 237
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -10875,7 +10875,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 237
+       "line": 240
       }
      ]
     },
@@ -10947,7 +10947,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 236
+       "line": 239
       }
      ]
     },
@@ -11143,7 +11143,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 241
+       "line": 244
       }
      ]
     }
